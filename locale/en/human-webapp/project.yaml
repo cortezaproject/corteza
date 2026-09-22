@@ -1538,3 +1538,175 @@ connectors:
   jotform: Forms, submissions and reports.
   claude: Anthropic's Claude API.
   googleCalendar: Events, calendars and reminders.
+
+# Governance console: the six-stage shell and its landing.
+console:
+  notFound: This project does not exist, or you cannot open it.
+  step: STEP {n}
+  publish: Publish
+  changelog: Change log
+  readOnly: "{version} is {state} and cannot be edited. Switch to the draft version from the version picker to make changes."
+  empty:
+    title: Nothing in {section} yet
+    action: Add
+  stages:
+    setup: Setup
+    context: Context
+    build: Build
+    govern: Govern
+    manage: Manage
+    comply: Comply
+  groups:
+    categories: Categories
+  version:
+    label: Version
+    current: Current
+    active: Current
+    draft: Draft
+    archive: Archive
+  topbar:
+    dashboard: Dashboard
+    ask: Ask about this project
+    ai: "{'@'}Human AI"
+    viewNamespace: View namespace
+  landing:
+    title: Projects
+    tabs:
+      projects: Projects
+      members: All members
+    globalAdmin: Global Admin
+    add: Add a new project
+    addHint: Start from a blank project, or describe the system you need and let AI scaffold it.
+    blurb:
+      projects: Every project is one product or application, walked through six stages from Setup to Comply. Open one to continue where it stands, or start a new one.
+      members: Everyone in this organisation who holds a project role, and whether their invitation has been accepted.
+    scopes:
+      mine: My projects
+      team: My team projects
+      all: All projects
+    showing: 'Showing {count} projects'
+    empty: No project matches this scope. Start a new one, or widen the scope.
+    edit: Edit
+    teamLabel: '{team} · {count} members'
+    memberCount: '{count} members'
+  card:
+    noDescription: No description yet.
+    stage:
+      draft: Draft
+      live: Live
+      governance: In governance
+    risk:
+      high: High-risk
+      limited: Limited risk
+      minimal: Minimal risk
+  members:
+    title: Members and invitations
+    invite: Invite
+    you: you
+    columns:
+      name: Member
+      role: Role
+      status: Status
+    status:
+      active: Active
+      invited: Invited
+      suspended: Suspended
+  newProject:
+    title: Add a new project
+    editTitle: Edit project
+    name: Name
+    description: Description
+    create: Create project
+    save: Save
+    cancel: Cancel
+  sections:
+    members: Project roles and members
+    gates: Approval Gates
+    auth: Authentication and Passwords
+    encryption: Encryption
+    aiProviders: AI Providers
+    infraProviders: Infrastructure Providers
+    clients: Clients
+    connections: Connections
+    repository: Repository
+    policies: Policies
+    specifications: Specifications
+    agents: Agents
+    dataLayer: Data Layer
+    automations: Automations
+    chatbots: Chatbots
+    pages: Pages
+    roles: End-user roles
+    permissions: Permissions
+    users: End-users
+    guide: End-user guide
+    foundation: Foundation
+    dataGovernance: Data Governance
+    aiSystems: AI Systems
+    riskScenarios: Risk Scenarios
+    runtimeEnforcement: Runtime Enforcement
+    monitoringRules: Monitoring Rules
+    residualRisk: Residual Risk
+    overview: Overview
+    board: Board
+    activity: Activity
+    incidents: Incidents
+    features: Features
+    privacy: Privacy
+    tasks: Tasks
+    reviews: Reviews
+    reports: Reports
+    backlog: Backlog
+    euAiAct: EU AI Act
+    iso42001: ISO 42001
+    uk: United Kingdom
+    gdpr: GDPR
+    publish: Publish
+    environments: Environments
+    rollback: Rollback
+  leads:
+    members: Who works on this project and what each role may do, before anything is built.
+    gates: Which changes need a sign-off before they take effect, and from whom.
+    auth: How members of this project sign in. Organisation-wide defaults, identity-provider metadata and account recovery live in Global Admin.
+    encryption: How the data this project holds is encrypted at rest and in transit.
+    aiProviders: The AI model providers this project may call, and the access level each one is recorded with.
+    infraProviders: Where this project runs, and the infrastructure it depends on.
+    clients: The external clients that may call this project.
+    connections: Connect the external systems and data sources this project draws on. Pick one from the catalogue and enter its credentials so later steps can reuse it.
+    repository: Where this project's code lives, and the security testing recorded against it.
+    policies: The written policies this project is governed by. Draft them here, upload signed PDFs, and keep each one tied to the project version it applies to.
+    specifications: What this project is meant to do, written down before it is built.
+    agents: Add the AI agents that act within this project. Name each one here, then configure its behaviour, model and access in the agent builder.
+    dataLayer: Define the modules (data tables) that hold your project's data, along with the fields on each. Everything in Build, Govern and Manage resolves back to what is defined here.
+    automations: Automate record actions and background jobs. Each automation runs a trigger, action and query flow that you can build out in the full automation builder.
+    chatbots: Add the conversational chatbots for this project. Name each one here, then design its scenarios, styling and channels in the chatbot builder.
+    pages: Design the record detail and standalone pages people see. Drag and drop pages to arrange the page tree, then lay out each page's blocks in the page builder.
+    roles: Define the access roles for this project and the people in each. You grant every role its resource permissions in the next step.
+    permissions: Grant each role access to the project's resources. Pick a capability, then toggle it per role.
+    users: The people who use this application, and the access role each one holds. A user without a role can sign in and see nothing.
+    guide: The written guide for the people who use this project day to day — what each page is for, who may do what, and the steps to follow when something needs a human.
+    foundation: 'The base the rest of the project is configured against: who this organisation is, what it is permitted to run on, its quality management system, and its GDPR position.'
+    dataGovernance: Classify every field by its data sensitivity level so governance and access controls can protect it appropriately.
+    aiSystems: An AI System is the unit the EU AI Act regulates — a named set of this project's resources that work together for one intended purpose. Define them here before documenting each one.
+    riskScenarios: What could go wrong with each AI system, how severe it would be, and the evidence behind that judgement.
+    runtimeEnforcement: A runtime enforcement inspects every agentic turn before it reaches the screen and blocks or rephrases what its blacklist matches, logging every hit for the monitoring rules.
+    monitoringRules: A monitoring rule watches the log for the pattern of events that would tell you a risk scenario is materialising. Every rule belongs to one risk scenario; a scenario may have as many rules as it needs.
+    residualRisk: What remains after the controls in this project are applied and their limits are taken into account, calculated per harm scenario and for the system as a whole.
+    overview: What this system is doing in production right now — open items by category, event volume, and the running record of every change.
+    board: Every open item across the categories, moved between statuses.
+    activity: The running record of what changed, who changed it and when.
+    incidents: Something went wrong in production and somebody has to respond.
+    features: Requested changes to what the system does.
+    privacy: Requests and obligations about personal data.
+    tasks: Work that has to happen, assigned and dated.
+    reviews: Periodic checks that what was promised is still true.
+    reports: Reports generated from what this project records.
+    backlog: Everything filed but not yet scheduled.
+    euAiAct: Every report this project owes under the EU AI Act, generated from what is already recorded in Policies, Build, Govern and Manage.
+    iso42001: The documented information ISO/IEC 42001 asks an AI management system to hold, drafted from what this project already records.
+    uk: One evidence record per obligation, tagged with the UK principle it serves and the regulator that would ask for it.
+    gdpr: Every record the GDPR asks a controller to hold for this project, drafted from what Policies, Build, Govern and Manage already record.
+    publish: Release the draft version as the live one, once every gate that applies has been passed.
+    environments: Where each version of this project is deployed.
+    rollback: Return to an earlier version if the live one has to be withdrawn.
+    changelog: What each published version changed, who approved it and when.

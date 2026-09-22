@@ -1,0 +1,147 @@
+// The six stages of a project, in order, each with its section list. Source of
+// truth for the stage bar and the section nav. `nav` picks how a stage's
+// sections are listed: `steps` (numbered, in order) or `groups` (grouped, with
+// counts). `hue` names a palette entry; label keys resolve under
+// `project.console`.
+
+const section = (key, icon, hue, group) => ({
+  key,
+  labelKey: `project.console.sections.${key}`,
+  leadKey: `project.console.leads.${key}`,
+  icon: `pi ${icon}`,
+  hue,
+  ...(group ? { group } : {}),
+})
+
+export const STAGES = [
+  {
+    key: 'setup',
+    labelKey: 'project.console.stages.setup',
+    icon: 'pi pi-shield',
+    hue: 'green',
+    nav: 'steps',
+    sections: [
+      section('members', 'pi-id-card', 'purple'),
+      section('gates', 'pi-check-circle', 'green'),
+      section('auth', 'pi-key', 'blue'),
+      section('encryption', 'pi-lock', 'teal'),
+      section('aiProviders', 'pi-sparkles', 'indigo'),
+      section('infraProviders', 'pi-server', 'slate'),
+      section('clients', 'pi-briefcase', 'orange'),
+      section('connections', 'pi-link', 'teal'),
+      section('repository', 'pi-code', 'gray'),
+    ],
+  },
+  {
+    key: 'context',
+    labelKey: 'project.console.stages.context',
+    icon: 'pi pi-file',
+    hue: 'blue',
+    nav: 'steps',
+    sections: [
+      section('policies', 'pi-file', 'blue'),
+      section('specifications', 'pi-list', 'purple'),
+    ],
+  },
+  {
+    key: 'build',
+    labelKey: 'project.console.stages.build',
+    icon: 'pi pi-wrench',
+    hue: 'teal',
+    nav: 'steps',
+    sections: [
+      section('agents', 'pi-sparkles', 'violet'),
+      section('dataLayer', 'pi-database', 'indigo'),
+      section('connections', 'pi-link', 'teal'),
+      section('automations', 'pi-bolt', 'orange'),
+      section('chatbots', 'pi-comments', 'red'),
+      section('pages', 'pi-th-large', 'blue'),
+      section('roles', 'pi-id-card', 'purple'),
+      section('permissions', 'pi-lock', 'slate'),
+      section('users', 'pi-user', 'emerald'),
+      section('guide', 'pi-book', 'gray'),
+    ],
+  },
+  {
+    key: 'govern',
+    labelKey: 'project.console.stages.govern',
+    icon: 'pi pi-verified',
+    hue: 'indigo',
+    nav: 'steps',
+    sections: [
+      section('foundation', 'pi-clone', 'indigo'),
+      section('dataGovernance', 'pi-eye-slash', 'teal'),
+      section('aiSystems', 'pi-microchip', 'violet'),
+      section('riskScenarios', 'pi-exclamation-triangle', 'red'),
+      section('runtimeEnforcement', 'pi-ban', 'rose'),
+      section('monitoringRules', 'pi-wave-pulse', 'blue'),
+      section('residualRisk', 'pi-calculator', 'amber'),
+    ],
+  },
+  {
+    key: 'manage',
+    labelKey: 'project.console.stages.manage',
+    icon: 'pi pi-chart-line',
+    hue: 'emerald',
+    nav: 'groups',
+    groups: [
+      { key: 'monitor' },
+      { key: 'categories', labelKey: 'project.console.groups.categories' },
+      { key: 'reporting' },
+    ],
+    sections: [
+      section('overview', 'pi-gauge', 'green', 'monitor'),
+      section('board', 'pi-objects-column', 'indigo', 'monitor'),
+      section('activity', 'pi-history', 'violet', 'monitor'),
+      section('incidents', 'pi-exclamation-triangle', 'red', 'categories'),
+      section('features', 'pi-sparkles', 'blue', 'categories'),
+      section('privacy', 'pi-shield', 'purple', 'categories'),
+      section('tasks', 'pi-check-square', 'green', 'categories'),
+      section('reviews', 'pi-eye', 'amber', 'categories'),
+      section('reports', 'pi-chart-bar', 'blue', 'reporting'),
+      section('backlog', 'pi-inbox', 'slate', 'reporting'),
+    ],
+  },
+  {
+    key: 'comply',
+    labelKey: 'project.console.stages.comply',
+    icon: 'pi pi-list-check',
+    hue: 'rose',
+    nav: 'steps',
+    sections: [
+      section('euAiAct', 'pi-building-columns', 'blue'),
+      section('iso42001', 'pi-verified', 'teal'),
+      section('uk', 'pi-building', 'rose'),
+      section('gdpr', 'pi-shield', 'purple'),
+    ],
+  },
+]
+
+// Reached from the stage bar's trailing button, outside the six-step sequence.
+export const PUBLISH = {
+  key: 'publish',
+  labelKey: 'project.console.publish',
+  icon: 'pi pi-send',
+  hue: 'blue',
+  nav: 'steps',
+  sections: [
+    section('publish', 'pi-send', 'blue'),
+    section('environments', 'pi-clone', 'indigo'),
+    section('rollback', 'pi-undo', 'slate'),
+  ],
+}
+
+export const CHANGELOG = {
+  key: 'changelog',
+  labelKey: 'project.console.changelog',
+  icon: 'pi pi-history',
+  hue: 'slate',
+  nav: 'steps',
+  sections: [section('changelog', 'pi-history', 'slate')],
+}
+
+export const stageByKey = key =>
+  STAGES.find(s => s.key === key) ||
+  (key === PUBLISH.key ? PUBLISH : key === CHANGELOG.key ? CHANGELOG : null)
+
+export const stageIndex = key => STAGES.findIndex(s => s.key === key)

@@ -1,0 +1,113 @@
+import { describe, expect, it } from 'vitest'
+import { HUES } from './palette'
+import { CHANGELOG, PUBLISH, STAGES, stageByKey, stageIndex } from './stages'
+
+// The stage order and each stage's section list are the design's fixed
+// vocabulary: the stage bar, the nav and every cross-reference ("Build ›
+// Pages") read from here, so a drift here mislabels the whole console.
+describe('STAGES', () => {
+  it('walks the six stages in the designed order', () => {
+    expect(STAGES.map(s => s.key)).toEqual([
+      'setup',
+      'context',
+      'build',
+      'govern',
+      'manage',
+      'comply',
+    ])
+  })
+
+  it.each([
+    [
+      'setup',
+      [
+        'members',
+        'gates',
+        'auth',
+        'encryption',
+        'aiProviders',
+        'infraProviders',
+        'clients',
+        'connections',
+        'repository',
+      ],
+    ],
+    ['context', ['policies', 'specifications']],
+    [
+      'build',
+      [
+        'agents',
+        'dataLayer',
+        'connections',
+        'automations',
+        'chatbots',
+        'pages',
+        'roles',
+        'permissions',
+        'users',
+        'guide',
+      ],
+    ],
+    [
+      'govern',
+      [
+        'foundation',
+        'dataGovernance',
+        'aiSystems',
+        'riskScenarios',
+        'runtimeEnforcement',
+        'monitoringRules',
+        'residualRisk',
+      ],
+    ],
+    [
+      'manage',
+      [
+        'overview',
+        'board',
+        'activity',
+        'incidents',
+        'features',
+        'privacy',
+        'tasks',
+        'reviews',
+        'reports',
+        'backlog',
+      ],
+    ],
+    ['comply', ['euAiAct', 'iso42001', 'uk', 'gdpr']],
+  ])('%s lists its sections in order', (key, sections) => {
+    expect(stageByKey(key).sections.map(s => s.key)).toEqual(sections)
+  })
+
+  it('names a palette hue on every stage and section', () => {
+    for (const stage of [...STAGES, PUBLISH, CHANGELOG]) {
+      expect(HUES, stage.key).toHaveProperty(stage.hue)
+      for (const section of stage.sections) expect(HUES, section.key).toHaveProperty(section.hue)
+    }
+  })
+
+  it('carries label, lead and icon keys on every section', () => {
+    for (const stage of STAGES) {
+      for (const section of stage.sections) {
+        expect(section.labelKey).toBe(`project.console.sections.${section.key}`)
+        expect(section.leadKey).toBe(`project.console.leads.${section.key}`)
+        expect(section.icon).toMatch(/^pi pi-/)
+      }
+    }
+  })
+
+  it('puts every Manage section in a declared group', () => {
+    const manage = stageByKey('manage')
+    expect(manage.nav).toBe('groups')
+    const groups = manage.groups.map(g => g.key)
+    for (const section of manage.sections) expect(groups).toContain(section.group)
+  })
+
+  it('resolves publish and changelog outside the sequence', () => {
+    expect(stageByKey('publish')).toBe(PUBLISH)
+    expect(stageByKey('changelog')).toBe(CHANGELOG)
+    expect(stageIndex('publish')).toBe(-1)
+    expect(stageByKey('nope')).toBeNull()
+  })
+})

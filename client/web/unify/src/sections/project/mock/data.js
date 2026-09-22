@@ -1,0 +1,146 @@
+// Mock data standing in for the backend until the shell is agreed. Shapes
+// mirror what the prototype renders; nothing here is persisted.
+
+const daysAgo = n => new Date(Date.now() - n * 864e5).toISOString()
+const hoursAgo = n => new Date(Date.now() - n * 36e5).toISOString()
+
+export const MEMBERS = [
+  {
+    id: 1,
+    name: 'Niall McCarthy',
+    email: 'n.mccarthy@company.com',
+    role: 'Organisation Owner',
+    status: 'active',
+    you: true,
+  },
+  {
+    id: 2,
+    name: 'Amara Okafor',
+    email: 'a.okafor@company.com',
+    role: 'Governance owner',
+    status: 'active',
+  },
+  { id: 3, name: 'Kai Tan', email: 'k.tan@company.com', role: 'Builder', status: 'active' },
+  {
+    id: 4,
+    name: 'Luca Bianchi',
+    email: 'l.bianchi@company.com',
+    role: 'Executive authority',
+    status: 'invited',
+  },
+  {
+    id: 5,
+    name: 'Sofia Pereira',
+    email: 's.pereira@company.com',
+    role: 'Builder',
+    status: 'suspended',
+  },
+]
+
+const versions = (...list) => list.map(([label, state]) => ({ label, state }))
+
+export const PROJECTS = [
+  {
+    id: 'notifications',
+    name: 'Notifications',
+    domain: 'Customer Operations · CRM',
+    scope: 'mine',
+    team: 'Platform Engineering',
+    description:
+      'Outbound customer notification decisions with an approval step for high-value cases.',
+    risk: 'high',
+    stage: 'draft',
+    icon: 'pi pi-bell',
+    hue: 'blue',
+    updatedAt: hoursAgo(2),
+    memberIds: [1, 2, 3],
+    versions: versions(['v3', 'active'], ['v4', 'draft'], ['v2', 'archive'], ['v1', 'archive']),
+  },
+  {
+    id: 'supplier-onboarding',
+    name: 'Supplier Onboarding',
+    domain: 'Procurement · ERP',
+    scope: 'mine',
+    team: 'Platform Engineering',
+    description: 'Vendor intake, sanctions screening and reliability scoring across three regions.',
+    risk: 'limited',
+    stage: 'live',
+    icon: 'pi pi-box',
+    hue: 'teal',
+    updatedAt: daysAgo(1),
+    memberIds: [1, 3, 5],
+    versions: versions(['v2', 'active'], ['v1', 'archive']),
+  },
+  {
+    id: 'fleet-dispatch',
+    name: 'Fleet Dispatch',
+    domain: 'Logistics',
+    scope: 'team',
+    team: 'Platform Engineering',
+    description: 'Route allocation and driver assignment with live exception handling.',
+    risk: 'limited',
+    stage: 'live',
+    icon: 'pi pi-truck',
+    hue: 'orange',
+    updatedAt: hoursAgo(5),
+    memberIds: [3],
+    versions: versions(['v1', 'active']),
+  },
+  {
+    id: 'credit-decisioning',
+    name: 'Credit Decisioning',
+    domain: 'Finance',
+    scope: 'team',
+    team: 'Risk & Compliance',
+    description: 'Creditworthiness assessment for SME lending applications.',
+    risk: 'high',
+    stage: 'governance',
+    blocked: 'Awaiting sign-off',
+    icon: 'pi pi-building-columns',
+    hue: 'red',
+    updatedAt: daysAgo(2),
+    memberIds: [1, 2, 4],
+    versions: versions(['v1', 'draft']),
+  },
+  {
+    id: 'patient-triage',
+    name: 'Patient Triage',
+    domain: 'Health Care',
+    scope: 'all',
+    team: 'Clinical Systems',
+    description: 'Referral prioritisation with mandatory clinician confirmation on every output.',
+    risk: 'high',
+    stage: 'governance',
+    blocked: 'Art. 14 open',
+    icon: 'pi pi-heart',
+    hue: 'rose',
+    updatedAt: daysAgo(3),
+    memberIds: [2],
+    versions: versions(['v1', 'draft']),
+  },
+  {
+    id: 'warehouse-stock',
+    name: 'Warehouse Stock',
+    domain: 'Logistics · ERP',
+    scope: 'all',
+    team: 'Operations',
+    description: 'Replenishment forecasting and stock movement across eleven sites.',
+    risk: 'minimal',
+    stage: 'live',
+    icon: 'pi pi-warehouse',
+    hue: 'indigo',
+    updatedAt: daysAgo(7),
+    memberIds: [3, 5],
+    versions: versions(['v1', 'active']),
+  },
+]
+
+// Illustrative counts for the Manage nav badges.
+export const MANAGE_COUNTS = {
+  incidents: 3,
+  features: 2,
+  privacy: 1,
+  tasks: 2,
+  reviews: 1,
+  backlog: 4,
+}

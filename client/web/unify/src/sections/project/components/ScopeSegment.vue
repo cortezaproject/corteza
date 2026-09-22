@@ -1,0 +1,39 @@
+<template>
+  <div class="inline-flex bg-emphasis rounded-lg p-0.5 gap-0.5" role="tablist">
+    <button
+      v-for="option in options"
+      :key="option.key"
+      type="button"
+      role="tab"
+      :aria-selected="modelValue === option.key"
+      class="flex items-center gap-2 h-8 px-3 rounded-md text-sm font-medium transition-colors"
+      :class="
+        modelValue === option.key
+          ? 'bg-surface text-color shadow-sm'
+          : 'text-muted-color hover:text-color'
+      "
+      :data-test-id="`scope-${option.key}`"
+      @click="$emit('update:modelValue', option.key)"
+    >
+      <i v-if="option.icon" :class="option.icon" class="text-xs" />
+      {{ option.label }}
+      <span
+        v-if="option.count != null"
+        class="text-xs font-semibold rounded-full px-1.5 bg-emphasis text-muted-color"
+      >
+        {{ option.count }}
+      </span>
+    </button>
+  </div>
+</template>
+
+<script setup>
+// Segmented control: one selected option out of a short list, each with an
+// optional icon and count.
+defineProps({
+  options: { type: Array, required: true },
+  modelValue: { type: String, default: '' },
+})
+
+defineEmits(['update:modelValue'])
+</script>
