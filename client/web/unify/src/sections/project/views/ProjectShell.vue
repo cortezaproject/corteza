@@ -51,14 +51,13 @@
         />
 
         <div class="flex-1 overflow-auto">
-          <SectionEmpty
+          <SectionPlaceholder
             v-if="section"
             :icon="section.icon"
             :hue="section.hue"
-            :title="$t('project.console.empty.title', { section: $t(section.labelKey) })"
+            :title="$t(section.labelKey)"
             :text="lead"
-            :action-label="$t('project.console.empty.action')"
-            action-disabled
+            :note="$t('project.console.placeholder')"
           />
         </div>
       </div>
@@ -76,7 +75,7 @@ import { computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import PaneHeader from '../components/PaneHeader.vue'
-import SectionEmpty from '../components/SectionEmpty.vue'
+import SectionPlaceholder from '../components/SectionPlaceholder.vue'
 import SectionNav from '../components/SectionNav.vue'
 import StageBar from '../components/StageBar.vue'
 import StatusPill from '../components/StatusPill.vue'

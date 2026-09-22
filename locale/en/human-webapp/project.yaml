@@ -1546,9 +1546,7 @@ console:
   publish: Publish
   changelog: Change log
   readOnly: "{version} is {state} and cannot be edited. Switch to the draft version from the version picker to make changes."
-  empty:
-    title: Nothing in {section} yet
-    action: Add
+  placeholder: This section is not built yet. What it will hold is described above.
   stages:
     setup: Setup
     context: Context
@@ -1587,8 +1585,8 @@ console:
     showing: 'Showing {count} projects'
     empty: No project matches this scope. Start a new one, or widen the scope.
     edit: Edit
-    teamLabel: '{team} · {count} members'
-    memberCount: '{count} members'
+    teamLabel: '{team} · {count} member | {team} · {count} members'
+    memberCount: '{count} member | {count} members'
   card:
     noDescription: No description yet.
     stage:

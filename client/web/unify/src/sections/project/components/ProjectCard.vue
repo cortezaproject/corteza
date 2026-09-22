@@ -9,8 +9,8 @@
         <i :class="project.icon" />
       </span>
       <div class="flex-1 min-w-0">
-        <div class="text-base font-semibold truncate text-color">{{ project.name }}</div>
-        <div class="text-sm text-muted-color truncate">{{ project.domain || '—' }}</div>
+        <div class="text-base font-semibold leading-tight text-color">{{ project.name }}</div>
+        <div class="text-sm text-muted-color">{{ project.domain || '—' }}</div>
       </div>
       <StatusPill :tone="project.stage">{{ stageLabel }}</StatusPill>
     </div>
@@ -94,10 +94,15 @@ const stageLabel = computed(() => {
 
 const teamLabel = computed(() =>
   props.project.team
-    ? t('project.console.landing.teamLabel', {
-        team: props.project.team,
-        count: props.members.length,
-      })
-    : t('project.console.landing.memberCount', { count: props.members.length }),
+    ? t(
+        'project.console.landing.teamLabel',
+        { team: props.project.team, count: props.members.length },
+        props.members.length,
+      )
+    : t(
+        'project.console.landing.memberCount',
+        { count: props.members.length },
+        props.members.length,
+      ),
 )
 </script>

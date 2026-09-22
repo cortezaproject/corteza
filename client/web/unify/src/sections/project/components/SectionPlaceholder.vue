@@ -5,14 +5,7 @@
     </span>
     <div class="text-lg font-semibold text-color">{{ title }}</div>
     <p class="max-w-lg text-sm text-muted-color">{{ text }}</p>
-    <Button
-      v-if="actionLabel"
-      :label="actionLabel"
-      icon="pi pi-plus"
-      size="small"
-      :disabled="actionDisabled"
-      class="mt-2"
-    />
+    <p v-if="note" class="max-w-lg text-xs text-muted-color italic">{{ note }}</p>
   </div>
 </template>
 
@@ -20,15 +13,14 @@
 import { computed } from 'vue'
 import { hue } from '../config/palette'
 
-// Empty state of a section: icon, title, one sentence, and the single action
-// that resolves it.
+// Stands in for a section body that is not built yet: the section's icon,
+// its name, what it will hold, and a note saying so.
 const props = defineProps({
   icon: { type: String, default: 'pi pi-inbox' },
   hue: { type: String, default: 'gray' },
   title: { type: String, required: true },
   text: { type: String, default: '' },
-  actionLabel: { type: String, default: '' },
-  actionDisabled: { type: Boolean, default: false },
+  note: { type: String, default: '' },
 })
 
 const tile = computed(() => `${hue(props.hue).bg} ${hue(props.hue).text}`)
