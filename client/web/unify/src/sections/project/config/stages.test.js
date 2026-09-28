@@ -32,7 +32,7 @@ describe('STAGES', () => {
         'repository',
       ],
     ],
-    ['context', ['policies', 'specifications']],
+    ['context', ['policies', 'sensitiveData', 'riskScenarios']],
     [
       'build',
       [
@@ -42,6 +42,7 @@ describe('STAGES', () => {
         'automations',
         'chatbots',
         'pages',
+        'customApp',
         'roles',
         'permissions',
         'users',

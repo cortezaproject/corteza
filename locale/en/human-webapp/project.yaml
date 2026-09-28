@@ -1549,7 +1549,7 @@ console:
   placeholder: This section is not built yet. What it will hold is described above.
   stages:
     setup: Setup
-    context: Context
+    context: Policies and Risk
     build: Build
     govern: Govern
     manage: Manage
@@ -1628,12 +1628,14 @@ console:
     connections: Connections
     repository: Repository
     policies: Policies
-    specifications: Specifications
+    sensitiveData: Sensitive Data Register
+    riskScenarios: Risk Scenarios
     agents: Agents
     dataLayer: Data Layer
     automations: Automations
     chatbots: Chatbots
     pages: Pages
+    customApp: Custom web app
     roles: End-user roles
     permissions: Permissions
     users: End-users
@@ -1641,7 +1643,6 @@ console:
     foundation: Foundation
     dataGovernance: Data Governance
     aiSystems: AI Systems
-    riskScenarios: Risk Scenarios
     runtimeEnforcement: Runtime Enforcement
     monitoringRules: Monitoring Rules
     residualRisk: Residual Risk
@@ -1673,11 +1674,13 @@ console:
     connections: Connect the external systems and data sources this project draws on. Pick one from the catalogue and enter its credentials so later steps can reuse it.
     repository: Where this project's code lives, and the security testing recorded against it.
     policies: The written policies this project is governed by. Draft them here, upload signed PDFs, and keep each one tied to the project version it applies to.
-    specifications: What this project is meant to do, written down before it is built.
+    sensitiveData: One entry per kind of sensitive data this project touches — what it is, whose it is, why it is processed, every place it appears, and how it is handled.
+    riskScenarios: What could go wrong, or go right, for the people this project affects. Drafted here from the policies and the project's purpose, re-evaluated in Govern; one shared register.
     agents: Add the AI agents that act within this project. Name each one here, then configure its behaviour, model and access in the agent builder.
     dataLayer: Define the modules (data tables) that hold your project's data, along with the fields on each. Everything in Build, Govern and Manage resolves back to what is defined here.
     automations: Automate record actions and background jobs. Each automation runs a trigger, action and query flow that you can build out in the full automation builder.
     chatbots: Add the conversational chatbots for this project. Name each one here, then design its scenarios, styling and channels in the chatbot builder.
+    customApp: A single-file web app served inside the project's sandbox, built by Claude from the project's data.
     pages: Design the record detail and standalone pages people see. Drag and drop pages to arrange the page tree, then lay out each page's blocks in the page builder.
     roles: Define the access roles for this project and the people in each. You grant every role its resource permissions in the next step.
     permissions: Grant each role access to the project's resources. Pick a capability, then toggle it per role.
@@ -1686,7 +1689,6 @@ console:
     foundation: 'The base the rest of the project is configured against: who this organisation is, what it is permitted to run on, its quality management system, and its GDPR position.'
     dataGovernance: Classify every field by its data sensitivity level so governance and access controls can protect it appropriately.
     aiSystems: An AI System is the unit the EU AI Act regulates — a named set of this project's resources that work together for one intended purpose. Define them here before documenting each one.
-    riskScenarios: What could go wrong with each AI system, how severe it would be, and the evidence behind that judgement.
     runtimeEnforcement: A runtime enforcement inspects every agentic turn before it reaches the screen and blocks or rephrases what its blacklist matches, logging every hit for the monitoring rules.
     monitoringRules: A monitoring rule watches the log for the pattern of events that would tell you a risk scenario is materialising. Every rule belongs to one risk scenario; a scenario may have as many rules as it needs.
     residualRisk: What remains after the controls in this project are applied and their limits are taken into account, calculated per harm scenario and for the system as a whole.

@@ -40,7 +40,8 @@ export const STAGES = [
     nav: 'steps',
     sections: [
       section('policies', 'pi-file', 'blue'),
-      section('specifications', 'pi-list', 'purple'),
+      section('sensitiveData', 'pi-eye-slash', 'teal'),
+      section('riskScenarios', 'pi-exclamation-triangle', 'red'),
     ],
   },
   {
@@ -56,6 +57,7 @@ export const STAGES = [
       section('automations', 'pi-bolt', 'orange'),
       section('chatbots', 'pi-comments', 'red'),
       section('pages', 'pi-th-large', 'blue'),
+      section('customApp', 'pi-window-maximize', 'teal'),
       section('roles', 'pi-id-card', 'purple'),
       section('permissions', 'pi-lock', 'slate'),
       section('users', 'pi-user', 'emerald'),
