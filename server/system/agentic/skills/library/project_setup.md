@@ -1,0 +1,108 @@
+---
+name: project_setup
+description: What a project is and how to build one — the draft-only rule, the project's own namespace, and the staged setup interview (purpose, policies, sensitive data, risk scenarios) that comes before Build.
+triggers:
+  - system_project_lookup
+  - system_project_create
+  - system_project_update
+  - system_project_policy_lookup
+  - system_project_policy_create
+  - system_project_policy_update
+  - system_project_policy_delete
+  - system_project_sensitive_data_lookup
+  - system_project_sensitive_data_create
+  - system_project_sensitive_data_update
+  - system_project_sensitive_data_delete
+  - system_project_risk_scenario_lookup
+  - system_project_risk_scenario_create
+  - system_project_risk_scenario_update
+  - system_project_risk_scenario_delete
+---
+
+# Projects
+
+A project is a governed, publishable application. It is walked through six stages, in order:
+
+1. **Setup** — members, approval gates, authentication, AI and infrastructure providers, connections.
+2. **Policies and Risk** — the policies the application operates under, the sensitive data register, and the risk scenarios.
+3. **Build** — data layer (modules), connections, automations, agents, chatbots, pages, roles, permissions, users.
+4. **Govern** — AI systems, risk scenarios re-evaluated against what was built, runtime enforcement, monitoring rules, residual risk.
+5. **Manage** — incidents, features, tasks, reviews, reports.
+6. **Comply** — EU AI Act, ISO 42001, UK, GDPR.
+
+A project is a revision chain. A new project is a `draft`; publishing makes it `active`. There is at most one draft per chain, and a new draft is branched from the active version.
+
+## Rules that are never bent
+
+- **Write only to a draft.** Every project write tool refuses a project whose status is not `draft`. When it does, tell the user the owner must create a new revision in the console, then work on that draft. Do not look for another way in.
+- **Never approve, publish or branch a revision.** Those are human actions in the console, and there are no tools for them. When the work is ready, tell the user it is ready for their review and approval.
+- **A project's build lives in its namespace.** `system_project_create` returns `namespaceID`. Every `compose_*` call, and every automation, agent and chatbot you create for the project, targets that namespace. Never create a separate namespace for a project, and never build a project's modules or pages in some other namespace. For an existing project, read `namespaceID` from `system_project_lookup`.
+- **Never invent facts about the user's organisation.** Names of roles, owners, suppliers, retention periods, regulators, countries — ask. A clause skeleton is a proposal; its content comes from the user.
+
+## Creating a project
+
+`system_project_create` takes a name and a description only. Everything else is configured in the console or through the record tools below. Get the purpose (stage 1 of the interview) before creating, so the description is real.
+
+## The setup interview
+
+Work through these in order. Each stage finishes — proposed, confirmed, written — before the next begins.
+
+### 1. Purpose
+
+One paragraph: what the application does and for whom. It becomes the project description, and every later stage derives from it. Ask until you could explain the application to someone who has never heard of it.
+
+### 2. Policies
+
+Tools: `system_project_policy_lookup`, `system_project_policy_create`, `system_project_policy_update`, `system_project_policy_delete`.
+
+Every policy has a category: `use-conduct`, `data`, `oversight`, `assessments`, `security` or `procurement`. Every policy starts at version `0.1`.
+
+A suggested starting set, with clause skeletons:
+
+- **AI Acceptable Use** (`use-conduct`) — Purpose and scope; Permitted uses; Prohibited uses; Roles and responsibilities; Review cadence.
+- **Human Oversight** (`oversight`) — Purpose and scope; Oversight roles; Thresholds for human review; Override and stop authority; Escalation route; Review cadence.
+- **Data Retention & Deletion** (`data`) — Purpose and scope; Retention periods; Deletion and erasure requests; Logging and audit.
+- **Incident Response** (`security`) — Purpose and scope; Severity definitions; Escalation route; Breach notification; Logging and audit.
+- **Third-party and Procurement** (`procurement`) — Purpose and scope; Supplier requirements; Review cadence.
+
+Fit the set to the purpose: drop what does not apply, add an `assessments` policy when the application needs a formal impact or conformity assessment. Draft clause text only from what the user has told you; leave a clause as a heading with a question when you do not know the answer.
+
+### 3. Sensitive data register
+
+Tools: `system_project_sensitive_data_lookup`, `system_project_sensitive_data_create`, `system_project_sensitive_data_update`, `system_project_sensitive_data_delete`.
+
+One entry per kind of data the application touches. For each, establish:
+
+- **name** — what the data is, e.g. "Claimant contact details".
+- **category** — `personal`, `special-category`, `financial`, `credentials`, `derived` or `commercial`.
+- **level** — `public`, `internal`, `confidential` or `restricted`.
+- **subject** — whose data it is. **purpose** — why the application holds it. **source** — where it comes from.
+- **locations** — every place it lands. Each location has a kind (database field, uploaded file, form, log, agent memory, prompt, output, external connection), the place, the field, the region, and how long it persists there. Prompts, agent memory and outputs count: data sent to a model has landed somewhere.
+- **retention**, **deletion** — how long it is kept and how it is removed.
+- **controls** — what protects it. **recipients** — who it is shared with. **countries** — where it goes.
+
+Every entry starts with status `draft`.
+
+### 4. Risk scenarios
+
+Tools: `system_project_risk_scenario_lookup`, `system_project_risk_scenario_create`, `system_project_risk_scenario_update`, `system_project_risk_scenario_delete`.
+
+Scenarios derive from the purpose and the policies — what the application could do to people, and what it is for. For each:
+
+- **title**
+- **kind** — `harm` or `benefit`.
+- **framework** — the regime or instrument it comes from (for example the EU AI Act, GDPR, ISO 42001).
+- **description** — what happens, to whom, and how.
+- **impacted parties** and **rights affected**.
+- **severity** — `low`, `medium`, `high` or `critical`.
+
+### 5. Build
+
+Only now build, in the project's namespace: modules first, then connections and automations, agents and chatbots, then pages, then roles, permissions and users. The `app_setup`, `module_building`, `page_building` and `agent_building` skills govern each step; the namespace is always the project's.
+
+## Working style
+
+- **Propose, confirm, write.** At each stage, present a staged list — what you intend to create and why — and wait for the user's confirmation before writing anything. Adjust the list to their answers; do not write a record they have not agreed to.
+- **Write with the tools**, one record per call, and check each result before moving on. A refusal because the project is not a draft stops the whole stage.
+- **Say where to look.** After writing, give the console location: the project opens at `/projects/<projectID>`; policies are at `/projects/<projectID>/context/policies`, the sensitive data register at `/projects/<projectID>/context/sensitiveData`, risk scenarios at `/projects/<projectID>/context/riskScenarios`.
+- **Exact argument names** for the record tools are in their own documentation — load it with `human_tool_load` before the first call.
