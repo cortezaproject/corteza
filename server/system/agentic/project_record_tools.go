@@ -260,6 +260,16 @@ const (
 
 	riskScenarioGroupsDoc = "Priority groups affected — vulnerable groups under \"rights\", the framework's own " +
 		"groups under a custom framework."
+
+	// riskScenarioOptionsNote is appended to every list a scenario picks from
+	// its framework.
+	riskScenarioOptionsNote = " Each item is an option's 'key' as system_project_risk_framework_lookup returns it " +
+		"for the scenario's framework; a value that is not one is refused."
+
+	riskScenarioKeysRule = " Before writing option lists, call system_project_risk_framework_lookup for the framework " +
+		"(handle \"rights\" for the built-in one, 'riskFrameworkID' for a custom one) and store each chosen option's " +
+		"'key' — a taxonomy key such as \"humanDignity\" under \"rights\", the option's label under a custom " +
+		"framework. Lists holding anything else are refused."
 )
 
 func (h *projectHandler) registerRiskScenarioTools() {
@@ -293,7 +303,7 @@ func (h *projectHandler) registerRiskScenarioTools() {
 					"handle in 'framework': \"rights\" (the default, the built-in fundamental-rights framework) or a "+
 					"custom framework of this project — create that first with system_project_risk_framework_create. "+
 					"'kind' is harm (default) or benefit. 'rights' holds the selected framework values and "+
-					"'vulnerableGroups' the priority groups, whichever the framework."+draftRuleNote,
+					"'vulnerableGroups' the priority groups, whichever the framework."+riskScenarioKeysRule+draftRuleNote,
 			),
 			mcp.WithString("projectID", mcp.Required(), mcp.Description(projectIDArgDoc)),
 			mcp.WithString("title", mcp.Required(), mcp.Description("Short statement of the scenario.")),
@@ -302,13 +312,13 @@ func (h *projectHandler) registerRiskScenarioTools() {
 			mcp.WithString("severity", mcp.Description("low, medium, high or critical.")),
 			mcp.WithString("aiSystemID", mcp.Description("ID of the project AI system the scenario concerns, as a string, when one exists.")),
 			mcp.WithString("description", mcp.Description("What happens, to whom, and how.")),
-			mcp.WithString("triggerTypes", mcp.Description("What sets it off — the framework's harm triggers, or benefit enablers for a benefit."+listArgNote)),
+			mcp.WithString("triggerTypes", mcp.Description("What sets it off — the framework's harm triggers, or benefit enablers for a benefit."+riskScenarioOptionsNote+listArgNote)),
 			mcp.WithString("triggerDescription", mcp.Description("The trigger in prose.")),
-			mcp.WithString("impactedParties", mcp.Description("Who is affected — the framework's parties."+listArgNote)),
-			mcp.WithString("vulnerableGroups", mcp.Description(riskScenarioGroupsDoc+listArgNote)),
+			mcp.WithString("impactedParties", mcp.Description("Who is affected — the framework's parties."+riskScenarioOptionsNote+listArgNote)),
+			mcp.WithString("vulnerableGroups", mcp.Description(riskScenarioGroupsDoc+riskScenarioOptionsNote+listArgNote)),
 			mcp.WithString("vulnerableGroupsNotes", mcp.Description("Why those groups are exposed.")),
-			mcp.WithString("rights", mcp.Description(riskScenarioRightsDoc+listArgNote)),
-			mcp.WithString("harmVectors", mcp.Description("How it reaches people — the framework's harm vectors, or benefit vectors for a benefit."+listArgNote)),
+			mcp.WithString("rights", mcp.Description(riskScenarioRightsDoc+riskScenarioOptionsNote+listArgNote)),
+			mcp.WithString("harmVectors", mcp.Description("How it reaches people — the framework's harm vectors, or benefit vectors for a benefit."+riskScenarioOptionsNote+listArgNote)),
 			mcp.WithString("harmVectorsDescription", mcp.Description("The vectors in prose.")),
 			hmcp.InGroup(hmcp.GroupConfiguring),
 			hmcp.WithRisk(hmcp.RiskWrite),
@@ -322,7 +332,8 @@ func (h *projectHandler) registerRiskScenarioTools() {
 			mcp.WithDescription(
 				"Change a risk scenario of a draft project."+mergeNote+" 'framework' is a framework handle "+
 					"(\"rights\" or a custom one of this project), 'kind' harm|benefit, 'severity' "+
-					"low|medium|high|critical."+draftRuleNote,
+					"low|medium|high|critical."+riskScenarioKeysRule+" Changing 'framework' or 'kind' re-checks the "+
+					"stored lists it reinterprets."+draftRuleNote,
 			),
 			mcp.WithString("projectID", mcp.Required(), mcp.Description(projectIDArgDoc)),
 			mcp.WithString("riskScenarioID", mcp.Required(), mcp.Description("Risk scenario ID as a string.")),
@@ -332,13 +343,13 @@ func (h *projectHandler) registerRiskScenarioTools() {
 			mcp.WithString("severity", mcp.Description("low, medium, high or critical. Empty clears it.")),
 			mcp.WithString("aiSystemID", mcp.Description("AI system ID as a string. Empty unlinks it.")),
 			mcp.WithString("description", mcp.Description("What happens, to whom, and how. Empty clears it.")),
-			mcp.WithString("triggerTypes", mcp.Description("Triggers, or benefit enablers."+listArgNote)),
+			mcp.WithString("triggerTypes", mcp.Description("Triggers, or benefit enablers."+riskScenarioOptionsNote+listArgNote)),
 			mcp.WithString("triggerDescription", mcp.Description("The trigger in prose. Empty clears it.")),
-			mcp.WithString("impactedParties", mcp.Description("Who is affected."+listArgNote)),
-			mcp.WithString("vulnerableGroups", mcp.Description(riskScenarioGroupsDoc+listArgNote)),
+			mcp.WithString("impactedParties", mcp.Description("Who is affected."+riskScenarioOptionsNote+listArgNote)),
+			mcp.WithString("vulnerableGroups", mcp.Description(riskScenarioGroupsDoc+riskScenarioOptionsNote+listArgNote)),
 			mcp.WithString("vulnerableGroupsNotes", mcp.Description("Why those groups are exposed. Empty clears it.")),
-			mcp.WithString("rights", mcp.Description(riskScenarioRightsDoc+listArgNote)),
-			mcp.WithString("harmVectors", mcp.Description("Harm vectors, or benefit vectors."+listArgNote)),
+			mcp.WithString("rights", mcp.Description(riskScenarioRightsDoc+riskScenarioOptionsNote+listArgNote)),
+			mcp.WithString("harmVectors", mcp.Description("Harm vectors, or benefit vectors."+riskScenarioOptionsNote+listArgNote)),
 			mcp.WithString("harmVectorsDescription", mcp.Description("The vectors in prose. Empty clears it.")),
 			hmcp.InGroup(hmcp.GroupConfiguring),
 			hmcp.WithRisk(hmcp.RiskWrite),
@@ -375,15 +386,18 @@ func (h *projectHandler) registerRiskFrameworkTools() {
 	h.reg.RegisterTool(
 		mcp.NewTool("system_project_risk_framework_lookup",
 			mcp.WithDescription(
-				"Look up a project's custom risk frameworks — the instruments its risk scenarios are assessed "+
-					"against when the built-in fundamental-rights framework (handle \"rights\") does not fit: a "+
-					"sector regulation, a biodiversity convention, a company code. Provide 'riskFrameworkID' to "+
-					"fetch one in full (values, parties, groups, triggers, vectors); omit it to list. The built-in "+
-					"\"rights\" framework has no row and is never listed, but is always available to scenarios.",
+				"Look up the risk frameworks a project's scenarios are assessed against: the built-in "+
+					"fundamental-rights framework (handle \"rights\", the EU Charter FRIA taxonomy, always available) "+
+					"and the project's custom ones — a sector regulation, a biodiversity convention, a company code. "+
+					"Send handle \"rights\" for the built-in framework in full, or 'riskFrameworkID' for a custom one; "+
+					"omit both to list, the built-in framework first (marked builtIn, with no ID). In full, every "+
+					"option (values, parties, groups, triggers, vectors) carries a 'key' and a 'label'; a scenario "+
+					"stores the 'key' — a taxonomy key under \"rights\", the label itself under a custom framework. "+
+					"Call this before writing a scenario's option lists.",
 			),
 			mcp.WithString("projectID", mcp.Required(), mcp.Description(projectIDArgDoc)),
 			mcp.WithString("riskFrameworkID", mcp.Description("Risk framework ID as a string. Omit to list instead.")),
-			mcp.WithString("handle", mcp.Description("List filter: the framework with this handle.")),
+			mcp.WithString("handle", mcp.Description("\"rights\" returns the built-in framework in full; any other handle filters the list to that custom framework.")),
 			mcp.WithString("query", mcp.Description("List filter: matches the name or handle.")),
 			mcp.WithString("limit", mcp.Description("Maximum results, default 50, capped at 200.")),
 			mcp.WithString("pageCursor", mcp.Description("Cursor from a previous response, to fetch the next page.")),

@@ -93,12 +93,14 @@ Every entry starts with status `draft`.
 
 ### 4. Risk scenarios
 
-Tools: `system_project_risk_scenario_lookup`, `system_project_risk_scenario_create`, `system_project_risk_scenario_update`, `system_project_risk_scenario_delete`; for custom frameworks `system_project_risk_framework_lookup`, `system_project_risk_framework_create`, `system_project_risk_framework_update`, `system_project_risk_framework_delete`.
+Tools: `system_project_risk_scenario_lookup`, `system_project_risk_scenario_create`, `system_project_risk_scenario_update`, `system_project_risk_scenario_delete`; `system_project_risk_framework_lookup` for any framework's options; for custom frameworks `system_project_risk_framework_create`, `system_project_risk_framework_update`, `system_project_risk_framework_delete`.
 
 Every scenario sits under a framework — the instrument it is assessed against — named by its handle in `framework`.
 
-- **`rights` is the default.** The built-in framework: fundamental rights under the EU Charter, the FRIA taxonomy. It has no row and is always available.
+- **`rights` is the default.** The built-in framework: fundamental rights under the EU Charter, the FRIA taxonomy. It has no row and is always available; `system_project_risk_framework_lookup` with `handle: "rights"` returns it in full.
 - **A custom framework when the context calls for one.** When the user's application answers to another instrument — a sector regulation, a biodiversity convention, a company code — propose a custom framework first: its handle and name, the values it protects grouped by chapter, the parties it can affect, its priority groups, and its harm triggers and vectors plus its benefit enablers and vectors. Confirm it with the user, create it with `system_project_risk_framework_create`, then write scenarios with `framework` set to its handle.
+
+**Look up the framework before writing scenarios.** Call `system_project_risk_framework_lookup` for it — `handle: "rights"` for the built-in one, `riskFrameworkID` for a custom one. Every option it returns carries a `key` and a `label`; the option lists below store the **`key`**: a taxonomy key such as `humanDignity` under `rights` (never its label, never a paraphrase), the option's label under a custom framework. A value that is not a key of the scenario's framework is refused.
 
 Scenarios derive from the purpose and the policies. Both kinds exist: `harm` — what the application could do to people — and `benefit` — what it is for. For each:
 
@@ -106,10 +108,10 @@ Scenarios derive from the purpose and the policies. Both kinds exist: `harm` —
 - **framework** — `rights` or a custom framework's handle.
 - **kind** — `harm` or `benefit`.
 - **description** — what happens, to whom, and how.
-- **triggerTypes** and **harmVectors** — the framework's harm triggers and vectors, or its benefit enablers and vectors for a benefit.
-- **impactedParties** — the framework's parties.
-- **rights** — the framework values the scenario touches, whatever the framework.
-- **vulnerableGroups** — the framework's priority groups, whatever the framework.
+- **triggerTypes** and **harmVectors** — keys from the framework's `triggersHarm` and `vectorsHarm`, or `triggersBenefit` and `vectorsBenefit` for a benefit (`rights` has no benefit enablers or vectors).
+- **impactedParties** — keys from the framework's `parties`.
+- **rights** — keys from the framework's `values`, whatever the framework.
+- **vulnerableGroups** — keys from the framework's `groups`, whatever the framework.
 - **severity** — `low`, `medium`, `high` or `critical`.
 
 A framework cannot be deleted while a scenario names it, and its handle cannot change while one does.

@@ -675,6 +675,9 @@ func (h *projectHandler) riskScenarioCreate(ctx context.Context, req mcp.CallToo
 	if err = applyRiskScenarioArgs(s, args); err != nil {
 		return nil, err
 	}
+	if err = checkScenarioOptions(ctx, projectID, s, args, true); err != nil {
+		return nil, err
+	}
 
 	if s, err = riskScenarioService().Create(ctx, s); err != nil {
 		return nil, toolkit.Errf("risk scenario creation", err)
@@ -701,6 +704,9 @@ func (h *projectHandler) riskScenarioUpdate(ctx context.Context, req mcp.CallToo
 	}
 	s = s.Clone()
 	if err = applyRiskScenarioArgs(s, args); err != nil {
+		return nil, err
+	}
+	if err = checkScenarioOptions(ctx, projectID, s, args, false); err != nil {
 		return nil, err
 	}
 
@@ -782,38 +788,198 @@ func applyRiskScenarioArgs(s *sysTypes.ProjectFriaScenario, args map[string]any)
 	return nil
 }
 
+// scenarioOptionFields are the scenario lists that hold framework options,
+// each with the framework list it picks from for a harm and for a benefit.
+var scenarioOptionFields = []struct{ field, harm, benefit string }{
+	{"triggerTypes", "triggersHarm", "triggersBenefit"},
+	{"impactedParties", "parties", "parties"},
+	{"vulnerableGroups", "groups", "groups"},
+	{"rights", "values", "values"},
+	{"harmVectors", "vectorsHarm", "vectorsBenefit"},
+}
+
+// checkScenarioOptions refuses a scenario list holding a value that is not an
+// option key of the scenario's framework. It checks the lists sent, and every
+// list a change of framework or kind reinterprets; a stored list the call
+// leaves alone is not re-judged.
+func checkScenarioOptions(ctx context.Context, projectID uint64, s *sysTypes.ProjectFriaScenario, args map[string]any, all bool) error {
+	kindSent := args["kind"] != nil
+	all = all || args["framework"] != nil
+
+	var fw *riskFrameworkDetail
+	for _, f := range scenarioOptionFields {
+		sent := args[f.field] != nil
+		kindBound := f.harm != f.benefit
+		values := scenarioOptionList(s, f.field)
+		if len(values) == 0 || !(all || sent || (kindSent && kindBound)) {
+			continue
+		}
+
+		if fw == nil {
+			var err error
+			if fw, err = scenarioFrameworkOptions(ctx, projectID, scenarioFramework(s)); err != nil {
+				return err
+			}
+		}
+
+		source := f.harm
+		if scenarioKind(s) == "benefit" {
+			source = f.benefit
+		}
+		keys := fw.optionKeys(source)
+
+		var unknown []string
+		for _, v := range values {
+			if !keys[v] {
+				unknown = append(unknown, strconv.Quote(v))
+			}
+		}
+		if len(unknown) > 0 {
+			return fmt.Errorf("%s holds %s, not an option key of the %q framework's %s; call "+
+				"system_project_risk_framework_lookup with %s and send each chosen option's key",
+				f.field, strings.Join(unknown, ", "), fw.Handle, source, fw.lookupArg())
+		}
+	}
+	return nil
+}
+
+func scenarioOptionList(s *sysTypes.ProjectFriaScenario, field string) []string {
+	switch field {
+	case "triggerTypes":
+		return s.Meta.TriggerTypes
+	case "impactedParties":
+		return s.Meta.ImpactedParties
+	case "vulnerableGroups":
+		return s.Meta.VulnerableGroups
+	case "rights":
+		return s.Meta.Rights
+	case "harmVectors":
+		return s.Meta.HarmVectors
+	}
+	return nil
+}
+
+// scenarioFrameworkOptions resolves the framework a scenario names: the
+// built-in one, or the project's custom framework with that handle.
+func scenarioFrameworkOptions(ctx context.Context, projectID uint64, handle string) (*riskFrameworkDetail, error) {
+	if strings.EqualFold(handle, sysTypes.ProjectRiskFrameworkRights) {
+		d := rightsFrameworkDetail()
+		return &d, nil
+	}
+
+	set, _, err := riskFrameworkService().Search(ctx, sysTypes.ProjectRiskFrameworkFilter{ProjectID: projectID, Handle: handle})
+	if err != nil {
+		return nil, toolkit.Errf("risk framework lookup", err)
+	}
+	for _, fw := range set {
+		if fw.ProjectID == projectID && strings.EqualFold(fw.Handle, handle) {
+			d := newRiskFrameworkDetail(fw)
+			return &d, nil
+		}
+	}
+	return nil, fmt.Errorf("framework %q is not a framework of project %d; call system_project_risk_framework_lookup "+
+		"for the handles it has (\"rights\" is always one)", handle, projectID)
+}
+
+// optionKeys is the set of keys a scenario may store from one of the
+// framework's option lists, named as the lookup tool names it.
+func (d *riskFrameworkDetail) optionKeys(source string) map[string]bool {
+	keys := map[string]bool{}
+	add := func(oo []riskFrameworkOptionOut) {
+		for _, o := range oo {
+			keys[o.Key] = true
+		}
+	}
+	switch source {
+	case "values":
+		for _, v := range d.Values {
+			keys[v.Key] = true
+		}
+	case "groups":
+		for _, g := range d.Groups {
+			keys[g.Key] = true
+		}
+	case "parties":
+		add(d.Parties)
+	case "triggersHarm":
+		add(d.TriggersHarm)
+	case "vectorsHarm":
+		add(d.VectorsHarm)
+	case "triggersBenefit":
+		add(d.TriggersBenefit)
+	case "vectorsBenefit":
+		add(d.VectorsBenefit)
+	}
+	return keys
+}
+
+// lookupArg is how system_project_risk_framework_lookup fetches this
+// framework in full.
+func (d *riskFrameworkDetail) lookupArg() string {
+	if d.BuiltIn {
+		return fmt.Sprintf("handle %q", d.Handle)
+	}
+	return fmt.Sprintf("riskFrameworkID %q", d.RiskFrameworkID)
+}
+
 func riskLinks(projectID uint64) map[string]string {
 	return map[string]string{"url": weburl.ProjectRiskScenarios(projectID)}
 }
 
 // --- risk frameworks ---
 
+// riskFrameworkDetail is one framework as the tools return it. Every option a
+// scenario can pick carries the key the scenario stores: a taxonomy key under
+// the built-in framework, the option's label under a custom one.
 type riskFrameworkDetail struct {
-	RiskFrameworkID string                                `json:"riskFrameworkID"`
-	ProjectID       string                                `json:"projectID"`
-	Handle          string                                `json:"handle"`
-	Name            string                                `json:"name"`
-	Short           string                                `json:"short,omitempty"`
-	Subtitle        string                                `json:"subtitle,omitempty"`
-	Icon            string                                `json:"icon,omitempty"`
-	Color           string                                `json:"color,omitempty"`
-	Chapters        []string                              `json:"chapters"`
-	Values          []sysTypes.ProjectRiskFrameworkValue  `json:"values"`
-	Parties         []string                              `json:"parties"`
-	Groups          []sysTypes.ProjectRiskFrameworkGroup  `json:"groups"`
-	TriggersHarm    []sysTypes.ProjectRiskFrameworkOption `json:"triggersHarm"`
-	VectorsHarm     []sysTypes.ProjectRiskFrameworkOption `json:"vectorsHarm"`
-	TriggersBenefit []sysTypes.ProjectRiskFrameworkOption `json:"triggersBenefit"`
-	VectorsBenefit  []sysTypes.ProjectRiskFrameworkOption `json:"vectorsBenefit"`
-	FramingHarm     string                                `json:"framingHarm,omitempty"`
-	FramingBenefit  string                                `json:"framingBenefit,omitempty"`
-	Labels          map[string]string                     `json:"labels,omitempty"`
-	CreatedAt       time.Time                             `json:"createdAt"`
-	UpdatedAt       *time.Time                            `json:"updatedAt,omitempty"`
+	RiskFrameworkID string                   `json:"riskFrameworkID,omitempty"`
+	ProjectID       string                   `json:"projectID,omitempty"`
+	Handle          string                   `json:"handle"`
+	Name            string                   `json:"name"`
+	BuiltIn         bool                     `json:"builtIn,omitempty"`
+	Short           string                   `json:"short,omitempty"`
+	Subtitle        string                   `json:"subtitle,omitempty"`
+	Icon            string                   `json:"icon,omitempty"`
+	Color           string                   `json:"color,omitempty"`
+	Chapters        []string                 `json:"chapters"`
+	Values          []riskFrameworkValueOut  `json:"values"`
+	Parties         []riskFrameworkOptionOut `json:"parties"`
+	Groups          []riskFrameworkGroupOut  `json:"groups"`
+	TriggersHarm    []riskFrameworkOptionOut `json:"triggersHarm"`
+	VectorsHarm     []riskFrameworkOptionOut `json:"vectorsHarm"`
+	TriggersBenefit []riskFrameworkOptionOut `json:"triggersBenefit"`
+	VectorsBenefit  []riskFrameworkOptionOut `json:"vectorsBenefit"`
+	FramingHarm     string                   `json:"framingHarm,omitempty"`
+	FramingBenefit  string                   `json:"framingBenefit,omitempty"`
+	Labels          map[string]string        `json:"labels,omitempty"`
+	CreatedAt       *time.Time               `json:"createdAt,omitempty"`
+	UpdatedAt       *time.Time               `json:"updatedAt,omitempty"`
 }
 
+type (
+	riskFrameworkValueOut struct {
+		Key     string `json:"key"`
+		Chapter string `json:"chapter,omitempty"`
+		Label   string `json:"label"`
+		Ref     string `json:"ref,omitempty"`
+	}
+
+	riskFrameworkGroupOut struct {
+		Key   string `json:"key"`
+		Label string `json:"label"`
+		Note  string `json:"note,omitempty"`
+	}
+
+	riskFrameworkOptionOut struct {
+		Key   string `json:"key"`
+		Label string `json:"label"`
+		Blurb string `json:"blurb,omitempty"`
+		Icon  string `json:"icon,omitempty"`
+	}
+)
+
 func newRiskFrameworkDetail(fw *sysTypes.ProjectRiskFramework) riskFrameworkDetail {
-	return riskFrameworkDetail{
+	d := riskFrameworkDetail{
 		RiskFrameworkID: idStr(fw.ID),
 		ProjectID:       idStr(fw.ProjectID),
 		Handle:          fw.Handle,
@@ -823,25 +989,82 @@ func newRiskFrameworkDetail(fw *sysTypes.ProjectRiskFramework) riskFrameworkDeta
 		Icon:            fw.Meta.Icon,
 		Color:           fw.Meta.Color,
 		Chapters:        nonNil(fw.Meta.Chapters),
-		Values:          nonNil(fw.Meta.Values),
-		Parties:         nonNil(fw.Meta.Parties),
-		Groups:          nonNil(fw.Meta.Groups),
-		TriggersHarm:    nonNil(fw.Meta.TriggersHarm),
-		VectorsHarm:     nonNil(fw.Meta.VectorsHarm),
-		TriggersBenefit: nonNil(fw.Meta.TriggersBenefit),
-		VectorsBenefit:  nonNil(fw.Meta.VectorsBenefit),
+		Values:          make([]riskFrameworkValueOut, 0, len(fw.Meta.Values)),
+		Parties:         make([]riskFrameworkOptionOut, 0, len(fw.Meta.Parties)),
+		Groups:          make([]riskFrameworkGroupOut, 0, len(fw.Meta.Groups)),
+		TriggersHarm:    customOptions(fw.Meta.TriggersHarm),
+		VectorsHarm:     customOptions(fw.Meta.VectorsHarm),
+		TriggersBenefit: customOptions(fw.Meta.TriggersBenefit),
+		VectorsBenefit:  customOptions(fw.Meta.VectorsBenefit),
 		FramingHarm:     fw.Meta.FramingHarm,
 		FramingBenefit:  fw.Meta.FramingBenefit,
 		Labels:          fw.Meta.Labels,
-		CreatedAt:       fw.CreatedAt,
+		CreatedAt:       &fw.CreatedAt,
 		UpdatedAt:       fw.UpdatedAt,
 	}
+	for _, v := range fw.Meta.Values {
+		d.Values = append(d.Values, riskFrameworkValueOut{Key: v.Label, Chapter: v.Chapter, Label: v.Label, Ref: v.Ref})
+	}
+	for _, p := range fw.Meta.Parties {
+		d.Parties = append(d.Parties, riskFrameworkOptionOut{Key: p, Label: p})
+	}
+	for _, g := range fw.Meta.Groups {
+		d.Groups = append(d.Groups, riskFrameworkGroupOut{Key: g.Label, Label: g.Label, Note: g.Note})
+	}
+	return d
+}
+
+func customOptions(oo []sysTypes.ProjectRiskFrameworkOption) []riskFrameworkOptionOut {
+	out := make([]riskFrameworkOptionOut, 0, len(oo))
+	for _, o := range oo {
+		out = append(out, riskFrameworkOptionOut{Key: o.Label, Label: o.Label, Blurb: o.Blurb, Icon: o.Icon})
+	}
+	return out
+}
+
+// rightsFrameworkDetail is the built-in framework in the shape of a custom
+// one. It has no benefit enablers or vectors.
+func rightsFrameworkDetail() riskFrameworkDetail {
+	chapter := make(map[string]string, len(rightsChapters))
+	d := riskFrameworkDetail{
+		Handle:          sysTypes.ProjectRiskFrameworkRights,
+		Name:            rightsFrameworkName,
+		BuiltIn:         true,
+		Chapters:        make([]string, 0, len(rightsChapters)),
+		Values:          make([]riskFrameworkValueOut, 0, len(rightsValues)),
+		Parties:         rightsOptions(rightsParties),
+		Groups:          make([]riskFrameworkGroupOut, 0, len(rightsGroups)),
+		TriggersHarm:    rightsOptions(rightsTriggers),
+		VectorsHarm:     rightsOptions(rightsVectors),
+		TriggersBenefit: []riskFrameworkOptionOut{},
+		VectorsBenefit:  []riskFrameworkOptionOut{},
+	}
+	for _, c := range rightsChapters {
+		chapter[c.Key] = c.Label
+		d.Chapters = append(d.Chapters, c.Label)
+	}
+	for _, v := range rightsValues {
+		d.Values = append(d.Values, riskFrameworkValueOut{Key: v.Key, Chapter: chapter[v.Chapter], Label: v.Label, Ref: v.Ref})
+	}
+	for _, g := range rightsGroups {
+		d.Groups = append(d.Groups, riskFrameworkGroupOut{Key: g.Key, Label: g.Label})
+	}
+	return d
+}
+
+func rightsOptions(oo []rightsOption) []riskFrameworkOptionOut {
+	out := make([]riskFrameworkOptionOut, 0, len(oo))
+	for _, o := range oo {
+		out = append(out, riskFrameworkOptionOut{Key: o.Key, Label: o.Label})
+	}
+	return out
 }
 
 type riskFrameworkItem struct {
-	RiskFrameworkID string `json:"riskFrameworkID"`
+	RiskFrameworkID string `json:"riskFrameworkID,omitempty"`
 	Handle          string `json:"handle"`
 	Name            string `json:"name"`
+	BuiltIn         bool   `json:"builtIn,omitempty"`
 	Short           string `json:"short,omitempty"`
 	Values          int    `json:"values"`
 }
@@ -869,6 +1092,9 @@ func (h *projectHandler) riskFrameworkLookup(ctx context.Context, req mcp.CallTo
 		Handle:    strings.TrimSpace(toolkit.Str(args, "handle")),
 		Query:     toolkit.Str(args, "query"),
 	}
+	if strings.EqualFold(f.Handle, sysTypes.ProjectRiskFrameworkRights) {
+		return toolkit.JSONResultWith(rightsFrameworkDetail(), riskLinks(projectID))
+	}
 	if f.Paging, err = paging(args); err != nil {
 		return nil, err
 	}
@@ -878,7 +1104,15 @@ func (h *projectHandler) riskFrameworkLookup(ctx context.Context, req mcp.CallTo
 		return nil, toolkit.Errf("risk framework list", err)
 	}
 
-	items := make([]riskFrameworkItem, 0, len(set))
+	items := make([]riskFrameworkItem, 0, len(set)+1)
+	if f.Handle == "" && f.PageCursor == nil && listsRightsFramework(f.Query) {
+		items = append(items, riskFrameworkItem{
+			Handle:  sysTypes.ProjectRiskFrameworkRights,
+			Name:    rightsFrameworkName,
+			BuiltIn: true,
+			Values:  len(rightsValues),
+		})
+	}
 	for _, fw := range set {
 		items = append(items, riskFrameworkItem{
 			RiskFrameworkID: idStr(fw.ID),
@@ -891,12 +1125,17 @@ func (h *projectHandler) riskFrameworkLookup(ctx context.Context, req mcp.CallTo
 
 	return toolkit.JSONResultWith(map[string]any{
 		"riskFrameworks": items,
-		"builtIn": []map[string]string{{
-			"handle": sysTypes.ProjectRiskFrameworkRights,
-			"name":   "Fundamental rights (EU Charter; the FRIA taxonomy)",
-		}},
 		"nextPageCursor": out.NextPage,
 	}, riskLinks(projectID))
+}
+
+// listsRightsFramework reports whether a list query matches the built-in
+// framework, the way the store matches a custom one's name or handle.
+func listsRightsFramework(q string) bool {
+	q = strings.ToLower(strings.TrimSpace(q))
+	return q == "" ||
+		strings.Contains(sysTypes.ProjectRiskFrameworkRights, q) ||
+		strings.Contains(strings.ToLower(rightsFrameworkName), q)
 }
 
 func (h *projectHandler) riskFrameworkCreate(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {

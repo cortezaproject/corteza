@@ -1112,12 +1112,12 @@ Delete a custom risk framework from a draft project. Refused while any scenario 
 
 <Badge type="tip" text="Reads" /> Listed under `/api/mcp/configuring`.
 
-Look up a project's custom risk frameworks — the instruments its risk scenarios are assessed against when the built-in fundamental-rights framework (handle "rights") does not fit: a sector regulation, a biodiversity convention, a company code. Provide 'riskFrameworkID' to fetch one in full (values, parties, groups, triggers, vectors); omit it to list. The built-in "rights" framework has no row and is never listed, but is always available to scenarios.
+Look up the risk frameworks a project's scenarios are assessed against: the built-in fundamental-rights framework (handle "rights", the EU Charter FRIA taxonomy, always available) and the project's custom ones — a sector regulation, a biodiversity convention, a company code. Send handle "rights" for the built-in framework in full, or 'riskFrameworkID' for a custom one; omit both to list, the built-in framework first (marked builtIn, with no ID). In full, every option (values, parties, groups, triggers, vectors) carries a 'key' and a 'label'; a scenario stores the 'key' — a taxonomy key under "rights", the label itself under a custom framework. Call this before writing a scenario's option lists.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
 | `projectID` | string | Yes | ID of the project the record belongs to, as a string: the draft revision's own ID, as system_project_lookup returns it. |
-| `handle` | string |  | List filter: the framework with this handle. |
+| `handle` | string |  | "rights" returns the built-in framework in full; any other handle filters the list to that custom framework. |
 | `limit` | string |  | Maximum results, default 50, capped at 200. |
 | `pageCursor` | string |  | Cursor from a previous response, to fetch the next page. |
 | `query` | string |  | List filter: matches the name or handle. |
@@ -1155,7 +1155,7 @@ Change a custom risk framework of a draft project. Only the arguments you send c
 
 <Badge type="warning" text="Writes" /> Listed under `/api/mcp/configuring`.
 
-Create a risk scenario in a draft project. Every scenario sits under a framework, named by its handle in 'framework': "rights" (the default, the built-in fundamental-rights framework) or a custom framework of this project — create that first with system_project_risk_framework_create. 'kind' is harm (default) or benefit. 'rights' holds the selected framework values and 'vulnerableGroups' the priority groups, whichever the framework. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and Claude writes only to that draft.
+Create a risk scenario in a draft project. Every scenario sits under a framework, named by its handle in 'framework': "rights" (the default, the built-in fundamental-rights framework) or a custom framework of this project — create that first with system_project_risk_framework_create. 'kind' is harm (default) or benefit. 'rights' holds the selected framework values and 'vulnerableGroups' the priority groups, whichever the framework. Before writing option lists, call system_project_risk_framework_lookup for the framework (handle "rights" for the built-in one, 'riskFrameworkID' for a custom one) and store each chosen option's 'key' — a taxonomy key such as "humanDignity" under "rights", the option's label under a custom framework. Lists holding anything else are refused. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and Claude writes only to that draft.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -1164,15 +1164,15 @@ Create a risk scenario in a draft project. Every scenario sits under a framework
 | `aiSystemID` | string |  | ID of the project AI system the scenario concerns, as a string, when one exists. |
 | `description` | string |  | What happens, to whom, and how. |
 | `framework` | string |  | Handle of the framework the scenario is written under: "rights" — the built-in fundamental-rights framework (EU Charter; the FRIA taxonomy) — or the handle of one of this project's custom frameworks from system_project_risk_framework_lookup. A handle, never a name or an ID; an unknown handle is refused. Defaults to "rights". |
-| `harmVectors` | string |  | How it reaches people — the framework's harm vectors, or benefit vectors for a benefit. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
+| `harmVectors` | string |  | How it reaches people — the framework's harm vectors, or benefit vectors for a benefit. Each item is an option's 'key' as system_project_risk_framework_lookup returns it for the scenario's framework; a value that is not one is refused. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
 | `harmVectorsDescription` | string |  | The vectors in prose. |
-| `impactedParties` | string |  | Who is affected — the framework's parties. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
+| `impactedParties` | string |  | Who is affected — the framework's parties. Each item is an option's 'key' as system_project_risk_framework_lookup returns it for the scenario's framework; a value that is not one is refused. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
 | `kind` | string |  | harm (default) or benefit. |
-| `rights` | string |  | The framework values the scenario touches: fundamental rights under "rights", the framework's own values under a custom framework. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
+| `rights` | string |  | The framework values the scenario touches: fundamental rights under "rights", the framework's own values under a custom framework. Each item is an option's 'key' as system_project_risk_framework_lookup returns it for the scenario's framework; a value that is not one is refused. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
 | `severity` | string |  | low, medium, high or critical. |
 | `triggerDescription` | string |  | The trigger in prose. |
-| `triggerTypes` | string |  | What sets it off — the framework's harm triggers, or benefit enablers for a benefit. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
-| `vulnerableGroups` | string |  | Priority groups affected — vulnerable groups under "rights", the framework's own groups under a custom framework. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
+| `triggerTypes` | string |  | What sets it off — the framework's harm triggers, or benefit enablers for a benefit. Each item is an option's 'key' as system_project_risk_framework_lookup returns it for the scenario's framework; a value that is not one is refused. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
+| `vulnerableGroups` | string |  | Priority groups affected — vulnerable groups under "rights", the framework's own groups under a custom framework. Each item is an option's 'key' as system_project_risk_framework_lookup returns it for the scenario's framework; a value that is not one is refused. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
 | `vulnerableGroupsNotes` | string |  | Why those groups are exposed. |
 
 ### `system_project_risk_scenario_delete` {#system_project_risk_scenario_delete}
@@ -1206,7 +1206,7 @@ Look up a project's risk scenarios — what the application could do to people (
 
 <Badge type="warning" text="Writes" /> Listed under `/api/mcp/configuring`.
 
-Change a risk scenario of a draft project. Only the arguments you send change; every other field, list included, keeps its stored value. 'framework' is a framework handle ("rights" or a custom one of this project), 'kind' harm|benefit, 'severity' low|medium|high|critical. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and Claude writes only to that draft.
+Change a risk scenario of a draft project. Only the arguments you send change; every other field, list included, keeps its stored value. 'framework' is a framework handle ("rights" or a custom one of this project), 'kind' harm|benefit, 'severity' low|medium|high|critical. Before writing option lists, call system_project_risk_framework_lookup for the framework (handle "rights" for the built-in one, 'riskFrameworkID' for a custom one) and store each chosen option's 'key' — a taxonomy key such as "humanDignity" under "rights", the option's label under a custom framework. Lists holding anything else are refused. Changing 'framework' or 'kind' re-checks the stored lists it reinterprets. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and Claude writes only to that draft.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -1215,16 +1215,16 @@ Change a risk scenario of a draft project. Only the arguments you send change; e
 | `aiSystemID` | string |  | AI system ID as a string. Empty unlinks it. |
 | `description` | string |  | What happens, to whom, and how. Empty clears it. |
 | `framework` | string |  | Handle of the framework the scenario is written under: "rights" — the built-in fundamental-rights framework (EU Charter; the FRIA taxonomy) — or the handle of one of this project's custom frameworks from system_project_risk_framework_lookup. A handle, never a name or an ID; an unknown handle is refused. |
-| `harmVectors` | string |  | Harm vectors, or benefit vectors. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
+| `harmVectors` | string |  | Harm vectors, or benefit vectors. Each item is an option's 'key' as system_project_risk_framework_lookup returns it for the scenario's framework; a value that is not one is refused. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
 | `harmVectorsDescription` | string |  | The vectors in prose. Empty clears it. |
-| `impactedParties` | string |  | Who is affected. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
+| `impactedParties` | string |  | Who is affected. Each item is an option's 'key' as system_project_risk_framework_lookup returns it for the scenario's framework; a value that is not one is refused. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
 | `kind` | string |  | harm or benefit. |
-| `rights` | string |  | The framework values the scenario touches: fundamental rights under "rights", the framework's own values under a custom framework. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
+| `rights` | string |  | The framework values the scenario touches: fundamental rights under "rights", the framework's own values under a custom framework. Each item is an option's 'key' as system_project_risk_framework_lookup returns it for the scenario's framework; a value that is not one is refused. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
 | `severity` | string |  | low, medium, high or critical. Empty clears it. |
 | `title` | string |  | New title. Cannot be emptied. |
 | `triggerDescription` | string |  | The trigger in prose. Empty clears it. |
-| `triggerTypes` | string |  | Triggers, or benefit enablers. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
-| `vulnerableGroups` | string |  | Priority groups affected — vulnerable groups under "rights", the framework's own groups under a custom framework. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
+| `triggerTypes` | string |  | Triggers, or benefit enablers. Each item is an option's 'key' as system_project_risk_framework_lookup returns it for the scenario's framework; a value that is not one is refused. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
+| `vulnerableGroups` | string |  | Priority groups affected — vulnerable groups under "rights", the framework's own groups under a custom framework. Each item is an option's 'key' as system_project_risk_framework_lookup returns it for the scenario's framework; a value that is not one is refused. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
 | `vulnerableGroupsNotes` | string |  | Why those groups are exposed. Empty clears it. |
 
 ### `system_project_sensitive_data_create` {#system_project_sensitive_data_create}
