@@ -1240,7 +1240,7 @@ func applyRiskFrameworkArgs(fw *sysTypes.ProjectRiskFramework, args map[string]a
 	if err = setList(args, "values", &fw.Meta.Values); err != nil {
 		return
 	}
-	if err = setList(args, "parties", &fw.Meta.Parties); err != nil {
+	if err = setNameList(args, "parties", &fw.Meta.Parties); err != nil {
 		return
 	}
 	if err = setList(args, "groups", &fw.Meta.Groups); err != nil {
@@ -1445,6 +1445,43 @@ func setList[T any](args map[string]any, key string, dst *[]T) error {
 		return err
 	}
 	*dst = out
+	return nil
+}
+
+// setNameList is setList for a list of names that also accepts the
+// {key,label} objects the lookup returns, so lookup output round-trips.
+func setNameList(args map[string]any, key string, dst *[]string) error {
+	var out []nameOrOption
+	present, err := decodeJSONArg(args, key, "a JSON array of names", &out)
+	if err != nil || !present {
+		return err
+	}
+	names := make([]string, 0, len(out))
+	for _, n := range out {
+		names = append(names, string(n))
+	}
+	*dst = names
+	return nil
+}
+
+// nameOrOption decodes a plain string, or an option object by its label (else key).
+type nameOrOption string
+
+func (n *nameOrOption) UnmarshalJSON(b []byte) error {
+	var s string
+	if err := json.Unmarshal(b, &s); err == nil {
+		*n = nameOrOption(s)
+		return nil
+	}
+	var o struct{ Key, Label string }
+	if err := json.Unmarshal(b, &o); err != nil {
+		return err
+	}
+	if o.Label != "" {
+		*n = nameOrOption(o.Label)
+	} else {
+		*n = nameOrOption(o.Key)
+	}
 	return nil
 }
 

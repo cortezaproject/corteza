@@ -231,3 +231,20 @@ func TestRiskScenarioOptionsAreCheckedAgainstTheFramework(t *testing.T) {
 		assert.Len(t, fakes.scenarios.updated, 1)
 	})
 }
+
+func TestSetNameList_AcceptsLookupOutput(t *testing.T) {
+	var got []string
+	err := setNameList(map[string]any{"parties": `["Residents", {"key":"Farmers","label":"Farmers"}, {"key":"Only key"}]`}, "parties", &got)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"Residents", "Farmers", "Only key"}
+	if len(got) != len(want) {
+		t.Fatalf("got %v, want %v", got, want)
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Fatalf("got %v, want %v", got, want)
+		}
+	}
+}
