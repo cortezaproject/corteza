@@ -1,0 +1,45 @@
+import { computed, inject, ref, unref } from 'vue'
+
+// One project-scoped register on the backend: list, save (create or update
+// by whether the record has an id) and delete. `fromApi` maps a row to the
+// flat record the views edit; `toPayload` maps it back to the request body.
+export function useRecords(project, { list, create, update, remove, idKey, fromApi, toPayload }) {
+  const $SystemAPI = inject('$SystemAPI')
+
+  const items = ref([])
+  const loading = ref(false)
+  const loaded = ref(false)
+  const projectID = computed(() => String(unref(project)?.projectID || ''))
+
+  async function load() {
+    loading.value = true
+    try {
+      const { set = [] } = await $SystemAPI[list]({ projectID: projectID.value, limit: 500 })
+      items.value = (set || []).map(fromApi)
+      loaded.value = true
+    } finally {
+      loading.value = false
+    }
+  }
+
+  async function save(record) {
+    const body = { projectID: projectID.value, ...toPayload(record) }
+    const raw = record.id
+      ? await $SystemAPI[update]({ ...body, [idKey]: record.id })
+      : await $SystemAPI[create](body)
+    const saved = fromApi(raw)
+    const at = items.value.findIndex(r => r.id === saved.id)
+    if (at < 0) items.value.push(saved)
+    else items.value.splice(at, 1, saved)
+    return saved
+  }
+
+  async function destroy(id) {
+    await $SystemAPI[remove]({ projectID: projectID.value, [idKey]: id })
+    items.value = items.value.filter(r => r.id !== id)
+  }
+
+  const byId = id => items.value.find(r => r.id === String(id)) || null
+
+  return { items, loading, loaded, load, save, destroy, byId }
+}

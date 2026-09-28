@@ -1615,6 +1615,69 @@ console:
     save: Save
     cancel: Cancel
     failed: The project could not be saved
+  record:
+    save: Save
+    saved: Saved
+    saveFailed: The record could not be saved
+    deleteFailed: The record could not be deleted
+    loadFailed: This register could not be loaded
+    notFound: This record does not exist, or it has been deleted.
+    noOwner: No owner
+  register:
+    all: All
+    allStatuses: All statuses
+    shown: '{shown} of {total} shown'
+    none: Nothing matches these filters.
+    created: Created {when}
+    updated: Updated {when} by {who}
+    unsaved: Not saved yet. Fill in the fields and save to add it to the register.
+  policies:
+    new: New policy
+    search: Search policies…
+    allKinds: All formats
+    empty: No policies yet. Write the first one to govern this project.
+    back: All policies
+    untitled: Untitled policy
+    delete: Delete policy
+    deleteConfirm: Delete “{title}”? Its revision history is deleted with it.
+    rev: Rev {version}
+    noContent: No content yet.
+    titlePlaceholder: e.g. Human Oversight Policy
+    bodyPlaceholder: "Write the policy. Number the clauses (1. Scope, 2. Use, …) so revisions can be cited."
+    clauseCount: 'No numbered clauses yet | 1 numbered clause | {count} numbered clauses'
+    pdfNote: This policy is a signed PDF recorded as evidence. Uploading or replacing the file is not available in the console yet.
+    record: Record
+    history: Revision history
+    noHistory: No revisions recorded yet.
+    fields:
+      title: Policy title
+      category: Category
+      status: Status
+      appVersion: Applies to project version
+      owner: Policy owner
+      body: Policy content
+    categories:
+      use-conduct: Use & conduct
+      data: Data
+      oversight: Oversight
+      assessments: Assessments
+      security: Security
+      procurement: Procurement
+    statuses:
+      draft: Draft
+      active: Active
+      archived: Archived
+    kinds:
+      text: Text
+      pdf: PDF
+    changes:
+      created: Created
+      title: Title changed
+      category: Category changed
+      status: Status changed
+      appVersion: Applied to another project version
+      ownerID: Owner changed
+      body: Content edited
   sections:
     members: Project roles and members
     gates: Approval Gates
@@ -1671,7 +1734,7 @@ console:
     clients: The external clients that may call this project.
     connections: Connect the external systems and data sources this project draws on. Pick one from the catalogue and enter its credentials so later steps can reuse it.
     repository: Where this project's code lives, and the security testing recorded against it.
-    policies: The written policies this project is governed by. Draft them here, upload signed PDFs, and keep each one tied to the project version it applies to.
+    policies: The written policies this project is governed by. Draft them here, number their clauses, and keep each one tied to the project version it applies to.
     sensitiveData: One entry per kind of sensitive data this project touches — what it is, whose it is, why it is processed, every place it appears, and how it is handled.
     riskScenarios: What could go wrong, or go right, for the people this project affects. Drafted here from the policies and the project's purpose, re-evaluated in Govern; one shared register.
     agents: Add the AI agents that act within this project. Name each one here, then configure its behaviour, model and access in the agent builder.

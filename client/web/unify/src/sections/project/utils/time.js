@@ -19,3 +19,16 @@ export const relativeTime = (iso, locale) => {
   }
   return rtf.format(0, 'minute')
 }
+
+// "28 Sep 2026, 16:40" for an ISO timestamp; unset reads as nothing.
+export const formatDate = (iso, locale) => {
+  const at = iso ? new Date(iso) : null
+  if (!at || !(at.getTime() > 0)) return ''
+  return at.toLocaleString(locale, {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+}

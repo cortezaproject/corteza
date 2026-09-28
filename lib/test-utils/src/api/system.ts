@@ -29,6 +29,11 @@ export type MockSystemAPI = {
   projectUpdate: MockFn
   projectListMembers: MockFn
   projectListRevisions: MockFn
+  projectPolicyList: MockFn
+  projectPolicyRead: MockFn
+  projectPolicyCreate: MockFn
+  projectPolicyUpdate: MockFn
+  projectPolicyDelete: MockFn
   projectAiSystemList: MockFn
   projectAiSystemRead: MockFn
   projectAiSystemCreate: MockFn
@@ -78,6 +83,13 @@ export function createMockSystemAPI(overrides: Partial<MockSystemAPI> = {}): Moc
     projectUpdate: vi.fn().mockResolvedValue({ projectID: '1' }),
     projectListMembers: vi.fn().mockResolvedValue(listResult()),
     projectListRevisions: vi.fn().mockResolvedValue(listResult()),
+
+    // Project policies. Writes echo an id so mappers produce usable rows.
+    projectPolicyList: vi.fn().mockResolvedValue(listResult()),
+    projectPolicyRead: vi.fn().mockResolvedValue({ projectPolicyID: '1' }),
+    projectPolicyCreate: vi.fn().mockResolvedValue({ projectPolicyID: '1' }),
+    projectPolicyUpdate: vi.fn().mockResolvedValue({ projectPolicyID: '1' }),
+    projectPolicyDelete: vi.fn().mockResolvedValue({}),
 
     // AI systems + FRIA risk scenarios (persisted 2026-07-30). The create/
     // update mocks echo back an id so the store's mappers, which key their
