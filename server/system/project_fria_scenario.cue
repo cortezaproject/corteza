@@ -38,6 +38,11 @@ _project_fria_scenarioDefs: {
 		// 5. AI harm vectors
 		{name: "HarmVectors", slice: true, type: "string", json: "harmVectors,omitempty"},
 		{name: "HarmVectorsDescription", type: "string", json: "harmVectorsDescription,omitempty"},
+
+		// 6. assessment framework the scenario was written under, and whether
+		// it records a harm or a benefit (harm | benefit)
+		{name: "Framework", type: "string", json: "framework,omitempty"},
+		{name: "Kind", type: "string", json: "kind,omitempty"},
 	]}
 }
 

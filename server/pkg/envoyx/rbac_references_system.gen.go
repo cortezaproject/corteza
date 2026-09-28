@@ -335,6 +335,45 @@ func SystemProjectFriaScenarioRbacReferences(projectFriaScenario string) (res *R
 	return
 }
 
+// SystemProjectPolicyRbacReferences generates RBAC references
+//
+// Resources with "envoy: false" are skipped
+//
+// This function is auto-generated
+func SystemProjectPolicyRbacReferences(projectPolicy string) (res *Ref, pp []*Ref, err error) {
+	if projectPolicy != "*" {
+		res = &Ref{ResourceType: types.ProjectPolicyResourceType, Identifiers: MakeIdentifiers(projectPolicy)}
+	}
+
+	return
+}
+
+// SystemProjectSensitiveDataRbacReferences generates RBAC references
+//
+// Resources with "envoy: false" are skipped
+//
+// This function is auto-generated
+func SystemProjectSensitiveDataRbacReferences(projectSensitiveData string) (res *Ref, pp []*Ref, err error) {
+	if projectSensitiveData != "*" {
+		res = &Ref{ResourceType: types.ProjectSensitiveDataResourceType, Identifiers: MakeIdentifiers(projectSensitiveData)}
+	}
+
+	return
+}
+
+// SystemProjectRiskFrameworkRbacReferences generates RBAC references
+//
+// Resources with "envoy: false" are skipped
+//
+// This function is auto-generated
+func SystemProjectRiskFrameworkRbacReferences(projectRiskFramework string) (res *Ref, pp []*Ref, err error) {
+	if projectRiskFramework != "*" {
+		res = &Ref{ResourceType: types.ProjectRiskFrameworkResourceType, Identifiers: MakeIdentifiers(projectRiskFramework)}
+	}
+
+	return
+}
+
 // SystemProjectIncidentRbacReferences generates RBAC references
 //
 // Resources with "envoy: false" are skipped

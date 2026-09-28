@@ -1,0 +1,84 @@
+# List of loggable service actions
+
+resource: system:project-sensitive-data
+service: projectSensitiveData
+
+defaultActionSeverity: notice
+
+defaultErrorSeverity: error
+
+import:
+  - github.com/crusttech/human/server/system/types
+
+props:
+  - name: projectSensitiveData
+    type: "*types.ProjectSensitiveData"
+    fields: [ name, ID ]
+  - name: new
+    type: "*types.ProjectSensitiveData"
+    fields: [ name, ID ]
+  - name: update
+    type: "*types.ProjectSensitiveData"
+    fields: [ name, ID ]
+  - name: search
+    type: "*types.ProjectSensitiveDataFilter"
+    fields: [ ]
+
+actions:
+  - action: search
+    log: "searched for sensitive data register entries"
+    severity: info
+
+  - action: lookup
+    log: "looked-up for a {{projectSensitiveData}}"
+    severity: info
+
+  - action: create
+    log: "created {{projectSensitiveData}}"
+
+  - action: update
+    log: "updated {{projectSensitiveData}}"
+
+  - action: delete
+    log: "deleted {{projectSensitiveData}}"
+
+errors:
+  - error: notFound
+    message: "sensitive data register entry not found"
+    severity: warning
+
+  - error: invalidID
+    message: "invalid ID"
+    severity: warning
+
+  - error: missingProject
+    message: "project is required"
+    severity: warning
+
+  - error: ownerNotMember
+    message: "owner must be a member of this project"
+    severity: warning
+
+  - error: staleData
+    message: "sensitive data register entry was modified by someone else after you've opened it. Please refresh to see the latest updated version"
+    severity: warning
+
+  - error: notAllowedToCreate
+    message: "not allowed to create a sensitive data register entry"
+    log: "failed to create a sensitive data register entry; insufficient permissions"
+
+  - error: notAllowedToRead
+    message: "not allowed to read this sensitive data register entry"
+    log: "failed to read {{projectSensitiveData.name}}; insufficient permissions"
+
+  - error: notAllowedToSearch
+    message: "not allowed to search or list sensitive data register entries"
+    log: "failed to search or list sensitive data register entries; insufficient permissions"
+
+  - error: notAllowedToUpdate
+    message: "not allowed to update this sensitive data register entry"
+    log: "failed to update {{projectSensitiveData.name}}; insufficient permissions"
+
+  - error: notAllowedToDelete
+    message: "not allowed to delete this sensitive data register entry"
+    log: "failed to delete {{projectSensitiveData.name}}; insufficient permissions"

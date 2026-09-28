@@ -92,6 +92,8 @@ func (ctrl *ProjectFriaScenario) beforeCreate(ctx context.Context, res *types.Pr
 		Rights:                 r.Rights,
 		HarmVectors:            r.HarmVectors,
 		HarmVectorsDescription: r.HarmVectorsDescription,
+		Framework:              r.Framework,
+		Kind:                   r.Kind,
 	}
 	return nil
 }
@@ -112,6 +114,8 @@ func (ctrl *ProjectFriaScenario) beforeUpdate(ctx context.Context, res *types.Pr
 		Rights:                 r.Rights,
 		HarmVectors:            r.HarmVectors,
 		HarmVectorsDescription: r.HarmVectorsDescription,
+		Framework:              r.Framework,
+		Kind:                   r.Kind,
 	}
 	return nil
 }

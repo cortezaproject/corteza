@@ -1,0 +1,12 @@
+errors:
+  generic: Something went wrong on the server, so the request couldn't be completed. Try again, and contact your administrator if it keeps happening.
+  invalidID: The sensitive data register entry ID is missing or isn't valid.
+  missingProject: A sensitive data register entry needs a project.
+  notAllowedToCreate: You don't have permission to create sensitive data register entries.
+  notAllowedToDelete: You don't have permission to delete this sensitive data register entry.
+  notAllowedToRead: You don't have permission to view this sensitive data register entry.
+  notAllowedToSearch: You don't have permission to search or list sensitive data register entries.
+  notAllowedToUpdate: You don't have permission to change this sensitive data register entry.
+  notFound: This sensitive data register entry doesn't exist or has been deleted.
+  ownerNotMember: The owner must be a member of this project.
+  staleData: Someone else changed this sensitive data register entry after you opened it. Refresh to see the latest version.

@@ -423,7 +423,32 @@ func TestCreateRevision_CopiesEveryProjectScopedKind(t *testing.T) {
 		AiSystemID: aiSystem.ID,
 		Title:      "Wrongful refusal",
 		Severity:   "high",
+		Meta:       types.ProjectFriaScenarioMeta{Framework: "kinds-framework", Kind: "harm"},
 		CreatedAt:  time.Now(),
+	}))
+	require.NoError(t, store.CreateProjectRiskFramework(ctx, s, &types.ProjectRiskFramework{
+		ID:        nextID(),
+		ProjectID: parent.ID,
+		Handle:    "kinds-framework",
+		Name:      "Kinds framework",
+		Meta:      types.ProjectRiskFrameworkMeta{Chapters: []string{"Safety"}},
+		CreatedAt: time.Now(),
+	}))
+	require.NoError(t, store.CreateProjectPolicy(ctx, s, &types.ProjectPolicy{
+		ID:        nextID(),
+		ProjectID: parent.ID,
+		Title:     "Acceptable use",
+		Category:  "use-conduct",
+		Meta:      types.ProjectPolicyMeta{Clauses: []string{"Be kind"}},
+		CreatedAt: time.Now(),
+	}))
+	require.NoError(t, store.CreateProjectSensitiveData(ctx, s, &types.ProjectSensitiveData{
+		ID:        nextID(),
+		ProjectID: parent.ID,
+		Name:      "Customer email",
+		Level:     "confidential",
+		Meta:      types.ProjectSensitiveDataMeta{Countries: []string{"SI"}},
+		CreatedAt: time.Now(),
 	}))
 
 	require.NoError(t, store.CreateProjectReview(ctx, s, &types.ProjectReview{
@@ -543,6 +568,25 @@ func TestCreateRevision_CopiesEveryProjectScopedKind(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, draftScenarios, 1)
 	require.Equal(t, draftSystem.ID, draftScenarios[0].AiSystemID)
+	require.Equal(t, "kinds-framework", draftScenarios[0].Meta.Framework)
+
+	// Risk frameworks, policies and the sensitive data register: per revision,
+	// copied with their meta; scenarios keep naming the framework by handle.
+	draftFrameworks, _, err := store.SearchProjectRiskFrameworks(ctx, s, types.ProjectRiskFrameworkFilter{ProjectID: rev.ID})
+	require.NoError(t, err)
+	require.Len(t, draftFrameworks, 1)
+	require.Equal(t, "kinds-framework", draftFrameworks[0].Handle)
+	require.Equal(t, []string{"Safety"}, draftFrameworks[0].Meta.Chapters)
+
+	draftPolicies, _, err := store.SearchProjectPolicys(ctx, s, types.ProjectPolicyFilter{ProjectID: rev.ID})
+	require.NoError(t, err)
+	require.Len(t, draftPolicies, 1)
+	require.Equal(t, []string{"Be kind"}, draftPolicies[0].Meta.Clauses)
+
+	draftData, _, err := store.SearchProjectSensitiveDatas(ctx, s, types.ProjectSensitiveDataFilter{ProjectID: rev.ID})
+	require.NoError(t, err)
+	require.Len(t, draftData, 1)
+	require.Equal(t, []string{"SI"}, draftData[0].Meta.Countries)
 
 	// Review: bound to the draft, still filed under the chain root.
 	draftReviews, _, err := store.SearchProjectReviews(ctx, s, types.ProjectReviewFilter{RevisionID: rev.ID})

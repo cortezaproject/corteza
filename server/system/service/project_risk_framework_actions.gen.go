@@ -1,0 +1,886 @@
+package service
+
+// This file is auto-generated.
+//
+// Changes to this file may cause incorrect behavior and will be lost if
+// the code is regenerated.
+//
+// Definitions file that controls how this file is generated:
+// system/service/project_risk_framework_actions.yaml
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"github.com/crusttech/human/server/pkg/actionlog"
+	"github.com/crusttech/human/server/pkg/errors"
+	"github.com/crusttech/human/server/pkg/locale"
+	"github.com/crusttech/human/server/pkg/revisions"
+	"github.com/crusttech/human/server/system/types"
+	"strings"
+	"time"
+)
+
+type (
+	projectRiskFrameworkActionProps struct {
+		projectRiskFramework *types.ProjectRiskFramework
+		new                  *types.ProjectRiskFramework
+		update               *types.ProjectRiskFramework
+		search               *types.ProjectRiskFrameworkFilter
+		diff                 []*revisions.Change
+		old                  json.RawMessage
+	}
+
+	projectRiskFrameworkAction struct {
+		timestamp time.Time
+		resource  string
+		action    string
+		log       string
+		severity  actionlog.Severity
+
+		// prefix for error when action fails
+		errorMessage string
+
+		props *projectRiskFrameworkActionProps
+	}
+
+	projectRiskFrameworkLogMetaKey   struct{}
+	projectRiskFrameworkPropsMetaKey struct{}
+)
+
+var (
+	// just a placeholder to cover template cases w/o fmt package use
+	_ = fmt.Println
+)
+
+// *********************************************************************************************************************
+// *********************************************************************************************************************
+// Props methods
+// setProjectRiskFramework updates projectRiskFrameworkActionProps's projectRiskFramework
+//
+// This function is auto-generated.
+func (p *projectRiskFrameworkActionProps) setProjectRiskFramework(projectRiskFramework *types.ProjectRiskFramework) *projectRiskFrameworkActionProps {
+	p.projectRiskFramework = projectRiskFramework
+	return p
+}
+
+// setNew updates projectRiskFrameworkActionProps's new
+//
+// This function is auto-generated.
+func (p *projectRiskFrameworkActionProps) setNew(new *types.ProjectRiskFramework) *projectRiskFrameworkActionProps {
+	p.new = new
+	return p
+}
+
+// setUpdate updates projectRiskFrameworkActionProps's update
+//
+// This function is auto-generated.
+func (p *projectRiskFrameworkActionProps) setUpdate(update *types.ProjectRiskFramework) *projectRiskFrameworkActionProps {
+	p.update = update
+	return p
+}
+
+// setSearch updates projectRiskFrameworkActionProps's search
+//
+// This function is auto-generated.
+func (p *projectRiskFrameworkActionProps) setSearch(search *types.ProjectRiskFrameworkFilter) *projectRiskFrameworkActionProps {
+	p.search = search
+	return p
+}
+
+// setDiff stores the field-level delta of the changed resource for the action log.
+//
+// This function is auto-generated.
+func (p *projectRiskFrameworkActionProps) setDiff(diff []*revisions.Change) *projectRiskFrameworkActionProps {
+	p.diff = diff
+	return p
+}
+
+// setOld stores the full JSON snapshot of the resource before the update.
+//
+// This function is auto-generated.
+func (p *projectRiskFrameworkActionProps) setOld(v any) *projectRiskFrameworkActionProps {
+	p.old, _ = json.Marshal(v)
+	return p
+}
+
+// Serialize converts projectRiskFrameworkActionProps to actionlog.Meta
+//
+// This function is auto-generated.
+func (p projectRiskFrameworkActionProps) Serialize() actionlog.Meta {
+	var (
+		m = make(actionlog.Meta)
+	)
+
+	if p.projectRiskFramework != nil {
+		m.Set("projectRiskFramework.name", p.projectRiskFramework.Name, true)
+		m.Set("projectRiskFramework.handle", p.projectRiskFramework.Handle, true)
+		m.Set("projectRiskFramework.ID", p.projectRiskFramework.ID, true)
+	}
+	if p.new != nil {
+		m.Set("new.name", p.new.Name, true)
+		m.Set("new.handle", p.new.Handle, true)
+		m.Set("new.ID", p.new.ID, true)
+	}
+	if p.update != nil {
+		m.Set("update.name", p.update.Name, true)
+		m.Set("update.handle", p.update.Handle, true)
+		m.Set("update.ID", p.update.ID, true)
+	}
+	if p.search != nil {
+	}
+
+	return m
+}
+
+// tr translates string and replaces meta value placeholder with values
+//
+// This function is auto-generated.
+func (p projectRiskFrameworkActionProps) Format(in string, err error) string {
+	var (
+		pairs = []string{"{{err}}"}
+		// first non-empty string
+		fns = func(ii ...interface{}) string {
+			for _, i := range ii {
+				if s := fmt.Sprintf("%v", i); len(s) > 0 {
+					return s
+				}
+			}
+
+			return ""
+		}
+	)
+
+	if err != nil {
+		pairs = append(pairs, err.Error())
+	} else {
+		pairs = append(pairs, "nil")
+	}
+
+	if p.projectRiskFramework != nil {
+		// replacement for "{{projectRiskFramework}}" (in order how fields are defined)
+		pairs = append(
+			pairs,
+			"{{projectRiskFramework}}",
+			fns(
+				p.projectRiskFramework.Name,
+				p.projectRiskFramework.Handle,
+				p.projectRiskFramework.ID,
+			),
+		)
+		pairs = append(pairs, "{{projectRiskFramework.name}}", fns(p.projectRiskFramework.Name))
+		pairs = append(pairs, "{{projectRiskFramework.handle}}", fns(p.projectRiskFramework.Handle))
+		pairs = append(pairs, "{{projectRiskFramework.ID}}", fns(p.projectRiskFramework.ID))
+	}
+
+	if p.new != nil {
+		// replacement for "{{new}}" (in order how fields are defined)
+		pairs = append(
+			pairs,
+			"{{new}}",
+			fns(
+				p.new.Name,
+				p.new.Handle,
+				p.new.ID,
+			),
+		)
+		pairs = append(pairs, "{{new.name}}", fns(p.new.Name))
+		pairs = append(pairs, "{{new.handle}}", fns(p.new.Handle))
+		pairs = append(pairs, "{{new.ID}}", fns(p.new.ID))
+	}
+
+	if p.update != nil {
+		// replacement for "{{update}}" (in order how fields are defined)
+		pairs = append(
+			pairs,
+			"{{update}}",
+			fns(
+				p.update.Name,
+				p.update.Handle,
+				p.update.ID,
+			),
+		)
+		pairs = append(pairs, "{{update.name}}", fns(p.update.Name))
+		pairs = append(pairs, "{{update.handle}}", fns(p.update.Handle))
+		pairs = append(pairs, "{{update.ID}}", fns(p.update.ID))
+	}
+
+	if p.search != nil {
+		// replacement for "{{search}}" (in order how fields are defined)
+		pairs = append(
+			pairs,
+			"{{search}}",
+			fns(),
+		)
+	}
+	return strings.NewReplacer(pairs...).Replace(in)
+}
+
+// *********************************************************************************************************************
+// *********************************************************************************************************************
+// Action methods
+
+// String returns loggable description as string
+//
+// This function is auto-generated.
+func (a *projectRiskFrameworkAction) String() string {
+	var props = &projectRiskFrameworkActionProps{}
+
+	if a.props != nil {
+		props = a.props
+	}
+
+	return props.Format(a.log, nil)
+}
+
+func (e *projectRiskFrameworkAction) ToAction() *actionlog.Action {
+	resource := e.resource
+	var resourceProjectID uint64
+	var resourceRevisionID uint64
+	if e.props != nil && e.props.projectRiskFramework != nil {
+		if r, ok := any(e.props.projectRiskFramework).(actionlog.RbacResourcer); ok {
+			resource = r.RbacResource()
+		}
+
+		// Attribute the event to the project owning the affected resource. This is
+		// independent of the request scope, so the log stays filterable per project
+		// on routes that carry no project.
+		if r, ok := any(e.props.projectRiskFramework).(actionlog.ProjectResourcer); ok {
+			resourceProjectID = r.ProjectRef()
+		}
+
+		// Attribute the event to the revision owning (or assigned to) the affected
+		// resource. Work items (RevisionResourcer) file against the chain root and
+		// carry their own, independent revision assignment. Everything else already
+		// denormalises the revision onto ProjectRef() -- every projects row is its
+		// own revision, so whichever revision project row a resource lives under
+		// already is one.
+		if r, ok := any(e.props.projectRiskFramework).(actionlog.RevisionResourcer); ok {
+			resourceRevisionID = r.RevisionRef()
+		} else {
+			resourceRevisionID = resourceProjectID
+		}
+	}
+	return &actionlog.Action{
+		Resource:           resource,
+		ResourceProjectID:  resourceProjectID,
+		ResourceRevisionID: resourceRevisionID,
+		Action:             e.action,
+		Severity:           e.severity,
+		Description:        e.String(),
+		Meta:               e.props.Serialize(),
+		Delta:              actionlog.Delta(e.props.diff),
+		OldState:           actionlog.OldState(e.props.old),
+	}
+}
+
+// *********************************************************************************************************************
+// *********************************************************************************************************************
+// Action constructors
+
+// ProjectRiskFrameworkActionSearch returns "system:project-risk-framework.search" action
+//
+// This function is auto-generated.
+func ProjectRiskFrameworkActionSearch(props ...*projectRiskFrameworkActionProps) *projectRiskFrameworkAction {
+	a := &projectRiskFrameworkAction{
+		timestamp: time.Now(),
+		resource:  "system:project-risk-framework",
+		action:    "search",
+		log:       "searched for risk frameworks",
+		severity:  actionlog.Info,
+	}
+
+	if len(props) > 0 {
+		a.props = props[0]
+	}
+
+	return a
+}
+
+// ProjectRiskFrameworkActionLookup returns "system:project-risk-framework.lookup" action
+//
+// This function is auto-generated.
+func ProjectRiskFrameworkActionLookup(props ...*projectRiskFrameworkActionProps) *projectRiskFrameworkAction {
+	a := &projectRiskFrameworkAction{
+		timestamp: time.Now(),
+		resource:  "system:project-risk-framework",
+		action:    "lookup",
+		log:       "looked-up for a {{projectRiskFramework}}",
+		severity:  actionlog.Info,
+	}
+
+	if len(props) > 0 {
+		a.props = props[0]
+	}
+
+	return a
+}
+
+// ProjectRiskFrameworkActionCreate returns "system:project-risk-framework.create" action
+//
+// This function is auto-generated.
+func ProjectRiskFrameworkActionCreate(props ...*projectRiskFrameworkActionProps) *projectRiskFrameworkAction {
+	a := &projectRiskFrameworkAction{
+		timestamp: time.Now(),
+		resource:  "system:project-risk-framework",
+		action:    "create",
+		log:       "created {{projectRiskFramework}}",
+		severity:  actionlog.Notice,
+	}
+
+	if len(props) > 0 {
+		a.props = props[0]
+	}
+
+	return a
+}
+
+// ProjectRiskFrameworkActionUpdate returns "system:project-risk-framework.update" action
+//
+// This function is auto-generated.
+func ProjectRiskFrameworkActionUpdate(props ...*projectRiskFrameworkActionProps) *projectRiskFrameworkAction {
+	a := &projectRiskFrameworkAction{
+		timestamp: time.Now(),
+		resource:  "system:project-risk-framework",
+		action:    "update",
+		log:       "updated {{projectRiskFramework}}",
+		severity:  actionlog.Notice,
+	}
+
+	if len(props) > 0 {
+		a.props = props[0]
+	}
+
+	return a
+}
+
+// ProjectRiskFrameworkActionDelete returns "system:project-risk-framework.delete" action
+//
+// This function is auto-generated.
+func ProjectRiskFrameworkActionDelete(props ...*projectRiskFrameworkActionProps) *projectRiskFrameworkAction {
+	a := &projectRiskFrameworkAction{
+		timestamp: time.Now(),
+		resource:  "system:project-risk-framework",
+		action:    "delete",
+		log:       "deleted {{projectRiskFramework}}",
+		severity:  actionlog.Notice,
+	}
+
+	if len(props) > 0 {
+		a.props = props[0]
+	}
+
+	return a
+}
+
+// *********************************************************************************************************************
+// *********************************************************************************************************************
+// Error constructors
+
+// ProjectRiskFrameworkErrGeneric returns "system:project-risk-framework.generic" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectRiskFrameworkErrGeneric(mm ...*projectRiskFrameworkActionProps) *errors.Error {
+	var p = &projectRiskFrameworkActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("failed to complete request due to internal error", nil),
+
+		errors.Meta("type", "generic"),
+		errors.Meta("resource", "system:project-risk-framework"),
+
+		// action log entry; no formatting, it will be applied inside recordAction fn.
+		errors.Meta(projectRiskFrameworkLogMetaKey{}, "{err}"),
+		errors.Meta(projectRiskFrameworkPropsMetaKey{}, p),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project-risk-framework.errors.generic"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ProjectRiskFrameworkErrNotFound returns "system:project-risk-framework.notFound" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectRiskFrameworkErrNotFound(mm ...*projectRiskFrameworkActionProps) *errors.Error {
+	var p = &projectRiskFrameworkActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("risk framework not found", nil),
+
+		errors.Meta("type", "notFound"),
+		errors.Meta("resource", "system:project-risk-framework"),
+
+		errors.Meta(projectRiskFrameworkPropsMetaKey{}, p),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project-risk-framework.errors.notFound"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ProjectRiskFrameworkErrInvalidID returns "system:project-risk-framework.invalidID" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectRiskFrameworkErrInvalidID(mm ...*projectRiskFrameworkActionProps) *errors.Error {
+	var p = &projectRiskFrameworkActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("invalid ID", nil),
+
+		errors.Meta("type", "invalidID"),
+		errors.Meta("resource", "system:project-risk-framework"),
+
+		errors.Meta(projectRiskFrameworkPropsMetaKey{}, p),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project-risk-framework.errors.invalidID"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ProjectRiskFrameworkErrMissingProject returns "system:project-risk-framework.missingProject" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectRiskFrameworkErrMissingProject(mm ...*projectRiskFrameworkActionProps) *errors.Error {
+	var p = &projectRiskFrameworkActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("project is required", nil),
+
+		errors.Meta("type", "missingProject"),
+		errors.Meta("resource", "system:project-risk-framework"),
+
+		errors.Meta(projectRiskFrameworkPropsMetaKey{}, p),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project-risk-framework.errors.missingProject"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ProjectRiskFrameworkErrInvalidHandle returns "system:project-risk-framework.invalidHandle" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectRiskFrameworkErrInvalidHandle(mm ...*projectRiskFrameworkActionProps) *errors.Error {
+	var p = &projectRiskFrameworkActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("invalid handle", nil),
+
+		errors.Meta("type", "invalidHandle"),
+		errors.Meta("resource", "system:project-risk-framework"),
+
+		errors.Meta(projectRiskFrameworkPropsMetaKey{}, p),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project-risk-framework.errors.invalidHandle"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ProjectRiskFrameworkErrHandleNotUnique returns "system:project-risk-framework.handleNotUnique" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectRiskFrameworkErrHandleNotUnique(mm ...*projectRiskFrameworkActionProps) *errors.Error {
+	var p = &projectRiskFrameworkActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("handle not unique", nil),
+
+		errors.Meta("type", "handleNotUnique"),
+		errors.Meta("resource", "system:project-risk-framework"),
+
+		errors.Meta(projectRiskFrameworkPropsMetaKey{}, p),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project-risk-framework.errors.handleNotUnique"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ProjectRiskFrameworkErrHandleReserved returns "system:project-risk-framework.handleReserved" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectRiskFrameworkErrHandleReserved(mm ...*projectRiskFrameworkActionProps) *errors.Error {
+	var p = &projectRiskFrameworkActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("handle 'rights' is reserved for the built-in fundamental rights framework", nil),
+
+		errors.Meta("type", "handleReserved"),
+		errors.Meta("resource", "system:project-risk-framework"),
+
+		errors.Meta(projectRiskFrameworkPropsMetaKey{}, p),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project-risk-framework.errors.handleReserved"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ProjectRiskFrameworkErrInUse returns "system:project-risk-framework.inUse" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectRiskFrameworkErrInUse(mm ...*projectRiskFrameworkActionProps) *errors.Error {
+	var p = &projectRiskFrameworkActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("risk framework is used by FRIA scenarios", nil),
+
+		errors.Meta("type", "inUse"),
+		errors.Meta("resource", "system:project-risk-framework"),
+
+		errors.Meta(projectRiskFrameworkPropsMetaKey{}, p),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project-risk-framework.errors.inUse"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ProjectRiskFrameworkErrStaleData returns "system:project-risk-framework.staleData" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectRiskFrameworkErrStaleData(mm ...*projectRiskFrameworkActionProps) *errors.Error {
+	var p = &projectRiskFrameworkActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("risk framework was modified by someone else after you've opened it. Please refresh to see the latest updated version", nil),
+
+		errors.Meta("type", "staleData"),
+		errors.Meta("resource", "system:project-risk-framework"),
+
+		errors.Meta(projectRiskFrameworkPropsMetaKey{}, p),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project-risk-framework.errors.staleData"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ProjectRiskFrameworkErrNotAllowedToCreate returns "system:project-risk-framework.notAllowedToCreate" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectRiskFrameworkErrNotAllowedToCreate(mm ...*projectRiskFrameworkActionProps) *errors.Error {
+	var p = &projectRiskFrameworkActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("not allowed to create a risk framework", nil),
+
+		errors.Meta("type", "notAllowedToCreate"),
+		errors.Meta("resource", "system:project-risk-framework"),
+
+		// action log entry; no formatting, it will be applied inside recordAction fn.
+		errors.Meta(projectRiskFrameworkLogMetaKey{}, "failed to create a risk framework; insufficient permissions"),
+		errors.Meta(projectRiskFrameworkPropsMetaKey{}, p),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project-risk-framework.errors.notAllowedToCreate"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ProjectRiskFrameworkErrNotAllowedToRead returns "system:project-risk-framework.notAllowedToRead" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectRiskFrameworkErrNotAllowedToRead(mm ...*projectRiskFrameworkActionProps) *errors.Error {
+	var p = &projectRiskFrameworkActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("not allowed to read this risk framework", nil),
+
+		errors.Meta("type", "notAllowedToRead"),
+		errors.Meta("resource", "system:project-risk-framework"),
+
+		// action log entry; no formatting, it will be applied inside recordAction fn.
+		errors.Meta(projectRiskFrameworkLogMetaKey{}, "failed to read {{projectRiskFramework.name}}; insufficient permissions"),
+		errors.Meta(projectRiskFrameworkPropsMetaKey{}, p),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project-risk-framework.errors.notAllowedToRead"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ProjectRiskFrameworkErrNotAllowedToSearch returns "system:project-risk-framework.notAllowedToSearch" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectRiskFrameworkErrNotAllowedToSearch(mm ...*projectRiskFrameworkActionProps) *errors.Error {
+	var p = &projectRiskFrameworkActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("not allowed to search or list risk frameworks", nil),
+
+		errors.Meta("type", "notAllowedToSearch"),
+		errors.Meta("resource", "system:project-risk-framework"),
+
+		// action log entry; no formatting, it will be applied inside recordAction fn.
+		errors.Meta(projectRiskFrameworkLogMetaKey{}, "failed to search or list risk frameworks; insufficient permissions"),
+		errors.Meta(projectRiskFrameworkPropsMetaKey{}, p),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project-risk-framework.errors.notAllowedToSearch"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ProjectRiskFrameworkErrNotAllowedToUpdate returns "system:project-risk-framework.notAllowedToUpdate" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectRiskFrameworkErrNotAllowedToUpdate(mm ...*projectRiskFrameworkActionProps) *errors.Error {
+	var p = &projectRiskFrameworkActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("not allowed to update this risk framework", nil),
+
+		errors.Meta("type", "notAllowedToUpdate"),
+		errors.Meta("resource", "system:project-risk-framework"),
+
+		// action log entry; no formatting, it will be applied inside recordAction fn.
+		errors.Meta(projectRiskFrameworkLogMetaKey{}, "failed to update {{projectRiskFramework.name}}; insufficient permissions"),
+		errors.Meta(projectRiskFrameworkPropsMetaKey{}, p),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project-risk-framework.errors.notAllowedToUpdate"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ProjectRiskFrameworkErrNotAllowedToDelete returns "system:project-risk-framework.notAllowedToDelete" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectRiskFrameworkErrNotAllowedToDelete(mm ...*projectRiskFrameworkActionProps) *errors.Error {
+	var p = &projectRiskFrameworkActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("not allowed to delete this risk framework", nil),
+
+		errors.Meta("type", "notAllowedToDelete"),
+		errors.Meta("resource", "system:project-risk-framework"),
+
+		// action log entry; no formatting, it will be applied inside recordAction fn.
+		errors.Meta(projectRiskFrameworkLogMetaKey{}, "failed to delete {{projectRiskFramework.name}}; insufficient permissions"),
+		errors.Meta(projectRiskFrameworkPropsMetaKey{}, p),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project-risk-framework.errors.notAllowedToDelete"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// *********************************************************************************************************************
+// *********************************************************************************************************************
+
+// recordAction is a service helper function wraps function that can return error
+//
+// It will wrap unrecognized/internal errors with generic errors.
+//
+// This function is auto-generated.
+func (svc projectRiskFramework) recordAction(ctx context.Context, props *projectRiskFrameworkActionProps, actionFn func(...*projectRiskFrameworkActionProps) *projectRiskFrameworkAction, err error, diff ...any) error {
+	if len(diff) == 2 && diff[0] != nil {
+		props.setDiff(actionlog.DiffResourceState(diff[0], diff[1]))
+		props.setOld(diff[0])
+	}
+	if svc.actionlog == nil || actionFn == nil {
+		// action log disabled or no action fn passed, return error as-is
+		return err
+	} else if err == nil {
+		// action completed w/o error, record it
+		svc.actionlog.Record(ctx, actionFn(props).ToAction())
+		return nil
+	}
+
+	a := actionFn(props).ToAction()
+
+	// Extracting error information and recording it as action
+	a.Error = err.Error()
+
+	switch c := err.(type) {
+	case *errors.Error:
+		m := c.Meta()
+
+		a.Error = err.Error()
+		a.Severity = actionlog.Severity(m.AsInt("severity"))
+		a.Description = props.Format(m.AsString(projectRiskFrameworkLogMetaKey{}), err)
+
+		if p, has := m[projectRiskFrameworkPropsMetaKey{}]; has {
+			a.Meta = p.(*projectRiskFrameworkActionProps).Serialize()
+		}
+
+		svc.actionlog.Record(ctx, a)
+	default:
+		svc.actionlog.Record(ctx, a)
+	}
+
+	// Original error is passed on
+	return err
+}

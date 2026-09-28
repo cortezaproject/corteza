@@ -151,6 +151,16 @@ type (
 		//
 		// AI harm vector description
 		HarmVectorsDescription string
+
+		// Framework POST parameter
+		//
+		// Risk framework handle ("rights" for the built-in fundamental rights framework)
+		Framework string
+
+		// Kind POST parameter
+		//
+		// Scenario kind (harm|benefit)
+		Kind string
 	}
 
 	ProjectFriaScenarioRead struct {
@@ -235,6 +245,16 @@ type (
 		//
 		// AI harm vector description
 		HarmVectorsDescription string
+
+		// Framework POST parameter
+		//
+		// Risk framework handle ("rights" for the built-in fundamental rights framework)
+		Framework string
+
+		// Kind POST parameter
+		//
+		// Scenario kind (harm|benefit)
+		Kind string
 
 		// UpdatedAt POST parameter
 		//
@@ -430,6 +450,8 @@ func (r ProjectFriaScenarioCreate) Auditable() map[string]interface{} {
 		"rights":                 r.Rights,
 		"harmVectors":            r.HarmVectors,
 		"harmVectorsDescription": r.HarmVectorsDescription,
+		"framework":              r.Framework,
+		"kind":                   r.Kind,
 	}
 }
 
@@ -498,6 +520,16 @@ func (r ProjectFriaScenarioCreate) GetHarmVectorsDescription() string {
 	return r.HarmVectorsDescription
 }
 
+// Auditable returns all auditable/loggable parameters
+func (r ProjectFriaScenarioCreate) GetFramework() string {
+	return r.Framework
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectFriaScenarioCreate) GetKind() string {
+	return r.Kind
+}
+
 // Fill processes request and fills internal variables
 func (r *ProjectFriaScenarioCreate) Fill(req *http.Request) (err error) {
 
@@ -563,6 +595,20 @@ func (r *ProjectFriaScenarioCreate) Fill(req *http.Request) (err error) {
 
 			if val, ok := req.MultipartForm.Value["harmVectorsDescription"]; ok && len(val) > 0 {
 				r.HarmVectorsDescription, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["framework"]; ok && len(val) > 0 {
+				r.Framework, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["kind"]; ok && len(val) > 0 {
+				r.Kind, err = val[0], nil
 				if err != nil {
 					return err
 				}
@@ -660,6 +706,20 @@ func (r *ProjectFriaScenarioCreate) Fill(req *http.Request) (err error) {
 				return err
 			}
 		}
+
+		if val, ok := req.Form["framework"]; ok && len(val) > 0 {
+			r.Framework, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["kind"]; ok && len(val) > 0 {
+			r.Kind, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
 	}
 
 	{
@@ -746,6 +806,8 @@ func (r ProjectFriaScenarioUpdate) Auditable() map[string]interface{} {
 		"rights":                 r.Rights,
 		"harmVectors":            r.HarmVectors,
 		"harmVectorsDescription": r.HarmVectorsDescription,
+		"framework":              r.Framework,
+		"kind":                   r.Kind,
 		"updatedAt":              r.UpdatedAt,
 	}
 }
@@ -821,6 +883,16 @@ func (r ProjectFriaScenarioUpdate) GetHarmVectorsDescription() string {
 }
 
 // Auditable returns all auditable/loggable parameters
+func (r ProjectFriaScenarioUpdate) GetFramework() string {
+	return r.Framework
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectFriaScenarioUpdate) GetKind() string {
+	return r.Kind
+}
+
+// Auditable returns all auditable/loggable parameters
 func (r ProjectFriaScenarioUpdate) GetUpdatedAt() *time.Time {
 	return r.UpdatedAt
 }
@@ -890,6 +962,20 @@ func (r *ProjectFriaScenarioUpdate) Fill(req *http.Request) (err error) {
 
 			if val, ok := req.MultipartForm.Value["harmVectorsDescription"]; ok && len(val) > 0 {
 				r.HarmVectorsDescription, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["framework"]; ok && len(val) > 0 {
+				r.Framework, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["kind"]; ok && len(val) > 0 {
+				r.Kind, err = val[0], nil
 				if err != nil {
 					return err
 				}
@@ -990,6 +1076,20 @@ func (r *ProjectFriaScenarioUpdate) Fill(req *http.Request) (err error) {
 
 		if val, ok := req.Form["harmVectorsDescription"]; ok && len(val) > 0 {
 			r.HarmVectorsDescription, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["framework"]; ok && len(val) > 0 {
+			r.Framework, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["kind"]; ok && len(val) > 0 {
+			r.Kind, err = val[0], nil
 			if err != nil {
 				return err
 			}

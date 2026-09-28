@@ -1,0 +1,12 @@
+errors:
+  generic: Something went wrong on the server, so the request couldn't be completed. Try again, and contact your administrator if it keeps happening.
+  invalidID: The policy ID is missing or isn't valid.
+  missingProject: A policy needs a project.
+  notAllowedToCreate: You don't have permission to create policies.
+  notAllowedToDelete: You don't have permission to delete this policy.
+  notAllowedToRead: You don't have permission to view this policy.
+  notAllowedToSearch: You don't have permission to search or list policies.
+  notAllowedToUpdate: You don't have permission to change this policy.
+  notFound: This policy doesn't exist or has been deleted.
+  ownerNotMember: The owner must be a member of this project.
+  staleData: Someone else changed this policy after you opened it. Refresh to see the latest version.

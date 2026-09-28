@@ -974,6 +974,27 @@ type (
 		DeletedAt  *time.Time                   `db:"deleted_at"`
 	}
 
+	// auxProjectPolicy is an auxiliary structure used for transporting to/from RDBMS store
+	auxProjectPolicy struct {
+		ID        uint64                       `db:"id"`
+		TenantID  uint64                       `db:"tenant_id"`
+		ProjectID uint64                       `db:"project_id"`
+		Title     string                       `db:"title"`
+		Category  string                       `db:"category"`
+		Status    string                       `db:"status"`
+		Kind      string                       `db:"kind"`
+		OwnerID   uint64                       `db:"owner_id"`
+		Version   string                       `db:"version"`
+		Body      string                       `db:"body"`
+		Meta      systemType.ProjectPolicyMeta `db:"meta"`
+		CreatedAt time.Time                    `db:"created_at"`
+		UpdatedAt *time.Time                   `db:"updated_at"`
+		DeletedAt *time.Time                   `db:"deleted_at"`
+		CreatedBy uint64                       `db:"created_by"`
+		UpdatedBy uint64                       `db:"updated_by"`
+		DeletedBy uint64                       `db:"deleted_by"`
+	}
+
 	// auxProjectPrivacy is an auxiliary structure used for transporting to/from RDBMS store
 	auxProjectPrivacy struct {
 		ID               uint64     `db:"id"`
@@ -1022,6 +1043,41 @@ type (
 		CreatedBy       uint64     `db:"created_by"`
 		UpdatedBy       uint64     `db:"updated_by"`
 		DeletedBy       uint64     `db:"deleted_by"`
+	}
+
+	// auxProjectRiskFramework is an auxiliary structure used for transporting to/from RDBMS store
+	auxProjectRiskFramework struct {
+		ID        uint64                              `db:"id"`
+		TenantID  uint64                              `db:"tenant_id"`
+		ProjectID uint64                              `db:"project_id"`
+		Handle    string                              `db:"handle"`
+		Name      string                              `db:"name"`
+		Meta      systemType.ProjectRiskFrameworkMeta `db:"meta"`
+		CreatedAt time.Time                           `db:"created_at"`
+		UpdatedAt *time.Time                          `db:"updated_at"`
+		DeletedAt *time.Time                          `db:"deleted_at"`
+		CreatedBy uint64                              `db:"created_by"`
+		UpdatedBy uint64                              `db:"updated_by"`
+		DeletedBy uint64                              `db:"deleted_by"`
+	}
+
+	// auxProjectSensitiveData is an auxiliary structure used for transporting to/from RDBMS store
+	auxProjectSensitiveData struct {
+		ID        uint64                              `db:"id"`
+		TenantID  uint64                              `db:"tenant_id"`
+		ProjectID uint64                              `db:"project_id"`
+		Name      string                              `db:"name"`
+		Category  string                              `db:"category"`
+		Level     string                              `db:"level"`
+		Status    string                              `db:"status"`
+		OwnerID   uint64                              `db:"owner_id"`
+		Meta      systemType.ProjectSensitiveDataMeta `db:"meta"`
+		CreatedAt time.Time                           `db:"created_at"`
+		UpdatedAt *time.Time                          `db:"updated_at"`
+		DeletedAt *time.Time                          `db:"deleted_at"`
+		CreatedBy uint64                              `db:"created_by"`
+		UpdatedBy uint64                              `db:"updated_by"`
+		DeletedBy uint64                              `db:"deleted_by"`
 	}
 
 	// auxProjectTask is an auxiliary structure used for transporting to/from RDBMS store
@@ -4719,6 +4775,80 @@ func (aux *auxProjectMember) scan(row scanner) error {
 	)
 }
 
+// encodes ProjectPolicy to auxProjectPolicy
+//
+// This function is auto-generated
+func (aux *auxProjectPolicy) encode(res *systemType.ProjectPolicy) (_ error) {
+	aux.ID = res.ID
+	aux.TenantID = res.TenantID
+	aux.ProjectID = res.ProjectID
+	aux.Title = res.Title
+	aux.Category = res.Category
+	aux.Status = res.Status
+	aux.Kind = res.Kind
+	aux.OwnerID = res.OwnerID
+	aux.Version = res.Version
+	aux.Body = res.Body
+	aux.Meta = res.Meta
+	aux.CreatedAt = res.CreatedAt
+	aux.UpdatedAt = res.UpdatedAt
+	aux.DeletedAt = res.DeletedAt
+	aux.CreatedBy = res.CreatedBy
+	aux.UpdatedBy = res.UpdatedBy
+	aux.DeletedBy = res.DeletedBy
+	return
+}
+
+// decodes ProjectPolicy from auxProjectPolicy
+//
+// This function is auto-generated
+func (aux auxProjectPolicy) decode() (res *systemType.ProjectPolicy, _ error) {
+	res = new(systemType.ProjectPolicy)
+	res.ID = aux.ID
+	res.TenantID = aux.TenantID
+	res.ProjectID = aux.ProjectID
+	res.Title = aux.Title
+	res.Category = aux.Category
+	res.Status = aux.Status
+	res.Kind = aux.Kind
+	res.OwnerID = aux.OwnerID
+	res.Version = aux.Version
+	res.Body = aux.Body
+	res.Meta = aux.Meta
+	res.CreatedAt = aux.CreatedAt
+	res.UpdatedAt = aux.UpdatedAt
+	res.DeletedAt = aux.DeletedAt
+	res.CreatedBy = aux.CreatedBy
+	res.UpdatedBy = aux.UpdatedBy
+	res.DeletedBy = aux.DeletedBy
+	return
+}
+
+// scans row and fills auxProjectPolicy fields
+//
+// This function is auto-generated
+func (aux *auxProjectPolicy) scan(row scanner) error {
+	return row.Scan(
+		&aux.ID,
+		&aux.TenantID,
+		&aux.ProjectID,
+		&aux.Title,
+		&aux.Category,
+		&aux.Status,
+		&aux.Kind,
+		&aux.OwnerID,
+		&aux.Version,
+		&aux.Body,
+		&aux.Meta,
+		&aux.CreatedAt,
+		&aux.UpdatedAt,
+		&aux.DeletedAt,
+		&aux.CreatedBy,
+		&aux.UpdatedBy,
+		&aux.DeletedBy,
+	)
+}
+
 // encodes ProjectPrivacy to auxProjectPrivacy
 //
 // This function is auto-generated
@@ -4882,6 +5012,133 @@ func (aux *auxProjectReview) scan(row scanner) error {
 		&aux.ApprovedBy,
 		&aux.Status,
 		&aux.DateDue,
+		&aux.CreatedAt,
+		&aux.UpdatedAt,
+		&aux.DeletedAt,
+		&aux.CreatedBy,
+		&aux.UpdatedBy,
+		&aux.DeletedBy,
+	)
+}
+
+// encodes ProjectRiskFramework to auxProjectRiskFramework
+//
+// This function is auto-generated
+func (aux *auxProjectRiskFramework) encode(res *systemType.ProjectRiskFramework) (_ error) {
+	aux.ID = res.ID
+	aux.TenantID = res.TenantID
+	aux.ProjectID = res.ProjectID
+	aux.Handle = res.Handle
+	aux.Name = res.Name
+	aux.Meta = res.Meta
+	aux.CreatedAt = res.CreatedAt
+	aux.UpdatedAt = res.UpdatedAt
+	aux.DeletedAt = res.DeletedAt
+	aux.CreatedBy = res.CreatedBy
+	aux.UpdatedBy = res.UpdatedBy
+	aux.DeletedBy = res.DeletedBy
+	return
+}
+
+// decodes ProjectRiskFramework from auxProjectRiskFramework
+//
+// This function is auto-generated
+func (aux auxProjectRiskFramework) decode() (res *systemType.ProjectRiskFramework, _ error) {
+	res = new(systemType.ProjectRiskFramework)
+	res.ID = aux.ID
+	res.TenantID = aux.TenantID
+	res.ProjectID = aux.ProjectID
+	res.Handle = aux.Handle
+	res.Name = aux.Name
+	res.Meta = aux.Meta
+	res.CreatedAt = aux.CreatedAt
+	res.UpdatedAt = aux.UpdatedAt
+	res.DeletedAt = aux.DeletedAt
+	res.CreatedBy = aux.CreatedBy
+	res.UpdatedBy = aux.UpdatedBy
+	res.DeletedBy = aux.DeletedBy
+	return
+}
+
+// scans row and fills auxProjectRiskFramework fields
+//
+// This function is auto-generated
+func (aux *auxProjectRiskFramework) scan(row scanner) error {
+	return row.Scan(
+		&aux.ID,
+		&aux.TenantID,
+		&aux.ProjectID,
+		&aux.Handle,
+		&aux.Name,
+		&aux.Meta,
+		&aux.CreatedAt,
+		&aux.UpdatedAt,
+		&aux.DeletedAt,
+		&aux.CreatedBy,
+		&aux.UpdatedBy,
+		&aux.DeletedBy,
+	)
+}
+
+// encodes ProjectSensitiveData to auxProjectSensitiveData
+//
+// This function is auto-generated
+func (aux *auxProjectSensitiveData) encode(res *systemType.ProjectSensitiveData) (_ error) {
+	aux.ID = res.ID
+	aux.TenantID = res.TenantID
+	aux.ProjectID = res.ProjectID
+	aux.Name = res.Name
+	aux.Category = res.Category
+	aux.Level = res.Level
+	aux.Status = res.Status
+	aux.OwnerID = res.OwnerID
+	aux.Meta = res.Meta
+	aux.CreatedAt = res.CreatedAt
+	aux.UpdatedAt = res.UpdatedAt
+	aux.DeletedAt = res.DeletedAt
+	aux.CreatedBy = res.CreatedBy
+	aux.UpdatedBy = res.UpdatedBy
+	aux.DeletedBy = res.DeletedBy
+	return
+}
+
+// decodes ProjectSensitiveData from auxProjectSensitiveData
+//
+// This function is auto-generated
+func (aux auxProjectSensitiveData) decode() (res *systemType.ProjectSensitiveData, _ error) {
+	res = new(systemType.ProjectSensitiveData)
+	res.ID = aux.ID
+	res.TenantID = aux.TenantID
+	res.ProjectID = aux.ProjectID
+	res.Name = aux.Name
+	res.Category = aux.Category
+	res.Level = aux.Level
+	res.Status = aux.Status
+	res.OwnerID = aux.OwnerID
+	res.Meta = aux.Meta
+	res.CreatedAt = aux.CreatedAt
+	res.UpdatedAt = aux.UpdatedAt
+	res.DeletedAt = aux.DeletedAt
+	res.CreatedBy = aux.CreatedBy
+	res.UpdatedBy = aux.UpdatedBy
+	res.DeletedBy = aux.DeletedBy
+	return
+}
+
+// scans row and fills auxProjectSensitiveData fields
+//
+// This function is auto-generated
+func (aux *auxProjectSensitiveData) scan(row scanner) error {
+	return row.Scan(
+		&aux.ID,
+		&aux.TenantID,
+		&aux.ProjectID,
+		&aux.Name,
+		&aux.Category,
+		&aux.Level,
+		&aux.Status,
+		&aux.OwnerID,
+		&aux.Meta,
 		&aux.CreatedAt,
 		&aux.UpdatedAt,
 		&aux.DeletedAt,

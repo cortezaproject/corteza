@@ -88,6 +88,12 @@ Every operation is denied unless a role is granted it.
 | `project-ai-systems.search` | List, search or filter AI systems |
 | `project-fria-scenario.create` | Create FRIA risk scenarios |
 | `project-fria-scenarios.search` | List, search or filter FRIA risk scenarios |
+| `project-policy.create` | Create policies |
+| `project-policys.search` | List, search or filter policies |
+| `project-sensitive-data.create` | Create sensitive data register entries |
+| `project-sensitive-datas.search` | List, search or filter sensitive data register entries |
+| `project-risk-framework.create` | Create risk frameworks |
+| `project-risk-frameworks.search` | List, search or filter risk frameworks |
 
 ## Application
 
@@ -313,6 +319,30 @@ Every operation is denied unless a role is granted it.
 | `read` | Read FRIA risk scenario |
 | `update` | Update FRIA risk scenario |
 | `delete` | Delete FRIA risk scenario |
+
+## Project Policy
+
+| Operation | Description |
+| --- | --- |
+| `read` | Read policy |
+| `update` | Update policy |
+| `delete` | Delete policy |
+
+## Project Sensitive Data
+
+| Operation | Description |
+| --- | --- |
+| `read` | Read sensitive data register entry |
+| `update` | Update sensitive data register entry |
+| `delete` | Delete sensitive data register entry |
+
+## Project Risk Framework
+
+| Operation | Description |
+| --- | --- |
+| `read` | Read risk framework |
+| `update` | Update risk framework |
+| `delete` | Delete risk framework |
 
 ## Project Incident
 

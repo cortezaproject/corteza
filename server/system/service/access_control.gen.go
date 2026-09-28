@@ -161,6 +161,9 @@ func (svc accessControl) Resources() []rbac.Resource {
 		rbac.NewResource(types.ProjectRbacResource(0)),
 		rbac.NewResource(types.ProjectAiSystemRbacResource(0)),
 		rbac.NewResource(types.ProjectFriaScenarioRbacResource(0)),
+		rbac.NewResource(types.ProjectPolicyRbacResource(0)),
+		rbac.NewResource(types.ProjectSensitiveDataRbacResource(0)),
+		rbac.NewResource(types.ProjectRiskFrameworkRbacResource(0)),
 		rbac.NewResource(types.ProjectIncidentRbacResource(0)),
 		rbac.NewResource(types.ProjectFeatureRbacResource(0)),
 		rbac.NewResource(types.ProjectPrivacyRbacResource(0)),
@@ -677,6 +680,51 @@ func (svc accessControl) List() (out []map[string]string) {
 			"op":   "delete",
 		},
 		{
+			"type": types.ProjectPolicyResourceType,
+			"any":  types.ProjectPolicyRbacResource(0),
+			"op":   "read",
+		},
+		{
+			"type": types.ProjectPolicyResourceType,
+			"any":  types.ProjectPolicyRbacResource(0),
+			"op":   "update",
+		},
+		{
+			"type": types.ProjectPolicyResourceType,
+			"any":  types.ProjectPolicyRbacResource(0),
+			"op":   "delete",
+		},
+		{
+			"type": types.ProjectSensitiveDataResourceType,
+			"any":  types.ProjectSensitiveDataRbacResource(0),
+			"op":   "read",
+		},
+		{
+			"type": types.ProjectSensitiveDataResourceType,
+			"any":  types.ProjectSensitiveDataRbacResource(0),
+			"op":   "update",
+		},
+		{
+			"type": types.ProjectSensitiveDataResourceType,
+			"any":  types.ProjectSensitiveDataRbacResource(0),
+			"op":   "delete",
+		},
+		{
+			"type": types.ProjectRiskFrameworkResourceType,
+			"any":  types.ProjectRiskFrameworkRbacResource(0),
+			"op":   "read",
+		},
+		{
+			"type": types.ProjectRiskFrameworkResourceType,
+			"any":  types.ProjectRiskFrameworkRbacResource(0),
+			"op":   "update",
+		},
+		{
+			"type": types.ProjectRiskFrameworkResourceType,
+			"any":  types.ProjectRiskFrameworkRbacResource(0),
+			"op":   "delete",
+		},
+		{
 			"type": types.ProjectIncidentResourceType,
 			"any":  types.ProjectIncidentRbacResource(0),
 			"op":   "read",
@@ -1140,6 +1188,36 @@ func (svc accessControl) List() (out []map[string]string) {
 			"type": types.ComponentResourceType,
 			"any":  types.ComponentRbacResource(),
 			"op":   "project-fria-scenarios.search",
+		},
+		{
+			"type": types.ComponentResourceType,
+			"any":  types.ComponentRbacResource(),
+			"op":   "project-policy.create",
+		},
+		{
+			"type": types.ComponentResourceType,
+			"any":  types.ComponentRbacResource(),
+			"op":   "project-policys.search",
+		},
+		{
+			"type": types.ComponentResourceType,
+			"any":  types.ComponentRbacResource(),
+			"op":   "project-sensitive-data.create",
+		},
+		{
+			"type": types.ComponentResourceType,
+			"any":  types.ComponentRbacResource(),
+			"op":   "project-sensitive-datas.search",
+		},
+		{
+			"type": types.ComponentResourceType,
+			"any":  types.ComponentRbacResource(),
+			"op":   "project-risk-framework.create",
+		},
+		{
+			"type": types.ComponentResourceType,
+			"any":  types.ComponentRbacResource(),
+			"op":   "project-risk-frameworks.search",
 		},
 	}
 
@@ -1940,6 +2018,69 @@ func (svc accessControl) CanDeleteProjectFriaScenario(ctx context.Context, r *ty
 	return svc.can(ctx, "delete", r)
 }
 
+// CanReadProjectPolicy checks if current user can read policy
+//
+// This function is auto-generated
+func (svc accessControl) CanReadProjectPolicy(ctx context.Context, r *types.ProjectPolicy) bool {
+	return svc.can(ctx, "read", r)
+}
+
+// CanUpdateProjectPolicy checks if current user can update policy
+//
+// This function is auto-generated
+func (svc accessControl) CanUpdateProjectPolicy(ctx context.Context, r *types.ProjectPolicy) bool {
+	return svc.can(ctx, "update", r)
+}
+
+// CanDeleteProjectPolicy checks if current user can delete policy
+//
+// This function is auto-generated
+func (svc accessControl) CanDeleteProjectPolicy(ctx context.Context, r *types.ProjectPolicy) bool {
+	return svc.can(ctx, "delete", r)
+}
+
+// CanReadProjectSensitiveData checks if current user can read sensitive data register entry
+//
+// This function is auto-generated
+func (svc accessControl) CanReadProjectSensitiveData(ctx context.Context, r *types.ProjectSensitiveData) bool {
+	return svc.can(ctx, "read", r)
+}
+
+// CanUpdateProjectSensitiveData checks if current user can update sensitive data register entry
+//
+// This function is auto-generated
+func (svc accessControl) CanUpdateProjectSensitiveData(ctx context.Context, r *types.ProjectSensitiveData) bool {
+	return svc.can(ctx, "update", r)
+}
+
+// CanDeleteProjectSensitiveData checks if current user can delete sensitive data register entry
+//
+// This function is auto-generated
+func (svc accessControl) CanDeleteProjectSensitiveData(ctx context.Context, r *types.ProjectSensitiveData) bool {
+	return svc.can(ctx, "delete", r)
+}
+
+// CanReadProjectRiskFramework checks if current user can read risk framework
+//
+// This function is auto-generated
+func (svc accessControl) CanReadProjectRiskFramework(ctx context.Context, r *types.ProjectRiskFramework) bool {
+	return svc.can(ctx, "read", r)
+}
+
+// CanUpdateProjectRiskFramework checks if current user can update risk framework
+//
+// This function is auto-generated
+func (svc accessControl) CanUpdateProjectRiskFramework(ctx context.Context, r *types.ProjectRiskFramework) bool {
+	return svc.can(ctx, "update", r)
+}
+
+// CanDeleteProjectRiskFramework checks if current user can delete risk framework
+//
+// This function is auto-generated
+func (svc accessControl) CanDeleteProjectRiskFramework(ctx context.Context, r *types.ProjectRiskFramework) bool {
+	return svc.can(ctx, "delete", r)
+}
+
 // CanReadProjectIncident checks if current user can read project incident
 //
 // This function is auto-generated
@@ -2666,6 +2807,54 @@ func (svc accessControl) CanSearchProjectFriaScenarios(ctx context.Context) bool
 	return svc.can(ctx, "project-fria-scenarios.search", r)
 }
 
+// CanCreateProjectPolicy checks if current user can create policies
+//
+// This function is auto-generated
+func (svc accessControl) CanCreateProjectPolicy(ctx context.Context) bool {
+	r := &types.Component{}
+	return svc.can(ctx, "project-policy.create", r)
+}
+
+// CanSearchProjectPolicys checks if current user can list, search or filter policies
+//
+// This function is auto-generated
+func (svc accessControl) CanSearchProjectPolicys(ctx context.Context) bool {
+	r := &types.Component{}
+	return svc.can(ctx, "project-policys.search", r)
+}
+
+// CanCreateProjectSensitiveData checks if current user can create sensitive data register entries
+//
+// This function is auto-generated
+func (svc accessControl) CanCreateProjectSensitiveData(ctx context.Context) bool {
+	r := &types.Component{}
+	return svc.can(ctx, "project-sensitive-data.create", r)
+}
+
+// CanSearchProjectSensitiveDatas checks if current user can list, search or filter sensitive data register entries
+//
+// This function is auto-generated
+func (svc accessControl) CanSearchProjectSensitiveDatas(ctx context.Context) bool {
+	r := &types.Component{}
+	return svc.can(ctx, "project-sensitive-datas.search", r)
+}
+
+// CanCreateProjectRiskFramework checks if current user can create risk frameworks
+//
+// This function is auto-generated
+func (svc accessControl) CanCreateProjectRiskFramework(ctx context.Context) bool {
+	r := &types.Component{}
+	return svc.can(ctx, "project-risk-framework.create", r)
+}
+
+// CanSearchProjectRiskFrameworks checks if current user can list, search or filter risk frameworks
+//
+// This function is auto-generated
+func (svc accessControl) CanSearchProjectRiskFrameworks(ctx context.Context) bool {
+	r := &types.Component{}
+	return svc.can(ctx, "project-risk-frameworks.search", r)
+}
+
 // rbacResourceValidator validates known component's resource by routing it to the appropriate validator
 //
 // This function is auto-generated
@@ -2721,6 +2910,12 @@ func rbacResourceValidator(r string, oo ...string) error {
 		return rbacProjectAiSystemResourceValidator(r, oo...)
 	case types.ProjectFriaScenarioResourceType:
 		return rbacProjectFriaScenarioResourceValidator(r, oo...)
+	case types.ProjectPolicyResourceType:
+		return rbacProjectPolicyResourceValidator(r, oo...)
+	case types.ProjectSensitiveDataResourceType:
+		return rbacProjectSensitiveDataResourceValidator(r, oo...)
+	case types.ProjectRiskFrameworkResourceType:
+		return rbacProjectRiskFrameworkResourceValidator(r, oo...)
 	case types.ProjectIncidentResourceType:
 		return rbacProjectIncidentResourceValidator(r, oo...)
 	case types.ProjectFeatureResourceType:
@@ -2910,6 +3105,24 @@ func (svc accessControl) resourceLoader(ctx context.Context, resource string) (r
 		}
 
 		return loadProjectFriaScenario(ctx, svc.store, ids[0])
+	case types.ProjectPolicyResourceType:
+		if hasWildcard {
+			return rbac.NewResource(types.ProjectPolicyRbacResource(ids[0])), nil
+		}
+
+		return loadProjectPolicy(ctx, svc.store, ids[0])
+	case types.ProjectSensitiveDataResourceType:
+		if hasWildcard {
+			return rbac.NewResource(types.ProjectSensitiveDataRbacResource(ids[0])), nil
+		}
+
+		return loadProjectSensitiveData(ctx, svc.store, ids[0])
+	case types.ProjectRiskFrameworkResourceType:
+		if hasWildcard {
+			return rbac.NewResource(types.ProjectRiskFrameworkRbacResource(ids[0])), nil
+		}
+
+		return loadProjectRiskFramework(ctx, svc.store, ids[0])
 	case types.ProjectIncidentResourceType:
 		if hasWildcard {
 			return rbac.NewResource(types.ProjectIncidentRbacResource(ids[0])), nil
@@ -3134,6 +3347,24 @@ func rbacResourceOperations(r string) map[string]bool {
 			"update": true,
 			"delete": true,
 		}
+	case types.ProjectPolicyResourceType:
+		return map[string]bool{
+			"read":   true,
+			"update": true,
+			"delete": true,
+		}
+	case types.ProjectSensitiveDataResourceType:
+		return map[string]bool{
+			"read":   true,
+			"update": true,
+			"delete": true,
+		}
+	case types.ProjectRiskFrameworkResourceType:
+		return map[string]bool{
+			"read":   true,
+			"update": true,
+			"delete": true,
+		}
 	case types.ProjectIncidentResourceType:
 		return map[string]bool{
 			"read":   true,
@@ -3247,6 +3478,12 @@ func rbacResourceOperations(r string) map[string]bool {
 			"project-ai-systems.search":       true,
 			"project-fria-scenario.create":    true,
 			"project-fria-scenarios.search":   true,
+			"project-policy.create":           true,
+			"project-policys.search":          true,
+			"project-sensitive-data.create":   true,
+			"project-sensitive-datas.search":  true,
+			"project-risk-framework.create":   true,
+			"project-risk-frameworks.search":  true,
 		}
 	}
 
@@ -4368,6 +4605,141 @@ func rbacProjectFriaScenarioResourceValidator(r string, oo ...string) error {
 		if pp[i] != "*" {
 			if i > 0 && pp[i-1] == "*" {
 				return fmt.Errorf("invalid path wildcard level (%d) for projectFriaScenario resource", i)
+			}
+
+			if _, err := cast.ToUint64E(pp[i]); err != nil {
+				return fmt.Errorf("invalid reference for %s: '%s'", prc[i], pp[i])
+			}
+		}
+	}
+	return nil
+}
+
+// rbacProjectPolicyResourceValidator checks validity of RBAC resource and operations
+//
+// # Notes
+// Can be called without operations to check for validity of resource string only
+//
+// This function is auto-generated
+func rbacProjectPolicyResourceValidator(r string, oo ...string) error {
+	if !strings.HasPrefix(r, types.ProjectPolicyResourceType) {
+		// expecting resource to always include path
+		return fmt.Errorf("invalid resource type")
+	}
+
+	defOps := rbacResourceOperations(r)
+	for _, o := range oo {
+		if !defOps[o] {
+			return fmt.Errorf("invalid operation '%s' for projectPolicy resource", o)
+		}
+	}
+
+	const sep = "/"
+	var (
+		pp  = strings.Split(strings.Trim(r[len(types.ProjectPolicyResourceType):], sep), sep)
+		prc = []string{
+			"ID",
+		}
+	)
+
+	if len(pp) != len(prc) {
+		return fmt.Errorf("invalid resource path structure")
+	}
+
+	for i := 0; i < len(pp); i++ {
+		if pp[i] != "*" {
+			if i > 0 && pp[i-1] == "*" {
+				return fmt.Errorf("invalid path wildcard level (%d) for projectPolicy resource", i)
+			}
+
+			if _, err := cast.ToUint64E(pp[i]); err != nil {
+				return fmt.Errorf("invalid reference for %s: '%s'", prc[i], pp[i])
+			}
+		}
+	}
+	return nil
+}
+
+// rbacProjectSensitiveDataResourceValidator checks validity of RBAC resource and operations
+//
+// # Notes
+// Can be called without operations to check for validity of resource string only
+//
+// This function is auto-generated
+func rbacProjectSensitiveDataResourceValidator(r string, oo ...string) error {
+	if !strings.HasPrefix(r, types.ProjectSensitiveDataResourceType) {
+		// expecting resource to always include path
+		return fmt.Errorf("invalid resource type")
+	}
+
+	defOps := rbacResourceOperations(r)
+	for _, o := range oo {
+		if !defOps[o] {
+			return fmt.Errorf("invalid operation '%s' for projectSensitiveData resource", o)
+		}
+	}
+
+	const sep = "/"
+	var (
+		pp  = strings.Split(strings.Trim(r[len(types.ProjectSensitiveDataResourceType):], sep), sep)
+		prc = []string{
+			"ID",
+		}
+	)
+
+	if len(pp) != len(prc) {
+		return fmt.Errorf("invalid resource path structure")
+	}
+
+	for i := 0; i < len(pp); i++ {
+		if pp[i] != "*" {
+			if i > 0 && pp[i-1] == "*" {
+				return fmt.Errorf("invalid path wildcard level (%d) for projectSensitiveData resource", i)
+			}
+
+			if _, err := cast.ToUint64E(pp[i]); err != nil {
+				return fmt.Errorf("invalid reference for %s: '%s'", prc[i], pp[i])
+			}
+		}
+	}
+	return nil
+}
+
+// rbacProjectRiskFrameworkResourceValidator checks validity of RBAC resource and operations
+//
+// # Notes
+// Can be called without operations to check for validity of resource string only
+//
+// This function is auto-generated
+func rbacProjectRiskFrameworkResourceValidator(r string, oo ...string) error {
+	if !strings.HasPrefix(r, types.ProjectRiskFrameworkResourceType) {
+		// expecting resource to always include path
+		return fmt.Errorf("invalid resource type")
+	}
+
+	defOps := rbacResourceOperations(r)
+	for _, o := range oo {
+		if !defOps[o] {
+			return fmt.Errorf("invalid operation '%s' for projectRiskFramework resource", o)
+		}
+	}
+
+	const sep = "/"
+	var (
+		pp  = strings.Split(strings.Trim(r[len(types.ProjectRiskFrameworkResourceType):], sep), sep)
+		prc = []string{
+			"ID",
+		}
+	)
+
+	if len(pp) != len(prc) {
+		return fmt.Errorf("invalid resource path structure")
+	}
+
+	for i := 0; i < len(pp); i++ {
+		if pp[i] != "*" {
+			if i > 0 && pp[i-1] == "*" {
+				return fmt.Errorf("invalid path wildcard level (%d) for projectRiskFramework resource", i)
 			}
 
 			if _, err := cast.ToUint64E(pp[i]); err != nil {

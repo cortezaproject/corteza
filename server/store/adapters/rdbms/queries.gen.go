@@ -6681,6 +6681,142 @@ var (
 		}
 	}
 
+	// projectPolicyTable represents projectPolicys store table
+	//
+	// This value is auto-generated
+	projectPolicyTable = goqu.T("project_policys")
+
+	// projectPolicySelectQuery assembles select query for fetching projectPolicys
+	//
+	// This function is auto-generated
+	projectPolicySelectQuery = func(d goqu.DialectWrapper) *goqu.SelectDataset {
+		return d.Select(
+			"id",
+			"rel_tenant",
+			"rel_project",
+			"title",
+			"category",
+			"status",
+			"kind",
+			"rel_owner",
+			"version",
+			"body",
+			"meta",
+			"created_at",
+			"updated_at",
+			"deleted_at",
+			"created_by",
+			"updated_by",
+			"deleted_by",
+		).From(projectPolicyTable)
+	}
+
+	// projectPolicyInsertQuery assembles query inserting projectPolicys
+	//
+	// This function is auto-generated
+	projectPolicyInsertQuery = func(d goqu.DialectWrapper, res *systemType.ProjectPolicy) *goqu.InsertDataset {
+		return d.Insert(projectPolicyTable).
+			Rows(goqu.Record{
+				"id":          res.ID,
+				"rel_tenant":  res.TenantID,
+				"rel_project": res.ProjectID,
+				"title":       res.Title,
+				"category":    res.Category,
+				"status":      res.Status,
+				"kind":        res.Kind,
+				"rel_owner":   res.OwnerID,
+				"version":     res.Version,
+				"body":        res.Body,
+				"meta":        res.Meta,
+				"created_at":  res.CreatedAt,
+				"updated_at":  res.UpdatedAt,
+				"deleted_at":  res.DeletedAt,
+				"created_by":  res.CreatedBy,
+				"updated_by":  res.UpdatedBy,
+				"deleted_by":  res.DeletedBy,
+			})
+	}
+
+	// projectPolicyUpsertQuery assembles (insert+on-conflict) query for replacing projectPolicys
+	//
+	// This function is auto-generated
+	projectPolicyUpsertQuery = func(d goqu.DialectWrapper, res *systemType.ProjectPolicy) *goqu.InsertDataset {
+		var target = `,id`
+
+		return projectPolicyInsertQuery(d, res).
+			OnConflict(
+				goqu.DoUpdate(target[1:],
+					goqu.Record{
+						"rel_tenant":  res.TenantID,
+						"rel_project": res.ProjectID,
+						"title":       res.Title,
+						"category":    res.Category,
+						"status":      res.Status,
+						"kind":        res.Kind,
+						"rel_owner":   res.OwnerID,
+						"version":     res.Version,
+						"body":        res.Body,
+						"meta":        res.Meta,
+						"created_at":  res.CreatedAt,
+						"updated_at":  res.UpdatedAt,
+						"deleted_at":  res.DeletedAt,
+						"created_by":  res.CreatedBy,
+						"updated_by":  res.UpdatedBy,
+						"deleted_by":  res.DeletedBy,
+					},
+				),
+			)
+	}
+
+	// projectPolicyUpdateQuery assembles query for updating projectPolicys
+	//
+	// This function is auto-generated
+	projectPolicyUpdateQuery = func(d goqu.DialectWrapper, res *systemType.ProjectPolicy) *goqu.UpdateDataset {
+		return d.Update(projectPolicyTable).
+			Set(goqu.Record{
+				"rel_tenant":  res.TenantID,
+				"rel_project": res.ProjectID,
+				"title":       res.Title,
+				"category":    res.Category,
+				"status":      res.Status,
+				"kind":        res.Kind,
+				"rel_owner":   res.OwnerID,
+				"version":     res.Version,
+				"body":        res.Body,
+				"meta":        res.Meta,
+				"created_at":  res.CreatedAt,
+				"updated_at":  res.UpdatedAt,
+				"deleted_at":  res.DeletedAt,
+				"created_by":  res.CreatedBy,
+				"updated_by":  res.UpdatedBy,
+				"deleted_by":  res.DeletedBy,
+			}).
+			Where(projectPolicyPrimaryKeys(res))
+	}
+
+	// projectPolicyDeleteQuery assembles delete query for removing projectPolicys
+	//
+	// This function is auto-generated
+	projectPolicyDeleteQuery = func(d goqu.DialectWrapper, ee ...goqu.Expression) *goqu.DeleteDataset {
+		return d.Delete(projectPolicyTable).Where(ee...)
+	}
+
+	// projectPolicyDeleteQuery assembles delete query for removing projectPolicys
+	//
+	// This function is auto-generated
+	projectPolicyTruncateQuery = func(d goqu.DialectWrapper) *goqu.TruncateDataset {
+		return d.Truncate(projectPolicyTable)
+	}
+
+	// projectPolicyPrimaryKeys assembles set of conditions for all primary keys
+	//
+	// This function is auto-generated
+	projectPolicyPrimaryKeys = func(res *systemType.ProjectPolicy) goqu.Ex {
+		return goqu.Ex{
+			"id": res.ID,
+		}
+	}
+
 	// projectPrivacyTable represents projectPrivacys store table
 	//
 	// This value is auto-generated
@@ -6980,6 +7116,250 @@ var (
 	//
 	// This function is auto-generated
 	projectReviewPrimaryKeys = func(res *systemType.ProjectReview) goqu.Ex {
+		return goqu.Ex{
+			"id": res.ID,
+		}
+	}
+
+	// projectRiskFrameworkTable represents projectRiskFrameworks store table
+	//
+	// This value is auto-generated
+	projectRiskFrameworkTable = goqu.T("project_risk_frameworks")
+
+	// projectRiskFrameworkSelectQuery assembles select query for fetching projectRiskFrameworks
+	//
+	// This function is auto-generated
+	projectRiskFrameworkSelectQuery = func(d goqu.DialectWrapper) *goqu.SelectDataset {
+		return d.Select(
+			"id",
+			"rel_tenant",
+			"rel_project",
+			"handle",
+			"name",
+			"meta",
+			"created_at",
+			"updated_at",
+			"deleted_at",
+			"created_by",
+			"updated_by",
+			"deleted_by",
+		).From(projectRiskFrameworkTable)
+	}
+
+	// projectRiskFrameworkInsertQuery assembles query inserting projectRiskFrameworks
+	//
+	// This function is auto-generated
+	projectRiskFrameworkInsertQuery = func(d goqu.DialectWrapper, res *systemType.ProjectRiskFramework) *goqu.InsertDataset {
+		return d.Insert(projectRiskFrameworkTable).
+			Rows(goqu.Record{
+				"id":          res.ID,
+				"rel_tenant":  res.TenantID,
+				"rel_project": res.ProjectID,
+				"handle":      res.Handle,
+				"name":        res.Name,
+				"meta":        res.Meta,
+				"created_at":  res.CreatedAt,
+				"updated_at":  res.UpdatedAt,
+				"deleted_at":  res.DeletedAt,
+				"created_by":  res.CreatedBy,
+				"updated_by":  res.UpdatedBy,
+				"deleted_by":  res.DeletedBy,
+			})
+	}
+
+	// projectRiskFrameworkUpsertQuery assembles (insert+on-conflict) query for replacing projectRiskFrameworks
+	//
+	// This function is auto-generated
+	projectRiskFrameworkUpsertQuery = func(d goqu.DialectWrapper, res *systemType.ProjectRiskFramework) *goqu.InsertDataset {
+		var target = `,id`
+
+		return projectRiskFrameworkInsertQuery(d, res).
+			OnConflict(
+				goqu.DoUpdate(target[1:],
+					goqu.Record{
+						"rel_tenant":  res.TenantID,
+						"rel_project": res.ProjectID,
+						"handle":      res.Handle,
+						"name":        res.Name,
+						"meta":        res.Meta,
+						"created_at":  res.CreatedAt,
+						"updated_at":  res.UpdatedAt,
+						"deleted_at":  res.DeletedAt,
+						"created_by":  res.CreatedBy,
+						"updated_by":  res.UpdatedBy,
+						"deleted_by":  res.DeletedBy,
+					},
+				),
+			)
+	}
+
+	// projectRiskFrameworkUpdateQuery assembles query for updating projectRiskFrameworks
+	//
+	// This function is auto-generated
+	projectRiskFrameworkUpdateQuery = func(d goqu.DialectWrapper, res *systemType.ProjectRiskFramework) *goqu.UpdateDataset {
+		return d.Update(projectRiskFrameworkTable).
+			Set(goqu.Record{
+				"rel_tenant":  res.TenantID,
+				"rel_project": res.ProjectID,
+				"handle":      res.Handle,
+				"name":        res.Name,
+				"meta":        res.Meta,
+				"created_at":  res.CreatedAt,
+				"updated_at":  res.UpdatedAt,
+				"deleted_at":  res.DeletedAt,
+				"created_by":  res.CreatedBy,
+				"updated_by":  res.UpdatedBy,
+				"deleted_by":  res.DeletedBy,
+			}).
+			Where(projectRiskFrameworkPrimaryKeys(res))
+	}
+
+	// projectRiskFrameworkDeleteQuery assembles delete query for removing projectRiskFrameworks
+	//
+	// This function is auto-generated
+	projectRiskFrameworkDeleteQuery = func(d goqu.DialectWrapper, ee ...goqu.Expression) *goqu.DeleteDataset {
+		return d.Delete(projectRiskFrameworkTable).Where(ee...)
+	}
+
+	// projectRiskFrameworkDeleteQuery assembles delete query for removing projectRiskFrameworks
+	//
+	// This function is auto-generated
+	projectRiskFrameworkTruncateQuery = func(d goqu.DialectWrapper) *goqu.TruncateDataset {
+		return d.Truncate(projectRiskFrameworkTable)
+	}
+
+	// projectRiskFrameworkPrimaryKeys assembles set of conditions for all primary keys
+	//
+	// This function is auto-generated
+	projectRiskFrameworkPrimaryKeys = func(res *systemType.ProjectRiskFramework) goqu.Ex {
+		return goqu.Ex{
+			"id": res.ID,
+		}
+	}
+
+	// projectSensitiveDataTable represents projectSensitiveDatas store table
+	//
+	// This value is auto-generated
+	projectSensitiveDataTable = goqu.T("project_sensitive_datas")
+
+	// projectSensitiveDataSelectQuery assembles select query for fetching projectSensitiveDatas
+	//
+	// This function is auto-generated
+	projectSensitiveDataSelectQuery = func(d goqu.DialectWrapper) *goqu.SelectDataset {
+		return d.Select(
+			"id",
+			"rel_tenant",
+			"rel_project",
+			"name",
+			"category",
+			"level",
+			"status",
+			"rel_owner",
+			"meta",
+			"created_at",
+			"updated_at",
+			"deleted_at",
+			"created_by",
+			"updated_by",
+			"deleted_by",
+		).From(projectSensitiveDataTable)
+	}
+
+	// projectSensitiveDataInsertQuery assembles query inserting projectSensitiveDatas
+	//
+	// This function is auto-generated
+	projectSensitiveDataInsertQuery = func(d goqu.DialectWrapper, res *systemType.ProjectSensitiveData) *goqu.InsertDataset {
+		return d.Insert(projectSensitiveDataTable).
+			Rows(goqu.Record{
+				"id":          res.ID,
+				"rel_tenant":  res.TenantID,
+				"rel_project": res.ProjectID,
+				"name":        res.Name,
+				"category":    res.Category,
+				"level":       res.Level,
+				"status":      res.Status,
+				"rel_owner":   res.OwnerID,
+				"meta":        res.Meta,
+				"created_at":  res.CreatedAt,
+				"updated_at":  res.UpdatedAt,
+				"deleted_at":  res.DeletedAt,
+				"created_by":  res.CreatedBy,
+				"updated_by":  res.UpdatedBy,
+				"deleted_by":  res.DeletedBy,
+			})
+	}
+
+	// projectSensitiveDataUpsertQuery assembles (insert+on-conflict) query for replacing projectSensitiveDatas
+	//
+	// This function is auto-generated
+	projectSensitiveDataUpsertQuery = func(d goqu.DialectWrapper, res *systemType.ProjectSensitiveData) *goqu.InsertDataset {
+		var target = `,id`
+
+		return projectSensitiveDataInsertQuery(d, res).
+			OnConflict(
+				goqu.DoUpdate(target[1:],
+					goqu.Record{
+						"rel_tenant":  res.TenantID,
+						"rel_project": res.ProjectID,
+						"name":        res.Name,
+						"category":    res.Category,
+						"level":       res.Level,
+						"status":      res.Status,
+						"rel_owner":   res.OwnerID,
+						"meta":        res.Meta,
+						"created_at":  res.CreatedAt,
+						"updated_at":  res.UpdatedAt,
+						"deleted_at":  res.DeletedAt,
+						"created_by":  res.CreatedBy,
+						"updated_by":  res.UpdatedBy,
+						"deleted_by":  res.DeletedBy,
+					},
+				),
+			)
+	}
+
+	// projectSensitiveDataUpdateQuery assembles query for updating projectSensitiveDatas
+	//
+	// This function is auto-generated
+	projectSensitiveDataUpdateQuery = func(d goqu.DialectWrapper, res *systemType.ProjectSensitiveData) *goqu.UpdateDataset {
+		return d.Update(projectSensitiveDataTable).
+			Set(goqu.Record{
+				"rel_tenant":  res.TenantID,
+				"rel_project": res.ProjectID,
+				"name":        res.Name,
+				"category":    res.Category,
+				"level":       res.Level,
+				"status":      res.Status,
+				"rel_owner":   res.OwnerID,
+				"meta":        res.Meta,
+				"created_at":  res.CreatedAt,
+				"updated_at":  res.UpdatedAt,
+				"deleted_at":  res.DeletedAt,
+				"created_by":  res.CreatedBy,
+				"updated_by":  res.UpdatedBy,
+				"deleted_by":  res.DeletedBy,
+			}).
+			Where(projectSensitiveDataPrimaryKeys(res))
+	}
+
+	// projectSensitiveDataDeleteQuery assembles delete query for removing projectSensitiveDatas
+	//
+	// This function is auto-generated
+	projectSensitiveDataDeleteQuery = func(d goqu.DialectWrapper, ee ...goqu.Expression) *goqu.DeleteDataset {
+		return d.Delete(projectSensitiveDataTable).Where(ee...)
+	}
+
+	// projectSensitiveDataDeleteQuery assembles delete query for removing projectSensitiveDatas
+	//
+	// This function is auto-generated
+	projectSensitiveDataTruncateQuery = func(d goqu.DialectWrapper) *goqu.TruncateDataset {
+		return d.Truncate(projectSensitiveDataTable)
+	}
+
+	// projectSensitiveDataPrimaryKeys assembles set of conditions for all primary keys
+	//
+	// This function is auto-generated
+	projectSensitiveDataPrimaryKeys = func(res *systemType.ProjectSensitiveData) goqu.Ex {
 		return goqu.Ex{
 			"id": res.ID,
 		}

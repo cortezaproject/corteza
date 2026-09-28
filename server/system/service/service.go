@@ -138,6 +138,9 @@ var (
 	DefaultProject              *project
 	DefaultProjectAiSystem      *projectAiSystem
 	DefaultProjectFriaScenario  *projectFriaScenario
+	DefaultProjectPolicy        *projectPolicy
+	DefaultProjectSensitiveData *projectSensitiveData
+	DefaultProjectRiskFramework *projectRiskFramework
 	DefaultProjectIncident      *projectIncident
 	DefaultProjectFeature       *projectFeature
 	DefaultProjectPrivacy       *projectPrivacy
@@ -315,6 +318,9 @@ func Initialize(ctx context.Context, log *zap.Logger, s store.Storer, ws websock
 	DefaultProjectGraph = ProjectGraph(DefaultStore)
 	DefaultProjectAiSystem = ProjectAiSystem()
 	DefaultProjectFriaScenario = ProjectFriaScenario()
+	DefaultProjectPolicy = ProjectPolicy()
+	DefaultProjectSensitiveData = ProjectSensitiveData()
+	DefaultProjectRiskFramework = ProjectRiskFramework()
 	DefaultProjectIncident = ProjectIncident()
 	DefaultProjectFeature = ProjectFeature()
 	DefaultProjectPrivacy = ProjectPrivacy()

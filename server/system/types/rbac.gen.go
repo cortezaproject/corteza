@@ -773,6 +773,96 @@ func ProjectFriaScenarioRbacResourceTpl() string {
 	return "%s/%s"
 }
 
+// RbacResource returns string representation of RBAC resource for ProjectPolicy by calling ProjectPolicyRbacResource fn
+//
+// RBAC resource is in the corteza::system:project-policy/... format
+//
+// This function is auto-generated
+func (r ProjectPolicy) RbacResource() string {
+	return ProjectPolicyRbacResource(r.ID)
+}
+
+// ProjectPolicyRbacResource returns string representation of RBAC resource for ProjectPolicy
+//
+// RBAC resource is in the corteza::system:project-policy/... format
+//
+// This function is auto-generated
+func ProjectPolicyRbacResource(id uint64) string {
+	cpts := []interface{}{ProjectPolicyResourceType}
+	if id != 0 {
+		cpts = append(cpts, strconv.FormatUint(id, 10))
+	} else {
+		cpts = append(cpts, "*")
+	}
+
+	return fmt.Sprintf(ProjectPolicyRbacResourceTpl(), cpts...)
+
+}
+
+func ProjectPolicyRbacResourceTpl() string {
+	return "%s/%s"
+}
+
+// RbacResource returns string representation of RBAC resource for ProjectSensitiveData by calling ProjectSensitiveDataRbacResource fn
+//
+// RBAC resource is in the corteza::system:project-sensitive-data/... format
+//
+// This function is auto-generated
+func (r ProjectSensitiveData) RbacResource() string {
+	return ProjectSensitiveDataRbacResource(r.ID)
+}
+
+// ProjectSensitiveDataRbacResource returns string representation of RBAC resource for ProjectSensitiveData
+//
+// RBAC resource is in the corteza::system:project-sensitive-data/... format
+//
+// This function is auto-generated
+func ProjectSensitiveDataRbacResource(id uint64) string {
+	cpts := []interface{}{ProjectSensitiveDataResourceType}
+	if id != 0 {
+		cpts = append(cpts, strconv.FormatUint(id, 10))
+	} else {
+		cpts = append(cpts, "*")
+	}
+
+	return fmt.Sprintf(ProjectSensitiveDataRbacResourceTpl(), cpts...)
+
+}
+
+func ProjectSensitiveDataRbacResourceTpl() string {
+	return "%s/%s"
+}
+
+// RbacResource returns string representation of RBAC resource for ProjectRiskFramework by calling ProjectRiskFrameworkRbacResource fn
+//
+// RBAC resource is in the corteza::system:project-risk-framework/... format
+//
+// This function is auto-generated
+func (r ProjectRiskFramework) RbacResource() string {
+	return ProjectRiskFrameworkRbacResource(r.ID)
+}
+
+// ProjectRiskFrameworkRbacResource returns string representation of RBAC resource for ProjectRiskFramework
+//
+// RBAC resource is in the corteza::system:project-risk-framework/... format
+//
+// This function is auto-generated
+func ProjectRiskFrameworkRbacResource(id uint64) string {
+	cpts := []interface{}{ProjectRiskFrameworkResourceType}
+	if id != 0 {
+		cpts = append(cpts, strconv.FormatUint(id, 10))
+	} else {
+		cpts = append(cpts, "*")
+	}
+
+	return fmt.Sprintf(ProjectRiskFrameworkRbacResourceTpl(), cpts...)
+
+}
+
+func ProjectRiskFrameworkRbacResourceTpl() string {
+	return "%s/%s"
+}
+
 // RbacResource returns string representation of RBAC resource for ProjectIncident by calling ProjectIncidentRbacResource fn
 //
 // RBAC resource is in the corteza::system:project-incident/... format

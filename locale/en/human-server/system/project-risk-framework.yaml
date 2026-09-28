@@ -1,0 +1,15 @@
+errors:
+  generic: Something went wrong on the server, so the request couldn't be completed. Try again, and contact your administrator if it keeps happening.
+  handleNotUnique: Another risk framework in this project already uses this handle.
+  handleReserved: The handle "rights" belongs to the built-in fundamental rights framework. Choose another handle.
+  inUse: FRIA risk scenarios use this risk framework. Move them to another framework before you delete it or change its handle.
+  invalidHandle: This handle isn't valid. A handle has at least 2 characters, starts with a letter, ends with a letter or number, and uses only letters, numbers, underscores, dashes and dots.
+  invalidID: The risk framework ID is missing or isn't valid.
+  missingProject: A risk framework needs a project.
+  notAllowedToCreate: You don't have permission to create risk frameworks.
+  notAllowedToDelete: You don't have permission to delete this risk framework.
+  notAllowedToRead: You don't have permission to view this risk framework.
+  notAllowedToSearch: You don't have permission to search or list risk frameworks.
+  notAllowedToUpdate: You don't have permission to change this risk framework.
+  notFound: This risk framework doesn't exist or has been deleted.
+  staleData: Someone else changed this risk framework after you opened it. Refresh to see the latest version.

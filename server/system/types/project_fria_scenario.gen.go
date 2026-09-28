@@ -42,6 +42,8 @@ type (
 		Rights                 []string `json:"rights,omitempty"`
 		HarmVectors            []string `json:"harmVectors,omitempty"`
 		HarmVectorsDescription string   `json:"harmVectorsDescription,omitempty"`
+		Framework              string   `json:"framework,omitempty"`
+		Kind                   string   `json:"kind,omitempty"`
 	}
 )
 
@@ -192,6 +194,14 @@ func (r ProjectFriaScenarioMeta) Diff(cmp *ProjectFriaScenarioMeta) []*revisions
 
 	if r.HarmVectorsDescription != cmp.HarmVectorsDescription {
 		out = append(out, &revisions.Change{Key: "harmVectorsDescription", Old: []any{cmp.HarmVectorsDescription}, New: []any{r.HarmVectorsDescription}})
+	}
+
+	if r.Framework != cmp.Framework {
+		out = append(out, &revisions.Change{Key: "framework", Old: []any{cmp.Framework}, New: []any{r.Framework}})
+	}
+
+	if r.Kind != cmp.Kind {
+		out = append(out, &revisions.Change{Key: "kind", Old: []any{cmp.Kind}, New: []any{r.Kind}})
 	}
 
 	return out

@@ -99,8 +99,11 @@ type (
 		ProjectFriaScenarios
 		ProjectIncidents
 		ProjectMembers
+		ProjectPolicys
 		ProjectPrivacys
 		ProjectReviews
+		ProjectRiskFrameworks
+		ProjectSensitiveDatas
 		ProjectTasks
 		Queues
 		QueueMessages
@@ -827,6 +830,18 @@ type (
 		LookupProjectMemberByProjectIDUserID(ctx context.Context, projectID uint64, userID uint64) (*systemType.ProjectMember, error)
 	}
 
+	ProjectPolicys interface {
+		SearchProjectPolicys(ctx context.Context, f systemType.ProjectPolicyFilter) (systemType.ProjectPolicySet, systemType.ProjectPolicyFilter, error)
+		CreateProjectPolicy(ctx context.Context, rr ...*systemType.ProjectPolicy) error
+		UpdateProjectPolicy(ctx context.Context, rr ...*systemType.ProjectPolicy) error
+		UpsertProjectPolicy(ctx context.Context, rr ...*systemType.ProjectPolicy) error
+		DeleteProjectPolicy(ctx context.Context, rr ...*systemType.ProjectPolicy) error
+
+		DeleteProjectPolicyByID(ctx context.Context, id uint64) error
+		TruncateProjectPolicys(ctx context.Context) error
+		LookupProjectPolicyByID(ctx context.Context, id uint64) (*systemType.ProjectPolicy, error)
+	}
+
 	ProjectPrivacys interface {
 		SearchProjectPrivacys(ctx context.Context, f systemType.ProjectPrivacyFilter) (systemType.ProjectPrivacySet, systemType.ProjectPrivacyFilter, error)
 		CreateProjectPrivacy(ctx context.Context, rr ...*systemType.ProjectPrivacy) error
@@ -849,6 +864,31 @@ type (
 		DeleteProjectReviewByID(ctx context.Context, id uint64) error
 		TruncateProjectReviews(ctx context.Context) error
 		LookupProjectReviewByID(ctx context.Context, id uint64) (*systemType.ProjectReview, error)
+	}
+
+	ProjectRiskFrameworks interface {
+		SearchProjectRiskFrameworks(ctx context.Context, f systemType.ProjectRiskFrameworkFilter) (systemType.ProjectRiskFrameworkSet, systemType.ProjectRiskFrameworkFilter, error)
+		CreateProjectRiskFramework(ctx context.Context, rr ...*systemType.ProjectRiskFramework) error
+		UpdateProjectRiskFramework(ctx context.Context, rr ...*systemType.ProjectRiskFramework) error
+		UpsertProjectRiskFramework(ctx context.Context, rr ...*systemType.ProjectRiskFramework) error
+		DeleteProjectRiskFramework(ctx context.Context, rr ...*systemType.ProjectRiskFramework) error
+
+		DeleteProjectRiskFrameworkByID(ctx context.Context, id uint64) error
+		TruncateProjectRiskFrameworks(ctx context.Context) error
+		LookupProjectRiskFrameworkByID(ctx context.Context, id uint64) (*systemType.ProjectRiskFramework, error)
+		LookupProjectRiskFrameworkByProjectIDHandle(ctx context.Context, projectID uint64, handle string) (*systemType.ProjectRiskFramework, error)
+	}
+
+	ProjectSensitiveDatas interface {
+		SearchProjectSensitiveDatas(ctx context.Context, f systemType.ProjectSensitiveDataFilter) (systemType.ProjectSensitiveDataSet, systemType.ProjectSensitiveDataFilter, error)
+		CreateProjectSensitiveData(ctx context.Context, rr ...*systemType.ProjectSensitiveData) error
+		UpdateProjectSensitiveData(ctx context.Context, rr ...*systemType.ProjectSensitiveData) error
+		UpsertProjectSensitiveData(ctx context.Context, rr ...*systemType.ProjectSensitiveData) error
+		DeleteProjectSensitiveData(ctx context.Context, rr ...*systemType.ProjectSensitiveData) error
+
+		DeleteProjectSensitiveDataByID(ctx context.Context, id uint64) error
+		TruncateProjectSensitiveDatas(ctx context.Context) error
+		LookupProjectSensitiveDataByID(ctx context.Context, id uint64) (*systemType.ProjectSensitiveData, error)
 	}
 
 	ProjectTasks interface {
@@ -4580,6 +4620,64 @@ func LookupProjectMemberByProjectIDUserID(ctx context.Context, s ProjectMembers,
 	return s.LookupProjectMemberByProjectIDUserID(ctx, projectID, userID)
 }
 
+// SearchProjectPolicys returns all matching ProjectPolicys from store
+//
+// This function is auto-generated
+func SearchProjectPolicys(ctx context.Context, s ProjectPolicys, f systemType.ProjectPolicyFilter) (systemType.ProjectPolicySet, systemType.ProjectPolicyFilter, error) {
+	return s.SearchProjectPolicys(ctx, f)
+}
+
+// CreateProjectPolicy creates one or more ProjectPolicys in store
+//
+// This function is auto-generated
+func CreateProjectPolicy(ctx context.Context, s ProjectPolicys, rr ...*systemType.ProjectPolicy) error {
+	return s.CreateProjectPolicy(ctx, rr...)
+}
+
+// UpdateProjectPolicy updates one or more (existing) ProjectPolicys in store
+//
+// This function is auto-generated
+func UpdateProjectPolicy(ctx context.Context, s ProjectPolicys, rr ...*systemType.ProjectPolicy) error {
+	return s.UpdateProjectPolicy(ctx, rr...)
+}
+
+// UpsertProjectPolicy creates new or updates existing one or more ProjectPolicys in store
+//
+// This function is auto-generated
+func UpsertProjectPolicy(ctx context.Context, s ProjectPolicys, rr ...*systemType.ProjectPolicy) error {
+	return s.UpsertProjectPolicy(ctx, rr...)
+}
+
+// DeleteProjectPolicy deletes one or more ProjectPolicys from store
+//
+// This function is auto-generated
+func DeleteProjectPolicy(ctx context.Context, s ProjectPolicys, rr ...*systemType.ProjectPolicy) error {
+	return s.DeleteProjectPolicy(ctx, rr...)
+}
+
+// DeleteProjectPolicyByID deletes one or more ProjectPolicys from store
+//
+// This function is auto-generated
+func DeleteProjectPolicyByID(ctx context.Context, s ProjectPolicys, id uint64) error {
+	return s.DeleteProjectPolicyByID(ctx, id)
+}
+
+// TruncateProjectPolicys Deletes all ProjectPolicys from store
+//
+// This function is auto-generated
+func TruncateProjectPolicys(ctx context.Context, s ProjectPolicys) error {
+	return s.TruncateProjectPolicys(ctx)
+}
+
+// LookupProjectPolicyByID searches for policy by ID
+//
+// It also returns deleted policies.
+//
+// This function is auto-generated
+func LookupProjectPolicyByID(ctx context.Context, s ProjectPolicys, id uint64) (*systemType.ProjectPolicy, error) {
+	return s.LookupProjectPolicyByID(ctx, id)
+}
+
 // SearchProjectPrivacys returns all matching ProjectPrivacys from store
 //
 // This function is auto-generated
@@ -4694,6 +4792,129 @@ func TruncateProjectReviews(ctx context.Context, s ProjectReviews) error {
 // This function is auto-generated
 func LookupProjectReviewByID(ctx context.Context, s ProjectReviews, id uint64) (*systemType.ProjectReview, error) {
 	return s.LookupProjectReviewByID(ctx, id)
+}
+
+// SearchProjectRiskFrameworks returns all matching ProjectRiskFrameworks from store
+//
+// This function is auto-generated
+func SearchProjectRiskFrameworks(ctx context.Context, s ProjectRiskFrameworks, f systemType.ProjectRiskFrameworkFilter) (systemType.ProjectRiskFrameworkSet, systemType.ProjectRiskFrameworkFilter, error) {
+	return s.SearchProjectRiskFrameworks(ctx, f)
+}
+
+// CreateProjectRiskFramework creates one or more ProjectRiskFrameworks in store
+//
+// This function is auto-generated
+func CreateProjectRiskFramework(ctx context.Context, s ProjectRiskFrameworks, rr ...*systemType.ProjectRiskFramework) error {
+	return s.CreateProjectRiskFramework(ctx, rr...)
+}
+
+// UpdateProjectRiskFramework updates one or more (existing) ProjectRiskFrameworks in store
+//
+// This function is auto-generated
+func UpdateProjectRiskFramework(ctx context.Context, s ProjectRiskFrameworks, rr ...*systemType.ProjectRiskFramework) error {
+	return s.UpdateProjectRiskFramework(ctx, rr...)
+}
+
+// UpsertProjectRiskFramework creates new or updates existing one or more ProjectRiskFrameworks in store
+//
+// This function is auto-generated
+func UpsertProjectRiskFramework(ctx context.Context, s ProjectRiskFrameworks, rr ...*systemType.ProjectRiskFramework) error {
+	return s.UpsertProjectRiskFramework(ctx, rr...)
+}
+
+// DeleteProjectRiskFramework deletes one or more ProjectRiskFrameworks from store
+//
+// This function is auto-generated
+func DeleteProjectRiskFramework(ctx context.Context, s ProjectRiskFrameworks, rr ...*systemType.ProjectRiskFramework) error {
+	return s.DeleteProjectRiskFramework(ctx, rr...)
+}
+
+// DeleteProjectRiskFrameworkByID deletes one or more ProjectRiskFrameworks from store
+//
+// This function is auto-generated
+func DeleteProjectRiskFrameworkByID(ctx context.Context, s ProjectRiskFrameworks, id uint64) error {
+	return s.DeleteProjectRiskFrameworkByID(ctx, id)
+}
+
+// TruncateProjectRiskFrameworks Deletes all ProjectRiskFrameworks from store
+//
+// This function is auto-generated
+func TruncateProjectRiskFrameworks(ctx context.Context, s ProjectRiskFrameworks) error {
+	return s.TruncateProjectRiskFrameworks(ctx)
+}
+
+// LookupProjectRiskFrameworkByID searches for risk framework by ID
+//
+// It also returns deleted risk frameworks.
+//
+// This function is auto-generated
+func LookupProjectRiskFrameworkByID(ctx context.Context, s ProjectRiskFrameworks, id uint64) (*systemType.ProjectRiskFramework, error) {
+	return s.LookupProjectRiskFrameworkByID(ctx, id)
+}
+
+// LookupProjectRiskFrameworkByProjectIDHandle searches for risk framework by project and handle; returns only non-deleted
+//
+// This function is auto-generated
+func LookupProjectRiskFrameworkByProjectIDHandle(ctx context.Context, s ProjectRiskFrameworks, projectID uint64, handle string) (*systemType.ProjectRiskFramework, error) {
+	return s.LookupProjectRiskFrameworkByProjectIDHandle(ctx, projectID, handle)
+}
+
+// SearchProjectSensitiveDatas returns all matching ProjectSensitiveDatas from store
+//
+// This function is auto-generated
+func SearchProjectSensitiveDatas(ctx context.Context, s ProjectSensitiveDatas, f systemType.ProjectSensitiveDataFilter) (systemType.ProjectSensitiveDataSet, systemType.ProjectSensitiveDataFilter, error) {
+	return s.SearchProjectSensitiveDatas(ctx, f)
+}
+
+// CreateProjectSensitiveData creates one or more ProjectSensitiveDatas in store
+//
+// This function is auto-generated
+func CreateProjectSensitiveData(ctx context.Context, s ProjectSensitiveDatas, rr ...*systemType.ProjectSensitiveData) error {
+	return s.CreateProjectSensitiveData(ctx, rr...)
+}
+
+// UpdateProjectSensitiveData updates one or more (existing) ProjectSensitiveDatas in store
+//
+// This function is auto-generated
+func UpdateProjectSensitiveData(ctx context.Context, s ProjectSensitiveDatas, rr ...*systemType.ProjectSensitiveData) error {
+	return s.UpdateProjectSensitiveData(ctx, rr...)
+}
+
+// UpsertProjectSensitiveData creates new or updates existing one or more ProjectSensitiveDatas in store
+//
+// This function is auto-generated
+func UpsertProjectSensitiveData(ctx context.Context, s ProjectSensitiveDatas, rr ...*systemType.ProjectSensitiveData) error {
+	return s.UpsertProjectSensitiveData(ctx, rr...)
+}
+
+// DeleteProjectSensitiveData deletes one or more ProjectSensitiveDatas from store
+//
+// This function is auto-generated
+func DeleteProjectSensitiveData(ctx context.Context, s ProjectSensitiveDatas, rr ...*systemType.ProjectSensitiveData) error {
+	return s.DeleteProjectSensitiveData(ctx, rr...)
+}
+
+// DeleteProjectSensitiveDataByID deletes one or more ProjectSensitiveDatas from store
+//
+// This function is auto-generated
+func DeleteProjectSensitiveDataByID(ctx context.Context, s ProjectSensitiveDatas, id uint64) error {
+	return s.DeleteProjectSensitiveDataByID(ctx, id)
+}
+
+// TruncateProjectSensitiveDatas Deletes all ProjectSensitiveDatas from store
+//
+// This function is auto-generated
+func TruncateProjectSensitiveDatas(ctx context.Context, s ProjectSensitiveDatas) error {
+	return s.TruncateProjectSensitiveDatas(ctx)
+}
+
+// LookupProjectSensitiveDataByID searches for sensitive data register entry by ID
+//
+// It also returns deleted entries.
+//
+// This function is auto-generated
+func LookupProjectSensitiveDataByID(ctx context.Context, s ProjectSensitiveDatas, id uint64) (*systemType.ProjectSensitiveData, error) {
+	return s.LookupProjectSensitiveDataByID(ctx, id)
 }
 
 // SearchProjectTasks returns all matching ProjectTasks from store

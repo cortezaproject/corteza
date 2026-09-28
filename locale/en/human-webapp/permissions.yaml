@@ -659,6 +659,24 @@ resources:
         project-fria-scenarios:
           search:
             title: List and search FRIA risk scenarios
+        project-policy:
+          create:
+            title: Create new policy
+        project-policys:
+          search:
+            title: List and search policies
+        project-risk-framework:
+          create:
+            title: Create new risk framework
+        project-risk-frameworks:
+          search:
+            title: List and search risk frameworks
+        project-sensitive-data:
+          create:
+            title: Create new sensitive data register entry
+        project-sensitive-datas:
+          search:
+            title: List and search sensitive data register entries
         projects:
           search:
             title: List and search projects
@@ -852,6 +870,48 @@ resources:
           specific: Update FRIA risk scenario "{target}"
           title: Update any FRIA risk scenario
       specific: FRIA risk scenario "{target}"
+    project-policy:
+      all: all policies
+      label: Policies
+      operations:
+        delete:
+          specific: Delete policy "{target}"
+          title: Delete any policy
+        read:
+          specific: Read policy "{target}"
+          title: Read any policy
+        update:
+          specific: Update policy "{target}"
+          title: Update any policy
+      specific: Policy "{target}"
+    project-risk-framework:
+      all: all risk frameworks
+      label: Risk frameworks
+      operations:
+        delete:
+          specific: Delete risk framework "{target}"
+          title: Delete any risk framework
+        read:
+          specific: Read risk framework "{target}"
+          title: Read any risk framework
+        update:
+          specific: Update risk framework "{target}"
+          title: Update any risk framework
+      specific: Risk framework "{target}"
+    project-sensitive-data:
+      all: all sensitive data register entries
+      label: Sensitive data register entries
+      operations:
+        delete:
+          specific: Delete sensitive data register entry "{target}"
+          title: Delete any sensitive data register entry
+        read:
+          specific: Read sensitive data register entry "{target}"
+          title: Read any sensitive data register entry
+        update:
+          specific: Update sensitive data register entry "{target}"
+          title: Update any sensitive data register entry
+      specific: Sensitive data register entry "{target}"
     queue:
       all: all queues
       label: Queues

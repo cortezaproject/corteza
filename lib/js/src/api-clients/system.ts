@@ -13546,6 +13546,8 @@ export default class System {
       rights,
       harmVectors,
       harmVectorsDescription,
+      framework,
+      kind,
     } = (a as KV) || {}
     if (!projectID) {
       throw Error('field projectID is empty')
@@ -13570,6 +13572,8 @@ export default class System {
       rights,
       harmVectors,
       harmVectorsDescription,
+      framework,
+      kind,
     }
     return this.api()
       .request(cfg)
@@ -13656,6 +13660,8 @@ export default class System {
       rights,
       harmVectors,
       harmVectorsDescription,
+      framework,
+      kind,
       updatedAt,
     } = (a as KV) || {}
     if (!projectID) {
@@ -13685,6 +13691,8 @@ export default class System {
       rights,
       harmVectors,
       harmVectorsDescription,
+      framework,
+      kind,
       updatedAt,
     }
     return this.api()
@@ -13753,6 +13761,910 @@ export default class System {
   projectFriaScenarioDeleteEndpoint(a: KV): string {
     const { projectID, projectFriaScenarioID } = a || {}
     return `/projects/${projectID}/fria-scenarios/${projectFriaScenarioID}`
+  }
+
+  // List policies
+  async projectPolicyList(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const {
+      projectID,
+      query,
+      projectPolicyID,
+      category,
+      status,
+      kind,
+      ownerID,
+      deleted,
+      limit,
+      incTotal,
+      pageCursor,
+      sort,
+    } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.projectPolicyListEndpoint({
+        projectID,
+      }),
+    }
+    cfg.params = {
+      query,
+      projectPolicyID,
+      category,
+      status,
+      kind,
+      ownerID,
+      deleted,
+      limit,
+      incTotal,
+      pageCursor,
+      sort,
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectPolicyListCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectPolicyList(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectPolicyListEndpoint(a: KV): string {
+    const { projectID } = a || {}
+    return `/projects/${projectID}/policies/`
+  }
+
+  // Create policy
+  async projectPolicyCreate(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const {
+      projectID,
+      title,
+      category,
+      status,
+      kind,
+      version,
+      body,
+      appVersion,
+      ownerID,
+      clauses,
+      history,
+      fileName,
+      fileSize,
+    } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: this.projectPolicyCreateEndpoint({
+        projectID,
+      }),
+    }
+    cfg.data = {
+      title,
+      category,
+      status,
+      kind,
+      version,
+      body,
+      appVersion,
+      ownerID,
+      clauses,
+      history,
+      fileName,
+      fileSize,
+    }
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectPolicyCreateCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectPolicyCreate(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectPolicyCreateEndpoint(a: KV): string {
+    const { projectID } = a || {}
+    return `/projects/${projectID}/policies/`
+  }
+
+  // Read policy
+  async projectPolicyRead(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID, projectPolicyID } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    if (!projectPolicyID) {
+      throw Error('field projectPolicyID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.projectPolicyReadEndpoint({
+        projectID,
+        projectPolicyID,
+      }),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectPolicyReadCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectPolicyRead(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectPolicyReadEndpoint(a: KV): string {
+    const { projectID, projectPolicyID } = a || {}
+    return `/projects/${projectID}/policies/${projectPolicyID}`
+  }
+
+  // Update policy
+  async projectPolicyUpdate(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const {
+      projectID,
+      projectPolicyID,
+      title,
+      category,
+      status,
+      kind,
+      version,
+      body,
+      appVersion,
+      ownerID,
+      clauses,
+      history,
+      fileName,
+      fileSize,
+      updatedAt,
+    } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    if (!projectPolicyID) {
+      throw Error('field projectPolicyID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'put',
+      url: this.projectPolicyUpdateEndpoint({
+        projectID,
+        projectPolicyID,
+      }),
+    }
+    cfg.data = {
+      title,
+      category,
+      status,
+      kind,
+      version,
+      body,
+      appVersion,
+      ownerID,
+      clauses,
+      history,
+      fileName,
+      fileSize,
+      updatedAt,
+    }
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectPolicyUpdateCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectPolicyUpdate(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectPolicyUpdateEndpoint(a: KV): string {
+    const { projectID, projectPolicyID } = a || {}
+    return `/projects/${projectID}/policies/${projectPolicyID}`
+  }
+
+  // Delete policy
+  async projectPolicyDelete(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID, projectPolicyID } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    if (!projectPolicyID) {
+      throw Error('field projectPolicyID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'delete',
+      url: this.projectPolicyDeleteEndpoint({
+        projectID,
+        projectPolicyID,
+      }),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectPolicyDeleteCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectPolicyDelete(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectPolicyDeleteEndpoint(a: KV): string {
+    const { projectID, projectPolicyID } = a || {}
+    return `/projects/${projectID}/policies/${projectPolicyID}`
+  }
+
+  // List sensitive data register entries
+  async projectSensitiveDataList(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const {
+      projectID,
+      query,
+      projectSensitiveDataID,
+      category,
+      level,
+      status,
+      ownerID,
+      deleted,
+      limit,
+      incTotal,
+      pageCursor,
+      sort,
+    } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.projectSensitiveDataListEndpoint({
+        projectID,
+      }),
+    }
+    cfg.params = {
+      query,
+      projectSensitiveDataID,
+      category,
+      level,
+      status,
+      ownerID,
+      deleted,
+      limit,
+      incTotal,
+      pageCursor,
+      sort,
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectSensitiveDataListCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectSensitiveDataList(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectSensitiveDataListEndpoint(a: KV): string {
+    const { projectID } = a || {}
+    return `/projects/${projectID}/sensitive-data/`
+  }
+
+  // Create sensitive data register entry
+  async projectSensitiveDataCreate(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const {
+      projectID,
+      name,
+      category,
+      level,
+      status,
+      subject,
+      description,
+      purpose,
+      source,
+      ownerID,
+      reviewedAt,
+      locations,
+      roles,
+      retention,
+      deletion,
+      controls,
+      recipients,
+      countries,
+    } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: this.projectSensitiveDataCreateEndpoint({
+        projectID,
+      }),
+    }
+    cfg.data = {
+      name,
+      category,
+      level,
+      status,
+      subject,
+      description,
+      purpose,
+      source,
+      ownerID,
+      reviewedAt,
+      locations,
+      roles,
+      retention,
+      deletion,
+      controls,
+      recipients,
+      countries,
+    }
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectSensitiveDataCreateCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectSensitiveDataCreate(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectSensitiveDataCreateEndpoint(a: KV): string {
+    const { projectID } = a || {}
+    return `/projects/${projectID}/sensitive-data/`
+  }
+
+  // Read sensitive data register entry
+  async projectSensitiveDataRead(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID, projectSensitiveDataID } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    if (!projectSensitiveDataID) {
+      throw Error('field projectSensitiveDataID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.projectSensitiveDataReadEndpoint({
+        projectID,
+        projectSensitiveDataID,
+      }),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectSensitiveDataReadCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectSensitiveDataRead(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectSensitiveDataReadEndpoint(a: KV): string {
+    const { projectID, projectSensitiveDataID } = a || {}
+    return `/projects/${projectID}/sensitive-data/${projectSensitiveDataID}`
+  }
+
+  // Update sensitive data register entry
+  async projectSensitiveDataUpdate(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const {
+      projectID,
+      projectSensitiveDataID,
+      name,
+      category,
+      level,
+      status,
+      subject,
+      description,
+      purpose,
+      source,
+      ownerID,
+      reviewedAt,
+      locations,
+      roles,
+      retention,
+      deletion,
+      controls,
+      recipients,
+      countries,
+      updatedAt,
+    } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    if (!projectSensitiveDataID) {
+      throw Error('field projectSensitiveDataID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'put',
+      url: this.projectSensitiveDataUpdateEndpoint({
+        projectID,
+        projectSensitiveDataID,
+      }),
+    }
+    cfg.data = {
+      name,
+      category,
+      level,
+      status,
+      subject,
+      description,
+      purpose,
+      source,
+      ownerID,
+      reviewedAt,
+      locations,
+      roles,
+      retention,
+      deletion,
+      controls,
+      recipients,
+      countries,
+      updatedAt,
+    }
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectSensitiveDataUpdateCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectSensitiveDataUpdate(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectSensitiveDataUpdateEndpoint(a: KV): string {
+    const { projectID, projectSensitiveDataID } = a || {}
+    return `/projects/${projectID}/sensitive-data/${projectSensitiveDataID}`
+  }
+
+  // Delete sensitive data register entry
+  async projectSensitiveDataDelete(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID, projectSensitiveDataID } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    if (!projectSensitiveDataID) {
+      throw Error('field projectSensitiveDataID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'delete',
+      url: this.projectSensitiveDataDeleteEndpoint({
+        projectID,
+        projectSensitiveDataID,
+      }),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectSensitiveDataDeleteCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectSensitiveDataDelete(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectSensitiveDataDeleteEndpoint(a: KV): string {
+    const { projectID, projectSensitiveDataID } = a || {}
+    return `/projects/${projectID}/sensitive-data/${projectSensitiveDataID}`
+  }
+
+  // List risk frameworks
+  async projectRiskFrameworkList(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const {
+      projectID,
+      query,
+      projectRiskFrameworkID,
+      handle,
+      deleted,
+      limit,
+      incTotal,
+      pageCursor,
+      sort,
+    } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.projectRiskFrameworkListEndpoint({
+        projectID,
+      }),
+    }
+    cfg.params = {
+      query,
+      projectRiskFrameworkID,
+      handle,
+      deleted,
+      limit,
+      incTotal,
+      pageCursor,
+      sort,
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectRiskFrameworkListCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectRiskFrameworkList(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectRiskFrameworkListEndpoint(a: KV): string {
+    const { projectID } = a || {}
+    return `/projects/${projectID}/risk-frameworks/`
+  }
+
+  // Create risk framework
+  async projectRiskFrameworkCreate(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const {
+      projectID,
+      handle,
+      name,
+      short,
+      subtitle,
+      icon,
+      color,
+      chapters,
+      values,
+      parties,
+      groups,
+      triggersHarm,
+      vectorsHarm,
+      triggersBenefit,
+      vectorsBenefit,
+      framingHarm,
+      framingBenefit,
+      labels,
+    } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: this.projectRiskFrameworkCreateEndpoint({
+        projectID,
+      }),
+    }
+    cfg.data = {
+      handle,
+      name,
+      short,
+      subtitle,
+      icon,
+      color,
+      chapters,
+      values,
+      parties,
+      groups,
+      triggersHarm,
+      vectorsHarm,
+      triggersBenefit,
+      vectorsBenefit,
+      framingHarm,
+      framingBenefit,
+      labels,
+    }
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectRiskFrameworkCreateCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectRiskFrameworkCreate(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectRiskFrameworkCreateEndpoint(a: KV): string {
+    const { projectID } = a || {}
+    return `/projects/${projectID}/risk-frameworks/`
+  }
+
+  // Read risk framework
+  async projectRiskFrameworkRead(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID, projectRiskFrameworkID } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    if (!projectRiskFrameworkID) {
+      throw Error('field projectRiskFrameworkID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.projectRiskFrameworkReadEndpoint({
+        projectID,
+        projectRiskFrameworkID,
+      }),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectRiskFrameworkReadCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectRiskFrameworkRead(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectRiskFrameworkReadEndpoint(a: KV): string {
+    const { projectID, projectRiskFrameworkID } = a || {}
+    return `/projects/${projectID}/risk-frameworks/${projectRiskFrameworkID}`
+  }
+
+  // Update risk framework
+  async projectRiskFrameworkUpdate(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const {
+      projectID,
+      projectRiskFrameworkID,
+      handle,
+      name,
+      short,
+      subtitle,
+      icon,
+      color,
+      chapters,
+      values,
+      parties,
+      groups,
+      triggersHarm,
+      vectorsHarm,
+      triggersBenefit,
+      vectorsBenefit,
+      framingHarm,
+      framingBenefit,
+      labels,
+      updatedAt,
+    } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    if (!projectRiskFrameworkID) {
+      throw Error('field projectRiskFrameworkID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'put',
+      url: this.projectRiskFrameworkUpdateEndpoint({
+        projectID,
+        projectRiskFrameworkID,
+      }),
+    }
+    cfg.data = {
+      handle,
+      name,
+      short,
+      subtitle,
+      icon,
+      color,
+      chapters,
+      values,
+      parties,
+      groups,
+      triggersHarm,
+      vectorsHarm,
+      triggersBenefit,
+      vectorsBenefit,
+      framingHarm,
+      framingBenefit,
+      labels,
+      updatedAt,
+    }
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectRiskFrameworkUpdateCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectRiskFrameworkUpdate(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectRiskFrameworkUpdateEndpoint(a: KV): string {
+    const { projectID, projectRiskFrameworkID } = a || {}
+    return `/projects/${projectID}/risk-frameworks/${projectRiskFrameworkID}`
+  }
+
+  // Delete risk framework
+  async projectRiskFrameworkDelete(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID, projectRiskFrameworkID } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    if (!projectRiskFrameworkID) {
+      throw Error('field projectRiskFrameworkID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'delete',
+      url: this.projectRiskFrameworkDeleteEndpoint({
+        projectID,
+        projectRiskFrameworkID,
+      }),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectRiskFrameworkDeleteCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectRiskFrameworkDelete(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectRiskFrameworkDeleteEndpoint(a: KV): string {
+    const { projectID, projectRiskFrameworkID } = a || {}
+    return `/projects/${projectID}/risk-frameworks/${projectRiskFrameworkID}`
   }
 
   // List tenants

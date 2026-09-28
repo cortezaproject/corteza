@@ -85,8 +85,11 @@ var (
 	_ store.ProjectFriaScenarios       = &Store{}
 	_ store.ProjectIncidents           = &Store{}
 	_ store.ProjectMembers             = &Store{}
+	_ store.ProjectPolicys             = &Store{}
 	_ store.ProjectPrivacys            = &Store{}
 	_ store.ProjectReviews             = &Store{}
+	_ store.ProjectRiskFrameworks      = &Store{}
+	_ store.ProjectSensitiveDatas      = &Store{}
 	_ store.ProjectTasks               = &Store{}
 	_ store.Queues                     = &Store{}
 	_ store.QueueMessages              = &Store{}
@@ -36484,6 +36487,685 @@ func (s *Store) checkProjectMemberConstraints(ctx context.Context, res *systemTy
 	return nil
 }
 
+// CreateProjectPolicy creates one or more rows in projectPolicy collection
+//
+// This function is auto-generated
+func (s *Store) CreateProjectPolicy(ctx context.Context, rr ...*systemType.ProjectPolicy) (err error) {
+	for i := range rr {
+
+		if err = s.checkProjectPolicyConstraints(ctx, rr[i]); err != nil {
+			return
+		}
+
+		if err = s.Exec(ctx, projectPolicyInsertQuery(s.Dialect.GOQU(), rr[i])); err != nil {
+			return
+		}
+	}
+
+	return
+}
+
+// UpdateProjectPolicy updates one or more existing entries in projectPolicy collection
+//
+// This function is auto-generated
+func (s *Store) UpdateProjectPolicy(ctx context.Context, rr ...*systemType.ProjectPolicy) (err error) {
+	for i := range rr {
+		if err = s.checkProjectPolicyConstraints(ctx, rr[i]); err != nil {
+			return
+		}
+		if err = s.Exec(ctx, projectPolicyUpdateQuery(s.Dialect.GOQU(), rr[i])); err != nil {
+			return
+		}
+	}
+
+	return
+}
+
+// UpsertProjectPolicy updates one or more existing entries in projectPolicy collection
+//
+// This function is auto-generated
+func (s *Store) UpsertProjectPolicy(ctx context.Context, rr ...*systemType.ProjectPolicy) (err error) {
+	for i := range rr {
+		if err = s.checkProjectPolicyConstraints(ctx, rr[i]); err != nil {
+			return
+		}
+
+		// @todo this solution is ok for now but could be problematic when we start
+		// batching together DB operations.
+		if s.Dialect.Nuances().TwoStepUpsert {
+			var rsp sql.Result
+			rsp, err = s.ExecR(ctx, projectPolicyUpdateQuery(s.Dialect.GOQU(), rr[i]))
+			if err != nil {
+				return
+			}
+			if c, err := rsp.RowsAffected(); err != nil {
+				return err
+			} else if c > 0 {
+				continue
+			}
+
+			err = s.Exec(ctx, projectPolicyInsertQuery(s.Dialect.GOQU(), rr[i]))
+			if err != nil {
+				return
+			}
+		} else {
+			err = s.Exec(ctx, projectPolicyUpsertQuery(s.Dialect.GOQU(), rr[i]))
+			if err != nil {
+				return
+			}
+		}
+	}
+
+	return
+}
+
+// DeleteProjectPolicy Deletes one or more entries from projectPolicy collection
+//
+// This function is auto-generated
+func (s *Store) DeleteProjectPolicy(ctx context.Context, rr ...*systemType.ProjectPolicy) (err error) {
+	for i := range rr {
+		if err = s.Exec(ctx, projectPolicyDeleteQuery(s.Dialect.GOQU(), projectPolicyPrimaryKeys(rr[i]))); err != nil {
+			return
+		}
+	}
+
+	return nil
+}
+
+// DeleteProjectPolicyByID deletes single entry from projectPolicy collection
+//
+// This function is auto-generated
+func (s *Store) DeleteProjectPolicyByID(ctx context.Context, id uint64) error {
+	return s.Exec(ctx, projectPolicyDeleteQuery(s.Dialect.GOQU(), goqu.Ex{
+		"id": id,
+	}))
+}
+
+// TruncateProjectPolicys Deletes all rows from the projectPolicy collection
+func (s *Store) TruncateProjectPolicys(ctx context.Context) error {
+	return s.Exec(ctx, projectPolicyTruncateQuery(s.Dialect.GOQU()))
+}
+
+// SearchProjectPolicys returns (filtered) set of ProjectPolicys
+//
+// This function is auto-generated
+func (s *Store) SearchProjectPolicys(ctx context.Context, f systemType.ProjectPolicyFilter) (set systemType.ProjectPolicySet, _ systemType.ProjectPolicyFilter, err error) {
+
+	// Cleanup unwanted cursor values (only relevant is f.PageCursor, next&prev are reset and returned)
+	f.PrevPage, f.NextPage = nil, nil
+
+	if f.PageCursor != nil {
+		if f.IncPageNavigation || f.IncTotal {
+			return nil, f, fmt.Errorf("not allowed to fetch page navigation or total item count with page cursor")
+		}
+
+		// Page cursor exists; we need to validate it against used sort
+		// To cover the case when paging cursor is set but sorting is empty, we collect the sorting instructions
+		// from the cursor.
+		// This (extracted sorting info) is then returned as part of response
+		if f.Sort, err = f.PageCursor.Sort(f.Sort); err != nil {
+			return
+		}
+	}
+
+	// Make sure results are always sorted at least by primary keys
+	if f.Sort.Get("id") == nil {
+		f.Sort = append(f.Sort, &filter.SortExpr{
+			Column:     "id",
+			Descending: f.Sort.LastDescending(),
+		})
+	}
+
+	// Cloned sorting instructions for the actual sorting
+	// Original are passed to the etchFullPageOfProjectPolicys fn used for cursor creation;
+	// direction information it MUST keep the initial
+	sort := f.Sort.Clone()
+
+	// When cursor for a previous page is used it's marked as reversed
+	// This tells us to flip the descending flag on all used sort keys
+	if f.PageCursor != nil && f.PageCursor.ROrder {
+		sort.Reverse()
+	}
+
+	set, f.PrevPage, f.NextPage, err = s.fetchFullPageOfProjectPolicys(ctx, f, sort)
+
+	f.PageCursor = nil
+	if err != nil {
+		return nil, f, err
+	}
+
+	if f.IncTotal {
+		// Calc total from the number of items fetched
+		// even if we do build the page navigation
+		f.Total = uint(len(set))
+
+		if f.Limit > 0 && uint(len(set)) == f.Limit {
+			// page is full, so there may be more; count the rest
+			if f.Total, err = s.countOfProjectPolicys(ctx, f); err != nil {
+				return nil, f, err
+			}
+		}
+	}
+
+	return set, f, nil
+}
+
+// fetchFullPageOfProjectPolicys collects all requested results.
+//
+// Function applies:
+//   - cursor conditions (where ...)
+//   - limit
+//
+// Main responsibility of this function is to perform additional sequential queries in case when not enough results
+// are collected due to failed check on a specific row (by check fn).
+//
+// # Function then moves cursor to the last item fetched
+//
+// This function is auto-generated
+func (s *Store) fetchFullPageOfProjectPolicys(
+	ctx context.Context,
+	filter systemType.ProjectPolicyFilter,
+	sort filter.SortExprSet,
+) (set []*systemType.ProjectPolicy, prev, next *filter.PagingCursor, err error) {
+	var (
+		aux []*systemType.ProjectPolicy
+
+		// When cursor for a previous page is used it's marked as reversed
+		// This tells us to flip the descending flag on all used sort keys
+		reversedOrder = filter.PageCursor != nil && filter.PageCursor.ROrder
+
+		// Copy no. of required items to limit
+		// Limit will change when doing subsequent queries to fill
+		// the set with all required items
+		limit = filter.Limit
+
+		reqItems = filter.Limit
+
+		// cursor to prev. page is only calculated when cursor is used
+		hasPrev = filter.PageCursor != nil
+
+		// next cursor is calculated when there are more pages to come
+		hasNext bool
+
+		tryFilter systemType.ProjectPolicyFilter
+
+		// last row the query reached, whether or not the check fn kept it;
+		// survives the per-try filter reset so retries continue where the previous one stopped
+		lastScanned *systemType.ProjectPolicy
+
+		// cursor the next try starts from
+		cursor = filter.PageCursor
+	)
+
+	set = make([]*systemType.ProjectPolicy, 0, DefaultSliceCapacity)
+
+	for try := 0; try < MaxRefetches; try++ {
+		// Copy filter & apply custom sorting that might be affected by cursor
+		tryFilter = filter
+		tryFilter.Sort = sort
+		tryFilter.PageCursor = cursor
+
+		if limit > 0 {
+			// fetching + 1 to peak ahead if there are more items
+			// we can fetch (next-page cursor)
+			tryFilter.Limit = limit + 1
+		}
+
+		if aux, hasNext, lastScanned, err = s.QueryProjectPolicys(ctx, tryFilter); err != nil {
+			return nil, nil, nil, err
+		}
+
+		if lastScanned == nil {
+			// source exhausted
+			break
+		}
+
+		// advance past everything this try reached, kept or not;
+		// built from the effective sort, which is flipped when paging backwards
+		cursor = s.collectProjectPolicyCursorValues(lastScanned, sort...)
+		cursor.LThen = sort.Reversed()
+
+		// append fetched items
+		set = append(set, aux...)
+
+		if reqItems == 0 || !hasNext {
+			// no max requested items specified, break out
+			break
+		}
+
+		collected := uint(len(set))
+
+		if reqItems > collected {
+			if len(aux) == 0 {
+				// the check fn rejected the whole batch; widen the window so a long
+				// run of rejected rows is crossed in a few queries, not MaxRefetches
+				if limit < MaxEnsureFetchLimit {
+					limit *= 2
+				}
+			} else {
+				// not enough items fetched, try again with adjusted limit
+				limit = reqItems - collected
+
+				if limit < MinEnsureFetchLimit {
+					// In case limit is set very low and we've missed records in the first fetch,
+					// make sure next fetch limit is a bit higher
+					limit = MinEnsureFetchLimit
+				}
+			}
+
+			continue
+		}
+
+		break
+	}
+
+	// never hand back more than was asked for; anything trimmed means there is another page
+	if reqItems > 0 && uint(len(set)) > reqItems {
+		set = set[:reqItems]
+		hasNext = true
+	}
+
+	collected := len(set)
+
+	if collected == 0 {
+		return nil, nil, nil, nil
+	}
+
+	if reversedOrder {
+		// Fetched set needs to be reversed because we've forced a descending order to get the previous page
+		for i, j := 0, collected-1; i < j; i, j = i+1, j-1 {
+			set[i], set[j] = set[j], set[i]
+		}
+
+		// when in reverse-order rules on what cursor to return change
+		hasPrev, hasNext = hasNext, hasPrev
+	}
+
+	if hasPrev {
+		prev = s.collectProjectPolicyCursorValues(set[0], filter.Sort...)
+		prev.ROrder = true
+		prev.LThen = !filter.Sort.Reversed()
+	}
+
+	if hasNext {
+		next = s.collectProjectPolicyCursorValues(set[collected-1], filter.Sort...)
+		next.LThen = filter.Sort.Reversed()
+	}
+
+	return set, prev, next, nil
+}
+
+// countOfProjectPolicys counts all rows matching the filter
+//
+// Rows are counted, not collected, so the cost does not grow with the size of
+// the result set. When a check fn is set it has to see every row, so rows are
+// scanned and decoded one at a time; without one the database does the counting.
+//
+// This function is auto-generated
+func (s *Store) countOfProjectPolicys(ctx context.Context, f systemType.ProjectPolicyFilter) (total uint, err error) {
+	var (
+		expr []goqu.Expression
+	)
+
+	if s.Filters.ProjectPolicy != nil {
+		// extended filter set
+		expr, f, err = s.Filters.ProjectPolicy(s, f)
+	} else {
+		// using generated filter
+		expr, f, err = ProjectPolicyFilter(s.Dialect, f)
+	}
+
+	if err != nil {
+		return 0, fmt.Errorf("could not generate filter expression for ProjectPolicy: %w", err)
+	}
+
+	if f.Check != nil {
+		var (
+			rows *sql.Rows
+			aux  *auxProjectPolicy
+			res  *systemType.ProjectPolicy
+			ok   bool
+		)
+
+		if rows, err = s.Query(ctx, projectPolicySelectQuery(s.Dialect.GOQU()).Where(expr...)); err != nil {
+			return 0, fmt.Errorf("could not query ProjectPolicy: %w", err)
+		}
+
+		defer func() {
+			closeError := rows.Close()
+			if err == nil {
+				// return error from close
+				err = closeError
+			}
+		}()
+
+		for rows.Next() {
+			if err = rows.Err(); err != nil {
+				return 0, fmt.Errorf("could not query ProjectPolicy: %w", err)
+			}
+
+			aux = new(auxProjectPolicy)
+			if err = aux.scan(rows); err != nil {
+				return 0, fmt.Errorf("could not scan rows for ProjectPolicy: %w", err)
+			}
+
+			if res, err = aux.decode(); err != nil {
+				return 0, fmt.Errorf("could not decode ProjectPolicy: %w", err)
+			}
+
+			if ok, err = f.Check(res); err != nil {
+				return 0, err
+			} else if ok {
+				total++
+			}
+		}
+
+		return total, rows.Err()
+	}
+
+	var (
+		counted   int64
+		countRows *sql.Rows
+	)
+
+	if countRows, err = s.Query(ctx, projectPolicySelectQuery(s.Dialect.GOQU()).Where(expr...).Select(goqu.COUNT(goqu.Star()))); err != nil {
+		return 0, fmt.Errorf("could not count ProjectPolicy: %w", err)
+	}
+
+	defer func() {
+		closeError := countRows.Close()
+		if err == nil {
+			// return error from close
+			err = closeError
+		}
+	}()
+
+	if countRows.Next() {
+		if err = countRows.Scan(&counted); err != nil {
+			return 0, fmt.Errorf("could not scan count for ProjectPolicy: %w", err)
+		}
+	}
+
+	return uint(counted), countRows.Err()
+}
+
+// QueryProjectPolicys queries the database, converts and checks each row and returns collected set
+//
+// With generics, we can remove this per-resource-generated function
+// and replace it with a single utility fetcher
+//
+// This function is auto-generated
+func (s *Store) QueryProjectPolicys(
+	ctx context.Context,
+	f systemType.ProjectPolicyFilter,
+) (_ []*systemType.ProjectPolicy, more bool, last *systemType.ProjectPolicy, err error) {
+	var (
+		ok bool
+
+		set         = make([]*systemType.ProjectPolicy, 0, DefaultSliceCapacity)
+		res         *systemType.ProjectPolicy
+		aux         *auxProjectPolicy
+		rows        *sql.Rows
+		count       uint
+		expr, tExpr []goqu.Expression
+
+		sortExpr []exp.OrderedExpression
+	)
+
+	if s.Filters.ProjectPolicy != nil {
+		// extended filter set
+		tExpr, f, err = s.Filters.ProjectPolicy(s, f)
+	} else {
+		// using generated filter
+		tExpr, f, err = ProjectPolicyFilter(s.Dialect, f)
+	}
+
+	if err != nil {
+		err = fmt.Errorf("could not generate filter expression for ProjectPolicy: %w", err)
+		return
+	}
+
+	expr = append(expr, tExpr...)
+
+	// paging feature is enabled
+	if f.PageCursor != nil {
+		if tExpr, err = cursorWithSorting(s.Dialect, f.PageCursor, s.sortableProjectPolicyFields()); err != nil {
+			return
+		} else {
+			expr = append(expr, tExpr...)
+		}
+	}
+
+	query := projectPolicySelectQuery(s.Dialect.GOQU()).Where(expr...)
+
+	// sorting feature is enabled
+	if sortExpr, err = order(s.Dialect, f.Sort, s.sortableProjectPolicyFields()); err != nil {
+		err = fmt.Errorf("could not generate order expression for ProjectPolicy: %w", err)
+		return
+	}
+
+	if len(sortExpr) > 0 {
+		query = query.Order(sortExpr...)
+	}
+
+	if f.Limit > 0 {
+		query = query.Limit(f.Limit)
+	}
+
+	rows, err = s.Query(ctx, query)
+	if err != nil {
+		err = fmt.Errorf("could not query ProjectPolicy: %w", err)
+		return
+	}
+
+	if err = rows.Err(); err != nil {
+		err = fmt.Errorf("could not query ProjectPolicy: %w", err)
+		return
+	}
+
+	defer func() {
+		closeError := rows.Close()
+		if err == nil {
+			// return error from close
+			err = closeError
+		}
+	}()
+
+	for rows.Next() {
+		if err = rows.Err(); err != nil {
+			err = fmt.Errorf("could not query ProjectPolicy: %w", err)
+			return
+		}
+
+		aux = new(auxProjectPolicy)
+		if err = aux.scan(rows); err != nil {
+			err = fmt.Errorf("could not scan rows for ProjectPolicy: %w", err)
+			return
+		}
+
+		count++
+		if res, err = aux.decode(); err != nil {
+			err = fmt.Errorf("could not decode ProjectPolicy: %w", err)
+			return
+		}
+
+		// last scanned row, before the check fn gets a say;
+		// paging uses it to advance past rows the check rejects
+		last = res
+
+		// check fn set, call it and see if it passed the test
+		// if not, skip the item
+		if f.Check != nil {
+			if ok, err = f.Check(res); err != nil {
+				return
+			} else if !ok {
+				continue
+			}
+		}
+
+		set = append(set, res)
+	}
+
+	return set, f.Limit > 0 && count >= f.Limit, last, err
+
+}
+
+// LookupProjectPolicyByID searches for policy by ID
+//
+// It also returns deleted policies.
+//
+// This function is auto-generated
+func (s *Store) LookupProjectPolicyByID(ctx context.Context, id uint64) (_ *systemType.ProjectPolicy, err error) {
+	var (
+		rows       *sql.Rows
+		aux        = new(auxProjectPolicy)
+		lookupExpr = []goqu.Expression{
+			goqu.I("id").Eq(id),
+		}
+	)
+
+	lookup := projectPolicySelectQuery(s.Dialect.GOQU()).Where(lookupExpr...).Limit(1)
+
+	rows, err = s.Query(ctx, lookup)
+	if err != nil {
+		return
+	}
+
+	defer func() {
+		closeError := rows.Close()
+		if err == nil {
+			// return error from close
+			err = closeError
+		}
+	}()
+
+	if err = rows.Err(); err != nil {
+		return
+	}
+
+	if !rows.Next() {
+		return nil, store.ErrNotFound.Stack(1)
+	}
+
+	if err = aux.scan(rows); err != nil {
+		return
+	}
+
+	return aux.decode()
+}
+
+// sortableProjectPolicyFields returns all ProjectPolicy columns flagged as sortable
+//
+// # Notes
+// With optional string arg, all columns are returned aliased
+//
+// This function is auto-generated
+func (Store) sortableProjectPolicyFields() map[string]string {
+	return map[string]string{
+		"category":   "category",
+		"created_at": "created_at",
+		"createdat":  "created_at",
+		"deleted_at": "deleted_at",
+		"deletedat":  "deleted_at",
+		"id":         "id",
+		"owner_id":   "rel_owner",
+		"ownerid":    "rel_owner",
+		"status":     "status",
+		"title":      "title",
+		"updated_at": "updated_at",
+		"updatedat":  "updated_at",
+	}
+}
+
+// collectProjectPolicyCursorValues collects values from the given resource that and sets them to the cursor
+// to be used for pagination
+//
+// Values that are collected must come from sortable, unique or primary columns/fields
+// At least one of the collected columns must be flagged as unique, otherwise fn appends primary keys at the end
+//
+// # Known issues:
+//
+// When collecting cursor values for query that sorts by unique column with partial index (ie: unique handle on
+// undeleted items)
+//
+// This function is auto-generated
+func (s *Store) collectProjectPolicyCursorValues(res *systemType.ProjectPolicy, cc ...*filter.SortExpr) *filter.PagingCursor {
+	var (
+		cur = &filter.PagingCursor{LThen: filter.SortExprSet(cc).Reversed()}
+
+		hasUnique bool
+
+		pkID bool
+
+		collect = func(cc ...*filter.SortExpr) {
+			getVal := func(col string) interface{} {
+				switch col {
+				case "id":
+					pkID = true
+					return res.ID
+				case "title":
+					return res.Title
+				case "category":
+					return res.Category
+				case "status":
+					return res.Status
+				case "ownerID":
+					return res.OwnerID
+				case "createdAt":
+					return res.CreatedAt
+				case "updatedAt":
+					return res.UpdatedAt
+				case "deletedAt":
+					return res.DeletedAt
+				}
+				return nil
+			}
+
+			for _, c := range cc {
+				switch c.Modifier() {
+				case filter.COALESCE:
+					var val interface{}
+					for _, col := range c.Columns() {
+						if reflect2.IsNil(val) {
+							val = getVal(col)
+						}
+					}
+					cur.SetModifier(c.Column, val, c.Descending, c.Modifier(), c.Columns()...)
+				case filter.ISNULL:
+					val := 1
+					if reflect2.IsNil(getVal(c.Column)) {
+						val = 0
+					}
+					cur.SetModifier(c.Column, val, c.Descending, c.Modifier(), c.Columns()...)
+				default:
+					cur.Set(c.Column, getVal(c.Column), c.Descending)
+				}
+			}
+		}
+	)
+
+	_ = hasUnique
+
+	collect(cc...)
+	if !hasUnique || !pkID {
+		collect(&filter.SortExpr{Column: "id", Descending: false})
+	}
+
+	return cur
+
+}
+
+// checkProjectPolicyConstraints performs lookups (on valid) resource to check if any of the values on unique fields
+// already exists in the store
+//
+// Using built-in constraint checking would be more performant, but unfortunately we cannot rely
+// on the full support (MySQL does not support conditional indexes)
+//
+// This function is auto-generated
+func (s *Store) checkProjectPolicyConstraints(ctx context.Context, res *systemType.ProjectPolicy) (err error) {
+	return nil
+}
+
 // CreateProjectPrivacy creates one or more rows in projectPrivacy collection
 //
 // This function is auto-generated
@@ -37878,6 +38560,1440 @@ func (s *Store) collectProjectReviewCursorValues(res *systemType.ProjectReview, 
 //
 // This function is auto-generated
 func (s *Store) checkProjectReviewConstraints(ctx context.Context, res *systemType.ProjectReview) (err error) {
+	return nil
+}
+
+// CreateProjectRiskFramework creates one or more rows in projectRiskFramework collection
+//
+// This function is auto-generated
+func (s *Store) CreateProjectRiskFramework(ctx context.Context, rr ...*systemType.ProjectRiskFramework) (err error) {
+	for i := range rr {
+
+		if err = s.checkProjectRiskFrameworkConstraints(ctx, rr[i]); err != nil {
+			return
+		}
+
+		if err = s.Exec(ctx, projectRiskFrameworkInsertQuery(s.Dialect.GOQU(), rr[i])); err != nil {
+			return
+		}
+	}
+
+	return
+}
+
+// UpdateProjectRiskFramework updates one or more existing entries in projectRiskFramework collection
+//
+// This function is auto-generated
+func (s *Store) UpdateProjectRiskFramework(ctx context.Context, rr ...*systemType.ProjectRiskFramework) (err error) {
+	for i := range rr {
+		if err = s.checkProjectRiskFrameworkConstraints(ctx, rr[i]); err != nil {
+			return
+		}
+		if err = s.Exec(ctx, projectRiskFrameworkUpdateQuery(s.Dialect.GOQU(), rr[i])); err != nil {
+			return
+		}
+	}
+
+	return
+}
+
+// UpsertProjectRiskFramework updates one or more existing entries in projectRiskFramework collection
+//
+// This function is auto-generated
+func (s *Store) UpsertProjectRiskFramework(ctx context.Context, rr ...*systemType.ProjectRiskFramework) (err error) {
+	for i := range rr {
+		if err = s.checkProjectRiskFrameworkConstraints(ctx, rr[i]); err != nil {
+			return
+		}
+
+		// @todo this solution is ok for now but could be problematic when we start
+		// batching together DB operations.
+		if s.Dialect.Nuances().TwoStepUpsert {
+			var rsp sql.Result
+			rsp, err = s.ExecR(ctx, projectRiskFrameworkUpdateQuery(s.Dialect.GOQU(), rr[i]))
+			if err != nil {
+				return
+			}
+			if c, err := rsp.RowsAffected(); err != nil {
+				return err
+			} else if c > 0 {
+				continue
+			}
+
+			err = s.Exec(ctx, projectRiskFrameworkInsertQuery(s.Dialect.GOQU(), rr[i]))
+			if err != nil {
+				return
+			}
+		} else {
+			err = s.Exec(ctx, projectRiskFrameworkUpsertQuery(s.Dialect.GOQU(), rr[i]))
+			if err != nil {
+				return
+			}
+		}
+	}
+
+	return
+}
+
+// DeleteProjectRiskFramework Deletes one or more entries from projectRiskFramework collection
+//
+// This function is auto-generated
+func (s *Store) DeleteProjectRiskFramework(ctx context.Context, rr ...*systemType.ProjectRiskFramework) (err error) {
+	for i := range rr {
+		if err = s.Exec(ctx, projectRiskFrameworkDeleteQuery(s.Dialect.GOQU(), projectRiskFrameworkPrimaryKeys(rr[i]))); err != nil {
+			return
+		}
+	}
+
+	return nil
+}
+
+// DeleteProjectRiskFrameworkByID deletes single entry from projectRiskFramework collection
+//
+// This function is auto-generated
+func (s *Store) DeleteProjectRiskFrameworkByID(ctx context.Context, id uint64) error {
+	return s.Exec(ctx, projectRiskFrameworkDeleteQuery(s.Dialect.GOQU(), goqu.Ex{
+		"id": id,
+	}))
+}
+
+// TruncateProjectRiskFrameworks Deletes all rows from the projectRiskFramework collection
+func (s *Store) TruncateProjectRiskFrameworks(ctx context.Context) error {
+	return s.Exec(ctx, projectRiskFrameworkTruncateQuery(s.Dialect.GOQU()))
+}
+
+// SearchProjectRiskFrameworks returns (filtered) set of ProjectRiskFrameworks
+//
+// This function is auto-generated
+func (s *Store) SearchProjectRiskFrameworks(ctx context.Context, f systemType.ProjectRiskFrameworkFilter) (set systemType.ProjectRiskFrameworkSet, _ systemType.ProjectRiskFrameworkFilter, err error) {
+
+	// Cleanup unwanted cursor values (only relevant is f.PageCursor, next&prev are reset and returned)
+	f.PrevPage, f.NextPage = nil, nil
+
+	if f.PageCursor != nil {
+		if f.IncPageNavigation || f.IncTotal {
+			return nil, f, fmt.Errorf("not allowed to fetch page navigation or total item count with page cursor")
+		}
+
+		// Page cursor exists; we need to validate it against used sort
+		// To cover the case when paging cursor is set but sorting is empty, we collect the sorting instructions
+		// from the cursor.
+		// This (extracted sorting info) is then returned as part of response
+		if f.Sort, err = f.PageCursor.Sort(f.Sort); err != nil {
+			return
+		}
+	}
+
+	// Make sure results are always sorted at least by primary keys
+	if f.Sort.Get("id") == nil {
+		f.Sort = append(f.Sort, &filter.SortExpr{
+			Column:     "id",
+			Descending: f.Sort.LastDescending(),
+		})
+	}
+
+	// Cloned sorting instructions for the actual sorting
+	// Original are passed to the etchFullPageOfProjectRiskFrameworks fn used for cursor creation;
+	// direction information it MUST keep the initial
+	sort := f.Sort.Clone()
+
+	// When cursor for a previous page is used it's marked as reversed
+	// This tells us to flip the descending flag on all used sort keys
+	if f.PageCursor != nil && f.PageCursor.ROrder {
+		sort.Reverse()
+	}
+
+	set, f.PrevPage, f.NextPage, err = s.fetchFullPageOfProjectRiskFrameworks(ctx, f, sort)
+
+	f.PageCursor = nil
+	if err != nil {
+		return nil, f, err
+	}
+
+	if f.IncTotal {
+		// Calc total from the number of items fetched
+		// even if we do build the page navigation
+		f.Total = uint(len(set))
+
+		if f.Limit > 0 && uint(len(set)) == f.Limit {
+			// page is full, so there may be more; count the rest
+			if f.Total, err = s.countOfProjectRiskFrameworks(ctx, f); err != nil {
+				return nil, f, err
+			}
+		}
+	}
+
+	return set, f, nil
+}
+
+// fetchFullPageOfProjectRiskFrameworks collects all requested results.
+//
+// Function applies:
+//   - cursor conditions (where ...)
+//   - limit
+//
+// Main responsibility of this function is to perform additional sequential queries in case when not enough results
+// are collected due to failed check on a specific row (by check fn).
+//
+// # Function then moves cursor to the last item fetched
+//
+// This function is auto-generated
+func (s *Store) fetchFullPageOfProjectRiskFrameworks(
+	ctx context.Context,
+	filter systemType.ProjectRiskFrameworkFilter,
+	sort filter.SortExprSet,
+) (set []*systemType.ProjectRiskFramework, prev, next *filter.PagingCursor, err error) {
+	var (
+		aux []*systemType.ProjectRiskFramework
+
+		// When cursor for a previous page is used it's marked as reversed
+		// This tells us to flip the descending flag on all used sort keys
+		reversedOrder = filter.PageCursor != nil && filter.PageCursor.ROrder
+
+		// Copy no. of required items to limit
+		// Limit will change when doing subsequent queries to fill
+		// the set with all required items
+		limit = filter.Limit
+
+		reqItems = filter.Limit
+
+		// cursor to prev. page is only calculated when cursor is used
+		hasPrev = filter.PageCursor != nil
+
+		// next cursor is calculated when there are more pages to come
+		hasNext bool
+
+		tryFilter systemType.ProjectRiskFrameworkFilter
+
+		// last row the query reached, whether or not the check fn kept it;
+		// survives the per-try filter reset so retries continue where the previous one stopped
+		lastScanned *systemType.ProjectRiskFramework
+
+		// cursor the next try starts from
+		cursor = filter.PageCursor
+	)
+
+	set = make([]*systemType.ProjectRiskFramework, 0, DefaultSliceCapacity)
+
+	for try := 0; try < MaxRefetches; try++ {
+		// Copy filter & apply custom sorting that might be affected by cursor
+		tryFilter = filter
+		tryFilter.Sort = sort
+		tryFilter.PageCursor = cursor
+
+		if limit > 0 {
+			// fetching + 1 to peak ahead if there are more items
+			// we can fetch (next-page cursor)
+			tryFilter.Limit = limit + 1
+		}
+
+		if aux, hasNext, lastScanned, err = s.QueryProjectRiskFrameworks(ctx, tryFilter); err != nil {
+			return nil, nil, nil, err
+		}
+
+		if lastScanned == nil {
+			// source exhausted
+			break
+		}
+
+		// advance past everything this try reached, kept or not;
+		// built from the effective sort, which is flipped when paging backwards
+		cursor = s.collectProjectRiskFrameworkCursorValues(lastScanned, sort...)
+		cursor.LThen = sort.Reversed()
+
+		// append fetched items
+		set = append(set, aux...)
+
+		if reqItems == 0 || !hasNext {
+			// no max requested items specified, break out
+			break
+		}
+
+		collected := uint(len(set))
+
+		if reqItems > collected {
+			if len(aux) == 0 {
+				// the check fn rejected the whole batch; widen the window so a long
+				// run of rejected rows is crossed in a few queries, not MaxRefetches
+				if limit < MaxEnsureFetchLimit {
+					limit *= 2
+				}
+			} else {
+				// not enough items fetched, try again with adjusted limit
+				limit = reqItems - collected
+
+				if limit < MinEnsureFetchLimit {
+					// In case limit is set very low and we've missed records in the first fetch,
+					// make sure next fetch limit is a bit higher
+					limit = MinEnsureFetchLimit
+				}
+			}
+
+			continue
+		}
+
+		break
+	}
+
+	// never hand back more than was asked for; anything trimmed means there is another page
+	if reqItems > 0 && uint(len(set)) > reqItems {
+		set = set[:reqItems]
+		hasNext = true
+	}
+
+	collected := len(set)
+
+	if collected == 0 {
+		return nil, nil, nil, nil
+	}
+
+	if reversedOrder {
+		// Fetched set needs to be reversed because we've forced a descending order to get the previous page
+		for i, j := 0, collected-1; i < j; i, j = i+1, j-1 {
+			set[i], set[j] = set[j], set[i]
+		}
+
+		// when in reverse-order rules on what cursor to return change
+		hasPrev, hasNext = hasNext, hasPrev
+	}
+
+	if hasPrev {
+		prev = s.collectProjectRiskFrameworkCursorValues(set[0], filter.Sort...)
+		prev.ROrder = true
+		prev.LThen = !filter.Sort.Reversed()
+	}
+
+	if hasNext {
+		next = s.collectProjectRiskFrameworkCursorValues(set[collected-1], filter.Sort...)
+		next.LThen = filter.Sort.Reversed()
+	}
+
+	return set, prev, next, nil
+}
+
+// countOfProjectRiskFrameworks counts all rows matching the filter
+//
+// Rows are counted, not collected, so the cost does not grow with the size of
+// the result set. When a check fn is set it has to see every row, so rows are
+// scanned and decoded one at a time; without one the database does the counting.
+//
+// This function is auto-generated
+func (s *Store) countOfProjectRiskFrameworks(ctx context.Context, f systemType.ProjectRiskFrameworkFilter) (total uint, err error) {
+	var (
+		expr []goqu.Expression
+	)
+
+	if s.Filters.ProjectRiskFramework != nil {
+		// extended filter set
+		expr, f, err = s.Filters.ProjectRiskFramework(s, f)
+	} else {
+		// using generated filter
+		expr, f, err = ProjectRiskFrameworkFilter(s.Dialect, f)
+	}
+
+	if err != nil {
+		return 0, fmt.Errorf("could not generate filter expression for ProjectRiskFramework: %w", err)
+	}
+
+	if f.Check != nil {
+		var (
+			rows *sql.Rows
+			aux  *auxProjectRiskFramework
+			res  *systemType.ProjectRiskFramework
+			ok   bool
+		)
+
+		if rows, err = s.Query(ctx, projectRiskFrameworkSelectQuery(s.Dialect.GOQU()).Where(expr...)); err != nil {
+			return 0, fmt.Errorf("could not query ProjectRiskFramework: %w", err)
+		}
+
+		defer func() {
+			closeError := rows.Close()
+			if err == nil {
+				// return error from close
+				err = closeError
+			}
+		}()
+
+		for rows.Next() {
+			if err = rows.Err(); err != nil {
+				return 0, fmt.Errorf("could not query ProjectRiskFramework: %w", err)
+			}
+
+			aux = new(auxProjectRiskFramework)
+			if err = aux.scan(rows); err != nil {
+				return 0, fmt.Errorf("could not scan rows for ProjectRiskFramework: %w", err)
+			}
+
+			if res, err = aux.decode(); err != nil {
+				return 0, fmt.Errorf("could not decode ProjectRiskFramework: %w", err)
+			}
+
+			if ok, err = f.Check(res); err != nil {
+				return 0, err
+			} else if ok {
+				total++
+			}
+		}
+
+		return total, rows.Err()
+	}
+
+	var (
+		counted   int64
+		countRows *sql.Rows
+	)
+
+	if countRows, err = s.Query(ctx, projectRiskFrameworkSelectQuery(s.Dialect.GOQU()).Where(expr...).Select(goqu.COUNT(goqu.Star()))); err != nil {
+		return 0, fmt.Errorf("could not count ProjectRiskFramework: %w", err)
+	}
+
+	defer func() {
+		closeError := countRows.Close()
+		if err == nil {
+			// return error from close
+			err = closeError
+		}
+	}()
+
+	if countRows.Next() {
+		if err = countRows.Scan(&counted); err != nil {
+			return 0, fmt.Errorf("could not scan count for ProjectRiskFramework: %w", err)
+		}
+	}
+
+	return uint(counted), countRows.Err()
+}
+
+// QueryProjectRiskFrameworks queries the database, converts and checks each row and returns collected set
+//
+// With generics, we can remove this per-resource-generated function
+// and replace it with a single utility fetcher
+//
+// This function is auto-generated
+func (s *Store) QueryProjectRiskFrameworks(
+	ctx context.Context,
+	f systemType.ProjectRiskFrameworkFilter,
+) (_ []*systemType.ProjectRiskFramework, more bool, last *systemType.ProjectRiskFramework, err error) {
+	var (
+		ok bool
+
+		set         = make([]*systemType.ProjectRiskFramework, 0, DefaultSliceCapacity)
+		res         *systemType.ProjectRiskFramework
+		aux         *auxProjectRiskFramework
+		rows        *sql.Rows
+		count       uint
+		expr, tExpr []goqu.Expression
+
+		sortExpr []exp.OrderedExpression
+	)
+
+	if s.Filters.ProjectRiskFramework != nil {
+		// extended filter set
+		tExpr, f, err = s.Filters.ProjectRiskFramework(s, f)
+	} else {
+		// using generated filter
+		tExpr, f, err = ProjectRiskFrameworkFilter(s.Dialect, f)
+	}
+
+	if err != nil {
+		err = fmt.Errorf("could not generate filter expression for ProjectRiskFramework: %w", err)
+		return
+	}
+
+	expr = append(expr, tExpr...)
+
+	// paging feature is enabled
+	if f.PageCursor != nil {
+		if tExpr, err = cursorWithSorting(s.Dialect, f.PageCursor, s.sortableProjectRiskFrameworkFields()); err != nil {
+			return
+		} else {
+			expr = append(expr, tExpr...)
+		}
+	}
+
+	query := projectRiskFrameworkSelectQuery(s.Dialect.GOQU()).Where(expr...)
+
+	// sorting feature is enabled
+	if sortExpr, err = order(s.Dialect, f.Sort, s.sortableProjectRiskFrameworkFields()); err != nil {
+		err = fmt.Errorf("could not generate order expression for ProjectRiskFramework: %w", err)
+		return
+	}
+
+	if len(sortExpr) > 0 {
+		query = query.Order(sortExpr...)
+	}
+
+	if f.Limit > 0 {
+		query = query.Limit(f.Limit)
+	}
+
+	rows, err = s.Query(ctx, query)
+	if err != nil {
+		err = fmt.Errorf("could not query ProjectRiskFramework: %w", err)
+		return
+	}
+
+	if err = rows.Err(); err != nil {
+		err = fmt.Errorf("could not query ProjectRiskFramework: %w", err)
+		return
+	}
+
+	defer func() {
+		closeError := rows.Close()
+		if err == nil {
+			// return error from close
+			err = closeError
+		}
+	}()
+
+	for rows.Next() {
+		if err = rows.Err(); err != nil {
+			err = fmt.Errorf("could not query ProjectRiskFramework: %w", err)
+			return
+		}
+
+		aux = new(auxProjectRiskFramework)
+		if err = aux.scan(rows); err != nil {
+			err = fmt.Errorf("could not scan rows for ProjectRiskFramework: %w", err)
+			return
+		}
+
+		count++
+		if res, err = aux.decode(); err != nil {
+			err = fmt.Errorf("could not decode ProjectRiskFramework: %w", err)
+			return
+		}
+
+		// last scanned row, before the check fn gets a say;
+		// paging uses it to advance past rows the check rejects
+		last = res
+
+		// check fn set, call it and see if it passed the test
+		// if not, skip the item
+		if f.Check != nil {
+			if ok, err = f.Check(res); err != nil {
+				return
+			} else if !ok {
+				continue
+			}
+		}
+
+		set = append(set, res)
+	}
+
+	return set, f.Limit > 0 && count >= f.Limit, last, err
+
+}
+
+// LookupProjectRiskFrameworkByID searches for risk framework by ID
+//
+// It also returns deleted risk frameworks.
+//
+// This function is auto-generated
+func (s *Store) LookupProjectRiskFrameworkByID(ctx context.Context, id uint64) (_ *systemType.ProjectRiskFramework, err error) {
+	var (
+		rows       *sql.Rows
+		aux        = new(auxProjectRiskFramework)
+		lookupExpr = []goqu.Expression{
+			goqu.I("id").Eq(id),
+		}
+	)
+
+	lookup := projectRiskFrameworkSelectQuery(s.Dialect.GOQU()).Where(lookupExpr...).Limit(1)
+
+	rows, err = s.Query(ctx, lookup)
+	if err != nil {
+		return
+	}
+
+	defer func() {
+		closeError := rows.Close()
+		if err == nil {
+			// return error from close
+			err = closeError
+		}
+	}()
+
+	if err = rows.Err(); err != nil {
+		return
+	}
+
+	if !rows.Next() {
+		return nil, store.ErrNotFound.Stack(1)
+	}
+
+	if err = aux.scan(rows); err != nil {
+		return
+	}
+
+	return aux.decode()
+}
+
+// LookupProjectRiskFrameworkByProjectIDHandle searches for risk framework by project and handle; returns only non-deleted
+//
+// This function is auto-generated
+func (s *Store) LookupProjectRiskFrameworkByProjectIDHandle(ctx context.Context, projectID uint64, handle string) (_ *systemType.ProjectRiskFramework, err error) {
+	var (
+		rows       *sql.Rows
+		aux        = new(auxProjectRiskFramework)
+		lookupExpr = []goqu.Expression{
+			goqu.I("rel_project").Eq(projectID),
+			s.Functions.LOWER(goqu.I("handle")).Eq(strings.ToLower(handle)),
+			stateNilComparison(s.Dialect, "deleted_at", filter.StateExcluded),
+		}
+	)
+
+	lookup := projectRiskFrameworkSelectQuery(s.Dialect.GOQU()).Where(lookupExpr...).Limit(1)
+
+	rows, err = s.Query(ctx, lookup)
+	if err != nil {
+		return
+	}
+
+	defer func() {
+		closeError := rows.Close()
+		if err == nil {
+			// return error from close
+			err = closeError
+		}
+	}()
+
+	if err = rows.Err(); err != nil {
+		return
+	}
+
+	if !rows.Next() {
+		return nil, store.ErrNotFound.Stack(1)
+	}
+
+	if err = aux.scan(rows); err != nil {
+		return
+	}
+
+	return aux.decode()
+}
+
+// sortableProjectRiskFrameworkFields returns all ProjectRiskFramework columns flagged as sortable
+//
+// # Notes
+// With optional string arg, all columns are returned aliased
+//
+// This function is auto-generated
+func (Store) sortableProjectRiskFrameworkFields() map[string]string {
+	return map[string]string{
+		"created_at": "created_at",
+		"createdat":  "created_at",
+		"deleted_at": "deleted_at",
+		"deletedat":  "deleted_at",
+		"handle":     "handle",
+		"id":         "id",
+		"name":       "name",
+		"updated_at": "updated_at",
+		"updatedat":  "updated_at",
+	}
+}
+
+// collectProjectRiskFrameworkCursorValues collects values from the given resource that and sets them to the cursor
+// to be used for pagination
+//
+// Values that are collected must come from sortable, unique or primary columns/fields
+// At least one of the collected columns must be flagged as unique, otherwise fn appends primary keys at the end
+//
+// # Known issues:
+//
+// When collecting cursor values for query that sorts by unique column with partial index (ie: unique handle on
+// undeleted items)
+//
+// This function is auto-generated
+func (s *Store) collectProjectRiskFrameworkCursorValues(res *systemType.ProjectRiskFramework, cc ...*filter.SortExpr) *filter.PagingCursor {
+	var (
+		cur = &filter.PagingCursor{LThen: filter.SortExprSet(cc).Reversed()}
+
+		hasUnique bool
+
+		pkID bool
+
+		collect = func(cc ...*filter.SortExpr) {
+			getVal := func(col string) interface{} {
+				switch col {
+				case "id":
+					pkID = true
+					return res.ID
+				case "handle":
+					hasUnique = true
+					return res.Handle
+				case "name":
+					return res.Name
+				case "createdAt":
+					return res.CreatedAt
+				case "updatedAt":
+					return res.UpdatedAt
+				case "deletedAt":
+					return res.DeletedAt
+				}
+				return nil
+			}
+
+			for _, c := range cc {
+				switch c.Modifier() {
+				case filter.COALESCE:
+					var val interface{}
+					for _, col := range c.Columns() {
+						if reflect2.IsNil(val) {
+							val = getVal(col)
+						}
+					}
+					cur.SetModifier(c.Column, val, c.Descending, c.Modifier(), c.Columns()...)
+				case filter.ISNULL:
+					val := 1
+					if reflect2.IsNil(getVal(c.Column)) {
+						val = 0
+					}
+					cur.SetModifier(c.Column, val, c.Descending, c.Modifier(), c.Columns()...)
+				default:
+					cur.Set(c.Column, getVal(c.Column), c.Descending)
+				}
+			}
+		}
+	)
+
+	_ = hasUnique
+
+	collect(cc...)
+	if !hasUnique || !pkID {
+		collect(&filter.SortExpr{Column: "id", Descending: false})
+	}
+
+	return cur
+
+}
+
+// checkProjectRiskFrameworkConstraints performs lookups (on valid) resource to check if any of the values on unique fields
+// already exists in the store
+//
+// Using built-in constraint checking would be more performant, but unfortunately we cannot rely
+// on the full support (MySQL does not support conditional indexes)
+//
+// This function is auto-generated
+func (s *Store) checkProjectRiskFrameworkConstraints(ctx context.Context, res *systemType.ProjectRiskFramework) (err error) {
+	err = func() (err error) {
+
+		if res.ProjectID == 0 {
+			// skip check on empty values
+			return nil
+		}
+
+		// handling string type as default
+		if len(res.Handle) == 0 {
+			// skip check on empty values
+			return nil
+		}
+
+		if res.DeletedAt != nil {
+			// skip check if value is not nil
+			return nil
+		}
+
+		ex, err := s.LookupProjectRiskFrameworkByProjectIDHandle(ctx, res.ProjectID, res.Handle)
+		if err == nil && ex != nil && ex.ID != res.ID {
+			// Named, not a bare "not unique": a resource can have several
+			// unique constraints and the database raises its own violations
+			// too, so the message has to say which one this is.
+			return store.ErrNotUniqueOn("systemType.ProjectRiskFramework", "ProjectID", "Handle")
+		} else if !errors.IsNotFound(err) {
+			return err
+		}
+
+		return nil
+	}()
+
+	if err != nil {
+		return
+	}
+
+	return nil
+}
+
+// CreateProjectSensitiveData creates one or more rows in projectSensitiveData collection
+//
+// This function is auto-generated
+func (s *Store) CreateProjectSensitiveData(ctx context.Context, rr ...*systemType.ProjectSensitiveData) (err error) {
+	for i := range rr {
+
+		if err = s.checkProjectSensitiveDataConstraints(ctx, rr[i]); err != nil {
+			return
+		}
+
+		if err = s.Exec(ctx, projectSensitiveDataInsertQuery(s.Dialect.GOQU(), rr[i])); err != nil {
+			return
+		}
+	}
+
+	return
+}
+
+// UpdateProjectSensitiveData updates one or more existing entries in projectSensitiveData collection
+//
+// This function is auto-generated
+func (s *Store) UpdateProjectSensitiveData(ctx context.Context, rr ...*systemType.ProjectSensitiveData) (err error) {
+	for i := range rr {
+		if err = s.checkProjectSensitiveDataConstraints(ctx, rr[i]); err != nil {
+			return
+		}
+		if err = s.Exec(ctx, projectSensitiveDataUpdateQuery(s.Dialect.GOQU(), rr[i])); err != nil {
+			return
+		}
+	}
+
+	return
+}
+
+// UpsertProjectSensitiveData updates one or more existing entries in projectSensitiveData collection
+//
+// This function is auto-generated
+func (s *Store) UpsertProjectSensitiveData(ctx context.Context, rr ...*systemType.ProjectSensitiveData) (err error) {
+	for i := range rr {
+		if err = s.checkProjectSensitiveDataConstraints(ctx, rr[i]); err != nil {
+			return
+		}
+
+		// @todo this solution is ok for now but could be problematic when we start
+		// batching together DB operations.
+		if s.Dialect.Nuances().TwoStepUpsert {
+			var rsp sql.Result
+			rsp, err = s.ExecR(ctx, projectSensitiveDataUpdateQuery(s.Dialect.GOQU(), rr[i]))
+			if err != nil {
+				return
+			}
+			if c, err := rsp.RowsAffected(); err != nil {
+				return err
+			} else if c > 0 {
+				continue
+			}
+
+			err = s.Exec(ctx, projectSensitiveDataInsertQuery(s.Dialect.GOQU(), rr[i]))
+			if err != nil {
+				return
+			}
+		} else {
+			err = s.Exec(ctx, projectSensitiveDataUpsertQuery(s.Dialect.GOQU(), rr[i]))
+			if err != nil {
+				return
+			}
+		}
+	}
+
+	return
+}
+
+// DeleteProjectSensitiveData Deletes one or more entries from projectSensitiveData collection
+//
+// This function is auto-generated
+func (s *Store) DeleteProjectSensitiveData(ctx context.Context, rr ...*systemType.ProjectSensitiveData) (err error) {
+	for i := range rr {
+		if err = s.Exec(ctx, projectSensitiveDataDeleteQuery(s.Dialect.GOQU(), projectSensitiveDataPrimaryKeys(rr[i]))); err != nil {
+			return
+		}
+	}
+
+	return nil
+}
+
+// DeleteProjectSensitiveDataByID deletes single entry from projectSensitiveData collection
+//
+// This function is auto-generated
+func (s *Store) DeleteProjectSensitiveDataByID(ctx context.Context, id uint64) error {
+	return s.Exec(ctx, projectSensitiveDataDeleteQuery(s.Dialect.GOQU(), goqu.Ex{
+		"id": id,
+	}))
+}
+
+// TruncateProjectSensitiveDatas Deletes all rows from the projectSensitiveData collection
+func (s *Store) TruncateProjectSensitiveDatas(ctx context.Context) error {
+	return s.Exec(ctx, projectSensitiveDataTruncateQuery(s.Dialect.GOQU()))
+}
+
+// SearchProjectSensitiveDatas returns (filtered) set of ProjectSensitiveDatas
+//
+// This function is auto-generated
+func (s *Store) SearchProjectSensitiveDatas(ctx context.Context, f systemType.ProjectSensitiveDataFilter) (set systemType.ProjectSensitiveDataSet, _ systemType.ProjectSensitiveDataFilter, err error) {
+
+	// Cleanup unwanted cursor values (only relevant is f.PageCursor, next&prev are reset and returned)
+	f.PrevPage, f.NextPage = nil, nil
+
+	if f.PageCursor != nil {
+		if f.IncPageNavigation || f.IncTotal {
+			return nil, f, fmt.Errorf("not allowed to fetch page navigation or total item count with page cursor")
+		}
+
+		// Page cursor exists; we need to validate it against used sort
+		// To cover the case when paging cursor is set but sorting is empty, we collect the sorting instructions
+		// from the cursor.
+		// This (extracted sorting info) is then returned as part of response
+		if f.Sort, err = f.PageCursor.Sort(f.Sort); err != nil {
+			return
+		}
+	}
+
+	// Make sure results are always sorted at least by primary keys
+	if f.Sort.Get("id") == nil {
+		f.Sort = append(f.Sort, &filter.SortExpr{
+			Column:     "id",
+			Descending: f.Sort.LastDescending(),
+		})
+	}
+
+	// Cloned sorting instructions for the actual sorting
+	// Original are passed to the etchFullPageOfProjectSensitiveDatas fn used for cursor creation;
+	// direction information it MUST keep the initial
+	sort := f.Sort.Clone()
+
+	// When cursor for a previous page is used it's marked as reversed
+	// This tells us to flip the descending flag on all used sort keys
+	if f.PageCursor != nil && f.PageCursor.ROrder {
+		sort.Reverse()
+	}
+
+	set, f.PrevPage, f.NextPage, err = s.fetchFullPageOfProjectSensitiveDatas(ctx, f, sort)
+
+	f.PageCursor = nil
+	if err != nil {
+		return nil, f, err
+	}
+
+	if f.IncTotal {
+		// Calc total from the number of items fetched
+		// even if we do build the page navigation
+		f.Total = uint(len(set))
+
+		if f.Limit > 0 && uint(len(set)) == f.Limit {
+			// page is full, so there may be more; count the rest
+			if f.Total, err = s.countOfProjectSensitiveDatas(ctx, f); err != nil {
+				return nil, f, err
+			}
+		}
+	}
+
+	return set, f, nil
+}
+
+// fetchFullPageOfProjectSensitiveDatas collects all requested results.
+//
+// Function applies:
+//   - cursor conditions (where ...)
+//   - limit
+//
+// Main responsibility of this function is to perform additional sequential queries in case when not enough results
+// are collected due to failed check on a specific row (by check fn).
+//
+// # Function then moves cursor to the last item fetched
+//
+// This function is auto-generated
+func (s *Store) fetchFullPageOfProjectSensitiveDatas(
+	ctx context.Context,
+	filter systemType.ProjectSensitiveDataFilter,
+	sort filter.SortExprSet,
+) (set []*systemType.ProjectSensitiveData, prev, next *filter.PagingCursor, err error) {
+	var (
+		aux []*systemType.ProjectSensitiveData
+
+		// When cursor for a previous page is used it's marked as reversed
+		// This tells us to flip the descending flag on all used sort keys
+		reversedOrder = filter.PageCursor != nil && filter.PageCursor.ROrder
+
+		// Copy no. of required items to limit
+		// Limit will change when doing subsequent queries to fill
+		// the set with all required items
+		limit = filter.Limit
+
+		reqItems = filter.Limit
+
+		// cursor to prev. page is only calculated when cursor is used
+		hasPrev = filter.PageCursor != nil
+
+		// next cursor is calculated when there are more pages to come
+		hasNext bool
+
+		tryFilter systemType.ProjectSensitiveDataFilter
+
+		// last row the query reached, whether or not the check fn kept it;
+		// survives the per-try filter reset so retries continue where the previous one stopped
+		lastScanned *systemType.ProjectSensitiveData
+
+		// cursor the next try starts from
+		cursor = filter.PageCursor
+	)
+
+	set = make([]*systemType.ProjectSensitiveData, 0, DefaultSliceCapacity)
+
+	for try := 0; try < MaxRefetches; try++ {
+		// Copy filter & apply custom sorting that might be affected by cursor
+		tryFilter = filter
+		tryFilter.Sort = sort
+		tryFilter.PageCursor = cursor
+
+		if limit > 0 {
+			// fetching + 1 to peak ahead if there are more items
+			// we can fetch (next-page cursor)
+			tryFilter.Limit = limit + 1
+		}
+
+		if aux, hasNext, lastScanned, err = s.QueryProjectSensitiveDatas(ctx, tryFilter); err != nil {
+			return nil, nil, nil, err
+		}
+
+		if lastScanned == nil {
+			// source exhausted
+			break
+		}
+
+		// advance past everything this try reached, kept or not;
+		// built from the effective sort, which is flipped when paging backwards
+		cursor = s.collectProjectSensitiveDataCursorValues(lastScanned, sort...)
+		cursor.LThen = sort.Reversed()
+
+		// append fetched items
+		set = append(set, aux...)
+
+		if reqItems == 0 || !hasNext {
+			// no max requested items specified, break out
+			break
+		}
+
+		collected := uint(len(set))
+
+		if reqItems > collected {
+			if len(aux) == 0 {
+				// the check fn rejected the whole batch; widen the window so a long
+				// run of rejected rows is crossed in a few queries, not MaxRefetches
+				if limit < MaxEnsureFetchLimit {
+					limit *= 2
+				}
+			} else {
+				// not enough items fetched, try again with adjusted limit
+				limit = reqItems - collected
+
+				if limit < MinEnsureFetchLimit {
+					// In case limit is set very low and we've missed records in the first fetch,
+					// make sure next fetch limit is a bit higher
+					limit = MinEnsureFetchLimit
+				}
+			}
+
+			continue
+		}
+
+		break
+	}
+
+	// never hand back more than was asked for; anything trimmed means there is another page
+	if reqItems > 0 && uint(len(set)) > reqItems {
+		set = set[:reqItems]
+		hasNext = true
+	}
+
+	collected := len(set)
+
+	if collected == 0 {
+		return nil, nil, nil, nil
+	}
+
+	if reversedOrder {
+		// Fetched set needs to be reversed because we've forced a descending order to get the previous page
+		for i, j := 0, collected-1; i < j; i, j = i+1, j-1 {
+			set[i], set[j] = set[j], set[i]
+		}
+
+		// when in reverse-order rules on what cursor to return change
+		hasPrev, hasNext = hasNext, hasPrev
+	}
+
+	if hasPrev {
+		prev = s.collectProjectSensitiveDataCursorValues(set[0], filter.Sort...)
+		prev.ROrder = true
+		prev.LThen = !filter.Sort.Reversed()
+	}
+
+	if hasNext {
+		next = s.collectProjectSensitiveDataCursorValues(set[collected-1], filter.Sort...)
+		next.LThen = filter.Sort.Reversed()
+	}
+
+	return set, prev, next, nil
+}
+
+// countOfProjectSensitiveDatas counts all rows matching the filter
+//
+// Rows are counted, not collected, so the cost does not grow with the size of
+// the result set. When a check fn is set it has to see every row, so rows are
+// scanned and decoded one at a time; without one the database does the counting.
+//
+// This function is auto-generated
+func (s *Store) countOfProjectSensitiveDatas(ctx context.Context, f systemType.ProjectSensitiveDataFilter) (total uint, err error) {
+	var (
+		expr []goqu.Expression
+	)
+
+	if s.Filters.ProjectSensitiveData != nil {
+		// extended filter set
+		expr, f, err = s.Filters.ProjectSensitiveData(s, f)
+	} else {
+		// using generated filter
+		expr, f, err = ProjectSensitiveDataFilter(s.Dialect, f)
+	}
+
+	if err != nil {
+		return 0, fmt.Errorf("could not generate filter expression for ProjectSensitiveData: %w", err)
+	}
+
+	if f.Check != nil {
+		var (
+			rows *sql.Rows
+			aux  *auxProjectSensitiveData
+			res  *systemType.ProjectSensitiveData
+			ok   bool
+		)
+
+		if rows, err = s.Query(ctx, projectSensitiveDataSelectQuery(s.Dialect.GOQU()).Where(expr...)); err != nil {
+			return 0, fmt.Errorf("could not query ProjectSensitiveData: %w", err)
+		}
+
+		defer func() {
+			closeError := rows.Close()
+			if err == nil {
+				// return error from close
+				err = closeError
+			}
+		}()
+
+		for rows.Next() {
+			if err = rows.Err(); err != nil {
+				return 0, fmt.Errorf("could not query ProjectSensitiveData: %w", err)
+			}
+
+			aux = new(auxProjectSensitiveData)
+			if err = aux.scan(rows); err != nil {
+				return 0, fmt.Errorf("could not scan rows for ProjectSensitiveData: %w", err)
+			}
+
+			if res, err = aux.decode(); err != nil {
+				return 0, fmt.Errorf("could not decode ProjectSensitiveData: %w", err)
+			}
+
+			if ok, err = f.Check(res); err != nil {
+				return 0, err
+			} else if ok {
+				total++
+			}
+		}
+
+		return total, rows.Err()
+	}
+
+	var (
+		counted   int64
+		countRows *sql.Rows
+	)
+
+	if countRows, err = s.Query(ctx, projectSensitiveDataSelectQuery(s.Dialect.GOQU()).Where(expr...).Select(goqu.COUNT(goqu.Star()))); err != nil {
+		return 0, fmt.Errorf("could not count ProjectSensitiveData: %w", err)
+	}
+
+	defer func() {
+		closeError := countRows.Close()
+		if err == nil {
+			// return error from close
+			err = closeError
+		}
+	}()
+
+	if countRows.Next() {
+		if err = countRows.Scan(&counted); err != nil {
+			return 0, fmt.Errorf("could not scan count for ProjectSensitiveData: %w", err)
+		}
+	}
+
+	return uint(counted), countRows.Err()
+}
+
+// QueryProjectSensitiveDatas queries the database, converts and checks each row and returns collected set
+//
+// With generics, we can remove this per-resource-generated function
+// and replace it with a single utility fetcher
+//
+// This function is auto-generated
+func (s *Store) QueryProjectSensitiveDatas(
+	ctx context.Context,
+	f systemType.ProjectSensitiveDataFilter,
+) (_ []*systemType.ProjectSensitiveData, more bool, last *systemType.ProjectSensitiveData, err error) {
+	var (
+		ok bool
+
+		set         = make([]*systemType.ProjectSensitiveData, 0, DefaultSliceCapacity)
+		res         *systemType.ProjectSensitiveData
+		aux         *auxProjectSensitiveData
+		rows        *sql.Rows
+		count       uint
+		expr, tExpr []goqu.Expression
+
+		sortExpr []exp.OrderedExpression
+	)
+
+	if s.Filters.ProjectSensitiveData != nil {
+		// extended filter set
+		tExpr, f, err = s.Filters.ProjectSensitiveData(s, f)
+	} else {
+		// using generated filter
+		tExpr, f, err = ProjectSensitiveDataFilter(s.Dialect, f)
+	}
+
+	if err != nil {
+		err = fmt.Errorf("could not generate filter expression for ProjectSensitiveData: %w", err)
+		return
+	}
+
+	expr = append(expr, tExpr...)
+
+	// paging feature is enabled
+	if f.PageCursor != nil {
+		if tExpr, err = cursorWithSorting(s.Dialect, f.PageCursor, s.sortableProjectSensitiveDataFields()); err != nil {
+			return
+		} else {
+			expr = append(expr, tExpr...)
+		}
+	}
+
+	query := projectSensitiveDataSelectQuery(s.Dialect.GOQU()).Where(expr...)
+
+	// sorting feature is enabled
+	if sortExpr, err = order(s.Dialect, f.Sort, s.sortableProjectSensitiveDataFields()); err != nil {
+		err = fmt.Errorf("could not generate order expression for ProjectSensitiveData: %w", err)
+		return
+	}
+
+	if len(sortExpr) > 0 {
+		query = query.Order(sortExpr...)
+	}
+
+	if f.Limit > 0 {
+		query = query.Limit(f.Limit)
+	}
+
+	rows, err = s.Query(ctx, query)
+	if err != nil {
+		err = fmt.Errorf("could not query ProjectSensitiveData: %w", err)
+		return
+	}
+
+	if err = rows.Err(); err != nil {
+		err = fmt.Errorf("could not query ProjectSensitiveData: %w", err)
+		return
+	}
+
+	defer func() {
+		closeError := rows.Close()
+		if err == nil {
+			// return error from close
+			err = closeError
+		}
+	}()
+
+	for rows.Next() {
+		if err = rows.Err(); err != nil {
+			err = fmt.Errorf("could not query ProjectSensitiveData: %w", err)
+			return
+		}
+
+		aux = new(auxProjectSensitiveData)
+		if err = aux.scan(rows); err != nil {
+			err = fmt.Errorf("could not scan rows for ProjectSensitiveData: %w", err)
+			return
+		}
+
+		count++
+		if res, err = aux.decode(); err != nil {
+			err = fmt.Errorf("could not decode ProjectSensitiveData: %w", err)
+			return
+		}
+
+		// last scanned row, before the check fn gets a say;
+		// paging uses it to advance past rows the check rejects
+		last = res
+
+		// check fn set, call it and see if it passed the test
+		// if not, skip the item
+		if f.Check != nil {
+			if ok, err = f.Check(res); err != nil {
+				return
+			} else if !ok {
+				continue
+			}
+		}
+
+		set = append(set, res)
+	}
+
+	return set, f.Limit > 0 && count >= f.Limit, last, err
+
+}
+
+// LookupProjectSensitiveDataByID searches for sensitive data register entry by ID
+//
+// It also returns deleted entries.
+//
+// This function is auto-generated
+func (s *Store) LookupProjectSensitiveDataByID(ctx context.Context, id uint64) (_ *systemType.ProjectSensitiveData, err error) {
+	var (
+		rows       *sql.Rows
+		aux        = new(auxProjectSensitiveData)
+		lookupExpr = []goqu.Expression{
+			goqu.I("id").Eq(id),
+		}
+	)
+
+	lookup := projectSensitiveDataSelectQuery(s.Dialect.GOQU()).Where(lookupExpr...).Limit(1)
+
+	rows, err = s.Query(ctx, lookup)
+	if err != nil {
+		return
+	}
+
+	defer func() {
+		closeError := rows.Close()
+		if err == nil {
+			// return error from close
+			err = closeError
+		}
+	}()
+
+	if err = rows.Err(); err != nil {
+		return
+	}
+
+	if !rows.Next() {
+		return nil, store.ErrNotFound.Stack(1)
+	}
+
+	if err = aux.scan(rows); err != nil {
+		return
+	}
+
+	return aux.decode()
+}
+
+// sortableProjectSensitiveDataFields returns all ProjectSensitiveData columns flagged as sortable
+//
+// # Notes
+// With optional string arg, all columns are returned aliased
+//
+// This function is auto-generated
+func (Store) sortableProjectSensitiveDataFields() map[string]string {
+	return map[string]string{
+		"category":   "category",
+		"created_at": "created_at",
+		"createdat":  "created_at",
+		"deleted_at": "deleted_at",
+		"deletedat":  "deleted_at",
+		"id":         "id",
+		"level":      "level",
+		"name":       "name",
+		"owner_id":   "rel_owner",
+		"ownerid":    "rel_owner",
+		"status":     "status",
+		"updated_at": "updated_at",
+		"updatedat":  "updated_at",
+	}
+}
+
+// collectProjectSensitiveDataCursorValues collects values from the given resource that and sets them to the cursor
+// to be used for pagination
+//
+// Values that are collected must come from sortable, unique or primary columns/fields
+// At least one of the collected columns must be flagged as unique, otherwise fn appends primary keys at the end
+//
+// # Known issues:
+//
+// When collecting cursor values for query that sorts by unique column with partial index (ie: unique handle on
+// undeleted items)
+//
+// This function is auto-generated
+func (s *Store) collectProjectSensitiveDataCursorValues(res *systemType.ProjectSensitiveData, cc ...*filter.SortExpr) *filter.PagingCursor {
+	var (
+		cur = &filter.PagingCursor{LThen: filter.SortExprSet(cc).Reversed()}
+
+		hasUnique bool
+
+		pkID bool
+
+		collect = func(cc ...*filter.SortExpr) {
+			getVal := func(col string) interface{} {
+				switch col {
+				case "id":
+					pkID = true
+					return res.ID
+				case "name":
+					return res.Name
+				case "category":
+					return res.Category
+				case "level":
+					return res.Level
+				case "status":
+					return res.Status
+				case "ownerID":
+					return res.OwnerID
+				case "createdAt":
+					return res.CreatedAt
+				case "updatedAt":
+					return res.UpdatedAt
+				case "deletedAt":
+					return res.DeletedAt
+				}
+				return nil
+			}
+
+			for _, c := range cc {
+				switch c.Modifier() {
+				case filter.COALESCE:
+					var val interface{}
+					for _, col := range c.Columns() {
+						if reflect2.IsNil(val) {
+							val = getVal(col)
+						}
+					}
+					cur.SetModifier(c.Column, val, c.Descending, c.Modifier(), c.Columns()...)
+				case filter.ISNULL:
+					val := 1
+					if reflect2.IsNil(getVal(c.Column)) {
+						val = 0
+					}
+					cur.SetModifier(c.Column, val, c.Descending, c.Modifier(), c.Columns()...)
+				default:
+					cur.Set(c.Column, getVal(c.Column), c.Descending)
+				}
+			}
+		}
+	)
+
+	_ = hasUnique
+
+	collect(cc...)
+	if !hasUnique || !pkID {
+		collect(&filter.SortExpr{Column: "id", Descending: false})
+	}
+
+	return cur
+
+}
+
+// checkProjectSensitiveDataConstraints performs lookups (on valid) resource to check if any of the values on unique fields
+// already exists in the store
+//
+// Using built-in constraint checking would be more performant, but unfortunately we cannot rely
+// on the full support (MySQL does not support conditional indexes)
+//
+// This function is auto-generated
+func (s *Store) checkProjectSensitiveDataConstraints(ctx context.Context, res *systemType.ProjectSensitiveData) (err error) {
 	return nil
 }
 

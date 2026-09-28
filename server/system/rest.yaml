@@ -5436,6 +5436,13 @@ endpoints:
                 title: AI harm vector description,
                 genHook: true,
               }
+            - {
+                type: string,
+                name: framework,
+                title: 'Risk framework handle ("rights" for the built-in fundamental rights framework)',
+                genHook: true,
+              }
+            - { type: string, name: kind, title: 'Scenario kind (harm|benefit)', genHook: true }
 
       - name: read
         method: GET
@@ -5520,6 +5527,13 @@ endpoints:
                 title: AI harm vector description,
                 genHook: true,
               }
+            - {
+                type: string,
+                name: framework,
+                title: 'Risk framework handle ("rights" for the built-in fundamental rights framework)',
+                genHook: true,
+              }
+            - { type: string, name: kind, title: 'Scenario kind (harm|benefit)', genHook: true }
             - { type: '*time.Time', name: updatedAt, title: Last update timestamp }
 
       - name: delete
@@ -5534,6 +5548,501 @@ endpoints:
                 name: projectFriaScenarioID,
                 required: true,
                 title: FRIA risk scenario ID,
+              }
+
+  # Written policies of a project (Policies & Risk stage). Built up over
+  # several sittings, so only the scope id is ever required.
+  - title: Project policies
+    path: '/projects/{projectID}/policies'
+    entrypoint: projectPolicy
+    genController: true
+    compound: false
+    authentication:
+      - Client ID
+      - Session ID
+    imports:
+      - github.com/crusttech/human/server/system/types
+      - time
+    apis:
+      - name: list
+        method: GET
+        title: List policies
+        path: '/'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+          get:
+            - { type: string, name: query, title: Search query (matches the title) }
+            - { type: '[]string', name: projectPolicyID, title: Filter by policy IDs }
+            - {
+                type: string,
+                name: category,
+                title: 'Category filter (use-conduct|data|oversight|assessments|security|procurement)',
+              }
+            - { type: string, name: status, title: 'Status filter (draft|active|archived)' }
+            - { type: string, name: kind, title: 'Kind filter (text|pdf)' }
+            - { type: uint64, name: ownerID, title: Filter by owner (user ID) }
+            - { type: uint, name: deleted, title: 'Deleted filter (0=exclude 1=only 2=include)' }
+            - { type: uint, name: limit, title: Limit }
+            - { type: bool, name: incTotal, title: Include total count }
+            - { type: string, name: pageCursor, title: Page cursor }
+            - { type: string, name: sort, title: Sort }
+
+      - name: create
+        method: POST
+        # Meta-backed params are genHook:true and filled by the companion
+        # beforeCreate, which also assigns projectID (dropped under
+        # compound:false). Nothing is required: `required` makes the generated
+        # client reject partial drafts before they are sent.
+        title: Create policy
+        path: '/'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+          post:
+            - { type: string, name: title, title: Policy title }
+            - {
+                type: string,
+                name: category,
+                title: 'Category (use-conduct|data|oversight|assessments|security|procurement)',
+              }
+            - { type: string, name: status, title: 'Status (draft|active|archived); draft when empty' }
+            - { type: string, name: kind, title: 'Kind (text|pdf); text when empty' }
+            - { type: string, name: version, title: 'Policy version, e.g. 0.1' }
+            - { type: string, name: body, title: Policy text }
+            - {
+                type: string,
+                name: appVersion,
+                title: Application version the policy was written against,
+                genHook: true,
+              }
+            - { type: uint64, name: ownerID, title: Accountable project member (user ID) }
+            - { type: '[]string', name: clauses, title: Policy clauses, genHook: true }
+            - {
+                type: '[]types.ProjectPolicyHistoryEntry',
+                name: history,
+                title: Version history,
+                genHook: true,
+              }
+            - { type: string, name: fileName, title: Attached PDF file name, genHook: true }
+            - { type: string, name: fileSize, title: Attached PDF file size, genHook: true }
+
+      - name: read
+        method: GET
+        title: Read policy
+        path: '/{projectPolicyID}'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+            - { type: uint64, name: projectPolicyID, required: true, title: Policy ID }
+
+      - name: update
+        method: PUT
+        # Meta-backed params are genHook:true; the companion beforeUpdate
+        # rebuilds the whole meta blob, which the service stores wholesale.
+        title: Update policy
+        path: '/{projectPolicyID}'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+            - { type: uint64, name: projectPolicyID, required: true, title: Policy ID }
+          post:
+            - { type: string, name: title, title: Policy title }
+            - {
+                type: string,
+                name: category,
+                title: 'Category (use-conduct|data|oversight|assessments|security|procurement)',
+              }
+            - { type: string, name: status, title: 'Status (draft|active|archived)' }
+            - { type: string, name: kind, title: 'Kind (text|pdf)' }
+            - { type: string, name: version, title: 'Policy version, e.g. 0.1' }
+            - { type: string, name: body, title: Policy text }
+            - {
+                type: string,
+                name: appVersion,
+                title: Application version the policy was written against,
+                genHook: true,
+              }
+            - { type: uint64, name: ownerID, title: Accountable project member (user ID) }
+            - { type: '[]string', name: clauses, title: Policy clauses, genHook: true }
+            - {
+                type: '[]types.ProjectPolicyHistoryEntry',
+                name: history,
+                title: Version history,
+                genHook: true,
+              }
+            - { type: string, name: fileName, title: Attached PDF file name, genHook: true }
+            - { type: string, name: fileSize, title: Attached PDF file size, genHook: true }
+            - { type: '*time.Time', name: updatedAt, title: Last update timestamp }
+
+      - name: delete
+        method: DELETE
+        title: Delete policy
+        path: '/{projectPolicyID}'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+            - { type: uint64, name: projectPolicyID, required: true, title: Policy ID }
+
+  # Sensitive Data Register of a project: one entry per kind of sensitive data
+  # the AI application handles. Only the scope id is ever required.
+  - title: Project sensitive data register
+    path: '/projects/{projectID}/sensitive-data'
+    entrypoint: projectSensitiveData
+    genController: true
+    compound: false
+    authentication:
+      - Client ID
+      - Session ID
+    imports:
+      - github.com/crusttech/human/server/system/types
+      - time
+    apis:
+      - name: list
+        method: GET
+        title: List sensitive data register entries
+        path: '/'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+          get:
+            - { type: string, name: query, title: Search query (matches the name) }
+            - {
+                type: '[]string',
+                name: projectSensitiveDataID,
+                title: Filter by sensitive data register entry IDs,
+              }
+            - {
+                type: string,
+                name: category,
+                title: 'Category filter (personal|special-category|financial|credentials|derived|commercial)',
+              }
+            - {
+                type: string,
+                name: level,
+                title: 'Level filter (public|internal|confidential|restricted)',
+              }
+            - {
+                type: string,
+                name: status,
+                title: 'Status filter (draft|under-review|active|retired)',
+              }
+            - { type: uint64, name: ownerID, title: Filter by owner (user ID) }
+            - { type: uint, name: deleted, title: 'Deleted filter (0=exclude 1=only 2=include)' }
+            - { type: uint, name: limit, title: Limit }
+            - { type: bool, name: incTotal, title: Include total count }
+            - { type: string, name: pageCursor, title: Page cursor }
+            - { type: string, name: sort, title: Sort }
+
+      - name: create
+        method: POST
+        # Meta-backed params are genHook:true and filled by the companion
+        # beforeCreate, which also assigns projectID (dropped under
+        # compound:false). Nothing is required: `required` makes the generated
+        # client reject partial drafts before they are sent.
+        title: Create sensitive data register entry
+        path: '/'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+          post:
+            - { type: string, name: name, title: Name of the data }
+            - {
+                type: string,
+                name: category,
+                title: 'Category (personal|special-category|financial|credentials|derived|commercial)',
+              }
+            - { type: string, name: level, title: 'Level (public|internal|confidential|restricted)' }
+            - { type: string, name: status, title: 'Status (draft|under-review|active|retired)' }
+            - { type: string, name: subject, title: Data subject, genHook: true }
+            - { type: string, name: description, title: Description, genHook: true }
+            - { type: string, name: purpose, title: Purpose of processing, genHook: true }
+            - { type: string, name: source, title: Source of the data, genHook: true }
+            - { type: uint64, name: ownerID, title: Accountable project member (user ID) }
+            - { type: '*time.Time', name: reviewedAt, title: Last reviewed at, genHook: true }
+            - {
+                type: '[]types.ProjectSensitiveDataLocation',
+                name: locations,
+                title: Places the data is held,
+                genHook: true,
+              }
+            - { type: '[]string', name: roles, title: Roles with access, genHook: true }
+            - { type: string, name: retention, title: Retention period, genHook: true }
+            - { type: string, name: deletion, title: Deletion procedure, genHook: true }
+            - { type: '[]string', name: controls, title: Protective controls, genHook: true }
+            - { type: '[]string', name: recipients, title: Recipients, genHook: true }
+            - { type: '[]string', name: countries, title: Countries the data goes to, genHook: true }
+
+      - name: read
+        method: GET
+        title: Read sensitive data register entry
+        path: '/{projectSensitiveDataID}'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+            - {
+                type: uint64,
+                name: projectSensitiveDataID,
+                required: true,
+                title: Sensitive data register entry ID,
+              }
+
+      - name: update
+        method: PUT
+        # Meta-backed params are genHook:true; the companion beforeUpdate
+        # rebuilds the whole meta blob, which the service stores wholesale.
+        title: Update sensitive data register entry
+        path: '/{projectSensitiveDataID}'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+            - {
+                type: uint64,
+                name: projectSensitiveDataID,
+                required: true,
+                title: Sensitive data register entry ID,
+              }
+          post:
+            - { type: string, name: name, title: Name of the data }
+            - {
+                type: string,
+                name: category,
+                title: 'Category (personal|special-category|financial|credentials|derived|commercial)',
+              }
+            - { type: string, name: level, title: 'Level (public|internal|confidential|restricted)' }
+            - { type: string, name: status, title: 'Status (draft|under-review|active|retired)' }
+            - { type: string, name: subject, title: Data subject, genHook: true }
+            - { type: string, name: description, title: Description, genHook: true }
+            - { type: string, name: purpose, title: Purpose of processing, genHook: true }
+            - { type: string, name: source, title: Source of the data, genHook: true }
+            - { type: uint64, name: ownerID, title: Accountable project member (user ID) }
+            - { type: '*time.Time', name: reviewedAt, title: Last reviewed at, genHook: true }
+            - {
+                type: '[]types.ProjectSensitiveDataLocation',
+                name: locations,
+                title: Places the data is held,
+                genHook: true,
+              }
+            - { type: '[]string', name: roles, title: Roles with access, genHook: true }
+            - { type: string, name: retention, title: Retention period, genHook: true }
+            - { type: string, name: deletion, title: Deletion procedure, genHook: true }
+            - { type: '[]string', name: controls, title: Protective controls, genHook: true }
+            - { type: '[]string', name: recipients, title: Recipients, genHook: true }
+            - { type: '[]string', name: countries, title: Countries the data goes to, genHook: true }
+            - { type: '*time.Time', name: updatedAt, title: Last update timestamp }
+
+      - name: delete
+        method: DELETE
+        title: Delete sensitive data register entry
+        path: '/{projectSensitiveDataID}'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+            - {
+                type: uint64,
+                name: projectSensitiveDataID,
+                required: true,
+                title: Sensitive data register entry ID,
+              }
+
+  # Custom risk frameworks of a project row. The built-in fundamental-rights
+  # framework is implicit (handle "rights") and has no row. Only the scope id
+  # is ever required.
+  - title: Project risk frameworks
+    path: '/projects/{projectID}/risk-frameworks'
+    entrypoint: projectRiskFramework
+    genController: true
+    compound: false
+    authentication:
+      - Client ID
+      - Session ID
+    imports:
+      - github.com/crusttech/human/server/system/types
+      - time
+    apis:
+      - name: list
+        method: GET
+        title: List risk frameworks
+        path: '/'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+          get:
+            - { type: string, name: query, title: Search query (matches the name) }
+            - {
+                type: '[]string',
+                name: projectRiskFrameworkID,
+                title: Filter by risk framework IDs,
+              }
+            - { type: string, name: handle, title: Filter by handle }
+            - { type: uint, name: deleted, title: 'Deleted filter (0=exclude 1=only 2=include)' }
+            - { type: uint, name: limit, title: Limit }
+            - { type: bool, name: incTotal, title: Include total count }
+            - { type: string, name: pageCursor, title: Page cursor }
+            - { type: string, name: sort, title: Sort }
+
+      - name: create
+        method: POST
+        # Meta-backed params are genHook:true and filled by the companion
+        # beforeCreate, which also assigns projectID (dropped under
+        # compound:false).
+        title: Create risk framework
+        path: '/'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+          post:
+            - { type: string, name: handle, title: 'Handle FRIA scenarios name it by ("rights" is reserved)' }
+            - { type: string, name: name, title: Framework name }
+            - { type: string, name: short, title: Short name, genHook: true }
+            - { type: string, name: subtitle, title: Subtitle, genHook: true }
+            - { type: string, name: icon, title: Icon, genHook: true }
+            - { type: string, name: color, title: Color, genHook: true }
+            - { type: '[]string', name: chapters, title: Value chapters, genHook: true }
+            - {
+                type: '[]types.ProjectRiskFrameworkValue',
+                name: values,
+                title: Values the framework protects,
+                genHook: true,
+              }
+            - { type: '[]string', name: parties, title: Impacted parties, genHook: true }
+            - {
+                type: '[]types.ProjectRiskFrameworkGroup',
+                name: groups,
+                title: Priority groups,
+                genHook: true,
+              }
+            - {
+                type: '[]types.ProjectRiskFrameworkOption',
+                name: triggersHarm,
+                title: Harm triggers,
+                genHook: true,
+              }
+            - {
+                type: '[]types.ProjectRiskFrameworkOption',
+                name: vectorsHarm,
+                title: Harm vectors,
+                genHook: true,
+              }
+            - {
+                type: '[]types.ProjectRiskFrameworkOption',
+                name: triggersBenefit,
+                title: Benefit triggers,
+                genHook: true,
+              }
+            - {
+                type: '[]types.ProjectRiskFrameworkOption',
+                name: vectorsBenefit,
+                title: Benefit vectors,
+                genHook: true,
+              }
+            - { type: string, name: framingHarm, title: Harm framing, genHook: true }
+            - { type: string, name: framingBenefit, title: Benefit framing, genHook: true }
+            - {
+                type: 'map[string]string',
+                name: labels,
+                title: 'Framework UI copy (valuesTitle, partiesLabel, groupsNote, ...)',
+                parser: types.ParseProjectRiskFrameworkLabels,
+                genHook: true,
+              }
+
+      - name: read
+        method: GET
+        title: Read risk framework
+        path: '/{projectRiskFrameworkID}'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+            - {
+                type: uint64,
+                name: projectRiskFrameworkID,
+                required: true,
+                title: Risk framework ID,
+              }
+
+      - name: update
+        method: PUT
+        # Meta-backed params are genHook:true; the companion beforeUpdate
+        # rebuilds the whole meta blob, which the service stores wholesale.
+        title: Update risk framework
+        path: '/{projectRiskFrameworkID}'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+            - {
+                type: uint64,
+                name: projectRiskFrameworkID,
+                required: true,
+                title: Risk framework ID,
+              }
+          post:
+            - { type: string, name: handle, title: 'Handle FRIA scenarios name it by ("rights" is reserved)' }
+            - { type: string, name: name, title: Framework name }
+            - { type: string, name: short, title: Short name, genHook: true }
+            - { type: string, name: subtitle, title: Subtitle, genHook: true }
+            - { type: string, name: icon, title: Icon, genHook: true }
+            - { type: string, name: color, title: Color, genHook: true }
+            - { type: '[]string', name: chapters, title: Value chapters, genHook: true }
+            - {
+                type: '[]types.ProjectRiskFrameworkValue',
+                name: values,
+                title: Values the framework protects,
+                genHook: true,
+              }
+            - { type: '[]string', name: parties, title: Impacted parties, genHook: true }
+            - {
+                type: '[]types.ProjectRiskFrameworkGroup',
+                name: groups,
+                title: Priority groups,
+                genHook: true,
+              }
+            - {
+                type: '[]types.ProjectRiskFrameworkOption',
+                name: triggersHarm,
+                title: Harm triggers,
+                genHook: true,
+              }
+            - {
+                type: '[]types.ProjectRiskFrameworkOption',
+                name: vectorsHarm,
+                title: Harm vectors,
+                genHook: true,
+              }
+            - {
+                type: '[]types.ProjectRiskFrameworkOption',
+                name: triggersBenefit,
+                title: Benefit triggers,
+                genHook: true,
+              }
+            - {
+                type: '[]types.ProjectRiskFrameworkOption',
+                name: vectorsBenefit,
+                title: Benefit vectors,
+                genHook: true,
+              }
+            - { type: string, name: framingHarm, title: Harm framing, genHook: true }
+            - { type: string, name: framingBenefit, title: Benefit framing, genHook: true }
+            - {
+                type: 'map[string]string',
+                name: labels,
+                title: 'Framework UI copy (valuesTitle, partiesLabel, groupsNote, ...)',
+                parser: types.ParseProjectRiskFrameworkLabels,
+                genHook: true,
+              }
+            - { type: '*time.Time', name: updatedAt, title: Last update timestamp }
+
+      - name: delete
+        method: DELETE
+        title: Delete risk framework
+        path: '/{projectRiskFrameworkID}'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+            - {
+                type: uint64,
+                name: projectRiskFrameworkID,
+                required: true,
+                title: Risk framework ID,
               }
 
   - title: Tenants

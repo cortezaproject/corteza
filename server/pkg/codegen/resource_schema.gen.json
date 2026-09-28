@@ -73,10 +73,6 @@
         "namespace": "string",
         "modules": "string",
         "writes": "string",
-        "deletes": "string",
-        "origins": "string",
-        "automations": "string",
-        "chatbots": "string",
         "namespaceID": "uint64",
         "moduleIDs": "map[string]string",
         "updatedAt": "time.Time",
@@ -1120,7 +1116,136 @@
         "vulnerableGroupsNotes": "string",
         "rights": "string",
         "harmVectors": "string",
-        "harmVectorsDescription": "string"
+        "harmVectorsDescription": "string",
+        "framework": "string",
+        "kind": "string"
+      },
+      "createdAt": "time.Time",
+      "updatedAt": "time.Time",
+      "deletedAt": "time.Time",
+      "createdBy": "uint64",
+      "updatedBy": "uint64",
+      "deletedBy": "uint64"
+    }
+  },
+  {
+    "project-policy": {
+      "projectPolicyID": "uint64",
+      "tenantID": "uint64",
+      "projectID": "uint64",
+      "title": "string",
+      "category": "string",
+      "status": "string",
+      "kind": "string",
+      "ownerID": "uint64",
+      "version": "string",
+      "body": "string",
+      "meta": {
+        "appVersion": "string",
+        "clauses": "string",
+        "history": {
+          "version": "string",
+          "appVersion": "string",
+          "at": "time.Time",
+          "by": "uint64",
+          "note": "string"
+        },
+        "fileName": "string",
+        "fileSize": "string"
+      },
+      "createdAt": "time.Time",
+      "updatedAt": "time.Time",
+      "deletedAt": "time.Time",
+      "createdBy": "uint64",
+      "updatedBy": "uint64",
+      "deletedBy": "uint64"
+    }
+  },
+  {
+    "project-sensitive-data": {
+      "projectSensitiveDataID": "uint64",
+      "tenantID": "uint64",
+      "projectID": "uint64",
+      "name": "string",
+      "category": "string",
+      "level": "string",
+      "status": "string",
+      "ownerID": "uint64",
+      "meta": {
+        "subject": "string",
+        "description": "string",
+        "purpose": "string",
+        "source": "string",
+        "reviewedAt": "time.Time",
+        "locations": {
+          "id": "string",
+          "kind": "string",
+          "place": "string",
+          "field": "string",
+          "region": "string",
+          "persistence": "string"
+        },
+        "roles": "string",
+        "retention": "string",
+        "deletion": "string",
+        "controls": "string",
+        "recipients": "string",
+        "countries": "string"
+      },
+      "createdAt": "time.Time",
+      "updatedAt": "time.Time",
+      "deletedAt": "time.Time",
+      "createdBy": "uint64",
+      "updatedBy": "uint64",
+      "deletedBy": "uint64"
+    }
+  },
+  {
+    "project-risk-framework": {
+      "projectRiskFrameworkID": "uint64",
+      "tenantID": "uint64",
+      "projectID": "uint64",
+      "handle": "string",
+      "name": "string",
+      "meta": {
+        "short": "string",
+        "subtitle": "string",
+        "icon": "string",
+        "color": "string",
+        "chapters": "string",
+        "values": {
+          "chapter": "string",
+          "label": "string",
+          "ref": "string"
+        },
+        "parties": "string",
+        "groups": {
+          "label": "string",
+          "note": "string"
+        },
+        "triggersHarm": {
+          "label": "string",
+          "blurb": "string",
+          "icon": "string"
+        },
+        "vectorsHarm": {
+          "label": "string",
+          "blurb": "string",
+          "icon": "string"
+        },
+        "triggersBenefit": {
+          "label": "string",
+          "blurb": "string",
+          "icon": "string"
+        },
+        "vectorsBenefit": {
+          "label": "string",
+          "blurb": "string",
+          "icon": "string"
+        },
+        "framingHarm": "string",
+        "framingBenefit": "string",
+        "labels": "map[string]string"
       },
       "createdAt": "time.Time",
       "updatedAt": "time.Time",
@@ -1803,7 +1928,6 @@
       "baseURL": "string",
       "status": "string",
       "contact": "string",
-      "-": "string",
       "-": "string",
       "createdAt": "time.Time",
       "updatedAt": "time.Time",

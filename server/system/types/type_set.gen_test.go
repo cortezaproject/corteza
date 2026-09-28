@@ -3135,6 +3135,234 @@ func TestProjectFriaScenarioSetIDs(t *testing.T) {
 	}
 }
 
+func TestProjectPolicySetWalk(t *testing.T) {
+	var (
+		value = make(ProjectPolicySet, 3)
+		req   = require.New(t)
+	)
+
+	{
+		err := value.Walk(func(*ProjectPolicy) error { return nil })
+		req.NoError(err)
+	}
+
+	req.Error(value.Walk(func(*ProjectPolicy) error { return fmt.Errorf("walk error") }))
+}
+
+func TestProjectPolicySetFilter(t *testing.T) {
+	var (
+		value = make(ProjectPolicySet, 3)
+		req   = require.New(t)
+	)
+
+	{
+		set, err := value.Filter(func(*ProjectPolicy) (bool, error) { return true, nil })
+		req.NoError(err)
+		req.Equal(len(set), len(value))
+	}
+
+	{
+		found := false
+		set, err := value.Filter(func(*ProjectPolicy) (bool, error) {
+			if !found {
+				found = true
+				return found, nil
+			}
+			return false, nil
+		})
+		req.NoError(err)
+		req.Len(set, 1)
+	}
+
+	{
+		_, err := value.Filter(func(*ProjectPolicy) (bool, error) {
+			return false, fmt.Errorf("filter error")
+		})
+		req.Error(err)
+	}
+}
+
+func TestProjectPolicySetIDs(t *testing.T) {
+	var (
+		value = make(ProjectPolicySet, 3)
+		req   = require.New(t)
+	)
+
+	value[0] = new(ProjectPolicy)
+	value[1] = new(ProjectPolicy)
+	value[2] = new(ProjectPolicy)
+	value[0].ID = 1
+	value[1].ID = 2
+	value[2].ID = 3
+
+	{
+		val := value.FindByID(2)
+		req.Equal(uint64(2), val.ID)
+	}
+
+	{
+		val := value.FindByID(4)
+		req.Nil(val)
+	}
+
+	{
+		val := value.IDs()
+		req.Equal(len(val), len(value))
+	}
+}
+
+func TestProjectSensitiveDataSetWalk(t *testing.T) {
+	var (
+		value = make(ProjectSensitiveDataSet, 3)
+		req   = require.New(t)
+	)
+
+	{
+		err := value.Walk(func(*ProjectSensitiveData) error { return nil })
+		req.NoError(err)
+	}
+
+	req.Error(value.Walk(func(*ProjectSensitiveData) error { return fmt.Errorf("walk error") }))
+}
+
+func TestProjectSensitiveDataSetFilter(t *testing.T) {
+	var (
+		value = make(ProjectSensitiveDataSet, 3)
+		req   = require.New(t)
+	)
+
+	{
+		set, err := value.Filter(func(*ProjectSensitiveData) (bool, error) { return true, nil })
+		req.NoError(err)
+		req.Equal(len(set), len(value))
+	}
+
+	{
+		found := false
+		set, err := value.Filter(func(*ProjectSensitiveData) (bool, error) {
+			if !found {
+				found = true
+				return found, nil
+			}
+			return false, nil
+		})
+		req.NoError(err)
+		req.Len(set, 1)
+	}
+
+	{
+		_, err := value.Filter(func(*ProjectSensitiveData) (bool, error) {
+			return false, fmt.Errorf("filter error")
+		})
+		req.Error(err)
+	}
+}
+
+func TestProjectSensitiveDataSetIDs(t *testing.T) {
+	var (
+		value = make(ProjectSensitiveDataSet, 3)
+		req   = require.New(t)
+	)
+
+	value[0] = new(ProjectSensitiveData)
+	value[1] = new(ProjectSensitiveData)
+	value[2] = new(ProjectSensitiveData)
+	value[0].ID = 1
+	value[1].ID = 2
+	value[2].ID = 3
+
+	{
+		val := value.FindByID(2)
+		req.Equal(uint64(2), val.ID)
+	}
+
+	{
+		val := value.FindByID(4)
+		req.Nil(val)
+	}
+
+	{
+		val := value.IDs()
+		req.Equal(len(val), len(value))
+	}
+}
+
+func TestProjectRiskFrameworkSetWalk(t *testing.T) {
+	var (
+		value = make(ProjectRiskFrameworkSet, 3)
+		req   = require.New(t)
+	)
+
+	{
+		err := value.Walk(func(*ProjectRiskFramework) error { return nil })
+		req.NoError(err)
+	}
+
+	req.Error(value.Walk(func(*ProjectRiskFramework) error { return fmt.Errorf("walk error") }))
+}
+
+func TestProjectRiskFrameworkSetFilter(t *testing.T) {
+	var (
+		value = make(ProjectRiskFrameworkSet, 3)
+		req   = require.New(t)
+	)
+
+	{
+		set, err := value.Filter(func(*ProjectRiskFramework) (bool, error) { return true, nil })
+		req.NoError(err)
+		req.Equal(len(set), len(value))
+	}
+
+	{
+		found := false
+		set, err := value.Filter(func(*ProjectRiskFramework) (bool, error) {
+			if !found {
+				found = true
+				return found, nil
+			}
+			return false, nil
+		})
+		req.NoError(err)
+		req.Len(set, 1)
+	}
+
+	{
+		_, err := value.Filter(func(*ProjectRiskFramework) (bool, error) {
+			return false, fmt.Errorf("filter error")
+		})
+		req.Error(err)
+	}
+}
+
+func TestProjectRiskFrameworkSetIDs(t *testing.T) {
+	var (
+		value = make(ProjectRiskFrameworkSet, 3)
+		req   = require.New(t)
+	)
+
+	value[0] = new(ProjectRiskFramework)
+	value[1] = new(ProjectRiskFramework)
+	value[2] = new(ProjectRiskFramework)
+	value[0].ID = 1
+	value[1].ID = 2
+	value[2].ID = 3
+
+	{
+		val := value.FindByID(2)
+		req.Equal(uint64(2), val.ID)
+	}
+
+	{
+		val := value.FindByID(4)
+		req.Nil(val)
+	}
+
+	{
+		val := value.IDs()
+		req.Equal(len(val), len(value))
+	}
+}
+
 func TestProjectIncidentSetWalk(t *testing.T) {
 	var (
 		value = make(ProjectIncidentSet, 3)

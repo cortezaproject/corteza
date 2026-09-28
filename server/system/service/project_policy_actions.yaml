@@ -1,0 +1,84 @@
+# List of loggable service actions
+
+resource: system:project-policy
+service: projectPolicy
+
+defaultActionSeverity: notice
+
+defaultErrorSeverity: error
+
+import:
+  - github.com/crusttech/human/server/system/types
+
+props:
+  - name: projectPolicy
+    type: "*types.ProjectPolicy"
+    fields: [ title, ID ]
+  - name: new
+    type: "*types.ProjectPolicy"
+    fields: [ title, ID ]
+  - name: update
+    type: "*types.ProjectPolicy"
+    fields: [ title, ID ]
+  - name: search
+    type: "*types.ProjectPolicyFilter"
+    fields: [ ]
+
+actions:
+  - action: search
+    log: "searched for policies"
+    severity: info
+
+  - action: lookup
+    log: "looked-up for a {{projectPolicy}}"
+    severity: info
+
+  - action: create
+    log: "created {{projectPolicy}}"
+
+  - action: update
+    log: "updated {{projectPolicy}}"
+
+  - action: delete
+    log: "deleted {{projectPolicy}}"
+
+errors:
+  - error: notFound
+    message: "policy not found"
+    severity: warning
+
+  - error: invalidID
+    message: "invalid ID"
+    severity: warning
+
+  - error: missingProject
+    message: "project is required"
+    severity: warning
+
+  - error: ownerNotMember
+    message: "owner must be a member of this project"
+    severity: warning
+
+  - error: staleData
+    message: "policy was modified by someone else after you've opened it. Please refresh to see the latest updated version"
+    severity: warning
+
+  - error: notAllowedToCreate
+    message: "not allowed to create a policy"
+    log: "failed to create a policy; insufficient permissions"
+
+  - error: notAllowedToRead
+    message: "not allowed to read this policy"
+    log: "failed to read {{projectPolicy.title}}; insufficient permissions"
+
+  - error: notAllowedToSearch
+    message: "not allowed to search or list policies"
+    log: "failed to search or list policies; insufficient permissions"
+
+  - error: notAllowedToUpdate
+    message: "not allowed to update this policy"
+    log: "failed to update {{projectPolicy.title}}; insufficient permissions"
+
+  - error: notAllowedToDelete
+    message: "not allowed to delete this policy"
+    log: "failed to delete {{projectPolicy.title}}; insufficient permissions"

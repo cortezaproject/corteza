@@ -84,6 +84,24 @@ const refs: RefSpec = {
     by: [],
     parents: ['projectID'],
   },
+  projectPolicy: {
+    idField: 'projectPolicyID',
+    list: 'projectPolicyList',
+    by: [],
+    parents: ['projectID'],
+  },
+  projectSensitiveData: {
+    idField: 'projectSensitiveDataID',
+    list: 'projectSensitiveDataList',
+    by: [],
+    parents: ['projectID'],
+  },
+  projectRiskFramework: {
+    idField: 'projectRiskFrameworkID',
+    list: 'projectRiskFrameworkList',
+    by: ['handle'],
+    parents: ['projectID'],
+  },
   tenant: { idField: 'tenantID', list: 'tenantList', by: ['handle'], parents: [] },
 }
 
@@ -2322,6 +2340,159 @@ export default class GeneratedSystemHelper {
       args,
     )
     return this.SystemAPI.projectFriaScenarioDelete(args, extra)
+  }
+
+  // List policies
+  // Mirrors SystemAPI.projectPolicyList.
+  async findProjectPolicies(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'projectID')
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    return this.SystemAPI.projectPolicyList(args, extra)
+  }
+
+  // Create policy
+  // Mirrors SystemAPI.projectPolicyCreate.
+  async createProjectPolicy(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'projectID')
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    return this.SystemAPI.projectPolicyCreate(args, extra)
+  }
+
+  // Read policy
+  // Mirrors SystemAPI.projectPolicyRead.
+  async findProjectPolicyByID(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    args.projectPolicyID = await this.resolveRef('projectPolicy', args.projectPolicyID, args)
+    return this.SystemAPI.projectPolicyRead(args, extra)
+  }
+
+  // Update policy
+  // Mirrors SystemAPI.projectPolicyUpdate.
+  async updateProjectPolicy(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    args.projectPolicyID = await this.resolveRef('projectPolicy', args.projectPolicyID, args)
+    return this.SystemAPI.projectPolicyUpdate(args, extra)
+  }
+
+  // Delete policy
+  // Mirrors SystemAPI.projectPolicyDelete.
+  async deleteProjectPolicy(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    args.projectPolicyID = await this.resolveRef('projectPolicy', args.projectPolicyID, args)
+    return this.SystemAPI.projectPolicyDelete(args, extra)
+  }
+
+  // List sensitive data register entries
+  // Mirrors SystemAPI.projectSensitiveDataList.
+  async findProjectSensitiveDatas(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'projectID')
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    return this.SystemAPI.projectSensitiveDataList(args, extra)
+  }
+
+  // Create sensitive data register entry
+  // Mirrors SystemAPI.projectSensitiveDataCreate.
+  async createProjectSensitiveData(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'projectID')
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    return this.SystemAPI.projectSensitiveDataCreate(args, extra)
+  }
+
+  // Read sensitive data register entry
+  // Mirrors SystemAPI.projectSensitiveDataRead.
+  async findProjectSensitiveDataByID(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    args.projectSensitiveDataID = await this.resolveRef(
+      'projectSensitiveData',
+      args.projectSensitiveDataID,
+      args,
+    )
+    return this.SystemAPI.projectSensitiveDataRead(args, extra)
+  }
+
+  // Update sensitive data register entry
+  // Mirrors SystemAPI.projectSensitiveDataUpdate.
+  async updateProjectSensitiveData(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    args.projectSensitiveDataID = await this.resolveRef(
+      'projectSensitiveData',
+      args.projectSensitiveDataID,
+      args,
+    )
+    return this.SystemAPI.projectSensitiveDataUpdate(args, extra)
+  }
+
+  // Delete sensitive data register entry
+  // Mirrors SystemAPI.projectSensitiveDataDelete.
+  async deleteProjectSensitiveData(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    args.projectSensitiveDataID = await this.resolveRef(
+      'projectSensitiveData',
+      args.projectSensitiveDataID,
+      args,
+    )
+    return this.SystemAPI.projectSensitiveDataDelete(args, extra)
+  }
+
+  // List risk frameworks
+  // Mirrors SystemAPI.projectRiskFrameworkList.
+  async findProjectRiskFrameworks(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'projectID')
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    return this.SystemAPI.projectRiskFrameworkList(args, extra)
+  }
+
+  // Create risk framework
+  // Mirrors SystemAPI.projectRiskFrameworkCreate.
+  async createProjectRiskFramework(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'projectID')
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    return this.SystemAPI.projectRiskFrameworkCreate(args, extra)
+  }
+
+  // Read risk framework
+  // Mirrors SystemAPI.projectRiskFrameworkRead.
+  async findProjectRiskFrameworkByID(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    args.projectRiskFrameworkID = await this.resolveRef(
+      'projectRiskFramework',
+      args.projectRiskFrameworkID,
+      args,
+    )
+    return this.SystemAPI.projectRiskFrameworkRead(args, extra)
+  }
+
+  // Update risk framework
+  // Mirrors SystemAPI.projectRiskFrameworkUpdate.
+  async updateProjectRiskFramework(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    args.projectRiskFrameworkID = await this.resolveRef(
+      'projectRiskFramework',
+      args.projectRiskFrameworkID,
+      args,
+    )
+    return this.SystemAPI.projectRiskFrameworkUpdate(args, extra)
+  }
+
+  // Delete risk framework
+  // Mirrors SystemAPI.projectRiskFrameworkDelete.
+  async deleteProjectRiskFramework(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    args.projectRiskFrameworkID = await this.resolveRef(
+      'projectRiskFramework',
+      args.projectRiskFrameworkID,
+      args,
+    )
+    return this.SystemAPI.projectRiskFrameworkDelete(args, extra)
   }
 
   // List tenants

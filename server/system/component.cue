@@ -51,6 +51,9 @@ component: schema.#component & {
 		"project-ai-system":            project_ai_system
 		"project-ai-system-entry":      project_ai_system_entry
 		"project-fria-scenario":        project_fria_scenario
+		"project-policy":               project_policy
+		"project-sensitive-data":       project_sensitive_data
+		"project-risk-framework":       project_risk_framework
 		"project-incident":             project_incident
 		"project-feature":              project_feature
 		"project-privacy":              project_privacy
@@ -180,5 +183,14 @@ component: schema.#component & {
 
 		"project-fria-scenario.create": description:  "Create FRIA risk scenarios"
 		"project-fria-scenarios.search": description: "List, search or filter FRIA risk scenarios"
+
+		"project-policy.create": description:   "Create policies"
+		"project-policys.search": description:  "List, search or filter policies"
+
+		"project-sensitive-data.create": description: "Create sensitive data register entries"
+		"project-sensitive-datas.search": description: "List, search or filter sensitive data register entries"
+
+		"project-risk-framework.create": description:  "Create risk frameworks"
+		"project-risk-frameworks.search": description: "List, search or filter risk frameworks"
 	}
 }

@@ -81,6 +81,12 @@ allow:
       - project-ai-systems.search
       - project-fria-scenario.create
       - project-fria-scenarios.search
+      - project-policy.create
+      - project-policys.search
+      - project-sensitive-data.create
+      - project-sensitive-datas.search
+      - project-risk-framework.create
+      - project-risk-frameworks.search
 
       # User groups, connections and data sources have admin screens but were
       # never granted to anyone, so the screens answered "not allowed" to the
@@ -241,6 +247,21 @@ allow:
       - resources.manage
 
     corteza::system:project-fria-scenario/*:
+      - read
+      - update
+      - delete
+
+    corteza::system:project-policy/*:
+      - read
+      - update
+      - delete
+
+    corteza::system:project-sensitive-data/*:
+      - read
+      - update
+      - delete
+
+    corteza::system:project-risk-framework/*:
       - read
       - update
       - delete

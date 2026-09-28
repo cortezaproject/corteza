@@ -1,0 +1,96 @@
+# List of loggable service actions
+
+resource: system:project-risk-framework
+service: projectRiskFramework
+
+defaultActionSeverity: notice
+
+defaultErrorSeverity: error
+
+import:
+  - github.com/crusttech/human/server/system/types
+
+props:
+  - name: projectRiskFramework
+    type: "*types.ProjectRiskFramework"
+    fields: [ name, handle, ID ]
+  - name: new
+    type: "*types.ProjectRiskFramework"
+    fields: [ name, handle, ID ]
+  - name: update
+    type: "*types.ProjectRiskFramework"
+    fields: [ name, handle, ID ]
+  - name: search
+    type: "*types.ProjectRiskFrameworkFilter"
+    fields: [ ]
+
+actions:
+  - action: search
+    log: "searched for risk frameworks"
+    severity: info
+
+  - action: lookup
+    log: "looked-up for a {{projectRiskFramework}}"
+    severity: info
+
+  - action: create
+    log: "created {{projectRiskFramework}}"
+
+  - action: update
+    log: "updated {{projectRiskFramework}}"
+
+  - action: delete
+    log: "deleted {{projectRiskFramework}}"
+
+errors:
+  - error: notFound
+    message: "risk framework not found"
+    severity: warning
+
+  - error: invalidID
+    message: "invalid ID"
+    severity: warning
+
+  - error: missingProject
+    message: "project is required"
+    severity: warning
+
+  - error: invalidHandle
+    message: "invalid handle"
+    severity: warning
+
+  - error: handleNotUnique
+    message: "handle not unique"
+    severity: warning
+
+  - error: handleReserved
+    message: "handle 'rights' is reserved for the built-in fundamental rights framework"
+    severity: warning
+
+  - error: inUse
+    message: "risk framework is used by FRIA scenarios"
+    severity: warning
+
+  - error: staleData
+    message: "risk framework was modified by someone else after you've opened it. Please refresh to see the latest updated version"
+    severity: warning
+
+  - error: notAllowedToCreate
+    message: "not allowed to create a risk framework"
+    log: "failed to create a risk framework; insufficient permissions"
+
+  - error: notAllowedToRead
+    message: "not allowed to read this risk framework"
+    log: "failed to read {{projectRiskFramework.name}}; insufficient permissions"
+
+  - error: notAllowedToSearch
+    message: "not allowed to search or list risk frameworks"
+    log: "failed to search or list risk frameworks; insufficient permissions"
+
+  - error: notAllowedToUpdate
+    message: "not allowed to update this risk framework"
+    log: "failed to update {{projectRiskFramework.name}}; insufficient permissions"
+
+  - error: notAllowedToDelete
+    message: "not allowed to delete this risk framework"
+    log: "failed to delete {{projectRiskFramework.name}}; insufficient permissions"

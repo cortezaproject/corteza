@@ -350,8 +350,20 @@ func (svc *project) cloneProjectResources(ctx context.Context, s store.Storer, p
 		return fmt.Errorf("copy chatbots into revision: %w", err)
 	}
 
+	if err = svc.cloneProjectRiskFrameworks(ctx, s, c); err != nil {
+		return fmt.Errorf("copy risk frameworks into revision: %w", err)
+	}
+
 	if err = svc.cloneProjectAiSystems(ctx, s, c); err != nil {
 		return fmt.Errorf("copy AI systems into revision: %w", err)
+	}
+
+	if err = svc.cloneProjectPolicies(ctx, s, c); err != nil {
+		return fmt.Errorf("copy policies into revision: %w", err)
+	}
+
+	if err = svc.cloneProjectSensitiveData(ctx, s, c); err != nil {
+		return fmt.Errorf("copy sensitive data register into revision: %w", err)
 	}
 
 	if err = svc.cloneProjectReviews(ctx, s, c); err != nil {
@@ -957,6 +969,99 @@ func (svc *project) cloneProjectFriaScenarios(ctx context.Context, s store.Store
 		cp.DeletedAt, cp.DeletedBy = nil, 0
 
 		if err = store.CreateProjectFriaScenario(ctx, s, &cp); err != nil {
+			return err
+		}
+	}
+
+	return
+}
+
+// cloneProjectRiskFrameworks copies the custom risk frameworks. Scenarios
+// name a framework by handle, which the copy keeps, so nothing is remapped.
+func (svc *project) cloneProjectRiskFrameworks(ctx context.Context, s store.Storer, c *projectClone) (err error) {
+	ff, _, err := store.SearchProjectRiskFrameworks(ctx, s, types.ProjectRiskFrameworkFilter{
+		ProjectID: c.parent.ID,
+		Deleted:   filter.StateExcluded,
+	})
+	if err != nil {
+		return err
+	}
+
+	invoker := a.GetIdentityFromContext(ctx).Identity()
+
+	for _, src := range ff {
+		cp := *src.Clone()
+
+		cp.ID = nextID()
+		cp.ProjectID = c.draft.ID
+		cp.CreatedAt = *now()
+		cp.CreatedBy = invoker
+		cp.UpdatedAt, cp.UpdatedBy = nil, 0
+		cp.DeletedAt, cp.DeletedBy = nil, 0
+
+		if err = store.CreateProjectRiskFramework(ctx, s, &cp); err != nil {
+			return err
+		}
+	}
+
+	return
+}
+
+// cloneProjectPolicies copies the policies; they are per revision like the
+// FRIA scenarios.
+func (svc *project) cloneProjectPolicies(ctx context.Context, s store.Storer, c *projectClone) (err error) {
+	pp, _, err := store.SearchProjectPolicys(ctx, s, types.ProjectPolicyFilter{
+		ProjectID: c.parent.ID,
+		Deleted:   filter.StateExcluded,
+	})
+	if err != nil {
+		return err
+	}
+
+	invoker := a.GetIdentityFromContext(ctx).Identity()
+
+	for _, src := range pp {
+		cp := *src.Clone()
+
+		cp.ID = nextID()
+		cp.ProjectID = c.draft.ID
+		cp.CreatedAt = *now()
+		cp.CreatedBy = invoker
+		cp.UpdatedAt, cp.UpdatedBy = nil, 0
+		cp.DeletedAt, cp.DeletedBy = nil, 0
+
+		if err = store.CreateProjectPolicy(ctx, s, &cp); err != nil {
+			return err
+		}
+	}
+
+	return
+}
+
+// cloneProjectSensitiveData copies the Sensitive Data Register entries; they
+// are per revision like the FRIA scenarios.
+func (svc *project) cloneProjectSensitiveData(ctx context.Context, s store.Storer, c *projectClone) (err error) {
+	dd, _, err := store.SearchProjectSensitiveDatas(ctx, s, types.ProjectSensitiveDataFilter{
+		ProjectID: c.parent.ID,
+		Deleted:   filter.StateExcluded,
+	})
+	if err != nil {
+		return err
+	}
+
+	invoker := a.GetIdentityFromContext(ctx).Identity()
+
+	for _, src := range dd {
+		cp := *src.Clone()
+
+		cp.ID = nextID()
+		cp.ProjectID = c.draft.ID
+		cp.CreatedAt = *now()
+		cp.CreatedBy = invoker
+		cp.UpdatedAt, cp.UpdatedBy = nil, 0
+		cp.DeletedAt, cp.DeletedBy = nil, 0
+
+		if err = store.CreateProjectSensitiveData(ctx, s, &cp); err != nil {
 			return err
 		}
 	}

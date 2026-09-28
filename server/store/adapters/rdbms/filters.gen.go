@@ -195,11 +195,20 @@ type (
 		// optional projectMember filter function called after the generated function
 		ProjectMember func(*Store, systemType.ProjectMemberFilter) ([]goqu.Expression, systemType.ProjectMemberFilter, error)
 
+		// optional projectPolicy filter function called after the generated function
+		ProjectPolicy func(*Store, systemType.ProjectPolicyFilter) ([]goqu.Expression, systemType.ProjectPolicyFilter, error)
+
 		// optional projectPrivacy filter function called after the generated function
 		ProjectPrivacy func(*Store, systemType.ProjectPrivacyFilter) ([]goqu.Expression, systemType.ProjectPrivacyFilter, error)
 
 		// optional projectReview filter function called after the generated function
 		ProjectReview func(*Store, systemType.ProjectReviewFilter) ([]goqu.Expression, systemType.ProjectReviewFilter, error)
+
+		// optional projectRiskFramework filter function called after the generated function
+		ProjectRiskFramework func(*Store, systemType.ProjectRiskFrameworkFilter) ([]goqu.Expression, systemType.ProjectRiskFrameworkFilter, error)
+
+		// optional projectSensitiveData filter function called after the generated function
+		ProjectSensitiveData func(*Store, systemType.ProjectSensitiveDataFilter) ([]goqu.Expression, systemType.ProjectSensitiveDataFilter, error)
 
 		// optional projectTask filter function called after the generated function
 		ProjectTask func(*Store, systemType.ProjectTaskFilter) ([]goqu.Expression, systemType.ProjectTaskFilter, error)
@@ -2054,6 +2063,52 @@ func ProjectMemberFilter(d drivers.Dialect, f systemType.ProjectMemberFilter) (e
 	return ee, f, err
 }
 
+// ProjectPolicyFilter returns logical expressions
+//
+// This function is called from Store.QueryProjectPolicys() and can be extended
+// by setting Store.Filters.ProjectPolicy. Extension is called after all expressions
+// are generated and can choose to ignore or alter them.
+//
+// This function is auto-generated
+func ProjectPolicyFilter(d drivers.Dialect, f systemType.ProjectPolicyFilter) (ee []goqu.Expression, _ systemType.ProjectPolicyFilter, err error) {
+
+	if expr := stateNilComparison(d, "deleted_at", f.Deleted); expr != nil {
+		ee = append(ee, expr)
+	}
+
+	if len(f.ProjectPolicyID) > 0 {
+		ee = append(ee, goqu.C("id").In(f.ProjectPolicyID))
+	}
+
+	if f.ProjectID > 0 {
+		ee = append(ee, goqu.C("rel_project").Eq(f.ProjectID))
+	}
+
+	if val := strings.TrimSpace(f.Category); len(val) > 0 {
+		ee = append(ee, goqu.C("category").Eq(f.Category))
+	}
+
+	if val := strings.TrimSpace(f.Status); len(val) > 0 {
+		ee = append(ee, goqu.C("status").Eq(f.Status))
+	}
+
+	if val := strings.TrimSpace(f.Kind); len(val) > 0 {
+		ee = append(ee, goqu.C("kind").Eq(f.Kind))
+	}
+
+	if f.OwnerID > 0 {
+		ee = append(ee, goqu.C("rel_owner").Eq(f.OwnerID))
+	}
+
+	if f.Query != "" {
+		qq := make([]goqu.Expression, 0, 1)
+		qq = append(qq, goqu.C("title").ILike("%"+f.Query+"%"))
+		ee = append(ee, goqu.Or(qq...))
+	}
+
+	return ee, f, err
+}
+
 // ProjectPrivacyFilter returns logical expressions
 //
 // This function is called from Store.QueryProjectPrivacys() and can be extended
@@ -2126,6 +2181,86 @@ func ProjectReviewFilter(d drivers.Dialect, f systemType.ProjectReviewFilter) (e
 		qq := make([]goqu.Expression, 0, 2)
 		qq = append(qq, goqu.C("title").ILike("%"+f.Query+"%"))
 		qq = append(qq, goqu.C("status").ILike("%"+f.Query+"%"))
+		ee = append(ee, goqu.Or(qq...))
+	}
+
+	return ee, f, err
+}
+
+// ProjectRiskFrameworkFilter returns logical expressions
+//
+// This function is called from Store.QueryProjectRiskFrameworks() and can be extended
+// by setting Store.Filters.ProjectRiskFramework. Extension is called after all expressions
+// are generated and can choose to ignore or alter them.
+//
+// This function is auto-generated
+func ProjectRiskFrameworkFilter(d drivers.Dialect, f systemType.ProjectRiskFrameworkFilter) (ee []goqu.Expression, _ systemType.ProjectRiskFrameworkFilter, err error) {
+
+	if expr := stateNilComparison(d, "deleted_at", f.Deleted); expr != nil {
+		ee = append(ee, expr)
+	}
+
+	if len(f.ProjectRiskFrameworkID) > 0 {
+		ee = append(ee, goqu.C("id").In(f.ProjectRiskFrameworkID))
+	}
+
+	if f.ProjectID > 0 {
+		ee = append(ee, goqu.C("rel_project").Eq(f.ProjectID))
+	}
+
+	if val := strings.TrimSpace(f.Handle); len(val) > 0 {
+		ee = append(ee, goqu.C("handle").Eq(f.Handle))
+	}
+
+	if f.Query != "" {
+		qq := make([]goqu.Expression, 0, 1)
+		qq = append(qq, goqu.C("name").ILike("%"+f.Query+"%"))
+		ee = append(ee, goqu.Or(qq...))
+	}
+
+	return ee, f, err
+}
+
+// ProjectSensitiveDataFilter returns logical expressions
+//
+// This function is called from Store.QueryProjectSensitiveDatas() and can be extended
+// by setting Store.Filters.ProjectSensitiveData. Extension is called after all expressions
+// are generated and can choose to ignore or alter them.
+//
+// This function is auto-generated
+func ProjectSensitiveDataFilter(d drivers.Dialect, f systemType.ProjectSensitiveDataFilter) (ee []goqu.Expression, _ systemType.ProjectSensitiveDataFilter, err error) {
+
+	if expr := stateNilComparison(d, "deleted_at", f.Deleted); expr != nil {
+		ee = append(ee, expr)
+	}
+
+	if len(f.ProjectSensitiveDataID) > 0 {
+		ee = append(ee, goqu.C("id").In(f.ProjectSensitiveDataID))
+	}
+
+	if f.ProjectID > 0 {
+		ee = append(ee, goqu.C("rel_project").Eq(f.ProjectID))
+	}
+
+	if val := strings.TrimSpace(f.Category); len(val) > 0 {
+		ee = append(ee, goqu.C("category").Eq(f.Category))
+	}
+
+	if val := strings.TrimSpace(f.Level); len(val) > 0 {
+		ee = append(ee, goqu.C("level").Eq(f.Level))
+	}
+
+	if val := strings.TrimSpace(f.Status); len(val) > 0 {
+		ee = append(ee, goqu.C("status").Eq(f.Status))
+	}
+
+	if f.OwnerID > 0 {
+		ee = append(ee, goqu.C("rel_owner").Eq(f.OwnerID))
+	}
+
+	if f.Query != "" {
+		qq := make([]goqu.Expression, 0, 1)
+		qq = append(qq, goqu.C("name").ILike("%"+f.Query+"%"))
 		ee = append(ee, goqu.Or(qq...))
 	}
 

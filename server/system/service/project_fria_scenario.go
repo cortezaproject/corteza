@@ -49,6 +49,10 @@ func (svc *projectFriaScenario) beforeCreate(ctx context.Context, new *types.Pro
 		return err
 	}
 
+	if err = svc.checkFramework(ctx, new.ProjectID, new.Meta.Framework); err != nil {
+		return err
+	}
+
 	new.TenantID = p.TenantID
 	new.CreatedBy = a.GetIdentityFromContext(ctx).Identity()
 	return nil
@@ -66,6 +70,10 @@ func (svc *projectFriaScenario) beforeCreate(ctx context.Context, new *types.Pro
 // the stale-data guard, and copies AiSystemID / Title / Severity / UpdatedBy
 // from `upd` afterwards.
 func (svc *projectFriaScenario) beforeUpdate(ctx context.Context, upd, existing *types.ProjectFriaScenario) error {
+	if err := svc.checkFramework(ctx, existing.ProjectID, upd.Meta.Framework); err != nil {
+		return err
+	}
+
 	existing.Meta = upd.Meta
 	upd.UpdatedBy = a.GetIdentityFromContext(ctx).Identity()
 	return nil
@@ -73,5 +81,20 @@ func (svc *projectFriaScenario) beforeUpdate(ctx context.Context, upd, existing 
 
 func (svc *projectFriaScenario) beforeDelete(ctx context.Context, res *types.ProjectFriaScenario) error {
 	res.DeletedBy = a.GetIdentityFromContext(ctx).Identity()
+	return nil
+}
+
+// checkFramework refuses a meta.framework handle that names neither the
+// built-in "rights" framework nor a framework of the scenario's project row.
+func (svc *projectFriaScenario) checkFramework(ctx context.Context, projectID uint64, h string) error {
+	ok, err := riskFrameworkExists(ctx, svc.store, projectID, h)
+	if err != nil {
+		return err
+	}
+
+	if !ok {
+		return ProjectFriaScenarioErrUnknownFramework()
+	}
+
 	return nil
 }

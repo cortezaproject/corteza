@@ -276,6 +276,36 @@ func (r ProjectFriaScenario) ProjectRef() uint64 {
 	return r.ProjectID
 }
 
+// ProjectRef returns the ID of the project ProjectPolicy belongs to.
+//
+// It implements actionlog.ProjectResourcer, letting the action log attribute an
+// event to the project owning the affected resource.
+//
+// This function is auto-generated
+func (r ProjectPolicy) ProjectRef() uint64 {
+	return r.ProjectID
+}
+
+// ProjectRef returns the ID of the project ProjectSensitiveData belongs to.
+//
+// It implements actionlog.ProjectResourcer, letting the action log attribute an
+// event to the project owning the affected resource.
+//
+// This function is auto-generated
+func (r ProjectSensitiveData) ProjectRef() uint64 {
+	return r.ProjectID
+}
+
+// ProjectRef returns the ID of the project ProjectRiskFramework belongs to.
+//
+// It implements actionlog.ProjectResourcer, letting the action log attribute an
+// event to the project owning the affected resource.
+//
+// This function is auto-generated
+func (r ProjectRiskFramework) ProjectRef() uint64 {
+	return r.ProjectID
+}
+
 // ProjectRef returns the ID of the project ProjectIncident belongs to.
 //
 // It implements actionlog.ProjectResourcer, letting the action log attribute an
