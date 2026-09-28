@@ -76,4 +76,6 @@ func (h *projectHandler) register() {
 		"Update project",
 		h.update,
 	)
+
+	h.registerRecords()
 }

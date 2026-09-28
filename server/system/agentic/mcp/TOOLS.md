@@ -15,7 +15,7 @@ rather than to Human, and are added to the MCP server directly
 (`pkg/mcpkit/server.go`, `registerMetaTools`). A `tools/list` returns them
 too, so a live listing is two longer than this table.
 
-## Registered tools (127)
+## Registered tools (144)
 
 | Tool | Group | Risk | Surface |
 |---|---|---|---|
@@ -109,6 +109,23 @@ too, so a live listing is two longer than this table.
 | `system_permission_schema` | configuring | read | both |
 | `system_project_create` | configuring | write | both |
 | `system_project_lookup` | configuring | read | both |
+| `system_project_member_lookup` | configuring | read | both |
+| `system_project_policy_create` | configuring | write | both |
+| `system_project_policy_delete` | configuring | destructive | both |
+| `system_project_policy_lookup` | configuring | read | both |
+| `system_project_policy_update` | configuring | write | both |
+| `system_project_risk_framework_create` | configuring | write | both |
+| `system_project_risk_framework_delete` | configuring | destructive | both |
+| `system_project_risk_framework_lookup` | configuring | read | both |
+| `system_project_risk_framework_update` | configuring | write | both |
+| `system_project_risk_scenario_create` | configuring | write | both |
+| `system_project_risk_scenario_delete` | configuring | destructive | both |
+| `system_project_risk_scenario_lookup` | configuring | read | both |
+| `system_project_risk_scenario_update` | configuring | write | both |
+| `system_project_sensitive_data_create` | configuring | write | both |
+| `system_project_sensitive_data_delete` | configuring | destructive | both |
+| `system_project_sensitive_data_lookup` | configuring | read | both |
+| `system_project_sensitive_data_update` | configuring | write | both |
 | `system_project_update` | configuring | write | both |
 | `system_reminder_create` | usage | write | both |
 | `system_reminder_delete` | usage | destructive | both |
@@ -159,9 +176,9 @@ Present in the table above, but not on every instance.
 
 | Dimension | Value | Tools |
 |---|---|---|
-| group | configuring | 103 |
+| group | configuring | 120 |
 | group | configuring, usage | 4 |
 | group | usage | 20 |
-| risk | destructive | 19 |
-| risk | read | 35 |
-| risk | write | 73 |
+| risk | destructive | 23 |
+| risk | read | 40 |
+| risk | write | 81 |

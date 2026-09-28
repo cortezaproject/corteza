@@ -19,6 +19,14 @@ func TestProjectHandlerRegistersTools(t *testing.T) {
 		"system_project_lookup": hmcp.RiskRead,
 		"system_project_create": hmcp.RiskWrite,
 		"system_project_update": hmcp.RiskWrite,
+
+		"system_project_member_lookup": hmcp.RiskRead,
+	}
+	for _, rec := range []string{"policy", "sensitive_data", "risk_scenario", "risk_framework"} {
+		wantRisk["system_project_"+rec+"_lookup"] = hmcp.RiskRead
+		wantRisk["system_project_"+rec+"_create"] = hmcp.RiskWrite
+		wantRisk["system_project_"+rec+"_update"] = hmcp.RiskWrite
+		wantRisk["system_project_"+rec+"_delete"] = hmcp.RiskDestructive
 	}
 	require.Len(t, reg.tools, len(wantRisk))
 	for _, tool := range reg.tools {

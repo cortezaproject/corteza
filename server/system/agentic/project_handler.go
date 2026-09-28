@@ -211,8 +211,9 @@ func (h *projectHandler) create(ctx context.Context, req mcp.CallToolRequest) (*
 	extra := projectLinks(p)
 	extra["next"] = fmt.Sprintf(
 		"build inside namespace %d — every compose, automation, agent and chatbot call for this project targets it; "+
-			"Policies and Risk records go through system_project_policy_*, system_project_sensitive_data_* and "+
-			"system_project_risk_scenario_* with projectID %d",
+			"Policies and Risk records go through system_project_policy_*, system_project_sensitive_data_*, "+
+			"system_project_risk_framework_* and system_project_risk_scenario_* with projectID %d; "+
+			"owners come from system_project_member_lookup",
 		p.Config.NamespaceID, p.ID,
 	)
 	return toolkit.JSONResultWith(newProjectDetail(p), extra)

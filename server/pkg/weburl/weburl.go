@@ -150,6 +150,23 @@ func Project(projectID uint64) string {
 	return idPath(projectID, "/projects/%d")
 }
 
+// ProjectPolicies is the project's policies, in its Policies and Risk stage.
+func ProjectPolicies(projectID uint64) string {
+	return idPath(projectID, "/projects/%d/context/policies")
+}
+
+// ProjectSensitiveData is the project's sensitive data register, in its
+// Policies and Risk stage.
+func ProjectSensitiveData(projectID uint64) string {
+	return idPath(projectID, "/projects/%d/context/sensitiveData")
+}
+
+// ProjectRiskScenarios is the project's risk scenarios and the frameworks they
+// sit under, in its Policies and Risk stage.
+func ProjectRiskScenarios(projectID uint64) string {
+	return idPath(projectID, "/projects/%d/context/riskScenarios")
+}
+
 // AuthClient is the auth client's admin record.
 func AuthClient(authClientID uint64) string {
 	return idPath(authClientID, "/admin/system/auth-clients/%d")

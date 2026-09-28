@@ -41,6 +41,9 @@ var table = []struct {
 	{"custom application", CustomApplication(12), "/app/:applicationID"},
 	{"auth client", AuthClient(12), "/admin/system/auth-clients/:authClientID"},
 	{"project", Project(12), "/projects/:projectId"},
+	{"project policies", ProjectPolicies(12), "/projects/:projectId/:stage/:section?"},
+	{"project sensitive data", ProjectSensitiveData(12), "/projects/:projectId/:stage/:section?"},
+	{"project risk scenarios", ProjectRiskScenarios(12), "/projects/:projectId/:stage/:section?"},
 }
 
 // sectionPrefix is what a section's index.js prepends to its own absolute
@@ -168,6 +171,7 @@ func TestBuildersReturnNothingWithoutAnIdentifier(t *testing.T) {
 		"namespace without slug":  ComposeNamespace(""),
 		"workflow without an id":  Workflow(0),
 		"record without a module": ComposeRecord("crm", 0, 34),
+		"policies without an id":  ProjectPolicies(0),
 	} {
 		if got != "" {
 			t.Errorf("%s built %q, want no link", name, got)

@@ -1,0 +1,456 @@
+package agentic
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"testing"
+
+	hmcp "github.com/crusttech/human/server/pkg/mcpkit"
+	sysService "github.com/crusttech/human/server/system/service"
+	sysTypes "github.com/crusttech/human/server/system/types"
+	"github.com/mark3labs/mcp-go/mcp"
+	"github.com/mark3labs/mcp-go/server"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+const (
+	draftProjectID  uint64 = 1
+	activeProjectID uint64 = 2
+	otherProjectID  uint64 = 3
+)
+
+// callRegistrar keeps each handler so a test can call a tool by name.
+type callRegistrar struct {
+	handlers map[string]server.ToolHandlerFunc
+	tools    map[string]mcp.Tool
+}
+
+func (r *callRegistrar) RegisterTool(tool mcp.Tool, _ string, h server.ToolHandlerFunc, _ ...hmcp.RegisterOption) {
+	r.handlers[tool.Name] = h
+	r.tools[tool.Name] = tool
+}
+
+func projectTools(t *testing.T) *callRegistrar {
+	t.Helper()
+	reg := &callRegistrar{handlers: map[string]server.ToolHandlerFunc{}, tools: map[string]mcp.Tool{}}
+	ProjectHandler(reg)
+	return reg
+}
+
+func (r *callRegistrar) call(t *testing.T, name string, args map[string]any) (map[string]any, error) {
+	t.Helper()
+	h, ok := r.handlers[name]
+	require.True(t, ok, "no tool %q", name)
+
+	req := mcp.CallToolRequest{}
+	req.Params.Arguments = args
+	res, err := h(context.Background(), req)
+	if err != nil {
+		return nil, err
+	}
+
+	text, ok := mcp.AsTextContent(res.Content[0])
+	require.True(t, ok)
+
+	out := map[string]any{}
+	if json.Unmarshal([]byte(text.Text), &out) != nil {
+		out["text"] = text.Text
+	}
+	return out, nil
+}
+
+// fakeRecords stands in for one project record service.
+type fakeRecords[T any, S ~[]*T, F any] struct {
+	rows    map[uint64]*T
+	idOf    func(*T) uint64
+	setID   func(*T, uint64)
+	created []*T
+	updated []*T
+	deleted []uint64
+	nextID  uint64
+}
+
+func newFake[T any, S ~[]*T, F any](idOf func(*T) uint64, setID func(*T, uint64), rows ...*T) *fakeRecords[T, S, F] {
+	f := &fakeRecords[T, S, F]{rows: map[uint64]*T{}, idOf: idOf, setID: setID, nextID: 1000}
+	for _, r := range rows {
+		f.rows[idOf(r)] = r
+	}
+	return f
+}
+
+func (f *fakeRecords[T, S, F]) writes() int { return len(f.created) + len(f.updated) + len(f.deleted) }
+
+func (f *fakeRecords[T, S, F]) FindByID(_ context.Context, id uint64) (*T, error) {
+	if r, ok := f.rows[id]; ok {
+		return r, nil
+	}
+	return nil, errors.New("not found")
+}
+
+func (f *fakeRecords[T, S, F]) Search(_ context.Context, flt F) (S, F, error) {
+	var out S
+	for _, r := range f.rows {
+		out = append(out, r)
+	}
+	return out, flt, nil
+}
+
+func (f *fakeRecords[T, S, F]) Create(_ context.Context, r *T) (*T, error) {
+	f.nextID++
+	f.setID(r, f.nextID)
+	f.rows[f.nextID] = r
+	f.created = append(f.created, r)
+	return r, nil
+}
+
+func (f *fakeRecords[T, S, F]) Update(_ context.Context, r *T) (*T, error) {
+	f.rows[f.idOf(r)] = r
+	f.updated = append(f.updated, r)
+	return r, nil
+}
+
+func (f *fakeRecords[T, S, F]) DeleteByID(_ context.Context, id uint64) error {
+	f.deleted = append(f.deleted, id)
+	return nil
+}
+
+type recordFakes struct {
+	policies   *fakeRecords[sysTypes.ProjectPolicy, sysTypes.ProjectPolicySet, sysTypes.ProjectPolicyFilter]
+	data       *fakeRecords[sysTypes.ProjectSensitiveData, sysTypes.ProjectSensitiveDataSet, sysTypes.ProjectSensitiveDataFilter]
+	scenarios  *fakeRecords[sysTypes.ProjectFriaScenario, sysTypes.ProjectFriaScenarioSet, sysTypes.ProjectFriaScenarioFilter]
+	frameworks *fakeRecords[sysTypes.ProjectRiskFramework, sysTypes.ProjectRiskFrameworkSet, sysTypes.ProjectRiskFrameworkFilter]
+}
+
+func (f recordFakes) writes() int {
+	return f.policies.writes() + f.data.writes() + f.scenarios.writes() + f.frameworks.writes()
+}
+
+// withRecordFakes swaps every record service for an in-memory fake holding one
+// fully filled record of each kind per project, with IDs 10+projectID (policy),
+// 20+ (sensitive data), 30+ (scenario) and 40+ (framework).
+func withRecordFakes(t *testing.T) recordFakes {
+	t.Helper()
+
+	withProjects(t,
+		&sysTypes.Project{ID: draftProjectID, Status: sysTypes.ProjectStatusDraft, Meta: sysTypes.ProjectMeta{Short: "Claims triage"}},
+		&sysTypes.Project{ID: activeProjectID, Status: sysTypes.ProjectStatusActive, Meta: sysTypes.ProjectMeta{Short: "Claims triage"}},
+		&sysTypes.Project{ID: otherProjectID, Status: sysTypes.ProjectStatusDraft, Meta: sysTypes.ProjectMeta{Short: "Other"}},
+	)
+
+	var (
+		pp []*sysTypes.ProjectPolicy
+		dd []*sysTypes.ProjectSensitiveData
+		ss []*sysTypes.ProjectFriaScenario
+		ff []*sysTypes.ProjectRiskFramework
+	)
+	for _, pid := range []uint64{draftProjectID, activeProjectID, otherProjectID} {
+		pp = append(pp, &sysTypes.ProjectPolicy{
+			ID: 10 + pid, ProjectID: pid, Title: "AI Acceptable Use", Category: "use-conduct",
+			Status: "draft", Kind: "text", Version: "0.1", Body: "1. Purpose", OwnerID: 7,
+			Meta: sysTypes.ProjectPolicyMeta{
+				Clauses: []string{"Purpose and scope", "Permitted uses"},
+				History: []sysTypes.ProjectPolicyHistoryEntry{{Version: "0.1", Note: "First draft"}},
+			},
+		})
+		dd = append(dd, &sysTypes.ProjectSensitiveData{
+			ID: 20 + pid, ProjectID: pid, Name: "Claimant contact details", Category: "personal",
+			Level: "confidential", Status: "draft",
+			Meta: sysTypes.ProjectSensitiveDataMeta{
+				Purpose:   "Contacting claimants",
+				Locations: []sysTypes.ProjectSensitiveDataLocation{{ID: "a", Kind: "database field"}, {ID: "b", Kind: "prompt"}},
+				Controls:  []string{"Encrypted at rest"},
+			},
+		})
+		ss = append(ss, &sysTypes.ProjectFriaScenario{
+			ID: 30 + pid, ProjectID: pid, Title: "Wrongful denial", Severity: "high",
+			Meta: sysTypes.ProjectFriaScenarioMeta{
+				Framework: "rights", Kind: "harm",
+				Rights:           []string{"humanDignity"},
+				VulnerableGroups: []string{"elderly"},
+				HarmVectors:      []string{"automated decision"},
+			},
+		})
+		ff = append(ff, &sysTypes.ProjectRiskFramework{
+			ID: 40 + pid, ProjectID: pid, Handle: "cbd", Name: "Convention on Biological Diversity",
+			Meta: sysTypes.ProjectRiskFrameworkMeta{
+				Chapters: []string{"Conservation"},
+				Values:   []sysTypes.ProjectRiskFrameworkValue{{Chapter: "Conservation", Label: "Habitat", Ref: "Art. 8"}},
+				Labels:   map[string]string{"valuesTitle": "Protected values"},
+			},
+		})
+	}
+
+	f := recordFakes{
+		policies: newFake[sysTypes.ProjectPolicy, sysTypes.ProjectPolicySet, sysTypes.ProjectPolicyFilter](
+			func(r *sysTypes.ProjectPolicy) uint64 { return r.ID }, func(r *sysTypes.ProjectPolicy, id uint64) { r.ID = id }, pp...),
+		data: newFake[sysTypes.ProjectSensitiveData, sysTypes.ProjectSensitiveDataSet, sysTypes.ProjectSensitiveDataFilter](
+			func(r *sysTypes.ProjectSensitiveData) uint64 { return r.ID }, func(r *sysTypes.ProjectSensitiveData, id uint64) { r.ID = id }, dd...),
+		scenarios: newFake[sysTypes.ProjectFriaScenario, sysTypes.ProjectFriaScenarioSet, sysTypes.ProjectFriaScenarioFilter](
+			func(r *sysTypes.ProjectFriaScenario) uint64 { return r.ID }, func(r *sysTypes.ProjectFriaScenario, id uint64) { r.ID = id }, ss...),
+		frameworks: newFake[sysTypes.ProjectRiskFramework, sysTypes.ProjectRiskFrameworkSet, sysTypes.ProjectRiskFrameworkFilter](
+			func(r *sysTypes.ProjectRiskFramework) uint64 { return r.ID }, func(r *sysTypes.ProjectRiskFramework, id uint64) { r.ID = id }, ff...),
+	}
+
+	origP, origD, origS, origF := policyService, sensitiveDataService, riskScenarioService, riskFrameworkService
+	t.Cleanup(func() {
+		policyService, sensitiveDataService, riskScenarioService, riskFrameworkService = origP, origD, origS, origF
+	})
+	policyService = func() sysService.ProjectPolicyService { return f.policies }
+	sensitiveDataService = func() sysService.ProjectSensitiveDataService { return f.data }
+	riskScenarioService = func() sysService.ProjectFriaScenarioService { return f.scenarios }
+	riskFrameworkService = func() sysService.ProjectRiskFrameworkService { return f.frameworks }
+
+	return f
+}
+
+func pid(id uint64) string { return idStr(id) }
+
+func TestProjectRecordToolContracts(t *testing.T) {
+	reg := projectTools(t)
+
+	required := map[string][]string{
+		"system_project_policy_lookup":         {"projectID"},
+		"system_project_policy_create":         {"projectID", "title"},
+		"system_project_policy_update":         {"projectID", "policyID"},
+		"system_project_policy_delete":         {"projectID", "policyID"},
+		"system_project_sensitive_data_lookup": {"projectID"},
+		"system_project_sensitive_data_create": {"projectID", "name"},
+		"system_project_sensitive_data_update": {"projectID", "sensitiveDataID"},
+		"system_project_sensitive_data_delete": {"projectID", "sensitiveDataID"},
+		"system_project_risk_scenario_lookup":  {"projectID"},
+		"system_project_risk_scenario_create":  {"projectID", "title"},
+		"system_project_risk_scenario_update":  {"projectID", "riskScenarioID"},
+		"system_project_risk_scenario_delete":  {"projectID", "riskScenarioID"},
+		"system_project_risk_framework_lookup": {"projectID"},
+		"system_project_risk_framework_create": {"projectID", "handle", "name"},
+		"system_project_risk_framework_update": {"projectID", "riskFrameworkID"},
+		"system_project_risk_framework_delete": {"projectID", "riskFrameworkID"},
+		"system_project_member_lookup":         {"projectID"},
+	}
+	for name, want := range required {
+		tool, ok := reg.tools[name]
+		require.True(t, ok, name)
+		assert.ElementsMatch(t, want, tool.InputSchema.Required, name)
+	}
+
+	// The skill triggers on these names; a rename would silently detach it.
+	for _, name := range []string{"system_project_policy_update", "system_project_risk_framework_create", "system_project_member_lookup"} {
+		assert.Contains(t, reg.tools, name)
+	}
+}
+
+func TestProjectRecordWritesRefuseNonDrafts(t *testing.T) {
+	fakes := withRecordFakes(t)
+	reg := projectTools(t)
+
+	p := pid(activeProjectID)
+	calls := map[string]map[string]any{
+		"system_project_policy_create":         {"projectID": p, "title": "X"},
+		"system_project_policy_update":         {"projectID": p, "policyID": pid(10 + activeProjectID), "status": "active"},
+		"system_project_policy_delete":         {"projectID": p, "policyID": pid(10 + activeProjectID)},
+		"system_project_sensitive_data_create": {"projectID": p, "name": "X"},
+		"system_project_sensitive_data_update": {"projectID": p, "sensitiveDataID": pid(20 + activeProjectID), "status": "active"},
+		"system_project_sensitive_data_delete": {"projectID": p, "sensitiveDataID": pid(20 + activeProjectID)},
+		"system_project_risk_scenario_create":  {"projectID": p, "title": "X"},
+		"system_project_risk_scenario_update":  {"projectID": p, "riskScenarioID": pid(30 + activeProjectID), "severity": "low"},
+		"system_project_risk_scenario_delete":  {"projectID": p, "riskScenarioID": pid(30 + activeProjectID)},
+		"system_project_risk_framework_create": {"projectID": p, "handle": "x", "name": "X"},
+		"system_project_risk_framework_update": {"projectID": p, "riskFrameworkID": pid(40 + activeProjectID), "name": "Y"},
+		"system_project_risk_framework_delete": {"projectID": p, "riskFrameworkID": pid(40 + activeProjectID)},
+	}
+
+	for name, args := range calls {
+		t.Run(name, func(t *testing.T) {
+			_, err := reg.call(t, name, args)
+			require.Error(t, err)
+			assert.Contains(t, err.Error(), `project "Claims triage" (active) is not a draft`)
+		})
+	}
+
+	assert.Zero(t, fakes.writes(), "a refused write reached a service")
+}
+
+func TestProjectRecordUpdateMergesOntoTheStoredRecord(t *testing.T) {
+	t.Run("policy: changing only the status keeps clauses, history and body", func(t *testing.T) {
+		fakes := withRecordFakes(t)
+		out, err := projectTools(t).call(t, "system_project_policy_update", map[string]any{
+			"projectID": pid(draftProjectID), "policyID": pid(11), "status": "active",
+		})
+		require.NoError(t, err)
+
+		require.Len(t, fakes.policies.updated, 1)
+		got := fakes.policies.updated[0]
+		assert.Equal(t, "active", got.Status)
+		assert.Equal(t, []string{"Purpose and scope", "Permitted uses"}, got.Meta.Clauses)
+		assert.Len(t, got.Meta.History, 1)
+		assert.Equal(t, "1. Purpose", got.Body)
+		assert.Equal(t, uint64(7), got.OwnerID)
+		assert.Equal(t, "use-conduct", got.Category)
+
+		assert.Equal(t, []any{"Purpose and scope", "Permitted uses"}, out["clauses"])
+		assert.Contains(t, out["url"], "/projects/1/context/policies")
+	})
+
+	t.Run("sensitive data: changing only the level keeps locations and controls", func(t *testing.T) {
+		fakes := withRecordFakes(t)
+		_, err := projectTools(t).call(t, "system_project_sensitive_data_update", map[string]any{
+			"projectID": pid(draftProjectID), "sensitiveDataID": pid(21), "level": "restricted",
+		})
+		require.NoError(t, err)
+
+		got := fakes.data.updated[0]
+		assert.Equal(t, "restricted", got.Level)
+		assert.Len(t, got.Meta.Locations, 2)
+		assert.Equal(t, []string{"Encrypted at rest"}, got.Meta.Controls)
+		assert.Equal(t, "Contacting claimants", got.Meta.Purpose)
+	})
+
+	t.Run("risk scenario: changing only the severity keeps rights, groups and framework", func(t *testing.T) {
+		fakes := withRecordFakes(t)
+		_, err := projectTools(t).call(t, "system_project_risk_scenario_update", map[string]any{
+			"projectID": pid(draftProjectID), "riskScenarioID": pid(31), "severity": "critical",
+		})
+		require.NoError(t, err)
+
+		got := fakes.scenarios.updated[0]
+		assert.Equal(t, "critical", got.Severity)
+		assert.Equal(t, []string{"humanDignity"}, got.Meta.Rights)
+		assert.Equal(t, []string{"elderly"}, got.Meta.VulnerableGroups)
+		assert.Equal(t, "rights", got.Meta.Framework)
+		assert.Equal(t, "harm", got.Meta.Kind)
+	})
+
+	t.Run("risk framework: changing only the name keeps values and labels", func(t *testing.T) {
+		fakes := withRecordFakes(t)
+		_, err := projectTools(t).call(t, "system_project_risk_framework_update", map[string]any{
+			"projectID": pid(draftProjectID), "riskFrameworkID": pid(41), "name": "CBD",
+		})
+		require.NoError(t, err)
+
+		got := fakes.frameworks.updated[0]
+		assert.Equal(t, "CBD", got.Name)
+		assert.Equal(t, "cbd", got.Handle)
+		assert.Len(t, got.Meta.Values, 1)
+		assert.Equal(t, "Protected values", got.Meta.Labels["valuesTitle"])
+	})
+
+	t.Run("a list sent replaces, an empty one clears", func(t *testing.T) {
+		fakes := withRecordFakes(t)
+		reg := projectTools(t)
+
+		_, err := reg.call(t, "system_project_policy_update", map[string]any{
+			"projectID": pid(draftProjectID), "policyID": pid(11), "clauses": `["Scope"]`,
+		})
+		require.NoError(t, err)
+		assert.Equal(t, []string{"Scope"}, fakes.policies.updated[0].Meta.Clauses)
+
+		_, err = reg.call(t, "system_project_policy_update", map[string]any{
+			"projectID": pid(draftProjectID), "policyID": pid(11), "clauses": []any{},
+		})
+		require.NoError(t, err)
+		assert.Empty(t, fakes.policies.updated[1].Meta.Clauses)
+		assert.Len(t, fakes.policies.updated[1].Meta.History, 1, "clearing one list touched another")
+	})
+}
+
+func TestProjectRecordCreate(t *testing.T) {
+	t.Run("lists arrive as arrays or as JSON text, defaults fill the rest", func(t *testing.T) {
+		fakes := withRecordFakes(t)
+		reg := projectTools(t)
+
+		_, err := reg.call(t, "system_project_sensitive_data_create", map[string]any{
+			"projectID": pid(draftProjectID), "name": "Claim photos",
+			"locations": []any{
+				map[string]any{"kind": "uploaded file", "place": "Claims module"},
+				map[string]any{"kind": "prompt", "place": "Triage agent"},
+			},
+			"controls": `["Access logged"]`,
+		})
+		require.NoError(t, err)
+		got := fakes.data.created[0]
+		assert.Equal(t, draftProjectID, got.ProjectID)
+		assert.Equal(t, "draft", got.Status)
+		assert.Len(t, got.Meta.Locations, 2)
+		assert.Equal(t, []string{"Access logged"}, got.Meta.Controls)
+
+		_, err = reg.call(t, "system_project_risk_scenario_create", map[string]any{
+			"projectID": pid(draftProjectID), "title": "Faster payouts",
+		})
+		require.NoError(t, err)
+		assert.Equal(t, "rights", fakes.scenarios.created[0].Meta.Framework)
+		assert.Equal(t, "harm", fakes.scenarios.created[0].Meta.Kind)
+
+		_, err = reg.call(t, "system_project_policy_create", map[string]any{
+			"projectID": pid(draftProjectID), "title": "Human Oversight", "ownerID": "7",
+		})
+		require.NoError(t, err)
+		assert.Equal(t, "draft", fakes.policies.created[0].Status)
+		assert.Equal(t, "text", fakes.policies.created[0].Kind)
+		assert.Equal(t, uint64(7), fakes.policies.created[0].OwnerID)
+	})
+
+	t.Run("a value outside a vocabulary is refused with the vocabulary", func(t *testing.T) {
+		fakes := withRecordFakes(t)
+		_, err := projectTools(t).call(t, "system_project_policy_create", map[string]any{
+			"projectID": pid(draftProjectID), "title": "X", "category": "privacy",
+		})
+		require.Error(t, err)
+		assert.Contains(t, err.Error(), "category must be one of use-conduct, data, oversight, assessments, security, procurement")
+		assert.Zero(t, fakes.writes())
+	})
+
+	t.Run("a list that is not JSON is refused", func(t *testing.T) {
+		withRecordFakes(t)
+		_, err := projectTools(t).call(t, "system_project_policy_create", map[string]any{
+			"projectID": pid(draftProjectID), "title": "X", "clauses": "Purpose, Scope",
+		})
+		require.Error(t, err)
+		assert.Contains(t, err.Error(), "clauses must be a JSON array")
+	})
+}
+
+func TestProjectRecordFromAnotherProjectIsRefused(t *testing.T) {
+	fakes := withRecordFakes(t)
+
+	// Scenario 33 belongs to otherProjectID, a draft, so only the ownership
+	// check stands between this call and a write.
+	_, err := projectTools(t).call(t, "system_project_risk_scenario_update", map[string]any{
+		"projectID": pid(draftProjectID), "riskScenarioID": pid(33), "severity": "low",
+	})
+	require.Error(t, err)
+	assert.Equal(t, "risk scenario 33 belongs to project 3, not project 1", err.Error())
+	assert.Zero(t, fakes.writes())
+}
+
+func TestProjectMemberLookup(t *testing.T) {
+	origSearch, origUsers := searchProjectMembers, findUsers
+	t.Cleanup(func() { searchProjectMembers, findUsers = origSearch, origUsers })
+
+	var gotFilter sysTypes.ProjectMemberFilter
+	searchProjectMembers = func(_ context.Context, f sysTypes.ProjectMemberFilter) (sysTypes.ProjectMemberSet, sysTypes.ProjectMemberFilter, error) {
+		gotFilter = f
+		return sysTypes.ProjectMemberSet{
+			{ProjectID: 1, UserID: 7, RolePreset: sysTypes.ProjectRoleGovernanceOwner},
+			{ProjectID: 1, UserID: 8, RolePreset: sysTypes.ProjectRoleDeveloper},
+		}, f, nil
+	}
+	findUsers = func(_ context.Context, ids []string) (sysTypes.UserSet, error) {
+		assert.ElementsMatch(t, []string{"7", "8"}, ids)
+		return sysTypes.UserSet{{ID: 7, Name: "Ana Novak", Email: "ana@example.com", Handle: "ana"}}, nil
+	}
+
+	out, err := projectTools(t).call(t, "system_project_member_lookup", map[string]any{"projectID": "5"})
+	require.NoError(t, err)
+
+	assert.Equal(t, uint64(5), gotFilter.ProjectID)
+	assert.Equal(t, "5", out["projectID"])
+	assert.Equal(t, []any{
+		map[string]any{"userID": "7", "name": "Ana Novak", "handle": "ana", "email": "ana@example.com", "rolePreset": "governance-owner"},
+		map[string]any{"userID": "8", "rolePreset": "developer"},
+	}, out["members"])
+
+	_, err = projectTools(t).call(t, "system_project_member_lookup", map[string]any{"projectID": "5", "rolePreset": "boss"})
+	require.Error(t, err)
+}

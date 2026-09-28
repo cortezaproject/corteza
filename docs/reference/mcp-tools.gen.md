@@ -983,6 +983,334 @@ Look up a project — a governed application with its own namespace, policies, s
 | `query` | string |  | List filter: matches the project's name or handle. |
 | `status` | string |  | List filter: only revisions in this status — draft, active, deprecated, archived, suspended. |
 
+### `system_project_member_lookup` {#system_project_member_lookup}
+
+<Badge type="tip" text="Reads" /> Listed under `/api/mcp/configuring`.
+
+List the members of a project — the people an owner can be picked from. Each row is a user ID, name, email and the member's role preset on the project. Membership is shared by every revision of a project, so any revision's ID gives the same list. Call this before setting 'ownerID' on a policy or a sensitive-data entry, and use a member's userID; members are added in the console's Setup stage, not by a tool.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `projectID` | string | Yes | Project ID as a string: any revision of the project. |
+| `limit` | string |  | Maximum results, default 50, capped at 200. |
+| `pageCursor` | string |  | Cursor from a previous response, to fetch the next page. |
+| `rolePreset` | string |  | Filter: governance-owner, security-owner, developer, junior-developer, member, executive-authority or infrastructure-administrator. |
+
+### `system_project_policy_create` {#system_project_policy_create}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/configuring`.
+
+Create a policy in a draft project. Claude writes 'text' policies: the body drafted as numbered clauses, with the clause headings in 'clauses'. 'pdf' is for a signed document a person uploads in the console. Status starts at 'draft'; version starts at "0.1" by convention. Read the project_setup skill before the first policy. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and Claude writes only to that draft.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `projectID` | string | Yes | ID of the project the record belongs to, as a string: the draft revision's own ID, as system_project_lookup returns it. |
+| `title` | string | Yes | Policy title, e.g. "AI Acceptable Use". |
+| `appVersion` | string |  | The application version the policy applies to, when it is tied to one. |
+| `body` | string |  | The policy text, as markdown: its numbered clauses written out. |
+| `category` | string |  | One of use-conduct, data, oversight, assessments, security, procurement. |
+| `clauses` | string |  | Clause headings in order, e.g. ["Purpose and scope","Permitted uses"]. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
+| `fileName` | string |  | A pdf policy's file name. Set by the console's upload; leave empty for text policies. |
+| `fileSize` | string |  | A pdf policy's file size, as displayed. Set by the console's upload. |
+| `history` | string |  | Version history, oldest first: [{"version":"0.1","appVersion":"","at":"2026-09-28T09:00:00Z","by":"&lt;userID as a string>","note":"First draft"}]. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
+| `kind` | string |  | text (default) or pdf. |
+| `ownerID` | string |  | User ID of the owner, as a string. Must be a member of the project — take it from system_project_member_lookup, never guess one; the call fails for anyone else. Empty clears the owner. |
+| `status` | string |  | draft (default), active or archived. |
+| `version` | string |  | Version label, e.g. "0.1". |
+
+### `system_project_policy_delete` {#system_project_policy_delete}
+
+<Badge type="danger" text="Deletes" /> Listed under `/api/mcp/configuring`.
+
+Delete a policy from a draft project. The delete is soft, but there is no undelete tool: treat it as final and confirm with the user first. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and Claude writes only to that draft.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `policyID` | string | Yes | Policy ID as a string. |
+| `projectID` | string | Yes | ID of the project the record belongs to, as a string: the draft revision's own ID, as system_project_lookup returns it. |
+
+### `system_project_policy_lookup` {#system_project_policy_lookup}
+
+<Badge type="tip" text="Reads" /> Listed under `/api/mcp/configuring`.
+
+Look up a project's policies — the written rules an application operates under, shown in the project's Policies and Risk stage. Provide 'policyID' to fetch one in full (body, clauses, history); omit it to list the project's policies in a compact form, narrowed by the filters. A project policy is not a permission rule (system_permission_\*) and not a role.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `projectID` | string | Yes | ID of the project the record belongs to, as a string: the draft revision's own ID, as system_project_lookup returns it. |
+| `category` | string |  | List filter: use-conduct, data, oversight, assessments, security or procurement. |
+| `kind` | string |  | List filter: text or pdf. |
+| `limit` | string |  | Maximum results, default 50, capped at 200. |
+| `ownerID` | string |  | List filter: owner's user ID, as a string. |
+| `pageCursor` | string |  | Cursor from a previous response, to fetch the next page. |
+| `policyID` | string |  | Policy ID as a string. Omit to list instead. |
+| `query` | string |  | List filter: matches the title. |
+| `status` | string |  | List filter: draft, active or archived. |
+
+### `system_project_policy_update` {#system_project_policy_update}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/configuring`.
+
+Change a policy of a draft project. Only the arguments you send change; every other field, list included, keeps its stored value. Vocabularies as in system_project_policy_create: category use-conduct|data|oversight|assessments|security|procurement, status draft|active|archived, kind text|pdf. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and Claude writes only to that draft.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `policyID` | string | Yes | Policy ID as a string. |
+| `projectID` | string | Yes | ID of the project the record belongs to, as a string: the draft revision's own ID, as system_project_lookup returns it. |
+| `appVersion` | string |  | Application version the policy applies to. Empty clears it. |
+| `body` | string |  | Replacement policy text, as markdown. Empty clears it. |
+| `category` | string |  | use-conduct, data, oversight, assessments, security or procurement. Empty clears it. |
+| `clauses` | string |  | Clause headings in order. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
+| `fileName` | string |  | A pdf policy's file name. Empty clears it. |
+| `fileSize` | string |  | A pdf policy's file size. Empty clears it. |
+| `history` | string |  | Version history, [{"version","appVersion","at","by","note"}] with 'by' a user ID string. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
+| `kind` | string |  | text or pdf. |
+| `ownerID` | string |  | User ID of the owner, as a string. Must be a member of the project — take it from system_project_member_lookup, never guess one; the call fails for anyone else. Empty clears the owner. |
+| `status` | string |  | draft, active or archived. |
+| `title` | string |  | New title. Cannot be emptied. |
+| `version` | string |  | Version label. Empty clears it. |
+
+### `system_project_risk_framework_create` {#system_project_risk_framework_create}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/configuring`.
+
+Create a custom risk framework in a draft project, for when the user's context calls for an instrument other than the built-in fundamental-rights framework ("rights"). A framework defines the vocabulary its scenarios pick from: the values it protects grouped by chapter, the parties, the priority groups, harm triggers and vectors, and benefit enablers and vectors. Propose it to the user and confirm before creating; then write scenarios with 'framework' set to its handle. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and Claude writes only to that draft.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `handle` | string | Yes | Handle scenarios name the framework by: lower-case letters, digits, '-' and '_', unique within the project. "rights" is reserved for the built-in framework. |
+| `name` | string | Yes | Full name, e.g. "Convention on Biological Diversity". |
+| `projectID` | string | Yes | ID of the project the record belongs to, as a string: the draft revision's own ID, as system_project_lookup returns it. |
+| `chapters` | string |  | Chapter names the values are grouped under, in order. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
+| `color` | string |  | Accent colour name used by the console, e.g. "green". |
+| `framingBenefit` | string |  | The question a benefit scenario answers. |
+| `framingHarm` | string |  | The question a harm scenario answers, as the console frames it. |
+| `groups` | string |  | Priority groups: [{"label":"…","note":"why they are exposed"}]. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
+| `icon` | string |  | PrimeIcons class, e.g. "pi-globe". |
+| `labels` | string |  | Console wording keyed by label name, e.g. {"valuesTitle":"Protected values","partiesLabel":"Stakeholders"}. A JSON object or the JSON text of one; replaced whole. |
+| `parties` | string |  | Parties a scenario can impact, as a list of names. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
+| `short` | string |  | Short name for chips and tabs, e.g. "CBD". |
+| `subtitle` | string |  | One line on what the framework covers. |
+| `triggersBenefit` | string |  | What enables a benefit: [{"label":"…","blurb":"one line on what it means","icon":"pi-…"}]. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
+| `triggersHarm` | string |  | What can set off a harm: [{"label":"…","blurb":"one line on what it means","icon":"pi-…"}]. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
+| `values` | string |  | Values the framework protects: [{"chapter":"&lt;one of chapters>","label":"…","ref":"Art. 8(j)"}]. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
+| `vectorsBenefit` | string |  | How a benefit reaches people: [{"label":"…","blurb":"one line on what it means","icon":"pi-…"}]. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
+| `vectorsHarm` | string |  | How a harm reaches people: [{"label":"…","blurb":"one line on what it means","icon":"pi-…"}]. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
+
+### `system_project_risk_framework_delete` {#system_project_risk_framework_delete}
+
+<Badge type="danger" text="Deletes" /> Listed under `/api/mcp/configuring`.
+
+Delete a custom risk framework from a draft project. Refused while any scenario names its handle: move or delete those scenarios first. The delete is soft, but there is no undelete tool: treat it as final and confirm with the user first. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and Claude writes only to that draft.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `projectID` | string | Yes | ID of the project the record belongs to, as a string: the draft revision's own ID, as system_project_lookup returns it. |
+| `riskFrameworkID` | string | Yes | Risk framework ID as a string. |
+
+### `system_project_risk_framework_lookup` {#system_project_risk_framework_lookup}
+
+<Badge type="tip" text="Reads" /> Listed under `/api/mcp/configuring`.
+
+Look up a project's custom risk frameworks — the instruments its risk scenarios are assessed against when the built-in fundamental-rights framework (handle "rights") does not fit: a sector regulation, a biodiversity convention, a company code. Provide 'riskFrameworkID' to fetch one in full (values, parties, groups, triggers, vectors); omit it to list. The built-in "rights" framework has no row and is never listed, but is always available to scenarios.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `projectID` | string | Yes | ID of the project the record belongs to, as a string: the draft revision's own ID, as system_project_lookup returns it. |
+| `handle` | string |  | List filter: the framework with this handle. |
+| `limit` | string |  | Maximum results, default 50, capped at 200. |
+| `pageCursor` | string |  | Cursor from a previous response, to fetch the next page. |
+| `query` | string |  | List filter: matches the name or handle. |
+| `riskFrameworkID` | string |  | Risk framework ID as a string. Omit to list instead. |
+
+### `system_project_risk_framework_update` {#system_project_risk_framework_update}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/configuring`.
+
+Change a custom risk framework of a draft project. Only the arguments you send change; every other field, list included, keeps its stored value. The handle cannot change while scenarios name it. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and Claude writes only to that draft.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `projectID` | string | Yes | ID of the project the record belongs to, as a string: the draft revision's own ID, as system_project_lookup returns it. |
+| `riskFrameworkID` | string | Yes | Risk framework ID as a string. |
+| `chapters` | string |  | Chapter names, in order. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
+| `color` | string |  | Accent colour name. Empty clears it. |
+| `framingBenefit` | string |  | Benefit framing question. Empty clears it. |
+| `framingHarm` | string |  | Harm framing question. Empty clears it. |
+| `groups` | string |  | [{"label","note"}]. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
+| `handle` | string |  | Handle scenarios name the framework by: lower-case letters, digits, '-' and '_', unique within the project. "rights" is reserved for the built-in framework. Cannot be emptied. |
+| `icon` | string |  | PrimeIcons class. Empty clears it. |
+| `labels` | string |  | Console wording keyed by label name, a JSON object; replaced whole, {} clears it. |
+| `name` | string |  | New full name. Cannot be emptied. |
+| `parties` | string |  | Party names. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
+| `short` | string |  | Short name. Empty clears it. |
+| `subtitle` | string |  | Subtitle. Empty clears it. |
+| `triggersBenefit` | string |  | [{"label":"…","blurb":"one line on what it means","icon":"pi-…"}]. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
+| `triggersHarm` | string |  | [{"label":"…","blurb":"one line on what it means","icon":"pi-…"}]. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
+| `values` | string |  | [{"chapter","label","ref"}]. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
+| `vectorsBenefit` | string |  | [{"label":"…","blurb":"one line on what it means","icon":"pi-…"}]. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
+| `vectorsHarm` | string |  | [{"label":"…","blurb":"one line on what it means","icon":"pi-…"}]. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
+
+### `system_project_risk_scenario_create` {#system_project_risk_scenario_create}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/configuring`.
+
+Create a risk scenario in a draft project. Every scenario sits under a framework, named by its handle in 'framework': "rights" (the default, the built-in fundamental-rights framework) or a custom framework of this project — create that first with system_project_risk_framework_create. 'kind' is harm (default) or benefit. 'rights' holds the selected framework values and 'vulnerableGroups' the priority groups, whichever the framework. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and Claude writes only to that draft.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `projectID` | string | Yes | ID of the project the record belongs to, as a string: the draft revision's own ID, as system_project_lookup returns it. |
+| `title` | string | Yes | Short statement of the scenario. |
+| `aiSystemID` | string |  | ID of the project AI system the scenario concerns, as a string, when one exists. |
+| `description` | string |  | What happens, to whom, and how. |
+| `framework` | string |  | Handle of the framework the scenario is written under: "rights" — the built-in fundamental-rights framework (EU Charter; the FRIA taxonomy) — or the handle of one of this project's custom frameworks from system_project_risk_framework_lookup. A handle, never a name or an ID; an unknown handle is refused. Defaults to "rights". |
+| `harmVectors` | string |  | How it reaches people — the framework's harm vectors, or benefit vectors for a benefit. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
+| `harmVectorsDescription` | string |  | The vectors in prose. |
+| `impactedParties` | string |  | Who is affected — the framework's parties. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
+| `kind` | string |  | harm (default) or benefit. |
+| `rights` | string |  | The framework values the scenario touches: fundamental rights under "rights", the framework's own values under a custom framework. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
+| `severity` | string |  | low, medium, high or critical. |
+| `triggerDescription` | string |  | The trigger in prose. |
+| `triggerTypes` | string |  | What sets it off — the framework's harm triggers, or benefit enablers for a benefit. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
+| `vulnerableGroups` | string |  | Priority groups affected — vulnerable groups under "rights", the framework's own groups under a custom framework. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
+| `vulnerableGroupsNotes` | string |  | Why those groups are exposed. |
+
+### `system_project_risk_scenario_delete` {#system_project_risk_scenario_delete}
+
+<Badge type="danger" text="Deletes" /> Listed under `/api/mcp/configuring`.
+
+Delete a risk scenario from a draft project. The delete is soft, but there is no undelete tool: treat it as final and confirm with the user first. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and Claude writes only to that draft.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `projectID` | string | Yes | ID of the project the record belongs to, as a string: the draft revision's own ID, as system_project_lookup returns it. |
+| `riskScenarioID` | string | Yes | Risk scenario ID as a string. |
+
+### `system_project_risk_scenario_lookup` {#system_project_risk_scenario_lookup}
+
+<Badge type="tip" text="Reads" /> Listed under `/api/mcp/configuring`.
+
+Look up a project's risk scenarios — what the application could do to people (harm) or for them (benefit), each written under a risk framework. Provide 'riskScenarioID' to fetch one in full; omit it to list the project's scenarios in a compact form showing each one's framework handle, kind and severity. The console calls these FRIA scenarios; a scenario is not a risk framework (system_project_risk_framework_\*).
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `projectID` | string | Yes | ID of the project the record belongs to, as a string: the draft revision's own ID, as system_project_lookup returns it. |
+| `aiSystemID` | string |  | List filter: only scenarios linked to this AI system, ID as a string. |
+| `limit` | string |  | Maximum results, default 50, capped at 200. |
+| `pageCursor` | string |  | Cursor from a previous response, to fetch the next page. |
+| `query` | string |  | List filter: matches the title. |
+| `riskScenarioID` | string |  | Risk scenario ID as a string. Omit to list instead. |
+| `severity` | string |  | List filter: low, medium, high or critical. |
+
+### `system_project_risk_scenario_update` {#system_project_risk_scenario_update}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/configuring`.
+
+Change a risk scenario of a draft project. Only the arguments you send change; every other field, list included, keeps its stored value. 'framework' is a framework handle ("rights" or a custom one of this project), 'kind' harm|benefit, 'severity' low|medium|high|critical. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and Claude writes only to that draft.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `projectID` | string | Yes | ID of the project the record belongs to, as a string: the draft revision's own ID, as system_project_lookup returns it. |
+| `riskScenarioID` | string | Yes | Risk scenario ID as a string. |
+| `aiSystemID` | string |  | AI system ID as a string. Empty unlinks it. |
+| `description` | string |  | What happens, to whom, and how. Empty clears it. |
+| `framework` | string |  | Handle of the framework the scenario is written under: "rights" — the built-in fundamental-rights framework (EU Charter; the FRIA taxonomy) — or the handle of one of this project's custom frameworks from system_project_risk_framework_lookup. A handle, never a name or an ID; an unknown handle is refused. |
+| `harmVectors` | string |  | Harm vectors, or benefit vectors. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
+| `harmVectorsDescription` | string |  | The vectors in prose. Empty clears it. |
+| `impactedParties` | string |  | Who is affected. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
+| `kind` | string |  | harm or benefit. |
+| `rights` | string |  | The framework values the scenario touches: fundamental rights under "rights", the framework's own values under a custom framework. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
+| `severity` | string |  | low, medium, high or critical. Empty clears it. |
+| `title` | string |  | New title. Cannot be emptied. |
+| `triggerDescription` | string |  | The trigger in prose. Empty clears it. |
+| `triggerTypes` | string |  | Triggers, or benefit enablers. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
+| `vulnerableGroups` | string |  | Priority groups affected — vulnerable groups under "rights", the framework's own groups under a custom framework. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
+| `vulnerableGroupsNotes` | string |  | Why those groups are exposed. Empty clears it. |
+
+### `system_project_sensitive_data_create` {#system_project_sensitive_data_create}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/configuring`.
+
+Add an entry to a draft project's sensitive data register: one kind of data, whose it is, why it is held, every place it lands, and how long it is kept. Status starts at 'draft'. Ask the user for retention periods, recipients and countries rather than inventing them. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and Claude writes only to that draft.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `name` | string | Yes | What the data is, e.g. "Claimant contact details". |
+| `projectID` | string | Yes | ID of the project the record belongs to, as a string: the draft revision's own ID, as system_project_lookup returns it. |
+| `category` | string |  | personal, special-category, financial, credentials, derived or commercial. |
+| `controls` | string |  | What protects it, as a list, e.g. ["Encrypted at rest","Access logged"]. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
+| `countries` | string |  | Where it goes, as a list of country names or codes. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
+| `deletion` | string |  | How it is removed. |
+| `description` | string |  | What the data consists of. |
+| `level` | string |  | public, internal, confidential or restricted. |
+| `locations` | string |  | Every place the data lands: [{"id":"loc1","kind":"database field","place":"Claims module","field":"email","region":"EU","persistence":"until case closed"}]. Kinds: database field, uploaded file, form, log, agent memory, prompt, output, external connection — data sent to a model has landed somewhere. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
+| `ownerID` | string |  | User ID of the owner, as a string. Must be a member of the project — take it from system_project_member_lookup, never guess one; the call fails for anyone else. Empty clears the owner. |
+| `purpose` | string |  | Why the application holds it. |
+| `recipients` | string |  | Who it is shared with, as a list. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
+| `retention` | string |  | How long it is kept. |
+| `reviewedAt` | string |  | When the entry was last reviewed, RFC3339. |
+| `roles` | string |  | Roles that may access it, as a list of names. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
+| `source` | string |  | Where it comes from. |
+| `status` | string |  | draft (default), under-review, active or retired. |
+| `subject` | string |  | Whose data it is, e.g. "Claimants". |
+
+### `system_project_sensitive_data_delete` {#system_project_sensitive_data_delete}
+
+<Badge type="danger" text="Deletes" /> Listed under `/api/mcp/configuring`.
+
+Remove an entry from a draft project's sensitive data register. The delete is soft, but there is no undelete tool: treat it as final and confirm with the user first. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and Claude writes only to that draft.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `projectID` | string | Yes | ID of the project the record belongs to, as a string: the draft revision's own ID, as system_project_lookup returns it. |
+| `sensitiveDataID` | string | Yes | Register entry ID as a string. |
+
+### `system_project_sensitive_data_lookup` {#system_project_sensitive_data_lookup}
+
+<Badge type="tip" text="Reads" /> Listed under `/api/mcp/configuring`.
+
+Look up a project's sensitive data register — one entry per kind of data the application touches, where it lands and how it is protected. Provide 'sensitiveDataID' to fetch one entry in full (locations, retention, controls); omit it to list the project's entries in a compact form. This is the project's own register, not the instance's DAL sensitivity levels.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `projectID` | string | Yes | ID of the project the record belongs to, as a string: the draft revision's own ID, as system_project_lookup returns it. |
+| `category` | string |  | List filter: personal, special-category, financial, credentials, derived or commercial. |
+| `level` | string |  | List filter: public, internal, confidential or restricted. |
+| `limit` | string |  | Maximum results, default 50, capped at 200. |
+| `ownerID` | string |  | List filter: owner's user ID, as a string. |
+| `pageCursor` | string |  | Cursor from a previous response, to fetch the next page. |
+| `query` | string |  | List filter: matches the name. |
+| `sensitiveDataID` | string |  | Register entry ID as a string. Omit to list instead. |
+| `status` | string |  | List filter: draft, under-review, active or retired. |
+
+### `system_project_sensitive_data_update` {#system_project_sensitive_data_update}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/configuring`.
+
+Change an entry of a draft project's sensitive data register. Only the arguments you send change; every other field, list included, keeps its stored value. Vocabularies: category personal|special-category|financial|credentials|derived|commercial, level public|internal|confidential|restricted, status draft|under-review|active|retired. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and Claude writes only to that draft.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `projectID` | string | Yes | ID of the project the record belongs to, as a string: the draft revision's own ID, as system_project_lookup returns it. |
+| `sensitiveDataID` | string | Yes | Register entry ID as a string. |
+| `category` | string |  | New category. Empty clears it. |
+| `controls` | string |  | What protects it. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
+| `countries` | string |  | Where it goes. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
+| `deletion` | string |  | How it is removed. Empty clears it. |
+| `description` | string |  | What the data consists of. Empty clears it. |
+| `level` | string |  | New level. Empty clears it. |
+| `locations` | string |  | Every place the data lands: [{"id":"loc1","kind":"database field","place":"Claims module","field":"email","region":"EU","persistence":"until case closed"}]. Kinds: database field, uploaded file, form, log, agent memory, prompt, output, external connection — data sent to a model has landed somewhere. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
+| `name` | string |  | New name. Cannot be emptied. |
+| `ownerID` | string |  | User ID of the owner, as a string. Must be a member of the project — take it from system_project_member_lookup, never guess one; the call fails for anyone else. Empty clears the owner. |
+| `purpose` | string |  | Why it is held. Empty clears it. |
+| `recipients` | string |  | Who it is shared with. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
+| `retention` | string |  | How long it is kept. Empty clears it. |
+| `reviewedAt` | string |  | Last review time, RFC3339. Empty clears it. |
+| `roles` | string |  | Roles that may access it. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
+| `source` | string |  | Where it comes from. Empty clears it. |
+| `status` | string |  | draft, under-review, active or retired. |
+| `subject` | string |  | Whose data it is. Empty clears it. |
+
 ### `system_project_update` {#system_project_update}
 
 <Badge type="warning" text="Writes" /> Listed under `/api/mcp/configuring`.
