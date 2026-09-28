@@ -136,3 +136,25 @@ var rightsVectors = []rightsOption{
 	{"systemicEcosystemEffects", "Systemic / Ecosystem Effects"},
 	{"lockInDependency", "Lock-in & Dependency"},
 }
+
+var rightsBenefitEnablers = []rightsOption{
+	{"consistencyAtScale", "Consistency at Scale"},
+	{"speedToDecision", "Speed to Decision"},
+	{"patternDetection", "Pattern Detection"},
+	{"languageLiteracyAccess", "Language & Literacy Access"},
+	{"continuousMonitoring", "Continuous Monitoring"},
+	{"humanTimeReleased", "Human Time Released"},
+	{"personalisedSupport", "Personalised Support"},
+	{"costReduction", "Cost Reduction"},
+}
+
+var rightsBenefitVectors = []rightsOption{
+	{"scaleReach", "Scale & Reach"},
+	{"consistencyNonArbitrariness", "Consistency & Non-arbitrariness"},
+	{"earlyDetection", "Early Detection"},
+	{"accessibility", "Accessibility"},
+	{"explanationAid", "Explanation Aid"},
+	{"resourceTargeting", "Resource Targeting"},
+	{"humanAttentionFreed", "Human Attention Freed"},
+	{"continuity", "Continuity"},
+}

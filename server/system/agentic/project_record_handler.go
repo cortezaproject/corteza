@@ -1023,7 +1023,7 @@ func customOptions(oo []sysTypes.ProjectRiskFrameworkOption) []riskFrameworkOpti
 }
 
 // rightsFrameworkDetail is the built-in framework in the shape of a custom
-// one. It has no benefit enablers or vectors.
+// one.
 func rightsFrameworkDetail() riskFrameworkDetail {
 	chapter := make(map[string]string, len(rightsChapters))
 	d := riskFrameworkDetail{
@@ -1036,8 +1036,8 @@ func rightsFrameworkDetail() riskFrameworkDetail {
 		Groups:          make([]riskFrameworkGroupOut, 0, len(rightsGroups)),
 		TriggersHarm:    rightsOptions(rightsTriggers),
 		VectorsHarm:     rightsOptions(rightsVectors),
-		TriggersBenefit: []riskFrameworkOptionOut{},
-		VectorsBenefit:  []riskFrameworkOptionOut{},
+		TriggersBenefit: rightsOptions(rightsBenefitEnablers),
+		VectorsBenefit:  rightsOptions(rightsBenefitVectors),
 	}
 	for _, c := range rightsChapters {
 		chapter[c.Key] = c.Label

@@ -108,7 +108,7 @@ Scenarios derive from the purpose and the policies. Both kinds exist: `harm` —
 - **framework** — `rights` or a custom framework's handle.
 - **kind** — `harm` or `benefit`.
 - **description** — what happens, to whom, and how.
-- **triggerTypes** and **harmVectors** — keys from the framework's `triggersHarm` and `vectorsHarm`, or `triggersBenefit` and `vectorsBenefit` for a benefit (`rights` has no benefit enablers or vectors).
+- **triggerTypes** and **harmVectors** — keys from the framework's `triggersHarm` and `vectorsHarm`, or `triggersBenefit` and `vectorsBenefit` for a benefit.
 - **impactedParties** — keys from the framework's `parties`.
 - **rights** — keys from the framework's `values`, whatever the framework.
 - **vulnerableGroups** — keys from the framework's `groups`, whatever the framework.

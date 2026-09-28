@@ -66,6 +66,23 @@ func assertRightsKeys(t *testing.T, path string, body []byte) {
 	assert.Equal(t, webKeys("AI_HARM_VECTORS"), optionKeys(rightsVectors), "AI_HARM_VECTORS")
 	assert.Equal(t, webKeys("TRIGGER_CONDITIONS"), optionKeys(rightsTriggers), "TRIGGER_CONDITIONS")
 	assert.Equal(t, webKeys("IMPACTED_PARTIES"), optionKeys(rightsParties), "IMPACTED_PARTIES")
+
+	// Benefit taxonomies are plain key lists mapped into options.
+	listKeys := func(name string) []string {
+		m := regexp.MustCompile(`(?s)export const ` + name + ` = \[(.*?)\]\.map`).FindSubmatch(body)
+		if m == nil {
+			return nil
+		}
+		var out []string
+		for _, k := range regexp.MustCompile(`'([^']+)'`).FindAllSubmatch(m[1], -1) {
+			out = append(out, string(k[1]))
+		}
+		return out
+	}
+	if web := listKeys("BENEFIT_ENABLERS"); web != nil {
+		assert.Equal(t, web, optionKeys(rightsBenefitEnablers), "BENEFIT_ENABLERS")
+		assert.Equal(t, listKeys("BENEFIT_VECTORS"), optionKeys(rightsBenefitVectors), "BENEFIT_VECTORS")
+	}
 }
 
 func TestRiskFrameworkLookupServesOptionKeys(t *testing.T) {
@@ -85,7 +102,8 @@ func TestRiskFrameworkLookupServesOptionKeys(t *testing.T) {
 		assert.Contains(t, out["parties"], map[string]any{"key": "employeesWorkers", "label": "Employees / Workers"})
 		assert.Contains(t, out["triggersHarm"], map[string]any{"key": "modelDrift", "label": "Model Drift"})
 		assert.Contains(t, out["vectorsHarm"], map[string]any{"key": "scaleAutomation", "label": "Scale & Automation"})
-		assert.Equal(t, []any{}, out["triggersBenefit"])
+		assert.Contains(t, out["triggersBenefit"], map[string]any{"key": "consistencyAtScale", "label": "Consistency at Scale"})
+		assert.Contains(t, out["vectorsBenefit"], map[string]any{"key": "scaleReach", "label": "Scale & Reach"})
 		assert.Len(t, out["chapters"], len(rightsChapters))
 	})
 
@@ -145,6 +163,9 @@ func TestRiskScenarioOptionsAreCheckedAgainstTheFramework(t *testing.T) {
 			"rights": []any{"humanDignity", "nonDiscrimination"}, "vulnerableGroups": `["childrenMinors"]`,
 			"impactedParties": []any{"employeesWorkers"}, "triggerTypes": []any{"modelDrift"}, "harmVectors": []any{"scaleAutomation"},
 		}},
+		{"rights: benefit enablers and vectors", map[string]any{
+			"kind": "benefit", "triggerTypes": []any{"consistencyAtScale"}, "harmVectors": []any{"scaleReach"},
+		}},
 		{"custom harm: option labels", map[string]any{
 			"framework": "cbd", "rights": []any{"Habitat"}, "vulnerableGroups": []any{"Indigenous peoples"},
 			"impactedParties": []any{"Local communities"}, "triggerTypes": []any{"Land clearing"}, "harmVectors": []any{"Runoff"},
@@ -175,7 +196,7 @@ func TestRiskScenarioOptionsAreCheckedAgainstTheFramework(t *testing.T) {
 			`rights holds "made-up", not an option key of the "rights" framework's values; call system_project_risk_framework_lookup with handle "rights"`},
 		{"rights: a label instead of the key", map[string]any{"vulnerableGroups": []any{"Children & Minors"}},
 			`vulnerableGroups holds "Children & Minors"`},
-		{"rights: a benefit trigger, which the taxonomy has none of", map[string]any{"kind": "benefit", "triggerTypes": []any{"modelDrift"}},
+		{"rights: a harm trigger on a benefit scenario", map[string]any{"kind": "benefit", "triggerTypes": []any{"modelDrift"}},
 			`the "rights" framework's triggersBenefit`},
 		{"custom: a built-in key", map[string]any{"framework": "cbd", "rights": []any{"humanDignity"}},
 			`rights holds "humanDignity", not an option key of the "cbd" framework's values; call system_project_risk_framework_lookup with riskFrameworkID "41"`},
