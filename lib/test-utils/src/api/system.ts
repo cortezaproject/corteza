@@ -39,6 +39,11 @@ export type MockSystemAPI = {
   projectSensitiveDataCreate: MockFn
   projectSensitiveDataUpdate: MockFn
   projectSensitiveDataDelete: MockFn
+  projectRiskFrameworkList: MockFn
+  projectRiskFrameworkRead: MockFn
+  projectRiskFrameworkCreate: MockFn
+  projectRiskFrameworkUpdate: MockFn
+  projectRiskFrameworkDelete: MockFn
   projectAiSystemList: MockFn
   projectAiSystemRead: MockFn
   projectAiSystemCreate: MockFn
@@ -102,6 +107,13 @@ export function createMockSystemAPI(overrides: Partial<MockSystemAPI> = {}): Moc
     projectSensitiveDataCreate: vi.fn().mockResolvedValue({ projectSensitiveDataID: '1' }),
     projectSensitiveDataUpdate: vi.fn().mockResolvedValue({ projectSensitiveDataID: '1' }),
     projectSensitiveDataDelete: vi.fn().mockResolvedValue({}),
+
+    // Project risk frameworks.
+    projectRiskFrameworkList: vi.fn().mockResolvedValue(listResult()),
+    projectRiskFrameworkRead: vi.fn().mockResolvedValue({ projectRiskFrameworkID: '1' }),
+    projectRiskFrameworkCreate: vi.fn().mockResolvedValue({ projectRiskFrameworkID: '1' }),
+    projectRiskFrameworkUpdate: vi.fn().mockResolvedValue({ projectRiskFrameworkID: '1' }),
+    projectRiskFrameworkDelete: vi.fn().mockResolvedValue({}),
 
     // AI systems + FRIA risk scenarios (persisted 2026-07-30). The create/
     // update mocks echo back an id so the store's mappers, which key their

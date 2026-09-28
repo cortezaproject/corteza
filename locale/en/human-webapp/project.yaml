@@ -1783,6 +1783,167 @@ console:
       anonymise: Anonymise
       provider-deletion: Provider-side deletion on request
       manual: Manual on request
+  risk:
+    search: Search scenarios…
+    addHarm: Harm scenario
+    addBenefit: Benefit scenario
+    empty: No scenarios under this framework yet. Add a harm or a benefit scenario.
+    back: All scenarios
+    untitled: Untitled scenario
+    delete: Delete scenario
+    deleteConfirm: Delete the scenario “{title}”?
+    noDescription: No description yet.
+    noOptions: This framework offers no options here yet. Edit the framework to add some.
+    unknownOption: Not one of this framework's options; kept as it was recorded.
+    kinds:
+      harm: Harm
+      benefit: Benefit
+    parts:
+      drafted:
+        title: Drafted here, first
+        text: Scenarios start from the policies in this stage and from the project's purpose as set out in Setup.
+      reevaluated:
+        title: Re-evaluated in Govern
+        text: Once the application is built and its AI systems are defined, each scenario is re-assessed and attributed to the systems it concerns.
+      shared:
+        title: One shared risk register
+        text: This is the same set of scenarios as Govern › Risk Scenarios. A change made in one appears in the other.
+    rights:
+      name: EU Fundamental Rights
+      short: Fundamental Rights
+      subtitle: EU Charter, ECHR and GDPR rights, assessed per scenario.
+      framing:
+        harm: “A job applicant from a minority ethnic background is scored lower by the CV screening model because the training data over-represented candidates from one demographic, causing systematic under-ranking — with no human review triggered for low-scoring cases.”
+        benefit: “An applicant who writes in a non-dominant language receives the same quality of assessment as any other, because the model normalises language before scoring — shortening decision time from nine days to two while a reviewer confirms every rejection.”
+    fields:
+      title: Scenario title
+      description: Scenario description
+      severity:
+        harm: Potential severity
+        benefit: Potential magnitude
+      triggerDescription:
+        harm: How the trigger shows up in this system
+        benefit: How the enabler works in this system
+      parties:
+        harm: Impacted parties
+        benefit: Benefiting parties
+      groups: Priority groups
+      groupsNotes: Notes on the priority groups
+      vectorsDescription: How the AI does it here
+    severity:
+      harm:
+        low:
+          label: Low
+          blurb: Minor inconvenience; easily remedied; no lasting harm.
+        medium:
+          label: Medium
+          blurb: Moderate impact; temporarily limiting; remediable.
+        high:
+          label: High
+          blurb: Significant harm; lasting effects on people or commitments.
+        critical:
+          label: Critical
+          blurb: Severe or irreversible harm; dignity, life or enforcement at stake.
+      benefit:
+        low:
+          label: Minor
+          blurb: Small convenience gain; no material change in outcomes.
+        medium:
+          label: Moderate
+          blurb: Measurable improvement for a defined group.
+        high:
+          label: Significant
+          blurb: Substantial gain in access, accuracy or fairness.
+        critical:
+          label: Transformative
+          blurb: Materially changes what can be achieved in practice.
+    sections:
+      description:
+        harm:
+          title: Harm scenario description
+          text: Describe the harm as a narrative — what goes wrong, who is affected and what the consequence is — then rate its potential severity.
+        benefit:
+          title: Benefit scenario description
+          text: Describe the benefit as a narrative — what improves, who gains and what the outcome is — then rate its potential magnitude.
+      trigger:
+        harm:
+          title: Trigger
+          text: What condition or event causes this harm? Select every trigger that applies, then describe how it manifests in this system.
+        benefit:
+          title: Enabler
+          text: What capability or condition produces this benefit? Select every enabler that applies, then describe how it works in this system.
+      parties:
+        harm:
+          title: Impacted parties and priority groups
+          text: Who is directly and indirectly affected, and which groups need heightened attention.
+        benefit:
+          title: Benefiting parties and priority groups
+          text: Who gains directly and indirectly, and which groups' inclusion should be verified rather than assumed.
+      values:
+        harm:
+          title: Impacted fundamental rights
+          text: Select every right this scenario may infringe, limit or put at risk.
+        benefit:
+          title: Rights advanced
+          text: Select every right this scenario measurably advances.
+      commitments:
+        harm:
+          title: Impacted commitments
+          text: Select every commitment this scenario may set back or put at risk.
+        benefit:
+          title: Commitments advanced
+          text: Select every commitment this scenario measurably advances.
+      vectors:
+        harm:
+          title: Where AI enables or amplifies the harm
+          text: AI can produce, scale and entrench harm in ways a manual process would not. Select the vectors that apply.
+        benefit:
+          title: Where AI creates or amplifies the benefit
+          text: Select where the AI does something a manual process could not — the vectors that create the gain.
+    framework:
+      new: New framework
+      edit: Edit framework
+      view: View framework
+      newTitle: New scenario framework
+      editTitle: Edit scenario framework
+      delete: Delete framework
+      deleteConfirm: Delete the framework “{name}”? A framework that scenarios are written against cannot be deleted.
+      lead: A framework is the structure harm and benefit scenarios are written against — the commitments to assess, the parties and priority groups affected, and the triggers and vectors that start and amplify a scenario.
+      handleHint: Scenarios name their framework by this handle; it cannot be changed later.
+      groups:
+        commitments: Commitments
+        people: Parties and priority groups
+        harm: Harm scenarios
+        benefit: Benefit scenarios
+      fields:
+        name: Name
+        handle: Handle
+        short: Short name
+        subtitle: Subtitle
+        chapters: Chapters
+        values: Commitments
+        parties: Parties
+        groups: Priority groups
+        triggersHarm: Triggers
+        vectorsHarm: Harm vectors
+        framingHarm: Good harm scenario framing
+        triggersBenefit: Enablers
+        vectorsBenefit: Benefit vectors
+        framingBenefit: Good benefit scenario framing
+      hints:
+        chapters: One chapter per line.
+        values: "One per line: chapter | commitment | reference."
+        parties: One party per line.
+        groups: "One per line: group — why it needs attention."
+        triggersHarm: "One per line: trigger — what it means."
+        vectorsHarm: "One per line: vector — what it means."
+        framingHarm: An example of a well-framed harm scenario, shown to whoever writes one.
+        triggersBenefit: "One per line: enabler — what it means."
+        vectorsBenefit: "One per line: vector — what it means."
+        framingBenefit: An example of a well-framed benefit scenario, shown to whoever writes one.
+      placeholders:
+        name: e.g. UK GDPR
+        short: e.g. UK GDPR
   sections:
     members: Project roles and members
     gates: Approval Gates

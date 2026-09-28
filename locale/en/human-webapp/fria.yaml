@@ -545,3 +545,53 @@ vectors:
   descriptionPlaceholder: >-
     Describe specifically how this AI system enables or amplifies the harm — connecting the
     selected vectors to the concrete features of this deployment…
+benefitEnablers:
+  consistencyAtScale:
+    label: Consistency at Scale
+    description: Every case is assessed against the same criteria, removing the variance of individual human judgement.
+  speedToDecision:
+    label: Speed to Decision
+    description: Decisions that took days are returned in minutes, shortening the time people spend in uncertainty.
+  patternDetection:
+    label: Pattern Detection
+    description: Signals too diffuse for manual review are surfaced early enough to act on.
+  languageLiteracyAccess:
+    label: Language & Literacy Access
+    description: Material is understood and answered in the person’s own language and reading level.
+  continuousMonitoring:
+    label: Continuous Monitoring
+    description: Conditions are checked continuously rather than at periodic review points.
+  humanTimeReleased:
+    label: Human Time Released
+    description: Routine work is absorbed so skilled staff spend their time on the cases that need judgement.
+  personalisedSupport:
+    label: Personalised Support
+    description: Guidance adapts to the individual’s circumstances instead of a single generic path.
+  costReduction:
+    label: Cost Reduction
+    description: A lower cost per case makes the service viable for groups it previously could not reach.
+benefitVectors:
+  scaleReach:
+    label: Scale & Reach
+    description: The same quality of assessment is extended to every case, including those a manual process would never reach.
+  consistencyNonArbitrariness:
+    label: Consistency & Non-arbitrariness
+    description: Like cases are treated alike, removing the arbitrariness of who happened to review a file.
+  earlyDetection:
+    label: Early Detection
+    description: Problems are surfaced while they are still cheap and reversible to fix.
+  accessibility:
+    label: Accessibility
+    description: People who could not previously use the service — by language, literacy, or disability — can now do so independently.
+  explanationAid:
+    label: Explanation Aid
+    description: The system produces a plain-language account of its reasoning that a person can check and contest.
+  resourceTargeting:
+    label: Resource Targeting
+    description: Scarce human capacity is directed to the cases where it changes the outcome.
+  humanAttentionFreed:
+    label: Human Attention Freed
+    description: Removing routine work restores the professional discretion the process depends on.
+  continuity:
+    label: Continuity
+    description: Coverage no longer lapses between periodic reviews.
