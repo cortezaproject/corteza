@@ -1,0 +1,152 @@
+// Sensitive Data Register: vocabulary and the mapping between an API row and
+// the flat entry the register edits. Keys are persisted; labels resolve under
+// `project.console.sensitiveData`. A stored value outside these lists is kept
+// and shown as written.
+
+export const SD_CATEGORIES = [
+  'personal',
+  'special-category',
+  'financial',
+  'credentials',
+  'derived',
+  'commercial',
+]
+
+export const SD_LEVELS = ['public', 'internal', 'confidential', 'restricted']
+
+export const SD_STATUSES = ['draft', 'under-review', 'active', 'retired']
+
+export const LOCATION_KINDS = [
+  { key: 'database-field', icon: 'pi pi-database' },
+  { key: 'uploaded-file', icon: 'pi pi-file' },
+  { key: 'form', icon: 'pi pi-list' },
+  { key: 'log', icon: 'pi pi-book' },
+  { key: 'agent-memory', icon: 'pi pi-microchip-ai' },
+  { key: 'prompt', icon: 'pi pi-comment' },
+  { key: 'output', icon: 'pi pi-reply' },
+  { key: 'external-connection', icon: 'pi pi-link' },
+]
+
+export const REGIONS = ['eu-central-1', 'eu-west-1', 'eu-north-1', 'us-east-1', 'On premises']
+
+export const PERSISTENCE = ['persistent', 'cached', 'transient', 'archived']
+
+export const DELETION = [
+  'scheduled-hard-delete',
+  'archive-then-delete',
+  'secure-overwrite',
+  'anonymise',
+  'provider-deletion',
+  'manual',
+]
+
+// Colour of a sensitivity level, as a StatusPill tone.
+export const LEVEL_TONE = {
+  public: 'live',
+  internal: 'draft',
+  confidential: 'governance',
+  restricted: 'high',
+}
+
+export const STATUS_TONE = {
+  draft: 'draft',
+  'under-review': 'governance',
+  active: 'live',
+  retired: 'archive',
+}
+
+// `list` plus `value` when a record holds something outside it.
+export const withValue = (list, value) => (value && !list.includes(value) ? [...list, value] : list)
+
+const id = v => (v && v !== '0' ? String(v) : '')
+
+export const newLocationId = () => `loc-${Math.random().toString(36).slice(2, 8)}`
+
+export const blankLocation = () => ({
+  id: newLocationId(),
+  kind: LOCATION_KINDS[0].key,
+  place: '',
+  field: '',
+  region: '',
+  persistence: PERSISTENCE[0],
+})
+
+export const blankEntry = () => ({
+  id: null,
+  name: '',
+  category: SD_CATEGORIES[0],
+  level: 'confidential',
+  status: 'draft',
+  ownerID: '',
+  subject: '',
+  description: '',
+  purpose: '',
+  source: '',
+  reviewedAt: null,
+  locations: [],
+  roles: [],
+  retention: '',
+  deletion: '',
+  controls: [],
+  recipients: [],
+  countries: [],
+  createdAt: null,
+  updatedAt: null,
+  updatedBy: '',
+})
+
+export const sensitiveDataFromApi = raw => {
+  const m = raw.meta || {}
+  return {
+    id: String(raw.projectSensitiveDataID),
+    name: raw.name || '',
+    category: raw.category || '',
+    level: raw.level || '',
+    status: raw.status || 'draft',
+    ownerID: id(raw.ownerID),
+    subject: m.subject || '',
+    description: m.description || '',
+    purpose: m.purpose || '',
+    source: m.source || '',
+    reviewedAt: m.reviewedAt || null,
+    locations: (m.locations || []).map(l => ({
+      id: l.id || newLocationId(),
+      kind: l.kind || '',
+      place: l.place || '',
+      field: l.field || '',
+      region: l.region || '',
+      persistence: l.persistence || '',
+    })),
+    roles: m.roles || [],
+    retention: m.retention || '',
+    deletion: m.deletion || '',
+    controls: m.controls || [],
+    recipients: m.recipients || [],
+    countries: m.countries || [],
+    createdAt: raw.createdAt || null,
+    updatedAt: raw.updatedAt || null,
+    updatedBy: id(raw.updatedBy) || id(raw.createdBy),
+  }
+}
+
+// The fields a save writes; also what decides whether an entry has changed.
+export const sensitiveDataPayload = e => ({
+  name: e.name.trim(),
+  category: e.category,
+  level: e.level,
+  status: e.status,
+  ownerID: e.ownerID || '0',
+  subject: e.subject,
+  description: e.description,
+  purpose: e.purpose,
+  source: e.source,
+  ...(e.reviewedAt ? { reviewedAt: e.reviewedAt } : {}),
+  locations: e.locations.map(l => ({ ...l })),
+  roles: [...e.roles],
+  retention: e.retention,
+  deletion: e.deletion,
+  controls: [...e.controls],
+  recipients: [...e.recipients],
+  countries: [...e.countries],
+  ...(e.updatedAt ? { updatedAt: e.updatedAt } : {}),
+})

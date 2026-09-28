@@ -32,3 +32,10 @@ export const formatDate = (iso, locale) => {
     minute: '2-digit',
   })
 }
+
+// "28 Sep 2026" for an ISO timestamp; unset reads as nothing.
+export const formatDay = (iso, locale) => {
+  const at = iso ? new Date(iso) : null
+  if (!at || !(at.getTime() > 0)) return ''
+  return at.toLocaleDateString(locale, { day: '2-digit', month: 'short', year: 'numeric' })
+}

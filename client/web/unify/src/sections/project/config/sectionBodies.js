@@ -5,6 +5,9 @@ import { defineAsyncComponent } from 'vue'
 const BODIES = {
   context: {
     policies: defineAsyncComponent(() => import('../components/policies/PolicyRegister.vue')),
+    sensitiveData: defineAsyncComponent(
+      () => import('../components/sensitiveData/SensitiveDataRegister.vue'),
+    ),
   },
 }
 

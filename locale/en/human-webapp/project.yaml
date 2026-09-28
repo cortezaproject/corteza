@@ -1623,11 +1623,13 @@ console:
     loadFailed: This register could not be loaded
     notFound: This record does not exist, or it has been deleted.
     noOwner: No owner
+    removeTag: Remove {tag}
   register:
     all: All
     allStatuses: All statuses
     shown: '{shown} of {total} shown'
     none: Nothing matches these filters.
+    clear: Clear filters
     created: Created {when}
     updated: Updated {when} by {who}
     unsaved: Not saved yet. Fill in the fields and save to add it to the register.
@@ -1678,6 +1680,109 @@ console:
       appVersion: Applied to another project version
       ownerID: Owner changed
       body: Content edited
+  sensitiveData:
+    new: New entry
+    search: Search the register…
+    allCategories: All categories
+    empty: The register is empty. Add one entry per kind of sensitive data this project touches.
+    back: The register
+    untitled: Unnamed data
+    delete: Delete entry
+    deleteConfirm: Delete “{name}” from the register?
+    noDescription: No description yet.
+    noRetention: No retention rule
+    locationCount: 'No locations | 1 location | {count} locations'
+    reviewedOn: reviewed {when}
+    neverReviewed: Never reviewed
+    markReviewed: Mark reviewed today
+    noLocations: No locations recorded yet. Add one row for every place this data is stored, passed or shown.
+    addLocation: Add a location
+    removeLocation: Remove this location
+    parts:
+      entry:
+        title: The entry
+        text: What the data is, whose it is, why it is processed, and who owns the entry.
+      locations:
+        title: Where it appears
+        text: "Every place it lands: a database field, an uploaded file, a form, a log, agent memory, a prompt, an output or an external connection."
+      handling:
+        title: How it is handled
+        text: Who may access it, how long it is kept, how it is deleted and protected, and who it is shared with.
+    fields:
+      name: Name
+      description: Description
+      category: Data category
+      level: Sensitivity level
+      subject: Data subject category
+      source: Source
+      purpose: Purpose
+      status: Status
+      owner: Owner
+      reviewed: Last reviewed
+      roles: Roles with access
+      controls: Protection controls
+      recipients: Recipients it is shared with
+      countries: Countries it is transferred to
+      retention: Retention rule
+      deletion: Deletion method
+    placeholders:
+      name: What this data is called
+      description: What it contains, in plain words
+      subject: Whose data it is
+      source: Where it comes from
+      purpose: Why it is processed
+      roles: Add a role and press Enter
+      controls: Add a control and press Enter
+      recipients: Add a recipient and press Enter
+      countries: Add a country and press Enter
+      retention: How long it is kept, and from when
+      deletion: How it is deleted
+    location:
+      kind: Component type
+      place: Component
+      placePlaceholder: Module, agent or connection
+      field: Field path
+      fieldPlaceholder: e.g. customer.email
+      region: Storage region
+      persistence: Persistence
+    categories:
+      personal: Personal data
+      special-category: Special category data
+      financial: Financial data
+      credentials: Credentials and secrets
+      derived: Derived and inferred data
+      commercial: Commercially sensitive data
+    levels:
+      public: Public
+      internal: Internal
+      confidential: Confidential
+      restricted: Restricted
+    statuses:
+      draft: Draft
+      under-review: Under review
+      active: Active
+      retired: Retired
+    locationKinds:
+      database-field: Database field
+      uploaded-file: Uploaded file
+      form: Form
+      log: Log
+      agent-memory: Agent memory
+      prompt: Prompt
+      output: Output
+      external-connection: External connection
+    persistence:
+      persistent: Persistent
+      cached: Cached
+      transient: Transient
+      archived: Archived
+    deletion:
+      scheduled-hard-delete: Scheduled hard delete
+      archive-then-delete: Archive then delete
+      secure-overwrite: Secure overwrite
+      anonymise: Anonymise
+      provider-deletion: Provider-side deletion on request
+      manual: Manual on request
   sections:
     members: Project roles and members
     gates: Approval Gates
