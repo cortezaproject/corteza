@@ -448,6 +448,11 @@ var resourceScopeExemptPrefixes = []string{
 	"system_auth_client_",
 	"system_application_",
 	"system_reminder_",
+	// A project and the records it holds — policies, the sensitive-data
+	// register, risk scenarios — carry no compose dimension of their own: the
+	// service gates every call on the project itself, and writes are refused
+	// on anything but a draft.
+	"system_project_",
 }
 
 // IsClassified reports whether a tool has been given a resource mapping or been

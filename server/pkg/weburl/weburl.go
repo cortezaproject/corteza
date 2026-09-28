@@ -145,6 +145,11 @@ func CustomApplication(applicationID uint64) string {
 	return idPath(applicationID, "/app/%d")
 }
 
+// Project is the project's governance console, which opens on its first stage.
+func Project(projectID uint64) string {
+	return idPath(projectID, "/projects/%d")
+}
+
 // AuthClient is the auth client's admin record.
 func AuthClient(authClientID uint64) string {
 	return idPath(authClientID, "/admin/system/auth-clients/%d")

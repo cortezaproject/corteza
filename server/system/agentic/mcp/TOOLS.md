@@ -15,7 +15,7 @@ rather than to Human, and are added to the MCP server directly
 (`pkg/mcpkit/server.go`, `registerMetaTools`). A `tools/list` returns them
 too, so a live listing is two longer than this table.
 
-## Registered tools (125)
+## Registered tools (127)
 
 | Tool | Group | Risk | Surface |
 |---|---|---|---|
@@ -54,7 +54,6 @@ too, so a live listing is two longer than this table.
 | `compose_namespace_create` | configuring | write | both |
 | `compose_namespace_delete` | configuring | destructive | both |
 | `compose_namespace_lookup` | configuring, usage | read | both |
-| `compose_namespace_undelete` | configuring | write | both |
 | `compose_namespace_update` | configuring | write | both |
 | `compose_page_block_schema` | configuring | read | both |
 | `compose_page_create` | configuring | write | both |
@@ -108,6 +107,9 @@ too, so a live listing is two longer than this table.
 | `system_permission_lookup` | configuring | read | both |
 | `system_permission_revoke` | configuring | destructive | both |
 | `system_permission_schema` | configuring | read | both |
+| `system_project_create` | configuring | write | both |
+| `system_project_lookup` | configuring | read | both |
+| `system_project_update` | configuring | write | both |
 | `system_reminder_create` | usage | write | both |
 | `system_reminder_delete` | usage | destructive | both |
 | `system_reminder_dismiss` | usage | write | both |
@@ -157,9 +159,9 @@ Present in the table above, but not on every instance.
 
 | Dimension | Value | Tools |
 |---|---|---|
-| group | configuring | 101 |
+| group | configuring | 103 |
 | group | configuring, usage | 4 |
 | group | usage | 20 |
 | risk | destructive | 19 |
-| risk | read | 34 |
-| risk | write | 72 |
+| risk | read | 35 |
+| risk | write | 73 |

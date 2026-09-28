@@ -72,6 +72,7 @@ func buildRegistry(t *testing.T) *hmcp.Registry {
 	sysAgentic.AgentHandler(reg)
 	sysAgentic.LlmProviderHandler(reg)
 	sysAgentic.ChatbotHandler(reg)
+	sysAgentic.ProjectHandler(reg)
 	sysAgentic.DiscoveryHandler(reg, "http://discovery.invalid", stubSigner{})
 
 	return reg
@@ -406,7 +407,7 @@ func TestRegistryMatchesBootWiring(t *testing.T) {
 		"ChartHandler(", "PageLayoutHandler(", "TAQHandler(", "WorkflowHandler(", "TriggerHandler(", "EventTypeHandler(", "ConstructHandler(", "ReminderHandler(",
 		"DiscoveryHandler(", "UserHandler(", "UserGroupHandler(", "RoleHandler(", "PermissionHandler(",
 		"AuthClientHandler(", "ApplicationHandler(", "ThemeHandler(", "SkillHandler(",
-		"AgentHandler(", "ChatbotHandler(", "LlmProviderHandler(",
+		"AgentHandler(", "ChatbotHandler(", "LlmProviderHandler(", "ProjectHandler(",
 	} {
 		assert.Containsf(t, src, ctor,
 			"buildRegistry wires %s but boot_levels.go does not; one of them is wrong", ctor)
@@ -424,7 +425,7 @@ func TestRegistryMatchesBootWiring(t *testing.T) {
 		"PermissionHandler": true,
 		"AuthClientHandler": true, "ApplicationHandler": true, "ThemeHandler": true,
 		"SkillHandler": true, "AgentHandler": true, "ChatbotHandler": true,
-		"LlmProviderHandler": true,
+		"LlmProviderHandler": true, "ProjectHandler": true,
 	}
 	for _, line := range strings.Split(src, "\n") {
 		for _, prefix := range []string{"cmpAgentic.", "autoAgentic.", "sysAgentic."} {

@@ -1,0 +1,144 @@
+package agentic
+
+import (
+	"context"
+	"errors"
+	"testing"
+
+	hmcp "github.com/crusttech/human/server/pkg/mcpkit"
+	sysTypes "github.com/crusttech/human/server/system/types"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+func TestProjectHandlerRegistersTools(t *testing.T) {
+	reg := &stubRegistrar{}
+	ProjectHandler(reg)
+
+	wantRisk := map[string]hmcp.Risk{
+		"system_project_lookup": hmcp.RiskRead,
+		"system_project_create": hmcp.RiskWrite,
+		"system_project_update": hmcp.RiskWrite,
+	}
+	require.Len(t, reg.tools, len(wantRisk))
+	for _, tool := range reg.tools {
+		risk, ok := wantRisk[tool.Name]
+		require.True(t, ok, "unexpected tool %q", tool.Name)
+		assert.Equal(t, risk, hmcp.RiskOf(tool), tool.Name)
+		assert.Equal(t, []hmcp.Group{hmcp.GroupConfiguring}, hmcp.GroupsOf(tool), tool.Name)
+	}
+
+	// Approving, publishing and branching are human actions in the console.
+	// Asserted so nobody adds one by pattern-matching the REST surface.
+	for _, name := range []string{
+		"system_project_delete",
+		"system_project_publish",
+		"system_project_approve",
+		"system_project_create_revision",
+	} {
+		_, ok := reg.byName(name)
+		assert.False(t, ok, name)
+	}
+}
+
+func TestProjectLookupContract(t *testing.T) {
+	reg := &stubRegistrar{}
+	ProjectHandler(reg)
+
+	lookup, ok := reg.byName("system_project_lookup")
+	require.True(t, ok)
+	assert.NotContains(t, lookup.InputSchema.Required, "projectID")
+	assert.NotContains(t, lookup.InputSchema.Required, "handle")
+
+	for _, p := range []string{"limit", "pageCursor", "query", "status"} {
+		assert.Contains(t, lookup.InputSchema.Properties, p)
+	}
+
+	create, ok := reg.byName("system_project_create")
+	require.True(t, ok)
+	assert.Equal(t, []string{"name"}, create.InputSchema.Required)
+
+	update, ok := reg.byName("system_project_update")
+	require.True(t, ok)
+	assert.Equal(t, []string{"projectID"}, update.InputSchema.Required)
+}
+
+// withProjects swaps the project loader for a fixed set.
+func withProjects(t *testing.T, pp ...*sysTypes.Project) {
+	t.Helper()
+	orig := findProject
+	t.Cleanup(func() { findProject = orig })
+
+	findProject = func(_ context.Context, id uint64) (*sysTypes.Project, error) {
+		for _, p := range pp {
+			if p.ID == id {
+				return p, nil
+			}
+		}
+		return nil, errors.New("project not found")
+	}
+}
+
+func TestRequireDraftProject(t *testing.T) {
+	ctx := context.Background()
+	withProjects(t,
+		&sysTypes.Project{ID: 1, Status: sysTypes.ProjectStatusDraft, Meta: sysTypes.ProjectMeta{Short: "Claims triage"}},
+		&sysTypes.Project{ID: 2, Status: sysTypes.ProjectStatusActive, Meta: sysTypes.ProjectMeta{Short: "Claims triage"}},
+		&sysTypes.Project{ID: 3, Status: sysTypes.ProjectStatusDeprecated, Handle: "old-claims"},
+		&sysTypes.Project{ID: 4, Status: sysTypes.ProjectStatusArchived},
+	)
+
+	t.Run("a draft passes and comes back loaded", func(t *testing.T) {
+		p, err := requireDraftProject(ctx, 1)
+		require.NoError(t, err)
+		assert.Equal(t, uint64(1), p.ID)
+	})
+
+	t.Run("a published revision is refused with the way forward", func(t *testing.T) {
+		p, err := requireDraftProject(ctx, 2)
+		require.Error(t, err)
+		assert.Nil(t, p)
+		assert.Equal(t,
+			`project "Claims triage" (active) is not a draft; Claude may only change drafts — ask the owner to create a new revision in the console`,
+			err.Error())
+	})
+
+	t.Run("the name falls back to the handle, then the ID", func(t *testing.T) {
+		_, err := requireDraftProject(ctx, 3)
+		require.Error(t, err)
+		assert.Contains(t, err.Error(), `project "old-claims" (deprecated) is not a draft`)
+
+		_, err = requireDraftProject(ctx, 4)
+		require.Error(t, err)
+		assert.Contains(t, err.Error(), "project 4 (archived) is not a draft")
+	})
+
+	t.Run("a project that cannot be loaded says so", func(t *testing.T) {
+		_, err := requireDraftProject(ctx, 99)
+		require.Error(t, err)
+		assert.Contains(t, err.Error(), "project lookup failed")
+	})
+}
+
+func TestNewProjectDetail(t *testing.T) {
+	d := newProjectDetail(&sysTypes.Project{
+		ID:               20,
+		ProjectID:        10,
+		ParentRevisionID: 15,
+		Revision:         3,
+		Status:           sysTypes.ProjectStatusDraft,
+		Config:           sysTypes.ProjectConfig{NamespaceID: 77},
+		Meta:             sysTypes.ProjectMeta{Short: "Claims triage", Description: "Routes claims"},
+	})
+
+	assert.Equal(t, "20", d.ProjectID)
+	assert.Equal(t, "10", d.RootProjectID)
+	assert.Equal(t, "15", d.ParentRevisionID)
+	assert.Equal(t, "77", d.NamespaceID)
+	assert.Equal(t, "Claims triage", d.Name)
+
+	// An original is its own chain root, and has no parent.
+	orig := newProjectDetail(&sysTypes.Project{ID: 10})
+	assert.Equal(t, "10", orig.RootProjectID)
+	assert.Empty(t, orig.ParentRevisionID)
+}

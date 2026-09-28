@@ -478,6 +478,7 @@ func (app *HumanApp) InitServices(ctx context.Context) (err error) {
 	sysAgentic.AgentHandler(sysService.DefaultMCPRegistry)
 	sysAgentic.LlmProviderHandler(sysService.DefaultMCPRegistry)
 	sysAgentic.ChatbotHandler(sysService.DefaultMCPRegistry)
+	sysAgentic.ProjectHandler(sysService.DefaultMCPRegistry)
 
 	// The skill library is embedded, so a failure to load it is a build-time
 	// mistake in a markdown file rather than a runtime condition. The tool is

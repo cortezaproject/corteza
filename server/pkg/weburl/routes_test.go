@@ -40,6 +40,7 @@ var table = []struct {
 	{"application", Application(12), "/admin/system/applications/:applicationID"},
 	{"custom application", CustomApplication(12), "/app/:applicationID"},
 	{"auth client", AuthClient(12), "/admin/system/auth-clients/:authClientID"},
+	{"project", Project(12), "/projects/:projectId"},
 }
 
 // sectionPrefix is what a section's index.js prepends to its own absolute

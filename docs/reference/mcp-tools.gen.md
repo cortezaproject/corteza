@@ -955,6 +955,46 @@ List every permission that can be granted: each resource type, the shape of its 
 | `component` | string |  | Narrow to one component. Omit for all three. |
 | `resourceType` | string |  | Narrow to one resource type. Either the full form ("corteza::compose:module") or the bare tail ("module"). Case-insensitive. A value matching nothing answers with every known type rather than an empty result. |
 
+### `system_project_create` {#system_project_create}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/configuring`.
+
+Create a project: a new draft governed application, with its own compose namespace created alongside it. Takes a name and a description only — every other setting is made in the console. The result carries 'namespaceID': build the project's modules, pages, automations, agents and chatbots inside that namespace, never in a new one. Read the project_setup skill first (system_skill_lookup {"skill": "project_setup"}) — it is the order a project is built in. Approving and publishing a project are human actions in the console and have no tool.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `name` | string | Yes | Display name of the project. |
+| `description` | string |  | What the application does and for whom, in a paragraph. |
+| `handle` | string |  | Optional unique handle, lower-case letters, digits, '-' and '_'. Also becomes the namespace slug. |
+
+### `system_project_lookup` {#system_project_lookup}
+
+<Badge type="tip" text="Reads" /> Listed under `/api/mcp/configuring`.
+
+Look up a project — a governed application with its own namespace, policies, sensitive-data register and risk scenarios — or list projects. Provide 'projectID' or 'handle' to fetch one, which returns its status, revision, approval status and the 'namespaceID' its modules, pages, automations, agents and chatbots are built in. Omit both to list, which returns a compact row per revision. A project is a revision chain: 'draft' is the one revision that can still change, 'active' is the published one. Only a draft may be changed through these tools. A project is not a project task, feature or incident — those are separate families.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `handle` | string |  | Project handle, to fetch one project by it. Most projects have none; prefer projectID. |
+| `headsOnly` | boolean |  | List one row per revision chain: its newest revision, which is the draft whenever one exists. |
+| `limit` | string |  | Maximum results, default 50, capped at 200. |
+| `pageCursor` | string |  | Cursor from a previous response, to fetch the next page. |
+| `projectID` | string |  | Project ID as a string, to prevent precision loss. Omit (with 'handle') to list instead. |
+| `query` | string |  | List filter: matches the project's name or handle. |
+| `status` | string |  | List filter: only revisions in this status — draft, active, deprecated, archived, suspended. |
+
+### `system_project_update` {#system_project_update}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/configuring`.
+
+Change a draft project's name or description. Omit a field to leave it unchanged. Refused for any project that is not a draft: a published ('active') revision is changed by its owner creating a new revision in the console, and Claude writes only to that draft. Status, approval and namespace cannot be changed here.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `projectID` | string | Yes | ID of the draft project, as a string. |
+| `description` | string |  | New description. Empty clears it. |
+| `name` | string |  | New display name. Cannot be emptied. |
+
 ### `system_reminder_create` {#system_reminder_create}
 
 <Badge type="warning" text="Writes" /> Listed under `/api/mcp/usage`.
