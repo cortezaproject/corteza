@@ -1,6 +1,6 @@
 ---
 name: project_setup
-description: What a project is and how to build one — the draft-only rule, the project's own namespace, and the staged setup interview (purpose, policies, sensitive data, risk scenarios) that comes before Build.
+description: What a project is and how to build one — the draft-only rule, the project's own namespace, and the staged setup interview (purpose, policies, sensitive data, risk frameworks and scenarios) that comes before Build.
 triggers:
   - system_project_lookup
   - system_project_create
@@ -17,6 +17,11 @@ triggers:
   - system_project_risk_scenario_create
   - system_project_risk_scenario_update
   - system_project_risk_scenario_delete
+  - system_project_risk_framework_lookup
+  - system_project_risk_framework_create
+  - system_project_risk_framework_update
+  - system_project_risk_framework_delete
+  - system_project_member_lookup
 ---
 
 # Projects
@@ -38,6 +43,7 @@ A project is a revision chain. A new project is a `draft`; publishing makes it `
 - **Never approve, publish or branch a revision.** Those are human actions in the console, and there are no tools for them. When the work is ready, tell the user it is ready for their review and approval.
 - **A project's build lives in its namespace.** `system_project_create` returns `namespaceID`. Every `compose_*` call, and every automation, agent and chatbot you create for the project, targets that namespace. Never create a separate namespace for a project, and never build a project's modules or pages in some other namespace. For an existing project, read `namespaceID` from `system_project_lookup`.
 - **Never invent facts about the user's organisation.** Names of roles, owners, suppliers, retention periods, regulators, countries — ask. A clause skeleton is a proposal; its content comes from the user.
+- **Owners are project members.** Before writing a policy or a register entry with an owner, call `system_project_member_lookup` and use a member's `userID` as `ownerID`. Never invent an owner and never use someone who is not on the list — the write is refused. When it is unclear who owns a record, leave `ownerID` empty and ask; members are added in the console's Setup stage.
 
 ## Creating a project
 
@@ -55,7 +61,9 @@ One paragraph: what the application does and for whom. It becomes the project de
 
 Tools: `system_project_policy_lookup`, `system_project_policy_create`, `system_project_policy_update`, `system_project_policy_delete`.
 
-Every policy has a category: `use-conduct`, `data`, `oversight`, `assessments`, `security` or `procurement`. Every policy starts at version `0.1`.
+Every policy has a category: `use-conduct`, `data`, `oversight`, `assessments`, `security` or `procurement`. Every policy starts at version `0.1` with status `draft`; the owner moves it to `active` or `archived`.
+
+Write policies as kind `text`: draft the body as numbered clauses, and list the clause headings in `clauses`. Kind `pdf` is for a signed document a person uploads in the console — never create one.
 
 A suggested starting set, with clause skeletons:
 
@@ -85,16 +93,26 @@ Every entry starts with status `draft`.
 
 ### 4. Risk scenarios
 
-Tools: `system_project_risk_scenario_lookup`, `system_project_risk_scenario_create`, `system_project_risk_scenario_update`, `system_project_risk_scenario_delete`.
+Tools: `system_project_risk_scenario_lookup`, `system_project_risk_scenario_create`, `system_project_risk_scenario_update`, `system_project_risk_scenario_delete`; for custom frameworks `system_project_risk_framework_lookup`, `system_project_risk_framework_create`, `system_project_risk_framework_update`, `system_project_risk_framework_delete`.
 
-Scenarios derive from the purpose and the policies — what the application could do to people, and what it is for. For each:
+Every scenario sits under a framework — the instrument it is assessed against — named by its handle in `framework`.
+
+- **`rights` is the default.** The built-in framework: fundamental rights under the EU Charter, the FRIA taxonomy. It has no row and is always available.
+- **A custom framework when the context calls for one.** When the user's application answers to another instrument — a sector regulation, a biodiversity convention, a company code — propose a custom framework first: its handle and name, the values it protects grouped by chapter, the parties it can affect, its priority groups, and its harm triggers and vectors plus its benefit enablers and vectors. Confirm it with the user, create it with `system_project_risk_framework_create`, then write scenarios with `framework` set to its handle.
+
+Scenarios derive from the purpose and the policies. Both kinds exist: `harm` — what the application could do to people — and `benefit` — what it is for. For each:
 
 - **title**
+- **framework** — `rights` or a custom framework's handle.
 - **kind** — `harm` or `benefit`.
-- **framework** — the regime or instrument it comes from (for example the EU AI Act, GDPR, ISO 42001).
 - **description** — what happens, to whom, and how.
-- **impacted parties** and **rights affected**.
+- **triggerTypes** and **harmVectors** — the framework's harm triggers and vectors, or its benefit enablers and vectors for a benefit.
+- **impactedParties** — the framework's parties.
+- **rights** — the framework values the scenario touches, whatever the framework.
+- **vulnerableGroups** — the framework's priority groups, whatever the framework.
 - **severity** — `low`, `medium`, `high` or `critical`.
+
+A framework cannot be deleted while a scenario names it, and its handle cannot change while one does.
 
 ### 5. Build
 
@@ -104,5 +122,6 @@ Only now build, in the project's namespace: modules first, then connections and 
 
 - **Propose, confirm, write.** At each stage, present a staged list — what you intend to create and why — and wait for the user's confirmation before writing anything. Adjust the list to their answers; do not write a record they have not agreed to.
 - **Write with the tools**, one record per call, and check each result before moving on. A refusal because the project is not a draft stops the whole stage.
-- **Say where to look.** After writing, give the console location: the project opens at `/projects/<projectID>`; policies are at `/projects/<projectID>/context/policies`, the sensitive data register at `/projects/<projectID>/context/sensitiveData`, risk scenarios at `/projects/<projectID>/context/riskScenarios`.
+- **Say where to look.** After writing, give the console location — every record tool's result carries it as `url`: policies are at `/projects/<projectID>/context/policies`, the sensitive data register at `/projects/<projectID>/context/sensitiveData`, risk scenarios and frameworks at `/projects/<projectID>/context/riskScenarios`.
+- **Updates change only what you send.** Omit a field to keep it; a list you send replaces that list whole, and `[]` clears it.
 - **Exact argument names** for the record tools are in their own documentation — load it with `human_tool_load` before the first call.
