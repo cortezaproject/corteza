@@ -1932,7 +1932,7 @@ console:
         framingBenefit: Good benefit scenario framing
       hints:
         chapters: One chapter per line.
-        values: "One per line: chapter | commitment | reference."
+        values: "One per line: chapter {'|'} commitment {'|'} reference."
         parties: One party per line.
         groups: "One per line: group — why it needs attention."
         triggersHarm: "One per line: trigger — what it means."
