@@ -56,6 +56,7 @@
             <span
               v-if="counts[section.key] != null"
               class="text-xs font-semibold rounded-full px-2 py-0.5 bg-emphasis text-muted-color"
+              :data-test-id="`section-count-${section.key}`"
             >
               {{ counts[section.key] }}
             </span>

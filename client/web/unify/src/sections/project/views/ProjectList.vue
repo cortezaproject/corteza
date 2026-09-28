@@ -63,14 +63,22 @@
         </span>
       </div>
 
-      <CEmptyState v-if="!projects.length" data-test-id="landing-empty">
+      <div v-if="loading" class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div v-for="n in 3" :key="n" class="h-44 rounded-xl bg-emphasis animate-pulse" />
+      </div>
+
+      <CEmptyState v-else-if="!projects.length" data-test-id="landing-empty">
         {{ $t('project.console.landing.empty') }}
       </CEmptyState>
 
-      <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3" data-test-id="project-grid">
+      <div
+        v-if="!loading"
+        class="grid gap-4 md:grid-cols-2 xl:grid-cols-3"
+        data-test-id="project-grid"
+      >
         <ProjectCard
           v-for="p in projects"
-          :key="p.id"
+          :key="p.projectID"
           :project="p"
           :members="store.membersFor(p)"
           @open="openProject"
@@ -101,16 +109,8 @@
         <span class="flex-1 text-sm font-semibold text-color">
           {{ $t('project.console.members.title') }}
         </span>
-        <Button
-          :label="$t('project.console.members.invite')"
-          icon="pi pi-user-plus"
-          size="small"
-          severity="secondary"
-          variant="outlined"
-          disabled
-        />
       </div>
-      <DataTable :value="store.members" data-test-id="members-table">
+      <DataTable :value="store.orgMembers" data-test-id="members-table">
         <Column :header="$t('project.console.members.columns.name')">
           <template #body="{ data }">
             <div class="flex items-center gap-3">
@@ -118,7 +118,7 @@
               <div class="min-w-0">
                 <div class="text-sm font-medium text-color">
                   {{ data.name }}
-                  <span v-if="data.you" class="text-muted-color">
+                  <span v-if="data.id === store.currentUserID" class="text-muted-color">
                     · {{ $t('project.console.members.you') }}
                   </span>
                 </div>
@@ -127,11 +127,18 @@
             </div>
           </template>
         </Column>
-        <Column field="role" :header="$t('project.console.members.columns.role')" />
+        <Column :header="$t('project.console.members.columns.role')">
+          <template #body="{ data }">
+            {{ data.roles.map(roleLabel).join(', ') }}
+          </template>
+        </Column>
+        <Column :header="$t('project.console.members.columns.projects')">
+          <template #body="{ data }">{{ data.projects }}</template>
+        </Column>
         <Column :header="$t('project.console.members.columns.status')">
           <template #body="{ data }">
-            <StatusPill :tone="data.status === 'active' ? 'live' : data.status">
-              {{ $t(`project.console.members.status.${data.status}`) }}
+            <StatusPill :tone="data.suspended ? 'suspended' : 'live'">
+              {{ $t(`project.console.members.status.${data.suspended ? 'suspended' : 'active'}`) }}
             </StatusPill>
           </template>
         </Column>
@@ -189,6 +196,7 @@
             : $t('project.console.newProject.create')
         "
         :disabled="!dialog.name"
+        :loading="dialog.saving"
         data-test-id="project-submit"
         @click="submit"
       />
@@ -198,7 +206,7 @@
 
 <script setup>
 import { components } from '@planetcrust/human-vue'
-import { computed, reactive, ref } from 'vue'
+import { computed, inject, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import ProjectCard from '../components/ProjectCard.vue'
@@ -206,24 +214,43 @@ import ScopeSegment from '../components/ScopeSegment.vue'
 import StatusPill from '../components/StatusPill.vue'
 import { useConsoleStore } from '../stores/console'
 
-// The landing: every project the user can reach, as cards scoped to mine /
-// team / all, and the organisation's members. Opening a card enters the
-// shell; a new project starts empty on Setup.
+// The landing: every project chain the user can reach, as cards scoped to
+// mine / all, and everyone holding a role on one. Opening a card enters the
+// shell on that chain's head; a new project starts empty on Setup.
 const { CViewContainer, CEmptyState } = components
 
 const router = useRouter()
-const { t } = useI18n()
+const { t, te } = useI18n()
+const $toast = inject('$toast', null)
 const store = useConsoleStore()
 
 const tab = ref('projects')
+const loading = ref(!store.loaded)
+
+onMounted(() =>
+  store
+    .load()
+    .then(() => {
+      // Someone on no project yet still lands on something to open.
+      if (store.scope === 'mine' && !store.scopeCounts.mine) store.setScope('all')
+    })
+    .catch(err => $toast?.toastErrorHandler(t('project.console.landing.loadFailed'))(err))
+    .finally(() => {
+      loading.value = false
+    }),
+)
 
 const tabs = computed(() => [
   {
     key: 'projects',
     label: t('project.console.landing.tabs.projects'),
-    count: store.projects.length,
+    count: store.heads.length,
   },
-  { key: 'members', label: t('project.console.landing.tabs.members'), count: store.members.length },
+  {
+    key: 'members',
+    label: t('project.console.landing.tabs.members'),
+    count: store.orgMembers.length,
+  },
 ])
 
 const scope = computed({
@@ -234,7 +261,6 @@ const scope = computed({
 const scopeOptions = computed(() =>
   [
     ['mine', 'pi pi-user'],
-    ['team', 'pi pi-users'],
     ['all', 'pi pi-th-large'],
   ].map(([key, icon]) => ({
     key,
@@ -247,40 +273,54 @@ const scopeOptions = computed(() =>
 const projects = computed(() => store.scopedProjects)
 
 const initials = name =>
-  name
+  String(name || '')
     .split(/\s+/)
     .map(p => p[0])
     .join('')
     .slice(0, 2)
     .toUpperCase()
 
-const openProject = project =>
-  router.push({ name: 'project.open', params: { projectId: project.id } })
+const roleLabel = preset =>
+  te(`project.roles.${preset}.label`)
+    ? t(`project.roles.${preset}.label`)
+    : t('project.roles.fallback.label')
 
-const dialog = reactive({ visible: false, id: null, name: '', description: '' })
+const openProject = project =>
+  router.push({ name: 'project.open', params: { projectId: project.projectID } })
+
+const dialog = reactive({ visible: false, id: null, name: '', description: '', saving: false })
 
 const openCreate = () => {
-  Object.assign(dialog, { visible: true, id: null, name: '', description: '' })
+  Object.assign(dialog, { visible: true, id: null, name: '', description: '', saving: false })
 }
 
 const openEdit = project => {
   Object.assign(dialog, {
     visible: true,
-    id: project.id,
+    id: project.projectID,
     name: project.name,
-    description: project.description,
+    description: project.meta.description || '',
+    saving: false,
   })
 }
 
-const submit = () => {
-  if (!dialog.name) return
-  if (dialog.id) {
-    store.updateProject(dialog.id, { name: dialog.name, description: dialog.description })
+const submit = async () => {
+  if (!dialog.name || dialog.saving) return
+  dialog.saving = true
+  const payload = { name: dialog.name, description: dialog.description }
+  try {
+    if (dialog.id) {
+      await store.update(dialog.id, payload)
+      dialog.visible = false
+      return
+    }
+    const project = await store.create(payload)
     dialog.visible = false
-    return
+    openProject(project)
+  } catch (err) {
+    $toast?.toastErrorHandler(t('project.console.newProject.failed'))(err)
+  } finally {
+    dialog.saving = false
   }
-  const project = store.addProject({ name: dialog.name, description: dialog.description })
-  dialog.visible = false
-  openProject(project)
 }
 </script>

@@ -1,94 +1,240 @@
+import { system } from '@planetcrust/human-js'
 import { defineStore } from 'pinia'
-import { MANAGE_COUNTS, MEMBERS, PROJECTS } from '../mock/data'
+import { computed, inject, ref } from 'vue'
 
-const slug = name =>
-  name
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '') || 'project'
+// Version state a revision's status reads as in the picker: the live one is
+// current, the draft is the one being edited, everything else is history.
+const VERSION_STATE = {
+  active: 'active',
+  published: 'active',
+  draft: 'draft',
+}
 
-// Console state over the mock data: the project list, its members, the
-// landing scope, and which version of each project is open. The editable
-// version is always the draft, so opening a project selects that one.
-export const useConsoleStore = defineStore('project-console', {
-  state: () => ({
-    projects: PROJECTS.map(p => ({ ...p })),
-    members: MEMBERS.map(m => ({ ...m })),
-    scope: 'mine',
-    versionByProject: {},
-    manageCounts: { ...MANAGE_COUNTS },
-  }),
+export const versionState = status => VERSION_STATE[status] || 'archive'
 
-  getters: {
-    projectById: state => id => state.projects.find(p => p.id === id) || null,
+// Revision numbers start at 0 on the original; people count from v1.
+export const versionLabel = project => `v${(Number(project?.revision) || 0) + 1}`
 
-    // `mine` is the user's own; `team` adds the team's; `all` is everything.
-    scopedProjects: state => {
-      const rank = { mine: 0, team: 1, all: 2 }
-      const max = rank[state.scope] ?? 2
-      return state.projects.filter(p => (rank[p.scope] ?? 2) <= max)
-    },
+export const toVersion = project => ({
+  id: String(project.projectID),
+  label: versionLabel(project),
+  state: versionState(project.status),
+  revision: Number(project.revision) || 0,
+  status: project.status,
+})
 
-    scopeCounts: state => ({
-      mine: state.projects.filter(p => p.scope === 'mine').length,
-      team: state.projects.filter(p => p.scope !== 'all').length,
-      all: state.projects.length,
-    }),
+// Manage nav badge → the category list it counts.
+const MANAGE_LISTS = {
+  incidents: 'projectIncidentList',
+  features: 'projectFeatureList',
+  privacy: 'projectPrivacyList',
+  tasks: 'projectTaskList',
+  reviews: 'projectReviewList',
+  backlog: 'projectBacklogItemList',
+}
 
-    membersFor: state => project =>
-      (project?.memberIds || []).map(id => state.members.find(m => m.id === id)).filter(Boolean),
+const toUser = u => ({
+  id: String(u.userID),
+  name: u.name || u.username || u.email || u.handle || String(u.userID),
+  email: u.email || '',
+  suspended: !!u.suspendedAt,
+})
 
-    currentVersion: state => project => {
-      if (!project) return null
-      const label = state.versionByProject[project.id]
-      return (
-        project.versions.find(v => v.label === label) ||
-        project.versions.find(v => v.state === 'draft') ||
-        project.versions[0]
-      )
-    },
+// Console state over the backend: the chain heads the landing lists, every
+// project row opened since (any revision), each chain's revisions and
+// members, and the user directory that names them. Chains are keyed by their
+// root project ID.
+export const useConsoleStore = defineStore('project-console', () => {
+  const $SystemAPI = inject('$SystemAPI')
+  const $Auth = inject('$Auth', null)
 
-    activeVersion: () => project => project?.versions.find(v => v.state === 'active') || null,
-  },
+  const heads = ref([])
+  const byId = ref({})
+  const revisionsByRoot = ref({})
+  const membersByRoot = ref({})
+  const users = ref([])
+  const manageCountsByRoot = ref({})
+  const scope = ref('mine')
+  const loaded = ref(false)
 
-  actions: {
-    setScope(scope) {
-      this.scope = scope
-    },
+  const currentUserID = computed(() => String($Auth?.user?.userID || ''))
 
-    selectVersion(projectId, label) {
-      this.versionByProject[projectId] = label
-    },
+  const absorb = raw => {
+    const id = String(raw.projectID)
+    const prev = byId.value[id]
+    if (prev) {
+      prev.apply(raw)
+      return prev
+    }
+    byId.value[id] = new system.Project(raw)
+    return byId.value[id]
+  }
 
-    // A fresh project starts genuinely empty: one draft version, nothing built.
-    addProject({ name, description }) {
-      const base = slug(name)
-      let id = base
-      for (let n = 2; this.projects.some(p => p.id === id); n++) id = `${base}-${n}`
-      const project = {
-        id,
-        name,
-        domain: '',
-        scope: 'mine',
-        team: '',
-        description: description || '',
-        risk: null,
-        stage: 'draft',
-        icon: 'pi pi-folder',
-        hue: 'blue',
-        updatedAt: new Date().toISOString(),
-        memberIds: [1],
-        versions: [{ label: 'v1', state: 'draft' }],
-        fresh: true,
+  const rootOf = project => String(project?.rootProjectID || project?.projectID || '')
+
+  const projectById = computed(() => id => byId.value[String(id)] || null)
+
+  const userById = computed(() => id => users.value.find(u => u.id === String(id)) || null)
+
+  const membersOf = computed(() => project => membersByRoot.value[rootOf(project)] || [])
+
+  // Members of the project's chain, as users with their role preset.
+  const membersFor = computed(
+    () => project =>
+      membersOf.value(project).map(m => ({
+        ...(userById.value(m.userID) || { id: m.userID, name: m.userID, email: '' }),
+        role: m.rolePreset,
+      })),
+  )
+
+  const isMine = project => membersOf.value(project).some(m => m.userID === currentUserID.value)
+
+  const scopedProjects = computed(() =>
+    scope.value === 'mine' ? heads.value.filter(isMine) : heads.value,
+  )
+
+  const scopeCounts = computed(() => ({
+    mine: heads.value.filter(isMine).length,
+    all: heads.value.length,
+  }))
+
+  // Everyone holding a role on any loaded chain, with the roles they hold.
+  const orgMembers = computed(() => {
+    const out = new Map()
+    for (const [root, list] of Object.entries(membersByRoot.value)) {
+      for (const m of list) {
+        const entry = out.get(m.userID) || {
+          ...(userById.value(m.userID) || { id: m.userID, name: m.userID, email: '' }),
+          roles: new Set(),
+          projects: new Set(),
+        }
+        entry.roles.add(m.rolePreset)
+        entry.projects.add(root)
+        out.set(m.userID, entry)
       }
-      this.projects.unshift(project)
-      return project
-    },
+    }
+    return [...out.values()].map(e => ({ ...e, roles: [...e.roles], projects: e.projects.size }))
+  })
 
-    updateProject(id, patch) {
-      const project = this.projectById(id)
-      if (project) Object.assign(project, patch, { updatedAt: new Date().toISOString() })
-      return project
-    },
-  },
+  const versionsFor = computed(() => project => {
+    const chain = revisionsByRoot.value[rootOf(project)]
+    const list = chain?.length ? chain : project ? [project] : []
+    return list.map(toVersion).sort((a, b) => b.revision - a.revision)
+  })
+
+  async function loadUsers() {
+    if (users.value.length) return
+    const { set = [] } = await $SystemAPI
+      .userList({ limit: 1000, sort: 'name' })
+      .catch(() => ({ set: [] }))
+    users.value = set.map(toUser)
+  }
+
+  async function loadMembers(rootId) {
+    const { set = [] } = await $SystemAPI
+      .projectListMembers({ projectID: rootId })
+      .catch(() => ({ set: [] }))
+    membersByRoot.value[rootId] = set.map(m => ({
+      userID: String(m.userID),
+      rolePreset: m.rolePreset,
+    }))
+  }
+
+  async function listRevisions(projectId) {
+    const { set = [] } = await $SystemAPI.projectListRevisions({ projectID: projectId })
+    const chain = set.map(absorb)
+    const root = rootOf(chain[0] || byId.value[String(projectId)])
+    if (root) revisionsByRoot.value[root] = chain
+    return chain
+  }
+
+  // The landing: one row per chain, its members and the user directory.
+  async function load() {
+    const [{ set = [] }] = await Promise.all([
+      $SystemAPI.projectList({ headsOnly: true, limit: 500, sort: 'createdAt DESC' }),
+      loadUsers(),
+    ])
+    heads.value = set
+      .map(absorb)
+      .sort((a, b) => new Date(b.updatedAt || b.createdAt) - new Date(a.updatedAt || a.createdAt))
+    await Promise.all([...new Set(heads.value.map(rootOf))].map(loadMembers))
+    loaded.value = true
+  }
+
+  // One project row for the shell, with its chain's revisions and members.
+  async function fetchProject(id) {
+    const project = absorb(await $SystemAPI.projectRead({ projectID: String(id) }))
+    const root = rootOf(project)
+    await Promise.all([listRevisions(project.projectID), loadMembers(root), loadUsers()])
+    return project
+  }
+
+  async function create({ name, description = '' }) {
+    const raw = await $SystemAPI.projectCreate({
+      status: 'draft',
+      meta: { short: name.trim(), description: description.trim() },
+    })
+    const project = absorb(raw)
+    heads.value.unshift(project)
+    await loadMembers(rootOf(project))
+    return project
+  }
+
+  async function update(id, { name, description = '' }) {
+    const p = byId.value[String(id)]
+    const raw = await $SystemAPI.projectUpdate({
+      projectID: p.projectID,
+      handle: p.handle,
+      status: p.status,
+      config: p.config,
+      labels: p.labels,
+      updatedAt: p.updatedAt,
+      meta: { ...p.meta, short: name.trim(), description: description.trim() },
+    })
+    return absorb(raw)
+  }
+
+  // Items filed in each Manage category, across the whole chain.
+  async function loadManageCounts(project) {
+    const root = rootOf(project)
+    const entries = await Promise.all(
+      Object.entries(MANAGE_LISTS).map(([key, method]) =>
+        Promise.resolve()
+          .then(() => $SystemAPI[method]({ projectID: root, limit: 500 }))
+          .then(({ set = [] } = {}) => [key, (set || []).length])
+          .catch(() => [key, null]),
+      ),
+    )
+    manageCountsByRoot.value[root] = Object.fromEntries(entries.filter(([, n]) => n != null))
+  }
+
+  const manageCounts = computed(() => project => manageCountsByRoot.value[rootOf(project)] || {})
+
+  const setScope = value => {
+    scope.value = value
+  }
+
+  return {
+    heads,
+    users,
+    scope,
+    loaded,
+    currentUserID,
+    projectById,
+    userById,
+    membersFor,
+    scopedProjects,
+    scopeCounts,
+    orgMembers,
+    versionsFor,
+    manageCounts,
+    rootOf,
+    load,
+    fetchProject,
+    listRevisions,
+    create,
+    update,
+    loadManageCounts,
+    setScope,
+  }
 })

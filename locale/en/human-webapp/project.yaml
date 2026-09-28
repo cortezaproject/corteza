@@ -1574,40 +1574,37 @@ console:
       members: All members
     globalAdmin: Global Admin
     add: Add a new project
-    addHint: Start from a blank project, or describe the system you need and let AI scaffold it.
+    addHint: Start from a blank project with a name and a short description; it opens on Setup as its first draft.
     blurb:
       projects: Every project is one product or application, walked through six stages from Setup to Comply. Open one to continue where it stands, or start a new one.
-      members: Everyone in this organisation who holds a project role, and whether their invitation has been accepted.
+      members: Everyone who holds a role on at least one project, the roles they hold, and whether their account is active.
     scopes:
       mine: My projects
-      team: My team projects
       all: All projects
     showing: 'Showing {count} projects'
     empty: No project matches this scope. Start a new one, or widen the scope.
-    edit: Edit
-    teamLabel: '{team} · {count} member | {team} · {count} members'
-    memberCount: '{count} member | {count} members'
+    loadFailed: The projects could not be loaded
+    edit: Edit project
+    memberCount: 'No members | {count} member | {count} members'
   card:
     noDescription: No description yet.
-    stage:
+    status:
       draft: Draft
-      live: Live
-      governance: In governance
-    risk:
-      high: High-risk
-      limited: Limited risk
-      minimal: Minimal risk
+      active: Live
+      published: Live
+      archived: Archived
+      deprecated: Superseded
+      suspended: Suspended
   members:
-    title: Members and invitations
-    invite: Invite
+    title: Project members
     you: you
     columns:
       name: Member
-      role: Role
+      role: Roles
+      projects: Projects
       status: Status
     status:
       active: Active
-      invited: Invited
       suspended: Suspended
   newProject:
     title: Add a new project
@@ -1617,6 +1614,7 @@ console:
     create: Create project
     save: Save
     cancel: Cancel
+    failed: The project could not be saved
   sections:
     members: Project roles and members
     gates: Approval Gates

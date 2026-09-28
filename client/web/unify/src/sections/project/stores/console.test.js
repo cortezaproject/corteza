@@ -1,39 +1,127 @@
-import { createPinia, setActivePinia } from 'pinia'
-import { beforeEach, describe, expect, it } from 'vitest'
-import { useConsoleStore } from './console'
+import { createMockSystemAPI, createTestPinia } from '@planetcrust/human-test-utils'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { toVersion, useConsoleStore, versionLabel, versionState } from './console'
+
+const row = (id, extra = {}) => ({
+  projectID: id,
+  status: 'draft',
+  meta: { short: `Project ${id}` },
+  updatedAt: '2026-09-01T10:00:00Z',
+  ...extra,
+})
+
+describe('version mapping', () => {
+  it('reads a revision status as current, draft or archive', () => {
+    expect(versionState('active')).toBe('active')
+    expect(versionState('draft')).toBe('draft')
+    expect(versionState('deprecated')).toBe('archive')
+    expect(versionState('archived')).toBe('archive')
+  })
+
+  // The original row is revision 0; people count versions from v1.
+  it('labels revisions from v1', () => {
+    expect(versionLabel({})).toBe('v1')
+    expect(versionLabel({ revision: 2 })).toBe('v3')
+    expect(toVersion(row('7', { revision: 1, status: 'active' }))).toEqual({
+      id: '7',
+      label: 'v2',
+      state: 'active',
+      revision: 1,
+      status: 'active',
+    })
+  })
+})
 
 describe('useConsoleStore', () => {
-  beforeEach(() => setActivePinia(createPinia()))
+  let api
 
-  it('widens the project list as the scope widens', () => {
+  beforeEach(() => {
+    api = createMockSystemAPI()
+    createTestPinia({ $SystemAPI: api, $Auth: { user: { userID: 'U1' } } })
+  })
+
+  // Mine is every chain the user is a member of; membership lives on the
+  // chain's root, so a revision head is matched through its root.
+  it('scopes the landing to chains the user is a member of', async () => {
+    api.projectList = vi.fn().mockResolvedValue({
+      set: [row('1'), row('2'), row('12', { rootProjectID: '10', revision: 1 })],
+    })
+    api.projectListMembers = vi.fn(({ projectID }) =>
+      Promise.resolve({
+        set: projectID === '2' ? [{ userID: 'U2', rolePreset: 'developer' }] : [{ userID: 'U1' }],
+      }),
+    )
     const store = useConsoleStore()
-    store.setScope('mine')
-    const mine = store.scopedProjects.length
-    store.setScope('team')
-    const team = store.scopedProjects.length
+    await store.load()
+
+    expect(api.projectList).toHaveBeenCalledWith(expect.objectContaining({ headsOnly: true }))
+    expect(api.projectListMembers.mock.calls.map(([a]) => a.projectID).sort()).toEqual([
+      '1',
+      '10',
+      '2',
+    ])
+    expect(store.scopedProjects.map(p => p.projectID)).toEqual(['1', '12'])
     store.setScope('all')
-    expect(mine).toBeLessThan(team)
-    expect(team).toBeLessThan(store.scopedProjects.length)
-    expect(store.scopedProjects.length).toBe(store.projects.length)
+    expect(store.scopedProjects).toHaveLength(3)
+    expect(store.scopeCounts).toEqual({ mine: 2, all: 3 })
   })
 
-  // The draft is the only editable version, so it is what opens by default.
-  it('opens a project on its draft version until one is picked', () => {
+  it('opens a revision with its chain as versions, newest first', async () => {
+    api.projectRead = vi.fn().mockResolvedValue(row('11', { rootProjectID: '10', revision: 1 }))
+    api.projectListRevisions = vi.fn().mockResolvedValue({
+      set: [
+        row('10', { status: 'deprecated' }),
+        row('11', { rootProjectID: '10', revision: 1, status: 'active' }),
+        row('12', { rootProjectID: '10', revision: 2, status: 'draft' }),
+      ],
+    })
     const store = useConsoleStore()
-    const project = store.projectById('notifications')
-    expect(store.currentVersion(project).state).toBe('draft')
-    store.selectVersion(project.id, 'v3')
-    expect(store.currentVersion(project).label).toBe('v3')
+    const project = await store.fetchProject('11')
+
+    expect(api.projectListMembers).toHaveBeenCalledWith({ projectID: '10' })
+    expect(store.versionsFor(project).map(v => [v.id, v.label, v.state])).toEqual([
+      ['12', 'v3', 'draft'],
+      ['11', 'v2', 'active'],
+      ['10', 'v1', 'archive'],
+    ])
   })
 
-  it('starts a new project genuinely empty, with one draft version', () => {
+  it('creates a draft from a name and description and lists it first', async () => {
+    api.projectCreate = vi.fn().mockResolvedValue(row('5', { meta: { short: 'Fleet' } }))
     const store = useConsoleStore()
-    const first = store.addProject({ name: 'Fleet Dispatch', description: '' })
-    const second = store.addProject({ name: 'Fleet Dispatch' })
-    expect(first.id).toBe('fleet-dispatch-2')
-    expect(second.id).toBe('fleet-dispatch-3')
-    expect(first.versions).toEqual([{ label: 'v1', state: 'draft' }])
-    expect(first.fresh).toBe(true)
-    expect(store.projects[0].id).toBe(second.id)
+    const project = await store.create({ name: ' Fleet ', description: ' Routes ' })
+
+    expect(api.projectCreate).toHaveBeenCalledWith({
+      status: 'draft',
+      meta: { short: 'Fleet', description: 'Routes' },
+    })
+    expect(project.name).toBe('Fleet')
+    expect(store.heads[0].projectID).toBe('5')
+  })
+
+  // Name and description live in meta; the rest of it rides along untouched.
+  it('updates name and description without dropping the rest of meta', async () => {
+    api.projectRead = vi.fn().mockResolvedValue(row('5', { meta: { short: 'A', extra: 'kept' } }))
+    const store = useConsoleStore()
+    await store.fetchProject('5')
+    await store.update('5', { name: 'B', description: 'D' })
+
+    expect(api.projectUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        projectID: '5',
+        meta: expect.objectContaining({ short: 'B', description: 'D', extra: 'kept' }),
+      }),
+    )
+  })
+
+  it('counts each Manage category across the chain', async () => {
+    api.projectIncidentList = vi.fn().mockResolvedValue({ set: [{}, {}] })
+    api.projectTaskList = vi.fn().mockRejectedValue(new Error('nope'))
+    const store = useConsoleStore()
+    const project = { projectID: '11', rootProjectID: '10' }
+    await store.loadManageCounts(project)
+
+    expect(api.projectIncidentList).toHaveBeenCalledWith({ projectID: '10', limit: 500 })
+    expect(store.manageCounts(project)).toEqual({ incidents: 2 })
   })
 })

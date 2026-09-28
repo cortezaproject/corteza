@@ -23,6 +23,12 @@ export type MockSystemAPI = {
   actionlogList: MockFn
   settingsList: MockFn
   settingsUpdate: MockFn
+  projectList: MockFn
+  projectRead: MockFn
+  projectCreate: MockFn
+  projectUpdate: MockFn
+  projectListMembers: MockFn
+  projectListRevisions: MockFn
   projectAiSystemList: MockFn
   projectAiSystemRead: MockFn
   projectAiSystemCreate: MockFn
@@ -63,6 +69,15 @@ export function createMockSystemAPI(overrides: Partial<MockSystemAPI> = {}): Moc
     actionlogList: vi.fn().mockResolvedValue(listResult()),
     settingsList: vi.fn().mockResolvedValue([]),
     settingsUpdate: vi.fn().mockResolvedValue({}),
+
+    // Projects: the rows, their revision chain and members. Reads echo an
+    // empty row; tests seed what they need.
+    projectList: vi.fn().mockResolvedValue(listResult()),
+    projectRead: vi.fn().mockResolvedValue({ projectID: '1' }),
+    projectCreate: vi.fn().mockResolvedValue({ projectID: '1' }),
+    projectUpdate: vi.fn().mockResolvedValue({ projectID: '1' }),
+    projectListMembers: vi.fn().mockResolvedValue(listResult()),
+    projectListRevisions: vi.fn().mockResolvedValue(listResult()),
 
     // AI systems + FRIA risk scenarios (persisted 2026-07-30). The create/
     // update mocks echo back an id so the store's mappers, which key their

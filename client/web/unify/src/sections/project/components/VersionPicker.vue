@@ -17,16 +17,16 @@
       </div>
       <button
         v-for="v in versions"
-        :key="v.label"
+        :key="v.id"
         type="button"
         class="flex items-center gap-3 px-2 py-2 rounded-lg text-left hover:bg-emphasis"
-        :class="current && current.label === v.label ? 'bg-emphasis' : ''"
+        :class="current && current.id === v.id ? 'bg-emphasis' : ''"
         :data-test-id="`version-${v.label}`"
         @click="pick(v)"
       >
         <i
           class="pi pi-check text-xs w-3"
-          :class="current && current.label === v.label ? 'text-color' : 'invisible'"
+          :class="current && current.id === v.id ? 'text-color' : 'invisible'"
         />
         <span class="flex-1 text-sm text-color">{{ v.label }}</span>
         <StatusPill :tone="tone(v.state)" :icon="stateIcon(v.state)">
@@ -43,7 +43,7 @@ import { useI18n } from 'vue-i18n'
 import StatusPill from './StatusPill.vue'
 
 // Version dropdown: every version of the project with its state; the active
-// one reads "Current". Picking one emits its label.
+// one reads "Current". Picking one emits it.
 const props = defineProps({
   versions: { type: Array, required: true },
   current: { type: Object, default: null },
@@ -69,7 +69,7 @@ const buttonLabel = computed(() =>
 )
 
 const pick = v => {
-  emit('select', v.label)
+  emit('select', v)
   popover.value?.hide()
 }
 </script>
