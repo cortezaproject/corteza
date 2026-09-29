@@ -77,21 +77,28 @@
     >
       <template v-if="editable" #actions>
         <Button
-          :label="$t('project.console.risk.addHarm')"
-          :icon="scenarioKindIcon('harm')"
           size="small"
-          severity="secondary"
-          variant="outlined"
-          data-test-id="risk-add-harm"
-          @click="addScenario('harm')"
-        />
-        <Button
-          :label="$t('project.console.risk.addBenefit')"
-          :icon="scenarioKindIcon('benefit')"
-          size="small"
-          data-test-id="risk-add-benefit"
-          @click="addScenario('benefit')"
-        />
+          aria-haspopup="true"
+          aria-controls="risk-add-menu"
+          data-test-id="risk-add"
+          @click="addMenu.toggle($event)"
+        >
+          <i class="pi pi-plus" />
+          <span>{{ $t('project.console.risk.addScenario') }}</span>
+          <i class="pi pi-chevron-down text-xs" />
+        </Button>
+        <Menu id="risk-add-menu" ref="addMenu" :model="addItems" popup>
+          <template #item="{ item, props: itemProps }">
+            <a
+              v-bind="itemProps.action"
+              class="flex items-center gap-2"
+              :data-test-id="`risk-add-${item.kind}`"
+            >
+              <i :class="item.icon" />
+              <span>{{ item.label }}</span>
+            </a>
+          </template>
+        </Menu>
       </template>
     </RegisterToolbar>
 
@@ -678,6 +685,17 @@ const close = () => {
   const { record: _r, kind: _k, ...rest } = route.query
   router.push({ query: rest })
 }
+
+// The two kinds a new scenario can be, each with the icon its card will carry.
+const addMenu = ref(null)
+const addItems = computed(() =>
+  ['harm', 'benefit'].map(kind => ({
+    kind,
+    label: t(kind === 'harm' ? 'project.console.risk.addHarm' : 'project.console.risk.addBenefit'),
+    icon: scenarioKindIcon(kind),
+    command: () => addScenario(kind),
+  })),
+)
 
 const addScenario = k => {
   router.push({ query: { ...route.query, record: 'new', kind: k } })

@@ -1838,6 +1838,7 @@ console:
       parties: 'No parties | 1 party | {count} parties'
       commitments: 'No commitments | 1 commitment | {count} commitments'
       groups: 'No groups | 1 group | {count} groups'
+    addScenario: New scenario
     addHarm: Harm scenario
     addBenefit: Benefit scenario
     empty: No scenarios under this framework yet. Add a harm or a benefit scenario.
