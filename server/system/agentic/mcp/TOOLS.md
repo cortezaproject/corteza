@@ -124,9 +124,9 @@ too, so a live listing is two longer than this table.
 | `system_project_chatbot_regenerate_key` | project | write | both |
 | `system_project_chatbot_undelete` | project | write | both |
 | `system_project_chatbot_update` | project | write | both |
-| `system_project_create` | configuring, project | write | both |
-| `system_project_lookup` | configuring, project | read | both |
-| `system_project_member_lookup` | configuring, project | read | both |
+| `system_project_create` | project | write | both |
+| `system_project_lookup` | project | read | both |
+| `system_project_member_lookup` | project | read | both |
 | `system_project_module_create` | project | write | both |
 | `system_project_module_delete` | project | destructive | both |
 | `system_project_module_lookup` | project | read | both |
@@ -143,10 +143,10 @@ too, so a live listing is two longer than this table.
 | `system_project_page_reorder` | project | write | both |
 | `system_project_page_undelete` | project | write | both |
 | `system_project_page_update` | project | write | both |
-| `system_project_policy_create` | configuring, project | write | both |
-| `system_project_policy_delete` | configuring, project | destructive | both |
-| `system_project_policy_lookup` | configuring, project | read | both |
-| `system_project_policy_update` | configuring, project | write | both |
+| `system_project_policy_create` | project | write | both |
+| `system_project_policy_delete` | project | destructive | both |
+| `system_project_policy_lookup` | project | read | both |
+| `system_project_policy_update` | project | write | both |
 | `system_project_record_create` | project | write | both |
 | `system_project_record_delete` | project | destructive | both |
 | `system_project_record_draft` | project | read | both |
@@ -154,14 +154,14 @@ too, so a live listing is two longer than this table.
 | `system_project_record_report` | project | read | both |
 | `system_project_record_undelete` | project | write | both |
 | `system_project_record_update` | project | write | both |
-| `system_project_risk_framework_create` | configuring, project | write | both |
-| `system_project_risk_framework_delete` | configuring, project | destructive | both |
-| `system_project_risk_framework_lookup` | configuring, project | read | both |
-| `system_project_risk_framework_update` | configuring, project | write | both |
-| `system_project_risk_scenario_create` | configuring, project | write | both |
-| `system_project_risk_scenario_delete` | configuring, project | destructive | both |
-| `system_project_risk_scenario_lookup` | configuring, project | read | both |
-| `system_project_risk_scenario_update` | configuring, project | write | both |
+| `system_project_risk_framework_create` | project | write | both |
+| `system_project_risk_framework_delete` | project | destructive | both |
+| `system_project_risk_framework_lookup` | project | read | both |
+| `system_project_risk_framework_update` | project | write | both |
+| `system_project_risk_scenario_create` | project | write | both |
+| `system_project_risk_scenario_delete` | project | destructive | both |
+| `system_project_risk_scenario_lookup` | project | read | both |
+| `system_project_risk_scenario_update` | project | write | both |
 | `system_project_role_archive` | project | write | both |
 | `system_project_role_clone_rules` | project | destructive | both |
 | `system_project_role_create` | project | write | both |
@@ -173,11 +173,11 @@ too, so a live listing is two longer than this table.
 | `system_project_role_unarchive` | project | write | both |
 | `system_project_role_undelete` | project | write | both |
 | `system_project_role_update` | project | write | both |
-| `system_project_sensitive_data_create` | configuring, project | write | both |
-| `system_project_sensitive_data_delete` | configuring, project | destructive | both |
-| `system_project_sensitive_data_lookup` | configuring, project | read | both |
-| `system_project_sensitive_data_update` | configuring, project | write | both |
-| `system_project_status` | configuring, project | read | both |
+| `system_project_sensitive_data_create` | project | write | both |
+| `system_project_sensitive_data_delete` | project | destructive | both |
+| `system_project_sensitive_data_lookup` | project | read | both |
+| `system_project_sensitive_data_update` | project | write | both |
+| `system_project_status` | project | read | both |
 | `system_project_taq_create` | project | write | both |
 | `system_project_taq_delete` | project | destructive | both |
 | `system_project_taq_exec` | project | write | both |
@@ -186,7 +186,7 @@ too, so a live listing is two longer than this table.
 | `system_project_taq_lookup` | project | read | both |
 | `system_project_taq_undelete` | project | write | both |
 | `system_project_taq_update` | project | write | both |
-| `system_project_update` | configuring, project | write | both |
+| `system_project_update` | project | write | both |
 | `system_reminder_create` | usage | write | both |
 | `system_reminder_delete` | usage | destructive | both |
 | `system_reminder_dismiss` | usage | write | both |
@@ -237,10 +237,10 @@ Present in the table above, but not on every instance.
 | Dimension | Value | Tools |
 |---|---|---|
 | group | configuring | 95 |
-| group | configuring, project | 26 |
+| group | configuring, project | 5 |
 | group | configuring, project, usage | 1 |
 | group | configuring, usage | 3 |
-| group | project | 59 |
+| group | project | 80 |
 | group | usage | 20 |
 | risk | destructive | 33 |
 | risk | read | 55 |

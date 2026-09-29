@@ -67,7 +67,9 @@ func TestConfiguringGroupListingIsUnchangedByProject(t *testing.T) {
 	}
 	assert.ElementsMatch(t, want, listed)
 	assert.Contains(t, listed, "compose_module_create")
-	assert.Contains(t, listed, "system_project_create")
+	for _, name := range listed {
+		assert.False(t, strings.HasPrefix(name, "system_project_"), "%s is listed outside the project group", name)
+	}
 }
 
 // listToolsAt returns the tool names an MCP session at path is shown.

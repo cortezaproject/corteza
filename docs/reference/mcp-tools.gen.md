@@ -1192,7 +1192,7 @@ Change an existing chatbot. Scoped to a project: links what it creates to the pr
 
 ### `system_project_create` {#system_project_create}
 
-<Badge type="warning" text="Writes" /> Listed under `/api/mcp/configuring` and `/api/mcp/project`.
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
 
 Create a project: a new draft governed application, with its own compose namespace created alongside it. Takes a name and a description only — every other setting is made in the console. The result carries 'namespaceID': build the project's modules, pages, automations, agents and chatbots inside that namespace, never in a new one. Read the project_setup skill first (system_skill_lookup {"skill": "project_setup"}) — it is the order a project is built in. Approving and publishing a project are human actions in the console and have no tool.
 
@@ -1204,7 +1204,7 @@ Create a project: a new draft governed application, with its own compose namespa
 
 ### `system_project_lookup` {#system_project_lookup}
 
-<Badge type="tip" text="Reads" /> Listed under `/api/mcp/configuring` and `/api/mcp/project`.
+<Badge type="tip" text="Reads" /> Listed under `/api/mcp/project`.
 
 Look up a project — a governed application with its own namespace, policies, sensitive-data register and risk scenarios — or list projects. Provide 'projectID' or 'handle' to fetch one, which returns its status, revision, approval status and the 'namespaceID' its modules, pages, automations, agents and chatbots are built in. Omit both to list, which returns a compact row per revision. A project is a revision chain: 'draft' is the one revision that can still change, 'active' is the published one. Only a draft may be changed through these tools. A project is not a project task, feature or incident — those are separate families.
 
@@ -1220,7 +1220,7 @@ Look up a project — a governed application with its own namespace, policies, s
 
 ### `system_project_member_lookup` {#system_project_member_lookup}
 
-<Badge type="tip" text="Reads" /> Listed under `/api/mcp/configuring` and `/api/mcp/project`.
+<Badge type="tip" text="Reads" /> Listed under `/api/mcp/project`.
 
 List the members of a project — the people an owner can be picked from. Each row is a user ID, name, email and the member's role preset on the project. Membership is shared by every revision of a project, so any revision's ID gives the same list. Call this before setting 'ownerID' on a policy or a sensitive-data entry, and use a member's userID; members are added in the console's Setup stage, not by a tool.
 
@@ -1476,7 +1476,7 @@ Update an existing page — the page holds what its blocks ARE and a LAYOUT is w
 
 ### `system_project_policy_create` {#system_project_policy_create}
 
-<Badge type="warning" text="Writes" /> Listed under `/api/mcp/configuring` and `/api/mcp/project`.
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
 
 Create a policy in a draft project. Claude writes 'text' policies: the body drafted as numbered clauses, with the clause headings in 'clauses'. 'pdf' is for a signed document a person uploads in the console. Status starts at 'draft'; version starts at "0.1" by convention. Read the project_setup skill before the first policy. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and Claude writes only to that draft.
 
@@ -1499,7 +1499,7 @@ Create a policy in a draft project. Claude writes 'text' policies: the body draf
 
 ### `system_project_policy_delete` {#system_project_policy_delete}
 
-<Badge type="danger" text="Deletes" /> Listed under `/api/mcp/configuring` and `/api/mcp/project`.
+<Badge type="danger" text="Deletes" /> Listed under `/api/mcp/project`.
 
 Delete a policy from a draft project. The delete is soft, but there is no undelete tool: treat it as final and confirm with the user first. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and Claude writes only to that draft.
 
@@ -1510,7 +1510,7 @@ Delete a policy from a draft project. The delete is soft, but there is no undele
 
 ### `system_project_policy_lookup` {#system_project_policy_lookup}
 
-<Badge type="tip" text="Reads" /> Listed under `/api/mcp/configuring` and `/api/mcp/project`.
+<Badge type="tip" text="Reads" /> Listed under `/api/mcp/project`.
 
 Look up a project's policies — the written rules an application operates under, shown in the project's Policies and Risk stage. Provide 'policyID' to fetch one in full (body, clauses, history); omit it to list the project's policies in a compact form, narrowed by the filters. A project policy is not a permission rule (system_permission_\*) and not a role.
 
@@ -1528,7 +1528,7 @@ Look up a project's policies — the written rules an application operates under
 
 ### `system_project_policy_update` {#system_project_policy_update}
 
-<Badge type="warning" text="Writes" /> Listed under `/api/mcp/configuring` and `/api/mcp/project`.
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
 
 Change a policy of a draft project. Only the arguments you send change; every other field, list included, keeps its stored value. Vocabularies as in system_project_policy_create: category use-conduct|data|oversight|assessments|security|procurement, status draft|active|archived, kind text|pdf. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and Claude writes only to that draft.
 
@@ -1648,7 +1648,7 @@ Update an existing record. Scoped to a project: resolves the project's namespace
 
 ### `system_project_risk_framework_create` {#system_project_risk_framework_create}
 
-<Badge type="warning" text="Writes" /> Listed under `/api/mcp/configuring` and `/api/mcp/project`.
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
 
 Create a custom risk framework in a draft project, for when the user's context calls for an instrument other than the built-in fundamental-rights framework ("rights"). A framework defines the vocabulary its scenarios pick from: the values it protects grouped by chapter, the parties, the priority groups, harm triggers and vectors, and benefit enablers and vectors. Propose it to the user and confirm before creating; then write scenarios with 'framework' set to its handle. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and Claude writes only to that draft.
 
@@ -1673,7 +1673,7 @@ Create a custom risk framework in a draft project, for when the user's context c
 
 ### `system_project_risk_framework_delete` {#system_project_risk_framework_delete}
 
-<Badge type="danger" text="Deletes" /> Listed under `/api/mcp/configuring` and `/api/mcp/project`.
+<Badge type="danger" text="Deletes" /> Listed under `/api/mcp/project`.
 
 Delete a custom risk framework from a draft project. Refused while any scenario names its handle: move or delete those scenarios first. The delete is soft, but there is no undelete tool: treat it as final and confirm with the user first. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and Claude writes only to that draft.
 
@@ -1684,7 +1684,7 @@ Delete a custom risk framework from a draft project. Refused while any scenario 
 
 ### `system_project_risk_framework_lookup` {#system_project_risk_framework_lookup}
 
-<Badge type="tip" text="Reads" /> Listed under `/api/mcp/configuring` and `/api/mcp/project`.
+<Badge type="tip" text="Reads" /> Listed under `/api/mcp/project`.
 
 Look up the risk frameworks a project's scenarios are assessed against: the built-in fundamental-rights framework (handle "rights", the EU Charter FRIA taxonomy, always available) and the project's custom ones — a sector regulation, a biodiversity convention, a company code. Send handle "rights" for the built-in framework in full, or 'riskFrameworkID' for a custom one; omit both to list, the built-in framework first (marked builtIn, with no ID). In full, every option (values, parties, groups, triggers, vectors) carries a 'key' and a 'label'; a scenario stores the 'key' — a taxonomy key under "rights", the label itself under a custom framework. Call this before writing a scenario's option lists.
 
@@ -1699,7 +1699,7 @@ Look up the risk frameworks a project's scenarios are assessed against: the buil
 
 ### `system_project_risk_framework_update` {#system_project_risk_framework_update}
 
-<Badge type="warning" text="Writes" /> Listed under `/api/mcp/configuring` and `/api/mcp/project`.
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
 
 Change a custom risk framework of a draft project. Only the arguments you send change; every other field, list included, keeps its stored value. The handle cannot change while scenarios name it. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and Claude writes only to that draft.
 
@@ -1725,7 +1725,7 @@ Change a custom risk framework of a draft project. Only the arguments you send c
 
 ### `system_project_risk_scenario_create` {#system_project_risk_scenario_create}
 
-<Badge type="warning" text="Writes" /> Listed under `/api/mcp/configuring` and `/api/mcp/project`.
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
 
 Create a risk scenario in a draft project. Every scenario sits under a framework, named by its handle in 'framework': "rights" (the default, the built-in fundamental-rights framework) or a custom framework of this project — create that first with system_project_risk_framework_create. 'kind' is harm (default) or benefit. 'rights' holds the selected framework values and 'vulnerableGroups' the priority groups, whichever the framework. Before writing option lists, call system_project_risk_framework_lookup for the framework (handle "rights" for the built-in one, 'riskFrameworkID' for a custom one) and store each chosen option's 'key' — a taxonomy key such as "humanDignity" under "rights", the option's label under a custom framework. Lists holding anything else are refused. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and Claude writes only to that draft.
 
@@ -1749,7 +1749,7 @@ Create a risk scenario in a draft project. Every scenario sits under a framework
 
 ### `system_project_risk_scenario_delete` {#system_project_risk_scenario_delete}
 
-<Badge type="danger" text="Deletes" /> Listed under `/api/mcp/configuring` and `/api/mcp/project`.
+<Badge type="danger" text="Deletes" /> Listed under `/api/mcp/project`.
 
 Delete a risk scenario from a draft project. The delete is soft, but there is no undelete tool: treat it as final and confirm with the user first. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and Claude writes only to that draft.
 
@@ -1760,7 +1760,7 @@ Delete a risk scenario from a draft project. The delete is soft, but there is no
 
 ### `system_project_risk_scenario_lookup` {#system_project_risk_scenario_lookup}
 
-<Badge type="tip" text="Reads" /> Listed under `/api/mcp/configuring` and `/api/mcp/project`.
+<Badge type="tip" text="Reads" /> Listed under `/api/mcp/project`.
 
 Look up a project's risk scenarios — what the application could do to people (harm) or for them (benefit), each written under a risk framework. Provide 'riskScenarioID' to fetch one in full; omit it to list the project's scenarios in a compact form showing each one's framework handle, kind and severity. The console calls these FRIA scenarios; a scenario is not a risk framework (system_project_risk_framework_\*).
 
@@ -1776,7 +1776,7 @@ Look up a project's risk scenarios — what the application could do to people (
 
 ### `system_project_risk_scenario_update` {#system_project_risk_scenario_update}
 
-<Badge type="warning" text="Writes" /> Listed under `/api/mcp/configuring` and `/api/mcp/project`.
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
 
 Change a risk scenario of a draft project. Only the arguments you send change; every other field, list included, keeps its stored value. 'framework' is a framework handle ("rights" or a custom one of this project), 'kind' harm|benefit, 'severity' low|medium|high|critical. Before writing option lists, call system_project_risk_framework_lookup for the framework (handle "rights" for the built-in one, 'riskFrameworkID' for a custom one) and store each chosen option's 'key' — a taxonomy key such as "humanDignity" under "rights", the option's label under a custom framework. Lists holding anything else are refused. Changing 'framework' or 'kind' re-checks the stored lists it reinterprets. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and Claude writes only to that draft.
 
@@ -1941,7 +1941,7 @@ Rename a role or change its description. Scoped to a project: links what it crea
 
 ### `system_project_sensitive_data_create` {#system_project_sensitive_data_create}
 
-<Badge type="warning" text="Writes" /> Listed under `/api/mcp/configuring` and `/api/mcp/project`.
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
 
 Add an entry to a draft project's sensitive data register: one kind of data, whose it is, why it is held, every place it lands, and how long it is kept. Status starts at 'draft'. Ask the user for retention periods, recipients and countries rather than inventing them. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and Claude writes only to that draft.
 
@@ -1968,7 +1968,7 @@ Add an entry to a draft project's sensitive data register: one kind of data, who
 
 ### `system_project_sensitive_data_delete` {#system_project_sensitive_data_delete}
 
-<Badge type="danger" text="Deletes" /> Listed under `/api/mcp/configuring` and `/api/mcp/project`.
+<Badge type="danger" text="Deletes" /> Listed under `/api/mcp/project`.
 
 Remove an entry from a draft project's sensitive data register. The delete is soft, but there is no undelete tool: treat it as final and confirm with the user first. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and Claude writes only to that draft.
 
@@ -1979,7 +1979,7 @@ Remove an entry from a draft project's sensitive data register. The delete is so
 
 ### `system_project_sensitive_data_lookup` {#system_project_sensitive_data_lookup}
 
-<Badge type="tip" text="Reads" /> Listed under `/api/mcp/configuring` and `/api/mcp/project`.
+<Badge type="tip" text="Reads" /> Listed under `/api/mcp/project`.
 
 Look up a project's sensitive data register — one entry per kind of data the application touches, where it lands and how it is protected. Provide 'sensitiveDataID' to fetch one entry in full (locations, retention, controls); omit it to list the project's entries in a compact form. This is the project's own register, not the instance's DAL sensitivity levels.
 
@@ -1997,7 +1997,7 @@ Look up a project's sensitive data register — one entry per kind of data the a
 
 ### `system_project_sensitive_data_update` {#system_project_sensitive_data_update}
 
-<Badge type="warning" text="Writes" /> Listed under `/api/mcp/configuring` and `/api/mcp/project`.
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
 
 Change an entry of a draft project's sensitive data register. Only the arguments you send change; every other field, list included, keeps its stored value. Vocabularies: category personal|special-category|financial|credentials|derived|commercial, level public|internal|confidential|restricted, status draft|under-review|active|retired. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and Claude writes only to that draft.
 
@@ -2025,7 +2025,7 @@ Change an entry of a draft project's sensitive data register. Only the arguments
 
 ### `system_project_status` {#system_project_status}
 
-<Badge type="tip" text="Reads" /> Listed under `/api/mcp/configuring` and `/api/mcp/project`.
+<Badge type="tip" text="Reads" /> Listed under `/api/mcp/project`.
 
 Show how far a project has got: one entry per stage, in the console's order — setup, context (Policies and Risk), build, govern, manage, comply — each with its console 'url', counts of what exists ('items'), what is still 'missing' in plain words, and the 'next' step. Build counts the modules, pages and charts in the project's namespace and the automations, agents, chatbots and roles linked to this revision; manage counts open items across every revision. A stage the product stores nothing for yet reports 'available': false rather than zeros. The top-level 'next' is the single step to take now. Call it when resuming work on a project or before telling the user it is ready. Counts only — use the lookup tools for the records themselves.
 
@@ -2144,7 +2144,7 @@ Update a TAQ (Trigger Action Query automation): rename it, enable or disable it,
 
 ### `system_project_update` {#system_project_update}
 
-<Badge type="warning" text="Writes" /> Listed under `/api/mcp/configuring` and `/api/mcp/project`.
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
 
 Change a draft project's name or description. Omit a field to leave it unchanged. Refused for any project that is not a draft: a published ('active') revision is changed by its owner creating a new revision in the console, and Claude writes only to that draft. Status, approval and namespace cannot be changed here.
 

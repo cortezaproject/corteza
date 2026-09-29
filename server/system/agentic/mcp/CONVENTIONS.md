@@ -264,9 +264,10 @@ tagging mistake still fails.
 `development` is currently empty, defined so L1 tooling has a home without a
 later retrofit.
 
-`project` is a task surface rather than a level, so it sits on top of the
-other three instead of splitting them: every tool in it keeps its own group as
-well. A connector at `/api/mcp/project` lists every `system_project_*` tool
+`project` is a task surface rather than a level. Every `system_project_*` tool
+is in it and in no other group, so everything project-shaped has one home and
+the configuring listing stays about definitions. The shared tools it also lists
+keep their own group as well. A connector at `/api/mcp/project` lists every `system_project_*` tool
 (the project, its Policies and Risk records, its members, and the build tools
 scoped to it), `human_tool_search`, `human_tool_load`, `system_skill_lookup`,
 and the read-only catalogues a builder picks from inside a project and that
