@@ -164,16 +164,21 @@
     </div>
   </div>
 
-  <div v-else-if="draft" class="flex flex-col" data-test-id="policy-record">
+  <div
+    v-else-if="draft"
+    class="flex flex-col"
+    data-test-id="policy-record"
+    @focusout="autosave.commit"
+  >
     <RecordHeader
       :title="draft.title || $t('project.console.policies.untitled')"
       :back-label="$t('project.console.policies.back')"
       :editable="editable"
-      :dirty="dirty"
-      :valid="!!draft.title.trim()"
-      :saving="saving"
+      :status="saveStatus"
+      :saved-at="savedAt"
+      :error="saveError"
       @back="close"
-      @save="save"
+      @retry="autosave.retry"
     >
       <template #tags>
         <StatusPill :tone="kindTone(draft)" :icon="kindIcon(draft)">
@@ -182,6 +187,60 @@
         <StatusPill :tone="STATUS_TONE[draft.status]">
           {{ $t(`project.console.policies.statuses.${draft.status}`) }}
         </StatusPill>
+      </template>
+      <template v-if="draft.id" #actions>
+        <form
+          v-if="versioning"
+          class="flex items-center gap-2"
+          data-test-id="policy-version-form"
+          @submit.prevent="saveVersion"
+          @keydown.esc="versioning = false"
+        >
+          <span class="text-sm font-semibold text-color whitespace-nowrap">
+            {{ $t('project.console.policies.saveVersion.title', { version: nextVersion }) }}
+          </span>
+          <InputText
+            ref="noteInput"
+            v-model="versionNote"
+            size="small"
+            class="w-56"
+            :aria-label="$t('project.console.policies.saveVersion.note')"
+            :placeholder="$t('project.console.policies.saveVersion.defaultNote')"
+            data-test-id="policy-version-note"
+          />
+          <Button
+            type="submit"
+            :label="$t('project.console.policies.saveVersion.confirm')"
+            icon="pi pi-check"
+            size="small"
+            :loading="saveStatus === 'saving'"
+            data-test-id="policy-version-confirm"
+          />
+          <Button
+            v-tooltip.bottom="$t('project.console.policies.saveVersion.cancel')"
+            :aria-label="$t('project.console.policies.saveVersion.cancel')"
+            icon="pi pi-times"
+            size="small"
+            severity="secondary"
+            variant="text"
+            rounded
+            data-test-id="policy-version-cancel"
+            @click="versioning = false"
+          />
+        </form>
+        <Button
+          v-else
+          v-tooltip.bottom="
+            $t('project.console.policies.saveVersion.text', { version: nextVersion })
+          "
+          :label="$t('project.console.policies.saveVersion.button')"
+          icon="pi pi-bookmark"
+          size="small"
+          severity="contrast"
+          :disabled="!draft.title.trim()"
+          data-test-id="policy-save-version"
+          @click="openVersion"
+        />
       </template>
     </RecordHeader>
 
@@ -206,6 +265,7 @@
               option-value="value"
               :disabled="!editable"
               data-test-id="policy-category-select"
+              @update:model-value="autosave.commit"
             />
           </FormField>
           <FormField id="policy-status" :label="$t('project.console.policies.fields.status')">
@@ -217,6 +277,7 @@
               option-value="value"
               :disabled="!editable"
               data-test-id="policy-status"
+              @update:model-value="autosave.commit"
             />
           </FormField>
           <FormField id="policy-version" :label="$t('project.console.policies.fields.appVersion')">
@@ -228,6 +289,7 @@
               option-value="value"
               :disabled="!editable"
               data-test-id="policy-app-version"
+              @update:model-value="autosave.commit"
             />
           </FormField>
           <FormField id="policy-owner" :label="$t('project.console.policies.fields.owner')">
@@ -237,6 +299,7 @@
               :members="members"
               :disabled="!editable"
               test-id="policy-owner"
+              @update:model-value="autosave.commit"
             />
           </FormField>
         </section>
@@ -351,21 +414,24 @@
 
 <script setup>
 import { components, useConfirmDelete } from '@planetcrust/human-vue'
-import { computed, inject, onMounted, ref, toRef, watch } from 'vue'
+import { computed, inject, nextTick, onMounted, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useOpenRecord } from '../../composables/useOpenRecord'
+import { useRecordAutosave } from '../../composables/useRecordAutosave'
 import { useRecords } from '../../composables/useRecords'
 import { hue } from '../../config/palette'
 import {
   blankPolicy,
+  bumpVersion,
   clausesOf,
-  nextPolicy,
   POLICY_CATEGORIES,
   POLICY_KINDS,
   POLICY_STATUSES,
-  policyChanges,
+  policyContent,
   policyFromApi,
   policyPayload,
+  policySnapshot,
+  policyVersion,
   policyVersionOptions,
 } from '../../config/policies'
 import { toVersion, useConsoleStore } from '../../stores/console'
@@ -380,8 +446,8 @@ import StatusPill from '../StatusPill.vue'
 
 // Policies and Risk › Policies: the project's written policies as cards or
 // a list, filtered by the project version they apply to and their format; one opens
-// as a record with its fields, body and revision history. Every save writes
-// a new revision entry.
+// as a record with its fields, body and revision history. Edits save as they
+// are made; a revision entry is written on creation and by Save version.
 const props = defineProps({
   project: { type: Object, required: true },
   editable: { type: Boolean, default: false },
@@ -515,60 +581,71 @@ const versionChoices = computed(() => {
 })
 
 const draft = ref(null)
-const saving = ref(false)
 const original = computed(() =>
   openId.value && openId.value !== 'new' ? records.byId(openId.value) : null,
 )
 
-const snapshot = p =>
-  p &&
-  JSON.stringify(
-    ['title', 'category', 'status', 'appVersion', 'ownerID', 'body'].map(k => p[k] || ''),
-  )
-
-const dirty = computed(
-  () => !!draft.value && (!draft.value.id || snapshot(draft.value) !== snapshot(original.value)),
-)
-
 const clauseCount = computed(() => clausesOf(draft.value?.body).length)
+
+const entry = note => ({ by: store.currentUserID, at: new Date().toISOString(), note })
+
+// A new policy is created at 0.1 with its first revision entry; after that
+// autosave writes the content only.
+const autosave = useRecordAutosave({
+  draft,
+  editable: toRef(props, 'editable'),
+  snapshot: policySnapshot,
+  write: p =>
+    records.save(
+      p.id
+        ? policyContent(p)
+        : policyVersion(p, entry(t('project.console.policies.changes.created'))),
+    ),
+  meta: ['id', 'version', 'clauses', 'history', 'createdAt', 'updatedAt', 'createdBy', 'updatedBy'],
+  onCreated: saved => replace(saved.id),
+  onError: err => $toast?.toastErrorHandler(t('project.console.record.saveFailed'))(err),
+})
+const { status: saveStatus, savedAt, error: saveError } = autosave
 
 watch(
   [openId, () => records.loaded.value],
   () => {
     if (!openId.value) return (draft.value = null)
     if (openId.value === 'new') {
-      if (!draft.value || draft.value.id) draft.value = blankPolicy(toVersion(props.project).label)
+      if (!draft.value || draft.value.id) {
+        draft.value = blankPolicy(toVersion(props.project).label)
+        autosave.reset()
+      }
       return
     }
-    const found = original.value
-    draft.value = found ? clone(found) : null
+    if (draft.value && draft.value.id === openId.value) return
+    draft.value = original.value ? clone(original.value) : null
+    autosave.reset()
   },
   { immediate: true },
 )
 
-const save = async () => {
-  if (!draft.value || saving.value) return
-  saving.value = true
-  const prev = original.value
-  const note = policyChanges(prev, draft.value)
-    .map(k => t(`project.console.policies.changes.${k}`))
-    .join(', ')
-  try {
-    const saved = await records.save(
-      nextPolicy(prev, draft.value, {
-        by: store.currentUserID,
-        at: new Date().toISOString(),
-        note,
-      }),
-    )
-    draft.value = clone(saved)
-    if (openId.value === 'new') replace(saved.id)
-    $toast?.toastSuccess(t('project.console.record.saved'))
-  } catch (err) {
-    $toast?.toastErrorHandler(t('project.console.record.saveFailed'))(err)
-  } finally {
-    saving.value = false
-  }
+// --- save version ---------------------------------------------------------------
+
+const versioning = ref(false)
+const versionNote = ref('')
+const noteInput = ref(null)
+
+const nextVersion = computed(() => bumpVersion(draft.value?.history[0]?.version))
+
+watch(openId, () => (versioning.value = false))
+
+const openVersion = async () => {
+  versionNote.value = t('project.console.policies.saveVersion.defaultNote')
+  versioning.value = true
+  await nextTick()
+  noteInput.value?.$el?.select()
+}
+
+const saveVersion = async () => {
+  const note = versionNote.value.trim() || t('project.console.policies.saveVersion.defaultNote')
+  const ok = await autosave.run(p => records.save(policyVersion(p, entry(note))))
+  if (ok) versioning.value = false
 }
 
 const remove = () =>
@@ -579,6 +656,7 @@ const remove = () =>
     onConfirm: async () => {
       try {
         await records.destroy(draft.value.id)
+        autosave.reset()
         close()
       } catch (err) {
         $toast?.toastErrorHandler(t('project.console.record.deleteFailed'))(err)

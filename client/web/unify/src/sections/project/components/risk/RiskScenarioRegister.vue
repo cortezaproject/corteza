@@ -231,7 +231,12 @@
     />
   </div>
 
-  <div v-else-if="draft" class="flex flex-col" data-test-id="risk-record">
+  <div
+    v-else-if="draft"
+    class="flex flex-col"
+    data-test-id="risk-record"
+    @focusout="autosave.commit"
+  >
     <RecordHeader
       :title="draft.title || $t('project.console.risk.untitled')"
       :subtitle="`${$t(`project.console.risk.kinds.${draft.kind}`)} · ${framework.name}`"
@@ -239,11 +244,11 @@
       :delete-label="$t('project.console.risk.delete')"
       :editable="editable"
       :deletable="!!draft.id"
-      :dirty="dirty"
-      :valid="!!draft.title.trim()"
-      :saving="saving"
+      :status="saveStatus"
+      :saved-at="savedAt"
+      :error="saveError"
       @back="close"
-      @save="save"
+      @retry="autosave.retry"
       @delete="remove"
     >
       <template #tags>
@@ -300,7 +305,7 @@
               "
               :aria-pressed="draft.severity === sev"
               :data-test-id="`risk-severity-${sev}`"
-              @click="draft.severity = draft.severity === sev ? '' : sev"
+              @click="pickSeverity(sev)"
             >
               <span class="text-sm font-semibold text-color">
                 {{ severityLabel(draft.kind, sev) }}
@@ -323,6 +328,7 @@
           :empty-text="$t('project.console.risk.noOptions')"
           :unknown-hint="$t('project.console.risk.unknownOption')"
           test-id="risk-triggers"
+          @update:model-value="autosave.commit"
         />
         <FormField
           id="risk-trigger-desc"
@@ -349,6 +355,7 @@
             :empty-text="$t('project.console.risk.noOptions')"
             :unknown-hint="$t('project.console.risk.unknownOption')"
             test-id="risk-parties"
+            @update:model-value="autosave.commit"
           />
         </FormField>
         <FormField :label="$t('project.console.risk.fields.groups')">
@@ -360,6 +367,7 @@
             :empty-text="$t('project.console.risk.noOptions')"
             :unknown-hint="$t('project.console.risk.unknownOption')"
             test-id="risk-groups"
+            @update:model-value="autosave.commit"
           />
         </FormField>
         <FormField id="risk-groups-notes" :label="$t('project.console.risk.fields.groupsNotes')">
@@ -395,6 +403,7 @@
           :empty-text="$t('project.console.risk.noOptions')"
           :unknown-hint="$t('project.console.risk.unknownOption')"
           test-id="risk-values"
+          @update:model-value="autosave.commit"
         />
       </section>
 
@@ -408,6 +417,7 @@
           :empty-text="$t('project.console.risk.noOptions')"
           :unknown-hint="$t('project.console.risk.unknownOption')"
           test-id="risk-vectors"
+          @update:model-value="autosave.commit"
         />
         <FormField
           id="risk-vectors-desc"
@@ -437,6 +447,7 @@ import { computed, inject, onMounted, reactive, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useOpenRecord } from '../../composables/useOpenRecord'
+import { useRecordAutosave } from '../../composables/useRecordAutosave'
 import { useRecords } from '../../composables/useRecords'
 import { hue } from '../../config/palette'
 import {
@@ -690,24 +701,40 @@ const addScenario = k => {
 // --- record -------------------------------------------------------------------
 
 const draft = ref(null)
-const saving = ref(false)
 const chapter = ref('')
 
 const original = computed(() =>
   openId.value && openId.value !== 'new' ? scenarios.byId(openId.value) : null,
 )
 
-const snapshot = s => s && JSON.stringify(scenarioPayload(s))
-
-const dirty = computed(
-  () => !!draft.value && (!draft.value.id || snapshot(draft.value) !== snapshot(original.value)),
-)
-
 const clone = v => JSON.parse(JSON.stringify(v))
+
+// What a scenario's autosave compares: every written field but the
+// stale-data guard, and nothing while it has no title.
+const snapshot = s => {
+  if (!s.title.trim()) return null
+  const { updatedAt: _u, ...fields } = scenarioPayload(s)
+  return JSON.stringify(fields)
+}
+
+const autosave = useRecordAutosave({
+  draft,
+  editable: toRef(props, 'editable'),
+  snapshot,
+  write: scenarios.save,
+  meta: ['id', 'updatedAt'],
+  onCreated: saved => {
+    const { kind: _k, ...query } = route.query
+    router.replace({ query: { ...query, record: saved.id } })
+  },
+  onError: err => $toast?.toastErrorHandler(t('project.console.record.saveFailed'))(err),
+})
+const { status: saveStatus, savedAt, error: saveError } = autosave
 
 watch(
   [openId, () => scenarios.loaded.value],
   () => {
+    if (draft.value && openId.value && draft.value.id === openId.value) return
     chapter.value = ''
     if (!openId.value) return (draft.value = null)
     if (openId.value === 'new') {
@@ -716,13 +743,20 @@ watch(
           String(route.query.framework || RIGHTS),
           route.query.kind === 'benefit' ? 'benefit' : 'harm',
         )
+        autosave.reset()
       }
       return
     }
     draft.value = original.value ? clone(original.value) : null
+    autosave.reset()
   },
   { immediate: true },
 )
+
+const pickSeverity = sev => {
+  draft.value.severity = draft.value.severity === sev ? '' : sev
+  autosave.commit()
+}
 
 const options = computed(() =>
   frameworkOptions(framework.value.builtin ? null : framework.value, draft.value?.kind, t),
@@ -754,24 +788,6 @@ const sectionTitle = part =>
 const sectionText = part =>
   t(`project.console.risk.sections.${sectionKey(part)}.${draft.value.kind}.text`)
 
-const save = async () => {
-  if (!draft.value || saving.value) return
-  saving.value = true
-  try {
-    const saved = await scenarios.save(draft.value)
-    draft.value = clone(saved)
-    if (openId.value === 'new') {
-      const { kind: _k, ...query } = route.query
-      router.replace({ query: { ...query, record: saved.id } })
-    }
-    $toast?.toastSuccess(t('project.console.record.saved'))
-  } catch (err) {
-    $toast?.toastErrorHandler(t('project.console.record.saveFailed'))(err)
-  } finally {
-    saving.value = false
-  }
-}
-
 const remove = () =>
   confirmDelete({
     message: t('project.console.risk.deleteConfirm', {
@@ -780,6 +796,7 @@ const remove = () =>
     onConfirm: async () => {
       try {
         await scenarios.destroy(draft.value.id)
+        autosave.reset()
         close()
       } catch (err) {
         $toast?.toastErrorHandler(t('project.console.record.deleteFailed'))(err)

@@ -1626,6 +1626,10 @@ console:
   record:
     save: Save
     saved: Saved
+    saving: Saving…
+    savedAt: Saved {time}
+    saveError: Couldn't save
+    retry: Retry
     saveFailed: The record could not be saved
     deleteFailed: The record could not be deleted
     loadFailed: This register could not be loaded
@@ -1643,7 +1647,7 @@ console:
     createdBy: Created {when} by {who}
     updated: Updated {when} by {who}
     lastUpdated: Last updated {when} by {who}
-    unsaved: Not saved yet. Fill in the fields and save to add it to the register.
+    unsaved: Not saved yet. It is added to the register as soon as it has a title, and every change after that is saved as you go.
   policies:
     new: New policy
     search: Search policies…
@@ -1700,12 +1704,14 @@ console:
       pdf: PDF
     changes:
       created: Created
-      title: Title changed
-      category: Category changed
-      status: Status changed
-      appVersion: Applied to another project version
-      ownerID: Owner changed
-      body: Content edited
+    saveVersion:
+      button: Save version
+      title: Save as Rev {version}
+      text: Changes are saved as you go without a new revision. Saving a version adds Rev {version} to the revision history with a short note on what changed.
+      note: What changed in this version
+      defaultNote: Updated
+      confirm: Save
+      cancel: Cancel
   sensitiveData:
     new: New entry
     search: Search the register…

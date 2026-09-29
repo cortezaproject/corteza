@@ -185,7 +185,12 @@
     </div>
   </div>
 
-  <div v-else-if="draft" class="flex flex-col" data-test-id="sdr-record">
+  <div
+    v-else-if="draft"
+    class="flex flex-col"
+    data-test-id="sdr-record"
+    @focusout="autosave.commit"
+  >
     <RecordHeader
       :title="draft.name || $t('project.console.sensitiveData.untitled')"
       :subtitle="recordSubtitle"
@@ -196,11 +201,11 @@
       :delete-label="$t('project.console.sensitiveData.delete')"
       :editable="editable"
       :deletable="!!draft.id"
-      :dirty="dirty"
-      :valid="!!draft.name.trim()"
-      :saving="saving"
+      :status="saveStatus"
+      :saved-at="savedAt"
+      :error="saveError"
       @back="close"
-      @save="save"
+      @retry="autosave.retry"
       @delete="remove"
     >
       <template #tags>
@@ -257,6 +262,7 @@
               option-value="value"
               :disabled="!editable"
               data-test-id="sdr-category"
+              @update:model-value="autosave.commit"
             />
           </FormField>
           <FormField id="sdr-level" :label="$t('project.console.sensitiveData.fields.level')">
@@ -268,6 +274,7 @@
               option-value="value"
               :disabled="!editable"
               data-test-id="sdr-level"
+              @update:model-value="autosave.commit"
             />
           </FormField>
           <FormField id="sdr-subject" :label="$t('project.console.sensitiveData.fields.subject')">
@@ -312,6 +319,7 @@
               option-value="value"
               :disabled="!editable"
               data-test-id="sdr-status"
+              @update:model-value="autosave.commit"
             />
           </FormField>
           <FormField id="sdr-owner" :label="$t('project.console.sensitiveData.fields.owner')">
@@ -321,6 +329,7 @@
               :members="members"
               :disabled="!editable"
               test-id="sdr-owner"
+              @update:model-value="autosave.commit"
             />
           </FormField>
           <FormField
@@ -343,7 +352,7 @@
                 severity="secondary"
                 variant="outlined"
                 data-test-id="sdr-mark-reviewed"
-                @click="draft.reviewedAt = new Date().toISOString()"
+                @click="markReviewed"
               />
             </div>
           </FormField>
@@ -386,7 +395,7 @@
               variant="text"
               rounded
               :data-test-id="`sdr-location-${i}-remove`"
-              @click="draft.locations.splice(i, 1)"
+              @click="removeLocation(i)"
             />
           </div>
           <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-5">
@@ -398,6 +407,7 @@
                 option-value="value"
                 :disabled="!editable"
                 :data-test-id="`sdr-location-${i}-kind`"
+                @update:model-value="autosave.commit"
               />
             </FormField>
             <FormField :label="$t('project.console.sensitiveData.location.place')">
@@ -433,6 +443,7 @@
                 option-value="value"
                 :disabled="!editable"
                 :data-test-id="`sdr-location-${i}-persistence`"
+                @update:model-value="autosave.commit"
               />
             </FormField>
           </div>
@@ -445,7 +456,7 @@
           type="button"
           class="flex items-center gap-2 h-9 px-3 rounded-lg border border-dashed border-surface text-sm font-semibold text-muted-color hover:text-color hover:bg-emphasis transition-colors"
           data-test-id="sdr-add-location"
-          @click="draft.locations.push(blankLocation())"
+          @click="addLocation"
         >
           <i class="pi pi-plus text-xs" />
           {{ $t('project.console.sensitiveData.addLocation') }}
@@ -468,6 +479,7 @@
               :placeholder="$t(`project.console.sensitiveData.placeholders.${group}`)"
               :disabled="!editable"
               :test-id="`sdr-${group}`"
+              @update:model-value="autosave.commit"
             />
           </FormField>
           <FormField
@@ -492,6 +504,7 @@
               :placeholder="$t('project.console.sensitiveData.placeholders.deletion')"
               :disabled="!editable"
               data-test-id="sdr-deletion"
+              @update:model-value="autosave.commit"
             />
           </FormField>
         </div>
@@ -509,6 +522,7 @@ import { components, useConfirmDelete } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useOpenRecord } from '../../composables/useOpenRecord'
+import { useRecordAutosave } from '../../composables/useRecordAutosave'
 import { useRecords } from '../../composables/useRecords'
 import { hue } from '../../config/palette'
 import {
@@ -676,47 +690,64 @@ const levelOptions = computed(() =>
 // --- record -------------------------------------------------------------------
 
 const draft = ref(null)
-const saving = ref(false)
 const original = computed(() =>
   openId.value && openId.value !== 'new' ? records.byId(openId.value) : null,
 )
-
-const snapshot = e => e && JSON.stringify(sensitiveDataPayload(e))
 
 const recordSubtitle = computed(() =>
   [label('categories', draft.value.category), draft.value.subject].filter(Boolean).join(' · '),
 )
 
-const dirty = computed(
-  () => !!draft.value && (!draft.value.id || snapshot(draft.value) !== snapshot(original.value)),
-)
+// What an entry's autosave compares: every written field but the stale-data
+// guard, and nothing while it has no name.
+const snapshot = e => {
+  if (!e.name.trim()) return null
+  const { updatedAt: _u, ...fields } = sensitiveDataPayload(e)
+  return JSON.stringify(fields)
+}
+
+const autosave = useRecordAutosave({
+  draft,
+  editable: toRef(props, 'editable'),
+  snapshot,
+  write: records.save,
+  meta: ['id', 'createdAt', 'updatedAt', 'updatedBy'],
+  onCreated: saved => replace(saved.id),
+  onError: err => $toast?.toastErrorHandler(t('project.console.record.saveFailed'))(err),
+})
+const { status: saveStatus, savedAt, error: saveError } = autosave
 
 watch(
   [openId, () => records.loaded.value],
   () => {
     if (!openId.value) return (draft.value = null)
     if (openId.value === 'new') {
-      if (!draft.value || draft.value.id) draft.value = blankEntry()
+      if (!draft.value || draft.value.id) {
+        draft.value = blankEntry()
+        autosave.reset()
+      }
       return
     }
+    if (draft.value && draft.value.id === openId.value) return
     draft.value = original.value ? clone(original.value) : null
+    autosave.reset()
   },
   { immediate: true },
 )
 
-const save = async () => {
-  if (!draft.value || saving.value) return
-  saving.value = true
-  try {
-    const saved = await records.save(draft.value)
-    draft.value = clone(saved)
-    if (openId.value === 'new') replace(saved.id)
-    $toast?.toastSuccess(t('project.console.record.saved'))
-  } catch (err) {
-    $toast?.toastErrorHandler(t('project.console.record.saveFailed'))(err)
-  } finally {
-    saving.value = false
-  }
+const markReviewed = () => {
+  draft.value.reviewedAt = new Date().toISOString()
+  autosave.commit()
+}
+
+const addLocation = () => {
+  draft.value.locations.push(blankLocation())
+  autosave.commit()
+}
+
+const removeLocation = i => {
+  draft.value.locations.splice(i, 1)
+  autosave.commit()
 }
 
 const remove = () =>
@@ -727,6 +758,7 @@ const remove = () =>
     onConfirm: async () => {
       try {
         await records.destroy(draft.value.id)
+        autosave.reset()
         close()
       } catch (err) {
         $toast?.toastErrorHandler(t('project.console.record.deleteFailed'))(err)

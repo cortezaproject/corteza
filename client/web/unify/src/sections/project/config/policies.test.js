@@ -3,10 +3,11 @@ import {
   blankPolicy,
   bumpVersion,
   clausesOf,
-  nextPolicy,
-  policyChanges,
+  policyContent,
   policyFromApi,
   policyPayload,
+  policySnapshot,
+  policyVersion,
   policyVersionOptions,
 } from './policies'
 
@@ -39,13 +40,34 @@ describe('policies', () => {
     expect(bumpVersion('2.3')).toBe('2.4')
   })
 
-  it('names what a save changes, and a first save as created', () => {
+  // An autosave writes the content as it stands: same version, same history,
+  // the clause list re-read from the body.
+  it('writes content without touching the version or the history', () => {
     const prev = policyFromApi(raw)
-    expect(policyChanges(null, blankPolicy())).toEqual(['created'])
-    expect(policyChanges(prev, { ...prev, status: 'archived', body: 'new' })).toEqual([
-      'status',
-      'body',
+    const body = policyPayload(policyContent({ ...prev, title: 'Renamed', body: '1. Only' }))
+    expect(body).toMatchObject({ title: 'Renamed', version: '0.2', clauses: ['Only'] })
+    expect(body.history).toEqual(policyPayload(prev).history)
+  })
+
+  it('saves a version as one history entry on top with the next version', () => {
+    const prev = policyFromApi(raw)
+    const next = policyVersion(prev, { by: '7', at: 'T', note: 'Updated' })
+    expect(next.version).toBe('0.3')
+    expect(next.history.map(h => [h.version, h.note])).toEqual([
+      ['0.3', 'Updated'],
+      ['0.2', 'x'],
     ])
+    expect(prev.history).toHaveLength(1)
+  })
+
+  // Only the edited fields count as a change, and a policy with no title
+  // is not saved at all.
+  it('compares the edited fields only, and nothing without a title', () => {
+    const prev = policyFromApi(raw)
+    expect(policySnapshot({ ...prev, updatedAt: 'later', history: [] })).toBe(policySnapshot(prev))
+    expect(policySnapshot({ ...prev, status: 'archived' })).not.toBe(policySnapshot(prev))
+    expect(policySnapshot({ ...prev, title: '  ' })).toBeNull()
+    expect(policySnapshot(blankPolicy())).toBeNull()
   })
 
   // The row → record → body round trip keeps everything, and a save adds one
@@ -53,7 +75,7 @@ describe('policies', () => {
   it('round-trips a row through the record into the request body', () => {
     const prev = policyFromApi(raw)
     expect(prev.ownerID).toBe('')
-    const next = nextPolicy(prev, { ...prev, body: '1. Only' }, { by: '7', at: 'T', note: 'n' })
+    const next = policyVersion({ ...prev, body: '1. Only' }, { by: '7', at: 'T', note: 'n' })
     const body = policyPayload(next)
 
     expect(body).toMatchObject({
@@ -90,8 +112,8 @@ describe('policies', () => {
     expect(policyVersionOptions([])).toEqual([])
   })
 
-  it('leaves updatedAt out of a new policy', () => {
-    const body = policyPayload(nextPolicy(null, blankPolicy('v2'), { by: '1', at: 'T', note: 'n' }))
+  it('creates a new policy at 0.1 with one entry and no updatedAt', () => {
+    const body = policyPayload(policyVersion(blankPolicy('v2'), { by: '1', at: 'T', note: 'n' }))
     expect(body).not.toHaveProperty('updatedAt')
     expect(body.history).toHaveLength(1)
     expect(body.version).toBe('0.1')

@@ -91,21 +91,25 @@ export const bumpVersion = v => {
   return `${major || '0'}.${(parseInt(minor || '0', 10) || 0) + 1}`
 }
 
-const EDITED = ['title', 'category', 'status', 'appVersion', 'ownerID', 'body']
+// The fields a person edits on a policy: what an autosave compares.
+export const POLICY_CONTENT = ['title', 'category', 'status', 'appVersion', 'ownerID', 'body']
 
-// What a save changes, as field names; a new policy is `created`.
-export const policyChanges = (prev, next) =>
-  prev ? EDITED.filter(k => (prev[k] || '') !== (next[k] || '')) : ['created']
+// What an autosave compares, or null while the policy has no title.
+export const policySnapshot = p =>
+  p?.title?.trim() ? JSON.stringify(POLICY_CONTENT.map(k => p[k] || '')) : null
 
-// The record a save writes: the next version, a history entry naming the
-// change, and the clause list read off the body.
-export const nextPolicy = (prev, draft, { by, at, note }) => {
-  const history = prev?.history || []
+// The record an autosave writes: the content with the clause list read off
+// the body, the version and history as they stand.
+export const policyContent = draft => ({ ...draft, clauses: clausesOf(draft.body) })
+
+// The record a saved version writes: the content, the next version and a
+// history entry for it on top.
+export const policyVersion = (draft, { by, at, note }) => {
+  const history = draft.history || []
   const version = bumpVersion(history[0]?.version)
   return {
-    ...draft,
+    ...policyContent(draft),
     version,
-    clauses: clausesOf(draft.body),
     history: [{ version, appVersion: draft.appVersion, at, by, note }, ...history],
   }
 }

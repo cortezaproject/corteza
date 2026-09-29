@@ -40,6 +40,45 @@
     </div>
     <slot name="tags" />
     <template v-if="editable">
+      <span
+        v-if="status === 'saving'"
+        class="flex items-center gap-2 text-sm text-muted-color"
+        data-test-id="record-status"
+        data-status="saving"
+      >
+        <i class="pi pi-spin pi-spinner text-xs" />
+        {{ $t('project.console.record.saving') }}
+      </span>
+      <span
+        v-else-if="status === 'saved'"
+        class="flex items-center gap-2 text-sm text-muted-color"
+        data-test-id="record-status"
+        data-status="saved"
+      >
+        <i class="pi pi-check text-xs" />
+        {{ $t('project.console.record.savedAt', { time: savedTime }) }}
+      </span>
+      <span
+        v-else-if="status === 'error'"
+        class="flex items-center gap-1 text-sm text-red-600 dark:text-red-400"
+        data-test-id="record-status"
+        data-status="error"
+      >
+        <span v-tooltip.bottom="errorText" class="flex items-center gap-2">
+          <i class="pi pi-exclamation-circle text-xs" />
+          {{ $t('project.console.record.saveError') }}
+        </span>
+        <span aria-hidden="true">—</span>
+        <Button
+          :label="$t('project.console.record.retry')"
+          size="small"
+          variant="link"
+          class="p-0"
+          data-test-id="record-retry"
+          @click="$emit('retry')"
+        />
+      </span>
+      <slot name="actions" />
       <Button
         v-if="deletable"
         v-tooltip.bottom="deleteLabel"
@@ -51,26 +90,20 @@
         data-test-id="record-delete"
         @click="$emit('delete')"
       />
-      <Button
-        :label="$t('project.console.record.save')"
-        icon="pi pi-check"
-        size="small"
-        :disabled="!dirty || !valid"
-        :loading="saving"
-        data-test-id="record-save"
-        @click="$emit('save')"
-      />
     </template>
   </div>
 </template>
 
 <script setup>
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { hue } from '../../config/palette'
 
 // Top bar of an open register record: back to the list (a labelled button,
 // or an arrow when `compactBack`), an optional solid hue tile, what is open,
-// its tags, and delete / save while the version is editable.
-defineProps({
+// its tags, and while the version is editable the autosave status (saving,
+// saved at, or failed with a retry), extra actions and delete.
+const props = defineProps({
   title: { type: String, required: true },
   subtitle: { type: String, default: '' },
   icon: { type: String, default: '' },
@@ -80,10 +113,19 @@ defineProps({
   deleteLabel: { type: String, default: '' },
   editable: { type: Boolean, default: false },
   deletable: { type: Boolean, default: false },
-  dirty: { type: Boolean, default: false },
-  valid: { type: Boolean, default: true },
-  saving: { type: Boolean, default: false },
+  status: { type: String, default: 'idle' },
+  savedAt: { type: Date, default: null },
+  error: { type: [Error, Object], default: null },
 })
 
-defineEmits(['back', 'save', 'delete'])
+defineEmits(['back', 'retry', 'delete'])
+
+const { locale } = useI18n()
+
+const savedTime = computed(
+  () =>
+    props.savedAt?.toLocaleTimeString(locale.value, { hour: '2-digit', minute: '2-digit' }) || '',
+)
+
+const errorText = computed(() => props.error?.message || String(props.error || ''))
 </script>
