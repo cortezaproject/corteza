@@ -12,6 +12,18 @@ export const SD_CATEGORIES = [
   'commercial',
 ]
 
+// Icon of each data category, for its tile.
+export const SD_CATEGORY_ICON = {
+  personal: 'pi pi-user',
+  'special-category': 'pi pi-heart',
+  financial: 'pi pi-building-columns',
+  credentials: 'pi pi-key',
+  derived: 'pi pi-sparkles',
+  commercial: 'pi pi-briefcase',
+}
+
+export const categoryIcon = category => SD_CATEGORY_ICON[category] || 'pi pi-eye-slash'
+
 export const SD_LEVELS = ['public', 'internal', 'confidential', 'restricted']
 
 export const SD_STATUSES = ['draft', 'under-review', 'active', 'retired']

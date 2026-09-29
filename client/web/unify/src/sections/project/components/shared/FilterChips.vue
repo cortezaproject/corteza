@@ -7,11 +7,11 @@
       class="inline-flex items-center gap-1.5 h-8 px-3 rounded-full border text-sm transition-colors"
       :class="
         selected(option.key)
-          ? 'bg-emphasis border-surface text-color font-semibold'
-          : 'border-surface text-muted-color hover:text-color'
+          ? 'bg-primary border-transparent text-primary-contrast font-semibold'
+          : 'bg-surface border-surface text-color hover:bg-emphasis'
       "
       :aria-pressed="selected(option.key)"
-      :data-test-id="`${testId}-${option.key}`"
+      :data-test-id="`${testId}-${option.key || 'all'}`"
       @click="toggle(option.key)"
     >
       <span v-if="option.dot" class="w-2 h-2 rounded-full" :class="option.dot" />
@@ -28,8 +28,8 @@
 </template>
 
 <script setup>
-// Pill filters. Single-select holds one key ('' is none); `multiple` holds
-// an array and toggles each key in and out.
+// Pill filters, the selected ones filled. Single-select holds one key ('' is
+// none); `multiple` holds an array and toggles each key in and out.
 const props = defineProps({
   options: { type: Array, required: true },
   modelValue: { type: [String, Array], default: '' },

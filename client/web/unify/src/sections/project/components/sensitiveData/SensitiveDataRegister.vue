@@ -1,29 +1,12 @@
 <template>
   <div v-if="!openId" class="p-5 flex flex-col gap-4" data-test-id="sdr-register">
-    <div class="grid gap-3 md:grid-cols-3">
-      <div
-        v-for="(part, i) in PARTS"
-        :key="part"
-        class="rounded-xl bg-emphasis p-3 flex flex-col gap-1"
-      >
-        <div class="flex items-center gap-2 text-sm font-semibold text-color">
-          <span
-            class="w-5 h-5 rounded-full grid place-items-center text-xs bg-surface text-muted-color"
-          >
-            {{ i + 1 }}
-          </span>
-          {{ $t(`project.console.sensitiveData.parts.${part}.title`) }}
-        </div>
-        <div class="text-xs text-muted-color">
-          {{ $t(`project.console.sensitiveData.parts.${part}.text`) }}
-        </div>
-      </div>
-    </div>
+    <ExplainerSteps :parts="explainer" test-id="sdr-explainer" />
 
     <div class="flex items-center gap-3 flex-wrap">
       <SearchField
         v-model="query"
         :placeholder="$t('project.console.sensitiveData.search')"
+        wide
         test-id="sdr-search"
       />
       <Select
@@ -48,7 +31,6 @@
         class="w-44"
         data-test-id="sdr-status-filter"
       />
-      <span class="flex-1" />
       <Button
         v-if="editable"
         :label="$t('project.console.sensitiveData.new')"
@@ -61,7 +43,8 @@
     </div>
 
     <div class="flex items-center gap-3 flex-wrap">
-      <FilterChips v-model="levels" :options="levelOptions" multiple test-id="sdr-level" />
+      <FilterChips v-model="level" :options="levelOptions" test-id="sdr-level" />
+      <span class="flex-1" />
       <Button
         v-if="hasFilters"
         :label="$t('project.console.register.clear')"
@@ -71,7 +54,6 @@
         data-test-id="sdr-clear"
         @click="clearFilters"
       />
-      <span class="flex-1" />
       <span class="text-xs text-muted-color">
         {{ $t('project.console.register.shown', { shown: shown.length, total: items.length }) }}
       </span>
@@ -99,8 +81,14 @@
         @click="open(e.id)"
       >
         <div class="flex items-start gap-3">
+          <span
+            class="w-10 h-10 rounded-lg grid place-items-center shrink-0 text-lg"
+            :class="categoryTile"
+          >
+            <i :class="categoryIcon(e.category)" />
+          </span>
           <div class="flex-1 min-w-0">
-            <div class="text-base font-semibold leading-tight text-color truncate">
+            <div class="text-base font-semibold leading-tight text-color line-clamp-2">
               {{ e.name || $t('project.console.sensitiveData.untitled') }}
             </div>
             <div class="text-xs text-muted-color mt-0.5">{{ label('categories', e.category) }}</div>
@@ -109,37 +97,24 @@
             {{ label('levels', e.level) }}
           </StatusPill>
         </div>
-        <p class="text-sm text-muted-color leading-relaxed line-clamp-2">
+        <p class="flex-1 text-sm text-muted-color leading-relaxed line-clamp-3">
           {{ e.description || $t('project.console.sensitiveData.noDescription') }}
         </p>
-        <div class="flex items-center gap-x-4 gap-y-1 flex-wrap text-xs text-muted-color">
-          <span v-if="e.subject" class="inline-flex items-center gap-1">
-            <i class="pi pi-user text-xs" />
-            {{ e.subject }}
-          </span>
-          <span class="inline-flex items-center gap-1" data-test-id="sdr-card-locations">
-            <i class="pi pi-map-marker text-xs" />
-            {{
-              $t(
-                'project.console.sensitiveData.locationCount',
-                { count: e.locations.length },
-                e.locations.length,
-              )
-            }}
-          </span>
-          <span class="inline-flex items-center gap-1">
-            <i class="pi pi-clock text-xs" />
+        <div class="flex items-center gap-2 flex-wrap">
+          <InfoPill icon="pi pi-users">
+            {{ e.subject || $t('project.console.sensitiveData.noSubject') }}
+          </InfoPill>
+          <InfoPill tone="blue" icon="pi pi-map-marker" data-test-id="sdr-card-locations">
+            {{ locationCount(e) }}
+          </InfoPill>
+          <InfoPill tone="plain" icon="pi pi-clock">
             {{ e.retention || $t('project.console.sensitiveData.noRetention') }}
-          </span>
+          </InfoPill>
         </div>
-        <div class="flex items-center gap-2 pt-3 mt-auto border-t border-surface text-xs">
-          <span class="flex-1 min-w-0 truncate text-muted-color">
-            {{ ownerName(e.ownerID) || $t('project.console.record.noOwner') }}
-            <template v-if="e.reviewedAt">
-              · {{ $t('project.console.sensitiveData.reviewedOn', { when: day(e.reviewedAt) }) }}
-            </template>
-          </span>
+        <div class="flex items-center gap-2 pt-3 border-t border-surface text-xs">
+          <span class="flex-1 min-w-0 truncate text-muted-color">{{ footLine(e) }}</span>
           <StatusPill :tone="STATUS_TONE[e.status]">{{ label('statuses', e.status) }}</StatusPill>
+          <i class="pi pi-chevron-right text-xs text-muted-color" />
         </div>
       </button>
     </div>
@@ -148,8 +123,11 @@
   <div v-else-if="draft" class="flex flex-col" data-test-id="sdr-record">
     <RecordHeader
       :title="draft.name || $t('project.console.sensitiveData.untitled')"
-      :subtitle="label('categories', draft.category)"
+      :subtitle="recordSubtitle"
+      :icon="categoryIcon(draft.category)"
+      tint="teal"
       :back-label="$t('project.console.sensitiveData.back')"
+      compact-back
       :delete-label="$t('project.console.sensitiveData.delete')"
       :editable="editable"
       :deletable="!!draft.id"
@@ -170,18 +148,17 @@
       </template>
     </RecordHeader>
 
-    <div class="flex flex-col gap-4 p-5 max-w-5xl">
+    <div class="flex flex-col gap-4 p-5 max-w-6xl">
       <section class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-4">
         <PartHeading
-          :n="1"
-          :title="$t('project.console.sensitiveData.parts.entry.title')"
-          :text="$t('project.console.sensitiveData.parts.entry.text')"
+          :title="$t('project.console.sensitiveData.cards.entry.title')"
+          :text="$t('project.console.sensitiveData.cards.entry.text')"
         />
-        <div class="grid gap-4 md:grid-cols-2">
+        <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
           <FormField
             id="sdr-name"
             :label="$t('project.console.sensitiveData.fields.name')"
-            class="md:col-span-2"
+            class="md:col-span-2 xl:col-span-4"
           >
             <InputText
               id="sdr-name"
@@ -194,7 +171,7 @@
           <FormField
             id="sdr-description"
             :label="$t('project.console.sensitiveData.fields.description')"
-            class="md:col-span-2"
+            class="md:col-span-2 xl:col-span-4"
           >
             <Textarea
               id="sdr-description"
@@ -249,7 +226,7 @@
           <FormField
             id="sdr-purpose"
             :label="$t('project.console.sensitiveData.fields.purpose')"
-            class="md:col-span-2"
+            class="md:col-span-2 xl:col-span-4"
           >
             <Textarea
               id="sdr-purpose"
@@ -281,7 +258,10 @@
               test-id="sdr-owner"
             />
           </FormField>
-          <FormField :label="$t('project.console.sensitiveData.fields.reviewed')">
+          <FormField
+            :label="$t('project.console.sensitiveData.fields.reviewed')"
+            class="xl:col-span-2"
+          >
             <div class="flex items-center gap-3 min-h-10">
               <span class="text-sm text-color" data-test-id="sdr-reviewed">
                 {{
@@ -306,24 +286,32 @@
       </section>
 
       <section class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-4">
-        <PartHeading
-          :n="2"
-          :title="$t('project.console.sensitiveData.parts.locations.title')"
-          :text="$t('project.console.sensitiveData.parts.locations.text')"
-          :count="draft.locations.length"
-        />
+        <div class="flex items-start gap-3">
+          <PartHeading
+            class="flex-1"
+            :title="$t('project.console.sensitiveData.cards.locations.title')"
+            :text="$t('project.console.sensitiveData.cards.locations.text')"
+          />
+          <InfoPill tone="blue">{{ locationCount(draft) }}</InfoPill>
+        </div>
         <div
           v-for="(loc, i) in draft.locations"
           :key="loc.id"
-          class="rounded-lg border border-surface p-3 flex flex-col gap-3"
+          class="rounded-lg border border-surface bg-emphasis p-3 flex flex-col gap-3"
           :data-test-id="`sdr-location-${i}`"
         >
           <div class="flex items-center gap-2">
-            <i :class="kindIcon(loc.kind)" class="text-muted-color" />
+            <span
+              class="w-7 h-7 rounded-lg grid place-items-center shrink-0 text-sm"
+              :class="locationTile"
+            >
+              <i :class="kindIcon(loc.kind)" />
+            </span>
             <span class="flex-1 min-w-0 text-sm font-semibold text-color truncate">
               {{ label('locationKinds', loc.kind) }}
               <template v-if="loc.place">· {{ loc.place }}</template>
             </span>
+            <span class="font-mono text-xs text-muted-color">{{ loc.id }}</span>
             <Button
               v-if="editable"
               v-tooltip.bottom="$t('project.console.sensitiveData.removeLocation')"
@@ -387,26 +375,24 @@
         <div v-if="!draft.locations.length" class="text-sm text-muted-color">
           {{ $t('project.console.sensitiveData.noLocations') }}
         </div>
-        <div v-if="editable">
-          <Button
-            :label="$t('project.console.sensitiveData.addLocation')"
-            icon="pi pi-plus"
-            size="small"
-            severity="secondary"
-            variant="outlined"
-            data-test-id="sdr-add-location"
-            @click="draft.locations.push(blankLocation())"
-          />
-        </div>
+        <button
+          v-if="editable"
+          type="button"
+          class="flex items-center gap-2 h-9 px-3 rounded-lg border border-dashed border-surface text-sm font-semibold text-muted-color hover:text-color hover:bg-emphasis transition-colors"
+          data-test-id="sdr-add-location"
+          @click="draft.locations.push(blankLocation())"
+        >
+          <i class="pi pi-plus text-xs" />
+          {{ $t('project.console.sensitiveData.addLocation') }}
+        </button>
       </section>
 
       <section class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-4">
         <PartHeading
-          :n="3"
-          :title="$t('project.console.sensitiveData.parts.handling.title')"
-          :text="$t('project.console.sensitiveData.parts.handling.text')"
+          :title="$t('project.console.sensitiveData.cards.handling.title')"
+          :text="$t('project.console.sensitiveData.cards.handling.text')"
         />
-        <div class="grid gap-4 md:grid-cols-2">
+        <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
           <FormField
             v-for="group in TAG_GROUPS"
             :key="group"
@@ -459,9 +445,11 @@ import { computed, inject, onMounted, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useOpenRecord } from '../../composables/useOpenRecord'
 import { useRecords } from '../../composables/useRecords'
+import { hue } from '../../config/palette'
 import {
   blankEntry,
   blankLocation,
+  categoryIcon,
   DELETION,
   LEVEL_TONE,
   LOCATION_KINDS,
@@ -476,8 +464,10 @@ import {
   withValue,
 } from '../../config/sensitiveData'
 import { formatDay } from '../../utils/time'
+import ExplainerSteps from '../shared/ExplainerSteps.vue'
 import FilterChips from '../shared/FilterChips.vue'
 import FormField from '../shared/FormField.vue'
+import InfoPill from '../shared/InfoPill.vue'
 import OwnerSelect from '../shared/OwnerSelect.vue'
 import PartHeading from '../shared/PartHeading.vue'
 import RecordHeader from '../shared/RecordHeader.vue'
@@ -488,11 +478,13 @@ import StatusPill from '../StatusPill.vue'
 // Policies and Risk › Sensitive Data Register: one entry per kind of
 // sensitive data the project touches. The list filters by category, status
 // and level; an entry opens in three parts — the entry itself, every place
-// it appears, and how it is handled.
+// it appears, and how it is handled. The explainer above the list stands in
+// for the section's lead.
 const props = defineProps({
   project: { type: Object, required: true },
   editable: { type: Boolean, default: false },
   members: { type: Array, default: () => [] },
+  lead: { type: String, default: '' },
 })
 
 const { CEmptyState } = components
@@ -502,6 +494,16 @@ const { confirmDelete } = useConfirmDelete()
 const { openId, open, replace, close } = useOpenRecord()
 
 const PARTS = ['entry', 'locations', 'handling']
+
+const explainer = computed(() =>
+  PARTS.map(part => ({
+    title: t(`project.console.sensitiveData.parts.${part}.title`),
+    text: t(`project.console.sensitiveData.parts.${part}.text`),
+  })),
+)
+
+const categoryTile = `${hue('teal').bg} ${hue('teal').text}`
+const locationTile = `${hue('blue').bg} ${hue('blue').text}`
 const TAG_GROUPS = ['roles', 'controls', 'recipients', 'countries']
 const LOCATION_KIND_KEYS = LOCATION_KINDS.map(k => k.key)
 
@@ -531,10 +533,29 @@ const label = (group, key) => {
 const choices = (group, keys, value) =>
   withValue(keys, value).map(k => ({ value: k, label: label(group, k) }))
 
-const kindIcon = kind => LOCATION_KINDS.find(k => k.key === kind)?.icon || 'pi pi-map-marker'
+// A location kind's icon, matched by key or by its label as written.
+const kindIcon = kind =>
+  LOCATION_KINDS.find(k => k.key === kind || label('locationKinds', k.key) === kind)?.icon ||
+  'pi pi-map-marker'
 
 const ownerName = id => props.members.find(m => m.id === id)?.name || ''
 const day = iso => formatDay(iso, locale.value)
+
+const locationCount = e =>
+  t(
+    'project.console.sensitiveData.locationCount',
+    { count: e.locations.length },
+    e.locations.length,
+  )
+
+// "owner · reviewed <date>" under a card.
+const footLine = e =>
+  [
+    ownerName(e.ownerID) || t('project.console.record.noOwner'),
+    e.reviewedAt && t('project.console.sensitiveData.reviewedOn', { when: day(e.reviewedAt) }),
+  ]
+    .filter(Boolean)
+    .join(' · ')
 const clone = v => JSON.parse(JSON.stringify(v))
 
 // --- list ---------------------------------------------------------------------
@@ -542,23 +563,21 @@ const clone = v => JSON.parse(JSON.stringify(v))
 const query = ref('')
 const category = ref(null)
 const status = ref(null)
-const levels = ref([])
+const level = ref('')
 
-const hasFilters = computed(
-  () => !!(query.value || category.value || status.value || levels.value.length),
-)
+const hasFilters = computed(() => !!(query.value || category.value || status.value || level.value))
 
 const clearFilters = () => {
   query.value = ''
   category.value = null
   status.value = null
-  levels.value = []
+  level.value = ''
 }
 
-const matches = (e, { skipLevel = false } = {}) => {
+const matches = e => {
   if (category.value && e.category !== category.value) return false
   if (status.value && e.status !== status.value) return false
-  if (!skipLevel && levels.value.length && !levels.value.includes(e.level)) return false
+  if (level.value && e.level !== level.value) return false
   const q = query.value.trim().toLowerCase()
   return (
     !q ||
@@ -570,20 +589,23 @@ const matches = (e, { skipLevel = false } = {}) => {
 }
 
 const shown = computed(() =>
-  items.value.filter(e => matches(e)).sort((a, b) => a.name.localeCompare(b.name)),
+  items.value.filter(matches).sort((a, b) => a.name.localeCompare(b.name)),
 )
 
 const categoryChoices = computed(() => choices('categories', SD_CATEGORIES))
 const statusChoices = computed(() => choices('statuses', SD_STATUSES))
 
-const levelOptions = computed(() => {
-  const base = items.value.filter(e => matches(e, { skipLevel: true }))
-  return SD_LEVELS.map(key => ({
-    key,
-    label: label('levels', key),
-    count: base.filter(e => e.level === key).length,
-  }))
-})
+// "All levels · n" then each level with its count over the whole register.
+const levelOptions = computed(() =>
+  [
+    { key: '', label: t('project.console.sensitiveData.allLevels'), count: items.value.length },
+    ...SD_LEVELS.map(key => ({
+      key,
+      label: label('levels', key),
+      count: items.value.filter(e => e.level === key).length,
+    })),
+  ].map(o => ({ key: o.key, label: t('project.console.register.chip', o) })),
+)
 
 // --- record -------------------------------------------------------------------
 
@@ -594,6 +616,10 @@ const original = computed(() =>
 )
 
 const snapshot = e => e && JSON.stringify(sensitiveDataPayload(e))
+
+const recordSubtitle = computed(() =>
+  [label('categories', draft.value.category), draft.value.subject].filter(Boolean).join(' · '),
+)
 
 const dirty = computed(
   () => !!draft.value && (!draft.value.id || snapshot(draft.value) !== snapshot(original.value)),
