@@ -1,26 +1,8 @@
 <template>
   <div v-if="!openId" class="p-5 flex flex-col gap-4" data-test-id="policy-register">
-    <div class="flex items-center gap-3 flex-wrap">
-      <SearchField
-        v-model="query"
-        :placeholder="$t('project.console.policies.search')"
-        test-id="policy-search"
-      />
-      <Select
-        v-model="status"
-        :options="statusChoices"
-        option-label="label"
-        option-value="value"
-        :placeholder="$t('project.console.register.allStatuses')"
-        show-clear
-        size="small"
-        class="w-44"
-        data-test-id="policy-status-filter"
-      />
-      <FilterChips v-model="kind" :options="kindOptions" test-id="policy-kind" />
-      <span class="flex-1" />
-      <span class="text-xs text-muted-color">
-        {{ $t('project.console.register.shown', { shown: shown.length, total: items.length }) }}
+    <SectionLead :text="lead">
+      <span class="text-xs text-muted-color whitespace-nowrap" data-test-id="policy-counts">
+        {{ countsLabel }}
       </span>
       <Button
         v-if="editable"
@@ -31,15 +13,30 @@
         data-test-id="policy-new"
         @click="open('new')"
       />
-    </div>
+    </SectionLead>
 
-    <FilterChips v-model="category" :options="categoryOptions" test-id="policy-category" />
+    <div class="flex items-center gap-3 flex-wrap">
+      <SearchField
+        v-model="query"
+        :placeholder="$t('project.console.policies.search')"
+        wide
+        test-id="policy-search"
+      />
+      <ScopeSegment v-model="version" :options="versionOptions" test-id="policy-version" />
+      <ScopeSegment v-model="kind" :options="kindOptions" test-id="policy-kind" />
+      <span class="text-xs text-muted-color whitespace-nowrap">
+        {{ $t('project.console.register.shown', { shown: shown.length, total: items.length }) }}
+      </span>
+    </div>
 
     <div v-if="loading" class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
       <div v-for="n in 3" :key="n" class="h-40 rounded-xl bg-emphasis animate-pulse" />
     </div>
 
-    <CEmptyState v-else-if="!shown.length" data-test-id="policy-empty">
+    <CEmptyState
+      v-else-if="!shown.length && (items.length || !editable)"
+      data-test-id="policy-empty"
+    >
       {{
         items.length ? $t('project.console.register.none') : $t('project.console.policies.empty')
       }}
@@ -55,19 +52,17 @@
         @click="open(p.id)"
       >
         <div class="flex items-start gap-3">
-          <span class="w-9 h-9 rounded-lg grid place-items-center shrink-0" :class="tile(p)">
+          <span
+            class="w-10 h-10 rounded-lg grid place-items-center shrink-0 text-lg"
+            :class="kindTile(p)"
+          >
             <i :class="p.kind === 'pdf' ? 'pi pi-file-pdf' : 'pi pi-file'" />
           </span>
           <div class="flex-1 min-w-0">
             <div class="text-base font-semibold leading-tight text-color truncate">
               {{ p.title || $t('project.console.policies.untitled') }}
             </div>
-            <div class="text-xs text-muted-color mt-0.5">
-              {{ $t(`project.console.policies.categories.${p.category}`) }}
-              <template v-if="p.version">
-                · {{ $t('project.console.policies.rev', { version: p.version }) }}
-              </template>
-            </div>
+            <div class="text-xs text-muted-color mt-0.5">{{ categoryLine(p) }}</div>
           </div>
           <StatusPill :tone="STATUS_TONE[p.status]">
             {{ $t(`project.console.policies.statuses.${p.status}`) }}
@@ -77,19 +72,35 @@
           {{ excerpt(p) }}
         </p>
         <div class="flex items-center gap-2 flex-wrap">
-          <StatusPill :tone="p.kind === 'pdf' ? 'high' : 'draft'" :icon="kindIcon(p)">
+          <StatusPill :tone="kindTone(p)" :icon="kindIcon(p)">
             {{ $t(`project.console.policies.kinds.${p.kind}`) }}
           </StatusPill>
-          <StatusPill v-if="p.appVersion">{{ p.appVersion }}</StatusPill>
+          <StatusPill v-if="p.appVersion">{{ versionName(p.appVersion) }}</StatusPill>
         </div>
-        <div class="flex items-center gap-2 pt-3 mt-auto border-t border-surface text-xs">
-          <span class="flex-1 min-w-0 truncate text-muted-color">
-            {{ ownerName(p.ownerID) || $t('project.console.record.noOwner') }}
-          </span>
-          <span class="text-muted-color whitespace-nowrap">
-            {{ relativeTime(p.updatedAt || p.createdAt, locale) }}
-          </span>
+        <div
+          class="flex items-center gap-2 pt-3 mt-auto border-t border-surface text-xs text-muted-color"
+        >
+          <span class="flex-1 min-w-0 truncate">{{ updatedLine(p) }}</span>
+          <i class="pi pi-chevron-right text-xs" />
         </div>
+      </button>
+
+      <button
+        v-if="editable"
+        type="button"
+        class="min-h-40 flex flex-col items-start justify-center gap-2 p-4 rounded-xl border border-dashed border-surface text-left hover:bg-emphasis transition-colors"
+        data-test-id="policy-create-card"
+        @click="open('new')"
+      >
+        <span class="w-8 h-8 rounded-lg grid place-items-center bg-emphasis text-color">
+          <i class="pi pi-plus" />
+        </span>
+        <span class="text-base font-semibold text-color">
+          {{ $t('project.console.policies.create.title') }}
+        </span>
+        <span class="text-sm text-muted-color">
+          {{ $t('project.console.policies.create.text') }}
+        </span>
       </button>
     </div>
   </div>
@@ -97,20 +108,16 @@
   <div v-else-if="draft" class="flex flex-col" data-test-id="policy-record">
     <RecordHeader
       :title="draft.title || $t('project.console.policies.untitled')"
-      :subtitle="$t(`project.console.policies.categories.${draft.category}`)"
       :back-label="$t('project.console.policies.back')"
-      :delete-label="$t('project.console.policies.delete')"
       :editable="editable"
-      :deletable="!!draft.id"
       :dirty="dirty"
       :valid="!!draft.title.trim()"
       :saving="saving"
       @back="close"
       @save="save"
-      @delete="remove"
     >
       <template #tags>
-        <StatusPill :tone="draft.kind === 'pdf' ? 'high' : 'draft'" :icon="kindIcon(draft)">
+        <StatusPill :tone="kindTone(draft)" :icon="kindIcon(draft)">
           {{ $t(`project.console.policies.kinds.${draft.kind}`) }}
         </StatusPill>
         <StatusPill :tone="STATUS_TONE[draft.status]">
@@ -119,14 +126,10 @@
       </template>
     </RecordHeader>
 
-    <div class="grid gap-4 p-5 lg:grid-cols-3">
-      <div class="lg:col-span-2 flex flex-col gap-4">
+    <div class="grid gap-4 p-5 items-start xl:grid-cols-5">
+      <div class="xl:col-span-3 flex flex-col gap-4">
         <section class="bg-surface border border-surface rounded-xl p-4 grid gap-4 md:grid-cols-2">
-          <FormField
-            id="policy-title"
-            :label="$t('project.console.policies.fields.title')"
-            class="md:col-span-2"
-          >
+          <FormField id="policy-title" :label="$t('project.console.policies.fields.title')">
             <InputText
               id="policy-title"
               v-model="draft.title"
@@ -203,7 +206,7 @@
               v-model="draft.body"
               rows="14"
               auto-resize
-              class="font-mono text-sm"
+              class="text-sm leading-relaxed"
               :placeholder="$t('project.console.policies.bodyPlaceholder')"
               :disabled="!editable"
               data-test-id="policy-body"
@@ -215,17 +218,22 @@
         </section>
       </div>
 
-      <aside class="flex flex-col gap-4">
+      <aside class="xl:col-span-2 flex flex-col gap-4">
         <section class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-1">
           <div class="text-base font-semibold text-color mb-1">
             {{ $t('project.console.policies.record') }}
           </div>
           <div v-if="draft.createdAt" class="text-sm text-muted-color">
-            {{ $t('project.console.register.created', { when: when(draft.createdAt) }) }}
+            {{
+              $t('project.console.register.createdBy', {
+                when: when(draft.createdAt),
+                who: userName(draft.createdBy),
+              })
+            }}
           </div>
           <div v-if="draft.updatedAt" class="text-sm text-muted-color">
             {{
-              $t('project.console.register.updated', {
+              $t('project.console.register.lastUpdated', {
                 when: when(draft.updatedAt),
                 who: userName(draft.updatedBy),
               })
@@ -233,6 +241,17 @@
           </div>
           <div v-if="!draft.id" class="text-sm text-muted-color">
             {{ $t('project.console.register.unsaved') }}
+          </div>
+          <div v-if="editable && draft.id" class="pt-3">
+            <Button
+              :label="$t('project.console.policies.delete')"
+              icon="pi pi-trash"
+              size="small"
+              severity="danger"
+              variant="outlined"
+              data-test-id="record-delete"
+              @click="remove"
+            />
           </div>
         </section>
 
@@ -247,14 +266,14 @@
             <li v-for="(h, i) in draft.history" :key="i" class="flex gap-3">
               <span
                 class="w-2 h-2 mt-1.5 rounded-full shrink-0"
-                :class="i === 0 ? 'bg-primary' : 'bg-emphasis'"
+                :class="i === 0 ? 'bg-blue-600 dark:bg-blue-400' : 'bg-emphasis'"
               />
               <div class="min-w-0">
                 <div class="flex items-center gap-2">
                   <span class="text-sm font-semibold text-color">
                     {{ $t('project.console.policies.rev', { version: h.version }) }}
                   </span>
-                  <StatusPill v-if="h.appVersion">{{ h.appVersion }}</StatusPill>
+                  <StatusPill v-if="h.appVersion">{{ versionName(h.appVersion) }}</StatusPill>
                 </div>
                 <div class="text-sm text-color">{{ h.note }}</div>
                 <div class="text-xs text-muted-color">{{ userName(h.by) }} · {{ when(h.at) }}</div>
@@ -288,23 +307,27 @@ import {
   policyChanges,
   policyFromApi,
   policyPayload,
+  policyVersionOptions,
 } from '../../config/policies'
 import { toVersion, useConsoleStore } from '../../stores/console'
-import { formatDate, relativeTime } from '../../utils/time'
-import FilterChips from '../shared/FilterChips.vue'
+import { formatDate } from '../../utils/time'
+import ScopeSegment from '../ScopeSegment.vue'
 import FormField from '../shared/FormField.vue'
 import OwnerSelect from '../shared/OwnerSelect.vue'
 import RecordHeader from '../shared/RecordHeader.vue'
 import SearchField from '../shared/SearchField.vue'
+import SectionLead from '../shared/SectionLead.vue'
 import StatusPill from '../StatusPill.vue'
 
 // Policies and Risk › Policies: the project's written policies as cards,
-// filtered by category, status and format; one opens as a record with its
-// fields, body and revision history. Every save writes a new revision entry.
+// filtered by the project version they apply to and their format; one opens
+// as a record with its fields, body and revision history. Every save writes
+// a new revision entry.
 const props = defineProps({
   project: { type: Object, required: true },
   editable: { type: Boolean, default: false },
   members: { type: Array, default: () => [] },
+  lead: { type: String, default: '' },
 })
 
 const { CEmptyState } = components
@@ -336,13 +359,13 @@ onMounted(() =>
 // --- list ---------------------------------------------------------------------
 
 const query = ref('')
-const status = ref(null)
+const version = ref('')
 const kind = ref('')
-const category = ref('')
 
-const matches = (p, { skipCategory = false } = {}) => {
-  if (!skipCategory && category.value && p.category !== category.value) return false
-  if (status.value && p.status !== status.value) return false
+const versions = computed(() => store.versionsFor(props.project))
+
+const matches = p => {
+  if (version.value && p.appVersion !== version.value) return false
   if (kind.value && p.kind !== kind.value) return false
   const q = query.value.trim().toLowerCase()
   return !q || `${p.title} ${p.body} ${p.fileName}`.toLowerCase().includes(q)
@@ -350,33 +373,48 @@ const matches = (p, { skipCategory = false } = {}) => {
 
 const shown = computed(() =>
   items.value
-    .filter(p => matches(p))
+    .filter(matches)
     .sort((a, b) => new Date(b.updatedAt || b.createdAt) - new Date(a.updatedAt || a.createdAt)),
 )
 
-const categoryOptions = computed(() => {
-  const base = items.value.filter(p => matches(p, { skipCategory: true }))
-  return [
-    { key: '', label: t('project.console.register.all'), count: base.length },
-    ...POLICY_CATEGORIES.map(key => ({
-      key,
-      label: t(`project.console.policies.categories.${key}`),
-      count: base.filter(p => p.category === key).length,
-    })),
-  ]
+const countsLabel = computed(() => {
+  const total = items.value.length
+  const active = items.value.filter(p => p.status === 'active').length
+  return `${t('project.console.policies.count', { count: total }, total)} · ${t('project.console.policies.activeCount', { count: active })}`
 })
+
+const versionState = state => (state ? t(`project.console.policies.versionStates.${state}`) : '')
+
+// "v1 · Active", or the bare label of a version the chain does not hold.
+const versionName = label => {
+  const state = versions.value.find(v => v.label === label)?.state
+  return state ? `${label} · ${versionState(state)}` : label
+}
+
+const versionOptions = computed(() => [
+  { key: '', label: t('project.console.policies.allVersions') },
+  ...policyVersionOptions(items.value, versions.value).map(o => ({
+    key: o.label,
+    label: versionName(o.label),
+  })),
+])
 
 const kindOptions = computed(() => [
   { key: '', label: t('project.console.policies.allKinds') },
   ...POLICY_KINDS.map(key => ({ key, label: t(`project.console.policies.kinds.${key}`) })),
 ])
 
-const tile = p => {
-  const h = hue(p.kind === 'pdf' ? 'red' : 'blue')
-  return `${h.bg} ${h.text}`
-}
-
+const kindTile = p => hue(p.kind === 'pdf' ? 'red' : 'blue').solid
+const kindTone = p => (p.kind === 'pdf' ? 'high' : 'draft')
 const kindIcon = p => (p.kind === 'pdf' ? 'pi pi-file-pdf' : 'pi pi-align-left')
+
+const categoryLine = p =>
+  [
+    t(`project.console.policies.categories.${p.category}`),
+    p.version && t('project.console.policies.rev', { version: p.version }),
+  ]
+    .filter(Boolean)
+    .join(' · ')
 
 const excerpt = p =>
   p.kind === 'pdf'
@@ -388,6 +426,12 @@ const when = iso => formatDate(iso, locale.value)
 
 const ownerName = id => props.members.find(m => m.id === id)?.name || ''
 const userName = id => store.userById(id)?.name || ownerName(id) || '—'
+
+const updatedLine = p =>
+  t('project.console.register.updated', {
+    when: when(p.updatedAt || p.createdAt),
+    who: userName(p.updatedBy),
+  })
 
 // --- record -------------------------------------------------------------------
 
@@ -403,10 +447,7 @@ const statusChoices = computed(() =>
 )
 
 const versionChoices = computed(() => {
-  const list = store.versionsFor(props.project).map(v => ({
-    value: v.label,
-    label: `${v.label} · ${v.state === 'active' ? t('project.console.version.current') : t(`project.console.version.${v.state}`)}`,
-  }))
+  const list = versions.value.map(v => ({ value: v.label, label: versionName(v.label) }))
   if (draft.value?.appVersion && !list.some(v => v.value === draft.value.appVersion)) {
     list.push({ value: draft.value.appVersion, label: draft.value.appVersion })
   }

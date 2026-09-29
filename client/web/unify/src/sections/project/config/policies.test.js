@@ -7,6 +7,7 @@ import {
   policyChanges,
   policyFromApi,
   policyPayload,
+  policyVersionOptions,
 } from './policies'
 
 const raw = {
@@ -71,6 +72,22 @@ describe('policies', () => {
     expect(policyFromApi({ ...raw, meta: { ...raw.meta, history: body.history } }).history).toEqual(
       next.history,
     )
+  })
+
+  // The version segment offers only versions some policy applies to, in
+  // version order, with the state the chain holds for each.
+  it('offers each version some policy applies to, once, in order', () => {
+    const policies = ['v10', 'v2', '', 'v2', 'v1'].map(appVersion => ({ appVersion }))
+    const versions = [
+      { label: 'v2', state: 'draft' },
+      { label: 'v1', state: 'active' },
+    ]
+    expect(policyVersionOptions(policies, versions)).toEqual([
+      { label: 'v1', state: 'active' },
+      { label: 'v2', state: 'draft' },
+      { label: 'v10', state: '' },
+    ])
+    expect(policyVersionOptions([])).toEqual([])
   })
 
   it('leaves updatedAt out of a new policy', () => {

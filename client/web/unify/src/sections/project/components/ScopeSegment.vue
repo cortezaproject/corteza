@@ -12,7 +12,7 @@
           ? 'bg-surface text-color shadow-sm'
           : 'text-muted-color hover:text-color'
       "
-      :data-test-id="`scope-${option.key}`"
+      :data-test-id="`${testId}-${option.key || 'all'}`"
       @click="$emit('update:modelValue', option.key)"
     >
       <i v-if="option.icon" :class="option.icon" class="text-xs" />
@@ -29,10 +29,11 @@
 
 <script setup>
 // Segmented control: one selected option out of a short list, each with an
-// optional icon and count.
+// optional icon and count. An option keyed '' is tested as `<testId>-all`.
 defineProps({
   options: { type: Array, required: true },
   modelValue: { type: String, default: '' },
+  testId: { type: String, default: 'scope' },
 })
 
 defineEmits(['update:modelValue'])

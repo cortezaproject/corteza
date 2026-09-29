@@ -33,6 +33,7 @@ export const blankPolicy = (appVersion = '') => ({
   fileSize: '',
   createdAt: null,
   updatedAt: null,
+  createdBy: '',
   updatedBy: '',
 })
 
@@ -60,8 +61,19 @@ export const policyFromApi = raw => {
     fileSize: m.fileSize || '',
     createdAt: raw.createdAt || null,
     updatedAt: raw.updatedAt || null,
+    createdBy: id(raw.createdBy),
     updatedBy: id(raw.updatedBy) || id(raw.createdBy),
   }
+}
+
+// The version filter's options: every project version some policy applies
+// to, in version order, each with its state in `versions` ('' when the chain
+// does not hold it).
+export const policyVersionOptions = (policies, versions = []) => {
+  const number = label => parseInt(String(label).replace(/^v/i, ''), 10) || 0
+  return [...new Set(policies.map(p => p.appVersion).filter(Boolean))]
+    .sort((a, b) => number(a) - number(b) || a.localeCompare(b))
+    .map(label => ({ label, state: versions.find(v => v.label === label)?.state || '' }))
 }
 
 // The numbered clause headings of a body: lines like "1. Scope" or "2) Use".

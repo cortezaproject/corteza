@@ -1636,12 +1636,24 @@ console:
     none: Nothing matches these filters.
     clear: Clear filters
     created: Created {when}
+    createdBy: Created {when} by {who}
     updated: Updated {when} by {who}
+    lastUpdated: Last updated {when} by {who}
     unsaved: Not saved yet. Fill in the fields and save to add it to the register.
   policies:
     new: New policy
     search: Search policies…
     allKinds: All formats
+    allVersions: All versions
+    count: 'No policies | 1 policy | {count} policies'
+    activeCount: '{count} active'
+    versionStates:
+      active: Active
+      draft: Draft
+      archive: Archived
+    create:
+      title: Create a policy
+      text: Draft it here, number its clauses, and tie it to the project version it applies to.
     empty: No policies yet. Write the first one to govern this project.
     back: All policies
     untitled: Untitled policy
