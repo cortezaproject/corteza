@@ -8,22 +8,36 @@
       <template v-for="(section, i) in stage.sections" :key="section.key">
         <button
           type="button"
-          class="w-full flex items-center gap-3 min-h-12 py-1 px-2 rounded-lg text-left transition-colors"
-          :class="current === section.key ? 'bg-emphasis' : 'hover:bg-emphasis'"
+          class="w-full flex items-center gap-3 min-h-12 py-2 px-3 rounded-lg border text-left transition-colors"
+          :class="rowClass(section)"
           :data-test-id="`section-${section.key}`"
+          :data-state="stepState(i)"
           @click="$emit('select', section.key)"
         >
-          <span class="w-6 text-xs font-bold tabular-nums text-muted-color">
+          <span
+            class="w-6 h-6 rounded-full grid place-items-center shrink-0 text-xs font-bold tabular-nums"
+            :class="numberClass(i)"
+          >
             {{ String(i + 1).padStart(2, '0') }}
           </span>
-          <span class="w-9 h-9 rounded-lg grid place-items-center shrink-0" :class="tile(section)">
+          <span
+            class="w-8 h-8 rounded-lg grid place-items-center shrink-0"
+            :class="hue(section.hue).solid"
+          >
             <i :class="section.icon" />
           </span>
-          <span class="text-base font-medium leading-tight text-color">
+          <span
+            class="flex-1 min-w-0 text-base leading-tight text-color"
+            :class="isCurrent(section) ? 'font-semibold' : 'font-medium'"
+          >
             {{ $t(section.labelKey) }}
           </span>
         </button>
-        <div v-if="i < stage.sections.length - 1" class="h-3 ml-12 border-l border-surface" />
+        <div
+          v-if="i < stage.sections.length - 1"
+          class="h-2.5 ml-6 border-l-2"
+          :class="i < currentIndex ? 'border-teal-600' : 'border-surface'"
+        />
       </template>
     </template>
 
@@ -32,25 +46,28 @@
       <div v-for="group in groups" :key="group.key" class="mb-3">
         <div
           v-if="group.labelKey"
-          class="px-2 pt-2 pb-1 text-xs font-bold tracking-widest uppercase text-muted-color"
+          class="px-3 pt-3 pb-2 text-xs font-bold tracking-widest uppercase text-muted-color"
         >
           {{ $t(group.labelKey) }}
         </div>
         <template v-for="(section, i) in group.sections" :key="section.key">
           <button
             type="button"
-            class="w-full flex items-center gap-3 min-h-12 py-1 px-2 rounded-lg text-left transition-colors"
-            :class="current === section.key ? 'bg-emphasis' : 'hover:bg-emphasis'"
+            class="w-full flex items-center gap-3 min-h-12 py-2 px-3 rounded-lg border text-left transition-colors"
+            :class="rowClass(section)"
             :data-test-id="`section-${section.key}`"
             @click="$emit('select', section.key)"
           >
             <span
-              class="w-9 h-9 rounded-lg grid place-items-center shrink-0"
-              :class="tile(section)"
+              class="w-8 h-8 rounded-lg grid place-items-center shrink-0"
+              :class="hue(section.hue).solid"
             >
               <i :class="section.icon" />
             </span>
-            <span class="flex-1 min-w-0 text-base font-medium leading-tight text-color">
+            <span
+              class="flex-1 min-w-0 text-base leading-tight text-color"
+              :class="isCurrent(section) ? 'font-semibold' : 'font-medium'"
+            >
               {{ $t(section.labelKey) }}
             </span>
             <span
@@ -61,7 +78,7 @@
               {{ counts[section.key] }}
             </span>
           </button>
-          <div v-if="i < group.sections.length - 1" class="h-2 ml-6 border-l border-surface" />
+          <div v-if="i < group.sections.length - 1" class="h-2.5 ml-6 border-l-2 border-surface" />
         </template>
       </div>
     </template>
@@ -73,7 +90,9 @@ import { computed } from 'vue'
 import { hue } from '../config/palette'
 
 // Left section menu for one stage. Two shapes, chosen by `stage.nav`: the
-// numbered steps most stages use, or grouped rows with count badges (Manage).
+// numbered steps most stages use, where steps above the current one read as
+// passed, or grouped rows with count badges (Manage, Operations). Each row
+// carries its section's solid hue tile.
 const props = defineProps({
   stage: { type: Object, required: true },
   current: { type: String, default: '' },
@@ -82,11 +101,24 @@ const props = defineProps({
 
 defineEmits(['select'])
 
-const tile = section => {
-  const h = hue(section.hue)
-  return current(section) ? `${h.bg} ${h.text} ring-1 ${h.ring}` : `${h.bg} ${h.text}`
+const isCurrent = section => props.current === section.key
+
+const currentIndex = computed(() => props.stage.sections.findIndex(s => s.key === props.current))
+
+const stepState = i =>
+  i === currentIndex.value ? 'active' : i < currentIndex.value ? 'done' : 'ahead'
+
+const rowClass = section =>
+  isCurrent(section)
+    ? 'bg-teal-50 border-teal-200 dark:bg-teal-950/30 dark:border-teal-800/60'
+    : 'border-transparent hover:bg-emphasis'
+
+const numberClass = i => {
+  if (i === currentIndex.value) return 'bg-primary text-primary-contrast'
+  if (i < currentIndex.value)
+    return 'bg-teal-50 text-teal-700 dark:bg-teal-950/40 dark:text-teal-300'
+  return 'bg-emphasis text-muted-color'
 }
-const current = section => props.current === section.key
 
 const groups = computed(() =>
   (props.stage.groups || []).map(g => ({

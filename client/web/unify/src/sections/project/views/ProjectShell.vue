@@ -86,9 +86,8 @@
         <PaneHeader
           v-if="section"
           :icon="section.icon"
-          :hue="section.hue"
+          :tint="section.hue"
           :title="$t(section.labelKey)"
-          :subtitle="lead"
         />
 
         <div class="flex-1 overflow-auto">
@@ -99,11 +98,12 @@
             :project="project"
             :editable="isDraft"
             :members="members"
+            :lead="lead"
           />
           <SectionPlaceholder
             v-else-if="section"
             :icon="section.icon"
-            :hue="section.hue"
+            :tint="section.hue"
             :title="$t(section.labelKey)"
             :text="lead"
             :note="$t('project.console.placeholder')"

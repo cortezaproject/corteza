@@ -1547,6 +1547,10 @@ console:
   changelog: Change log
   readOnly: "{version} is {state} and cannot be edited. Switch to the draft version from the version picker to make changes."
   placeholder: This section is not built yet. What it will hold is described above.
+  phases:
+    define: Define & build
+    govern: Govern & assure
+    steps: 'Steps {from}–{to}'
   stages:
     setup: Setup
     context: Policies and Risk

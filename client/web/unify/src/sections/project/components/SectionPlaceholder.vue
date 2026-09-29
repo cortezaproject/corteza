@@ -17,11 +17,11 @@ import { hue } from '../config/palette'
 // its name, what it will hold, and a note saying so.
 const props = defineProps({
   icon: { type: String, default: 'pi pi-inbox' },
-  hue: { type: String, default: 'gray' },
+  tint: { type: String, default: 'gray' },
   title: { type: String, required: true },
   text: { type: String, default: '' },
   note: { type: String, default: '' },
 })
 
-const tile = computed(() => `${hue(props.hue).bg} ${hue(props.hue).text}`)
+const tile = computed(() => hue(props.tint).solid)
 </script>

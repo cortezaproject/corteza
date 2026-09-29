@@ -30,6 +30,24 @@ describe('StageBar', () => {
     expect(stateOf(wrapper, 'comply')).toBe('ahead')
   })
 
+  // Steps 1–3 and 4–6 sit in two panels; the one holding the current step is
+  // tinted, and neither is while Publish or the change log is open.
+  it('groups the steps into two phases and marks the current one', () => {
+    const phaseOf = (wrapper, key) =>
+      wrapper.get(`[data-test-id="stage-phase-${key}"]`).attributes('data-state')
+    const build = mountBar({ current: 'build' })
+    expect(
+      build
+        .findAll('[data-test-id="stage-phase-define"] [data-test-id^="stage-"][data-state]')
+        .map(b => b.attributes('data-test-id')),
+    ).toEqual(['stage-setup', 'stage-context', 'stage-build'])
+    expect(phaseOf(build, 'define')).toBe('active')
+    expect(phaseOf(build, 'govern')).toBe('idle')
+    expect(phaseOf(mountBar({ current: 'manage' }), 'govern')).toBe('active')
+    const publish = mountBar({ current: 'publish', canPublish: true })
+    expect([phaseOf(publish, 'define'), phaseOf(publish, 'govern')]).toEqual(['idle', 'idle'])
+  })
+
   it('offers Publish on a draft and Change log otherwise', () => {
     expect(
       mountBar({ current: 'setup', canPublish: true })
