@@ -164,6 +164,7 @@ func TestEveryToolIsTagged(t *testing.T) {
 		hmcp.GroupDevelopment: true,
 		hmcp.GroupConfiguring: true,
 		hmcp.GroupUsage:       true,
+		hmcp.GroupProject:     true,
 	}
 	validRisks := map[hmcp.Risk]bool{
 		hmcp.RiskRead: true, hmcp.RiskWrite: true, hmcp.RiskDestructive: true,

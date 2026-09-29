@@ -42,7 +42,7 @@ func (h *eventTypeHandler) register() {
 					"per-entry fetch — one call returns everything there is to know.",
 			),
 			mcp.WithString("resourceType", mcp.Description("Narrow to one resource, e.g. \"compose:record\" for exactly that one or \"compose\" for it and every compose sub-resource. Case-insensitive. Omit for the whole catalogue.")),
-			hmcp.InGroup(hmcp.GroupConfiguring),
+			hmcp.InGroup(hmcp.GroupConfiguring, hmcp.GroupProject),
 			hmcp.WithRisk(hmcp.RiskRead),
 		),
 		"Lookup automation event types",

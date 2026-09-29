@@ -30,7 +30,7 @@ func (h *skillHandler) register() {
 			// Both groups on purpose: this documents the tool surface rather
 			// than belonging to one half of it, and a usage-scoped session needs
 			// record_handling as much as a configuring one needs page_layout.
-			hmcp.InGroup(hmcp.GroupConfiguring, hmcp.GroupUsage),
+			hmcp.InGroup(hmcp.GroupConfiguring, hmcp.GroupUsage, hmcp.GroupProject),
 			hmcp.WithRisk(hmcp.RiskRead),
 		),
 		"Lookup skill",

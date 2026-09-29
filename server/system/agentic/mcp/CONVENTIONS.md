@@ -52,7 +52,7 @@ Four usage layers, **not** four servers:
 | Decision          | Ruling                                                                                                                    |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------- |
 | Topology          | One server, one registry. No per-layer servers.                                                                           |
-| Groups            | `development` / `configuring` / `usage`. Connections deferred.                                                            |
+| Groups            | `development` / `configuring` / `usage` / `project`. Connections deferred. See §3.                                        |
 | Group semantics   | **Filtering only.** Decides what gets listed. Not a security boundary.                                                    |
 | Risk semantics    | `read` / `write` / `destructive`. Sole writer of the protocol's annotation hints, and an enforced per-session ceiling.    |
 | Scope             | Per request, from the URL: `/api/mcp/{group}` narrows the listing, `?maxRisk=` caps and is refused on dispatch. See §2.5. |
@@ -150,6 +150,7 @@ A request carries a `Scope` resolved from its URL (`scope.go`):
 | `/api/mcp`                    | Every tool, no ceiling, summarised. See §2.6.                                                                  |
 | `/api/mcp/configuring`        | Configuring tools only, summarised.                                                                            |
 | `/api/mcp/usage?maxRisk=read` | Usage reads only, and refuses anything above read on dispatch.                                                 |
+| `/api/mcp/project`            | What building a governed project needs, summarised. See §3.                                                    |
 | `/api/mcp?docs=full`          | Full descriptions in the listing. Tooling only; see §2.6. `?tools=all` is accepted as the historical spelling. |
 
 The two dimensions are enforced differently, on purpose. **Group is filtered
@@ -238,11 +239,12 @@ and out of the structural test, which asserts things about resource tools.
 
 ## 3. Groups
 
-| Group         | Contains                    | Test                                        |
-| ------------- | --------------------------- | ------------------------------------------- |
-| `configuring` | Schema and definition level | Changes what the system _is_                |
-| `usage`       | Data and execution level    | Changes what the system _holds_, or runs it |
-| `development` | Repo-level tooling          | Operates on source, not on an instance      |
+| Group         | Contains                      | Test                                        |
+| ------------- | ----------------------------- | ------------------------------------------- |
+| `configuring` | Schema and definition level   | Changes what the system _is_                |
+| `usage`       | Data and execution level      | Changes what the system _holds_, or runs it |
+| `development` | Repo-level tooling            | Operates on source, not on an instance      |
+| `project`     | Building one governed project | Needed to take a project through its stages |
 
 The line already exists in code: `compose_module_*` is configuring,
 `compose_record_*` is usage. Definitions are configuring, runs are usage —
@@ -261,6 +263,20 @@ tagging mistake still fails.
 
 `development` is currently empty, defined so L1 tooling has a home without a
 later retrofit.
+
+`project` is a task surface rather than a level, so it sits on top of the
+other three instead of splitting them: every tool in it keeps its own group as
+well. A connector at `/api/mcp/project` lists every `system_project_*` tool
+(the project, its Policies and Risk records, its members, and the build tools
+scoped to it), `human_tool_search`, `human_tool_load`, `system_skill_lookup`,
+and the read-only catalogues a builder picks from inside a project and that
+have no project-scoped equivalent: `system_llm_provider_lookup` (an agent's
+provider), `automation_event_type_lookup`, `automation_taq_construct_lookup`
+and `automation_workflow_function_lookup` (authoring automations) and
+`compose_page_block_schema` (page blocks). Anything else stays out; a builder
+who needs it connects at another group. Like every group it is filtering only:
+RBAC and the draft guard govern what a project session can do.
+`server/tests/mcp/scope_test.go` pins the listing.
 
 ---
 

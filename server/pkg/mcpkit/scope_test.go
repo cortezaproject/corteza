@@ -16,6 +16,7 @@ func TestScopeFromRequest(t *testing.T) {
 		"trailing slash is unnarrowed": {"/api/mcp/", Scope{}},
 		"group segment":                {"/api/mcp/configuring", Scope{Group: GroupConfiguring}},
 		"usage group":                  {"/api/mcp/usage", Scope{Group: GroupUsage}},
+		"project group":                {"/api/mcp/project", Scope{Group: GroupProject}},
 		"group with risk":              {"/api/mcp/configuring?maxRisk=read", Scope{Group: GroupConfiguring, MaxRisk: RiskRead}},
 		"risk without group":           {"/api/mcp?maxRisk=write", Scope{MaxRisk: RiskWrite}},
 

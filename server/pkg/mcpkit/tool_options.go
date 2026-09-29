@@ -33,6 +33,12 @@ const (
 	// GroupUsage covers the data and execution level — what the system *holds*,
 	// or running it. Records, executions, chatbots, reports.
 	GroupUsage Group = "usage"
+
+	// GroupProject covers building a governed project end to end: the project
+	// itself, its Policies and Risk records, the build tools scoped to it, and
+	// the discovery tools and read-only catalogues that work needs. It is a task
+	// surface laid over the other groups, so its tools carry their own group too.
+	GroupProject Group = "project"
 )
 
 const (
@@ -70,8 +76,9 @@ func ensureMeta(t *mcp.Tool) {
 	}
 }
 
-// InGroup tags a tool with one or more groups. Prefer one: a tool that belongs
-// in two groups is usually two tools.
+// InGroup tags a tool with one or more groups. Prefer one of development,
+// configuring and usage: a tool that belongs in two of them is usually two
+// tools. GroupProject is added alongside, never instead.
 func InGroup(groups ...Group) mcp.ToolOption {
 	return func(t *mcp.Tool) {
 		ensureMeta(t)
