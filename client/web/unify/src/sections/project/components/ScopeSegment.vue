@@ -1,5 +1,8 @@
 <template>
-  <div class="inline-flex bg-emphasis rounded-lg p-0.5 gap-0.5" role="tablist">
+  <div
+    class="inline-flex bg-emphasis border border-surface rounded-lg p-0.5 gap-0.5"
+    role="tablist"
+  >
     <button
       v-for="option in options"
       :key="option.key"

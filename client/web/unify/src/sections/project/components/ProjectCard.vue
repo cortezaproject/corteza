@@ -14,17 +14,27 @@
         </div>
         <div class="text-sm text-muted-color">{{ versionLabel(project) }}</div>
       </div>
-      <StatusPill :tone="tone" data-test-id="project-card-status">
-        {{ $t(`project.console.card.status.${statusKey}`) }}
-      </StatusPill>
+      <StatusPill :tone="tone" data-test-id="project-card-status">{{ statusLabel }}</StatusPill>
     </div>
 
     <p class="text-sm text-muted-color leading-relaxed line-clamp-2">
       {{ project.meta.description || $t('project.console.card.noDescription') }}
     </p>
 
-    <div class="flex items-center gap-3 pt-3 mt-auto border-t border-surface">
-      <div v-if="members.length" class="flex gap-1">
+    <div v-if="project.canUpdateProject" class="flex justify-end">
+      <Button
+        :label="$t('project.console.card.edit')"
+        icon="pi pi-pencil"
+        size="small"
+        severity="secondary"
+        variant="outlined"
+        :data-test-id="`project-edit-${project.projectID}`"
+        @click.stop="$emit('edit', project)"
+      />
+    </div>
+
+    <div class="flex items-center gap-3 pt-3 mt-auto border-t border-surface text-xs">
+      <div v-if="members.length" class="flex -space-x-1.5">
         <Avatar
           v-for="m in members.slice(0, 3)"
           :key="m.id"
@@ -32,25 +42,19 @@
           :label="initials(m.name)"
           shape="circle"
           size="small"
+          class="border-2 border-surface"
         />
       </div>
-      <span class="flex-1 min-w-0 text-xs text-muted-color truncate">
-        {{ $t('project.console.landing.memberCount', { count: members.length }, members.length) }}
+      <span class="flex-1 min-w-0 text-muted-color truncate">
+        {{ $t('project.console.card.members') }}
       </span>
-      <span class="text-xs text-muted-color whitespace-nowrap">
-        {{ relativeTime(project.updatedAt || project.createdAt, locale) }}
+      <span class="text-muted-color whitespace-nowrap">
+        {{
+          $t('project.console.card.updated', {
+            when: relativeTime(project.updatedAt || project.createdAt, locale),
+          })
+        }}
       </span>
-      <Button
-        v-if="project.canUpdateProject"
-        v-tooltip.bottom="$t('project.console.landing.edit')"
-        icon="pi pi-pencil"
-        size="small"
-        severity="secondary"
-        variant="text"
-        rounded
-        :data-test-id="`project-edit-${project.projectID}`"
-        @click.stop="$emit('edit', project)"
-      />
     </div>
   </div>
 </template>
@@ -63,8 +67,8 @@ import { versionLabel } from '../stores/console'
 import { relativeTime } from '../utils/time'
 import StatusPill from './StatusPill.vue'
 
-// One project chain on the landing grid: its head's name, version and status,
-// the people on it and when it last changed.
+// One project chain on the landing grid: its head's name, version and status
+// (a live head names its version), the people on it and when it last changed.
 const props = defineProps({
   project: { type: Object, required: true },
   members: { type: Array, default: () => [] },
@@ -72,7 +76,7 @@ const props = defineProps({
 
 defineEmits(['open', 'edit'])
 
-const { locale } = useI18n()
+const { t, locale } = useI18n()
 
 const STATUS_TONE = {
   draft: 'draft',
@@ -88,7 +92,12 @@ const statusKey = computed(() =>
 )
 const tone = computed(() => STATUS_TONE[props.project.status] || 'archive')
 
-const tile = computed(() => `${hue('blue').bg} ${hue('blue').text}`)
+const statusLabel = computed(() => {
+  const label = t(`project.console.card.status.${statusKey.value}`)
+  return tone.value === 'live' ? `${label} ${versionLabel(props.project)}` : label
+})
+
+const tile = hue('blue').solid
 
 const initials = name =>
   String(name || '')

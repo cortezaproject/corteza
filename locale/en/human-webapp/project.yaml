@@ -1592,10 +1592,11 @@ console:
     showing: 'Showing {count} projects'
     empty: No project matches this scope. Start a new one, or widen the scope.
     loadFailed: The projects could not be loaded
-    edit: Edit project
-    memberCount: 'No members | {count} member | {count} members'
   card:
     noDescription: No description yet.
+    edit: Edit
+    members: Members
+    updated: Updated {when}
     status:
       draft: Draft
       active: Live
