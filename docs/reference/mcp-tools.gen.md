@@ -250,7 +250,7 @@ Update an existing namespace's name, slug, or enabled state. Only the fields you
 
 ### `compose_page_block_schema` {#compose_page_block_schema}
 
-<Badge type="tip" text="Reads" /> Listed under `/api/mcp/configuring`.
+<Badge type="tip" text="Reads" /> Listed under `/api/mcp/configuring` and `/api/mcp/project`.
 
 Get the options structure for a page block kind — field names and types as a zero-value skeleton (not examples from live pages), under "options", plus "required": the options the block cannot render without. Leaving a required one out is not an error; the block is created and draws an empty panel, and compose_page_create says so in its note. Call this before creating blocks of an unfamiliar kind, and pass the result's field names into the block's "options" object in compose_page_create or compose_page_update. Semantics the skeleton cannot express: Metric items use metricField "count" with empty operation for record counts, or a numeric field with operation sum/avg/min/max; Chart blocks reference an existing chart resource by chartID, created with compose_chart_create; RecordList/Record moduleID/fields take IDs and field names from compose_module_lookup. This reads a static schema — it touches no namespace and no data.
 
@@ -897,7 +897,7 @@ Change an existing chatbot. A chatbot's configuration is three objects — hando
 
 ### `system_llm_provider_lookup` {#system_llm_provider_lookup}
 
-<Badge type="tip" text="Reads" /> Listed under `/api/mcp/configuring`.
+<Badge type="tip" text="Reads" /> Listed under `/api/mcp/configuring` and `/api/mcp/project`.
 
 List the LLM providers configured on this instance, or fetch one. A provider is the connection to a model vendor — its type (anthropic, openai, mistral, …), its endpoint and its default model — and it is what 'execution.model.llmProviderID' on an agent names. Read this before system_agent_create or system_agent_update. The ID is not guessable and there is no other way to discover one, so an agent gets its provider from here. An agent that names none runs on the instance's sole active provider; where there is more than one, an unnamed provider is an agent that fails when it is first run rather than when it is written — this is where you find out which case you are in. Set 'models' to fetch the model names the provider itself advertises, which is where 'execution.model.model' comes from. That calls the vendor over the network with the stored credential, so it is slower than the rest of this tool and fails when the credential is wrong — which is itself worth knowing before an agent is built on it. 'models' needs a single provider named. No response here contains an API key. A provider carries only the ID of the credential it uses, and nothing on this surface reads a credential. Providers are created and their keys set by a person in the admin UI; there is no tool for either.
 
@@ -955,9 +955,244 @@ List every permission that can be granted: each resource type, the shape of its 
 | `component` | string |  | Narrow to one component. Omit for all three. |
 | `resourceType` | string |  | Narrow to one resource type. Either the full form ("corteza::compose:module") or the bare tail ("module"). Case-insensitive. A value matching nothing answers with every known type rather than an empty result. |
 
+### `system_project_agent_create` {#system_project_agent_create}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
+
+Create an AI agent. Scoped to a project: resolves the project's namespace and links what it creates to the project. An agent's configuration is four objects — meta, behavior, execution and access. Send only the ones you are changing; each REPLACES that whole section, so read the agent first and send an edited copy of the section rather than a fragment of it. A new agent is 'active' unless you say otherwise, and with no tools in 'access' it answers from its prompt alone, reaching nothing — grant it something in the same call. Name a provider and a model in 'execution.model' — system_llm_provider_lookup lists both — unless this instance has exactly one LLM provider, which is resolved at run time and leaves 'execution.model' empty until then. To let people talk to it in a widget, create a chatbot with a conversation scenario pointing at this agent — system_chatbot_create.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+| `access` | string |  | JSON object: what the agent may reach. {"allow":[{"namespaceID":"&lt;id>","moduleIDs":[]}],"tools":[{"name":"compose_record_lookup","permission":"always","description":"Read leads","allow":[{"namespaceID":"&lt;id>","moduleIDs":["&lt;id>"]}]}],"taqs":[{"id":"&lt;taqID>","description":"Escalate"}],"workflows":[{"id":"&lt;workflowID>","description":"Notify"}]}. Access is deny-by-default: an agent whose 'tools' is EMPTY can call no tool at all — it still answers from its prompt and knowledge, but cannot look anything up or change anything. Granting a tool does not widen anything — an agent runs as the person who invoked it, so RBAC is the ceiling on every call and the agent can never do what that user could not. 'allow' on the access object itself scopes the whole agent to namespaces and modules however its tools were granted; that is the setting to use for "this agent is only for namespace X". Granting an agent system_agent_update lets it re-grant itself any tool, so treat that entry the way you would a permission change. Every name is checked against the registry when you write it, and an unknown one is refused with the near matches: the runtime resolves the allow-list as a whole, so a single typo would stop the agent running at all rather than cost it one tool. An entry's "moduleIDs" narrows it to those modules; leave it EMPTY to mean every module in that namespace, now and in future. Prefer empty unless you actually need to withhold a module: an enumerated list has to be edited on every tool entry each time a module is added, and until it is the agent cannot see the new module and nothing says so. Each entry may carry a "permission": "always" runs the tool unannounced, "ask" stops the run and puts it to the user (the exec call comes back with status "awaiting_approval" and the pending call; send it again with that tool in "approvedTools" to carry on), and "deny" refuses it whatever the scope says. Omit it and the mode follows the tool's risk — reading always, anything that writes asks. An entry names ONE tool via "name", or a whole set via "group" plus "maxRisk" — {"group":"usage","maxRisk":"read","allow":[{"namespaceID":"&lt;id>","moduleIDs":[]}]} grants every read-only data tool in that namespace and picks up tools added later. "group" is "usage" (data and execution) or "configuring" (schema and definitions); "maxRisk" is "read", "write" or "destructive" and defaults to "read". Set one or the other, never both. Prefer a group: naming tools one at a time is what makes an agent tedious to set up and stale afterwards. |
+| `behavior` | string |  | JSON object: what the agent is told and what it may draw on. {"systemPrompt":"You triage support tickets.","guardrails":["no-pii"],"knowledgeBases":["&lt;knowledgeBaseID>"]}. The platform context — what namespaces, modules and records are, and how to work with them — is not a setting: the server adds it to the prompt of any agent granted a tool in access.tools. |
+| `execution` | string |  | JSON object: which model runs it and how far it may go. {"model":{"llmProviderID":"&lt;id>","model":"claude-sonnet-5","temperature":0.2},"limits":{"maxIterations":10,"timeout":"5m","softLimitRatio":0.8,"contextWindow":200000,"outputTokens":8192}}. 'timeout' is a Go duration string. 'contextWindow' is NOT the model's window: it is a cumulative token budget for the whole conversation, checked after each iteration and across turns, and 'softLimitRatio' is the fraction of it at which the agent is told to wrap up. Omitting 'llmProviderID' is resolved when the agent RUNS, not when it is written: the instance's sole active provider is used, and where there are several the run fails naming them. So an agent created without one reads back with an empty 'model' object and is not necessarily broken — system_llm_provider_lookup says which case this instance is in, and is where an ID and a model name come from. Sending a 'temperature' makes the server call the provider to check it, which also validates 'llmProviderID' and the model name — an unrecognised model fails with the provider's own error. Omit temperature and none of that is checked: the model name is stored as given. |
+| `handle` | string |  | URL-friendly identifier, unique across agents. Use snake_case (lowercase letters, digits, underscores). |
+| `meta` | string |  | JSON object: the agent's labels. {"short":"Support triage","description":"Reads new tickets and files them","sidebarRoles":["&lt;roleID>"]}. 'short' is the name a person sees and is required — an agent has no separate name field. 'sidebarRoles' limits who sees it in the webapp sidebar and is not an authorization check. |
+| `status` | string |  | Lifecycle status; defaults to "active". |
+
+### `system_project_agent_delete` {#system_project_agent_delete}
+
+<Badge type="danger" text="Deletes" /> Listed under `/api/mcp/project`.
+
+Delete an agent. Scoped to a project: links what it creates to the project and refuses anything the project does not own. The delete is soft: the configuration is retained and system_agent_undelete brings it back intact, but the agent stops appearing in lookups and stops being invocable. Note the agentID before calling — a deleted agent is excluded from every listing, so a handle no longer resolves and undelete needs the ID. A chatbot scenario pointing at this agent is NOT updated and will fail to find it, so check system_chatbot_lookup for scenarios naming it first.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `agent` | string | Yes | Agent handle, or ID as a string to prevent precision loss. |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+
+### `system_project_agent_exec` {#system_project_agent_exec}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
+
+Run an agent and return what it said. Scoped to a project: links what it creates to the project and refuses anything the project does not own. This is how you find out whether an agent you just wrote actually works — storing one proves nothing, and most of what goes wrong with an agent (no model, a prompt that ignores its tools, a tool it was never granted) is invisible until it runs. 'input' is the message to send. Pass 'conversationID' from a previous response to carry on the same conversation; leave it out and a new one is started, and its ID is in the response. Read 'toolCalls' in the response, not just 'output'. An agent that answered plausibly having called nothing is the usual failure: it made the answer up from its prompt. An empty 'toolCalls' on a question that needed data is the tell. 'status' is "complete", or "awaiting_approval" when the run stopped to ask. In that case 'pendingApproval' names the tool it wants to use and the arguments it wants to use it with; send the same call again with that tool's name in 'approvedTools' to let it carry on. A tool the agent was granted with permission "ask" stops the run this way every time. The agent runs as YOU. Its tool allow-list narrows what it may do; it never widens it, so the agent cannot reach anything you could not reach yourself. An agent cannot call this tool to start another agent. Chaining agents is what a TAQ or workflow step is for — 'agentPrompt' in the construct library, 'agentRun' in the workflow registry.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `agent` | string | Yes | Agent handle, or ID as a string to prevent precision loss. |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+| `approvedTools` | string |  | JSON array of tool names the agent may now use, e.g. ["compose_record_create"]. Send this with the same input and conversationID to resume a run that came back "awaiting_approval". An approval covers this call only. |
+| `context` | string |  | JSON object of extra facts the agent's prompt can read, e.g. {"recordID":"511"}. Treated as data, not instructions. |
+| `conversationID` | string |  | Conversation to continue, as a string. From a previous response. Omit to start a new one. |
+| `input` | string |  | The message to send. Omit it only when resuming a run with 'approvedTools'. |
+
+### `system_project_agent_lookup` {#system_project_agent_lookup}
+
+<Badge type="tip" text="Reads" /> Listed under `/api/mcp/project`.
+
+Read the AI agents configured on this instance — an agent is a model, a system prompt and an allow-list of tools it may call. Scoped to a project: links what it creates to the project and refuses anything the project does not own. Provide 'agent' to fetch one whole, with all five configuration sections; omit it to list them as {agentID, handle, short, status}. Call this before system_agent_update: an update replaces whole sections, so you need the current one to send back an edited copy. An agent is not a chatbot — a chatbot is the widget and the conversation, and it delegates to an agent; see system_chatbot_lookup.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+| `agent` | string |  | Agent handle, or ID as a string to prevent precision loss. Omit to list. An agent has no name to resolve by — 'short' is a label, not an identifier. |
+| `handle` | string |  | Filter the listing to an exact handle. |
+| `includeDeleted` | boolean |  | Include soft-deleted agents in the listing. They are excluded by default, which is why undelete needs an ID. |
+| `limit` | string |  | Maximum agents to return when listing, default 50, capped at 200. |
+| `pageCursor` | string |  | Cursor from a previous response, to fetch the next page. |
+| `query` | string |  | Free-text search across the agents. |
+| `status` | string |  | Filter the listing by status, e.g. "active". New agents are created active. |
+
+### `system_project_agent_undelete` {#system_project_agent_undelete}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
+
+Restore a soft-deleted agent, reversing system_agent_delete. Scoped to a project: links what it creates to the project and refuses anything the project does not own. Nothing was erased, so the agent returns with its prompt, model, limits and tool allow-list exactly as they were. Requires the numeric agentID: a deleted agent is excluded from the default listing, so its handle resolves to nothing. Use the ID system_agent_delete reported, or call system_agent_lookup with includeDeleted first. Calling this on an agent that is not deleted is accepted and changes nothing.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `agentID` | string | Yes | ID of the deleted agent, as a string to prevent precision loss. A handle will not work. |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+
+### `system_project_agent_update` {#system_project_agent_update}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
+
+Change an existing agent. Scoped to a project: links what it creates to the project and refuses anything the project does not own. An agent's configuration is four objects — meta, behavior, execution and access. Send only the ones you are changing; each REPLACES that whole section, so read the agent first and send an edited copy of the section rather than a fragment of it. An argument you omit is left unchanged, so this is safe to call with one section. What is NOT safe is sending a section you built from nothing: 'behavior' without the knowledge bases the agent had drops them, because the section replaces rather than merges. Call system_agent_lookup with 'agent' first. The revision number is the server's and increments on every update; it is not a parameter and sending one changes nothing.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `agent` | string | Yes | Agent handle, or ID as a string to prevent precision loss. |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+| `access` | string |  | JSON object: what the agent may reach. {"allow":[{"namespaceID":"&lt;id>","moduleIDs":[]}],"tools":[{"name":"compose_record_lookup","permission":"always","description":"Read leads","allow":[{"namespaceID":"&lt;id>","moduleIDs":["&lt;id>"]}]}],"taqs":[{"id":"&lt;taqID>","description":"Escalate"}],"workflows":[{"id":"&lt;workflowID>","description":"Notify"}]}. Access is deny-by-default: an agent whose 'tools' is EMPTY can call no tool at all — it still answers from its prompt and knowledge, but cannot look anything up or change anything. Granting a tool does not widen anything — an agent runs as the person who invoked it, so RBAC is the ceiling on every call and the agent can never do what that user could not. 'allow' on the access object itself scopes the whole agent to namespaces and modules however its tools were granted; that is the setting to use for "this agent is only for namespace X". Granting an agent system_agent_update lets it re-grant itself any tool, so treat that entry the way you would a permission change. Every name is checked against the registry when you write it, and an unknown one is refused with the near matches: the runtime resolves the allow-list as a whole, so a single typo would stop the agent running at all rather than cost it one tool. An entry's "moduleIDs" narrows it to those modules; leave it EMPTY to mean every module in that namespace, now and in future. Prefer empty unless you actually need to withhold a module: an enumerated list has to be edited on every tool entry each time a module is added, and until it is the agent cannot see the new module and nothing says so. Each entry may carry a "permission": "always" runs the tool unannounced, "ask" stops the run and puts it to the user (the exec call comes back with status "awaiting_approval" and the pending call; send it again with that tool in "approvedTools" to carry on), and "deny" refuses it whatever the scope says. Omit it and the mode follows the tool's risk — reading always, anything that writes asks. An entry names ONE tool via "name", or a whole set via "group" plus "maxRisk" — {"group":"usage","maxRisk":"read","allow":[{"namespaceID":"&lt;id>","moduleIDs":[]}]} grants every read-only data tool in that namespace and picks up tools added later. "group" is "usage" (data and execution) or "configuring" (schema and definitions); "maxRisk" is "read", "write" or "destructive" and defaults to "read". Set one or the other, never both. Prefer a group: naming tools one at a time is what makes an agent tedious to set up and stale afterwards. |
+| `behavior` | string |  | JSON object: what the agent is told and what it may draw on. {"systemPrompt":"You triage support tickets.","guardrails":["no-pii"],"knowledgeBases":["&lt;knowledgeBaseID>"]}. The platform context — what namespaces, modules and records are, and how to work with them — is not a setting: the server adds it to the prompt of any agent granted a tool in access.tools. |
+| `execution` | string |  | JSON object: which model runs it and how far it may go. {"model":{"llmProviderID":"&lt;id>","model":"claude-sonnet-5","temperature":0.2},"limits":{"maxIterations":10,"timeout":"5m","softLimitRatio":0.8,"contextWindow":200000,"outputTokens":8192}}. 'timeout' is a Go duration string. 'contextWindow' is NOT the model's window: it is a cumulative token budget for the whole conversation, checked after each iteration and across turns, and 'softLimitRatio' is the fraction of it at which the agent is told to wrap up. Omitting 'llmProviderID' is resolved when the agent RUNS, not when it is written: the instance's sole active provider is used, and where there are several the run fails naming them. So an agent created without one reads back with an empty 'model' object and is not necessarily broken — system_llm_provider_lookup says which case this instance is in, and is where an ID and a model name come from. Sending a 'temperature' makes the server call the provider to check it, which also validates 'llmProviderID' and the model name — an unrecognised model fails with the provider's own error. Omit temperature and none of that is checked: the model name is stored as given. |
+| `handle` | string |  | New handle. Pass an empty string to clear it. |
+| `meta` | string |  | JSON object: the agent's labels. {"short":"Support triage","description":"Reads new tickets and files them","sidebarRoles":["&lt;roleID>"]}. 'short' is the name a person sees and is required — an agent has no separate name field. 'sidebarRoles' limits who sees it in the webapp sidebar and is not an authorization check. |
+| `status` | string |  | New lifecycle status. |
+
+### `system_project_chart_create` {#system_project_chart_create}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
+
+Create a chart in a namespace. Scoped to a project: resolves the project's namespace and links what it creates to the project. After creating, place it on a page with a Chart block: {"kind":"Chart","options":{"chartID":"&lt;created ID>"}}.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `config` | string | Yes | JSON chart configuration. Canonical shape, counting records grouped by a Select field:<br>{"colorScheme":"tableau.Tableau10","reports":[{"moduleID":"&lt;id from compose_module_lookup>","filter":"","dimensions":[{"field":"&lt;grouping field>","modifier":"(no grouping / buckets)","conditions":{}}],"metrics":[{"field":"count","type":"doughnut"}]}]}<br><br>A metric needs "field" and "type", and needs "aggregate" as well whenever "field" is anything other than "count":<br>- "field":"count" counts records and takes no aggregate.<br>- any other field is a numeric module field being reduced, so it MUST carry "aggregate": one of SUM, MAX, MIN, AVG. Summing an amount is {"field":"amount","aggregate":"SUM","type":"bar"}. Leaving it out is the single most common way to end up with a chart that renders "Metrics aggregate not defined" instead of data.<br>- "type": pie, doughnut, bar, line, funnel, gauge, radar or scatter. This is also what shapes the chart, so a funnel is made by naming it here. A gauge additionally needs bands on its dimension: "meta":{"steps":[{"value":0},{"value":50},{"value":100}]}.<br><br>A dimension is what the metric is grouped by. "field" is a module field — a Select field groups well — and "modifier" is one of "(no grouping / buckets)" (the field's own values, and the default when omitted), DATE, WEEK, MONTH, QUARTER or YEAR, the last five for bucketing a date field.<br><br>moduleID is the numeric ID from compose_module_lookup; a handle here leaves the chart with nothing to query.<br><br>"colorScheme" is optional and takes a "&lt;family>.&lt;Name>" key from the webapp's tables — brewer, office or tableau, e.g. "tableau.Tableau10". Omit it for the default palette. The number in a name is its swatch count and is part of the name, so guessing it is the usual way to get this wrong: "tableau.ClassicOrangeBlue13" exists, "tableau.ClassicOrangeBlue7" does not. An unknown name is refused here, with the near matches, because the webapp resolves it to no palette at all and the chart then draws its legend with no visible series. |
+| `name` | string | Yes | Chart name |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+| `handle` | string |  | URL-friendly identifier. Use snake_case (lowercase letters, digits, underscores); a hyphen is the subtraction operator wherever an identifier is parsed. |
+
+### `system_project_chart_delete` {#system_project_chart_delete}
+
+<Badge type="danger" text="Deletes" /> Listed under `/api/mcp/project`.
+
+Delete a chart by name, handle, or ID. Scoped to a project: resolves the project's namespace and links what it creates to the project. Remove Chart blocks referencing it from pages first — they render empty otherwise. The delete is soft and compose_chart_undelete reverses it, but note the chart ID first: a deleted chart can no longer be found by name or handle.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `chart` | string | Yes | Chart name, handle, or ID (as string to prevent precision loss) |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+
+### `system_project_chart_lookup` {#system_project_chart_lookup}
+
+<Badge type="tip" text="Reads" /> Listed under `/api/mcp/project`.
+
+List charts in a namespace, or look one up by name, handle, or ID. Scoped to a project: resolves the project's namespace and links what it creates to the project. Provide 'chart' to fetch a single chart in full, including its config; omit it to list every chart in the namespace. A listing is trimmed to chartID, name and handle — it never carries the config, so fetch the chart itself before changing its configuration. Chart blocks on pages reference charts by chartID.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+| `chart` | string |  | Chart name, handle, or ID (as string to prevent precision loss). Omit to list all charts in the namespace. |
+| `limit` | string |  | Maximum charts to return when listing, default 50, capped at 200. |
+| `pageCursor` | string |  | Cursor from a previous response, to fetch the next page. |
+
+### `system_project_chart_undelete` {#system_project_chart_undelete}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
+
+Restore a soft-deleted chart, reversing compose_chart_delete. Scoped to a project: resolves the project's namespace and links what it creates to the project. A delete only marks the chart — its name, handle and full report configuration were retained — so it comes back unchanged and Chart blocks that reference its chartID render again, without the page needing an edit. Requires the numeric chartID: deleted charts are excluded from every lookup path, so compose_chart_lookup can no longer resolve one by name or handle, and it exposes no includeDeleted-style filter. Use the ID compose_chart_delete reported, or one from a compose_chart_lookup taken before the delete. Calling this on a chart that is not deleted is accepted and changes nothing.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `chartID` | string | Yes | ID of the deleted chart (as string to prevent precision loss). A name or handle will not work — deleted charts are not resolvable by either. |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+
+### `system_project_chart_update` {#system_project_chart_update}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
+
+Update an existing chart. Scoped to a project: resolves the project's namespace and links what it creates to the project. A field you omit is left unchanged; passing an empty string for 'name' or 'handle' clears it. 'config' replaces the whole configuration rather than merging into it, so send the complete config, not only the part you are changing — call compose_chart_lookup with 'chart' first if you need the current one.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `chart` | string | Yes | Chart name, handle, or ID (as string to prevent precision loss) |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+| `config` | string |  | JSON chart configuration. Canonical shape, counting records grouped by a Select field:<br>{"colorScheme":"tableau.Tableau10","reports":[{"moduleID":"&lt;id from compose_module_lookup>","filter":"","dimensions":[{"field":"&lt;grouping field>","modifier":"(no grouping / buckets)","conditions":{}}],"metrics":[{"field":"count","type":"doughnut"}]}]}<br><br>A metric needs "field" and "type", and needs "aggregate" as well whenever "field" is anything other than "count":<br>- "field":"count" counts records and takes no aggregate.<br>- any other field is a numeric module field being reduced, so it MUST carry "aggregate": one of SUM, MAX, MIN, AVG. Summing an amount is {"field":"amount","aggregate":"SUM","type":"bar"}. Leaving it out is the single most common way to end up with a chart that renders "Metrics aggregate not defined" instead of data.<br>- "type": pie, doughnut, bar, line, funnel, gauge, radar or scatter. This is also what shapes the chart, so a funnel is made by naming it here. A gauge additionally needs bands on its dimension: "meta":{"steps":[{"value":0},{"value":50},{"value":100}]}.<br><br>A dimension is what the metric is grouped by. "field" is a module field — a Select field groups well — and "modifier" is one of "(no grouping / buckets)" (the field's own values, and the default when omitted), DATE, WEEK, MONTH, QUARTER or YEAR, the last five for bucketing a date field.<br><br>moduleID is the numeric ID from compose_module_lookup; a handle here leaves the chart with nothing to query.<br><br>"colorScheme" is optional and takes a "&lt;family>.&lt;Name>" key from the webapp's tables — brewer, office or tableau, e.g. "tableau.Tableau10". Omit it for the default palette. The number in a name is its swatch count and is part of the name, so guessing it is the usual way to get this wrong: "tableau.ClassicOrangeBlue13" exists, "tableau.ClassicOrangeBlue7" does not. An unknown name is refused here, with the near matches, because the webapp resolves it to no palette at all and the chart then draws its legend with no visible series. |
+| `handle` | string |  | New handle |
+| `name` | string |  | New name |
+
+### `system_project_chatbot_create` {#system_project_chatbot_create}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
+
+Create a chatbot. Scoped to a project: links what it creates to the project and refuses anything the project does not own. A chatbot's configuration is three objects — handoff, styling and scenarios. Send only the ones you are changing; each REPLACES that whole section, so read the chatbot first and send an edited copy rather than a fragment. Two things decide whether it does anything. It needs a 'conversation' scenario naming an agentID, or it has nothing to answer with. And it needs 'allowedOrigins', because that list is what actually restricts where the widget may run — a chatbot with none is usable from any site that has its widget key. The widget key is generated here and returned; you cannot choose it.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `name` | string | Yes | Human-readable name, shown in the admin list. |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+| `allowedOrigins` | string |  | JSON array of origins the widget may be embedded on, e.g. ["https://example.com"]. This is the access control on the widget, not decoration: an empty list restricts nothing. |
+| `enabled` | boolean |  | Whether the widget answers. A disabled chatbot keeps its configuration and serves nobody. |
+| `handle` | string |  | URL-friendly identifier, unique across chatbots. Use snake_case (lowercase letters, digits, underscores). |
+| `handoff` | string |  | JSON object: passing the conversation to a person. {"enabled":true,"automation":{"onRequested":{"taqID":"&lt;id>"},"onAccepted":{"taqID":"&lt;id>"}}}. The hooks fire when a visitor asks for a human and when one picks the conversation up. |
+| `scenarios` | string |  | JSON array: what the chatbot can do, in order. [{"id":"triage","name":"Triage","type":"conversation","agentID":"&lt;agentID>","automation":{"before":{},"after":{}}}]. A scenario of type "conversation" MUST carry an agentID — the whole save is rejected otherwise, not just that scenario. Find the agent with system_agent_lookup. This is a collection and always replaces: send every scenario the chatbot should have, not only the new one. |
+| `sessionTTL` | string |  | How long a visitor's session survives, as a duration string, e.g. "30m". |
+| `styling` | string |  | JSON object: how the widget looks. {"logoAttachmentID":"&lt;id>","logoURL":"https://…","fontFamily":"Inter","fontSizes":{},"colors":{},"launcher":{}}. An attachment must already exist — it is uploaded through the REST endpoint /chatbots/{id}/upload-asset, and MCP has no way to transfer a file. |
+
+### `system_project_chatbot_delete` {#system_project_chatbot_delete}
+
+<Badge type="danger" text="Deletes" /> Listed under `/api/mcp/project`.
+
+Delete a chatbot. Scoped to a project: links what it creates to the project and refuses anything the project does not own. The delete is soft: the configuration is retained and system_chatbot_undelete brings it back, but the widget stops answering everywhere it is embedded. Note the chatbotID before calling — a deleted chatbot is excluded from every listing, so its handle no longer resolves and undelete needs the ID. The agent a scenario pointed at is untouched; deleting the widget does not delete what answered through it.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `chatbot` | string | Yes | Chatbot handle, or ID as a string to prevent precision loss. |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+
+### `system_project_chatbot_lookup` {#system_project_chatbot_lookup}
+
+<Badge type="tip" text="Reads" /> Listed under `/api/mcp/project`.
+
+Read the chatbots configured on this instance — a chatbot is the embeddable widget and the conversation around it, and it delegates the thinking to an agent through a scenario. Scoped to a project: links what it creates to the project and refuses anything the project does not own. Provide 'chatbot' to fetch one whole, with its handoff, styling and scenarios; omit it to list them as {chatbotID, handle, name, enabled}. Call this before system_chatbot_update: an update replaces whole sections. A chatbot is not an agent — see system_agent_lookup for the model and prompt behind it. Conversation transcripts are deliberately not reachable here.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+| `chatbot` | string |  | Chatbot handle, or ID as a string to prevent precision loss. Omit to list. A chatbot's name is not resolvable — only its handle is. |
+| `handle` | string |  | Filter the listing to an exact handle. |
+| `includeDeleted` | boolean |  | Include soft-deleted chatbots in the listing. They are excluded by default, which is why undelete needs an ID. |
+| `limit` | string |  | Maximum chatbots to return when listing, default 50, capped at 200. |
+| `pageCursor` | string |  | Cursor from a previous response, to fetch the next page. |
+| `query` | string |  | Free-text search across the chatbots. |
+
+### `system_project_chatbot_regenerate_key` {#system_project_chatbot_regenerate_key}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
+
+Issue the chatbot a new widget key. Scoped to a project: links what it creates to the project and refuses anything the project does not own. The previous key stops working the moment this returns, so every page embedding the widget breaks until its embed code is updated with the new key — which this returns. Use it when a key has leaked somewhere it should not be, or when retiring an embed you no longer control. It is not part of ordinary editing: nothing else about the chatbot changes, and an update never rotates the key on its own. The key identifies the widget rather than authorising it — 'allowedOrigins' is what restricts where it may run, so rotating a key on a chatbot that allows every origin buys very little.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `chatbot` | string | Yes | Chatbot handle, or ID as a string to prevent precision loss. |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+
+### `system_project_chatbot_undelete` {#system_project_chatbot_undelete}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
+
+Restore a soft-deleted chatbot, reversing system_chatbot_delete. Scoped to a project: links what it creates to the project and refuses anything the project does not own. Nothing was erased, so it returns with its scenarios, styling and the same widget key — pages already embedding it start working again without being changed. Requires the numeric chatbotID: a deleted chatbot is excluded from the default listing, so its handle resolves to nothing. Use the ID system_chatbot_delete reported, or call system_chatbot_lookup with includeDeleted first. Calling this on a chatbot that is not deleted is accepted and changes nothing.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `chatbotID` | string | Yes | ID of the deleted chatbot, as a string to prevent precision loss. A handle will not work. |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+
+### `system_project_chatbot_update` {#system_project_chatbot_update}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
+
+Change an existing chatbot. Scoped to a project: links what it creates to the project and refuses anything the project does not own. A chatbot's configuration is three objects — handoff, styling and scenarios. Send only the ones you are changing; each REPLACES that whole section, so read the chatbot first and send an edited copy rather than a fragment. An argument you omit is left unchanged, so this is safe to call with one section. 'scenarios' is a collection and always replaces: send every scenario the chatbot should end up with, because sending only the new one deletes the rest. Call system_chatbot_lookup with 'chatbot' first. A 'conversation' scenario missing its agentID rejects the whole call. The widget key cannot be set here — it is carried forward untouched. Rotate it with system_chatbot_regenerate_key.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `chatbot` | string | Yes | Chatbot handle, or ID as a string to prevent precision loss. |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+| `allowedOrigins` | string |  | JSON array of origins the widget may be embedded on. Replaces the list wholesale; an empty array removes every restriction. |
+| `enabled` | boolean |  | Whether the widget answers. |
+| `handle` | string |  | New handle. Pass an empty string to clear it. |
+| `handoff` | string |  | JSON object: passing the conversation to a person. {"enabled":true,"automation":{"onRequested":{"taqID":"&lt;id>"},"onAccepted":{"taqID":"&lt;id>"}}}. The hooks fire when a visitor asks for a human and when one picks the conversation up. |
+| `name` | string |  | New name. An empty string is ignored — a chatbot without one is unidentifiable in the admin list. |
+| `scenarios` | string |  | JSON array: what the chatbot can do, in order. [{"id":"triage","name":"Triage","type":"conversation","agentID":"&lt;agentID>","automation":{"before":{},"after":{}}}]. A scenario of type "conversation" MUST carry an agentID — the whole save is rejected otherwise, not just that scenario. Find the agent with system_agent_lookup. This is a collection and always replaces: send every scenario the chatbot should have, not only the new one. |
+| `sessionTTL` | string |  | How long a visitor's session survives, as a duration string, e.g. "30m". |
+| `styling` | string |  | JSON object: how the widget looks. {"logoAttachmentID":"&lt;id>","logoURL":"https://…","fontFamily":"Inter","fontSizes":{},"colors":{},"launcher":{}}. An attachment must already exist — it is uploaded through the REST endpoint /chatbots/{id}/upload-asset, and MCP has no way to transfer a file. |
+
 ### `system_project_create` {#system_project_create}
 
-<Badge type="warning" text="Writes" /> Listed under `/api/mcp/configuring`.
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/configuring` and `/api/mcp/project`.
 
 Create a project: a new draft governed application, with its own compose namespace created alongside it. Takes a name and a description only — every other setting is made in the console. The result carries 'namespaceID': build the project's modules, pages, automations, agents and chatbots inside that namespace, never in a new one. Read the project_setup skill first (system_skill_lookup {"skill": "project_setup"}) — it is the order a project is built in. Approving and publishing a project are human actions in the console and have no tool.
 
@@ -969,7 +1204,7 @@ Create a project: a new draft governed application, with its own compose namespa
 
 ### `system_project_lookup` {#system_project_lookup}
 
-<Badge type="tip" text="Reads" /> Listed under `/api/mcp/configuring`.
+<Badge type="tip" text="Reads" /> Listed under `/api/mcp/configuring` and `/api/mcp/project`.
 
 Look up a project — a governed application with its own namespace, policies, sensitive-data register and risk scenarios — or list projects. Provide 'projectID' or 'handle' to fetch one, which returns its status, revision, approval status and the 'namespaceID' its modules, pages, automations, agents and chatbots are built in. Omit both to list, which returns a compact row per revision. A project is a revision chain: 'draft' is the one revision that can still change, 'active' is the published one. Only a draft may be changed through these tools. A project is not a project task, feature or incident — those are separate families.
 
@@ -985,7 +1220,7 @@ Look up a project — a governed application with its own namespace, policies, s
 
 ### `system_project_member_lookup` {#system_project_member_lookup}
 
-<Badge type="tip" text="Reads" /> Listed under `/api/mcp/configuring`.
+<Badge type="tip" text="Reads" /> Listed under `/api/mcp/configuring` and `/api/mcp/project`.
 
 List the members of a project — the people an owner can be picked from. Each row is a user ID, name, email and the member's role preset on the project. Membership is shared by every revision of a project, so any revision's ID gives the same list. Call this before setting 'ownerID' on a policy or a sensitive-data entry, and use a member's userID; members are added in the console's Setup stage, not by a tool.
 
@@ -996,9 +1231,252 @@ List the members of a project — the people an owner can be picked from. Each r
 | `pageCursor` | string |  | Cursor from a previous response, to fetch the next page. |
 | `rolePreset` | string |  | Filter: governance-owner, security-owner, developer, junior-developer, member, executive-authority or infrastructure-administrator. |
 
+### `system_project_module_create` {#system_project_module_create}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
+
+Create a new module in a namespace. Scoped to a project: resolves the project's namespace and links what it creates to the project. A module defines a data structure (like a table) with typed fields. As a developer acting on behalf of the user, proactively add config where appropriate: enable duplicate detection for modules storing contacts/leads/customers (match on email or phone), enable recordRevisions for important transactional data, and set privacy disclosure for modules holding personal information.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `handle` | string | Yes | URL-friendly identifier (lowercase letters, digits, and underscores only) |
+| `name` | string | Yes | Display name for the module |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+| `config` | string |  | JSON object for module-level configuration. Supports: recordDeDup (duplicate detection), recordRevisions (audit trail), privacy (data sensitivity). Rules live under a "rules" array — a bare rule object is accepted and silently stored as {}. Example: {"recordDeDup":{"rules":[{"name":"unique-email","strict":true,"constraints":[{"attribute":"email","modifier":"ignore-case\|case-sensitive\|fuzzy-match\|sounds-like","multiValue":"one-of\|equal"}]}]},"recordRevisions":{"enabled":true},"privacy":{"usageDisclosure":"text","sensitivityLevelID":"123"}} |
+| `detail` | string |  | How much of the stored module to echo back. "summary" (the default) confirms what was written — handle, name, and each field's name, kind, label, required/multi, select options and value expression. "full" adds every field's ID, timestamps and DAL storage config, which is thousands of tokens and is only useful when you need the field IDs. Issues with a field expression are reported either way. |
+| `fields` | string |  | JSON array of field definitions. Each field: {"name":"fieldName","kind":"String","label":"Field Label","isRequired":false,"isMulti":false,"options":{},"defaultValue":[{"name":"fieldName","value":"default"}],"expressions":{"value":"","sanitizers":[],"validators":[],"formatters":[]}}. Supported kinds: String, Number, Bool, DateTime, Select, Email, Url, File, User, Record, Geometry — these are the whole set, and a kind outside it is not a field type the webapp can render. Kind-specific options: Select→{"options":[{"value":"a","text":"A"}]}, Record→{"moduleID":"123","labelField":"name","queryFields":["name"],"selectType":"default"} (labelField is what the picker and every viewer show; without it they fall back to the module's first field. recordLabelField is only the second-level label for when labelField itself points at a Record field), Number→{"precision":2,"format":"0,0.00","prefix":"","suffix":""} (precision rounds what is STORED; display comes from format, so precision alone drops the decimals it kept), DateTime→{"onlyDate":false,"onlyTime":false}, Bool→{"trueLabel":"Yes","falseLabel":"No"}, Geometry→{"center":[46.05,14.51],"zoom":7}. "defaultValue" fills the field when a record is created without it; the "name" key is optional and is stored empty, because the field already says which field it is for. Reserved field names, refused because the record already carries them as system fields: new, old, id, ID, recordID, tenantID, projectID, namespaceID, moduleID, revision, meta, ownedBy, createdAt, createdBy, createdByAgent, updatedAt, updatedBy, deletedAt, deletedBy; so are the query keywords NULL, TRUE, FALSE, IS, LIKE, NOT, AND, OR, XOR, IN, BETWEEN, DESC, ASC, INTERVAL in any casing, which record filters could never refer to — name an identifier field for what it identifies instead, e.g. IssueID. EXPRESSIONS. Each slot gets a different scope. String literals need DOUBLE quotes — a single-quoted string is a syntax error. "value" (the field value expression) sees the record's own fields by their BARE names (stage != "hired" && stage != "rejected"), plus "new" and "old" as whole records (new.values.stage, new.recordID, old.values.stage; on a create every "old" field is null). There is no "record" and no bare "values" — record.values.stage fails every save with 'unknown parameter record.values'. A value expression OVERWRITES whatever the caller sent for that field, so do not send it. "isRequired" on such a field means the expression must produce a value, not that a caller must supply one. "validators":[{"test":"…","error":"…"}] — test sees "value" (the value being saved, as a string), "oldValue" and "values.&lt;field>". READ THIS ONE TWICE: test names the condition under which the value is REJECTED. test "value >= 0 && value &lt;= 5" REFUSES 3 and stores 7 — the exact opposite of what it reads like, while showing an error message asserting the range. Write the rule you want as its rejection: "value &lt; 0 \|\| value > 5". "sanitizers" and "formatters" are transforms, not tests: each sees only "value" and its RESULT REPLACES the value — trim(value), toUpper(value). A sanitizer runs before validation and is stored; a formatter runs on the way out. The write result reports what cannot work under "issues"; no "issues" key is the clean result. |
+
+### `system_project_module_delete` {#system_project_module_delete}
+
+<Badge type="danger" text="Deletes" /> Listed under `/api/mcp/project`.
+
+Delete a module by name, handle, or ID. Scoped to a project: resolves the project's namespace and links what it creates to the project. The delete is soft: nothing is erased — the module stops appearing in lookups and its records become unreachable through it, but both are retained. Pages, charts and record fields that point at this module will no longer resolve it, so check what references it before deleting. compose_module_undelete reverses this, but note the module ID first — a deleted module can no longer be found by name or handle.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `module` | string | Yes | Module name, handle, or ID (as string to prevent precision loss) |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+
+### `system_project_module_lookup` {#system_project_module_lookup}
+
+<Badge type="tip" text="Reads" /> Listed under `/api/mcp/project`.
+
+Look up modules in a namespace, or get one module's full definition. Scoped to a project: resolves the project's namespace and links what it creates to the project. A module is a data structure (like a table) with typed fields. To list ALL modules in a namespace, omit the 'module' argument; the list is a slim view — module identity plus each field's name and kind. To get everything else about one module — field labels, options, default values, expressions and module config — provide its name, handle or ID. Never guess module or field names: list first if you are unsure what exists, then fetch the one you need. Use 'limit' and 'pageCursor' when a namespace holds more modules than one response can carry.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+| `detail` | string |  | How much of each field to return. "summary" (the default) gives name, kind, label, required/multi, select options and any value expression — what you need to read or filter data. "full" adds field IDs, timestamps and storage config, which you only need when editing the module itself. Summary is a fraction of the size; a namespace of modules at full detail is tens of kilobytes. |
+| `limit` | string |  | Maximum modules to return when listing, default 50, capped at 200. |
+| `module` | string |  | Module name, handle, or ID (as string to prevent precision loss). Omit to list all modules in the namespace. |
+| `pageCursor` | string |  | Cursor from a previous response, to fetch the next page. |
+
+### `system_project_module_undelete` {#system_project_module_undelete}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
+
+Restore a soft-deleted module, reversing compose_module_delete. Scoped to a project: resolves the project's namespace and links what it creates to the project. A delete only sets a marker: the module definition, its fields and every record in it were retained, so the module comes back exactly as it was and the pages, charts and Record fields that reference it resolve again. Records that were deleted individually stay deleted — use compose_record_undelete for those. Requires the numeric moduleID, and nothing else will do: a deleted module is excluded from every lookup path, so compose_module_lookup can no longer resolve it by name or handle, and that tool exposes no includeDeleted-style filter. Take the ID from what compose_module_delete reported, or from a compose_module_lookup made before the delete. Calling this on a module that is not deleted is accepted and changes nothing.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `moduleID` | string | Yes | ID of the deleted module (as string to prevent precision loss). A name or handle will not work — deleted modules are not resolvable by either. |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+
+### `system_project_module_update` {#system_project_module_update}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
+
+Update an existing module's name, handle, fields, or configuration. Scoped to a project: resolves the project's namespace and links what it creates to the project. Arguments you omit are left unchanged. Fields are the exception to the usual replace-wholesale rule: they are MERGED by field name — fields you pass are added or updated, existing fields you do not mention are kept, and passing an empty array removes nothing. To drop fields, name them in 'removeFields'. 'config', by contrast, replaces the whole module config when provided.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `module` | string | Yes | Module name, handle, or ID (as string to prevent precision loss) |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+| `config` | string |  | JSON object for module-level configuration. Replaces the existing config. Supports: recordDeDup (duplicate detection), recordRevisions (audit trail), privacy (data sensitivity). Example: {"recordDeDup":{"rules":[{"name":"unique-email","strict":true,"constraints":[{"attribute":"email","modifier":"ignore-case"}]}]},"recordRevisions":{"enabled":true},"privacy":{"usageDisclosure":"Used for customer contact only"}} |
+| `detail` | string |  | How much of the stored module to echo back. "summary" (the default) confirms what was written — handle, name, and each field's name, kind, label, required/multi, select options and value expression. "full" adds every field's ID, timestamps and DAL storage config, which is thousands of tokens and is only useful when you need the field IDs. Issues with a field expression are reported either way. |
+| `fields` | string |  | JSON array of fields to add or update. Same format as compose_module_create. Existing fields not listed are preserved. EXPRESSIONS. Each slot gets a different scope. String literals need DOUBLE quotes — a single-quoted string is a syntax error. "value" (the field value expression) sees the record's own fields by their BARE names (stage != "hired" && stage != "rejected"), plus "new" and "old" as whole records (new.values.stage, new.recordID, old.values.stage; on a create every "old" field is null). There is no "record" and no bare "values" — record.values.stage fails every save with 'unknown parameter record.values'. A value expression OVERWRITES whatever the caller sent for that field, so do not send it. "isRequired" on such a field means the expression must produce a value, not that a caller must supply one. "validators":[{"test":"…","error":"…"}] — test sees "value" (the value being saved, as a string), "oldValue" and "values.&lt;field>". READ THIS ONE TWICE: test names the condition under which the value is REJECTED. test "value >= 0 && value &lt;= 5" REFUSES 3 and stores 7 — the exact opposite of what it reads like, while showing an error message asserting the range. Write the rule you want as its rejection: "value &lt; 0 \|\| value > 5". "sanitizers" and "formatters" are transforms, not tests: each sees only "value" and its RESULT REPLACES the value — trim(value), toUpper(value). A sanitizer runs before validation and is stored; a formatter runs on the way out. The write result reports what cannot work under "issues"; no "issues" key is the clean result. |
+| `handle` | string |  | New handle for the module. Use snake_case (lowercase letters, digits, underscores); a hyphen is the subtraction operator wherever an identifier is parsed. |
+| `name` | string |  | New display name for the module |
+| `removeFields` | string |  | JSON array of field names to remove, e.g. ["fieldA","fieldB"] |
+
+### `system_project_page_create` {#system_project_page_create}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
+
+Create a new page in a namespace — the page holds what its blocks ARE (kind, options, title) and a LAYOUT holds where they go, so create seeds the page's primary layout from the blocks you send. Scoped to a project: resolves the project's namespace and links what it creates to the project. A page is a screen in the namespace's navigation; it holds blocks that render records, charts and content. There are two distinct page types:
+
+1. Record list page — shows all records in a table. Do NOT set the module parameter at page level. Add a RecordList block with moduleID in its options.
+2. Record detail page — the form for viewing or editing a single record. Set the module parameter at page level. Add a Record block with the fields to display. Only one record detail page can exist per module, and creating a second one for the same module is rejected.
+
+The layout grid is 48 columns wide, cell height 10px. Full width is w=48, half is 24, a quarter is 12 — w=12 is a QUARTER of this grid, not the half it would be on a 12-column one.
+
+Blocks sit SIDE BY SIDE by stepping x and keeping y: a row of four tiles is [0,0,12,20], [12,0,12,20], [24,0,12,20], [36,0,12,20]. Stepping y instead puts every block in its own row with the page empty beside it, which is the layout to avoid — a dashboard reads as rows of tiles, and only tabular or form blocks earn the full 48.
+
+The xywh you send is kept as sent. Omit xywh (or send w=0) on a block and it is placed for you: it flows into the current row at a width that suits its kind — Metric and Progress a quarter, Chart, Calendar, Content, Comment, SocialFeed and Automation a half, RecordList, Record and RecordOrganizer the full width — and wraps to a new row when the row fills, always below any block you positioned yourself. Mixing the two is fine; laying out the whole page yourself gives the better result.
+
+Blocks CLIP their content when too short and fail silently as blank UI — give Metric blocks h>=20 and RecordList/Chart blocks h>=30.
+
+Call compose_page_block_schema with the block kind to get its options before creating blocks. Blocks are numbered on create — the returned page carries the assigned blockIDs, which compose_page_update needs to change a block later.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+| `title` | string | Yes | Page title |
+| `blocks` | string |  | JSON array of page blocks. Grid is 48 columns wide. A dashboard is rows of blocks: a row of four tiles above a full-width list is [{"kind":"Metric","title":"Total","xywh":[0,0,12,20],"options":{...}},{"kind":"Metric","title":"Open","xywh":[12,0,12,20],"options":{...}},{"kind":"Metric","title":"Urgent","xywh":[24,0,12,20],"options":{...}},{"kind":"Metric","title":"Overdue","xywh":[36,0,12,20],"options":{...}},{"kind":"Chart","title":"By month","xywh":[0,20,24,30],"options":{...}},{"kind":"Chart","title":"By owner","xywh":[24,20,24,30],"options":{...}},{"kind":"RecordList","title":"All tasks","xywh":[0,50,48,30],"options":{...}}] — four tiles across at y=0, two half-width charts across at y=20, the list full width below them. Omit xywh on a block to have it placed for you. Call compose_page_block_schema first for kind-specific options. |
+| `config` | string |  | JSON object for page configuration. Example: {"navItem":{"expanded":true}}. A navigation icon is not something to set here — the webapp draws one as an image, so a font-awesome or inline-svg icon renders as a broken image and is rejected. |
+| `description` | string |  | Page description |
+| `handle` | string |  | URL-friendly identifier (lowercase letters, digits, and underscores; at least 2 characters) |
+| `meta` | string |  | JSON object for page meta. Example: {"allowPersonalLayouts":true} |
+| `module` | string |  | Module name, handle, or ID (as string to prevent precision loss). Set ONLY for record detail pages (the single-record form). Do not set for record list pages — put the module in the RecordList block options instead. |
+| `parent` | string |  | Parent page title, handle, or ID (as string to prevent precision loss). Omit for a root-level page. |
+| `visible` | boolean |  | Show page in navigation (default: true) |
+
+### `system_project_page_delete` {#system_project_page_delete}
+
+<Badge type="danger" text="Deletes" /> Listed under `/api/mcp/project`.
+
+Delete a page by title, handle, or ID. Scoped to a project: resolves the project's namespace and links what it creates to the project. The delete is soft: nothing is erased — the page stops appearing in lookups and in navigation, but it is retained. Records are not touched at all, because a page only displays data that lives in modules. Child pages are handled by 'strategy', which defaults to refusing the delete when the page has children, so decide explicitly what should happen to them. compose_page_undelete reverses this one page at a time, but note the page ID first: a deleted page can no longer be found by title or handle.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `page` | string | Yes | Page title, handle, or ID (as string to prevent precision loss) |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+| `strategy` | string |  | How to handle child pages: "abort" (default — fail if the page has any undeleted children), "cascade" (delete the whole subtree), "rebase" (move the children up to this page's parent, then delete it), "force" (delete only this page and leave the children pointing at it — they then show up as root-level pages) |
+
+### `system_project_page_layout_create` {#system_project_page_layout_create}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
+
+Add a layout to a page. Scoped to a project: resolves the project's namespace and links what it creates to the project. A page holds what its blocks ARE — kind, options, title. A LAYOUT holds where they go, as {blockID, xywh}, and it is the layout the page renders and the builder draws. Every page is created with a primary layout seeded from its blocks, so these tools are for rearranging that layout, changing its record toolbar, or adding further layouts — not for giving a page its first one. A second layout is an alternative arrangement of the same page — a different subset of blocks, or a different record toolbar — shown when its visibility expression passes. Layouts are evaluated in weight order and the first whose expression passes is the one rendered, so an unconditional layout should sort last or it will always win.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `page` | string | Yes | Page title, handle, or ID (as string to prevent precision loss) |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+| `blocks` | string |  | JSON array placing the page's blocks: [{"blockID":"1","xywh":[0,0,24,20]}]. blockID comes from compose_page_lookup; a block the layout does not name is not drawn in it. The grid is 48 columns wide and a cell is 10px tall — full width is w=48, half 24, a quarter 12 — and blocks sit side by side by stepping x and keeping y. Blocks CLIP when too short: give Metric h>=20 and RecordList/Chart h>=30. |
+| `buttons` | string |  | JSON object turning record-toolbar buttons on or off, each with an optional label override: {"new":{"enabled":true},"edit":{"enabled":true,"label":"Amend"},"submit":{"enabled":true},"delete":{"enabled":false},"clone":{"enabled":true},"back":{"enabled":true}}. Only meaningful on a record page. A button you omit keeps its current setting. |
+| `handle` | string |  | URL-friendly identifier, unique among the page's layouts (lowercase letters, digits, underscores) |
+| `title` | string |  | Layout title, shown in the builder's layout picker |
+| `visibility` | string |  | JSON object deciding when this layout is the one rendered: {"expression":"record.values.status == 'closed'","roles":["&lt;roleID>"]}. The expression is evaluated against the record being viewed, so it only makes sense on a record page. Layouts are tried in weight order and the first match wins. |
+| `weight` | number |  | Sort order among the page's layouts; lower is evaluated first. |
+
+### `system_project_page_layout_delete` {#system_project_page_layout_delete}
+
+<Badge type="danger" text="Deletes" /> Listed under `/api/mcp/project`.
+
+Delete a layout from a page. Scoped to a project: resolves the project's namespace and links what it creates to the project. The page and its blocks are untouched — only the arrangement goes. Deleting a page's only layout leaves it with nothing to render and is rejected; delete the page instead, with compose_page_delete.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `layout` | string | Yes | Layout handle or ID (as string), from compose_page_layout_lookup |
+| `page` | string | Yes | Page title, handle, or ID (as string to prevent precision loss) |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+
+### `system_project_page_layout_lookup` {#system_project_page_layout_lookup}
+
+<Badge type="tip" text="Reads" /> Listed under `/api/mcp/project`.
+
+List a page's layouts, or fetch one whole. Scoped to a project: resolves the project's namespace and links what it creates to the project. A page holds what its blocks ARE — kind, options, title. A LAYOUT holds where they go, as {blockID, xywh}, and it is the layout the page renders and the builder draws. Every page is created with a primary layout seeded from its blocks, so these tools are for rearranging that layout, changing its record toolbar, or adding further layouts — not for giving a page its first one. Provide 'layout' to fetch that one with its blocks and config; omit it to list the page's layouts as {pageLayoutID, handle, weight, title}. Call this before compose_page_layout_update: the update needs the layout's ID, and a block is placed by the blockID compose_page_lookup reports.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `page` | string | Yes | Page title, handle, or ID (as string to prevent precision loss) |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+| `layout` | string |  | Layout handle or ID (as string). Omit to list the page's layouts. |
+| `limit` | string |  | Maximum layouts to return when listing, default 50, capped at 200. |
+| `pageCursor` | string |  | Cursor from a previous response, to fetch the next page. |
+
+### `system_project_page_layout_update` {#system_project_page_layout_update}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
+
+Change a layout: move or resize its blocks, retitle it, change its record toolbar or its visibility expression. Scoped to a project: resolves the project's namespace and links what it creates to the project. Every parameter is optional and only what you send is changed — omitting 'blocks' leaves the arrangement alone, and omitting 'buttons' leaves the toolbar alone. Sending 'blocks' REPLACES the arrangement wholesale, so send every block that should be placed, not only the ones that moved.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `layout` | string | Yes | Layout handle or ID (as string), from compose_page_layout_lookup |
+| `page` | string | Yes | Page title, handle, or ID (as string to prevent precision loss) |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+| `blocks` | string |  | JSON array placing the page's blocks: [{"blockID":"1","xywh":[0,0,24,20]}]. blockID comes from compose_page_lookup; a block the layout does not name is not drawn in it. The grid is 48 columns wide and a cell is 10px tall — full width is w=48, half 24, a quarter 12 — and blocks sit side by side by stepping x and keeping y. Blocks CLIP when too short: give Metric h>=20 and RecordList/Chart h>=30. |
+| `buttons` | string |  | JSON object turning record-toolbar buttons on or off, each with an optional label override: {"new":{"enabled":true},"edit":{"enabled":true,"label":"Amend"},"submit":{"enabled":true},"delete":{"enabled":false},"clone":{"enabled":true},"back":{"enabled":true}}. Only meaningful on a record page. A button you omit keeps its current setting. |
+| `handle` | string |  | New URL-friendly identifier |
+| `title` | string |  | New layout title |
+| `visibility` | string |  | JSON object deciding when this layout is the one rendered: {"expression":"record.values.status == 'closed'","roles":["&lt;roleID>"]}. The expression is evaluated against the record being viewed, so it only makes sense on a record page. Layouts are tried in weight order and the first match wins. |
+| `weight` | number |  | Sort order among the page's layouts; lower is evaluated first. |
+
+### `system_project_page_lookup` {#system_project_page_lookup}
+
+<Badge type="tip" text="Reads" /> Listed under `/api/mcp/project`.
+
+Look up pages in a namespace, or fetch one page in full. Scoped to a project: resolves the project's namespace and links what it creates to the project. Provide 'page' (title, handle, or ID) to get that single page with its complete block layout — this is the only mode that returns blocks, and it is what you call before changing them, because compose_page_update needs the existing blockIDs. Omit 'page' to list the namespace's pages as {pageID, title, handle, parentID, moduleID, visible, weight}, ordered by navigation weight and paged with 'limit' and 'pageCursor'. parentID is the page's parent, 0 for a root-level page, so the hierarchy is reconstructible from a listing. Set 'tree' to true to get that same slim view nested as a hierarchy instead. A tree is always returned whole and ignores 'limit' and 'pageCursor': a hierarchy cannot be cut into pages without severing subtrees from their parents, so paging it would be meaningless. Use the flat, paged listing for a namespace with many pages. Neither listing carries blocks, config or meta — fetch the single page for those.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+| `limit` | string |  | Maximum pages to return when listing, default 50, capped at 200. Ignored in tree mode. |
+| `page` | string |  | Page title, handle, or ID (as string to prevent precision loss). Omit to list the namespace's pages instead. |
+| `pageCursor` | string |  | Cursor from a previous response, to fetch the next page of the listing. Ignored in tree mode. |
+| `tree` | boolean |  | List the pages nested as a hierarchy instead of a flat list. Ignored when 'page' is given, and not paged. |
+
+### `system_project_page_remove_blocks` {#system_project_page_remove_blocks}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
+
+Remove one or more blocks from a page, by blockID. Scoped to a project: resolves the project's namespace and links what it creates to the project. This is the only way to take a block off a page: compose_page_update MERGES the blocks it is given by blockID, so it can add a block or overwrite one but never drop one. Use that tool to change a block and this one to delete it. This takes a block off the page, it does not delete the page — that is compose_page_delete — and it touches nothing a block pointed at: the module, records or chart a block rendered are left exactly as they were, because a block is only a view onto them. A removed block is also dropped from every layout of the page, because a block the page no longer has cannot be placed anywhere; no 'layout' argument is needed for that. Call compose_page_lookup with 'page' first to read the current blocks and their blockIDs; blockIDs are assigned per page as blocks are created, so they mean nothing on another page. Every ID you pass must exist on this page — an unknown blockID is rejected and nothing at all is removed, so a stale layout fails loudly instead of half applying. Blocks you do not list keep their position, which means removing one leaves a gap in the grid rather than reflowing the rest; reposition the survivors with compose_page_update if the layout should close up. The updated page is returned, so the remaining blocks and their blockIDs come back in the response.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `blockIDs` | string | Yes | JSON array of blockIDs to remove, as strings to prevent precision loss, e.g. ["1","3"]. Every ID must exist on the page; read them from compose_page_lookup with 'page'. |
+| `page` | string | Yes | Page title, handle, or ID (as string to prevent precision loss) |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+
+### `system_project_page_reorder` {#system_project_page_reorder}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
+
+Set the navigation order of the pages under one parent. Scoped to a project: resolves the project's namespace and links what it creates to the project. The pages you list are weighted in the order given, so pass the COMPLETE ordered list of that parent's children: any child you leave out is pushed behind the ones you list, in an unspecified order. Omit 'parent' to order the root-level pages — note that this mode re-weights every other page in the namespace as well, so only use it with the full list of root pages. Call compose_page_lookup first to get the pageIDs and the current order; this tool changes ordering only, never the parent of a page — use compose_page_update's 'parent' to move a page.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `pageIDs` | string | Yes | JSON array of page IDs in the desired order, as strings to prevent precision loss, e.g. ["123","456","789"] |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+| `parent` | string |  | Parent page title, handle, or ID (as string to prevent precision loss). Omit to reorder root-level pages. |
+
+### `system_project_page_undelete` {#system_project_page_undelete}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
+
+Restore a soft-deleted page, reversing compose_page_delete. Scoped to a project: resolves the project's namespace and links what it creates to the project. A delete only marks the page — its blocks, config, meta and navigation weight were all retained — so the page returns to navigation exactly as it was and no block needs rebuilding. Requires the numeric pageID: deleted pages are excluded from every lookup path, so compose_page_lookup can no longer resolve one by title or handle, its tree mode does not show it, and it exposes no includeDeleted-style filter. Use the ID compose_page_delete reported, or one from a compose_page_lookup taken before the delete. This restores one page and never its subtree: a page deleted with the 'cascade' strategy needs one call per child, and a child restored while its parent is still deleted shows up as a root-level page until the parent is restored too. Calling this on a page that is not deleted is accepted and changes nothing.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `pageID` | string | Yes | ID of the deleted page (as string to prevent precision loss). A title or handle will not work — deleted pages are not resolvable by either. |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+
+### `system_project_page_update` {#system_project_page_update}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
+
+Update an existing page — the page holds what its blocks ARE and a LAYOUT is what places them, so a block added here is also placed on a layout: name it with 'layout', or omit that on a page that has only one. Scoped to a project: resolves the project's namespace and links what it creates to the project. An argument you omit is left unchanged. Sending an empty string clears the value: 'parent' moves the page to the root, 'module' unlinks the module, 'handle' and 'description' are emptied. 'title' is the exception — a page without one is unusable, so an empty title is ignored rather than applied. 'blocks' is the documented exception to replacing wholesale: blocks are MERGED by blockID. A block carrying a blockID overwrites the existing block with that ID, a block without one is appended and is assigned a fresh blockID, and existing blocks you do not mention are kept — so send only the blocks you are adding or changing. An unknown blockID is rejected. Because the merge never removes, this tool cannot take a block away: use compose_page_remove_blocks for that. A block sent without xywh keeps the position it already has, so changing one block's options never moves it; a new block with no xywh is placed below the existing layout. 'config' and 'meta' each replace their whole object. Call compose_page_lookup with 'page' first when you need the current blocks or their blockIDs.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `page` | string | Yes | Page title, handle, or ID (as string to prevent precision loss) |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+| `blocks` | string |  | JSON array of page blocks. Merged by blockID — include blockID to update an existing block, omit blockID to add a new one. Blocks are never removed here; omitting one keeps it, and compose_page_remove_blocks is what deletes one. Grid is 48 columns wide; a full-width block uses xywh [0,0,48,20] and a quarter-width tile [0,0,12,20]. xywh is read only for blocks NEW to the page; on an existing block it is accepted, echoed back and ignored, because placement lives on the layout. Moving or resizing an existing block is compose_page_layout_update. |
+| `config` | string |  | JSON object for page configuration. Replaces existing config. Example: {"navItem":{"expanded":true}}. A navigation icon is not something to set here — the webapp draws one as an image, so a font-awesome or inline-svg icon renders as a broken image and is rejected. |
+| `description` | string |  | New description. Pass an empty string to clear it. |
+| `handle` | string |  | New handle. Pass an empty string to clear it. Use snake_case (lowercase letters, digits, underscores); a hyphen is the subtraction operator wherever an identifier is parsed. |
+| `layout` | string |  | Layout handle or ID (as string) that blocks NEW to the page are placed on. Only read when 'blocks' introduces a block. Omit it on a page with a single layout and that layout is used; on a page with several, omitting it is refused rather than guessed. Existing blocks are never re-placed. |
+| `meta` | string |  | JSON object for page meta. Replaces existing meta. Example: {"allowPersonalLayouts":true} |
+| `module` | string |  | Module name, handle, or ID (as string to prevent precision loss) for record detail pages. Pass an empty string to unlink the module. |
+| `parent` | string |  | New parent page title, handle, or ID (as string to prevent precision loss). Pass an empty string to move the page to the root. |
+| `title` | string |  | New title. An empty string is ignored — a page cannot be left without a title. |
+| `visible` | boolean |  | Show page in navigation |
+
 ### `system_project_policy_create` {#system_project_policy_create}
 
-<Badge type="warning" text="Writes" /> Listed under `/api/mcp/configuring`.
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/configuring` and `/api/mcp/project`.
 
 Create a policy in a draft project. Claude writes 'text' policies: the body drafted as numbered clauses, with the clause headings in 'clauses'. 'pdf' is for a signed document a person uploads in the console. Status starts at 'draft'; version starts at "0.1" by convention. Read the project_setup skill before the first policy. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and Claude writes only to that draft.
 
@@ -1012,15 +1490,16 @@ Create a policy in a draft project. Claude writes 'text' policies: the body draf
 | `clauses` | string |  | Clause headings in order, e.g. ["Purpose and scope","Permitted uses"]. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
 | `fileName` | string |  | A pdf policy's file name. Set by the console's upload; leave empty for text policies. |
 | `fileSize` | string |  | A pdf policy's file size, as displayed. Set by the console's upload. |
-| `history` | string |  | Version history, oldest first: [{"version":"0.1","appVersion":"","at":"2026-09-28T09:00:00Z","by":"&lt;userID as a string>","note":"First draft"}]. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
+| `history` | string |  | Version history, newest first. Omit it and a "Created" entry is recorded for you: [{"version":"0.1","appVersion":"","at":"2026-09-28T09:00:00Z","by":"&lt;userID as a string>","note":"First draft"}]. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
 | `kind` | string |  | text (default) or pdf. |
+| `note` | string |  | Note for the first version history entry. Defaults to "Created". |
 | `ownerID` | string |  | User ID of the owner, as a string. Must be a member of the project — take it from system_project_member_lookup, never guess one; the call fails for anyone else. Empty clears the owner. |
 | `status` | string |  | draft (default), active or archived. |
 | `version` | string |  | Version label, e.g. "0.1". |
 
 ### `system_project_policy_delete` {#system_project_policy_delete}
 
-<Badge type="danger" text="Deletes" /> Listed under `/api/mcp/configuring`.
+<Badge type="danger" text="Deletes" /> Listed under `/api/mcp/configuring` and `/api/mcp/project`.
 
 Delete a policy from a draft project. The delete is soft, but there is no undelete tool: treat it as final and confirm with the user first. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and Claude writes only to that draft.
 
@@ -1031,7 +1510,7 @@ Delete a policy from a draft project. The delete is soft, but there is no undele
 
 ### `system_project_policy_lookup` {#system_project_policy_lookup}
 
-<Badge type="tip" text="Reads" /> Listed under `/api/mcp/configuring`.
+<Badge type="tip" text="Reads" /> Listed under `/api/mcp/configuring` and `/api/mcp/project`.
 
 Look up a project's policies — the written rules an application operates under, shown in the project's Policies and Risk stage. Provide 'policyID' to fetch one in full (body, clauses, history); omit it to list the project's policies in a compact form, narrowed by the filters. A project policy is not a permission rule (system_permission_\*) and not a role.
 
@@ -1049,7 +1528,7 @@ Look up a project's policies — the written rules an application operates under
 
 ### `system_project_policy_update` {#system_project_policy_update}
 
-<Badge type="warning" text="Writes" /> Listed under `/api/mcp/configuring`.
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/configuring` and `/api/mcp/project`.
 
 Change a policy of a draft project. Only the arguments you send change; every other field, list included, keeps its stored value. Vocabularies as in system_project_policy_create: category use-conduct|data|oversight|assessments|security|procurement, status draft|active|archived, kind text|pdf. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and Claude writes only to that draft.
 
@@ -1063,16 +1542,113 @@ Change a policy of a draft project. Only the arguments you send change; every ot
 | `clauses` | string |  | Clause headings in order. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
 | `fileName` | string |  | A pdf policy's file name. Empty clears it. |
 | `fileSize` | string |  | A pdf policy's file size. Empty clears it. |
-| `history` | string |  | Version history, [{"version","appVersion","at","by","note"}] with 'by' a user ID string. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
+| `history` | string |  | Replacement version history, newest first, [{"version","appVersion","at","by","note"}] with 'by' a user ID string. Omit it and a change to the content records a new version for you. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
 | `kind` | string |  | text or pdf. |
+| `note` | string |  | What changed, for the version history entry this update records. |
 | `ownerID` | string |  | User ID of the owner, as a string. Must be a member of the project — take it from system_project_member_lookup, never guess one; the call fails for anyone else. Empty clears the owner. |
 | `status` | string |  | draft, active or archived. |
 | `title` | string |  | New title. Cannot be emptied. |
 | `version` | string |  | Version label. Empty clears it. |
 
+### `system_project_record_create` {#system_project_record_create}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
+
+Create a new record. Scoped to a project: resolves the project's namespace and links what it creates to the project. If you do not know the field names, call compose_module_lookup first to get them.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `module` | string | Yes | Module name, handle, or ID (as string to prevent precision loss) |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+| `values` | string | Yes | JSON object of field name to value: {"title":"Kickoff","attendees":42,"done":true}. A MULTI-VALUE field takes an array, and each element becomes one of the record's values in the order given: {"tags":["red","blue"]}. A field whose value is itself structured takes an object, stored as its JSON — a Geometry point is {"geo":{"coordinates":[46.05,14.51]}} (latitude first). Anything else is refused rather than guessed at. A field you leave out is stored as no value at all, which is a different state from a false or an empty one and does not match a query for it: omitting a Bool rather than sending false means "done = false" finds none of those records, and the same goes for a prefilter or a Metric block filter built on that field. Send every field a filter or chart will group on, including the false ones. |
+
+### `system_project_record_delete` {#system_project_record_delete}
+
+<Badge type="danger" text="Deletes" /> Listed under `/api/mcp/project`.
+
+Delete a record by ID. Scoped to a project: resolves the project's namespace and links what it creates to the project. Requires a record ID — use compose_record_lookup with a filter to find it if unknown. The delete is soft: the record stops appearing in lookups but is retained, and compose_record_undelete brings it back.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `module` | string | Yes | Module name, handle, or ID (as string to prevent precision loss) |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+| `recordID` | string | Yes | Record ID (as string to prevent precision loss) |
+
+### `system_project_record_draft` {#system_project_record_draft}
+
+<Badge type="tip" text="Reads" /> Listed under `/api/mcp/project`.
+
+Put a proposed record in front of the user as an editable form, without saving anything. Scoped to a project: resolves the project's namespace and links what it creates to the project. Use this instead of compose_record_create or compose_record_update when the user should review or complete the values first — a new entry they will fill in, or a change they want to check. The user saves from the form; the draft itself writes nothing. With 'recordID' it proposes changes to that record: the fields named in 'values' replace the record's own and the rest are shown as they are. 'values' may be partial or omitted.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `module` | string | Yes | Module name, handle, or ID (as string to prevent precision loss) |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+| `recordID` | string |  | Record ID to propose changes to (as string to prevent precision loss). Omit to draft a new record. |
+| `values` | string |  | JSON object of field name to value: {"title":"Kickoff","attendees":42,"done":true}. A MULTI-VALUE field takes an array, and each element becomes one of the record's values in the order given: {"tags":["red","blue"]}. A field whose value is itself structured takes an object, stored as its JSON — a Geometry point is {"geo":{"coordinates":[46.05,14.51]}} (latitude first). Anything else is refused rather than guessed at. A field you leave out is stored as no value at all, which is a different state from a false or an empty one and does not match a query for it: omitting a Bool rather than sending false means "done = false" finds none of those records, and the same goes for a prefilter or a Metric block filter built on that field. Send every field a filter or chart will group on, including the false ones. |
+
+### `system_project_record_lookup` {#system_project_record_lookup}
+
+<Badge type="tip" text="Reads" /> Listed under `/api/mcp/project`.
+
+Look up a record by ID, or list and filter records in a module. Scoped to a project: resolves the project's namespace and links what it creates to the project. Provide 'recordID' to fetch one; omit it and use 'filter' to search by field values. Do NOT call this before creating a record — only use it when the user explicitly asks to search or check for existing records. Records are returned in full, including their values, so use 'limit' and narrow with 'filter' rather than listing a whole module: a large module will exceed the result size limit and the call will fail. A Record or User value is stored as the bare ID of what it points at. The response carries 'refs', a dictionary of every such ID to the name a person would see — read the name from there rather than looking each reference up one by one.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `module` | string | Yes | Module name, handle, or ID (as string to prevent precision loss) |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+| `filter` | string |  | Filter expression when no recordID is given, e.g. "name = 'John'" or "status = 'open'". Field names, comparisons, AND/OR — not SQL: there are no subqueries and no joins. A Record field holds the target's ID, so filter it by ID ("card = '510764704641581057'") after looking the target up; a path like "card.name = 'Bolt'" is resolved for you only for '=' and LIKE, and any other operator on a path is an error. A Select field is compared by the value it stores, never by the label shown in its place ("stage = 'offer'", not "stage = 'Offer'") — the wrong one is refused, with the legal values listed. Escape an apostrophe inside a literal with a BACKSLASH — "name = 'Urza\\'s Saga'". Doubling it the way SQL does is not an escape here and quietly matches nothing. |
+| `limit` | string |  | Maximum records to return, default 50, capped at 200. |
+| `pageCursor` | string |  | Cursor from a previous response, to fetch the next page. |
+| `recordID` | string |  | Record ID (as string to prevent precision loss). Omit to list or filter instead. |
+| `recordIDs` | string |  | Comma-separated record IDs to fetch in one call, e.g. "101,102,103" — use this instead of one call per ID, and instead of an IN expression in 'filter', which the query language does not support. Takes precedence over 'filter'. |
+| `sort` | string |  | Order the records, e.g. "created_at DESC" or "stage, amount DESC". Names a field on this module, or one of recordID, createdAt, updatedAt, ownedBy — not a dotted path through a Record reference. Ordering happens in the database, so use it with 'limit' to ask for a top-N directly instead of paging the whole module and ordering the rows yourself. A 'pageCursor' carries the sort that produced it: pass the same expression or none. |
+
+### `system_project_record_report` {#system_project_record_report}
+
+<Badge type="tip" text="Reads" /> Listed under `/api/mcp/project`.
+
+Aggregate records server-side: sums, averages, extremes and counts, optionally grouped by a field. Scoped to a project: resolves the project's namespace and links what it creates to the project. Use this for ANY question that is answered by a number over more than a handful of records — a total, an average, a count, a breakdown. Reading the records with compose_record_lookup and adding them up yourself is a wrong answer waiting to happen, and it silently drops everything past the page you were given. Returns {"rows": [...], "units": {...}}: one row per group, each with the metrics you asked for plus 'count', the number of records in that group. With no 'dimension' you get a single row for the whole set, where dimension_0 is "\*". 'units' gives the prefix or suffix the module puts on each aggregated field — use it when stating the figure, and do not supply a currency or unit it does not name. Grouping by a Record or User field returns 'refs', a dictionary of each group's ID to its name — read the labels from there rather than looking the groups up one by one. Do NOT list the dimension field in 'metrics': it comes back as dimension_0 on every row.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `module` | string | Yes | Module name, handle, or ID (as string to prevent precision loss) |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+| `dimension` | string |  | A single field name ON THIS MODULE to group by, e.g. "rarity" — not a dotted path through a Record reference: "card.rarity" is not a field and the call fails. To group by something held on a referenced record, aggregate that module instead, or denormalise the field. Omit for one row covering every record. Date fields can be bucketed with DATE(field), and a chart's modifiers (QUARTER, YEAR) are not available here — group by the raw field and combine the rows yourself if you need coarser buckets. |
+| `filter` | string |  | Filter expression narrowing which records are aggregated, e.g. "rarity = 'Mythic'". Same syntax as compose_record_lookup's filter. |
+| `limit` | string |  | Keep only the first N groups after sorting. Every group is still aggregated; this trims the answer. |
+| `metrics` | string |  | Comma-separated aggregate expressions over numeric fields, e.g. "SUM(line_value) AS total, AVG(price) AS avg_price". Functions: SUM, AVG, MIN, MAX, COUNT. The alias after AS is the key in the result; without one the expression itself is the key. 'count' is always returned and needs no metric. |
+| `sort` | string |  | Order the groups by one result key, e.g. "total DESC" — the alias you gave a metric, or 'count', or 'dimension_0' for the group itself. Use it with 'limit' to ask for a top-N directly instead of ranking the groups yourself. |
+
+### `system_project_record_undelete` {#system_project_record_undelete}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
+
+Restore a soft-deleted record, reversing compose_record_delete. Scoped to a project: resolves the project's namespace and links what it creates to the project. Deleting a record in Human only marks it deleted, so nothing was lost and the record comes back with its values intact. Requires the record ID. A deleted record is left out of every filtered listing and compose_record_lookup offers no includeDeleted-style filter — but fetching it directly by 'recordID' with compose_record_lookup does still return it, with 'deletedAt' set, which is how you confirm you have the right record before restoring it. Failing that, use the ID compose_record_delete reported. This restores one record per call. It writes to the record — the revision counter moves and undelete automation runs — so do not call it speculatively on a record that is not deleted.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `module` | string | Yes | Module name, handle, or ID (as string to prevent precision loss). The module itself must not be deleted — restore it first with compose_module_undelete if it is. |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+| `recordID` | string | Yes | Record ID of the deleted record (as string to prevent precision loss) |
+
+### `system_project_record_update` {#system_project_record_update}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
+
+Update an existing record. Scoped to a project: resolves the project's namespace and links what it creates to the project. Requires a record ID — use compose_record_lookup with a filter to find it if unknown. Send only the fields you are changing: every other field on the record keeps its value. A field you name is replaced entire, so a multi-value field takes the whole list it should end up with, and sending a field as an empty string clears it. Pass replace=true to write the value set whole instead, clearing every field you leave out.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `module` | string | Yes | Module name, handle, or ID (as string to prevent precision loss) |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+| `recordID` | string | Yes | Record ID (as string to prevent precision loss) |
+| `values` | string | Yes | JSON object of field name to value: {"title":"Kickoff","attendees":42,"done":true}. A MULTI-VALUE field takes an array, and each element becomes one of the record's values in the order given: {"tags":["red","blue"]}. A field whose value is itself structured takes an object, stored as its JSON — a Geometry point is {"geo":{"coordinates":[46.05,14.51]}} (latitude first). Anything else is refused rather than guessed at. A field you leave out is stored as no value at all, which is a different state from a false or an empty one and does not match a query for it: omitting a Bool rather than sending false means "done = false" finds none of those records, and the same goes for a prefilter or a Metric block filter built on that field. Send every field a filter or chart will group on, including the false ones. On update only the fields named here change; the rest of the record is left alone. A named field is replaced entire, so adding one value to a multi-value field still means reading the record and writing the full list back. |
+| `replace` | boolean |  | Write the value set whole, clearing every field not named in 'values'. Off by default — leave it off unless you have read the record and are sending all of it. |
+
 ### `system_project_risk_framework_create` {#system_project_risk_framework_create}
 
-<Badge type="warning" text="Writes" /> Listed under `/api/mcp/configuring`.
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/configuring` and `/api/mcp/project`.
 
 Create a custom risk framework in a draft project, for when the user's context calls for an instrument other than the built-in fundamental-rights framework ("rights"). A framework defines the vocabulary its scenarios pick from: the values it protects grouped by chapter, the parties, the priority groups, harm triggers and vectors, and benefit enablers and vectors. Propose it to the user and confirm before creating; then write scenarios with 'framework' set to its handle. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and Claude writes only to that draft.
 
@@ -1099,7 +1675,7 @@ Create a custom risk framework in a draft project, for when the user's context c
 
 ### `system_project_risk_framework_delete` {#system_project_risk_framework_delete}
 
-<Badge type="danger" text="Deletes" /> Listed under `/api/mcp/configuring`.
+<Badge type="danger" text="Deletes" /> Listed under `/api/mcp/configuring` and `/api/mcp/project`.
 
 Delete a custom risk framework from a draft project. Refused while any scenario names its handle: move or delete those scenarios first. The delete is soft, but there is no undelete tool: treat it as final and confirm with the user first. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and Claude writes only to that draft.
 
@@ -1110,7 +1686,7 @@ Delete a custom risk framework from a draft project. Refused while any scenario 
 
 ### `system_project_risk_framework_lookup` {#system_project_risk_framework_lookup}
 
-<Badge type="tip" text="Reads" /> Listed under `/api/mcp/configuring`.
+<Badge type="tip" text="Reads" /> Listed under `/api/mcp/configuring` and `/api/mcp/project`.
 
 Look up the risk frameworks a project's scenarios are assessed against: the built-in fundamental-rights framework (handle "rights", the EU Charter FRIA taxonomy, always available) and the project's custom ones — a sector regulation, a biodiversity convention, a company code. Send handle "rights" for the built-in framework in full, or 'riskFrameworkID' for a custom one; omit both to list, the built-in framework first (marked builtIn, with no ID). In full, every option (values, parties, groups, triggers, vectors) carries a 'key' and a 'label'; a scenario stores the 'key' — a taxonomy key under "rights", the label itself under a custom framework. Call this before writing a scenario's option lists.
 
@@ -1125,7 +1701,7 @@ Look up the risk frameworks a project's scenarios are assessed against: the buil
 
 ### `system_project_risk_framework_update` {#system_project_risk_framework_update}
 
-<Badge type="warning" text="Writes" /> Listed under `/api/mcp/configuring`.
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/configuring` and `/api/mcp/project`.
 
 Change a custom risk framework of a draft project. Only the arguments you send change; every other field, list included, keeps its stored value. The handle cannot change while scenarios name it. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and Claude writes only to that draft.
 
@@ -1153,7 +1729,7 @@ Change a custom risk framework of a draft project. Only the arguments you send c
 
 ### `system_project_risk_scenario_create` {#system_project_risk_scenario_create}
 
-<Badge type="warning" text="Writes" /> Listed under `/api/mcp/configuring`.
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/configuring` and `/api/mcp/project`.
 
 Create a risk scenario in a draft project. Every scenario sits under a framework, named by its handle in 'framework': "rights" (the default, the built-in fundamental-rights framework) or a custom framework of this project — create that first with system_project_risk_framework_create. 'kind' is harm (default) or benefit. 'rights' holds the selected framework values and 'vulnerableGroups' the priority groups, whichever the framework. Before writing option lists, call system_project_risk_framework_lookup for the framework (handle "rights" for the built-in one, 'riskFrameworkID' for a custom one) and store each chosen option's 'key' — a taxonomy key such as "humanDignity" under "rights", the option's label under a custom framework. Lists holding anything else are refused. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and Claude writes only to that draft.
 
@@ -1177,7 +1753,7 @@ Create a risk scenario in a draft project. Every scenario sits under a framework
 
 ### `system_project_risk_scenario_delete` {#system_project_risk_scenario_delete}
 
-<Badge type="danger" text="Deletes" /> Listed under `/api/mcp/configuring`.
+<Badge type="danger" text="Deletes" /> Listed under `/api/mcp/configuring` and `/api/mcp/project`.
 
 Delete a risk scenario from a draft project. The delete is soft, but there is no undelete tool: treat it as final and confirm with the user first. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and Claude writes only to that draft.
 
@@ -1188,7 +1764,7 @@ Delete a risk scenario from a draft project. The delete is soft, but there is no
 
 ### `system_project_risk_scenario_lookup` {#system_project_risk_scenario_lookup}
 
-<Badge type="tip" text="Reads" /> Listed under `/api/mcp/configuring`.
+<Badge type="tip" text="Reads" /> Listed under `/api/mcp/configuring` and `/api/mcp/project`.
 
 Look up a project's risk scenarios — what the application could do to people (harm) or for them (benefit), each written under a risk framework. Provide 'riskScenarioID' to fetch one in full; omit it to list the project's scenarios in a compact form showing each one's framework handle, kind and severity. The console calls these FRIA scenarios; a scenario is not a risk framework (system_project_risk_framework_\*).
 
@@ -1204,7 +1780,7 @@ Look up a project's risk scenarios — what the application could do to people (
 
 ### `system_project_risk_scenario_update` {#system_project_risk_scenario_update}
 
-<Badge type="warning" text="Writes" /> Listed under `/api/mcp/configuring`.
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/configuring` and `/api/mcp/project`.
 
 Change a risk scenario of a draft project. Only the arguments you send change; every other field, list included, keeps its stored value. 'framework' is a framework handle ("rights" or a custom one of this project), 'kind' harm|benefit, 'severity' low|medium|high|critical. Before writing option lists, call system_project_risk_framework_lookup for the framework (handle "rights" for the built-in one, 'riskFrameworkID' for a custom one) and store each chosen option's 'key' — a taxonomy key such as "humanDignity" under "rights", the option's label under a custom framework. Lists holding anything else are refused. Changing 'framework' or 'kind' re-checks the stored lists it reinterprets. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and Claude writes only to that draft.
 
@@ -1227,9 +1803,149 @@ Change a risk scenario of a draft project. Only the arguments you send change; e
 | `vulnerableGroups` | string |  | Priority groups affected — vulnerable groups under "rights", the framework's own groups under a custom framework. Each item is an option's 'key' as system_project_risk_framework_lookup returns it for the scenario's framework; a value that is not one is refused. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
 | `vulnerableGroupsNotes` | string |  | Why those groups are exposed. Empty clears it. |
 
+### `system_project_role_archive` {#system_project_role_archive}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
+
+Archive a role: it stops being applied, so its members stop receiving what it grants, and it drops out of default listings — but nothing is removed and system_role_unarchive puts it straight back. Scoped to a project: links what it creates to the project and refuses anything the project does not own. Use this to retire a role you may want later. Archiving is not deleting: system_role_delete marks the role deleted and hides it from everything, archiving parks it. It is also not suspending a user — it affects every member of the role at once, so to stop one person holding the role use system_role_member_remove. System roles are refused.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+| `role` | string | Yes | Role ID as a string, handle, or name. |
+
+### `system_project_role_clone_rules` {#system_project_role_clone_rules}
+
+<Badge type="danger" text="Deletes" /> Listed under `/api/mcp/project`.
+
+Copy every permission rule from one role onto another, replacing the target's rules. Scoped to a project: links what it creates to the project and refuses anything the project does not own. This is the widest-reaching write in this tool surface: the target ends up with exactly the source's access, so every member of the target immediately holds everything members of the source hold. Never use it to 'start from' a powerful role, and confirm with a human before pointing it at any role you do not fully understand. It is destructive for the target as well: the target's existing rules are discarded, not merged with the source's, and there is no undo. The source role is left untouched. Requires permission to manage permissions across the instance, which is a higher bar than editing a role. To review either side first, read both roles with system_role_lookup.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+| `role` | string | Yes | Source role to copy permission rules FROM. ID as a string, handle, or name. Unchanged by this call. |
+| `targetRole` | string | Yes | Target role to copy permission rules ONTO. ID as a string, handle, or name. Its own rules are discarded first. |
+
+### `system_project_role_create` {#system_project_role_create}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
+
+Create a role. Scoped to a project: links what it creates to the project and refuses anything the project does not own. This is the first half of granting access: a role is a permission container, and every user or user group later added to it receives everything the role is permitted to do. Creating one requires the create-role permission and is recorded in the action log. A new role starts with no permissions and no members, so on its own it grants nothing — it becomes real when permissions are assigned to it (system_role_clone_rules copies another role's entire permission set onto it) and members are added with system_role_member_add. 'handle' is the stable identifier other tools accept in place of an ID; a role without one can only be referenced by ID or name. Handle and name must each be unique.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `name` | string | Yes | Human-readable name, e.g. "Support agents". Must be unique. |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+| `description` | string |  | What the role is for. Free text; say what it grants, since nothing else records that. |
+| `handle` | string |  | Stable identifier, e.g. "support-agents". Letters, digits, dash and underscore, at least 2 characters. Must be unique. |
+
+### `system_project_role_delete` {#system_project_role_delete}
+
+<Badge type="danger" text="Deletes" /> Listed under `/api/mcp/project`.
+
+Delete a role. Scoped to a project: links what it creates to the project and refuses anything the project does not own. Everyone who held access through this role loses it: a deleted role stops being applied, so every permission it granted stops taking effect for every one of its members at once. The delete is soft — the role and its permission rules are retained, system_role_lookup with includeDeleted lists it, and system_role_undelete restores it with its rules intact. System roles (bypass, authenticated, anonymous) are refused. If you want the role out of use but expect to bring it back, prefer system_role_archive. If you want one user to stop holding the role, use system_role_member_remove rather than deleting the role for everybody.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+| `role` | string | Yes | Role ID as a string, handle, or name. |
+
+### `system_project_role_lookup` {#system_project_role_lookup}
+
+<Badge type="tip" text="Reads" /> Listed under `/api/mcp/project`.
+
+Look up a role by ID, handle or name, or list and filter roles. Scoped to a project: links what it creates to the project and refuses anything the project does not own. Provide 'role' to fetch one, which returns the whole role plus isSystem and isClosed; omit it to list, which returns a compact form (roleID, name, handle, isSystem, isClosed, archivedAt, deletedAt). Read this before any role write. A role is a permission container: whatever it is granted is held by everyone in it, so knowing which role you are about to touch matters. isSystem marks the roles the instance itself runs on — the bypass, authenticated and anonymous roles — which refuse delete, archive and undelete and cannot be renamed; isClosed marks roles whose membership cannot be changed. Use system_role_member_list to see who is in a role, and the 'member' filter here to see which roles a user holds. Deleted and archived roles are excluded unless you pass includeDeleted or includeArchived, and a deleted role can then only be fetched by ID, because handle and name lookups skip deleted roles.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+| `handle` | string |  | Exact handle match. |
+| `includeArchived` | boolean |  | Include archived roles, which are otherwise hidden. |
+| `includeDeleted` | boolean |  | Include soft-deleted roles. This is how you find the roleID that system_role_undelete needs. |
+| `limit` | string |  | Maximum results, default 50, capped at 200. |
+| `member` | string |  | Only roles this user is a member of. User ID as a string, handle or email. Cannot be combined with userGroup. |
+| `name` | string |  | Exact name match. |
+| `pageCursor` | string |  | Cursor from a previous response, to fetch the next page. |
+| `query` | string |  | Free-text match against handle and name. |
+| `role` | string |  | Role ID as a string, handle, or name. Omit to list instead. |
+| `userGroup` | string |  | Only roles this user group is a member of. Group ID as a string or handle. Cannot be combined with member. |
+
+### `system_project_role_member_add` {#system_project_role_member_add}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
+
+Add a user or a user group to a role, granting that user — or every member of that group — everything the role is permitted to do. Scoped to a project: links what it creates to the project and refuses anything the project does not own. This is a privilege change, not bookkeeping: read the role first and do not add anyone to a role whose permissions you have not inspected. Pass exactly one of 'user' or 'userGroup'. Requires permission to manage members on the role. Closed roles and context roles refuse membership changes; system_role_lookup shows isClosed. Reversible with system_role_member_remove.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+| `role` | string | Yes | Role ID as a string, handle, or name. This is the role whose permissions the member will hold. |
+| `user` | string |  | User ID as a string, handle, or email address. Pass this or userGroup, not both. |
+| `userGroup` | string |  | User group ID as a string, or handle. Adds the whole group, so every current and future member of it holds the role. |
+
+### `system_project_role_member_list` {#system_project_role_member_list}
+
+<Badge type="tip" text="Reads" /> Listed under `/api/mcp/project`.
+
+List the members of a role — the users and user groups that hold whatever the role grants. Scoped to a project: links what it creates to the project and refuses anything the project does not own. Each entry is a kind (user or userGroup) and an ID; resolve those with the user or user group tools if you need names. Returns every member in one response with no paging, so call it for one role at a time. Requires read access to the role, and is refused for closed roles and for context roles, whose membership is computed from an expression rather than stored. To go the other way — which roles one user holds — list roles with system_role_lookup and its 'member' filter.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+| `role` | string | Yes | Role ID as a string, handle, or name. |
+
+### `system_project_role_member_remove` {#system_project_role_member_remove}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
+
+Remove a user or a user group from a role, withdrawing everything that role granted them. Scoped to a project: links what it creates to the project and refuses anything the project does not own. Any other role they hold is unaffected, so this does not necessarily leave them without access — check system_role_lookup with the 'member' filter if that is the goal. Pass exactly one of 'user' or 'userGroup'. Removing a user does not remove them from a user group that is itself a member of the role: if their access comes through the group, remove the group or remove them from it. Requires permission to manage members on the role; closed and context roles refuse membership changes. Reversible with system_role_member_add.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+| `role` | string | Yes | Role ID as a string, handle, or name. |
+| `user` | string |  | User ID as a string, handle, or email address. Pass this or userGroup, not both. |
+| `userGroup` | string |  | User group ID as a string, or handle. Removes the whole group's membership of the role. |
+
+### `system_project_role_unarchive` {#system_project_role_unarchive}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
+
+Return an archived role to use. Scoped to a project: links what it creates to the project and refuses anything the project does not own. Its permissions start applying to its members again, so this widens access by exactly as much as the role grants — read the role with system_role_lookup before calling it. Has no effect on a role that was never archived, and cannot recover a deleted one: use system_role_undelete for that. System roles are refused.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+| `role` | string | Yes | Role ID as a string, handle, or name. Archived roles need includeArchived to show up in system_role_lookup. |
+
+### `system_project_role_undelete` {#system_project_role_undelete}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
+
+Restore a soft-deleted role, and with it every permission that role granted to its members. Scoped to a project: links what it creates to the project and refuses anything the project does not own. This re-grants access — it does not merely make the role visible again — so check what the role is before restoring it. Takes 'roleID' rather than a handle or name because a deleted role is only reachable by ID: handle and name lookups skip deleted roles. Get the ID from system_role_lookup with includeDeleted. System roles are refused.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+| `roleID` | string | Yes | Role ID as a string. Handles and names do not resolve to deleted roles. |
+
+### `system_project_role_update` {#system_project_role_update}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
+
+Rename a role or change its description. Scoped to a project: links what it creates to the project and refuses anything the project does not own. Handle and name are what other tools and stored configuration use to refer to a role, so changing them can break anything that names the old value. System roles are refused a rename: the bypass, authenticated and anonymous roles reject any change to handle or name, and only a description-only edit goes through. Check isSystem with system_role_lookup first rather than calling this and retrying. Omit a field to leave it unchanged; pass it empty to clear it. This tool changes neither the role's permissions nor its members — use system_role_clone_rules for permissions and system_role_member_add or system_role_member_remove for members.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+| `role` | string | Yes | Role ID as a string, handle, or name. |
+| `description` | string |  | New description. Empty clears it. Other role metadata, including any context expression, is left untouched. |
+| `handle` | string |  | New handle. Empty clears it, which leaves the role referenceable only by ID or name. Must stay unique. |
+| `name` | string |  | New name. Empty clears it. Must stay unique. |
+
 ### `system_project_sensitive_data_create` {#system_project_sensitive_data_create}
 
-<Badge type="warning" text="Writes" /> Listed under `/api/mcp/configuring`.
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/configuring` and `/api/mcp/project`.
 
 Add an entry to a draft project's sensitive data register: one kind of data, whose it is, why it is held, every place it lands, and how long it is kept. Status starts at 'draft'. Ask the user for retention periods, recipients and countries rather than inventing them. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and Claude writes only to that draft.
 
@@ -1256,7 +1972,7 @@ Add an entry to a draft project's sensitive data register: one kind of data, who
 
 ### `system_project_sensitive_data_delete` {#system_project_sensitive_data_delete}
 
-<Badge type="danger" text="Deletes" /> Listed under `/api/mcp/configuring`.
+<Badge type="danger" text="Deletes" /> Listed under `/api/mcp/configuring` and `/api/mcp/project`.
 
 Remove an entry from a draft project's sensitive data register. The delete is soft, but there is no undelete tool: treat it as final and confirm with the user first. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and Claude writes only to that draft.
 
@@ -1267,7 +1983,7 @@ Remove an entry from a draft project's sensitive data register. The delete is so
 
 ### `system_project_sensitive_data_lookup` {#system_project_sensitive_data_lookup}
 
-<Badge type="tip" text="Reads" /> Listed under `/api/mcp/configuring`.
+<Badge type="tip" text="Reads" /> Listed under `/api/mcp/configuring` and `/api/mcp/project`.
 
 Look up a project's sensitive data register — one entry per kind of data the application touches, where it lands and how it is protected. Provide 'sensitiveDataID' to fetch one entry in full (locations, retention, controls); omit it to list the project's entries in a compact form. This is the project's own register, not the instance's DAL sensitivity levels.
 
@@ -1285,7 +2001,7 @@ Look up a project's sensitive data register — one entry per kind of data the a
 
 ### `system_project_sensitive_data_update` {#system_project_sensitive_data_update}
 
-<Badge type="warning" text="Writes" /> Listed under `/api/mcp/configuring`.
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/configuring` and `/api/mcp/project`.
 
 Change an entry of a draft project's sensitive data register. Only the arguments you send change; every other field, list included, keeps its stored value. Vocabularies: category personal|special-category|financial|credentials|derived|commercial, level public|internal|confidential|restricted, status draft|under-review|active|retired. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and Claude writes only to that draft.
 
@@ -1311,9 +2027,128 @@ Change an entry of a draft project's sensitive data register. Only the arguments
 | `status` | string |  | draft, under-review, active or retired. |
 | `subject` | string |  | Whose data it is. Empty clears it. |
 
+### `system_project_status` {#system_project_status}
+
+<Badge type="tip" text="Reads" /> Listed under `/api/mcp/configuring` and `/api/mcp/project`.
+
+Show how far a project has got: one entry per stage, in the console's order — setup, context (Policies and Risk), build, govern, manage, comply — each with its console 'url', counts of what exists ('items'), what is still 'missing' in plain words, and the 'next' step. Build counts the modules, pages and charts in the project's namespace and the automations, agents, chatbots and roles linked to this revision; manage counts open items across every revision. A stage the product stores nothing for yet reports 'available': false rather than zeros. The top-level 'next' is the single step to take now. Call it when resuming work on a project or before telling the user it is ready. Counts only — use the lookup tools for the records themselves.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `projectID` | string | Yes | ID of the project revision, as a string. |
+
+### `system_project_taq_create` {#system_project_taq_create}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
+
+Create a TAQ (Trigger Action Query automation) — its triggers, steps and paths in one call. Scoped to a project: links what it creates to the project and refuses anything the project does not own. A TAQ is a graph: triggers say what starts it, steps say what it does, paths connect them. Find out what a step can do before writing one. automation_taq_construct_lookup lists every function a step's 'ref' may name, each with its parameters, their exact type names and whether they are required, and every resourceType/eventType pair a trigger may use. Do not use automation_workflow_function_lookup — that is the workflow function registry and most of its entries are unavailable to a TAQ. The smallest TAQ that runs is one trigger, one function step, and no paths at all: a lone unconnected trigger and a lone unconnected step are wired together for you, and termination is added automatically. Read the result, do not assume it worked. A TAQ whose graph fails validation is still stored and still succeeds, and says what is wrong under 'issues' — a code, a severity, and the exact step, parameter and legal types. Any issue at all, of any severity, stops the TAQ being registered with the runtime: 'runnable' comes back false and automation_taq_exec answers 'manager: executable not found', which means the TAQ has issues and not that the ID is wrong. No 'issues' key at all is the clean result. Fix issues with automation_taq_update. 'enabled' defaults to true, which arms the TAQ immediately — its triggers begin listening for real events. Pass false to author without arming, but a disabled TAQ also refuses automation_taq_exec, so you cannot test one until you enable it. Storing is not proof of working. Run it with automation_taq_exec and then read automation_taq_execution_trace, because exec reports status only: a 'completed' status with no working frames in the trace — nothing, or only frames of kind 'trigger' and 'termination' — is a failure, it means no step ran. A termination frame records the flow reaching that end, which is how you tell which branch arm ran, but it is not work done. A frame carries the arguments it resolved under 'args' and its results under 'output', so reading 'args' is how you confirm an expression evaluated to what you meant — an iterator's resolved 'query' is right there, and a filter that came out wrong is visible at a glance. It proves the step ran with those arguments and nothing more, so where the step has a visible effect, check for that effect separately. An iterator that matched no records still records its own frame; only the absence of body frames after it shows that it looped zero times.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `handle` | string | Yes | URL-friendly identifier, unique among TAQs in the same project. Use snake_case (lowercase letters, digits, underscores); a hyphen is the subtraction operator wherever an identifier is parsed. This is what automation_taq_lookup searches and what automation_taq_exec resolves, so a TAQ without one can only ever be reached by its numeric ID. |
+| `name` | string | Yes | Human-readable name, shown in listings. |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+| `description` | string |  | What this TAQ is for. |
+| `enabled` | boolean |  | Whether the TAQ is live. Defaults to true. False leaves its triggers unregistered AND makes automation_taq_exec refuse it, so it cannot be tested while disabled. |
+| `paths` | string |  | JSON array of edges: [{"parentID":"&lt;trigger or step ID>","childID":"&lt;step ID>"}]. IDs are strings of digits.<br>Send [] for the common case. With exactly one unconnected trigger and exactly one unconnected step, the two are wired together for you; more than one of either and you get a graph.ambiguousEntry issue instead.<br>Order carries meaning, not presentation. A non-gateway step's second outbound path is its error handler rather than a second successor; an iterator's paths are its body first, then its exit.<br>A gatewayExclusive or gatewayInclusive step needs at least two outbound paths: each carries a "condition", except exactly one which carries none and is the else branch, always tested last. A condition is an AST object, not an expression string: {"ref":"eq","args":[{"symbol":"foo"},{"value":{"@type":"String","@value":"bar"}}]}. Operators: and, or, not, isNull, isNotNull, eq, ne, lt, gt, lte, gte. Nothing checks a condition when it is written — a wrong operator, symbol or scope surfaces only when the TAQ runs. |
+| `steps` | string |  | JSON array of steps — what the TAQ does. One step:<br>{"stepID":"1","handle":"notify","kind":"function","ref":"notificationSend","meta":{"short":"Notify the owner"},"arguments":[{"argumentName":"recipient","value":"507566326668132353","type":"ID"},{"argumentName":"title","value":"Hello","type":"String"}]}<br>stepID is a string of digits you choose, unique across steps AND triggers; paths reference steps by it.<br>kind is one of: function, iterator, gatewayExclusive, gatewayInclusive, termination, error. Those are the only six, and they are NOT the workflow step kinds — a TAQ has no "expressions" step. A kind outside the six is rejected before anything is written.<br>ref, on a function or an iterator, names a construct-library function. List them with automation_taq_construct_lookup — each with its parameters, their types and whether they are required; it is the authority on which refs exist. Do NOT use automation_workflow_function_lookup: that is the workflow function registry, and most of its entries do not exist here. A ref that is not in the construct library is stored anyway and comes back as a "function.unknown" issue that names the near matches.<br>arguments bind by argumentName, which must equal one of that function's parameter argumentNames exactly; every required parameter must be present. "type" is compared literally against that parameter's "types" array and must be spelled as listed there (ID, String, Integer, Boolean, ComposeRecord, …) — omitting it is the same as sending "" and fails. Supply a literal with "value", copy an earlier step's output with "source" plus "scope" (the producing step's handle), or compute one with "expr".<br>An "expr" is evaluated INSIDE its own "scope", and without one that is the trigger's: so in an iterator body the record variable is still the trigger's record, and reaching the loop item means giving the argument the iterator's handle as "scope". One expression sees one scope, so a formula needing both the trigger's record and the loop item cannot be written as a single expr — split it across arguments, or derive the value with a module field value expression instead (compose_module_update, "fields[].expressions.value" — its scope is the record's own fields by bare name, documented on that parameter and in the field_expressions skill).<br>In an expression a Record-ref field holds the target's ID as a string, not a record: a filter over them reads "card = " + record.values.card (string concatenation). Writing record.values.card.recordID yields nothing, so the query matches nothing and an iterator over it runs ZERO times in silence — no error, no issue, and the execution still reports completed. The resolved query is recorded in that step's frame under "args", which is where a filter that came out wrong becomes obvious.<br>A step's results cannot be set: they are derived from the function definition and anything you send is overwritten. An error step's message likewise cannot be set through the API.<br>A termination step is optional — every leaf step is wired to an auto-injected one. |
+| `triggers` | string |  | JSON array of triggers — what starts the TAQ. One trigger:<br>{"triggerID":"1001","handle":"onAgent","enabled":true,"resourceType":"automation:trigger:agentic","eventType":"onAgentic","meta":{"short":"Invoked by an agent"},"inputSchema":[{"name":"subject","type":"String","required":true}]}<br>resourceType and eventType are a pair from the trigger catalogue: automation_taq_construct_lookup with catalogue "triggers", 22 entries. "automation:trigger:agentic" with "onAgentic" is the pair automation_taq_exec runs, so include one of those if you want to be able to run the TAQ on demand; the compose:record and system:user pairs fire on real events instead.<br>triggerID is a string of digits. Omit it on create and one is minted for you and returned. Supply it when a path references the trigger, and echo the existing triggerID on update — a trigger sent without one is replaced by a new trigger with a new ID, orphaning any path that pointed at the old one.<br>handle names the trigger: it is what automation_taq_exec takes as entryPoint, and what a step reads from as a scope.<br>inputSchema declares the parameters automation_taq_exec accepts under "input"; it is the only place those names are written down. |
+
+### `system_project_taq_delete` {#system_project_taq_delete}
+
+<Badge type="danger" text="Deletes" /> Listed under `/api/mcp/project`.
+
+Delete a TAQ (Trigger Action Query automation). Scoped to a project: links what it creates to the project and refuses anything the project does not own. The delete is soft — its triggers, steps and paths are all retained — and automation_taq_undelete restores the whole definition. Deleting stops the TAQ running: its triggers are unregistered, so nothing it was listening for fires it any more. Prefer disabling a TAQ over deleting it when you only want to pause it, because a disabled TAQ still appears in automation_taq_lookup with includeDisabled, whereas a deleted one cannot be found at all — not by handle, not by search — and restoring it needs an ID you must have kept.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+| `taq` | string | Yes | TAQ ID as a string (to prevent precision loss), or handle — the same reference automation_taq_lookup and automation_taq_update take. |
+| `taqID` | string |  | Accepted as an alias for 'taq'. |
+
+### `system_project_taq_exec` {#system_project_taq_exec}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
+
+Run a TAQ and wait for it to finish. Scoped to a project: links what it creates to the project and refuses anything the project does not own. Returns the execution result — executionID, status, error, timings — not the values the TAQ produced; pass the returned executionID to automation_taq_execution_trace to see each step's input and output. This runs the automation for real, doing whatever its steps do. There is no dry run, so read the TAQ with automation_taq_lookup first if you are unsure what it will do. 'entryPoint' names the trigger to start from, by trigger handle; omitted, the TAQ's first trigger is used. 'input' must satisfy that trigger's input schema, which automation_taq_lookup returns: keys are matched to the schema case-insensitively, and a missing required parameter fails the call before the TAQ starts.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+| `taq` | string | Yes | TAQ ID as a string (to prevent precision loss), or handle. |
+| `entryPoint` | string |  | Handle of the trigger to start from. Defaults to the TAQ's first trigger. |
+| `input` | string |  | JSON object of input parameters, shaped by the entry-point trigger's input schema. Omit when the trigger takes no input. |
+
+### `system_project_taq_execution_trace` {#system_project_taq_execution_trace}
+
+<Badge type="tip" text="Reads" /> Listed under `/api/mcp/project`.
+
+Get the step-by-step trace of one TAQ run: a stack frame per executed step under 'frames', with its handle, kind, arguments, input, output, timings and error. Scoped to a project: links what it creates to the project and refuses anything the project does not own. This is the tool for diagnosing why a run failed or produced what it did. Any step that recorded an error is also listed under 'failedSteps', with the exact message, so a failure nested in a long frame is not something you have to scroll for. A failed step does mark the run failed — but the action that triggered it still succeeds: a record write that fires a failing automation saves and returns normally, so the failure reaches nobody unless someone reads the executions or this trace. Get the executionID from automation_taq_executions, or from the result of automation_taq_exec. A long run traces every step it took, so a trace can exceed the result size limit.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `executionID` | string | Yes | Execution ID as a string (to prevent precision loss), from automation_taq_executions or automation_taq_exec. |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+| `taq` | string | Yes | TAQ ID as a string (to prevent precision loss), or handle. |
+
+### `system_project_taq_executions` {#system_project_taq_executions}
+
+<Badge type="tip" text="Reads" /> Listed under `/api/mcp/project`.
+
+List past runs of one TAQ: executionID, status, any error, start and end time and duration. Scoped to a project: links what it creates to the project and refuses anything the project does not own. Use it to check whether a TAQ ran and whether it succeeded, then pass an executionID to automation_taq_execution_trace for the step-by-step detail of one run. Every retained execution of the TAQ is returned — the service takes no filter and no paging — so a heavily used TAQ can exceed the result size limit. Newest first, so the run you just caused is the first entry.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+| `taq` | string | Yes | TAQ ID as a string (to prevent precision loss), or handle. |
+
+### `system_project_taq_lookup` {#system_project_taq_lookup}
+
+<Badge type="tip" text="Reads" /> Listed under `/api/mcp/project`.
+
+List TAQs (Trigger Action Query automations), or fetch one whole. Scoped to a project: links what it creates to the project and refuses anything the project does not own. Omit 'taq' to list: a list row is a compact form — automationID, handle, name, enabled — enough to pick a TAQ, not enough to run one, because a TAQ carries its entire trigger, step and path graph and one graph per row would swamp the result. Pass 'taq' — an ID or a handle — to fetch that single TAQ in full, including its triggers with their entry-point handles and input schemas. Do this before automation_taq_exec: the trigger's input schema is the only place the expected input parameter names are written down. 'query' matches the handle only — not the name — as a case-insensitive substring. A query containing spaces that matches nothing is retried lowercased with spaces turned into underscores, because handles are slugs. Disabled TAQs are omitted from the list unless you set 'includeDisabled'; deleted ones are always omitted.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+| `includeDisabled` | boolean |  | Also list disabled TAQs. Ignored when 'taq' is given. |
+| `limit` | string |  | Maximum results, default 50, capped at 200. |
+| `pageCursor` | string |  | Cursor from a previous response, to fetch the next page. |
+| `query` | string |  | Case-insensitive substring of the handle. Ignored when 'taq' is given. |
+| `taq` | string |  | TAQ ID as a string (to prevent precision loss), or handle. Omit to list instead. 'taqID', 'automation' and 'automationID' are accepted as aliases, so a near-miss name fetches the one TAQ rather than silently returning a list. |
+
+### `system_project_taq_undelete` {#system_project_taq_undelete}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
+
+Restore a deleted TAQ (Trigger Action Query automation). Scoped to a project: links what it creates to the project and refuses anything the project does not own. Deleting a TAQ is soft — its triggers, steps and paths are all kept — so restoring puts the whole definition back, re-registers its triggers, and makes it runnable again if it is enabled. You cannot search for a deleted TAQ: automation_taq_lookup omits deleted TAQs from its list and does not find them by handle either, so you must already hold the TAQ's numeric ID — the 'automationID' automation_taq_lookup reported before the delete, or an ID from an audit trail. That ID does still resolve: pass it as 'taq' to automation_taq_lookup to see the TAQ, with 'deletedAt' set, before you restore it. Restoring a TAQ that is not deleted succeeds and changes nothing.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+| `taqID` | string | Yes | TAQ ID as a string (to prevent precision loss). A handle does not work here — a deleted TAQ cannot be resolved by handle. |
+
+### `system_project_taq_update` {#system_project_taq_update}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
+
+Update a TAQ (Trigger Action Query automation): rename it, enable or disable it, or replace its trigger, step and path graph. Scoped to a project: links what it creates to the project and refuses anything the project does not own. This is also the tool for fixing the 'issues' automation_taq_create reported. A field you omit is left alone, so a rename does not disturb the graph and a graph change does not disturb the name. 'triggers', 'steps' and 'paths' each replace their whole collection rather than merging into it: send the complete array, not only the part you changed, and send [] only when you mean to remove every one. A TAQ with no steps stores clean and then executes as 'completed' having run nothing. Read the TAQ first with automation_taq_lookup — it returns exactly the shape these params accept, so the safe edit is lookup, change, send back. Echo each trigger's existing triggerID when you resend triggers, or the trigger is replaced by a new one with a new ID and any path pointing at the old one is orphaned. Anything these params do not carry is preserved from the stored TAQ: run-as user, owner, labels and scope are never cleared by omitting them. The write succeeds even when the graph is invalid. 'issues' says what is wrong, and any issue at all unregisters the TAQ from the runtime — 'runnable' comes back false and automation_taq_exec answers 'manager: executable not found' until the graph is clean. Disabling stops the triggers firing and also makes automation_taq_exec refuse the TAQ. To take one out of service reversibly, prefer enabled:false over automation_taq_delete — a deleted TAQ can no longer be found by handle at all.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+| `taq` | string | Yes | TAQ ID as a string (to prevent precision loss), or handle. Find it with automation_taq_lookup. |
+| `description` | string |  | New description. Omit to leave it alone; an empty string clears it. |
+| `enabled` | boolean |  | Whether the TAQ is live. Omit to leave it alone. False unregisters its triggers AND makes automation_taq_exec refuse it. |
+| `handle` | string |  | New handle. Omit to leave it alone; an empty string clears it, after which the TAQ is reachable only by its numeric ID. |
+| `name` | string |  | New name. Omit to leave it alone; it cannot be cleared, because a TAQ must have a name. |
+| `paths` | string |  | Replaces every path. Omit to leave the paths alone. JSON array of edges: [{"parentID":"&lt;trigger or step ID>","childID":"&lt;step ID>"}]. IDs are strings of digits.<br>Send [] for the common case. With exactly one unconnected trigger and exactly one unconnected step, the two are wired together for you; more than one of either and you get a graph.ambiguousEntry issue instead.<br>Order carries meaning, not presentation. A non-gateway step's second outbound path is its error handler rather than a second successor; an iterator's paths are its body first, then its exit.<br>A gatewayExclusive or gatewayInclusive step needs at least two outbound paths: each carries a "condition", except exactly one which carries none and is the else branch, always tested last. A condition is an AST object, not an expression string: {"ref":"eq","args":[{"symbol":"foo"},{"value":{"@type":"String","@value":"bar"}}]}. Operators: and, or, not, isNull, isNotNull, eq, ne, lt, gt, lte, gte. Nothing checks a condition when it is written — a wrong operator, symbol or scope surfaces only when the TAQ runs. |
+| `steps` | string |  | Replaces every step. Omit to leave the steps alone. JSON array of steps — what the TAQ does. One step:<br>{"stepID":"1","handle":"notify","kind":"function","ref":"notificationSend","meta":{"short":"Notify the owner"},"arguments":[{"argumentName":"recipient","value":"507566326668132353","type":"ID"},{"argumentName":"title","value":"Hello","type":"String"}]}<br>stepID is a string of digits you choose, unique across steps AND triggers; paths reference steps by it.<br>kind is one of: function, iterator, gatewayExclusive, gatewayInclusive, termination, error. Those are the only six, and they are NOT the workflow step kinds — a TAQ has no "expressions" step. A kind outside the six is rejected before anything is written.<br>ref, on a function or an iterator, names a construct-library function. List them with automation_taq_construct_lookup — each with its parameters, their types and whether they are required; it is the authority on which refs exist. Do NOT use automation_workflow_function_lookup: that is the workflow function registry, and most of its entries do not exist here. A ref that is not in the construct library is stored anyway and comes back as a "function.unknown" issue that names the near matches.<br>arguments bind by argumentName, which must equal one of that function's parameter argumentNames exactly; every required parameter must be present. "type" is compared literally against that parameter's "types" array and must be spelled as listed there (ID, String, Integer, Boolean, ComposeRecord, …) — omitting it is the same as sending "" and fails. Supply a literal with "value", copy an earlier step's output with "source" plus "scope" (the producing step's handle), or compute one with "expr".<br>An "expr" is evaluated INSIDE its own "scope", and without one that is the trigger's: so in an iterator body the record variable is still the trigger's record, and reaching the loop item means giving the argument the iterator's handle as "scope". One expression sees one scope, so a formula needing both the trigger's record and the loop item cannot be written as a single expr — split it across arguments, or derive the value with a module field value expression instead (compose_module_update, "fields[].expressions.value" — its scope is the record's own fields by bare name, documented on that parameter and in the field_expressions skill).<br>In an expression a Record-ref field holds the target's ID as a string, not a record: a filter over them reads "card = " + record.values.card (string concatenation). Writing record.values.card.recordID yields nothing, so the query matches nothing and an iterator over it runs ZERO times in silence — no error, no issue, and the execution still reports completed. The resolved query is recorded in that step's frame under "args", which is where a filter that came out wrong becomes obvious.<br>A step's results cannot be set: they are derived from the function definition and anything you send is overwritten. An error step's message likewise cannot be set through the API.<br>A termination step is optional — every leaf step is wired to an auto-injected one. |
+| `triggers` | string |  | Replaces every trigger. Omit to leave the triggers alone. JSON array of triggers — what starts the TAQ. One trigger:<br>{"triggerID":"1001","handle":"onAgent","enabled":true,"resourceType":"automation:trigger:agentic","eventType":"onAgentic","meta":{"short":"Invoked by an agent"},"inputSchema":[{"name":"subject","type":"String","required":true}]}<br>resourceType and eventType are a pair from the trigger catalogue: automation_taq_construct_lookup with catalogue "triggers", 22 entries. "automation:trigger:agentic" with "onAgentic" is the pair automation_taq_exec runs, so include one of those if you want to be able to run the TAQ on demand; the compose:record and system:user pairs fire on real events instead.<br>triggerID is a string of digits. Omit it on create and one is minted for you and returned. Supply it when a path references the trigger, and echo the existing triggerID on update — a trigger sent without one is replaced by a new trigger with a new ID, orphaning any path that pointed at the old one.<br>handle names the trigger: it is what automation_taq_exec takes as entryPoint, and what a step reads from as a scope.<br>inputSchema declares the parameters automation_taq_exec accepts under "input"; it is the only place those names are written down. |
+
 ### `system_project_update` {#system_project_update}
 
-<Badge type="warning" text="Writes" /> Listed under `/api/mcp/configuring`.
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/configuring` and `/api/mcp/project`.
 
 Change a draft project's name or description. Omit a field to leave it unchanged. Refused for any project that is not a draft: a published ('active') revision is changed by its owner creating a new revision in the console, and Claude writes only to that draft. Status, approval and namespace cannot be changed here.
 
@@ -1540,7 +2375,7 @@ Rename a role or change its description. Handle and name are what other tools an
 
 ### `system_skill_lookup` {#system_skill_lookup}
 
-<Badge type="tip" text="Reads" /> Listed under `/api/mcp/configuring` and `/api/mcp/usage`.
+<Badge type="tip" text="Reads" /> Listed under `/api/mcp/configuring` and `/api/mcp/project` and `/api/mcp/usage`.
 
 Read Human's own guidance on how to use its tools — the rules a tool's parameter list cannot state, written per topic rather than per tool. Call it with 'tool' BEFORE the first call to an unfamiliar tool: it returns the skills that apply to that tool, and skipping it is how a call succeeds and is quietly wrong. A page block added without reading page_layout, for instance, is stored on the page and placed on no layout, so nothing renders it. Pass 'skill' to read one whole, or neither argument to list what exists as {name, description, tools}. This is guidance, not configuration: nothing here changes the instance, and it is the same text for every caller. For a single tool's own full documentation, use human_tool_load instead — the two are complementary, and a skill spans the several tools a job actually takes.
 
@@ -1757,7 +2592,7 @@ TAQs, workflows, triggers and the catalogues they are built from.
 
 ### `automation_event_type_lookup` {#automation_event_type_lookup}
 
-<Badge type="tip" text="Reads" /> Listed under `/api/mcp/configuring`.
+<Badge type="tip" text="Reads" /> Listed under `/api/mcp/configuring` and `/api/mcp/project`.
 
 List the automation events Human can react to: every valid eventType and resourceType pair, with the properties each event carries and the constraints a trigger may narrow it by. This is a fixed reference list built into Human — read-only, the same on every instance, and not something a caller can add to. Read it before calling automation_trigger_create or automation_trigger_update: those need an eventType and resourceType that exist together, this is the only place they are written down, and a pair that is not in this list is stored without complaint and then never fires. It is also how you find what a workflow will receive when the event fires — the 'properties' of an entry are the variables put into the workflow's scope — and which constraint names the workflow editor will accept for that event. The whole catalogue is around 120 entries and is returned in full when you pass nothing, which is usually what you want. Pass 'resourceType' to narrow it: an exact value like "compose:record" returns just that resource's events, while a bare prefix like "compose" returns that resource and all of its sub-resources. There is no paging and no per-entry fetch — one call returns everything there is to know.
 
@@ -1767,7 +2602,7 @@ List the automation events Human can react to: every valid eventType and resourc
 
 ### `automation_taq_construct_lookup` {#automation_taq_construct_lookup}
 
-<Badge type="tip" text="Reads" /> Listed under `/api/mcp/configuring`.
+<Badge type="tip" text="Reads" /> Listed under `/api/mcp/configuring` and `/api/mcp/project`.
 
 List the construct library — the vocabulary a TAQ (Trigger Action Query) is built from. Two catalogues in one call: 'functions', every ref a TAQ step of kind function or iterator may name, each with its parameters, their exact type names and which are required; and 'triggers', every legal resourceType/eventType pair a TAQ trigger may use. There are around 19 functions and 22 triggers, so the default is to return both whole. Read this before automation_taq_create or automation_taq_update. A step whose 'ref' is not in this catalogue is still stored and still returns success — it comes back with a 'function.unknown' issue, 'runnable' false, and automation_taq_exec then answers 'manager: executable not found'. The same goes for a trigger pair that is not listed: it stores without complaint and never fires. This is NOT the workflow function registry. A TAQ and a workflow are different engines with different vocabularies, and most of the 93 workflow functions do not exist here. For a workflow use automation_workflow_function_lookup instead — mixing the two is the most common way to author an automation that stores cleanly and never runs. Bind a step's arguments by 'argumentName', spelled exactly as listed here, and give each one a 'type' spelled exactly as it appears in that parameter's 'types' array. Note the workflow registry keys its parameters by 'name' instead, which is another reason a ref copied across engines does not work. The webapp's form layout for each entry ('segments') is omitted; nothing an author needs is in it and it is four fifths of the payload.
 
@@ -1990,7 +2825,7 @@ Run a workflow by ID or handle, wait for it to finish, and return the variables 
 
 ### `automation_workflow_function_lookup` {#automation_workflow_function_lookup}
 
-<Badge type="tip" text="Reads" /> Listed under `/api/mcp/configuring`.
+<Badge type="tip" text="Reads" /> Listed under `/api/mcp/configuring` and `/api/mcp/project`.
 
 List the workflow function registry — every ref a workflow step of kind 'function' or 'iterator' may name, with its parameters, their exact type names and which are required, plus the results it puts into scope for later steps. There are around 93, returned whole by default. Read this before automation_workflow_create or automation_workflow_update. A step naming a ref that is not here is stored and returns success, and the workflow then fails to convert into anything runnable — a guessed ref is not a guess that gets corrected, it is a workflow that silently does nothing. This is NOT the TAQ construct library. Most of these functions are unavailable to a TAQ, and a TAQ step naming one of them stores with a 'function.unknown' issue and never runs. For a TAQ use automation_taq_construct_lookup instead. A workflow function's parameters are keyed by 'name' — the construct library keys its own by 'argumentName' — so an argument list copied from one engine to the other is wrong even where the ref happens to exist in both. 'kind' says how the step is wired: a 'function' runs once, an 'iterator' runs its body once per item. 'labels' records where the registry advertises the function.
 
