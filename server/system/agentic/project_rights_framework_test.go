@@ -18,7 +18,7 @@ import (
 func TestRightsFrameworkMatchesWebapp(t *testing.T) {
 	sections := filepath.Join("..", "..", "..", "client", "web", "unify", "src", "sections")
 	var found bool
-	for _, section := range []string{"project", "project_old"} {
+	for _, section := range []string{"project"} {
 		path := filepath.Join(sections, section, "config", "friaTaxonomies.js")
 		body, err := os.ReadFile(path)
 		if err != nil {

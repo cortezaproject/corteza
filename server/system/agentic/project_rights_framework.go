@@ -4,7 +4,7 @@ package agentic
 // it picks from, with their English labels.
 //
 // A COPY of the keys in the webapp's friaTaxonomies.js
-// (client/web/unify/src/sections/project/config, project_old/config), labels
+// (client/web/unify/src/sections/project/config), labels
 // from locale/en/human-webapp/fria.yaml. A key is what a scenario stores, so
 // keys are append-only and never renamed; TestRightsFrameworkMatchesWebapp
 // fails when this copy and the webapp's disagree.
