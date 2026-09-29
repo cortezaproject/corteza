@@ -194,8 +194,8 @@ func TestRiskScenarioOptionsAreCheckedAgainstTheFramework(t *testing.T) {
 	}{
 		{"rights: an unknown key", map[string]any{"rights": []any{"humanDignity", "made-up"}},
 			`rights holds "made-up", not an option key of the "rights" framework's values; call system_project_risk_framework_lookup with handle "rights"`},
-		{"rights: a label instead of the key", map[string]any{"vulnerableGroups": []any{"Children & Minors"}},
-			`vulnerableGroups holds "Children & Minors"`},
+		{"rights: a name that is neither key nor label", map[string]any{"vulnerableGroups": []any{"Minors in general"}},
+			`vulnerableGroups holds "Minors in general"`},
 		{"rights: a harm trigger on a benefit scenario", map[string]any{"kind": "benefit", "triggerTypes": []any{"modelDrift"}},
 			`the "rights" framework's triggersBenefit`},
 		{"custom: a built-in key", map[string]any{"framework": "cbd", "rights": []any{"humanDignity"}},
@@ -246,7 +246,7 @@ func TestRiskScenarioOptionsAreCheckedAgainstTheFramework(t *testing.T) {
 		require.NoError(t, err)
 
 		_, err = projectTools(t).call(t, "system_project_risk_scenario_update", map[string]any{
-			"projectID": pid(draftProjectID), "riskScenarioID": pid(31), "rights": []any{"Right to Life"},
+			"projectID": pid(draftProjectID), "riskScenarioID": pid(31), "rights": []any{"Right to Everything"},
 		})
 		require.Error(t, err)
 		assert.Len(t, fakes.scenarios.updated, 1)

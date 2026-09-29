@@ -44,8 +44,8 @@ func (h *projectHandler) register() {
 			mcp.WithDescription(
 				"Create a project: a new draft governed application, with its own compose namespace created "+
 					"alongside it. Takes a name and a description only — every other setting is made in the console. "+
-					"The result carries 'namespaceID': build the project's modules, pages, automations, agents and "+
-					"chatbots inside that namespace, never in a new one. Read the project_setup skill first "+
+					"Build everything for it with the system_project_<kind>_* tools, which take this project's ID — "+
+					"never the generic compose, agent, chatbot or automation tools. Read the project_setup skill first "+
 					"(system_skill_lookup {\"skill\": \"project_setup\"}) — it is the order a project is built in. "+
 					"Approving and publishing a project are human actions in the console and have no tool.",
 			),

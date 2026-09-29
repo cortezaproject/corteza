@@ -266,13 +266,13 @@ const (
 
 	// riskScenarioOptionsNote is appended to every list a scenario picks from
 	// its framework.
-	riskScenarioOptionsNote = " Each item is an option's 'key' as system_project_risk_framework_lookup returns it " +
-		"for the scenario's framework; a value that is not one is refused."
+	riskScenarioOptionsNote = " Each item names an option of the scenario's framework, by the 'key' or the 'label' " +
+		"system_project_risk_framework_lookup returns; it is stored as the key. A value that names no option is refused."
 
 	riskScenarioKeysRule = " Before writing option lists, call system_project_risk_framework_lookup for the framework " +
-		"(handle \"rights\" for the built-in one, 'riskFrameworkID' for a custom one) and store each chosen option's " +
-		"'key' — a taxonomy key such as \"humanDignity\" under \"rights\", the option's label under a custom " +
-		"framework. Lists holding anything else are refused."
+		"(handle \"rights\" for the built-in one, 'riskFrameworkID' for a custom one) and name each chosen option " +
+		"by its 'key' or its 'label' (\"humanDignity\" or \"Human Dignity\" under \"rights\"); it is stored as " +
+		"the key. A value that names no option is refused."
 )
 
 func (h *projectHandler) registerRiskScenarioTools() {

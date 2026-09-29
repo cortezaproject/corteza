@@ -34,7 +34,7 @@ func TestProjectHandlerRegistersTools(t *testing.T) {
 		risk, ok := wantRisk[tool.Name]
 		require.True(t, ok, "unexpected tool %q", tool.Name)
 		assert.Equal(t, risk, hmcp.RiskOf(tool), tool.Name)
-		assert.Equal(t, []hmcp.Group{hmcp.GroupConfiguring, hmcp.GroupProject}, hmcp.GroupsOf(tool), tool.Name)
+		assert.Equal(t, []hmcp.Group{hmcp.GroupProject}, hmcp.GroupsOf(tool), tool.Name)
 	}
 
 	// Approving, publishing and branching are human actions in the console.

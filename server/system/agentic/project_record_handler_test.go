@@ -547,3 +547,44 @@ func TestFrameworkOptionIconsSurviveAnMCPListUpdate(t *testing.T) {
 	assert.Equal(t, "New", list[0].Blurb)
 	assert.Empty(t, list[1].Icon)
 }
+
+func TestProjectRecordsReadLabelsAndCase(t *testing.T) {
+	t.Run("vocabulary values by label or in another case", func(t *testing.T) {
+		fakes := withRecordFakes(t)
+		reg := projectTools(t)
+		_, err := reg.call(t, "system_project_policy_create", map[string]any{
+			"projectID": pid(draftProjectID), "title": "AI use", "category": "Use & conduct", "status": "Draft",
+		})
+		require.NoError(t, err)
+		assert.Equal(t, "use-conduct", fakes.policies.created[0].Category)
+		assert.Equal(t, "draft", fakes.policies.created[0].Status)
+
+		_, err = reg.call(t, "system_project_sensitive_data_create", map[string]any{
+			"projectID": pid(draftProjectID), "name": "Symptoms", "category": "Special category data", "level": "Confidential",
+		})
+		require.NoError(t, err)
+		assert.Equal(t, "special-category", fakes.data.created[0].Category)
+		assert.Equal(t, "confidential", fakes.data.created[0].Level)
+	})
+
+	t.Run("a value no label names is still refused", func(t *testing.T) {
+		withRecordFakes(t)
+		_, err := projectTools(t).call(t, "system_project_sensitive_data_create", map[string]any{
+			"projectID": pid(draftProjectID), "name": "x", "category": "health",
+		})
+		require.Error(t, err)
+	})
+
+	t.Run("scenario options by label are stored as keys", func(t *testing.T) {
+		fakes := withRecordFakes(t)
+		_, err := projectTools(t).call(t, "system_project_risk_scenario_create", map[string]any{
+			"projectID": pid(draftProjectID), "title": "Urgent case missed", "severity": "High", "kind": "Harm",
+			"rights": []any{"Right to Life", "humanDignity"}, "vulnerableGroups": []any{"Children & Minors"},
+		})
+		require.NoError(t, err)
+		got := fakes.scenarios.created[0]
+		assert.Equal(t, "high", got.Severity)
+		assert.Equal(t, []string{"rightToLife", "humanDignity"}, got.Meta.Rights)
+		assert.Equal(t, []string{"childrenMinors"}, got.Meta.VulnerableGroups)
+	})
+}

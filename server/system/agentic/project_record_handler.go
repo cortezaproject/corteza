@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 
 	a "github.com/crusttech/human/server/pkg/auth"
 	"github.com/crusttech/human/server/pkg/filter"
@@ -948,10 +949,12 @@ func checkScenarioOptions(ctx context.Context, projectID uint64, s *sysTypes.Pro
 		keys := fw.optionKeys(source)
 
 		var unknown []string
-		for _, v := range values {
-			if !keys[v] {
-				unknown = append(unknown, strconv.Quote(v))
+		for i, v := range values {
+			if k, ok := keys[optionSlug(v)]; ok {
+				values[i] = k
+				continue
 			}
+			unknown = append(unknown, strconv.Quote(v))
 		}
 		if len(unknown) > 0 {
 			return fmt.Errorf("%s holds %s, not an option key of the %q framework's %s; call "+
@@ -1002,21 +1005,27 @@ func scenarioFrameworkOptions(ctx context.Context, projectID uint64, handle stri
 
 // optionKeys is the set of keys a scenario may store from one of the
 // framework's option lists, named as the lookup tool names it.
-func (d *riskFrameworkDetail) optionKeys(source string) map[string]bool {
-	keys := map[string]bool{}
+// optionKeys maps each option of a source list to its key, by the key and by
+// the label, both slugged, so a caller may name an option either way.
+func (d *riskFrameworkDetail) optionKeys(source string) map[string]string {
+	keys := map[string]string{}
+	put := func(key, label string) {
+		keys[optionSlug(key)] = key
+		keys[optionSlug(label)] = key
+	}
 	add := func(oo []riskFrameworkOptionOut) {
 		for _, o := range oo {
-			keys[o.Key] = true
+			put(o.Key, o.Label)
 		}
 	}
 	switch source {
 	case "values":
 		for _, v := range d.Values {
-			keys[v.Key] = true
+			put(v.Key, v.Label)
 		}
 	case "groups":
 		for _, g := range d.Groups {
-			keys[g.Key] = true
+			put(g.Key, g.Label)
 		}
 	case "parties":
 		add(d.Parties)
@@ -1030,6 +1039,13 @@ func (d *riskFrameworkDetail) optionKeys(source string) map[string]bool {
 		add(d.VectorsBenefit)
 	}
 	return keys
+}
+
+// optionSlug compares option names loosely: case, spacing and punctuation aside.
+func optionSlug(v string) string {
+	return strings.Join(strings.FieldsFunc(strings.ToLower(v), func(r rune) bool {
+		return !unicode.IsLetter(r) && !unicode.IsDigit(r)
+	}), "")
 }
 
 // lookupArg is how system_project_risk_framework_lookup fetches this
@@ -1508,13 +1524,40 @@ func setEnum(args map[string]any, key string, allowed []string, allowEmpty bool,
 		*dst = ""
 		return nil
 	}
-	for _, a := range allowed {
-		if v == a {
-			*dst = v
-			return nil
-		}
+	if k, ok := enumKey(v, allowed); ok {
+		*dst = k
+		return nil
 	}
 	return fmt.Errorf("%s must be one of %s; got %q", key, strings.Join(allowed, ", "), v)
+}
+
+// enumLabels are the console's labels for vocabulary keys whose label does not
+// slug to the key on its own.
+var enumLabels = map[string]string{
+	"special-category-data":     "special-category",
+	"derived-and-inferred-data": "derived",
+	"derived-data":              "derived",
+	"credentials-and-secrets":   "credentials",
+	"commercially-confidential": "commercial",
+	"personal-data":             "personal",
+	"financial-data":            "financial",
+}
+
+// enumKey reads a vocabulary value the way a person writes it: the key itself,
+// its label ("Use & conduct"), or either in another case.
+func enumKey(v string, allowed []string) (string, bool) {
+	slug := strings.Join(strings.FieldsFunc(strings.ToLower(v), func(r rune) bool {
+		return r == ' ' || r == '_' || r == '-' || r == '&' || r == '/'
+	}), "-")
+	if k, ok := enumLabels[slug]; ok {
+		slug = k
+	}
+	for _, a := range allowed {
+		if a == v || a == slug {
+			return a, true
+		}
+	}
+	return "", false
 }
 
 // setID overlays a string-encoded ID; present-and-empty clears it.
