@@ -55,6 +55,49 @@
             data-test-id="fw-subtitle"
           />
         </FormField>
+        <FormField :label="$t('project.console.risk.framework.fields.icon')">
+          <div class="flex flex-wrap gap-1.5" data-test-id="fw-icons">
+            <button
+              v-for="icon in FRAMEWORK_ICONS"
+              :key="icon"
+              type="button"
+              :disabled="!editable"
+              class="w-9 h-9 rounded-lg grid place-items-center border transition-colors disabled:cursor-default"
+              :class="
+                icon === chosenIcon
+                  ? form.color
+                    ? `${hue(form.color).solid} border-transparent`
+                    : 'border-primary bg-emphasis text-color'
+                  : 'border-surface text-muted-color hover:bg-emphasis'
+              "
+              :aria-pressed="icon === chosenIcon"
+              :aria-label="icon.replace('pi pi-', '')"
+              :data-test-id="`fw-icon-${icon.replace('pi pi-', '')}`"
+              @click="form.icon = icon"
+            >
+              <i :class="icon" />
+            </button>
+          </div>
+        </FormField>
+        <FormField :label="$t('project.console.risk.framework.fields.color')">
+          <div class="flex flex-wrap items-center gap-2" data-test-id="fw-colors">
+            <button
+              v-for="name in ['', ...HUE_NAMES]"
+              :key="name || 'none'"
+              type="button"
+              :disabled="!editable"
+              class="w-7 h-7 rounded-full border disabled:cursor-default"
+              :class="[
+                name ? `${hue(name).solid} border-transparent` : 'bg-surface border-surface',
+                name === (form.color || '') ? 'ring-2 ring-primary' : '',
+              ]"
+              :aria-pressed="name === (form.color || '')"
+              :aria-label="name || $t('project.console.risk.framework.noColor')"
+              :data-test-id="`fw-color-${name || 'none'}`"
+              @click="form.color = name"
+            />
+          </div>
+        </FormField>
       </div>
 
       <div v-for="group in GROUPS" :key="group.key" class="flex flex-col gap-3">
@@ -114,17 +157,21 @@
 
 <script setup>
 import { computed, ref, watch } from 'vue'
+import { hue, HUES } from '../../config/palette'
 import {
   blankFramework,
+  FRAMEWORK_ICONS,
   frameworkFromForm,
+  frameworkIcon,
   frameworkToForm,
   handleFrom,
   RIGHTS,
 } from '../../config/riskFrameworks'
 import FormField from '../shared/FormField.vue'
 
-// Editor for a custom risk framework: its identity and every list its
-// scenarios pick from, each written as lines of text.
+// Editor for a custom risk framework: its identity, the icon and colour its
+// tab carries, and every list its scenarios pick from, each written as lines
+// of text.
 const props = defineProps({
   visible: { type: Boolean, default: false },
   framework: { type: Object, default: null },
@@ -141,7 +188,11 @@ const GROUPS = [
   { key: 'benefit', fields: ['triggersBenefit', 'vectorsBenefit', 'framingBenefit'] },
 ]
 
+const HUE_NAMES = Object.keys(HUES)
+
 const form = ref(null)
+
+const chosenIcon = computed(() => frameworkIcon(form.value))
 const handleTouched = ref(false)
 
 watch(

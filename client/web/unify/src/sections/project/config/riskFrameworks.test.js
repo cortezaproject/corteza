@@ -1,12 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import {
+  FRAMEWORK_ICONS,
   frameworkFromApi,
+  frameworkHue,
+  frameworkIcon,
   frameworkFromForm,
   frameworkOptions,
   frameworkPayload,
   frameworkToForm,
   handleFrom,
   scenarioFromApi,
+  scenarioKindHue,
+  scenarioKindIcon,
   scenarioMatches,
   severityKey,
   scenarioPayload,
@@ -163,5 +168,49 @@ describe('scenarioMatches', () => {
   it('searches the title and the description', () => {
     expect(scenarioMatches(harm, {}, 'drift')).toBe(true)
     expect(scenarioMatches(benefit, {}, 'drift')).toBe(false)
+  })
+})
+
+describe('kind and framework icons', () => {
+  it('gives each scenario kind its icon and hue, else a neutral one', () => {
+    expect([scenarioKindIcon('harm'), scenarioKindHue('harm')]).toEqual([
+      'pi pi-exclamation-triangle',
+      'red',
+    ])
+    expect([scenarioKindIcon('benefit'), scenarioKindHue('benefit')]).toEqual([
+      'pi pi-arrow-up-right',
+      'green',
+    ])
+    expect([scenarioKindIcon('other'), scenarioKindHue('other')]).toEqual(['pi pi-circle', 'gray'])
+  })
+
+  it('shows the shield on the rights framework, a stored icon, else the sitemap', () => {
+    expect(frameworkIcon({ builtin: true, icon: 'pi pi-sun' })).toBe('pi pi-shield')
+    expect(frameworkIcon({ icon: 'pi pi-sun' })).toBe('pi pi-sun')
+    expect(frameworkIcon({ icon: '' })).toBe('pi pi-sitemap')
+    expect(frameworkIcon(null)).toBe('pi pi-sitemap')
+    expect(FRAMEWORK_ICONS).toHaveLength(16)
+    expect(FRAMEWORK_ICONS).toContain('pi pi-sitemap')
+  })
+
+  it('reads a stored colour only when the palette has it', () => {
+    expect(frameworkHue({ color: 'teal' })).toBe('teal')
+    expect(frameworkHue({ color: 'chartreuse' })).toBe('')
+    expect(frameworkHue({ color: '' })).toBe('')
+  })
+
+  it('reads and writes the icon and colour through meta', () => {
+    const f = frameworkFromApi({
+      projectRiskFrameworkID: '3',
+      handle: 'bio',
+      name: 'Biodiversity',
+      meta: { icon: 'pi pi-sun', color: 'emerald' },
+    })
+    expect([f.icon, f.color]).toEqual(['pi pi-sun', 'emerald'])
+    expect(frameworkPayload(f)).toMatchObject({ icon: 'pi pi-sun', color: 'emerald' })
+    expect(frameworkPayload({ ...f, icon: undefined, color: undefined })).toMatchObject({
+      icon: '',
+      color: '',
+    })
   })
 })

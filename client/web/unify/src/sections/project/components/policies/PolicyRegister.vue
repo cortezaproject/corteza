@@ -55,7 +55,7 @@
                 class="w-8 h-8 rounded-lg grid place-items-center shrink-0"
                 :class="kindTile(p)"
               >
-                <i :class="p.kind === 'pdf' ? 'pi pi-file-pdf' : 'pi pi-file'" />
+                <i :class="policyKindIcon(p.kind)" />
               </span>
               <div class="min-w-0">
                 <div class="text-sm font-semibold text-color truncate">
@@ -75,7 +75,7 @@
         </Column>
         <Column :header="$t('project.console.policies.columns.format')">
           <template #body="{ data: p }">
-            <StatusPill :tone="kindTone(p)" :icon="kindIcon(p)">
+            <StatusPill :tone="kindTone(p)" :icon="policyKindIcon(p.kind)">
               {{ $t(`project.console.policies.kinds.${p.kind}`) }}
             </StatusPill>
           </template>
@@ -109,7 +109,7 @@
             class="w-10 h-10 rounded-lg grid place-items-center shrink-0 text-lg"
             :class="kindTile(p)"
           >
-            <i :class="p.kind === 'pdf' ? 'pi pi-file-pdf' : 'pi pi-file'" />
+            <i :class="policyKindIcon(p.kind)" />
           </span>
           <div class="flex-1 min-w-0">
             <div class="text-base font-semibold leading-tight text-color truncate">
@@ -125,7 +125,7 @@
           {{ excerpt(p) }}
         </p>
         <div class="flex items-center gap-2 flex-wrap">
-          <StatusPill :tone="kindTone(p)" :icon="kindIcon(p)">
+          <StatusPill :tone="kindTone(p)" :icon="policyKindIcon(p.kind)">
             {{ $t(`project.console.policies.kinds.${p.kind}`) }}
           </StatusPill>
           <StatusPill v-if="p.appVersion">{{ versionName(p.appVersion) }}</StatusPill>
@@ -157,7 +157,7 @@
       @retry="autosave.retry"
     >
       <template #tags>
-        <StatusPill :tone="kindTone(draft)" :icon="kindIcon(draft)">
+        <StatusPill :tone="kindTone(draft)" :icon="policyKindIcon(draft.kind)">
           {{ $t(`project.console.policies.kinds.${draft.kind}`) }}
         </StatusPill>
         <StatusPill :tone="STATUS_TONE[draft.status]">
@@ -289,7 +289,7 @@
               class="flex items-center gap-3 p-3 rounded-lg bg-emphasis"
               data-test-id="policy-file"
             >
-              <i class="pi pi-file-pdf text-xl text-red-600 dark:text-red-400" />
+              <i :class="policyKindIcon('pdf')" class="text-xl text-red-600 dark:text-red-400" />
               <div class="min-w-0">
                 <div class="text-sm font-medium text-color truncate">
                   {{ draft.fileName || '—' }}
@@ -402,6 +402,7 @@ import {
   clausesOf,
   POLICY_CATEGORIES,
   POLICY_KINDS,
+  policyKindIcon,
   POLICY_STATUSES,
   policyContent,
   policyFromApi,
@@ -502,13 +503,13 @@ const filters = computed(() => [
     options: POLICY_KINDS.map(value => ({
       value,
       label: t(`project.console.policies.kinds.${value}`),
+      icon: policyKindIcon(value),
     })),
   },
 ])
 
 const kindTile = p => hue(p.kind === 'pdf' ? 'red' : 'blue').solid
 const kindTone = p => (p.kind === 'pdf' ? 'high' : 'draft')
-const kindIcon = p => (p.kind === 'pdf' ? 'pi pi-file-pdf' : 'pi pi-align-left')
 
 const categoryLine = p =>
   [

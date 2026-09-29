@@ -39,6 +39,11 @@ export const LOCATION_KINDS = [
   { key: 'external-connection', icon: 'pi pi-link' },
 ]
 
+// A location kind's icon, matched by key or, for a kind stored as written,
+// by its label through `labelOf`.
+export const locationKindIcon = (kind, labelOf = () => '') =>
+  LOCATION_KINDS.find(k => k.key === kind || labelOf(k.key) === kind)?.icon || 'pi pi-map-marker'
+
 export const REGIONS = ['eu-central-1', 'eu-west-1', 'eu-north-1', 'us-east-1', 'On premises']
 
 export const PERSISTENCE = ['persistent', 'cached', 'transient', 'archived']

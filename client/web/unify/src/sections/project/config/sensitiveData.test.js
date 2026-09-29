@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import {
   blankEntry,
   blankLocation,
+  categoryIcon,
+  locationKindIcon,
   sensitiveDataFromApi,
   sensitiveDataMatches,
   sensitiveDataPayload,
@@ -96,5 +98,19 @@ describe('sensitiveDataMatches', () => {
     expect(sensitiveDataMatches(e, {}, 'export')).toBe(true)
     expect(sensitiveDataMatches(e, {}, 'EMAIL')).toBe(true)
     expect(sensitiveDataMatches(e, {}, 'payroll')).toBe(false)
+  })
+})
+
+describe('icons', () => {
+  it('gives each category its icon, and an unknown one the register icon', () => {
+    expect(categoryIcon('personal')).toBe('pi pi-user')
+    expect(categoryIcon('Payroll')).toBe('pi pi-eye-slash')
+    expect(categoryIcon('')).toBe('pi pi-eye-slash')
+  })
+
+  it('finds a location kind by key or by its label, else the marker', () => {
+    expect(locationKindIcon('prompt')).toBe('pi pi-comment')
+    expect(locationKindIcon('Prompt', k => (k === 'prompt' ? 'Prompt' : ''))).toBe('pi pi-comment')
+    expect(locationKindIcon('Spreadsheet')).toBe('pi pi-map-marker')
   })
 })

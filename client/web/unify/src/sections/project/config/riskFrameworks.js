@@ -8,6 +8,7 @@ import {
   TRIGGER_CONDITIONS,
   VULNERABLE_GROUPS,
 } from './friaTaxonomies'
+import { HUES } from './palette'
 
 // Risk frameworks and scenarios. A scenario is written against one framework
 // (`meta.framework`, a handle): the built-in Fundamental Rights framework
@@ -19,6 +20,44 @@ export const RIGHTS = 'rights'
 export const SCENARIO_KINDS = ['harm', 'benefit']
 
 export const SEVERITIES = ['low', 'medium', 'high', 'critical']
+
+// Icon and hue of each scenario kind, for its tile, its pill, the kind
+// filter and the create buttons.
+export const SCENARIO_KIND_ICON = {
+  harm: 'pi pi-exclamation-triangle',
+  benefit: 'pi pi-arrow-up-right',
+}
+export const SCENARIO_KIND_HUE = { harm: 'red', benefit: 'green' }
+
+export const scenarioKindIcon = kind => SCENARIO_KIND_ICON[kind] || 'pi pi-circle'
+export const scenarioKindHue = kind => SCENARIO_KIND_HUE[kind] || 'gray'
+
+// The icons a custom framework picks from; the built-in rights framework
+// carries the shield.
+export const FRAMEWORK_ICONS = [
+  'sitemap',
+  'sun',
+  'globe',
+  'building-columns',
+  'briefcase',
+  'users',
+  'heart',
+  'shield',
+  'bolt',
+  'chart-line',
+  'lock',
+  'book',
+  'flag',
+  'home',
+  'truck',
+  'sparkles',
+].map(name => `pi pi-${name}`)
+
+export const frameworkIcon = f => (f?.builtin ? 'pi pi-shield' : f?.icon || 'pi pi-sitemap')
+
+// A framework's palette hue, or '' for none; a stored colour outside the
+// palette reads as none.
+export const frameworkHue = f => (f?.color && HUES[f.color] ? f.color : '')
 
 export const SEVERITY_TONE = {
   harm: { low: 'minimal', medium: 'limited', high: 'high', critical: 'blocked' },
@@ -90,6 +129,8 @@ export const blankFramework = () => ({
   name: '',
   short: '',
   subtitle: '',
+  icon: '',
+  color: '',
   chapters: [],
   values: [],
   parties: [],
@@ -111,6 +152,8 @@ export const frameworkFromApi = raw => {
     name: raw.name || '',
     short: m.short || '',
     subtitle: m.subtitle || '',
+    icon: m.icon || '',
+    color: m.color || '',
     chapters: m.chapters || [],
     values: m.values || [],
     parties: m.parties || [],
@@ -130,6 +173,8 @@ export const frameworkPayload = f => ({
   name: f.name.trim(),
   short: f.short.trim(),
   subtitle: f.subtitle.trim(),
+  icon: f.icon || '',
+  color: f.color || '',
   chapters: f.chapters,
   values: f.values,
   parties: f.parties,

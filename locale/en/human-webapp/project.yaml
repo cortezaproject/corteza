@@ -1968,11 +1968,14 @@ console:
         people: Parties and priority groups
         harm: Harm scenarios
         benefit: Benefit scenarios
+      noColor: No colour
       fields:
         name: Name
         handle: Handle
         short: Short name
         subtitle: Subtitle
+        icon: Icon
+        color: Colour
         chapters: Chapters
         values: Commitments
         parties: Parties

@@ -217,12 +217,10 @@
             />
           </FormField>
           <FormField id="sdr-category" :label="$t('project.console.sensitiveData.fields.category')">
-            <Select
+            <IconSelect
               v-model="draft.category"
               input-id="sdr-category"
-              :options="choices('categories', SD_CATEGORIES, draft.category)"
-              option-label="label"
-              option-value="value"
+              :options="choices('categories', SD_CATEGORIES, draft.category, categoryIcon)"
               :disabled="!editable"
               data-test-id="sdr-category"
               @update:model-value="autosave.commit"
@@ -363,11 +361,9 @@
           </div>
           <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-5">
             <FormField :label="$t('project.console.sensitiveData.location.kind')">
-              <Select
+              <IconSelect
                 v-model="loc.kind"
-                :options="choices('locationKinds', LOCATION_KIND_KEYS, loc.kind)"
-                option-label="label"
-                option-value="value"
+                :options="choices('locationKinds', LOCATION_KIND_KEYS, loc.kind, kindIcon)"
                 :disabled="!editable"
                 :data-test-id="`sdr-location-${i}-kind`"
                 @update:model-value="autosave.commit"
@@ -495,6 +491,7 @@ import {
   DELETION,
   LEVEL_TONE,
   LOCATION_KINDS,
+  locationKindIcon,
   PERSISTENCE,
   REGIONS,
   SD_CATEGORIES,
@@ -509,6 +506,7 @@ import {
 import { formatDay } from '../../utils/time'
 import ExplainerSteps from '../shared/ExplainerSteps.vue'
 import FormField from '../shared/FormField.vue'
+import IconSelect from '../shared/IconSelect.vue'
 import InfoPill from '../shared/InfoPill.vue'
 import OwnerSelect from '../shared/OwnerSelect.vue'
 import PartHeading from '../shared/PartHeading.vue'
@@ -573,13 +571,12 @@ const label = (group, key) => {
   return key && te(path) ? t(path) : key || '—'
 }
 
-const choices = (group, keys, value) =>
-  withValue(keys, value).map(k => ({ value: k, label: label(group, k) }))
+// Select options of a vocabulary, with `value` kept when it is not one of
+// ours; `iconOf` gives each its icon.
+const choices = (group, keys, value, iconOf) =>
+  withValue(keys, value).map(k => ({ value: k, label: label(group, k), icon: iconOf?.(k) }))
 
-// A location kind's icon, matched by key or by its label as written.
-const kindIcon = kind =>
-  LOCATION_KINDS.find(k => k.key === kind || label('locationKinds', k.key) === kind)?.icon ||
-  'pi pi-map-marker'
+const kindIcon = kind => locationKindIcon(kind, k => label('locationKinds', k))
 
 const ownerName = id => props.members.find(m => m.id === id)?.name || ''
 const day = iso => formatDay(iso, locale.value)
@@ -613,7 +610,7 @@ const shown = computed(() =>
 )
 
 // Category, status and level, each option with its count over the whole
-// register.
+// register; categories with their icon.
 const filters = computed(() =>
   [
     ['category', 'categories', SD_CATEGORIES, 'sensitiveData.allCategories'],
@@ -626,6 +623,7 @@ const filters = computed(() =>
     options: keys.map(value => ({
       value,
       label: label(group, value),
+      icon: key === 'category' ? categoryIcon(value) : undefined,
       count: items.value.filter(e => e[key] === value).length,
     })),
   })),

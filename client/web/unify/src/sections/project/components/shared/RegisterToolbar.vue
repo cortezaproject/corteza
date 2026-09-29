@@ -81,27 +81,21 @@
             @update:model-value="set(f.key, $event)"
           >
             <template #option="{ option }">
-              <FilterOption :option="option" />
+              <IconLabel :icon="option.icon" :label="option.label" :count="option.count" />
             </template>
           </MultiSelect>
-          <Select
+          <IconSelect
             v-else
             :model-value="filter[f.key]"
             :input-id="`${testId}-filter-${f.key}`"
             :options="f.options"
-            option-label="label"
-            option-value="value"
             :placeholder="f.all"
             show-clear
             size="small"
             class="w-full"
             :data-test-id="`${testId}-filter-${f.key}`"
             @update:model-value="set(f.key, $event)"
-          >
-            <template #option="{ option }">
-              <FilterOption :option="option" />
-            </template>
-          </Select>
+          />
         </CFormGroup>
       </div>
     </Popover>
@@ -110,13 +104,16 @@
 
 <script setup>
 import { components } from '@planetcrust/human-vue'
-import { computed, h, ref } from 'vue'
+import { computed, ref } from 'vue'
 import { clearKeys, filterChips } from '../../config/registerFilters'
+import IconLabel from './IconLabel.vue'
+import IconSelect from './IconSelect.vue'
 
 // A register's toolbar in the list idiom: create actions on the left; the
 // Filter popover and the search on the right; the set filters as removable
 // chips underneath, with Reset and the shown count. `filters` are specs as
-// config/registerFilters.js describes; an option's `count` shows beside it.
+// config/registerFilters.js describes; an option shows its `icon` and
+// `count` when it has them.
 const props = defineProps({
   filters: { type: Array, default: () => [] },
   filter: { type: Object, default: () => ({}) },
@@ -137,14 +134,4 @@ const chips = computed(() => filterChips(props.filters, props.filter))
 const set = (key, value) => emit('update:filter', { ...props.filter, [key]: value ?? '' })
 
 const clear = keys => emit('update:filter', clearKeys(props.filters, props.filter, keys))
-
-// An option's label, and its count muted when it has one.
-const FilterOption = ({ option }) =>
-  h('span', { class: 'flex items-center gap-2 w-full' }, [
-    h('span', { class: 'flex-1' }, option.label),
-    option.count != null
-      ? h('span', { class: 'text-xs text-muted-color' }, String(option.count))
-      : null,
-  ])
-FilterOption.props = ['option']
 </script>

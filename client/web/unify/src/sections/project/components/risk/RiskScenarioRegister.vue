@@ -16,7 +16,15 @@
         :data-test-id="`framework-tab-${f.handle}`"
         @click="selectFramework(f.handle)"
       >
-        <i :class="f.builtin ? 'pi pi-shield' : 'pi pi-sitemap'" class="text-xs" />
+        <span
+          v-if="frameworkHue(f)"
+          class="w-5 h-5 rounded-full grid place-items-center"
+          :class="hue(frameworkHue(f)).solid"
+          data-test-id="framework-tab-icon"
+        >
+          <i :class="frameworkIcon(f)" class="text-xs" />
+        </span>
+        <i v-else :class="frameworkIcon(f)" class="text-xs" data-test-id="framework-tab-icon" />
         {{ f.short || f.name }}
         <span
           class="text-xs font-semibold rounded-full px-1.5"
@@ -70,7 +78,7 @@
       <template v-if="editable" #actions>
         <Button
           :label="$t('project.console.risk.addHarm')"
-          icon="pi pi-plus"
+          :icon="scenarioKindIcon('harm')"
           size="small"
           severity="secondary"
           variant="outlined"
@@ -79,7 +87,7 @@
         />
         <Button
           :label="$t('project.console.risk.addBenefit')"
-          icon="pi pi-plus"
+          :icon="scenarioKindIcon('benefit')"
           size="small"
           data-test-id="risk-add-benefit"
           @click="addScenario('benefit')"
@@ -114,9 +122,9 @@
             <div class="flex items-center gap-3 min-w-0" :data-test-id="`risk-row-${s.id}`">
               <span
                 class="w-8 h-8 rounded-lg grid place-items-center shrink-0"
-                :class="hue(KIND_HUE[s.kind]).solid"
+                :class="hue(scenarioKindHue(s.kind)).solid"
               >
-                <i :class="KIND_ICON[s.kind]" />
+                <i :class="scenarioKindIcon(s.kind)" />
               </span>
               <div class="min-w-0">
                 <div class="text-sm font-semibold text-color">
@@ -129,7 +137,10 @@
         </Column>
         <Column :header="$t('project.console.risk.columns.kind')">
           <template #body="{ data: s }">
-            <StatusPill :tone="s.kind === 'benefit' ? 'live' : 'high'" :icon="KIND_ICON[s.kind]">
+            <StatusPill
+              :tone="s.kind === 'benefit' ? 'live' : 'high'"
+              :icon="scenarioKindIcon(s.kind)"
+            >
               {{ $t(`project.console.risk.kinds.${s.kind}`) }}
             </StatusPill>
           </template>
@@ -164,9 +175,9 @@
         <div class="flex items-start gap-3">
           <span
             class="w-10 h-10 rounded-lg grid place-items-center shrink-0 text-lg"
-            :class="hue(KIND_HUE[s.kind]).solid"
+            :class="hue(scenarioKindHue(s.kind)).solid"
           >
-            <i :class="KIND_ICON[s.kind]" />
+            <i :class="scenarioKindIcon(s.kind)" />
           </span>
           <div class="flex-1 min-w-0">
             <div class="text-base font-semibold leading-tight text-color line-clamp-2">
@@ -186,7 +197,7 @@
         <div class="flex items-center gap-2 flex-wrap">
           <StatusPill
             :tone="s.kind === 'benefit' ? 'live' : 'high'"
-            :icon="KIND_ICON[s.kind]"
+            :icon="scenarioKindIcon(s.kind)"
             data-test-id="risk-card-kind"
           >
             {{ $t(`project.console.risk.kinds.${s.kind}`) }}
@@ -431,11 +442,15 @@ import { hue } from '../../config/palette'
 import {
   blankScenario,
   frameworkFromApi,
+  frameworkHue,
+  frameworkIcon,
   frameworkOptions,
   frameworkPayload,
   RIGHTS,
   SCENARIO_KINDS,
   scenarioFromApi,
+  scenarioKindHue,
+  scenarioKindIcon,
   scenarioMatches,
   scenarioPayload,
   SEVERITIES,
@@ -477,9 +492,6 @@ const { confirmDelete } = useConfirmDelete()
 const { openId, open } = useOpenRecord()
 
 const PARTS = ['drafted', 'reevaluated', 'shared']
-
-const KIND_HUE = { harm: 'red', benefit: 'green' }
-const KIND_ICON = { harm: 'pi pi-exclamation-triangle', benefit: 'pi pi-arrow-up-right' }
 
 const inContext = computed(() => route.params.stage === 'context')
 
@@ -626,6 +638,7 @@ const filters = computed(() => {
       options: SCENARIO_KINDS.map(value => ({
         value,
         label: t(`project.console.risk.kinds.${value}`),
+        icon: scenarioKindIcon(value),
         count: base.filter(s => s.kind === value).length,
       })),
     },

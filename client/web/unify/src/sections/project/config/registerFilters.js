@@ -1,5 +1,5 @@
 // A register toolbar's filters. Each spec is
-// `{ key, label, all, options: [{ value, label, count? }], multiple? }`; the
+// `{ key, label, all, options: [{ value, label, icon?, count? }], multiple? }`; the
 // filter value holds '' (single) or [] (multiple) for a key that is not set.
 
 export const unset = spec => (spec.multiple ? [] : '')

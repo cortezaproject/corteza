@@ -5,6 +5,7 @@ import {
   clausesOf,
   policyContent,
   policyFromApi,
+  policyKindIcon,
   policyMatches,
   policyPayload,
   policySnapshot,
@@ -140,5 +141,13 @@ describe('policyMatches', () => {
     expect(policyMatches(p, {}, 'SCOPE')).toBe(true)
     expect(policyMatches({ ...p, fileName: 'signed.pdf' }, {}, 'signed')).toBe(true)
     expect(policyMatches(p, {}, 'retention')).toBe(false)
+  })
+})
+
+describe('policyKindIcon', () => {
+  it('gives each format its icon, and an unknown one the text icon', () => {
+    expect(policyKindIcon('text')).toBe('pi pi-file')
+    expect(policyKindIcon('pdf')).toBe('pi pi-file-pdf')
+    expect(policyKindIcon('docx')).toBe('pi pi-file')
   })
 })

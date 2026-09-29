@@ -15,6 +15,11 @@ export const POLICY_STATUSES = ['draft', 'active', 'archived']
 
 export const POLICY_KINDS = ['text', 'pdf']
 
+// Icon of each policy format, for its tile, its pill and the format filter.
+export const POLICY_KIND_ICON = { text: 'pi pi-file', pdf: 'pi pi-file-pdf' }
+
+export const policyKindIcon = kind => POLICY_KIND_ICON[kind] || POLICY_KIND_ICON.text
+
 const id = v => (v && v !== '0' ? String(v) : '')
 
 export const blankPolicy = (appVersion = '') => ({

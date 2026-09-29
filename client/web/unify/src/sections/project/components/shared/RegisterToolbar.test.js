@@ -45,7 +45,7 @@ const mountBar = filter =>
         CInputSearch,
         Popover: passthrough,
         CFormGroup: passthrough,
-        Select: true,
+        IconSelect: true,
         MultiSelect: true,
       },
     },
