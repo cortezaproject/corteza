@@ -46,8 +46,30 @@ func LoadLibrary() (Registry, error) {
 	return load(libraryFS, "library")
 }
 
+// toolAliases maps a tool to the tool whose skills it shares: a project-scoped
+// build tool is governed by the same rules as the tool it wraps.
+var toolAliases = map[string]string{}
+
+// AliasTool makes alias load source's skills too. Called at registration.
+func AliasTool(alias, source string) { toolAliases[alias] = source }
+
 func (r *registry) ForTool(toolName string) []*Skill {
-	return r.byTrigger[toolName]
+	own := r.byTrigger[toolName]
+	src, ok := toolAliases[toolName]
+	if !ok {
+		return own
+	}
+	out := append([]*Skill(nil), own...)
+	for _, sk := range r.byTrigger[src] {
+		dup := false
+		for _, o := range own {
+			dup = dup || o == sk
+		}
+		if !dup {
+			out = append(out, sk)
+		}
+	}
+	return out
 }
 
 func (r *registry) All() []*Skill {

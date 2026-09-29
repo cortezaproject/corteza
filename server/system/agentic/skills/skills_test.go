@@ -99,3 +99,26 @@ func TestAnnounceIsParsedAndOptional(t *testing.T) {
 		t.Fatal("page_layout carries no announce line")
 	}
 }
+
+func TestForToolFollowsAnAlias(t *testing.T) {
+	lib, err := LoadLibrary()
+	if err != nil {
+		t.Fatal(err)
+	}
+	AliasTool("system_project_module_create", "compose_module_create")
+	t.Cleanup(func() { delete(toolAliases, "system_project_module_create") })
+
+	var names []string
+	for _, s := range lib.ForTool("system_project_module_create") {
+		names = append(names, s.Name)
+	}
+	for _, want := range []string{"project_setup", "module_building"} {
+		found := false
+		for _, n := range names {
+			found = found || n == want
+		}
+		if !found {
+			t.Fatalf("skills for the project module tool = %v, missing %s", names, want)
+		}
+	}
+}
