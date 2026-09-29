@@ -1,7 +1,9 @@
 // Project section — the governance console at /projects. A project is walked
 // through six stages (Setup → Context → Build → Govern → Manage → Comply);
 // `config/stages.js` is the source of truth for them. The stage bar and
-// section nav live inside the view, so the section declares no sidebar.
+// section nav live inside the view; the sidebar switches between projects.
+import ProjectSidebar from './sidebar/ProjectSidebar.vue'
+
 export default {
   id: 'project',
   // Registry application gating entry to this section: the user must hold
@@ -38,5 +40,5 @@ export default {
       meta: { section: 'project' },
     },
   ],
-  sidebar: null,
+  sidebar: ProjectSidebar,
 }
