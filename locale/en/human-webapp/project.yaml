@@ -561,6 +561,7 @@ console:
     publish: Publish
     environments: Environments
     rollback: Rollback
+    changelog: Change log
   leads:
     members: Who works on this project and what each role may do, before anything is built.
     gates: Which changes need a sign-off before they take effect, and from whom.
