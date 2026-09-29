@@ -1022,12 +1022,6 @@
         "defaultMemberRole": "ProjectMemberRole",
         "featureFlags": "map[string]bool",
         "namespaceID": "uint64",
-        "deployerCategories": {
-          "publicAuthorityAnnex3": "bool",
-          "privateEssentialServices": "bool",
-          "insuranceBanking": "bool"
-        },
-        "friaRequired": "bool",
         "resourceManagement": {
           "ai": "map[string]any",
           "infra": "map[string]any",

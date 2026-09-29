@@ -159,10 +159,6 @@ func (svc *project) onCreate(ctx context.Context, new *types.Project) error {
 	// rather than trusted: config arrives from the client wholesale.
 	new.Config.RestoreNamespaceOnUnarchive = false
 
-	// FRIA requirement is derived from the deployer answers once, at
-	// creation, so the pipeline shape doesn't silently change later.
-	new.Config.FriaRequired = friaRequired(new.Config.DeployerCategories)
-
 	if err := svc.uniqueCheck(ctx, new); err != nil {
 		return err
 	}
@@ -251,13 +247,11 @@ func (svc *project) beforeUpdate(ctx context.Context, upd, res *types.Project) e
 
 	upd.UpdatedBy = a.GetIdentityFromContext(ctx).Identity()
 
-	// Namespace binding, deployer answers, and FRIA derivation are immutable
-	// after creation. The unarchive bookkeeping is the service's own record of
-	// what archiving switched off (see setArchived) -- a client that sent one
-	// could make an unarchive enable a namespace that was never meant to be on.
+	// Namespace binding is immutable after creation. The unarchive bookkeeping
+	// is the service's own record of what archiving switched off (see
+	// setArchived) -- a client that sent one could make an unarchive enable a
+	// namespace that was never meant to be on.
 	upd.Config.NamespaceID = res.Config.NamespaceID
-	upd.Config.DeployerCategories = res.Config.DeployerCategories
-	upd.Config.FriaRequired = res.Config.FriaRequired
 	upd.Config.RestoreNamespaceOnUnarchive = res.Config.RestoreNamespaceOnUnarchive
 
 	return nil
@@ -612,9 +606,3 @@ func (svc *project) uniqueCheck(ctx context.Context, p *types.Project) error {
 // Membership in the enum was never the interesting question anyway -- an
 // enum-valid "active" on a project that had never been published was exactly
 // the bug.
-
-// friaRequired: any positive deployer-category answer makes a Fundamental
-// Rights Impact Assessment step mandatory (EU AI Act Art. 27).
-func friaRequired(d types.ProjectDeployerCategories) bool {
-	return d.PublicAuthorityAnnex3 || d.PrivateEssentialServices || d.InsuranceBanking
-}

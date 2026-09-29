@@ -47,8 +47,6 @@ _projectDefs: {
 				{name: "DefaultMemberRole", type:  _projectDefs.ProjectMemberRole, json:         "defaultMemberRole,omitempty"},
 				{name: "FeatureFlags", goType:     "map[string]bool", json:                      "featureFlags,omitempty"},
 				{name: "NamespaceID", type:        "uint64", json:                               "namespaceID,string,omitempty"},
-				{name: "DeployerCategories", type: _projectDefs.ProjectDeployerCategories, json: "deployerCategories,omitempty"},
-				{name: "FriaRequired", type:       "bool", json:                                 "friaRequired,omitempty"},
 				{name: "ResourceManagement", type: _projectDefs.ProjectResourceManagement, json: "resourceManagement,omitempty"},
 				// Bookkeeping for the archive shelf: set when archiving actually
 				// took the project's namespace out of service, so unarchiving
@@ -59,12 +57,6 @@ _projectDefs: {
 				// Written by the service only; beforeUpdate keeps a client from
 				// sending one.
 				{name: "RestoreNamespaceOnUnarchive", type: "bool", json: "restoreNamespaceOnUnarchive,omitempty"},
-	]}
-
-	ProjectDeployerCategories: {name: "ProjectDeployerCategories", fields: [
-						{name: "PublicAuthorityAnnex3", type:    "bool", json: "publicAuthorityAnnex3,omitempty"},
-						{name: "PrivateEssentialServices", type: "bool", json: "privateEssentialServices,omitempty"},
-						{name: "InsuranceBanking", type:         "bool", json: "insuranceBanking,omitempty"},
 	]}
 
 	ProjectResourceManagement: {name: "ProjectResourceManagement", fields: [

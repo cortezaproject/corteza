@@ -19,12 +19,6 @@ export type ProjectMemberRole =
   | 'executive-authority'
   | 'infrastructure-administrator'
 
-export interface ProjectDeployerCategories {
-  publicAuthorityAnnex3: boolean
-  privateEssentialServices: boolean
-  insuranceBanking: boolean
-}
-
 export interface ProjectPermittedConnection {
   id: string
   name: string
@@ -48,19 +42,11 @@ interface Config {
   featureFlags?: Record<string, boolean>
 
   namespaceID: string
-  deployerCategories: ProjectDeployerCategories
-  friaRequired: boolean
   resourceManagement: ProjectResourceManagement
 }
 
 const defaultConfig = (): Config => ({
   namespaceID: NoID,
-  deployerCategories: {
-    publicAuthorityAnnex3: false,
-    privateEssentialServices: false,
-    insuranceBanking: false,
-  },
-  friaRequired: false,
   resourceManagement: { ai: {}, infra: {}, connections: [] },
 })
 
@@ -218,10 +204,6 @@ export class Project {
    */
   get hasNamespace(): boolean {
     return this.config.namespaceID !== NoID
-  }
-
-  get friaRequired(): boolean {
-    return this.config.friaRequired
   }
 
   get resourceID(): string {

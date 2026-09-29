@@ -49,16 +49,8 @@ type (
 		DefaultMemberRole           ProjectMemberRole         `json:"defaultMemberRole,omitempty"`
 		FeatureFlags                map[string]bool           `json:"featureFlags,omitempty"`
 		NamespaceID                 uint64                    `json:"namespaceID,string,omitempty"`
-		DeployerCategories          ProjectDeployerCategories `json:"deployerCategories,omitempty"`
-		FriaRequired                bool                      `json:"friaRequired,omitempty"`
 		ResourceManagement          ProjectResourceManagement `json:"resourceManagement,omitempty"`
 		RestoreNamespaceOnUnarchive bool                      `json:"restoreNamespaceOnUnarchive,omitempty"`
-	}
-
-	ProjectDeployerCategories struct {
-		PublicAuthorityAnnex3    bool `json:"publicAuthorityAnnex3,omitempty"`
-		PrivateEssentialServices bool `json:"privateEssentialServices,omitempty"`
-		InsuranceBanking         bool `json:"insuranceBanking,omitempty"`
 	}
 
 	ProjectResourceManagement struct {
@@ -249,8 +241,6 @@ func (r ProjectConfig) Clone() *ProjectConfig {
 		}
 	}
 
-	dup.DeployerCategories = *r.DeployerCategories.Clone()
-
 	dup.ResourceManagement = *r.ResourceManagement.Clone()
 
 	return &dup
@@ -277,15 +267,6 @@ func (r ProjectConfig) Diff(cmp *ProjectConfig) []*revisions.Change {
 		out = append(out, &revisions.Change{Key: "namespaceID", Old: []any{cmp.NamespaceID}, New: []any{r.NamespaceID}})
 	}
 
-	for _, c := range r.DeployerCategories.Diff(&cmp.DeployerCategories) {
-		c.Key = "deployerCategories." + c.Key
-		out = append(out, c)
-	}
-
-	if r.FriaRequired != cmp.FriaRequired {
-		out = append(out, &revisions.Change{Key: "friaRequired", Old: []any{cmp.FriaRequired}, New: []any{r.FriaRequired}})
-	}
-
 	for _, c := range r.ResourceManagement.Diff(&cmp.ResourceManagement) {
 		c.Key = "resourceManagement." + c.Key
 		out = append(out, c)
@@ -300,34 +281,6 @@ func (r ProjectConfig) Diff(cmp *ProjectConfig) []*revisions.Change {
 
 func (r *ProjectConfig) Scan(src any) error          { return sql.ParseJSON(src, r) }
 func (r ProjectConfig) Value() (driver.Value, error) { return json.Marshal(r) }
-
-func (r ProjectDeployerCategories) Clone() *ProjectDeployerCategories {
-	dup := r
-	return &dup
-}
-
-func (r ProjectDeployerCategories) Diff(cmp *ProjectDeployerCategories) []*revisions.Change {
-	out := make([]*revisions.Change, 0)
-	if cmp == nil {
-		cmp = &ProjectDeployerCategories{}
-	}
-	if r.PublicAuthorityAnnex3 != cmp.PublicAuthorityAnnex3 {
-		out = append(out, &revisions.Change{Key: "publicAuthorityAnnex3", Old: []any{cmp.PublicAuthorityAnnex3}, New: []any{r.PublicAuthorityAnnex3}})
-	}
-
-	if r.PrivateEssentialServices != cmp.PrivateEssentialServices {
-		out = append(out, &revisions.Change{Key: "privateEssentialServices", Old: []any{cmp.PrivateEssentialServices}, New: []any{r.PrivateEssentialServices}})
-	}
-
-	if r.InsuranceBanking != cmp.InsuranceBanking {
-		out = append(out, &revisions.Change{Key: "insuranceBanking", Old: []any{cmp.InsuranceBanking}, New: []any{r.InsuranceBanking}})
-	}
-
-	return out
-}
-
-func (r *ProjectDeployerCategories) Scan(src any) error          { return sql.ParseJSON(src, r) }
-func (r ProjectDeployerCategories) Value() (driver.Value, error) { return json.Marshal(r) }
 
 func (r ProjectResourceManagement) Clone() *ProjectResourceManagement {
 	dup := r
