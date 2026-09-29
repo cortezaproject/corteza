@@ -38,14 +38,13 @@
       :href="namespaceHref || undefined"
       target="_blank"
       rel="noopener"
-      class="no-underline"
+      class="no-underline self-center leading-normal"
       data-test-id="topbar-namespace-link"
     >
       <Button
         :label="$t('project.console.topbar.viewNamespace')"
         icon="pi pi-external-link"
         size="small"
-        severity="contrast"
         :disabled="!namespaceHref"
         data-test-id="topbar-namespace"
       />

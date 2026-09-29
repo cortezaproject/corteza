@@ -1,7 +1,7 @@
 <template>
   <Button
     size="small"
-    :severity="active ? 'contrast' : 'secondary'"
+    :severity="active ? undefined : 'secondary'"
     :variant="active ? undefined : 'outlined'"
     icon-pos="right"
     icon="pi pi-chevron-down"
