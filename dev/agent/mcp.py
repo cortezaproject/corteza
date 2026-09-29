@@ -5,6 +5,7 @@ Usage:
   mcp.py tools                     # list tool names + one-line descriptions
   mcp.py schema <tool>             # full input schema of one tool
   mcp.py call <tool> ['<json>']    # call a tool with JSON arguments
+  mcp.py --group project tools     # any command, in one group's session (/api/mcp/<group>)
 
 Auth: bearer token from token.sh (agent@local.dev identity). Local-only.
 Sessions are per-invocation (initialize → call), which is fine for CLI use.
@@ -30,7 +31,13 @@ API = stack.api()
 # summarised to one line and loads the detail it needs; this script exists to
 # inspect what the tools declare, so it wants the full text. Agents must not use
 # it — it costs ~40k tokens for a surface they can already call in full.
-MCP = API + "/mcp?docs=full"
+GROUP = ""
+if "--group" in sys.argv:
+    i = sys.argv.index("--group")
+    GROUP = sys.argv[i + 1] if i + 1 < len(sys.argv) else sys.exit("--group needs a name")
+    del sys.argv[i : i + 2]
+
+MCP = API + "/mcp" + (f"/{GROUP}" if GROUP else "") + "?docs=full"
 
 if urllib.parse.urlparse(API).hostname not in ("localhost", "127.0.0.1", "::1"):
     sys.exit(f"mcp.py is local-only; refusing to touch {API}")

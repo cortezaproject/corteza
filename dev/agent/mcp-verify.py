@@ -308,6 +308,19 @@ def verify_scope():
     check(cfg | use == names, "the groups together account for every tool",
           "missing: " + ", ".join(sorted(names - (cfg | use))))
 
+    # project is laid over the other groups (CONVENTIONS.md §3): the project
+    # family plus a named handful, each of which keeps its own group too.
+    _, project = list_tools_at(MCP + "/project?docs=full")
+    proj = {t["name"] for t in project} - meta
+    project_extras = {"system_skill_lookup", "system_llm_provider_lookup",
+                      "automation_event_type_lookup", "automation_taq_construct_lookup",
+                      "automation_workflow_function_lookup", "compose_page_block_schema"}
+    stray = {n for n in proj if not n.startswith("system_project_")} - project_extras
+    check(proj and not stray, f"the project group lists the project family and its extras ({len(proj)})",
+          ", ".join(sorted(stray)))
+    check(proj <= cfg | use, "every project tool is also in configuring or usage",
+          ", ".join(sorted(proj - (cfg | use))))
+
     _, read_only = list_tools_at(MCP + "?maxRisk=read&docs=full")
     risks = {(t.get("_meta") or {}).get("human.dev/risk") for t in read_only}
     check(risks <= {"read"}, f"a read ceiling lists only read tools (saw {sorted(r for r in risks if r)})")
