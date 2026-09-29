@@ -94,7 +94,6 @@ label:
   agent:
     plural: Agents
     single: Agent
-  all: All
   any: Any
   app-name:
     chart:
@@ -139,7 +138,6 @@ label:
   clear: Clear
   clone: Clone
   close: Close
-  collapse: Collapse
   configured-connection:
     plural: Configured Connections
     single: Configured Connection
@@ -159,7 +157,6 @@ label:
   default: Default
   delete: Delete
   descending: Descending
-  description: Description
   details: Details
   disabled: Disabled
   discard: Discard
@@ -172,7 +169,6 @@ label:
   execution:
     plural: Executions
     single: Execution
-  expand: Expand
   experimental: Experimental
   export: Export
   federation-node:
@@ -225,9 +221,6 @@ label:
   privacy: Privacy
   private: Private
   processing: Processing...
-  project:
-    plural: Projects
-    single: Project
   queue:
     plural: Messaging Queues
     single: Messaging Queue
@@ -269,7 +262,6 @@ label:
   session:
     plural: Sessions
     single: Session
-  status: Status
   submit: Submit
   taq:
     plural: TAQs
