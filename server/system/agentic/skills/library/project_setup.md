@@ -3,6 +3,7 @@ name: project_setup
 description: What a project is and how to build one — the draft-only rule, the project's own namespace, and the staged setup interview (purpose, policies, sensitive data, risk frameworks and scenarios) that comes before Build.
 triggers:
   - system_project_lookup
+  - system_project_status
   - system_project_create
   - system_project_update
   - system_project_policy_lookup
@@ -22,6 +23,12 @@ triggers:
   - system_project_risk_framework_update
   - system_project_risk_framework_delete
   - system_project_member_lookup
+  - system_project_module_create
+  - system_project_page_create
+  - system_project_agent_create
+  - system_project_chatbot_create
+  - system_project_taq_create
+  - system_project_role_create
 ---
 
 # Projects
@@ -41,7 +48,8 @@ A project is a revision chain. A new project is a `draft`; publishing makes it `
 
 - **Write only to a draft.** Every project write tool refuses a project whose status is not `draft`. When it does, tell the user the owner must create a new revision in the console, then work on that draft. Do not look for another way in.
 - **Never approve, publish or branch a revision.** Those are human actions in the console, and there are no tools for them. When the work is ready, tell the user it is ready for their review and approval.
-- **A project's build lives in its namespace.** `system_project_create` returns `namespaceID`. Every `compose_*` call, and every automation, agent and chatbot you create for the project, targets that namespace. Never create a separate namespace for a project, and never build a project's modules or pages in some other namespace. For an existing project, read `namespaceID` from `system_project_lookup`.
+- **Build with the project's own tools.** Everything built for a project goes through the `system_project_<kind>_<verb>` tools — module, page, page_layout, chart, record, agent, chatbot, taq, role. Each takes `projectID`: it puts compose resources in the project's namespace and links agents, chatbots, TAQs and roles to the project, and it refuses a resource the project does not own. Never use the generic `compose_*`, `system_agent_*`, `system_chatbot_*`, `automation_taq_*` or `system_role_*` tools for a project, and never create a namespace for one — a resource built that way is not part of the project.
+- **Know where the project stands before acting.** Call `system_project_status` at the start of a session, after a break, and before telling the user what is left: it reports each stage's contents, what is missing and the next step, with console links.
 - **Never invent facts about the user's organisation.** Names of roles, owners, suppliers, retention periods, regulators, countries — ask. A clause skeleton is a proposal; its content comes from the user.
 - **Owners are project members.** Before writing a policy or a register entry with an owner, call `system_project_member_lookup` and use a member's `userID` as `ownerID`. Never invent an owner and never use someone who is not on the list — the write is refused. When it is unclear who owns a record, leave `ownerID` empty and ask; members are added in the console's Setup stage.
 
@@ -118,7 +126,7 @@ A framework cannot be deleted while a scenario names it, and its handle cannot c
 
 ### 5. Build
 
-Only now build, in the project's namespace: modules first, then connections and automations, agents and chatbots, then pages, then roles, permissions and users. The `app_setup`, `module_building`, `page_building` and `agent_building` skills govern each step; the namespace is always the project's.
+Only now build, with the project tools: modules first (`system_project_module_create`), then automations (`system_project_taq_create`), agents and chatbots, then pages (a list page plus a record page per module), then roles. The `module_building`, `page_building`, `agent_building` and `taq_authoring` skills govern the content of each step — the field rules, block options and prompts are the same; only the tool is the project's. Workflows, connections and permissions have no project tool yet: tell the user they are set up in the console.
 
 ## Working style
 
