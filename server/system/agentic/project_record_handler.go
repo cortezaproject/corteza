@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -177,13 +178,18 @@ func (h *projectHandler) policyCreate(ctx context.Context, req mcp.CallToolReque
 	if _, err = toolkit.ReqStr(args, "title"); err != nil {
 		return nil, err
 	}
-	if _, err = requireDraftProject(ctx, projectID); err != nil {
+	project, err := requireDraftProject(ctx, projectID)
+	if err != nil {
 		return nil, err
 	}
 
 	p := &sysTypes.ProjectPolicy{ProjectID: projectID, Status: "draft", Kind: "text"}
 	if err = applyPolicyArgs(p, args); err != nil {
 		return nil, err
+	}
+	if p.Meta.AppVersion == "" {
+		// The version the console labels this draft with.
+		p.Meta.AppVersion = "v" + strconv.Itoa(int(project.Revision)+1)
 	}
 	if len(p.Meta.History) == 0 {
 		if p.Version == "" {
@@ -293,6 +299,48 @@ func noteArg(args map[string]any, fallback string) string {
 		return n
 	}
 	return fallback
+}
+
+// The console's keys for a register entry's vocabularies. A caller may send the
+// label ("Database field"); it is stored as the key ("database-field").
+var (
+	sdLocationKinds = []string{"database-field", "uploaded-file", "form", "log", "agent-memory",
+		"prompt", "output", "external-connection"}
+	sdPersistence     = []string{"persistent", "cached", "transient", "archived"}
+	sdDeletionMethods = []string{"scheduled-hard-delete", "archive-then-delete", "secure-overwrite",
+		"anonymise", "provider-deletion", "manual"}
+)
+
+// vocabKey returns the vocabulary key v names, or v unchanged when it names none.
+func vocabKey(v string, keys []string) string {
+	k := strings.Trim(strings.Join(strings.FieldsFunc(strings.ToLower(v), func(r rune) bool {
+		return r == ' ' || r == '_' || r == '-'
+	}), "-"), "-")
+	for _, key := range keys {
+		if key == k {
+			return key
+		}
+	}
+	return v
+}
+
+// setLocations reads the locations list, storing kind and persistence as keys
+// and refusing a kind the register does not know.
+func setLocations(args map[string]any, dst *[]sysTypes.ProjectSensitiveDataLocation) error {
+	var out []sysTypes.ProjectSensitiveDataLocation
+	present, err := decodeJSONArg(args, "locations", "a JSON array", &out)
+	if err != nil || !present {
+		return err
+	}
+	for i := range out {
+		out[i].Kind = vocabKey(out[i].Kind, sdLocationKinds)
+		if out[i].Kind != "" && !slices.Contains(sdLocationKinds, out[i].Kind) {
+			return fmt.Errorf("locations[%d].kind %q is not one of %s", i, out[i].Kind, strings.Join(sdLocationKinds, ", "))
+		}
+		out[i].Persistence = vocabKey(out[i].Persistence, sdPersistence)
+	}
+	*dst = out
+	return nil
 }
 
 func policyInProject(ctx context.Context, projectID, id uint64) (*sysTypes.ProjectPolicy, error) {
@@ -561,7 +609,7 @@ func applySensitiveDataArgs(d *sysTypes.ProjectSensitiveData, args map[string]an
 	if err = setTime(args, "reviewedAt", &d.Meta.ReviewedAt); err != nil {
 		return
 	}
-	if err = setList(args, "locations", &d.Meta.Locations); err != nil {
+	if err = setLocations(args, &d.Meta.Locations); err != nil {
 		return
 	}
 	if err = setList(args, "roles", &d.Meta.Roles); err != nil {
@@ -569,6 +617,7 @@ func applySensitiveDataArgs(d *sysTypes.ProjectSensitiveData, args map[string]an
 	}
 	setText(args, "retention", &d.Meta.Retention)
 	setText(args, "deletion", &d.Meta.Deletion)
+	d.Meta.Deletion = vocabKey(d.Meta.Deletion, sdDeletionMethods)
 	if err = setList(args, "controls", &d.Meta.Controls); err != nil {
 		return
 	}

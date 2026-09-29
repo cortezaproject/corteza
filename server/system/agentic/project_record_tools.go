@@ -141,8 +141,9 @@ func (h *projectHandler) registerPolicyTools() {
 
 // --- sensitive data register ---
 
-const sensitiveDataLocationsDoc = "Every place the data lands: [{\"id\":\"loc1\",\"kind\":\"database field\",\"place\":\"Claims module\",\"field\":\"email\",\"region\":\"EU\",\"persistence\":\"until case closed\"}]. " +
-	"Kinds: database field, uploaded file, form, log, agent memory, prompt, output, external connection — data sent to a model has landed somewhere."
+const sensitiveDataLocationsDoc = "Every place the data lands: [{\"id\":\"loc1\",\"kind\":\"database-field\",\"place\":\"Claims module\",\"field\":\"email\",\"region\":\"EU\",\"persistence\":\"persistent\"}]. " +
+	"Kinds: database-field, uploaded-file, form, log, agent-memory, prompt, output, external-connection — data sent to a model has landed somewhere. " +
+	"Persistence: persistent, cached, transient or archived."
 
 func (h *projectHandler) registerSensitiveDataTools() {
 	h.reg.RegisterTool(
@@ -190,7 +191,7 @@ func (h *projectHandler) registerSensitiveDataTools() {
 			mcp.WithString("locations", mcp.Description(sensitiveDataLocationsDoc+listArgNote)),
 			mcp.WithString("roles", mcp.Description("Roles that may access it, as a list of names."+listArgNote)),
 			mcp.WithString("retention", mcp.Description("How long it is kept.")),
-			mcp.WithString("deletion", mcp.Description("How it is removed.")),
+			mcp.WithString("deletion", mcp.Description("How it is removed: scheduled-hard-delete, archive-then-delete, secure-overwrite, anonymise, provider-deletion or manual.")),
 			mcp.WithString("controls", mcp.Description("What protects it, as a list, e.g. [\"Encrypted at rest\",\"Access logged\"]."+listArgNote)),
 			mcp.WithString("recipients", mcp.Description("Who it is shared with, as a list."+listArgNote)),
 			mcp.WithString("countries", mcp.Description("Where it goes, as a list of country names or codes."+listArgNote)),
@@ -223,7 +224,7 @@ func (h *projectHandler) registerSensitiveDataTools() {
 			mcp.WithString("locations", mcp.Description(sensitiveDataLocationsDoc+listArgNote)),
 			mcp.WithString("roles", mcp.Description("Roles that may access it."+listArgNote)),
 			mcp.WithString("retention", mcp.Description("How long it is kept. Empty clears it.")),
-			mcp.WithString("deletion", mcp.Description("How it is removed. Empty clears it.")),
+			mcp.WithString("deletion", mcp.Description("How it is removed: scheduled-hard-delete, archive-then-delete, secure-overwrite, anonymise, provider-deletion or manual. Empty clears it.")),
 			mcp.WithString("controls", mcp.Description("What protects it."+listArgNote)),
 			mcp.WithString("recipients", mcp.Description("Who it is shared with."+listArgNote)),
 			mcp.WithString("countries", mcp.Description("Where it goes."+listArgNote)),

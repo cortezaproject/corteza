@@ -1956,10 +1956,10 @@ Add an entry to a draft project's sensitive data register: one kind of data, who
 | `category` | string |  | personal, special-category, financial, credentials, derived or commercial. |
 | `controls` | string |  | What protects it, as a list, e.g. ["Encrypted at rest","Access logged"]. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
 | `countries` | string |  | Where it goes, as a list of country names or codes. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
-| `deletion` | string |  | How it is removed. |
+| `deletion` | string |  | How it is removed: scheduled-hard-delete, archive-then-delete, secure-overwrite, anonymise, provider-deletion or manual. |
 | `description` | string |  | What the data consists of. |
 | `level` | string |  | public, internal, confidential or restricted. |
-| `locations` | string |  | Every place the data lands: [{"id":"loc1","kind":"database field","place":"Claims module","field":"email","region":"EU","persistence":"until case closed"}]. Kinds: database field, uploaded file, form, log, agent memory, prompt, output, external connection — data sent to a model has landed somewhere. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
+| `locations` | string |  | Every place the data lands: [{"id":"loc1","kind":"database-field","place":"Claims module","field":"email","region":"EU","persistence":"persistent"}]. Kinds: database-field, uploaded-file, form, log, agent-memory, prompt, output, external-connection — data sent to a model has landed somewhere. Persistence: persistent, cached, transient or archived. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
 | `ownerID` | string |  | User ID of the owner, as a string. Must be a member of the project — take it from system_project_member_lookup, never guess one; the call fails for anyone else. Empty clears the owner. |
 | `purpose` | string |  | Why the application holds it. |
 | `recipients` | string |  | Who it is shared with, as a list. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
@@ -2012,10 +2012,10 @@ Change an entry of a draft project's sensitive data register. Only the arguments
 | `category` | string |  | New category. Empty clears it. |
 | `controls` | string |  | What protects it. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
 | `countries` | string |  | Where it goes. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
-| `deletion` | string |  | How it is removed. Empty clears it. |
+| `deletion` | string |  | How it is removed: scheduled-hard-delete, archive-then-delete, secure-overwrite, anonymise, provider-deletion or manual. Empty clears it. |
 | `description` | string |  | What the data consists of. Empty clears it. |
 | `level` | string |  | New level. Empty clears it. |
-| `locations` | string |  | Every place the data lands: [{"id":"loc1","kind":"database field","place":"Claims module","field":"email","region":"EU","persistence":"until case closed"}]. Kinds: database field, uploaded file, form, log, agent memory, prompt, output, external connection — data sent to a model has landed somewhere. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
+| `locations` | string |  | Every place the data lands: [{"id":"loc1","kind":"database-field","place":"Claims module","field":"email","region":"EU","persistence":"persistent"}]. Kinds: database-field, uploaded-file, form, log, agent-memory, prompt, output, external-connection — data sent to a model has landed somewhere. Persistence: persistent, cached, transient or archived. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
 | `name` | string |  | New name. Cannot be emptied. |
 | `ownerID` | string |  | User ID of the owner, as a string. Must be a member of the project — take it from system_project_member_lookup, never guess one; the call fails for anyone else. Empty clears the owner. |
 | `purpose` | string |  | Why it is held. Empty clears it. |

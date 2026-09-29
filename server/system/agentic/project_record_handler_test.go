@@ -502,3 +502,38 @@ func TestProjectPolicyRecordsItsVersionHistory(t *testing.T) {
 		assert.Empty(t, fakes.policies.updated[0].Meta.History)
 	})
 }
+
+func TestProjectRecordsStoreTheConsolesKeys(t *testing.T) {
+	t.Run("a register entry's labels are stored as keys", func(t *testing.T) {
+		fakes := withRecordFakes(t)
+		_, err := projectTools(t).call(t, "system_project_sensitive_data_create", map[string]any{
+			"projectID": pid(draftProjectID), "name": "Contact details", "deletion": "Scheduled hard delete",
+			"locations": `[{"id":"a","kind":"Database field","persistence":"Persistent"},{"id":"b","kind":"agent_memory","persistence":"until closed"}]`,
+		})
+		require.NoError(t, err)
+		got := fakes.data.created[0].Meta
+		assert.Equal(t, "scheduled-hard-delete", got.Deletion)
+		assert.Equal(t, "database-field", got.Locations[0].Kind)
+		assert.Equal(t, "persistent", got.Locations[0].Persistence)
+		assert.Equal(t, "agent-memory", got.Locations[1].Kind)
+		assert.Equal(t, "until closed", got.Locations[1].Persistence, "free text outside the vocabulary is kept")
+	})
+
+	t.Run("an unknown location kind is refused with the kinds", func(t *testing.T) {
+		withRecordFakes(t)
+		_, err := projectTools(t).call(t, "system_project_sensitive_data_create", map[string]any{
+			"projectID": pid(draftProjectID), "name": "x", "locations": `[{"kind":"spreadsheet"}]`,
+		})
+		require.Error(t, err)
+		assert.Contains(t, err.Error(), "database-field")
+	})
+
+	t.Run("a new policy applies to the draft's version unless told otherwise", func(t *testing.T) {
+		fakes := withRecordFakes(t)
+		_, err := projectTools(t).call(t, "system_project_policy_create", map[string]any{
+			"projectID": pid(draftProjectID), "title": "Oversight",
+		})
+		require.NoError(t, err)
+		assert.Regexp(t, `^v\d+$`, fakes.policies.created[0].Meta.AppVersion)
+	})
+}
