@@ -23,6 +23,7 @@ import { components } from '@planetcrust/human-vue'
 import { computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
+import { projectIcon } from '../config/projects'
 import { useConsoleStore } from '../stores/console'
 
 // The section's project switcher: every project, searchable, the open one
@@ -60,6 +61,7 @@ const navItems = computed(() => [
       _id: chainOf(p),
       _parentId: 'projects',
       _label: p.name || t('project.list.untitled'),
+      _icon: projectIcon(p),
       _projectId: String(p.projectID),
     })),
 ])

@@ -133,6 +133,8 @@ console:
     editTitle: Edit project
     name: Name
     description: Description
+    icon: Icon
+    color: Colour
     create: Create project
     save: Save
     cancel: Cancel

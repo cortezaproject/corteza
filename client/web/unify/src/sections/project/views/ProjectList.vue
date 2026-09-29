@@ -4,145 +4,144 @@
   </Teleport>
 
   <CViewContainer scroll>
-    <div class="flex items-end gap-4 flex-wrap border-b border-surface">
-      <div class="flex items-end gap-5 flex-1 min-w-64" role="tablist">
-        <button
-          v-for="item in tabs"
-          :key="item.key"
-          type="button"
-          role="tab"
-          :aria-selected="tab === item.key"
-          class="flex items-center gap-2 pb-3 -mb-px border-b-2 text-base font-semibold transition-colors"
-          :class="
-            tab === item.key
-              ? 'border-primary text-color'
-              : 'border-transparent text-muted-color hover:text-color'
-          "
-          :data-test-id="`landing-tab-${item.key}`"
-          @click="tab = item.key"
-        >
-          {{ item.label }}
-          <span class="text-xs font-semibold rounded-full px-2 py-0.5 bg-emphasis text-muted-color">
-            {{ item.count }}
-          </span>
-        </button>
-      </div>
+    <div class="w-full max-w-7xl mx-auto flex flex-col gap-4" data-test-id="landing">
+      <div class="flex items-end gap-4 flex-wrap border-b border-surface">
+        <div class="flex items-end gap-5 flex-1 min-w-64" role="tablist">
+          <button
+            v-for="item in tabs"
+            :key="item.key"
+            type="button"
+            role="tab"
+            :aria-selected="tab === item.key"
+            class="flex items-center gap-2 pb-3 -mb-px border-b-2 text-base font-semibold transition-colors"
+            :class="
+              tab === item.key
+                ? 'border-primary text-color'
+                : 'border-transparent text-muted-color hover:text-color'
+            "
+            :data-test-id="`landing-tab-${item.key}`"
+            @click="tab = item.key"
+          >
+            {{ item.label }}
+            <span
+              class="text-xs font-semibold rounded-full px-2 py-0.5 bg-emphasis text-muted-color"
+            >
+              {{ item.count }}
+            </span>
+          </button>
+        </div>
 
-      <Button
-        :label="$t('project.console.landing.globalAdmin')"
-        icon="pi pi-cog"
-        size="small"
-        severity="secondary"
-        variant="text"
-        class="mb-2"
-        data-test-id="landing-global-admin"
-        @click="router.push('/admin')"
-      />
-      <Button
-        v-if="tab === 'projects'"
-        :label="$t('project.console.landing.add')"
-        icon="pi pi-plus"
-        size="small"
-        severity="contrast"
-        class="mb-2"
-        data-test-id="landing-add"
-        @click="openCreate"
-      />
-    </div>
-
-    <p class="text-sm text-muted-color max-w-2xl">
-      {{ $t(`project.console.landing.blurb.${tab}`) }}
-    </p>
-
-    <template v-if="tab === 'projects'">
-      <div class="flex items-center gap-3 flex-wrap">
-        <ScopeSegment v-model="scope" :options="scopeOptions" />
-        <span class="flex-1" />
-        <span class="text-xs text-muted-color">
-          {{ $t('project.console.landing.showing', { count: projects.length }) }}
-        </span>
-      </div>
-
-      <div v-if="loading" class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        <div v-for="n in 3" :key="n" class="h-44 rounded-xl bg-emphasis animate-pulse" />
-      </div>
-
-      <CEmptyState v-else-if="!projects.length" data-test-id="landing-empty">
-        {{ $t('project.console.landing.empty') }}
-      </CEmptyState>
-
-      <div
-        v-if="!loading"
-        class="grid gap-4 md:grid-cols-2 xl:grid-cols-3"
-        data-test-id="project-grid"
-      >
-        <ProjectCard
-          v-for="p in projects"
-          :key="p.projectID"
-          :project="p"
-          :members="store.membersFor(p)"
-          @open="openProject"
-          @edit="openEdit"
+        <Button
+          :label="$t('project.console.landing.globalAdmin')"
+          icon="pi pi-cog"
+          size="small"
+          severity="secondary"
+          variant="text"
+          class="mb-2"
+          data-test-id="landing-global-admin"
+          @click="router.push('/admin')"
         />
-
-        <button
-          type="button"
-          class="min-h-44 flex flex-col items-start justify-center gap-2 p-4 rounded-xl border border-dashed border-surface text-left hover:bg-surface transition-colors"
-          data-test-id="landing-add-card"
-          @click="openCreate"
-        >
-          <span class="w-8 h-8 rounded-lg grid place-items-center bg-emphasis text-color">
-            <i class="pi pi-plus" />
-          </span>
-          <span class="text-base font-semibold text-color">
-            {{ $t('project.console.landing.add') }}
-          </span>
-          <span class="text-sm text-muted-color max-w-60">
-            {{ $t('project.console.landing.addHint') }}
-          </span>
-        </button>
       </div>
-    </template>
 
-    <div v-else class="bg-surface border border-surface rounded-xl overflow-hidden">
-      <div class="flex items-center gap-3 px-4 py-3 border-b border-surface bg-emphasis">
-        <span class="flex-1 text-sm font-semibold text-color">
-          {{ $t('project.console.members.title') }}
-        </span>
-      </div>
-      <DataTable :value="store.orgMembers" data-test-id="members-table">
-        <Column :header="$t('project.console.members.columns.name')">
-          <template #body="{ data }">
-            <div class="flex items-center gap-3">
-              <Avatar :label="initials(data.name)" shape="circle" size="small" />
-              <div class="min-w-0">
-                <div class="text-sm font-medium text-color">
-                  {{ data.name }}
-                  <span v-if="data.id === store.currentUserID" class="text-muted-color">
-                    · {{ $t('project.console.members.you') }}
-                  </span>
-                </div>
-                <div class="text-xs text-muted-color">{{ data.email }}</div>
-              </div>
+      <p class="text-sm text-muted-color max-w-2xl">
+        {{ $t(`project.console.landing.blurb.${tab}`) }}
+      </p>
+
+      <template v-if="tab === 'projects'">
+        <div class="flex flex-col gap-2">
+          <div
+            class="flex flex-wrap items-center justify-between gap-3"
+            data-test-id="landing-toolbar"
+          >
+            <Button
+              :label="$t('project.console.landing.add')"
+              icon="pi pi-plus"
+              size="small"
+              data-test-id="landing-add"
+              @click="openCreate"
+            />
+            <div class="flex-1 flex items-center justify-end gap-2 min-w-0">
+              <ScopeSegment v-model="scope" :options="scopeOptions" />
+              <CInputSearch
+                v-model="query"
+                :placeholder="$t('project.list.searchPlaceholder')"
+                size="small"
+                class="flex-1 min-w-0 max-w-xl"
+                data-test-id="landing-search"
+              />
             </div>
-          </template>
-        </Column>
-        <Column :header="$t('project.console.members.columns.role')">
-          <template #body="{ data }">
-            {{ data.roles.map(roleLabel).join(', ') }}
-          </template>
-        </Column>
-        <Column :header="$t('project.console.members.columns.projects')">
-          <template #body="{ data }">{{ data.projects }}</template>
-        </Column>
-        <Column :header="$t('project.console.members.columns.status')">
-          <template #body="{ data }">
-            <StatusPill :tone="data.suspended ? 'suspended' : 'live'">
-              {{ $t(`project.console.members.status.${data.suspended ? 'suspended' : 'active'}`) }}
-            </StatusPill>
-          </template>
-        </Column>
-      </DataTable>
+          </div>
+          <div class="text-xs text-muted-color text-right">
+            {{ $t('project.console.landing.showing', { count: projects.length }) }}
+          </div>
+        </div>
+
+        <div v-if="loading" class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <div v-for="n in 3" :key="n" class="h-44 rounded-xl bg-emphasis animate-pulse" />
+        </div>
+
+        <CEmptyState v-else-if="!projects.length" data-test-id="landing-empty">
+          {{ $t('project.console.landing.empty') }}
+        </CEmptyState>
+
+        <div
+          v-if="!loading"
+          class="grid gap-4 md:grid-cols-2 xl:grid-cols-3"
+          data-test-id="project-grid"
+        >
+          <ProjectCard
+            v-for="p in projects"
+            :key="p.projectID"
+            :project="p"
+            :members="store.membersFor(p)"
+            @open="openProject"
+            @edit="openEdit"
+          />
+        </div>
+      </template>
+
+      <div v-else class="bg-surface border border-surface rounded-xl overflow-hidden">
+        <div class="flex items-center gap-3 px-4 py-3 border-b border-surface bg-emphasis">
+          <span class="flex-1 text-sm font-semibold text-color">
+            {{ $t('project.console.members.title') }}
+          </span>
+        </div>
+        <DataTable :value="store.orgMembers" data-test-id="members-table">
+          <Column :header="$t('project.console.members.columns.name')">
+            <template #body="{ data }">
+              <div class="flex items-center gap-3">
+                <Avatar :label="initials(data.name)" shape="circle" size="small" />
+                <div class="min-w-0">
+                  <div class="text-sm font-medium text-color">
+                    {{ data.name }}
+                    <span v-if="data.id === store.currentUserID" class="text-muted-color">
+                      · {{ $t('project.console.members.you') }}
+                    </span>
+                  </div>
+                  <div class="text-xs text-muted-color">{{ data.email }}</div>
+                </div>
+              </div>
+            </template>
+          </Column>
+          <Column :header="$t('project.console.members.columns.role')">
+            <template #body="{ data }">
+              {{ data.roles.map(roleLabel).join(', ') }}
+            </template>
+          </Column>
+          <Column :header="$t('project.console.members.columns.projects')">
+            <template #body="{ data }">{{ data.projects }}</template>
+          </Column>
+          <Column :header="$t('project.console.members.columns.status')">
+            <template #body="{ data }">
+              <StatusPill :tone="data.suspended ? 'suspended' : 'live'">
+                {{
+                  $t(`project.console.members.status.${data.suspended ? 'suspended' : 'active'}`)
+                }}
+              </StatusPill>
+            </template>
+          </Column>
+        </DataTable>
+      </div>
     </div>
   </CViewContainer>
 
@@ -154,7 +153,7 @@
         ? $t('project.console.newProject.editTitle')
         : $t('project.console.newProject.title')
     "
-    :style="{ width: '32rem' }"
+    :style="{ width: '36rem' }"
     data-test-id="project-dialog"
   >
     <div class="flex flex-col gap-4">
@@ -180,6 +179,19 @@
           auto-resize
           data-test-id="project-description"
         />
+      </div>
+      <div class="flex flex-col gap-1">
+        <span class="text-sm font-medium">{{ $t('project.console.newProject.icon') }}</span>
+        <IconPicker
+          v-model="dialog.icon"
+          :icons="PROJECT_ICONS"
+          :color="dialog.color"
+          test-id="project-icon"
+        />
+      </div>
+      <div class="flex flex-col gap-1">
+        <span class="text-sm font-medium">{{ $t('project.console.newProject.color') }}</span>
+        <ColorPicker v-model="dialog.color" :allow-none="false" test-id="project-color" />
       </div>
     </div>
     <template #footer>
@@ -210,14 +222,23 @@ import { computed, inject, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import ProjectCard from '../components/ProjectCard.vue'
+import ColorPicker from '../components/shared/ColorPicker.vue'
+import IconPicker from '../components/shared/IconPicker.vue'
 import ScopeSegment from '../components/ScopeSegment.vue'
 import StatusPill from '../components/StatusPill.vue'
+import {
+  DEFAULT_PROJECT_COLOR,
+  DEFAULT_PROJECT_ICON,
+  PROJECT_ICONS,
+  projectColor,
+  projectIcon,
+} from '../config/projects'
 import { useConsoleStore } from '../stores/console'
 
 // The landing: every project chain the user can reach, as cards scoped to
 // mine / all, and everyone holding a role on one. Opening a card enters the
 // shell on that chain's head; a new project starts empty on Setup.
-const { CViewContainer, CEmptyState } = components
+const { CViewContainer, CEmptyState, CInputSearch } = components
 
 const router = useRouter()
 const { t, te } = useI18n()
@@ -270,7 +291,16 @@ const scopeOptions = computed(() =>
   })),
 )
 
-const projects = computed(() => store.scopedProjects)
+const query = ref('')
+
+// The scoped projects whose name or description holds the search text.
+const projects = computed(() => {
+  const q = query.value.trim().toLowerCase()
+  if (!q) return store.scopedProjects
+  return store.scopedProjects.filter(p =>
+    `${p.name || ''} ${p.meta?.description || ''}`.toLowerCase().includes(q),
+  )
+})
 
 const initials = name =>
   String(name || '')
@@ -288,10 +318,26 @@ const roleLabel = preset =>
 const openProject = project =>
   router.push({ name: 'project.open', params: { projectId: project.projectID } })
 
-const dialog = reactive({ visible: false, id: null, name: '', description: '', saving: false })
+const dialog = reactive({
+  visible: false,
+  id: null,
+  name: '',
+  description: '',
+  icon: DEFAULT_PROJECT_ICON,
+  color: DEFAULT_PROJECT_COLOR,
+  saving: false,
+})
 
 const openCreate = () => {
-  Object.assign(dialog, { visible: true, id: null, name: '', description: '', saving: false })
+  Object.assign(dialog, {
+    visible: true,
+    id: null,
+    name: '',
+    description: '',
+    icon: DEFAULT_PROJECT_ICON,
+    color: DEFAULT_PROJECT_COLOR,
+    saving: false,
+  })
 }
 
 const openEdit = project => {
@@ -300,6 +346,8 @@ const openEdit = project => {
     id: project.projectID,
     name: project.name,
     description: project.meta.description || '',
+    icon: projectIcon(project),
+    color: projectColor(project),
     saving: false,
   })
 }
@@ -307,7 +355,12 @@ const openEdit = project => {
 const submit = async () => {
   if (!dialog.name || dialog.saving) return
   dialog.saving = true
-  const payload = { name: dialog.name, description: dialog.description }
+  const payload = {
+    name: dialog.name,
+    description: dialog.description,
+    icon: dialog.icon,
+    color: dialog.color,
+  }
   try {
     if (dialog.id) {
       await store.update(dialog.id, payload)

@@ -192,10 +192,13 @@ export const useConsoleStore = defineStore('project-console', () => {
     return project
   }
 
-  async function create({ name, description = '' }) {
+  // The icon and colour a project is shown with, when they were chosen.
+  const look = (icon, color) => ({ ...(icon ? { icon } : {}), ...(color ? { color } : {}) })
+
+  async function create({ name, description = '', icon = '', color = '' }) {
     const raw = await $SystemAPI.projectCreate({
       status: 'draft',
-      meta: { short: name.trim(), description: description.trim() },
+      meta: { short: name.trim(), description: description.trim(), ...look(icon, color) },
     })
     const project = absorb(raw)
     heads.value.unshift(project)
@@ -203,7 +206,7 @@ export const useConsoleStore = defineStore('project-console', () => {
     return project
   }
 
-  async function update(id, { name, description = '' }) {
+  async function update(id, { name, description = '', icon = '', color = '' }) {
     const p = byId.value[String(id)]
     const raw = await $SystemAPI.projectUpdate({
       projectID: p.projectID,
@@ -212,7 +215,12 @@ export const useConsoleStore = defineStore('project-console', () => {
       config: p.config,
       labels: p.labels,
       updatedAt: p.updatedAt,
-      meta: { ...p.meta, short: name.trim(), description: description.trim() },
+      meta: {
+        ...p.meta,
+        short: name.trim(),
+        description: description.trim(),
+        ...look(icon, color),
+      },
     })
     return absorb(raw)
   }

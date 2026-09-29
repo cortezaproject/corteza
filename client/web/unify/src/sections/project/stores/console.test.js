@@ -145,6 +145,12 @@ describe('useConsoleStore', () => {
     })
     expect(project.name).toBe('Fleet')
     expect(store.heads[0].projectID).toBe('5')
+
+    await store.create({ name: 'Depot', icon: 'pi pi-truck', color: 'orange' })
+    expect(api.projectCreate).toHaveBeenLastCalledWith({
+      status: 'draft',
+      meta: { short: 'Depot', description: '', icon: 'pi pi-truck', color: 'orange' },
+    })
   })
 
   // Name and description live in meta; the rest of it rides along untouched.

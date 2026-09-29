@@ -3,9 +3,9 @@
     <span v-if="project" class="flex items-center gap-3 min-w-0" data-test-id="topbar-project">
       <span
         class="w-9 h-9 rounded-lg grid place-items-center shrink-0 text-base"
-        :class="hue('blue').solid"
+        :class="projectTile(project)"
       >
-        <i class="pi pi-folder" />
+        <i :class="projectIcon(project)" />
       </span>
       <span class="flex flex-col items-start gap-0.5 min-w-0">
         <span class="max-w-60 truncate text-lg font-semibold leading-tight text-color">
@@ -146,9 +146,9 @@ import SectionNav from '../components/SectionNav.vue'
 import StageBar from '../components/StageBar.vue'
 import StatusPill from '../components/StatusPill.vue'
 import TopbarActions from '../components/TopbarActions.vue'
-import { hue } from '../config/palette'
 import { useViewMode } from '../composables/useViewMode'
 import { sectionBody, sectionHasViews } from '../config/sectionBodies'
+import { projectIcon, projectTile } from '../config/projects'
 import { STAGES, stageByKey } from '../config/stages'
 import {
   landingFor,

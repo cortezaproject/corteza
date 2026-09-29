@@ -6,7 +6,7 @@
   >
     <div class="flex items-start gap-3">
       <span class="w-10 h-10 rounded-lg grid place-items-center shrink-0 text-lg" :class="tile">
-        <i class="pi pi-folder" />
+        <i :class="projectIcon(project)" />
       </span>
       <div class="flex-1 min-w-0">
         <div class="text-base font-semibold leading-tight text-color truncate">
@@ -62,7 +62,7 @@
 <script setup>
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { hue } from '../config/palette'
+import { projectIcon, projectTile } from '../config/projects'
 import { versionLabel } from '../stores/console'
 import { relativeTime } from '../utils/time'
 import StatusPill from './StatusPill.vue'
@@ -97,7 +97,7 @@ const statusLabel = computed(() => {
   return tone.value === 'live' ? `${label} ${versionLabel(props.project)}` : label
 })
 
-const tile = hue('blue').solid
+const tile = computed(() => projectTile(props.project))
 
 const initials = name =>
   String(name || '')
