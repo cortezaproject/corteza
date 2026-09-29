@@ -9,6 +9,7 @@ import (
 	"github.com/crusttech/human/server/pkg/auth"
 	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/crusttech/human/server/pkg/mcpkit/toolkit"
+	"github.com/crusttech/human/server/system/agentic/projectlink"
 	"github.com/crusttech/human/server/system/agentic/runtime"
 	sysService "github.com/crusttech/human/server/system/service"
 	sysTypes "github.com/crusttech/human/server/system/types"
@@ -90,9 +91,10 @@ func (h *agentHandler) lookup(ctx context.Context, req mcp.CallToolRequest) (*mc
 	}
 
 	f := sysTypes.AgentFilter{
-		Query:  toolkit.Str(args, "query"),
-		Handle: toolkit.Str(args, "handle"),
-		Status: toolkit.Str(args, "status"),
+		ProjectID: projectlink.From(ctx),
+		Query:     toolkit.Str(args, "query"),
+		Handle:    toolkit.Str(args, "handle"),
+		Status:    toolkit.Str(args, "status"),
 	}
 	if toolkit.Bool(args, "includeDeleted") {
 		f.Deleted = filter.StateInclusive
@@ -126,8 +128,9 @@ func (h *agentHandler) create(ctx context.Context, req mcp.CallToolRequest) (*mc
 	}
 
 	a := &sysTypes.Agent{
-		Handle: toolkit.Str(args, "handle"),
-		Status: toolkit.Str(args, "status"),
+		ProjectID: projectlink.From(ctx),
+		Handle:    toolkit.Str(args, "handle"),
+		Status:    toolkit.Str(args, "status"),
 	}
 
 	if err = applyAgentSections(a, args); err != nil {

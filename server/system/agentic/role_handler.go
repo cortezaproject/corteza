@@ -9,6 +9,7 @@ import (
 	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/crusttech/human/server/pkg/mcpkit/toolkit"
 	"github.com/crusttech/human/server/pkg/rbac"
+	"github.com/crusttech/human/server/system/agentic/projectlink"
 	sysService "github.com/crusttech/human/server/system/service"
 	sysTypes "github.com/crusttech/human/server/system/types"
 	"github.com/mark3labs/mcp-go/mcp"
@@ -80,9 +81,10 @@ func (h *roleHandler) lookup(ctx context.Context, req mcp.CallToolRequest) (*mcp
 	}
 
 	f := sysTypes.RoleFilter{
-		Query:  toolkit.Str(args, "query"),
-		Name:   toolkit.Str(args, "name"),
-		Handle: toolkit.Str(args, "handle"),
+		ProjectID: projectlink.From(ctx),
+		Query:     toolkit.Str(args, "query"),
+		Name:      toolkit.Str(args, "name"),
+		Handle:    toolkit.Str(args, "handle"),
 	}
 
 	if toolkit.Bool(args, "includeDeleted") {
@@ -175,9 +177,10 @@ func (h *roleHandler) create(ctx context.Context, req mcp.CallToolRequest) (*mcp
 	// without a description failed at the store with a constraint violation
 	// rather than anything a caller could act on.
 	r := &sysTypes.Role{
-		Name:   name,
-		Handle: toolkit.Str(args, "handle"),
-		Meta:   &sysTypes.RoleMeta{Description: toolkit.Str(args, "description")},
+		ProjectID: projectlink.From(ctx),
+		Name:      name,
+		Handle:    toolkit.Str(args, "handle"),
+		Meta:      &sysTypes.RoleMeta{Description: toolkit.Str(args, "description")},
 	}
 
 	r, err = sysService.DefaultRole.Create(ctx, r)

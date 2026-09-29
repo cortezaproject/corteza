@@ -1,0 +1,410 @@
+package agentic
+
+import (
+	"context"
+	"fmt"
+	"slices"
+	"sort"
+	"strconv"
+	"strings"
+
+	autoAgentic "github.com/crusttech/human/server/automation/agentic"
+	cmpAgentic "github.com/crusttech/human/server/compose/agentic"
+	hmcp "github.com/crusttech/human/server/pkg/mcpkit"
+	"github.com/crusttech/human/server/pkg/mcpkit/toolkit"
+	"github.com/crusttech/human/server/system/agentic/projectlink"
+	sysTypes "github.com/crusttech/human/server/system/types"
+	"github.com/mark3labs/mcp-go/mcp"
+	"github.com/mark3labs/mcp-go/server"
+)
+
+// Project-scoped build tools: system_project_<kind>_<verb>, one per existing
+// build tool, generated from that tool's own declaration and handler. A variant
+// takes a required projectID where its source takes a namespace, and cannot
+// place what it builds outside the project:
+//
+//   - a compose resource belongs to the project through its namespace, so the
+//     project's namespace is passed as the source's `namespace`;
+//   - an agent, chatbot, role or TAQ carries a ProjectID column, so the project
+//     travels on the context (projectlink) for the source handler to stamp on
+//     what it creates and to narrow a listing by, and every reference argument
+//     is resolved inside the project and handed on as an ID.
+//
+// A read loads the project; anything else requires it to be a draft.
+
+// projectBuildAgents is the agent service the compose module handler takes, to
+// drop a deleted module from agents' scope.
+type projectBuildAgents interface {
+	Search(ctx context.Context, f sysTypes.AgentFilter) (sysTypes.AgentSet, sysTypes.AgentFilter, error)
+	Update(ctx context.Context, upd *sysTypes.Agent) (*sysTypes.Agent, error)
+}
+
+// buildRef resolves a reference argument to the ID of a resource the project
+// owns, refusing one that belongs elsewhere.
+type buildRef func(ctx context.Context, projectID uint64, ref string) (uint64, error)
+
+// buildSource is one source tool and what its variant checks.
+type buildSource struct {
+	name string
+
+	// refs are the arguments naming a resource the project must own.
+	refs []string
+
+	// run marks a tool that executes the resource. The project is checked but
+	// not carried on the context: what runs is not building the project.
+	run bool
+}
+
+// buildKind groups the sources of one resource. resolve is nil for a compose
+// kind, which is confined by its namespace alone.
+type buildKind struct {
+	resolve buildRef
+	sources []buildSource
+}
+
+func src(name string, refs ...string) buildSource { return buildSource{name: name, refs: refs} }
+
+func runSrc(name string, refs ...string) buildSource {
+	return buildSource{name: name, refs: refs, run: true}
+}
+
+// projectBuildKinds is every tool that gets a project variant.
+//
+// Left out: compose_namespace_* (the project owns its namespace),
+// compose_page_block_schema (takes no namespace; the project group lists it
+// as it is), workflows and their triggers (WorkflowFilter and TriggerFilter
+// carry no ProjectID, so a project's workflows cannot be listed), and
+// permissions (a rule's resource can name anything on the instance).
+var projectBuildKinds = []buildKind{
+	{sources: []buildSource{
+		src("compose_module_lookup"), src("compose_module_create"), src("compose_module_update"),
+		src("compose_module_delete"), src("compose_module_undelete"),
+	}},
+	{sources: []buildSource{
+		src("compose_page_lookup"), src("compose_page_create"), src("compose_page_update"),
+		src("compose_page_delete"), src("compose_page_undelete"), src("compose_page_reorder"),
+		src("compose_page_remove_blocks"),
+	}},
+	{sources: []buildSource{
+		src("compose_page_layout_lookup"), src("compose_page_layout_create"),
+		src("compose_page_layout_update"), src("compose_page_layout_delete"),
+	}},
+	{sources: []buildSource{
+		src("compose_chart_lookup"), src("compose_chart_create"), src("compose_chart_update"),
+		src("compose_chart_delete"), src("compose_chart_undelete"),
+	}},
+	{sources: []buildSource{
+		src("compose_record_lookup"), src("compose_record_report"), src("compose_record_draft"),
+		src("compose_record_create"), src("compose_record_update"), src("compose_record_delete"),
+		src("compose_record_undelete"),
+	}},
+	{resolve: agentInProject, sources: []buildSource{
+		src("system_agent_lookup", "agent"), src("system_agent_create"), src("system_agent_update", "agent"),
+		src("system_agent_delete", "agent"), src("system_agent_undelete", "agentID"),
+		runSrc("system_agent_exec", "agent"),
+	}},
+	{resolve: chatbotInProject, sources: []buildSource{
+		src("system_chatbot_lookup", "chatbot"), src("system_chatbot_create"),
+		src("system_chatbot_update", "chatbot"), src("system_chatbot_delete", "chatbot"),
+		src("system_chatbot_undelete", "chatbotID"), src("system_chatbot_regenerate_key", "chatbot"),
+	}},
+	{resolve: roleInProject, sources: []buildSource{
+		src("system_role_lookup", "role"), src("system_role_create"), src("system_role_update", "role"),
+		src("system_role_delete", "role"), src("system_role_undelete", "roleID"),
+		src("system_role_archive", "role"), src("system_role_unarchive", "role"),
+		src("system_role_member_list", "role"), src("system_role_member_add", "role"),
+		src("system_role_member_remove", "role"), src("system_role_clone_rules", "role", "targetRole"),
+	}},
+	{resolve: taqInProject, sources: []buildSource{
+		src("automation_taq_lookup", "taq"), src("automation_taq_create"), src("automation_taq_update", "taq"),
+		src("automation_taq_delete", "taq", "taqID"), src("automation_taq_undelete", "taqID"),
+		runSrc("automation_taq_exec", "taq"), src("automation_taq_executions", "taq"),
+		src("automation_taq_execution_trace", "taq"),
+	}},
+}
+
+const (
+	scopedByNamespace = "Scoped to a project: resolves the project's namespace and links what it creates to the project."
+	scopedByColumn    = "Scoped to a project: links what it creates to the project and refuses anything the project does not own."
+
+	projectIDParam = "ID of the project, as a string. Only a draft project can be changed; reads work on any revision."
+)
+
+// ProjectBuildHandler registers the project variant of every build tool.
+//
+// The source handlers are constructed against a registrar that captures their
+// declarations instead of registering them; the originals are registered by
+// their own constructors in boot.
+func ProjectBuildHandler(reg toolRegistrar, agents projectBuildAgents) {
+	sources := buildSources(reg, agents)
+
+	for _, k := range projectBuildKinds {
+		for _, s := range k.sources {
+			c, ok := sources.tools[s.name]
+			if !ok {
+				panic(fmt.Sprintf("mcp: project build source %q is not registered", s.name))
+			}
+			tool := projectBuildTool(c.tool, k.resolve != nil)
+			reg.RegisterTool(tool, c.title, projectBuildHandler(tool, c, s, k.resolve), c.opts...)
+		}
+	}
+}
+
+// buildSources constructs every source handler against a capture.
+func buildSources(reg toolRegistrar, agents projectBuildAgents) *buildCapture {
+	sources := newBuildCapture(reg)
+
+	cmpAgentic.ModuleHandler(sources, agents)
+	cmpAgentic.PageHandler(sources)
+	cmpAgentic.PageLayoutHandler(sources)
+	cmpAgentic.ChartHandler(sources)
+	cmpAgentic.RecordHandler(sources)
+	autoAgentic.TAQHandler(sources)
+	AgentHandler(sources)
+	ChatbotHandler(sources)
+	RoleHandler(sources)
+
+	return sources
+}
+
+// projectBuildName is the variant's name: the source's resource and verb under
+// system_project_.
+func projectBuildName(source string) string {
+	_, rest, _ := strings.Cut(source, "_")
+	return "system_project_" + rest
+}
+
+// projectBuildTool derives the variant's declaration from the source's. Every
+// map it changes is copied: the source's are shared with the registry.
+func projectBuildTool(t mcp.Tool, linked bool) mcp.Tool {
+	out := t
+	out.Name = projectBuildName(t.Name)
+
+	props := make(map[string]any, len(t.InputSchema.Properties)+1)
+	for k, v := range t.InputSchema.Properties {
+		props[k] = v
+	}
+	if _, clash := props["projectID"]; clash {
+		panic(fmt.Sprintf("mcp: project build source %q already takes a projectID", t.Name))
+	}
+	_, byNamespace := props["namespace"]
+	delete(props, "namespace")
+	props["projectID"] = map[string]any{"type": "string", "description": projectIDParam}
+	out.InputSchema.Properties = props
+
+	required := []string{"projectID"}
+	for _, r := range t.InputSchema.Required {
+		if r != "namespace" {
+			required = append(required, r)
+		}
+	}
+	out.InputSchema.Required = required
+
+	scoped := scopedByColumn
+	if byNamespace || !linked {
+		scoped = scopedByNamespace
+	}
+	out.Description = insertAfterSummary(t.Description, scoped)
+
+	if t.Meta != nil {
+		meta := *t.Meta
+		meta.AdditionalFields = make(map[string]any, len(t.Meta.AdditionalFields))
+		for k, v := range t.Meta.AdditionalFields {
+			meta.AdditionalFields[k] = v
+		}
+		out.Meta = &meta
+	}
+	hmcp.InGroup(hmcp.GroupProject)(&out)
+
+	return out
+}
+
+// insertAfterSummary places s after the description's first sentence. The
+// listing summarises a tool to that sentence, so it stays the source's own.
+func insertAfterSummary(desc, s string) string {
+	desc = strings.TrimSpace(desc)
+	cut := summaryEnd(desc)
+	head, tail := desc[:cut], desc[cut:]
+	if strings.HasPrefix(tail, "\n") {
+		return head + "\n" + s + tail
+	}
+	return head + " " + s + tail
+}
+
+// summaryEnd is where the listing's summary of desc ends: the first line
+// break, or the first full stop that is not an abbreviation's.
+func summaryEnd(desc string) int {
+	for i := 0; i < len(desc)-1; i++ {
+		if desc[i] == '\n' {
+			return i
+		}
+		if desc[i] != '.' || desc[i+1] != ' ' {
+			continue
+		}
+		word := desc[:i]
+		if j := strings.LastIndexAny(word, " ("); j >= 0 {
+			word = word[j+1:]
+		}
+		if summaryAbbreviations[strings.ToLower(word)] {
+			continue
+		}
+		return i + 1
+	}
+	return len(desc)
+}
+
+var summaryAbbreviations = map[string]bool{
+	"e.g": true, "i.e": true, "etc": true, "cf": true, "vs": true, "no": true,
+}
+
+// projectBuildHandler loads the project, confines the call to it and hands it
+// to the source handler.
+func projectBuildHandler(tool mcp.Tool, c capturedTool, s buildSource, resolve buildRef) server.ToolHandlerFunc {
+	write := hmcp.RiskOf(tool) != hmcp.RiskRead
+	_, byNamespace := c.tool.InputSchema.Properties["namespace"]
+	nsRequired := slices.Contains(c.tool.InputSchema.Required, "namespace")
+
+	return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+		args, err := toolkit.Args(req)
+		if err != nil {
+			return nil, err
+		}
+
+		// The transport refuses undeclared arguments; an in-process call does
+		// not pass through it, and a key the source reads but the variant does
+		// not declare (a namespace, a second name for a reference) would bypass
+		// what is checked here.
+		if err = declaredOnly(tool, args); err != nil {
+			return nil, err
+		}
+
+		projectID, err := toolkit.ReqID(args, "projectID")
+		if err != nil {
+			return nil, err
+		}
+
+		var p *sysTypes.Project
+		if write {
+			p, err = requireDraftProject(ctx, projectID)
+		} else if p, err = findProject(ctx, projectID); err != nil {
+			err = toolkit.Errf("project lookup", err)
+		}
+		if err != nil {
+			return nil, err
+		}
+
+		fwd := make(map[string]any, len(args))
+		for k, v := range args {
+			if k != "projectID" {
+				fwd[k] = v
+			}
+		}
+
+		if byNamespace {
+			switch {
+			case p.Config.NamespaceID != 0:
+				fwd["namespace"] = strconv.FormatUint(p.Config.NamespaceID, 10)
+			case nsRequired:
+				return nil, fmt.Errorf("project %s has no namespace to build in", projectName(p))
+			}
+		}
+
+		for _, key := range s.refs {
+			ref, err := toolkit.Ref(fwd, key)
+			if err != nil {
+				return nil, err
+			}
+			if ref == "" {
+				continue
+			}
+			id, err := resolve(ctx, p.ID, ref)
+			if err != nil {
+				return nil, err
+			}
+			fwd[key] = strconv.FormatUint(id, 10)
+		}
+
+		if resolve != nil && !s.run {
+			ctx = projectlink.With(ctx, p.ID)
+		}
+
+		req.Params.Name = c.tool.Name
+		req.Params.Arguments = fwd
+		return c.handler(ctx, req)
+	}
+}
+
+func declaredOnly(tool mcp.Tool, args map[string]any) error {
+	var unknown []string
+	for k := range args {
+		if _, ok := tool.InputSchema.Properties[k]; !ok {
+			unknown = append(unknown, fmt.Sprintf("%q", k))
+		}
+	}
+	if len(unknown) == 0 {
+		return nil
+	}
+	sort.Strings(unknown)
+	return fmt.Errorf("%s does not take %s", tool.Name, strings.Join(unknown, ", "))
+}
+
+// ownedBy refuses a resource the project does not own.
+func ownedBy(kind string, id, owner, projectID uint64) (uint64, error) {
+	if owner != projectID {
+		return 0, fmt.Errorf(
+			"%s %d does not belong to project %d; project tools act only on what the project owns",
+			kind, id, projectID,
+		)
+	}
+	return id, nil
+}
+
+// buildCapture is the registrar the source handlers are built against. It keeps
+// each declaration and handler, and answers the registry questions a handler
+// asks at call time (the agent handler checks tool names) from the real one.
+// Where the real one cannot answer, every name and group passes, which is what
+// the handler does with a registrar it cannot ask.
+type buildCapture struct {
+	reg   toolRegistrar
+	tools map[string]capturedTool
+}
+
+type capturedTool struct {
+	tool    mcp.Tool
+	title   string
+	handler server.ToolHandlerFunc
+	opts    []hmcp.RegisterOption
+}
+
+func newBuildCapture(reg toolRegistrar) *buildCapture {
+	return &buildCapture{reg: reg, tools: map[string]capturedTool{}}
+}
+
+func (b *buildCapture) RegisterTool(tool mcp.Tool, title string, handler server.ToolHandlerFunc, opts ...hmcp.RegisterOption) {
+	b.tools[tool.Name] = capturedTool{tool: tool, title: title, handler: handler, opts: opts}
+}
+
+// RegisterUIResource is a no-op: the originals register the resources, and a
+// variant's tool points at the same one.
+func (b *buildCapture) RegisterUIResource(hmcp.UIResource) {}
+
+func (b *buildCapture) HasTool(name string) bool {
+	if k, ok := b.reg.(knownTools); ok {
+		return k.HasTool(name)
+	}
+	return true
+}
+
+func (b *buildCapture) Tools() []mcp.Tool {
+	if k, ok := b.reg.(knownTools); ok {
+		return k.Tools()
+	}
+	return nil
+}
+
+func (b *buildCapture) ToolNamesIn(group, maxRisk string) []string {
+	if l, ok := b.reg.(groupLister); ok {
+		return l.ToolNamesIn(group, maxRisk)
+	}
+	return []string{group}
+}

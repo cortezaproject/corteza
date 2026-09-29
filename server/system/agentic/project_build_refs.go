@@ -1,0 +1,149 @@
+package agentic
+
+import (
+	"context"
+	"fmt"
+	"strconv"
+
+	autoService "github.com/crusttech/human/server/automation/service"
+	autoTypes "github.com/crusttech/human/server/automation/types"
+	"github.com/crusttech/human/server/pkg/filter"
+	"github.com/crusttech/human/server/pkg/mcpkit/toolkit"
+	sysService "github.com/crusttech/human/server/system/service"
+	sysTypes "github.com/crusttech/human/server/system/types"
+)
+
+// Reference resolution for the project build tools whose resource carries a
+// ProjectID. An ID is loaded and its project compared; a handle (or, for a
+// role, a name) is looked up inside the project only, so the same handle in
+// another project is never reached.
+
+// owned is what a resolver needs of a loaded resource.
+type owned struct {
+	id, projectID uint64
+}
+
+// inProject resolves ref to the ID of a resource project owns. byName is tried
+// in order for a non-numeric ref, each already narrowed to the project.
+func inProject(kind string, projectID uint64, ref string, byID func(uint64) (owned, error), byName ...func(string) ([]owned, error)) (uint64, error) {
+	if id, err := strconv.ParseUint(ref, 10, 64); err == nil && id > 0 {
+		o, err := byID(id)
+		if err != nil {
+			return 0, toolkit.Errf(kind+" lookup", err)
+		}
+		return ownedBy(kind, o.id, o.projectID, projectID)
+	}
+
+	for _, find := range byName {
+		set, err := find(ref)
+		if err != nil {
+			return 0, toolkit.Errf(kind+" lookup", err)
+		}
+		switch len(set) {
+		case 0:
+			continue
+		case 1:
+			return ownedBy(kind, set[0].id, set[0].projectID, projectID)
+		default:
+			return 0, fmt.Errorf("%q matches more than one %s in project %d; use the ID instead", ref, kind, projectID)
+		}
+	}
+
+	return 0, fmt.Errorf("no %s %q in project %d", kind, ref, projectID)
+}
+
+func agentInProject(ctx context.Context, projectID uint64, ref string) (uint64, error) {
+	return inProject("agent", projectID, ref,
+		func(id uint64) (owned, error) {
+			a, err := sysService.DefaultAgent.FindByID(ctx, id)
+			if err != nil {
+				return owned{}, err
+			}
+			return owned{a.ID, a.ProjectID}, nil
+		},
+		func(h string) ([]owned, error) {
+			set, _, err := sysService.DefaultAgent.Search(ctx, sysTypes.AgentFilter{
+				ProjectID: projectID, Handle: h, Paging: filter.Paging{Limit: 2},
+			})
+			out := make([]owned, 0, len(set))
+			for _, a := range set {
+				out = append(out, owned{a.ID, a.ProjectID})
+			}
+			return out, err
+		},
+	)
+}
+
+func chatbotInProject(ctx context.Context, projectID uint64, ref string) (uint64, error) {
+	return inProject("chatbot", projectID, ref,
+		func(id uint64) (owned, error) {
+			c, err := sysService.DefaultChatbot.FindByID(ctx, id)
+			if err != nil {
+				return owned{}, err
+			}
+			return owned{c.ID, c.ProjectID}, nil
+		},
+		func(h string) ([]owned, error) {
+			set, _, err := sysService.DefaultChatbot.Search(ctx, sysTypes.ChatbotFilter{
+				ProjectID: projectID, Handle: h, Paging: filter.Paging{Limit: 2},
+			})
+			out := make([]owned, 0, len(set))
+			for _, c := range set {
+				out = append(out, owned{c.ID, c.ProjectID})
+			}
+			return out, err
+		},
+	)
+}
+
+// roleInProject mirrors FindByAny — ID, then handle, then name — and, like it,
+// reaches archived and deleted roles, which unarchive and undelete act on.
+func roleInProject(ctx context.Context, projectID uint64, ref string) (uint64, error) {
+	search := func(f sysTypes.RoleFilter) ([]owned, error) {
+		f.ProjectID = projectID
+		f.Deleted = filter.StateInclusive
+		f.Archived = filter.StateInclusive
+		f.Paging = filter.Paging{Limit: 2}
+		set, _, err := sysService.DefaultRole.Search(ctx, f)
+		out := make([]owned, 0, len(set))
+		for _, r := range set {
+			out = append(out, owned{r.ID, r.ProjectID})
+		}
+		return out, err
+	}
+
+	return inProject("role", projectID, ref,
+		func(id uint64) (owned, error) {
+			r, err := sysService.DefaultRole.FindByID(ctx, id)
+			if err != nil {
+				return owned{}, err
+			}
+			return owned{r.ID, r.ProjectID}, nil
+		},
+		func(h string) ([]owned, error) { return search(sysTypes.RoleFilter{Handle: h}) },
+		func(n string) ([]owned, error) { return search(sysTypes.RoleFilter{Name: n}) },
+	)
+}
+
+// taqInProject reaches disabled TAQs by handle, as the TAQ tools do.
+func taqInProject(ctx context.Context, projectID uint64, ref string) (uint64, error) {
+	return inProject("TAQ", projectID, ref,
+		func(id uint64) (owned, error) {
+			t, err := autoService.DefaultNgAutomation.FindByID(ctx, id)
+			if err != nil {
+				return owned{}, err
+			}
+			return owned{t.ID, t.ProjectID}, nil
+		},
+		func(h string) ([]owned, error) {
+			set, _, err := autoService.DefaultNgAutomation.Search(ctx, autoTypes.NgAutomationFilter{
+				ProjectID: projectID, Handle: h, Disabled: filter.StateInclusive, Paging: filter.Paging{Limit: 2},
+			})
+			out := make([]owned, 0, len(set))
+			for _, t := range set {
+				out = append(out, owned{t.ID, t.ProjectID})
+			}
+			return out, err
+		},
+	)
+}

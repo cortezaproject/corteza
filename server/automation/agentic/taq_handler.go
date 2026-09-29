@@ -15,6 +15,7 @@ import (
 	"github.com/crusttech/human/server/pkg/id"
 	hmcp "github.com/crusttech/human/server/pkg/mcpkit"
 	"github.com/crusttech/human/server/pkg/mcpkit/toolkit"
+	"github.com/crusttech/human/server/system/agentic/projectlink"
 	"github.com/mark3labs/mcp-go/mcp"
 	"github.com/mark3labs/mcp-go/server"
 )
@@ -67,7 +68,7 @@ func (h *taqHandler) lookup(ctx context.Context, req mcp.CallToolRequest) (*mcp.
 
 	query := toolkit.Str(args, "query")
 
-	f := autoTypes.NgAutomationFilter{Query: query}
+	f := autoTypes.NgAutomationFilter{Query: query, ProjectID: projectlink.From(ctx)}
 	if toolkit.Bool(args, "includeDisabled") {
 		f.Disabled = filter.StateInclusive
 	}
@@ -185,7 +186,8 @@ func (h *taqHandler) create(ctx context.Context, req mcp.CallToolRequest) (*mcp.
 		// Enabled gates both trigger registration and exec, so a TAQ created
 		// without it could not even be tested. Default to live and say so in
 		// the description rather than hand back something inert.
-		Enabled: true,
+		Enabled:   true,
+		ProjectID: projectlink.From(ctx),
 	}
 	if v, present := toolkit.OptBool(args, "enabled"); present {
 		newTaq.Enabled = v

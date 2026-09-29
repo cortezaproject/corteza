@@ -8,6 +8,7 @@ import (
 
 	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/crusttech/human/server/pkg/mcpkit/toolkit"
+	"github.com/crusttech/human/server/system/agentic/projectlink"
 	sysService "github.com/crusttech/human/server/system/service"
 	sysTypes "github.com/crusttech/human/server/system/types"
 	"github.com/mark3labs/mcp-go/mcp"
@@ -85,8 +86,9 @@ func (h *chatbotHandler) lookup(ctx context.Context, req mcp.CallToolRequest) (*
 	}
 
 	f := sysTypes.ChatbotFilter{
-		Query:  toolkit.Str(args, "query"),
-		Handle: toolkit.Str(args, "handle"),
+		ProjectID: projectlink.From(ctx),
+		Query:     toolkit.Str(args, "query"),
+		Handle:    toolkit.Str(args, "handle"),
 	}
 	if toolkit.Bool(args, "includeDeleted") {
 		f.Deleted = filter.StateInclusive
@@ -160,6 +162,7 @@ func (h *chatbotHandler) create(ctx context.Context, req mcp.CallToolRequest) (*
 	}
 
 	c := &sysTypes.Chatbot{
+		ProjectID:  projectlink.From(ctx),
 		Name:       name,
 		Handle:     toolkit.Str(args, "handle"),
 		Enabled:    toolkit.Bool(args, "enabled"),
