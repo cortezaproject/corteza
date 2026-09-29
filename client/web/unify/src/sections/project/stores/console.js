@@ -23,6 +23,26 @@ export const toVersion = project => ({
   status: project.status,
 })
 
+// A version state's StatusPill tone and icon.
+export const VERSION_TONE = { active: 'live', draft: 'draft', archive: 'archive' }
+export const VERSION_ICON = { active: 'pi pi-bolt', draft: 'pi pi-pencil', archive: 'pi pi-inbox' }
+
+// Of a chain's versions (newest first): the live one, if any.
+export const liveVersion = versions => versions.find(v => v.state === 'active') || null
+
+// The version edited in the stage bar: the draft, else the newest.
+export const workingVersion = versions =>
+  versions.find(v => v.state === 'draft') || versions[0] || null
+
+// Where opening a project lands: Operations on the live version when there
+// is one, otherwise Setup on the working version.
+export const landingFor = versions => {
+  const live = liveVersion(versions)
+  if (live) return { id: live.id, stage: 'operations' }
+  const working = workingVersion(versions)
+  return working ? { id: working.id, stage: 'setup' } : null
+}
+
 // Manage nav badge → the category list it counts.
 const MANAGE_LISTS = {
   incidents: 'projectIncidentList',

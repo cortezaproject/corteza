@@ -13,6 +13,27 @@ const section = (key, icon, hue, group) => ({
   ...(group ? { group } : {}),
 })
 
+// Manage's sections, grouped: the monitors, the work categories and the
+// insights drawn from them. Operations shows the same list.
+const MANAGE_GROUPS = [
+  { key: 'monitor' },
+  { key: 'categories', labelKey: 'project.console.groups.categories' },
+  { key: 'reporting', labelKey: 'project.console.groups.insights' },
+]
+
+const MANAGE_SECTIONS = [
+  section('overview', 'pi-cloud', 'green', 'monitor'),
+  section('board', 'pi-th-large', 'indigo', 'monitor'),
+  section('activity', 'pi-history', 'purple', 'monitor'),
+  section('incidents', 'pi-exclamation-triangle', 'red', 'categories'),
+  section('features', 'pi-sparkles', 'blue', 'categories'),
+  section('privacy', 'pi-shield', 'purple', 'categories'),
+  section('tasks', 'pi-check-square', 'green', 'categories'),
+  section('reviews', 'pi-refresh', 'orange', 'categories'),
+  section('reports', 'pi-chart-bar', 'blue', 'reporting'),
+  section('backlog', 'pi-th-large', 'amber', 'reporting'),
+]
+
 export const STAGES = [
   {
     key: 'setup',
@@ -86,23 +107,8 @@ export const STAGES = [
     icon: 'pi pi-chart-line',
     hue: 'emerald',
     nav: 'groups',
-    groups: [
-      { key: 'monitor' },
-      { key: 'categories', labelKey: 'project.console.groups.categories' },
-      { key: 'reporting' },
-    ],
-    sections: [
-      section('overview', 'pi-gauge', 'green', 'monitor'),
-      section('board', 'pi-objects-column', 'indigo', 'monitor'),
-      section('activity', 'pi-history', 'violet', 'monitor'),
-      section('incidents', 'pi-exclamation-triangle', 'red', 'categories'),
-      section('features', 'pi-sparkles', 'blue', 'categories'),
-      section('privacy', 'pi-shield', 'purple', 'categories'),
-      section('tasks', 'pi-check-square', 'green', 'categories'),
-      section('reviews', 'pi-eye', 'amber', 'categories'),
-      section('reports', 'pi-chart-bar', 'blue', 'reporting'),
-      section('backlog', 'pi-inbox', 'slate', 'reporting'),
-    ],
+    groups: MANAGE_GROUPS,
+    sections: MANAGE_SECTIONS,
   },
   {
     key: 'comply',
@@ -142,8 +148,20 @@ export const CHANGELOG = {
   sections: [section('changelog', 'pi-history', 'slate')],
 }
 
+// The live version's operations view: Manage's sections with no stage bar.
+export const OPERATIONS = {
+  key: 'operations',
+  labelKey: 'project.console.topbar.operations',
+  icon: 'pi pi-gauge',
+  hue: 'emerald',
+  nav: 'groups',
+  groups: MANAGE_GROUPS,
+  sections: MANAGE_SECTIONS,
+}
+
+const OUTSIDE = [PUBLISH, CHANGELOG, OPERATIONS]
+
 export const stageByKey = key =>
-  STAGES.find(s => s.key === key) ||
-  (key === PUBLISH.key ? PUBLISH : key === CHANGELOG.key ? CHANGELOG : null)
+  STAGES.find(s => s.key === key) || OUTSIDE.find(s => s.key === key) || null
 
 export const stageIndex = key => STAGES.findIndex(s => s.key === key)

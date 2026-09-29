@@ -1,13 +1,13 @@
 <template>
   <Button
     size="small"
-    severity="secondary"
-    variant="outlined"
+    :severity="active ? 'contrast' : 'secondary'"
+    :variant="active ? undefined : 'outlined'"
     icon-pos="right"
     icon="pi pi-chevron-down"
-    :label="buttonLabel"
+    :label="$t('project.console.topbar.versions')"
     data-test-id="version-picker"
-    @click="popover.toggle($event)"
+    @click="onClick"
   />
 
   <Popover ref="popover">
@@ -29,7 +29,7 @@
           :class="current && current.id === v.id ? 'text-color' : 'invisible'"
         />
         <span class="flex-1 text-sm text-color">{{ v.label }}</span>
-        <StatusPill :tone="tone(v.state)" :icon="stateIcon(v.state)">
+        <StatusPill :tone="VERSION_TONE[v.state]" :icon="VERSION_ICON[v.state]">
           {{ stateLabel(v.state) }}
         </StatusPill>
       </button>
@@ -38,35 +38,29 @@
 </template>
 
 <script setup>
-import { computed, ref } from 'vue'
+import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { VERSION_ICON, VERSION_TONE } from '../stores/console'
 import StatusPill from './StatusPill.vue'
 
-// Version dropdown: every version of the project with its state; the active
-// one reads "Current". Picking one emits it.
+// The Versions button. Outside versions mode a click enters it; inside, it
+// opens the list of every version with its state, the live one reading
+// "Current". Picking one emits it.
 const props = defineProps({
   versions: { type: Array, required: true },
   current: { type: Object, default: null },
+  active: { type: Boolean, default: false },
 })
 
-const emit = defineEmits(['select'])
+const emit = defineEmits(['select', 'enter'])
 
 const { t } = useI18n()
 const popover = ref(null)
 
-const TONE = { active: 'live', draft: 'draft', archive: 'archive' }
-const ICON = { active: 'pi pi-bolt', draft: 'pi pi-pencil', archive: 'pi pi-inbox' }
-
-const tone = state => TONE[state] || 'neutral'
-const stateIcon = state => ICON[state] || ''
 const stateLabel = state =>
   state === 'active' ? t('project.console.version.current') : t(`project.console.version.${state}`)
 
-const buttonLabel = computed(() =>
-  props.current
-    ? `${t('project.console.version.label')} · ${props.current.label} · ${stateLabel(props.current.state)}`
-    : t('project.console.version.label'),
-)
+const onClick = event => (props.active ? popover.value?.toggle(event) : emit('enter'))
 
 const pick = v => {
   emit('select', v)

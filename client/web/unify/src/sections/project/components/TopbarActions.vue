@@ -1,58 +1,40 @@
 <template>
-  <div class="flex items-center gap-2">
-    <Button
-      :label="$t('project.console.topbar.dashboard')"
-      icon="pi pi-gauge"
-      size="small"
-      severity="secondary"
-      variant="outlined"
-      disabled
-      data-test-id="topbar-dashboard"
-    />
+  <div class="flex items-center gap-2" data-test-id="topbar-modes">
+    <span v-tooltip.bottom="live ? null : $t('project.console.topbar.noLive')">
+      <Button
+        :label="$t('project.console.topbar.operations')"
+        size="small"
+        :severity="mode === 'operations' ? 'contrast' : 'secondary'"
+        :variant="mode === 'operations' ? undefined : 'outlined'"
+        :disabled="!live"
+        data-test-id="topbar-operations"
+        @click="$emit('operations')"
+      />
+    </span>
     <VersionPicker
       :versions="versions"
       :current="current"
+      :active="mode === 'versions'"
+      @enter="$emit('versions')"
       @select="$emit('select-version', $event)"
-    />
-    <Button
-      v-tooltip.bottom="$t('project.console.topbar.ask')"
-      icon="pi pi-comment"
-      size="small"
-      severity="secondary"
-      variant="text"
-      rounded
-      disabled
-      data-test-id="topbar-ask"
-    />
-    <Button
-      :label="$t('project.console.topbar.ai')"
-      icon="pi pi-sparkles"
-      size="small"
-      severity="help"
-      variant="outlined"
-      disabled
-      data-test-id="topbar-ai"
-    />
-    <Button
-      :label="$t('project.console.topbar.viewNamespace')"
-      icon="pi pi-external-link"
-      size="small"
-      severity="contrast"
-      disabled
-      data-test-id="topbar-namespace"
     />
   </div>
 </template>
 
 <script setup>
+import { computed } from 'vue'
+import { liveVersion } from '../stores/console'
 import VersionPicker from './VersionPicker.vue'
 
-// The project's top-bar actions. Only the version picker is live; the rest
-// are placeholders for the Dashboard, Ask, @Human AI and runtime surfaces.
-defineProps({
+// The project's two modes: Operations on the live version, and Versions,
+// the stage bar over the draft with the version list.
+const props = defineProps({
   versions: { type: Array, required: true },
   current: { type: Object, default: null },
+  mode: { type: String, default: 'versions' },
 })
 
-defineEmits(['select-version'])
+defineEmits(['operations', 'versions', 'select-version'])
+
+const live = computed(() => !!liveVersion(props.versions))
 </script>

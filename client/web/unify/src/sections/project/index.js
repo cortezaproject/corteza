@@ -22,18 +22,16 @@ export default {
       meta: { section: 'project' },
     },
     {
-      // Opening a project lands on its first stage.
+      // Opening a project lands on Operations when a version is live, else on
+      // Setup; the shell decides once it knows the chain's versions.
       path: '/projects/:projectId',
       name: 'project.open',
-      redirect: to => ({
-        name: 'project.stage',
-        params: { projectId: to.params.projectId, stage: 'setup' },
-      }),
+      component: () => import('./views/ProjectShell.vue'),
       meta: { section: 'project' },
     },
     {
-      // `stage` is a stage key, or `publish` / `changelog`, which share the
-      // shell but sit outside the six-step sequence.
+      // `stage` is a stage key, or `publish` / `changelog` / `operations`,
+      // which share the shell but sit outside the six-step sequence.
       path: '/projects/:projectId/:stage/:section?',
       name: 'project.stage',
       component: () => import('./views/ProjectShell.vue'),

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { HUES } from './palette'
-import { CHANGELOG, PUBLISH, STAGES, stageByKey, stageIndex } from './stages'
+import { CHANGELOG, OPERATIONS, PUBLISH, STAGES, stageByKey, stageIndex } from './stages'
 
 // The stage order and each stage's section list are the design's fixed
 // vocabulary: the stage bar, the nav and every cross-reference ("Build ›
@@ -82,7 +82,7 @@ describe('STAGES', () => {
   })
 
   it('names a palette hue on every stage and section', () => {
-    for (const stage of [...STAGES, PUBLISH, CHANGELOG]) {
+    for (const stage of [...STAGES, PUBLISH, CHANGELOG, OPERATIONS]) {
       expect(HUES, stage.key).toHaveProperty(stage.hue)
       for (const section of stage.sections) expect(HUES, section.key).toHaveProperty(section.hue)
     }
@@ -105,10 +105,24 @@ describe('STAGES', () => {
     for (const section of manage.sections) expect(groups).toContain(section.group)
   })
 
-  it('resolves publish and changelog outside the sequence', () => {
+  it('resolves publish, changelog and operations outside the sequence', () => {
     expect(stageByKey('publish')).toBe(PUBLISH)
     expect(stageByKey('changelog')).toBe(CHANGELOG)
+    expect(stageByKey('operations')).toBe(OPERATIONS)
     expect(stageIndex('publish')).toBe(-1)
+    expect(stageIndex('operations')).toBe(-1)
     expect(stageByKey('nope')).toBeNull()
+  })
+
+  // Operations is the live version's Manage, without the stage bar.
+  it('gives operations the grouped Manage sections', () => {
+    const manage = stageByKey('manage')
+    expect(OPERATIONS.nav).toBe('groups')
+    expect(OPERATIONS.sections).toBe(manage.sections)
+    expect(OPERATIONS.groups.map(g => g.labelKey)).toEqual([
+      undefined,
+      'project.console.groups.categories',
+      'project.console.groups.insights',
+    ])
   })
 })

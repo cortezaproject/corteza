@@ -1,6 +1,14 @@
 import { createMockSystemAPI, createTestPinia } from '@planetcrust/human-test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { toVersion, useConsoleStore, versionLabel, versionState } from './console'
+import {
+  landingFor,
+  liveVersion,
+  toVersion,
+  useConsoleStore,
+  versionLabel,
+  versionState,
+  workingVersion,
+} from './console'
 
 const row = (id, extra = {}) => ({
   projectID: id,
@@ -29,6 +37,37 @@ describe('version mapping', () => {
       revision: 1,
       status: 'active',
     })
+  })
+})
+
+// Versions come newest first, as versionsFor returns them.
+const v = (id, state) => ({ id, label: `v${id}`, state })
+
+describe('landing', () => {
+  it('opens Operations on the live version when there is one', () => {
+    expect(landingFor([v('3', 'draft'), v('2', 'active'), v('1', 'archive')])).toEqual({
+      id: '2',
+      stage: 'operations',
+    })
+    expect(landingFor([v('1', 'active')])).toEqual({ id: '1', stage: 'operations' })
+  })
+
+  it('opens Setup on the draft when nothing is live', () => {
+    expect(landingFor([v('1', 'draft')])).toEqual({ id: '1', stage: 'setup' })
+    expect(landingFor([v('2', 'archive'), v('1', 'draft')])).toEqual({ id: '1', stage: 'setup' })
+  })
+
+  it('falls back to the newest version, and to nothing without versions', () => {
+    expect(landingFor([v('2', 'archive'), v('1', 'archive')])).toEqual({ id: '2', stage: 'setup' })
+    expect(landingFor([])).toBeNull()
+  })
+
+  it('picks the live and the working version', () => {
+    const chain = [v('3', 'draft'), v('2', 'active')]
+    expect(liveVersion(chain).id).toBe('2')
+    expect(workingVersion(chain).id).toBe('3')
+    expect(liveVersion([v('1', 'draft')])).toBeNull()
+    expect(workingVersion([v('2', 'active'), v('1', 'archive')]).id).toBe('2')
   })
 })
 

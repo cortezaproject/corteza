@@ -1,20 +1,55 @@
 <template>
   <Teleport to="#topbar-title" defer>
-    <span v-if="project" class="flex items-center gap-2">
-      <span>{{ project.name }}</span>
-      <StatusPill v-if="version" :tone="versionTone" data-test-id="topbar-version">
-        {{ version.label }} · {{ versionState }}
-      </StatusPill>
+    <span v-if="project" class="flex items-center gap-3 min-w-0" data-test-id="topbar-project">
+      <span
+        class="w-9 h-9 rounded-lg grid place-items-center shrink-0 text-base"
+        :class="hue('blue').solid"
+      >
+        <i class="pi pi-folder" />
+      </span>
+      <span class="flex flex-col items-start gap-0.5 min-w-0">
+        <span class="max-w-60 truncate text-lg font-semibold leading-tight text-color">
+          {{ project.name }}
+        </span>
+        <StatusPill
+          v-if="version"
+          :tone="VERSION_TONE[version.state]"
+          :icon="VERSION_ICON[version.state]"
+          data-test-id="topbar-version"
+        >
+          {{ version.label }} · {{ versionState }}
+        </StatusPill>
+      </span>
+      <TopbarActions
+        class="ml-2"
+        :versions="versions"
+        :current="version"
+        :mode="isOperations ? 'operations' : 'versions'"
+        @operations="goOperations"
+        @versions="goVersions"
+        @select-version="selectVersion"
+      />
     </span>
   </Teleport>
 
   <Teleport to="#topbar-tools" defer>
-    <TopbarActions
+    <a
       v-if="project"
-      :versions="versions"
-      :current="version"
-      @select-version="selectVersion"
-    />
+      :href="namespaceHref || undefined"
+      target="_blank"
+      rel="noopener"
+      class="no-underline"
+      data-test-id="topbar-namespace-link"
+    >
+      <Button
+        :label="$t('project.console.topbar.viewNamespace')"
+        icon="pi pi-external-link"
+        size="small"
+        severity="contrast"
+        :disabled="!namespaceHref"
+        data-test-id="topbar-namespace"
+      />
+    </a>
   </Teleport>
 
   <div
@@ -22,7 +57,13 @@
     class="h-full flex flex-col bg-emphasis"
     data-test-id="project-shell"
   >
-    <StageBar :stages="STAGES" :current="stageKey" :can-publish="isDraft" @select="goStage" />
+    <StageBar
+      v-if="!isOperations"
+      :stages="STAGES"
+      :current="stageKey"
+      :can-publish="isDraft"
+      @select="goStage"
+    />
 
     <div class="flex-1 min-h-0 flex gap-3 p-4">
       <SectionNav :stage="stage" :current="sectionKey" :counts="counts" @select="goSection" />
@@ -32,7 +73,7 @@
         data-test-id="section-pane"
       >
         <div
-          v-if="!isDraft"
+          v-if="!isDraft && !isOperations"
           class="flex items-start gap-2 px-4 py-3 bg-emphasis border-b border-surface text-sm text-muted-color"
           data-test-id="read-only-note"
         >
@@ -73,7 +114,11 @@
   </div>
 
   <CViewContainer v-else>
-    <div v-if="loading" class="flex justify-center py-16" data-test-id="project-loading">
+    <div
+      v-if="loading || (project && !stage)"
+      class="flex justify-center py-16"
+      data-test-id="project-loading"
+    >
       <ProgressSpinner />
     </div>
     <CEmptyState v-else>{{ $t('project.console.notFound') }}</CEmptyState>
@@ -91,15 +136,26 @@ import SectionNav from '../components/SectionNav.vue'
 import StageBar from '../components/StageBar.vue'
 import StatusPill from '../components/StatusPill.vue'
 import TopbarActions from '../components/TopbarActions.vue'
+import { hue } from '../config/palette'
 import { sectionBody } from '../config/sectionBodies'
 import { STAGES, stageByKey } from '../config/stages'
-import { toVersion, useConsoleStore } from '../stores/console'
+import {
+  landingFor,
+  liveVersion,
+  toVersion,
+  useConsoleStore,
+  VERSION_ICON,
+  VERSION_TONE,
+  workingVersion,
+} from '../stores/console'
 
-// The project shell: stage bar across the top, the stage's section menu on
-// the left, the selected section in the pane. `projectId` is one revision of
-// a chain; the version picker moves between revisions. Route params carry
-// the stage and section; an unknown stage falls back to Setup, a missing
-// section to the stage's first.
+// The project shell in its two modes. Versions: stage bar across the top,
+// the stage's section menu on the left, the selected section in the pane.
+// Operations (stage `operations`): the live version's Manage sections with
+// no stage bar. `projectId` is one revision of a chain; the version picker
+// moves between revisions. Route params carry the stage and section; with no
+// stage the project lands per `landingFor`, an unknown stage falls back to
+// Setup, a missing section to the stage's first.
 const { CViewContainer, CEmptyState } = components
 
 const route = useRoute()
@@ -108,6 +164,7 @@ const { t, te } = useI18n()
 const store = useConsoleStore()
 
 const loading = ref(false)
+const loadedId = ref('')
 
 const projectId = computed(() => String(route.params.projectId || ''))
 const project = computed(() => store.projectById(projectId.value))
@@ -121,18 +178,23 @@ const versions = computed(() => store.versionsFor(project.value))
 const version = computed(() => (project.value ? toVersion(project.value) : null))
 const members = computed(() => store.membersFor(project.value))
 const isDraft = computed(() => version.value?.state === 'draft')
+const isOperations = computed(() => stageKey.value === 'operations')
 const versionState = computed(() =>
   version.value?.state === 'active'
     ? t('project.console.version.current')
     : t(`project.console.version.${version.value?.state}`),
 )
-const versionTone = computed(
-  () => ({ active: 'live', draft: 'draft', archive: 'archive' })[version.value?.state] || 'neutral',
-)
+const hasManageNav = key => key === 'manage' || key === 'operations'
 
 const counts = computed(() =>
-  stageKey.value === 'manage' ? store.manageCounts(project.value) : {},
+  hasManageNav(stageKey.value) ? store.manageCounts(project.value) : {},
 )
+
+// The project's compose namespace, opened by ID.
+const namespaceHref = computed(() => {
+  const id = String(project.value?.config?.namespaceID || '')
+  return id && id !== '0' ? router.resolve(`/compose/namespace/${id}`).href : ''
+})
 
 const lead = computed(() =>
   section.value && te(section.value.leadKey) ? t(section.value.leadKey) : '',
@@ -147,6 +209,16 @@ const go = (stageKey, sectionKey, replace = false, id = projectId.value) => {
 const goStage = key => go(key)
 const goSection = key => go(stageKey.value, key)
 
+const goOperations = () => {
+  const live = liveVersion(versions.value)
+  if (live) go('operations', undefined, false, live.id)
+}
+
+const goVersions = () => {
+  const working = workingVersion(versions.value)
+  if (working) go('setup', undefined, false, working.id)
+}
+
 const selectVersion = v => {
   if (v.id !== projectId.value) go(stageKey.value, sectionKey.value, false, v.id)
 }
@@ -158,6 +230,7 @@ watch(
     loading.value = true
     try {
       await store.fetchProject(id)
+      loadedId.value = id
     } catch (err) {
       console.error('Failed to load project', err)
     } finally {
@@ -170,16 +243,22 @@ watch(
 watch(
   [stageKey, project],
   ([key, p]) => {
-    if (key === 'manage' && p) store.loadManageCounts(p)
+    if (hasManageNav(key) && p) store.loadManageCounts(p)
   },
   { immediate: true },
 )
 
-// Normalise the route: unknown stage → setup, no section → the first one.
+// Normalise the route: no stage → the landing, once the chain's versions are
+// known; unknown stage → setup; no section → the first one.
 watch(
-  [stage, section, project],
+  [stageKey, stage, section, project, loadedId],
   () => {
     if (!project.value) return
+    if (!stageKey.value) {
+      if (loadedId.value !== projectId.value) return
+      const landing = landingFor(versions.value)
+      return landing && go(landing.stage, undefined, true, landing.id)
+    }
     if (!stage.value) return go('setup', undefined, true)
     if (!section.value) return go(stage.value.key, stage.value.sections[0].key, true)
   },

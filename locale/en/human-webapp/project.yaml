@@ -1556,6 +1556,7 @@ console:
     comply: Comply
   groups:
     categories: Categories
+    insights: Insights
   version:
     label: Version
     current: Current
@@ -1563,9 +1564,9 @@ console:
     draft: Draft
     archive: Archive
   topbar:
-    dashboard: Dashboard
-    ask: Ask about this project
-    ai: "{'@'}Human AI"
+    operations: Operations
+    versions: Versions
+    noLive: No version of this project is live yet. Operations opens once one is published.
     viewNamespace: View namespace
   landing:
     title: Projects
