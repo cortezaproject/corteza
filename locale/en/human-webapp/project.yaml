@@ -1815,6 +1815,12 @@ console:
       manual: Manual on request
   risk:
     search: Search scenarios…
+    shown: '{shown} of {total} scenarios'
+    open: Open scenario
+    meta:
+      parties: 'No parties | 1 party | {count} parties'
+      commitments: 'No commitments | 1 commitment | {count} commitments'
+      groups: 'No groups | 1 group | {count} groups'
     addHarm: Harm scenario
     addBenefit: Benefit scenario
     empty: No scenarios under this framework yet. Add a harm or a benefit scenario.

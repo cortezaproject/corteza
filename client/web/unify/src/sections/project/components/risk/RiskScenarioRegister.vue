@@ -1,64 +1,47 @@
 <template>
   <div v-if="!openId" class="p-5 flex flex-col gap-4" data-test-id="risk-register">
-    <div class="grid gap-3 md:grid-cols-3">
-      <div
-        v-for="(part, i) in PARTS"
-        :key="part"
-        class="rounded-xl bg-emphasis p-3 flex flex-col gap-1"
-      >
-        <div class="flex items-center gap-2 text-sm font-semibold text-color">
-          <span
-            class="w-5 h-5 rounded-full grid place-items-center text-xs bg-surface text-muted-color"
-          >
-            {{ i + 1 }}
-          </span>
-          {{ $t(`project.console.risk.parts.${part}.title`) }}
-        </div>
-        <div class="text-xs text-muted-color">
-          {{ $t(`project.console.risk.parts.${part}.text`) }}
-        </div>
-      </div>
-    </div>
+    <ExplainerSteps v-if="inContext" :parts="explainer" test-id="risk-explainer" />
 
     <div class="flex items-center gap-2 flex-wrap" data-test-id="framework-tabs">
       <button
         v-for="f in frameworkTabs"
         :key="f.handle"
         type="button"
-        class="inline-flex items-center gap-2 h-9 px-3.5 rounded-full border text-sm transition-colors"
+        class="inline-flex items-center gap-2 h-9 px-3.5 rounded-full border text-sm font-semibold transition-colors"
         :class="
           f.handle === frameworkHandle
-            ? 'bg-emphasis border-primary text-color font-semibold'
-            : 'border-surface text-muted-color hover:text-color'
+            ? 'bg-primary border-transparent text-primary-contrast'
+            : 'bg-surface border-surface text-color hover:bg-emphasis'
         "
         :data-test-id="`framework-tab-${f.handle}`"
         @click="selectFramework(f.handle)"
       >
         <i :class="f.builtin ? 'pi pi-shield' : 'pi pi-sitemap'" class="text-xs" />
         {{ f.short || f.name }}
-        <span class="text-xs font-semibold rounded-full px-1.5 bg-surface text-muted-color">
+        <span
+          class="text-xs font-semibold rounded-full px-1.5"
+          :class="
+            f.handle === frameworkHandle ? 'bg-surface text-color' : 'bg-emphasis text-muted-color'
+          "
+        >
           {{ f.count }}
         </span>
       </button>
-      <Button
+      <button
         v-if="editable"
-        :label="$t('project.console.risk.framework.new')"
-        icon="pi pi-plus"
-        size="small"
-        severity="secondary"
-        variant="outlined"
-        rounded
+        type="button"
+        class="inline-flex items-center gap-2 h-9 px-3.5 rounded-full border border-dashed border-surface text-sm font-semibold text-muted-color hover:text-color hover:bg-emphasis transition-colors"
         data-test-id="framework-new"
         @click="editFramework(null)"
-      />
+      >
+        <i class="pi pi-plus text-xs" />
+        {{ $t('project.console.risk.framework.new') }}
+      </button>
     </div>
 
-    <div class="flex items-start gap-3">
-      <div class="flex-1 min-w-0">
-        <div class="text-base font-semibold text-color">{{ framework.name }}</div>
-        <div v-if="framework.subtitle" class="text-sm text-muted-color">
-          {{ framework.subtitle }}
-        </div>
+    <div class="flex items-center gap-3 pb-4 border-b border-surface">
+      <div class="flex-1 min-w-0 text-sm text-muted-color" data-test-id="framework-subtitle">
+        {{ framework.subtitle || framework.name }}
       </div>
       <Button
         v-if="!framework.builtin && framework.id"
@@ -77,19 +60,19 @@
     </div>
 
     <div class="flex items-center gap-3 flex-wrap">
-      <FilterChips v-model="kind" :options="kindOptions" test-id="risk-kind" />
+      <ScopeSegment v-model="kind" :options="kindOptions" test-id="risk-kind" />
       <SearchField
         v-model="query"
         :placeholder="$t('project.console.risk.search')"
+        wide
         test-id="risk-search"
       />
-      <span class="flex-1" />
       <template v-if="editable">
         <Button
           :label="$t('project.console.risk.addHarm')"
           icon="pi pi-plus"
           size="small"
-          severity="danger"
+          severity="secondary"
           variant="outlined"
           data-test-id="risk-add-harm"
           @click="addScenario('harm')"
@@ -98,8 +81,7 @@
           :label="$t('project.console.risk.addBenefit')"
           icon="pi pi-plus"
           size="small"
-          severity="success"
-          variant="outlined"
+          severity="contrast"
           data-test-id="risk-add-benefit"
           @click="addScenario('benefit')"
         />
@@ -113,6 +95,7 @@
         multiple
         test-id="risk-severity"
       />
+      <span class="flex-1" />
       <Button
         v-if="query || severities.length || kind"
         :label="$t('project.console.register.clear')"
@@ -121,11 +104,8 @@
         variant="text"
         @click="clearFilters"
       />
-      <span class="flex-1" />
       <span class="text-xs text-muted-color">
-        {{
-          $t('project.console.register.shown', { shown: shown.length, total: inFramework.length })
-        }}
+        {{ $t('project.console.risk.shown', { shown: shown.length, total: inFramework.length }) }}
       </span>
     </div>
 
@@ -150,28 +130,39 @@
       >
         <div class="flex items-start gap-3">
           <span
-            class="w-9 h-9 rounded-lg grid place-items-center shrink-0"
-            :class="kindTile(s.kind)"
+            class="w-10 h-10 rounded-lg grid place-items-center shrink-0 text-lg"
+            :class="hue(KIND_HUE[s.kind]).solid"
           >
-            <i
-              :class="s.kind === 'benefit' ? 'pi pi-arrow-up-right' : 'pi pi-exclamation-triangle'"
-            />
+            <i :class="KIND_ICON[s.kind]" />
           </span>
           <div class="flex-1 min-w-0">
             <div class="text-base font-semibold leading-tight text-color line-clamp-2">
               {{ s.title || $t('project.console.risk.untitled') }}
             </div>
-            <div class="text-xs text-muted-color mt-0.5" data-test-id="risk-card-kind">
-              {{ $t(`project.console.risk.kinds.${s.kind}`) }}
+            <div class="text-xs text-muted-color mt-0.5" data-test-id="risk-card-meta">
+              {{ metaLine(s) }}
             </div>
           </div>
           <StatusPill v-if="s.severity" :tone="SEVERITY_TONE[s.kind][s.severity]">
             {{ severityLabel(s.kind, s.severity) }}
           </StatusPill>
         </div>
-        <p class="text-sm text-muted-color leading-relaxed line-clamp-3">
+        <p class="flex-1 text-sm text-muted-color leading-relaxed line-clamp-5">
           {{ s.description || $t('project.console.risk.noDescription') }}
         </p>
+        <div class="flex items-center gap-2 flex-wrap">
+          <StatusPill
+            :tone="s.kind === 'benefit' ? 'live' : 'high'"
+            :icon="KIND_ICON[s.kind]"
+            data-test-id="risk-card-kind"
+          >
+            {{ $t(`project.console.risk.kinds.${s.kind}`) }}
+          </StatusPill>
+        </div>
+        <div class="flex items-center gap-2 pt-3 border-t border-surface text-xs text-muted-color">
+          <span class="flex-1">{{ $t('project.console.risk.open') }}</span>
+          <i class="pi pi-chevron-right text-xs" />
+        </div>
       </button>
     </div>
 
@@ -399,12 +390,15 @@ import {
   frameworkOptions,
   frameworkPayload,
   RIGHTS,
+  SCENARIO_KINDS,
   scenarioFromApi,
   scenarioPayload,
   SEVERITIES,
   SEVERITY_TONE,
   withSelected,
 } from '../../config/riskFrameworks'
+import ScopeSegment from '../ScopeSegment.vue'
+import ExplainerSteps from '../shared/ExplainerSteps.vue'
 import FilterChips from '../shared/FilterChips.vue'
 import FormField from '../shared/FormField.vue'
 import PartHeading from '../shared/PartHeading.vue'
@@ -419,11 +413,13 @@ import RiskFrameworkDialog from './RiskFrameworkDialog.vue'
 // grouped by the framework they are written against — the built-in
 // Fundamental Rights one or a custom framework of the project — and a
 // scenario picks its triggers, parties, groups, values and vectors from that
-// framework's options.
+// framework's options. Under Policies and Risk an explainer stands in for the
+// section's lead.
 const props = defineProps({
   project: { type: Object, required: true },
   editable: { type: Boolean, default: false },
   members: { type: Array, default: () => [] },
+  lead: { type: String, default: '' },
 })
 
 const { CEmptyState } = components
@@ -435,6 +431,18 @@ const { confirmDelete } = useConfirmDelete()
 const { openId, open } = useOpenRecord()
 
 const PARTS = ['drafted', 'reevaluated', 'shared']
+
+const KIND_HUE = { harm: 'red', benefit: 'green' }
+const KIND_ICON = { harm: 'pi pi-exclamation-triangle', benefit: 'pi pi-arrow-up-right' }
+
+const inContext = computed(() => route.params.stage === 'context')
+
+const explainer = computed(() =>
+  PARTS.map(part => ({
+    title: t(`project.console.risk.parts.${part}.title`),
+    text: t(`project.console.risk.parts.${part}.text`),
+  })),
+)
 
 const project = toRef(props, 'project')
 
@@ -557,10 +565,11 @@ const inFramework = computed(() =>
   scenarios.items.value.filter(s => s.framework === frameworkHandle.value),
 )
 
-const matches = (s, { skipKind = false, skipSeverity = false } = {}) => {
+const severityKey = s => `${s.kind}-${s.severity}`
+
+const matches = (s, { skipKind = false } = {}) => {
   if (!skipKind && kind.value && s.kind !== kind.value) return false
-  if (!skipSeverity && severities.value.length && !severities.value.includes(s.severity))
-    return false
+  if (severities.value.length && !severities.value.includes(severityKey(s))) return false
   const q = query.value.trim().toLowerCase()
   return !q || `${s.title} ${s.description}`.toLowerCase().includes(q)
 }
@@ -575,7 +584,7 @@ const kindOptions = computed(() => {
   const base = inFramework.value.filter(s => matches(s, { skipKind: true }))
   return [
     { key: '', label: t('project.console.register.all'), count: base.length },
-    ...['harm', 'benefit'].map(key => ({
+    ...SCENARIO_KINDS.map(key => ({
       key,
       label: t(`project.console.risk.kinds.${key}`),
       count: base.filter(s => s.kind === key).length,
@@ -583,19 +592,35 @@ const kindOptions = computed(() => {
   ]
 })
 
-const severityOptions = computed(() =>
-  SEVERITIES.map(key => ({
-    key,
-    label: kind.value === 'benefit' ? severityLabel('benefit', key) : severityLabel('harm', key),
-  })),
-)
-
 const severityLabel = (k, sev) => t(`project.console.risk.severity.${k}.${sev}.label`)
 
-const kindTile = k => {
-  const h = hue(k === 'benefit' ? 'green' : 'red')
-  return `${h.bg} ${h.text}`
-}
+// The severities this framework's scenarios carry, each under its kind's
+// word: harms run Low → Critical, benefits Minor → Transformative.
+const severityOptions = computed(() =>
+  SCENARIO_KINDS.flatMap(k =>
+    SEVERITIES.filter(sev => inFramework.value.some(s => s.kind === k && s.severity === sev)).map(
+      sev => ({ key: `${k}-${sev}`, label: severityLabel(k, sev) }),
+    ),
+  ),
+)
+
+const metaLine = s =>
+  [
+    t(
+      'project.console.risk.meta.parties',
+      { count: s.impactedParties.length },
+      s.impactedParties.length,
+    ),
+    t('project.console.risk.meta.commitments', { count: s.rights.length }, s.rights.length),
+    s.vulnerableGroups.length &&
+      t(
+        'project.console.risk.meta.groups',
+        { count: s.vulnerableGroups.length },
+        s.vulnerableGroups.length,
+      ),
+  ]
+    .filter(Boolean)
+    .join(' · ')
 
 const close = () => {
   const { record: _r, kind: _k, ...rest } = route.query
