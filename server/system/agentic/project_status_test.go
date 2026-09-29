@@ -1,0 +1,162 @@
+package agentic
+
+import (
+	"context"
+	"errors"
+	"testing"
+
+	sysService "github.com/crusttech/human/server/system/service"
+	sysTypes "github.com/crusttech/human/server/system/types"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+// withStatusFakes gives the draft project namespace 77, two policies
+// (use-conduct and oversight), one sensitive-data entry, one harm scenario and
+// no custom framework; the build and manage counters answer from counts, and a
+// counter missing from counts fails.
+func withStatusFakes(t *testing.T, counts map[string]uint) {
+	t.Helper()
+
+	withProjects(t,
+		&sysTypes.Project{ID: draftProjectID, Status: sysTypes.ProjectStatusDraft, Config: sysTypes.ProjectConfig{NamespaceID: 77}, Meta: sysTypes.ProjectMeta{Short: "Claims triage"}},
+		&sysTypes.Project{ID: activeProjectID, Status: sysTypes.ProjectStatusActive, Config: sysTypes.ProjectConfig{NamespaceID: 78}, Meta: sysTypes.ProjectMeta{Short: "Claims triage"}},
+	)
+
+	policies := newFake[sysTypes.ProjectPolicy, sysTypes.ProjectPolicySet, sysTypes.ProjectPolicyFilter](
+		func(r *sysTypes.ProjectPolicy) uint64 { return r.ID }, func(r *sysTypes.ProjectPolicy, id uint64) { r.ID = id },
+		&sysTypes.ProjectPolicy{ID: 1, Category: "use-conduct"}, &sysTypes.ProjectPolicy{ID: 2, Category: "oversight"})
+	data := newFake[sysTypes.ProjectSensitiveData, sysTypes.ProjectSensitiveDataSet, sysTypes.ProjectSensitiveDataFilter](
+		func(r *sysTypes.ProjectSensitiveData) uint64 { return r.ID }, func(r *sysTypes.ProjectSensitiveData, id uint64) { r.ID = id },
+		&sysTypes.ProjectSensitiveData{ID: 1})
+	scenarios := newFake[sysTypes.ProjectFriaScenario, sysTypes.ProjectFriaScenarioSet, sysTypes.ProjectFriaScenarioFilter](
+		func(r *sysTypes.ProjectFriaScenario) uint64 { return r.ID }, func(r *sysTypes.ProjectFriaScenario, id uint64) { r.ID = id },
+		&sysTypes.ProjectFriaScenario{ID: 1, Meta: sysTypes.ProjectFriaScenarioMeta{Kind: "harm"}})
+	frameworks := newFake[sysTypes.ProjectRiskFramework, sysTypes.ProjectRiskFrameworkSet, sysTypes.ProjectRiskFrameworkFilter](
+		func(r *sysTypes.ProjectRiskFramework) uint64 { return r.ID }, func(r *sysTypes.ProjectRiskFramework, id uint64) { r.ID = id })
+
+	origP, origD, origS, origF, origC := policyService, sensitiveDataService, riskScenarioService, riskFrameworkService, statusCounts
+	t.Cleanup(func() {
+		policyService, sensitiveDataService, riskScenarioService, riskFrameworkService, statusCounts = origP, origD, origS, origF, origC
+	})
+	policyService = func() sysService.ProjectPolicyService { return policies }
+	sensitiveDataService = func() sysService.ProjectSensitiveDataService { return data }
+	riskScenarioService = func() sysService.ProjectFriaScenarioService { return scenarios }
+	riskFrameworkService = func() sysService.ProjectRiskFrameworkService { return frameworks }
+
+	counter := func(key string) func(context.Context, uint64) (uint, error) {
+		return func(context.Context, uint64) (uint, error) {
+			if n, ok := counts[key]; ok {
+				return n, nil
+			}
+			return 0, errors.New("not allowed to search " + key)
+		}
+	}
+	statusCounts.members = counter("members")
+	statusCounts.modules = counter("modules")
+	statusCounts.pages = counter("pages")
+	statusCounts.charts = counter("charts")
+	statusCounts.automations = counter("automations")
+	statusCounts.agents = counter("agents")
+	statusCounts.chatbots = counter("chatbots")
+	statusCounts.roles = counter("roles")
+	statusCounts.aiSystems = counter("aiSystems")
+	statusCounts.open = func(_ context.Context, _ uint64, category string) (uint, error) {
+		return counts["open:"+category], nil
+	}
+}
+
+func stageByKey(t *testing.T, out map[string]any, key string) map[string]any {
+	t.Helper()
+	for _, s := range out["stages"].([]any) {
+		if st := s.(map[string]any); st["stage"] == key {
+			return st
+		}
+	}
+	t.Fatalf("no stage %q", key)
+	return nil
+}
+
+func TestProjectStatus(t *testing.T) {
+	withStatusFakes(t, map[string]uint{
+		"members": 2, "modules": 0, "pages": 2, "charts": 1,
+		"agents": 1, "chatbots": 0, "roles": 0, "aiSystems": 0,
+		"open:incident": 2, "open:task": 1,
+	})
+	reg := projectTools(t)
+
+	out, err := reg.call(t, "system_project_status", map[string]any{"projectID": pid(draftProjectID)})
+	require.NoError(t, err)
+
+	var order []string
+	for _, s := range out["stages"].([]any) {
+		order = append(order, s.(map[string]any)["stage"].(string))
+	}
+	assert.Equal(t, []string{"setup", "context", "build", "govern", "manage", "comply"}, order)
+
+	project := out["project"].(map[string]any)
+	assert.Equal(t, true, project["draft"])
+	assert.Equal(t, "77", project["namespaceID"])
+
+	ctxStage := stageByKey(t, out, "context")
+	assert.Equal(t, "Policies and Risk", ctxStage["label"])
+	assert.Contains(t, ctxStage["url"], "/projects/1/context")
+	assert.Equal(t, map[string]any{
+		"policies": 2.0, "sensitiveData": 1.0, "customRiskFrameworks": 0.0,
+		"riskScenarios": 1.0, "harmScenarios": 1.0, "benefitScenarios": 0.0,
+	}, ctxStage["items"])
+	assert.Equal(t, []any{
+		"No policy in the data category",
+		"No policy in the assessments category",
+		"No policy in the security category",
+		"No policy in the procurement category",
+		"No benefit scenario yet",
+	}, ctxStage["missing"])
+
+	build := stageByKey(t, out, "build")
+	assert.Equal(t, []any{"No module built"}, build["missing"], "pages exist, modules do not")
+	assert.Equal(t, []any{"workflows"}, build["notLinked"])
+	assert.Contains(t, build["unreadable"], "automations", "a count that cannot be read is reported, not zeroed")
+	assert.NotContains(t, build["items"], "automations")
+	assert.Equal(t, 1.0, build["items"].(map[string]any)["agents"])
+
+	assert.Equal(t, []any{"No AI system registered"}, stageByKey(t, out, "govern")["missing"])
+
+	manage := stageByKey(t, out, "manage")
+	assert.Equal(t, 2.0, manage["items"].(map[string]any)["incidents"])
+	assert.Equal(t, 1.0, manage["items"].(map[string]any)["tasks"])
+	assert.Contains(t, manage["next"], "3 open items")
+
+	comply := stageByKey(t, out, "comply")
+	assert.Equal(t, false, comply["available"])
+	assert.NotContains(t, comply, "items", "nothing stored is not the same as zero")
+
+	assert.Equal(t,
+		`Policies and Risk: add a policy in the data category with system_project_policy_create, category "data"`,
+		out["next"])
+}
+
+func TestProjectStatusOfAPublishedRevision(t *testing.T) {
+	withStatusFakes(t, map[string]uint{"members": 1, "modules": 3, "pages": 4, "charts": 0,
+		"automations": 0, "agents": 0, "chatbots": 0, "roles": 0, "aiSystems": 1})
+	reg := projectTools(t)
+
+	out, err := reg.call(t, "system_project_status", map[string]any{"projectID": pid(activeProjectID)})
+	require.NoError(t, err)
+
+	assert.Equal(t, false, out["project"].(map[string]any)["draft"])
+	assert.Contains(t, out["next"], "is active and read-only")
+	assert.Empty(t, stageByKey(t, out, "build")["missing"])
+}
+
+func TestProjectStatusNeedsAProject(t *testing.T) {
+	withStatusFakes(t, nil)
+	reg := projectTools(t)
+
+	_, err := reg.call(t, "system_project_status", map[string]any{})
+	require.Error(t, err)
+
+	_, err = reg.call(t, "system_project_status", map[string]any{"projectID": "99"})
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "project lookup failed")
+}

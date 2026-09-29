@@ -41,6 +41,7 @@ var table = []struct {
 	{"custom application", CustomApplication(12), "/app/:applicationID"},
 	{"auth client", AuthClient(12), "/admin/system/auth-clients/:authClientID"},
 	{"project", Project(12), "/projects/:projectId"},
+	{"project stage", ProjectStage(12, "build"), "/projects/:projectId/:stage/:section?"},
 	{"project policies", ProjectPolicies(12), "/projects/:projectId/:stage/:section?"},
 	{"project sensitive data", ProjectSensitiveData(12), "/projects/:projectId/:stage/:section?"},
 	{"project risk scenarios", ProjectRiskScenarios(12), "/projects/:projectId/:stage/:section?"},
@@ -129,6 +130,11 @@ func pattern(url, route string) string {
 
 	gotParts := strings.Split(strings.Trim(path, "/"), "/")
 	wantParts := strings.Split(strings.Trim(route, "/"), "/")
+	// A trailing optional parameter the URL leaves out still matches.
+	optional := ""
+	if last := wantParts[len(wantParts)-1]; len(gotParts) == len(wantParts)-1 && strings.HasSuffix(last, "?") {
+		wantParts, optional = wantParts[:len(wantParts)-1], "/"+last
+	}
 	if len(gotParts) != len(wantParts) {
 		return path
 	}
@@ -139,7 +145,7 @@ func pattern(url, route string) string {
 		}
 	}
 
-	return "/" + strings.Join(gotParts, "/")
+	return "/" + strings.Join(gotParts, "/") + optional
 }
 
 func TestEveryLinkMatchesAWebappRoute(t *testing.T) {
@@ -172,6 +178,8 @@ func TestBuildersReturnNothingWithoutAnIdentifier(t *testing.T) {
 		"workflow without an id":  Workflow(0),
 		"record without a module": ComposeRecord("crm", 0, 34),
 		"policies without an id":  ProjectPolicies(0),
+		"stage without an id":     ProjectStage(0, "build"),
+		"stage without a stage":   ProjectStage(12, ""),
 	} {
 		if got != "" {
 			t.Errorf("%s built %q, want no link", name, got)

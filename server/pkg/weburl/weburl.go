@@ -150,6 +150,15 @@ func Project(projectID uint64) string {
 	return idPath(projectID, "/projects/%d")
 }
 
+// ProjectStage is one stage of the project's governance console — setup,
+// context, build, govern, manage or comply — opened on its first section.
+func ProjectStage(projectID uint64, stage string) string {
+	if stage == "" {
+		return ""
+	}
+	return idPath(projectID, "/projects/%d/"+stage)
+}
+
 // ProjectPolicies is the project's policies, in its Policies and Risk stage.
 func ProjectPolicies(projectID uint64) string {
 	return idPath(projectID, "/projects/%d/context/policies")

@@ -77,5 +77,26 @@ func (h *projectHandler) register() {
 		h.update,
 	)
 
+	h.reg.RegisterTool(
+		mcp.NewTool("system_project_status",
+			mcp.WithDescription(
+				"Show how far a project has got: one entry per stage, in the console's order — setup, "+
+					"context (Policies and Risk), build, govern, manage, comply — each with its console 'url', "+
+					"counts of what exists ('items'), what is still 'missing' in plain words, and the 'next' step. "+
+					"Build counts the modules, pages and charts in the project's namespace and the automations, "+
+					"agents, chatbots and roles linked to this revision; manage counts open items across every "+
+					"revision. A stage the product stores nothing for yet reports 'available': false rather than "+
+					"zeros. The top-level 'next' is the single step to take now. Call it when resuming work on a "+
+					"project or before telling the user it is ready. Counts only — use the lookup tools for the "+
+					"records themselves.",
+			),
+			mcp.WithString("projectID", mcp.Required(), mcp.Description("ID of the project revision, as a string.")),
+			hmcp.InGroup(hmcp.GroupConfiguring, hmcp.GroupProject),
+			hmcp.WithRisk(hmcp.RiskRead),
+		),
+		"Project status",
+		h.status,
+	)
+
 	h.registerRecords()
 }

@@ -6,6 +6,10 @@ import (
 	"strings"
 	"time"
 
+	autService "github.com/crusttech/human/server/automation/service"
+	autTypes "github.com/crusttech/human/server/automation/types"
+	cmpService "github.com/crusttech/human/server/compose/service"
+	cmpTypes "github.com/crusttech/human/server/compose/types"
 	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/crusttech/human/server/pkg/mcpkit/toolkit"
 	"github.com/crusttech/human/server/pkg/weburl"
@@ -251,4 +255,334 @@ func (h *projectHandler) update(ctx context.Context, req mcp.CallToolRequest) (*
 		return nil, toolkit.Errf("project update", err)
 	}
 	return toolkit.JSONResultWith(newProjectDetail(p), projectLinks(p))
+}
+
+// --- status ---
+
+// statusScanLimit bounds the policy and scenario reads the status tool buckets
+// by category and kind; a project holds a handful of each.
+const statusScanLimit = 500
+
+// statusCounts are the single-query counters system_project_status reads; a
+// variable so tests can stand in for the services.
+var statusCounts = struct {
+	members     func(ctx context.Context, projectID uint64) (uint, error)
+	modules     func(ctx context.Context, namespaceID uint64) (uint, error)
+	pages       func(ctx context.Context, namespaceID uint64) (uint, error)
+	charts      func(ctx context.Context, namespaceID uint64) (uint, error)
+	automations func(ctx context.Context, projectID uint64) (uint, error)
+	agents      func(ctx context.Context, projectID uint64) (uint, error)
+	chatbots    func(ctx context.Context, projectID uint64) (uint, error)
+	roles       func(ctx context.Context, projectID uint64) (uint, error)
+	aiSystems   func(ctx context.Context, projectID uint64) (uint, error)
+	open        func(ctx context.Context, projectID uint64, category string) (uint, error)
+}{
+	members: func(ctx context.Context, id uint64) (uint, error) {
+		set, f, err := searchProjectMembers(ctx, sysTypes.ProjectMemberFilter{ProjectID: id, Paging: countPaging()})
+		return total(len(set), f.Total), err
+	},
+	modules: func(ctx context.Context, ns uint64) (uint, error) {
+		set, f, err := cmpService.DefaultModule.Find(ctx, cmpTypes.ModuleFilter{NamespaceID: ns, Paging: countPaging()})
+		return total(len(set), f.Total), err
+	},
+	pages: func(ctx context.Context, ns uint64) (uint, error) {
+		set, f, err := cmpService.DefaultPage.Find(ctx, cmpTypes.PageFilter{NamespaceID: ns, Paging: countPaging()})
+		return total(len(set), f.Total), err
+	},
+	charts: func(ctx context.Context, ns uint64) (uint, error) {
+		set, f, err := cmpService.DefaultChart.Find(ctx, cmpTypes.ChartFilter{NamespaceID: ns, Paging: countPaging()})
+		return total(len(set), f.Total), err
+	},
+	automations: func(ctx context.Context, id uint64) (uint, error) {
+		set, f, err := autService.DefaultNgAutomation.Search(ctx, autTypes.NgAutomationFilter{ProjectID: id, Paging: countPaging()})
+		return total(len(set), f.Total), err
+	},
+	agents: func(ctx context.Context, id uint64) (uint, error) {
+		set, f, err := sysService.DefaultAgent.Search(ctx, sysTypes.AgentFilter{ProjectID: id, Paging: countPaging()})
+		return total(len(set), f.Total), err
+	},
+	chatbots: func(ctx context.Context, id uint64) (uint, error) {
+		set, f, err := sysService.DefaultChatbot.Search(ctx, sysTypes.ChatbotFilter{ProjectID: id, Paging: countPaging()})
+		return total(len(set), f.Total), err
+	},
+	roles: func(ctx context.Context, id uint64) (uint, error) {
+		set, f, err := sysService.DefaultRole.Find(ctx, sysTypes.RoleFilter{ProjectID: id, Paging: countPaging()})
+		return total(len(set), f.Total), err
+	},
+	aiSystems: func(ctx context.Context, id uint64) (uint, error) {
+		set, f, err := sysService.DefaultProjectAiSystem.Search(ctx, sysTypes.ProjectAiSystemFilter{ProjectID: id, Paging: countPaging()})
+		return total(len(set), f.Total), err
+	},
+	open: func(ctx context.Context, id uint64, category string) (uint, error) {
+		res, err := sysService.DefaultProjectReport.Report(ctx, &sysTypes.ProjectReportRequest{
+			Resource: category, Metrics: []string{"open"}, ProjectID: id,
+		})
+		if err != nil || len(res.Set) == 0 {
+			return 0, err
+		}
+		return uint(res.Set[0].Metrics["open"]), nil
+	},
+}
+
+// countPaging asks the store for one row and the total.
+func countPaging() filter.Paging {
+	return filter.Paging{Limit: 1, IncTotal: true}
+}
+
+// total is the store's count, or the rows returned when it gave none.
+func total(rows int, t uint) uint {
+	if uint(rows) > t {
+		return uint(rows)
+	}
+	return t
+}
+
+// statusStages are the console's six stages, in order, with their labels.
+var statusStages = []struct{ key, label string }{
+	{"setup", "Setup"},
+	{"context", "Policies and Risk"},
+	{"build", "Build"},
+	{"govern", "Govern"},
+	{"manage", "Manage"},
+	{"comply", "Comply"},
+}
+
+// policyCategoryLabels are the policy categories as the console names them.
+var policyCategoryLabels = map[string]string{
+	"use-conduct": "Use & conduct",
+	"data":        "Data",
+	"oversight":   "Oversight",
+	"assessments": "Assessments",
+	"security":    "Security",
+	"procurement": "Procurement",
+}
+
+// openItemCategories are the Manage categories, as the report service names
+// them and as the status tool reports them.
+var openItemCategories = []struct{ report, key string }{
+	{"incident", "incidents"},
+	{"feature", "features"},
+	{"privacy", "privacy"},
+	{"task", "tasks"},
+	{"review", "reviews"},
+	{"backlog-item", "backlogItems"},
+}
+
+// stageStatus is one stage of a project as the status tool reports it.
+type stageStatus struct {
+	Stage      string            `json:"stage"`
+	Label      string            `json:"label"`
+	URL        string            `json:"url"`
+	Available  bool              `json:"available"`
+	Items      map[string]uint   `json:"items,omitempty"`
+	NotLinked  []string          `json:"notLinked,omitempty"`
+	Unreadable map[string]string `json:"unreadable,omitempty"`
+	Missing    []string          `json:"missing"`
+	Next       string            `json:"next,omitempty"`
+
+	// nexts holds the step for each missing entry, in the same order.
+	nexts []string
+}
+
+func (s *stageStatus) gap(missing, next string) {
+	s.Missing = append(s.Missing, missing)
+	s.nexts = append(s.nexts, next)
+}
+
+// count runs one counter into Items, or records why it could not.
+func (s *stageStatus) count(key string, fn func() (uint, error)) uint {
+	n, err := fn()
+	if err != nil {
+		if s.Unreadable == nil {
+			s.Unreadable = map[string]string{}
+		}
+		s.Unreadable[key] = err.Error()
+		return 0
+	}
+	s.Items[key] = n
+	return n
+}
+
+// readable reports whether a counter ran; a count that could not be read is
+// not a gap.
+func (s *stageStatus) readable(key string) bool {
+	_, ok := s.Items[key]
+	return ok
+}
+
+type projectStatusHead struct {
+	ProjectID   string `json:"projectID"`
+	Name        string `json:"name"`
+	Status      string `json:"status"`
+	Revision    int    `json:"revision"`
+	NamespaceID string `json:"namespaceID"`
+	Draft       bool   `json:"draft"`
+}
+
+func (h *projectHandler) status(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	args, err := toolkit.Args(req)
+	if err != nil {
+		return nil, err
+	}
+
+	id, err := toolkit.ReqID(args, "projectID")
+	if err != nil {
+		return nil, err
+	}
+
+	p, err := findProject(ctx, id)
+	if err != nil {
+		return nil, toolkit.Errf("project lookup", err)
+	}
+
+	stages := make([]*stageStatus, 0, len(statusStages))
+	for _, st := range statusStages {
+		s := &stageStatus{
+			Stage: st.key, Label: st.label, URL: weburl.ProjectStage(p.ID, st.key),
+			Available: true, Items: map[string]uint{}, Missing: []string{},
+		}
+		switch st.key {
+		case "setup":
+			s.count("members", func() (uint, error) { return statusCounts.members(ctx, p.ID) })
+		case "context":
+			statusContext(ctx, s, p.ID)
+		case "build":
+			statusBuild(ctx, s, p)
+		case "govern":
+			if s.count("aiSystems", func() (uint, error) { return statusCounts.aiSystems(ctx, p.ID) }) == 0 && s.readable("aiSystems") {
+				s.gap("No AI system registered", "register the project's AI systems in the console's Govern stage; there is no tool for them")
+			}
+		case "manage":
+			var open uint
+			for _, c := range openItemCategories {
+				open += s.count(c.key, func() (uint, error) { return statusCounts.open(ctx, p.ID, c.report) })
+			}
+			if open > 0 {
+				s.Next = fmt.Sprintf("%d open items across every revision; they are worked in the console's Manage stage", open)
+			}
+		case "comply":
+			// Nothing is stored for compliance yet.
+			s.Available, s.Items = false, nil
+		}
+		if len(s.nexts) > 0 {
+			s.Next = s.nexts[0]
+		}
+		stages = append(stages, s)
+	}
+
+	return toolkit.JSONResultWith(map[string]any{
+		"project": projectStatusHead{
+			ProjectID:   fmt.Sprintf("%d", p.ID),
+			Name:        p.Meta.Short,
+			Status:      string(p.Status),
+			Revision:    p.Revision,
+			NamespaceID: fmt.Sprintf("%d", p.Config.NamespaceID),
+			Draft:       p.Status == sysTypes.ProjectStatusDraft,
+		},
+		"stages": stages,
+		"next":   statusNext(p, stages),
+	}, projectLinks(p))
+}
+
+// statusContext counts the Policies and Risk records, reading policies and
+// scenarios whole to bucket them by category and kind.
+func statusContext(ctx context.Context, s *stageStatus, projectID uint64) {
+	policies := map[string]uint{}
+	s.count("policies", func() (uint, error) {
+		set, _, err := policyService().Search(ctx, sysTypes.ProjectPolicyFilter{ProjectID: projectID, Paging: filter.Paging{Limit: statusScanLimit}})
+		for _, p := range set {
+			policies[p.Category]++
+		}
+		return uint(len(set)), err
+	})
+	s.count("sensitiveData", func() (uint, error) {
+		set, f, err := sensitiveDataService().Search(ctx, sysTypes.ProjectSensitiveDataFilter{ProjectID: projectID, Paging: countPaging()})
+		return total(len(set), f.Total), err
+	})
+	s.count("customRiskFrameworks", func() (uint, error) {
+		set, f, err := riskFrameworkService().Search(ctx, sysTypes.ProjectRiskFrameworkFilter{ProjectID: projectID, Paging: countPaging()})
+		return total(len(set), f.Total), err
+	})
+	kinds := map[string]uint{}
+	s.count("riskScenarios", func() (uint, error) {
+		set, _, err := riskScenarioService().Search(ctx, sysTypes.ProjectFriaScenarioFilter{ProjectID: projectID, Paging: filter.Paging{Limit: statusScanLimit}})
+		for _, sc := range set {
+			kinds[scenarioKind(sc)]++
+		}
+		return uint(len(set)), err
+	})
+	if s.readable("riskScenarios") {
+		s.Items["harmScenarios"], s.Items["benefitScenarios"] = kinds["harm"], kinds["benefit"]
+	}
+
+	if s.readable("policies") {
+		if s.Items["policies"] == 0 {
+			s.gap("No policy yet", "write the project's policies with system_project_policy_create; the project_setup skill gives the order")
+		} else {
+			for _, c := range policyCategories {
+				if policies[c] == 0 {
+					s.gap(
+						fmt.Sprintf("No policy in the %s category", strings.ToLower(policyCategoryLabels[c])),
+						fmt.Sprintf("add a policy in the %s category with system_project_policy_create, category %q", strings.ToLower(policyCategoryLabels[c]), c),
+					)
+				}
+			}
+		}
+	}
+	if s.readable("sensitiveData") && s.Items["sensitiveData"] == 0 {
+		s.gap("No sensitive data registered", "register the data the project handles with system_project_sensitive_data_create")
+	}
+	if s.readable("riskScenarios") {
+		switch {
+		case s.Items["riskScenarios"] == 0:
+			s.gap("No risk scenario yet", "write harm and benefit scenarios with system_project_risk_scenario_create")
+		case kinds["harm"] == 0:
+			s.gap("No harm scenario yet", "write a harm scenario with system_project_risk_scenario_create, kind \"harm\"")
+		case kinds["benefit"] == 0:
+			s.gap("No benefit scenario yet", "write a benefit scenario with system_project_risk_scenario_create, kind \"benefit\"")
+		}
+	}
+}
+
+// statusBuild counts what is built in the namespace and linked to the revision.
+// Workflows carry a project column the store cannot filter on, so they are
+// named rather than guessed at.
+func statusBuild(ctx context.Context, s *stageStatus, p *sysTypes.Project) {
+	ns := p.Config.NamespaceID
+	if ns == 0 {
+		s.gap("No namespace linked to the project", "the project has no namespace to build in; ask the owner to check it in the console")
+	} else {
+		s.count("modules", func() (uint, error) { return statusCounts.modules(ctx, ns) })
+		s.count("pages", func() (uint, error) { return statusCounts.pages(ctx, ns) })
+		s.count("charts", func() (uint, error) { return statusCounts.charts(ctx, ns) })
+	}
+	s.count("automations", func() (uint, error) { return statusCounts.automations(ctx, p.ID) })
+	s.count("agents", func() (uint, error) { return statusCounts.agents(ctx, p.ID) })
+	s.count("chatbots", func() (uint, error) { return statusCounts.chatbots(ctx, p.ID) })
+	s.count("roles", func() (uint, error) { return statusCounts.roles(ctx, p.ID) })
+	s.NotLinked = []string{"workflows"}
+
+	if s.readable("modules") && s.Items["modules"] == 0 {
+		s.gap("No module built", fmt.Sprintf("build the data layer: create the project's modules in namespace %d", ns))
+	}
+	if s.readable("pages") && s.Items["pages"] == 0 {
+		s.gap("No page built", fmt.Sprintf("create pages over the modules in namespace %d", ns))
+	}
+}
+
+// statusNext is the one step to take now: nothing for a revision that is not a
+// draft, otherwise the first gap in stage order.
+func statusNext(p *sysTypes.Project, stages []*stageStatus) string {
+	if p.Status != sysTypes.ProjectStatusDraft {
+		return fmt.Sprintf(
+			"this revision is %s and read-only; ask the owner to create a new revision in the console, then build on that draft",
+			p.Status,
+		)
+	}
+	for _, s := range stages {
+		if len(s.nexts) > 0 {
+			return fmt.Sprintf("%s: %s", s.Label, s.nexts[0])
+		}
+	}
+	return "everything the tools can build is in place; approval and publishing are done by a person in the console"
 }
