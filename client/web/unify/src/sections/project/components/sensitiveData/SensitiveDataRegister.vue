@@ -359,8 +359,11 @@
               @click="removeLocation(i)"
             />
           </div>
-          <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-5">
-            <FormField :label="$t('project.console.sensitiveData.location.kind')">
+          <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-6">
+            <FormField
+              :label="$t('project.console.sensitiveData.location.kind')"
+              class="xl:col-span-2"
+            >
               <IconSelect
                 v-model="loc.kind"
                 :options="choices('locationKinds', LOCATION_KIND_KEYS, loc.kind, kindIcon)"
