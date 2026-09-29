@@ -1658,20 +1658,18 @@ Create a custom risk framework in a draft project, for when the user's context c
 | `name` | string | Yes | Full name, e.g. "Convention on Biological Diversity". |
 | `projectID` | string | Yes | ID of the project the record belongs to, as a string: the draft revision's own ID, as system_project_lookup returns it. |
 | `chapters` | string |  | Chapter names the values are grouped under, in order. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
-| `color` | string |  | Accent colour name used by the console, e.g. "green". |
 | `framingBenefit` | string |  | The question a benefit scenario answers. |
 | `framingHarm` | string |  | The question a harm scenario answers, as the console frames it. |
 | `groups` | string |  | Priority groups: [{"label":"…","note":"why they are exposed"}]. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
-| `icon` | string |  | PrimeIcons class, e.g. "pi-globe". |
 | `labels` | string |  | Console wording keyed by label name, e.g. {"valuesTitle":"Protected values","partiesLabel":"Stakeholders"}. A JSON object or the JSON text of one; replaced whole. |
 | `parties` | string |  | Parties a scenario can impact, as a list of names. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
 | `short` | string |  | Short name for chips and tabs, e.g. "CBD". |
 | `subtitle` | string |  | One line on what the framework covers. |
-| `triggersBenefit` | string |  | What enables a benefit: [{"label":"…","blurb":"one line on what it means","icon":"pi-…"}]. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
-| `triggersHarm` | string |  | What can set off a harm: [{"label":"…","blurb":"one line on what it means","icon":"pi-…"}]. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
+| `triggersBenefit` | string |  | What enables a benefit: [{"label":"…","blurb":"one line on what it means"}]. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
+| `triggersHarm` | string |  | What can set off a harm: [{"label":"…","blurb":"one line on what it means"}]. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
 | `values` | string |  | Values the framework protects: [{"chapter":"&lt;one of chapters>","label":"…","ref":"Art. 8(j)"}]. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
-| `vectorsBenefit` | string |  | How a benefit reaches people: [{"label":"…","blurb":"one line on what it means","icon":"pi-…"}]. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
-| `vectorsHarm` | string |  | How a harm reaches people: [{"label":"…","blurb":"one line on what it means","icon":"pi-…"}]. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
+| `vectorsBenefit` | string |  | How a benefit reaches people: [{"label":"…","blurb":"one line on what it means"}]. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
+| `vectorsHarm` | string |  | How a harm reaches people: [{"label":"…","blurb":"one line on what it means"}]. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
 
 ### `system_project_risk_framework_delete` {#system_project_risk_framework_delete}
 
@@ -1710,22 +1708,20 @@ Change a custom risk framework of a draft project. Only the arguments you send c
 | `projectID` | string | Yes | ID of the project the record belongs to, as a string: the draft revision's own ID, as system_project_lookup returns it. |
 | `riskFrameworkID` | string | Yes | Risk framework ID as a string. |
 | `chapters` | string |  | Chapter names, in order. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
-| `color` | string |  | Accent colour name. Empty clears it. |
 | `framingBenefit` | string |  | Benefit framing question. Empty clears it. |
 | `framingHarm` | string |  | Harm framing question. Empty clears it. |
 | `groups` | string |  | [{"label","note"}]. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
 | `handle` | string |  | Handle scenarios name the framework by: lower-case letters, digits, '-' and '_', unique within the project. "rights" is reserved for the built-in framework. Cannot be emptied. |
-| `icon` | string |  | PrimeIcons class. Empty clears it. |
 | `labels` | string |  | Console wording keyed by label name, a JSON object; replaced whole, {} clears it. |
 | `name` | string |  | New full name. Cannot be emptied. |
 | `parties` | string |  | Party names. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
 | `short` | string |  | Short name. Empty clears it. |
 | `subtitle` | string |  | Subtitle. Empty clears it. |
-| `triggersBenefit` | string |  | [{"label":"…","blurb":"one line on what it means","icon":"pi-…"}]. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
-| `triggersHarm` | string |  | [{"label":"…","blurb":"one line on what it means","icon":"pi-…"}]. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
+| `triggersBenefit` | string |  | [{"label":"…","blurb":"one line on what it means"}]. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
+| `triggersHarm` | string |  | [{"label":"…","blurb":"one line on what it means"}]. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
 | `values` | string |  | [{"chapter","label","ref"}]. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
-| `vectorsBenefit` | string |  | [{"label":"…","blurb":"one line on what it means","icon":"pi-…"}]. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
-| `vectorsHarm` | string |  | [{"label":"…","blurb":"one line on what it means","icon":"pi-…"}]. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
+| `vectorsBenefit` | string |  | [{"label":"…","blurb":"one line on what it means"}]. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
+| `vectorsHarm` | string |  | [{"label":"…","blurb":"one line on what it means"}]. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
 
 ### `system_project_risk_scenario_create` {#system_project_risk_scenario_create}
 

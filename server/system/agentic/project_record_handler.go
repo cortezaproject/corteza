@@ -311,6 +311,23 @@ var (
 		"anonymise", "provider-deletion", "manual"}
 )
 
+// setOptions replaces a framework's option list, keeping the icon the console
+// gave each option that is still there by label: icons are set in the console,
+// not over MCP.
+func setOptions(args map[string]any, key string, dst *[]sysTypes.ProjectRiskFrameworkOption) error {
+	icons := make(map[string]string, len(*dst))
+	for _, o := range *dst {
+		icons[o.Label] = o.Icon
+	}
+	if err := setList(args, key, dst); err != nil {
+		return err
+	}
+	for i := range *dst {
+		(*dst)[i].Icon = icons[(*dst)[i].Label]
+	}
+	return nil
+}
+
 // vocabKey returns the vocabulary key v names, or v unchanged when it names none.
 func vocabKey(v string, keys []string) string {
 	k := strings.Trim(strings.Join(strings.FieldsFunc(strings.ToLower(v), func(r rune) bool {
@@ -1041,8 +1058,6 @@ type riskFrameworkDetail struct {
 	BuiltIn         bool                     `json:"builtIn,omitempty"`
 	Short           string                   `json:"short,omitempty"`
 	Subtitle        string                   `json:"subtitle,omitempty"`
-	Icon            string                   `json:"icon,omitempty"`
-	Color           string                   `json:"color,omitempty"`
 	Chapters        []string                 `json:"chapters"`
 	Values          []riskFrameworkValueOut  `json:"values"`
 	Parties         []riskFrameworkOptionOut `json:"parties"`
@@ -1076,7 +1091,6 @@ type (
 		Key   string `json:"key"`
 		Label string `json:"label"`
 		Blurb string `json:"blurb,omitempty"`
-		Icon  string `json:"icon,omitempty"`
 	}
 )
 
@@ -1088,8 +1102,6 @@ func newRiskFrameworkDetail(fw *sysTypes.ProjectRiskFramework) riskFrameworkDeta
 		Name:            fw.Name,
 		Short:           fw.Meta.Short,
 		Subtitle:        fw.Meta.Subtitle,
-		Icon:            fw.Meta.Icon,
-		Color:           fw.Meta.Color,
 		Chapters:        nonNil(fw.Meta.Chapters),
 		Values:          make([]riskFrameworkValueOut, 0, len(fw.Meta.Values)),
 		Parties:         make([]riskFrameworkOptionOut, 0, len(fw.Meta.Parties)),
@@ -1119,7 +1131,7 @@ func newRiskFrameworkDetail(fw *sysTypes.ProjectRiskFramework) riskFrameworkDeta
 func customOptions(oo []sysTypes.ProjectRiskFrameworkOption) []riskFrameworkOptionOut {
 	out := make([]riskFrameworkOptionOut, 0, len(oo))
 	for _, o := range oo {
-		out = append(out, riskFrameworkOptionOut{Key: o.Label, Label: o.Label, Blurb: o.Blurb, Icon: o.Icon})
+		out = append(out, riskFrameworkOptionOut{Key: o.Label, Label: o.Label, Blurb: o.Blurb})
 	}
 	return out
 }
@@ -1334,8 +1346,6 @@ func applyRiskFrameworkArgs(fw *sysTypes.ProjectRiskFramework, args map[string]a
 	}
 	setText(args, "short", &fw.Meta.Short)
 	setText(args, "subtitle", &fw.Meta.Subtitle)
-	setText(args, "icon", &fw.Meta.Icon)
-	setText(args, "color", &fw.Meta.Color)
 	if err = setList(args, "chapters", &fw.Meta.Chapters); err != nil {
 		return
 	}
@@ -1348,16 +1358,16 @@ func applyRiskFrameworkArgs(fw *sysTypes.ProjectRiskFramework, args map[string]a
 	if err = setList(args, "groups", &fw.Meta.Groups); err != nil {
 		return
 	}
-	if err = setList(args, "triggersHarm", &fw.Meta.TriggersHarm); err != nil {
+	if err = setOptions(args, "triggersHarm", &fw.Meta.TriggersHarm); err != nil {
 		return
 	}
-	if err = setList(args, "vectorsHarm", &fw.Meta.VectorsHarm); err != nil {
+	if err = setOptions(args, "vectorsHarm", &fw.Meta.VectorsHarm); err != nil {
 		return
 	}
-	if err = setList(args, "triggersBenefit", &fw.Meta.TriggersBenefit); err != nil {
+	if err = setOptions(args, "triggersBenefit", &fw.Meta.TriggersBenefit); err != nil {
 		return
 	}
-	if err = setList(args, "vectorsBenefit", &fw.Meta.VectorsBenefit); err != nil {
+	if err = setOptions(args, "vectorsBenefit", &fw.Meta.VectorsBenefit); err != nil {
 		return
 	}
 	setText(args, "framingHarm", &fw.Meta.FramingHarm)

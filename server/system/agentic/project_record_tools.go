@@ -379,7 +379,7 @@ func (h *projectHandler) registerRiskScenarioTools() {
 // --- risk frameworks ---
 
 const (
-	riskFrameworkOptionsDoc = "[{\"label\":\"…\",\"blurb\":\"one line on what it means\",\"icon\":\"pi-…\"}]."
+	riskFrameworkOptionsDoc = "[{\"label\":\"…\",\"blurb\":\"one line on what it means\"}]."
 
 	riskFrameworkHandleDoc = "Handle scenarios name the framework by: lower-case letters, digits, '-' and '_', " +
 		"unique within the project. \"rights\" is reserved for the built-in framework."
@@ -426,8 +426,6 @@ func (h *projectHandler) registerRiskFrameworkTools() {
 			mcp.WithString("name", mcp.Required(), mcp.Description("Full name, e.g. \"Convention on Biological Diversity\".")),
 			mcp.WithString("short", mcp.Description("Short name for chips and tabs, e.g. \"CBD\".")),
 			mcp.WithString("subtitle", mcp.Description("One line on what the framework covers.")),
-			mcp.WithString("icon", mcp.Description("PrimeIcons class, e.g. \"pi-globe\".")),
-			mcp.WithString("color", mcp.Description("Accent colour name used by the console, e.g. \"green\".")),
 			mcp.WithString("chapters", mcp.Description("Chapter names the values are grouped under, in order."+listArgNote)),
 			mcp.WithString("values", mcp.Description("Values the framework protects: [{\"chapter\":\"<one of chapters>\",\"label\":\"…\",\"ref\":\"Art. 8(j)\"}]."+listArgNote)),
 			mcp.WithString("parties", mcp.Description("Parties a scenario can impact, as a list of names."+listArgNote)),
@@ -458,8 +456,6 @@ func (h *projectHandler) registerRiskFrameworkTools() {
 			mcp.WithString("name", mcp.Description("New full name. Cannot be emptied.")),
 			mcp.WithString("short", mcp.Description("Short name. Empty clears it.")),
 			mcp.WithString("subtitle", mcp.Description("Subtitle. Empty clears it.")),
-			mcp.WithString("icon", mcp.Description("PrimeIcons class. Empty clears it.")),
-			mcp.WithString("color", mcp.Description("Accent colour name. Empty clears it.")),
 			mcp.WithString("chapters", mcp.Description("Chapter names, in order."+listArgNote)),
 			mcp.WithString("values", mcp.Description("[{\"chapter\",\"label\",\"ref\"}]."+listArgNote)),
 			mcp.WithString("parties", mcp.Description("Party names."+listArgNote)),

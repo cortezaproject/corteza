@@ -537,3 +537,13 @@ func TestProjectRecordsStoreTheConsolesKeys(t *testing.T) {
 		assert.Regexp(t, `^v\d+$`, fakes.policies.created[0].Meta.AppVersion)
 	})
 }
+
+func TestFrameworkOptionIconsSurviveAnMCPListUpdate(t *testing.T) {
+	list := []sysTypes.ProjectRiskFrameworkOption{{Label: "Land clearing", Icon: "pi pi-leaf"}, {Label: "Runoff", Icon: "pi pi-cloud"}}
+	err := setOptions(map[string]any{"triggersHarm": `[{"label":"Land clearing","blurb":"New"},{"label":"Poaching"}]`}, "triggersHarm", &list)
+	require.NoError(t, err)
+	require.Len(t, list, 2)
+	assert.Equal(t, "pi pi-leaf", list[0].Icon, "an option still there keeps its console icon")
+	assert.Equal(t, "New", list[0].Blurb)
+	assert.Empty(t, list[1].Icon)
+}
