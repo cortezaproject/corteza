@@ -1641,8 +1641,6 @@ console:
     allStatuses: All statuses
     shown: '{shown} of {total} shown'
     none: Nothing matches these filters.
-    clear: Clear filters
-    chip: '{label} · {count}'
     created: Created {when}
     createdBy: Created {when} by {who}
     updated: Updated {when} by {who}
@@ -1664,9 +1662,6 @@ console:
       active: Active
       draft: Draft
       archive: Archived
-    create:
-      title: Create a policy
-      text: Draft it here, number its clauses, and tie it to the project version it applies to.
     empty: No policies yet. Write the first one to govern this project.
     back: All policies
     untitled: Untitled policy

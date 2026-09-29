@@ -5,6 +5,7 @@ import {
   clausesOf,
   policyContent,
   policyFromApi,
+  policyMatches,
   policyPayload,
   policySnapshot,
   policyVersion,
@@ -117,5 +118,27 @@ describe('policies', () => {
     expect(body).not.toHaveProperty('updatedAt')
     expect(body.history).toHaveLength(1)
     expect(body.version).toBe('0.1')
+  })
+})
+
+describe('policyMatches', () => {
+  const p = { ...blankPolicy('v2'), title: 'Oversight', body: '1. Scope', kind: 'text' }
+
+  it('passes everything with no filter or search', () => {
+    expect(policyMatches(p)).toBe(true)
+    expect(policyMatches(p, { version: '', kind: '' }, '  ')).toBe(true)
+  })
+
+  it('filters by project version and format', () => {
+    expect(policyMatches(p, { version: 'v2' })).toBe(true)
+    expect(policyMatches(p, { version: 'v1' })).toBe(false)
+    expect(policyMatches(p, { kind: 'pdf' })).toBe(false)
+    expect(policyMatches({ ...p, kind: 'pdf' }, { version: 'v2', kind: 'pdf' })).toBe(true)
+  })
+
+  it('searches the title, the body and the file name', () => {
+    expect(policyMatches(p, {}, 'SCOPE')).toBe(true)
+    expect(policyMatches({ ...p, fileName: 'signed.pdf' }, {}, 'signed')).toBe(true)
+    expect(policyMatches(p, {}, 'retention')).toBe(false)
   })
 })

@@ -162,3 +162,23 @@ export const sensitiveDataPayload = e => ({
   countries: [...e.countries],
   ...(e.updatedAt ? { updatedAt: e.updatedAt } : {}),
 })
+
+// Whether an entry passes the register's category, status and level filters
+// and its search, which also reads every location's place and field.
+export const sensitiveDataMatches = (
+  e,
+  { category = '', status = '', level = '' } = {},
+  query = '',
+) => {
+  if (category && e.category !== category) return false
+  if (status && e.status !== status) return false
+  if (level && e.level !== level) return false
+  const q = query.trim().toLowerCase()
+  return (
+    !q ||
+    [e.name, e.description, e.subject, e.purpose, ...e.locations.map(l => `${l.place} ${l.field}`)]
+      .join(' ')
+      .toLowerCase()
+      .includes(q)
+  )
+}

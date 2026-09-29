@@ -4,39 +4,33 @@
       <span class="text-xs text-muted-color whitespace-nowrap" data-test-id="policy-counts">
         {{ countsLabel }}
       </span>
-      <Button
-        v-if="editable"
-        :label="$t('project.console.policies.new')"
-        icon="pi pi-plus"
-        size="small"
-        severity="contrast"
-        data-test-id="policy-new"
-        @click="open('new')"
-      />
     </SectionLead>
 
-    <div class="flex items-center gap-3 flex-wrap">
-      <SearchField
-        v-model="query"
-        :placeholder="$t('project.console.policies.search')"
-        wide
-        test-id="policy-search"
-      />
-      <ScopeSegment v-model="version" :options="versionOptions" test-id="policy-version" />
-      <ScopeSegment v-model="kind" :options="kindOptions" test-id="policy-kind" />
-      <span class="text-xs text-muted-color whitespace-nowrap">
-        {{ $t('project.console.register.shown', { shown: shown.length, total: items.length }) }}
-      </span>
-    </div>
+    <RegisterToolbar
+      v-model:filter="filter"
+      v-model:query="query"
+      :filters="filters"
+      :search-placeholder="$t('project.console.policies.search')"
+      :shown="$t('project.console.register.shown', { shown: shown.length, total: items.length })"
+      test-id="policy"
+    >
+      <template #actions>
+        <Button
+          v-if="editable"
+          :label="$t('project.console.policies.new')"
+          icon="pi pi-plus"
+          size="small"
+          data-test-id="policy-new"
+          @click="open('new')"
+        />
+      </template>
+    </RegisterToolbar>
 
     <div v-if="loading" class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
       <div v-for="n in 3" :key="n" class="h-40 rounded-xl bg-emphasis animate-pulse" />
     </div>
 
-    <CEmptyState
-      v-else-if="!shown.length && (items.length || !editable)"
-      data-test-id="policy-empty"
-    >
+    <CEmptyState v-else-if="!shown.length" data-test-id="policy-empty">
       {{
         items.length ? $t('project.console.register.none') : $t('project.console.policies.empty')
       }}
@@ -142,24 +136,6 @@
           <span class="flex-1 min-w-0 truncate">{{ updatedLine(p) }}</span>
           <i class="pi pi-chevron-right text-xs" />
         </div>
-      </button>
-
-      <button
-        v-if="editable"
-        type="button"
-        class="min-h-40 flex flex-col items-start justify-center gap-2 p-4 rounded-xl border border-dashed border-surface text-left hover:bg-emphasis transition-colors"
-        data-test-id="policy-create-card"
-        @click="open('new')"
-      >
-        <span class="w-8 h-8 rounded-lg grid place-items-center bg-emphasis text-color">
-          <i class="pi pi-plus" />
-        </span>
-        <span class="text-base font-semibold text-color">
-          {{ $t('project.console.policies.create.title') }}
-        </span>
-        <span class="text-sm text-muted-color">
-          {{ $t('project.console.policies.create.text') }}
-        </span>
       </button>
     </div>
   </div>
@@ -429,6 +405,7 @@ import {
   POLICY_STATUSES,
   policyContent,
   policyFromApi,
+  policyMatches,
   policyPayload,
   policySnapshot,
   policyVersion,
@@ -436,11 +413,10 @@ import {
 } from '../../config/policies'
 import { toVersion, useConsoleStore } from '../../stores/console'
 import { formatDate } from '../../utils/time'
-import ScopeSegment from '../ScopeSegment.vue'
 import FormField from '../shared/FormField.vue'
 import OwnerSelect from '../shared/OwnerSelect.vue'
 import RecordHeader from '../shared/RecordHeader.vue'
-import SearchField from '../shared/SearchField.vue'
+import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import SectionLead from '../shared/SectionLead.vue'
 import StatusPill from '../StatusPill.vue'
 
@@ -485,21 +461,13 @@ onMounted(() =>
 // --- list ---------------------------------------------------------------------
 
 const query = ref('')
-const version = ref('')
-const kind = ref('')
+const filter = ref({ version: '', kind: '' })
 
 const versions = computed(() => store.versionsFor(props.project))
 
-const matches = p => {
-  if (version.value && p.appVersion !== version.value) return false
-  if (kind.value && p.kind !== kind.value) return false
-  const q = query.value.trim().toLowerCase()
-  return !q || `${p.title} ${p.body} ${p.fileName}`.toLowerCase().includes(q)
-}
-
 const shown = computed(() =>
   items.value
-    .filter(matches)
+    .filter(p => policyMatches(p, filter.value, query.value))
     .sort((a, b) => new Date(b.updatedAt || b.createdAt) - new Date(a.updatedAt || a.createdAt)),
 )
 
@@ -517,17 +485,25 @@ const versionName = label => {
   return state ? `${label} · ${versionState(state)}` : label
 }
 
-const versionOptions = computed(() => [
-  { key: '', label: t('project.console.policies.allVersions') },
-  ...policyVersionOptions(items.value, versions.value).map(o => ({
-    key: o.label,
-    label: versionName(o.label),
-  })),
-])
-
-const kindOptions = computed(() => [
-  { key: '', label: t('project.console.policies.allKinds') },
-  ...POLICY_KINDS.map(key => ({ key, label: t(`project.console.policies.kinds.${key}`) })),
+const filters = computed(() => [
+  {
+    key: 'version',
+    label: t('project.console.policies.columns.version'),
+    all: t('project.console.policies.allVersions'),
+    options: policyVersionOptions(items.value, versions.value).map(o => ({
+      value: o.label,
+      label: versionName(o.label),
+    })),
+  },
+  {
+    key: 'kind',
+    label: t('project.console.policies.columns.format'),
+    all: t('project.console.policies.allKinds'),
+    options: POLICY_KINDS.map(value => ({
+      value,
+      label: t(`project.console.policies.kinds.${value}`),
+    })),
+  },
 ])
 
 const kindTile = p => hue(p.kind === 'pdf' ? 'red' : 'blue').solid

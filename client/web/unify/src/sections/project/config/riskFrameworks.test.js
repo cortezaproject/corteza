@@ -7,6 +7,8 @@ import {
   frameworkToForm,
   handleFrom,
   scenarioFromApi,
+  scenarioMatches,
+  severityKey,
   scenarioPayload,
   withSelected,
 } from './riskFrameworks'
@@ -127,5 +129,39 @@ describe('scenarios', () => {
       vulnerableGroupsNotes: 'n',
       updatedAt: 'U',
     })
+  })
+})
+
+describe('scenarioMatches', () => {
+  const harm = {
+    title: 'Under-ranking',
+    description: 'Scores drift',
+    kind: 'harm',
+    severity: 'high',
+  }
+  const benefit = {
+    title: 'Faster decisions',
+    description: '',
+    kind: 'benefit',
+    severity: 'medium',
+  }
+
+  it('keys a severity by its kind', () => {
+    expect(severityKey(harm)).toBe('harm-high')
+    expect(severityKey(benefit)).toBe('benefit-medium')
+  })
+
+  it('filters by kind and by any of the chosen severities', () => {
+    expect(scenarioMatches(harm)).toBe(true)
+    expect(scenarioMatches(harm, { kind: 'benefit', severity: [] })).toBe(false)
+    expect(scenarioMatches(harm, { kind: '', severity: ['harm-high', 'benefit-medium'] })).toBe(
+      true,
+    )
+    expect(scenarioMatches(benefit, { kind: '', severity: ['harm-medium'] })).toBe(false)
+  })
+
+  it('searches the title and the description', () => {
+    expect(scenarioMatches(harm, {}, 'drift')).toBe(true)
+    expect(scenarioMatches(benefit, {}, 'drift')).toBe(false)
   })
 })

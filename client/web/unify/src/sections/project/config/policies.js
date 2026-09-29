@@ -76,6 +76,15 @@ export const policyVersionOptions = (policies, versions = []) => {
     .map(label => ({ label, state: versions.find(v => v.label === label)?.state || '' }))
 }
 
+// Whether a policy passes the register's version and format filters and its
+// search.
+export const policyMatches = (p, { version = '', kind = '' } = {}, query = '') => {
+  if (version && p.appVersion !== version) return false
+  if (kind && p.kind !== kind) return false
+  const q = query.trim().toLowerCase()
+  return !q || `${p.title} ${p.body} ${p.fileName}`.toLowerCase().includes(q)
+}
+
 // The numbered clause headings of a body: lines like "1. Scope" or "2) Use".
 export const clausesOf = body =>
   String(body || '')

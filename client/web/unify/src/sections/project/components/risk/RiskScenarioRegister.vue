@@ -59,15 +59,15 @@
       />
     </div>
 
-    <div class="flex items-center gap-3 flex-wrap">
-      <ScopeSegment v-model="kind" :options="kindOptions" test-id="risk-kind" />
-      <SearchField
-        v-model="query"
-        :placeholder="$t('project.console.risk.search')"
-        wide
-        test-id="risk-search"
-      />
-      <template v-if="editable">
+    <RegisterToolbar
+      v-model:filter="filter"
+      v-model:query="query"
+      :filters="filters"
+      :search-placeholder="$t('project.console.risk.search')"
+      :shown="$t('project.console.risk.shown', { shown: shown.length, total: inFramework.length })"
+      test-id="risk"
+    >
+      <template v-if="editable" #actions>
         <Button
           :label="$t('project.console.risk.addHarm')"
           icon="pi pi-plus"
@@ -81,33 +81,11 @@
           :label="$t('project.console.risk.addBenefit')"
           icon="pi pi-plus"
           size="small"
-          severity="contrast"
           data-test-id="risk-add-benefit"
           @click="addScenario('benefit')"
         />
       </template>
-    </div>
-
-    <div class="flex items-center gap-3 flex-wrap">
-      <FilterChips
-        v-model="severities"
-        :options="severityOptions"
-        multiple
-        test-id="risk-severity"
-      />
-      <span class="flex-1" />
-      <Button
-        v-if="query || severities.length || kind"
-        :label="$t('project.console.register.clear')"
-        size="small"
-        severity="secondary"
-        variant="text"
-        @click="clearFilters"
-      />
-      <span class="text-xs text-muted-color">
-        {{ $t('project.console.risk.shown', { shown: shown.length, total: inFramework.length }) }}
-      </span>
-    </div>
+    </RegisterToolbar>
 
     <div v-if="loading" class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
       <div v-for="n in 3" :key="n" class="h-36 rounded-xl bg-emphasis animate-pulse" />
@@ -458,18 +436,19 @@ import {
   RIGHTS,
   SCENARIO_KINDS,
   scenarioFromApi,
+  scenarioMatches,
   scenarioPayload,
   SEVERITIES,
   SEVERITY_TONE,
+  severityKey,
   withSelected,
 } from '../../config/riskFrameworks'
-import ScopeSegment from '../ScopeSegment.vue'
 import ExplainerSteps from '../shared/ExplainerSteps.vue'
 import FilterChips from '../shared/FilterChips.vue'
 import FormField from '../shared/FormField.vue'
 import PartHeading from '../shared/PartHeading.vue'
 import RecordHeader from '../shared/RecordHeader.vue'
-import SearchField from '../shared/SearchField.vue'
+import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import StatusPill from '../StatusPill.vue'
 import OptionPicker from './OptionPicker.vue'
 import RiskFrameworkDialog from './RiskFrameworkDialog.vue'
@@ -577,8 +556,7 @@ const frameworkTabs = computed(() =>
 const selectFramework = handle => {
   const { framework: _f, record: _r, kind: _k, ...rest } = route.query
   router.replace({ query: handle === RIGHTS ? rest : { ...rest, framework: handle } })
-  kind.value = ''
-  severities.value = []
+  filter.value = { kind: '', severity: [] }
   query.value = ''
 }
 
@@ -618,58 +596,52 @@ const removeFramework = f =>
 
 // --- list ---------------------------------------------------------------------
 
-const kind = ref('')
-const severities = ref([])
+const filter = ref({ kind: '', severity: [] })
 const query = ref('')
-
-const clearFilters = () => {
-  kind.value = ''
-  severities.value = []
-  query.value = ''
-}
 
 const inFramework = computed(() =>
   scenarios.items.value.filter(s => s.framework === frameworkHandle.value),
 )
 
-const severityKey = s => `${s.kind}-${s.severity}`
-
-const matches = (s, { skipKind = false } = {}) => {
-  if (!skipKind && kind.value && s.kind !== kind.value) return false
-  if (severities.value.length && !severities.value.includes(severityKey(s))) return false
-  const q = query.value.trim().toLowerCase()
-  return !q || `${s.title} ${s.description}`.toLowerCase().includes(q)
-}
-
 const shown = computed(() =>
   inFramework.value
-    .filter(s => matches(s))
+    .filter(s => scenarioMatches(s, filter.value, query.value))
     .sort((a, b) => SEVERITIES.indexOf(b.severity) - SEVERITIES.indexOf(a.severity)),
 )
 
-const kindOptions = computed(() => {
-  const base = inFramework.value.filter(s => matches(s, { skipKind: true }))
-  return [
-    { key: '', label: t('project.console.register.all'), count: base.length },
-    ...SCENARIO_KINDS.map(key => ({
-      key,
-      label: t(`project.console.risk.kinds.${key}`),
-      count: base.filter(s => s.kind === key).length,
-    })),
-  ]
-})
-
 const severityLabel = (k, sev) => t(`project.console.risk.severity.${k}.${sev}.label`)
 
-// The severities this framework's scenarios carry, each under its kind's
-// word: harms run Low → Critical, benefits Minor → Transformative.
-const severityOptions = computed(() =>
-  SCENARIO_KINDS.flatMap(k =>
-    SEVERITIES.filter(sev => inFramework.value.some(s => s.kind === k && s.severity === sev)).map(
-      sev => ({ key: `${k}-${sev}`, label: severityLabel(k, sev) }),
-    ),
-  ),
-)
+// Kind, counted under the other filters; and the severities this framework's
+// scenarios carry, each in its kind's words: harms run Low → Critical,
+// benefits Minor → Transformative.
+const filters = computed(() => {
+  const base = inFramework.value.filter(s =>
+    scenarioMatches(s, { ...filter.value, kind: '' }, query.value),
+  )
+  return [
+    {
+      key: 'kind',
+      label: t('project.console.risk.columns.kind'),
+      all: t('project.console.register.all'),
+      options: SCENARIO_KINDS.map(value => ({
+        value,
+        label: t(`project.console.risk.kinds.${value}`),
+        count: base.filter(s => s.kind === value).length,
+      })),
+    },
+    {
+      key: 'severity',
+      label: t('project.console.risk.columns.severity'),
+      all: t('project.console.register.all'),
+      multiple: true,
+      options: SCENARIO_KINDS.flatMap(k =>
+        SEVERITIES.filter(sev => inFramework.value.some(s => severityKey(s) === `${k}-${sev}`)).map(
+          sev => ({ value: `${k}-${sev}`, label: severityLabel(k, sev) }),
+        ),
+      ),
+    },
+  ]
+})
 
 const metaLine = s =>
   [

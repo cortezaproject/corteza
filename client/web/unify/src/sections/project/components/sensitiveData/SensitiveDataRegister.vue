@@ -2,62 +2,25 @@
   <div v-if="!openId" class="p-5 flex flex-col gap-4" data-test-id="sdr-register">
     <ExplainerSteps :parts="explainer" test-id="sdr-explainer" />
 
-    <div class="flex items-center gap-3 flex-wrap">
-      <SearchField
-        v-model="query"
-        :placeholder="$t('project.console.sensitiveData.search')"
-        wide
-        test-id="sdr-search"
-      />
-      <Select
-        v-model="category"
-        :options="categoryChoices"
-        option-label="label"
-        option-value="value"
-        :placeholder="$t('project.console.sensitiveData.allCategories')"
-        show-clear
-        size="small"
-        class="w-52"
-        data-test-id="sdr-category-filter"
-      />
-      <Select
-        v-model="status"
-        :options="statusChoices"
-        option-label="label"
-        option-value="value"
-        :placeholder="$t('project.console.register.allStatuses')"
-        show-clear
-        size="small"
-        class="w-44"
-        data-test-id="sdr-status-filter"
-      />
-      <Button
-        v-if="editable"
-        :label="$t('project.console.sensitiveData.new')"
-        icon="pi pi-plus"
-        size="small"
-        severity="contrast"
-        data-test-id="sdr-new"
-        @click="open('new')"
-      />
-    </div>
-
-    <div class="flex items-center gap-3 flex-wrap">
-      <FilterChips v-model="level" :options="levelOptions" test-id="sdr-level" />
-      <span class="flex-1" />
-      <Button
-        v-if="hasFilters"
-        :label="$t('project.console.register.clear')"
-        size="small"
-        severity="secondary"
-        variant="text"
-        data-test-id="sdr-clear"
-        @click="clearFilters"
-      />
-      <span class="text-xs text-muted-color">
-        {{ $t('project.console.register.shown', { shown: shown.length, total: items.length }) }}
-      </span>
-    </div>
+    <RegisterToolbar
+      v-model:filter="filter"
+      v-model:query="query"
+      :filters="filters"
+      :search-placeholder="$t('project.console.sensitiveData.search')"
+      :shown="$t('project.console.register.shown', { shown: shown.length, total: items.length })"
+      test-id="sdr"
+    >
+      <template #actions>
+        <Button
+          v-if="editable"
+          :label="$t('project.console.sensitiveData.new')"
+          icon="pi pi-plus"
+          size="small"
+          data-test-id="sdr-new"
+          @click="open('new')"
+        />
+      </template>
+    </RegisterToolbar>
 
     <div v-if="loading" class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
       <div v-for="n in 3" :key="n" class="h-44 rounded-xl bg-emphasis animate-pulse" />
@@ -538,19 +501,19 @@ import {
   SD_LEVELS,
   SD_STATUSES,
   sensitiveDataFromApi,
+  sensitiveDataMatches,
   sensitiveDataPayload,
   STATUS_TONE,
   withValue,
 } from '../../config/sensitiveData'
 import { formatDay } from '../../utils/time'
 import ExplainerSteps from '../shared/ExplainerSteps.vue'
-import FilterChips from '../shared/FilterChips.vue'
 import FormField from '../shared/FormField.vue'
 import InfoPill from '../shared/InfoPill.vue'
 import OwnerSelect from '../shared/OwnerSelect.vue'
 import PartHeading from '../shared/PartHeading.vue'
 import RecordHeader from '../shared/RecordHeader.vue'
-import SearchField from '../shared/SearchField.vue'
+import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import TagInput from '../shared/TagInput.vue'
 import StatusPill from '../StatusPill.vue'
 
@@ -641,50 +604,31 @@ const clone = v => JSON.parse(JSON.stringify(v))
 // --- list ---------------------------------------------------------------------
 
 const query = ref('')
-const category = ref(null)
-const status = ref(null)
-const level = ref('')
-
-const hasFilters = computed(() => !!(query.value || category.value || status.value || level.value))
-
-const clearFilters = () => {
-  query.value = ''
-  category.value = null
-  status.value = null
-  level.value = ''
-}
-
-const matches = e => {
-  if (category.value && e.category !== category.value) return false
-  if (status.value && e.status !== status.value) return false
-  if (level.value && e.level !== level.value) return false
-  const q = query.value.trim().toLowerCase()
-  return (
-    !q ||
-    [e.name, e.description, e.subject, e.purpose, ...e.locations.map(l => `${l.place} ${l.field}`)]
-      .join(' ')
-      .toLowerCase()
-      .includes(q)
-  )
-}
+const filter = ref({ category: '', status: '', level: '' })
 
 const shown = computed(() =>
-  items.value.filter(matches).sort((a, b) => a.name.localeCompare(b.name)),
+  items.value
+    .filter(e => sensitiveDataMatches(e, filter.value, query.value))
+    .sort((a, b) => a.name.localeCompare(b.name)),
 )
 
-const categoryChoices = computed(() => choices('categories', SD_CATEGORIES))
-const statusChoices = computed(() => choices('statuses', SD_STATUSES))
-
-// "All levels · n" then each level with its count over the whole register.
-const levelOptions = computed(() =>
+// Category, status and level, each option with its count over the whole
+// register.
+const filters = computed(() =>
   [
-    { key: '', label: t('project.console.sensitiveData.allLevels'), count: items.value.length },
-    ...SD_LEVELS.map(key => ({
-      key,
-      label: label('levels', key),
-      count: items.value.filter(e => e.level === key).length,
+    ['category', 'categories', SD_CATEGORIES, 'sensitiveData.allCategories'],
+    ['status', 'statuses', SD_STATUSES, 'register.allStatuses'],
+    ['level', 'levels', SD_LEVELS, 'sensitiveData.allLevels'],
+  ].map(([key, group, keys, all]) => ({
+    key,
+    label: t(`project.console.sensitiveData.fields.${key}`),
+    all: t(`project.console.${all}`),
+    options: keys.map(value => ({
+      value,
+      label: label(group, value),
+      count: items.value.filter(e => e[key] === value).length,
     })),
-  ].map(o => ({ key: o.key, label: t('project.console.register.chip', o) })),
+  })),
 )
 
 // --- record -------------------------------------------------------------------

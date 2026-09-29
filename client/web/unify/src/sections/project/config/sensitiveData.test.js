@@ -3,6 +3,7 @@ import {
   blankEntry,
   blankLocation,
   sensitiveDataFromApi,
+  sensitiveDataMatches,
   sensitiveDataPayload,
   withValue,
 } from './sensitiveData'
@@ -74,5 +75,26 @@ describe('sensitive data register', () => {
 
   it('starts a location with fresh ids', () => {
     expect(blankLocation().id).not.toBe(blankLocation().id)
+  })
+})
+
+describe('sensitiveDataMatches', () => {
+  const e = sensitiveDataFromApi(raw)
+
+  it('filters by category, status and level together', () => {
+    expect(sensitiveDataMatches(e)).toBe(true)
+    expect(
+      sensitiveDataMatches(e, { category: 'personal', status: 'active', level: 'confidential' }),
+    ).toBe(true)
+    expect(sensitiveDataMatches(e, { category: 'financial' })).toBe(false)
+    expect(sensitiveDataMatches(e, { status: 'retired' })).toBe(false)
+    expect(sensitiveDataMatches(e, { level: 'restricted' })).toBe(false)
+  })
+
+  it('searches the entry and every location place and field', () => {
+    expect(sensitiveDataMatches(e, {}, 'customers')).toBe(true)
+    expect(sensitiveDataMatches(e, {}, 'export')).toBe(true)
+    expect(sensitiveDataMatches(e, {}, 'EMAIL')).toBe(true)
+    expect(sensitiveDataMatches(e, {}, 'payroll')).toBe(false)
   })
 })

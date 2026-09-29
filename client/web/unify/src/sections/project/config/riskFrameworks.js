@@ -237,6 +237,19 @@ export const handleFrom = name =>
 
 // --- scenarios ----------------------------------------------------------------
 
+// A scenario's severity filter key: its kind and severity, since each kind
+// words the same severity differently.
+export const severityKey = s => `${s.kind}-${s.severity}`
+
+// Whether a scenario passes the register's kind and severity filters (any of
+// the chosen severities) and its search.
+export const scenarioMatches = (s, { kind = '', severity = [] } = {}, query = '') => {
+  if (kind && s.kind !== kind) return false
+  if (severity.length && !severity.includes(severityKey(s))) return false
+  const q = query.trim().toLowerCase()
+  return !q || `${s.title} ${s.description}`.toLowerCase().includes(q)
+}
+
 export const blankScenario = (framework = RIGHTS, kind = 'harm') => ({
   id: null,
   aiSystemID: '',
