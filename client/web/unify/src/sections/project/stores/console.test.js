@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   landingFor,
   liveVersion,
+  operationsVersion,
   toVersion,
   useConsoleStore,
   versionLabel,
@@ -60,6 +61,14 @@ describe('landing', () => {
   it('falls back to the newest version, and to nothing without versions', () => {
     expect(landingFor([v('2', 'archive'), v('1', 'archive')])).toEqual({ id: '2', stage: 'setup' })
     expect(landingFor([])).toBeNull()
+  })
+
+  it('opens Operations on the live version, else on the draft', () => {
+    expect(operationsVersion([v('3', 'draft'), v('2', 'active')]).id).toBe('2')
+    expect(operationsVersion([v('1', 'draft')]).id).toBe('1')
+    expect(operationsVersion([v('2', 'archive'), v('1', 'draft')]).id).toBe('1')
+    expect(operationsVersion([v('2', 'archive'), v('1', 'archive')]).id).toBe('2')
+    expect(operationsVersion([])).toBeNull()
   })
 
   it('picks the live and the working version', () => {

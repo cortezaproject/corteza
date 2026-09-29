@@ -1573,7 +1573,6 @@ console:
   topbar:
     operations: Operations
     versions: Versions
-    noLive: No version of this project is live yet. Operations opens once one is published.
     viewNamespace: View namespace
   landing:
     title: Projects

@@ -148,7 +148,8 @@ export const CHANGELOG = {
   sections: [section('changelog', 'pi-history', 'slate')],
 }
 
-// The live version's operations view: Manage's sections with no stage bar.
+// The operations view of the live version, or of the draft while nothing is
+// live: Manage's sections with no stage bar.
 export const OPERATIONS = {
   key: 'operations',
   labelKey: 'project.console.topbar.operations',

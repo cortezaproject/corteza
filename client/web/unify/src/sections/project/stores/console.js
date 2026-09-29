@@ -34,6 +34,9 @@ export const liveVersion = versions => versions.find(v => v.state === 'active') 
 export const workingVersion = versions =>
   versions.find(v => v.state === 'draft') || versions[0] || null
 
+// Where Operations opens: the live version, else the working one.
+export const operationsVersion = versions => liveVersion(versions) || workingVersion(versions)
+
 // Where opening a project lands: Operations on the live version when there
 // is one, otherwise Setup on the working version.
 export const landingFor = versions => {

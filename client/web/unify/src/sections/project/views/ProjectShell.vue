@@ -153,7 +153,7 @@ import { sectionBody, sectionHasViews } from '../config/sectionBodies'
 import { STAGES, stageByKey } from '../config/stages'
 import {
   landingFor,
-  liveVersion,
+  operationsVersion,
   toVersion,
   useConsoleStore,
   VERSION_ICON,
@@ -164,7 +164,7 @@ import {
 // The project shell in its two modes. Versions: stage bar across the top,
 // the stage's section menu on the left, the selected section in the pane.
 // Operations (stage `operations`): the live version's Manage sections with
-// no stage bar. `projectId` is one revision of a chain; the version picker
+// no stage bar, or the draft's while nothing is live. `projectId` is one revision of a chain; the version picker
 // moves between revisions. Route params carry the stage and section; with no
 // stage the project lands per `landingFor`, an unknown stage falls back to
 // Setup, a missing section to the stage's first.
@@ -232,8 +232,8 @@ const goStage = key => go(key)
 const goSection = key => go(stageKey.value, key)
 
 const goOperations = () => {
-  const live = liveVersion(versions.value)
-  if (live) go('operations', undefined, false, live.id)
+  const target = operationsVersion(versions.value)
+  if (target) go('operations', undefined, false, target.id)
 }
 
 const goVersions = () => {
