@@ -3,6 +3,7 @@ package agentic
 import (
 	"context"
 	"fmt"
+	"github.com/crusttech/human/server/system/agentic/policy"
 	"slices"
 	"sort"
 	"strconv"
@@ -146,6 +147,7 @@ func ProjectBuildHandler(reg toolRegistrar, agents projectBuildAgents) {
 			}
 			tool := projectBuildTool(c.tool, k.resolve != nil)
 			reg.RegisterTool(tool, c.title, projectBuildHandler(tool, c, s, k.resolve), c.opts...)
+			policy.RegisterProjectVariant(tool.Name, s.name)
 		}
 	}
 }

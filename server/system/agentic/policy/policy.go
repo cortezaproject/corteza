@@ -75,8 +75,23 @@ func (m MapValues) Keys() []string {
 	return keys
 }
 
+// projectVariants maps each project-scoped build tool to the tool it wraps.
+var projectVariants = map[string]string{}
+
+// RegisterProjectVariant records that variant wraps source, so Evaluate gates
+// the variant exactly as it gates its source. Called at registration.
+func RegisterProjectVariant(variant, source string) { projectVariants[variant] = source }
+
 func Evaluate(ctx context.Context, agent *types.Agent, tool string, args ValueGetter, ownsTarget OwnershipFallback) Decision {
-	if tool == "automation_workflow_exec" {
+	// A project-scoped variant is granted under its own name but passes every
+	// gate its source does: access.taqs, the page-tool rule and the compose
+	// narrowing all apply to it.
+	gate := tool
+	if src, ok := projectVariants[tool]; ok {
+		gate = src
+	}
+
+	if gate == "automation_workflow_exec" {
 		ref, _ := args.Get("workflow")
 		w := findWorkflow(agent, fmt.Sprintf("%v", ref))
 		if w == nil {
@@ -89,7 +104,7 @@ func Evaluate(ctx context.Context, agent *types.Agent, tool string, args ValueGe
 	// group grant naming "usage" at write risk contains it — used to be enough
 	// to run ANY automation on the instance: the resource it builds is not a
 	// compose one, and checkAllow waved every non-compose resource through.
-	if tool == "automation_taq_exec" {
+	if gate == "automation_taq_exec" {
 		ref, _ := args.Get("taq")
 		t := findTAQ(agent, fmt.Sprintf("%v", ref))
 		if t == nil {
@@ -97,14 +112,14 @@ func Evaluate(ctx context.Context, agent *types.Agent, tool string, args ValueGe
 		}
 		return withPermission(allowedDecision(agent, nil, args), t.Permission)
 	}
-	if tool == "automation_taq_lookup" && len(agent.Access.TAQs) > 0 {
+	if gate == "automation_taq_lookup" && len(agent.Access.TAQs) > 0 {
 		return allowedDecision(agent, nil, args)
 	}
-	if tool == "automation_workflow_lookup" && len(agent.Access.Workflows) > 0 {
+	if gate == "automation_workflow_lookup" && len(agent.Access.Workflows) > 0 {
 		return allowedDecision(agent, nil, args)
 	}
 
-	if tool == "compose_page_block_schema" && agentHasPageTool(agent) {
+	if gate == "compose_page_block_schema" && agentHasPageTool(agent) {
 		return allowedDecision(agent, nil, args)
 	}
 
@@ -114,7 +129,7 @@ func Evaluate(ctx context.Context, agent *types.Agent, tool string, args ValueGe
 	// families, and it is a positive match: reading any automation_* name outside
 	// an exception list as a TAQ ID denies the static tools whenever the list
 	// falls behind.
-	if taqIDStr, ok := dynamicTAQRef(tool); ok {
+	if taqIDStr, ok := dynamicTAQRef(gate); ok {
 		t := findTAQ(agent, taqIDStr)
 		if t == nil {
 			return Decision{Allowed: false, Reason: fmt.Sprintf("agent is not allowed to execute automation %q", taqIDStr)}
@@ -150,7 +165,7 @@ func Evaluate(ctx context.Context, agent *types.Agent, tool string, args ValueGe
 
 	// Namespace create has no source namespace to validate against — the namespace
 	// doesn't exist yet. RBAC handles the real permission check inside the service.
-	if tool == "compose_namespace_create" {
+	if gate == "compose_namespace_create" {
 		return allowedDecision(agent, entry, args)
 	}
 
@@ -165,7 +180,7 @@ func Evaluate(ctx context.Context, agent *types.Agent, tool string, args ValueGe
 	// asserts every registered tool is either mapped by buildResource or listed
 	// in resourceScopeExempt. The problem was that the default was *silent*, not
 	// that it was permissive.
-	resource, _ := buildResource(tool, args)
+	resource, _ := buildResource(gate, args)
 
 	// Two narrowings, both optional and both applying: the agent's own scope
 	// bounds everything it can reach, and the tool entry bounds that tool.

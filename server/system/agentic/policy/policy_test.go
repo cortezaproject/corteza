@@ -405,3 +405,25 @@ func TestAutomationRunsAskByDefault(t *testing.T) {
 		assert.Equal(t, PermissionAsk, d.Permission)
 	})
 }
+
+// TestProjectVariantPassesItsSourceGates pins that a project-scoped build tool
+// is gated like the tool it wraps: granting the variant by name does not let an
+// agent run a TAQ it was never granted.
+func TestProjectVariantPassesItsSourceGates(t *testing.T) {
+	ctx := context.Background()
+	RegisterProjectVariant("system_project_taq_exec", "automation_taq_exec")
+	t.Cleanup(func() { delete(projectVariants, "system_project_taq_exec") })
+
+	grant := types.AgentAccessTool{Name: "system_project_taq_exec"}
+
+	d := Evaluate(ctx, &types.Agent{Access: types.AgentAccess{Tools: []types.AgentAccessTool{grant}}},
+		"system_project_taq_exec", MapValues{"taq": "1", "projectID": "5"}, nil)
+	assert.False(t, d.Allowed, "a variant ran a TAQ outside access.taqs")
+	assert.Contains(t, d.Reason, "access.taqs")
+
+	d = Evaluate(ctx, &types.Agent{Access: types.AgentAccess{
+		Tools: []types.AgentAccessTool{grant},
+		TAQs:  []types.AgentAccessTAQ{{ID: 1}},
+	}}, "system_project_taq_exec", MapValues{"taq": "1", "projectID": "5"}, nil)
+	assert.True(t, d.Allowed, "reason: %s", d.Reason)
+}
