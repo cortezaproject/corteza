@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	a "github.com/crusttech/human/server/pkg/auth"
 	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/crusttech/human/server/pkg/mcpkit/toolkit"
 	"github.com/crusttech/human/server/pkg/weburl"
@@ -184,6 +185,12 @@ func (h *projectHandler) policyCreate(ctx context.Context, req mcp.CallToolReque
 	if err = applyPolicyArgs(p, args); err != nil {
 		return nil, err
 	}
+	if len(p.Meta.History) == 0 {
+		if p.Version == "" {
+			p.Version = "0.1"
+		}
+		recordPolicyRevision(ctx, p, noteArg(args, "Created"))
+	}
 
 	if p, err = policyService().Create(ctx, p); err != nil {
 		return nil, toolkit.Errf("policy creation", err)
@@ -208,9 +215,16 @@ func (h *projectHandler) policyUpdate(ctx context.Context, req mcp.CallToolReque
 	if err != nil {
 		return nil, err
 	}
+	before := p
 	p = p.Clone()
 	if err = applyPolicyArgs(p, args); err != nil {
 		return nil, err
+	}
+	if _, sent := args["history"]; !sent && policyContentChanged(before, p) {
+		if _, sent := args["version"]; !sent {
+			p.Version = bumpPolicyVersion(p.Version)
+		}
+		recordPolicyRevision(ctx, p, noteArg(args, "Updated"))
 	}
 
 	if p, err = policyService().Update(ctx, p); err != nil {
@@ -240,6 +254,45 @@ func (h *projectHandler) policyDelete(ctx context.Context, req mcp.CallToolReque
 		return nil, toolkit.Errf("policy delete", err)
 	}
 	return toolkit.TextResult("policy %d (%q) deleted from project %d", p.ID, p.Title, projectID), nil
+}
+
+// recordPolicyRevision puts the policy's current version at the head of its
+// history, newest first, the way the console records a save.
+func recordPolicyRevision(ctx context.Context, p *sysTypes.ProjectPolicy, note string) {
+	at := time.Now().UTC()
+	entry := sysTypes.ProjectPolicyHistoryEntry{
+		Version:    p.Version,
+		AppVersion: p.Meta.AppVersion,
+		At:         &at,
+		By:         a.GetIdentityFromContext(ctx).Identity(),
+		Note:       note,
+	}
+	p.Meta.History = append([]sysTypes.ProjectPolicyHistoryEntry{entry}, p.Meta.History...)
+}
+
+// policyContentChanged reports an edit a reader of the policy would notice.
+func policyContentChanged(old, new *sysTypes.ProjectPolicy) bool {
+	return old.Title != new.Title || old.Body != new.Body || old.Category != new.Category ||
+		old.Status != new.Status || old.Kind != new.Kind || old.OwnerID != new.OwnerID ||
+		old.Meta.AppVersion != new.Meta.AppVersion ||
+		strings.Join(old.Meta.Clauses, "\x00") != strings.Join(new.Meta.Clauses, "\x00")
+}
+
+// bumpPolicyVersion is "0.1" → "0.2", "1.9" → "1.10"; anything else starts at 0.1.
+func bumpPolicyVersion(v string) string {
+	major, minor, ok := strings.Cut(v, ".")
+	n, err := strconv.Atoi(minor)
+	if !ok || err != nil {
+		return "0.1"
+	}
+	return major + "." + strconv.Itoa(n+1)
+}
+
+func noteArg(args map[string]any, fallback string) string {
+	if n := strings.TrimSpace(toolkit.Str(args, "note")); n != "" {
+		return n
+	}
+	return fallback
 }
 
 func policyInProject(ctx context.Context, projectID, id uint64) (*sysTypes.ProjectPolicy, error) {

@@ -284,7 +284,7 @@ func TestProjectRecordUpdateMergesOntoTheStoredRecord(t *testing.T) {
 		got := fakes.policies.updated[0]
 		assert.Equal(t, "active", got.Status)
 		assert.Equal(t, []string{"Purpose and scope", "Permitted uses"}, got.Meta.Clauses)
-		assert.Len(t, got.Meta.History, 1)
+		assert.Len(t, got.Meta.History, 2, "the stored entry is kept under the new one")
 		assert.Equal(t, "1. Purpose", got.Body)
 		assert.Equal(t, uint64(7), got.OwnerID)
 		assert.Equal(t, "use-conduct", got.Category)
@@ -351,7 +351,9 @@ func TestProjectRecordUpdateMergesOntoTheStoredRecord(t *testing.T) {
 		})
 		require.NoError(t, err)
 		assert.Empty(t, fakes.policies.updated[1].Meta.Clauses)
-		assert.Len(t, fakes.policies.updated[1].Meta.History, 1, "clearing one list touched another")
+		h := fakes.policies.updated[1].Meta.History
+		require.NotEmpty(t, h)
+		assert.Equal(t, "First draft", h[len(h)-1].Note, "clearing one list touched another")
 	})
 }
 
@@ -453,4 +455,50 @@ func TestProjectMemberLookup(t *testing.T) {
 
 	_, err = projectTools(t).call(t, "system_project_member_lookup", map[string]any{"projectID": "5", "rolePreset": "boss"})
 	require.Error(t, err)
+}
+
+func TestProjectPolicyRecordsItsVersionHistory(t *testing.T) {
+	t.Run("create records a first entry at 0.1", func(t *testing.T) {
+		fakes := withRecordFakes(t)
+		_, err := projectTools(t).call(t, "system_project_policy_create", map[string]any{
+			"projectID": pid(draftProjectID), "title": "Human Oversight", "note": "Drafted with the user",
+		})
+		require.NoError(t, err)
+		got := fakes.policies.created[0]
+		assert.Equal(t, "0.1", got.Version)
+		require.Len(t, got.Meta.History, 1)
+		assert.Equal(t, "0.1", got.Meta.History[0].Version)
+		assert.Equal(t, "Drafted with the user", got.Meta.History[0].Note)
+		assert.NotNil(t, got.Meta.History[0].At)
+	})
+
+	t.Run("a content change bumps the version and records it first", func(t *testing.T) {
+		fakes := withRecordFakes(t)
+		_, err := projectTools(t).call(t, "system_project_policy_update", map[string]any{
+			"projectID": pid(draftProjectID), "policyID": pid(11), "body": "1. Purpose\n2. Scope",
+		})
+		require.NoError(t, err)
+		got := fakes.policies.updated[0]
+		require.Len(t, got.Meta.History, 2)
+		assert.Equal(t, got.Version, got.Meta.History[0].Version, "newest entry first")
+		assert.Equal(t, "Updated", got.Meta.History[0].Note)
+	})
+
+	t.Run("an update that changes nothing records nothing", func(t *testing.T) {
+		fakes := withRecordFakes(t)
+		_, err := projectTools(t).call(t, "system_project_policy_update", map[string]any{
+			"projectID": pid(draftProjectID), "policyID": pid(11), "body": "1. Purpose",
+		})
+		require.NoError(t, err)
+		assert.Len(t, fakes.policies.updated[0].Meta.History, 1)
+	})
+
+	t.Run("an explicit history is kept as sent", func(t *testing.T) {
+		fakes := withRecordFakes(t)
+		_, err := projectTools(t).call(t, "system_project_policy_update", map[string]any{
+			"projectID": pid(draftProjectID), "policyID": pid(11), "body": "changed", "history": "[]",
+		})
+		require.NoError(t, err)
+		assert.Empty(t, fakes.policies.updated[0].Meta.History)
+	})
 }
