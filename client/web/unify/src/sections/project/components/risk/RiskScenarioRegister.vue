@@ -119,6 +119,61 @@
       }}
     </CEmptyState>
 
+    <div
+      v-else-if="view === 'list'"
+      class="bg-surface border border-surface rounded-xl overflow-hidden"
+    >
+      <DataTable
+        :value="shown"
+        data-key="id"
+        row-hover
+        :row-class="() => 'cursor-pointer'"
+        data-test-id="risk-table"
+        @row-click="open($event.data.id)"
+      >
+        <Column :header="$t('project.console.risk.columns.scenario')">
+          <template #body="{ data: s }">
+            <div class="flex items-center gap-3 min-w-0" :data-test-id="`risk-row-${s.id}`">
+              <span
+                class="w-8 h-8 rounded-lg grid place-items-center shrink-0"
+                :class="hue(KIND_HUE[s.kind]).solid"
+              >
+                <i :class="KIND_ICON[s.kind]" />
+              </span>
+              <div class="min-w-0">
+                <div class="text-sm font-semibold text-color">
+                  {{ s.title || $t('project.console.risk.untitled') }}
+                </div>
+                <div class="text-xs text-muted-color">{{ metaLine(s) }}</div>
+              </div>
+            </div>
+          </template>
+        </Column>
+        <Column :header="$t('project.console.risk.columns.kind')">
+          <template #body="{ data: s }">
+            <StatusPill :tone="s.kind === 'benefit' ? 'live' : 'high'" :icon="KIND_ICON[s.kind]">
+              {{ $t(`project.console.risk.kinds.${s.kind}`) }}
+            </StatusPill>
+          </template>
+        </Column>
+        <Column :header="$t('project.console.risk.columns.severity')">
+          <template #body="{ data: s }">
+            <StatusPill v-if="s.severity" :tone="SEVERITY_TONE[s.kind][s.severity]">
+              {{ severityLabel(s.kind, s.severity) }}
+            </StatusPill>
+            <span v-else class="text-sm text-muted-color">—</span>
+          </template>
+        </Column>
+        <Column :header="$t('project.console.risk.columns.description')">
+          <template #body="{ data: s }">
+            <span class="text-sm text-muted-color line-clamp-2">
+              {{ s.description || $t('project.console.risk.noDescription') }}
+            </span>
+          </template>
+        </Column>
+      </DataTable>
+    </div>
+
     <div v-else class="grid gap-4 md:grid-cols-2 xl:grid-cols-3" data-test-id="risk-grid">
       <button
         v-for="s in shown"
@@ -420,6 +475,7 @@ const props = defineProps({
   editable: { type: Boolean, default: false },
   members: { type: Array, default: () => [] },
   lead: { type: String, default: '' },
+  view: { type: String, default: 'cards' },
 })
 
 const { CEmptyState } = components

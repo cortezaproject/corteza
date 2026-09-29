@@ -1547,6 +1547,9 @@ console:
   changelog: Change log
   readOnly: "{version} is {state} and cannot be edited. Switch to the draft version from the version picker to make changes."
   placeholder: This section is not built yet. What it will hold is described above.
+  views:
+    cards: Cards
+    list: List
   phases:
     define: Define & build
     govern: Govern & assure
@@ -1646,6 +1649,11 @@ console:
     search: Search policies…
     allKinds: All formats
     allVersions: All versions
+    columns:
+      policy: Policy
+      format: Format
+      version: Project version
+      updated: Last change
     count: 'No policies | 1 policy | {count} policies'
     activeCount: '{count} active'
     versionStates:
@@ -1703,6 +1711,9 @@ console:
     search: Search the register…
     allCategories: All categories
     allLevels: All levels
+    columns:
+      entry: Entry
+      locations: Where it appears
     noSubject: No data subject
     empty: The register is empty. Add one entry per kind of sensitive data this project touches.
     back: The register
@@ -1817,6 +1828,11 @@ console:
     search: Search scenarios…
     shown: '{shown} of {total} scenarios'
     open: Open scenario
+    columns:
+      scenario: Scenario
+      kind: Kind
+      severity: Rating
+      description: Description
     meta:
       parties: 'No parties | 1 party | {count} parties'
       commitments: 'No commitments | 1 commitment | {count} commitments'

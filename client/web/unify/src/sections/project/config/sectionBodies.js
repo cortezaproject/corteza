@@ -21,3 +21,11 @@ const BODIES = {
 }
 
 export const sectionBody = (stage, section) => BODIES[stage]?.[section] || null
+
+// Registers that show as cards or as a list.
+const VIEWS = {
+  context: ['policies', 'sensitiveData', 'riskScenarios'],
+  govern: ['riskScenarios'],
+}
+
+export const sectionHasViews = (stage, section) => !!VIEWS[stage]?.includes(section)

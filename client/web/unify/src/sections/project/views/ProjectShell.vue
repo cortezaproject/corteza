@@ -88,7 +88,16 @@
           :icon="section.icon"
           :tint="section.hue"
           :title="$t(section.labelKey)"
-        />
+        >
+          <template v-if="showViews" #actions>
+            <ScopeSegment
+              :model-value="view"
+              :options="viewOptions"
+              test-id="view"
+              @update:model-value="setView"
+            />
+          </template>
+        </PaneHeader>
 
         <div class="flex-1 overflow-auto">
           <component
@@ -99,6 +108,7 @@
             :editable="isDraft"
             :members="members"
             :lead="lead"
+            :view="view"
           />
           <SectionPlaceholder
             v-else-if="section"
@@ -131,13 +141,15 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import PaneHeader from '../components/PaneHeader.vue'
+import ScopeSegment from '../components/ScopeSegment.vue'
 import SectionPlaceholder from '../components/SectionPlaceholder.vue'
 import SectionNav from '../components/SectionNav.vue'
 import StageBar from '../components/StageBar.vue'
 import StatusPill from '../components/StatusPill.vue'
 import TopbarActions from '../components/TopbarActions.vue'
 import { hue } from '../config/palette'
-import { sectionBody } from '../config/sectionBodies'
+import { useViewMode } from '../composables/useViewMode'
+import { sectionBody, sectionHasViews } from '../config/sectionBodies'
 import { STAGES, stageByKey } from '../config/stages'
 import {
   landingFor,
@@ -184,6 +196,16 @@ const versionState = computed(() =>
     ? t('project.console.version.current')
     : t(`project.console.version.${version.value?.state}`),
 )
+// Cards or list, per register; the toggle hides while a record is open.
+const { mode: view, setMode: setView } = useViewMode(sectionKey)
+const showViews = computed(
+  () => sectionHasViews(stageKey.value, sectionKey.value) && !route.query.record,
+)
+const viewOptions = computed(() => [
+  { key: 'cards', label: t('project.console.views.cards'), icon: 'pi pi-th-large' },
+  { key: 'list', label: t('project.console.views.list'), icon: 'pi pi-list' },
+])
+
 const hasManageNav = key => key === 'manage' || key === 'operations'
 
 const counts = computed(() =>

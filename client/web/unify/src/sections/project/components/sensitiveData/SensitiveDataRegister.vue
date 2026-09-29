@@ -71,6 +71,71 @@
       }}
     </CEmptyState>
 
+    <div
+      v-else-if="view === 'list'"
+      class="bg-surface border border-surface rounded-xl overflow-hidden"
+    >
+      <DataTable
+        :value="shown"
+        data-key="id"
+        row-hover
+        :row-class="() => 'cursor-pointer'"
+        data-test-id="sdr-table"
+        @row-click="open($event.data.id)"
+      >
+        <Column :header="$t('project.console.sensitiveData.columns.entry')">
+          <template #body="{ data: e }">
+            <div class="flex items-center gap-3 min-w-0" :data-test-id="`sdr-row-${e.id}`">
+              <span
+                class="w-8 h-8 rounded-lg grid place-items-center shrink-0"
+                :class="categoryTile"
+              >
+                <i :class="categoryIcon(e.category)" />
+              </span>
+              <div class="min-w-0">
+                <div class="text-sm font-semibold text-color truncate">
+                  {{ e.name || $t('project.console.sensitiveData.untitled') }}
+                </div>
+                <div class="text-xs text-muted-color">{{ label('categories', e.category) }}</div>
+              </div>
+            </div>
+          </template>
+        </Column>
+        <Column :header="$t('project.console.sensitiveData.fields.level')">
+          <template #body="{ data: e }">
+            <StatusPill v-if="e.level" :tone="LEVEL_TONE[e.level]">
+              {{ label('levels', e.level) }}
+            </StatusPill>
+          </template>
+        </Column>
+        <Column :header="$t('project.console.sensitiveData.fields.subject')">
+          <template #body="{ data: e }">
+            <span class="text-sm text-color">{{ e.subject || '—' }}</span>
+          </template>
+        </Column>
+        <Column :header="$t('project.console.sensitiveData.columns.locations')">
+          <template #body="{ data: e }">
+            <span class="text-sm text-color whitespace-nowrap">{{ locationCount(e) }}</span>
+          </template>
+        </Column>
+        <Column :header="$t('project.console.sensitiveData.fields.retention')">
+          <template #body="{ data: e }">
+            <span class="text-sm text-color">{{ e.retention || '—' }}</span>
+          </template>
+        </Column>
+        <Column :header="$t('project.console.sensitiveData.fields.owner')">
+          <template #body="{ data: e }">
+            <span class="text-xs text-muted-color">{{ footLine(e) }}</span>
+          </template>
+        </Column>
+        <Column :header="$t('project.console.sensitiveData.fields.status')">
+          <template #body="{ data: e }">
+            <StatusPill :tone="STATUS_TONE[e.status]">{{ label('statuses', e.status) }}</StatusPill>
+          </template>
+        </Column>
+      </DataTable>
+    </div>
+
     <div v-else class="grid gap-4 md:grid-cols-2 xl:grid-cols-3" data-test-id="sdr-grid">
       <button
         v-for="e in shown"
@@ -476,8 +541,8 @@ import TagInput from '../shared/TagInput.vue'
 import StatusPill from '../StatusPill.vue'
 
 // Policies and Risk › Sensitive Data Register: one entry per kind of
-// sensitive data the project touches. The list filters by category, status
-// and level; an entry opens in three parts — the entry itself, every place
+// sensitive data the project touches, as cards or a list, filtered by
+// category, status and level; an entry opens in three parts — the entry itself, every place
 // it appears, and how it is handled. The explainer above the list stands in
 // for the section's lead.
 const props = defineProps({
@@ -485,6 +550,7 @@ const props = defineProps({
   editable: { type: Boolean, default: false },
   members: { type: Array, default: () => [] },
   lead: { type: String, default: '' },
+  view: { type: String, default: 'cards' },
 })
 
 const { CEmptyState } = components

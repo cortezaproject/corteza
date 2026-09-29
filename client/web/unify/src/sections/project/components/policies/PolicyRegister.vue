@@ -42,6 +42,65 @@
       }}
     </CEmptyState>
 
+    <div
+      v-else-if="view === 'list'"
+      class="bg-surface border border-surface rounded-xl overflow-hidden"
+    >
+      <DataTable
+        :value="shown"
+        data-key="id"
+        row-hover
+        :row-class="() => 'cursor-pointer'"
+        data-test-id="policy-table"
+        @row-click="open($event.data.id)"
+      >
+        <Column :header="$t('project.console.policies.columns.policy')">
+          <template #body="{ data: p }">
+            <div class="flex items-center gap-3 min-w-0" :data-test-id="`policy-row-${p.id}`">
+              <span
+                class="w-8 h-8 rounded-lg grid place-items-center shrink-0"
+                :class="kindTile(p)"
+              >
+                <i :class="p.kind === 'pdf' ? 'pi pi-file-pdf' : 'pi pi-file'" />
+              </span>
+              <div class="min-w-0">
+                <div class="text-sm font-semibold text-color truncate">
+                  {{ p.title || $t('project.console.policies.untitled') }}
+                </div>
+                <div class="text-xs text-muted-color">{{ categoryLine(p) }}</div>
+              </div>
+            </div>
+          </template>
+        </Column>
+        <Column :header="$t('project.console.policies.fields.status')">
+          <template #body="{ data: p }">
+            <StatusPill :tone="STATUS_TONE[p.status]">
+              {{ $t(`project.console.policies.statuses.${p.status}`) }}
+            </StatusPill>
+          </template>
+        </Column>
+        <Column :header="$t('project.console.policies.columns.format')">
+          <template #body="{ data: p }">
+            <StatusPill :tone="kindTone(p)" :icon="kindIcon(p)">
+              {{ $t(`project.console.policies.kinds.${p.kind}`) }}
+            </StatusPill>
+          </template>
+        </Column>
+        <Column :header="$t('project.console.policies.columns.version')">
+          <template #body="{ data: p }">
+            <span class="text-sm text-color whitespace-nowrap">
+              {{ p.appVersion ? versionName(p.appVersion) : '—' }}
+            </span>
+          </template>
+        </Column>
+        <Column :header="$t('project.console.policies.columns.updated')">
+          <template #body="{ data: p }">
+            <span class="text-xs text-muted-color">{{ updatedLine(p) }}</span>
+          </template>
+        </Column>
+      </DataTable>
+    </div>
+
     <div v-else class="grid gap-4 md:grid-cols-2 xl:grid-cols-3" data-test-id="policy-grid">
       <button
         v-for="p in shown"
@@ -319,8 +378,8 @@ import SearchField from '../shared/SearchField.vue'
 import SectionLead from '../shared/SectionLead.vue'
 import StatusPill from '../StatusPill.vue'
 
-// Policies and Risk › Policies: the project's written policies as cards,
-// filtered by the project version they apply to and their format; one opens
+// Policies and Risk › Policies: the project's written policies as cards or
+// a list, filtered by the project version they apply to and their format; one opens
 // as a record with its fields, body and revision history. Every save writes
 // a new revision entry.
 const props = defineProps({
@@ -328,6 +387,7 @@ const props = defineProps({
   editable: { type: Boolean, default: false },
   members: { type: Array, default: () => [] },
   lead: { type: String, default: '' },
+  view: { type: String, default: 'cards' },
 })
 
 const { CEmptyState } = components
