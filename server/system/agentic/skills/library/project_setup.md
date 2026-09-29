@@ -1,6 +1,7 @@
 ---
 name: project_setup
 description: What a project is and how to build one — the draft-only rule, the project's own namespace, and the staged setup interview (purpose, policies, sensitive data, risk frameworks and scenarios) that comes before Build.
+announce: Asked to create or set up a project, write its policies, sensitive data register or risk scenarios, or build anything for one, the skill project_setup gives the order a project is built in and the tools that keep everything inside it.
 triggers:
   - system_project_lookup
   - system_project_status
