@@ -98,3 +98,5 @@ export const HUES = {
 }
 
 export const hue = name => HUES[name] || HUES.gray
+
+export const HUE_NAMES = Object.keys(HUES)
