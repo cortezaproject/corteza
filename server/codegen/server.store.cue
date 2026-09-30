@@ -121,7 +121,7 @@ _StoreResource: {
 
 								"ident":  attr.ident
 								"storeIdent":  attr.storeIdent
-								"goType": attr.goType
+								"goType": strings.Replace(attr.goType, "types.", "\(typePkg).", 1)
 								"ignoreCase": attr.ignoreCase
 							},
 						]
