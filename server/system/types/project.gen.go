@@ -45,12 +45,11 @@ type (
 	}
 
 	ProjectConfig struct {
-		Visibility                  ProjectVisibility         `json:"visibility,omitempty"`
-		DefaultMemberRole           ProjectMemberRole         `json:"defaultMemberRole,omitempty"`
-		FeatureFlags                map[string]bool           `json:"featureFlags,omitempty"`
-		NamespaceID                 uint64                    `json:"namespaceID,string,omitempty"`
-		ResourceManagement          ProjectResourceManagement `json:"resourceManagement,omitempty"`
-		RestoreNamespaceOnUnarchive bool                      `json:"restoreNamespaceOnUnarchive,omitempty"`
+		FeatureFlags                map[string]bool                         `json:"featureFlags,omitempty"`
+		NamespaceID                 uint64                                  `json:"namespaceID,string,omitempty"`
+		ResourceManagement          ProjectResourceManagement               `json:"resourceManagement,omitempty"`
+		RestoreNamespaceOnUnarchive bool                                    `json:"restoreNamespaceOnUnarchive,omitempty"`
+		Roles                       map[ProjectMemberRole]ProjectRoleMatrix `json:"roles,omitempty"`
 	}
 
 	ProjectResourceManagement struct {
@@ -82,9 +81,9 @@ type (
 
 	ProjectApprovalStatus string
 
-	ProjectVisibility string
-
 	ProjectMemberRole string
+
+	ProjectCapability string
 )
 
 func (r Project) Clone() *Project {
@@ -243,6 +242,13 @@ func (r ProjectConfig) Clone() *ProjectConfig {
 
 	dup.ResourceManagement = *r.ResourceManagement.Clone()
 
+	if r.Roles != nil {
+		dup.Roles = make(map[ProjectMemberRole]ProjectRoleMatrix, len(r.Roles))
+		for k, v := range r.Roles {
+			dup.Roles[k] = v
+		}
+	}
+
 	return &dup
 }
 
@@ -251,14 +257,6 @@ func (r ProjectConfig) Diff(cmp *ProjectConfig) []*revisions.Change {
 	if cmp == nil {
 		cmp = &ProjectConfig{}
 	}
-	if !reflect.DeepEqual(r.Visibility, cmp.Visibility) {
-		out = append(out, &revisions.Change{Key: "visibility", Old: []any{cmp.Visibility}, New: []any{r.Visibility}})
-	}
-
-	if !reflect.DeepEqual(r.DefaultMemberRole, cmp.DefaultMemberRole) {
-		out = append(out, &revisions.Change{Key: "defaultMemberRole", Old: []any{cmp.DefaultMemberRole}, New: []any{r.DefaultMemberRole}})
-	}
-
 	if !reflect.DeepEqual(r.FeatureFlags, cmp.FeatureFlags) {
 		out = append(out, &revisions.Change{Key: "featureFlags", Old: []any{cmp.FeatureFlags}, New: []any{r.FeatureFlags}})
 	}
@@ -274,6 +272,10 @@ func (r ProjectConfig) Diff(cmp *ProjectConfig) []*revisions.Change {
 
 	if r.RestoreNamespaceOnUnarchive != cmp.RestoreNamespaceOnUnarchive {
 		out = append(out, &revisions.Change{Key: "restoreNamespaceOnUnarchive", Old: []any{cmp.RestoreNamespaceOnUnarchive}, New: []any{r.RestoreNamespaceOnUnarchive}})
+	}
+
+	if !reflect.DeepEqual(r.Roles, cmp.Roles) {
+		out = append(out, &revisions.Change{Key: "roles", Old: []any{cmp.Roles}, New: []any{r.Roles}})
 	}
 
 	return out
@@ -435,18 +437,19 @@ const (
 )
 
 const (
-	ProjectVisibilityOpen       ProjectVisibility = "open"
-	ProjectVisibilityInviteOnly ProjectVisibility = "invite-only"
+	ProjectMemberRoleOrganisationOwner     ProjectMemberRole = "organisation-owner"
+	ProjectMemberRoleProjectOwner          ProjectMemberRole = "project-owner"
+	ProjectMemberRoleBuilder               ProjectMemberRole = "builder"
+	ProjectMemberRoleGovernanceOwner       ProjectMemberRole = "governance-owner"
+	ProjectMemberRoleExecutiveAuthority    ProjectMemberRole = "executive-authority"
+	ProjectMemberRoleDataProtectionOfficer ProjectMemberRole = "data-protection-officer"
 )
 
 const (
-	ProjectMemberRoleProjectRoleGovernanceOwner             ProjectMemberRole = "governance-owner"
-	ProjectMemberRoleProjectRoleSecurityOwner               ProjectMemberRole = "security-owner"
-	ProjectMemberRoleProjectRoleDeveloper                   ProjectMemberRole = "developer"
-	ProjectMemberRoleProjectRoleJuniorDeveloper             ProjectMemberRole = "junior-developer"
-	ProjectMemberRoleProjectRoleMember                      ProjectMemberRole = "member"
-	ProjectMemberRoleProjectRoleExecutiveAuthority          ProjectMemberRole = "executive-authority"
-	ProjectMemberRoleProjectRoleInfrastructureAdministrator ProjectMemberRole = "infrastructure-administrator"
+	ProjectCapabilityRead    ProjectCapability = "read"
+	ProjectCapabilityEdit    ProjectCapability = "edit"
+	ProjectCapabilityRequest ProjectCapability = "request"
+	ProjectCapabilityGrant   ProjectCapability = "grant"
 )
 
 func ParseProjectConfig(ss []string) (p ProjectConfig, err error) {

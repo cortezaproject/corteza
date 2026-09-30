@@ -307,6 +307,9 @@ func TestLookupContract(t *testing.T) {
 		// cursor over it; the rules are read with FindRulesByRoleID, which
 		// filters that slice. The tool caps and reports the overflow instead.
 		"system_permission_lookup": true,
+		// The six project roles are a compile-time list; each carries its
+		// matrix and the IDs of the project's members holding it.
+		"system_project_member_role_lookup": true,
 	}
 
 	// Of those, the ones that cannot meaningfully bound either. discovery_search
@@ -317,6 +320,7 @@ func TestLookupContract(t *testing.T) {
 		"automation_workflow_function_lookup": true,
 		"system_theme_lookup":                 true,
 		"system_skill_lookup":                 true,
+		"system_project_member_role_lookup":   true,
 	}
 
 	for _, tool := range buildRegistry(t).Tools() {

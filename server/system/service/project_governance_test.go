@@ -14,7 +14,7 @@ import (
 )
 
 // seedGovernanceRevision creates a root project, a revision of it, and one
-// member of the chain (held on the root).
+// member of the chain (held on the root) with two roles.
 func seedGovernanceRevision(t *testing.T, s store.Storer) (rev *types.Project, memberID uint64) {
 	t.Helper()
 	ctx := context.Background()
@@ -27,13 +27,17 @@ func seedGovernanceRevision(t *testing.T, s store.Storer) (rev *types.Project, m
 	rev.Handle = "gov-rev-" + strconv.FormatUint(rev.ID, 10)
 	require.NoError(t, store.CreateProject(ctx, s, rev))
 
+	// Two roles, so the owner check reads membership across rows.
 	memberID = nextID()
-	require.NoError(t, store.CreateProjectMember(ctx, s, &types.ProjectMember{
-		ID:        nextID(),
-		ProjectID: root.ID,
-		UserID:    memberID,
-		CreatedAt: time.Now(),
-	}))
+	for _, r := range []types.ProjectMemberRole{types.ProjectMemberRoleBuilder, types.ProjectMemberRoleGovernanceOwner} {
+		require.NoError(t, store.CreateProjectMember(ctx, s, &types.ProjectMember{
+			ID:        nextID(),
+			ProjectID: root.ID,
+			UserID:    memberID,
+			Role:      r,
+			CreatedAt: time.Now(),
+		}))
+	}
 
 	return rev, memberID
 }

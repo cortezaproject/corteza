@@ -1,6 +1,11 @@
 package types
 
 import (
+	"encoding/json"
+	"fmt"
+	"regexp"
+	"strings"
+
 	"github.com/crusttech/human/server/pkg/filter"
 )
 
@@ -9,7 +14,7 @@ type (
 		ProjectMemberID []string          `json:"projectMemberID"`
 		ProjectID       uint64            `json:"projectID,string,omitempty"`
 		UserID          uint64            `json:"userID,string,omitempty"`
-		RolePreset      ProjectMemberRole `json:"rolePreset,omitempty"`
+		Role            ProjectMemberRole `json:"role,omitempty"`
 
 		Deleted filter.State `json:"deleted"`
 
@@ -20,51 +25,296 @@ type (
 		filter.Sorting
 		filter.Paging
 	}
+
+	// ProjectRoleMatrix maps an area to the capabilities held on it. An area is
+	// a stage ("build") or a section of one ("build.dataLayer"); a section with
+	// no entry inherits its stage.
+	ProjectRoleMatrix map[string][]ProjectCapability
+
+	// ProjectRole is one role as a project sees it: the matrix in effect, the
+	// default it departs from, and who holds it.
+	ProjectRole struct {
+		Role         ProjectMemberRole `json:"role"`
+		Capabilities ProjectRoleMatrix `json:"capabilities"`
+		Defaults     ProjectRoleMatrix `json:"defaults"`
+		Customised   bool              `json:"customised"`
+		Implicit     bool              `json:"implicit"`
+		UserIDs      []string          `json:"userIDs"`
+	}
+
+	ProjectRoleSet []*ProjectRole
+
+	// ProjectAccess is what one person holds on a project: the matrices of
+	// every role they have there, or everything.
+	ProjectAccess struct {
+		Full     bool
+		Matrices []ProjectRoleMatrix
+	}
 )
 
+// Project stages, in console order.
 const (
-	ProjectRoleGovernanceOwner ProjectMemberRole = "governance-owner"
-	ProjectRoleSecurityOwner   ProjectMemberRole = "security-owner"
-	ProjectRoleDeveloper       ProjectMemberRole = "developer"
-	ProjectRoleJuniorDeveloper ProjectMemberRole = "junior-developer"
-	ProjectRoleMember          ProjectMemberRole = "member"
-	// ProjectRoleExecutiveAuthority reads the whole project and grants (or
-	// requests changes on) the publish approval; it never edits.
-	ProjectRoleExecutiveAuthority ProjectMemberRole = "executive-authority"
-	// ProjectRoleInfrastructureAdministrator maintains platform infrastructure;
-	// it carries no project-content access at all.
-	ProjectRoleInfrastructureAdministrator ProjectMemberRole = "infrastructure-administrator"
+	ProjectStageSetup   = "setup"
+	ProjectStageContext = "context"
+	ProjectStageBuild   = "build"
+	ProjectStageGovern  = "govern"
+	ProjectStageManage  = "manage"
+	ProjectStageComply  = "comply"
 )
 
-// Valid reports whether r is one of the known presets.
+var (
+	ProjectStages = []string{
+		ProjectStageSetup,
+		ProjectStageContext,
+		ProjectStageBuild,
+		ProjectStageGovern,
+		ProjectStageManage,
+		ProjectStageComply,
+	}
+
+	// ProjectMemberRoles lists every project role in display order.
+	ProjectMemberRoles = []ProjectMemberRole{
+		ProjectMemberRoleOrganisationOwner,
+		ProjectMemberRoleProjectOwner,
+		ProjectMemberRoleBuilder,
+		ProjectMemberRoleGovernanceOwner,
+		ProjectMemberRoleExecutiveAuthority,
+		ProjectMemberRoleDataProtectionOfficer,
+	}
+
+	// ProjectCapabilities lists every capability in canonical order.
+	ProjectCapabilities = []ProjectCapability{
+		ProjectCapabilityRead,
+		ProjectCapabilityEdit,
+		ProjectCapabilityRequest,
+		ProjectCapabilityGrant,
+	}
+
+	projectAreaRx = regexp.MustCompile(`^(setup|context|build|govern|manage|comply)(\.[a-zA-Z][a-zA-Z0-9]*)?$`)
+
+	projectRoleDefaults = map[ProjectMemberRole]ProjectRoleMatrix{
+		ProjectMemberRoleOrganisationOwner: {
+			ProjectStageSetup:   capsRERG,
+			ProjectStageContext: capsRERG,
+			ProjectStageBuild:   capsRERG,
+			ProjectStageGovern:  capsRERG,
+			ProjectStageManage:  capsRERG,
+			ProjectStageComply:  capsRERG,
+		},
+		ProjectMemberRoleProjectOwner: {
+			ProjectStageSetup:   capsRERG,
+			ProjectStageContext: capsRERG,
+			ProjectStageBuild:   capsRERG,
+			ProjectStageGovern:  capsRR,
+			ProjectStageManage:  capsRER,
+			ProjectStageComply:  capsRR,
+		},
+		ProjectMemberRoleBuilder: {
+			ProjectStageSetup:   capsR,
+			ProjectStageContext: capsRER,
+			ProjectStageBuild:   capsRER,
+			ProjectStageGovern:  capsR,
+			ProjectStageManage:  capsR,
+			ProjectStageComply:  capsR,
+		},
+		ProjectMemberRoleGovernanceOwner: {
+			ProjectStageSetup:   capsR,
+			ProjectStageContext: capsRER,
+			ProjectStageBuild:   capsR,
+			ProjectStageGovern:  capsRERG,
+			ProjectStageManage:  capsRER,
+			ProjectStageComply:  capsRERG,
+		},
+		ProjectMemberRoleExecutiveAuthority: {
+			ProjectStageSetup:   capsRG,
+			ProjectStageContext: capsRG,
+			ProjectStageBuild:   capsRG,
+			ProjectStageGovern:  capsRG,
+			ProjectStageManage:  capsRG,
+			ProjectStageComply:  capsRG,
+		},
+		ProjectMemberRoleDataProtectionOfficer: {
+			ProjectStageSetup:   capsR,
+			ProjectStageContext: capsRR,
+			ProjectStageBuild:   capsR,
+			ProjectStageGovern:  capsRRG,
+			ProjectStageManage:  capsR,
+			ProjectStageComply:  capsRERG,
+		},
+	}
+
+	capsR    = []ProjectCapability{ProjectCapabilityRead}
+	capsRR   = []ProjectCapability{ProjectCapabilityRead, ProjectCapabilityRequest}
+	capsRG   = []ProjectCapability{ProjectCapabilityRead, ProjectCapabilityGrant}
+	capsRER  = []ProjectCapability{ProjectCapabilityRead, ProjectCapabilityEdit, ProjectCapabilityRequest}
+	capsRRG  = []ProjectCapability{ProjectCapabilityRead, ProjectCapabilityRequest, ProjectCapabilityGrant}
+	capsRERG = []ProjectCapability{ProjectCapabilityRead, ProjectCapabilityEdit, ProjectCapabilityRequest, ProjectCapabilityGrant}
+)
+
+// Valid reports whether r is one of the six project roles.
 func (r ProjectMemberRole) Valid() bool {
-	switch r {
-	case ProjectRoleGovernanceOwner,
-		ProjectRoleSecurityOwner,
-		ProjectRoleDeveloper,
-		ProjectRoleJuniorDeveloper,
-		ProjectRoleMember,
-		ProjectRoleExecutiveAuthority,
-		ProjectRoleInfrastructureAdministrator:
-		return true
+	_, ok := projectRoleDefaults[r]
+	return ok
+}
+
+// Implicit reports whether r is held through the bypass roles rather than a
+// membership row.
+func (r ProjectMemberRole) Implicit() bool {
+	return r == ProjectMemberRoleOrganisationOwner
+}
+
+// DefaultMatrix is the role's matrix on a project that has not customised it.
+func (r ProjectMemberRole) DefaultMatrix() ProjectRoleMatrix {
+	return projectRoleDefaults[r].Clone()
+}
+
+// Valid reports whether c is one of the four capabilities.
+func (c ProjectCapability) Valid() bool {
+	for _, v := range ProjectCapabilities {
+		if v == c {
+			return true
+		}
 	}
 	return false
 }
 
-// Capabilities resolves the runtime capabilities for the preset.
-func (r ProjectMemberRole) Capabilities() ProjectCapabilities {
-	switch r {
-	case ProjectRoleGovernanceOwner, ProjectRoleSecurityOwner:
-		return ProjectCapabilities{CanRead: true, CanWrite: true, CanRequestApproval: true, CanGrantApproval: true}
-	case ProjectRoleDeveloper:
-		return ProjectCapabilities{CanRead: true, CanWrite: true, CanRequestApproval: true}
-	case ProjectRoleJuniorDeveloper:
-		return ProjectCapabilities{CanRead: true, CanWrite: true}
-	case ProjectRoleExecutiveAuthority:
-		return ProjectCapabilities{CanRead: true, CanGrantApproval: true}
-	case ProjectRoleInfrastructureAdministrator:
-		return ProjectCapabilities{}
-	default:
-		return ProjectCapabilities{CanRead: true}
+// ValidProjectArea reports whether area is a stage or "<stage>.<section>".
+func ValidProjectArea(area string) bool {
+	return projectAreaRx.MatchString(area)
+}
+
+func ParseProjectRoleMatrix(ss []string) (m ProjectRoleMatrix, err error) {
+	if len(ss) == 0 {
+		return
 	}
+	return m, json.Unmarshal([]byte(ss[0]), &m)
+}
+
+func (m ProjectRoleMatrix) Clone() ProjectRoleMatrix {
+	if m == nil {
+		return nil
+	}
+
+	dup := make(ProjectRoleMatrix, len(m))
+	for area, cc := range m {
+		dup[area] = append([]ProjectCapability{}, cc...)
+	}
+	return dup
+}
+
+// Normalize validates every area and capability and returns the matrix with
+// each area's capabilities deduplicated and in canonical order.
+func (m ProjectRoleMatrix) Normalize() (ProjectRoleMatrix, error) {
+	out := make(ProjectRoleMatrix, len(m))
+	for area, cc := range m {
+		if !ValidProjectArea(area) {
+			return nil, fmt.Errorf("invalid area %q", area)
+		}
+
+		held := make(map[ProjectCapability]bool, len(cc))
+		for _, c := range cc {
+			if !c.Valid() {
+				return nil, fmt.Errorf("invalid capability %q on area %q", c, area)
+			}
+			held[c] = true
+		}
+
+		out[area] = make([]ProjectCapability, 0, len(held))
+		for _, c := range ProjectCapabilities {
+			if held[c] {
+				out[area] = append(out[area], c)
+			}
+		}
+	}
+
+	return out, nil
+}
+
+// Equal reports whether both matrices grant the same capabilities on the same
+// areas; both are expected to be normalized.
+func (m ProjectRoleMatrix) Equal(o ProjectRoleMatrix) bool {
+	if len(m) != len(o) {
+		return false
+	}
+	for area, cc := range m {
+		oc, ok := o[area]
+		if !ok || len(cc) != len(oc) {
+			return false
+		}
+		for i := range cc {
+			if cc[i] != oc[i] {
+				return false
+			}
+		}
+	}
+	return true
+}
+
+// Allows reports whether the matrix grants c on area. A section with no entry
+// of its own answers with its stage's capabilities.
+func (m ProjectRoleMatrix) Allows(area string, c ProjectCapability) bool {
+	cc, ok := m[area]
+	if !ok {
+		stage, _, isSection := strings.Cut(area, ".")
+		if !isSection {
+			return false
+		}
+		if cc, ok = m[stage]; !ok {
+			return false
+		}
+	}
+
+	for _, held := range cc {
+		if held == c {
+			return true
+		}
+	}
+	return false
+}
+
+// AllowsAnywhere reports whether the matrix grants c on any area.
+func (m ProjectRoleMatrix) AllowsAnywhere(c ProjectCapability) bool {
+	for area := range m {
+		if m.Allows(area, c) {
+			return true
+		}
+	}
+	return false
+}
+
+// RoleMatrix is the matrix in effect for r on this project and whether the
+// project customised it.
+func (c ProjectConfig) RoleMatrix(r ProjectMemberRole) (ProjectRoleMatrix, bool) {
+	if !r.Implicit() {
+		if m, ok := c.Roles[r]; ok {
+			return m.Clone(), true
+		}
+	}
+	return r.DefaultMatrix(), false
+}
+
+// Can reports whether any of the held roles grants c on area.
+func (a ProjectAccess) Can(area string, c ProjectCapability) bool {
+	if a.Full {
+		return true
+	}
+	for _, m := range a.Matrices {
+		if m.Allows(area, c) {
+			return true
+		}
+	}
+	return false
+}
+
+// CanAnywhere reports whether any of the held roles grants c on any area.
+func (a ProjectAccess) CanAnywhere(c ProjectCapability) bool {
+	if a.Full {
+		return true
+	}
+	for _, m := range a.Matrices {
+		if m.AllowsAnywhere(c) {
+			return true
+		}
+	}
+	return false
 }

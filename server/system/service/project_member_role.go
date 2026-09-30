@@ -1,0 +1,295 @@
+package service
+
+import (
+	"context"
+	"strconv"
+	"strings"
+
+	a "github.com/crusttech/human/server/pkg/auth"
+	"github.com/crusttech/human/server/pkg/errors"
+	"github.com/crusttech/human/server/store"
+	"github.com/crusttech/human/server/system/types"
+)
+
+// --- roles ---
+//
+// A project has six fixed roles, each with a capability matrix per area. The
+// matrices of the assignable roles can be customised per project; the override
+// lives on the chain root's config, so every revision shares it the way it
+// shares members. organisation-owner is implicit: its holders are the members
+// of the bypass roles and it has every capability everywhere.
+
+func (svc *project) onListRoles(ctx context.Context, aProps *projectActionProps, projectID uint64) (types.ProjectRoleSet, error) {
+	p, root, err := svc.loadRoleProject(ctx, aProps, projectID)
+	if err != nil {
+		return nil, err
+	}
+
+	if !svc.ac.CanReadProject(ctx, p) {
+		return nil, ProjectErrNotAllowedToRead()
+	}
+
+	return svc.projectRoles(ctx, root, types.ProjectMemberRoles...)
+}
+
+func (svc *project) onUpdateRole(ctx context.Context, aProps *projectActionProps, projectID uint64, role types.ProjectMemberRole, matrix types.ProjectRoleMatrix) (*types.ProjectRole, error) {
+	p, root, err := svc.loadRoleProject(ctx, aProps, projectID)
+	if err != nil {
+		return nil, err
+	}
+
+	if !svc.ac.CanManageMembersOnProject(ctx, p) {
+		return nil, ProjectErrNotAllowedToManageMembers()
+	}
+
+	if err = assignableRole(role); err != nil {
+		return nil, err
+	}
+
+	norm, err := matrix.Normalize()
+	if err != nil {
+		return nil, ProjectErrInvalidRoleCapabilities().Apply(errors.Meta("detail", err.Error()))
+	}
+
+	roles := make(map[types.ProjectMemberRole]types.ProjectRoleMatrix, len(root.Config.Roles)+1)
+	for r, m := range root.Config.Roles {
+		roles[r] = m
+	}
+
+	// A matrix equal to the default is no customisation at all.
+	if norm.Equal(role.DefaultMatrix()) {
+		delete(roles, role)
+	} else {
+		roles[role] = norm
+	}
+
+	if err = svc.storeRoleMatrices(ctx, root, roles); err != nil {
+		return nil, err
+	}
+
+	return svc.projectRole(ctx, root, role)
+}
+
+func (svc *project) onResetRole(ctx context.Context, aProps *projectActionProps, projectID uint64, role types.ProjectMemberRole) (*types.ProjectRole, error) {
+	p, root, err := svc.loadRoleProject(ctx, aProps, projectID)
+	if err != nil {
+		return nil, err
+	}
+
+	if !svc.ac.CanManageMembersOnProject(ctx, p) {
+		return nil, ProjectErrNotAllowedToManageMembers()
+	}
+
+	if err = assignableRole(role); err != nil {
+		return nil, err
+	}
+
+	if _, ok := root.Config.Roles[role]; ok {
+		roles := make(map[types.ProjectMemberRole]types.ProjectRoleMatrix, len(root.Config.Roles))
+		for r, m := range root.Config.Roles {
+			if r != role {
+				roles[r] = m
+			}
+		}
+
+		if err = svc.storeRoleMatrices(ctx, root, roles); err != nil {
+			return nil, err
+		}
+	}
+
+	return svc.projectRole(ctx, root, role)
+}
+
+// loadRoleProject loads the project as asked for and its chain root, which
+// holds the members and the role matrices.
+func (svc *project) loadRoleProject(ctx context.Context, aProps *projectActionProps, projectID uint64) (p, root *types.Project, err error) {
+	if p, err = loadProject(ctx, svc.store, projectID); err != nil {
+		return
+	}
+
+	aProps.setProject(p)
+
+	if p.DeletedAt != nil {
+		return nil, nil, ProjectErrNotFound()
+	}
+
+	if root, err = chainRoot(ctx, svc.store, p); err != nil {
+		return nil, nil, err
+	}
+
+	return p, root, nil
+}
+
+func (svc *project) storeRoleMatrices(ctx context.Context, root *types.Project, roles map[types.ProjectMemberRole]types.ProjectRoleMatrix) error {
+	if len(roles) == 0 {
+		roles = nil
+	}
+
+	root.Config.Roles = roles
+	root.UpdatedAt = now()
+	root.UpdatedBy = a.GetIdentityFromContext(ctx).Identity()
+
+	return store.UpdateProject(ctx, svc.store, root)
+}
+
+func (svc *project) projectRole(ctx context.Context, root *types.Project, role types.ProjectMemberRole) (*types.ProjectRole, error) {
+	set, err := svc.projectRoles(ctx, root, role)
+	if err != nil {
+		return nil, err
+	}
+	return set[0], nil
+}
+
+// projectRoles describes the given roles on root, holders included.
+func (svc *project) projectRoles(ctx context.Context, root *types.Project, roles ...types.ProjectMemberRole) (types.ProjectRoleSet, error) {
+	rows, _, err := store.SearchProjectMembers(ctx, svc.store, types.ProjectMemberFilter{ProjectID: root.ID})
+	if err != nil {
+		return nil, err
+	}
+
+	holders := make(map[types.ProjectMemberRole][]string)
+	for _, m := range rows {
+		holders[m.Role] = append(holders[m.Role], strconv.FormatUint(m.UserID, 10))
+	}
+
+	out := make(types.ProjectRoleSet, 0, len(roles))
+	for _, r := range roles {
+		item := &types.ProjectRole{
+			Role:     r,
+			Defaults: r.DefaultMatrix(),
+			Implicit: r.Implicit(),
+			UserIDs:  holders[r],
+		}
+		item.Capabilities, item.Customised = root.Config.RoleMatrix(r)
+
+		if r.Implicit() {
+			if item.UserIDs, err = organisationOwnerIDs(ctx, svc.store); err != nil {
+				return nil, err
+			}
+		}
+
+		if item.UserIDs == nil {
+			item.UserIDs = []string{}
+		}
+
+		out = append(out, item)
+	}
+
+	return out, nil
+}
+
+// callerAccess is what the caller holds on p's chain: every role they have
+// there, or everything when they hold a bypass role.
+//
+// A non-member gets nothing. That is not the same question as RBAC --
+// project.publish says you may ship a revision, a role says you are one of the
+// people accountable for it.
+func (svc *project) callerAccess(ctx context.Context, p *types.Project) (acc types.ProjectAccess, err error) {
+	ident := a.GetIdentityFromContext(ctx)
+	if ident.Identity() == 0 {
+		return
+	}
+
+	if holdsBypassRole(ident.Roles()) {
+		return types.ProjectAccess{Full: true}, nil
+	}
+
+	root, err := chainRoot(ctx, svc.store, p)
+	if err != nil {
+		return
+	}
+
+	rows, err := projectMemberRows(ctx, svc.store, root.ID, ident.Identity())
+	if err != nil {
+		return
+	}
+
+	for _, m := range rows {
+		matrix, _ := root.Config.RoleMatrix(m.Role)
+		acc.Matrices = append(acc.Matrices, matrix)
+	}
+
+	return acc, nil
+}
+
+// assignableRole refuses unknown roles and the implicit one.
+func assignableRole(r types.ProjectMemberRole) error {
+	if !r.Valid() {
+		return ProjectErrInvalidRole()
+	}
+	if r.Implicit() {
+		return ProjectErrImplicitRole()
+	}
+	return nil
+}
+
+// projectMemberRows are the user's live membership rows on a chain root, one
+// per role.
+func projectMemberRows(ctx context.Context, s store.ProjectMembers, rootProjectID, userID uint64) (types.ProjectMemberSet, error) {
+	set, _, err := store.SearchProjectMembers(ctx, s, types.ProjectMemberFilter{
+		ProjectID: rootProjectID,
+		UserID:    userID,
+	})
+	return set, err
+}
+
+func holdsBypassRole(roleIDs []uint64) bool {
+	for _, r := range a.BypassRoles() {
+		for _, id := range roleIDs {
+			if r.ID == id {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// organisationOwnerIDs are the active (not deleted, not suspended) users
+// holding a bypass role.
+func organisationOwnerIDs(ctx context.Context, s store.Storer) ([]string, error) {
+	const userResource = "corteza::system:user/"
+
+	var (
+		ids  = []string{}
+		seen = make(map[string]bool)
+	)
+
+	for _, r := range a.BypassRoles() {
+		mm, _, err := store.SearchRoleMembers(ctx, s, types.RoleMemberFilter{RoleID: r.ID})
+		if err != nil && !errors.IsNotFound(err) {
+			return nil, err
+		}
+
+		for _, m := range mm {
+			id, ok := strings.CutPrefix(m.Resource, userResource)
+			if !ok || seen[id] {
+				continue
+			}
+			seen[id] = true
+			ids = append(ids, id)
+		}
+	}
+
+	if len(ids) == 0 {
+		return ids, nil
+	}
+
+	uu, _, err := store.SearchUsers(ctx, s, types.UserFilter{UserID: ids})
+	if err != nil {
+		return nil, err
+	}
+
+	active := make(map[string]bool, len(uu))
+	for _, u := range uu {
+		active[strconv.FormatUint(u.ID, 10)] = true
+	}
+
+	out := make([]string, 0, len(ids))
+	for _, id := range ids {
+		if active[id] {
+			out = append(out, id)
+		}
+	}
+
+	return out, nil
+}

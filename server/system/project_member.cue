@@ -4,23 +4,13 @@ import (
 	"github.com/crusttech/human/server/codegen/schema"
 )
 
-_project_memberDefs: {
-	ProjectCapabilities: {name: "ProjectCapabilities", fields: [
-					{name: "CanRead", type:            "bool", json: "canRead"},
-					{name: "CanWrite", type:           "bool", json: "canWrite"},
-					{name: "CanRequestApproval", type: "bool", json: "canRequestApproval"},
-					{name: "CanGrantApproval", type:   "bool", json: "canGrantApproval"},
-	]}
-}
-
 project_member: {
 	features: {
 		labels: false
 	}
 
 	types: {
-		gen:  true
-		defs: _project_memberDefs
+		gen: true
 	}
 
 	model: {
@@ -39,10 +29,10 @@ project_member: {
 				// hand-written tag has no omitempty
 				json: {field: "userID", string: true}
 			}
-			role_preset: {
-				ident:      "rolePreset"
+			role: {
+				ident:      "role"
 				type:       _projectDefs.ProjectMemberRole
-				storeIdent: "role_preset"
+				storeIdent: "role"
 				dal: {length: 64}
 				omitSetter: true
 				omitGetter: true
@@ -61,9 +51,9 @@ project_member: {
 
 		indexes: {
 			"primary": {attribute: "id"}
-			// one membership record per user per project
-			"unique_project_user": {
-				fields: [{attribute: "project_id"}, {attribute: "user_id"}]
+			// one membership record per user per role per project
+			"unique_project_user_role": {
+				fields: [{attribute: "project_id"}, {attribute: "user_id"}, {attribute: "role"}]
 				predicate: "deleted_at IS NULL"
 			}
 		}
@@ -75,7 +65,7 @@ project_member: {
 			tenant_id:  schema.TenantFilterField
 			project_id: schema.ProjectFilterField
 			user_id: {goType: "uint64", ident: "userID", storeIdent: "rel_user"}
-			role_preset: {goType: "types.ProjectMemberRole", ident: "rolePreset", storeIdent: "role_preset"}
+			role: {goType: "types.ProjectMemberRole", ident: "role", storeIdent: "role"}
 
 			deleted: {goType: "filter.State", storeIdent: "deleted_at"}
 		}
@@ -95,11 +85,11 @@ project_member: {
 					fields: ["id"]
 					description: "searches for project member by ID"
 				}, {
-					fields: ["project_id", "user_id"]
+					fields: ["project_id", "user_id", "role"]
 					nullConstraint: ["deleted_at"]
 					constraintCheck: true
 					description: """
-						searches for project member by project and user
+						searches for project member by project, user and role
 
 						It returns only valid (not deleted) membership.
 						"""

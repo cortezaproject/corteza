@@ -1,6 +1,7 @@
 import { system } from '@planetcrust/human-js'
 import { defineStore } from 'pinia'
 import { computed, inject, ref } from 'vue'
+import { groupMembers, orderRoles, sortRoles } from '../config/projectRoles'
 
 // Version state a revision's status reads as in the picker: the live one is
 // current, the draft is the one being edited, everything else is history.
@@ -64,9 +65,9 @@ const toUser = u => ({
 })
 
 // Console state over the backend: the chain heads the landing lists, every
-// project row opened since (any revision), each chain's revisions and
-// members, and the user directory that names them. Chains are keyed by their
-// root project ID.
+// project row opened since (any revision), each chain's revisions, members
+// and roles, and the user directory that names them. Chains are keyed by
+// their root project ID.
 export const useConsoleStore = defineStore('project-console', () => {
   const $SystemAPI = inject('$SystemAPI')
   const $Auth = inject('$Auth', null)
@@ -75,6 +76,7 @@ export const useConsoleStore = defineStore('project-console', () => {
   const byId = ref({})
   const revisionsByRoot = ref({})
   const membersByRoot = ref({})
+  const rolesByRoot = ref({})
   const users = ref([])
   const manageCountsByRoot = ref({})
   const scope = ref('mine')
@@ -101,14 +103,16 @@ export const useConsoleStore = defineStore('project-console', () => {
 
   const membersOf = computed(() => project => membersByRoot.value[rootOf(project)] || [])
 
-  // Members of the project's chain, as users with their role preset.
+  const asUser = id => userById.value(id) || { id, name: id, email: '' }
+
+  // Members of the project's chain, one per user, with the roles they hold.
   const membersFor = computed(
     () => project =>
-      membersOf.value(project).map(m => ({
-        ...(userById.value(m.userID) || { id: m.userID, name: m.userID, email: '' }),
-        role: m.rolePreset,
-      })),
+      groupMembers(membersOf.value(project)).map(m => ({ ...asUser(m.userID), roles: m.roles })),
   )
+
+  // The chain's roles in the fixed order, each with its holders.
+  const rolesFor = computed(() => project => rolesByRoot.value[rootOf(project)] || [])
 
   const isMine = project => membersOf.value(project).some(m => m.userID === currentUserID.value)
 
@@ -127,16 +131,20 @@ export const useConsoleStore = defineStore('project-console', () => {
     for (const [root, list] of Object.entries(membersByRoot.value)) {
       for (const m of list) {
         const entry = out.get(m.userID) || {
-          ...(userById.value(m.userID) || { id: m.userID, name: m.userID, email: '' }),
+          ...asUser(m.userID),
           roles: new Set(),
           projects: new Set(),
         }
-        entry.roles.add(m.rolePreset)
+        if (m.role) entry.roles.add(m.role)
         entry.projects.add(root)
         out.set(m.userID, entry)
       }
     }
-    return [...out.values()].map(e => ({ ...e, roles: [...e.roles], projects: e.projects.size }))
+    return [...out.values()].map(e => ({
+      ...e,
+      roles: sortRoles([...e.roles]),
+      projects: e.projects.size,
+    }))
   })
 
   const versionsFor = computed(() => project => {
@@ -153,14 +161,71 @@ export const useConsoleStore = defineStore('project-console', () => {
     users.value = set.map(toUser)
   }
 
+  // Users the directory does not hold yet (suspended ones, or past its page),
+  // fetched by ID so every holder has a name.
+  async function ensureUsers(ids) {
+    const missing = [...new Set(ids.map(String))].filter(id => id && !userById.value(id))
+    if (!missing.length) return
+    const { set = [] } = await $SystemAPI
+      .userList({ userID: missing, incSuspended: true, limit: missing.length })
+      .catch(() => ({ set: [] }))
+    const listed = new Set(set.map(u => String(u.userID)))
+    // Users the directory search does not return (another user group) still
+    // read by ID.
+    const read = await Promise.all(
+      missing
+        .filter(id => !listed.has(id))
+        .map(userID => $SystemAPI.userRead({ userID }).catch(() => null)),
+    )
+    const found = [...set, ...read.filter(Boolean)].map(toUser)
+    users.value = [...users.value, ...found.filter(u => !userById.value(u.id))]
+  }
+
+  // One row per user and role held on the chain.
   async function loadMembers(rootId) {
     const { set = [] } = await $SystemAPI
       .projectListMembers({ projectID: rootId })
       .catch(() => ({ set: [] }))
-    membersByRoot.value[rootId] = set.map(m => ({
+    membersByRoot.value[rootId] = (set || []).map(m => ({
       userID: String(m.userID),
-      rolePreset: m.rolePreset,
+      role: m.role || '',
     }))
+  }
+
+  async function loadRoles(project) {
+    const root = rootOf(project)
+    const { set = [] } = await $SystemAPI.projectListRoles({ projectID: root })
+    const roles = orderRoles(set).map(r => ({
+      ...r,
+      capabilities: r.capabilities || {},
+      defaults: r.defaults || {},
+      userIDs: (r.userIDs || []).map(String),
+    }))
+    await ensureUsers(roles.flatMap(r => r.userIDs))
+    rolesByRoot.value[root] = roles
+    return roles
+  }
+
+  const reloadRoster = project => Promise.all([loadRoles(project), loadMembers(rootOf(project))])
+
+  async function addMember(project, userID, role) {
+    await $SystemAPI.projectAddMember({ projectID: rootOf(project), userID, role })
+    await reloadRoster(project)
+  }
+
+  async function removeMember(project, userID, role) {
+    await $SystemAPI.projectRemoveMember({ projectID: rootOf(project), userID, role })
+    await reloadRoster(project)
+  }
+
+  async function updateRole(project, role, capabilities) {
+    await $SystemAPI.projectUpdateRole({ projectID: rootOf(project), role, capabilities })
+    await loadRoles(project)
+  }
+
+  async function resetRole(project, role) {
+    await $SystemAPI.projectResetRole({ projectID: rootOf(project), role })
+    await loadRoles(project)
   }
 
   async function listRevisions(projectId) {
@@ -254,6 +319,7 @@ export const useConsoleStore = defineStore('project-console', () => {
     projectById,
     userById,
     membersFor,
+    rolesFor,
     scopedProjects,
     scopeCounts,
     orgMembers,
@@ -266,6 +332,11 @@ export const useConsoleStore = defineStore('project-console', () => {
     create,
     update,
     loadManageCounts,
+    loadRoles,
+    addMember,
+    removeMember,
+    updateRole,
+    resetRole,
     setScope,
   }
 })

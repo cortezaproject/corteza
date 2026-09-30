@@ -24,6 +24,7 @@ triggers:
   - system_project_risk_framework_update
   - system_project_risk_framework_delete
   - system_project_member_lookup
+  - system_project_member_role_lookup
   - system_project_module_create
   - system_project_page_create
   - system_project_agent_create

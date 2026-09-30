@@ -1,0 +1,150 @@
+import { STAGES } from './stages'
+
+// Project roles, in the order they are listed. Organisation Owner is held by
+// the system's super administrators and is never assigned on a project.
+export const ROLE_KEYS = [
+  'organisation-owner',
+  'project-owner',
+  'builder',
+  'governance-owner',
+  'executive-authority',
+  'data-protection-officer',
+]
+
+export const roleLabelKey = role => `project.roles.${role}.label`
+export const roleBlurbKey = role => `project.roles.${role}.blurb`
+
+// Capabilities in canonical order, with their short forms.
+export const CAPS = ['read', 'edit', 'request', 'grant']
+export const CAP_ABBR = { read: 'R', edit: 'E', request: 'RA', grant: 'GA' }
+export const capLabelKey = cap => `project.console.roles.caps.${cap}`
+
+// Areas a capability applies to: the six stages, and any of their sections
+// as "<stage>.<section>". A section with no entry inherits its stage.
+export const STAGE_KEYS = STAGES.map(s => s.key)
+
+export const sectionArea = (stage, section) => `${stage}.${section}`
+
+export const sectionsOf = stage => STAGES.find(s => s.key === stage)?.sections.map(s => s.key) || []
+
+export const isSectionArea = area => String(area).includes('.')
+
+export const stageOfArea = area => String(area).split('.')[0]
+
+export const sortCaps = caps => CAPS.filter(c => (caps || []).includes(c))
+
+// Rows in the fixed order; roles the server does not know yet are left out,
+// ones this list does not know are dropped.
+export const orderRoles = list =>
+  ROLE_KEYS.map(key => (list || []).find(r => r.role === key)).filter(Boolean)
+
+// Section keys of a stage that carry their own rule.
+export const overridesOf = (capabilities, stage) =>
+  sectionsOf(stage).filter(s => Object.hasOwn(capabilities || {}, sectionArea(stage, s)))
+
+// What a section may do, and whether that is its own rule or the stage's.
+export const sectionCaps = (capabilities, stage, section) => {
+  const key = sectionArea(stage, section)
+  const own = Object.hasOwn(capabilities || {}, key)
+  return { caps: sortCaps(own ? capabilities[key] : capabilities?.[stage]), own }
+}
+
+// Capabilities of any area, resolving a section through its stage.
+export const areaCaps = (capabilities, area) =>
+  isSectionArea(area)
+    ? sectionCaps(capabilities, stageOfArea(area), area.split('.')[1])
+    : { caps: sortCaps(capabilities?.[area]), own: true }
+
+// The chip of a stage on a role row: abbreviations in canonical order, Full
+// when all four, None when the stage grants nothing; the tone follows the
+// strongest capability and `overrides` counts sections with their own rule.
+export const stageChip = (capabilities, stage) => {
+  const caps = sortCaps(capabilities?.[stage])
+  const tone = caps.includes('grant') ? 'purple' : caps.includes('edit') ? 'blue' : 'grey'
+  return {
+    caps,
+    abbr: caps.map(c => CAP_ABBR[c]),
+    full: caps.length === CAPS.length,
+    none: caps.length === 0,
+    tone,
+    overrides: overridesOf(capabilities, stage).length,
+  }
+}
+
+// Joins capability names for a sentence; `none` when there are none.
+export const listCaps = (caps, label, none) =>
+  caps.length ? sortCaps(caps).map(label).join(', ') : none
+
+// Lines of a stage chip's tooltip: the stage, then each section with its own
+// rule.
+export const stageLines = (capabilities, stage) => [
+  { area: stage, caps: sortCaps(capabilities?.[stage]) },
+  ...overridesOf(capabilities, stage).map(section => ({
+    area: sectionArea(stage, section),
+    section,
+    caps: sortCaps(capabilities[sectionArea(stage, section)]),
+  })),
+]
+
+// Toggles one capability. A section that inherits gets its own rule: the
+// inherited list with that capability toggled.
+export const toggleCap = (capabilities, area, cap) => {
+  const current = areaCaps(capabilities, area).caps
+  const next = current.includes(cap) ? current.filter(c => c !== cap) : sortCaps([...current, cap])
+  return { ...(capabilities || {}), [area]: next }
+}
+
+// Drops a section's own rule so it inherits its stage again.
+export const resetSection = (capabilities, area) => {
+  const next = { ...(capabilities || {}) }
+  delete next[area]
+  return next
+}
+
+// Sections of a stage and how many carry their own rule.
+export const stageSummary = (capabilities, stage) => ({
+  total: sectionsOf(stage).length,
+  own: overridesOf(capabilities, stage).length,
+})
+
+const normalise = capabilities =>
+  Object.keys(capabilities || {})
+    .sort()
+    .map(k => [k, sortCaps(capabilities[k])])
+
+export const sameCapabilities = (a, b) =>
+  JSON.stringify(normalise(a)) === JSON.stringify(normalise(b))
+
+// People assigned on the project; the implicit role's holders are not counted.
+export const holderCount = roles =>
+  new Set((roles || []).filter(r => !r.implicit).flatMap(r => r.userIDs || [])).size
+
+// Member rows (one per user and role) grouped per user, roles in the fixed
+// order.
+export const groupMembers = rows => {
+  const out = new Map()
+  for (const r of rows || []) {
+    const id = String(r.userID)
+    const entry = out.get(id) || { userID: id, roles: [] }
+    if (r.role && !entry.roles.includes(r.role)) entry.roles.push(r.role)
+    out.set(id, entry)
+  }
+  return [...out.values()].map(e => ({ ...e, roles: sortRoles(e.roles) }))
+}
+
+export const sortRoles = roles =>
+  [...roles].sort((a, b) => rank(a) - rank(b) || String(a).localeCompare(String(b)))
+
+const rank = role => {
+  const i = ROLE_KEYS.indexOf(role)
+  return i < 0 ? ROLE_KEYS.length : i
+}
+
+export const initials = name =>
+  String(name || '')
+    .split(/\s+/)
+    .filter(Boolean)
+    .map(p => p[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase()

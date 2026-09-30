@@ -10,7 +10,6 @@ import (
 
 	composeTypes "github.com/crusttech/human/server/compose/types"
 	a "github.com/crusttech/human/server/pkg/auth"
-	"github.com/crusttech/human/server/pkg/errors"
 	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/system/types"
 )
@@ -22,10 +21,10 @@ import (
 // compliance product the approval is the point -- it is the record that a human
 // other than the author agreed to put this revision in front of real users.
 //
-// Two capabilities, computed by ProjectMemberRole.Capabilities():
-// CanRequestApproval submits, CanGrantApproval decides. They are read off the caller's membership of the
-// chain ROOT (members are stored there -- see onAddMember), so a role granted
-// on a project applies to every revision of it.
+// Submitting takes the request capability on any area; deciding takes grant on
+// comply, the stage that owns the publication gate. Both are read off the
+// caller's roles on the chain ROOT (see callerAccess), so a role granted on a
+// project applies to every revision of it.
 
 // RequestApproval submits a draft revision for review.
 //
@@ -43,11 +42,11 @@ func (svc *project) RequestApproval(ctx context.Context, projectID uint64, note 
 			return err
 		}
 
-		caps, err := svc.callerCapabilities(ctx, p)
+		acc, err := svc.callerAccess(ctx, p)
 		if err != nil {
 			return err
 		}
-		if !caps.CanRequestApproval {
+		if !acc.CanAnywhere(types.ProjectCapabilityRequest) {
 			return ProjectErrNotAllowedToRequestApproval()
 		}
 
@@ -164,11 +163,11 @@ func (svc *project) decidable(ctx context.Context, projectID uint64, aProps *pro
 		return nil, err
 	}
 
-	caps, err := svc.callerCapabilities(ctx, p)
+	acc, err := svc.callerAccess(ctx, p)
 	if err != nil {
 		return nil, err
 	}
-	if !caps.CanGrantApproval {
+	if !acc.Can(types.ProjectStageComply, types.ProjectCapabilityGrant) {
 		return nil, ProjectErrNotAllowedToGrantApproval()
 	}
 
@@ -190,30 +189,6 @@ func (svc *project) decidable(ctx context.Context, projectID uint64, aProps *pro
 	}
 
 	return p, nil
-}
-
-// callerCapabilities resolves what the caller may do in this project's review
-// cycle, from their membership of the chain root.
-//
-// A non-member gets the zero value: no request, no grant. That is deliberate
-// and it is not the same question as RBAC -- project.publish says you may ship
-// a revision, membership says you are one of the people accountable for it.
-func (svc *project) callerCapabilities(ctx context.Context, p *types.Project) (types.ProjectCapabilities, error) {
-	userID := a.GetIdentityFromContext(ctx).Identity()
-	if userID == 0 {
-		return types.ProjectCapabilities{}, nil
-	}
-
-	m, err := store.LookupProjectMemberByProjectIDUserID(ctx, svc.store, p.RootProjectID(), userID)
-	if err != nil {
-		// Not a member of this project. Any other failure is a real one.
-		if errors.IsNotFound(err) {
-			return types.ProjectCapabilities{}, nil
-		}
-		return types.ProjectCapabilities{}, err
-	}
-
-	return m.RolePreset.Capabilities(), nil
 }
 
 // approvalFingerprint is the shape a publish approval is granted against.

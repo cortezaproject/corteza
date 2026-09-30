@@ -7,32 +7,22 @@ package types
 //
 
 import (
-	"database/sql/driver"
-	"encoding/json"
 	"github.com/crusttech/human/server/pkg/revisions"
-	"github.com/crusttech/human/server/pkg/sql"
 	"reflect"
 	"time"
 )
 
 type (
 	ProjectMember struct {
-		ID         uint64            `json:"projectMemberID,string"`
-		TenantID   uint64            `json:"tenantID,string,omitempty"`
-		ProjectID  uint64            `json:"projectID,string"`
-		UserID     uint64            `json:"userID,string"`
-		RolePreset ProjectMemberRole `json:"rolePreset"`
-		InvitedBy  uint64            `json:"invitedBy,string,omitempty"`
-		CreatedAt  time.Time         `json:"createdAt,omitempty"`
-		UpdatedAt  *time.Time        `json:"updatedAt,omitempty"`
-		DeletedAt  *time.Time        `json:"deletedAt,omitempty"`
-	}
-
-	ProjectCapabilities struct {
-		CanRead            bool `json:"canRead"`
-		CanWrite           bool `json:"canWrite"`
-		CanRequestApproval bool `json:"canRequestApproval"`
-		CanGrantApproval   bool `json:"canGrantApproval"`
+		ID        uint64            `json:"projectMemberID,string"`
+		TenantID  uint64            `json:"tenantID,string,omitempty"`
+		ProjectID uint64            `json:"projectID,string"`
+		UserID    uint64            `json:"userID,string"`
+		Role      ProjectMemberRole `json:"role"`
+		InvitedBy uint64            `json:"invitedBy,string,omitempty"`
+		CreatedAt time.Time         `json:"createdAt,omitempty"`
+		UpdatedAt *time.Time        `json:"updatedAt,omitempty"`
+		DeletedAt *time.Time        `json:"deletedAt,omitempty"`
 	}
 )
 
@@ -72,8 +62,8 @@ func (r ProjectMember) Diff(cmp *ProjectMember) []*revisions.Change {
 		out = append(out, &revisions.Change{Key: "userID", Old: []any{cmp.UserID}, New: []any{r.UserID}})
 	}
 
-	if !reflect.DeepEqual(r.RolePreset, cmp.RolePreset) {
-		out = append(out, &revisions.Change{Key: "rolePreset", Old: []any{cmp.RolePreset}, New: []any{r.RolePreset}})
+	if !reflect.DeepEqual(r.Role, cmp.Role) {
+		out = append(out, &revisions.Change{Key: "role", Old: []any{cmp.Role}, New: []any{r.Role}})
 	}
 
 	if r.InvitedBy != cmp.InvitedBy {
@@ -94,35 +84,3 @@ func (r ProjectMember) Diff(cmp *ProjectMember) []*revisions.Change {
 
 	return out
 }
-
-func (r ProjectCapabilities) Clone() *ProjectCapabilities {
-	dup := r
-	return &dup
-}
-
-func (r ProjectCapabilities) Diff(cmp *ProjectCapabilities) []*revisions.Change {
-	out := make([]*revisions.Change, 0)
-	if cmp == nil {
-		cmp = &ProjectCapabilities{}
-	}
-	if r.CanRead != cmp.CanRead {
-		out = append(out, &revisions.Change{Key: "canRead", Old: []any{cmp.CanRead}, New: []any{r.CanRead}})
-	}
-
-	if r.CanWrite != cmp.CanWrite {
-		out = append(out, &revisions.Change{Key: "canWrite", Old: []any{cmp.CanWrite}, New: []any{r.CanWrite}})
-	}
-
-	if r.CanRequestApproval != cmp.CanRequestApproval {
-		out = append(out, &revisions.Change{Key: "canRequestApproval", Old: []any{cmp.CanRequestApproval}, New: []any{r.CanRequestApproval}})
-	}
-
-	if r.CanGrantApproval != cmp.CanGrantApproval {
-		out = append(out, &revisions.Change{Key: "canGrantApproval", Old: []any{cmp.CanGrantApproval}, New: []any{r.CanGrantApproval}})
-	}
-
-	return out
-}
-
-func (r *ProjectCapabilities) Scan(src any) error          { return sql.ParseJSON(src, r) }
-func (r ProjectCapabilities) Value() (driver.Value, error) { return json.Marshal(r) }

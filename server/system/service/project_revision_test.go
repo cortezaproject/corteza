@@ -630,17 +630,16 @@ func asUser(userID uint64) context.Context {
 	return a.SetIdentityToContext(context.Background(), a.Authenticated(userID))
 }
 
-// seedProjectMember gives userID a role preset on the chain root, which is
-// where members are stored (see onAddMember) and where callerCapabilities looks
-// for them.
-func seedProjectMember(t *testing.T, s store.Storer, rootProjectID, userID uint64, preset types.ProjectMemberRole) {
+// seedProjectMember gives userID a role on the chain root, which is where
+// members are stored (see onAddMember) and where callerAccess looks for them.
+func seedProjectMember(t *testing.T, s store.Storer, rootProjectID, userID uint64, role types.ProjectMemberRole) {
 	t.Helper()
 	require.NoError(t, store.CreateProjectMember(context.Background(), s, &types.ProjectMember{
-		ID:         nextID(),
-		ProjectID:  rootProjectID,
-		UserID:     userID,
-		RolePreset: preset,
-		CreatedAt:  *now(),
+		ID:        nextID(),
+		ProjectID: rootProjectID,
+		UserID:    userID,
+		Role:      role,
+		CreatedAt: *now(),
 	}))
 }
 
@@ -651,8 +650,8 @@ func approveDraft(t *testing.T, svc *project, s store.Storer, draft *types.Proje
 	t.Helper()
 
 	submitter, approver = nextID(), nextID()
-	seedProjectMember(t, s, draft.RootProjectID(), submitter, types.ProjectRoleDeveloper)
-	seedProjectMember(t, s, draft.RootProjectID(), approver, types.ProjectRoleExecutiveAuthority)
+	seedProjectMember(t, s, draft.RootProjectID(), submitter, types.ProjectMemberRoleBuilder)
+	seedProjectMember(t, s, draft.RootProjectID(), approver, types.ProjectMemberRoleExecutiveAuthority)
 
 	_, err := svc.RequestApproval(asUser(submitter), draft.ID, "ready for review")
 	require.NoError(t, err)
@@ -716,8 +715,9 @@ func TestFirstPublishNeedsApprovalToo(t *testing.T) {
 }
 
 // TestApprovalNeedsTwoPeople — the submitter cannot sign off their own work,
-// however many capabilities they hold. A governance owner holds BOTH, which is
-// exactly the case that would otherwise turn the whole gate into a formality.
+// however many capabilities they hold. A governance owner holds BOTH request
+// and grant on comply, which is exactly the case that would otherwise turn the
+// whole gate into a formality.
 func TestApprovalNeedsTwoPeople(t *testing.T) {
 	svc, s := newTestProjectRevisionService(t)
 	ctx := context.Background()
@@ -727,8 +727,8 @@ func TestApprovalNeedsTwoPeople(t *testing.T) {
 	require.NoError(t, err)
 
 	owner, other := nextID(), nextID()
-	seedProjectMember(t, s, draft.RootProjectID(), owner, types.ProjectRoleGovernanceOwner)
-	seedProjectMember(t, s, draft.RootProjectID(), other, types.ProjectRoleGovernanceOwner)
+	seedProjectMember(t, s, draft.RootProjectID(), owner, types.ProjectMemberRoleGovernanceOwner)
+	seedProjectMember(t, s, draft.RootProjectID(), other, types.ProjectMemberRoleGovernanceOwner)
 
 	_, err = svc.RequestApproval(asUser(owner), draft.ID, "mine")
 	require.NoError(t, err)
@@ -742,9 +742,9 @@ func TestApprovalNeedsTwoPeople(t *testing.T) {
 	require.NoError(t, err, "a second person with the capability can")
 }
 
-// TestApprovalRefusesCallersWithoutTheCapability — CanRequestApproval and
-// CanGrantApproval were computed by ProjectMemberRole.Capabilities() and
-// checked nowhere until the gate landed.
+// TestApprovalRefusesCallersWithoutTheCapability — submitting takes request on
+// some area, deciding takes grant on comply. Holding the other one is not
+// enough in either direction.
 func TestApprovalRefusesCallersWithoutTheCapability(t *testing.T) {
 	svc, s := newTestProjectRevisionService(t)
 	ctx := context.Background()
@@ -753,22 +753,100 @@ func TestApprovalRefusesCallersWithoutTheCapability(t *testing.T) {
 	draft, err := svc.CreateRevision(ctx, root.ID)
 	require.NoError(t, err)
 
-	junior, dev := nextID(), nextID()
-	seedProjectMember(t, s, draft.RootProjectID(), junior, types.ProjectRoleJuniorDeveloper)
-	seedProjectMember(t, s, draft.RootProjectID(), dev, types.ProjectRoleDeveloper)
+	exec, builder, owner, gov := nextID(), nextID(), nextID(), nextID()
+	seedProjectMember(t, s, draft.RootProjectID(), exec, types.ProjectMemberRoleExecutiveAuthority)
+	seedProjectMember(t, s, draft.RootProjectID(), builder, types.ProjectMemberRoleBuilder)
+	seedProjectMember(t, s, draft.RootProjectID(), owner, types.ProjectMemberRoleProjectOwner)
+	seedProjectMember(t, s, draft.RootProjectID(), gov, types.ProjectMemberRoleGovernanceOwner)
 
-	_, err = svc.RequestApproval(asUser(junior), draft.ID, "")
-	require.Error(t, err, "a junior developer may write the draft but not submit it")
+	_, err = svc.RequestApproval(asUser(exec), draft.ID, "")
+	require.Error(t, err, "an executive authority grants but holds request nowhere")
 
-	// A non-member gets the zero capabilities, so the same refusal.
+	// A non-member holds nothing, so the same refusal.
 	_, err = svc.RequestApproval(asUser(nextID()), draft.ID, "")
 	require.Error(t, err, "a non-member has no standing in the project's review cycle")
 
-	_, err = svc.RequestApproval(asUser(dev), draft.ID, "")
+	_, err = svc.RequestApproval(asUser(builder), draft.ID, "")
+	require.NoError(t, err, "a builder holds request on context and build")
+
+	_, err = svc.GrantApproval(asUser(builder), draft.ID, "")
+	require.Error(t, err, "a builder submits; deciding is a different capability")
+
+	_, err = svc.GrantApproval(asUser(owner), draft.ID, "")
+	require.Error(t, err, "a project owner grants on setup, context and build, but not on comply")
+
+	_, err = svc.GrantApproval(asUser(gov), draft.ID, "")
+	require.NoError(t, err, "a governance owner holds grant on comply")
+}
+
+// TestApprovalReadsTheProjectsOwnMatrices — the capabilities are the ones the
+// project set for its roles, not the defaults, and a person's roles add up.
+func TestApprovalReadsTheProjectsOwnMatrices(t *testing.T) {
+	svc, s := newTestProjectRevisionService(t)
+	ctx := context.Background()
+
+	root := seedRevisionProject(t, s, "project-approval-test-matrices")
+	draft, err := svc.CreateRevision(ctx, root.ID)
 	require.NoError(t, err)
 
-	_, err = svc.GrantApproval(asUser(dev), draft.ID, "")
-	require.Error(t, err, "a developer submits; deciding is a different capability")
+	submitter, owner := nextID(), nextID()
+	seedProjectMember(t, s, draft.RootProjectID(), submitter, types.ProjectMemberRoleBuilder)
+	seedProjectMember(t, s, draft.RootProjectID(), owner, types.ProjectMemberRoleProjectOwner)
+
+	_, err = svc.RequestApproval(asUser(submitter), draft.ID, "")
+	require.NoError(t, err)
+
+	_, err = svc.GrantApproval(asUser(owner), draft.ID, "")
+	require.Error(t, err, "project-owner's default matrix has no grant on comply")
+
+	// Customised through a revision: the matrix is held on the root.
+	_, err = svc.UpdateRole(asUser(owner), draft.ID, types.ProjectMemberRoleProjectOwner, types.ProjectRoleMatrix{
+		"comply": {types.ProjectCapabilityGrant, types.ProjectCapabilityRead},
+	})
+	require.NoError(t, err)
+
+	_, err = svc.GrantApproval(asUser(owner), draft.ID, "")
+	require.NoError(t, err, "the project's own matrix gives project-owner grant on comply")
+
+	// A section entry does not stand in for its stage.
+	_, err = svc.UpdateRole(asUser(owner), draft.ID, types.ProjectMemberRoleProjectOwner, types.ProjectRoleMatrix{
+		"comply.euAiAct": {types.ProjectCapabilityGrant},
+	})
+	require.NoError(t, err)
+	_, err = svc.RequestApproval(asUser(submitter), draft.ID, "again")
+	require.NoError(t, err)
+	_, err = svc.GrantApproval(asUser(owner), draft.ID, "")
+	require.Error(t, err, "grant on a section of comply is not grant on comply")
+
+	// A second role adds to the first.
+	seedProjectMember(t, s, draft.RootProjectID(), owner, types.ProjectMemberRoleExecutiveAuthority)
+	_, err = svc.GrantApproval(asUser(owner), draft.ID, "")
+	require.NoError(t, err, "capabilities are the union of the caller's roles")
+}
+
+// TestApprovalBypassRoleHoldsEverything — organisation owners are not members
+// and need not be: holding a bypass role is every capability on every project.
+func TestApprovalBypassRoleHoldsEverything(t *testing.T) {
+	svc, s := newTestProjectRevisionService(t)
+	ctx := context.Background()
+	bypassRoleID := withBypassRole(t)
+
+	root := seedRevisionProject(t, s, "project-approval-test-bypass")
+	draft, err := svc.CreateRevision(ctx, root.ID)
+	require.NoError(t, err)
+
+	admin, other := nextID(), nextID()
+	adminCtx := a.SetIdentityToContext(context.Background(), a.Authenticated(admin, bypassRoleID))
+	otherAdminCtx := a.SetIdentityToContext(context.Background(), a.Authenticated(other, bypassRoleID))
+
+	_, err = svc.RequestApproval(adminCtx, draft.ID, "")
+	require.NoError(t, err)
+
+	_, err = svc.GrantApproval(adminCtx, draft.ID, "")
+	require.Error(t, err, "the two-person rule holds for organisation owners too")
+
+	_, err = svc.GrantApproval(otherAdminCtx, draft.ID, "")
+	require.NoError(t, err)
 }
 
 // countingRecordSvc reports a record total the test can move. It stands in for
@@ -856,8 +934,8 @@ func TestApprovalIsRetiredByEditingTheDraft(t *testing.T) {
 
 	// ...and resubmitting is the way out. A fresh cycle, still two people.
 	resubmitter, approver := nextID(), nextID()
-	seedProjectMember(t, s, draft.RootProjectID(), resubmitter, types.ProjectRoleDeveloper)
-	seedProjectMember(t, s, draft.RootProjectID(), approver, types.ProjectRoleExecutiveAuthority)
+	seedProjectMember(t, s, draft.RootProjectID(), resubmitter, types.ProjectMemberRoleBuilder)
+	seedProjectMember(t, s, draft.RootProjectID(), approver, types.ProjectMemberRoleExecutiveAuthority)
 	_, err = svc.RequestApproval(asUser(resubmitter), draft.ID, "added a module")
 	require.NoError(t, err)
 	_, err = svc.GrantApproval(asUser(approver), draft.ID, "fine")
@@ -881,8 +959,8 @@ func TestApprovalTransitionsAreLogged(t *testing.T) {
 	require.NoError(t, err)
 
 	dev, exec := nextID(), nextID()
-	seedProjectMember(t, s, draft.RootProjectID(), dev, types.ProjectRoleDeveloper)
-	seedProjectMember(t, s, draft.RootProjectID(), exec, types.ProjectRoleExecutiveAuthority)
+	seedProjectMember(t, s, draft.RootProjectID(), dev, types.ProjectMemberRoleBuilder)
+	seedProjectMember(t, s, draft.RootProjectID(), exec, types.ProjectMemberRoleExecutiveAuthority)
 
 	_, err = svc.RequestApproval(asUser(dev), draft.ID, "please look")
 	require.NoError(t, err)

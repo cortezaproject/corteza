@@ -96,7 +96,10 @@ describe('useConsoleStore', () => {
     })
     api.projectListMembers = vi.fn(({ projectID }) =>
       Promise.resolve({
-        set: projectID === '2' ? [{ userID: 'U2', rolePreset: 'developer' }] : [{ userID: 'U1' }],
+        set:
+          projectID === '2'
+            ? [{ userID: 'U2', role: 'builder' }]
+            : [{ userID: 'U1', role: 'project-owner' }],
       }),
     )
     const store = useConsoleStore()
@@ -166,6 +169,100 @@ describe('useConsoleStore', () => {
         meta: expect.objectContaining({ short: 'B', description: 'D', extra: 'kept' }),
       }),
     )
+  })
+
+  // Members come as one row per user and role; the console shows one person
+  // with every role they hold.
+  it('groups member rows per user, on the project and across the landing', async () => {
+    api.projectList = vi.fn().mockResolvedValue({ set: [row('1'), row('2')] })
+    api.userList = vi.fn().mockResolvedValue({
+      set: [
+        { userID: 'U1', name: 'Ana' },
+        { userID: 'U2', name: 'Bo' },
+      ],
+    })
+    api.projectListMembers = vi.fn(({ projectID }) =>
+      Promise.resolve({
+        set:
+          projectID === '1'
+            ? [
+                { userID: 'U1', role: 'builder' },
+                { userID: 'U1', role: 'project-owner' },
+                { userID: 'U2', role: 'builder' },
+              ]
+            : [{ userID: 'U1', role: 'governance-owner' }],
+      }),
+    )
+    const store = useConsoleStore()
+    await store.load()
+
+    expect(store.membersFor(store.projectById('1'))).toEqual([
+      expect.objectContaining({ id: 'U1', name: 'Ana', roles: ['project-owner', 'builder'] }),
+      expect.objectContaining({ id: 'U2', name: 'Bo', roles: ['builder'] }),
+    ])
+    const ana = store.orgMembers.find(m => m.id === 'U1')
+    expect(ana.roles).toEqual(['project-owner', 'builder', 'governance-owner'])
+    expect(ana.projects).toBe(2)
+  })
+
+  it('loads roles in the fixed order on the chain root and names their holders', async () => {
+    api.projectListRoles = vi.fn().mockResolvedValue({
+      set: [
+        { role: 'builder', capabilities: { setup: ['read'] }, userIDs: [7] },
+        { role: 'organisation-owner', implicit: true, userIDs: ['9'] },
+      ],
+    })
+    api.userList = vi.fn().mockResolvedValue({ set: [{ userID: '7', name: 'Kai' }] })
+    const store = useConsoleStore()
+    const project = { projectID: '11', rootProjectID: '10' }
+    const roles = await store.loadRoles(project)
+
+    expect(api.projectListRoles).toHaveBeenCalledWith({ projectID: '10' })
+    expect(roles.map(r => r.role)).toEqual(['organisation-owner', 'builder'])
+    expect(roles[1].userIDs).toEqual(['7'])
+    expect(api.userList).toHaveBeenCalledWith(
+      expect.objectContaining({ userID: ['9', '7'], incSuspended: true }),
+    )
+    expect(store.userById('7').name).toBe('Kai')
+    expect(store.rolesFor(project)).toEqual(roles)
+  })
+
+  it('adds and removes a holder on the root, then reloads roles and members', async () => {
+    api.projectListRoles = vi.fn().mockResolvedValue({ set: [] })
+    api.projectListMembers = vi.fn().mockResolvedValue({ set: [] })
+    for (const m of [
+      'projectAddMember',
+      'projectRemoveMember',
+      'projectUpdateRole',
+      'projectResetRole',
+    ]) {
+      api[m] = vi.fn().mockResolvedValue({})
+    }
+    const store = useConsoleStore()
+    const project = { projectID: '11', rootProjectID: '10' }
+    await store.addMember(project, 'U2', 'builder')
+    expect(api.projectAddMember).toHaveBeenCalledWith({
+      projectID: '10',
+      userID: 'U2',
+      role: 'builder',
+    })
+    await store.removeMember(project, 'U2', 'builder')
+    expect(api.projectRemoveMember).toHaveBeenCalledWith({
+      projectID: '10',
+      userID: 'U2',
+      role: 'builder',
+    })
+    expect(api.projectListRoles).toHaveBeenCalledTimes(2)
+    expect(api.projectListMembers).toHaveBeenCalledTimes(2)
+
+    await store.updateRole(project, 'builder', { setup: ['read'] })
+    expect(api.projectUpdateRole).toHaveBeenCalledWith({
+      projectID: '10',
+      role: 'builder',
+      capabilities: { setup: ['read'] },
+    })
+    await store.resetRole(project, 'builder')
+    expect(api.projectResetRole).toHaveBeenCalledWith({ projectID: '10', role: 'builder' })
   })
 
   it('counts each Manage category across the chain', async () => {

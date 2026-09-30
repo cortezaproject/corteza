@@ -228,6 +228,7 @@ func TestProjectRecordToolContracts(t *testing.T) {
 		"system_project_risk_framework_update": {"projectID", "riskFrameworkID"},
 		"system_project_risk_framework_delete": {"projectID", "riskFrameworkID"},
 		"system_project_member_lookup":         {"projectID"},
+		"system_project_member_role_lookup":    {"projectID"},
 	}
 	for name, want := range required {
 		tool, ok := reg.tools[name]
@@ -434,12 +435,13 @@ func TestProjectMemberLookup(t *testing.T) {
 	searchProjectMembers = func(_ context.Context, f sysTypes.ProjectMemberFilter) (sysTypes.ProjectMemberSet, sysTypes.ProjectMemberFilter, error) {
 		gotFilter = f
 		return sysTypes.ProjectMemberSet{
-			{ProjectID: 1, UserID: 7, RolePreset: sysTypes.ProjectRoleGovernanceOwner},
-			{ProjectID: 1, UserID: 8, RolePreset: sysTypes.ProjectRoleDeveloper},
+			{ProjectID: 1, UserID: 7, Role: sysTypes.ProjectMemberRoleGovernanceOwner},
+			{ProjectID: 1, UserID: 8, Role: sysTypes.ProjectMemberRoleBuilder},
+			{ProjectID: 1, UserID: 7, Role: sysTypes.ProjectMemberRoleProjectOwner},
 		}, f, nil
 	}
 	findUsers = func(_ context.Context, ids []string) (sysTypes.UserSet, error) {
-		assert.ElementsMatch(t, []string{"7", "8"}, ids)
+		assert.Equal(t, []string{"7", "8"}, ids)
 		return sysTypes.UserSet{{ID: 7, Name: "Ana Novak", Email: "ana@example.com", Handle: "ana"}}, nil
 	}
 
@@ -449,12 +451,57 @@ func TestProjectMemberLookup(t *testing.T) {
 	assert.Equal(t, uint64(5), gotFilter.ProjectID)
 	assert.Equal(t, "5", out["projectID"])
 	assert.Equal(t, []any{
-		map[string]any{"userID": "7", "name": "Ana Novak", "handle": "ana", "email": "ana@example.com", "rolePreset": "governance-owner"},
-		map[string]any{"userID": "8", "rolePreset": "developer"},
-	}, out["members"])
+		map[string]any{"userID": "7", "name": "Ana Novak", "handle": "ana", "email": "ana@example.com", "roles": []any{"project-owner", "governance-owner"}},
+		map[string]any{"userID": "8", "roles": []any{"builder"}},
+	}, out["members"], "one item per person, roles in role order")
 
-	_, err = projectTools(t).call(t, "system_project_member_lookup", map[string]any{"projectID": "5", "rolePreset": "boss"})
+	_, err = projectTools(t).call(t, "system_project_member_lookup", map[string]any{"projectID": "5", "role": "builder"})
+	require.NoError(t, err)
+	assert.Equal(t, sysTypes.ProjectMemberRoleBuilder, gotFilter.Role)
+
+	_, err = projectTools(t).call(t, "system_project_member_lookup", map[string]any{"projectID": "5", "role": "boss"})
 	require.Error(t, err)
+	_, err = projectTools(t).call(t, "system_project_member_lookup", map[string]any{"projectID": "5", "role": "organisation-owner"})
+	require.Error(t, err, "organisation-owner is never a membership row")
+}
+
+func TestProjectMemberRoleLookup(t *testing.T) {
+	origList, origUsers := listProjectRoles, findUsers
+	t.Cleanup(func() { listProjectRoles, findUsers = origList, origUsers })
+
+	var gotProject uint64
+	listProjectRoles = func(_ context.Context, projectID uint64) (sysTypes.ProjectRoleSet, error) {
+		gotProject = projectID
+		return sysTypes.ProjectRoleSet{
+			{Role: sysTypes.ProjectMemberRoleOrganisationOwner, Implicit: true, UserIDs: []string{"1"}},
+			{Role: sysTypes.ProjectMemberRoleBuilder, Customised: true, UserIDs: []string{"1", "9"},
+				Capabilities: sysTypes.ProjectRoleMatrix{"build": {sysTypes.ProjectCapabilityRead}}},
+		}, nil
+	}
+	findUsers = func(_ context.Context, ids []string) (sysTypes.UserSet, error) {
+		assert.Equal(t, []string{"1", "9"}, ids, "each holder looked up once")
+		return sysTypes.UserSet{{ID: 1, Name: "Admin"}}, nil
+	}
+
+	out, err := projectTools(t).call(t, "system_project_member_role_lookup", map[string]any{"projectID": "5"})
+	require.NoError(t, err)
+	assert.Equal(t, uint64(5), gotProject)
+
+	roles := out["roles"].([]any)
+	require.Len(t, roles, 2)
+
+	owner := roles[0].(map[string]any)
+	assert.Equal(t, "organisation-owner", owner["role"])
+	assert.Equal(t, true, owner["implicit"])
+	assert.Equal(t, []any{map[string]any{"userID": "1", "name": "Admin"}}, owner["holders"])
+
+	builder := roles[1].(map[string]any)
+	assert.Equal(t, true, builder["customised"])
+	assert.Equal(t, map[string]any{"build": []any{"read"}}, builder["capabilities"])
+	assert.Equal(t, []any{
+		map[string]any{"userID": "1", "name": "Admin"},
+		map[string]any{"userID": "9"},
+	}, builder["holders"])
 }
 
 func TestProjectPolicyRecordsItsVersionHistory(t *testing.T) {

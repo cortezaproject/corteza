@@ -18,11 +18,11 @@ func testProjectMembers(t *testing.T, s store.ProjectMembers) {
 
 		makeNew = func(projectID, userID uint64) *types.ProjectMember {
 			return &types.ProjectMember{
-				ID:         id.Next(),
-				ProjectID:  projectID,
-				UserID:     userID,
-				RolePreset: types.ProjectRoleMember,
-				CreatedAt:  time.Now(),
+				ID:        id.Next(),
+				ProjectID: projectID,
+				UserID:    userID,
+				Role:      types.ProjectMemberRoleBuilder,
+				CreatedAt: time.Now(),
 			}
 		}
 
@@ -49,20 +49,43 @@ func testProjectMembers(t *testing.T, s store.ProjectMembers) {
 		req.Equal(pm.ProjectID, fetched.ProjectID)
 	})
 
-	t.Run("lookup by project and user", func(t *testing.T) {
+	t.Run("lookup by project, user and role", func(t *testing.T) {
 		req, pm := truncAndCreate(t)
-		fetched, err := s.LookupProjectMemberByProjectIDUserID(ctx, pm.ProjectID, pm.UserID)
+		fetched, err := s.LookupProjectMemberByProjectIDUserIDRole(ctx, pm.ProjectID, pm.UserID, pm.Role)
 		req.NoError(err)
 		req.Equal(pm.ID, fetched.ID)
+
+		_, err = s.LookupProjectMemberByProjectIDUserIDRole(ctx, pm.ProjectID, pm.UserID, types.ProjectMemberRoleProjectOwner)
+		req.EqualError(err, store.ErrNotFound.Error())
+	})
+
+	t.Run("one row per role", func(t *testing.T) {
+		req, pm := truncAndCreate(t)
+
+		other := makeNew(pm.ProjectID, pm.UserID)
+		other.Role = types.ProjectMemberRoleGovernanceOwner
+		req.NoError(s.CreateProjectMember(ctx, other))
+
+		dup := makeNew(pm.ProjectID, pm.UserID)
+		req.Error(s.CreateProjectMember(ctx, dup), "the same role twice is refused")
+
+		set, _, err := s.SearchProjectMembers(ctx, types.ProjectMemberFilter{ProjectID: pm.ProjectID, UserID: pm.UserID})
+		req.NoError(err)
+		req.Len(set, 2)
+
+		set, _, err = s.SearchProjectMembers(ctx, types.ProjectMemberFilter{ProjectID: pm.ProjectID, Role: types.ProjectMemberRoleGovernanceOwner})
+		req.NoError(err)
+		req.Len(set, 1)
+		req.Equal(other.ID, set[0].ID)
 	})
 
 	t.Run("update", func(t *testing.T) {
 		req, pm := truncAndCreate(t)
-		pm.RolePreset = types.ProjectRoleDeveloper
+		pm.Role = types.ProjectMemberRoleExecutiveAuthority
 		req.NoError(s.UpdateProjectMember(ctx, pm))
 		fetched, err := s.LookupProjectMemberByID(ctx, pm.ID)
 		req.NoError(err)
-		req.Equal(types.ProjectRoleDeveloper, fetched.RolePreset)
+		req.Equal(types.ProjectMemberRoleExecutiveAuthority, fetched.Role)
 	})
 
 	t.Run("delete", func(t *testing.T) {

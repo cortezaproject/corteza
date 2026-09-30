@@ -75,8 +75,11 @@ type (
 
 		SearchMembers(ctx context.Context, filter types.ProjectMemberFilter) (types.ProjectMemberSet, types.ProjectMemberFilter, error)
 		AddMember(ctx context.Context, m *types.ProjectMember) (*types.ProjectMember, error)
-		UpdateMember(ctx context.Context, m *types.ProjectMember) (*types.ProjectMember, error)
-		RemoveMember(ctx context.Context, projectID, userID uint64) error
+		RemoveMember(ctx context.Context, projectID, userID uint64, role types.ProjectMemberRole) error
+
+		ListRoles(ctx context.Context, projectID uint64) (types.ProjectRoleSet, error)
+		UpdateRole(ctx context.Context, projectID uint64, role types.ProjectMemberRole, matrix types.ProjectRoleMatrix) (*types.ProjectRole, error)
+		ResetRole(ctx context.Context, projectID uint64, role types.ProjectMemberRole) (*types.ProjectRole, error)
 
 		CreateRevision(ctx context.Context, projectID uint64) (*types.Project, error)
 		ListRevisions(ctx context.Context, projectID uint64) (types.ProjectSet, error)
@@ -158,6 +161,8 @@ func (svc *project) onCreate(ctx context.Context, new *types.Project) error {
 	// Never shelved, so there is nothing for an unarchive to restore. Cleared
 	// rather than trusted: config arrives from the client wholesale.
 	new.Config.RestoreNamespaceOnUnarchive = false
+	// Role matrices are written by the role endpoints alone.
+	new.Config.Roles = nil
 
 	if err := svc.uniqueCheck(ctx, new); err != nil {
 		return err
@@ -211,16 +216,15 @@ func (svc *project) onCreate(ctx context.Context, new *types.Project) error {
 		return err
 	}
 
-	// The creator becomes the first member, as a developer: read/write plus
-	// the ability to submit the project for publish approval.
+	// The creator becomes the project's first owner.
 	creator := &types.ProjectMember{
-		ID:         nextID(),
-		ProjectID:  new.ID,
-		TenantID:   new.TenantID,
-		UserID:     new.CreatedBy,
-		RolePreset: types.ProjectRoleDeveloper,
-		InvitedBy:  new.CreatedBy,
-		CreatedAt:  *now(),
+		ID:        nextID(),
+		ProjectID: new.ID,
+		TenantID:  new.TenantID,
+		UserID:    new.CreatedBy,
+		Role:      types.ProjectMemberRoleProjectOwner,
+		InvitedBy: new.CreatedBy,
+		CreatedAt: *now(),
 	}
 	if creator.UserID != 0 {
 		if err := store.CreateProjectMember(ctx, svc.store, creator); err != nil {
@@ -253,6 +257,9 @@ func (svc *project) beforeUpdate(ctx context.Context, upd, res *types.Project) e
 	// namespace that was never meant to be on.
 	upd.Config.NamespaceID = res.Config.NamespaceID
 	upd.Config.RestoreNamespaceOnUnarchive = res.Config.RestoreNamespaceOnUnarchive
+
+	// Role matrices are written by the role endpoints alone.
+	upd.Config.Roles = res.Config.Roles
 
 	return nil
 }
@@ -434,20 +441,19 @@ func (svc *project) setNamespaceEnabled(ctx context.Context, s store.Storer, nam
 // --- members ---
 //
 // Membership is CHAIN-wide, not per revision: every read and write below
-// resolves the project it was handed to that project’s chain ROOT, so one list
-// serves every revision. Callers keep passing whichever revision they have open
-// and need to know nothing about this. Per-revision rows would leave a freshly
-// branched draft with zero members, which resolves to the fallback role preset:
-// no write, no approval, no publish.
+// resolves the project it was handed to that project's chain ROOT, so one list
+// serves every revision. A member holds one row per role.
 //
 // The access check still runs against the project as ASKED FOR, not the root:
 // permission to read or manage a revision is a question about that revision.
 
-func (svc *project) onSearchMembers(ctx context.Context, _ *projectActionProps, filter types.ProjectMemberFilter) (set types.ProjectMemberSet, f types.ProjectMemberFilter, err error) {
+func (svc *project) onSearchMembers(ctx context.Context, aProps *projectActionProps, filter types.ProjectMemberFilter) (set types.ProjectMemberSet, f types.ProjectMemberFilter, err error) {
 	var p *types.Project
 	if p, err = loadProject(ctx, svc.store, filter.ProjectID); err != nil {
 		return
 	}
+
+	aProps.setProject(p)
 
 	if !svc.ac.CanReadProject(ctx, p) {
 		return set, f, ProjectErrNotAllowedToRead()
@@ -458,11 +464,15 @@ func (svc *project) onSearchMembers(ctx context.Context, _ *projectActionProps, 
 	return store.SearchProjectMembers(ctx, svc.store, filter)
 }
 
-func (svc *project) onAddMember(ctx context.Context, _ *projectActionProps, m *types.ProjectMember) (res *types.ProjectMember, err error) {
+// onAddMember gives a user one role on the project; adding a role they
+// already hold returns the existing row.
+func (svc *project) onAddMember(ctx context.Context, aProps *projectActionProps, m *types.ProjectMember) (res *types.ProjectMember, err error) {
 	var p *types.Project
 	if p, err = loadProject(ctx, svc.store, m.ProjectID); err != nil {
 		return
 	}
+
+	aProps.setProject(p)
 
 	if !svc.ac.CanManageMembersOnProject(ctx, p) {
 		return nil, ProjectErrNotAllowedToManageMembers()
@@ -472,24 +482,15 @@ func (svc *project) onAddMember(ctx context.Context, _ *projectActionProps, m *t
 		return nil, ProjectErrMemberNotFound()
 	}
 
-	// Written against the chain root, so the membership is the project's rather
-	// than this revision's.
+	if err = assignableRole(m.Role); err != nil {
+		return nil, err
+	}
+
 	m.ProjectID = p.RootProjectID()
 
-	if m.RolePreset == "" {
-		m.RolePreset = p.Config.DefaultMemberRole
-	}
-	if m.RolePreset == "" {
-		m.RolePreset = types.ProjectRoleMember
-	}
-	if !m.RolePreset.Valid() {
-		return nil, ProjectErrInvalidRolePreset()
-	}
-
-	// one membership record per user per project
-	if existing, e := store.LookupProjectMemberByProjectIDUserID(ctx, svc.store, m.ProjectID, m.UserID); e == nil && existing != nil {
-		return nil, ProjectErrMemberAlreadyExists()
-	} else if e != nil && !errors.IsNotFound(e) {
+	if existing, e := store.LookupProjectMemberByProjectIDUserIDRole(ctx, svc.store, m.ProjectID, m.UserID, m.Role); e == nil {
+		return existing, nil
+	} else if !errors.IsNotFound(e) {
 		return nil, e
 	}
 
@@ -505,56 +506,49 @@ func (svc *project) onAddMember(ctx context.Context, _ *projectActionProps, m *t
 	return m, nil
 }
 
-func (svc *project) onUpdateMember(ctx context.Context, _ *projectActionProps, m *types.ProjectMember) (res *types.ProjectMember, err error) {
-	var p *types.Project
-	if p, err = loadProject(ctx, svc.store, m.ProjectID); err != nil {
-		return
-	}
-
-	if !svc.ac.CanManageMembersOnProject(ctx, p) {
-		return nil, ProjectErrNotAllowedToManageMembers()
-	}
-
-	var existing *types.ProjectMember
-	if existing, err = store.LookupProjectMemberByProjectIDUserID(ctx, svc.store, p.RootProjectID(), m.UserID); errors.IsNotFound(err) {
-		return nil, ProjectErrMemberNotFound()
-	} else if err != nil {
-		return nil, err
-	}
-
-	if !m.RolePreset.Valid() {
-		return nil, ProjectErrInvalidRolePreset()
-	}
-
-	existing.RolePreset = m.RolePreset
-	existing.UpdatedAt = now()
-
-	if err = store.UpdateProjectMember(ctx, svc.store, existing); err != nil {
-		return
-	}
-
-	return existing, nil
-}
-
-func (svc *project) onRemoveMember(ctx context.Context, _ *projectActionProps, projectID, userID uint64) (err error) {
+// onRemoveMember takes one role from a user, or every role when role is empty.
+func (svc *project) onRemoveMember(ctx context.Context, aProps *projectActionProps, projectID, userID uint64, role types.ProjectMemberRole) (err error) {
 	var p *types.Project
 	if p, err = loadProject(ctx, svc.store, projectID); err != nil {
 		return
 	}
 
+	aProps.setProject(p)
+
 	if !svc.ac.CanManageMembersOnProject(ctx, p) {
 		return ProjectErrNotAllowedToManageMembers()
 	}
 
-	var existing *types.ProjectMember
-	if existing, err = store.LookupProjectMemberByProjectIDUserID(ctx, svc.store, p.RootProjectID(), userID); errors.IsNotFound(err) {
-		return ProjectErrMemberNotFound()
-	} else if err != nil {
-		return err
+	var rows types.ProjectMemberSet
+	if role != "" {
+		if err = assignableRole(role); err != nil {
+			return err
+		}
+
+		var m *types.ProjectMember
+		if m, err = store.LookupProjectMemberByProjectIDUserIDRole(ctx, svc.store, p.RootProjectID(), userID, role); errors.IsNotFound(err) {
+			return ProjectErrMemberNotFound()
+		} else if err != nil {
+			return err
+		}
+		rows = types.ProjectMemberSet{m}
+	} else {
+		if rows, err = projectMemberRows(ctx, svc.store, p.RootProjectID(), userID); err != nil {
+			return err
+		}
+		if len(rows) == 0 {
+			return ProjectErrMemberNotFound()
+		}
 	}
 
-	existing.DeletedAt = now()
-	return store.UpdateProjectMember(ctx, svc.store, existing)
+	for _, m := range rows {
+		m.DeletedAt = now()
+		if err = store.UpdateProjectMember(ctx, svc.store, m); err != nil {
+			return err
+		}
+	}
+
+	return nil
 }
 
 // --- helpers ---

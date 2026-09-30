@@ -963,15 +963,15 @@ type (
 
 	// auxProjectMember is an auxiliary structure used for transporting to/from RDBMS store
 	auxProjectMember struct {
-		ID         uint64                       `db:"id"`
-		TenantID   uint64                       `db:"tenant_id"`
-		ProjectID  uint64                       `db:"project_id"`
-		UserID     uint64                       `db:"user_id"`
-		RolePreset systemType.ProjectMemberRole `db:"role_preset"`
-		InvitedBy  uint64                       `db:"invited_by"`
-		CreatedAt  time.Time                    `db:"created_at"`
-		UpdatedAt  *time.Time                   `db:"updated_at"`
-		DeletedAt  *time.Time                   `db:"deleted_at"`
+		ID        uint64                       `db:"id"`
+		TenantID  uint64                       `db:"tenant_id"`
+		ProjectID uint64                       `db:"project_id"`
+		UserID    uint64                       `db:"user_id"`
+		Role      systemType.ProjectMemberRole `db:"role"`
+		InvitedBy uint64                       `db:"invited_by"`
+		CreatedAt time.Time                    `db:"created_at"`
+		UpdatedAt *time.Time                   `db:"updated_at"`
+		DeletedAt *time.Time                   `db:"deleted_at"`
 	}
 
 	// auxProjectPolicy is an auxiliary structure used for transporting to/from RDBMS store
@@ -4733,7 +4733,7 @@ func (aux *auxProjectMember) encode(res *systemType.ProjectMember) (_ error) {
 	aux.TenantID = res.TenantID
 	aux.ProjectID = res.ProjectID
 	aux.UserID = res.UserID
-	aux.RolePreset = res.RolePreset
+	aux.Role = res.Role
 	aux.InvitedBy = res.InvitedBy
 	aux.CreatedAt = res.CreatedAt
 	aux.UpdatedAt = res.UpdatedAt
@@ -4750,7 +4750,7 @@ func (aux auxProjectMember) decode() (res *systemType.ProjectMember, _ error) {
 	res.TenantID = aux.TenantID
 	res.ProjectID = aux.ProjectID
 	res.UserID = aux.UserID
-	res.RolePreset = aux.RolePreset
+	res.Role = aux.Role
 	res.InvitedBy = aux.InvitedBy
 	res.CreatedAt = aux.CreatedAt
 	res.UpdatedAt = aux.UpdatedAt
@@ -4767,7 +4767,7 @@ func (aux *auxProjectMember) scan(row scanner) error {
 		&aux.TenantID,
 		&aux.ProjectID,
 		&aux.UserID,
-		&aux.RolePreset,
+		&aux.Role,
 		&aux.InvitedBy,
 		&aux.CreatedAt,
 		&aux.UpdatedAt,

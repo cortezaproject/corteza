@@ -21,7 +21,8 @@ func TestProjectHandlerRegistersTools(t *testing.T) {
 		"system_project_update": hmcp.RiskWrite,
 		"system_project_status": hmcp.RiskRead,
 
-		"system_project_member_lookup": hmcp.RiskRead,
+		"system_project_member_lookup":      hmcp.RiskRead,
+		"system_project_member_role_lookup": hmcp.RiskRead,
 	}
 	for _, rec := range []string{"policy", "sensitive_data", "risk_scenario", "risk_framework"} {
 		wantRisk["system_project_"+rec+"_lookup"] = hmcp.RiskRead

@@ -5075,25 +5075,48 @@ endpoints:
             - { type: uint64, name: projectID, required: true, title: Project ID }
           post:
             - { type: uint64, name: userID, required: true, title: User ID }
-            - { type: string, name: rolePreset, title: Role preset }
-      - name: updateMember
-        method: PUT
-        title: Update project member role
-        path: '/{projectID}/members/{userID}'
-        parameters:
-          path:
-            - { type: uint64, name: projectID, required: true, title: Project ID }
-            - { type: uint64, name: userID, required: true, title: User ID }
-          post:
-            - { type: string, name: rolePreset, required: true, title: Role preset }
+            - { type: string, name: role, required: true, title: Project role }
       - name: removeMember
         method: DELETE
-        title: Remove project member
+        title: Remove project member, or one of their roles
         path: '/{projectID}/members/{userID}'
         parameters:
           path:
             - { type: uint64, name: projectID, required: true, title: Project ID }
             - { type: uint64, name: userID, required: true, title: User ID }
+          get:
+            - { type: string, name: role, title: Project role to remove (every role of the user when empty) }
+      - name: listRoles
+        method: GET
+        title: List project roles with their capabilities and holders
+        path: '/{projectID}/roles'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+      - name: updateRole
+        method: PUT
+        title: Set the capabilities of a project role
+        path: '/{projectID}/roles/{role}'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+            - { type: string, name: role, required: true, title: Project role }
+          post:
+            - {
+                type: 'types.ProjectRoleMatrix',
+                name: capabilities,
+                required: true,
+                title: Capabilities per area,
+                parser: 'types.ParseProjectRoleMatrix',
+              }
+      - name: resetRole
+        method: DELETE
+        title: Reset the capabilities of a project role to its defaults
+        path: '/{projectID}/roles/{role}'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+            - { type: string, name: role, required: true, title: Project role }
       - name: graph
         method: GET
         title: Get project resource graph

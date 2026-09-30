@@ -1018,8 +1018,6 @@
       "handle": "string",
       "status": "ProjectStatus",
       "config": {
-        "visibility": "ProjectVisibility",
-        "defaultMemberRole": "ProjectMemberRole",
         "featureFlags": "map[string]bool",
         "namespaceID": "uint64",
         "resourceManagement": {
@@ -1027,7 +1025,8 @@
           "infra": "map[string]any",
           "connections": "*ProjectPermittedConnection"
         },
-        "restoreNamespaceOnUnarchive": "bool"
+        "restoreNamespaceOnUnarchive": "bool",
+        "roles": "map[ProjectMemberRole]ProjectRoleMatrix"
       },
       "meta": {
         "short": "string",
@@ -1061,7 +1060,7 @@
       "tenantID": "uint64",
       "projectID": "uint64",
       "userID": "uint64",
-      "rolePreset": "ProjectMemberRole",
+      "role": "ProjectMemberRole",
       "invitedBy": "uint64",
       "createdAt": "time.Time",
       "updatedAt": "time.Time",

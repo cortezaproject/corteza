@@ -294,7 +294,6 @@
       "project unarchive": "projectUnarchive",
       "project listMembers": "projectListMembers",
       "project addMember": "projectAddMember",
-      "project updateMember": "projectUpdateMember",
       "project removeMember": "projectRemoveMember",
       "project graph": "projectGraph",
       "project createRevision": "projectCreateRevision",
@@ -357,7 +356,10 @@
       "projectRiskFramework create": "createProjectRiskFramework",
       "projectRiskFramework read": "findProjectRiskFrameworkByID",
       "projectRiskFramework update": "updateProjectRiskFramework",
-      "projectRiskFramework delete": "deleteProjectRiskFramework"
+      "projectRiskFramework delete": "deleteProjectRiskFramework",
+      "project listRoles": "projectListRoles",
+      "project updateRole": "projectUpdateRole",
+      "project resetRole": "projectResetRole"
     },
     "compose": {
       "namespace list": "findNamespaces",

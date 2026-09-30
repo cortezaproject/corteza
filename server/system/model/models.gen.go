@@ -4846,9 +4846,9 @@ var ProjectMember = &dal.Model{
 		},
 
 		&dal.Attribute{
-			Ident: "RolePreset",
+			Ident: "Role",
 			Type:  &dal.TypeText{Length: 64},
-			Store: &dal.CodecAlias{Ident: "role_preset"},
+			Store: &dal.CodecAlias{Ident: "role"},
 		},
 
 		&dal.Attribute{
@@ -4893,7 +4893,7 @@ var ProjectMember = &dal.Model{
 		},
 
 		&dal.Index{
-			Ident:     "project_members_uniqueProjectUser",
+			Ident:     "project_members_uniqueProjectUserRole",
 			Type:      "BTREE",
 			Unique:    true,
 			Predicate: "deleted_at IS NULL",
@@ -4904,6 +4904,10 @@ var ProjectMember = &dal.Model{
 
 				{
 					AttributeIdent: "UserID",
+				},
+
+				{
+					AttributeIdent: "Role",
 				},
 			},
 		},

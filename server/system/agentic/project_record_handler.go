@@ -44,6 +44,9 @@ var (
 	searchProjectMembers = func(ctx context.Context, f sysTypes.ProjectMemberFilter) (sysTypes.ProjectMemberSet, sysTypes.ProjectMemberFilter, error) {
 		return sysService.DefaultProject.SearchMembers(ctx, f)
 	}
+	listProjectRoles = func(ctx context.Context, projectID uint64) (sysTypes.ProjectRoleSet, error) {
+		return sysService.DefaultProject.ListRoles(ctx, projectID)
+	}
 	findUsers = func(ctx context.Context, ids []string) (sysTypes.UserSet, error) {
 		uu, _, err := sysService.DefaultUser.Find(ctx, sysTypes.UserFilter{UserID: ids})
 		return uu, err
@@ -1394,11 +1397,11 @@ func applyRiskFrameworkArgs(fw *sysTypes.ProjectRiskFramework, args map[string]a
 // --- members ---
 
 type projectMemberItem struct {
-	UserID     string `json:"userID"`
-	Name       string `json:"name,omitempty"`
-	Handle     string `json:"handle,omitempty"`
-	Email      string `json:"email,omitempty"`
-	RolePreset string `json:"rolePreset"`
+	UserID string   `json:"userID"`
+	Name   string   `json:"name,omitempty"`
+	Handle string   `json:"handle,omitempty"`
+	Email  string   `json:"email,omitempty"`
+	Roles  []string `json:"roles"`
 }
 
 func (h *projectHandler) memberLookup(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
@@ -1408,11 +1411,11 @@ func (h *projectHandler) memberLookup(ctx context.Context, req mcp.CallToolReque
 	}
 
 	f := sysTypes.ProjectMemberFilter{
-		ProjectID:  projectID,
-		RolePreset: sysTypes.ProjectMemberRole(strings.TrimSpace(toolkit.Str(args, "rolePreset"))),
+		ProjectID: projectID,
+		Role:      sysTypes.ProjectMemberRole(strings.TrimSpace(toolkit.Str(args, "role"))),
 	}
-	if f.RolePreset != "" && !f.RolePreset.Valid() {
-		return nil, fmt.Errorf("unknown rolePreset %q", f.RolePreset)
+	if f.Role != "" && (!f.Role.Valid() || f.Role.Implicit()) {
+		return nil, fmt.Errorf("unknown role %q; use one of %s", f.Role, strings.Join(assignableRoleNames(), ", "))
 	}
 	if f.Paging, err = paging(args); err != nil {
 		return nil, err
@@ -1423,11 +1426,25 @@ func (h *projectHandler) memberLookup(ctx context.Context, req mcp.CallToolReque
 		return nil, toolkit.Errf("project member list", err)
 	}
 
-	members := make([]projectMemberItem, 0, len(set))
-	ids := make([]string, 0, len(set))
+	// One row per role in the store; one item per person here.
+	var (
+		members = make([]projectMemberItem, 0, len(set))
+		byUser  = make(map[string]int, len(set))
+		ids     = make([]string, 0, len(set))
+	)
 	for _, m := range set {
-		members = append(members, projectMemberItem{UserID: idStr(m.UserID), RolePreset: string(m.RolePreset)})
-		ids = append(ids, idStr(m.UserID))
+		id := idStr(m.UserID)
+		i, ok := byUser[id]
+		if !ok {
+			i = len(members)
+			byUser[id] = i
+			members = append(members, projectMemberItem{UserID: id, Roles: []string{}})
+			ids = append(ids, id)
+		}
+		members[i].Roles = append(members[i].Roles, string(m.Role))
+	}
+	for i := range members {
+		sortRoles(members[i].Roles)
 	}
 
 	res := map[string]any{
@@ -1438,25 +1455,111 @@ func (h *projectHandler) memberLookup(ctx context.Context, req mcp.CallToolReque
 
 	// A member list without names is still the answer to "who may own this";
 	// a user search the caller may not run degrades it rather than failing it.
-	if len(ids) > 0 {
-		uu, uErr := findUsers(ctx, ids)
-		if uErr != nil {
-			res["note"] = "names could not be resolved: " + uErr.Error()
-		}
-		byID := make(map[string]*sysTypes.User, len(uu))
-		for _, u := range uu {
-			byID[idStr(u.ID)] = u
-		}
-		for i := range members {
-			if u := byID[members[i].UserID]; u != nil {
-				members[i].Name = u.Name
-				members[i].Handle = u.Handle
-				members[i].Email = u.Email
-			}
-		}
+	if note := nameUsers(ctx, ids, func(u *sysTypes.User) {
+		m := &members[byUser[idStr(u.ID)]]
+		m.Name, m.Handle, m.Email = u.Name, u.Handle, u.Email
+	}); note != "" {
+		res["note"] = note
 	}
 
 	return toolkit.JSONResult(res)
+}
+
+type (
+	projectRoleHolder struct {
+		UserID string `json:"userID"`
+		Name   string `json:"name,omitempty"`
+		Handle string `json:"handle,omitempty"`
+		Email  string `json:"email,omitempty"`
+	}
+
+	projectRoleItem struct {
+		*sysTypes.ProjectRole
+		Holders []*projectRoleHolder `json:"holders"`
+	}
+)
+
+func (h *projectHandler) memberRoleLookup(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	_, projectID, err := recordArgs(req)
+	if err != nil {
+		return nil, err
+	}
+
+	set, err := listProjectRoles(ctx, projectID)
+	if err != nil {
+		return nil, toolkit.Errf("project role list", err)
+	}
+
+	var (
+		roles   = make([]projectRoleItem, 0, len(set))
+		holders = make(map[string][]*projectRoleHolder)
+		ids     = make([]string, 0)
+	)
+	for _, r := range set {
+		item := projectRoleItem{ProjectRole: r, Holders: make([]*projectRoleHolder, 0, len(r.UserIDs))}
+		for _, id := range r.UserIDs {
+			hh := &projectRoleHolder{UserID: id}
+			item.Holders = append(item.Holders, hh)
+			if _, seen := holders[id]; !seen {
+				ids = append(ids, id)
+			}
+			holders[id] = append(holders[id], hh)
+		}
+		roles = append(roles, item)
+	}
+
+	res := map[string]any{
+		"projectID": idStr(projectID),
+		"roles":     roles,
+	}
+
+	if note := nameUsers(ctx, ids, func(u *sysTypes.User) {
+		for _, hh := range holders[idStr(u.ID)] {
+			hh.Name, hh.Handle, hh.Email = u.Name, u.Handle, u.Email
+		}
+	}); note != "" {
+		res["note"] = note
+	}
+
+	return toolkit.JSONResult(res)
+}
+
+// nameUsers looks the users up and hands each one found to set; the returned
+// note says why names are missing when the lookup failed.
+func nameUsers(ctx context.Context, ids []string, set func(*sysTypes.User)) string {
+	if len(ids) == 0 {
+		return ""
+	}
+
+	uu, err := findUsers(ctx, ids)
+	for _, u := range uu {
+		set(u)
+	}
+
+	if err != nil {
+		return "names could not be resolved: " + err.Error()
+	}
+	return ""
+}
+
+// sortRoles puts role names in the project's role order.
+func sortRoles(rr []string) {
+	rank := make(map[string]int, len(sysTypes.ProjectMemberRoles))
+	for i, r := range sysTypes.ProjectMemberRoles {
+		rank[string(r)] = i
+	}
+	slices.SortStableFunc(rr, func(x, y string) int { return rank[x] - rank[y] })
+}
+
+// assignableRoleNames lists the roles a membership row can carry.
+func assignableRoleNames() []string {
+	out := make([]string, 0, len(sysTypes.ProjectMemberRoles))
+	for _, r := range sysTypes.ProjectMemberRoles {
+		if !r.Implicit() {
+			out = append(out, string(r))
+		}
+	}
+	return out
 }
 
 // --- argument plumbing ---

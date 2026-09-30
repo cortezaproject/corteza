@@ -310,7 +310,7 @@ func (svc *project) AddMember(ctx context.Context, m *types.ProjectMember) (res 
 	return res, svc.recordAction(ctx, aProps, ProjectActionAddMember, err)
 }
 
-func (svc *project) UpdateMember(ctx context.Context, m *types.ProjectMember) (res *types.ProjectMember, err error) {
+func (svc *project) RemoveMember(ctx context.Context, projectID uint64, userID uint64, role types.ProjectMemberRole) (err error) {
 	var (
 		aProps = &projectActionProps{}
 	)
@@ -320,26 +320,60 @@ func (svc *project) UpdateMember(ctx context.Context, m *types.ProjectMember) (r
 			return err
 		}
 
-		res, err = svc.onUpdateMember(ctx, aProps, m)
-		return err
-	}()
-
-	return res, svc.recordAction(ctx, aProps, ProjectActionUpdateMember, err)
-}
-
-func (svc *project) RemoveMember(ctx context.Context, projectID uint64, userID uint64) (err error) {
-	var (
-		aProps = &projectActionProps{}
-	)
-
-	err = func() (err error) {
-		if err = svc.checkScope(ctx, scope.CapWrite); err != nil {
-			return err
-		}
-
-		err = svc.onRemoveMember(ctx, aProps, projectID, userID)
+		err = svc.onRemoveMember(ctx, aProps, projectID, userID, role)
 		return err
 	}()
 
 	return svc.recordAction(ctx, aProps, ProjectActionRemoveMember, err)
+}
+
+func (svc *project) ListRoles(ctx context.Context, projectID uint64) (set types.ProjectRoleSet, err error) {
+	var (
+		aProps = &projectActionProps{}
+	)
+
+	err = func() (err error) {
+		if err = svc.checkScope(ctx, scope.CapRead); err != nil {
+			return err
+		}
+
+		set, err = svc.onListRoles(ctx, aProps, projectID)
+		return err
+	}()
+
+	return set, svc.recordAction(ctx, aProps, ProjectActionListRoles, err)
+}
+
+func (svc *project) UpdateRole(ctx context.Context, projectID uint64, role types.ProjectMemberRole, matrix types.ProjectRoleMatrix) (res *types.ProjectRole, err error) {
+	var (
+		aProps = &projectActionProps{}
+	)
+
+	err = func() (err error) {
+		if err = svc.checkScope(ctx, scope.CapWrite); err != nil {
+			return err
+		}
+
+		res, err = svc.onUpdateRole(ctx, aProps, projectID, role, matrix)
+		return err
+	}()
+
+	return res, svc.recordAction(ctx, aProps, ProjectActionUpdateRole, err)
+}
+
+func (svc *project) ResetRole(ctx context.Context, projectID uint64, role types.ProjectMemberRole) (res *types.ProjectRole, err error) {
+	var (
+		aProps = &projectActionProps{}
+	)
+
+	err = func() (err error) {
+		if err = svc.checkScope(ctx, scope.CapWrite); err != nil {
+			return err
+		}
+
+		res, err = svc.onResetRole(ctx, aProps, projectID, role)
+		return err
+	}()
+
+	return res, svc.recordAction(ctx, aProps, ProjectActionResetRole, err)
 }

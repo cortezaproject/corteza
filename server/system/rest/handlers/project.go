@@ -29,8 +29,10 @@ type (
 		Unarchive(context.Context, *request.ProjectUnarchive) (interface{}, error)
 		ListMembers(context.Context, *request.ProjectListMembers) (interface{}, error)
 		AddMember(context.Context, *request.ProjectAddMember) (interface{}, error)
-		UpdateMember(context.Context, *request.ProjectUpdateMember) (interface{}, error)
 		RemoveMember(context.Context, *request.ProjectRemoveMember) (interface{}, error)
+		ListRoles(context.Context, *request.ProjectListRoles) (interface{}, error)
+		UpdateRole(context.Context, *request.ProjectUpdateRole) (interface{}, error)
+		ResetRole(context.Context, *request.ProjectResetRole) (interface{}, error)
 		Graph(context.Context, *request.ProjectGraph) (interface{}, error)
 		CreateRevision(context.Context, *request.ProjectCreateRevision) (interface{}, error)
 		ListRevisions(context.Context, *request.ProjectListRevisions) (interface{}, error)
@@ -53,8 +55,10 @@ type (
 		Unarchive         func(http.ResponseWriter, *http.Request)
 		ListMembers       func(http.ResponseWriter, *http.Request)
 		AddMember         func(http.ResponseWriter, *http.Request)
-		UpdateMember      func(http.ResponseWriter, *http.Request)
 		RemoveMember      func(http.ResponseWriter, *http.Request)
+		ListRoles         func(http.ResponseWriter, *http.Request)
+		UpdateRole        func(http.ResponseWriter, *http.Request)
+		ResetRole         func(http.ResponseWriter, *http.Request)
 		Graph             func(http.ResponseWriter, *http.Request)
 		CreateRevision    func(http.ResponseWriter, *http.Request)
 		ListRevisions     func(http.ResponseWriter, *http.Request)
@@ -228,22 +232,6 @@ func NewProject(h ProjectAPI) *Project {
 
 			api.Send(w, r, value)
 		},
-		UpdateMember: func(w http.ResponseWriter, r *http.Request) {
-			defer r.Body.Close()
-			params := request.NewProjectUpdateMember()
-			if err := params.Fill(r); err != nil {
-				api.Send(w, r, err)
-				return
-			}
-
-			value, err := h.UpdateMember(r.Context(), params)
-			if err != nil {
-				api.Send(w, r, err)
-				return
-			}
-
-			api.Send(w, r, value)
-		},
 		RemoveMember: func(w http.ResponseWriter, r *http.Request) {
 			defer r.Body.Close()
 			params := request.NewProjectRemoveMember()
@@ -253,6 +241,54 @@ func NewProject(h ProjectAPI) *Project {
 			}
 
 			value, err := h.RemoveMember(r.Context(), params)
+			if err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			api.Send(w, r, value)
+		},
+		ListRoles: func(w http.ResponseWriter, r *http.Request) {
+			defer r.Body.Close()
+			params := request.NewProjectListRoles()
+			if err := params.Fill(r); err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			value, err := h.ListRoles(r.Context(), params)
+			if err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			api.Send(w, r, value)
+		},
+		UpdateRole: func(w http.ResponseWriter, r *http.Request) {
+			defer r.Body.Close()
+			params := request.NewProjectUpdateRole()
+			if err := params.Fill(r); err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			value, err := h.UpdateRole(r.Context(), params)
+			if err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			api.Send(w, r, value)
+		},
+		ResetRole: func(w http.ResponseWriter, r *http.Request) {
+			defer r.Body.Close()
+			params := request.NewProjectResetRole()
+			if err := params.Fill(r); err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			value, err := h.ResetRole(r.Context(), params)
 			if err != nil {
 				api.Send(w, r, err)
 				return
@@ -404,8 +440,10 @@ func (h Project) MountRoutes(r chi.Router, middlewares ...func(http.Handler) htt
 		r.Post("/projects/{projectID}/unarchive", h.Unarchive)
 		r.Get("/projects/{projectID}/members", h.ListMembers)
 		r.Post("/projects/{projectID}/members", h.AddMember)
-		r.Put("/projects/{projectID}/members/{userID}", h.UpdateMember)
 		r.Delete("/projects/{projectID}/members/{userID}", h.RemoveMember)
+		r.Get("/projects/{projectID}/roles", h.ListRoles)
+		r.Put("/projects/{projectID}/roles/{role}", h.UpdateRole)
+		r.Delete("/projects/{projectID}/roles/{role}", h.ResetRole)
 		r.Get("/projects/{projectID}/graph", h.Graph)
 		r.Post("/projects/{projectID}/revision", h.CreateRevision)
 		r.Get("/projects/{projectID}/revisions", h.ListRevisions)

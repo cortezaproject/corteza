@@ -1,0 +1,166 @@
+import { describe, expect, it } from 'vitest'
+import {
+  groupMembers,
+  holderCount,
+  listCaps,
+  orderRoles,
+  resetSection,
+  ROLE_KEYS,
+  sameCapabilities,
+  sectionCaps,
+  sectionsOf,
+  stageChip,
+  stageLines,
+  stageSummary,
+  toggleCap,
+} from './projectRoles'
+
+const BUILDER = {
+  setup: ['read'],
+  context: ['request', 'read', 'edit'],
+  build: ['read', 'edit', 'request'],
+  govern: ['read'],
+  manage: ['read'],
+  comply: ['read'],
+}
+
+describe('roles', () => {
+  it('lists the six roles in the fixed order and drops unknown ones', () => {
+    expect(ROLE_KEYS).toHaveLength(6)
+    const rows = orderRoles([
+      { role: 'builder' },
+      { role: 'end-user' },
+      { role: 'organisation-owner' },
+      { role: 'project-owner' },
+    ])
+    expect(rows.map(r => r.role)).toEqual(['organisation-owner', 'project-owner', 'builder'])
+  })
+})
+
+describe('stage chip', () => {
+  it('abbreviates in canonical order, whatever order the server sends', () => {
+    const chip = stageChip(BUILDER, 'context')
+    expect(chip.abbr).toEqual(['R', 'E', 'RA'])
+    expect(chip.full).toBe(false)
+    expect(chip.none).toBe(false)
+  })
+
+  it('reads Full when all four are held', () => {
+    expect(stageChip({ setup: ['grant', 'read', 'request', 'edit'] }, 'setup').full).toBe(true)
+    expect(stageChip({ setup: ['read', 'edit', 'request'] }, 'setup').full).toBe(false)
+  })
+
+  it('reads None with the override count when only sections carry rules', () => {
+    const chip = stageChip({ build: [], 'build.dataLayer': ['read'], 'build.pages': [] }, 'build')
+    expect(chip.none).toBe(true)
+    expect(chip.overrides).toBe(2)
+    expect(stageChip({}, 'build')).toMatchObject({ none: true, overrides: 0 })
+  })
+
+  it('is purple with grant, blue with edit, grey otherwise', () => {
+    expect(stageChip({ govern: ['read', 'grant'] }, 'govern').tone).toBe('purple')
+    expect(stageChip({ govern: ['read', 'edit', 'grant'] }, 'govern').tone).toBe('purple')
+    expect(stageChip({ govern: ['read', 'edit'] }, 'govern').tone).toBe('blue')
+    expect(stageChip({ govern: ['read', 'request'] }, 'govern').tone).toBe('grey')
+    expect(stageChip({}, 'govern').tone).toBe('grey')
+  })
+
+  // Only sections of that stage count; a key of another stage or one the
+  // stage does not have is ignored.
+  it('counts only its own stage sections as overrides', () => {
+    const caps = { build: ['read'], 'build.dataLayer': ['edit'], 'setup.members': ['read'] }
+    expect(stageChip(caps, 'build').overrides).toBe(1)
+    expect(stageChip(caps, 'setup').overrides).toBe(1)
+    expect(stageChip({ 'build.nope': ['read'] }, 'build').overrides).toBe(0)
+  })
+
+  it('lists the stage then each own rule in its tooltip', () => {
+    const caps = { build: ['edit', 'read'], 'build.pages': ['read'] }
+    expect(stageLines(caps, 'build')).toEqual([
+      { area: 'build', caps: ['read', 'edit'] },
+      { area: 'build.pages', section: 'pages', caps: ['read'] },
+    ])
+    expect(listCaps(['grant', 'read'], c => c.toUpperCase(), '-')).toBe('READ, GRANT')
+    expect(listCaps([], c => c, 'nothing')).toBe('nothing')
+  })
+})
+
+describe('section rules', () => {
+  it('inherits the stage until it has its own rule', () => {
+    expect(sectionCaps(BUILDER, 'build', 'dataLayer')).toEqual({
+      caps: ['read', 'edit', 'request'],
+      own: false,
+    })
+    // An empty own rule is still its own rule: that section may do nothing.
+    expect(sectionCaps({ ...BUILDER, 'build.dataLayer': [] }, 'build', 'dataLayer')).toEqual({
+      caps: [],
+      own: true,
+    })
+  })
+
+  it('toggling an inheriting section creates its own rule from the inherited list', () => {
+    const next = toggleCap(BUILDER, 'build.dataLayer', 'edit')
+    expect(next['build.dataLayer']).toEqual(['read', 'request'])
+    expect(next.build).toEqual(['read', 'edit', 'request'])
+    expect(BUILDER['build.dataLayer']).toBeUndefined()
+
+    const added = toggleCap(BUILDER, 'build.pages', 'grant')
+    expect(added['build.pages']).toEqual(['read', 'edit', 'request', 'grant'])
+  })
+
+  it('toggling an own rule or a stage changes that list only', () => {
+    const own = { ...BUILDER, 'build.pages': ['read'] }
+    expect(toggleCap(own, 'build.pages', 'read')['build.pages']).toEqual([])
+    const stage = toggleCap(own, 'build', 'grant')
+    expect(stage.build).toEqual(['read', 'edit', 'request', 'grant'])
+    expect(stage['build.pages']).toEqual(['read'])
+  })
+
+  it('reset deletes the section key so it inherits again', () => {
+    const own = { ...BUILDER, 'build.pages': ['read'] }
+    const next = resetSection(own, 'build.pages')
+    expect(Object.hasOwn(next, 'build.pages')).toBe(false)
+    expect(sectionCaps(next, 'build', 'pages').own).toBe(false)
+    expect(own['build.pages']).toEqual(['read'])
+  })
+
+  it('summarises how many sections carry their own rule', () => {
+    expect(stageSummary(BUILDER, 'build')).toEqual({ total: sectionsOf('build').length, own: 0 })
+    expect(stageSummary({ 'build.pages': [], 'build.agents': ['read'] }, 'build').own).toBe(2)
+  })
+})
+
+describe('change detection and members', () => {
+  it('compares capability maps regardless of order', () => {
+    expect(sameCapabilities({ a: ['edit', 'read'], b: [] }, { b: [], a: ['read', 'edit'] })).toBe(
+      true,
+    )
+    expect(sameCapabilities({ a: ['read'] }, { a: ['read'], 'a.x': ['read'] })).toBe(false)
+    expect(sameCapabilities({ a: ['read'] }, { a: ['edit'] })).toBe(false)
+  })
+
+  it('counts distinct assigned holders across roles, not the implicit ones', () => {
+    expect(
+      holderCount([
+        { userIDs: ['1', '2'] },
+        { userIDs: ['2', '3'] },
+        {},
+        { implicit: true, userIDs: ['9'] },
+      ]),
+    ).toBe(3)
+  })
+
+  it('groups member rows per user with roles in the fixed order', () => {
+    expect(
+      groupMembers([
+        { userID: 1, role: 'builder' },
+        { userID: '2', role: 'project-owner' },
+        { userID: '1', role: 'project-owner' },
+        { userID: '1', role: 'builder' },
+      ]),
+    ).toEqual([
+      { userID: '1', roles: ['project-owner', 'builder'] },
+      { userID: '2', roles: ['project-owner'] },
+    ])
+  })
+})

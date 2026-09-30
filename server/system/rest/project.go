@@ -33,15 +33,13 @@ type (
 		Set    []*projectPayload   `json:"set"`
 	}
 
-	projectMemberPayload struct {
-		*types.ProjectMember
-
-		Capabilities types.ProjectCapabilities `json:"capabilities"`
-	}
-
 	projectMemberSetPayload struct {
 		Filter types.ProjectMemberFilter `json:"filter"`
-		Set    []*projectMemberPayload   `json:"set"`
+		Set    types.ProjectMemberSet    `json:"set"`
+	}
+
+	projectRoleSetPayload struct {
+		Set types.ProjectRoleSet `json:"set"`
 	}
 
 	projectService interface {
@@ -54,8 +52,11 @@ type (
 
 		SearchMembers(ctx context.Context, filter types.ProjectMemberFilter) (types.ProjectMemberSet, types.ProjectMemberFilter, error)
 		AddMember(ctx context.Context, m *types.ProjectMember) (*types.ProjectMember, error)
-		UpdateMember(ctx context.Context, m *types.ProjectMember) (*types.ProjectMember, error)
-		RemoveMember(ctx context.Context, projectID, userID uint64) error
+		RemoveMember(ctx context.Context, projectID, userID uint64, role types.ProjectMemberRole) error
+
+		ListRoles(ctx context.Context, projectID uint64) (types.ProjectRoleSet, error)
+		UpdateRole(ctx context.Context, projectID uint64, role types.ProjectMemberRole, matrix types.ProjectRoleMatrix) (*types.ProjectRole, error)
+		ResetRole(ctx context.Context, projectID uint64, role types.ProjectMemberRole) (*types.ProjectRole, error)
 
 		RequestApproval(ctx context.Context, projectID uint64, note string) (*types.Project, error)
 		GrantApproval(ctx context.Context, projectID uint64, note string) (*types.Project, error)
@@ -149,29 +150,41 @@ func (ctrl *Project) ListMembers(ctx context.Context, r *request.ProjectListMemb
 	set, f, err := ctrl.svc.SearchMembers(ctx, types.ProjectMemberFilter{
 		ProjectID: r.ProjectID,
 	})
-	return ctrl.makeMemberFilterPayload(set, f, err)
+	if err != nil {
+		return nil, err
+	}
+	if set == nil {
+		set = types.ProjectMemberSet{}
+	}
+	return &projectMemberSetPayload{Filter: f, Set: set}, nil
 }
 
 func (ctrl *Project) AddMember(ctx context.Context, r *request.ProjectAddMember) (interface{}, error) {
-	m, err := ctrl.svc.AddMember(ctx, &types.ProjectMember{
-		ProjectID:  r.ProjectID,
-		UserID:     r.UserID,
-		RolePreset: types.ProjectMemberRole(r.RolePreset),
+	return ctrl.svc.AddMember(ctx, &types.ProjectMember{
+		ProjectID: r.ProjectID,
+		UserID:    r.UserID,
+		Role:      types.ProjectMemberRole(r.Role),
 	})
-	return ctrl.makeMemberPayload(m, err)
-}
-
-func (ctrl *Project) UpdateMember(ctx context.Context, r *request.ProjectUpdateMember) (interface{}, error) {
-	m, err := ctrl.svc.UpdateMember(ctx, &types.ProjectMember{
-		ProjectID:  r.ProjectID,
-		UserID:     r.UserID,
-		RolePreset: types.ProjectMemberRole(r.RolePreset),
-	})
-	return ctrl.makeMemberPayload(m, err)
 }
 
 func (ctrl *Project) RemoveMember(ctx context.Context, r *request.ProjectRemoveMember) (interface{}, error) {
-	return api.OK(), ctrl.svc.RemoveMember(ctx, r.ProjectID, r.UserID)
+	return api.OK(), ctrl.svc.RemoveMember(ctx, r.ProjectID, r.UserID, types.ProjectMemberRole(r.Role))
+}
+
+func (ctrl *Project) ListRoles(ctx context.Context, r *request.ProjectListRoles) (interface{}, error) {
+	set, err := ctrl.svc.ListRoles(ctx, r.ProjectID)
+	if err != nil {
+		return nil, err
+	}
+	return &projectRoleSetPayload{Set: set}, nil
+}
+
+func (ctrl *Project) UpdateRole(ctx context.Context, r *request.ProjectUpdateRole) (interface{}, error) {
+	return ctrl.svc.UpdateRole(ctx, r.ProjectID, types.ProjectMemberRole(r.Role), r.Capabilities)
+}
+
+func (ctrl *Project) ResetRole(ctx context.Context, r *request.ProjectResetRole) (interface{}, error) {
+	return ctrl.svc.ResetRole(ctx, r.ProjectID, types.ProjectMemberRole(r.Role))
 }
 
 func (ctrl *Project) Archive(ctx context.Context, r *request.ProjectArchive) (interface{}, error) {
@@ -254,30 +267,6 @@ func (ctrl *Project) makeFilterPayload(ctx context.Context, nn types.ProjectSet,
 	msp := &projectSetPayload{Filter: f, Set: make([]*projectPayload, len(nn))}
 	for i := range nn {
 		msp.Set[i], _ = ctrl.makePayload(ctx, nn[i], nil)
-	}
-
-	return msp, nil
-}
-
-func (ctrl *Project) makeMemberPayload(m *types.ProjectMember, err error) (*projectMemberPayload, error) {
-	if err != nil || m == nil {
-		return nil, err
-	}
-
-	return &projectMemberPayload{
-		ProjectMember: m,
-		Capabilities:  m.RolePreset.Capabilities(),
-	}, nil
-}
-
-func (ctrl *Project) makeMemberFilterPayload(nn types.ProjectMemberSet, f types.ProjectMemberFilter, err error) (*projectMemberSetPayload, error) {
-	if err != nil {
-		return nil, err
-	}
-
-	msp := &projectMemberSetPayload{Filter: f, Set: make([]*projectMemberPayload, len(nn))}
-	for i := range nn {
-		msp.Set[i], _ = ctrl.makeMemberPayload(nn[i], nil)
 	}
 
 	return msp, nil

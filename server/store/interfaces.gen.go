@@ -827,7 +827,7 @@ type (
 		DeleteProjectMemberByID(ctx context.Context, id uint64) error
 		TruncateProjectMembers(ctx context.Context) error
 		LookupProjectMemberByID(ctx context.Context, id uint64) (*systemType.ProjectMember, error)
-		LookupProjectMemberByProjectIDUserID(ctx context.Context, projectID uint64, userID uint64) (*systemType.ProjectMember, error)
+		LookupProjectMemberByProjectIDUserIDRole(ctx context.Context, projectID uint64, userID uint64, role systemType.ProjectMemberRole) (*systemType.ProjectMember, error)
 	}
 
 	ProjectPolicys interface {
@@ -4611,13 +4611,13 @@ func LookupProjectMemberByID(ctx context.Context, s ProjectMembers, id uint64) (
 	return s.LookupProjectMemberByID(ctx, id)
 }
 
-// LookupProjectMemberByProjectIDUserID searches for project member by project and user
+// LookupProjectMemberByProjectIDUserIDRole searches for project member by project, user and role
 //
 // It returns only valid (not deleted) membership.
 //
 // This function is auto-generated
-func LookupProjectMemberByProjectIDUserID(ctx context.Context, s ProjectMembers, projectID uint64, userID uint64) (*systemType.ProjectMember, error) {
-	return s.LookupProjectMemberByProjectIDUserID(ctx, projectID, userID)
+func LookupProjectMemberByProjectIDUserIDRole(ctx context.Context, s ProjectMembers, projectID uint64, userID uint64, role systemType.ProjectMemberRole) (*systemType.ProjectMember, error) {
+	return s.LookupProjectMemberByProjectIDUserIDRole(ctx, projectID, userID, role)
 }
 
 // SearchProjectPolicys returns all matching ProjectPolicys from store

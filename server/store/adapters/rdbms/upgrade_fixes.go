@@ -73,6 +73,7 @@ var (
 		fix_2026_07_14_addModeOnProjects,
 		fix_2026_07_21_dropModeOnProjects,
 		fix_2026_10_05_renameFederationNodeSyncModuleColumn,
+		fix_2026_09_30_recreateProjectMembers,
 	}
 
 	fixesPost = append([]func(context.Context, *Store) error{
@@ -2340,4 +2341,24 @@ func fix_2026_09_25_moveAgentServiceAccountOntoChatbotScenarios(ctx context.Cont
 // agent no longer says who may run it.
 func fix_2026_09_25_dropInvocationOnAgents(ctx context.Context, s *Store) error {
 	return dropColumns(ctx, s, "agents", "invocation")
+}
+
+// fix_2026_09_30_recreateProjectMembers drops a project_members table that
+// still has one row per user (role_preset); the upgrade recreates it with one
+// row per user per role.
+func fix_2026_09_30_recreateProjectMembers(ctx context.Context, s *Store) error {
+	tbl, err := s.DataDefiner.TableLookup(ctx, "project_members")
+	if err != nil {
+		if errors.IsNotFound(err) {
+			return nil
+		}
+		return err
+	}
+
+	if tbl.ColumnByIdent("role_preset") == nil {
+		return nil
+	}
+
+	s.log(ctx).Info("dropping project_members table with per-user role presets")
+	return dropTable(ctx, s, "project_members")
 }

@@ -516,15 +516,15 @@ func ProjectActionAddMember(props ...*projectActionProps) *projectAction {
 	return a
 }
 
-// ProjectActionUpdateMember returns "system:project.updateMember" action
+// ProjectActionRemoveMember returns "system:project.removeMember" action
 //
 // This function is auto-generated.
-func ProjectActionUpdateMember(props ...*projectActionProps) *projectAction {
+func ProjectActionRemoveMember(props ...*projectActionProps) *projectAction {
 	a := &projectAction{
 		timestamp: time.Now(),
 		resource:  "system:project",
-		action:    "updateMember",
-		log:       "updated member of {{project}}",
+		action:    "removeMember",
+		log:       "removed member from {{project}}",
 		severity:  actionlog.Notice,
 	}
 
@@ -535,15 +535,53 @@ func ProjectActionUpdateMember(props ...*projectActionProps) *projectAction {
 	return a
 }
 
-// ProjectActionRemoveMember returns "system:project.removeMember" action
+// ProjectActionListRoles returns "system:project.listRoles" action
 //
 // This function is auto-generated.
-func ProjectActionRemoveMember(props ...*projectActionProps) *projectAction {
+func ProjectActionListRoles(props ...*projectActionProps) *projectAction {
 	a := &projectAction{
 		timestamp: time.Now(),
 		resource:  "system:project",
-		action:    "removeMember",
-		log:       "removed member from {{project}}",
+		action:    "listRoles",
+		log:       "listed roles of {{project}}",
+		severity:  actionlog.Info,
+	}
+
+	if len(props) > 0 {
+		a.props = props[0]
+	}
+
+	return a
+}
+
+// ProjectActionUpdateRole returns "system:project.updateRole" action
+//
+// This function is auto-generated.
+func ProjectActionUpdateRole(props ...*projectActionProps) *projectAction {
+	a := &projectAction{
+		timestamp: time.Now(),
+		resource:  "system:project",
+		action:    "updateRole",
+		log:       "updated a role's capabilities on {{project}}",
+		severity:  actionlog.Notice,
+	}
+
+	if len(props) > 0 {
+		a.props = props[0]
+	}
+
+	return a
+}
+
+// ProjectActionResetRole returns "system:project.resetRole" action
+//
+// This function is auto-generated.
+func ProjectActionResetRole(props ...*projectActionProps) *projectAction {
+	a := &projectAction{
+		timestamp: time.Now(),
+		resource:  "system:project",
+		action:    "resetRole",
+		log:       "reset a role's capabilities on {{project}}",
 		severity:  actionlog.Notice,
 	}
 
@@ -1284,10 +1322,10 @@ func ProjectErrApprovalStale(mm ...*projectActionProps) *errors.Error {
 	return e
 }
 
-// ProjectErrInvalidRolePreset returns "system:project.invalidRolePreset" as *errors.Error
+// ProjectErrInvalidRole returns "system:project.invalidRole" as *errors.Error
 //
 // This function is auto-generated.
-func ProjectErrInvalidRolePreset(mm ...*projectActionProps) *errors.Error {
+func ProjectErrInvalidRole(mm ...*projectActionProps) *errors.Error {
 	var p = &projectActionProps{}
 	if len(mm) > 0 {
 		p = mm[0]
@@ -1296,16 +1334,80 @@ func ProjectErrInvalidRolePreset(mm ...*projectActionProps) *errors.Error {
 	var e = errors.New(
 		errors.KindInternal,
 
-		p.Format("invalid project member role preset", nil),
+		p.Format("unknown project role", nil),
 
-		errors.Meta("type", "invalidRolePreset"),
+		errors.Meta("type", "invalidRole"),
 		errors.Meta("resource", "system:project"),
 
 		errors.Meta(projectPropsMetaKey{}, p),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
-		errors.Meta(locale.ErrorMetaKey{}, "project.errors.invalidRolePreset"),
+		errors.Meta(locale.ErrorMetaKey{}, "project.errors.invalidRole"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ProjectErrImplicitRole returns "system:project.implicitRole" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectErrImplicitRole(mm ...*projectActionProps) *errors.Error {
+	var p = &projectActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("organisation owner is held through the organisation's bypass role and cannot be assigned or edited on a project", nil),
+
+		errors.Meta("type", "implicitRole"),
+		errors.Meta("resource", "system:project"),
+
+		errors.Meta(projectPropsMetaKey{}, p),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project.errors.implicitRole"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ProjectErrInvalidRoleCapabilities returns "system:project.invalidRoleCapabilities" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectErrInvalidRoleCapabilities(mm ...*projectActionProps) *errors.Error {
+	var p = &projectActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("invalid role capabilities: an area is a stage (setup, context, build, govern, manage, comply) or <stage>.<section>, and a capability is read, edit, request or grant", nil),
+
+		errors.Meta("type", "invalidRoleCapabilities"),
+		errors.Meta("resource", "system:project"),
+
+		errors.Meta(projectPropsMetaKey{}, p),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project.errors.invalidRoleCapabilities"),
 
 		errors.StackSkip(1),
 	)
@@ -1338,38 +1440,6 @@ func ProjectErrMemberNotFound(mm ...*projectActionProps) *errors.Error {
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
 		errors.Meta(locale.ErrorMetaKey{}, "project.errors.memberNotFound"),
-
-		errors.StackSkip(1),
-	)
-
-	if len(mm) > 0 {
-	}
-
-	return e
-}
-
-// ProjectErrMemberAlreadyExists returns "system:project.memberAlreadyExists" as *errors.Error
-//
-// This function is auto-generated.
-func ProjectErrMemberAlreadyExists(mm ...*projectActionProps) *errors.Error {
-	var p = &projectActionProps{}
-	if len(mm) > 0 {
-		p = mm[0]
-	}
-
-	var e = errors.New(
-		errors.KindInternal,
-
-		p.Format("user is already a member of this project", nil),
-
-		errors.Meta("type", "memberAlreadyExists"),
-		errors.Meta("resource", "system:project"),
-
-		errors.Meta(projectPropsMetaKey{}, p),
-
-		// translation namespace & key
-		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
-		errors.Meta(locale.ErrorMetaKey{}, "project.errors.memberAlreadyExists"),
 
 		errors.StackSkip(1),
 	)

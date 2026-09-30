@@ -71,11 +71,18 @@ actions:
   - action: addMember
     log: "added member to {{project}}"
 
-  - action: updateMember
-    log: "updated member of {{project}}"
-
   - action: removeMember
     log: "removed member from {{project}}"
+
+  - action: listRoles
+    log: "listed roles of {{project}}"
+    severity: info
+
+  - action: updateRole
+    log: "updated a role's capabilities on {{project}}"
+
+  - action: resetRole
+    log: "reset a role's capabilities on {{project}}"
 
 errors:
   - error: notFound
@@ -166,14 +173,18 @@ errors:
     message: "the revision changed after it was approved; submit it for approval again"
     severity: warning
 
-  - error: invalidRolePreset
-    message: "invalid project member role preset"
+  - error: invalidRole
+    message: "unknown project role"
+    severity: warning
+
+  - error: implicitRole
+    message: "organisation owner is held through the organisation's bypass role and cannot be assigned or edited on a project"
+    severity: warning
+
+  - error: invalidRoleCapabilities
+    message: "invalid role capabilities: an area is a stage (setup, context, build, govern, manage, comply) or <stage>.<section>, and a capability is read, edit, request or grant"
     severity: warning
 
   - error: memberNotFound
     message: "project member not found"
-    severity: warning
-
-  - error: memberAlreadyExists
-    message: "user is already a member of this project"
     severity: warning

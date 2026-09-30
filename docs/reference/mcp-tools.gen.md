@@ -1222,14 +1222,24 @@ Look up a project — a governed application with its own namespace, policies, s
 
 <Badge type="tip" text="Reads" /> Listed under `/api/mcp/project`.
 
-List the members of a project — the people an owner can be picked from. Each row is a user ID, name, email and the member's role preset on the project. Membership is shared by every revision of a project, so any revision's ID gives the same list. Call this before setting 'ownerID' on a policy or a sensitive-data entry, and use a member's userID; members are added in the console's Setup stage, not by a tool.
+List the members of a project — the people an owner can be picked from. Each item is a user ID, name, email and the roles the person holds on the project (one person can hold several). Membership is shared by every revision of a project, so any revision's ID gives the same list. Call this before setting 'ownerID' on a policy or a sensitive-data entry, and use a member's userID; members are added in the console's Setup stage, not by a tool. Pages are cut per role, so a person can appear on two pages with part of their roles on each: merge by userID.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
 | `projectID` | string | Yes | Project ID as a string: any revision of the project. |
-| `limit` | string |  | Maximum results, default 50, capped at 200. |
+| `limit` | string |  | Maximum role assignments, default 50, capped at 200. |
 | `pageCursor` | string |  | Cursor from a previous response, to fetch the next page. |
-| `rolePreset` | string |  | Filter: governance-owner, security-owner, developer, junior-developer, member, executive-authority or infrastructure-administrator. |
+| `role` | string |  | Filter: project-owner, builder, governance-owner, executive-authority or data-protection-officer. |
+
+### `system_project_member_role_lookup` {#system_project_member_role_lookup}
+
+<Badge type="tip" text="Reads" /> Listed under `/api/mcp/project`.
+
+List a project's six roles with what each may do and who holds it. Each role carries 'capabilities' (in effect on this project), 'defaults', 'customised' and 'holders'. Capabilities are read, edit, request and grant per area: a stage (setup, context, build, govern, manage, comply) or a section of one ('build.dataLayer'), which otherwise inherits its stage. organisation-owner is implicit — its holders are the organisation's super-admins — and has every capability. A person's capabilities are the union of their roles'. Roles are shared by every revision of a project and changed in the console's Setup stage, not by a tool.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `projectID` | string | Yes | Project ID as a string: any revision of the project. |
 
 ### `system_project_module_create` {#system_project_module_create}
 

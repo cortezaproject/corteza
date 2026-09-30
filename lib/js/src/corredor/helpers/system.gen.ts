@@ -2142,20 +2142,33 @@ export default class GeneratedSystemHelper {
     return this.SystemAPI.projectAddMember(args, extra)
   }
 
-  // Update project member role
-  async projectUpdateMember(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
-    const args = argsOf(a)
-    args.projectID = await this.resolveRef('project', args.projectID, args)
-    args.userID = await this.resolveRef('user', args.userID, args)
-    return this.SystemAPI.projectUpdateMember(args, extra)
-  }
-
-  // Remove project member
+  // Remove project member, or one of their roles
   async projectRemoveMember(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
     const args = argsOf(a)
     args.projectID = await this.resolveRef('project', args.projectID, args)
     args.userID = await this.resolveRef('user', args.userID, args)
     return this.SystemAPI.projectRemoveMember(args, extra)
+  }
+
+  // List project roles with their capabilities and holders
+  async projectListRoles(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'projectID')
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    return this.SystemAPI.projectListRoles(args, extra)
+  }
+
+  // Set the capabilities of a project role
+  async projectUpdateRole(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    return this.SystemAPI.projectUpdateRole(args, extra)
+  }
+
+  // Reset the capabilities of a project role to its defaults
+  async projectResetRole(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    return this.SystemAPI.projectResetRole(args, extra)
   }
 
   // Get project resource graph

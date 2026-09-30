@@ -211,27 +211,10 @@ type (
 		// User ID
 		UserID uint64 `json:",string"`
 
-		// RolePreset POST parameter
+		// Role POST parameter
 		//
-		// Role preset
-		RolePreset string
-	}
-
-	ProjectUpdateMember struct {
-		// ProjectID PATH parameter
-		//
-		// Project ID
-		ProjectID uint64 `json:",string"`
-
-		// UserID PATH parameter
-		//
-		// User ID
-		UserID uint64 `json:",string"`
-
-		// RolePreset POST parameter
-		//
-		// Role preset
-		RolePreset string
+		// Project role
+		Role string
 	}
 
 	ProjectRemoveMember struct {
@@ -244,6 +227,47 @@ type (
 		//
 		// User ID
 		UserID uint64 `json:",string"`
+
+		// Role GET parameter
+		//
+		// Project role to remove (every role of the user when empty)
+		Role string
+	}
+
+	ProjectListRoles struct {
+		// ProjectID PATH parameter
+		//
+		// Project ID
+		ProjectID uint64 `json:",string"`
+	}
+
+	ProjectUpdateRole struct {
+		// ProjectID PATH parameter
+		//
+		// Project ID
+		ProjectID uint64 `json:",string"`
+
+		// Role PATH parameter
+		//
+		// Project role
+		Role string
+
+		// Capabilities POST parameter
+		//
+		// Capabilities per area
+		Capabilities types.ProjectRoleMatrix
+	}
+
+	ProjectResetRole struct {
+		// ProjectID PATH parameter
+		//
+		// Project ID
+		ProjectID uint64 `json:",string"`
+
+		// Role PATH parameter
+		//
+		// Project role
+		Role string
 	}
 
 	ProjectGraph struct {
@@ -1099,9 +1123,9 @@ func NewProjectAddMember() *ProjectAddMember {
 // Auditable returns all auditable/loggable parameters
 func (r ProjectAddMember) Auditable() map[string]interface{} {
 	return map[string]interface{}{
-		"projectID":  r.ProjectID,
-		"userID":     r.UserID,
-		"rolePreset": r.RolePreset,
+		"projectID": r.ProjectID,
+		"userID":    r.UserID,
+		"role":      r.Role,
 	}
 }
 
@@ -1116,8 +1140,8 @@ func (r ProjectAddMember) GetUserID() uint64 {
 }
 
 // Auditable returns all auditable/loggable parameters
-func (r ProjectAddMember) GetRolePreset() string {
-	return r.RolePreset
+func (r ProjectAddMember) GetRole() string {
+	return r.Role
 }
 
 // Fill processes request and fills internal variables
@@ -1148,8 +1172,8 @@ func (r *ProjectAddMember) Fill(req *http.Request) (err error) {
 				}
 			}
 
-			if val, ok := req.MultipartForm.Value["rolePreset"]; ok && len(val) > 0 {
-				r.RolePreset, err = val[0], nil
+			if val, ok := req.MultipartForm.Value["role"]; ok && len(val) > 0 {
+				r.Role, err = val[0], nil
 				if err != nil {
 					return err
 				}
@@ -1171,8 +1195,8 @@ func (r *ProjectAddMember) Fill(req *http.Request) (err error) {
 			}
 		}
 
-		if val, ok := req.Form["rolePreset"]; ok && len(val) > 0 {
-			r.RolePreset, err = val[0], nil
+		if val, ok := req.Form["role"]; ok && len(val) > 0 {
+			r.Role, err = val[0], nil
 			if err != nil {
 				return err
 			}
@@ -1185,101 +1209,6 @@ func (r *ProjectAddMember) Fill(req *http.Request) (err error) {
 
 		val = chi.URLParam(req, "projectID")
 		r.ProjectID, err = payload.ParseUint64(val), nil
-		if err != nil {
-			return err
-		}
-
-	}
-
-	return err
-}
-
-// NewProjectUpdateMember request
-func NewProjectUpdateMember() *ProjectUpdateMember {
-	return &ProjectUpdateMember{}
-}
-
-// Auditable returns all auditable/loggable parameters
-func (r ProjectUpdateMember) Auditable() map[string]interface{} {
-	return map[string]interface{}{
-		"projectID":  r.ProjectID,
-		"userID":     r.UserID,
-		"rolePreset": r.RolePreset,
-	}
-}
-
-// Auditable returns all auditable/loggable parameters
-func (r ProjectUpdateMember) GetProjectID() uint64 {
-	return r.ProjectID
-}
-
-// Auditable returns all auditable/loggable parameters
-func (r ProjectUpdateMember) GetUserID() uint64 {
-	return r.UserID
-}
-
-// Auditable returns all auditable/loggable parameters
-func (r ProjectUpdateMember) GetRolePreset() string {
-	return r.RolePreset
-}
-
-// Fill processes request and fills internal variables
-func (r *ProjectUpdateMember) Fill(req *http.Request) (err error) {
-
-	if strings.HasPrefix(strings.ToLower(req.Header.Get("content-type")), "application/json") {
-		err = json.NewDecoder(req.Body).Decode(r)
-
-		switch {
-		case err == io.EOF:
-			err = nil
-		case err != nil:
-			return fmt.Errorf("error parsing http request body: %w", err)
-		}
-	}
-
-	{
-		// Caching 32MB to memory, the rest to disk
-		if err = req.ParseMultipartForm(32 << 20); err != nil && err != http.ErrNotMultipart {
-			return err
-		} else if err == nil {
-			// Multipart params
-
-			if val, ok := req.MultipartForm.Value["rolePreset"]; ok && len(val) > 0 {
-				r.RolePreset, err = val[0], nil
-				if err != nil {
-					return err
-				}
-			}
-		}
-	}
-
-	{
-		if err = req.ParseForm(); err != nil {
-			return err
-		}
-
-		// POST params
-
-		if val, ok := req.Form["rolePreset"]; ok && len(val) > 0 {
-			r.RolePreset, err = val[0], nil
-			if err != nil {
-				return err
-			}
-		}
-	}
-
-	{
-		var val string
-		// path params
-
-		val = chi.URLParam(req, "projectID")
-		r.ProjectID, err = payload.ParseUint64(val), nil
-		if err != nil {
-			return err
-		}
-
-		val = chi.URLParam(req, "userID")
-		r.UserID, err = payload.ParseUint64(val), nil
 		if err != nil {
 			return err
 		}
@@ -1299,6 +1228,7 @@ func (r ProjectRemoveMember) Auditable() map[string]interface{} {
 	return map[string]interface{}{
 		"projectID": r.ProjectID,
 		"userID":    r.UserID,
+		"role":      r.Role,
 	}
 }
 
@@ -1312,8 +1242,25 @@ func (r ProjectRemoveMember) GetUserID() uint64 {
 	return r.UserID
 }
 
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRemoveMember) GetRole() string {
+	return r.Role
+}
+
 // Fill processes request and fills internal variables
 func (r *ProjectRemoveMember) Fill(req *http.Request) (err error) {
+
+	{
+		// GET params
+		tmp := req.URL.Query()
+
+		if val, ok := tmp["role"]; ok && len(val) > 0 {
+			r.Role, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+	}
 
 	{
 		var val string
@@ -1327,6 +1274,193 @@ func (r *ProjectRemoveMember) Fill(req *http.Request) (err error) {
 
 		val = chi.URLParam(req, "userID")
 		r.UserID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewProjectListRoles request
+func NewProjectListRoles() *ProjectListRoles {
+	return &ProjectListRoles{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectListRoles) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"projectID": r.ProjectID,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectListRoles) GetProjectID() uint64 {
+	return r.ProjectID
+}
+
+// Fill processes request and fills internal variables
+func (r *ProjectListRoles) Fill(req *http.Request) (err error) {
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "projectID")
+		r.ProjectID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewProjectUpdateRole request
+func NewProjectUpdateRole() *ProjectUpdateRole {
+	return &ProjectUpdateRole{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectUpdateRole) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"projectID":    r.ProjectID,
+		"role":         r.Role,
+		"capabilities": r.Capabilities,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectUpdateRole) GetProjectID() uint64 {
+	return r.ProjectID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectUpdateRole) GetRole() string {
+	return r.Role
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectUpdateRole) GetCapabilities() types.ProjectRoleMatrix {
+	return r.Capabilities
+}
+
+// Fill processes request and fills internal variables
+func (r *ProjectUpdateRole) Fill(req *http.Request) (err error) {
+
+	if strings.HasPrefix(strings.ToLower(req.Header.Get("content-type")), "application/json") {
+		err = json.NewDecoder(req.Body).Decode(r)
+
+		switch {
+		case err == io.EOF:
+			err = nil
+		case err != nil:
+			return fmt.Errorf("error parsing http request body: %w", err)
+		}
+	}
+
+	{
+		// Caching 32MB to memory, the rest to disk
+		if err = req.ParseMultipartForm(32 << 20); err != nil && err != http.ErrNotMultipart {
+			return err
+		} else if err == nil {
+			// Multipart params
+
+			if val, ok := req.MultipartForm.Value["capabilities[]"]; ok {
+				r.Capabilities, err = types.ParseProjectRoleMatrix(val)
+				if err != nil {
+					return err
+				}
+			} else if val, ok := req.MultipartForm.Value["capabilities"]; ok {
+				r.Capabilities, err = types.ParseProjectRoleMatrix(val)
+				if err != nil {
+					return err
+				}
+			}
+		}
+	}
+
+	{
+		if err = req.ParseForm(); err != nil {
+			return err
+		}
+
+		// POST params
+
+		if val, ok := req.Form["capabilities[]"]; ok {
+			r.Capabilities, err = types.ParseProjectRoleMatrix(val)
+			if err != nil {
+				return err
+			}
+		} else if val, ok := req.Form["capabilities"]; ok {
+			r.Capabilities, err = types.ParseProjectRoleMatrix(val)
+			if err != nil {
+				return err
+			}
+		}
+	}
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "projectID")
+		r.ProjectID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+		val = chi.URLParam(req, "role")
+		r.Role, err = val, nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewProjectResetRole request
+func NewProjectResetRole() *ProjectResetRole {
+	return &ProjectResetRole{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectResetRole) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"projectID": r.ProjectID,
+		"role":      r.Role,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectResetRole) GetProjectID() uint64 {
+	return r.ProjectID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectResetRole) GetRole() string {
+	return r.Role
+}
+
+// Fill processes request and fills internal variables
+func (r *ProjectResetRole) Fill(req *http.Request) (err error) {
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "projectID")
+		r.ProjectID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+		val = chi.URLParam(req, "role")
+		r.Role, err = val, nil
 		if err != nil {
 			return err
 		}

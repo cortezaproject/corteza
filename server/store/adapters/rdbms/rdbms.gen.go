@@ -36308,18 +36308,19 @@ func (s *Store) LookupProjectMemberByID(ctx context.Context, id uint64) (_ *syst
 	return aux.decode()
 }
 
-// LookupProjectMemberByProjectIDUserID searches for project member by project and user
+// LookupProjectMemberByProjectIDUserIDRole searches for project member by project, user and role
 //
 // It returns only valid (not deleted) membership.
 //
 // This function is auto-generated
-func (s *Store) LookupProjectMemberByProjectIDUserID(ctx context.Context, projectID uint64, userID uint64) (_ *systemType.ProjectMember, err error) {
+func (s *Store) LookupProjectMemberByProjectIDUserIDRole(ctx context.Context, projectID uint64, userID uint64, role systemType.ProjectMemberRole) (_ *systemType.ProjectMember, err error) {
 	var (
 		rows       *sql.Rows
 		aux        = new(auxProjectMember)
 		lookupExpr = []goqu.Expression{
 			goqu.I("rel_project").Eq(projectID),
 			goqu.I("rel_user").Eq(userID),
+			goqu.I("role").Eq(role),
 			stateNilComparison(s.Dialect, "deleted_at", filter.StateExcluded),
 		}
 	)
@@ -36462,17 +36463,23 @@ func (s *Store) checkProjectMemberConstraints(ctx context.Context, res *systemTy
 			return nil
 		}
 
+		// handling string type as default
+		if len(res.Role) == 0 {
+			// skip check on empty values
+			return nil
+		}
+
 		if res.DeletedAt != nil {
 			// skip check if value is not nil
 			return nil
 		}
 
-		ex, err := s.LookupProjectMemberByProjectIDUserID(ctx, res.ProjectID, res.UserID)
+		ex, err := s.LookupProjectMemberByProjectIDUserIDRole(ctx, res.ProjectID, res.UserID, res.Role)
 		if err == nil && ex != nil && ex.ID != res.ID {
 			// Named, not a bare "not unique": a resource can have several
 			// unique constraints and the database raises its own violations
 			// too, so the message has to say which one this is.
-			return store.ErrNotUniqueOn("systemType.ProjectMember", "ProjectID", "UserID")
+			return store.ErrNotUniqueOn("systemType.ProjectMember", "ProjectID", "UserID", "Role")
 		} else if !errors.IsNotFound(err) {
 			return err
 		}

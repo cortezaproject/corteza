@@ -38,7 +38,7 @@
         <Avatar
           v-for="m in members.slice(0, 3)"
           :key="m.id"
-          v-tooltip.bottom="m.name"
+          v-tooltip.bottom="holderLine(m)"
           :label="initials(m.name)"
           shape="circle"
           size="small"
@@ -62,6 +62,7 @@
 <script setup>
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRoleText } from '../composables/useRoleText'
 import { projectIcon, projectTile } from '../config/projects'
 import { versionLabel } from '../stores/console'
 import { relativeTime } from '../utils/time'
@@ -98,6 +99,12 @@ const statusLabel = computed(() => {
 })
 
 const tile = computed(() => projectTile(props.project))
+
+const { roleName } = useRoleText()
+
+// "Kai Tan · Builder, Project Owner".
+const holderLine = m =>
+  m.roles?.length ? `${m.name} · ${m.roles.map(roleName).join(', ')}` : m.name
 
 const initials = name =>
   String(name || '')

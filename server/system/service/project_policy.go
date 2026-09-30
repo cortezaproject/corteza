@@ -4,7 +4,6 @@ import (
 	"context"
 
 	a "github.com/crusttech/human/server/pkg/auth"
-	"github.com/crusttech/human/server/pkg/errors"
 	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/system/types"
 )
@@ -111,10 +110,6 @@ func (svc *projectPolicy) checkOwner(ctx context.Context, p *types.Project, owne
 // isProjectMember reports whether the user is a member of the project's chain;
 // membership is held on the root project and shared by every revision.
 func isProjectMember(ctx context.Context, s store.ProjectMembers, p *types.Project, userID uint64) (bool, error) {
-	_, err := store.LookupProjectMemberByProjectIDUserID(ctx, s, p.RootProjectID(), userID)
-	if errors.IsNotFound(err) {
-		return false, nil
-	}
-
-	return err == nil, err
+	rows, err := projectMemberRows(ctx, s, p.RootProjectID(), userID)
+	return len(rows) > 0, err
 }

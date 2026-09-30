@@ -8,6 +8,9 @@ const riskScenarios = defineAsyncComponent(
 // renders its placeholder. Govern › Risk Scenarios is the same register as
 // Policies and Risk › Risk Scenarios.
 const BODIES = {
+  setup: {
+    members: defineAsyncComponent(() => import('../components/roles/RoleRegister.vue')),
+  },
   context: {
     policies: defineAsyncComponent(() => import('../components/policies/PolicyRegister.vue')),
     sensitiveData: defineAsyncComponent(

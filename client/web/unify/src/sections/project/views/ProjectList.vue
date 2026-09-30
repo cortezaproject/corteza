@@ -125,7 +125,7 @@
           </Column>
           <Column :header="$t('project.console.members.columns.role')">
             <template #body="{ data }">
-              {{ data.roles.map(roleLabel).join(', ') }}
+              {{ data.roles.map(roleName).join(', ') }}
             </template>
           </Column>
           <Column :header="$t('project.console.members.columns.projects')">
@@ -225,6 +225,7 @@ import ProjectCard from '../components/ProjectCard.vue'
 import ColorPicker from '../components/shared/ColorPicker.vue'
 import IconPicker from '../components/shared/IconPicker.vue'
 import ScopeSegment from '../components/ScopeSegment.vue'
+import { useRoleText } from '../composables/useRoleText'
 import StatusPill from '../components/StatusPill.vue'
 import {
   DEFAULT_PROJECT_COLOR,
@@ -241,7 +242,8 @@ import { useConsoleStore } from '../stores/console'
 const { CViewContainer, CEmptyState, CInputSearch } = components
 
 const router = useRouter()
-const { t, te } = useI18n()
+const { t } = useI18n()
+const { roleName } = useRoleText()
 const $toast = inject('$toast', null)
 const store = useConsoleStore()
 
@@ -309,11 +311,6 @@ const initials = name =>
     .join('')
     .slice(0, 2)
     .toUpperCase()
-
-const roleLabel = preset =>
-  te(`project.roles.${preset}.label`)
-    ? t(`project.roles.${preset}.label`)
-    : t('project.roles.fallback.label')
 
 const openProject = project =>
   router.push({ name: 'project.open', params: { projectId: project.projectID } })

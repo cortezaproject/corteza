@@ -22,37 +22,26 @@ list:
     deleted: Project deleted
     actionFailed: Action failed
 roles:
-  fallback:
-    label: Member
-    resources: —
-  developer:
-    label: Developer
-    resources: All Pages
-    description: Builds part or all of the project and its AI systems, and requests governance approval before publishing to production.
+  organisation-owner:
+    label: Organisation Owner
+    blurb: Full control of the organization and all its members across any of its projects.
+  project-owner:
+    label: Project Owner
+    blurb: Owns this project end to end — configuration, publication and sign-off.
+  builder:
+    label: Builder
+    blurb: Builds the data layer, automations, agents and pages. Cannot publish.
   governance-owner:
-    label: Governance Owner
-    resources: All Pages
-    description: Owns project governance and grants approval before every publish to production.
-  security-owner:
-    label: Security Owner
-    resources: RBAC, Security
-    description: Responsible for RBAC and security configuration; grants approval before publishing to production.
-  junior-developer:
-    label: Junior Developer
-    resources: Technical Architecture, Data Model, Connections, Automations
-    description: Builds the technical architecture, data model, connections and automations. Cannot request or grant approvals.
+    label: Governance owner
+    blurb: Owns the risk scenarios, monitoring rules and the compliance record.
   executive-authority:
-    label: Executive Authority
-    resources: Read all, Approve publishing
-    description: >-
-      Has read access across the project and signs off on every publish to production, from the
-      first release through every later revision.
-  infrastructure-administrator:
-    label: Infrastructure Administrator
-    resources: —
-    description: >-
-      Responsible for setting up the server infrastructure, and installing and maintaining the
-      platform software, including platform-level software updates.
+    label: Executive authority
+    blurb: Approves publication and accepts residual risk on the record.
+  data-protection-officer:
+    label: Data Protection Officer
+    blurb: Independent oversight of personal data, DPIAs and privacy requests.
+  fallback:
+    label: Unknown role
 # Governance console: the six-stage shell and its landing.
 console:
   notFound: This project does not exist, or you cannot open it.
@@ -517,6 +506,61 @@ console:
       placeholders:
         name: e.g. UK GDPR
         short: e.g. UK GDPR
+  # Setup › Project roles and members.
+  roles:
+    card: Roles on this project
+    roleCount: 'No roles | 1 role | {count} roles'
+    memberCount: '0 members | 1 member | {count} members'
+    caps:
+      read: Read
+      edit: Edit
+      request: Request approval
+      grant: Grant approval
+    enforcement: Request approval and Grant approval are enforced on publish approvals today. Read and Edit are recorded now, for the access checks that are still to come.
+    full: Full
+    none: None
+    nothing: nothing
+    nobody: Nobody holds this role on this project.
+    implicit: Held by the system's super administrators. It cannot be assigned on a project; it is managed in Global Admin.
+    customised: Customised
+    customisedHint: This role's capabilities have been changed from its defaults.
+    edit: Edit
+    editRole: Edit the {role} role
+    empty: No roles are defined for this project yet.
+    loadFailed: The roles on this project could not be loaded
+    tooltip:
+      stage: '{area}: {caps}'
+      section: '{section} has its own rule: {caps}'
+    dialog:
+      holders: Who holds this role
+      holdersLead: Search for a person and add them to this role. One person may hold several roles on this project.
+      search: 'Search people to add to {role}…'
+      noMatch: Nobody matches that search.
+      add: Add
+      remove: Remove {name} from {role}
+      capabilities: What this role may do
+      capabilitiesLead: Set what this role may do in each stage. Open a stage to give a single section inside it a different rule — a section rule overrides the stage for that section only.
+      area: Area
+      expand: Show the sections of {stage}
+      collapse: Hide the sections of {stage}
+      allInherit: '{count} sections · all inherit the stage'
+      someOwn: '{total} sections · {own} with its own rule | {total} sections · {own} with their own rule'
+      ownRule: Own rule
+      inherits: Inherits
+      resetSection: Reset
+      resetSectionHint: Drop this section's own rule so it inherits {stage} again
+      toggle: '{cap} in {area}'
+      sentence: '{role} may — {parts}'
+      sentencePart: '{area}: {caps}'
+      sentenceNothing: '{role} may do nothing on this project.'
+      resetDefaults: Reset to defaults
+      cancel: Cancel
+      save: Save
+      saveFailed: The role could not be saved
+      resetFailed: The role could not be reset to its defaults
+      addFailed: The person could not be added to this role
+      removeFailed: The person could not be removed from this role
+      searchFailed: People could not be searched
   sections:
     members: Project roles and members
     gates: Approval Gates
@@ -565,7 +609,7 @@ console:
     rollback: Rollback
     changelog: Change log
   leads:
-    members: Who works on this project and what each role may do, before anything is built.
+    members: The roles a person can hold on {project}, what each one may do, and who holds it. One person may hold several roles here, and a different role on another project.
     gates: Which changes need a sign-off before they take effect, and from whom.
     auth: How members of this project sign in. Organisation-wide defaults, identity-provider metadata and account recovery live in Global Admin.
     encryption: How the data this project holds is encrypted at rest and in transit.

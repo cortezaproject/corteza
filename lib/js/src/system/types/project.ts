@@ -8,16 +8,31 @@ export type ProjectStatus = 'draft' | 'active' | 'published' | 'archived' | 'sus
 // agreed to put it live.
 export type ProjectApprovalStatus = 'draft' | 'submitted' | 'approved' | 'rejected'
 
-export type ProjectVisibility = 'open' | 'invite-only'
-
+// organisation-owner is implicit: held through the bypass roles, never a
+// membership row.
 export type ProjectMemberRole =
+  | 'organisation-owner'
+  | 'project-owner'
+  | 'builder'
   | 'governance-owner'
-  | 'security-owner'
-  | 'developer'
-  | 'junior-developer'
-  | 'member'
   | 'executive-authority'
-  | 'infrastructure-administrator'
+  | 'data-protection-officer'
+
+export type ProjectCapability = 'read' | 'edit' | 'request' | 'grant'
+
+// Area ("setup", "build.dataLayer", ...) to the capabilities held on it; a
+// section with no entry inherits its stage.
+export type ProjectRoleMatrix = Record<string, ProjectCapability[]>
+
+// One role as a project sees it, as served by projectListRoles.
+export interface ProjectRole {
+  role: ProjectMemberRole
+  capabilities: ProjectRoleMatrix
+  defaults: ProjectRoleMatrix
+  customised: boolean
+  implicit: boolean
+  userIDs: string[]
+}
 
 export interface ProjectPermittedConnection {
   id: string
@@ -37,9 +52,9 @@ export interface ProjectResourceManagement {
 }
 
 interface Config {
-  visibility?: ProjectVisibility
-  defaultMemberRole?: ProjectMemberRole
   featureFlags?: Record<string, boolean>
+  // Written only through projectUpdateRole / projectResetRole.
+  roles?: Partial<Record<ProjectMemberRole, ProjectRoleMatrix>>
 
   namespaceID: string
   resourceManagement: ProjectResourceManagement
@@ -223,13 +238,6 @@ export class Project {
   }
 }
 
-export interface ProjectCapabilities {
-  canRead: boolean
-  canWrite: boolean
-  canRequestApproval: boolean
-  canGrantApproval: boolean
-}
-
 interface PartialProjectMember extends Partial<
   Omit<ProjectMember, 'createdAt' | 'updatedAt' | 'deletedAt'>
 > {
@@ -243,16 +251,8 @@ export class ProjectMember {
   public projectID = NoID
   public tenantID = NoID
   public userID = NoID
-  public rolePreset: ProjectMemberRole = 'member'
+  public role: ProjectMemberRole = 'builder'
   public invitedBy = NoID
-
-  // Derived server-side from the role preset; never stored
-  public capabilities: ProjectCapabilities = {
-    canRead: false,
-    canWrite: false,
-    canRequestApproval: false,
-    canGrantApproval: false,
-  }
 
   public createdAt?: Date = undefined
   public updatedAt?: Date = undefined
@@ -264,12 +264,8 @@ export class ProjectMember {
 
   apply(m?: PartialProjectMember): void {
     Apply(this, m, HumanID, 'projectMemberID', 'projectID', 'tenantID', 'userID', 'invitedBy')
-    Apply(this, m, String, 'rolePreset')
+    Apply(this, m, String, 'role')
     Apply(this, m, ISO8601Date, 'createdAt', 'updatedAt', 'deletedAt')
-
-    if (IsOf(m, 'capabilities')) {
-      this.capabilities = { ...this.capabilities, ...m.capabilities }
-    }
   }
 
   get resourceID(): string {

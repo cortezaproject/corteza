@@ -253,6 +253,19 @@ func DefaultFilters() (f *extendedFilters) {
 		return ee, f, nil
 	}
 
+	f.ProjectMember = func(s *Store, f systemType.ProjectMemberFilter) (ee []goqu.Expression, _ systemType.ProjectMemberFilter, err error) {
+		if ee, f, err = ProjectMemberFilter(s.Dialect, f); err != nil {
+			return
+		}
+
+		// Role is a named string type, which the generated filter cannot compare.
+		if f.Role != "" {
+			ee = append(ee, goqu.C("role").Eq(string(f.Role)))
+		}
+
+		return ee, f, nil
+	}
+
 	f.Reminder = func(s *Store, f systemType.ReminderFilter) (ee []goqu.Expression, _ systemType.ReminderFilter, err error) {
 		if ee, f, err = ReminderFilter(s.Dialect, f); err != nil {
 			return

@@ -12665,12 +12665,15 @@ export default class System {
 
   // Add project member
   async projectAddMember(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
-    const { projectID, userID, rolePreset } = (a as KV) || {}
+    const { projectID, userID, role } = (a as KV) || {}
     if (!projectID) {
       throw Error('field projectID is empty')
     }
     if (!userID) {
       throw Error('field userID is empty')
+    }
+    if (!role) {
+      throw Error('field role is empty')
     }
     const cfg: AxiosRequestConfig = {
       ...extra,
@@ -12681,7 +12684,7 @@ export default class System {
     }
     cfg.data = {
       userID,
-      rolePreset,
+      role,
     }
     return this.api()
       .request(cfg)
@@ -12708,57 +12711,9 @@ export default class System {
     return `/projects/${projectID}/members`
   }
 
-  // Update project member role
-  async projectUpdateMember(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
-    const { projectID, userID, rolePreset } = (a as KV) || {}
-    if (!projectID) {
-      throw Error('field projectID is empty')
-    }
-    if (!userID) {
-      throw Error('field userID is empty')
-    }
-    if (!rolePreset) {
-      throw Error('field rolePreset is empty')
-    }
-    const cfg: AxiosRequestConfig = {
-      ...extra,
-      method: 'put',
-      url: this.projectUpdateMemberEndpoint({
-        projectID,
-        userID,
-      }),
-    }
-    cfg.data = {
-      rolePreset,
-    }
-    return this.api()
-      .request(cfg)
-      .then(result => stdResolve(result))
-  }
-
-  projectUpdateMemberCancellable(
-    a: KV,
-    extra: AxiosRequestConfig = {},
-  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
-    const cancelTokenSource = axios.CancelToken.source()
-    const options = { ...extra, cancelToken: cancelTokenSource.token }
-
-    return {
-      response: () => this.projectUpdateMember(a, options),
-      cancel: () => {
-        cancelTokenSource.cancel()
-      },
-    }
-  }
-
-  projectUpdateMemberEndpoint(a: KV): string {
-    const { projectID, userID } = a || {}
-    return `/projects/${projectID}/members/${userID}`
-  }
-
-  // Remove project member
+  // Remove project member, or one of their roles
   async projectRemoveMember(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
-    const { projectID, userID } = (a as KV) || {}
+    const { projectID, userID, role } = (a as KV) || {}
     if (!projectID) {
       throw Error('field projectID is empty')
     }
@@ -12772,6 +12727,9 @@ export default class System {
         projectID,
         userID,
       }),
+    }
+    cfg.params = {
+      role,
     }
 
     return this.api()
@@ -12797,6 +12755,136 @@ export default class System {
   projectRemoveMemberEndpoint(a: KV): string {
     const { projectID, userID } = a || {}
     return `/projects/${projectID}/members/${userID}`
+  }
+
+  // List project roles with their capabilities and holders
+  async projectListRoles(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.projectListRolesEndpoint({
+        projectID,
+      }),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectListRolesCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectListRoles(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectListRolesEndpoint(a: KV): string {
+    const { projectID } = a || {}
+    return `/projects/${projectID}/roles`
+  }
+
+  // Set the capabilities of a project role
+  async projectUpdateRole(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID, role, capabilities } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    if (!role) {
+      throw Error('field role is empty')
+    }
+    if (!capabilities) {
+      throw Error('field capabilities is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'put',
+      url: this.projectUpdateRoleEndpoint({
+        projectID,
+        role,
+      }),
+    }
+    cfg.data = {
+      capabilities,
+    }
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectUpdateRoleCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectUpdateRole(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectUpdateRoleEndpoint(a: KV): string {
+    const { projectID, role } = a || {}
+    return `/projects/${projectID}/roles/${role}`
+  }
+
+  // Reset the capabilities of a project role to its defaults
+  async projectResetRole(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID, role } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    if (!role) {
+      throw Error('field role is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'delete',
+      url: this.projectResetRoleEndpoint({
+        projectID,
+        role,
+      }),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectResetRoleCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectResetRole(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectResetRoleEndpoint(a: KV): string {
+    const { projectID, role } = a || {}
+    return `/projects/${projectID}/roles/${role}`
   }
 
   // Get project resource graph

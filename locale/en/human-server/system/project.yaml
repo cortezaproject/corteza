@@ -5,13 +5,14 @@ errors:
   cannotApproveOwnRequest: You submitted this revision for approval, so someone else has to decide on it.
   generic: Something went wrong on the server, so the request couldn't be completed. Try again, and contact your administrator if it keeps happening.
   handleNotUnique: Another project already uses this handle.
+  implicitRole: The organisation owner role comes from the organisation's super-admin role, so it can't be assigned or edited on a project.
   invalidHandle: This handle isn't valid. A handle has at least 2 characters, starts with a letter, ends with a letter or number, and uses only letters, numbers, underscores, dashes and dots.
   invalidID: The project ID is missing or isn't valid.
-  invalidRolePreset: That member role isn't one a project can use.
+  invalidRole: That role isn't one a project can use.
+  invalidRoleCapabilities: Those capabilities aren't valid. An area is a stage (setup, context, build, govern, manage or comply) or a section of one, and a capability is read, edit, request or grant.
   invalidStatus: That project status isn't valid.
   locked: >-
     This project is no longer a draft, so its resources are read-only. Changes are made on a new draft revision and published from there.
-  memberAlreadyExists: This user is already a member of the project.
   memberNotFound: This user isn't a member of the project.
   notAllowedToCreate: You don't have permission to create projects.
   notAllowedToDelete: You don't have permission to delete this project.

@@ -27,24 +27,26 @@ _projectDefs: {
 					{ident: "ProjectApprovalStatusRejected", value:  "rejected"},
 	]}
 
-	ProjectVisibility: {name: "ProjectVisibility", values: [
-					{ident: "ProjectVisibilityOpen", value:       "open"},
-					{ident: "ProjectVisibilityInviteOnly", value: "invite-only"},
+	// The six project roles. organisation-owner is implicit: its holders are
+	// the members of the bypass roles and it is never stored as a membership.
+	ProjectMemberRole: {name: "ProjectMemberRole", values: [
+					{ident: "ProjectMemberRoleOrganisationOwner", value:     "organisation-owner"},
+					{ident: "ProjectMemberRoleProjectOwner", value:          "project-owner"},
+					{ident: "ProjectMemberRoleBuilder", value:               "builder"},
+					{ident: "ProjectMemberRoleGovernanceOwner", value:       "governance-owner"},
+					{ident: "ProjectMemberRoleExecutiveAuthority", value:    "executive-authority"},
+					{ident: "ProjectMemberRoleDataProtectionOfficer", value: "data-protection-officer"},
 	]}
 
-	ProjectMemberRole: {name: "ProjectMemberRole", values: [
-					{ident: "ProjectRoleGovernanceOwner", value:             "governance-owner"},
-					{ident: "ProjectRoleSecurityOwner", value:               "security-owner"},
-					{ident: "ProjectRoleDeveloper", value:                   "developer"},
-					{ident: "ProjectRoleJuniorDeveloper", value:             "junior-developer"},
-					{ident: "ProjectRoleMember", value:                      "member"},
-					{ident: "ProjectRoleExecutiveAuthority", value:          "executive-authority"},
-					{ident: "ProjectRoleInfrastructureAdministrator", value: "infrastructure-administrator"},
+	// What a role may do on an area (a stage or a section of one).
+	ProjectCapability: {name: "ProjectCapability", values: [
+				{ident: "ProjectCapabilityRead", value:    "read"},
+				{ident: "ProjectCapabilityEdit", value:    "edit"},
+				{ident: "ProjectCapabilityRequest", value: "request"},
+				{ident: "ProjectCapabilityGrant", value:   "grant"},
 	]}
 
 	ProjectConfig: {name: "ProjectConfig", fields: [
-				{name: "Visibility", type:         _projectDefs.ProjectVisibility, json:         "visibility,omitempty"},
-				{name: "DefaultMemberRole", type:  _projectDefs.ProjectMemberRole, json:         "defaultMemberRole,omitempty"},
 				{name: "FeatureFlags", goType:     "map[string]bool", json:                      "featureFlags,omitempty"},
 				{name: "NamespaceID", type:        "uint64", json:                               "namespaceID,string,omitempty"},
 				{name: "ResourceManagement", type: _projectDefs.ProjectResourceManagement, json: "resourceManagement,omitempty"},
@@ -57,6 +59,10 @@ _projectDefs: {
 				// Written by the service only; beforeUpdate keeps a client from
 				// sending one.
 				{name: "RestoreNamespaceOnUnarchive", type: "bool", json: "restoreNamespaceOnUnarchive,omitempty"},
+				// Per-project capability matrices, keyed by role; a role with no
+				// entry uses its default. Held on the chain root and written only
+				// by the role endpoints.
+				{name: "Roles", goType: "map[ProjectMemberRole]ProjectRoleMatrix", json: "roles,omitempty"},
 	]}
 
 	ProjectResourceManagement: {name: "ProjectResourceManagement", fields: [
@@ -323,22 +329,48 @@ project: {
 				]
 			},
 			{
-				name: "UpdateMember"
-				cap:  "write"
-				args: [{name: "m", goType: "*types.ProjectMember"}]
-				results: [
-					{name: "res", goType: "*types.ProjectMember"},
-					{name: "err", goType: "error"},
-				]
-			},
-			{
 				name: "RemoveMember"
 				cap:  "write"
 				args: [
 					{name: "projectID", goType: "uint64"},
 					{name: "userID", goType:    "uint64"},
+					{name: "role", goType:      "types.ProjectMemberRole"},
 				]
 				results: [
+					{name: "err", goType: "error"},
+				]
+			},
+			{
+				name: "ListRoles"
+				cap:  "read"
+				args: [{name: "projectID", goType: "uint64"}]
+				results: [
+					{name: "set", goType: "types.ProjectRoleSet"},
+					{name: "err", goType: "error"},
+				]
+			},
+			{
+				name: "UpdateRole"
+				cap:  "write"
+				args: [
+					{name: "projectID", goType: "uint64"},
+					{name: "role", goType:      "types.ProjectMemberRole"},
+					{name: "matrix", goType:    "types.ProjectRoleMatrix"},
+				]
+				results: [
+					{name: "res", goType: "*types.ProjectRole"},
+					{name: "err", goType: "error"},
+				]
+			},
+			{
+				name: "ResetRole"
+				cap:  "write"
+				args: [
+					{name: "projectID", goType: "uint64"},
+					{name: "role", goType:      "types.ProjectMemberRole"},
+				]
+				results: [
+					{name: "res", goType: "*types.ProjectRole"},
 					{name: "err", goType: "error"},
 				]
 			},
