@@ -21,7 +21,6 @@ import (
 	"github.com/crusttech/human/server/pkg/objstore/plain"
 	"github.com/crusttech/human/server/pkg/options"
 	"github.com/crusttech/human/server/pkg/rbac"
-	"github.com/crusttech/human/server/pkg/scope"
 	"github.com/crusttech/human/server/pkg/valuestore"
 	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/store/adapters/api/cred_registry"
@@ -149,7 +148,6 @@ var (
 	DefaultProjectBacklogItem   *projectBacklogItem
 	DefaultProjectReport        *projectReport
 	DefaultProjectBoard         *projectBoard
-	DefaultProjectResolver      scope.ProjectResolver
 	DefaultTenant               *tenant
 	DefaultAgenticRuntime       AgenticRunner
 	DefaultMCPRegistry          *agenticMcp.Registry
@@ -329,7 +327,6 @@ func Initialize(ctx context.Context, log *zap.Logger, s store.Storer, ws websock
 	DefaultProjectBacklogItem = ProjectBacklogItem()
 	DefaultProjectReport = ProjectReport()
 	DefaultProjectBoard = ProjectBoard()
-	DefaultProjectResolver = NewProjectResolver(DefaultStore)
 	DefaultTenant = Tenant()
 
 	DefaultLlmService, err = llm.New(s, DefaultAccessControl, c.Agentic.AnthropicApiVersion)

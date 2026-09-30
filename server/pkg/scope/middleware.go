@@ -8,16 +8,12 @@ import (
 
 	"github.com/crusttech/human/server/pkg/auth"
 	"github.com/crusttech/human/server/pkg/errors"
-	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/jwtauth"
 )
 
-// Capabilities is the runtime capability set attached to context by the project
-// scope middleware. Handlers read it to enforce per-operation capability checks.
-//
-// It mirrors system/types.ProjectCapabilities but is declared here to keep the
-// scope package free of a dependency on system/types (which would create an
-// import cycle). The project resolver maps between the two.
+// Capabilities is the runtime capability set attached to context for a
+// project-scoped request. Handlers read it to enforce per-operation capability
+// checks.
 type Capabilities struct {
 	CanRead            bool
 	CanWrite           bool
@@ -98,19 +94,6 @@ func RequireCapability(ctx context.Context, cap Capability) error {
 	return errors.Unauthorized("insufficient project capability")
 }
 
-// ProjectResolver resolves a project from the request and authorises the user
-// against it. Implemented in a package that may import system/types + store;
-// injected here to avoid an import cycle.
-type ProjectResolver interface {
-	// Resolve maps a project handle (or ID) to a projectID within the given
-	// tenant, verifies the user has access, and returns the project ID plus the
-	// capabilities granted to the user.
-	//
-	// Returns a NotFound error when the project does not exist in the tenant,
-	// or an Unauthorized error when the user has no access.
-	Resolve(ctx context.Context, tenantID, userID uint64, handleOrID string) (projectID, rootProjectID uint64, caps Capabilities, err error)
-}
-
 // TenantValidator reports whether a tenant is active. Injected to avoid an
 // import cycle. The middleware caches results to avoid hitting it per request.
 type TenantValidator interface {
@@ -185,43 +168,6 @@ func TenantScopeMiddleware(validator TenantValidator) func(http.Handler) http.Ha
 			}
 
 			ctx = SetScopeToContext(ctx, Scope{TenantID: tenantID})
-
-			next.ServeHTTP(w, r.WithContext(ctx))
-		})
-	}
-}
-
-// ProjectScopeMiddleware resolves the project from the URL path, checks the
-// user's membership, attaches capabilities to context, and sets ProjectID on
-// the scope.
-//
-// Mounted only on project-scoped route groups. urlParam is the chi URL
-// parameter name carrying the project handle or ID (e.g. "projectID").
-func ProjectScopeMiddleware(resolver ProjectResolver, urlParam string) func(http.Handler) http.Handler {
-	return func(next http.Handler) http.Handler {
-		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			ctx := r.Context()
-
-			sc := GetScopeFromContext(ctx)
-
-			ref := chi.URLParam(r, urlParam)
-			if ref == "" {
-				errors.ProperlyServeHTTP(w, r, errors.NotFound("project reference missing from request path"), false)
-				return
-			}
-
-			userID := auth.GetIdentityFromContext(ctx).Identity()
-
-			projectID, rootProjectID, caps, err := resolver.Resolve(ctx, sc.TenantID, userID, ref)
-			if err != nil {
-				errors.ProperlyServeHTTP(w, r, err, false)
-				return
-			}
-
-			sc.ProjectID = projectID
-			sc.RootProjectID = rootProjectID
-			ctx = SetScopeToContext(ctx, sc)
-			ctx = SetCapabilitiesToContext(ctx, caps)
 
 			next.ServeHTTP(w, r.WithContext(ctx))
 		})
