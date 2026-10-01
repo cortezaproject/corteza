@@ -1,0 +1,555 @@
+import yaml from 'js-yaml'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, expect, it, vi } from 'vitest'
+import { runSteps } from '../shell'
+import flow, {
+  agentPayload,
+  applySteps,
+  buildStep,
+  finalIdentity,
+  handleProblem,
+  knowledgeBasePayload,
+  pickPreset,
+  pickProvider,
+  promptTemplate,
+  rebaseDraft,
+  redraft,
+  resolve,
+  resultNote,
+  seedDraft,
+  toggleGuard,
+  toggleTopic,
+} from './agents'
+
+// The English bundle, so assertions read what a person reads.
+const repo = join(__dirname, '..', '..', '..', '..', '..', '..', '..', '..')
+const locale = yaml.load(readFileSync(join(repo, 'locale/en/human-webapp/project.yaml'), 'utf8'))
+const t = (key, params = {}, count) => {
+  const raw = key
+    .split('.')
+    .slice(1)
+    .reduce((node, k) => node?.[k], locale)
+  if (typeof raw !== 'string') throw new Error(`missing ${key}`)
+  let text = raw
+  if (raw.includes(' | ')) {
+    const forms = raw.split(' | ')
+    const n = count ?? params.count
+    text = forms.length === 3 ? forms[Math.min(n, 2)] : forms[n === 1 ? 0 : 1]
+  }
+  return text
+    .replace(/\{'@'\}/g, '@')
+    .replace(/\{(\w+)\}/g, (_, k) => String(params[k] ?? (k === 'n' ? count : '')))
+}
+
+const live = (extra = {}) => ({
+  namespaceID: '900',
+  agents: [],
+  providers: [
+    {
+      llmProviderID: '50',
+      status: 'active',
+      meta: { short: 'Mistral' },
+      config: { model: '' },
+    },
+  ],
+  modules: [
+    { moduleID: '101', name: 'Student' },
+    { moduleID: '102', name: 'Counselor' },
+  ],
+  taqs: [{ automationID: '700', meta: { short: 'Nightly sweep' } }],
+  ...extra,
+})
+
+const draftOf = (changes = {}, extra = {}) => ({ ...seedDraft(live(extra)), ...changes })
+
+describe('seeding', () => {
+  it('opens on the first preset, the only provider picked, nothing ticked', () => {
+    const d = seedDraft(live())
+    expect(d.preset).toBe('answer')
+    expect(d.providerID).toBe('50')
+    expect(d.model).toBe('')
+    expect(d.topics).toEqual([])
+    expect(d.providers).toEqual([{ id: '50', name: 'Mistral', model: '' }])
+    expect(d.taqs).toEqual([{ id: '700', name: 'Nightly sweep' }])
+  })
+
+  it('picks no provider when there are several, and keeps an earlier pick that still exists', () => {
+    const two = {
+      providers: [
+        { llmProviderID: '50', status: 'active', meta: { short: 'Mistral' } },
+        { llmProviderID: '51', status: 'active', handle: 'ollama', config: { model: 'llama3' } },
+      ],
+    }
+    expect(seedDraft(live(two)).providerID).toBe('')
+    const kept = seedDraft(live(two), { providerID: '51', model: 'qwen' })
+    expect([kept.providerID, kept.model]).toEqual(['51', 'qwen'])
+  })
+
+  it('drops ticked modules and a TAQ that no longer exist', () => {
+    const d = seedDraft(live({ taqs: [] }), { topics: ['101', '999'], taq: '700' })
+    expect(d.topics).toEqual(['101'])
+    expect(d.taq).toBeUndefined()
+  })
+
+  it('forgets a knowledge base an agent already links, keeps one that is not linked', () => {
+    const linked = live({
+      agents: [{ agentID: '1', handle: 'a', behavior: { knowledgeBases: ['555'] } }],
+    })
+    expect(seedDraft(linked, { kbID: '555' }).kbID).toBe('')
+    expect(seedDraft(live(), { kbID: '555' }).kbID).toBe('555')
+  })
+
+  it('has no namespace when the version has none', () => {
+    expect(seedDraft(live({ namespaceID: '0' })).namespaceID).toBe('')
+  })
+})
+
+describe('presets', () => {
+  it('seed the ceilings, tools, guardrails and name', () => {
+    const r = resolve(draftOf(), t)
+    expect([r.name, r.handle, r.iterations, r.temperature, r.timeout, r.tools]).toEqual([
+      'Question Agent',
+      'question-agent',
+      1,
+      0.2,
+      '30s',
+      'none',
+    ])
+    expect(r.guards).toEqual(['topics', 'unknown', 'identify'])
+    expect(r.taq).toBe(null)
+    expect(r.description).toBe('Answer from what it knows.')
+  })
+
+  it('never grant a TAQ on their own', () => {
+    const taqs = [{ id: '700', name: 'Nightly sweep' }]
+    const r = resolve(draftOf(pickPreset('routine'), { taqs }), t)
+    expect([r.name, r.iterations, r.temperature, r.timeout, r.tools]).toEqual([
+      'Routine Agent',
+      10,
+      0,
+      '5m',
+      'writeNoConfirm',
+    ])
+    expect(r.taq).toBe(null)
+    expect(resolve(draftOf(pickPreset('act'), { taqs }), t).taq).toBe(null)
+  })
+
+  it('picking one resets what it seeds, and keeps the rest', () => {
+    const edited = draftOf({
+      name: 'Mine',
+      iterations: 25,
+      guards: [],
+      tools: 'read',
+      prompt: 'custom',
+      brief: 'Kept',
+      model: 'm',
+    })
+    const next = { ...edited, ...pickPreset('lookup') }
+    const r = resolve(next, t)
+    expect([r.name, r.iterations, r.tools, r.brief, r.model]).toEqual([
+      'Lookup Agent',
+      5,
+      'read',
+      'Kept',
+      'm',
+    ])
+    expect(r.guards).toEqual(['unknown', 'decided', 'personal'])
+    expect(r.promptText).toContain('- Kept')
+    expect(pickPreset('nonsense').preset).toBe('answer')
+  })
+})
+
+describe('identity', () => {
+  it('derives the handle from the name, numbered past other agents', () => {
+    const d = draftOf({ name: 'Helper' }, { agents: [{ agentID: '1', handle: 'helper' }] })
+    expect(resolve(d, t).handle).toBe('helper-2')
+    expect(handleProblem(resolve(d, t), d.agents)).toBe('')
+  })
+
+  it('validates a typed handle', () => {
+    const agents = [{ handle: 'taken' }]
+    const problem = handle => handleProblem(resolve(draftOf({ handle }), t), agents)
+    expect(problem('')).toBe('required')
+    expect(problem('1abc')).toBe('invalid')
+    expect(problem('ab-')).toBe('invalid')
+    expect(problem('TAKEN')).toBe('taken')
+    expect(problem('fine-one')).toBe('')
+  })
+
+  it('gates on a missing name or a bad handle', () => {
+    const set = vi.fn()
+    expect(buildStep(2, { draft: draftOf(), set, t }).gate).toBe(false)
+    const noName = buildStep(2, { draft: draftOf({ name: '  ' }), set, t })
+    expect([noName.gate, noName.gateNote]).toEqual([true, 'Give the agent a name.'])
+    const bad = buildStep(2, { draft: draftOf({ handle: 'x' }), set, t })
+    expect(bad.gate).toBe(true)
+    expect(bad.props.fields.find(f => f.key === 'handle').error).toMatch(/^A handle starts/)
+  })
+
+  it('appends " 2" to a name that is taken, and moves a derived handle with it', () => {
+    const agents = [{ handle: 'question-agent', meta: { short: 'Question Agent' } }]
+    const r = resolve(draftOf({}, { agents }), t)
+    expect(finalIdentity(r, agents)).toEqual({
+      name: 'Question Agent 2',
+      handle: 'question-agent-2',
+    })
+    const typed = resolve(draftOf({ handle: 'qa' }, { agents }), t)
+    expect(finalIdentity(typed, agents)).toEqual({ name: 'Question Agent 2', handle: 'qa' })
+  })
+})
+
+describe('execution', () => {
+  it('gates until a provider and a model are chosen', () => {
+    const set = vi.fn()
+    const step = d => buildStep(3, { draft: d, set, t })
+    expect(step(draftOf()).gateNote).toBe('Choose the model this agent runs.')
+    expect(step(draftOf({ providerID: '' })).gateNote).toBe(
+      'Choose the LLM provider this agent runs on.',
+    )
+    expect(step(draftOf({ model: 'mistral-medium' })).gate).toBe(false)
+  })
+
+  it('takes a picked provider’s default model', () => {
+    const d = draftOf(
+      {},
+      {
+        providers: [
+          { llmProviderID: '50', status: 'active' },
+          { llmProviderID: '51', status: 'active', config: { model: 'llama3' } },
+        ],
+      },
+    )
+    expect(pickProvider(d, '51')).toEqual({ providerID: '51', model: 'llama3' })
+    expect(pickProvider(d, '50')).toEqual({ providerID: '50', model: '' })
+  })
+
+  it('says so when no provider is switched on', () => {
+    const step = buildStep(3, { draft: draftOf({}, { providers: [] }), set: vi.fn(), t })
+    expect(step.props.notes[0]).toMatch(/^No LLM provider is switched on/)
+  })
+})
+
+describe('the system prompt', () => {
+  it('is drafted from the name, the trigger and the brief, with no limits block', () => {
+    expect(promptTemplate(t, { name: 'Case Agent', preset: 'act', brief: '' })).toBe(
+      [
+        'You are ‘Case Agent’, an agent inside this project.',
+        '',
+        'TRIGGER:',
+        '- When a case needs an action taken on it',
+        '',
+        'BEHAVIOUR:',
+        '- Prepare the action, state it in full, and carry it out only once a person confirms',
+      ].join('\n'),
+    )
+    const r = resolve(draftOf({ brief: 'Answer about grades' }), t)
+    expect(r.promptText).toContain('- Answer about grades')
+    expect(r.promptText).not.toMatch(/LIMITS/)
+  })
+
+  it('keeps an edit until it is redrafted, which folds the revision into the brief', () => {
+    const d = draftOf({ prompt: 'My own prompt', brief: 'Help', revise: 'be brief' })
+    expect(resolve(d, t).promptText).toBe('My own prompt')
+    const next = { ...d, ...redraft(d) }
+    expect(next.brief).toBe('Help be brief')
+    expect(next.revise).toBe('')
+    expect(resolve(next, t).promptText).toContain('- Help be brief')
+  })
+
+  it('toggles guardrails from the preset’s set', () => {
+    const d = draftOf()
+    const off = { ...d, ...toggleGuard(d, 'unknown') }
+    expect(resolve(off, t).guards).toEqual(['topics', 'identify'])
+    const on = { ...off, ...toggleGuard(off, 'personal') }
+    expect(resolve(on, t).guards).toEqual(['topics', 'personal', 'identify'])
+  })
+
+  it('reads its word and guardrail count, and gates on an empty prompt', () => {
+    const step = buildStep(4, { draft: draftOf(), set: vi.fn(), t })
+    expect(step.kind).toBe('draft')
+    expect(step.props.meta).toMatch(/^\d+ words · 3 guardrails$/)
+    expect(step.props.suggestions.filter(s => s.on).map(s => s.key)).toEqual([
+      'topics',
+      'unknown',
+      'identify',
+    ])
+    expect(buildStep(4, { draft: draftOf({ prompt: ' ' }), set: vi.fn(), t }).gate).toBe(true)
+  })
+})
+
+describe('topics', () => {
+  it('is one card per module, counted', () => {
+    const d = { ...draftOf(), ...toggleTopic(draftOf(), '102') }
+    const step = buildStep(5, { draft: d, set: vi.fn(), t })
+    expect(step.props.head.count).toBe('1 of 2')
+    expect(step.props.cards.map(c => [c.label, c.on])).toEqual([
+      ['Student', false],
+      ['Counselor', true],
+    ])
+    expect(step.props.cards[0].note).toBe('The Student module — its fields and its records.')
+    expect(step.props.cards.some(c => /System context/.test(c.label))).toBe(false)
+  })
+})
+
+describe('access', () => {
+  it('clamps tools to read-only in this project, read-only', () => {
+    const d = draftOf({ worksIn: 'projectRead', tools: 'writeNoConfirm' })
+    const r = resolve(d, t)
+    expect([r.toolsChoice, r.tools, r.clamped]).toEqual(['writeNoConfirm', 'read', true])
+    const tools = buildStep(6, { draft: d, set: vi.fn(), t }).props.fields.find(
+      f => f.key === 'tools',
+    )
+    expect(tools.value).toBe('read')
+    expect(tools.options.filter(o => o.disabled).map(o => o.value)).toEqual([
+      'write',
+      'writeNoConfirm',
+    ])
+    expect(tools.hint).toMatch(/^It works in this project read-only/)
+  })
+
+  it('offers only the invoker’s reach without a namespace', () => {
+    const d = draftOf({}, { namespaceID: '' })
+    const worksIn = buildStep(6, { draft: d, set: vi.fn(), t }).props.fields[0]
+    expect(worksIn.options.filter(o => !o.disabled).map(o => o.value)).toEqual(['any'])
+  })
+})
+
+describe('the create payload', () => {
+  const ready = changes =>
+    resolve(
+      draftOf({
+        model: 'mistral-medium',
+        labels: ['support', ' '],
+        ...changes,
+      }),
+      t,
+    )
+
+  it('maps every choice onto the agent', () => {
+    const r = ready({ worksIn: 'project', tools: 'write', taq: '700', topics: ['101'] })
+    const p = agentPayload(t, r, {
+      projectID: 9,
+      name: 'Question Agent',
+      handle: 'question-agent',
+      kbID: '555',
+    })
+    expect(p).toEqual({
+      projectID: '9',
+      handle: 'question-agent',
+      status: 'active',
+      labels: { support: '' },
+      meta: { short: 'Question Agent', description: 'Answer from what it knows.' },
+      behavior: {
+        systemPrompt: r.promptText,
+        guardrails: [
+          'Answer only on the topics attached to this agent; decline anything else and say why.',
+          'If the answer is not in what you have been given, say so and offer the route to a person.',
+          'Say that you are an AI agent the first time you reply in a conversation.',
+        ],
+        knowledgeBases: ['555'],
+      },
+      execution: {
+        model: { llmProviderID: '50', model: 'mistral-medium', temperature: 0.2 },
+        limits: {
+          maxIterations: 1,
+          contextWindow: 1000000,
+          outputTokens: 500,
+          timeout: '30s',
+          softLimitRatio: 0.8,
+        },
+      },
+      access: {
+        allow: [{ namespaceID: '900', moduleIDs: [] }],
+        tools: [{ group: 'usage', maxRisk: 'write' }],
+        taqs: [{ id: '700', description: 'Nightly sweep', permission: 'always' }],
+        workflows: [],
+      },
+    })
+  })
+
+  it('writes each tool level and scope', () => {
+    const access = changes =>
+      agentPayload(t, ready(changes), { projectID: 9, name: 'n', handle: 'h', kbID: '' }).access
+    expect(access({ tools: 'none' }).tools).toEqual([])
+    expect(access({ tools: 'read' }).tools).toEqual([{ group: 'usage', maxRisk: 'read' }])
+    expect(access({ tools: 'writeNoConfirm' }).tools).toEqual([
+      { group: 'usage', maxRisk: 'write', permission: 'always' },
+    ])
+    expect(access({ worksIn: 'any', tools: 'read' }).allow).toEqual([])
+    expect(access({ worksIn: 'projectRead', tools: 'write' })).toMatchObject({
+      allow: [{ namespaceID: '900', moduleIDs: [] }],
+      tools: [{ group: 'usage', maxRisk: 'read' }],
+    })
+    expect(access({ taq: '' }).taqs).toEqual([])
+  })
+
+  it('makes the knowledge base of the ticked modules', () => {
+    expect(
+      knowledgeBasePayload(t, {
+        projectID: 9,
+        namespaceID: '900',
+        handle: 'question-agent',
+        name: 'Question Agent',
+        moduleIDs: ['101', '102'],
+      }),
+    ).toEqual({
+      projectID: '9',
+      handle: 'question-agent-topics',
+      title: 'Question Agent topics',
+      context: { namespaces: [{ namespaceID: '900', moduleIDs: ['101', '102'] }] },
+    })
+  })
+})
+
+describe('applying', () => {
+  const api = () => ({
+    knowledgeBaseList: vi.fn().mockResolvedValue({ set: [] }),
+    knowledgeBaseCreate: vi.fn().mockResolvedValue({ knowledgeBaseID: '555', handle: 'x' }),
+    knowledgeBaseRead: vi
+      .fn()
+      .mockResolvedValue({ knowledgeBaseID: '555', handle: 'question-agent-topics' }),
+    knowledgeBaseUpdate: vi.fn().mockResolvedValue({ knowledgeBaseID: '555' }),
+    agentCreate: vi.fn().mockResolvedValue({ agentID: '1' }),
+  })
+  const project = { projectID: '9', config: { namespaceID: '900' } }
+
+  it('creates the knowledge base first and links it', async () => {
+    const systemAPI = api()
+    const d = draftOf({ model: 'm', topics: ['102'] })
+    const steps = applySteps(d, { project, systemAPI, t })
+    expect(steps.map(s => s.type)).toEqual(['kb', 'agent'])
+    const result = await runSteps(steps)
+    expect(result.ok).toBe(true)
+    expect(systemAPI.knowledgeBaseCreate.mock.calls[0][0]).toMatchObject({
+      projectID: '9',
+      handle: 'question-agent-topics',
+      context: { namespaces: [{ namespaceID: '900', moduleIDs: ['102'] }] },
+    })
+    expect(systemAPI.agentCreate.mock.calls[0][0].behavior.knowledgeBases).toEqual(['555'])
+  })
+
+  it('numbers a knowledge-base handle another one holds', async () => {
+    const systemAPI = api()
+    systemAPI.knowledgeBaseList.mockImplementation(async ({ handle }) => ({
+      set: handle === 'question-agent-topics' ? [{ handle }] : [],
+    }))
+    await runSteps(applySteps(draftOf({ model: 'm', topics: ['101'] }), { project, systemAPI, t }))
+    expect(systemAPI.knowledgeBaseCreate.mock.calls[0][0].handle).toBe('question-agent-topics-2')
+  })
+
+  it('makes no knowledge base with no module ticked', async () => {
+    const systemAPI = api()
+    const steps = applySteps(draftOf({ model: 'm', kbID: '555' }), { project, systemAPI, t })
+    expect(steps.map(s => s.type)).toEqual(['agent'])
+    await runSteps(steps)
+    expect(systemAPI.agentCreate.mock.calls[0][0].behavior.knowledgeBases).toEqual([])
+  })
+
+  it('reuses the knowledge base on a retry after the agent failed', async () => {
+    const systemAPI = api()
+    systemAPI.agentCreate.mockRejectedValueOnce(new Error('refused'))
+    const d = draftOf({ model: 'm', topics: ['101'] })
+    const first = await runSteps(applySteps(d, { project, systemAPI, t }))
+    expect(first.ok).toBe(false)
+    expect(first.failed.type).toBe('agent')
+
+    const rebased = flow.rebase(d, {}, first)
+    expect(rebased.kbID).toBe('555')
+    const second = await runSteps(applySteps(rebased, { project, systemAPI, t }))
+    expect(second.ok).toBe(true)
+    expect(systemAPI.knowledgeBaseCreate).toHaveBeenCalledTimes(1)
+    expect(systemAPI.knowledgeBaseUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({ knowledgeBaseID: '555', handle: 'question-agent-topics' }),
+    )
+    expect(systemAPI.agentCreate.mock.calls[1][0].behavior.knowledgeBases).toEqual(['555'])
+  })
+
+  it('leaves a draft alone when no knowledge base went through', () => {
+    const d = draftOf()
+    expect(rebaseDraft(d, { applied: [] })).toBe(d)
+  })
+})
+
+describe('the banner', () => {
+  it('reads like the design', () => {
+    expect(resultNote(t, draftOf({ model: 'mistral-medium' }))).toBe(
+      'Question Agent created · Mistral mistral-medium · 3 guardrails · active · no tools.',
+    )
+    const agents = [{ handle: 'case-agent', meta: { short: 'Case Agent' } }]
+    const d = draftOf(
+      { ...pickPreset('act'), model: 'm', guards: ['decided'], status: 'inactive' },
+      { agents },
+    )
+    expect(resultNote(t, d)).toBe(
+      'Case Agent 2 created · Mistral m · 1 guardrail · inactive · tools granted.',
+    )
+    expect(resultNote(t, draftOf({ model: 'm', guards: [] }))).toMatch(/· no guardrails ·/)
+  })
+})
+
+describe('review', () => {
+  it('has a row per decision, each going back to its step', () => {
+    const step = buildStep(7, { draft: draftOf({ model: 'm' }), set: vi.fn(), t })
+    expect(step.kind).toBe('review')
+    expect(step.props.rows.map(r => [r.key, r.step])).toEqual([
+      ['purpose', 1],
+      ['identity', 2],
+      ['description', 2],
+      ['execution', 3],
+      ['ceilings', 3],
+      ['behaviour', 4],
+      ['knowledge', 5],
+      ['access', 6],
+    ])
+    const value = key => step.props.rows.find(r => r.key === key).value
+    expect(value('identity')).toBe('Question Agent · question-agent · active')
+    expect(value('ceilings')).toBe('1 iteration · 1,000,000 tokens · 500 per reply · 30s')
+    expect(value('access')).toBe(
+      'None — answers from what it knows · every namespace the invoker can reach · TAQ: None',
+    )
+  })
+})
+
+describe('the flow', () => {
+  it('is 3.4 on Build › Agents, offered on a draft', () => {
+    expect([flow.key, flow.stage, flow.section, flow.steps.length]).toEqual([
+      '3.4',
+      'build',
+      'agents',
+      7,
+    ])
+    expect(flow.available({ editable: true })).toBe(true)
+    expect(flow.available({ editable: false })).toBe(false)
+  })
+
+  it('seeds from the project’s agents, providers, modules and TAQs', async () => {
+    const systemAPI = {
+      agentList: vi.fn().mockResolvedValue({ set: [] }),
+      llmProviderList: vi.fn().mockRejectedValue(new Error('no')),
+    }
+    const composeAPI = { moduleList: vi.fn().mockResolvedValue({ set: live().modules }) }
+    const automationAPI = { ngAutomationList: vi.fn().mockResolvedValue({ set: live().taqs }) }
+    const d = await flow.seed(
+      {
+        project: { projectID: '9', config: { namespaceID: '900' } },
+        systemAPI,
+        composeAPI,
+        automationAPI,
+      },
+      undefined,
+    )
+    expect(systemAPI.agentList).toHaveBeenCalledWith({ projectID: '9', limit: 1000 })
+    expect(automationAPI.ngAutomationList).toHaveBeenCalledWith({
+      projectID: '9',
+      disabled: 1,
+      limit: 1000,
+    })
+    expect([d.providersFailed, d.providers, d.modules.length, d.taqs.length]).toEqual([
+      true,
+      [],
+      2,
+      1,
+    ])
+  })
+})

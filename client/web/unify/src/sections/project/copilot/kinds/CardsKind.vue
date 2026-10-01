@@ -1,5 +1,18 @@
 <template>
   <div class="flex flex-col gap-3">
+    <div
+      v-if="head"
+      class="flex items-center gap-2.5 pt-3 border-t border-surface"
+      data-test-id="copilot-cards-head"
+    >
+      <span class="shrink-0 text-xs font-bold uppercase tracking-wider" :class="ACCENT">
+        {{ head.label }}
+      </span>
+      <span class="flex-1 min-w-0 text-xs text-muted-color">{{ head.note }}</span>
+      <span class="shrink-0 text-xs text-muted-color" data-test-id="copilot-cards-count">
+        {{ head.count }}
+      </span>
+    </div>
     <div class="grid gap-2 md:grid-cols-2">
       <button
         v-for="c in cards"
@@ -49,11 +62,13 @@ import AddRow from './AddRow.vue'
 // Step kind `cards`: ticked choices, each with a note and a tag; locked
 // cards cannot be switched off. With `add` ({ placeholder, label }) a row
 // under them names a choice of one's own. A tag's tone is `required`,
-// `suggested`, `neutral` or a hue name.
+// `suggested`, `neutral` or a hue name. A `head` ({ label, note, count })
+// names the group above them.
 defineProps({
   cards: { type: Array, required: true },
   note: { type: String, default: '' },
   add: { type: Object, default: null },
+  head: { type: Object, default: null },
 })
 
 defineEmits(['toggle', 'add'])
@@ -62,6 +77,7 @@ const { CPill } = components
 
 const ON = [hue('purple').bg, hue('purple').ring].join(' ')
 const BOX_ON = hue('purple').solid
+const ACCENT = hue('purple').text
 
 const TONES = { required: 'red', suggested: 'purple', neutral: 'neutral' }
 </script>

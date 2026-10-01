@@ -569,6 +569,8 @@ console:
     applyFailed: The co-pilot could not apply every change
     applyPartial: 'Applied: {applied}. Stopped at: {failed}. Nothing after it was tried, and your choices are kept.'
     applyNone: 'Nothing was applied. Stopped at: {failed}. Your choices are kept.'
+    fields:
+      modelFallback: The provider's list of models could not be read, or is empty — type the model's name as the provider spells it.
     # Flow 1.1, Project roles and members.
     roles:
       applyLabel: Apply to the project
@@ -775,6 +777,312 @@ console:
           plain: Each new module appears in the data layer with the fields listed here, ready to be used by pages, automations and agents. Nothing is published — this is the draft version's data layer, not the live one.
           plainExtra: Anything you disagree with afterwards is an ordinary edit on the Data Layer page.
           technical: Creates each new module, one call at a time; then saves the new modules whose relations point at other new modules with those modules' IDs; then reads each ticked existing module afresh and saves it with your type changes and new fields — existing fields are never removed here. If a call fails the co-pilot stops there and says what went through, and a retry does not create anything twice. The first new module, or else the first updated one, opens afterwards.
+    # Flow 3.4, Agents.
+    agents:
+      applyLabel: Create the agent
+      steps:
+        purpose:
+          label: Purpose
+          subtitle: What the agent is for
+          title: What is this agent for?
+          blurb: An agent is a think–act loop with a ceiling on it. What it is for decides how many cycles it needs, which tools it may hold, and whether a person has to confirm anything — pick the closest fit and adjust afterwards.
+        identity:
+          label: Identity
+          subtitle: Name, handle and status
+          title: Name it
+          blurb: The handle is what automations, chatbots and the API call this agent by, so it should not change once something references it.
+        execution:
+          label: Execution
+          subtitle: Provider, model and ceilings
+          title: Provider, model and ceilings
+          blurb: "Every LLM provider that is switched on for this {'@'}Human instance is offered, and its models are read from the provider itself. The four ceilings below are what stop a loop becoming an invoice."
+        behaviour:
+          label: Behaviour
+          subtitle: The system prompt and its guardrails
+          title: The system prompt
+          blurb: Drafted from your brief and sent to the model at the start of every conversation. The guardrails you pick below are sent with it as rules the agent may not break — each one a line you can read.
+        knowledge:
+          label: Knowledge
+          subtitle: What it knows about
+          title: What it knows
+          blurb: Topics give the agent domain context and schema awareness. Without one it answers from the prompt alone — which is right for an announcement and wrong for anything that has to be accurate.
+        access:
+          label: Access
+          subtitle: What it may reach and call
+          title: What it may reach
+          blurb: A tool only ever does what the person invoking the agent is already allowed to do, so granting one never widens access. What it does widen is the number of ways a mistake can be made.
+        review:
+          label: Review
+          subtitle: Create the agent
+          title: Create the agent
+          blurb: On confirmation the agent is created in Build › Agents with this configuration. Nothing runs until something invokes it, and an inactive agent refuses to run at all.
+      presets:
+        answer:
+          label: Answer from what it knows
+          note: One think–act cycle and no tools. It answers from its prompt and its topics, and can look nothing up.
+          name: Question Agent
+          trigger: When someone asks a question in chat
+          act: Answer from the topics attached to you, in two or three sentences
+        lookup:
+          label: Look things up, then answer
+          note: Read-only tools over this project's data. It can find a record and cite it, and never writes.
+          name: Lookup Agent
+          trigger: When someone asks about a specific record
+          act: Find the record, state what it says, and name the reference you used
+        act:
+          label: Act on records under oversight
+          note: Read and write tools with a confirmation step, so anything material is proposed rather than done.
+          name: Case Agent
+          trigger: When a case needs an action taken on it
+          act: Prepare the action, state it in full, and carry it out only once a person confirms
+        routine:
+          label: Run a routine, unattended
+          note: Driven by a TAQ or a chatbot rather than a person typing, so its writes run without a confirmation step.
+          name: Routine Agent
+          trigger: When the system invokes you from an automation
+          act: Complete the routine, then report what you did in one line
+      guards:
+        topics:
+          label: Stay on the attached topics
+          note: Anything outside them is declined rather than guessed at.
+          line: Answer only on the topics attached to this agent; decline anything else and say why.
+        unknown:
+          label: Say when you do not know
+          note: The single guardrail that prevents most invented answers.
+          line: If the answer is not in what you have been given, say so and offer the route to a person.
+        decided:
+          label: Never state an outcome as decided
+          note: It may explain a decision; it may not make one.
+          line: Never present an outcome as final. State what the record shows and who confirmed it.
+        irreversible:
+          label: Ask before anything irreversible
+          note: A write, a send or a payment is proposed, not done.
+          line: Before any action that cannot be undone, say what you are about to do and wait for confirmation.
+        personal:
+          label: Do not repeat personal data
+          note: Records are referenced, not read back.
+          line: Refer to records by their reference; do not repeat names, addresses or identifiers back.
+        identify:
+          label: Name yourself as an agent
+          note: Art. 50 transparency, in one line.
+          line: Say that you are an AI agent the first time you reply in a conversation.
+      prompt:
+        label: Your brief
+        presets: What this agent is for
+        placeholder: e.g. Answer a recipient's questions about a notification they received, look the record up, and never state the decision as final
+        template:
+          intro: You are ‘{name}’, an agent inside this project.
+          trigger: 'TRIGGER:'
+          behaviour: 'BEHAVIOUR:'
+      identity:
+        nameRequired: Give the agent a name.
+        name:
+          label: Name
+          placeholder: A short, human-readable name
+          hint: Shown in Build › Agents and in the agent sidebar.
+        handle:
+          label: Handle
+          placeholder: letters, digits, dashes
+          hint: Unique per project. Used for programmatic access.
+          required: Give the agent a handle.
+          invalid: A handle starts with a letter, ends with a letter or a digit, and holds only letters, digits, dashes, underscores and dots — at least two characters.
+          taken: Another agent of this project already has this handle.
+        description:
+          label: Description
+          placeholder: What this agent does
+          hint: Visible to the people who interact with it — write it for them, not for you.
+        status:
+          label: Status
+          active: Active
+          inactive: Inactive
+          hint: Only active agents can be invoked. Inactive keeps the configuration and refuses to run.
+        labels:
+          label: Labels
+          placeholder: Type a label and press Enter
+          hint: Used to group agents. One is enough to start; more can be added in the agent editor.
+      execution:
+        providerRequired: Choose the LLM provider this agent runs on.
+        modelRequired: Choose the model this agent runs.
+        iterationCount: '{count} iteration | {count} iterations'
+        providersFailed: The LLM providers of this instance could not be read, so none can be offered. Close the co-pilot and open it again to retry.
+        noProviders: "No LLM provider is switched on for this {'@'}Human instance, so this agent has nothing to run on yet. An administrator adds and switches on providers in the admin area, under LLM providers."
+        temperatures:
+          deterministic: '{n} · deterministic'
+          precise: '{n} · precise'
+          balanced: '{n} · balanced'
+          creative: '{n} · creative'
+        provider:
+          label: LLM provider
+          placeholder: Choose a provider
+          none: No provider is switched on
+          hint: The provider to use for this agent.
+        model:
+          label: Model
+          placeholder: Choose a model
+          hint: The specific model to use from the selected provider.
+        temperature:
+          label: Temperature
+          hint: Lower is more repeatable. Anything that has to be auditable belongs below 0.3.
+        iterations:
+          label: Max iterations
+          hint: Think–act cycles before the agent stops. Each one may include a model call and tool executions.
+        contextWindow:
+          label: Token limit
+          hint: Tokens allowed across the conversation. The agent stops when it is exceeded.
+        outputTokens:
+          label: Agent response limit
+          hint: Tokens the agent may generate in a single reply.
+        timeout:
+          label: Timeout
+          hint: Maximum duration for the whole execution.
+      behaviour:
+        head: '{name} · system prompt'
+        words: 'No words | 1 word | {count} words'
+        guardrails: '1 guardrail | {count} guardrails'
+        noGuardrails: no guardrails
+        textLabel: The system prompt
+        note: "The guardrails are not written into the prompt above: {'@'}Human sends them after it, on every conversation, under a heading that tells the model they cannot be overridden."
+        suggestions: Guardrails the co-pilot suggests
+        add: Add
+        remove: Remove
+        revise: Not quite right?
+        revisePlaceholder: e.g. keep answers to one paragraph, always name the record you used
+        redraft: Redraft with this
+        promptRequired: The system prompt cannot be empty — write one, or redraft it from the brief.
+      knowledge:
+        head: Topics
+        headNote: Attached from this project's data layer.
+        count: '{n} of {total}'
+        moduleNote: The {name} module — its fields and its records.
+        noModules: This project version has no modules yet, so there are no topics to attach.
+        systemContext: "Platform context — the data model and what this project can do — is added by {'@'}Human itself whenever the agent is granted tools, so it is not a choice here."
+      access:
+        worksIn:
+          label: Works in
+          any: Every namespace the invoker can reach
+          project: This project only
+          projectRead: This project, read-only
+          hint: Every tool this agent uses is confined to what is chosen here.
+          noNamespace: This project version has no data namespace yet, so the agent can only be confined to what its invoker can reach.
+        tools:
+          label: Tools
+          none: None — answers from what it knows
+          read: Read-only — may look records up
+          write: Read and write, with confirmation
+          writeNoConfirm: Read and write, no confirmation
+          hint: It cannot look anything up or change anything until you give it a tool.
+          clamped: It works in this project read-only, so its tools are capped at read-only.
+          confirmation: A confirmation step only works while a person is running the agent — in a TAQ or chatbot run, a write that needs confirmation is refused.
+        taqs:
+          label: TAQs
+          none: None
+          hint: The TAQ this agent may run. It is granted without a confirmation step, so a run nobody is watching is not refused.
+          empty: This project has no TAQs yet.
+        workflows: Workflows cannot be granted here yet, because they do not belong to a project. Grant one in the agent editor.
+      review:
+        purpose: Purpose
+        identity: Name and handle
+        description: Description
+        execution: Execution
+        ceilings: Ceilings
+        behaviour: Behaviour
+        knowledge: Knowledge
+        access: Access
+        status:
+          active: active
+          inactive: inactive
+        values:
+          notStated: Not stated
+          noProvider: No provider chosen
+          noModel: No model chosen
+          temperature: temperature {n}
+          tokens: '{n} tokens'
+          perReply: '{n} per reply'
+          prompt: '{n}-word prompt'
+          noGuardrails: no guardrails
+          noTopics: No topics attached
+          taq: 'TAQ: {name}'
+          none: None
+      kb:
+        title: '{name} topics'
+      apply:
+        kb: Create the knowledge base of {name}'s topics
+        agent: Create the agent {name}
+      result:
+        created: '{name} created'
+        guardrails: '1 guardrail | {count} guardrails'
+        noGuardrails: no guardrails
+        active: active
+        inactive: inactive
+        noTools: no tools.
+        tools: tools granted.
+      why:
+        purpose:
+          title: Why the purpose sets the ceilings
+          plain: An agent that answers from what it knows needs one cycle; an agent that looks things up needs several, and each one costs a model call. Setting the purpose first means the iteration, token and timeout ceilings are chosen against a job rather than guessed.
+          plainExtra: The brief is also what the co-pilot writes the system prompt from — a sentence in your own words beats any preset.
+          technical: The preset seeds the iteration ceiling, the temperature, the timeout, the tool grant, the starting guardrails and — for the two presets that act — the project's first TAQ. The brief is carried into the system prompt draft and becomes the agent's description unless you write another.
+        identity:
+          title: Why the description is not decoration
+          plain: The description is what a person sees before they decide whether to trust this agent with a question. An agent described as “General Chat Agent” tells them nothing, so they will either over-trust it or avoid it.
+          plainExtra: For a high-risk system it is also the plain-language part of the Art. 13 disclosure — the same sentence does both jobs.
+          technical: Writes the name and description to the agent's meta, and its handle, status and labels. The handle must start with a letter and is checked here against the project's other agents; when the name is already taken at creation, " 2" is appended and a handle that follows the name follows it.
+        execution:
+          title: Why four ceilings instead of one
+          plain: Each ceiling catches a different failure. Iterations catch a loop, the token limit catches a conversation that will not end, the response limit catches an answer nobody will read, and the timeout catches a tool that never returns.
+          plainExtra: A ceiling that is never reached costs nothing. A missing one costs whatever the provider charges.
+          technical: Writes the provider and model, the temperature, and the limits maxIterations, contextWindow (the token limit), outputTokens (the response limit) and timeout, with a soft limit at 80 percent. Exceeding a limit stops the execution and records the reason on the run.
+        behaviour:
+          title: Why a guardrail belongs in two places
+          plain: The prompt is where the agent is told what it may do; it is not where that is enforced. A prompt line stops a well-behaved model, and a runtime enforcement stops the rest — anything that must not happen needs both.
+          plainExtra: Writing the guardrails as lines you can read is the point — a limit nobody can quote is a limit nobody can check.
+          technical: "Writes the system prompt as it reads above, and each guardrail you picked as one line of the agent's guardrails. {'@'}Human appends the guardrails to the system prompt on every run, under SYSTEM RULES — NON-NEGOTIABLE. Redraft adds your correction to the brief and drafts the prompt again from the template, replacing any edits made to it."
+        knowledge:
+          title: Why a topic is not the same as a tool
+          plain: A topic tells the agent what exists and how it is shaped; a tool lets it go and read a record. An agent with topics and no tools can explain your data model and cannot tell you what is in it — which is often exactly what you want.
+          plainExtra: Topics can be changed later in the agent editor, where they appear as a knowledge base.
+          technical: The ticked modules become one knowledge base of this project, named after the agent, whose context is this version's namespace and those modules; the agent is linked to it. With no module ticked, no knowledge base is created.
+        access:
+          title: Why “no wider access” is not the same as “no risk”
+          plain: The permission boundary is the invoker's, so an agent cannot reach what its user could not. But it can reach all of it faster, in more places, and without the pause a person takes — which is why the write grant is the one worth arguing about.
+          plainExtra: The confirmation step is the cheapest control here — it keeps the speed for everything reversible and takes it away only where it matters.
+          technical: Writes the agent's scope (none, or this version's namespace), one tool grant over the data-and-execution group capped at read or write — with writes run without asking only for the last level — and the TAQ it may run. Every tool call runs under the invoker's permissions.
+        review:
+          title: What creating does
+          plain: The agent appears in Build › Agents with its prompt, guardrails, ceilings and grants intact. It belongs to this draft version of the project, like everything else built here.
+          plainExtra: Everything here stays editable in the agent editor — this flow is about getting the shape and the limits right before anything can call it.
+          technical: Creates the knowledge base of the ticked modules first, if there are any, then the agent in this project version with everything above. If a call fails the co-pilot stops there and says what went through; a retry reuses the knowledge base already made instead of making a second one.
+  agents:
+    new: New agent
+    agent: Agent
+    newName: Agent {n}
+    count: 'No agents | 1 agent | {count} agents'
+    activeCount: '{count} active'
+    empty: No agents yet.
+    noDescription: No description yet.
+    loadFailed: The agents of this project version could not be loaded
+    createFailed: The agent could not be created
+    openEditor: Opens in the agent editor, in a new tab
+    invocable: Invocable
+    notInvocable: Not invocable
+    guardrails: '1 guardrail | {count} guardrails'
+    noGuardrails: No guardrails set
+    tools: tools granted
+    noTools: no tool grants
+    status:
+      active: Active
+      inactive: Inactive
+    missing:
+      lead: 'Not invocable: {reasons}'
+      inactive: It is inactive.
+      provider: It names no LLM provider, and the instance does not have exactly one active provider to fall back on.
+      model: It names no model, and its provider names no default model.
+    columns:
+      agent: Agent
+      status: Status
+      invocable: Invocable
+      guardrails: Guardrails
+      tools: Tools
   dataLayer:
     new: New module
     module: Module

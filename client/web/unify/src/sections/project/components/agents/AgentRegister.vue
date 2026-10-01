@@ -1,0 +1,310 @@
+<template>
+  <div class="p-5 flex flex-col gap-4" data-test-id="ag-register">
+    <SectionLead :text="lead">
+      <span
+        v-if="!loading && !failed"
+        class="text-xs text-muted-color whitespace-nowrap"
+        data-test-id="ag-counts"
+      >
+        {{ countsLabel }}
+      </span>
+    </SectionLead>
+
+    <div
+      v-if="editable && !loading && !failed && (agents.length || copilotOffered)"
+      class="flex items-center gap-2"
+      data-test-id="ag-toolbar"
+    >
+      <Button
+        v-if="agents.length"
+        :label="$t('project.console.agents.new')"
+        icon="pi pi-plus"
+        size="small"
+        :loading="creating"
+        data-test-id="ag-new"
+        @click="createAgent"
+      />
+      <span class="contents" data-test-id="ag-copilot">
+        <CopilotLauncher :flow="FLOW" :project="project" :editable="editable" />
+      </span>
+    </div>
+
+    <CopilotBanner :flow="FLOW" :project="project" />
+
+    <CCardGrid v-if="loading" loading />
+
+    <CEmptyState v-else-if="failed" data-test-id="ag-failed">
+      {{ $t('project.console.agents.loadFailed') }}
+    </CEmptyState>
+
+    <CEmptyState v-else-if="!agents.length" data-test-id="ag-empty">
+      <div class="flex flex-col items-center gap-3">
+        <span>{{ $t('project.console.agents.empty') }}</span>
+        <Button
+          v-if="editable"
+          :label="$t('project.console.agents.new')"
+          icon="pi pi-plus"
+          size="small"
+          :loading="creating"
+          data-test-id="ag-new"
+          @click="createAgent"
+        />
+      </div>
+    </CEmptyState>
+
+    <div
+      v-else-if="view === 'list'"
+      class="bg-surface border border-surface rounded-xl overflow-hidden"
+    >
+      <DataTable
+        :value="rows"
+        data-key="agentID"
+        row-hover
+        :row-class="() => 'cursor-pointer'"
+        data-test-id="ag-table"
+        @row-click="openEditor($event.data)"
+      >
+        <Column :header="$t('project.console.agents.columns.agent')">
+          <template #body="{ data: a }">
+            <div class="flex items-center gap-3 min-w-0" :data-test-id="`ag-row-${a.agentID}`">
+              <span
+                class="w-8 h-8 rounded-lg grid place-items-center shrink-0"
+                :class="tileOf(a.facts)"
+              >
+                <i :class="ICON" />
+              </span>
+              <div class="min-w-0">
+                <div class="text-sm font-semibold text-color truncate">{{ a.facts.name }}</div>
+                <div class="text-xs text-muted-color truncate">
+                  {{ a.facts.description || $t('project.console.agents.noDescription') }}
+                </div>
+              </div>
+            </div>
+          </template>
+        </Column>
+        <Column :header="$t('project.console.agents.columns.status')">
+          <template #body="{ data: a }">
+            <CPill :tone="a.facts.active ? 'green' : 'neutral'">{{ statusOf(a.facts) }}</CPill>
+          </template>
+        </Column>
+        <Column :header="$t('project.console.agents.columns.invocable')">
+          <template #body="{ data: a }">
+            <CPill
+              v-tooltip.bottom="missingOf(a.facts)"
+              variant="outline"
+              :tone="a.facts.invocable ? 'violet' : 'plain'"
+            >
+              {{ invocableOf(a.facts) }}
+            </CPill>
+          </template>
+        </Column>
+        <Column :header="$t('project.console.agents.columns.guardrails')">
+          <template #body="{ data: a }">
+            <span class="text-sm text-color whitespace-nowrap">{{ guardrailsOf(a.facts) }}</span>
+          </template>
+        </Column>
+        <Column :header="$t('project.console.agents.columns.tools')">
+          <template #body="{ data: a }">
+            <span class="text-sm text-color whitespace-nowrap">{{ toolsOf(a.facts) }}</span>
+          </template>
+        </Column>
+      </DataTable>
+    </div>
+
+    <CCardGrid v-else data-test-id="ag-grid">
+      <CCard
+        v-for="a in rows"
+        :key="a.agentID"
+        :icon="ICON"
+        :hue="a.facts.active ? 'violet' : 'gray'"
+        :subtitle="$t('project.console.agents.agent')"
+        :lines="3"
+        clickable
+        :data-test-id="`ag-card-${a.agentID}`"
+        @click="openEditor(a)"
+      >
+        <template #title>
+          <span data-test-id="ag-card-name">{{ a.facts.name }}</span>
+        </template>
+        <template #aside>
+          <CPill :tone="a.facts.active ? 'green' : 'neutral'" data-test-id="ag-card-status">
+            {{ statusOf(a.facts) }}
+          </CPill>
+        </template>
+        <span data-test-id="ag-card-description">
+          {{ a.facts.description || $t('project.console.agents.noDescription') }}
+        </span>
+        <template #chips>
+          <CPill
+            v-tooltip.bottom="missingOf(a.facts)"
+            variant="outline"
+            :tone="a.facts.invocable ? 'violet' : 'plain'"
+            data-test-id="ag-card-invocable"
+          >
+            {{ invocableOf(a.facts) }}
+          </CPill>
+          <CPill variant="outline" data-test-id="ag-card-version">{{ versionChip }}</CPill>
+        </template>
+        <template #footer>
+          <span class="flex-1 min-w-0 truncate" data-test-id="ag-card-meta">
+            {{ guardrailsOf(a.facts) }} · {{ toolsOf(a.facts) }}
+          </span>
+          <i
+            v-tooltip.bottom="$t('project.console.agents.openEditor')"
+            class="pi pi-external-link text-xs"
+            :aria-label="$t('project.console.agents.openEditor')"
+            data-test-id="ag-card-open"
+          />
+        </template>
+      </CCard>
+    </CCardGrid>
+  </div>
+</template>
+
+<script setup>
+import { components, hue } from '@planetcrust/human-vue'
+import { computed, inject, onMounted, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
+import { agentFacts, newAgentPayload, nextAgentNumber, sortAgents } from '../../config/agents'
+import CopilotBanner from '../../copilot/CopilotBanner.vue'
+import CopilotLauncher from '../../copilot/CopilotLauncher.vue'
+import { flowByKey } from '../../copilot/flows'
+import { toVersion } from '../../stores/console'
+import { useCopilotStore } from '../../stores/copilot'
+import SectionLead from '../shared/SectionLead.vue'
+
+// Build › Agents: the agents of the shown version as cards or a list, each
+// with its status, whether it can be invoked, its guardrails and its tool
+// grants. One opens in the agent editor in a new tab. On the draft, New
+// agent adds an inactive "Agent N", and the co-pilot (flow 3.4) builds a
+// configured one; the list is read again after each co-pilot apply.
+const props = defineProps({
+  project: { type: Object, required: true },
+  editable: { type: Boolean, default: false },
+  lead: { type: String, default: '' },
+  view: { type: String, default: 'cards' },
+})
+
+defineOptions({ inheritAttrs: false })
+
+const FLOW = '3.4'
+const ICON = 'pi pi-microchip-ai'
+
+const { CCard, CCardGrid, CEmptyState, CPill } = components
+const { t } = useI18n()
+const router = useRouter()
+const $SystemAPI = inject('$SystemAPI')
+const $toast = inject('$toast', null)
+
+const agents = ref([])
+const providers = ref([])
+const loading = ref(true)
+const failed = ref(false)
+const creating = ref(false)
+
+const projectID = computed(() => String(props.project.projectID))
+
+const rows = computed(() =>
+  agents.value.map(a => ({
+    agentID: String(a.agentID),
+    facts: agentFacts(a, providers.value),
+  })),
+)
+
+const versionChip = computed(() => {
+  const v = toVersion(props.project)
+  const state =
+    v.state === 'active'
+      ? t('project.console.version.current')
+      : t(`project.console.version.${v.state}`)
+  return `${v.label} · ${state}`
+})
+
+const countsLabel = computed(() => {
+  const n = agents.value.length
+  const active = rows.value.filter(r => r.facts.active).length
+  return [
+    t('project.console.agents.count', { count: n }, n),
+    t('project.console.agents.activeCount', { count: active }),
+  ].join(' · ')
+})
+
+const tileOf = facts => hue(facts.active ? 'violet' : 'gray').solid
+
+const statusOf = facts =>
+  facts.active
+    ? t('project.console.agents.status.active')
+    : t('project.console.agents.status.inactive')
+
+const invocableOf = facts =>
+  facts.invocable ? t('project.console.agents.invocable') : t('project.console.agents.notInvocable')
+
+const missingOf = facts =>
+  facts.missing.length
+    ? t('project.console.agents.missing.lead', {
+        reasons: facts.missing.map(m => t(`project.console.agents.missing.${m}`)).join(' '),
+      })
+    : undefined
+
+const guardrailsOf = facts =>
+  facts.guardrails
+    ? t('project.console.agents.guardrails', { count: facts.guardrails }, facts.guardrails)
+    : t('project.console.agents.noGuardrails')
+
+const toolsOf = facts =>
+  facts.tools ? t('project.console.agents.tools') : t('project.console.agents.noTools')
+
+const load = async () => {
+  loading.value = true
+  failed.value = false
+  try {
+    const [list, active] = await Promise.all([
+      $SystemAPI.agentList({ projectID: projectID.value, limit: 1000 }),
+      $SystemAPI.llmProviderList({ status: 'active' }).catch(() => ({ set: [] })),
+    ])
+    agents.value = sortAgents(list?.set || [])
+    providers.value = (active?.set || []).filter(p => !p.deletedAt && p.status === 'active')
+  } catch (err) {
+    failed.value = true
+    $toast?.toastErrorHandler(t('project.console.agents.loadFailed'))(err)
+  } finally {
+    loading.value = false
+  }
+}
+
+onMounted(load)
+
+const copilot = useCopilotStore()
+
+const copilotOffered = computed(
+  () => !!flowByKey(FLOW)?.available({ project: props.project, editable: props.editable }),
+)
+
+watch(
+  () => copilot.applying,
+  (now, was) => {
+    if (was && !now) load()
+  },
+)
+
+const openEditor = a => {
+  const { href } = router.resolve({ name: 'agentic.edit', params: { agentID: a.agentID } })
+  window.open(href, '_blank')
+}
+
+const createAgent = async () => {
+  if (creating.value) return
+  creating.value = true
+  try {
+    const nameOf = n => t('project.console.agents.newName', { n })
+    const name = nameOf(nextAgentNumber(agents.value, nameOf))
+    const payload = newAgentPayload({ projectID: projectID.value, name, agents: agents.value })
+    agents.value = [...agents.value, await $SystemAPI.agentCreate(payload)]
+  } catch (err) {
+    $toast?.toastErrorHandler(t('project.console.agents.createFailed'))(err)
+  } finally {
+    creating.value = false
+  }
+}
+</script>

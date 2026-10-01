@@ -242,6 +242,8 @@ import { useConsoleStore } from '../stores/console'
 import { useCopilotStore } from '../stores/copilot'
 import { neighboursOf } from './flows'
 import CardsKind from './kinds/CardsKind.vue'
+import DraftKind from './kinds/DraftKind.vue'
+import FieldsKind from './kinds/FieldsKind.vue'
 import PermMatrixKind from './kinds/PermMatrixKind.vue'
 import PromptKind from './kinds/PromptKind.vue'
 import ReviewKind from './kinds/ReviewKind.vue'
@@ -263,6 +265,8 @@ const KINDS = {
   prompt: PromptKind,
   rows: RowsKind,
   review: ReviewKind,
+  fields: FieldsKind,
+  draft: DraftKind,
 }
 
 const PT = {
@@ -288,6 +292,8 @@ const route = useRoute()
 const router = useRouter()
 const $toast = inject('$toast', null)
 const $ComposeAPI = inject('$ComposeAPI', null)
+const $SystemAPI = inject('$SystemAPI', null)
+const $AutomationAPI = inject('$AutomationAPI', null)
 const copilot = useCopilotStore()
 const consoleStore = useConsoleStore()
 const roleText = useRoleText()
@@ -331,6 +337,8 @@ const applyContext = () => ({
   project: props.project,
   consoleStore,
   composeAPI: $ComposeAPI,
+  systemAPI: $SystemAPI,
+  automationAPI: $AutomationAPI,
   t,
   words,
   openRecord: id => router.push({ query: { ...route.query, record: id } }),

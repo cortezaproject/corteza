@@ -1,0 +1,133 @@
+import { describe, expect, it } from 'vitest'
+import {
+  agentFacts,
+  grantsTools,
+  guardrailCount,
+  handleTaken,
+  isValidHandle,
+  missingForInvocation,
+  newAgentPayload,
+  nextAgentNumber,
+  slugOf,
+  sortAgents,
+  uniqueHandle,
+} from './agents'
+
+const MISTRAL = { llmProviderID: '50', status: 'active', config: { model: '' } }
+const OLLAMA = { llmProviderID: '51', status: 'active', config: { model: 'llama3' } }
+
+const agent = (extra = {}) => ({
+  agentID: '1',
+  handle: 'question-agent',
+  status: 'active',
+  meta: { short: 'Question Agent', description: 'Answers questions' },
+  behavior: { guardrails: [] },
+  execution: { model: { llmProviderID: '50', model: 'mistral-medium' } },
+  access: { tools: [] },
+  ...extra,
+})
+
+describe('invocable', () => {
+  it('is active, with a provider and a model', () => {
+    expect(missingForInvocation(agent(), [MISTRAL])).toEqual([])
+  })
+
+  it('names what is missing, in order', () => {
+    const bare = agent({
+      status: 'inactive',
+      execution: { model: { llmProviderID: '0', model: '' } },
+    })
+    expect(missingForInvocation(bare, [MISTRAL, OLLAMA])).toEqual(['inactive', 'provider', 'model'])
+  })
+
+  it('falls back on the only active provider, and on its default model', () => {
+    const unnamed = agent({ execution: { model: { llmProviderID: '0', model: '' } } })
+    expect(missingForInvocation(unnamed, [MISTRAL])).toEqual(['model'])
+    expect(missingForInvocation(unnamed, [OLLAMA])).toEqual([])
+    expect(missingForInvocation(unnamed, [])).toEqual(['provider', 'model'])
+  })
+
+  it('takes a named provider it cannot see at its word', () => {
+    const named = agent({ execution: { model: { llmProviderID: '77', model: 'x' } } })
+    expect(missingForInvocation(named, [])).toEqual([])
+  })
+})
+
+describe('card facts', () => {
+  it('counts guardrails that say something', () => {
+    expect(guardrailCount(agent({ behavior: { guardrails: ['a', ' ', '', 'b'] } }))).toBe(2)
+    expect(guardrailCount({})).toBe(0)
+  })
+
+  it('counts a tool grant unless it refuses', () => {
+    expect(grantsTools(agent())).toBe(false)
+    expect(grantsTools(agent({ access: { tools: [{ name: 'x', permission: 'deny' }] } }))).toBe(
+      false,
+    )
+    expect(grantsTools(agent({ access: { tools: [{ group: 'usage', maxRisk: 'read' }] } }))).toBe(
+      true,
+    )
+  })
+
+  it('reads one agent for a card', () => {
+    expect(agentFacts(agent({ behavior: { guardrails: ['x'] } }), [MISTRAL])).toEqual({
+      name: 'Question Agent',
+      description: 'Answers questions',
+      active: true,
+      invocable: true,
+      missing: [],
+      guardrails: 1,
+      tools: false,
+    })
+    expect(agentFacts({ handle: 'h', status: 'inactive' }).name).toBe('h')
+  })
+
+  it('sorts by creation', () => {
+    const list = [{ agentID: '30' }, { agentID: '100' }, { agentID: '4' }]
+    expect(sortAgents(list).map(a => a.agentID)).toEqual(['4', '30', '100'])
+  })
+})
+
+describe('handles', () => {
+  it('accepts what the server accepts', () => {
+    expect(['ab', 'a-b', 'a.b_c9', 'Agent-1'].every(isValidHandle)).toBe(true)
+    expect(['a', '1ab', 'ab-', '-ab', 'a b', ''].some(isValidHandle)).toBe(false)
+  })
+
+  it('makes a handle from a name', () => {
+    expect(slugOf('Question Agent')).toBe('question-agent')
+    expect(slugOf('  Case — Agent!  ')).toBe('case-agent')
+    expect(slugOf('42 things')).toBe('agent-42-things')
+    expect(slugOf('Q')).toBe('agent-q')
+    expect(slugOf('!!')).toBe('agent')
+    expect(isValidHandle(slugOf('Agent 7'))).toBe(true)
+  })
+
+  it('numbers a handle another agent holds, ignoring case', () => {
+    const agents = [{ handle: 'Agent-1' }, { handle: 'agent-1-2' }]
+    expect(handleTaken('agent-1', agents)).toBe(true)
+    expect(uniqueHandle('agent-1', agents)).toBe('agent-1-3')
+    expect(uniqueHandle('agent-2', agents)).toBe('agent-2')
+  })
+})
+
+describe('New agent', () => {
+  it('takes the next free number', () => {
+    const nameOf = n => `Agent ${n}`
+    expect(nextAgentNumber([], nameOf)).toBe(1)
+    expect(
+      nextAgentNumber([{ meta: { short: 'Agent 1' } }, { meta: { short: 'agent 3' } }], nameOf),
+    ).toBe(2)
+  })
+
+  it('creates an inactive agent with no description', () => {
+    expect(
+      newAgentPayload({ projectID: 9, name: 'Agent 2', agents: [{ handle: 'agent-2' }] }),
+    ).toEqual({
+      projectID: '9',
+      handle: 'agent-2-2',
+      status: 'inactive',
+      meta: { short: 'Agent 2' },
+    })
+  })
+})
