@@ -48,7 +48,7 @@
 <script setup>
 import { inject, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { hue } from '../../config/palette'
+import { hue } from '@planetcrust/human-vue'
 import { initials } from '../../config/projectRoles'
 
 // Search over the system's people by name or email: the first five active

@@ -22,9 +22,7 @@
       </template>
     </RegisterToolbar>
 
-    <div v-if="loading" class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-      <div v-for="n in 3" :key="n" class="h-44 rounded-xl bg-emphasis animate-pulse" />
-    </div>
+    <CCardGrid v-if="loading" loading />
 
     <CEmptyState v-else-if="!shown.length" data-test-id="sdr-empty">
       {{
@@ -99,53 +97,48 @@
       </DataTable>
     </div>
 
-    <div v-else class="grid gap-4 md:grid-cols-2 xl:grid-cols-3" data-test-id="sdr-grid">
-      <button
+    <CCardGrid v-else data-test-id="sdr-grid">
+      <CCard
         v-for="e in shown"
         :key="e.id"
-        type="button"
-        class="text-left bg-surface border border-surface rounded-xl p-4 flex flex-col gap-3 transition-shadow hover:shadow-md"
+        :title="e.name || $t('project.console.sensitiveData.untitled')"
+        :title-lines="2"
+        :subtitle="label('categories', e.category)"
+        :icon="categoryIcon(e.category)"
+        hue="teal"
+        tile="soft"
+        :meta="footLine(e)"
+        clickable
         :data-test-id="`sdr-card-${e.id}`"
         @click="open(e.id)"
       >
-        <div class="flex items-start gap-3">
-          <span
-            class="w-10 h-10 rounded-lg grid place-items-center shrink-0 text-lg"
-            :class="categoryTile"
-          >
-            <i :class="categoryIcon(e.category)" />
-          </span>
-          <div class="flex-1 min-w-0">
-            <div class="text-base font-semibold leading-tight text-color line-clamp-2">
-              {{ e.name || $t('project.console.sensitiveData.untitled') }}
-            </div>
-            <div class="text-xs text-muted-color mt-0.5">{{ label('categories', e.category) }}</div>
-          </div>
+        <template #aside>
           <StatusPill v-if="e.level" :tone="LEVEL_TONE[e.level]" data-test-id="sdr-card-level">
             {{ label('levels', e.level) }}
           </StatusPill>
-        </div>
-        <p class="flex-1 text-sm text-muted-color leading-relaxed line-clamp-3">
-          {{ e.description || $t('project.console.sensitiveData.noDescription') }}
-        </p>
-        <div class="flex items-center gap-2 flex-wrap">
-          <InfoPill icon="pi pi-users">
+        </template>
+        {{ e.description || $t('project.console.sensitiveData.noDescription') }}
+        <template #chips>
+          <CPill variant="outline" icon="pi pi-users">
             {{ e.subject || $t('project.console.sensitiveData.noSubject') }}
-          </InfoPill>
-          <InfoPill tone="blue" icon="pi pi-map-marker" data-test-id="sdr-card-locations">
+          </CPill>
+          <CPill
+            variant="outline"
+            tone="blue"
+            icon="pi pi-map-marker"
+            data-test-id="sdr-card-locations"
+          >
             {{ locationCount(e) }}
-          </InfoPill>
-          <InfoPill tone="plain" icon="pi pi-clock">
+          </CPill>
+          <CPill variant="outline" tone="plain" icon="pi pi-clock">
             {{ e.retention || $t('project.console.sensitiveData.noRetention') }}
-          </InfoPill>
-        </div>
-        <div class="flex items-center gap-2 pt-3 border-t border-surface text-xs">
-          <span class="flex-1 min-w-0 truncate text-muted-color">{{ footLine(e) }}</span>
+          </CPill>
+        </template>
+        <template #footer-end>
           <StatusPill :tone="STATUS_TONE[e.status]">{{ label('statuses', e.status) }}</StatusPill>
-          <i class="pi pi-chevron-right text-xs text-muted-color" />
-        </div>
-      </button>
-    </div>
+        </template>
+      </CCard>
+    </CCardGrid>
   </div>
 
   <div
@@ -327,7 +320,7 @@
             :title="$t('project.console.sensitiveData.cards.locations.title')"
             :text="$t('project.console.sensitiveData.cards.locations.text')"
           />
-          <InfoPill tone="blue">{{ locationCount(draft) }}</InfoPill>
+          <CPill variant="outline" tone="blue">{{ locationCount(draft) }}</CPill>
         </div>
         <div
           v-for="(loc, i) in draft.locations"
@@ -480,13 +473,12 @@
 </template>
 
 <script setup>
-import { components, useConfirmDelete } from '@planetcrust/human-vue'
+import { components, hue, useConfirmDelete } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useOpenRecord } from '../../composables/useOpenRecord'
 import { useRecordAutosave } from '../../composables/useRecordAutosave'
 import { useRecords } from '../../composables/useRecords'
-import { hue } from '../../config/palette'
 import {
   blankEntry,
   blankLocation,
@@ -510,7 +502,6 @@ import { formatDay } from '../../utils/time'
 import ExplainerSteps from '../shared/ExplainerSteps.vue'
 import FormField from '../shared/FormField.vue'
 import IconSelect from '../shared/IconSelect.vue'
-import InfoPill from '../shared/InfoPill.vue'
 import OwnerSelect from '../shared/OwnerSelect.vue'
 import PartHeading from '../shared/PartHeading.vue'
 import RecordHeader from '../shared/RecordHeader.vue'
@@ -531,7 +522,7 @@ const props = defineProps({
   view: { type: String, default: 'cards' },
 })
 
-const { CEmptyState } = components
+const { CCard, CCardGrid, CEmptyState, CPill } = components
 const { t, te, locale } = useI18n()
 const $toast = inject('$toast', null)
 const { confirmDelete } = useConfirmDelete()

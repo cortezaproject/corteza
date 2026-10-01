@@ -14,7 +14,7 @@
 </template>
 
 <script setup>
-import { hue } from '../config/palette'
+import { hue } from '@planetcrust/human-vue'
 
 // Main-pane header band: the section's solid hue tile and title, actions on
 // the right.

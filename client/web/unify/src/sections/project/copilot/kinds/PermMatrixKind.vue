@@ -125,8 +125,8 @@
 
 <script setup>
 import { useI18n } from 'vue-i18n'
+import { hue } from '@planetcrust/human-vue'
 import { useRoleText } from '../../composables/useRoleText'
-import { hue } from '../../config/palette'
 import CapCell from '../../components/roles/CapCell.vue'
 import StatusPill from '../../components/StatusPill.vue'
 

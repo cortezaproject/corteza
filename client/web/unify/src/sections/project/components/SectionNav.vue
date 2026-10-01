@@ -86,8 +86,8 @@
 </template>
 
 <script setup>
+import { hue } from '@planetcrust/human-vue'
 import { computed } from 'vue'
-import { hue } from '../config/palette'
 
 // Left section menu for one stage. Two shapes, chosen by `stage.nav`: the
 // numbered steps most stages use, where steps above the current one read as

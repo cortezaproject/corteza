@@ -1,0 +1,59 @@
+import { describe, it, expect } from 'vitest'
+import { h } from 'vue'
+import { mount } from '@vue/test-utils'
+import CCardGrid from './CCardGrid.vue'
+
+const skeletons = (w: ReturnType<typeof mount>) => w.findAll('[data-card-part="skeleton"]')
+
+describe('CCardGrid', () => {
+  it('shows its cards in the responsive grid', () => {
+    const w = mount(CCardGrid, {
+      attrs: { 'data-test-id': 'policy-grid' },
+      slots: { default: () => [h('div', { class: 'card' }), h('div', { class: 'card' })] },
+    })
+    expect(w.attributes('data-test-id')).toBe('policy-grid')
+    expect(w.classes()).toEqual(
+      expect.arrayContaining(['grid', 'md:grid-cols-2', 'xl:grid-cols-3']),
+    )
+    expect(w.findAll('.card')).toHaveLength(2)
+    expect(skeletons(w)).toHaveLength(0)
+  })
+
+  it('takes a column count', () => {
+    expect(mount(CCardGrid, { props: { cols: 2 } }).classes()).not.toContain('xl:grid-cols-3')
+    expect(mount(CCardGrid, { props: { cols: 4 } }).classes()).toContain('2xl:grid-cols-4')
+  })
+
+  it('shows three placeholder cards while loading, or as many as asked', () => {
+    const slot = { default: () => h('div', { class: 'card' }) }
+    const three = mount(CCardGrid, { props: { loading: true }, slots: slot })
+    expect(skeletons(three)).toHaveLength(3)
+    expect(three.find('.card').exists()).toBe(false)
+    expect(three.attributes('aria-busy')).toBe('true')
+
+    const six = mount(CCardGrid, { props: { loading: true, skeletons: 6 } })
+    expect(skeletons(six)).toHaveLength(6)
+  })
+
+  it('shows the empty slot in an empty state instead of the grid', () => {
+    const w = mount(CCardGrid, {
+      props: { empty: true },
+      attrs: { 'data-test-id': 'policy-empty' },
+      slots: { empty: () => 'Nothing yet', default: () => h('div', { class: 'card' }) },
+    })
+    // CEmptyState's root carries a leading comment, so find its element
+    const empty = w.find('[data-test-id="policy-empty"]')
+    expect(empty.text()).toBe('Nothing yet')
+    expect(empty.classes()).not.toContain('grid')
+    expect(w.find('.card').exists()).toBe(false)
+  })
+
+  it('prefers loading over empty', () => {
+    const w = mount(CCardGrid, {
+      props: { loading: true, empty: true },
+      slots: { empty: () => 'x' },
+    })
+    expect(skeletons(w)).toHaveLength(3)
+    expect(w.text()).toBe('')
+  })
+})

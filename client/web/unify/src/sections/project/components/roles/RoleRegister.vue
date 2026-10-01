@@ -6,9 +6,7 @@
 
     <CopilotBanner :flow="FLOW" :project="project" />
 
-    <div v-if="loading" class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-      <div v-for="n in 6" :key="n" class="h-48 rounded-xl bg-emphasis animate-pulse" />
-    </div>
+    <CCardGrid v-if="loading" loading :skeletons="6" />
 
     <CEmptyState v-else-if="failed" data-test-id="roles-failed">
       {{ $t('project.console.roles.loadFailed') }}
@@ -39,40 +37,35 @@
         <p class="text-xs text-muted-color">{{ $t('project.console.roles.enforcement') }}</p>
       </div>
 
-      <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3" data-test-id="roles-card">
-        <article
+      <CCardGrid data-test-id="roles-card">
+        <CCard
           v-for="r in roles"
           :key="r.role"
-          class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-3"
+          :title="roleName(r.role)"
+          icon="pi pi-id-card"
+          hue="purple"
+          :lines="0"
           :data-test-id="`role-row-${r.role}`"
         >
-          <div class="flex items-start gap-3">
-            <span
-              class="w-10 h-10 rounded-lg grid place-items-center shrink-0 text-lg"
-              :class="purpleTile"
-            >
-              <i class="pi pi-id-card" />
-            </span>
-            <div class="flex-1 min-w-0">
-              <div class="text-base font-semibold text-color truncate">{{ roleName(r.role) }}</div>
-              <div class="flex items-center gap-2 flex-wrap">
-                <span class="text-xs text-muted-color" :data-test-id="`role-kind-${r.role}`">
-                  {{ $t('project.console.roles.standard') }}
-                </span>
-                <span
-                  v-if="r.customised"
-                  v-tooltip.bottom="$t('project.console.roles.customisedHint')"
-                  :data-test-id="`role-customised-${r.role}`"
-                >
-                  <StatusPill tone="governance" icon="pi pi-sliders-h">
-                    {{ $t('project.console.roles.customised') }}
-                  </StatusPill>
-                </span>
-              </div>
+          <template #subtitle>
+            <div class="flex items-center gap-2 flex-wrap">
+              <span :data-test-id="`role-kind-${r.role}`">
+                {{ $t('project.console.roles.standard') }}
+              </span>
+              <span
+                v-if="r.customised"
+                v-tooltip.bottom="$t('project.console.roles.customisedHint')"
+                :data-test-id="`role-customised-${r.role}`"
+              >
+                <StatusPill tone="governance" icon="pi pi-sliders-h">
+                  {{ $t('project.console.roles.customised') }}
+                </StatusPill>
+              </span>
             </div>
-            <span
-              class="rounded-full px-2 py-0.5 text-xs font-bold whitespace-nowrap"
-              :class="r.userIDs.length ? purplePill : 'bg-emphasis text-muted-color'"
+          </template>
+          <template #aside>
+            <CPill
+              :tone="r.userIDs.length ? 'purple' : 'neutral'"
               :data-test-id="`role-count-${r.role}`"
             >
               {{
@@ -82,12 +75,12 @@
                   r.userIDs.length,
                 )
               }}
-            </span>
-          </div>
+            </CPill>
+          </template>
 
-          <p class="flex-1 text-sm text-muted-color">{{ $t(roleBlurbKey(r.role)) }}</p>
+          {{ $t(roleBlurbKey(r.role)) }}
 
-          <div class="flex flex-wrap gap-1.5">
+          <template #chips>
             <RoleChip
               v-for="stage in STAGE_KEYS"
               :key="stage"
@@ -97,30 +90,30 @@
               :tooltip="chipTooltip(r.capabilities, stage)"
               :test-id="`role-chip-${r.role}-${stage}`"
             />
-          </div>
+          </template>
 
-          <div class="flex flex-col gap-2 pt-3 border-t border-surface">
-            <div
-              v-if="r.userIDs.length"
-              class="flex flex-wrap gap-1.5"
-              :data-test-id="`role-holders-${r.role}`"
-            >
-              <HolderPill v-for="id in r.userIDs" :key="id" :name="userName(id)" />
+          <template #footer>
+            <div class="flex-1 min-w-0 flex flex-col gap-2">
+              <div
+                v-if="r.userIDs.length"
+                class="flex flex-wrap gap-1.5"
+                :data-test-id="`role-holders-${r.role}`"
+              >
+                <HolderPill v-for="id in r.userIDs" :key="id" :name="userName(id)" />
+              </div>
+              <p v-else>{{ $t('project.console.roles.nobody') }}</p>
+              <p
+                v-if="r.implicit"
+                class="flex items-center gap-1.5"
+                :data-test-id="`role-implicit-${r.role}`"
+              >
+                <i class="pi pi-lock text-xs" />
+                {{ $t('project.console.roles.implicit') }}
+              </p>
             </div>
-            <p v-else class="text-xs text-muted-color">
-              {{ $t('project.console.roles.nobody') }}
-            </p>
-            <p
-              v-if="r.implicit"
-              class="flex items-center gap-1.5 text-xs text-muted-color"
-              :data-test-id="`role-implicit-${r.role}`"
-            >
-              <i class="pi pi-lock text-xs" />
-              {{ $t('project.console.roles.implicit') }}
-            </p>
-          </div>
-        </article>
-      </div>
+          </template>
+        </CCard>
+      </CCardGrid>
     </template>
   </div>
 </template>
@@ -130,7 +123,6 @@ import { components } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoleText } from '../../composables/useRoleText'
-import { hue } from '../../config/palette'
 import { CAP_ABBR, CAPS, holderCount, roleBlurbKey, STAGE_KEYS } from '../../config/projectRoles'
 import { useConsoleStore } from '../../stores/console'
 import SectionLead from '../shared/SectionLead.vue'
@@ -153,7 +145,7 @@ defineOptions({ inheritAttrs: false })
 
 const FLOW = '1.1'
 
-const { CEmptyState } = components
+const { CCard, CCardGrid, CEmptyState, CPill } = components
 const { t } = useI18n()
 const $toast = inject('$toast', null)
 const store = useConsoleStore()
@@ -161,9 +153,6 @@ const { roleName, stageName, capName, chipFor, chipText, chipTooltip } = useRole
 
 const loading = ref(true)
 const failed = ref(false)
-
-const purplePill = [hue('purple').bg, hue('purple').text].join(' ')
-const purpleTile = hue('purple').solid
 
 const roles = computed(() => store.rolesFor(props.project))
 

@@ -1,15 +1,17 @@
 <template>
-  <InfoPill tone="plain" :icon="kindIcon(kind)" data-test-id="dl-kind-chip">
+  <CPill variant="outline" tone="plain" :icon="kindIcon(kind)" data-test-id="dl-kind-chip">
     {{ kindLabelKey(kind) ? $t(kindLabelKey(kind)) : kind }}
-  </InfoPill>
+  </CPill>
 </template>
 
 <script setup>
+import { components } from '@planetcrust/human-vue'
 import { kindIcon, kindLabelKey } from '../../config/dataLayer'
-import InfoPill from '../shared/InfoPill.vue'
 
 // A module field's kind as a bordered chip with its icon.
 defineProps({
   kind: { type: String, required: true },
 })
+
+const { CPill } = components
 </script>

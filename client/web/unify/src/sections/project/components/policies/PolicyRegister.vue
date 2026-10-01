@@ -26,9 +26,7 @@
       </template>
     </RegisterToolbar>
 
-    <div v-if="loading" class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-      <div v-for="n in 3" :key="n" class="h-40 rounded-xl bg-emphasis animate-pulse" />
-    </div>
+    <CCardGrid v-if="loading" loading />
 
     <CEmptyState v-else-if="!shown.length" data-test-id="policy-empty">
       {{
@@ -95,49 +93,33 @@
       </DataTable>
     </div>
 
-    <div v-else class="grid gap-4 md:grid-cols-2 xl:grid-cols-3" data-test-id="policy-grid">
-      <button
+    <CCardGrid v-else data-test-id="policy-grid">
+      <CCard
         v-for="p in shown"
         :key="p.id"
-        type="button"
-        class="text-left bg-surface border border-surface rounded-xl p-4 flex flex-col gap-3 transition-shadow hover:shadow-md"
+        :title="p.title || $t('project.console.policies.untitled')"
+        :subtitle="categoryLine(p)"
+        :icon="policyKindIcon(p.kind)"
+        :hue="kindHue(p)"
+        :meta="updatedLine(p)"
+        clickable
         :data-test-id="`policy-card-${p.id}`"
         @click="open(p.id)"
       >
-        <div class="flex items-start gap-3">
-          <span
-            class="w-10 h-10 rounded-lg grid place-items-center shrink-0 text-lg"
-            :class="kindTile(p)"
-          >
-            <i :class="policyKindIcon(p.kind)" />
-          </span>
-          <div class="flex-1 min-w-0">
-            <div class="text-base font-semibold leading-tight text-color truncate">
-              {{ p.title || $t('project.console.policies.untitled') }}
-            </div>
-            <div class="text-xs text-muted-color mt-0.5">{{ categoryLine(p) }}</div>
-          </div>
+        <template #aside>
           <StatusPill :tone="STATUS_TONE[p.status]">
             {{ $t(`project.console.policies.statuses.${p.status}`) }}
           </StatusPill>
-        </div>
-        <p class="text-sm text-muted-color leading-relaxed line-clamp-3">
-          {{ excerpt(p) }}
-        </p>
-        <div class="flex items-center gap-2 flex-wrap">
+        </template>
+        {{ excerpt(p) }}
+        <template #chips>
           <StatusPill :tone="kindTone(p)" :icon="policyKindIcon(p.kind)">
             {{ $t(`project.console.policies.kinds.${p.kind}`) }}
           </StatusPill>
           <StatusPill v-if="p.appVersion">{{ versionName(p.appVersion) }}</StatusPill>
-        </div>
-        <div
-          class="flex items-center gap-2 pt-3 mt-auto border-t border-surface text-xs text-muted-color"
-        >
-          <span class="flex-1 min-w-0 truncate">{{ updatedLine(p) }}</span>
-          <i class="pi pi-chevron-right text-xs" />
-        </div>
-      </button>
-    </div>
+        </template>
+      </CCard>
+    </CCardGrid>
   </div>
 
   <div
@@ -389,13 +371,12 @@
 </template>
 
 <script setup>
-import { components, useConfirmDelete } from '@planetcrust/human-vue'
+import { components, hue, useConfirmDelete } from '@planetcrust/human-vue'
 import { computed, inject, nextTick, onMounted, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useOpenRecord } from '../../composables/useOpenRecord'
 import { useRecordAutosave } from '../../composables/useRecordAutosave'
 import { useRecords } from '../../composables/useRecords'
-import { hue } from '../../config/palette'
 import {
   blankPolicy,
   bumpVersion,
@@ -433,7 +414,7 @@ const props = defineProps({
   view: { type: String, default: 'cards' },
 })
 
-const { CEmptyState } = components
+const { CCard, CCardGrid, CEmptyState } = components
 const { t, locale } = useI18n()
 const $toast = inject('$toast', null)
 const { confirmDelete } = useConfirmDelete()
@@ -508,7 +489,8 @@ const filters = computed(() => [
   },
 ])
 
-const kindTile = p => hue(p.kind === 'pdf' ? 'red' : 'blue').solid
+const kindHue = p => (p.kind === 'pdf' ? 'red' : 'blue')
+const kindTile = p => hue(kindHue(p)).solid
 const kindTone = p => (p.kind === 'pdf' ? 'high' : 'draft')
 
 const categoryLine = p =>

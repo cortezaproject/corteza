@@ -1,4 +1,4 @@
-import { hue } from './palette'
+import { hue } from '@planetcrust/human-vue'
 
 // Icons a project can carry, and the tile it shows on the landing, the
 // topbar and the sidebar.

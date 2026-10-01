@@ -165,7 +165,7 @@ import {
   selectValues,
   targetModuleID,
 } from '../../config/dataLayer'
-import { hue } from '../../config/palette'
+import { hue } from '@planetcrust/human-vue'
 import FormField from '../shared/FormField.vue'
 import IconSelect from '../shared/IconSelect.vue'
 import TagInput from '../shared/TagInput.vue'

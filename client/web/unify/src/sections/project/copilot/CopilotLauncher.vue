@@ -16,7 +16,7 @@
 <script setup>
 import { computed, inject, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { hue } from '../config/palette'
+import { hue } from '@planetcrust/human-vue'
 import { useConsoleStore } from '../stores/console'
 import { useCopilotStore } from '../stores/copilot'
 import { flowByKey } from './flows'

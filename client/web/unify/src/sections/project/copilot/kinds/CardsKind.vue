@@ -40,7 +40,7 @@
 </template>
 
 <script setup>
-import { hue } from '../../config/palette'
+import { hue } from '@planetcrust/human-vue'
 
 // Step kind `cards`: ticked choices, each with a note and a tag; locked
 // cards cannot be switched off.

@@ -1,14 +1,34 @@
-// Per-section hue palette. Every stage and section names one of these hues,
-// and the same hue identifies it wherever it appears (stage bar, section nav,
-// pane header, project card). `solid` is the filled tile with a white icon,
-// `bg`/`text` the light tint. Tailwind classes are kept literal so JIT picks
-// them up; `stroke` is the plain colour for SVG and inline styles.
+// Named hues as Tailwind class sets. A hue identifies one thing wherever it
+// appears — a card's icon tile, a pill, a nav entry — so the same name always
+// renders the same colours. Classes are kept literal so Tailwind's scan of
+// lib/vue picks them up.
+//
+//   solid  filled tile with a white icon
+//   text   tinted text or icon
+//   bg     light tint behind `text`
+//   ring   ring for a tinted surface
+//   pill   tint and text of a soft pill
+//   border border of an outlined pill
+//   stroke plain colour, for SVG and inline styles
+
+export interface Hue {
+  solid: string
+  text: string
+  bg: string
+  ring: string
+  pill: string
+  border: string
+  stroke: string
+}
+
 export const HUES = {
   violet: {
     solid: 'bg-violet-600 text-white',
     text: 'text-violet-600 dark:text-violet-400',
     bg: 'bg-violet-50 dark:bg-violet-950/40',
     ring: 'ring-violet-200 dark:ring-violet-800/60',
+    pill: 'bg-violet-50 text-violet-700 dark:bg-violet-950/40 dark:text-violet-300',
+    border: 'border-violet-200 dark:border-violet-800/60',
     stroke: '#6d31d6',
   },
   indigo: {
@@ -16,6 +36,8 @@ export const HUES = {
     text: 'text-indigo-600 dark:text-indigo-400',
     bg: 'bg-indigo-50 dark:bg-indigo-950/40',
     ring: 'ring-indigo-200 dark:ring-indigo-800/60',
+    pill: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/40 dark:text-indigo-300',
+    border: 'border-indigo-200 dark:border-indigo-800/60',
     stroke: '#4f46e5',
   },
   teal: {
@@ -23,6 +45,8 @@ export const HUES = {
     text: 'text-teal-600 dark:text-teal-400',
     bg: 'bg-teal-50 dark:bg-teal-950/40',
     ring: 'ring-teal-200 dark:ring-teal-800/60',
+    pill: 'bg-teal-50 text-teal-700 dark:bg-teal-950/40 dark:text-teal-300',
+    border: 'border-teal-200 dark:border-teal-800/60',
     stroke: '#0d9488',
   },
   orange: {
@@ -30,6 +54,8 @@ export const HUES = {
     text: 'text-orange-600 dark:text-orange-400',
     bg: 'bg-orange-50 dark:bg-orange-950/40',
     ring: 'ring-orange-200 dark:ring-orange-800/60',
+    pill: 'bg-orange-50 text-orange-700 dark:bg-orange-950/40 dark:text-orange-300',
+    border: 'border-orange-200 dark:border-orange-800/60',
     stroke: '#e07b2f',
   },
   red: {
@@ -37,6 +63,8 @@ export const HUES = {
     text: 'text-red-600 dark:text-red-400',
     bg: 'bg-red-50 dark:bg-red-950/40',
     ring: 'ring-red-200 dark:ring-red-800/60',
+    pill: 'bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-300',
+    border: 'border-red-200 dark:border-red-800/60',
     stroke: '#e6413a',
   },
   rose: {
@@ -44,6 +72,8 @@ export const HUES = {
     text: 'text-rose-700 dark:text-rose-400',
     bg: 'bg-rose-50 dark:bg-rose-950/40',
     ring: 'ring-rose-200 dark:ring-rose-800/60',
+    pill: 'bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300',
+    border: 'border-rose-200 dark:border-rose-800/60',
     stroke: '#c0301f',
   },
   blue: {
@@ -51,6 +81,8 @@ export const HUES = {
     text: 'text-blue-600 dark:text-blue-400',
     bg: 'bg-blue-50 dark:bg-blue-950/40',
     ring: 'ring-blue-200 dark:ring-blue-800/60',
+    pill: 'bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300',
+    border: 'border-blue-200 dark:border-blue-800/60',
     stroke: '#1f6feb',
   },
   purple: {
@@ -58,6 +90,8 @@ export const HUES = {
     text: 'text-purple-600 dark:text-purple-400',
     bg: 'bg-purple-50 dark:bg-purple-950/40',
     ring: 'ring-purple-200 dark:ring-purple-800/60',
+    pill: 'bg-purple-50 text-purple-700 dark:bg-purple-950/40 dark:text-purple-300',
+    border: 'border-purple-200 dark:border-purple-800/60',
     stroke: '#7c3aed',
   },
   emerald: {
@@ -65,6 +99,8 @@ export const HUES = {
     text: 'text-emerald-600 dark:text-emerald-400',
     bg: 'bg-emerald-50 dark:bg-emerald-950/40',
     ring: 'ring-emerald-200 dark:ring-emerald-800/60',
+    pill: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300',
+    border: 'border-emerald-200 dark:border-emerald-800/60',
     stroke: '#0f9d7a',
   },
   green: {
@@ -72,6 +108,8 @@ export const HUES = {
     text: 'text-green-700 dark:text-green-400',
     bg: 'bg-green-50 dark:bg-green-950/40',
     ring: 'ring-green-200 dark:ring-green-800/60',
+    pill: 'bg-green-50 text-green-700 dark:bg-green-950/40 dark:text-green-300',
+    border: 'border-green-200 dark:border-green-800/60',
     stroke: '#0f7a4a',
   },
   amber: {
@@ -79,6 +117,8 @@ export const HUES = {
     text: 'text-amber-700 dark:text-amber-400',
     bg: 'bg-amber-50 dark:bg-amber-950/40',
     ring: 'ring-amber-200 dark:ring-amber-800/60',
+    pill: 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300',
+    border: 'border-amber-200 dark:border-amber-800/60',
     stroke: '#b4530a',
   },
   slate: {
@@ -86,6 +126,8 @@ export const HUES = {
     text: 'text-slate-700 dark:text-slate-300',
     bg: 'bg-slate-100 dark:bg-slate-800/60',
     ring: 'ring-slate-200 dark:ring-slate-700',
+    pill: 'bg-slate-100 text-slate-700 dark:bg-slate-800/60 dark:text-slate-300',
+    border: 'border-slate-200 dark:border-slate-700',
     stroke: '#16232e',
   },
   gray: {
@@ -93,10 +135,18 @@ export const HUES = {
     text: 'text-gray-600 dark:text-gray-400',
     bg: 'bg-gray-100 dark:bg-gray-800/60',
     ring: 'ring-gray-200 dark:ring-gray-700',
+    pill: 'bg-gray-100 text-gray-700 dark:bg-gray-800/60 dark:text-gray-300',
+    border: 'border-gray-200 dark:border-gray-700',
     stroke: '#5e6772',
   },
-}
+} satisfies Record<string, Hue>
 
-export const hue = name => HUES[name] || HUES.gray
+export type HueName = keyof typeof HUES
 
-export const HUE_NAMES = Object.keys(HUES)
+export const HUE_NAMES = Object.keys(HUES) as HueName[]
+
+export const isHue = (name: unknown): name is HueName =>
+  typeof name === 'string' && Object.prototype.hasOwnProperty.call(HUES, name)
+
+// The named hue, or gray for a name the palette does not hold.
+export const hue = (name?: string | null): Hue => (isHue(name) ? HUES[name] : HUES.gray)

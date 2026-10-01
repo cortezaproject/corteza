@@ -17,7 +17,7 @@
 
 <script setup>
 import { computed } from 'vue'
-import { hue } from '../../config/palette'
+import { hue } from '@planetcrust/human-vue'
 import { CAP_ABBR } from '../../config/projectRoles'
 
 // One capability cell of the role matrix: filled when held by the area's own

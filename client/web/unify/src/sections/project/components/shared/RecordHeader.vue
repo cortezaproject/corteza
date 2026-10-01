@@ -95,9 +95,9 @@
 </template>
 
 <script setup>
+import { hue } from '@planetcrust/human-vue'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { hue } from '../../config/palette'
 
 // Top bar of an open register record: back to the list (a labelled button,
 // or an arrow when `compactBack`), an optional solid hue tile, what is open,

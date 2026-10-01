@@ -10,8 +10,8 @@
 </template>
 
 <script setup>
+import { hue } from '@planetcrust/human-vue'
 import { computed } from 'vue'
-import { hue } from '../config/palette'
 
 // Stands in for a section body that is not built yet: the section's icon,
 // its name, what it will hold, and a note saying so.

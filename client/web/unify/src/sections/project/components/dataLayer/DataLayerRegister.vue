@@ -27,9 +27,7 @@
       />
     </div>
 
-    <div v-if="loading" class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-      <div v-for="n in 3" :key="n" class="h-44 rounded-xl bg-emphasis animate-pulse" />
-    </div>
+    <CCardGrid v-if="loading" loading />
 
     <CEmptyState v-else-if="failed" data-test-id="dl-failed">
       {{ $t('project.console.dataLayer.loadFailed') }}
@@ -89,52 +87,47 @@
         </Column>
         <Column :header="$t('project.console.dataLayer.columns.relations')">
           <template #body="{ data: m }">
-            <InfoPill :tone="relationCount(m) ? 'blue' : 'plain'">{{ relationsOf(m) }}</InfoPill>
+            <CPill variant="outline" :tone="relationCount(m) ? 'blue' : 'plain'">
+              {{ relationsOf(m) }}
+            </CPill>
           </template>
         </Column>
       </DataTable>
     </div>
 
-    <div v-else class="grid gap-4 md:grid-cols-2 xl:grid-cols-3" data-test-id="dl-grid">
-      <button
+    <CCardGrid v-else data-test-id="dl-grid">
+      <CCard
         v-for="m in modules"
         :key="m.moduleID"
-        type="button"
-        class="text-left bg-surface border border-surface rounded-xl p-4 flex flex-col gap-3 transition-shadow hover:shadow-md"
+        icon="pi pi-database"
+        hue="indigo"
+        :subtitle="$t('project.console.dataLayer.module')"
+        :lines="2"
+        clickable
         :data-test-id="`dl-card-${m.moduleID}`"
         @click="open(m.moduleID)"
       >
-        <div class="flex items-start gap-3">
-          <span class="w-10 h-10 rounded-lg grid place-items-center shrink-0 text-lg" :class="tile">
-            <i class="pi pi-database" />
-          </span>
-          <div class="flex-1 min-w-0">
-            <div
-              class="text-base font-semibold leading-tight text-color truncate"
-              data-test-id="dl-card-name"
-            >
-              {{ m.name }}
-            </div>
-            <div class="text-xs text-muted-color mt-0.5">
-              {{ $t('project.console.dataLayer.module') }}
-            </div>
-          </div>
+        <template #title>
+          <span data-test-id="dl-card-name">{{ m.name }}</span>
+        </template>
+        <template #aside>
           <StatusPill data-test-id="dl-card-count">{{ fieldCountOf(m) }}</StatusPill>
-        </div>
-        <p
-          class="flex-1 text-sm text-muted-color leading-relaxed line-clamp-2"
-          data-test-id="dl-card-excerpt"
-        >
+        </template>
+        <span data-test-id="dl-card-excerpt">
           {{ fieldExcerpt(m) || $t('project.console.dataLayer.noFields') }}
-        </p>
-        <div class="flex items-center gap-2 flex-wrap">
-          <InfoPill data-test-id="dl-card-kinds">{{ kindsOf(m) }}</InfoPill>
-          <InfoPill :tone="relationCount(m) ? 'blue' : 'plain'" data-test-id="dl-card-relations">
+        </span>
+        <template #chips>
+          <CPill variant="outline" data-test-id="dl-card-kinds">{{ kindsOf(m) }}</CPill>
+          <CPill
+            variant="outline"
+            :tone="relationCount(m) ? 'blue' : 'plain'"
+            data-test-id="dl-card-relations"
+          >
             {{ relationsOf(m) }}
-          </InfoPill>
-        </div>
-        <div class="flex items-center gap-2 pt-3 border-t border-surface text-xs text-muted-color">
-          <span class="flex-1 min-w-0 truncate" data-test-id="dl-card-footer">
+          </CPill>
+        </template>
+        <template #meta>
+          <span data-test-id="dl-card-footer">
             {{
               $t(
                 'project.console.dataLayer.relationsTo',
@@ -143,10 +136,9 @@
               )
             }}
           </span>
-          <i class="pi pi-chevron-right text-xs" />
-        </div>
-      </button>
-    </div>
+        </template>
+      </CCard>
+    </CCardGrid>
   </div>
 
   <ModuleRecord
@@ -168,7 +160,7 @@
 
 <script setup>
 import { compose, NoID } from '@planetcrust/human-js'
-import { components } from '@planetcrust/human-vue'
+import { components, hue } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useOpenRecord } from '../../composables/useOpenRecord'
@@ -181,8 +173,6 @@ import {
   sortModules,
   userFields,
 } from '../../config/dataLayer'
-import { hue } from '../../config/palette'
-import InfoPill from '../shared/InfoPill.vue'
 import SectionLead from '../shared/SectionLead.vue'
 import StatusPill from '../StatusPill.vue'
 import ModuleRecord from './ModuleRecord.vue'
@@ -200,7 +190,7 @@ const props = defineProps({
 
 defineOptions({ inheritAttrs: false })
 
-const { CEmptyState } = components
+const { CCard, CCardGrid, CEmptyState, CPill } = components
 const { t } = useI18n()
 const $ComposeAPI = inject('$ComposeAPI')
 const $toast = inject('$toast', null)

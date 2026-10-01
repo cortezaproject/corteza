@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { HUES } from './palette'
+import { HUES } from '@planetcrust/human-vue'
 import { CHANGELOG, OPERATIONS, PUBLISH, STAGES, stageByKey, stageIndex } from './stages'
 
 // The stage order and each stage's section list are the design's fixed

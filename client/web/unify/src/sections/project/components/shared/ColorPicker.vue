@@ -19,8 +19,8 @@
 </template>
 
 <script setup>
+import { HUE_NAMES, hue } from '@planetcrust/human-vue'
 import { computed } from 'vue'
-import { HUE_NAMES, hue } from '../../config/palette'
 
 // A row of the palette's hues to pick one from; `allowNone` adds a plain swatch.
 const props = defineProps({

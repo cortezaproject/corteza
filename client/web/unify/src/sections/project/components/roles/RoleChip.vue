@@ -18,7 +18,7 @@
 </template>
 
 <script setup>
-import { hue } from '../../config/palette'
+import { hue } from '@planetcrust/human-vue'
 
 // One stage on a role row: what the role may do there, tinted by its
 // strongest capability, with the count of sections that carry their own rule.

@@ -93,6 +93,8 @@ export { useHistoryBack } from './composables/useHistoryBack'
 export { resolveAppLogoUrl } from './utils/appIcons'
 export { renderIcon } from './utils/iconImage'
 export { isAppUrlLocal, resolveAppUrl } from './utils/appUrl'
+export { HUES, HUE_NAMES, hue, isHue } from './utils/hues'
+export type { Hue, HueName } from './utils/hues'
 export * as websocket from './libs/websocket'
 
 // Export filters

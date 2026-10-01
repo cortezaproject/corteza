@@ -23,7 +23,7 @@
 
 <script setup>
 import { computed } from 'vue'
-import { hue } from '../config/palette'
+import { hue } from '@planetcrust/human-vue'
 import { useConsoleStore } from '../stores/console'
 import { useCopilotStore } from '../stores/copilot'
 

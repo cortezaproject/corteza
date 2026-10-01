@@ -24,7 +24,7 @@
 </template>
 
 <script setup>
-import { hue } from '../../config/palette'
+import { hue } from '@planetcrust/human-vue'
 
 // A grid of icons to pick one from; the picked one shows in the chosen colour.
 defineProps({

@@ -31,7 +31,7 @@
 </template>
 
 <script setup>
-import { hue } from '../../config/palette'
+import { hue } from '@planetcrust/human-vue'
 import { isEmptyValue } from '../shell'
 
 // Step kind `review`: one striped row per decision, each with an Edit that

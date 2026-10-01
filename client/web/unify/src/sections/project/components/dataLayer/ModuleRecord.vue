@@ -43,9 +43,13 @@
         <StatusPill data-test-id="dl-record-count">
           {{ $t('project.console.dataLayer.fieldCount', { count: fields.length }, fields.length) }}
         </StatusPill>
-        <InfoPill :tone="relations ? 'blue' : 'plain'" data-test-id="dl-record-relations">
+        <CPill
+          variant="outline"
+          :tone="relations ? 'blue' : 'plain'"
+          data-test-id="dl-record-relations"
+        >
           {{ $t('project.console.dataLayer.relations', { count: relations }, relations) }}
-        </InfoPill>
+        </CPill>
         <StatusPill
           :tone="VERSION_TONE[version.state]"
           :icon="VERSION_ICON[version.state]"
@@ -98,7 +102,7 @@
 
 <script setup>
 import { compose, NoID } from '@planetcrust/human-js'
-import { useConfirmDelete } from '@planetcrust/human-vue'
+import { components, useConfirmDelete } from '@planetcrust/human-vue'
 import { computed, inject, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRecordAutosave } from '../../composables/useRecordAutosave'
@@ -111,7 +115,6 @@ import {
   withSelectValues,
 } from '../../config/dataLayer'
 import { toVersion, VERSION_ICON, VERSION_TONE } from '../../stores/console'
-import InfoPill from '../shared/InfoPill.vue'
 import RecordHeader from '../shared/RecordHeader.vue'
 import StatusPill from '../StatusPill.vue'
 import FieldRow from './FieldRow.vue'
@@ -126,6 +129,8 @@ const props = defineProps({
   project: { type: Object, required: true },
   editable: { type: Boolean, default: false },
 })
+
+const { CPill } = components
 
 const emit = defineEmits(['saved', 'back'])
 

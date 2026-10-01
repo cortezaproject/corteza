@@ -63,7 +63,7 @@
 </template>
 
 <script setup>
-import { hue } from '../../config/palette'
+import { hue } from '@planetcrust/human-vue'
 import { useConsoleStore } from '../../stores/console'
 import HolderPill from '../../components/roles/HolderPill.vue'
 import PeopleSearch from '../../components/roles/PeopleSearch.vue'

@@ -1,3 +1,4 @@
+import { HUES } from '@planetcrust/human-vue'
 import {
   AI_HARM_VECTORS,
   BENEFIT_ENABLERS,
@@ -8,7 +9,6 @@ import {
   TRIGGER_CONDITIONS,
   VULNERABLE_GROUPS,
 } from './friaTaxonomies'
-import { HUES } from './palette'
 
 // Risk frameworks and scenarios. A scenario is written against one framework
 // (`meta.framework`, a handle): the built-in Fundamental Rights framework

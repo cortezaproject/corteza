@@ -102,9 +102,7 @@
       </template>
     </RegisterToolbar>
 
-    <div v-if="loading" class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-      <div v-for="n in 3" :key="n" class="h-36 rounded-xl bg-emphasis animate-pulse" />
-    </div>
+    <CCardGrid v-if="loading" loading />
 
     <CEmptyState v-else-if="!shown.length" data-test-id="risk-empty">
       {{
@@ -170,38 +168,30 @@
       </DataTable>
     </div>
 
-    <div v-else class="grid gap-4 md:grid-cols-2 xl:grid-cols-3" data-test-id="risk-grid">
-      <button
+    <CCardGrid v-else data-test-id="risk-grid">
+      <CCard
         v-for="s in shown"
         :key="s.id"
-        type="button"
-        class="text-left bg-surface border border-surface rounded-xl p-4 flex flex-col gap-3 transition-shadow hover:shadow-md"
+        :title="s.title || $t('project.console.risk.untitled')"
+        :title-lines="2"
+        :icon="scenarioKindIcon(s.kind)"
+        :hue="scenarioKindHue(s.kind)"
+        :lines="5"
+        :meta="$t('project.console.risk.open')"
+        clickable
         :data-test-id="`risk-card-${s.id}`"
         @click="open(s.id)"
       >
-        <div class="flex items-start gap-3">
-          <span
-            class="w-10 h-10 rounded-lg grid place-items-center shrink-0 text-lg"
-            :class="hue(scenarioKindHue(s.kind)).solid"
-          >
-            <i :class="scenarioKindIcon(s.kind)" />
-          </span>
-          <div class="flex-1 min-w-0">
-            <div class="text-base font-semibold leading-tight text-color line-clamp-2">
-              {{ s.title || $t('project.console.risk.untitled') }}
-            </div>
-            <div class="text-xs text-muted-color mt-0.5" data-test-id="risk-card-meta">
-              {{ metaLine(s) }}
-            </div>
-          </div>
+        <template #subtitle>
+          <span data-test-id="risk-card-meta">{{ metaLine(s) }}</span>
+        </template>
+        <template #aside>
           <StatusPill v-if="s.severity" :tone="SEVERITY_TONE[s.kind][s.severity]">
             {{ severityLabel(s.kind, s.severity) }}
           </StatusPill>
-        </div>
-        <p class="flex-1 text-sm text-muted-color leading-relaxed line-clamp-5">
-          {{ s.description || $t('project.console.risk.noDescription') }}
-        </p>
-        <div class="flex items-center gap-2 flex-wrap">
+        </template>
+        {{ s.description || $t('project.console.risk.noDescription') }}
+        <template #chips>
           <StatusPill
             :tone="s.kind === 'benefit' ? 'live' : 'high'"
             :icon="scenarioKindIcon(s.kind)"
@@ -209,13 +199,9 @@
           >
             {{ $t(`project.console.risk.kinds.${s.kind}`) }}
           </StatusPill>
-        </div>
-        <div class="flex items-center gap-2 pt-3 border-t border-surface text-xs text-muted-color">
-          <span class="flex-1">{{ $t('project.console.risk.open') }}</span>
-          <i class="pi pi-chevron-right text-xs" />
-        </div>
-      </button>
-    </div>
+        </template>
+      </CCard>
+    </CCardGrid>
 
     <RiskFrameworkDialog
       v-model:visible="frameworkDialog.visible"
@@ -438,14 +424,13 @@
 </template>
 
 <script setup>
-import { components, useConfirmDelete } from '@planetcrust/human-vue'
+import { components, hue, useConfirmDelete } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, reactive, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useOpenRecord } from '../../composables/useOpenRecord'
 import { useRecordAutosave } from '../../composables/useRecordAutosave'
 import { useRecords } from '../../composables/useRecords'
-import { hue } from '../../config/palette'
 import {
   blankScenario,
   frameworkFromApi,
@@ -490,7 +475,7 @@ const props = defineProps({
   view: { type: String, default: 'cards' },
 })
 
-const { CEmptyState } = components
+const { CCard, CCardGrid, CEmptyState } = components
 const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()

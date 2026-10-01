@@ -26,7 +26,7 @@
 </template>
 
 <script setup>
-import { hue } from '../../config/palette'
+import { hue } from '@planetcrust/human-vue'
 import { initials } from '../../config/projectRoles'
 
 // A person holding a role: initials, full name and, when removable, a ×.
