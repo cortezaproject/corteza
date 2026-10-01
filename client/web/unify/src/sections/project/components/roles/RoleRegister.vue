@@ -2,8 +2,8 @@
   <div class="p-5 flex flex-col gap-4" data-test-id="role-register">
     <SectionLead :text="$t('project.console.leads.members', { project: project.name })" />
 
-    <div v-if="loading" class="flex flex-col gap-3">
-      <div v-for="n in 4" :key="n" class="h-24 rounded-xl bg-emphasis animate-pulse" />
+    <div v-if="loading" class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+      <div v-for="n in 6" :key="n" class="h-48 rounded-xl bg-emphasis animate-pulse" />
     </div>
 
     <CEmptyState v-else-if="failed" data-test-id="roles-failed">
@@ -14,56 +14,75 @@
       {{ $t('project.console.roles.empty') }}
     </CEmptyState>
 
-    <section
-      v-else
-      class="bg-surface border border-surface rounded-xl overflow-hidden"
-      data-test-id="roles-card"
-    >
-      <header class="flex flex-col gap-2 px-4 py-3 border-b border-surface">
-        <div class="flex items-center gap-3">
-          <span class="w-8 h-8 rounded-lg grid place-items-center shrink-0" :class="purplePill">
-            <i class="pi pi-users" />
-          </span>
-          <span class="flex-1 text-sm font-semibold text-color">
-            {{ $t('project.console.roles.card') }}
-          </span>
+    <template v-else>
+      <div class="flex flex-col gap-1.5">
+        <div class="flex items-center gap-3 flex-wrap">
+          <div
+            class="flex-1 flex items-center gap-4 flex-wrap text-xs text-muted-color"
+            data-test-id="roles-legend"
+          >
+            <span v-for="cap in CAPS" :key="cap" class="inline-flex items-center gap-1.5">
+              <span class="rounded bg-emphasis px-1.5 py-0.5 font-bold text-color">
+                {{ CAP_ABBR[cap] }}
+              </span>
+              {{ capName(cap) }}
+            </span>
+          </div>
           <span class="text-xs text-muted-color whitespace-nowrap" data-test-id="roles-counts">
             {{ countsLabel }}
           </span>
         </div>
-        <div class="flex items-center gap-4 flex-wrap text-xs text-muted-color">
-          <span v-for="cap in CAPS" :key="cap" class="inline-flex items-center gap-1.5">
-            <span class="rounded bg-emphasis px-1.5 py-0.5 font-bold text-color">
-              {{ CAP_ABBR[cap] }}
-            </span>
-            {{ capName(cap) }}
-          </span>
-        </div>
         <p class="text-xs text-muted-color">{{ $t('project.console.roles.enforcement') }}</p>
-      </header>
+      </div>
 
-      <div
-        v-for="r in roles"
-        :key="r.role"
-        class="flex flex-col gap-3 px-4 py-4 border-b border-surface last:border-b-0 md:flex-row md:gap-6"
-        :data-test-id="`role-row-${r.role}`"
-      >
-        <div class="md:w-48 shrink-0 flex flex-col gap-1">
-          <span class="text-sm font-semibold text-color">{{ roleName(r.role) }}</span>
-          <span
-            v-if="r.customised"
-            v-tooltip.bottom="$t('project.console.roles.customisedHint')"
-            class="self-start"
-            :data-test-id="`role-customised-${r.role}`"
-          >
-            <StatusPill tone="governance" icon="pi pi-sliders-h">
-              {{ $t('project.console.roles.customised') }}
-            </StatusPill>
-          </span>
-        </div>
+      <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3" data-test-id="roles-card">
+        <article
+          v-for="r in roles"
+          :key="r.role"
+          class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-3"
+          :data-test-id="`role-row-${r.role}`"
+        >
+          <div class="flex items-start gap-3">
+            <span
+              class="w-10 h-10 rounded-lg grid place-items-center shrink-0 text-lg"
+              :class="purpleTile"
+            >
+              <i class="pi pi-id-card" />
+            </span>
+            <div class="flex-1 min-w-0">
+              <div class="text-base font-semibold text-color truncate">{{ roleName(r.role) }}</div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-xs text-muted-color" :data-test-id="`role-kind-${r.role}`">
+                  {{ $t('project.console.roles.standard') }}
+                </span>
+                <span
+                  v-if="r.customised"
+                  v-tooltip.bottom="$t('project.console.roles.customisedHint')"
+                  :data-test-id="`role-customised-${r.role}`"
+                >
+                  <StatusPill tone="governance" icon="pi pi-sliders-h">
+                    {{ $t('project.console.roles.customised') }}
+                  </StatusPill>
+                </span>
+              </div>
+            </div>
+            <span
+              class="rounded-full px-2 py-0.5 text-xs font-bold whitespace-nowrap"
+              :class="r.userIDs.length ? purplePill : 'bg-emphasis text-muted-color'"
+              :data-test-id="`role-count-${r.role}`"
+            >
+              {{
+                $t(
+                  'project.console.roles.memberCount',
+                  { count: r.userIDs.length },
+                  r.userIDs.length,
+                )
+              }}
+            </span>
+          </div>
 
-        <div class="flex-1 min-w-0 flex flex-col gap-2">
-          <p class="text-sm text-muted-color">{{ $t(roleBlurbKey(r.role)) }}</p>
+          <p class="flex-1 text-sm text-muted-color">{{ $t(roleBlurbKey(r.role)) }}</p>
+
           <div class="flex flex-wrap gap-1.5">
             <RoleChip
               v-for="stage in STAGE_KEYS"
@@ -75,48 +94,43 @@
               :test-id="`role-chip-${r.role}-${stage}`"
             />
           </div>
-          <div
-            v-if="r.userIDs.length"
-            class="flex flex-wrap gap-1.5"
-            :data-test-id="`role-holders-${r.role}`"
-          >
-            <HolderPill v-for="id in r.userIDs" :key="id" :name="userName(id)" />
-          </div>
-          <p v-else class="text-xs text-muted-color">{{ $t('project.console.roles.nobody') }}</p>
-          <p
-            v-if="r.implicit"
-            class="flex items-center gap-1.5 text-xs text-muted-color"
-            :data-test-id="`role-implicit-${r.role}`"
-          >
-            <i class="pi pi-lock text-xs" />
-            {{ $t('project.console.roles.implicit') }}
-          </p>
-        </div>
 
-        <div class="flex items-start gap-2 shrink-0 md:flex-col md:items-end">
-          <span
-            class="rounded-full px-2 py-0.5 text-xs font-bold whitespace-nowrap"
-            :class="r.userIDs.length ? purplePill : 'bg-emphasis text-muted-color'"
-            :data-test-id="`role-count-${r.role}`"
-          >
-            {{
-              $t('project.console.roles.memberCount', { count: r.userIDs.length }, r.userIDs.length)
-            }}
-          </span>
-          <Button
-            v-if="canManage && !r.implicit"
-            :label="$t('project.console.roles.edit')"
-            :aria-label="$t('project.console.roles.editRole', { role: roleName(r.role) })"
-            icon="pi pi-pencil"
-            size="small"
-            severity="secondary"
-            variant="outlined"
-            :data-test-id="`role-edit-${r.role}`"
-            @click="editing = r.role"
-          />
-        </div>
+          <div class="flex items-start gap-2 pt-3 border-t border-surface">
+            <div class="flex-1 min-w-0 flex flex-col gap-2">
+              <div
+                v-if="r.userIDs.length"
+                class="flex flex-wrap gap-1.5"
+                :data-test-id="`role-holders-${r.role}`"
+              >
+                <HolderPill v-for="id in r.userIDs" :key="id" :name="userName(id)" />
+              </div>
+              <p v-else class="text-xs text-muted-color">
+                {{ $t('project.console.roles.nobody') }}
+              </p>
+              <p
+                v-if="r.implicit"
+                class="flex items-center gap-1.5 text-xs text-muted-color"
+                :data-test-id="`role-implicit-${r.role}`"
+              >
+                <i class="pi pi-lock text-xs" />
+                {{ $t('project.console.roles.implicit') }}
+              </p>
+            </div>
+            <Button
+              v-if="canManage && !r.implicit"
+              :label="$t('project.console.roles.edit')"
+              :aria-label="$t('project.console.roles.editRole', { role: roleName(r.role) })"
+              icon="pi pi-pencil"
+              size="small"
+              severity="secondary"
+              variant="outlined"
+              :data-test-id="`role-edit-${r.role}`"
+              @click="editing = r.role"
+            />
+          </div>
+        </article>
       </div>
-    </section>
+    </template>
 
     <RoleDialog
       v-if="editingRole"
@@ -143,8 +157,9 @@ import RoleChip from './RoleChip.vue'
 import RoleDialog from './RoleDialog.vue'
 
 // Setup › Project roles and members: the six roles a person can hold on the
-// project chain, what each may do per stage and who holds it. People who may
-// manage members open a role to change its holders and capabilities.
+// project chain, one card each with what it may do per stage and who holds
+// it. People who may manage members open a role to change its holders and
+// capabilities.
 const props = defineProps({
   project: { type: Object, required: true },
 })
@@ -164,6 +179,7 @@ const failed = ref(false)
 const editing = ref('')
 
 const purplePill = [hue('purple').bg, hue('purple').text].join(' ')
+const purpleTile = hue('purple').solid
 
 const roles = computed(() => store.rolesFor(props.project))
 const canManage = computed(() => !!props.project.canManageMembers)

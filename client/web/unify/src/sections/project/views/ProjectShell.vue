@@ -33,22 +33,7 @@
   </Teleport>
 
   <Teleport to="#topbar-tools" defer>
-    <a
-      v-if="project"
-      :href="namespaceHref || undefined"
-      target="_blank"
-      rel="noopener"
-      class="no-underline self-center leading-normal"
-      data-test-id="topbar-namespace-link"
-    >
-      <Button
-        :label="$t('project.console.topbar.viewNamespace')"
-        icon="pi pi-external-link"
-        size="small"
-        :disabled="!namespaceHref"
-        data-test-id="topbar-namespace"
-      />
-    </a>
+    <ViewMenu v-if="project" :namespace-href="namespaceHref" />
   </Teleport>
 
   <div
@@ -146,6 +131,7 @@ import SectionNav from '../components/SectionNav.vue'
 import StageBar from '../components/StageBar.vue'
 import StatusPill from '../components/StatusPill.vue'
 import TopbarActions from '../components/TopbarActions.vue'
+import ViewMenu from '../components/ViewMenu.vue'
 import { useViewMode } from '../composables/useViewMode'
 import { sectionBody, sectionHasViews } from '../config/sectionBodies'
 import { projectIcon, projectTile } from '../config/projects'
