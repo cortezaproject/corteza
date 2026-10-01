@@ -226,6 +226,15 @@ func (svc attachment) CreateChatbotAttachment(ctx context.Context, chatbotID uin
 	}
 
 	err = func() (err error) {
+		cb, err := store.LookupChatbotByID(ctx, svc.store, chatbotID)
+		if err != nil {
+			return err
+		}
+
+		if err = guardProjectWritable(ctx, svc.store, cb.ProjectID); err != nil {
+			return err
+		}
+
 		att = &types.Attachment{
 			OwnerID: currentUserID,
 			Name:    strings.TrimSpace(name),

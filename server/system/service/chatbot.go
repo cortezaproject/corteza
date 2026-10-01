@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"strconv"
 
+	"github.com/crusttech/human/server/pkg/handle"
 	"github.com/crusttech/human/server/pkg/label"
 	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/system/types"
@@ -46,7 +47,17 @@ func (svc *chatbot) onLookup(ctx context.Context, ID uint64, aProps *chatbotActi
 	return c, nil
 }
 
+// onCreate is the custom body for the generated Create: the project guard,
+// handle check, defaults and persistence.
 func (svc *chatbot) onCreate(ctx context.Context, new *types.Chatbot) (err error) {
+	if err = svc.guard(ctx, new); err != nil {
+		return
+	}
+
+	if new.Handle != "" && !handle.IsValid(new.Handle) {
+		return ChatbotErrInvalidHandle()
+	}
+
 	new.ID = nextID()
 	new.CreatedAt = *now()
 
@@ -98,6 +109,10 @@ func (svc *chatbot) onRegenerateWidgetKey(ctx context.Context, _ *chatbotActionP
 	var existing *types.Chatbot
 	if existing, err = loadChatbot(ctx, svc.store, ID); err != nil {
 		return
+	}
+
+	if err = svc.guard(ctx, existing); err != nil {
+		return nil, err
 	}
 
 	if !svc.ac.CanUpdateChatbot(ctx, existing) {
