@@ -48,7 +48,7 @@ console:
   step: STEP {n}
   publish: Publish
   changelog: Change log
-  readOnly: "{version} is {state} and cannot be edited. Switch to the draft version from the version picker to make changes."
+  readOnly: '{version} is {state} and cannot be edited. Switch to the draft version from the version picker to make changes.'
   placeholder: This section is not built yet. What it will hold is described above.
   views:
     cards: Cards
@@ -176,7 +176,7 @@ console:
     rev: Rev {version}
     noContent: No content yet.
     titlePlaceholder: e.g. Human Oversight Policy
-    bodyPlaceholder: "Write the policy. Number the clauses (1. Scope, 2. Use, …) so revisions can be cited."
+    bodyPlaceholder: 'Write the policy. Number the clauses (1. Scope, 2. Use, …) so revisions can be cited.'
     clauseCount: 'No numbered clauses yet | 1 numbered clause | {count} numbered clauses'
     pdfNote: This policy is a signed PDF recorded as evidence. Uploading or replacing the file is not available in the console yet.
     record: Record
@@ -252,7 +252,7 @@ console:
         text: What the data is, whose it is, why it is processed, and who owns the entry.
       locations:
         title: Where it appears
-        text: "Every place it lands: a database field, an uploaded file, a form, a log, agent memory, a prompt, an output or an external connection."
+        text: 'Every place it lands: a database field, an uploaded file, a form, a log, agent memory, a prompt, an output or an external connection.'
       handling:
         title: How it is handled
         text: Who may access it, how long it is kept, how it is deleted and protected, and who it is shared with.
@@ -497,12 +497,12 @@ console:
         chapters: One chapter per line.
         values: "One per line: chapter {'|'} commitment {'|'} reference."
         parties: One party per line.
-        groups: "One per line: group — why it needs attention."
-        triggersHarm: "One per line: trigger — what it means."
-        vectorsHarm: "One per line: vector — what it means."
+        groups: 'One per line: group — why it needs attention.'
+        triggersHarm: 'One per line: trigger — what it means.'
+        vectorsHarm: 'One per line: vector — what it means.'
         framingHarm: An example of a well-framed harm scenario, shown to whoever writes one.
-        triggersBenefit: "One per line: enabler — what it means."
-        vectorsBenefit: "One per line: vector — what it means."
+        triggersBenefit: 'One per line: enabler — what it means.'
+        vectorsBenefit: 'One per line: vector — what it means.'
         framingBenefit: An example of a well-framed benefit scenario, shown to whoever writes one.
       placeholders:
         name: e.g. UK GDPR
@@ -525,43 +525,159 @@ console:
     standard: Standard role
     customised: Customised
     customisedHint: This role's capabilities have been changed from its defaults.
-    edit: Edit
-    editRole: Edit the {role} role
     empty: No roles are defined for this project yet.
     loadFailed: The roles on this project could not be loaded
     tooltip:
       stage: '{area}: {caps}'
       section: '{section} has its own rule: {caps}'
-    dialog:
-      holders: Who holds this role
-      holdersLead: Search for a person and add them to this role. One person may hold several roles on this project.
+    people:
       search: 'Search people to add to {role}…'
-      noMatch: Nobody matches that search.
+      noMatch: Nobody in the organisation matches that search.
       add: Add
       remove: Remove {name} from {role}
-      capabilities: What this role may do
-      capabilitiesLead: Set what this role may do in each stage. Open a stage to give a single section inside it a different rule — a section rule overrides the stage for that section only.
+      searchFailed: People could not be searched
+    matrix:
       area: Area
       expand: Show the sections of {stage}
       collapse: Hide the sections of {stage}
-      allInherit: '{count} sections · all inherit the stage'
-      someOwn: '{total} sections · {own} with its own rule | {total} sections · {own} with their own rule'
       ownRule: Own rule
       inherits: Inherits
-      resetSection: Reset
-      resetSectionHint: Drop this section's own rule so it inherits {stage} again
+      reset: Reset
+      resetHint: Drop this section's own rule so it inherits {stage} again
       toggle: '{cap} in {area}'
-      sentence: '{role} may — {parts}'
-      sentencePart: '{area}: {caps}'
-      sentenceNothing: '{role} may do nothing on this project.'
-      resetDefaults: Reset to defaults
-      cancel: Cancel
-      save: Save
-      saveFailed: The role could not be saved
-      resetFailed: The role could not be reset to its defaults
-      addFailed: The person could not be added to this role
-      removeFailed: The person could not be removed from this role
-      searchFailed: People could not be searched
+      part: '{area}: {caps}'
+  # The co-pilot: a step-by-step flow that orders a section's decisions and
+  # explains them, then applies them to the project.
+  copilot:
+    title: Co-pilot
+    stage: 'Stage {n} · {section}'
+    steps: Steps of this co-pilot
+    depth:
+      label: How the explanations are written
+      plain: Plain
+      technical: Technical
+    close: Close the co-pilot
+    railNote: Everything here is available on the {section} page. The co-pilot only orders the decisions and explains them.
+    continue: Continue
+    back: Back
+    stepCount: Step {n} of {total}
+    manual: Do it manually
+    gate: Fill the required field first.
+    edit: Edit
+    dismiss: Dismiss
+    openFailed: The co-pilot could not be opened
+    applyFailed: The co-pilot could not apply every change
+    applyPartial: 'Applied: {applied}. Stopped at: {failed}. Nothing after it was tried, and your choices are kept.'
+    applyNone: 'Nothing was applied. Stopped at: {failed}. Your choices are kept.'
+    # Flow 1.1, Project roles and members.
+    roles:
+      applyLabel: Apply to the project
+      result: Applied to this project.
+      steps:
+        duties:
+          label: Duties
+          subtitle: What happens on this project
+          title: What actually happens on this project?
+          blurb: The first four are required — no AI project can be conformant with an accountability function unassigned. Pick every other duty that applies.
+        roles:
+          label: Roles
+          subtitle: The set you need
+          title: The role set
+          blurb: Derived from the duties you picked. The required four stay in the set.
+        people:
+          label: People
+          subtitle: Who holds each role
+          title: Who holds each role?
+          blurb: Search for a member and add them to a role. A role can hold several people, and one person can hold several roles.
+        permissions:
+          label: Permissions
+          subtitle: What each role may do
+          title: What may each role do?
+          blurb: Pick a role, then set its capabilities against each stage. Open a stage to give a single section inside it something different — a section rule overrides the stage for that section only.
+        review:
+          label: Review
+          subtitle: Apply to the project
+          title: Ready to apply
+          blurb: The people you named are given their role on this project, and each role gets the capabilities you set.
+      tags:
+        required: Required
+        roles: 'No roles | 1 role | {count} roles'
+      duties:
+        executive:
+          label: Executive accountability
+          note: A named person at executive level answers for the system being put into use, and can stop it.
+          framework: AI Act Art. 26 · ISO 42001 5.1
+        governance:
+          label: AI governance and oversight
+          note: Risk scenarios, monitoring rules, the compliance record and the management system are maintained.
+          framework: ISO 42001 5.3 · NIST GOVERN
+        ownership:
+          label: Project ownership and release
+          note: One person owns scope and delivery, and accepts the risk of each promotion to production.
+          framework: ISO 42001 5.3 · NIST MAP
+        building:
+          label: Building and testing
+          note: Someone configures the data layer, automations and pages, and tests what they build.
+          framework: AI Act Art. 17 · ISO 42001 8.1
+        personalData:
+          label: Personal data
+          note: The project holds data about identifiable people.
+          framework: GDPR Art. 37–39
+      roleSetNote: "{role} is held by the system's super administrators. It is not part of this set, and the co-pilot does not change it."
+      people:
+        emptyRequired: Nobody in this role yet — a regulator asks for this one by name.
+        empty: Nobody in this role yet.
+        gap: 'Required roles with nobody in them: {roles}. These are the ones a regulator asks for by name.'
+        alsoEmpty: 'Also unfilled: {roles}.'
+        stillEmpty: 'Every required role is held. Still empty: {roles}.'
+        allHeld: Every role in the set has someone in it.
+      perms:
+        areas: 'No areas | 1 area | {count} areas'
+        none: No access
+        allInherit: '{count} sections · all inherit the stage'
+        someOwn: '{total} sections · {own} with its own rule | {total} sections · {own} with their own rule'
+        may: '{role} may — {parts}'
+        noAccess: '{role} currently has no access to anything on this project.'
+        noRoles: Go back and put at least one role in the set.
+        noRolesTitle: No roles in the set
+      review:
+        required: Required duties
+        other: Other duties
+        roleSet: Role set
+        may: '{role} · may'
+        none: None
+        noAccess: No access
+      apply:
+        add: Add {name} as {role}
+        remove: Remove {name} from {role}
+        update: Save what {role} may do
+        reset: Reset {role} to its defaults
+      why:
+        duties:
+          title: Why some duties cannot be switched off
+          plain: 'The EU AI Act, ISO/IEC 42001 and the NIST AI RMF all start from the same place: a named person accountable at executive level, a governance owner, an owner of the project itself, and whoever actually builds it. A project missing any of those has no one to hold to the record.'
+          plainExtra: Every other duty here is conditional on what the project does — but each one you pick has to land on somebody by the end of this flow.
+          technical: The four required duties are fixed and cannot be deselected; Personal data maps to the Data Protection Officer. Duties are not stored on the project — they only decide which roles the next step offers.
+        roles:
+          title: Why the set is prescribed
+          plain: The four required roles are the ones an auditor looks for by name. Beyond them, a role only earns its place if it carries a duty somebody would otherwise have to invent — if two roles would always be held by the same person, they are one role.
+          plainExtra: A role with nobody in it is a gap you can see; a role with everybody in it hides one.
+          technical: The project has six fixed roles. Organisation Owner is held by the system's super administrators and is never assigned on a project; the other five are. Required roles cannot be left out. A role you leave out of the set is not touched when you apply — its holders and capabilities stay as they are.
+        people:
+          title: Why people and roles are one decision
+          plain: A role set only means something once it is filled. Deciding both at once is what stops a project ending up with five defined roles and one person doing all of it.
+          plainExtra: 'Assignment is many-to-many on purpose: a small team will have one person in three roles, and a regulated project will have three people in one.'
+          technical: Applying adds a member row for each person you put in a role and removes the row of each one you took out. Members belong to the project as a whole, so every version of it shares them.
+        permissions:
+          title: Why capabilities and not job titles
+          plain: A role name tells you what somebody is for; a capability tells you what they can actually do at 2am. Splitting request from grant is the part auditors care about — the person who asks for sign-off must not be the person who gives it.
+          plainExtra: 'Stage level is usually enough. Drop to a section only where the exception is real: a Data Protection Officer who may edit Policies but nothing else in Policies and Risk.'
+          technical: Applying saves one capability map for each role you changed, keyed by stage, with a section's own rule keyed by stage and section. A section with no rule of its own inherits its stage. A map equal to the role's defaults clears the project's customisation of that role. Request approval and Grant approval are enforced on publish approvals today; Read and Edit are recorded for the access checks still to come.
+        review:
+          title: What applying does
+          plain: The roles appear on the Project roles and members page with their capability set shown against them. The people you named get the role on this project only.
+          plainExtra: Standard roles already exist — nothing is duplicated.
+          technical: Applying adds and removes member rows, then saves each changed capability map, one call at a time. If a call fails, the co-pilot stops there and says what went through; nothing after it is tried. Roles outside the set, and roles you did not change, keep the people and capabilities they had.
   dataLayer:
     new: New module
     module: Module

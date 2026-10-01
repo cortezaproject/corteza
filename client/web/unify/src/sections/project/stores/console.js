@@ -181,6 +181,13 @@ export const useConsoleStore = defineStore('project-console', () => {
     users.value = [...users.value, ...found.filter(u => !userById.value(u.id))]
   }
 
+  // People found elsewhere (a search), added to the directory by ID.
+  function rememberUsers(list) {
+    const fresh = (list || []).filter(u => u?.id && !userById.value(u.id))
+    if (fresh.length)
+      users.value = [...users.value, ...fresh.map(u => ({ suspended: false, ...u }))]
+  }
+
   // One row per user and role held on the chain.
   async function loadMembers(rootId) {
     const { set = [] } = await $SystemAPI
@@ -333,6 +340,7 @@ export const useConsoleStore = defineStore('project-console', () => {
     update,
     loadManageCounts,
     loadRoles,
+    rememberUsers,
     addMember,
     removeMember,
     updateRole,

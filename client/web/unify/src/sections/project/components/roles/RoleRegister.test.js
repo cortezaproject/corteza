@@ -6,25 +6,8 @@ import {
 import { flushPromises } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ROLE_KEYS } from '../../config/projectRoles'
+import { useCopilotStore } from '../../stores/copilot'
 import RoleRegister from './RoleRegister.vue'
-
-const Button = {
-  props: ['label', 'disabled', 'loading'],
-  emits: ['click'],
-  template:
-    '<button v-bind="$attrs" :disabled="disabled" @click="$emit(\'click\', $event)">{{ label }}</button>',
-}
-const Dialog = {
-  props: ['visible', 'header'],
-  template: '<div v-if="visible" v-bind="$attrs"><slot /><slot name="footer" /></div>',
-}
-const passthrough = { template: '<div><slot /></div>' }
-const InputText = {
-  props: ['modelValue'],
-  emits: ['update:modelValue'],
-  template:
-    '<input v-bind="$attrs" :value="modelValue" @input="$emit(\'update:modelValue\', $event.target.value)" />',
-}
 
 const BUILDER = {
   setup: ['read'],
@@ -45,14 +28,13 @@ const roleRow = (role, extra = {}) => ({
   ...extra,
 })
 
-const mountRegister = (api, project) =>
+const mountRegister = (api, project, extra = {}) =>
   mountWithContext(
     RoleRegister,
     { systemAPI: api },
     {
-      props: { project },
+      props: { project, ...extra },
       global: {
-        stubs: { Button, Dialog, IconField: passthrough, InputIcon: true, InputText },
         directives: { tooltip: {} },
       },
     },
@@ -74,48 +56,38 @@ describe('RoleRegister', () => {
 
   const project = (extra = {}) => ({ projectID: '11', rootProjectID: '10', name: 'P', ...extra })
 
-  it('lists the roles in order with chips, holders and counts', async () => {
-    const w = mountRegister(api, project({ canManageMembers: true }))
+  it('lists the roles in order with chips, holders and counts, read-only', async () => {
+    const w = mountRegister(api, project({ canManageMembers: true }), { editable: true })
     await flushPromises()
 
     const rows = w.findAll('[data-test-id^="role-row-"]').map(r => r.attributes('data-test-id'))
     expect(rows).toEqual(ROLE_KEYS.map(k => `role-row-${k}`))
     expect(w.find('[data-test-id="role-chip-builder-context"]').text()).toMatch(/R E RA/)
     expect(w.find('[data-test-id="role-holders-builder"]').text()).toContain('Kai Tan')
-    expect(w.find('[data-test-id="role-edit-organisation-owner"]').exists()).toBe(false)
     expect(w.find('[data-test-id="role-implicit-organisation-owner"]').exists()).toBe(true)
-    expect(w.findAll('[data-test-id^="role-edit-"]')).toHaveLength(5)
-  })
-
-  it('hides every edit affordance without canManageMembers', async () => {
-    const w = mountRegister(api, project({ canManageMembers: false }))
-    await flushPromises()
-    expect(w.find('[data-test-id="roles-card"]').exists()).toBe(true)
     expect(w.findAll('[data-test-id^="role-edit-"]')).toHaveLength(0)
+    expect(w.find('[data-test-id="copilot-open"]').exists()).toBe(true)
   })
 
-  it('saves the full map with a stage toggle and a section rule', async () => {
-    const w = mountRegister(api, project({ canManageMembers: true }))
-    await flushPromises()
-    await w.find('[data-test-id="role-edit-builder"]').trigger('click')
+  it('offers the co-pilot only to member managers on an editable version', async () => {
+    for (const [canManageMembers, editable] of [
+      [false, true],
+      [true, false],
+    ]) {
+      const w = mountRegister(api, project({ canManageMembers }), { editable })
+      await flushPromises()
+      expect(w.find('[data-test-id="roles-card"]').exists()).toBe(true)
+      expect(w.find('[data-test-id="copilot-open"]').exists()).toBe(false)
+    }
+  })
 
-    const save = w.find('[data-test-id="role-save"]')
-    expect(save.attributes('disabled')).toBeDefined()
-    await w.find('[data-test-id="role-cell-build-grant"]').trigger('click')
-    await w.find('[data-test-id="role-expand-build"]').trigger('click')
-    await w.find('[data-test-id="role-cell-build.dataLayer-edit"]').trigger('click')
-    expect(save.attributes('disabled')).toBeUndefined()
-    await save.trigger('click')
+  it('shows the banner a finished co-pilot left, until dismissed', async () => {
+    const copilot = useCopilotStore()
+    copilot.$patch({ banner: { key: '1.1', root: '10', message: 'Applied to this project.' } })
+    const w = mountRegister(api, project({ canManageMembers: true }), { editable: true })
     await flushPromises()
-
-    expect(api.projectUpdateRole).toHaveBeenCalledWith({
-      projectID: '10',
-      role: 'builder',
-      capabilities: {
-        ...BUILDER,
-        build: ['read', 'edit', 'request', 'grant'],
-        'build.dataLayer': ['read', 'request', 'grant'],
-      },
-    })
+    expect(w.find('[data-test-id="copilot-banner"]').text()).toContain('Applied to this project.')
+    await w.find('[data-test-id="copilot-banner-dismiss"]').trigger('click')
+    expect(w.find('[data-test-id="copilot-banner"]').exists()).toBe(false)
   })
 })

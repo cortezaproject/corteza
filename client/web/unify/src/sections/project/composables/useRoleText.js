@@ -2,6 +2,7 @@ import { useI18n } from 'vue-i18n'
 import {
   capLabelKey,
   listCaps,
+  roleBlurbKey,
   roleLabelKey,
   stageChip,
   stageLines,
@@ -9,14 +10,16 @@ import {
 } from '../config/projectRoles'
 import { stageByKey } from '../config/stages'
 
-// Words for project roles: names of roles, stages, sections and
-// capabilities, a stage chip's text and tooltip, and the sentence saying what
-// a role may do.
+// Words for project roles: names and blurbs of roles, names of stages,
+// sections and capabilities, a stage chip's text and tooltip, and what a
+// role's matrix grants, as text.
 export function useRoleText() {
   const { t, te } = useI18n()
 
   const roleName = role =>
     te(roleLabelKey(role)) ? t(roleLabelKey(role)) : t('project.roles.fallback.label')
+
+  const roleBlurb = role => (te(roleBlurbKey(role)) ? t(roleBlurbKey(role)) : '')
 
   const stageName = stage => t(stageByKey(stage)?.labelKey || stage)
   const sectionName = section => t(`project.console.sections.${section}`)
@@ -47,25 +50,29 @@ export function useRoleText() {
 
   const chipFor = (capabilities, stage) => stageChip(capabilities, stage)
 
-  // "Builder may — Setup: Read · Build: Read, Edit · Data Layer: Read".
-  const sentence = (role, capabilities) => {
-    const parts = STAGE_KEYS.flatMap(stage =>
+  // "Setup: Read · Build: Read, Edit · Data Layer: Read"; empty when the
+  // matrix grants nothing anywhere.
+  const matrixText = capabilities =>
+    STAGE_KEYS.flatMap(stage =>
       stageLines(capabilities, stage)
         .filter(line => line.caps.length || line.section)
         .map(line =>
-          t('project.console.roles.dialog.sentencePart', {
+          t('project.console.roles.matrix.part', {
             area: line.section ? sectionName(line.section) : stageName(stage),
             caps: capsText(line.caps),
           }),
         ),
-    )
-    return parts.length
-      ? t('project.console.roles.dialog.sentence', {
-          role: roleName(role),
-          parts: parts.join(' · '),
-        })
-      : t('project.console.roles.dialog.sentenceNothing', { role: roleName(role) })
-  }
+    ).join(' · ')
 
-  return { roleName, stageName, sectionName, capName, chipText, chipTooltip, chipFor, sentence }
+  return {
+    roleName,
+    roleBlurb,
+    stageName,
+    sectionName,
+    capName,
+    chipText,
+    chipTooltip,
+    chipFor,
+    matrixText,
+  }
 }

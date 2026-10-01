@@ -1,0 +1,21 @@
+import { STAGES } from '../../config/stages'
+import { setupNeighbours } from '../shell'
+import roles from './roles'
+
+// Every co-pilot flow, by key. A flow declares the section it belongs to,
+// its steps (label and subtitle keys), `available` (whether its section
+// offers it), `seed` (the draft it opens on, given the previous one),
+// `build` (one step as the shell renders it), `applySteps` (what applying
+// runs, in order), `rebase` (the draft after a partial apply), and the
+// label of its last step's button and the message shown once applied.
+export const FLOWS = Object.fromEntries([roles].map(f => [f.key, f]))
+
+export const flowByKey = key => FLOWS[key] || null
+
+export const flowForSection = (stage, section) =>
+  Object.values(FLOWS).find(f => f.stage === stage && f.section === section) || null
+
+const SETUP_SECTIONS = STAGES.find(s => s.key === 'setup').sections.map(s => s.key)
+
+// The Setup flows either side of this one; null while there are none.
+export const neighboursOf = key => setupNeighbours(key, FLOWS, SETUP_SECTIONS)

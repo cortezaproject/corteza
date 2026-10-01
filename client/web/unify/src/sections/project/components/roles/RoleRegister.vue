@@ -1,6 +1,10 @@
 <template>
   <div class="p-5 flex flex-col gap-4" data-test-id="role-register">
-    <SectionLead :text="$t('project.console.leads.members', { project: project.name })" />
+    <SectionLead :text="$t('project.console.leads.members', { project: project.name })">
+      <CopilotLauncher :flow="FLOW" :project="project" :editable="editable" />
+    </SectionLead>
+
+    <CopilotBanner :flow="FLOW" :project="project" />
 
     <div v-if="loading" class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
       <div v-for="n in 6" :key="n" class="h-48 rounded-xl bg-emphasis animate-pulse" />
@@ -95,50 +99,29 @@
             />
           </div>
 
-          <div class="flex items-start gap-2 pt-3 border-t border-surface">
-            <div class="flex-1 min-w-0 flex flex-col gap-2">
-              <div
-                v-if="r.userIDs.length"
-                class="flex flex-wrap gap-1.5"
-                :data-test-id="`role-holders-${r.role}`"
-              >
-                <HolderPill v-for="id in r.userIDs" :key="id" :name="userName(id)" />
-              </div>
-              <p v-else class="text-xs text-muted-color">
-                {{ $t('project.console.roles.nobody') }}
-              </p>
-              <p
-                v-if="r.implicit"
-                class="flex items-center gap-1.5 text-xs text-muted-color"
-                :data-test-id="`role-implicit-${r.role}`"
-              >
-                <i class="pi pi-lock text-xs" />
-                {{ $t('project.console.roles.implicit') }}
-              </p>
+          <div class="flex flex-col gap-2 pt-3 border-t border-surface">
+            <div
+              v-if="r.userIDs.length"
+              class="flex flex-wrap gap-1.5"
+              :data-test-id="`role-holders-${r.role}`"
+            >
+              <HolderPill v-for="id in r.userIDs" :key="id" :name="userName(id)" />
             </div>
-            <Button
-              v-if="canManage && !r.implicit"
-              :label="$t('project.console.roles.edit')"
-              :aria-label="$t('project.console.roles.editRole', { role: roleName(r.role) })"
-              icon="pi pi-pencil"
-              size="small"
-              severity="secondary"
-              variant="outlined"
-              :data-test-id="`role-edit-${r.role}`"
-              @click="editing = r.role"
-            />
+            <p v-else class="text-xs text-muted-color">
+              {{ $t('project.console.roles.nobody') }}
+            </p>
+            <p
+              v-if="r.implicit"
+              class="flex items-center gap-1.5 text-xs text-muted-color"
+              :data-test-id="`role-implicit-${r.role}`"
+            >
+              <i class="pi pi-lock text-xs" />
+              {{ $t('project.console.roles.implicit') }}
+            </p>
           </div>
         </article>
       </div>
     </template>
-
-    <RoleDialog
-      v-if="editingRole"
-      :visible="!!editingRole"
-      :project="project"
-      :role="editingRole"
-      @update:visible="editing = $event ? editing : ''"
-    />
   </div>
 </template>
 
@@ -154,19 +137,21 @@ import SectionLead from '../shared/SectionLead.vue'
 import StatusPill from '../StatusPill.vue'
 import HolderPill from './HolderPill.vue'
 import RoleChip from './RoleChip.vue'
-import RoleDialog from './RoleDialog.vue'
+import CopilotBanner from '../../copilot/CopilotBanner.vue'
+import CopilotLauncher from '../../copilot/CopilotLauncher.vue'
 
 // Setup › Project roles and members: the six roles a person can hold on the
-// project chain, one card each with what it may do per stage and who holds
-// it. People who may manage members open a role to change its holders and
-// capabilities.
+// project chain, one read-only card each with what it may do per stage and
+// who holds it. Holders and capabilities change through the co-pilot.
 const props = defineProps({
   project: { type: Object, required: true },
+  editable: { type: Boolean, default: false },
 })
 
-// The shell's other section props (editable, members, lead, view) are not
-// used: roles are chain-wide and editable whenever members may be managed.
+// The shell's other section props (members, lead, view) are not used.
 defineOptions({ inheritAttrs: false })
+
+const FLOW = '1.1'
 
 const { CEmptyState } = components
 const { t } = useI18n()
@@ -176,14 +161,11 @@ const { roleName, stageName, capName, chipFor, chipText, chipTooltip } = useRole
 
 const loading = ref(true)
 const failed = ref(false)
-const editing = ref('')
 
 const purplePill = [hue('purple').bg, hue('purple').text].join(' ')
 const purpleTile = hue('purple').solid
 
 const roles = computed(() => store.rolesFor(props.project))
-const canManage = computed(() => !!props.project.canManageMembers)
-const editingRole = computed(() => roles.value.find(r => r.role === editing.value) || null)
 
 const countsLabel = computed(() => {
   const members = holderCount(roles.value)
