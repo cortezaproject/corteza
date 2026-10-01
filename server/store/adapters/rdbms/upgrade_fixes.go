@@ -97,6 +97,7 @@ var (
 		fix_2026_09_22_addSourceMetaOnApplications,
 		fix_2026_09_25_moveAgentServiceAccountOntoChatbotScenarios,
 		fix_2026_09_25_dropInvocationOnAgents,
+		fix_2026_10_01_dropGlobalUniqueHandleOnKnowledgeBases,
 	}, actionlogFixes...)
 
 	// actionlog-only additive column fixes. Shared here so both the main Upgrade
@@ -2341,6 +2342,14 @@ func fix_2026_09_25_moveAgentServiceAccountOntoChatbotScenarios(ctx context.Cont
 // agent no longer says who may run it.
 func fix_2026_09_25_dropInvocationOnAgents(ctx context.Context, s *Store) error {
 	return dropColumns(ctx, s, "agents", "invocation")
+}
+
+// fix_2026_10_01_dropGlobalUniqueHandleOnKnowledgeBases drops the global
+// knowledge_bases_uniqueHandle index, superseded by
+// knowledge_bases_uniqueHandlePerProject (system/knowledge_base.cue). The
+// upgrade only adds declared indexes, never drops stale ones.
+func fix_2026_10_01_dropGlobalUniqueHandleOnKnowledgeBases(ctx context.Context, s *Store) error {
+	return dropIndexes(ctx, s, "knowledge_bases", "knowledge_bases_uniqueHandle")
 }
 
 // fix_2026_09_30_recreateProjectMembers drops a project_members table that

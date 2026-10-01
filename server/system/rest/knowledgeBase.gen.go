@@ -28,6 +28,7 @@ func (ctrl *KnowledgeBase) List(ctx context.Context, r *request.KnowledgeBaseLis
 func (ctrl *KnowledgeBase) Create(ctx context.Context, r *request.KnowledgeBaseCreate) (interface{}, error) {
 	res := &types.KnowledgeBase{
 		Handle:      r.Handle,
+		ProjectID:   r.ProjectID,
 		Title:       r.Title,
 		Description: r.Description,
 	}

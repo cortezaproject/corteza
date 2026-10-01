@@ -690,3 +690,73 @@ func TestDiffSources_ProjectRolesMatchOnTheirSuffix(t *testing.T) {
 	require.Equal(t, types.ProjectChangeOpAdded, changes[0].Op)
 	require.Equal(t, "Approver", changes[0].Name)
 }
+
+// TL;DR: a branch copies the parent's knowledge bases, repoints their compose
+// context at the draft, and the copied agents name the copies.
+func TestCreateRevision_KnowledgeBasesFollowTheDraft(t *testing.T) {
+	svc, s := newTestProjectRevisionService(t)
+	ctx := context.Background()
+
+	parent := seedRevisionProject(t, s, "project-revision-clone-kb")
+	parentNs, err := store.LookupComposeNamespaceByID(ctx, s, parent.Config.NamespaceID)
+	require.NoError(t, err)
+
+	customers := seedCloneModule(t, s, parent.ID, parentNs.ID, "kb-customers", "Customers")
+	invoices := seedCloneModule(t, s, parent.ID, parentNs.ID, "kb-invoices", "Invoices")
+
+	// A namespace outside the revision: shared, so carried over untouched.
+	const otherNsID, otherModID = uint64(5550001), uint64(5550002)
+
+	owned := &types.KnowledgeBase{
+		ID:        nextID(),
+		ProjectID: parent.ID,
+		Handle:    "handbook",
+		Title:     "Handbook",
+		Context: &types.KnowledgeBaseContext{Namespaces: []types.KnowledgeBaseNamespaceContext{
+			{NamespaceID: parentNs.ID, ModuleIDs: types.KnowledgeBaseIDList{customers.ID, invoices.ID}},
+			{NamespaceID: otherNsID, ModuleIDs: types.KnowledgeBaseIDList{otherModID}},
+		}},
+		CreatedAt: time.Now(),
+	}
+	shared := &types.KnowledgeBase{ID: nextID(), Handle: "shared-kb", Title: "Shared", CreatedAt: time.Now()}
+	require.NoError(t, store.CreateKnowledgeBase(ctx, s, owned, shared))
+
+	require.NoError(t, store.CreateAgent(ctx, s, &types.Agent{
+		ID:        nextID(),
+		ProjectID: parent.ID,
+		Handle:    "clone-kb-agent",
+		Meta:      types.AgentMeta{Short: "Reader"},
+		Behavior:  types.AgentBehavior{KnowledgeBases: types.KnowledgeBaseIDList{owned.ID, shared.ID}},
+		CreatedAt: time.Now(),
+	}))
+
+	rev, err := svc.CreateRevision(ctx, parent.ID)
+	require.NoError(t, err)
+
+	draftMods, _, err := store.SearchComposeModules(ctx, s, composeTypes.ModuleFilter{NamespaceID: rev.Config.NamespaceID})
+	require.NoError(t, err)
+	draftModByHandle := make(map[string]uint64, len(draftMods))
+	for _, m := range draftMods {
+		draftModByHandle[m.Handle] = m.ID
+	}
+
+	copies, _, err := store.SearchKnowledgeBases(ctx, s, types.KnowledgeBaseFilter{ProjectID: rev.ID})
+	require.NoError(t, err)
+	require.Len(t, copies, 1, "only the parent's own knowledge base is copied")
+	cp := copies[0]
+
+	require.NotEqual(t, owned.ID, cp.ID)
+	require.Equal(t, owned.Handle, cp.Handle, "the publish diff matches on kind + handle")
+	require.Equal(t, []types.KnowledgeBaseNamespaceContext{
+		{NamespaceID: rev.Config.NamespaceID, ModuleIDs: types.KnowledgeBaseIDList{draftModByHandle["kb-customers"], draftModByHandle["kb-invoices"]}},
+		{NamespaceID: otherNsID, ModuleIDs: types.KnowledgeBaseIDList{otherModID}},
+	}, cp.Context.Namespaces)
+
+	// The parent's row is untouched by the remap.
+	src, err := store.LookupKnowledgeBaseByID(ctx, s, owned.ID)
+	require.NoError(t, err)
+	require.Equal(t, owned.Context.Namespaces, src.Context.Namespaces)
+
+	agent := loadCopiedAgent(t, s, rev.ID)
+	require.Equal(t, types.KnowledgeBaseIDList{cp.ID, shared.ID}, agent.Behavior.KnowledgeBases)
+}

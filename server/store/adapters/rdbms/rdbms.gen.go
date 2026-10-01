@@ -29166,16 +29166,17 @@ func (s *Store) LookupKnowledgeBaseByID(ctx context.Context, id uint64) (_ *syst
 	return aux.decode()
 }
 
-// LookupKnowledgeBaseByHandle searches for knowledge base by handle
+// LookupKnowledgeBaseByProjectIDHandle searches for knowledge base by project and handle
 //
 // It returns only valid knowledge bases (not deleted)
 //
 // This function is auto-generated
-func (s *Store) LookupKnowledgeBaseByHandle(ctx context.Context, handle string) (_ *systemType.KnowledgeBase, err error) {
+func (s *Store) LookupKnowledgeBaseByProjectIDHandle(ctx context.Context, projectID uint64, handle string) (_ *systemType.KnowledgeBase, err error) {
 	var (
 		rows       *sql.Rows
 		aux        = new(auxKnowledgeBase)
 		lookupExpr = []goqu.Expression{
+			goqu.I("rel_project").Eq(projectID),
 			s.Functions.LOWER(goqu.I("handle")).Eq(strings.ToLower(handle)),
 			stateNilComparison(s.Dialect, "deleted_at", filter.StateExcluded),
 		}
@@ -29313,6 +29314,11 @@ func (s *Store) collectKnowledgeBaseCursorValues(res *systemType.KnowledgeBase, 
 func (s *Store) checkKnowledgeBaseConstraints(ctx context.Context, res *systemType.KnowledgeBase) (err error) {
 	err = func() (err error) {
 
+		if res.ProjectID == 0 {
+			// skip check on empty values
+			return nil
+		}
+
 		// handling string type as default
 		if len(res.Handle) == 0 {
 			// skip check on empty values
@@ -29324,12 +29330,12 @@ func (s *Store) checkKnowledgeBaseConstraints(ctx context.Context, res *systemTy
 			return nil
 		}
 
-		ex, err := s.LookupKnowledgeBaseByHandle(ctx, res.Handle)
+		ex, err := s.LookupKnowledgeBaseByProjectIDHandle(ctx, res.ProjectID, res.Handle)
 		if err == nil && ex != nil && ex.ID != res.ID {
 			// Named, not a bare "not unique": a resource can have several
 			// unique constraints and the database raises its own violations
 			// too, so the message has to say which one this is.
-			return store.ErrNotUniqueOn("systemType.KnowledgeBase", "Handle")
+			return store.ErrNotUniqueOn("systemType.KnowledgeBase", "ProjectID", "Handle")
 		} else if !errors.IsNotFound(err) {
 			return err
 		}

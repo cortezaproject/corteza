@@ -878,12 +878,10 @@ func addChange(plan *types.ProjectDeploymentPlan, c types.ProjectChange) {
 
 // resourceDiffSkip lists the kinds diffResources leaves alone: modules are
 // diffed field-by-field by diffModules; users are project membership rather
-// than something a publish deploys; knowledge bases are loaded unscoped by the
-// graph, so they are identical on both sides by construction.
+// than something a publish deploys.
 var resourceDiffSkip = map[string]bool{
-	"module":         true,
-	"user":           true,
-	"knowledge-base": true,
+	"module": true,
+	"user":   true,
 }
 
 // diffResources compares the two revisions across every other kind, reusing the

@@ -25,7 +25,7 @@ import (
 // CreateRevision clones the compose namespace via the compose envoy path, which
 // carries modules, pages, layouts and charts. This file carries what that path
 // cannot: the resources scoped by PROJECT rather than by namespace -- agents,
-// chatbots, automations, connections, roles. Without them a branch produces a
+// knowledge bases, chatbots, automations, connections, roles. Without them a branch produces a
 // draft holding the parent's data model and none of its logic or access model,
 // whose deployment plan then reports every one of them as a deletion.
 //
@@ -59,8 +59,8 @@ import (
 //     this file copies): remapped to the copy's ID. Missing this is the whole
 //     bug -- a copied agent that still names the parent's modules reads and
 //     writes the LIVE revision.
-//   - Shared with the rest of the system (knowledge bases, LLM providers,
-//     users, service accounts): left untouched. Those rows are not part of the
+//   - Shared with the rest of the system (project-less knowledge bases, LLM
+//     providers, users, service accounts): left untouched. Those rows are not part of the
 //     revision and the draft must keep pointing at the same ones.
 //   - Part of the parent revision but not copied by this pass (classic
 //     automation workflows, which no kind here carries yet): DROPPED, and
@@ -90,7 +90,7 @@ func (m projectCloneIDs) set(kind string, old, new uint64) {
 // get resolves a reference to its copy. A reference that has no copy is
 // returned unchanged and reported as not remapped, which is the correct
 // outcome for the many refs that point at resources living OUTSIDE the project
-// (knowledge bases, LLM providers, users) -- those are shared, not copied, and
+// (project-less knowledge bases, LLM providers, users) -- those are shared, not copied, and
 // the draft must keep pointing at the same row.
 func (m projectCloneIDs) get(kind string, old uint64) (new uint64, remapped bool) {
 	if kk, ok := m[kind]; ok {
@@ -321,8 +321,8 @@ func (svc *project) cloneProjectResources(ctx context.Context, s store.Storer, p
 	}
 
 	// Dependency order: a resource may only reference kinds copied before it.
-	// Connections are named by TAQ steps; TAQs are named by agents and
-	// chatbots; agents are named by chatbots; roles' RBAC rules name everything,
+	// Connections are named by TAQ steps; TAQs and knowledge bases are named by
+	// agents; agents are named by chatbots; roles' RBAC rules name everything,
 	// including the compose resources the namespace clone already minted.
 	if err = svc.cloneProjectConnections(ctx, s, c); err != nil {
 		return fmt.Errorf("copy configured connections into revision: %w", err)
@@ -330,6 +330,10 @@ func (svc *project) cloneProjectResources(ctx context.Context, s store.Storer, p
 
 	if err = svc.cloneProjectTAQs(ctx, s, c); err != nil {
 		return fmt.Errorf("copy automations into revision: %w", err)
+	}
+
+	if err = svc.cloneProjectKnowledgeBases(ctx, s, c); err != nil {
+		return fmt.Errorf("copy knowledge bases into revision: %w", err)
 	}
 
 	if err = svc.cloneProjectAgents(ctx, s, c); err != nil {
@@ -636,6 +640,79 @@ func (svc *project) repointTAQAgentRefs(ctx context.Context, s store.Storer, c *
 	}
 
 	return
+}
+
+// cloneProjectKnowledgeBases copies the parent's knowledge bases into the
+// draft, handles unchanged (unique per project), with their compose context
+// repointed at the cloned namespace and modules.
+func (svc *project) cloneProjectKnowledgeBases(ctx context.Context, s store.Storer, c *projectClone) (err error) {
+	kk, _, err := store.SearchKnowledgeBases(ctx, s, types.KnowledgeBaseFilter{
+		ProjectID: c.parent.ID,
+		Deleted:   filter.StateExcluded,
+	})
+	if err != nil {
+		return err
+	}
+
+	invoker := a.GetIdentityFromContext(ctx).Identity()
+
+	for _, src := range kk {
+		cp := *src.Clone()
+
+		cp.ID = nextID()
+		cp.ProjectID = c.draft.ID
+		cp.CreatedAt = *now()
+		cp.CreatedBy = invoker
+		cp.UpdatedAt, cp.UpdatedBy = nil, 0
+		cp.DeletedAt, cp.DeletedBy = nil, 0
+
+		var dropped []droppedRef
+		if dropped, err = c.remapKnowledgeBaseContext(ctx, s, &cp); err != nil {
+			return err
+		}
+
+		if err = store.CreateKnowledgeBase(ctx, s, &cp); err != nil {
+			return err
+		}
+
+		c.reportDroppedRefs("knowledge-base", cp.ID, cp.Handle, dropped)
+
+		c.ids.set(resourceref.KindKnowledgeBase, src.ID, cp.ID)
+	}
+
+	return
+}
+
+// remapKnowledgeBaseContext repoints a copied knowledge base's namespaces and
+// modules at the draft; a parent module with no copy is dropped and reported.
+func (c *projectClone) remapKnowledgeBaseContext(ctx context.Context, s store.Storer, cp *types.KnowledgeBase) (dropped []droppedRef, err error) {
+	if cp.Context == nil {
+		return nil, nil
+	}
+
+	for i := range cp.Context.Namespaces {
+		nsCtx := &cp.Context.Namespaces[i]
+		nsCtx.NamespaceID, _ = c.ids.get(resourceref.KindComposeNamespace, nsCtx.NamespaceID)
+
+		mods := make(types.KnowledgeBaseIDList, 0, len(nsCtx.ModuleIDs))
+		for _, id := range nsCtx.ModuleIDs {
+			var (
+				mapped uint64
+				keep   bool
+			)
+			if mapped, keep, err = c.carryRef(ctx, s, resourceref.KindComposeModule, id); err != nil {
+				return nil, err
+			}
+			if !keep {
+				dropped = append(dropped, droppedRef{resourceref.KindComposeModule, id})
+				continue
+			}
+			mods = append(mods, mapped)
+		}
+		nsCtx.ModuleIDs = mods
+	}
+
+	return dropped, nil
 }
 
 // cloneProjectAgents copies the parent's agents into the draft.
@@ -1303,6 +1380,16 @@ func (c *projectClone) remapRbacResource(res string) string {
 // remapAgentAccess repoints one copied agent's access model at the draft, and
 // reports the references it could not carry.
 func (c *projectClone) remapAgentAccess(ctx context.Context, s store.Storer, cp *types.Agent) (dropped []droppedRef, err error) {
+	// Knowledge bases are copied before agents; one with no copy lives outside
+	// the parent revision and is shared.
+	if len(cp.Behavior.KnowledgeBases) > 0 {
+		kbs := make(types.KnowledgeBaseIDList, len(cp.Behavior.KnowledgeBases))
+		for i, id := range cp.Behavior.KnowledgeBases {
+			kbs[i], _ = c.ids.get(resourceref.KindKnowledgeBase, id)
+		}
+		cp.Behavior.KnowledgeBases = kbs
+	}
+
 	for i := range cp.Access.Tools {
 		tool := &cp.Access.Tools[i]
 

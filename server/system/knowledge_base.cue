@@ -65,8 +65,8 @@ knowledge_base: {
 
 		indexes: {
 			"primary": { attribute: "id" }
-			"unique_handle": {
-				fields: [{ attribute: "handle", modifiers: ["LOWERCASE"] }]
+			"unique_handle_per_project": {
+				fields: [{attribute: "project_id"}, {attribute: "handle", modifiers: ["LOWERCASE"]}]
 				predicate: "handle != '' AND deleted_at IS NULL"
 			}
 		}
@@ -82,7 +82,7 @@ knowledge_base: {
 		}
 
 		query: ["handle", "title"]
-		byValue: ["knowledge_base_id", "handle"]
+		byValue: ["knowledge_base_id", "project_id", "handle"]
 		byNilState: ["deleted"]
 	}
 
@@ -99,6 +99,9 @@ knowledge_base: {
 	}
 
 	service: {
+		// project-state lock: block writes unless the owning project is a draft
+		guard: true
+
 		extraServices:       false
 		genAccessController: true
 
@@ -106,7 +109,7 @@ knowledge_base: {
 
 		filterProp: "search"
 
-		customBodyOps: ["update", "undelete"]
+		customBodyOps: ["lookup", "update", "undelete"]
 
 		hooks: {
 			beforeCreate: true
@@ -129,11 +132,11 @@ knowledge_base: {
 						It also returns deleted knowledge bases.
 						"""
 				}, {
-					fields: ["handle"]
+					fields: ["project_id", "handle"]
 					nullConstraint: ["deleted_at"]
 					constraintCheck: true
 					description: """
-						searches for knowledge base by handle
+						searches for knowledge base by project and handle
 
 						It returns only valid knowledge bases (not deleted)
 						"""

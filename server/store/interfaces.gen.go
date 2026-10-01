@@ -690,7 +690,7 @@ type (
 		DeleteKnowledgeBaseByID(ctx context.Context, id uint64) error
 		TruncateKnowledgeBases(ctx context.Context) error
 		LookupKnowledgeBaseByID(ctx context.Context, id uint64) (*systemType.KnowledgeBase, error)
-		LookupKnowledgeBaseByHandle(ctx context.Context, handle string) (*systemType.KnowledgeBase, error)
+		LookupKnowledgeBaseByProjectIDHandle(ctx context.Context, projectID uint64, handle string) (*systemType.KnowledgeBase, error)
 	}
 
 	Labels interface {
@@ -3942,13 +3942,13 @@ func LookupKnowledgeBaseByID(ctx context.Context, s KnowledgeBases, id uint64) (
 	return s.LookupKnowledgeBaseByID(ctx, id)
 }
 
-// LookupKnowledgeBaseByHandle searches for knowledge base by handle
+// LookupKnowledgeBaseByProjectIDHandle searches for knowledge base by project and handle
 //
 // It returns only valid knowledge bases (not deleted)
 //
 // This function is auto-generated
-func LookupKnowledgeBaseByHandle(ctx context.Context, s KnowledgeBases, handle string) (*systemType.KnowledgeBase, error) {
-	return s.LookupKnowledgeBaseByHandle(ctx, handle)
+func LookupKnowledgeBaseByProjectIDHandle(ctx context.Context, s KnowledgeBases, projectID uint64, handle string) (*systemType.KnowledgeBase, error) {
+	return s.LookupKnowledgeBaseByProjectIDHandle(ctx, projectID, handle)
 }
 
 // SearchLabels returns all matching Labels from store

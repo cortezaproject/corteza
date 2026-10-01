@@ -8,6 +8,7 @@ import (
 type (
 	KnowledgeBaseFilter struct {
 		KnowledgeBaseID id.Uint64s   `json:"knowledgeBaseID"`
+		ProjectID       uint64       `json:"projectID,string,omitempty"`
 		Handle          string       `json:"handle"`
 		Query           string       `json:"query"`
 		Deleted         filter.State `json:"deleted"`

@@ -314,7 +314,7 @@ func (s *projectGraphService) loadSources(ctx context.Context, projectID uint64,
 		})
 	}
 
-	kk, _, err := store.SearchKnowledgeBases(ctx, s.store, types.KnowledgeBaseFilter{})
+	kk, _, err := store.SearchKnowledgeBases(ctx, s.store, types.KnowledgeBaseFilter{ProjectID: projectID})
 	if err != nil {
 		return nil, err
 	}

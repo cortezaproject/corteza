@@ -45,21 +45,8 @@ func (svc *knowledgeBase) FindByID(ctx context.Context, ID uint64) (res *types.K
 		if err = svc.checkScope(ctx, scope.CapRead); err != nil {
 			return err
 		}
-		if res, err = loadKnowledgeBase(ctx, svc.store, ID); err != nil {
-			return KnowledgeBaseErrInvalidID().Wrap(err)
-		}
-
-		aProps.setKnowledgeBase(res)
-
-		if err = svc.guard(ctx, res); err != nil {
-			return err
-		}
-
-		if !svc.ac.CanReadKnowledgeBase(ctx, res) {
-			return KnowledgeBaseErrNotAllowedToRead()
-		}
-
-		return nil
+		res, err = svc.onLookup(ctx, ID, aProps)
+		return err
 	}()
 
 	return res, svc.recordAction(ctx, aProps, KnowledgeBaseActionLookup, err)
@@ -248,7 +235,6 @@ func loadKnowledgeBase(ctx context.Context, s store.KnowledgeBases, ID uint64) (
 
 	return
 }
-func (svc *knowledgeBase) guard(_ context.Context, _ *types.KnowledgeBase) error { return nil }
 
 func (svc *knowledgeBase) checkScope(ctx context.Context, cap scope.Capability) error {
 	if err := scope.RequireTenantMembership(ctx); err != nil {

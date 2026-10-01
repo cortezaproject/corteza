@@ -49,11 +49,48 @@ func testKnowledgeBases(t *testing.T, s store.KnowledgeBases) {
 		req.Equal(kb.ID, fetched.ID)
 	})
 
-	t.Run("lookup by handle", func(t *testing.T) {
-		req, kb := truncAndCreate(t)
-		fetched, err := s.LookupKnowledgeBaseByHandle(ctx, kb.Handle)
+	t.Run("lookup by project and handle", func(t *testing.T) {
+		req := require.New(t)
+		req.NoError(s.TruncateKnowledgeBases(ctx))
+		kb := makeNew("kb_lookup")
+		kb.ProjectID = 42
+		req.NoError(s.CreateKnowledgeBase(ctx, kb))
+
+		fetched, err := s.LookupKnowledgeBaseByProjectIDHandle(ctx, 42, "KB_LOOKUP")
 		req.NoError(err)
 		req.Equal(kb.ID, fetched.ID)
+
+		_, err = s.LookupKnowledgeBaseByProjectIDHandle(ctx, 43, "kb_lookup")
+		req.Error(err)
+	})
+
+	t.Run("handle is unique per project", func(t *testing.T) {
+		req := require.New(t)
+		req.NoError(s.TruncateKnowledgeBases(ctx))
+
+		inProject := func(projectID uint64) *types.KnowledgeBase {
+			kb := makeNew("kb_shared")
+			kb.ProjectID = projectID
+			return kb
+		}
+
+		req.NoError(s.CreateKnowledgeBase(ctx, inProject(1)))
+		req.NoError(s.CreateKnowledgeBase(ctx, inProject(2)))
+		req.Error(s.CreateKnowledgeBase(ctx, inProject(1)))
+	})
+
+	t.Run("search by project", func(t *testing.T) {
+		req := require.New(t)
+		req.NoError(s.TruncateKnowledgeBases(ctx))
+
+		a, b := makeNew("kb_a"), makeNew("kb_b")
+		a.ProjectID, b.ProjectID = 7, 8
+		req.NoError(s.CreateKnowledgeBase(ctx, a, b))
+
+		set, _, err := s.SearchKnowledgeBases(ctx, types.KnowledgeBaseFilter{ProjectID: 7})
+		req.NoError(err)
+		req.Len(set, 1)
+		req.Equal(a.ID, set[0].ID)
 	})
 
 	t.Run("update", func(t *testing.T) {

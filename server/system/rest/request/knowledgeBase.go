@@ -41,6 +41,11 @@ type (
 		// Search query
 		Query string
 
+		// ProjectID GET parameter
+		//
+		// Filter by project ID
+		ProjectID uint64 `json:",string"`
+
 		// Handle GET parameter
 		//
 		// Search by handle
@@ -77,6 +82,11 @@ type (
 		//
 		// Handle
 		Handle string
+
+		// ProjectID POST parameter
+		//
+		// Project this knowledge base belongs to
+		ProjectID uint64 `json:",string"`
 
 		// Title POST parameter
 		//
@@ -157,6 +167,7 @@ func NewKnowledgeBaseList() *KnowledgeBaseList {
 func (r KnowledgeBaseList) Auditable() map[string]interface{} {
 	return map[string]interface{}{
 		"query":      r.Query,
+		"projectID":  r.ProjectID,
 		"handle":     r.Handle,
 		"deleted":    r.Deleted,
 		"limit":      r.Limit,
@@ -169,6 +180,11 @@ func (r KnowledgeBaseList) Auditable() map[string]interface{} {
 // Auditable returns all auditable/loggable parameters
 func (r KnowledgeBaseList) GetQuery() string {
 	return r.Query
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r KnowledgeBaseList) GetProjectID() uint64 {
+	return r.ProjectID
 }
 
 // Auditable returns all auditable/loggable parameters
@@ -210,6 +226,12 @@ func (r *KnowledgeBaseList) Fill(req *http.Request) (err error) {
 
 		if val, ok := tmp["query"]; ok && len(val) > 0 {
 			r.Query, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+		if val, ok := tmp["projectID"]; ok && len(val) > 0 {
+			r.ProjectID, err = payload.ParseUint64(val[0]), nil
 			if err != nil {
 				return err
 			}
@@ -264,6 +286,7 @@ func NewKnowledgeBaseCreate() *KnowledgeBaseCreate {
 func (r KnowledgeBaseCreate) Auditable() map[string]interface{} {
 	return map[string]interface{}{
 		"handle":      r.Handle,
+		"projectID":   r.ProjectID,
 		"title":       r.Title,
 		"description": r.Description,
 		"context":     r.Context,
@@ -273,6 +296,11 @@ func (r KnowledgeBaseCreate) Auditable() map[string]interface{} {
 // Auditable returns all auditable/loggable parameters
 func (r KnowledgeBaseCreate) GetHandle() string {
 	return r.Handle
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r KnowledgeBaseCreate) GetProjectID() uint64 {
+	return r.ProjectID
 }
 
 // Auditable returns all auditable/loggable parameters
@@ -318,6 +346,13 @@ func (r *KnowledgeBaseCreate) Fill(req *http.Request) (err error) {
 				}
 			}
 
+			if val, ok := req.MultipartForm.Value["projectID"]; ok && len(val) > 0 {
+				r.ProjectID, err = payload.ParseUint64(val[0]), nil
+				if err != nil {
+					return err
+				}
+			}
+
 			if val, ok := req.MultipartForm.Value["title"]; ok && len(val) > 0 {
 				r.Title, err = val[0], nil
 				if err != nil {
@@ -355,6 +390,13 @@ func (r *KnowledgeBaseCreate) Fill(req *http.Request) (err error) {
 
 		if val, ok := req.Form["handle"]; ok && len(val) > 0 {
 			r.Handle, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["projectID"]; ok && len(val) > 0 {
+			r.ProjectID, err = payload.ParseUint64(val[0]), nil
 			if err != nil {
 				return err
 			}

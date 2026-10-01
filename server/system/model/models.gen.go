@@ -3450,11 +3450,15 @@ var KnowledgeBase = &dal.Model{
 		},
 
 		&dal.Index{
-			Ident:     "knowledge_bases_uniqueHandle",
+			Ident:     "knowledge_bases_uniqueHandlePerProject",
 			Type:      "BTREE",
 			Unique:    true,
 			Predicate: "handle != '' AND deleted_at IS NULL",
 			Fields: []*dal.IndexField{
+				{
+					AttributeIdent: "ProjectID",
+				},
+
 				{
 					AttributeIdent: "Handle",
 					Modifiers:      []dal.IndexFieldModifier{"LOWERCASE"},

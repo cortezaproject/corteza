@@ -11159,7 +11159,7 @@ export default class System {
 
   // List knowledge bases
   async knowledgeBaseList(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
-    const { query, handle, deleted, limit, incTotal, pageCursor, sort } = (a as KV) || {}
+    const { query, projectID, handle, deleted, limit, incTotal, pageCursor, sort } = (a as KV) || {}
     const cfg: AxiosRequestConfig = {
       ...extra,
       method: 'get',
@@ -11167,6 +11167,7 @@ export default class System {
     }
     cfg.params = {
       query,
+      projectID,
       handle,
       deleted,
       limit,
@@ -11201,7 +11202,7 @@ export default class System {
 
   // Create knowledge base
   async knowledgeBaseCreate(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
-    const { handle, title, description, context } = (a as KV) || {}
+    const { handle, projectID, title, description, context } = (a as KV) || {}
     if (!title) {
       throw Error('field title is empty')
     }
@@ -11212,6 +11213,7 @@ export default class System {
     }
     cfg.data = {
       handle,
+      projectID,
       title,
       description,
       context,

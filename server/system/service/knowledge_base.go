@@ -4,6 +4,7 @@ import (
 	"context"
 
 	a "github.com/crusttech/human/server/pkg/auth"
+	"github.com/crusttech/human/server/pkg/handle"
 	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/system/types"
 )
@@ -20,13 +21,45 @@ func KnowledgeBase() *knowledgeBase {
 // the struct, the access-controller interface and the constructor are generated
 // in knowledge_base.gen.go from system/knowledge_base.cue.
 //
-// This file owns the before-create / before-delete hooks the generated Create /
-// DeleteByID call into (audit-author bookkeeping), and the bespoke Update /
-// Undelete bodies (onUpdate / onUndelete) the generated wrappers delegate to.
+// This file owns the project guard, the lookup body (onLookup), the
+// before-create / before-delete hooks the generated Create / DeleteByID call
+// into, and the bespoke Update / Undelete bodies (onUpdate / onUndelete) the
+// generated wrappers delegate to.
+
+// guard refuses writes to a knowledge base owned by a non-draft project.
+func (svc *knowledgeBase) guard(ctx context.Context, res *types.KnowledgeBase) error {
+	return guardProjectWritable(ctx, svc.store, res.ProjectID)
+}
+
+// onLookup is the custom body for the generated FindByID: load and read check,
+// without the project guard, so a published revision's knowledge bases stay
+// readable.
+func (svc *knowledgeBase) onLookup(ctx context.Context, ID uint64, aProps *knowledgeBaseActionProps) (res *types.KnowledgeBase, err error) {
+	if res, err = loadKnowledgeBase(ctx, svc.store, ID); err != nil {
+		return nil, KnowledgeBaseErrInvalidID().Wrap(err)
+	}
+
+	aProps.setKnowledgeBase(res)
+
+	if !svc.ac.CanReadKnowledgeBase(ctx, res) {
+		return nil, KnowledgeBaseErrNotAllowedToRead()
+	}
+
+	return res, nil
+}
 
 // beforeCreate runs after the access check and before the generated Create
-// assigns the ID / timestamps and persists. It stamps the creating identity.
+// assigns the ID / timestamps and persists. It refuses a non-draft project or
+// a malformed handle, and stamps the creating identity.
 func (svc *knowledgeBase) beforeCreate(ctx context.Context, new *types.KnowledgeBase) error {
+	if err := svc.guard(ctx, new); err != nil {
+		return err
+	}
+
+	if new.Handle != "" && !handle.IsValid(new.Handle) {
+		return KnowledgeBaseErrInvalidHandle()
+	}
+
 	new.CreatedBy = a.GetIdentityFromContext(ctx).Identity()
 	return nil
 }
@@ -52,6 +85,8 @@ func (svc *knowledgeBase) onUpdate(ctx context.Context, s store.Storer, upd, res
 	upd.CreatedAt = res.CreatedAt
 	upd.CreatedBy = res.CreatedBy
 	upd.DeletedAt = res.DeletedAt
+	// the owning project is set at create and never moves
+	upd.ProjectID = res.ProjectID
 
 	if err := store.UpdateKnowledgeBase(ctx, s, upd); err != nil {
 		return err

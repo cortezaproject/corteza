@@ -562,17 +562,30 @@ func TestDiffSourcesMatchesOnHandleNotID(t *testing.T) {
 }
 
 // Modules are diffed field-by-field elsewhere; users are project membership
-// rather than a deployment artefact; knowledge bases are loaded unscoped by the
-// graph, so they are identical on both sides by construction.
+// rather than a deployment artefact.
 func TestDiffSourcesSkipsKindsItDoesNotOwn(t *testing.T) {
 	ss := []*GraphSource{
 		{Kind: "module", ID: 1, Name: "Customer", Handle: "customer"},
 		{Kind: "user", ID: 2, Name: "Ana"},
-		{Kind: "knowledge-base", ID: 3, Name: "Handbook", Handle: "handbook"},
 	}
 
 	require.Empty(t, diffSources(ss, nil))
 	require.Empty(t, diffSources(nil, ss))
+}
+
+// Knowledge bases are project resources, diffed on handle like the rest.
+func TestDiffSourcesIncludesKnowledgeBases(t *testing.T) {
+	before := []*GraphSource{{Kind: "knowledge-base", ID: 3, Name: "Handbook", Handle: "handbook"}}
+	after := []*GraphSource{{Kind: "knowledge-base", ID: 9, Name: "Handbook", Handle: "handbook"}}
+
+	require.Empty(t, diffSources(before, after))
+	require.Equal(t, []types.ProjectChange{{
+		Op:   types.ProjectChangeOpAdded,
+		Kind: "knowledge-base",
+		Name: "Handbook",
+		Path: "knowledge-base.handbook",
+		Risk: types.ProjectChangeRiskSafe,
+	}}, diffSources(nil, after))
 }
 
 func TestDiffSourcesFallsBackToNameWithoutHandle(t *testing.T) {

@@ -58,9 +58,10 @@ func (ctrl *KnowledgeBase) makeFilter(ctx context.Context, r *request.KnowledgeB
 	var (
 		err error
 		f   = types.KnowledgeBaseFilter{
-			Query:   r.Query,
-			Handle:  r.Handle,
-			Deleted: filter.State(r.Deleted),
+			Query:     r.Query,
+			ProjectID: r.ProjectID,
+			Handle:    r.Handle,
+			Deleted:   filter.State(r.Deleted),
 		}
 	)
 
