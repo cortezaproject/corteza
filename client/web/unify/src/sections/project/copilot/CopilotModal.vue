@@ -244,6 +244,7 @@ import { neighboursOf } from './flows'
 import CardsKind from './kinds/CardsKind.vue'
 import DraftKind from './kinds/DraftKind.vue'
 import FieldsKind from './kinds/FieldsKind.vue'
+import JourneyKind from './kinds/JourneyKind.vue'
 import PermMatrixKind from './kinds/PermMatrixKind.vue'
 import PromptKind from './kinds/PromptKind.vue'
 import ReviewKind from './kinds/ReviewKind.vue'
@@ -267,6 +268,7 @@ const KINDS = {
   review: ReviewKind,
   fields: FieldsKind,
   draft: DraftKind,
+  journey: JourneyKind,
 }
 
 const PT = {

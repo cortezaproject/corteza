@@ -1,0 +1,328 @@
+<template>
+  <div class="p-5 flex flex-col gap-4" data-test-id="cb-register">
+    <SectionLead :text="lead">
+      <span
+        v-if="!loading && !failed"
+        class="text-xs text-muted-color whitespace-nowrap"
+        data-test-id="cb-counts"
+      >
+        {{ countsLabel }}
+      </span>
+    </SectionLead>
+
+    <div
+      v-if="editable && !loading && !failed && (chatbots.length || copilotOffered)"
+      class="flex items-center gap-2"
+      data-test-id="cb-toolbar"
+    >
+      <Button
+        v-if="chatbots.length"
+        :label="$t('project.console.chatbots.new')"
+        icon="pi pi-plus"
+        size="small"
+        :loading="creating"
+        data-test-id="cb-new"
+        @click="createChatbot"
+      />
+      <span class="contents" data-test-id="cb-copilot">
+        <CopilotLauncher :flow="FLOW" :project="project" :editable="editable" />
+      </span>
+    </div>
+
+    <CopilotBanner :flow="FLOW" :project="project" />
+
+    <CCardGrid v-if="loading" loading />
+
+    <CEmptyState v-else-if="failed" data-test-id="cb-failed">
+      {{ $t('project.console.chatbots.loadFailed') }}
+    </CEmptyState>
+
+    <CEmptyState v-else-if="!chatbots.length" data-test-id="cb-empty">
+      <div class="flex flex-col items-center gap-3">
+        <span>{{ $t('project.console.chatbots.empty') }}</span>
+        <Button
+          v-if="editable"
+          :label="$t('project.console.chatbots.new')"
+          icon="pi pi-plus"
+          size="small"
+          :loading="creating"
+          data-test-id="cb-new"
+          @click="createChatbot"
+        />
+      </div>
+    </CEmptyState>
+
+    <div
+      v-else-if="view === 'list'"
+      class="bg-surface border border-surface rounded-xl overflow-hidden"
+    >
+      <DataTable
+        :value="rows"
+        data-key="chatbotID"
+        row-hover
+        :row-class="() => 'cursor-pointer'"
+        data-test-id="cb-table"
+        @row-click="openEditor($event.data)"
+      >
+        <Column :header="$t('project.console.chatbots.columns.chatbot')">
+          <template #body="{ data: c }">
+            <div class="flex items-center gap-3 min-w-0" :data-test-id="`cb-row-${c.chatbotID}`">
+              <span
+                class="w-8 h-8 rounded-lg grid place-items-center shrink-0"
+                :class="tileOf(c.facts)"
+              >
+                <i :class="ICON" />
+              </span>
+              <div class="min-w-0">
+                <div class="text-sm font-semibold text-color truncate">{{ c.facts.name }}</div>
+                <div class="text-xs text-muted-color truncate">{{ excerptOf(c.facts) }}</div>
+              </div>
+            </div>
+          </template>
+        </Column>
+        <Column :header="$t('project.console.chatbots.columns.status')">
+          <template #body="{ data: c }">
+            <CPill :tone="c.facts.enabled ? 'green' : 'neutral'">{{ statusOf(c.facts) }}</CPill>
+          </template>
+        </Column>
+        <Column :header="$t('project.console.chatbots.columns.journey')">
+          <template #body="{ data: c }">
+            <span class="text-sm text-color whitespace-nowrap">{{ stepsOf(c.facts) }}</span>
+          </template>
+        </Column>
+        <Column :header="$t('project.console.chatbots.columns.handoff')">
+          <template #body="{ data: c }">
+            <CPill variant="outline" :tone="c.facts.handoff ? 'red' : 'plain'">
+              {{ handoffOf(c.facts) }}
+            </CPill>
+          </template>
+        </Column>
+        <Column :header="$t('project.console.chatbots.columns.reach')">
+          <template #body="{ data: c }">
+            <span
+              v-tooltip.bottom="missingOf(c.facts)"
+              class="text-sm text-color whitespace-nowrap"
+            >
+              {{ metaOf(c.facts) }}
+            </span>
+          </template>
+        </Column>
+      </DataTable>
+    </div>
+
+    <CCardGrid v-else data-test-id="cb-grid">
+      <CCard
+        v-for="c in rows"
+        :key="c.chatbotID"
+        :icon="ICON"
+        :hue="c.facts.enabled ? 'red' : 'gray'"
+        :lines="3"
+        clickable
+        :data-test-id="`cb-card-${c.chatbotID}`"
+        @click="openEditor(c)"
+      >
+        <template #title>
+          <span data-test-id="cb-card-name">{{ c.facts.name }}</span>
+        </template>
+        <template #subtitle>
+          <span data-test-id="cb-card-kind">{{ kindOf(c.facts) }}</span>
+        </template>
+        <template #aside>
+          <CPill :tone="c.facts.enabled ? 'green' : 'neutral'" data-test-id="cb-card-status">
+            {{ statusOf(c.facts) }}
+          </CPill>
+        </template>
+        <span data-test-id="cb-card-excerpt">{{ excerptOf(c.facts) }}</span>
+        <template #chips>
+          <CPill
+            variant="outline"
+            :tone="c.facts.handoff ? 'red' : 'plain'"
+            data-test-id="cb-card-handoff"
+          >
+            {{ handoffOf(c.facts) }}
+          </CPill>
+          <CPill variant="outline" data-test-id="cb-card-version">{{ versionChip }}</CPill>
+        </template>
+        <template #footer>
+          <span
+            v-tooltip.bottom="missingOf(c.facts)"
+            class="flex-1 min-w-0 truncate"
+            data-test-id="cb-card-meta"
+          >
+            {{ metaOf(c.facts) }}
+          </span>
+          <i
+            v-tooltip.bottom="$t('project.console.chatbots.openEditor')"
+            class="pi pi-external-link text-xs"
+            :aria-label="$t('project.console.chatbots.openEditor')"
+            data-test-id="cb-card-open"
+          />
+        </template>
+      </CCard>
+    </CCardGrid>
+  </div>
+</template>
+
+<script setup>
+import { components, hue } from '@planetcrust/human-vue'
+import { computed, inject, onMounted, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
+import {
+  chatbotFacts,
+  newChatbotPayload,
+  nextChatbotNumber,
+  sortChatbots,
+} from '../../config/chatbots'
+import CopilotBanner from '../../copilot/CopilotBanner.vue'
+import CopilotLauncher from '../../copilot/CopilotLauncher.vue'
+import { flowByKey } from '../../copilot/flows'
+import { toVersion } from '../../stores/console'
+import { useCopilotStore } from '../../stores/copilot'
+import SectionLead from '../shared/SectionLead.vue'
+
+// Build › Chatbots: the chatbots of the shown version as cards or a list,
+// each with its journey, whether it is enabled, whether it hands off to a
+// person, the agents it runs and whether a site's chat can reach it. One
+// opens in the chatbot editor in a new tab. On the draft, New chatbot adds
+// a disabled "Chatbot N", and the co-pilot (flow 3.5) builds a configured
+// one; the list is read again after each co-pilot apply.
+const props = defineProps({
+  project: { type: Object, required: true },
+  editable: { type: Boolean, default: false },
+  lead: { type: String, default: '' },
+  view: { type: String, default: 'cards' },
+})
+
+defineOptions({ inheritAttrs: false })
+
+const FLOW = '3.5'
+const ICON = 'pi pi-comments'
+const BASE = 'project.console.chatbots'
+
+const { CCard, CCardGrid, CEmptyState, CPill } = components
+const { t } = useI18n()
+const router = useRouter()
+const $SystemAPI = inject('$SystemAPI')
+const $toast = inject('$toast', null)
+
+const chatbots = ref([])
+const agents = ref([])
+const loading = ref(true)
+const failed = ref(false)
+const creating = ref(false)
+
+const projectID = computed(() => String(props.project.projectID))
+
+const rows = computed(() =>
+  chatbots.value.map(c => ({
+    chatbotID: String(c.chatbotID),
+    facts: chatbotFacts(c, agents.value),
+  })),
+)
+
+const versionChip = computed(() => {
+  const v = toVersion(props.project)
+  const state =
+    v.state === 'active'
+      ? t('project.console.version.current')
+      : t(`project.console.version.${v.state}`)
+  return `${v.label} · ${state}`
+})
+
+const countsLabel = computed(() => {
+  const n = chatbots.value.length
+  const enabled = rows.value.filter(r => r.facts.enabled).length
+  return [t(`${BASE}.count`, { count: n }, n), t(`${BASE}.enabledCount`, { count: enabled })].join(
+    ' · ',
+  )
+})
+
+const tileOf = facts => hue(facts.enabled ? 'red' : 'gray').solid
+
+const kindOf = facts =>
+  facts.steps
+    ? t(`${BASE}.kind`, { steps: t(`${BASE}.steps`, { count: facts.steps }, facts.steps) })
+    : t(`${BASE}.kind`, { steps: t(`${BASE}.noJourney`) })
+
+const stepsOf = facts =>
+  facts.steps ? t(`${BASE}.steps`, { count: facts.steps }, facts.steps) : t(`${BASE}.noJourney`)
+
+const excerptOf = facts => facts.journey || t(`${BASE}.noJourneyExcerpt`)
+
+const statusOf = facts => t(`${BASE}.status.${facts.enabled ? 'enabled' : 'disabled'}`)
+
+const handoffOf = facts => t(`${BASE}.${facts.handoff ? 'handoff' : 'noHandoff'}`)
+
+const metaOf = facts =>
+  [
+    facts.agents.length
+      ? t(`${BASE}.runs`, { agents: facts.agents.join(', ') })
+      : t(`${BASE}.noAgent`),
+    t(`${BASE}.${facts.live ? 'live' : 'notReachable'}`),
+  ].join(' · ')
+
+const missingOf = facts =>
+  facts.missing.length
+    ? t(`${BASE}.missing.lead`, {
+        reasons: facts.missing.map(m => t(`${BASE}.missing.${m}`)).join(' '),
+      })
+    : undefined
+
+const load = async () => {
+  loading.value = true
+  failed.value = false
+  try {
+    const [list, agentList] = await Promise.all([
+      $SystemAPI.chatbotList({ projectID: projectID.value, limit: 1000 }),
+      $SystemAPI.agentList({ projectID: projectID.value, limit: 1000 }).catch(() => ({ set: [] })),
+    ])
+    chatbots.value = sortChatbots(list?.set || [])
+    agents.value = agentList?.set || []
+  } catch (err) {
+    failed.value = true
+    $toast?.toastErrorHandler(t(`${BASE}.loadFailed`))(err)
+  } finally {
+    loading.value = false
+  }
+}
+
+onMounted(load)
+
+const copilot = useCopilotStore()
+
+const copilotOffered = computed(
+  () => !!flowByKey(FLOW)?.available({ project: props.project, editable: props.editable }),
+)
+
+watch(
+  () => copilot.applying,
+  (now, was) => {
+    if (was && !now) load()
+  },
+)
+
+const openEditor = c => {
+  const { href } = router.resolve({ name: 'chatbot.edit', params: { chatbotID: c.chatbotID } })
+  window.open(href, '_blank')
+}
+
+const createChatbot = async () => {
+  if (creating.value) return
+  creating.value = true
+  try {
+    const nameOf = n => t(`${BASE}.newName`, { n })
+    const name = nameOf(nextChatbotNumber(chatbots.value, nameOf))
+    const payload = newChatbotPayload({
+      projectID: projectID.value,
+      name,
+      chatbots: chatbots.value,
+    })
+    chatbots.value = [...chatbots.value, await $SystemAPI.chatbotCreate(payload)]
+  } catch (err) {
+    $toast?.toastErrorHandler(t(`${BASE}.createFailed`))(err)
+  } finally {
+    creating.value = false
+  }
+}
+</script>

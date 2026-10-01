@@ -1,6 +1,7 @@
 import { STAGES } from '../../config/stages'
 import { setupNeighbours } from '../shell'
 import agents from './agents'
+import chatbots from './chatbots'
 import dataLayer from './dataLayer'
 import roles from './roles'
 
@@ -12,7 +13,7 @@ import roles from './roles'
 // went through), `afterApply` (what follows a full apply), the label of its
 // last step's button and the message shown once applied — a key, or a
 // function of the draft and the apply context.
-export const FLOWS = Object.fromEntries([roles, dataLayer, agents].map(f => [f.key, f]))
+export const FLOWS = Object.fromEntries([roles, dataLayer, agents, chatbots].map(f => [f.key, f]))
 
 export const flowByKey = key => FLOWS[key] || null
 

@@ -52,6 +52,15 @@
             :test-id="`copilot-field-${f.key}-tags`"
             @update:model-value="change(f, $event)"
           />
+          <CInputUser
+            v-else-if="f.type === 'user'"
+            :model-value="f.value || null"
+            :placeholder="f.placeholder"
+            size="small"
+            :data-test-id="`copilot-field-${f.key}-user`"
+            @update:model-value="change(f, $event || '')"
+            @select="$emit('change', f.key, String($event.userID), $event.label)"
+          />
           <ModelField
             v-else-if="f.type === 'model'"
             :model-value="f.value"
@@ -84,13 +93,14 @@
 </template>
 
 <script setup>
-import { hue } from '@planetcrust/human-vue'
+import { components, hue } from '@planetcrust/human-vue'
 import FormField from '../../components/shared/FormField.vue'
 import TagInput from '../../components/shared/TagInput.vue'
 import ModelField from './ModelField.vue'
 
 // Step kind `fields`: labelled inputs on a three-column grid, each a `text`,
-// `textarea`, `select` (options may be `disabled`), `tags` (free entries) or
+// `textarea`, `select` (options may be `disabled`), `tags` (free entries),
+// `user` (a person found by search; picking one also hands on their name) or
 // `model` (an LLM provider's model, given `providerID`), with a hint and an
 // optional error under it; a `wide` field takes the whole row. Notes follow
 // the grid.
@@ -101,6 +111,8 @@ defineProps({
 })
 
 const emit = defineEmits(['change'])
+
+const { CInputUser } = components
 
 const ERROR = hue('red').text
 

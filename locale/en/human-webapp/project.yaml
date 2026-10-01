@@ -1052,6 +1052,304 @@ console:
           plain: The agent appears in Build › Agents with its prompt, guardrails, ceilings and grants intact. It belongs to this draft version of the project, like everything else built here.
           plainExtra: Everything here stays editable in the agent editor — this flow is about getting the shape and the limits right before anything can call it.
           technical: Creates the knowledge base of the ticked modules first, if there are any, then the agent in this project version with everything above. If a call fails the co-pilot stops there and says what went through; a retry reuses the knowledge base already made instead of making a second one.
+    # Flow 3.5, Chatbots.
+    chatbots:
+      applyLabel: Create the chatbot
+      stepCount: '1 step | {count} steps'
+      steps:
+        purpose:
+          label: Purpose
+          subtitle: What the chatbot is for
+          title: What is this chatbot for?
+          blurb: The shape of the journey follows from what the chatbot is for. Pick the closest fit — every step, text and colour stays editable in the chatbot editor afterwards.
+        identity:
+          label: Identity
+          subtitle: Name, handle and widget
+          title: Name it and set the widget
+          blurb: The handle is how this chatbot is recognised from one version of the project to the next, so it should not change once the chatbot is published. The widget key for the embed snippet is issued when the chatbot is created.
+        journey:
+          label: Journey
+          subtitle: The steps a visitor moves through
+          title: The journey
+          blurb: A journey is a chain of steps the visitor moves through, each one a single type — a message, a form, or the live conversation. Rename, retype or remove a step, write what each message says and what each form asks, and add steps of your own.
+        conversation:
+          label: Conversation
+          subtitle: The agent and who it runs as
+          title: The conversation
+          blurb: Applied to every Conversation step in the journey. The agent answers each message the visitor types, with the permissions of the person it runs as.
+        handoff:
+          label: Handoff
+          subtitle: The route to a person
+          title: The route to a person
+          blurb: Handoff shows a “Talk to human” button on every step of the journey. A request lands in this chatbot's sessions inbox, where the people allowed to handle its handoffs pick it up; the two automations can tell a team as well.
+        styling:
+          label: Styling
+          subtitle: How the widget looks
+          title: The widget
+          blurb: The header, palette and launcher — enough to sit on your own site without looking borrowed. Every value stays editable in the chatbot editor.
+        review:
+          label: Review
+          subtitle: Create the chatbot
+          title: Create the chatbot
+          blurb: On confirmation the chatbot is created in Build › Chatbots with this journey and configuration, and its widget key is issued.
+      presets:
+        answer:
+          label: Answer questions with an agent
+          note: One live conversation step. The visitor types, the agent answers, and a human is one button away.
+          name: Support assistant
+        qualify:
+          label: Qualify, then hand to a human
+          note: A greeting, a short form, then the conversation — so the operator picking it up already knows who they are talking to.
+          name: Front desk
+        collect:
+          label: Collect details before answering
+          note: A form first, so the agent has the case reference before the first reply.
+          name: Intake assistant
+        announce:
+          label: Announce and confirm
+          note: A message and a confirmation form. No agent, no live conversation.
+          name: Notice bot
+      stepNames:
+        welcome: Welcome
+        details: Your details
+        conversation: Conversation
+        announcement: Announcement
+        confirm: Confirm
+      prompt:
+        label: Your brief
+        presets: What this chatbot is for
+        placeholder: e.g. Answer questions about a notification a recipient has received, and pass anything about a specific decision to a person
+      identity:
+        nameRequired: Give the chatbot a name.
+        name:
+          label: Name
+          placeholder: A short, human-readable name
+          hint: Shown in Build › Chatbots and, unless you set a title, in the chat header.
+        handle:
+          label: Handle
+          placeholder: letters, digits, dashes
+          hint: Unique per project. Suggested from the name.
+          required: Give the chatbot a handle.
+          invalid: A handle starts with a letter, ends with a letter or a digit, and holds only letters, digits, dashes, underscores and dots — at least two characters.
+          taken: Another chatbot of this project already has this handle.
+        enabled:
+          label: Widget
+          'on': Enabled on save
+          'off': Created disabled
+          hint: A disabled chatbot keeps its widget key but refuses to load on any site.
+        ttl:
+          label: Session TTL
+          hint: How long a visitor's conversation survives before it starts again.
+        origins:
+          label: Allowed origins
+          none: None yet — add them later
+          these: These sites
+          any: Any site (*)
+          hint: Only these sites may load the widget. With none, the widget refuses every site; any site is convenient and rarely correct.
+        originList:
+          label: Sites
+          placeholder: https://www.example.com — press Enter after each
+          hint: An origin is the scheme and the host, and the port when it is not the default — no path.
+          empty: Add at least one site, or choose another option for allowed origins.
+          invalid: 'Not an origin: {list}. Write each one as https://host, with no path.'
+      journey:
+        note: A Message shows its text and moves on. A Form collects its fields before the next step. A Conversation is the live exchange with an agent.
+        tag: STEP {n}
+        name: Step name
+        type: Step type
+        remove: Remove this step
+        add: Add step
+        addPlaceholder: Add a step of your own…
+        submitDefault: Continue
+        conversationNote: The agent that answers and the person it runs as are set on the next step.
+        types:
+          static_message: Message
+          form: Form
+          conversation: Conversation
+        fieldTypes:
+          text: Text
+          email: Email
+          number: Number
+          textarea: Long text
+        message:
+          label: What it says
+          placeholder: The text the visitor reads before the journey moves on
+        fields:
+          label: What it asks
+          none: No fields yet.
+          fieldLabel: Field label
+          fieldType: Field type
+          required: Required
+          remove: Remove this field
+          add: Add field
+          addPlaceholder: A field's label, e.g. Email address
+        submit:
+          label: Button
+        problems:
+          empty: Add at least one step to the journey.
+          name: Step {n} needs a name.
+          message: Step {n} is a Message with no text yet — write what it says.
+          fields: Step {n} is a Form with no fields yet — add what it asks.
+          fieldLabel: Every field of step {n} needs a label.
+      conversation:
+        noneBlurb: This journey has no Conversation step, so there is nothing to set here. Continue to the handoff.
+        noAgents: This project has no agents yet, so a Conversation step has nothing to answer with. Create one in Build › Agents, or change the step's type on the journey step.
+        agent:
+          label: Agent
+          placeholder: Choose an agent
+          none: This project has no agents yet
+          hint: The agent that answers. Only agents of this project are offered.
+        runAs:
+          label: Runs as
+          placeholder: Search for a person
+          hint: The agent answers with this person's permissions.
+        placeholder:
+          label: Input placeholder
+          placeholder: Type a message…
+          hint: Shown inside the visitor's message box while it is empty. A question works better than “Type here”.
+        before:
+          label: Before automation
+          hint: Runs before the step starts, and blocks it on failure.
+        after:
+          label: After automation
+          hint: Runs after the step completes. Its errors are only logged.
+        problems:
+          noAgents: Create an agent in Build › Agents first, or change the Conversation step's type.
+          agent: Choose the agent that answers.
+          runAs: Choose the person the agent runs as.
+      handoff:
+        inbox: "Requests land in this chatbot's sessions inbox, for the people allowed to manage its handoffs."
+        enabled:
+          label: Handoff
+          'on': Show the “Talk to human” button
+          'off': No handoff
+          hint: Shown on every step of the journey.
+        onRequested:
+          label: When handoff requested
+          hint: Triggered when the visitor asks for a human — usually the automation that tells the team.
+        onAccepted:
+          label: When operator accepts
+          hint: Triggered when an operator picks the handoff up.
+      taqs:
+        none: None
+        empty: This project has no TAQs yet.
+      styling:
+        px: '{n} px'
+        title:
+          label: Title
+          placeholder: Header text of the chat panel
+          hint: Follows the chatbot's name until you change it.
+        palette:
+          label: Palette
+          ink: Project ink on white
+          inverse: White on project ink
+          contrast: High contrast
+          hint: Sets the header, background, text, message and button colours together. Project ink is this project's colour.
+        heading:
+          label: Heading size
+          hint: The header title.
+        textSize:
+          label: Text size
+          hint: Message and body text.
+        position:
+          label: Button position
+          bottomRight: Bottom right
+          bottomLeft: Bottom left
+          hint: Where the launcher sits on the page.
+        shape:
+          label: Button shape
+          circle: Circle
+          square: Rounded square
+          hint: Circle for an icon alone; rounded square when the button carries a label.
+        size:
+          label: Button size
+          hint: The launcher's width and height.
+        startOpen:
+          label: On first load
+          closed: Collapsed behind the launcher
+          open: Open
+          hint: Opening unprompted raises the conversation rate and the complaint rate together.
+      review:
+        purpose: Purpose
+        identity: Name and handle
+        widget: Widget
+        journey: Journey
+        conversation: Conversation
+        handoff: Handoff
+        styling: Styling
+        values:
+          enabled: enabled
+          disabled: disabled
+          session: Session {ttl}
+          origins:
+            none: no allowed origins yet
+            any: 'any site (*)'
+          originsThese: 'origins: {list}'
+          noSteps: No steps
+          form: 'Form: {fields} · {submit}'
+          noFields: no fields
+          noSubmit: no button label
+          noConversation: No conversation step
+          noAgent: No agent chosen
+          runsAs: runs as {name}
+          nobody: nobody
+          noPlaceholder: no placeholder
+          before: 'before: {name}'
+          after: 'after: {name}'
+          handoffOn: Talk to human, on every step
+          noHandoff: No handoff
+          requested: 'requested: {name}'
+          accepted: 'accepted: {name}'
+          none: None
+          sizes: '{heading}/{text} px'
+          launcher: '{shape} launcher {size} px, {position}'
+          startsOpen: starts open
+          startsClosed: starts collapsed
+      apply:
+        chatbot: Create the chatbot {name}
+      result:
+        created: '{name} created'
+        steps: '1 journey step | {count} journey steps'
+        enabled: enabled
+        disabled: disabled
+        handoff: handoff on.
+        noHandoff: no handoff.
+      why:
+        purpose:
+          title: Why the purpose sets the journey
+          plain: A chatbot is a chain of steps, and the chain is decided by what you want out of the conversation. A bot that qualifies before it answers needs a form before its conversation; a bot that only announces needs no agent at all.
+          plainExtra: The brief is for you and whoever reviews this draft — it is shown on the last step to check the journey against, and is not stored on the chatbot.
+          technical: The preset seeds the journey's steps and their types, the handoff, the session TTL and the default name. The brief is not written anywhere, because a chatbot has no field for it.
+        identity:
+          title: Why origins matter more than they look
+          plain: The widget key is public — it travels in the page source. The origin list is what stops the same key being embedded on a site you do not control and run against your agent.
+          plainExtra: Two hours is the usual session — long enough to come back after a phone call, short enough that a shared machine does not leak a conversation.
+          technical: Writes name, handle, enabled, sessionTTL and allowedOrigins. The widget checks the origin of every request against the list — scheme, host and port, exactly — and refuses it on no match; “*” allows every site, and an empty list allows none. The handle is checked against the project's other chatbots; when the name is already taken at creation, " 2" is appended and a handle that follows the name follows it.
+        journey:
+          title: Why one type per step
+          plain: A step that both asks and answers cannot be tested, and cannot be re-ordered without breaking. Keeping one type per step is what lets you insert a consent message or a satisfaction form later without touching the rest.
+          plainExtra: A journey with no Conversation step never reaches an agent — which is right for an announcement, and wrong for a support bot.
+          technical: Each step is written as a scenario with an id (step_1, step_2 … in order), a name and a type — static_message, form or conversation. A Message holds its text as rich text and moves on after half a second; a Form holds its fields, each with a name made once from its label, and its button label; a Conversation step takes its agent and runs-as user from the next step.
+        conversation:
+          title: Why “runs as” is the real permission boundary
+          plain: A visitor has no account, so the agent cannot act as them. It acts as the person chosen here — every record it reads and every tool it calls is checked against that person's permissions, so choose someone whose access is no wider than a visitor should reach.
+          plainExtra: The before automation blocks the step on failure, so it is the right place for an eligibility check — and the wrong place for anything slow.
+          technical: Writes agentID, runAs, the input placeholder and the before and after hooks on every Conversation step. Each turn runs the agent under the runs-as user and their roles. A conversation step without an agent is refused when the chatbot is saved, and one without a runs-as user cannot answer.
+        handoff:
+          title: Why the handoff is not optional in practice
+          plain: A visitor who cannot reach a person will keep asking the agent until it says something it should not. The button is the release valve, and the automation behind it is what makes the request visible to a team.
+          plainExtra: For a high-risk system the same button is the Art. 14 route — a person able to intervene, reachable from the conversation itself.
+          technical: Writes handoff.enabled and the hooks onRequested and onAccepted. With handoff on, the widget shows “Talk to human” on every step; a request opens a handoff on the session, which the people allowed to manage this chatbot's handoffs see in its sessions inbox.
+        styling:
+          title: Why the widget's look is a trust decision
+          plain: A chat panel that does not belong to the page around it reads as a third party, and visitors tell a third party less. Matching the header, palette and type to your own site is what makes the conversation feel like yours.
+          plainExtra: Type sizes matter more than colour here — 14px body text is the floor at which a long reply stays readable on a phone.
+          technical: "Writes the styling block: the launcher's title, size, shape, position and start state, the eight colours of the palette, and the heading, body and small type sizes. Project ink is this project's colour, or {'@'}Human's default navy when the project has none. The launcher icon is always shown; a logo and a custom icon are set in the chatbot editor."
+        review:
+          title: What creating does
+          plain: The chatbot appears in Build › Chatbots with its journey intact, as part of this draft version. A disabled chatbot refuses to load even with a valid key, and an enabled one loads only on the sites you allowed.
+          plainExtra: Everything here stays editable in the chatbot editor — this flow is about getting the shape right first, not about locking it.
+          technical: Creates the chatbot in this project version with everything above, in one call. If the call fails the co-pilot stays open with your choices; a retry first looks for a chatbot the failed attempt may have made without answering, and brings it up to date rather than making a second.
   agents:
     new: New agent
     agent: Agent
@@ -1083,6 +1381,41 @@ console:
       invocable: Invocable
       guardrails: Guardrails
       tools: Tools
+  chatbots:
+    new: New chatbot
+    newName: Chatbot {n}
+    count: 'No chatbots | 1 chatbot | {count} chatbots'
+    enabledCount: '{count} enabled'
+    empty: No chatbots yet.
+    loadFailed: The chatbots of this project version could not be loaded
+    createFailed: The chatbot could not be created
+    openEditor: Opens in the chatbot editor, in a new tab
+    kind: Chatbot · {steps}
+    steps: '1 step | {count} steps'
+    noJourney: no journey yet
+    noJourneyExcerpt: No journey configured yet — it answers nothing until one is set.
+    handoff: Handoff on
+    noHandoff: No handoff
+    runs: Runs {agents}
+    noAgent: No agent bound
+    live: live in chat
+    notReachable: not reachable
+    status:
+      enabled: Enabled
+      disabled: Disabled
+    missing:
+      lead: 'Not reachable: {reasons}'
+      disabled: It is disabled.
+      origins: No site is allowed to load it.
+      journey: Its journey has no steps.
+      agent: A conversation step names no agent.
+      runAs: A conversation step names no person to run its agent as.
+    columns:
+      chatbot: Chatbot
+      status: Status
+      journey: Journey
+      handoff: Handoff
+      reach: Reach
   dataLayer:
     new: New module
     module: Module

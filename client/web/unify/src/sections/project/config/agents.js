@@ -76,13 +76,13 @@ export const sortAgents = agents =>
 export const isValidHandle = handle => HANDLE_PATTERN.test(String(handle || ''))
 
 // A handle made from a name: lower case, dashes between words, starting with
-// a letter; `agent` when the name gives nothing.
-export const slugOf = text => {
+// a letter; `fallback` when the name gives nothing.
+export const slugOf = (text, fallback = 'agent') => {
   const s = folded(text)
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
-  if (!s) return 'agent'
-  return isValidHandle(s) ? s : `agent-${s}`
+  if (!s) return fallback
+  return isValidHandle(s) ? s : `${fallback}-${s}`
 }
 
 const handlesOf = agents => new Set(agents.map(a => folded(a.handle)).filter(Boolean))
