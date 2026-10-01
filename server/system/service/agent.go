@@ -5,6 +5,8 @@ import (
 	"strings"
 
 	a "github.com/crusttech/human/server/pkg/auth"
+	"github.com/crusttech/human/server/pkg/errors"
+	"github.com/crusttech/human/server/pkg/handle"
 	"github.com/crusttech/human/server/pkg/label"
 
 	"github.com/crusttech/human/server/store"
@@ -60,10 +62,23 @@ func (svc *agent) onLookup(ctx context.Context, ID uint64, aProps *agentActionPr
 
 // onCreate is the custom body for the generated Create. The generated method
 // owns the action-log scaffold + recordAction + the CanCreateAgent check; the
-// name check, Revision / Status defaults and persistence live here.
+// project guard, handle / name / access checks, Revision / Status defaults and
+// persistence live here.
 func (svc *agent) onCreate(ctx context.Context, new *types.Agent) (err error) {
+	if err = svc.guard(ctx, new); err != nil {
+		return
+	}
+
+	if new.Handle != "" && !handle.IsValid(new.Handle) {
+		return AgentErrInvalidHandle()
+	}
+
 	if err = validateAgent(new); err != nil {
 		return
+	}
+
+	if err = ValidateAgentAccess(ctx, agentToolRegistry(), new); err != nil {
+		return agentAccessErr(err)
 	}
 
 	new.ID = nextID()
@@ -98,6 +113,16 @@ func validateAgent(res *types.Agent) error {
 	return nil
 }
 
+// agentAccessErr is an access-reference failure as invalid agent data.
+func agentAccessErr(err error) error {
+	return errors.New(
+		errors.KindInvalidData,
+		err.Error(),
+		errors.Meta("type", "invalidAccess"),
+		errors.Meta("resource", "system:agent"),
+	)
+}
+
 // onUpdate is the custom body for the generated Update. The generated method
 // owns the action-log scaffold + recordAction; the update access check (on the
 // incoming resource), the name check, the stale guard, the Revision bump and
@@ -109,6 +134,10 @@ func (svc *agent) onUpdate(ctx context.Context, s store.Storer, upd, res *types.
 
 	if err := validateAgent(upd); err != nil {
 		return err
+	}
+
+	if err := ValidateAgentAccess(ctx, agentToolRegistry(), upd); err != nil {
+		return agentAccessErr(err)
 	}
 
 	upd.Revision = res.Revision + 1
