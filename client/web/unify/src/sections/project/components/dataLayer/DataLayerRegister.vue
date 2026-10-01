@@ -16,8 +16,13 @@
       </span>
     </SectionLead>
 
-    <div v-if="editable && modules.length" class="flex gap-2" data-test-id="dl-toolbar">
+    <div
+      v-if="editable && !loading && !failed && (modules.length || copilotOffered)"
+      class="flex items-center gap-2"
+      data-test-id="dl-toolbar"
+    >
       <Button
+        v-if="modules.length"
         :label="$t('project.console.dataLayer.new')"
         icon="pi pi-plus"
         size="small"
@@ -25,7 +30,12 @@
         data-test-id="dl-new"
         @click="createModule"
       />
+      <span class="contents" data-test-id="dl-copilot">
+        <CopilotLauncher :flow="FLOW" :project="project" :editable="editable" />
+      </span>
     </div>
+
+    <CopilotBanner :flow="FLOW" :project="project" />
 
     <CCardGrid v-if="loading" loading />
 
@@ -143,6 +153,7 @@
 
   <ModuleRecord
     v-else-if="openModule"
+    :key="`${openModule.moduleID}-${generation}`"
     :module="openModule"
     :modules="modules"
     :project="project"
@@ -161,7 +172,7 @@
 <script setup>
 import { compose, NoID } from '@planetcrust/human-js'
 import { components, hue } from '@planetcrust/human-vue'
-import { computed, inject, onMounted, ref } from 'vue'
+import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useOpenRecord } from '../../composables/useOpenRecord'
 import {
@@ -173,6 +184,10 @@ import {
   sortModules,
   userFields,
 } from '../../config/dataLayer'
+import CopilotBanner from '../../copilot/CopilotBanner.vue'
+import CopilotLauncher from '../../copilot/CopilotLauncher.vue'
+import { flowByKey } from '../../copilot/flows'
+import { useCopilotStore } from '../../stores/copilot'
 import SectionLead from '../shared/SectionLead.vue'
 import StatusPill from '../StatusPill.vue'
 import ModuleRecord from './ModuleRecord.vue'
@@ -180,7 +195,9 @@ import ModuleRecord from './ModuleRecord.vue'
 // Build › Data Layer: the modules of the shown version's namespace as cards
 // or a list, each with its field count, field kinds and relations. One
 // opens as a record of its fields. On the draft, New module adds "Module N"
-// with a single text field and keeps the list in view.
+// with a single text field and keeps the list in view, and the co-pilot
+// (flow 3.1) builds several modules at once; the list is read again after
+// each co-pilot apply.
 const props = defineProps({
   project: { type: Object, required: true },
   editable: { type: Boolean, default: false },
@@ -189,6 +206,8 @@ const props = defineProps({
 })
 
 defineOptions({ inheritAttrs: false })
+
+const FLOW = '3.1'
 
 const { CCard, CCardGrid, CEmptyState, CPill } = components
 const { t } = useI18n()
@@ -246,6 +265,25 @@ onMounted(() => {
   if (hasNamespace.value) load()
   else loading.value = false
 })
+
+const copilot = useCopilotStore()
+
+const copilotOffered = computed(
+  () => !!flowByKey(FLOW)?.available({ project: props.project, editable: props.editable }),
+)
+
+// Bumped once the list is read again after a co-pilot apply, so an open
+// module shows what the co-pilot saved.
+const generation = ref(0)
+
+watch(
+  () => copilot.applying,
+  async (now, was) => {
+    if (!was || now || !hasNamespace.value) return
+    await load()
+    generation.value++
+  },
+)
 
 const replaceModule = saved => {
   const at = modules.value.findIndex(m => m.moduleID === saved.moduleID)

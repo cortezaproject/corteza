@@ -8,6 +8,7 @@ import {
   FIELD_KINDS,
   fieldExcerpt,
   fieldNameFor,
+  guessKind,
   isRelation,
   kindCount,
   kindIcon,
@@ -208,5 +209,28 @@ describe('edits', () => {
     expect(moduleSnapshot(a)).not.toBe(
       moduleSnapshot({ name: 'M', fields: [field('A', 'Number')] }),
     )
+  })
+})
+
+describe('kind guess', () => {
+  it('reads a kind from a field name', () => {
+    const cases = {
+      'Date of birth': 'DateTime',
+      'Created at': 'DateTime',
+      Deadline: 'DateTime',
+      Score: 'Number',
+      Age: 'Number',
+      Headcount: 'Number',
+      'Is enrolled': 'Bool',
+      Active: 'Bool',
+      'Counselor id': 'Record',
+      counselor_ref: 'Record',
+      'Full name': 'String',
+      Message: 'String',
+      Account: 'String',
+      '': 'String',
+    }
+    for (const [name, kind] of Object.entries(cases))
+      expect([name, guessKind(name)]).toEqual([name, kind])
   })
 })

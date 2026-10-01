@@ -211,3 +211,20 @@ export const moduleSnapshot = module =>
       options: f.kind === 'Select' ? selectValues(f) : undefined,
     })),
   })
+
+// A field kind guessed from the name a person gives a field: dates and
+// times, numbers, yes/no flags and references to other records; Text
+// otherwise.
+export const guessKind = name => {
+  const n = String(name || '').toLowerCase()
+  if (/(\bat$|_at\b|date|dob|birth|time|when|deadline|due)/.test(n)) return 'DateTime'
+  if (
+    /((?<!ac)count|score|amount|number|qty|quantity|total|caseload|strength|\bage\b|threshold|price|value)/.test(
+      n,
+    )
+  )
+    return 'Number'
+  if (/(^is[_ ]|^has[_ ]|active|complete|confirmed|enabled|verified|flag)/.test(n)) return 'Bool'
+  if (/([_ ]id$|^id$|[_ ]ref$)/.test(n)) return 'Record'
+  return 'String'
+}

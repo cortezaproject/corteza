@@ -174,3 +174,130 @@ describe('CopilotModal — flow 1.1', () => {
     expect(useCopilotStore().draftFor('10', '1.1').duties).toEqual([])
   })
 })
+
+describe('CopilotModal — flow 3.1', () => {
+  let api, compose, w, router
+
+  const InputText = {
+    props: ['modelValue'],
+    emits: ['update:modelValue'],
+    template:
+      '<input v-bind="$attrs" :value="modelValue" @input="$emit(\'update:modelValue\', $event.target.value)" />',
+  }
+  const Textarea = {
+    props: ['modelValue'],
+    emits: ['update:modelValue'],
+    template:
+      '<textarea v-bind="$attrs" :value="modelValue" @input="$emit(\'update:modelValue\', $event.target.value)" />',
+  }
+  const IconSelect = {
+    props: ['modelValue', 'options'],
+    template: '<div v-bind="$attrs" :data-value="modelValue" />',
+  }
+
+  const dlProject = {
+    projectID: '11',
+    rootProjectID: '10',
+    config: { namespaceID: '900' },
+    meta: { description: 'Advise students' },
+  }
+
+  beforeEach(async () => {
+    api = createMockSystemAPI()
+    createTestPinia({ $SystemAPI: api })
+    compose = {
+      moduleList: vi.fn().mockResolvedValue({
+        set: [
+          {
+            moduleID: '101',
+            namespaceID: '900',
+            name: 'Student',
+            fields: [{ fieldID: '1', name: 'FullName', label: 'Full name', kind: 'String' }],
+          },
+        ],
+      }),
+      moduleCreate: vi.fn(async m => ({ ...m, moduleID: '501' })),
+      moduleUpdate: vi.fn(async m => m),
+      moduleRead: vi.fn(),
+    }
+    w = mountWithContext(
+      CopilotModal,
+      { systemAPI: api, composeAPI: compose },
+      {
+        props: { project: dlProject },
+        global: {
+          stubs: { Dialog, Button, InputText, Textarea, IconSelect, ToggleSwitch: true },
+          directives: { tooltip: {} },
+        },
+      },
+    )
+    router = w.vm.$router
+    await useCopilotStore().open('3.1', '10', {
+      project: dlProject,
+      consoleStore: useConsoleStore(),
+      composeAPI: compose,
+    })
+    await flushPromises()
+  })
+
+  const title = () => w.find(tid('copilot-title')).text()
+  const click = async id => {
+    await w.find(tid(id)).trigger('click')
+    await flushPromises()
+  }
+  const add = async (id, text) => {
+    await w.find(tid(`${id}-input`)).setValue(text)
+    await w.find(tid(`${id}-input`)).element.form.dispatchEvent(new Event('submit'))
+    await flushPromises()
+  }
+
+  it('fills the brief from the project’s purpose', async () => {
+    expect(title()).toBe('project.console.copilot.dataLayer.steps.purpose.title')
+    await click('copilot-prompt-chip')
+    expect(w.find(tid('copilot-prompt')).element.value).toBe('Advise students')
+    await w.find(tid('copilot-prompt')).setValue('Students and their counselors')
+    expect(useCopilotStore().draft.brief).toBe('Students and their counselors')
+  })
+
+  it('gates the modules step, adds a module of your own and a field with a guessed type, then creates it', async () => {
+    await click('copilot-continue')
+    expect(w.find(tid('copilot-card-101')).text()).toContain('tags.exists')
+    await click('copilot-continue')
+    expect(w.find(tid('copilot-hint')).text()).toBe(
+      'project.console.copilot.dataLayer.modules.gate',
+    )
+
+    await add('copilot-add', 'Counselor')
+    expect(w.find(tid('copilot-card-new-1')).attributes('data-state')).toBe('on')
+    await click('copilot-continue')
+    expect(w.find(tid('copilot-pager-title')).text()).toBe('Counselor')
+    await add('copilot-rows-add', 'Date of birth')
+    expect(
+      w.find(`${tid('copilot-row-0')} ${tid('copilot-row-kind')}`).attributes('data-value'),
+    ).toBe('DateTime')
+    expect(w.find(`${tid('copilot-row-0')} ${tid('copilot-row-delete')}`).exists()).toBe(true)
+
+    await click('copilot-continue')
+    expect(w.find(tid('copilot-review-row-new')).text()).toContain('Counselor')
+    await click('copilot-apply')
+
+    expect(compose.moduleCreate).toHaveBeenCalledTimes(1)
+    const payload = compose.moduleCreate.mock.calls[0][0]
+    expect(payload.fields.map(f => [f.name, f.label, f.kind])).toEqual([
+      ['DateOfBirth', 'Date of birth', 'DateTime'],
+    ])
+    expect(w.find(tid('copilot')).exists()).toBe(false)
+    expect(useCopilotStore().bannerFor('10', '3.1').message).toContain('result.createdOnly')
+    await flushPromises()
+    expect(router.currentRoute.value.query.record).toBe('501')
+  })
+
+  it('shows an existing module’s fields with their names locked and no delete', async () => {
+    await click('copilot-step-2')
+    await click('copilot-card-101')
+    await click('copilot-step-3')
+    const row = `${tid('copilot-row-0')}`
+    expect(w.find(`${row} ${tid('copilot-row-name')}`).attributes('disabled')).toBeDefined()
+    expect(w.find(`${row} ${tid('copilot-row-delete')}`).exists()).toBe(false)
+  })
+})

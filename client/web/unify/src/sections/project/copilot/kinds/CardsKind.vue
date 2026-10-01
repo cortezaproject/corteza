@@ -24,15 +24,18 @@
           <span class="block text-sm font-semibold text-color">{{ c.label }}</span>
           <span class="block text-xs text-muted-color mt-0.5">{{ c.note }}</span>
         </span>
-        <span
-          v-if="c.tag"
-          class="shrink-0 rounded-full px-2 py-0.5 text-xs font-bold whitespace-nowrap"
-          :class="TAGS[c.tone] || TAGS.neutral"
-        >
+        <CPill v-if="c.tag" class="shrink-0" :tone="TONES[c.tone] || c.tone">
           {{ c.tag }}
-        </span>
+        </CPill>
       </button>
     </div>
+    <AddRow
+      v-if="add"
+      :placeholder="add.placeholder"
+      :label="add.label"
+      test-id="copilot-add"
+      @add="$emit('add', $event)"
+    />
     <p v-if="note" class="text-xs text-muted-color" data-test-id="copilot-cards-note">
       {{ note }}
     </p>
@@ -40,23 +43,25 @@
 </template>
 
 <script setup>
-import { hue } from '@planetcrust/human-vue'
+import { components, hue } from '@planetcrust/human-vue'
+import AddRow from './AddRow.vue'
 
 // Step kind `cards`: ticked choices, each with a note and a tag; locked
-// cards cannot be switched off.
+// cards cannot be switched off. With `add` ({ placeholder, label }) a row
+// under them names a choice of one's own. A tag's tone is `required`,
+// `suggested`, `neutral` or a hue name.
 defineProps({
   cards: { type: Array, required: true },
   note: { type: String, default: '' },
+  add: { type: Object, default: null },
 })
 
-defineEmits(['toggle'])
+defineEmits(['toggle', 'add'])
+
+const { CPill } = components
 
 const ON = [hue('purple').bg, hue('purple').ring].join(' ')
 const BOX_ON = hue('purple').solid
 
-const TAGS = {
-  required: [hue('red').bg, hue('red').text].join(' '),
-  suggested: [hue('purple').bg, hue('purple').text].join(' '),
-  neutral: 'bg-emphasis text-muted-color',
-}
+const TONES = { required: 'red', suggested: 'purple', neutral: 'neutral' }
 </script>

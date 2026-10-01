@@ -48,16 +48,18 @@ export const setupNeighbours = (flowKey, flows, setupSections) => {
 }
 
 // Runs apply steps one at a time and stops at the first failure, reporting
-// what went through and what did not.
+// what went through, each with the `value` its run resolved to, and what did
+// not.
 export const runSteps = async steps => {
   const applied = []
   for (const step of steps) {
+    let value
     try {
-      await step.run()
+      value = await step.run()
     } catch (error) {
       return { ok: false, applied, failed: step, error }
     }
-    applied.push(step)
+    applied.push({ ...step, value })
   }
   return { ok: true, applied }
 }

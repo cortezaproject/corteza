@@ -33,6 +33,7 @@ const CLASSES = [hue('purple').bg, hue('purple').text, hue('purple').ring].join(
 
 const { t } = useI18n()
 const $toast = inject('$toast', null)
+const $ComposeAPI = inject('$ComposeAPI', null)
 const copilot = useCopilotStore()
 const consoleStore = useConsoleStore()
 
@@ -48,6 +49,7 @@ const open = async () => {
     await copilot.open(props.flow, consoleStore.rootOf(props.project), {
       project: props.project,
       consoleStore,
+      composeAPI: $ComposeAPI,
     })
   } catch (err) {
     $toast?.toastErrorHandler(t('project.console.copilot.openFailed'))(err)

@@ -79,8 +79,8 @@ export const useCopilotStore = defineStore('project-copilot', () => {
 
   // Runs the flow's apply steps in order. On success the flow closes back to
   // step 1 and its section shows the banner; on a failure it stays open,
-  // its draft rebased on what is now live, and the result says what went
-  // through and what did not.
+  // its draft rebased on what is now live and on the steps that went
+  // through, and the result says what went through and what did not.
   async function apply(ctx, message) {
     if (!flow.value || applying.value) return null
     const { root, key } = active.value
@@ -94,7 +94,7 @@ export const useCopilotStore = defineStore('project-copilot', () => {
         whyOpen.value = false
         hint.value = ''
       } else if (flow.value.rebase) {
-        writeDraft(root, key, flow.value.rebase(draft.value, ctx))
+        writeDraft(root, key, flow.value.rebase(draft.value, ctx, result))
       }
       return result
     } finally {

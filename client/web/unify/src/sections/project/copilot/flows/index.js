@@ -1,14 +1,17 @@
 import { STAGES } from '../../config/stages'
 import { setupNeighbours } from '../shell'
+import dataLayer from './dataLayer'
 import roles from './roles'
 
 // Every co-pilot flow, by key. A flow declares the section it belongs to,
 // its steps (label and subtitle keys), `available` (whether its section
 // offers it), `seed` (the draft it opens on, given the previous one),
 // `build` (one step as the shell renders it), `applySteps` (what applying
-// runs, in order), `rebase` (the draft after a partial apply), and the
-// label of its last step's button and the message shown once applied.
-export const FLOWS = Object.fromEntries([roles].map(f => [f.key, f]))
+// runs, in order), `rebase` (the draft after a partial apply, given what
+// went through), `afterApply` (what follows a full apply), the label of its
+// last step's button and the message shown once applied — a key, or a
+// function of the draft and the apply context.
+export const FLOWS = Object.fromEntries([roles, dataLayer].map(f => [f.key, f]))
 
 export const flowByKey = key => FLOWS[key] || null
 

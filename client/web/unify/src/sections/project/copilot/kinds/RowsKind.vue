@@ -1,0 +1,146 @@
+<template>
+  <div class="flex flex-col gap-3">
+    <div
+      v-if="pager"
+      class="flex items-center gap-3 flex-wrap px-3 py-2 rounded-lg ring-1 ring-inset"
+      :class="PAGER"
+      data-test-id="copilot-pager"
+    >
+      <span
+        class="shrink-0 text-xs font-bold uppercase tracking-wider"
+        :class="ACCENT"
+        data-test-id="copilot-pager-step"
+      >
+        {{ pager.step }}
+      </span>
+      <span
+        class="flex-1 min-w-24 text-base font-bold text-color truncate"
+        data-test-id="copilot-pager-title"
+      >
+        {{ pager.title }}
+      </span>
+      <Button
+        :label="pager.prevLabel"
+        size="small"
+        severity="secondary"
+        variant="outlined"
+        :disabled="!pager.canPrev"
+        data-test-id="copilot-pager-prev"
+        @click="$emit('prev')"
+      />
+      <Button
+        :label="pager.nextLabel"
+        size="small"
+        severity="secondary"
+        :disabled="!pager.canNext"
+        data-test-id="copilot-pager-next"
+        @click="$emit('next')"
+      />
+    </div>
+
+    <p v-if="note" class="text-xs text-muted-color" data-test-id="copilot-rows-note">{{ note }}</p>
+
+    <div class="flex flex-col gap-2">
+      <div
+        v-for="(r, i) in rows"
+        :key="r.key"
+        class="flex items-center gap-2.5 flex-wrap px-3 py-2 rounded-lg border border-surface bg-surface"
+        :data-test-id="`copilot-row-${i}`"
+      >
+        <span class="w-16 shrink-0 text-xs font-bold uppercase tracking-wider text-muted-color">
+          {{ r.tag }}
+        </span>
+        <span v-tooltip.bottom="r.locked ? labels.locked : undefined" class="flex-1 min-w-40 flex">
+          <InputText
+            :model-value="r.label"
+            size="small"
+            class="w-full"
+            :readonly="r.locked"
+            :disabled="r.locked"
+            :placeholder="labels.name"
+            :aria-label="labels.name"
+            data-test-id="copilot-row-name"
+            @update:model-value="$emit('label', i, $event)"
+          />
+        </span>
+        <IconSelect
+          :model-value="r.kind"
+          :options="kinds"
+          size="small"
+          class="w-48"
+          :aria-label="labels.kind"
+          data-test-id="copilot-row-kind"
+          @update:model-value="$event && $emit('kind', i, $event)"
+        />
+        <IconSelect
+          v-if="r.kind === 'Record'"
+          :model-value="r.target"
+          :options="r.targets"
+          :placeholder="labels.noTarget"
+          size="small"
+          class="w-48"
+          :aria-label="labels.target"
+          data-test-id="copilot-row-target"
+          @update:model-value="$emit('target', i, $event || '')"
+        />
+        <label v-if="r.multiAllowed" class="inline-flex items-center gap-2 shrink-0">
+          <ToggleSwitch
+            :model-value="r.multi"
+            data-test-id="copilot-row-multi"
+            @update:model-value="$emit('multi', i, $event)"
+          />
+          <span class="text-xs text-muted-color">{{ labels.multi }}</span>
+        </label>
+        <Button
+          v-if="r.removable"
+          v-tooltip.bottom="labels.remove"
+          :aria-label="labels.remove"
+          icon="pi pi-trash"
+          size="small"
+          severity="danger"
+          variant="outlined"
+          data-test-id="copilot-row-delete"
+          @click="$emit('remove', i)"
+        />
+      </div>
+    </div>
+
+    <AddRow
+      v-if="add"
+      :placeholder="add.placeholder"
+      :label="add.label"
+      test-id="copilot-rows-add"
+      accent
+      @add="$emit('add', $event)"
+    />
+  </div>
+</template>
+
+<script setup>
+import { hue } from '@planetcrust/human-vue'
+import IconSelect from '../../components/shared/IconSelect.vue'
+import AddRow from './AddRow.vue'
+
+// Step kind `rows`: one editable row per item — its name (read-only when
+// `locked`), its kind, for a relation the module it points at, Multiple
+// where the kind allows it, and remove — under an optional pager through
+// several groups, with a row to add one more.
+defineProps({
+  // { step, title, canPrev, canNext, prevLabel, nextLabel }
+  pager: { type: Object, default: null },
+  note: { type: String, default: '' },
+  // [{ key, tag, label, locked, kind, target, targets, multi, multiAllowed, removable }]
+  rows: { type: Array, required: true },
+  // [{ value, label, icon }]
+  kinds: { type: Array, default: () => [] },
+  // { placeholder, label }
+  add: { type: Object, default: null },
+  // { name, locked, kind, target, noTarget, multi, remove }
+  labels: { type: Object, default: () => ({}) },
+})
+
+defineEmits(['prev', 'next', 'label', 'kind', 'target', 'multi', 'remove', 'add'])
+
+const PAGER = [hue('purple').bg, hue('purple').ring].join(' ')
+const ACCENT = hue('purple').text
+</script>

@@ -678,6 +678,103 @@ console:
           plain: The roles appear on the Project roles and members page with their capability set shown against them. The people you named get the role on this project only.
           plainExtra: Standard roles already exist — nothing is duplicated.
           technical: Applying adds and removes member rows, then saves each changed capability map, one call at a time. If a call fails, the co-pilot stops there and says what went through; nothing after it is tried. Roles outside the set, and roles you did not change, keep the people and capabilities they had.
+    # Flow 3.1, Data Layer.
+    dataLayer:
+      applyLabel: Create the modules
+      steps:
+        purpose:
+          label: Purpose
+          subtitle: What the system manages
+          title: What should the system manage?
+          blurb: One or two sentences on what this system keeps records about. The best results come from naming the things it manages rather than the screens it shows.
+        modules:
+          label: Modules
+          subtitle: The list of modules
+          title: The modules
+          blurb: Name each thing this system keeps records about — each one becomes a module in the data layer. Tick an existing module to change its fields here as well, and untick anything this system does not keep records about.
+        fields:
+          label: Fields
+          subtitle: Each module in turn
+          title: Fields for each module
+          blurb: "Give each module the fields it holds, with an {'@'}Human field type for each one. Rename anything new, change any type, remove what you do not need, then move to the next module."
+        review:
+          label: Review
+          subtitle: Create the modules
+          title: Create the modules
+          blurb: Nothing is created until you confirm. Then the co-pilot creates each new module with the fields above; an existing module keeps its name and gains only the field edits you made here.
+      prompt:
+        label: Your brief
+        placeholder: e.g. Manage the students we advise, the assessments they take, and the interests each assessment reveals
+        ideasLead: 'Or start from:'
+        purpose: The project's purpose
+      modules:
+        existsNote: Already exists in the data layer — only your field edits are folded in.
+        noFields: No fields yet — it gets a Name field unless you add some on the next step.
+        addPlaceholder: Name a module of your own…
+        add: Add
+        gate: Tick at least one module, or name one of your own.
+      tags:
+        exists: Exists
+        yours: Yours
+      fields:
+        pager: Module {n} of {total}
+        prev: Previous
+        next: Next module
+        last: Last module
+        tag: Field {n}
+        name: Field name
+        locked: An existing field is renamed on the module's own page, not here.
+        kind: Field type
+        target: Related module
+        noTarget: No module chosen
+        multi: Multiple
+        remove: Remove this field
+        addPlaceholder: Add a field of your own…
+        add: Add field
+        note: "A field you add gets a type guessed from its name — change it if the guess is wrong. {'@'}Human has eleven field types: Text, Number, Date and Time, Checkbox (Y/N), Relation, Select, Email, File, User, URL and Location. A Relation points at another module, and Multiple lets a field hold several values."
+        existingNote: This module already exists, so its fields keep their names here — you can change their type and add new ones.
+        noModules: No module is ticked yet — go back a step and pick or name one.
+        gate: Every field needs a name.
+      review:
+        brief: What it manages
+        modules: Modules
+        newModules: New modules
+        fields: Fields
+        relations: Relations
+        none: None
+        notStated: Not stated
+        noneNew: None — everything picked already exists, so only field edits are folded in
+      apply:
+        create: Create the module {name}
+        link: Point the relations of {name} at the new modules
+        update: Fold the field edits into {name}
+      result:
+        created: '1 module created: {names} | {count} modules created: {names}'
+        createdOnly: '{created}.'
+        createdAndUpdated: '{created} · {updated} updated.'
+        updated: Nothing new to create — fields updated on {updated}.
+        none: 'No change: every module picked already exists with these fields.'
+      why:
+        purpose:
+          title: Why a description beats a list of screens
+          plain: A data layer describes what the system remembers, not what it displays. Saying what it manages gives you the nouns — and the nouns are the modules.
+          plainExtra: Nothing here is final. Every module and field you name in the next steps can be renamed, retyped or removed later.
+          technical: The brief stays with this co-pilot draft and is shown again on the review step; it is not saved to the project. The project's purpose chip copies the project's description into it. Nothing is generated from the brief — the modules and fields are the ones you name.
+        modules:
+          title: Why the module list comes before the fields
+          plain: Fields only make sense once the things they belong to are settled. Naming the modules first also surfaces the relationships — a field that points at another module can only exist once both are on the list.
+          plainExtra: 'Fewer, clearer modules beat many thin ones: if two would always be created and deleted together, they are one module.'
+          technical: An existing module ticked here is updated in place, matched by its ID — it keeps its name and handle, and only your field edits are folded in. A module you name here is created in this version's namespace with a handle generated from its name, unique among the namespace's modules.
+        fields:
+          title: Why the type matters more than the name
+          plain: A name can be corrected later without consequence; a type cannot. Text where a date belongs means no reminder can ever fire on it, and Text where a relation belongs means the two modules never actually connect.
+          plainExtra: The type of a field you add is a guess from its name — it is meant to be argued with.
+          technical: "Types are the eleven {'@'}Human field kinds; Multiple is offered only for the kinds that can hold several values. A new field's record key is generated once from its name and stays when its label changes later. A relation to a module created in this flow is pointed at that module's real ID once every new module exists."
+        review:
+          title: What creating does
+          plain: Each new module appears in the data layer with the fields listed here, ready to be used by pages, automations and agents. Nothing is published — this is the draft version's data layer, not the live one.
+          plainExtra: Anything you disagree with afterwards is an ordinary edit on the Data Layer page.
+          technical: Creates each new module, one call at a time; then saves the new modules whose relations point at other new modules with those modules' IDs; then reads each ticked existing module afresh and saves it with your type changes and new fields — existing fields are never removed here. If a call fails the co-pilot stops there and says what went through, and a retry does not create anything twice. The first new module, or else the first updated one, opens afterwards.
   dataLayer:
     new: New module
     module: Module

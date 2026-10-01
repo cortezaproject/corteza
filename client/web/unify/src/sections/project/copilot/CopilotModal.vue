@@ -234,7 +234,7 @@
 <script setup>
 import { computed, inject } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { hue } from '@planetcrust/human-vue'
 import ScopeSegment from '../components/ScopeSegment.vue'
 import { useRoleText } from '../composables/useRoleText'
@@ -243,8 +243,10 @@ import { useCopilotStore } from '../stores/copilot'
 import { neighboursOf } from './flows'
 import CardsKind from './kinds/CardsKind.vue'
 import PermMatrixKind from './kinds/PermMatrixKind.vue'
+import PromptKind from './kinds/PromptKind.vue'
 import ReviewKind from './kinds/ReviewKind.vue'
 import RoleAssignKind from './kinds/RoleAssignKind.vue'
+import RowsKind from './kinds/RowsKind.vue'
 import { advance, isLastStep, railSteps, whyText } from './shell'
 
 // The co-pilot: a flow's steps on a rail, the current step's content by
@@ -258,6 +260,8 @@ const KINDS = {
   cards: CardsKind,
   roleAssign: RoleAssignKind,
   permMatrix: PermMatrixKind,
+  prompt: PromptKind,
+  rows: RowsKind,
   review: ReviewKind,
 }
 
@@ -280,8 +284,10 @@ const NUM = {
 }
 
 const { t } = useI18n()
+const route = useRoute()
 const router = useRouter()
 const $toast = inject('$toast', null)
+const $ComposeAPI = inject('$ComposeAPI', null)
 const copilot = useCopilotStore()
 const consoleStore = useConsoleStore()
 const roleText = useRoleText()
@@ -319,10 +325,25 @@ const sectionLabel = computed(() => (flow.value ? sectionName(flow.value) : ''))
 
 const neighbours = computed(() => (flow.value ? neighboursOf(flow.value.key) : null))
 
-const applyContext = () => ({ project: props.project, consoleStore, t, words })
+// What a flow's seed, apply and afterApply are given. `openRecord` opens a
+// record of the section on show.
+const applyContext = () => ({
+  project: props.project,
+  consoleStore,
+  composeAPI: $ComposeAPI,
+  t,
+  words,
+  openRecord: id => router.push({ query: { ...route.query, record: id } }),
+})
+
+const resultMessage = (f, ctx) =>
+  typeof f.result === 'function' ? f.result(copilot.draft, ctx) : t(f.result)
 
 const apply = async () => {
-  const result = await copilot.apply(applyContext(), t(flow.value.result))
+  const f = flow.value
+  const ctx = applyContext()
+  const result = await copilot.apply(ctx, resultMessage(f, ctx))
+  if (result?.ok) f.afterApply?.(result, ctx)
   if (!result || result.ok) return
   const applied = result.applied.map(s => s.label)
   copilot.setHint(

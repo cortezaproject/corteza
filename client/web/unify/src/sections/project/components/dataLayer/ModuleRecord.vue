@@ -60,7 +60,8 @@
       </template>
     </RecordHeader>
 
-    <div class="p-5">
+    <div class="p-5 flex flex-col gap-4">
+      <CopilotBanner flow="3.1" :project="project" />
       <section
         class="bg-surface border border-surface rounded-xl overflow-hidden"
         data-test-id="dl-fields"
@@ -115,6 +116,7 @@ import {
   withSelectValues,
 } from '../../config/dataLayer'
 import { toVersion, VERSION_ICON, VERSION_TONE } from '../../stores/console'
+import CopilotBanner from '../../copilot/CopilotBanner.vue'
 import RecordHeader from '../shared/RecordHeader.vue'
 import StatusPill from '../StatusPill.vue'
 import FieldRow from './FieldRow.vue'
