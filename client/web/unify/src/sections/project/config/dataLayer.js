@@ -1,0 +1,213 @@
+import { compose, NoID } from '@planetcrust/human-js'
+
+// Build › Data Layer: the compose modules of a project revision's namespace
+// and their fields, as the console shows and edits them.
+
+// Field kinds in the order the kind picker lists them.
+export const FIELD_KINDS = [
+  'String',
+  'Number',
+  'DateTime',
+  'Bool',
+  'Record',
+  'Select',
+  'Email',
+  'File',
+  'User',
+  'Url',
+  'Geometry',
+]
+
+const KIND_ICONS = {
+  String: 'pi pi-align-left',
+  Number: 'pi pi-hashtag',
+  DateTime: 'pi pi-calendar',
+  Bool: 'pi pi-check-square',
+  Record: 'pi pi-link',
+  Select: 'pi pi-list',
+  Email: 'pi pi-envelope',
+  File: 'pi pi-paperclip',
+  User: 'pi pi-user',
+  Url: 'pi pi-globe',
+  Geometry: 'pi pi-map-marker',
+}
+
+export const kindIcon = kind => KIND_ICONS[kind] || 'pi pi-question-circle'
+
+// i18n key of a kind's chip label; an unknown kind has none.
+export const kindLabelKey = kind =>
+  FIELD_KINDS.includes(kind) ? `project.console.dataLayer.kinds.${kind}` : ''
+
+// Whether a field of `kind` can hold several values (lib/js capabilities).
+export const allowsMulti = kind =>
+  FIELD_KINDS.includes(kind) && !!compose.ModuleFieldMaker({ kind }).cap.multi
+
+// The module's own fields, system fields left out.
+export const userFields = module => (module?.fields || []).filter(f => !f.isSystem)
+
+export const targetModuleID = field => {
+  const id = String(field?.options?.moduleID || '')
+  return id && id !== NoID ? id : ''
+}
+
+// A relation is a Record field pointed at a module.
+export const isRelation = field => field.kind === 'Record' && !!targetModuleID(field)
+
+export const relationCount = module => userFields(module).filter(isRelation).length
+
+export const kindCount = module => new Set(userFields(module).map(f => f.kind)).size
+
+const fieldLabel = f => f.label || f.name
+
+// The first `max` field labels joined, with a trailing ellipsis when there
+// are more; empty when the module has no fields.
+export const fieldExcerpt = (module, max = 5) => {
+  const labels = userFields(module).map(fieldLabel)
+  const shown = labels.slice(0, max).join(', ')
+  return labels.length > max ? `${shown}, …` : shown
+}
+
+// Names the server refuses for a field: the record's system fields and the
+// record query language's keywords (any case).
+const RESERVED_FIELD_NAMES = [
+  'new',
+  'old',
+  'id',
+  'ID',
+  'recordID',
+  'tenantID',
+  'projectID',
+  'namespaceID',
+  'moduleID',
+  'revision',
+  'meta',
+  'ownedBy',
+  'createdAt',
+  'createdBy',
+  'createdByAgent',
+  'updatedAt',
+  'updatedBy',
+  'deletedAt',
+  'deletedBy',
+]
+const QL_KEYWORDS = [
+  'NULL',
+  'TRUE',
+  'FALSE',
+  'IS',
+  'LIKE',
+  'NOT',
+  'AND',
+  'OR',
+  'XOR',
+  'IN',
+  'BETWEEN',
+  'DESC',
+  'ASC',
+  'INTERVAL',
+]
+
+export const isReservedFieldName = name =>
+  RESERVED_FIELD_NAMES.includes(name) || QL_KEYWORDS.includes(name.toUpperCase())
+
+export const HANDLE_PATTERN = /^[A-Za-z][0-9A-Za-z_\-.]*[A-Za-z0-9]$/
+
+// A handle-safe identifier from free text: accents dropped, each word
+// capitalised and joined, anything else removed. Empty when nothing usable
+// is left.
+export const toIdentifier = text => {
+  const words = String(text || '')
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .split(/[^0-9A-Za-z]+/)
+    .filter(Boolean)
+  const joined = words.map(w => w[0].toUpperCase() + w.slice(1)).join('')
+  const trimmed = joined.replace(/^[^A-Za-z]+/, '')
+  const id = trimmed.charAt(0).toUpperCase() + trimmed.slice(1)
+  return HANDLE_PATTERN.test(id) ? id : ''
+}
+
+// `base`, or `base2`, `base3`, … — the first one not `taken` (compared
+// without case) and not refused by `reserved`.
+export const uniqueIdentifier = (base, taken = [], reserved = () => false) => {
+  const used = new Set(taken.map(n => String(n).toLowerCase()))
+  const free = n => !used.has(n.toLowerCase()) && !reserved(n)
+  if (free(base)) return base
+  for (let i = 2; ; i++) if (free(`${base}${i}`)) return `${base}${i}`
+}
+
+// A new field's record key from its label, unique within the module. Set
+// once at creation; the label is what changes afterwards.
+export const fieldNameFor = (label, module) =>
+  uniqueIdentifier(
+    toIdentifier(label) || 'Field',
+    userFields(module).map(f => f.name),
+    isReservedFieldName,
+  )
+
+// A new module's handle from its name, unique within the namespace.
+export const moduleHandleFor = (name, modules) =>
+  uniqueIdentifier(toIdentifier(name) || 'Module', modules.map(m => m.handle).filter(Boolean))
+
+// The smallest n ≥ 1 for which `nameOf(n)` is not a module's name yet.
+export const nextModuleNumber = (modules, nameOf) => {
+  const names = new Set(modules.map(m => m.name))
+  let n = 1
+  while (names.has(nameOf(n))) n++
+  return n
+}
+
+// Modules in creation order; IDs grow with creation, so they settle ties
+// within the same second.
+const byID = (a, b) => {
+  const [x, y] = [String(a.moduleID || ''), String(b.moduleID || '')]
+  return x.length - y.length || (x < y ? -1 : x > y ? 1 : 0)
+}
+
+export const sortModules = modules =>
+  [...modules].sort((a, b) => new Date(a.createdAt || 0) - new Date(b.createdAt || 0) || byID(a, b))
+
+// A text field labelled `label`, keyed uniquely within `module`.
+export const newField = (label, module) =>
+  compose.ModuleFieldMaker({ kind: 'String', label, name: fieldNameFor(label, module) })
+
+// The create request of a new module named `name`, with one text field.
+export const newModulePayload = ({ namespaceID, name, fieldLabel, modules }) => {
+  const draft = new compose.Module({ namespaceID, name, handle: moduleHandleFor(name, modules) })
+  draft.fields = [newField(fieldLabel, draft)]
+  return draft
+}
+
+// `field` remade as `kind`: same key, label, required flag and id; Multiple
+// kept only when the new kind allows it; the old kind's options dropped.
+export const withKind = (field, kind) =>
+  compose.ModuleFieldMaker({
+    fieldID: field.fieldID,
+    name: field.name,
+    label: field.label,
+    kind,
+    isRequired: field.isRequired,
+    isMulti: allowsMulti(kind) && !!field.isMulti,
+  })
+
+export const selectValues = field => (field?.options?.options || []).map(o => o.value)
+
+// Select options for `values`, keeping the text and style of values already there.
+export const withSelectValues = (field, values) => {
+  const known = new Map((field.options.options || []).map(o => [o.value, o]))
+  return values.map(value => known.get(value) || field.createSelectOption({ value, text: value }))
+}
+
+// What a module save compares: its name and the fields as edited.
+export const moduleSnapshot = module =>
+  JSON.stringify({
+    name: module.name,
+    fields: userFields(module).map(f => ({
+      name: f.name,
+      label: f.label,
+      kind: f.kind,
+      isMulti: f.isMulti,
+      moduleID: targetModuleID(f),
+      options: f.kind === 'Select' ? selectValues(f) : undefined,
+    })),
+  })

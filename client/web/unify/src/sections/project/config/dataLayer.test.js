@@ -1,0 +1,212 @@
+import { compose } from '@planetcrust/human-js'
+import yaml from 'js-yaml'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+import {
+  allowsMulti,
+  FIELD_KINDS,
+  fieldExcerpt,
+  fieldNameFor,
+  isRelation,
+  kindCount,
+  kindIcon,
+  kindLabelKey,
+  moduleHandleFor,
+  moduleSnapshot,
+  newModulePayload,
+  nextModuleNumber,
+  relationCount,
+  sortModules,
+  toIdentifier,
+  userFields,
+  withKind,
+  withSelectValues,
+} from './dataLayer'
+
+const field = (label, kind = 'String', extra = {}) => ({
+  name: toIdentifier(label),
+  label,
+  kind,
+  ...extra,
+})
+
+const student = {
+  name: 'Student',
+  fields: [
+    field('First Name'),
+    field('Last Name'),
+    field('Date of Birth', 'DateTime'),
+    field('Current interests', 'String', { isMulti: true }),
+    field('Active', 'Bool'),
+    field('Full Name'),
+    field('Counsellor', 'Record', { options: { moduleID: '42' } }),
+    field('Mentor', 'Record', { options: { moduleID: '0' } }),
+    { name: 'createdAt', label: 'Created at', kind: 'DateTime', isSystem: true },
+  ],
+}
+
+describe('field kinds', () => {
+  it('lists the eleven kinds, the design five first', () => {
+    expect(FIELD_KINDS).toHaveLength(11)
+    expect(FIELD_KINDS.slice(0, 5)).toEqual(['String', 'Number', 'DateTime', 'Bool', 'Record'])
+  })
+
+  it('gives every kind its own icon and a label key', () => {
+    const icons = FIELD_KINDS.map(kindIcon)
+    expect(new Set(icons).size).toBe(FIELD_KINDS.length)
+    expect(icons.every(i => i.startsWith('pi pi-'))).toBe(true)
+    expect(kindLabelKey('Bool')).toBe('project.console.dataLayer.kinds.Bool')
+    expect(kindLabelKey('Hologram')).toBe('')
+    expect(kindIcon('Hologram')).toBe('pi pi-question-circle')
+  })
+
+  it('labels every kind, the design five as the design names them', () => {
+    const repo = join(__dirname, '..', '..', '..', '..', '..', '..', '..')
+    const locale = yaml.load(
+      readFileSync(join(repo, 'locale/en/human-webapp/project.yaml'), 'utf8'),
+    )
+    const lookup = key =>
+      key
+        .split('.')
+        .slice(1)
+        .reduce((node, k) => node?.[k], locale)
+    expect(FIELD_KINDS.filter(k => !lookup(kindLabelKey(k)))).toEqual([])
+    expect(
+      ['String', 'Number', 'DateTime', 'Bool', 'Record'].map(k => lookup(kindLabelKey(k))),
+    ).toEqual(['Text', 'Number', 'Date and Time', 'Checkbox (Y/N)', 'Relation'])
+  })
+
+  it('allows Multiple on every kind but Bool', () => {
+    expect(FIELD_KINDS.filter(k => !allowsMulti(k))).toEqual(['Bool'])
+    expect(allowsMulti('Hologram')).toBe(false)
+  })
+})
+
+describe('module facts', () => {
+  it('leaves system fields out', () => {
+    expect(userFields(student).map(f => f.name)).not.toContain('createdAt')
+    expect(userFields({})).toEqual([])
+  })
+
+  it('counts distinct kinds and targeted Record fields', () => {
+    expect(kindCount(student)).toBe(4)
+    expect(relationCount(student)).toBe(1)
+    expect(isRelation(student.fields[6])).toBe(true)
+    expect(isRelation(student.fields[7])).toBe(false)
+    expect(relationCount({ fields: [] })).toBe(0)
+  })
+
+  it('excerpts the first five labels, with an ellipsis when there are more', () => {
+    expect(fieldExcerpt(student)).toBe(
+      'First Name, Last Name, Date of Birth, Current interests, Active, …',
+    )
+    expect(fieldExcerpt({ fields: student.fields.slice(0, 2) })).toBe('First Name, Last Name')
+    expect(fieldExcerpt({ fields: [{ name: 'Code', kind: 'String' }] })).toBe('Code')
+    expect(fieldExcerpt({ fields: [] })).toBe('')
+  })
+
+  it('sorts modules by creation, ties by ID', () => {
+    const sorted = sortModules([
+      { name: 'Students', moduleID: '516089987721592833', createdAt: '2026-09-02T00:00:00Z' },
+      { name: 'Early', moduleID: '9', createdAt: '2026-09-01T00:00:00Z' },
+      { name: 'Module 2', moduleID: '516089987722444801', createdAt: '2026-09-02T00:00:00Z' },
+      { name: 'Short', moduleID: '99', createdAt: '2026-09-02T00:00:00Z' },
+    ])
+    expect(sorted.map(m => m.name)).toEqual(['Early', 'Short', 'Students', 'Module 2'])
+  })
+})
+
+describe('identifiers', () => {
+  it('turns a label into a handle-safe key', () => {
+    expect(toIdentifier('New field')).toBe('NewField')
+    expect(toIdentifier('date of birth')).toBe('DateOfBirth')
+    expect(toIdentifier('Čas prihoda')).toBe('CasPrihoda')
+    expect(toIdentifier('1st contact')).toBe('StContact')
+    expect(toIdentifier('e-mail')).toBe('EMail')
+    expect(toIdentifier('X')).toBe('')
+    expect(toIdentifier('!!')).toBe('')
+  })
+
+  it('keys a new field uniquely within its module', () => {
+    const m = { fields: [{ name: 'NewField' }, { name: 'newfield2' }] }
+    expect(fieldNameFor('New field', m)).toBe('NewField3')
+    expect(fieldNameFor('Name', m)).toBe('Name')
+    expect(fieldNameFor('?', m)).toBe('Field')
+  })
+
+  it('never keys a field with a reserved name', () => {
+    expect(fieldNameFor('ID', { fields: [] })).toBe('ID2')
+    expect(fieldNameFor('in', { fields: [] })).toBe('In2')
+    expect(fieldNameFor('Created at', { fields: [] })).toBe('CreatedAt')
+    expect(fieldNameFor('meta', { fields: [] })).toBe('Meta')
+  })
+
+  it('derives a module handle unique within the namespace', () => {
+    expect(moduleHandleFor('Module 1', [{ handle: 'Module1' }])).toBe('Module12')
+    expect(moduleHandleFor('Student', [{ handle: 'Module1' }, { handle: '' }])).toBe('Student')
+    expect(moduleHandleFor('—', [])).toBe('Module')
+  })
+
+  it('picks the smallest unused module number', () => {
+    const nameOf = n => `Module ${n}`
+    expect(nextModuleNumber([], nameOf)).toBe(1)
+    expect(nextModuleNumber([{ name: 'Module 1' }, { name: 'Module 3' }], nameOf)).toBe(2)
+    expect(nextModuleNumber([{ name: 'Module 1' }, { name: 'Module 2' }], nameOf)).toBe(3)
+  })
+})
+
+describe('edits', () => {
+  it('builds a new module with one text field named after its label', () => {
+    const m = newModulePayload({
+      namespaceID: '7',
+      name: 'Module 2',
+      fieldLabel: 'Name',
+      modules: [{ handle: 'Module2' }],
+    })
+    expect(m.handle).toBe('Module22')
+    expect(m.fields.map(f => [f.name, f.label, f.kind])).toEqual([['Name', 'Name', 'String']])
+    expect(m.meta).toBeTruthy()
+  })
+
+  it('retypes a field keeping its key, label and id', () => {
+    const f = compose.ModuleFieldMaker({
+      fieldID: '9',
+      name: 'Tags',
+      label: 'Tags',
+      kind: 'String',
+      isMulti: true,
+    })
+    const n = withKind(f, 'Number')
+    expect([n.fieldID, n.name, n.label, n.kind, n.isMulti]).toEqual([
+      '9',
+      'Tags',
+      'Tags',
+      'Number',
+      true,
+    ])
+    expect(withKind(f, 'Bool').isMulti).toBe(false)
+    expect(withKind(f, 'Record').options.moduleID).toBe('0')
+  })
+
+  it('sets select options keeping what is known about kept values', () => {
+    const f = compose.ModuleFieldMaker({
+      kind: 'Select',
+      options: { options: [{ value: 'a', text: 'Alpha', style: {} }] },
+    })
+    expect(withSelectValues(f, ['a', 'b'])).toMatchObject([
+      { value: 'a', text: 'Alpha' },
+      { value: 'b', text: 'b' },
+    ])
+  })
+
+  it('snapshots the edited facts only', () => {
+    const a = { name: 'M', fields: [field('A')] }
+    const b = { name: 'M', fields: [field('A', 'String', { fieldID: '3', isSystem: false })] }
+    expect(moduleSnapshot(a)).toBe(moduleSnapshot(b))
+    expect(moduleSnapshot(a)).not.toBe(moduleSnapshot({ name: 'N', fields: a.fields }))
+    expect(moduleSnapshot(a)).not.toBe(
+      moduleSnapshot({ name: 'M', fields: [field('A', 'Number')] }),
+    )
+  })
+})

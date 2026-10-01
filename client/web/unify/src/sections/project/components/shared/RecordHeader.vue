@@ -9,7 +9,7 @@
       severity="secondary"
       variant="text"
       rounded
-      data-test-id="record-back"
+      :data-test-id="backTestId"
       @click="$emit('back')"
     />
     <Button
@@ -19,7 +19,7 @@
       size="small"
       severity="secondary"
       variant="outlined"
-      data-test-id="record-back"
+      :data-test-id="backTestId"
       @click="$emit('back')"
     />
     <span
@@ -34,7 +34,7 @@
         class="text-lg font-semibold leading-tight text-color truncate"
         data-test-id="record-title"
       >
-        {{ title }}
+        <slot name="title">{{ title }}</slot>
       </div>
       <div v-if="subtitle" class="text-sm text-muted-color truncate">{{ subtitle }}</div>
     </div>
@@ -102,13 +102,15 @@ import { hue } from '../../config/palette'
 // Top bar of an open register record: back to the list (a labelled button,
 // or an arrow when `compactBack`), an optional solid hue tile, what is open,
 // its tags, and while the version is editable the autosave status (saving,
-// saved at, or failed with a retry), extra actions and delete.
+// saved at, or failed with a retry), extra actions and delete. The `title`
+// slot stands in for the plain title.
 const props = defineProps({
   title: { type: String, required: true },
   subtitle: { type: String, default: '' },
   icon: { type: String, default: '' },
   tint: { type: String, default: 'gray' },
   backLabel: { type: String, required: true },
+  backTestId: { type: String, default: 'record-back' },
   compactBack: { type: Boolean, default: false },
   deleteLabel: { type: String, default: '' },
   editable: { type: Boolean, default: false },

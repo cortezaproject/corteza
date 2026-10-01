@@ -561,6 +561,61 @@ console:
       addFailed: The person could not be added to this role
       removeFailed: The person could not be removed from this role
       searchFailed: People could not be searched
+  dataLayer:
+    new: New module
+    module: Module
+    moduleName: Module name
+    rename: Rename this module
+    back: All modules
+    subtitle: 'Module · no fields | Module · 1 field | Module · {count} fields'
+    moduleCount: 'No modules | 1 module | {count} modules'
+    fieldCount: 'No fields | 1 field | {count} fields'
+    kindCount: 'No field types | 1 field type | {count} field types'
+    relations: 'No relations | 1 relation | {count} relations'
+    relationsTo: 'No relations to other modules | 1 relation to another module | {count} relations to other modules'
+    noFields: No fields yet — nothing can be stored against this module.
+    noFieldsShort: No fields yet
+    empty: No modules yet.
+    noNamespace: This project version has no data namespace yet, so it has no modules to show.
+    loadFailed: The modules of this project version could not be loaded
+    createFailed: The module could not be created
+    saveFailed: The module could not be saved, so it is shown again as it was last saved
+    newModuleName: Module {n}
+    firstField: Name
+    newField: New field
+    addField: Add field
+    deleteFieldConfirm: Delete the field “{label}”? Records stored against this module lose the values they hold in it.
+    columns:
+      module: Module
+      fields: Fields
+      kinds: Field types
+      relations: Relations
+    field:
+      label: Label
+      kind: Type
+      module: Related module
+      noModule: No module chosen
+      multiple: Multiple
+      multipleHint: Holds several values
+      options: Options
+      optionsHint: Press Enter or type a comma to add an option.
+      optionsPlaceholder: Add an option
+      delete: Delete field
+      done: Done
+      key: Stored as {name}
+      edit: Edit the field {label}
+    kinds:
+      String: Text
+      Number: Number
+      DateTime: Date and Time
+      Bool: Checkbox (Y/N)
+      Record: Relation
+      Select: Select
+      Email: Email
+      File: File
+      User: User
+      Url: URL
+      Geometry: Location
   sections:
     members: Project roles and members
     gates: Approval Gates
