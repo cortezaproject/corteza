@@ -42,6 +42,12 @@ term read on screen can be found in the API without guessing.
 | **Assistant**    | The chat column on the home page, offering the agents your roles may see.                                                                         | Home                       | uses `system_agent`   |
 | **Discovery**    | Search across records and documents the caller may read.                                                                                          | Search                     | `discovery_search`    |
 
+## Governance
+
+| Term        | Meaning                                                                                                                                                                                                                                                                                    | In the web app | API / MCP prefix |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------- | ---------------- |
+| **Project** | A governed system: its versions (one draft, the published ones before it), the people who answer for it and their roles, its policies, sensitive data and risk scenarios, and the namespace, agents and chatbots it is built from. Changes are made on the draft and published from there. | Projects       | `system_project` |
+
 ## People and access
 
 | Term            | Meaning                                                                                              | In the web app            | API / MCP prefix     |
