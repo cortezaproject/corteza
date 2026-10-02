@@ -22,6 +22,7 @@ import (
 	"github.com/crusttech/human/server/pkg/rbac"
 	"github.com/crusttech/human/server/pkg/scope"
 	sysAutomation "github.com/crusttech/human/server/system/automation"
+	systemTypes "github.com/crusttech/human/server/system/types"
 
 	"github.com/crusttech/human/server/store"
 	"go.uber.org/zap"
@@ -154,12 +155,12 @@ func (svc *ngAutomation) LookupByHandle(ctx context.Context, handle string) (*ty
 	return rr[0], nil
 }
 
-// Create adds new ngAutomation resource and saves it into store
-// It updates service's cache
+// guard refuses a write to a TAQ owned by a project that is not a draft.
 func (svc *ngAutomation) guard(ctx context.Context, res *types.NgAutomation) error {
 	return guardProjectWritable(ctx, svc.store, res.ProjectID)
 }
 
+// Create adds new ngAutomation resource and saves it into store
 func (svc *ngAutomation) Create(ctx context.Context, new *types.NgAutomation) (automation *types.NgAutomation, err error) {
 	var (
 		wap   = &ngAutomationActionProps{ngAutomation: new}
@@ -169,6 +170,10 @@ func (svc *ngAutomation) Create(ctx context.Context, new *types.NgAutomation) (a
 	err = store.Tx(ctx, svc.store, func(ctx context.Context, s store.Storer) (err error) {
 		if !svc.ac.CanCreateNgAutomation(ctx) {
 			return NgAutomationErrNotAllowedToCreate()
+		}
+
+		if err = svc.guard(ctx, new); err != nil {
+			return err
 		}
 
 		// Meta is a pointer and was dereferenced unguarded, so omitting it was a
@@ -507,6 +512,10 @@ func (svc *ngAutomation) updater(ctx context.Context, ngAutomationID uint64, act
 			return
 		}
 
+		if err = svc.guard(ctx, res); err != nil {
+			return
+		}
+
 		old = res.Clone()
 
 		res.Issues = nil
@@ -792,6 +801,90 @@ func (svc *ngAutomation) procAutomation(ctx context.Context, atm *types.NgAutoma
 	return
 }
 
+// SyncProject brings the eventbus registrations of a project's TAQs in line
+// with the project: a draft's or a live revision's enabled TAQs are registered,
+// a retired revision's are taken off.
+func (svc *ngAutomation) SyncProject(ctx context.Context, projectID uint64) error {
+	if projectID == 0 {
+		return nil
+	}
+
+	set, _, err := store.SearchAutomationNgAutomations(ctx, svc.store, types.NgAutomationFilter{
+		ProjectID: projectID,
+		Deleted:   filter.StateExcluded,
+		Disabled:  filter.StateInclusive,
+	})
+	if err != nil {
+		return err
+	}
+
+	retired, err := svc.projectRetired(ctx, projectID)
+	if err != nil {
+		return err
+	}
+
+	if retired {
+		for _, a := range set {
+			svc.unregisterAutomation(a)
+		}
+		return nil
+	}
+
+	var eng executionEngine
+	for _, a := range set {
+		a.Issues = nil
+
+		atm, exe, err := svc.procAutomation(ctx, a)
+		if err != nil {
+			return err
+		}
+
+		if len(atm.Issues) == 0 {
+			if eng == nil {
+				if eng, err = svc.engine(ctx); err != nil {
+					return err
+				}
+			}
+
+			if err = eng.RegisterExecutable(ctx, exe); err != nil {
+				return err
+			}
+		}
+
+		if err = svc.registerAutomation(ctx, atm); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+// projectRetired reports whether a project is a retired revision (deprecated,
+// archived or shelved), whose TAQs never fire. A TAQ outside any project, or
+// one whose project is gone, is not retired.
+func (svc *ngAutomation) projectRetired(ctx context.Context, projectID uint64) (bool, error) {
+	if projectID == 0 {
+		return false, nil
+	}
+
+	p, err := store.LookupProjectByID(ctx, svc.store, projectID)
+	if err != nil {
+		if errors.IsNotFound(err) {
+			return false, nil
+		}
+		return false, err
+	}
+
+	switch {
+	case p.ArchivedAt != nil,
+		p.Status == systemTypes.ProjectStatusDeprecated,
+		p.Status == systemTypes.ProjectStatusArchived:
+		return true, nil
+	}
+
+	return false, nil
+}
+
 func (svc *ngAutomation) unregisterAutomation(a *types.NgAutomation) {
 	svc.services.mux.Lock()
 	defer svc.services.mux.Unlock()
@@ -804,8 +897,18 @@ func (svc *ngAutomation) unregisterAutomation(a *types.NgAutomation) {
 	}
 }
 
+// registerAutomation puts the TAQ's enabled triggers on the eventbus, or takes
+// them off when the TAQ is disabled, deleted, broken or owned by a retired
+// project revision.
 func (svc *ngAutomation) registerAutomation(ctx context.Context, a *types.NgAutomation) error {
 	if !a.Enabled || a.DeletedAt != nil || len(a.Issues) > 0 || len(a.Triggers) == 0 {
+		svc.unregisterAutomation(a)
+		return nil
+	}
+
+	if retired, err := svc.projectRetired(ctx, a.ProjectID); err != nil {
+		return err
+	} else if retired {
 		svc.unregisterAutomation(a)
 		return nil
 	}
@@ -915,18 +1018,8 @@ func (svc *ngAutomation) prepConstraintBits(c types.NgTriggerConstraint) (name s
 		values = append(values, v.Value)
 	}
 
-	switch typ {
-	case "String":
-		name = fmt.Sprintf("%s.%s", c.Name, "name")
-	case "Handle":
-		name = fmt.Sprintf("%s.%s", c.Name, "handle")
-	case "ID":
-		name = fmt.Sprintf("%s.%s", c.Name, "id")
-	case "ComposeNamespace", "ComposeModule", "ComposeRecord":
-		// resource types the construct library advertises; a resource is
-		// identified by its ID
-		name = fmt.Sprintf("%s.%s", c.Name, "id")
-	default:
+	var ok bool
+	if name, ok = types.TriggerConstraintMatchName(c.Name, typ); !ok {
 		err = fmt.Errorf("unknown constraint type %s", typ)
 		return
 	}

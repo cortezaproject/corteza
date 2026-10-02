@@ -132,3 +132,21 @@ func (set NgAutomationIssueSet) Error() string {
 
 	return strings.Join(out, ", ")
 }
+
+// TriggerConstraintMatchName is the eventbus constraint name a trigger
+// constraint registers under when its values carry valueType: the constraint's
+// name plus the resource property the values are matched against.
+func TriggerConstraintMatchName(name, valueType string) (string, bool) {
+	switch valueType {
+	case "String":
+		return name + ".name", true
+	case "Handle":
+		return name + ".handle", true
+	case "ID", "ComposeNamespace", "ComposeModule", "ComposeRecord":
+		// resource types the construct library advertises; a resource is
+		// identified by its ID
+		return name + ".id", true
+	}
+
+	return "", false
+}

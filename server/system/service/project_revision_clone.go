@@ -350,6 +350,10 @@ func (svc *project) cloneProjectResources(ctx context.Context, s store.Storer, p
 		return fmt.Errorf("repoint automation agent references: %w", err)
 	}
 
+	if err = svc.repointPageAutomationButtons(ctx, s, c); err != nil {
+		return fmt.Errorf("repoint page automation buttons: %w", err)
+	}
+
 	if err = svc.cloneProjectChatbots(ctx, s, c); err != nil {
 		return fmt.Errorf("copy chatbots into revision: %w", err)
 	}
@@ -469,9 +473,16 @@ func (svc *project) cloneProjectTAQs(ctx context.Context, s store.Storer, c *pro
 
 		c.remapTAQSteps(&cp)
 
+		var dropped []droppedRef
+		if dropped, err = c.remapTAQTriggers(ctx, s, &cp); err != nil {
+			return err
+		}
+
 		if err = store.CreateAutomationNgAutomation(ctx, s, &cp); err != nil {
 			return err
 		}
+
+		c.reportDroppedRefs("automation", cp.ID, cp.Handle, dropped)
 
 		c.ids.set(resourceref.KindNgAutomation, src.ID, cp.ID)
 		c.copiedTAQs = append(c.copiedTAQs, &cp)
@@ -524,8 +535,7 @@ func cloneTAQSteps(ss automationTypes.NgAutomationStepSet) automationTypes.NgAut
 //     composeRecords step writes to, the namespace it works in, the agent it
 //     invokes. Left alone, a draft TAQ writes to the LIVE module.
 //
-// Trigger constraints are deliberately untouched: they name modules by HANDLE,
-// and handles survive the clone unchanged.
+// Trigger constraints are remapped separately, by remapTAQTriggers.
 func (c *projectClone) remapTAQSteps(cp *automationTypes.NgAutomation) {
 	for _, step := range cp.Steps {
 		if step == nil {

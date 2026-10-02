@@ -215,6 +215,8 @@ func (svc *project) CreateRevision(ctx context.Context, projectID uint64) (rev *
 		return nil, err
 	}
 
+	syncProjectTAQs(ctx, rev.ID)
+
 	return rev, nil
 }
 
@@ -564,6 +566,9 @@ func (svc *project) Publish(ctx context.Context, projectID uint64, req types.Pub
 		return nil, err
 	}
 
+	// The slug the draft's namespace carries until the swap below.
+	draftSlug := newNs.Slug
+
 	// Flip statuses and namespaces in a single transaction.
 	err = store.Tx(ctx, svc.store, func(ctx context.Context, s store.Storer) error {
 		// Rename old namespace to mark it as a deprecated revision. This is the
@@ -599,6 +604,11 @@ func (svc *project) Publish(ctx context.Context, projectID uint64, req types.Pub
 			return e
 		}
 
+		// The draft's TAQs follow their namespace to the live slug.
+		if e := retargetTAQNamespaceSlug(ctx, s, draft.ID, draftSlug, newNs.Slug); e != nil {
+			return e
+		}
+
 		// Hand the public embed ids over to the revision going live -- the same
 		// swap the namespace slug just went through, for the same reason.
 		if e := svc.swapChatbotWidgetKeys(ctx, s, parent, draft); e != nil {
@@ -622,6 +632,8 @@ func (svc *project) Publish(ctx context.Context, projectID uint64, req types.Pub
 	if err != nil {
 		return nil, err
 	}
+
+	syncProjectTAQs(ctx, parent.ID, draft.ID)
 
 	return draft, nil
 }
