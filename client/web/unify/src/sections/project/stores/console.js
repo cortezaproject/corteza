@@ -340,6 +340,7 @@ export const useConsoleStore = defineStore('project-console', () => {
     update,
     loadManageCounts,
     loadRoles,
+    ensureUsers,
     rememberUsers,
     addMember,
     removeMember,

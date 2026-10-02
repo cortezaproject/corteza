@@ -20,6 +20,9 @@ const BODIES = {
   },
   build: {
     dataLayer: defineAsyncComponent(() => import('../components/dataLayer/DataLayerRegister.vue')),
+    automations: defineAsyncComponent(
+      () => import('../components/automations/AutomationRegister.vue'),
+    ),
     agents: defineAsyncComponent(() => import('../components/agents/AgentRegister.vue')),
     chatbots: defineAsyncComponent(() => import('../components/chatbots/ChatbotRegister.vue')),
     pages: defineAsyncComponent(() => import('../components/pages/PagesSection.vue')),
@@ -34,7 +37,7 @@ export const sectionBody = (stage, section) => BODIES[stage]?.[section] || null
 // Registers that show as cards or as a list.
 const VIEWS = {
   context: ['policies', 'sensitiveData', 'riskScenarios'],
-  build: ['dataLayer', 'agents', 'chatbots'],
+  build: ['dataLayer', 'automations', 'agents', 'chatbots'],
   govern: ['riskScenarios'],
 }
 

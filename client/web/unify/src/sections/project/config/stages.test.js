@@ -137,10 +137,15 @@ describe('STAGES', () => {
     ])
   })
 
-  // Pages opens one page from its tree, not a sub-item; no section has any.
-  it('gives no section sub-items', () => {
+  // Pages opens one page from its tree, not a sub-item. Automations lists
+  // TAQ automations alone.
+  it('gives sub-items to Build › Automations alone', () => {
     const all = [...STAGES, PUBLISH, CHANGELOG, OPERATIONS].flatMap(s => s.sections)
-    expect(all.filter(s => s.subs)).toEqual([])
+    expect(all.filter(s => s.subs).map(s => s.key)).toEqual(['automations'])
+    const automations = stageByKey('build').sections.find(s => s.key === 'automations')
+    expect(automations.subs.map(x => [x.key, x.labelKey, x.icon])).toEqual([
+      ['taq', 'project.console.subs.automations.taq', 'pi pi-list-check'],
+    ])
   })
 
   it('names a sub-item by key, falling back to the first', () => {

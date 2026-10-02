@@ -20,7 +20,7 @@ const sub = (section, key, icon) => ({
   icon: `pi ${icon}`,
 })
 
-// `s` with sub-items, each [key, icon]. No section has any yet.
+// `s` with sub-items, each [key, icon].
 export const withSubs = (s, subs) => ({
   ...s,
   subs: subs.map(([key, icon]) => sub(s.key, key, icon)),
@@ -88,7 +88,7 @@ export const STAGES = [
     sections: [
       section('dataLayer', 'pi-database', 'indigo'),
       section('connections', 'pi-link', 'teal'),
-      section('automations', 'pi-bolt', 'orange'),
+      withSubs(section('automations', 'pi-bolt', 'orange'), [['taq', 'pi-list-check']]),
       section('agents', 'pi-sparkles', 'violet'),
       section('chatbots', 'pi-comments', 'red'),
       section('pages', 'pi-th-large', 'blue'),

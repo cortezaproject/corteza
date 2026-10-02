@@ -2679,6 +2679,61 @@ console:
       journey: Journey
       handoff: Handoff
       reach: Reach
+  automations:
+    new: New automation
+    count: 'No automations | 1 automation | {count} automations'
+    enabledCount: '{count} enabled'
+    empty: No automations yet.
+    untitled: Untitled automation
+    loadFailed: The automations of this project version could not be loaded
+    deleteFailed: The automation could not be deleted
+    refresh: Reload the automations, to show what was changed in the automation builder
+    openEditor: Opens in the automation builder, in a new tab
+    delete: Delete this automation
+    deleteHeader: Delete this automation?
+    deleteConfirm: '“{name}” and its triggers and steps will be removed from this project. It is not erased: it can be restored later from the TAQ list, under its Deleted filter.'
+    kind: Automation · {start}
+    status:
+      enabled: Enabled
+      disabled: Disabled
+    triggers:
+      none: no trigger yet
+      several: 'no triggers | 1 trigger | {count} triggers'
+      manual: run by hand (button or agent)
+      interval: on a schedule
+      timestamp: at a set date and time
+      agent: when an agent calls it
+      chatbotBefore: before a chatbot step runs
+      chatbotAfter: after a chatbot step runs
+      webhook: when a connection's webhook receives {event}
+      other: on the {event} event
+      record:
+        after: on a record {verb} in {module}
+        before: before a record is {verb} in {module}
+      anyRecord:
+        after: on a record {verb} in any module
+        before: before a record is {verb} in any module
+      user:
+        after: on a user account {verb}
+        before: before a user account is {verb}
+    verbs:
+      Create: created
+      Update: updated
+      Delete: deleted
+      Undelete: restored
+      Suspend: suspended
+      Unsuspend: unsuspended
+    excerpt:
+      unattended: Runs unattended when its trigger fires. Open it in the builder to see the trigger, the steps and what each one is allowed to touch.
+      manual: Runs when someone presses its button on a page or an agent calls it. Open it in the builder to see the steps and what each one is allowed to touch.
+      none: It has no trigger yet, so nothing starts it. Open it in the builder to give it a trigger and its steps.
+    runsAs: "Runs as {name} · borrows that account's access"
+    runsAsStarter: Runs as the person or event that starts it
+    columns:
+      automation: Automation
+      status: Status
+      start: Trigger
+      runsAs: Runs as
   pages:
     new: New page
     newName: Page {n}
@@ -2875,3 +2930,6 @@ console:
     environments: Where each version of this project is deployed.
     rollback: Return to an earlier version if the live one has to be withdrawn.
     changelog: What each published version changed, who approved it and when.
+  subs:
+    automations:
+      taq: TAQ automations

@@ -13,6 +13,7 @@ const SECTIONS = [
   ['context/sensitiveData', 'sdr-register'],
   ['context/riskScenarios', 'risk-register'],
   ['build/dataLayer', 'dl-register'],
+  ['build/automations', 'au-register'],
   ['build/agents', 'ag-register'],
   ['build/chatbots', 'cb-register'],
   ['build/pages', 'pg-empty'],
