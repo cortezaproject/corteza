@@ -1,11 +1,25 @@
 import { check, drive } from '../../drive.mjs'
 import { fileURLToPath } from 'node:url'
-import { execFileSync } from 'node:child_process'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import {
+  api,
+  applied,
+  forceNext,
+  gone,
+  holds,
+  moves,
+  next,
+  openCopilot as open,
+  pick,
+  step,
+  still,
+  throwawayProject,
+  valueIs,
+} from './_shared.mjs'
 
 // Build › Agents and co-pilot flow 3.4, end to end on a throwaway draft
-// project created through the landing; the read-only check runs on the
-// active CRM project (never written).
+// project made through the API; the read-only check runs on the active CRM
+// project (never written).
 const SP = fileURLToPath(new URL('../../.state/console-checks', import.meta.url))
 mkdirSync(SP, { recursive: true })
 const SHOTS = `${SP}/ag/shots`
@@ -39,19 +53,13 @@ const cardIds = page =>
   )
 const inCard = (id, part) => `${tid(`ag-card-${id}`)} ${tid(`ag-card-${part}`)}`
 
-drive('a new draft project is created from the landing', async page => {
-  await page.raw.setViewportSize({ width: 1440, height: 900 })
-  await page.open('/projects', { until: tid('landing-add') })
-  await page.click(tid('landing-add'), { until: tid('project-name') })
-  await page.fill(tid('project-name'), NAME)
-  await page.fill(
-    tid('project-description'),
+drive('a new draft project is made through the API', async () => {
+  const { projectID } = throwawayProject(
+    NAME,
     'Advise students and the counselors who look after them',
   )
-  await page.click(tid('project-submit'), { until: tid('stage-bar') })
-  const m = page.path().match(/^\/projects\/(\d+)\//)
-  check('landed in the new project', !!m, page.path())
-  if (m) save({ projectID: m[1] })
+  check('the project exists', !!projectID, projectID)
+  save({ projectID })
 })
 
 drive('an empty Agents page; New agent makes an inactive, not invocable Agent 1', async page => {
@@ -91,7 +99,11 @@ drive('an empty Agents page; New agent makes an inactive, not invocable Agent 1'
     (await page.raw.locator(`${tid('ag-toolbar')} > *`).count()) === 2,
   )
   await page.raw.locator(inCard(id, 'invocable')).hover()
-  await page.raw.waitForTimeout(400)
+  await page.raw
+    .locator('.p-tooltip')
+    .first()
+    .waitFor({ timeout: 5000 })
+    .catch(() => {})
   const tip = await page.raw
     .locator('.p-tooltip')
     .first()
@@ -103,7 +115,8 @@ drive('an empty Agents page; New agent makes an inactive, not invocable Agent 1'
     tip,
   )
   await page.raw.mouse.move(0, 0)
-  await page.raw.waitForTimeout(300)
+  await gone(page, '.p-tooltip')
+  await still(page)
   await shot(page, '01-page')
   const seen = []
   const popup = page.raw.context().waitForEvent('page', { timeout: 8000 })
@@ -120,31 +133,27 @@ drive('an empty Agents page; New agent makes an inactive, not invocable Agent 1'
   await editor.close()
 })
 
-const API = fileURLToPath(new URL('../../api.sh', import.meta.url))
-const api = (method, path, body) => {
-  const args = [method, path]
-  if (body) args.push('-H', 'Content-Type: application/json', '-d', JSON.stringify(body))
-  const out = execFileSync(API, args, { encoding: 'utf8' })
-  return JSON.parse(out).response
-}
-
-const openCopilot = async page => {
-  await page.click(`${tid('ag-copilot')} ${tid('copilot-open')}`, { until: tid('copilot-title') })
-  await page.raw.waitForTimeout(400)
-}
-const next = page => page.click(tid('copilot-continue'), { settle: 300 })
-const step = (page, n) => page.click(tid(`copilot-step-${n}`), { settle: 300 })
+const openCopilot = page => open(page, tid('ag-copilot'))
 const field = key => tid(`copilot-field-${key}`)
 const input = key => `${field(key)} input, ${field(key)} textarea`
-const pick = async (page, select, label) => {
-  await page.click(select, { until: '.p-select-option' })
-  await page.raw.locator('.p-select-option', { hasText: label }).first().click()
-  await page.raw
-    .locator('.p-select-overlay')
-    .waitFor({ state: 'detached', timeout: 5000 })
-    .catch(() => {})
-  await page.raw.waitForTimeout(200)
-}
+const on = (id, state = 'on') => `${tid(id)}[data-state="${state}"]`
+// Until the field `key` shows an error holding `want`.
+const errorHas = (page, key, want) =>
+  holds(page, ([sel, w]) => !!document.querySelector(sel)?.textContent.includes(w), [
+    `${field(key)} ${tid('copilot-field-error')}`,
+    want,
+  ])
+// Until the co-pilot's input `key` reads `value`.
+const inputIs = (page, key, value) => valueIs(page, `${field(key)} input`, value)
+const cardsUp = (page, n) =>
+  holds(
+    page,
+    k =>
+      [...document.querySelectorAll('[data-test-id^="ag-card-"]')].filter(e =>
+        /^ag-card-\d+$/.test(e.getAttribute('data-test-id')),
+      ).length === k,
+    n,
+  )
 const selectText = async (page, key) => text(page, `${field(key)} .p-select-label`)
 const optionStates = async (page, select) => {
   await page.click(select, { until: '.p-select-option' })
@@ -155,22 +164,19 @@ const optionStates = async (page, select) => {
     ]),
   )
   await page.raw.keyboard.press('Escape')
-  await page.raw.waitForTimeout(200)
+  await gone(page, '.p-select-overlay')
   return out
 }
 const reviewValue = (page, key) =>
   text(page, `${tid(`copilot-review-row-${key}`)} ${tid('copilot-review-value')}`)
 const hint = page => text(page, tid('copilot-hint'))
-const forceNext = async page => {
-  await page.raw.locator(tid('copilot-continue')).click({ force: true })
-  await page.raw.waitForTimeout(250)
-}
 
 drive('two modules and a TAQ to offer', async page => {
   await page.raw.setViewportSize({ width: 1440, height: 900 })
   await page.open(url('dataLayer'), { until: tid('dl-empty') })
   await page.click(`${tid('dl-empty')} ${tid('dl-new')}`, { until: tid('dl-grid') })
-  await page.click(tid('dl-new'), { settle: 1200 })
+  await page.click(tid('dl-new'), { settle: 0 })
+  await holds(page, () => document.querySelectorAll('[data-test-id="dl-card-name"]').length === 2)
   const modules = await page.raw.evaluate(() =>
     [...document.querySelectorAll('[data-test-id="dl-card-name"]')].map(e => e.textContent.trim()),
   )
@@ -213,7 +219,7 @@ drive(
     await shot(page, '10-purpose')
 
     // A preset seeds the later steps.
-    await page.click(tid('copilot-preset-lookup'), { settle: 250 })
+    await page.click(tid('copilot-preset-lookup'), { until: on('copilot-preset-lookup') })
     check(
       'Look things up picked',
       (await page.raw.locator(tid('copilot-preset-lookup')).getAttribute('data-state')) === 'on',
@@ -236,7 +242,7 @@ drive(
     )
     check('preset seeded no TAQ', (await selectText(page, 'taq')) === 'None')
     await step(page, 1)
-    await page.click(tid('copilot-preset-act'), { settle: 250 })
+    await page.click(tid('copilot-preset-act'), { until: on('copilot-preset-act') })
     await step(page, 3)
     check(
       'Act seeded 10 iterations and 2m',
@@ -273,13 +279,13 @@ drive(
     )
     check('status Active', (await selectText(page, 'status')) === 'Active')
     await page.raw.locator(input('name')).fill('Student Helper')
-    await page.raw.waitForTimeout(200)
+    await inputIs(page, 'handle', 'student-helper')
     check(
       'handle follows a new name',
       (await page.raw.locator(input('handle')).inputValue()) === 'student-helper',
     )
     await page.raw.locator(input('handle')).fill('1bad')
-    await page.raw.waitForTimeout(200)
+    await errorHas(page, 'handle', 'A handle starts with a letter')
     check(
       'an invalid handle errors',
       (await text(page, `${field('handle')} ${tid('copilot-field-error')}`)).startsWith(
@@ -293,7 +299,7 @@ drive(
         (await title(page)) === 'Name it',
     )
     await page.raw.locator(input('handle')).fill('Agent-1')
-    await page.raw.waitForTimeout(200)
+    await errorHas(page, 'handle', 'Another agent')
     check(
       'a taken handle errors',
       (await text(page, `${field('handle')} ${tid('copilot-field-error')}`)) ===
@@ -301,14 +307,13 @@ drive(
     )
     await page.raw.locator(input('handle')).fill('student-helper')
     await page.raw.locator(input('name')).fill('')
-    await page.raw.waitForTimeout(200)
     await forceNext(page)
     check('gate on the name', (await hint(page)) === 'Give the agent a name.')
     await page.raw.locator(input('name')).fill('Student Helper')
     await page.raw.locator(`${tid('copilot-field-labels-tags-input')}`).fill('support')
     await page.raw.keyboard.press('Enter')
-    await page.raw.waitForTimeout(200)
-    await page.raw.waitForTimeout(200)
+    await valueIs(page, tid('copilot-field-labels-tags-input'), '')
+    await still(page)
     await shot(page, '11-identity')
 
     // Execution.
@@ -332,7 +337,7 @@ drive(
       .locator('.p-select-option', { hasText: /^mistral-small-latest$/ })
       .first()
       .click()
-    await page.raw.waitForTimeout(250)
+    await gone(page, '.p-select-overlay')
     check(
       'model picked',
       (await text(page, `${tid('copilot-field-model-select')} .p-select-label`)) ===
@@ -366,10 +371,10 @@ drive(
     )
     await page.click(
       `${tid('copilot-suggestion-irreversible')} ${tid('copilot-suggestion-toggle')}`,
-      { settle: 200 },
+      { until: on('copilot-suggestion-irreversible', 'off') },
     )
     await page.click(`${tid('copilot-suggestion-identify')} ${tid('copilot-suggestion-toggle')}`, {
-      settle: 200,
+      until: on('copilot-suggestion-identify'),
     })
     check(
       'one removed, one added',
@@ -384,7 +389,8 @@ drive(
       (await text(page, tid('copilot-draft-meta'))).endsWith('· 3 guardrails'),
     )
     await page.raw.locator(tid('copilot-revise')).fill('Keep every answer to one paragraph.')
-    await page.click(tid('copilot-redraft'), { settle: 250 })
+    await page.click(tid('copilot-redraft'), { settle: 0 })
+    await valueIs(page, tid('copilot-revise'), '')
     const redrafted = await page.raw.locator(tid('copilot-draft-text')).inputValue()
     check(
       'redraft folds the revision into the brief',
@@ -397,9 +403,8 @@ drive(
     await page.raw
       .locator(tid('copilot-draft-text'))
       .fill(`${redrafted}\nAlways name the record you used.`)
-    await page.raw.waitForTimeout(200)
     await page.raw.locator(tid('copilot-title')).scrollIntoViewIfNeeded()
-    await page.raw.waitForTimeout(200)
+    await still(page)
     await shot(page, '13-behaviour')
 
     // Knowledge.
@@ -416,7 +421,11 @@ drive(
     )
     await page.raw.locator('[data-test-id^="copilot-card-"]').nth(0).click()
     await page.raw.locator('[data-test-id^="copilot-card-"]').nth(1).click()
-    await page.raw.waitForTimeout(200)
+    await holds(
+      page,
+      sel => document.querySelector(sel)?.textContent.trim() === '2 of 2',
+      tid('copilot-cards-count'),
+    )
     check('count 2 of 2', (await text(page, tid('copilot-cards-count'))) === '2 of 2')
     await shot(page, '14-knowledge')
 
@@ -509,13 +518,13 @@ drive(
     )
     check('apply button', (await text(page, tid('copilot-apply'))) === 'Create the agent')
     await shot(page, '16-review')
-    await page.click(tid('copilot-review-edit-3'), { settle: 250, nth: 0 })
+    await moves(page, tid('copilot-review-edit-3'), { nth: 0 })
     check(
       'Edit on execution goes to step 3',
       (await title(page)) === 'Provider, model and ceilings',
     )
     await step(page, 7)
-    await page.click(tid('copilot-review-edit-5'), { settle: 250, nth: 0 })
+    await moves(page, tid('copilot-review-edit-5'), { nth: 0 })
     check('Edit on knowledge goes to step 5', (await title(page)) === 'What it knows')
     await step(page, 7)
 
@@ -547,11 +556,10 @@ drive(
       h,
     )
     check('one knowledge base made', kbPosts === 1, String(kbPosts))
-    await page.raw.waitForTimeout(600)
+    await still(page)
     await shot(page, '17-apply-failed')
-    await page.click(tid('copilot-apply'))
-    await page.raw.locator(tid('copilot-title')).waitFor({ state: 'detached', timeout: 20000 })
-    await page.raw.waitForTimeout(1200)
+    await applied(page)
+    await cardsUp(page, 2)
     await page.raw.unroute(/\/system\/agents\/?(\?.*)?$/)
     check('the retry made no second knowledge base', kbPosts === 1, String(kbPosts))
     check('two agent creates in all', agentPosts === 2, String(agentPosts))
@@ -574,7 +582,7 @@ drive(
       (await text(page, inCard(created, 'meta'))) === '3 guardrails · tools granted',
       await text(page, inCard(created, 'meta')),
     )
-    await page.raw.waitForTimeout(400)
+    await still(page)
     await shot(page, '18-applied')
 
     // What the server holds.
@@ -666,7 +674,7 @@ drive('a name already taken gets 2, and a handle that follows it moves with it',
   check('no banner on a fresh page', (await count(page, tid('copilot-banner'))) === 0)
   await step(page, 2)
   await page.raw.locator(input('name')).fill('Student Helper')
-  await page.raw.waitForTimeout(200)
+  await inputIs(page, 'handle', 'student-helper-2')
   check(
     'the derived handle skips the taken one',
     (await page.raw.locator(input('handle')).inputValue()) === 'student-helper-2',
@@ -677,7 +685,7 @@ drive('a name already taken gets 2, and a handle that follows it moves with it',
     .locator('.p-select-option', { hasText: /^mistral-small-latest$/ })
     .first()
     .click()
-  await page.raw.waitForTimeout(250)
+  await gone(page, '.p-select-overlay')
   await step(page, 7)
   check(
     'name gets 2',
@@ -685,9 +693,7 @@ drive('a name already taken gets 2, and a handle that follows it moves with it',
     await reviewValue(page, 'identity'),
   )
   check('no topics', (await reviewValue(page, 'knowledge')) === 'No topics attached')
-  await page.click(tid('copilot-apply'))
-  await page.raw.locator(tid('copilot-title')).waitFor({ state: 'detached', timeout: 20000 })
-  await page.raw.waitForTimeout(1200)
+  await applied(page)
   const banner = await text(page, tid('copilot-banner'))
   check(
     'banner names Student Helper 2',
@@ -708,7 +714,7 @@ drive('the list view', async page => {
   await page.open(url(), { until: tid('ag-grid') })
   await page.click(tid('view-list'), { until: tid('ag-table') })
   check('a row per agent', (await count(page, '[data-test-id^="ag-row-"]')) === 3)
-  await page.raw.waitForTimeout(300)
+  await still(page)
   await shot(page, '19-list')
   await page.click(tid('view-cards'), { until: tid('ag-grid') })
 })

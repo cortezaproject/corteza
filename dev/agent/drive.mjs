@@ -21,6 +21,11 @@
 // drive(name, body, { viewport: { width, height }, theme: 'dark' }).
 // The runner calls run() once the suite is loaded; a suite never calls it.
 //
+// What a suite makes it deletes in an after() step, which runs once the
+// checks are done whether they passed, failed or threw:
+//
+//   after('delete the throwaway project', () => check('deleted', remove(id)))
+//
 // What you get for free, because each cost a wrong answer once:
 //  - logged in already, and the session is cached so later runs skip the form
 //  - dialogs are RECORDED, not auto-dismissed (playwright's default dismiss
@@ -111,6 +116,7 @@ export function ids(slug) {
 
 const cases = []
 const results = []
+const afters = []
 
 /** Register a check. Body receives a driven page. */
 export function drive(name, body, opts = {}) {
@@ -118,6 +124,13 @@ export function drive(name, body, opts = {}) {
   if (opts.viewport) opts.viewport = size(opts.viewport.width, opts.viewport.height)
   if (opts.theme) opts.theme = themeOf(opts.theme)
   cases.push({ name, body, opts })
+}
+
+/** Register a step that runs after every check, pass or fail, with no page:
+ *  the place a suite deletes what it made. It may call check(), and a throw
+ *  counts as a failed check. */
+export function after(name, body) {
+  afters.push({ name, body })
 }
 
 let current = null
@@ -632,6 +645,17 @@ export async function run({
     }
   } finally {
     await browser.close().catch(() => {})
+    for (const a of afters) {
+      current = { name: `after: ${a.name}`, checks: [] }
+      try {
+        await a.body()
+      } catch (e) {
+        current.checks.push({ name: 'threw', ok: false, detail: e.message })
+      }
+      if (current.checks.some(x => !x.ok)) failed++
+      report(current)
+      results.push(current)
+    }
   }
 
   const total = results.reduce((n, r) => n + r.checks.length, 0)

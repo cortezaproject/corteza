@@ -1,10 +1,22 @@
 import { check, drive } from '../../drive.mjs'
 import { fileURLToPath } from 'node:url'
-import { execFileSync } from 'node:child_process'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import {
+  api,
+  applied,
+  closeBy,
+  forceNext,
+  gone,
+  holds,
+  next,
+  openCopilot as open,
+  pick,
+  step,
+  throwawayProject,
+} from './_shared.mjs'
 
 // Build › Pages (Page tree, Page builder preview) and co-pilot flow 6.1, end
-// to end on a throwaway draft project created through the landing. Two
+// to end on a throwaway draft project made through the API. Two
 // modules are made over the API (the first with a Select field), then 6.1 runs
 // once per landing choice; every apply is read back over the API and the
 // landing and a list page are opened in the namespace's runtime.
@@ -31,14 +43,6 @@ const url = (sub = '') => `/projects/${state().projectID}/build/pages${sub ? `?s
 const title = page => text(page, tid('copilot-title'))
 const shot = (page, name) => page.raw.screenshot({ path: `${SHOTS}/${name}.png` })
 
-const API = fileURLToPath(new URL('../../api.sh', import.meta.url))
-const api = (method, path, body) => {
-  const args = ['--json', method, path]
-  if (body) args.push('-H', 'Content-Type: application/json', '-d', JSON.stringify(body))
-  const out = JSON.parse(execFileSync(API, args, { encoding: 'utf8' }))
-  if (out.error) throw new Error(`${method} ${path}: ${JSON.stringify(out.error)}`)
-  return out.response
-}
 const ns = () => state().namespaceID
 const pagesNow = () => api('GET', `/compose/namespace/${ns()}/page/?limit=500`).set
 const layoutsNow = () => api('GET', `/compose/namespace/${ns()}/page-layout?limit=500`).set
@@ -48,22 +52,23 @@ const top = pages => pages.filter(p => String(p.selfID) === '0').sort((a, b) => 
 // The page people land on: the first visible, top-level, non-record page by weight.
 const landingOf = pages => top(pages).find(p => p.visible && String(p.moduleID) === '0')
 
-const openCopilot = async page => {
-  await page.click(`${tid('pg-copilot')} ${tid('copilot-open')}`, { until: tid('copilot-title') })
-  await page.raw.waitForTimeout(400)
-}
-const next = page => page.click(tid('copilot-continue'), { settle: 300 })
-const step = (page, n) => page.click(tid(`copilot-step-${n}`), { settle: 300 })
+const openCopilot = page => open(page, tid('pg-copilot'))
 const field = key => tid(`copilot-field-${key}`)
-const pick = async (page, select, label) => {
-  await page.click(select, { until: '.p-select-option' })
-  await page.raw.locator('.p-select-option', { hasText: label }).first().click()
-  await page.raw
-    .locator('.p-select-overlay')
-    .waitFor({ state: 'detached', timeout: 5000 })
-    .catch(() => {})
-  await page.raw.waitForTimeout(200)
-}
+// Until the page's text matches every one of `res` (regex sources); the
+// namespace runtime draws its blocks one fetch at a time.
+const bodyHas = (page, ...res) =>
+  holds(
+    page,
+    rs => rs.every(r => new RegExp(r).test(document.body.innerText)),
+    res.map(r => r.source),
+    20000,
+  )
+const textIs = (page, sel, want) =>
+  holds(
+    page,
+    ([s, w]) => document.querySelector(s)?.textContent.replace(/\s+/g, ' ').trim() === w,
+    [sel, want],
+  )
 const pickLanding = (page, label) =>
   pick(page, `${field('landing')} ${tid('copilot-field-select')}`, label)
 const reviewValue = (page, key) =>
@@ -74,13 +79,7 @@ const treeNames = page =>
       e.textContent.trim(),
     ),
   )
-const apply = async page => {
-  await page.click(tid('copilot-apply'), { until: tid('copilot-banner'), settle: 600 })
-  await page.raw
-    .locator(tid('copilot'))
-    .waitFor({ state: 'detached', timeout: 15000 })
-    .catch(() => {})
-}
+const apply = applied
 const rowByName = (page, name) =>
   page.raw
     .locator(`[data-test-id^="pg-row-"]:has(${tid('pg-row-name')}:text-is("${name}"))`)
@@ -110,23 +109,14 @@ const checkPlaced = (label, p, layouts) => {
   }
 }
 
-drive('a new draft project is created from the landing', async page => {
-  await page.raw.setViewportSize({ width: 1440, height: 900 })
-  await page.open('/projects', { until: tid('landing-add') })
-  await page.click(tid('landing-add'), { until: tid('project-name') })
-  await page.fill(tid('project-name'), NAME)
-  await page.fill(tid('project-description'), 'Track how students do in their assessments')
-  await page.click(tid('project-submit'), { until: tid('stage-bar') })
-  const m = page.path().match(/^\/projects\/(\d+)\//)
-  check('landed in the new project', !!m, page.path())
-  if (!m) return
-  const project = api('GET', `/system/projects/${m[1]}`)
-  check(
-    'it has a data namespace',
-    numeric(project.config?.namespaceID),
-    JSON.stringify(project.config),
+drive('a new draft project is made through the API', async () => {
+  const { projectID, namespaceID } = throwawayProject(
+    NAME,
+    'Track how students do in their assessments',
   )
-  save({ projectID: m[1], namespaceID: String(project.config.namespaceID) })
+  check('the project exists', !!projectID, projectID)
+  check('it has a data namespace', numeric(namespaceID), namespaceID)
+  save({ projectID, namespaceID })
 })
 
 drive('two modules with records: Assessment (with a Select field) and Student', async () => {
@@ -221,7 +211,7 @@ drive('an empty Page tree; nav shows Page tree and Page builder under Pages', as
     (await text(page, tid('copilot-stage'))) === 'STAGE 6.1 · PAGES' &&
       new URL(page.raw.url()).searchParams.get('sub') === 'tree',
   )
-  await page.click(tid('copilot-close'), { settle: 300 })
+  await closeBy(page, 'copilot-close')
 })
 
 drive('New page adds a hidden "Page 1"; Visible/Hidden flips it', async page => {
@@ -254,14 +244,20 @@ drive('New page adds a hidden "Page 1"; Visible/Hidden flips it', async page => 
     layoutsNow().some(l => l.pageID === stored.pageID && l.handle === 'primary'),
   )
   await row.locator(tid('pg-row-visibility')).click()
-  await page.raw.waitForTimeout(800)
+  await row
+    .locator(`${tid('pg-row-visibility')}[aria-pressed="true"]`)
+    .waitFor({ timeout: 10000 })
+    .catch(() => {})
   check(
     'reads Visible',
     (await row.locator(tid('pg-row-state')).textContent()).trim() === 'Visible',
   )
   check('stored visible', pagesNow().find(p => p.pageID === stored.pageID).visible === true)
   await row.locator(tid('pg-row-visibility')).click()
-  await page.raw.waitForTimeout(800)
+  await row
+    .locator(`${tid('pg-row-visibility')}[aria-pressed="false"]`)
+    .waitFor({ timeout: 10000 })
+    .catch(() => {})
   check(
     'reads Hidden again',
     (await row.locator(tid('pg-row-state')).textContent()).trim() === 'Hidden',
@@ -301,8 +297,7 @@ drive('the co-pilot, landing on a dashboard with a chart', async page => {
       'Track how students do in their assessments',
   )
   await page.raw.locator(`${field('name')} input`).fill('')
-  await page.raw.locator(tid('copilot-continue')).click({ force: true })
-  await page.raw.waitForTimeout(250)
+  await forceNext(page)
   check(
     'a name is required',
     (await text(page, tid('copilot-hint'))) === 'Give the application a name first.' &&
@@ -364,8 +359,13 @@ drive('the co-pilot, landing on a dashboard with a chart', async page => {
     )) === 'Assessment: a list of every record, and a screen for one record',
   )
   await page.click(`${tid(`copilot-check-${state().student}`)} ${tid('copilot-check-toggle')}`, {
-    settle: 250,
+    settle: 0,
   })
+  await textIs(
+    page,
+    `${tid(`copilot-check-${state().student}`)} ${tid('copilot-check-value')}`,
+    'No screens',
+  )
   check(
     'Student left without pages',
     (await text(
@@ -375,8 +375,13 @@ drive('the co-pilot, landing on a dashboard with a chart', async page => {
   )
   check('tree drops Student', !(await treeNames(page)).includes('Student'))
   await page.click(`${tid(`copilot-check-${state().student}`)} ${tid('copilot-check-toggle')}`, {
-    settle: 250,
+    settle: 0,
   })
+  await holds(page, () =>
+    [...document.querySelectorAll('[data-test-id="copilot-page-tree-name"]')].some(
+      e => e.textContent.trim() === 'Student Details',
+    ),
+  )
   check('Student back', (await treeNames(page)).includes('Student Details'))
   await shot(page, '12-step3')
   await next(page)
@@ -398,7 +403,7 @@ drive('the co-pilot, landing on a dashboard with a chart', async page => {
     JSON.stringify(options),
   )
   await page.raw.keyboard.press('Escape')
-  await page.raw.waitForTimeout(200)
+  await gone(page, '.p-select-overlay')
   await shot(page, '13-step4')
   await next(page)
 
@@ -518,8 +523,13 @@ drive(
   'the runtime draws the dashboard and a list page with data',
   async page => {
     await page.raw.setViewportSize({ width: 1440, height: 900 })
-    await page.open(`/compose/namespace/${ns()}/pages/${state().dashboard}`, { settle: 3000 })
-    await page.raw.waitForTimeout(3000)
+    await page.open(`/compose/namespace/${ns()}/pages/${state().dashboard}`, { settle: 0 })
+    await bodyHas(page, /Total Assessment\s*3/, /Total Student\s*2/, /Essay/, /Quiz/)
+    await page.raw
+      .locator('canvas')
+      .first()
+      .waitFor({ timeout: 10000 })
+      .catch(() => {})
     const body = await page.raw.locator('body').innerText()
     check('no "No module selected"', !/No module selected/i.test(body))
     check(
@@ -535,8 +545,8 @@ drive(
     check('the chart draws', (await page.raw.locator('canvas').count()) > 0)
     check('the list shows records', body.includes('Essay') && body.includes('Quiz'))
     await shot(page, '20-runtime-dashboard')
-    await page.open(`/compose/namespace/${ns()}/pages/${state().list}`, { settle: 3000 })
-    await page.raw.waitForTimeout(2500)
+    await page.open(`/compose/namespace/${ns()}/pages/${state().list}`, { settle: 0 })
+    await bodyHas(page, /Essay/, /Exam/)
     const listBody = await page.raw.locator('body').innerText()
     check(
       'list page: records listed',
@@ -597,7 +607,8 @@ drive('the builder previews the dashboard and a list to scale', async page => {
   )
   check('palette is read only', (await count(page, `${tid('pgb-palette')} button`)) === 0)
   await shot(page, '30-builder-dashboard')
-  await page.click(tid(`pgb-page-${state().list}`), { settle: 300 })
+  await page.click(tid(`pgb-page-${state().list}`), { settle: 0 })
+  await textIs(page, tid('pgb-title'), 'Assessment')
   check('list title', (await text(page, tid('pgb-title'))) === 'Assessment')
   check(
     'list note',
@@ -615,7 +626,7 @@ drive('the builder previews the dashboard and a list to scale', async page => {
     detailNote === 'Opens from Assessment · about Assessment · 1 part',
     detailNote,
   )
-  await page.click(tid(`pgb-page-${state().page1}`), { settle: 300 })
+  await page.click(tid(`pgb-page-${state().page1}`), { until: tid('pgb-empty') })
   check(
     'empty page copy',
     (await count(page, tid('pgb-empty'))) === 1 &&
@@ -640,9 +651,12 @@ drive(
     )
     const chip = await text(page, `${tid(`pg-children-${list}`)} ${tid('pg-row-module')}`)
     check('module chip', chip === 'Record page · Assessment', chip)
-    await page.click(`${tid(`pg-row-${list}`)} ${tid('pg-row-chevron')}`, { settle: 300 })
+    await page.click(`${tid(`pg-row-${list}`)} ${tid('pg-row-chevron')}`, { settle: 0 })
+    await gone(page, tid(`pg-children-${list}`))
     check('collapses', (await count(page, tid(`pg-children-${list}`))) === 0)
-    await page.click(`${tid(`pg-row-${list}`)} ${tid('pg-row-chevron')}`, { settle: 300 })
+    await page.click(`${tid(`pg-row-${list}`)} ${tid('pg-row-chevron')}`, {
+      until: tid(`pg-children-${list}`),
+    })
     const seen = []
     const popup = page.raw.context().waitForEvent('page', { timeout: 8000 })
     await page.raw.locator(`${tid(`pg-row-${list}`)} ${tid('pg-row-title')}`).click()
@@ -738,8 +752,8 @@ drive(
       body,
     )
     checkPlaced('Welcome', welcome[0], layoutsNow())
-    await page.open(`/compose/namespace/${ns()}/pages/${welcome[0].pageID}`, { settle: 3000 })
-    await page.raw.waitForTimeout(2000)
+    await page.open(`/compose/namespace/${ns()}/pages/${welcome[0].pageID}`, { settle: 0 })
+    await bodyHas(page, /Track how students do in their assessments/)
     const text2 = await page.raw.locator('body').innerText()
     check(
       'runtime shows the welcome text',

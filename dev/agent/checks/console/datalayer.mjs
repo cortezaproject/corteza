@@ -1,9 +1,10 @@
 import { check, drive } from '../../drive.mjs'
 import { fileURLToPath } from 'node:url'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { holds, saved, throwawayProject, valueIs } from './_shared.mjs'
 
-// Build › Data Layer, end to end on a throwaway draft project created through
-// the landing; read-only checks on the active CRM project (never written).
+// Build › Data Layer, end to end on a throwaway draft project made through the
+// API; read-only checks on the active CRM project (never written).
 const SP = fileURLToPath(new URL('../../.state/console-checks', import.meta.url))
 mkdirSync(SP, { recursive: true })
 const STATE = `${SP}/datalayer.state.json`
@@ -49,7 +50,7 @@ const writes = async (page, act, what) => {
     seen && r && r.ok(),
     seen && r ? `HTTP ${r.status()}` : 'no request',
   )
-  await page.raw.waitForTimeout(400)
+  await saved(page)
 }
 
 const pickOption = async (page, select, label) => {
@@ -59,14 +60,10 @@ const pickOption = async (page, select, label) => {
 
 const fieldRow = name => tid(`dl-field-${name}`)
 
-drive('a new draft project is created from the landing', async page => {
-  await page.open('/projects', { until: tid('landing-add') })
-  await page.click(tid('landing-add'), { until: tid('project-name') })
-  await page.fill(tid('project-name'), NAME)
-  await page.click(tid('project-submit'), { until: tid('stage-bar') })
-  const m = page.path().match(/^\/projects\/(\d+)\//)
-  check('landed in the new project', !!m, page.path())
-  if (m) writeFileSync(STATE, JSON.stringify({ projectID: m[1] }))
+drive('a new draft project is made through the API', async () => {
+  const { projectID } = throwawayProject(NAME)
+  check('the project exists', !!projectID, projectID)
+  writeFileSync(STATE, JSON.stringify({ projectID }))
 })
 
 drive('an empty data layer offers the single New module action', async page => {
@@ -113,7 +110,14 @@ drive('New module adds "Module 1" with a Name field and stays on the list', asyn
     (await count(page, `${tid('dl-toolbar')} ${tid('dl-new')}`)) === 1,
   )
   check('no dashed create card', (await count(page, `${tid('dl-grid')} .border-dashed`)) === 0)
-  await page.click(tid('dl-new'), { settle: 1500 })
+  await page.click(tid('dl-new'), { settle: 0 })
+  await holds(
+    page,
+    () =>
+      [...document.querySelectorAll('[data-test-id^="dl-card-"]')].filter(e =>
+        /^dl-card-\d+$/.test(e.getAttribute('data-test-id')),
+      ).length === 2,
+  )
   ids = await cardIds(page)
   check('second card', ids.length === 2, ids.join())
   const second = ids.find(id => id !== first)
@@ -331,7 +335,12 @@ drive(
     })
     await page.fill(tid('dl-field-label-input'), 'Refused label')
     await page.raw.press(tid('dl-field-label-input'), 'Enter')
-    await page.raw.waitForTimeout(1200)
+    await page.raw
+      .locator('.p-toast-message')
+      .first()
+      .waitFor({ timeout: 10000 })
+      .catch(() => {})
+    await valueIs(page, tid('dl-field-label-input'), 'Level')
     check('error toast shown', (await page.raw.locator('.p-toast-message').count()) > 0)
     check(
       'label reverted',

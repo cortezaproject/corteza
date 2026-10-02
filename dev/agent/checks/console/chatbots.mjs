@@ -1,11 +1,26 @@
 import { check, drive } from '../../drive.mjs'
 import { fileURLToPath } from 'node:url'
-import { execFileSync } from 'node:child_process'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import {
+  addRow,
+  api,
+  applied,
+  forceNext,
+  gone,
+  holds,
+  moves,
+  next,
+  openCopilot as open,
+  pick,
+  step,
+  still,
+  throwawayProject,
+  valueIs,
+} from './_shared.mjs'
 
 // Build › Chatbots and co-pilot flow 3.5, end to end on a throwaway draft
-// project created through the landing; the read-only check runs on the
-// active CRM project (never written).
+// project made through the API; the read-only check runs on the active CRM
+// project (never written).
 const SP = fileURLToPath(new URL('../../.state/console-checks', import.meta.url))
 mkdirSync(SP, { recursive: true })
 const SHOTS = `${SP}/cb/shots`
@@ -62,41 +77,40 @@ const cardIds = page =>
   )
 const inCard = (id, part) => `${tid(`cb-card-${id}`)} ${tid(`cb-card-${part}`)}`
 
-const API = fileURLToPath(new URL('../../api.sh', import.meta.url))
-const api = (method, path, body) => {
-  const args = [method, path]
-  if (body) args.push('-H', 'Content-Type: application/json', '-d', JSON.stringify(body))
-  const out = execFileSync(API, args, { encoding: 'utf8' })
-  return JSON.parse(out).response
-}
-
-const openCopilot = async page => {
-  await page.click(`${tid('cb-copilot')} ${tid('copilot-open')}`, { until: tid('copilot-title') })
-  await page.raw.waitForTimeout(400)
-}
-const next = page => page.click(tid('copilot-continue'), { settle: 300 })
-const step = (page, n) => page.click(tid(`copilot-step-${n}`), { settle: 300 })
+const openCopilot = page => open(page, tid('cb-copilot'))
 const field = key => tid(`copilot-field-${key}`)
 const input = key => `${field(key)} input, ${field(key)} textarea`
-const pick = async (page, select, label) => {
-  await page.click(select, { until: '.p-select-option' })
-  await page.raw.locator('.p-select-option', { hasText: label }).first().click()
-  await page.raw
-    .locator('.p-select-overlay')
-    .waitFor({ state: 'detached', timeout: 5000 })
-    .catch(() => {})
-  await page.raw.waitForTimeout(200)
-}
+const on = id => `${tid(id)}[data-state="on"]`
+// Until the field `key` shows an error holding `want`.
+const errorHas = (page, key, want) =>
+  holds(page, ([sel, w]) => !!document.querySelector(sel)?.textContent.includes(w), [
+    `${field(key)} ${tid('copilot-field-error')}`,
+    want,
+  ])
+const cardsUp = (page, n) =>
+  holds(
+    page,
+    k =>
+      [...document.querySelectorAll('[data-test-id^="cb-card-"]')].filter(e =>
+        /^cb-card-\d+$/.test(e.getAttribute('data-test-id')),
+      ).length === k,
+    n,
+  )
+const journeyRows = (page, n) =>
+  holds(
+    page,
+    k =>
+      [...document.querySelectorAll('[data-test-id]')].filter(e =>
+        /^copilot-journey-\d+$/.test(e.getAttribute('data-test-id')),
+      ).length === k,
+    n,
+  )
 const pickField = (page, key, label) =>
   pick(page, `${field(key)} ${tid('copilot-field-select')}`, label)
 const selectText = async (page, key) => text(page, `${field(key)} .p-select-label`)
 const reviewValue = (page, key) =>
   text(page, `${tid(`copilot-review-row-${key}`)} ${tid('copilot-review-value')}`)
 const hint = page => text(page, tid('copilot-hint'))
-const forceNext = async page => {
-  await page.raw.locator(tid('copilot-continue')).click({ force: true })
-  await page.raw.waitForTimeout(250)
-}
 const row = i => tid(`copilot-journey-${i}`)
 const rowNames = page =>
   page.raw.evaluate(() =>
@@ -109,27 +123,13 @@ const rowNames = page =>
           ?.textContent.trim(),
       ]),
   )
-const addStep = async (page, name) => {
-  await page.raw.locator(tid('copilot-journey-add-input')).fill(name)
-  await page.raw.locator(tid('copilot-journey-add')).click()
-  await page.raw.waitForTimeout(250)
-}
-const addFormField = async (page, i, label) => {
-  await page.raw.locator(`${row(i)} ${tid('copilot-journey-field-add-input')}`).fill(label)
-  await page.raw.locator(`${row(i)} ${tid('copilot-journey-field-add')}`).click()
-  await page.raw.waitForTimeout(250)
-}
+const addStep = (page, name) => addRow(page, 'copilot-journey-add', name)
+const addFormField = (page, i, label) => addRow(page, 'copilot-journey-field-add', label, row(i))
 
-drive('a new draft project is created from the landing', async page => {
-  await page.raw.setViewportSize({ width: 1440, height: 900 })
-  await page.open('/projects', { until: tid('landing-add') })
-  await page.click(tid('landing-add'), { until: tid('project-name') })
-  await page.fill(tid('project-name'), NAME)
-  await page.fill(tid('project-description'), 'Answer customers about their orders')
-  await page.click(tid('project-submit'), { until: tid('stage-bar') })
-  const m = page.path().match(/^\/projects\/(\d+)\//)
-  check('landed in the new project', !!m, page.path())
-  if (m) save({ projectID: m[1] })
+drive('a new draft project is made through the API', async () => {
+  const { projectID } = throwawayProject(NAME, 'Answer customers about their orders')
+  check('the project exists', !!projectID, projectID)
+  save({ projectID })
 })
 
 drive('an empty Chatbots page; New chatbot makes a disabled, unreachable Chatbot 1', async page => {
@@ -184,7 +184,11 @@ drive('an empty Chatbots page; New chatbot makes a disabled, unreachable Chatbot
     (await page.raw.locator(`${tid('cb-toolbar')} > *`).count()) === 2,
   )
   await page.raw.locator(inCard(id, 'meta')).hover()
-  await page.raw.waitForTimeout(400)
+  await page.raw
+    .locator('.p-tooltip')
+    .first()
+    .waitFor({ timeout: 5000 })
+    .catch(() => {})
   const tip = await page.raw
     .locator('.p-tooltip')
     .first()
@@ -197,7 +201,8 @@ drive('an empty Chatbots page; New chatbot makes a disabled, unreachable Chatbot
     tip,
   )
   await page.raw.mouse.move(0, 0)
-  await page.raw.waitForTimeout(300)
+  await gone(page, '.p-tooltip')
+  await still(page)
   await shot(page, '01-page')
   const stored = api('GET', `/system/chatbots/${id}`)
   check(
@@ -292,7 +297,7 @@ drive(
     await shot(page, '10-purpose')
 
     // A preset seeds the journey, the TTL and the handoff.
-    await page.click(tid('copilot-preset-announce'), { settle: 250 })
+    await page.click(tid('copilot-preset-announce'), { until: on('copilot-preset-announce') })
     await step(page, 2)
     check(
       'Announce seeds 24h',
@@ -324,7 +329,7 @@ drive(
     check('Announce seeds no handoff', (await selectText(page, 'handoff')) === 'No handoff')
     check('no handoff automations while off', (await count(page, field('onRequested'))) === 0)
     await step(page, 1)
-    await page.click(tid('copilot-preset-qualify'), { settle: 250 })
+    await page.click(tid('copilot-preset-qualify'), { until: on('copilot-preset-qualify') })
     await page.raw.locator(tid('copilot-prompt')).fill('Answer customers about their orders')
 
     // Identity.
@@ -346,7 +351,7 @@ drive(
       (await text(page, field('origins'))).includes('With none, the widget refuses every site'),
     )
     await page.raw.locator(input('handle')).fill('1bad')
-    await page.raw.waitForTimeout(200)
+    await errorHas(page, 'handle', 'A handle starts with a letter')
     check(
       'an invalid handle errors',
       (await text(page, `${field('handle')} ${tid('copilot-field-error')}`)).startsWith(
@@ -360,7 +365,7 @@ drive(
         (await title(page)) === 'Name it and set the widget',
     )
     await page.raw.locator(input('handle')).fill('Chatbot-1')
-    await page.raw.waitForTimeout(200)
+    await errorHas(page, 'handle', 'Another chatbot')
     check(
       'a taken handle errors',
       (await text(page, `${field('handle')} ${tid('copilot-field-error')}`)) ===
@@ -368,7 +373,6 @@ drive(
     )
     await page.raw.locator(input('handle')).fill('front-desk')
     await page.raw.locator(input('name')).fill('')
-    await page.raw.waitForTimeout(200)
     await forceNext(page)
     check('gate on the name', (await hint(page)) === 'Give the chatbot a name.')
     await page.raw.locator(input('name')).fill('Front desk')
@@ -383,7 +387,7 @@ drive(
     )
     await page.raw.locator(tid('copilot-field-originList-tags-input')).fill('shop.example.com')
     await page.raw.keyboard.press('Enter')
-    await page.raw.waitForTimeout(250)
+    await errorHas(page, 'originList', 'Not an origin')
     check(
       'a bare host errors',
       (await text(page, `${field('originList')} ${tid('copilot-field-error')}`)) ===
@@ -400,7 +404,13 @@ drive(
       .locator(tid('copilot-field-originList-tags-input'))
       .fill('https://Shop.Example.com/')
     await page.raw.keyboard.press('Enter')
-    await page.raw.waitForTimeout(250)
+    await holds(
+      page,
+      sel =>
+        document.querySelector(sel)?.textContent.replace(/\s+/g, ' ').trim() ===
+        'https://shop.example.com',
+      tid('copilot-field-originList-tags'),
+    )
     check(
       'the site is written as its origin',
       (await text(page, tid('copilot-field-originList-tags'))) === 'https://shop.example.com',
@@ -449,7 +459,6 @@ drive(
     await page.raw
       .locator(`${row(0)} ${tid('copilot-journey-message')}`)
       .fill('Hello! We answer within one working day.')
-    await page.raw.waitForTimeout(200)
     await forceNext(page)
     check(
       'gate on a form without fields',
@@ -472,7 +481,11 @@ drive(
         `${row(1)} ${tid('copilot-journey-field-0')} ${tid('copilot-journey-field-required')}`,
       )
       .click()
-    await page.raw.waitForTimeout(200)
+    await holds(
+      page,
+      sel => !!document.querySelector(sel)?.classList.contains('p-toggleswitch-checked'),
+      `${row(1)} ${tid('copilot-journey-field-0')} ${tid('copilot-journey-field-required')}`,
+    )
     await addStep(page, 'Closing message')
     await addStep(page, 'Live chat')
     const added = await rowNames(page)
@@ -487,7 +500,7 @@ drive(
     )
     await page.raw.locator(`${row(4)} ${tid('copilot-journey-delete')}`).click()
     await page.raw.locator(`${row(3)} ${tid('copilot-journey-delete')}`).click()
-    await page.raw.waitForTimeout(200)
+    await journeyRows(page, 3)
     check('back to three steps', (await rowNames(page)).length === 3)
     await page.raw.locator(tid('copilot-title')).scrollIntoViewIfNeeded()
     await shot(page, '13-journey')
@@ -520,7 +533,6 @@ drive(
       !(await text(page, tid('copilot'))).match(/Initial prompt|Typing indicator/i),
     )
     await page.raw.locator(`${field('runAs')} .p-select-clear-icon`).click()
-    await page.raw.waitForTimeout(250)
     await forceNext(page)
     check(
       'gate on no runs-as',
@@ -529,9 +541,8 @@ drive(
     )
     await page.click(`${field('runAs')} .p-select`, { until: '.p-select-option' })
     await page.raw.locator('.p-select-filter').fill('Dev Agent')
-    await page.raw.waitForTimeout(900)
     await page.raw.locator('.p-select-option', { hasText: 'Dev Agent' }).first().click()
-    await page.raw.waitForTimeout(300)
+    await gone(page, '.p-select-overlay')
     await page.raw.locator(input('placeholder')).fill('Ask about your order')
     await pickField(page, 'before', 'Open a case')
     check('before automation picked', (await selectText(page, 'before')) === 'Open a case')
@@ -614,7 +625,7 @@ drive(
     )
     check('apply button', (await text(page, tid('copilot-apply'))) === 'Create the chatbot')
     await shot(page, '17-review')
-    await page.click(tid('copilot-review-edit-3'), { settle: 250, nth: 0 })
+    await moves(page, tid('copilot-review-edit-3'), { nth: 0 })
     check('Edit on the journey goes to step 3', (await title(page)) === 'The journey')
     await step(page, 7)
 
@@ -648,11 +659,10 @@ drive(
         'Nothing was applied. Stopped at: Create the chatbot Front desk. Your choices are kept.',
       h,
     )
-    await page.raw.waitForTimeout(600)
+    await still(page)
     await shot(page, '18-apply-failed')
-    await page.click(tid('copilot-apply'))
-    await page.raw.locator(tid('copilot-title')).waitFor({ state: 'detached', timeout: 20000 })
-    await page.raw.waitForTimeout(1200)
+    await applied(page)
+    await cardsUp(page, 2)
     await page.raw.unroute(/\/system\/chatbots\/?(\?.*)?$/)
     check('one create in all', posts === 1, String(posts))
     check('the retry updated what the first attempt made', puts === 1, String(puts))
@@ -687,7 +697,7 @@ drive(
       await text(page, inCard(created, 'meta')),
     )
     check('counts', (await text(page, tid('cb-counts'))) === '2 chatbots · 1 enabled')
-    await page.raw.waitForTimeout(400)
+    await still(page)
     await shot(page, '19-applied')
 
     // What the server holds.
@@ -790,10 +800,10 @@ drive('a name already taken gets 2; a chatbot no site may load is not reachable'
   await page.open(url(), { until: tid('cb-grid') })
   await openCopilot(page)
   check('no banner on a fresh page', (await count(page, tid('copilot-banner'))) === 0)
-  await page.click(tid('copilot-preset-answer'), { settle: 250 })
+  await page.click(tid('copilot-preset-answer'), { until: on('copilot-preset-answer') })
   await step(page, 2)
   await page.raw.locator(input('name')).fill('Front desk')
-  await page.raw.waitForTimeout(200)
+  await valueIs(page, `${field('handle')} input`, 'front-desk-2')
   check(
     'the derived handle skips the taken one',
     (await page.raw.locator(input('handle')).inputValue()) === 'front-desk-2',
@@ -812,9 +822,8 @@ drive('a name already taken gets 2; a chatbot no site may load is not reachable'
     (await reviewValue(page, 'widget')) === 'Session 2h · no allowed origins yet',
     await reviewValue(page, 'widget'),
   )
-  await page.click(tid('copilot-apply'))
-  await page.raw.locator(tid('copilot-title')).waitFor({ state: 'detached', timeout: 20000 })
-  await page.raw.waitForTimeout(1200)
+  await applied(page)
+  await cardsUp(page, 3)
   const banner = await text(page, tid('copilot-banner'))
   check(
     'banner names Front desk 2',
@@ -830,7 +839,11 @@ drive('a name already taken gets 2; a chatbot no site may load is not reachable'
     await text(page, inCard(created, 'meta')),
   )
   await page.raw.locator(inCard(created, 'meta')).hover()
-  await page.raw.waitForTimeout(400)
+  await page.raw
+    .locator('.p-tooltip')
+    .first()
+    .waitFor({ timeout: 5000 })
+    .catch(() => {})
   const tip = await page.raw
     .locator('.p-tooltip')
     .first()
@@ -861,7 +874,7 @@ drive('the list view', async page => {
   await page.open(url(), { until: tid('cb-grid') })
   await page.click(tid('view-list'), { until: tid('cb-table') })
   check('a row per chatbot', (await count(page, '[data-test-id^="cb-row-"]')) === 3)
-  await page.raw.waitForTimeout(300)
+  await still(page)
   await shot(page, '20-list')
   await page.click(tid('view-cards'), { until: tid('cb-grid') })
 })

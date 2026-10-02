@@ -1,12 +1,13 @@
 #!/usr/bin/env node
-// Runs the console browser suites in parallel against this checkout's stack.
-// Each suite makes its own throwaway project, so suites share no data; a
-// suite that fails is run once more on its own, and only a second failure
-// counts.
+// Runs the console browser suites against this checkout's stack, one at a time
+// unless --jobs says otherwise (parallel runs overload the dev server).
+// Each suite makes its own throwaway project and deletes it when it is done,
+// so suites share no data; a suite that fails is run once more, and only a
+// second failure counts. Files starting with an underscore are shared code.
 //
 // Run: node dev/agent/checks/console/run.mjs                  every suite
 //      node dev/agent/checks/console/run.mjs agents pages     just these
-//      node dev/agent/checks/console/run.mjs --jobs 2         fewer at once
+//      node dev/agent/checks/console/run.mjs --jobs 2         two at once
 import { spawn } from 'node:child_process'
 import { mkdirSync, readdirSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
@@ -18,11 +19,11 @@ const logs = join(here, '..', '..', '.state', 'console-checks', 'logs')
 mkdirSync(logs, { recursive: true })
 
 const args = process.argv.slice(2)
-const jobs = args.includes('--jobs') ? Number(args[args.indexOf('--jobs') + 1]) : 3
+const jobs = args.includes('--jobs') ? Number(args[args.indexOf('--jobs') + 1]) : 1
 const named = args.filter((a, i) => !a.startsWith('--') && args[i - 1] !== '--jobs')
 
 const all = readdirSync(here)
-  .filter(f => f.endsWith('.mjs') && f !== 'run.mjs')
+  .filter(f => f.endsWith('.mjs') && f !== 'run.mjs' && !f.startsWith('_'))
   .map(f => basename(f, '.mjs'))
   .sort()
 const suites = named.length ? named : all
@@ -82,7 +83,7 @@ const retried = []
 for (const r of first.filter(r => !r.ok)) {
   writeFileSync(join(logs, `${r.name}.first.log`), r.out)
   const again = await runSuite(r.name)
-  console.log(`${again.ok ? 'pass' : 'FAIL'}  ${r.name} on its own (${again.seconds}s)`)
+  console.log(`${again.ok ? 'pass' : 'FAIL'}  ${r.name} on retry (${again.seconds}s)`)
   retried.push({ first: r, again })
 }
 
@@ -90,9 +91,7 @@ const failed = retried.filter(r => !r.again.ok)
 for (const { first: r, again } of retried) {
   if (again.ok && r.churn) continue
   if (again.ok)
-    console.log(
-      `flaky: ${r.name} failed in parallel, passed alone; log ${logs}/${r.name}.first.log`,
-    )
+    console.log(`flaky: ${r.name} failed once, passed on retry; log ${logs}/${r.name}.first.log`)
   else console.log(`${r.name} failed twice; logs ${logs}/${r.name}.first.log and ${r.name}.log`)
 }
 

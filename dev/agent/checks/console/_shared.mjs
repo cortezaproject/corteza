@@ -1,0 +1,213 @@
+// What the console suites share: this checkout's API, the throwaway project a
+// suite works in, and the waits that stand in for a fixed sleep. Not a suite:
+// run.mjs skips files that start with an underscore.
+import { execFileSync } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
+import { after, check } from '../../drive.mjs'
+
+const API = fileURLToPath(new URL('../../api.sh', import.meta.url))
+
+export const tid = id => `[data-test-id="${id}"]`
+
+/** One call to this checkout's API, as the dev agent; throws on an API error. */
+export function api(method, path, body) {
+  const args = ['--json', method, path]
+  if (body) args.push('-H', 'Content-Type: application/json', '-d', JSON.stringify(body))
+  const out = JSON.parse(execFileSync(API, args, { encoding: 'utf8' }))
+  if (out.error) throw new Error(`${method} ${path}: ${JSON.stringify(out.error)}`)
+  return out.response
+}
+
+// Projects this process made, deleted once the suite has run.
+const made = []
+
+/** A draft project made the way the landing's New project dialog makes it
+ *  (stores/console.js create), read back, and deleted after the suite. */
+export function throwawayProject(name, description = '') {
+  const { projectID } = api('POST', '/system/projects', {
+    status: 'draft',
+    meta: { short: name, description, icon: 'pi pi-folder', color: 'blue' },
+  })
+  made.push(String(projectID))
+  const project = api('GET', `/system/projects/${projectID}`)
+  return { projectID: String(projectID), namespaceID: String(project.config?.namespaceID || '') }
+}
+
+/** Deletes a project the suite made some other way (through the UI) after the suite. */
+export const deleteAfter = projectID => made.push(String(projectID))
+
+// A project delete marks the project and its namespace deleted, which takes
+// the namespace's modules, pages and charts with it. The project's chatbots,
+// agents, knowledge bases and TAQs are rows of their own, so they go first,
+// dependants before what they use. A TAQ list leaves disabled ones out unless
+// asked.
+const LEFTOVERS = [
+  ['/system/chatbots/', 'chatbotID'],
+  ['/system/agents/', 'agentID'],
+  ['/system/knowledge-bases/', 'knowledgeBaseID'],
+  ['/automation/ng-automation/', 'automationID', '&disabled=1'],
+]
+
+const leftovers = projectID =>
+  LEFTOVERS.flatMap(([list, key, more = '']) =>
+    (api('GET', `${list}?projectID=${projectID}&limit=500${more}`).set || []).map(
+      row => `${list}${row[key]}`,
+    ),
+  )
+
+/** Deletes a project and what it leaves behind. */
+export function deleteProject(projectID) {
+  for (const path of leftovers(projectID)) api('DELETE', path)
+  api('DELETE', `/system/projects/${projectID}`)
+}
+
+// DRIVE_KEEP=1 keeps the project, for --only runs against what a full run left.
+after('delete the throwaway project', () => {
+  for (const id of made) {
+    if (process.env.DRIVE_KEEP) {
+      console.log(`   kept project ${id} (DRIVE_KEEP)`)
+      continue
+    }
+    deleteProject(id)
+    const left = leftovers(id)
+    check(
+      `project ${id} and its chatbots, agents, knowledge bases and TAQs deleted`,
+      !!api('GET', `/system/projects/${id}`).deletedAt && !left.length,
+      left.join(' '),
+    )
+  }
+})
+
+/** Until no finite CSS animation or transition is running: a dialog's entry
+ *  or exit, a popover fading, a tooltip appearing. Spinners loop forever and
+ *  do not count. */
+export const still = page =>
+  page.raw.waitForFunction(
+    () =>
+      document
+        .getAnimations()
+        .every(a => a.playState !== 'running' || a.effect?.getTiming().iterations === Infinity),
+    null,
+    { timeout: 10000 },
+  )
+
+/** Until `fn(arg)` holds in the page, or `timeout` passes. It never throws:
+ *  the check that follows reads the value and reports a miss. */
+export const holds = (page, fn, arg, timeout = 10000) =>
+  page.raw.waitForFunction(fn, arg, { timeout }).then(
+    () => true,
+    () => false,
+  )
+
+/** Until the input or textarea `sel` holds `value`. */
+export const valueIs = (page, sel, value) =>
+  holds(
+    page,
+    ([s, v]) => {
+      const e = document.querySelector(s)
+      return !!e && e.value === v
+    },
+    [sel, value],
+  )
+
+/** Until `sel` has left the page, or the render timeout passes. */
+export const gone = (page, sel) =>
+  page.raw
+    .locator(sel)
+    .first()
+    .waitFor({ state: 'detached', timeout: 10000 })
+    .catch(() => {})
+
+/** Until the open record's autosave has nothing in flight. */
+export const saved = page =>
+  page.raw
+    .locator('[data-test-id="record-status"][data-status="saving"]')
+    .waitFor({ state: 'detached', timeout: 10000 })
+
+// --- co-pilot ---------------------------------------------------------------
+
+const currentStep = () =>
+  document
+    .querySelector('[data-test-id^="copilot-step-"][data-state="current"]')
+    ?.getAttribute('data-test-id')
+
+/** Clicks the co-pilot launcher in `scope` and waits out the dialog's entry. */
+export async function openCopilot(page, scope = '') {
+  await page.click(`${scope} ${tid('copilot-open')}`.trim(), { until: tid('copilot-title') })
+  await still(page)
+}
+
+/** Jumps the rail to step `n`. */
+export const step = (page, n) =>
+  page.click(tid(`copilot-step-${n}`), {
+    until: `${tid(`copilot-step-${n}`)}[data-state="current"]`,
+  })
+
+/** Clicks `sel` and waits for the rail to move to another step. */
+export async function moves(page, sel, opts = {}) {
+  const from = await page.raw.evaluate(currentStep)
+  await page.click(sel, { ...opts, settle: 0 })
+  await page.raw.waitForFunction(
+    f =>
+      document
+        .querySelector('[data-test-id^="copilot-step-"][data-state="current"]')
+        ?.getAttribute('data-test-id') !== f,
+    from,
+    { timeout: 10000 },
+  )
+}
+
+/** Continue to the next step. */
+export const next = page => moves(page, tid('copilot-continue'))
+
+/** Continue past the gate on purpose, and wait for the hint that refuses it. */
+export async function forceNext(page) {
+  const before = await page.raw
+    .locator(tid('copilot-hint'))
+    .textContent({ timeout: 100 })
+    .catch(() => null)
+  await page.raw.locator(tid('copilot-continue')).click({ force: true })
+  await holds(
+    page,
+    ([sel, b]) => {
+      const e = document.querySelector(sel)
+      return !!e && e.textContent !== b
+    },
+    [tid('copilot-hint'), before],
+  )
+}
+
+/** Closes the co-pilot by the button `id` and waits until the dialog has left. */
+export async function closeBy(page, id) {
+  await page.click(tid(id), { settle: 0 })
+  await page.raw
+    .locator(tid('copilot'))
+    .waitFor({ state: 'detached', timeout: 10000 })
+    .catch(() => {})
+}
+
+/** Applies from the review step: the dialog leaves and the banner is up. */
+export async function applied(page) {
+  await page.click(tid('copilot-apply'), { settle: 0 })
+  await page.raw.locator(tid('copilot-title')).waitFor({ state: 'detached', timeout: 20000 })
+  await page.raw.locator(tid('copilot-banner')).waitFor({ timeout: 10000 })
+}
+
+/** Adds `text` through the co-pilot's add row `id` (inside `scope`), which
+ *  clears its input once the row has taken it. */
+export async function addRow(page, id, text, scope = '') {
+  const input = `${scope} ${tid(`${id}-input`)}`.trim()
+  await page.raw.locator(input).fill(text)
+  await page.raw.locator(`${scope} ${tid(id)}`.trim()).click()
+  await valueIs(page, input, '')
+}
+
+/** Picks `label` in the PrimeVue select `sel` and waits for its overlay to go. */
+export async function pick(page, sel, label) {
+  await page.click(sel, { until: '.p-select-option' })
+  await page.raw.locator('.p-select-option', { hasText: label }).first().click()
+  await page.raw
+    .locator('.p-select-overlay')
+    .waitFor({ state: 'detached', timeout: 5000 })
+    .catch(() => {})
+}

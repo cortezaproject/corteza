@@ -1,10 +1,21 @@
 import { check, drive } from '../../drive.mjs'
 import { fileURLToPath } from 'node:url'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import {
+  applied,
+  closeBy,
+  gone,
+  moves,
+  next,
+  openCopilot,
+  step,
+  still,
+  throwawayProject,
+} from './_shared.mjs'
 
 // The co-pilot shell and flow 1.1 (Project roles and members), end to end on
-// a throwaway draft project created through the landing; the read-only check
-// runs on the active CRM project (never written).
+// a throwaway draft project made through the API; the read-only check runs on
+// the active CRM project (never written).
 const SP = fileURLToPath(new URL('../../.state/console-checks', import.meta.url))
 mkdirSync(SP, { recursive: true })
 const SHOTS = `${SP}/cp`
@@ -25,39 +36,14 @@ const card = (page, key) => page.raw.locator(tid(`copilot-card-${key}`)).getAttr
 const chip = async (page, role, stage) => text(page, tid(`role-chip-${role}-${stage}`))
 const shot = (page, name) => page.raw.screenshot({ path: `${SHOTS}/${name}.png` })
 
-// Opens the co-pilot and waits out the dialog's entry animation.
-const openCopilot = async page => {
-  await page.click(tid('copilot-open'), { until: tid('copilot-title') })
-  await page.raw.waitForTimeout(400)
-}
+// A selector for `id` once its `attr` reads `value`.
+const at = (id, value, attr = 'data-state') => `${tid(id)}[${attr}="${value}"]`
+const selected = id => at(id, 'true', 'aria-selected')
 
-// Closes by `id` and waits until the dialog has left.
-const closeBy = async (page, id) => {
-  await page.click(tid(id))
-  await page.raw
-    .locator(tid('copilot'))
-    .waitFor({ state: 'detached', timeout: 5000 })
-    .catch(() => {})
-}
-
-const step = (page, n) => page.click(tid(`copilot-step-${n}`), { settle: 250 })
-
-// Runs `act` and waits until the apply has closed the co-pilot.
-const applyAndWait = async (page, act) => {
-  await act()
-  await page.raw.locator(tid('copilot-title')).waitFor({ state: 'detached', timeout: 15000 })
-  await page.raw.waitForTimeout(300)
-}
-
-drive('a new draft project is created from the landing', async page => {
-  await page.raw.setViewportSize({ width: 1440, height: 900 })
-  await page.open('/projects', { until: tid('landing-add') })
-  await page.click(tid('landing-add'), { until: tid('project-name') })
-  await page.fill(tid('project-name'), NAME)
-  await page.click(tid('project-submit'), { until: tid('stage-bar') })
-  const m = page.path().match(/^\/projects\/(\d+)\//)
-  check('landed in the new project', !!m, page.path())
-  if (m) writeFileSync(STATE, JSON.stringify({ projectID: m[1] }))
+drive('a new draft project is made through the API', async () => {
+  const { projectID } = throwawayProject(NAME)
+  check('the project exists', !!projectID, projectID)
+  writeFileSync(STATE, JSON.stringify({ projectID }))
 })
 
 drive(
@@ -77,7 +63,7 @@ drive(
         btn.y < lead.y + lead.height,
     )
     check('no banner before any apply', (await count(page, tid('copilot-banner'))) === 0)
-    await page.raw.waitForTimeout(600)
+    await still(page)
     await shot(page, 'page-before')
 
     await openCopilot(page)
@@ -134,9 +120,9 @@ drive('the rail moves both ways, Continue and Back step through', async page => 
   )
   await step(page, 2)
   check('rail jumps back to Roles', (await title(page)) === 'The role set')
-  await page.click(tid('copilot-continue'), { settle: 250 })
+  await next(page)
   check('Continue goes to People', (await title(page)) === 'Who holds each role?')
-  await page.click(tid('copilot-back'), { settle: 250 })
+  await moves(page, tid('copilot-back'))
   check('Back goes to Roles', (await title(page)) === 'The role set')
   await step(page, 5)
   check(
@@ -158,7 +144,7 @@ drive('the Why panel opens, swaps Plain for Technical, and closes on a step chan
   const plain = await text(page, tid('copilot-why-text'))
   check('plain text', plain.startsWith('The EU AI Act, ISO/IEC 42001 and the NIST AI RMF'), plain)
   check('plain carries the extra line', (await count(page, tid('copilot-why-extra'))) === 1)
-  await page.click(tid('copilot-depth-technical'), { settle: 200 })
+  await page.click(tid('copilot-depth-technical'), { until: selected('copilot-depth-technical') })
   const technical = await text(page, tid('copilot-why-text'))
   check(
     'technical text differs',
@@ -170,14 +156,14 @@ drive('the Why panel opens, swaps Plain for Technical, and closes on a step chan
     (await page.raw.locator(tid('copilot-depth-technical')).getAttribute('aria-selected')) ===
       'true',
   )
-  await page.click(tid('copilot-continue'), { settle: 250 })
+  await next(page)
   check('panel closed on the next step', (await count(page, tid('copilot-why-body'))) === 0)
   await page.click(tid('copilot-why'), { until: tid('copilot-why-body') })
   check(
     'depth kept on the next step',
     (await text(page, tid('copilot-why-text'))).startsWith('The project has six fixed roles'),
   )
-  await page.click(tid('copilot-depth-plain'), { settle: 150 })
+  await page.click(tid('copilot-depth-plain'), { until: selected('copilot-depth-plain') })
   await shot(page, 'cp-2-roles-why')
 })
 
@@ -188,7 +174,6 @@ drive(
     await openCopilot(page)
     for (const key of ['executive', 'governance', 'ownership', 'building']) {
       await page.raw.locator(tid(`copilot-card-${key}`)).dispatchEvent('click')
-      await page.raw.waitForTimeout(100)
       check(
         `${key} is marked locked`,
         (await page.raw.locator(tid(`copilot-card-${key}`)).getAttribute('aria-disabled')) ===
@@ -197,7 +182,9 @@ drive(
       check(`${key} stays ticked`, (await card(page, key)) === 'on')
     }
     check('Personal data ticked by default', (await card(page, 'personalData')) === 'on')
-    await page.click(tid('copilot-card-personalData'), { settle: 150 })
+    await page.click(tid('copilot-card-personalData'), {
+      until: at('copilot-card-personalData', 'off'),
+    })
     check('Personal data unticks', (await card(page, 'personalData')) === 'off')
     await step(page, 2)
     check(
@@ -216,13 +203,16 @@ drive(
     )
 
     await step(page, 1)
-    await page.click(tid('copilot-card-personalData'), { settle: 150 })
+    await page.click(tid('copilot-card-personalData'), {
+      until: at('copilot-card-personalData', 'on'),
+    })
     await step(page, 2)
     check('DPO back in the set', (await card(page, 'data-protection-officer')) === 'on')
     await page.raw.locator(tid('copilot-card-builder')).dispatchEvent('click')
-    await page.raw.waitForTimeout(100)
     check('Builder is locked in the set', (await card(page, 'builder')) === 'on')
-    await page.click(tid('copilot-card-data-protection-officer'), { settle: 150 })
+    await page.click(tid('copilot-card-data-protection-officer'), {
+      until: at('copilot-card-data-protection-officer', 'off'),
+    })
     check('DPO unticks on the role step', (await card(page, 'data-protection-officer')) === 'off')
     await step(page, 3)
     check(
@@ -293,13 +283,17 @@ drive(
     await shot(page, 'cp-3-people')
 
     await step(page, 4)
-    await page.click(tid('copilot-perm-tab-builder'), { settle: 200 })
+    await page.click(tid('copilot-perm-tab-builder'), {
+      until: selected('copilot-perm-tab-builder'),
+    })
     check(
       'Builder tab reads 6 areas',
       (await text(page, tid('copilot-perm-badge-builder'))) === '6 areas',
     )
     check('build grant off at first', (await cell(page, 'build', 'grant')) === 'off')
-    await page.click(tid('copilot-cell-build-grant'), { settle: 150 })
+    await page.click(tid('copilot-cell-build-grant'), {
+      until: at('copilot-cell-build-grant', 'own'),
+    })
     check('build grant on, own rule', (await cell(page, 'build', 'grant')) === 'own')
     await page.click(tid('copilot-expand-build'), {
       until: tid('copilot-cell-build.dataLayer-edit'),
@@ -308,7 +302,9 @@ drive(
       'Data Layer inherits first',
       (await cell(page, 'build.dataLayer', 'edit')) === 'inherited',
     )
-    await page.click(tid('copilot-cell-build.dataLayer-edit'), { settle: 150 })
+    await page.click(tid('copilot-cell-build.dataLayer-edit'), {
+      until: at('copilot-cell-build.dataLayer-edit', 'off'),
+    })
     check('toggled cell is off', (await cell(page, 'build.dataLayer', 'edit')) === 'off')
     check(
       'the rest of the section became its own rule',
@@ -368,11 +364,11 @@ drive(
       (await count(page, '[data-test-id^="copilot-review-row-may-"]')) === 5,
     )
     await shot(page, 'cp-5-review')
-    await page.click(tid('copilot-review-edit-3'), { nth: 0, settle: 250 })
+    await moves(page, tid('copilot-review-edit-3'), { nth: 0 })
     check('Edit jumps to People', (await title(page)) === 'Who holds each role?')
     await step(page, 5)
 
-    await applyAndWait(page, () => page.click(tid('copilot-apply')))
+    await applied(page)
     check('modal closed', (await count(page, tid('copilot'))) === 0)
     check(
       'banner shows the result',
@@ -386,10 +382,11 @@ drive(
       await chip(page, 'builder', 'build'),
     )
     check('Customised shows', (await count(page, tid('role-customised-builder'))) === 1)
-    await page.raw.waitForTimeout(300)
+    await still(page)
     await shot(page, 'page-banner')
 
-    await page.click(tid('copilot-banner-dismiss'), { settle: 150 })
+    await page.click(tid('copilot-banner-dismiss'), { settle: 0 })
+    await gone(page, tid('copilot-banner'))
     check('banner dismissed', (await count(page, tid('copilot-banner'))) === 0)
 
     await page.open(path(), { until: tid('role-chip-builder-build') })
@@ -407,20 +404,27 @@ drive(
   async page => {
     await page.open(path(), { until: tid('copilot-open') })
     await openCopilot(page)
-    await page.click(tid('copilot-card-personalData'), { settle: 150 })
+    await page.click(tid('copilot-card-personalData'), {
+      until: at('copilot-card-personalData', 'off'),
+    })
     await step(page, 3)
     check(
       'live holder seeded',
       (await count(page, tid(`copilot-holder-remove-builder-${USER}`))) === 1,
     )
-    await page.click(tid(`copilot-holder-remove-builder-${USER}`), { settle: 150 })
+    await page.click(tid(`copilot-holder-remove-builder-${USER}`), { settle: 0 })
+    await gone(page, tid(`copilot-holder-remove-builder-${USER}`))
     check(
       'holder removed in the draft',
       (await count(page, tid(`copilot-holder-remove-builder-${USER}`))) === 0,
     )
     await step(page, 4)
-    await page.click(tid('copilot-perm-tab-builder'), { settle: 150 })
-    await page.click(tid('copilot-cell-setup-edit'), { settle: 150 })
+    await page.click(tid('copilot-perm-tab-builder'), {
+      until: selected('copilot-perm-tab-builder'),
+    })
+    await page.click(tid('copilot-cell-setup-edit'), {
+      until: at('copilot-cell-setup-edit', 'own'),
+    })
     check('setup edit on in the draft', (await cell(page, 'setup', 'edit')) === 'own')
     await closeBy(page, 'copilot-manual')
     check('modal closed by Do it manually', (await count(page, tid('copilot'))) === 0)
@@ -454,22 +458,27 @@ drive('removing the holder and restoring the defaults resets the role', async pa
   await page.open(path(), { until: tid('copilot-open') })
   await openCopilot(page)
   await step(page, 3)
-  await page.click(tid(`copilot-holder-remove-builder-${USER}`), { settle: 150 })
+  await page.click(tid(`copilot-holder-remove-builder-${USER}`), { settle: 0 })
+  await gone(page, tid(`copilot-holder-remove-builder-${USER}`))
   await step(page, 4)
-  await page.click(tid('copilot-perm-tab-builder'), { settle: 150 })
+  await page.click(tid('copilot-perm-tab-builder'), { until: selected('copilot-perm-tab-builder') })
   await page.click(tid('copilot-expand-build'), {
     until: tid('copilot-section-reset-build.dataLayer'),
   })
-  await page.click(tid('copilot-section-reset-build.dataLayer'), { settle: 150 })
+  await page.click(tid('copilot-section-reset-build.dataLayer'), {
+    until: at('copilot-cell-build.dataLayer-read', 'inherited'),
+  })
   check('section inherits again', (await cell(page, 'build.dataLayer', 'read')) === 'inherited')
-  await page.click(tid('copilot-cell-build-grant'), { settle: 150 })
+  await page.click(tid('copilot-cell-build-grant'), {
+    until: at('copilot-cell-build-grant', 'off'),
+  })
   check('build grant off', (await cell(page, 'build', 'grant')) === 'off')
   await step(page, 5)
   check(
     'no Builder holders row once removed',
     (await count(page, tid('copilot-review-row-holders-builder'))) === 0,
   )
-  await applyAndWait(page, () => page.click(tid('copilot-apply')))
+  await applied(page)
   check('banner after the second apply', (await count(page, tid('copilot-banner'))) === 1)
   await page.open(path(), { until: tid('role-chip-builder-build') })
   check('Builder empty again', (await text(page, tid('role-count-builder'))) === '0 members')
@@ -481,7 +490,7 @@ drive('opening a co-pilot clears the last banner', async page => {
   await page.open(path(), { until: tid('copilot-open') })
   await openCopilot(page)
   await step(page, 5)
-  await applyAndWait(page, () => page.click(tid('copilot-apply')))
+  await applied(page)
   check('banner after an apply with no changes', (await count(page, tid('copilot-banner'))) === 1)
   await openCopilot(page)
   await closeBy(page, 'copilot-close')
@@ -502,8 +511,12 @@ drive(
       until: tid(`copilot-holder-remove-builder-${USER}`),
     })
     await step(page, 4)
-    await page.click(tid('copilot-perm-tab-builder'), { settle: 150 })
-    await page.click(tid('copilot-cell-build-grant'), { settle: 150 })
+    await page.click(tid('copilot-perm-tab-builder'), {
+      until: selected('copilot-perm-tab-builder'),
+    })
+    await page.click(tid('copilot-cell-build-grant'), {
+      until: at('copilot-cell-build-grant', 'own'),
+    })
     await step(page, 5)
 
     // The role save is refused once; the member add before it goes through.
@@ -529,14 +542,14 @@ drive(
     )
     check('the house error toast shows', (await page.raw.locator('.p-toast-message').count()) >= 1)
     check('no banner on a failure', (await count(page, tid('copilot-banner'))) === 0)
-    await page.raw.waitForTimeout(900)
+    await still(page)
     await shot(page, 'cp-apply-failed')
 
     let adds = 0
     page.raw.on('request', r => {
       if (r.method() === 'POST' && /\/projects\/\d+\/members/.test(r.url())) adds++
     })
-    await applyAndWait(page, () => page.click(tid('copilot-apply')))
+    await applied(page)
     check('the retry does not add the member again', adds === 0, `${adds} member calls`)
     check(
       'banner after the retry',
@@ -548,12 +561,17 @@ drive(
 
     await openCopilot(page)
     await step(page, 3)
-    await page.click(tid(`copilot-holder-remove-builder-${USER}`), { settle: 150 })
+    await page.click(tid(`copilot-holder-remove-builder-${USER}`), { settle: 0 })
+    await gone(page, tid(`copilot-holder-remove-builder-${USER}`))
     await step(page, 4)
-    await page.click(tid('copilot-perm-tab-builder'), { settle: 150 })
-    await page.click(tid('copilot-cell-build-grant'), { settle: 150 })
+    await page.click(tid('copilot-perm-tab-builder'), {
+      until: selected('copilot-perm-tab-builder'),
+    })
+    await page.click(tid('copilot-cell-build-grant'), {
+      until: at('copilot-cell-build-grant', 'off'),
+    })
     await step(page, 5)
-    await applyAndWait(page, () => page.click(tid('copilot-apply')))
+    await applied(page)
     check('back to nobody', (await text(page, tid('role-count-builder'))) === before)
     check('Build back to R E RA', (await chip(page, 'builder', 'build')) === 'Build R E RA')
   },

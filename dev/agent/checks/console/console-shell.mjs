@@ -1,6 +1,7 @@
 import { check, drive, expectPath } from '../../drive.mjs'
 import { fileURLToPath } from 'node:url'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { deleteAfter, gone, saved, still } from './_shared.mjs'
 
 const P = '/projects'
 const SP = fileURLToPath(new URL('../../.state/console-checks', import.meta.url))
@@ -43,7 +44,10 @@ drive('a new project is created on the backend and opens on Setup as v1 draft', 
   await page.click('[data-test-id="project-submit"]', { until: '[data-test-id="stage-bar"]' })
   const m = page.path().match(/^\/projects\/(\d+)\/setup\/members$/)
   check('lands on /projects/<id>/setup/members', !!m, `at ${page.path()}`)
-  if (m) writeFileSync(STATE, JSON.stringify({ projectID: m[1], name: NAME }))
+  if (m) {
+    writeFileSync(STATE, JSON.stringify({ projectID: m[1], name: NAME }))
+    deleteAfter(m[1])
+  }
   check(
     'fresh project is v1 draft',
     (await page.text('[data-test-id="topbar-version"]')).includes('v1 · Draft'),
@@ -66,7 +70,8 @@ drive('the new project persists, and edit renames it', async page => {
     until: '[data-test-id="project-name"]',
   })
   await page.fill('[data-test-id="project-name"]', `${NAME} renamed`)
-  await page.click('[data-test-id="project-submit"]', { settle: 1200 })
+  await page.click('[data-test-id="project-submit"]', { settle: 0 })
+  await gone(page, '[data-test-id="project-name"]')
   await page.open(P, { until: `[data-test-id="project-card-${projectID}"]` })
   check(
     'rename survives a reload',
@@ -364,12 +369,12 @@ const writes = async (page, act, path, what = 'a write') => {
   await act()
   await resp
   if (!seen) check(`${what} reached the server`, false, path)
-  await page.raw.waitForTimeout(300)
+  await saved(page)
 }
 const blur = (page, sel) => page.raw.locator(sel).blur()
 // Waits until autosave has nothing in flight and reads Saved.
 const settled = async page => {
-  await page.raw.waitForTimeout(700)
+  await saved(page)
   await page.raw
     .locator('[data-test-id="record-status"][data-status="saved"]')
     .waitFor({ timeout: 10000 })
@@ -396,7 +401,7 @@ const closeFilters = async (page, prefix) => {
   await page.raw
     .locator(`[data-test-id="${prefix}-filter-panel"]`)
     .waitFor({ state: 'hidden', timeout: 5000 })
-  await page.raw.waitForTimeout(300)
+  await still(page)
 }
 const filterOptions = async (page, prefix, key) => {
   await openFilters(page, prefix)
@@ -433,6 +438,7 @@ drive('a policy autosaves on blur, and only Save version adds a revision', async
     '1. Scope\nEvery automated decision is reviewable.',
   )
   await blur(page, '[data-test-id="policy-body"]')
+  // A write that is not made shows nothing to wait for; this is the window it had.
   await page.raw.waitForTimeout(800)
   check(
     'nothing is written before it has a title',
@@ -1226,7 +1232,7 @@ drive('unknown stage falls back to setup', async page => {
 drive(
   'an unknown project says so',
   async page => {
-    await page.open(`${P}/1/setup/members`, { settle: 2500 })
+    await page.open(`${P}/1/setup/members`, { until: 'text=This project does not exist' })
     check('not-found shown', (await page.text('body')).includes('This project does not exist'))
   },
   { allowProblems: true },
@@ -1234,7 +1240,10 @@ drive(
 
 drive('global admin leaves for the admin section', async page => {
   await page.open(P, { until: '[data-test-id="landing-global-admin"]' })
-  await page.click('[data-test-id="landing-global-admin"]', { settle: 1500 })
+  await page.click('[data-test-id="landing-global-admin"]', { settle: 0 })
+  await page.raw
+    .waitForURL(u => u.pathname.startsWith('/admin'), { timeout: 20000 })
+    .catch(() => {})
   check('lands in /admin', page.path().startsWith('/admin'), `at ${page.path()}`)
 })
 

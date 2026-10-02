@@ -126,6 +126,12 @@ playwright's default dismiss turns an unsaved-changes confirm into a phantom
 check unless it passes `{ allowProblems: true }`. Screenshots are written only
 on failure.
 
+`after(name, fn)` registers a step that runs once the checks are done, whether
+they passed, failed or threw — where a suite deletes what it made. It gets no
+page, may call `check()`, and a throw counts as a failed check. The console
+suites get theirs from `checks/console/_shared.mjs` (`throwawayProject()`;
+`DRIVE_KEEP=1` keeps the project for `--only` runs).
+
 In a dev build the app also exposes `window.__human` — `routes()` (name → path,
 so route paths need not be grepped), `stores()` (every Pinia store, state
 readable) and `globals()` (`$Settings`, `$Auth`, …). Reach for it instead of
