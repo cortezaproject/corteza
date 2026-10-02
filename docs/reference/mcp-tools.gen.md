@@ -1046,7 +1046,7 @@ Change an existing agent. Scoped to a project: links what it creates to the proj
 
 <Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
 
-Create a chart in a namespace. Scoped to a project: resolves the project's namespace and links what it creates to the project. After creating, place it on a page with a Chart block: {"kind":"Chart","options":{"chartID":"&lt;created ID>"}}.
+Create a chart in a namespace. Scoped to a project: resolves the project's namespace and links what it creates to the project. The config names the module it reports on and the fields it groups and measures by, so call compose_module_lookup first for their names and kinds; a chart over a field that does not exist stores cleanly and draws nothing. After creating, place it on a page with a Chart block: {"kind":"Chart","options":{"chartID":"&lt;created ID>"}} via compose_page_create or compose_page_update.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -1108,7 +1108,7 @@ Update an existing chart. Scoped to a project: resolves the project's namespace 
 
 <Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
 
-Create a chatbot. Scoped to a project: links what it creates to the project and refuses anything the project does not own. A chatbot's configuration is three objects — handoff, styling and scenarios. Send only the ones you are changing; each REPLACES that whole section, so read the chatbot first and send an edited copy rather than a fragment. Two things decide whether it does anything. It needs a 'conversation' scenario naming an agentID, or it has nothing to answer with. And it needs 'allowedOrigins', because that list is what actually restricts where the widget may run — a chatbot with none is usable from any site that has its widget key. The widget key is generated here and returned; you cannot choose it.
+Create a chatbot. Scoped to a project: links what it creates to the project and refuses anything the project does not own. A chatbot's configuration is three objects — handoff, styling and scenarios. Send only the ones you are changing; each REPLACES that whole section, so read the chatbot first and send an edited copy rather than a fragment. Two things decide whether it does anything. It needs a 'conversation' scenario naming an agentID (from system_agent_lookup), or it has nothing to answer with. And it needs 'allowedOrigins', because that list is what actually restricts where the widget may run — a chatbot with none is usable from any site that has its widget key. The widget key is generated here and returned; you cannot choose it.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -1245,7 +1245,7 @@ List a project's six roles with what each may do and who holds it. Each role car
 
 <Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
 
-Create a new module in a namespace. Scoped to a project: resolves the project's namespace and links what it creates to the project. A module defines a data structure (like a table) with typed fields. As a developer acting on behalf of the user, proactively add config where appropriate: enable duplicate detection for modules storing contacts/leads/customers (match on email or phone), enable recordRevisions for important transactional data, and set privacy disclosure for modules holding personal information.
+Create a new module in a namespace (resolve it with compose_namespace_lookup first). Scoped to a project: resolves the project's namespace and links what it creates to the project. A module defines a data structure (like a table) with typed fields. As a developer acting on behalf of the user, proactively add config where appropriate: enable duplicate detection for modules storing contacts/leads/customers (match on email or phone), enable recordRevisions for important transactional data, and set privacy disclosure for modules holding personal information.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -1313,7 +1313,7 @@ Update an existing module's name, handle, fields, or configuration. Scoped to a 
 
 <Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
 
-Create a new page in a namespace — the page holds what its blocks ARE (kind, options, title) and a LAYOUT holds where they go, so create seeds the page's primary layout from the blocks you send. Scoped to a project: resolves the project's namespace and links what it creates to the project. A page is a screen in the namespace's navigation; it holds blocks that render records, charts and content. There are two distinct page types:
+Create a new page in a namespace (resolve it with compose_namespace_lookup first) — the page holds what its blocks ARE (kind, options, title) and a LAYOUT holds where they go, so create seeds the page's primary layout from the blocks you send. Scoped to a project: resolves the project's namespace and links what it creates to the project. A page is a screen in the namespace's navigation; it holds blocks that render records, charts and content. There are two distinct page types:
 
 1. Record list page — shows all records in a table. Do NOT set the module parameter at page level. Add a RecordList block with moduleID in its options.
 2. Record detail page — the form for viewing or editing a single record. Set the module parameter at page level. Add a Record block with the fields to display. Only one record detail page can exist per module, and creating a second one for the same module is rejected.
@@ -1357,7 +1357,7 @@ Delete a page by title, handle, or ID. Scoped to a project: resolves the project
 
 <Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
 
-Add a layout to a page. Scoped to a project: resolves the project's namespace and links what it creates to the project. A page holds what its blocks ARE — kind, options, title. A LAYOUT holds where they go, as {blockID, xywh}, and it is the layout the page renders and the builder draws. Every page is created with a primary layout seeded from its blocks, so these tools are for rearranging that layout, changing its record toolbar, or adding further layouts — not for giving a page its first one. A second layout is an alternative arrangement of the same page — a different subset of blocks, or a different record toolbar — shown when its visibility expression passes. Layouts are evaluated in weight order and the first whose expression passes is the one rendered, so an unconditional layout should sort last or it will always win.
+Add a layout to a page (resolve it with compose_page_lookup first). Scoped to a project: resolves the project's namespace and links what it creates to the project. A page holds what its blocks ARE — kind, options, title. A LAYOUT holds where they go, as {blockID, xywh}, and it is the layout the page renders and the builder draws. Every page is created with a primary layout seeded from its blocks, so these tools are for rearranging that layout, changing its record toolbar, or adding further layouts — not for giving a page its first one. A second layout is an alternative arrangement of the same page — a different subset of blocks, or a different record toolbar — shown when its visibility expression passes. Layouts are evaluated in weight order and the first whose expression passes is the one rendered, so an unconditional layout should sort last or it will always win.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -1564,7 +1564,7 @@ Change a policy of a draft project. Only the arguments you send change; every ot
 
 <Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
 
-Create a new record. Scoped to a project: resolves the project's namespace and links what it creates to the project. If you do not know the field names, call compose_module_lookup first to get them.
+Create one record in a module. Scoped to a project: resolves the project's namespace and links what it creates to the project. Call compose_module_lookup first for the field names, kinds and which are required or multi-value; a value under a name the module does not have is rejected. Values are keyed by field name; a multi-value field takes an array; Record and User fields take IDs as strings. Do NOT call compose_record_lookup before creating to check for duplicates unless asked — the module's own unique constraints decide, and a refused create says which value clashed.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |

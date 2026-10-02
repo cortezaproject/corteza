@@ -58,6 +58,9 @@ tags:
     - name: Projects
     - name: Project AI Systems
     - name: Project FRIA risk scenarios
+    - name: Project policies
+    - name: Project sensitive data register
+    - name: Project risk frameworks
     - name: Tenants
     - name: Data migration layer
 paths:
@@ -1642,21 +1645,6 @@ paths:
                         schema:
                             type: object
                             properties:
-                                automations:
-                                    type: array
-                                    items:
-                                        type: string
-                                    description: Handles of the workflows and TAQs the app may run
-                                chatbots:
-                                    type: array
-                                    items:
-                                        type: string
-                                    description: Handles of the chatbots the app may open
-                                deletes:
-                                    type: array
-                                    items:
-                                        type: string
-                                    description: Declared module handles the app may also delete records from
                                 modules:
                                     type: array
                                     items:
@@ -1665,11 +1653,6 @@ paths:
                                 namespace:
                                     type: string
                                     description: Namespace the app may read through the bridge
-                                origins:
-                                    type: array
-                                    items:
-                                        type: string
-                                    description: Exact https origins the app may load scripts, styles, fonts and images from, besides cdnjs
                                 source:
                                     type: string
                                     description: The whole HTML document
@@ -3112,90 +3095,6 @@ paths:
                         application/json:
                             schema:
                                 type: object
-    /system/configured-connections/{connectionID}/refresh-discovery:
-        post:
-            operationId: configuredConnection.refreshDiscovery
-            summary: Refresh discovered resources (e.g. Google spreadsheets and tabs)
-            tags:
-                - Configured Connections
-            parameters:
-                - name: connectionID
-                  in: path
-                  required: true
-                  description: Connection ID
-                  schema:
-                    type: string
-                    format: uint64
-                    description: 64-bit integer as a string
-            responses:
-                "200":
-                    description: The result under "response", or the failure under "error".
-                    content:
-                        application/json:
-                            schema:
-                                type: object
-    /system/configured-connections/{connectionID}/sheet-columns:
-        get:
-            operationId: configuredConnection.sheetColumns
-            summary: Get the column headers of a Google Sheet tab
-            tags:
-                - Configured Connections
-            parameters:
-                - name: connectionID
-                  in: path
-                  required: true
-                  description: Connection ID
-                  schema:
-                    type: string
-                    format: uint64
-                    description: 64-bit integer as a string
-                - name: spreadsheetId
-                  in: query
-                  required: true
-                  description: Spreadsheet ID
-                  schema:
-                    type: string
-                - name: tab
-                  in: query
-                  required: false
-                  description: Sheet tab name
-                  schema:
-                    type: string
-            responses:
-                "200":
-                    description: The result under "response", or the failure under "error".
-                    content:
-                        application/json:
-                            schema:
-                                type: object
-    /system/configured-connections/{connectionID}/sheet-tabs:
-        get:
-            operationId: configuredConnection.sheetTabs
-            summary: Get the worksheets of a Google spreadsheet
-            tags:
-                - Configured Connections
-            parameters:
-                - name: connectionID
-                  in: path
-                  required: true
-                  description: Connection ID
-                  schema:
-                    type: string
-                    format: uint64
-                    description: 64-bit integer as a string
-                - name: spreadsheetId
-                  in: query
-                  required: true
-                  description: Spreadsheet ID
-                  schema:
-                    type: string
-            responses:
-                "200":
-                    description: The result under "response", or the failure under "error".
-                    content:
-                        application/json:
-                            schema:
-                                type: object
     /system/connections/:
         get:
             operationId: connection.list
@@ -3538,28 +3437,6 @@ paths:
                         application/json:
                             schema:
                                 type: object
-    /system/connections/{connectionID}/resync:
-        post:
-            operationId: connection.resync
-            summary: Re-import a catalog connection's definition and refresh its functions
-            tags:
-                - Connections
-            parameters:
-                - name: connectionID
-                  in: path
-                  required: true
-                  description: Connection ID
-                  schema:
-                    type: string
-                    format: uint64
-                    description: 64-bit integer as a string
-            responses:
-                "200":
-                    description: The result under "response", or the failure under "error".
-                    content:
-                        application/json:
-                            schema:
-                                type: object
     /system/connections/{connectionID}/undelete:
         post:
             operationId: connection.undelete
@@ -3628,19 +3505,6 @@ paths:
                                     description: Catalog ID
                             required:
                                 - catalogID
-            responses:
-                "200":
-                    description: The result under "response", or the failure under "error".
-                    content:
-                        application/json:
-                            schema:
-                                type: object
-    /system/connections/oauth-apps:
-        get:
-            operationId: connection.listOAuthApps
-            summary: List OAuth provider blueprints from the catalog
-            tags:
-                - Connections
             responses:
                 "200":
                     description: The result under "response", or the failure under "error".
@@ -4809,6 +4673,10 @@ paths:
                                 handle:
                                     type: string
                                     description: Handle
+                                projectID:
+                                    type: string
+                                    format: uint64
+                                    description: Project this knowledge base belongs to
                                 title:
                                     type: string
                                     description: Title
@@ -4834,6 +4702,14 @@ paths:
                   description: Search query
                   schema:
                     type: string
+                - name: projectID
+                  in: query
+                  required: false
+                  description: Filter by project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
                 - name: handle
                   in: query
                   required: false
@@ -8288,6 +8164,9 @@ paths:
                                 description:
                                     type: string
                                     description: Harm description
+                                framework:
+                                    type: string
+                                    description: Risk framework handle ("rights" for the built-in fundamental rights framework)
                                 harmVectors:
                                     type: array
                                     items:
@@ -8301,6 +8180,9 @@ paths:
                                     items:
                                         type: string
                                     description: Impacted party taxonomy keys
+                                kind:
+                                    type: string
+                                    description: Scenario kind (harm|benefit)
                                 rights:
                                     type: array
                                     items:
@@ -8430,6 +8312,9 @@ paths:
                                 description:
                                     type: string
                                     description: Harm description
+                                framework:
+                                    type: string
+                                    description: Risk framework handle ("rights" for the built-in fundamental rights framework)
                                 harmVectors:
                                     type: array
                                     items:
@@ -8443,6 +8328,9 @@ paths:
                                     items:
                                         type: string
                                     description: Impacted party taxonomy keys
+                                kind:
+                                    type: string
+                                    description: Scenario kind (harm|benefit)
                                 rights:
                                     type: array
                                     items:
@@ -8546,14 +8434,15 @@ paths:
                         schema:
                             type: object
                             properties:
-                                rolePreset:
+                                role:
                                     type: string
-                                    description: Role preset
+                                    description: Project role
                                 userID:
                                     type: string
                                     format: uint64
                                     description: User ID
                             required:
+                                - role
                                 - userID
             responses:
                 "200":
@@ -8565,7 +8454,7 @@ paths:
     /system/projects/{projectID}/members/{userID}:
         delete:
             operationId: project.removeMember
-            summary: Remove project member
+            summary: Remove project member, or one of their roles
             tags:
                 - Projects
             parameters:
@@ -8581,6 +8470,233 @@ paths:
                   in: path
                   required: true
                   description: User ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: role
+                  in: query
+                  required: false
+                  description: Project role to remove (every role of the user when empty)
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/projects/{projectID}/policies/:
+        get:
+            operationId: projectPolicy.list
+            summary: List policies
+            tags:
+                - Project policies
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: query
+                  in: query
+                  required: false
+                  description: Search query (matches the title)
+                  schema:
+                    type: string
+                - name: projectPolicyID
+                  in: query
+                  required: false
+                  description: Filter by policy IDs
+                  schema:
+                    type: array
+                    items:
+                        type: string
+                - name: category
+                  in: query
+                  required: false
+                  description: Category filter (use-conduct|data|oversight|assessments|security|procurement)
+                  schema:
+                    type: string
+                - name: status
+                  in: query
+                  required: false
+                  description: Status filter (draft|active|archived)
+                  schema:
+                    type: string
+                - name: kind
+                  in: query
+                  required: false
+                  description: Kind filter (text|pdf)
+                  schema:
+                    type: string
+                - name: ownerID
+                  in: query
+                  required: false
+                  description: Filter by owner (user ID)
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: deleted
+                  in: query
+                  required: false
+                  description: Deleted filter (0=exclude 1=only 2=include)
+                  schema:
+                    type: integer
+                - name: limit
+                  in: query
+                  required: false
+                  description: Limit
+                  schema:
+                    type: integer
+                - name: incTotal
+                  in: query
+                  required: false
+                  description: Include total count
+                  schema:
+                    type: boolean
+                - name: pageCursor
+                  in: query
+                  required: false
+                  description: Page cursor
+                  schema:
+                    type: string
+                - name: sort
+                  in: query
+                  required: false
+                  description: Sort
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+        post:
+            operationId: projectPolicy.create
+            summary: Create policy
+            tags:
+                - Project policies
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            requestBody:
+                required: false
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                appVersion:
+                                    type: string
+                                    description: Application version the policy was written against
+                                body:
+                                    type: string
+                                    description: Policy text
+                                category:
+                                    type: string
+                                    description: Category (use-conduct|data|oversight|assessments|security|procurement)
+                                clauses:
+                                    type: array
+                                    items:
+                                        type: string
+                                    description: Policy clauses
+                                fileName:
+                                    type: string
+                                    description: Attached PDF file name
+                                fileSize:
+                                    type: string
+                                    description: Attached PDF file size
+                                history:
+                                    type: array
+                                    items:
+                                        type: object
+                                        description: types.ProjectPolicyHistoryEntry
+                                    description: Version history
+                                kind:
+                                    type: string
+                                    description: Kind (text|pdf); text when empty
+                                ownerID:
+                                    type: string
+                                    format: uint64
+                                    description: Accountable project member (user ID)
+                                status:
+                                    type: string
+                                    description: Status (draft|active|archived); draft when empty
+                                title:
+                                    type: string
+                                    description: Policy title
+                                version:
+                                    type: string
+                                    description: Policy version, e.g. 0.1
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/projects/{projectID}/policies/{projectPolicyID}:
+        delete:
+            operationId: projectPolicy.delete
+            summary: Delete policy
+            tags:
+                - Project policies
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: projectPolicyID
+                  in: path
+                  required: true
+                  description: Policy ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+        get:
+            operationId: projectPolicy.read
+            summary: Read policy
+            tags:
+                - Project policies
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: projectPolicyID
+                  in: path
+                  required: true
+                  description: Policy ID
                   schema:
                     type: string
                     format: uint64
@@ -8593,10 +8709,10 @@ paths:
                             schema:
                                 type: object
         put:
-            operationId: project.updateMember
-            summary: Update project member role
+            operationId: projectPolicy.update
+            summary: Update policy
             tags:
-                - Projects
+                - Project policies
             parameters:
                 - name: projectID
                   in: path
@@ -8606,26 +8722,67 @@ paths:
                     type: string
                     format: uint64
                     description: 64-bit integer as a string
-                - name: userID
+                - name: projectPolicyID
                   in: path
                   required: true
-                  description: User ID
+                  description: Policy ID
                   schema:
                     type: string
                     format: uint64
                     description: 64-bit integer as a string
             requestBody:
-                required: true
+                required: false
                 content:
                     application/json:
                         schema:
                             type: object
                             properties:
-                                rolePreset:
+                                appVersion:
                                     type: string
-                                    description: Role preset
-                            required:
-                                - rolePreset
+                                    description: Application version the policy was written against
+                                body:
+                                    type: string
+                                    description: Policy text
+                                category:
+                                    type: string
+                                    description: Category (use-conduct|data|oversight|assessments|security|procurement)
+                                clauses:
+                                    type: array
+                                    items:
+                                        type: string
+                                    description: Policy clauses
+                                fileName:
+                                    type: string
+                                    description: Attached PDF file name
+                                fileSize:
+                                    type: string
+                                    description: Attached PDF file size
+                                history:
+                                    type: array
+                                    items:
+                                        type: object
+                                        description: types.ProjectPolicyHistoryEntry
+                                    description: Version history
+                                kind:
+                                    type: string
+                                    description: Kind (text|pdf)
+                                ownerID:
+                                    type: string
+                                    format: uint64
+                                    description: Accountable project member (user ID)
+                                status:
+                                    type: string
+                                    description: Status (draft|active|archived)
+                                title:
+                                    type: string
+                                    description: Policy title
+                                updatedAt:
+                                    type: string
+                                    format: date-time
+                                    description: Last update timestamp
+                                version:
+                                    type: string
+                                    description: Policy version, e.g. 0.1
             responses:
                 "200":
                     description: The result under "response", or the failure under "error".
@@ -8732,6 +8889,787 @@ paths:
                     type: string
                     format: uint64
                     description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/projects/{projectID}/risk-frameworks/:
+        get:
+            operationId: projectRiskFramework.list
+            summary: List risk frameworks
+            tags:
+                - Project risk frameworks
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: query
+                  in: query
+                  required: false
+                  description: Search query (matches the name)
+                  schema:
+                    type: string
+                - name: projectRiskFrameworkID
+                  in: query
+                  required: false
+                  description: Filter by risk framework IDs
+                  schema:
+                    type: array
+                    items:
+                        type: string
+                - name: handle
+                  in: query
+                  required: false
+                  description: Filter by handle
+                  schema:
+                    type: string
+                - name: deleted
+                  in: query
+                  required: false
+                  description: Deleted filter (0=exclude 1=only 2=include)
+                  schema:
+                    type: integer
+                - name: limit
+                  in: query
+                  required: false
+                  description: Limit
+                  schema:
+                    type: integer
+                - name: incTotal
+                  in: query
+                  required: false
+                  description: Include total count
+                  schema:
+                    type: boolean
+                - name: pageCursor
+                  in: query
+                  required: false
+                  description: Page cursor
+                  schema:
+                    type: string
+                - name: sort
+                  in: query
+                  required: false
+                  description: Sort
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+        post:
+            operationId: projectRiskFramework.create
+            summary: Create risk framework
+            tags:
+                - Project risk frameworks
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            requestBody:
+                required: false
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                chapters:
+                                    type: array
+                                    items:
+                                        type: string
+                                    description: Value chapters
+                                color:
+                                    type: string
+                                    description: Color
+                                framingBenefit:
+                                    type: string
+                                    description: Benefit framing
+                                framingHarm:
+                                    type: string
+                                    description: Harm framing
+                                groups:
+                                    type: array
+                                    items:
+                                        type: object
+                                        description: types.ProjectRiskFrameworkGroup
+                                    description: Priority groups
+                                handle:
+                                    type: string
+                                    description: Handle FRIA scenarios name it by ("rights" is reserved)
+                                icon:
+                                    type: string
+                                    description: Icon
+                                labels:
+                                    type: object
+                                    description: Framework UI copy (valuesTitle, partiesLabel, groupsNote, ...)
+                                name:
+                                    type: string
+                                    description: Framework name
+                                parties:
+                                    type: array
+                                    items:
+                                        type: string
+                                    description: Impacted parties
+                                short:
+                                    type: string
+                                    description: Short name
+                                subtitle:
+                                    type: string
+                                    description: Subtitle
+                                triggersBenefit:
+                                    type: array
+                                    items:
+                                        type: object
+                                        description: types.ProjectRiskFrameworkOption
+                                    description: Benefit triggers
+                                triggersHarm:
+                                    type: array
+                                    items:
+                                        type: object
+                                        description: types.ProjectRiskFrameworkOption
+                                    description: Harm triggers
+                                values:
+                                    type: array
+                                    items:
+                                        type: object
+                                        description: types.ProjectRiskFrameworkValue
+                                    description: Values the framework protects
+                                vectorsBenefit:
+                                    type: array
+                                    items:
+                                        type: object
+                                        description: types.ProjectRiskFrameworkOption
+                                    description: Benefit vectors
+                                vectorsHarm:
+                                    type: array
+                                    items:
+                                        type: object
+                                        description: types.ProjectRiskFrameworkOption
+                                    description: Harm vectors
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/projects/{projectID}/risk-frameworks/{projectRiskFrameworkID}:
+        delete:
+            operationId: projectRiskFramework.delete
+            summary: Delete risk framework
+            tags:
+                - Project risk frameworks
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: projectRiskFrameworkID
+                  in: path
+                  required: true
+                  description: Risk framework ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+        get:
+            operationId: projectRiskFramework.read
+            summary: Read risk framework
+            tags:
+                - Project risk frameworks
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: projectRiskFrameworkID
+                  in: path
+                  required: true
+                  description: Risk framework ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+        put:
+            operationId: projectRiskFramework.update
+            summary: Update risk framework
+            tags:
+                - Project risk frameworks
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: projectRiskFrameworkID
+                  in: path
+                  required: true
+                  description: Risk framework ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            requestBody:
+                required: false
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                chapters:
+                                    type: array
+                                    items:
+                                        type: string
+                                    description: Value chapters
+                                color:
+                                    type: string
+                                    description: Color
+                                framingBenefit:
+                                    type: string
+                                    description: Benefit framing
+                                framingHarm:
+                                    type: string
+                                    description: Harm framing
+                                groups:
+                                    type: array
+                                    items:
+                                        type: object
+                                        description: types.ProjectRiskFrameworkGroup
+                                    description: Priority groups
+                                handle:
+                                    type: string
+                                    description: Handle FRIA scenarios name it by ("rights" is reserved)
+                                icon:
+                                    type: string
+                                    description: Icon
+                                labels:
+                                    type: object
+                                    description: Framework UI copy (valuesTitle, partiesLabel, groupsNote, ...)
+                                name:
+                                    type: string
+                                    description: Framework name
+                                parties:
+                                    type: array
+                                    items:
+                                        type: string
+                                    description: Impacted parties
+                                short:
+                                    type: string
+                                    description: Short name
+                                subtitle:
+                                    type: string
+                                    description: Subtitle
+                                triggersBenefit:
+                                    type: array
+                                    items:
+                                        type: object
+                                        description: types.ProjectRiskFrameworkOption
+                                    description: Benefit triggers
+                                triggersHarm:
+                                    type: array
+                                    items:
+                                        type: object
+                                        description: types.ProjectRiskFrameworkOption
+                                    description: Harm triggers
+                                updatedAt:
+                                    type: string
+                                    format: date-time
+                                    description: Last update timestamp
+                                values:
+                                    type: array
+                                    items:
+                                        type: object
+                                        description: types.ProjectRiskFrameworkValue
+                                    description: Values the framework protects
+                                vectorsBenefit:
+                                    type: array
+                                    items:
+                                        type: object
+                                        description: types.ProjectRiskFrameworkOption
+                                    description: Benefit vectors
+                                vectorsHarm:
+                                    type: array
+                                    items:
+                                        type: object
+                                        description: types.ProjectRiskFrameworkOption
+                                    description: Harm vectors
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/projects/{projectID}/roles:
+        get:
+            operationId: project.listRoles
+            summary: List project roles with their capabilities and holders
+            tags:
+                - Projects
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/projects/{projectID}/roles/{role}:
+        delete:
+            operationId: project.resetRole
+            summary: Reset the capabilities of a project role to its defaults
+            tags:
+                - Projects
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: role
+                  in: path
+                  required: true
+                  description: Project role
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+        put:
+            operationId: project.updateRole
+            summary: Set the capabilities of a project role
+            tags:
+                - Projects
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: role
+                  in: path
+                  required: true
+                  description: Project role
+                  schema:
+                    type: string
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                capabilities:
+                                    type: object
+                                    description: Capabilities per area
+                            required:
+                                - capabilities
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/projects/{projectID}/sensitive-data/:
+        get:
+            operationId: projectSensitiveData.list
+            summary: List sensitive data register entries
+            tags:
+                - Project sensitive data register
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: query
+                  in: query
+                  required: false
+                  description: Search query (matches the name)
+                  schema:
+                    type: string
+                - name: projectSensitiveDataID
+                  in: query
+                  required: false
+                  description: Filter by sensitive data register entry IDs
+                  schema:
+                    type: array
+                    items:
+                        type: string
+                - name: category
+                  in: query
+                  required: false
+                  description: Category filter (personal|special-category|financial|credentials|derived|commercial)
+                  schema:
+                    type: string
+                - name: level
+                  in: query
+                  required: false
+                  description: Level filter (public|internal|confidential|restricted)
+                  schema:
+                    type: string
+                - name: status
+                  in: query
+                  required: false
+                  description: Status filter (draft|under-review|active|retired)
+                  schema:
+                    type: string
+                - name: ownerID
+                  in: query
+                  required: false
+                  description: Filter by owner (user ID)
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: deleted
+                  in: query
+                  required: false
+                  description: Deleted filter (0=exclude 1=only 2=include)
+                  schema:
+                    type: integer
+                - name: limit
+                  in: query
+                  required: false
+                  description: Limit
+                  schema:
+                    type: integer
+                - name: incTotal
+                  in: query
+                  required: false
+                  description: Include total count
+                  schema:
+                    type: boolean
+                - name: pageCursor
+                  in: query
+                  required: false
+                  description: Page cursor
+                  schema:
+                    type: string
+                - name: sort
+                  in: query
+                  required: false
+                  description: Sort
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+        post:
+            operationId: projectSensitiveData.create
+            summary: Create sensitive data register entry
+            tags:
+                - Project sensitive data register
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            requestBody:
+                required: false
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                category:
+                                    type: string
+                                    description: Category (personal|special-category|financial|credentials|derived|commercial)
+                                controls:
+                                    type: array
+                                    items:
+                                        type: string
+                                    description: Protective controls
+                                countries:
+                                    type: array
+                                    items:
+                                        type: string
+                                    description: Countries the data goes to
+                                deletion:
+                                    type: string
+                                    description: Deletion procedure
+                                description:
+                                    type: string
+                                    description: Description
+                                level:
+                                    type: string
+                                    description: Level (public|internal|confidential|restricted)
+                                locations:
+                                    type: array
+                                    items:
+                                        type: object
+                                        description: types.ProjectSensitiveDataLocation
+                                    description: Places the data is held
+                                name:
+                                    type: string
+                                    description: Name of the data
+                                ownerID:
+                                    type: string
+                                    format: uint64
+                                    description: Accountable project member (user ID)
+                                purpose:
+                                    type: string
+                                    description: Purpose of processing
+                                recipients:
+                                    type: array
+                                    items:
+                                        type: string
+                                    description: Recipients
+                                retention:
+                                    type: string
+                                    description: Retention period
+                                reviewedAt:
+                                    type: string
+                                    format: date-time
+                                    description: Last reviewed at
+                                roles:
+                                    type: array
+                                    items:
+                                        type: string
+                                    description: Roles with access
+                                source:
+                                    type: string
+                                    description: Source of the data
+                                status:
+                                    type: string
+                                    description: Status (draft|under-review|active|retired)
+                                subject:
+                                    type: string
+                                    description: Data subject
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/projects/{projectID}/sensitive-data/{projectSensitiveDataID}:
+        delete:
+            operationId: projectSensitiveData.delete
+            summary: Delete sensitive data register entry
+            tags:
+                - Project sensitive data register
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: projectSensitiveDataID
+                  in: path
+                  required: true
+                  description: Sensitive data register entry ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+        get:
+            operationId: projectSensitiveData.read
+            summary: Read sensitive data register entry
+            tags:
+                - Project sensitive data register
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: projectSensitiveDataID
+                  in: path
+                  required: true
+                  description: Sensitive data register entry ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+        put:
+            operationId: projectSensitiveData.update
+            summary: Update sensitive data register entry
+            tags:
+                - Project sensitive data register
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: projectSensitiveDataID
+                  in: path
+                  required: true
+                  description: Sensitive data register entry ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            requestBody:
+                required: false
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                category:
+                                    type: string
+                                    description: Category (personal|special-category|financial|credentials|derived|commercial)
+                                controls:
+                                    type: array
+                                    items:
+                                        type: string
+                                    description: Protective controls
+                                countries:
+                                    type: array
+                                    items:
+                                        type: string
+                                    description: Countries the data goes to
+                                deletion:
+                                    type: string
+                                    description: Deletion procedure
+                                description:
+                                    type: string
+                                    description: Description
+                                level:
+                                    type: string
+                                    description: Level (public|internal|confidential|restricted)
+                                locations:
+                                    type: array
+                                    items:
+                                        type: object
+                                        description: types.ProjectSensitiveDataLocation
+                                    description: Places the data is held
+                                name:
+                                    type: string
+                                    description: Name of the data
+                                ownerID:
+                                    type: string
+                                    format: uint64
+                                    description: Accountable project member (user ID)
+                                purpose:
+                                    type: string
+                                    description: Purpose of processing
+                                recipients:
+                                    type: array
+                                    items:
+                                        type: string
+                                    description: Recipients
+                                retention:
+                                    type: string
+                                    description: Retention period
+                                reviewedAt:
+                                    type: string
+                                    format: date-time
+                                    description: Last reviewed at
+                                roles:
+                                    type: array
+                                    items:
+                                        type: string
+                                    description: Roles with access
+                                source:
+                                    type: string
+                                    description: Source of the data
+                                status:
+                                    type: string
+                                    description: Status (draft|under-review|active|retired)
+                                subject:
+                                    type: string
+                                    description: Data subject
+                                updatedAt:
+                                    type: string
+                                    format: date-time
+                                    description: Last update timestamp
             responses:
                 "200":
                     description: The result under "response", or the failure under "error".
