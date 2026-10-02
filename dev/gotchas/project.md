@@ -57,9 +57,10 @@ Rulings and non-obvious behaviour of projects: lifecycle, revisions and branch c
 - A shallow struct copy of an agent shares slices with the live agent, so use `types.Agent.Clone()`.
 - A copied chatbot gets a fresh widget key, because a widget key is the public embed id.
 - The draft namespace is created disabled.
-- A TAQ copy's trigger constraints are remapped: namespace and module IDs through the ID map, the namespace slug to the draft's (and to the root's handle again at publish, `retargetTAQNamespaceSlug`). A trigger on a parent module with no copy is disabled. Page Automation buttons and record-list selection buttons are repointed at the copies.
+- A TAQ copy's trigger constraints are remapped: namespace and module IDs through the ID map, the namespace slug to the draft's (and to the root's handle again at publish, `retargetTAQNamespaceSlug`). A trigger on a parent module with no copy is disabled. Page blocks' TAQ, agent, chatbot and project-role IDs (and layout visibility roles) are repointed at the copies in `repointPageReferences`, after every kind is copied.
+- The envoy namespace clone repoints compose refs (block module/chart/page/layout IDs, chart report modules, Record field `moduleID`) only because `toEnvoyRefs` keys each ref by its `resourceref.Ref.Path`, which the resource's `SetValue` must understand. A ref with no `Path` is a dependency only and is copied verbatim.
 - Which TAQs fire is decided in `registerAutomation` (`automation/service/ng_automation.go`): never one whose project is deprecated, archived or shelved. CreateRevision, Publish, Archive and Unarchive call `SyncProject` afterwards; boot applies the same rule. A deleted project's TAQs are not taken off.
-- Publish migrates records through the record service's `Bulk`, so the incoming revision's record-create TAQs fire once per migrated record.
+- Publish migrates records through the record service's `Bulk` on an `eventbus.WithoutAutomation` context (`dml.Migration.Run`): handlers registered with `eventbus.Automation()` (TAQs, workflow triggers, Corredor scripts) skip the migrated writes; other handlers (discovery activity) still see them.
 - `WorkflowFilter.ProjectID` is not in `byValue`, so a project-filtered workflow search returns every workflow. Probe ownership per ID.
 
 ## AI systems and FRIA
