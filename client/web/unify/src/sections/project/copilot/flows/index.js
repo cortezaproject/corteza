@@ -3,6 +3,7 @@ import { setupNeighbours } from '../shell'
 import agents from './agents'
 import chatbots from './chatbots'
 import dataLayer from './dataLayer'
+import pages from './pages'
 import roles from './roles'
 
 // Every co-pilot flow, by key. A flow declares the section it belongs to,
@@ -13,7 +14,9 @@ import roles from './roles'
 // went through), `afterApply` (what follows a full apply), the label of its
 // last step's button and the message shown once applied — a key, or a
 // function of the draft and the apply context.
-export const FLOWS = Object.fromEntries([roles, dataLayer, agents, chatbots].map(f => [f.key, f]))
+export const FLOWS = Object.fromEntries(
+  [roles, dataLayer, agents, chatbots, pages].map(f => [f.key, f]),
+)
 
 export const flowByKey = key => FLOWS[key] || null
 

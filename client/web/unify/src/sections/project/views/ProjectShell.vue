@@ -50,7 +50,14 @@
     />
 
     <div class="flex-1 min-h-0 flex gap-3 p-4">
-      <SectionNav :stage="stage" :current="sectionKey" :counts="counts" @select="goSection" />
+      <SectionNav
+        :stage="stage"
+        :current="sectionKey"
+        :current-sub="subKey"
+        :counts="counts"
+        @select="goSection"
+        @select-sub="goSub"
+      />
 
       <div
         class="flex-1 min-w-0 flex flex-col bg-surface border border-surface rounded-xl overflow-hidden"
@@ -93,6 +100,7 @@
             :members="members"
             :lead="lead"
             :view="view"
+            v-bind="subProps"
           />
           <SectionPlaceholder
             v-else-if="section"
@@ -138,7 +146,7 @@ import CopilotModal from '../copilot/CopilotModal.vue'
 import { useViewMode } from '../composables/useViewMode'
 import { sectionBody, sectionHasViews } from '../config/sectionBodies'
 import { projectIcon, projectTile } from '../config/projects'
-import { STAGES, stageByKey } from '../config/stages'
+import { STAGES, stageByKey, subOf } from '../config/stages'
 import {
   landingFor,
   operationsVersion,
@@ -155,7 +163,8 @@ import {
 // no stage bar, or the draft's while nothing is live. `projectId` is one revision of a chain; the version picker
 // moves between revisions. Route params carry the stage and section; with no
 // stage the project lands per `landingFor`, an unknown stage falls back to
-// Setup, a missing section to the stage's first.
+// Setup, a missing section to the stage's first. A section with sub-items
+// shows the one the `sub` query names.
 const { CViewContainer, CEmptyState } = components
 
 const route = useRoute()
@@ -173,6 +182,8 @@ const stage = computed(() => stageByKey(stageKey.value))
 const sectionKey = computed(() => String(route.params.section || ''))
 const section = computed(() => stage.value?.sections.find(s => s.key === sectionKey.value) || null)
 const body = computed(() => sectionBody(stageKey.value, sectionKey.value))
+// The section's sub-item, from the `sub` query; its first when none is named.
+const subKey = computed(() => subOf(section.value, String(route.query.sub || ''))?.key || '')
 
 const versions = computed(() => store.versionsFor(project.value))
 const version = computed(() => (project.value ? toVersion(project.value) : null))
@@ -218,6 +229,16 @@ const go = (stageKey, sectionKey, replace = false, id = projectId.value) => {
 
 const goStage = key => go(key)
 const goSection = key => go(stageKey.value, key)
+
+// What a section with sub-items is told: the one shown, and how to show another.
+const subProps = computed(() => (subKey.value ? { sub: subKey.value, onSelectSub: goSub } : {}))
+
+const goSub = key =>
+  router.push({
+    name: 'project.stage',
+    params: { projectId: projectId.value, stage: stageKey.value, section: sectionKey.value },
+    query: { sub: key },
+  })
 
 const goOperations = () => {
   const target = operationsVersion(versions.value)

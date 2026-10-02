@@ -1,0 +1,217 @@
+import { NoID } from '@planetcrust/human-js'
+
+// Build › Pages: the pages of a project revision's namespace as a tree, what
+// each page is for, and where its primary layout places its blocks.
+
+export const isID = id => !!id && String(id) !== NoID
+
+// The page blocks Human renders, in palette order, each with its icon, hue
+// and default size on the 48-column grid.
+export const BLOCKS = [
+  { kind: 'AgentChat', icon: 'pi pi-sparkles', hue: 'violet', w: 24, h: 30 },
+  { kind: 'Automation', icon: 'pi pi-bolt', hue: 'orange', w: 24, h: 20 },
+  { kind: 'Calendar', icon: 'pi pi-calendar', hue: 'teal', w: 24, h: 30 },
+  { kind: 'Chart', icon: 'pi pi-chart-bar', hue: 'amber', w: 24, h: 30 },
+  { kind: 'ChatbotInbox', icon: 'pi pi-headphones', hue: 'red', w: 48, h: 30 },
+  { kind: 'Comment', icon: 'pi pi-comment', hue: 'indigo', w: 24, h: 30 },
+  { kind: 'Content', icon: 'pi pi-align-left', hue: 'gray', w: 24, h: 20 },
+  { kind: 'File', icon: 'pi pi-paperclip', hue: 'emerald', w: 24, h: 20 },
+  { kind: 'Geometry', icon: 'pi pi-map', hue: 'teal', w: 24, h: 30 },
+  { kind: 'IFrame', icon: 'pi pi-globe', hue: 'blue', w: 24, h: 30 },
+  { kind: 'Metric', icon: 'pi pi-hashtag', hue: 'blue', w: 12, h: 20 },
+  { kind: 'Navigation', icon: 'pi pi-link', hue: 'slate', w: 48, h: 20 },
+  { kind: 'Progress', icon: 'pi pi-percentage', hue: 'red', w: 12, h: 20 },
+  { kind: 'Record', icon: 'pi pi-th-large', hue: 'indigo', w: 48, h: 30 },
+  { kind: 'RecordList', icon: 'pi pi-list', hue: 'blue', w: 48, h: 30 },
+  { kind: 'RecordOrganizer', icon: 'pi pi-objects-column', hue: 'purple', w: 48, h: 30 },
+  { kind: 'RecordRevisions', icon: 'pi pi-history', hue: 'violet', w: 24, h: 30 },
+  { kind: 'Tabs', icon: 'pi pi-clone', hue: 'rose', w: 48, h: 30 },
+]
+
+const UNKNOWN_BLOCK = { icon: 'pi pi-question-circle', hue: 'gray', w: 24, h: 20 }
+
+export const blockSpec = kind => BLOCKS.find(b => b.kind === kind) || { ...UNKNOWN_BLOCK, kind }
+
+export const GRID_COLUMNS = 48
+
+// Pixels the preview draws per grid row; a 30-row block reads as about 100px.
+export const ROW_PX = 3.4
+
+// The shortest the preview is drawn, so an empty page still shows the grid.
+export const MIN_PREVIEW_PX = 90
+
+const byID = (a, b) => {
+  const [x, y] = [String(a.pageID || ''), String(b.pageID || '')]
+  return x.length - y.length || (x < y ? -1 : x > y ? 1 : 0)
+}
+
+// Pages in menu order: by weight, then by creation.
+export const sortPages = pages =>
+  [...(pages || [])].sort((a, b) => (Number(a.weight) || 0) - (Number(b.weight) || 0) || byID(a, b))
+
+// The pages as nested nodes { page, children }. A page whose parent is not
+// among them is a root; every list is in menu order.
+export const buildTree = pages => {
+  const sorted = sortPages(pages)
+  const ids = new Set(sorted.map(p => String(p.pageID)))
+  const nodes = new Map(sorted.map(p => [String(p.pageID), { page: p, children: [] }]))
+  const roots = []
+  for (const p of sorted) {
+    const parent = String(p.selfID || '')
+    const node = nodes.get(String(p.pageID))
+    if (isID(parent) && ids.has(parent) && parent !== String(p.pageID)) {
+      nodes.get(parent).children.push(node)
+    } else {
+      roots.push(node)
+    }
+  }
+  // Pages caught in a parent cycle reach no root; they show as roots.
+  const reached = new Set()
+  const walk = list =>
+    list.forEach(n => {
+      reached.add(String(n.page.pageID))
+      walk(n.children)
+    })
+  walk(roots)
+  for (const p of sorted) {
+    const id = String(p.pageID)
+    if (reached.has(id)) continue
+    const node = nodes.get(id)
+    const parent = nodes.get(String(p.selfID))
+    parent.children = parent.children.filter(c => c !== node)
+    roots.push(node)
+    walk([node])
+  }
+  return roots
+}
+
+// The tree depth first, each entry { page, depth, parent }.
+export const flattenTree = (tree, depth = 0, parent = null) =>
+  tree.flatMap(n => [
+    { page: n.page, depth, parent },
+    ...flattenTree(n.children, depth + 1, n.page),
+  ])
+
+export const isRecordPage = page => isID(page?.moduleID)
+
+// The module a page leads with a list of: its first block's, when that is a
+// RecordList naming one. A dashboard that lists records under its numbers
+// leads with something else.
+export const leadingListModuleID = page => {
+  const first = (page?.blocks || [])[0]
+  return first?.kind === 'RecordList' && isID(first.options?.moduleID)
+    ? String(first.options.moduleID)
+    : ''
+}
+
+// `record` (opens one record), `list` (leads with a RecordList) or
+// `standalone`.
+export const pageKind = page =>
+  isRecordPage(page) ? 'record' : leadingListModuleID(page) ? 'list' : 'standalone'
+
+// The module a page is about: a record page's own, else the one it lists.
+export const pageModuleID = page =>
+  isRecordPage(page) ? String(page.moduleID) : leadingListModuleID(page)
+
+// The layout a page renders by default: the one handled `primary`, else the
+// lightest one.
+export const primaryLayout = (layouts, pageID) => {
+  const own = (layouts || []).filter(l => String(l.pageID) === String(pageID))
+  return (
+    own.find(l => l.handle === 'primary') ||
+    [...own].sort((a, b) => (Number(a.weight) || 0) - (Number(b.weight) || 0))[0] ||
+    null
+  )
+}
+
+// The blocks a layout places, each with the page block's kind and title and
+// the layout's position; layout entries naming no block of the page are
+// left out.
+export const placedBlocks = (page, layout) => {
+  const blocks = new Map((page?.blocks || []).map(b => [String(b.blockID), b]))
+  return (layout?.blocks || [])
+    .map(lb => {
+      const b = blocks.get(String(lb.blockID))
+      if (!b) return null
+      const [x, y, w, h] = (lb.xywh || []).map(n => Number(n) || 0)
+      return { blockID: String(lb.blockID), kind: b.kind, title: b.title || '', x, y, w, h }
+    })
+    .filter(Boolean)
+}
+
+// How many grid rows the placed blocks reach down to.
+export const rowsDeep = placed => placed.reduce((m, b) => Math.max(m, b.y + b.h), 0)
+
+const pct = n => Number(((n / GRID_COLUMNS) * 100).toFixed(3))
+
+// The scaled preview: its height in px and each block's box — left and width
+// as a percentage of the 48 columns, top and height in px.
+export const previewGeometry = (placed, unit = ROW_PX) => {
+  const rows = rowsDeep(placed)
+  return {
+    rows,
+    height: Math.max(Math.round(rows * unit), MIN_PREVIEW_PX),
+    cells: placed.map(b => {
+      const x = Math.min(Math.max(b.x, 0), GRID_COLUMNS)
+      const w = Math.min(Math.max(b.w, 0), GRID_COLUMNS - x)
+      return {
+        ...b,
+        left: pct(x),
+        width: pct(w),
+        top: Number((b.y * unit).toFixed(1)),
+        height: Number((b.h * unit).toFixed(1)),
+      }
+    }),
+  }
+}
+
+// The smallest n ≥ 1 for which `nameOf(n)` is no page's title yet.
+export const nextPageNumber = (pages, nameOf) => {
+  const titles = new Set((pages || []).map(p => String(p.title || '').trim()))
+  let n = 1
+  while (titles.has(nameOf(n))) n++
+  return n
+}
+
+// What New page creates: a hidden, top-level, empty page.
+export const newPagePayload = ({ namespaceID, title }) => ({
+  namespaceID: String(namespaceID),
+  title,
+  selfID: '0',
+  visible: false,
+  blocks: [],
+})
+
+// The update request that shows or hides `page`, everything else kept as
+// read (blocks included: an update replaces them wholesale).
+export const visibilityPayload = (page, visible) => ({
+  namespaceID: String(page.namespaceID),
+  pageID: String(page.pageID),
+  selfID: String(page.selfID || '0'),
+  title: page.title,
+  handle: page.handle || '',
+  description: page.description || '',
+  weight: page.weight || 0,
+  labels: page.labels || {},
+  visible: !!visible,
+  blocks: page.blocks || [],
+  config: page.config || {},
+  meta: page.meta || {},
+  updatedAt: page.updatedAt || null,
+})
+
+// The Page builder's list: every page depth first, each with what it is
+// (`kind`), the page it opens from, the module it is about and the blocks
+// its primary layout places. `modules` maps a moduleID to its name.
+export const builderEntries = (pages, layouts, modules = {}) =>
+  flattenTree(buildTree(pages)).map(({ page, depth, parent }) => {
+    const moduleID = pageModuleID(page)
+    return {
+      page,
+      depth,
+      kind: pageKind(page),
+      parent: parent ? String(parent.title || '') : '',
+      module: moduleID ? modules[moduleID] || moduleID : '',
+      placed: placedBlocks(page, primaryLayout(layouts, page.pageID)),
+    }
+  })

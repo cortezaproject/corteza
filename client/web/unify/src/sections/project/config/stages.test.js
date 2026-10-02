@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { HUES } from '@planetcrust/human-vue'
-import { CHANGELOG, OPERATIONS, PUBLISH, STAGES, stageByKey, stageIndex } from './stages'
+import { CHANGELOG, OPERATIONS, PUBLISH, STAGES, stageByKey, stageIndex, subOf } from './stages'
 
 // The stage order and each stage's section list are the design's fixed
 // vocabulary: the stage bar, the nav and every cross-reference ("Build ›
@@ -126,5 +126,18 @@ describe('STAGES', () => {
       'project.console.groups.categories',
       'project.console.groups.insights',
     ])
+  })
+
+  // Build › Pages splits into the Page tree and the Page builder.
+  it('gives Pages its two sub-items, the tree first', () => {
+    const pages = stageByKey('build').sections.find(s => s.key === 'pages')
+    expect(pages.subs.map(s => [s.key, s.labelKey])).toEqual([
+      ['tree', 'project.console.subs.pages.tree'],
+      ['builder', 'project.console.subs.pages.builder'],
+    ])
+    expect(subOf(pages, 'builder').key).toBe('builder')
+    expect(subOf(pages, '').key).toBe('tree')
+    expect(subOf(pages, 'nope').key).toBe('tree')
+    expect(subOf(stageByKey('build').sections[0], 'tree')).toBeNull()
   })
 })

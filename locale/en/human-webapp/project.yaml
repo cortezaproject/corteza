@@ -1350,6 +1350,149 @@ console:
           plain: The chatbot appears in Build › Chatbots with its journey intact, as part of this draft version. A disabled chatbot refuses to load even with a valid key, and an enabled one loads only on the sites you allowed.
           plainExtra: Everything here stays editable in the chatbot editor — this flow is about getting the shape right first, not about locking it.
           technical: Creates the chatbot in this project version with everything above, in one call. If the call fails the co-pilot stays open with your choices; a retry first looks for a chatbot the failed attempt may have made without answering, and brings it up to date rather than making a second.
+    # Flow 6.1, Page map.
+    pages:
+      applyLabel: Draw the map
+      result: 'Your map is drawn. Next: pick a screen and decide what people see on it.'
+      steps:
+        application:
+          label: Your application
+          subtitle: What it is for
+          title: What is it called, and what is it for?
+          blurb: Name the application and say in a line what it is for. The name heads its dashboard; the line is what a welcome page tells people about it.
+        subjects:
+          label: Its subjects
+          subtitle: What it keeps track of
+          title: What does it keep track of?
+          blurb: Each of these becomes a subject people can look through and open one of. They are the modules of Build › Data Layer — add one there first if it is missing here.
+        screens:
+          label: The screens
+          subtitle: What people will open
+          title: The screens people will open
+          blurb: Two screens for each subject — one to find things on, one to open a single thing in. Turn a pair off if nobody ever needs to see that one directly.
+        landing:
+          label: The first thing they see
+          subtitle: Where they land
+          title: The first thing they see
+          blurb: One last decision and the map is done — where people land when they open the application.
+        review:
+          label: Review
+          subtitle: Draw the map
+          title: Ready to draw the map
+          blurb: I will create each list before the screens that open from it, each screen with its first part already on it, then put the landing page first in the menu.
+      application:
+        name:
+          label: What it is called
+          placeholder: The application's name
+          hint: Heads the dashboard page when people land on one.
+        purpose:
+          label: What it is for
+          placeholder: One line on what people use it for
+          hint: A welcome page says this to the people who open the application. Leave it empty if they land somewhere else.
+        nameRequired: Give the application a name first.
+      subjects:
+        have: Already in your application.
+        tag: Have it
+        none: This project version has no modules yet, so there is nothing to give screens to.
+        noneBlurb: There is nothing here yet. Screens show what the application keeps track of, so add the modules in Build › Data Layer first, then come back to draw the map.
+        gate: Add the modules in Build › Data Layer first.
+      screens:
+        pair: "{module}: a list of every record, and a screen for one record"
+        pairNote: The list appears in the menu. The single-item screen opens when someone picks a row.
+        bothExist: Both screens are already there, so nothing is added for this one.
+        listExists: The list is already there. I will add the screen for one {module} under it.
+        recordExists: The single-item screen is already there. I will add the list it opens from.
+        exists: Exists
+        none: No screens
+        noneNote: Nobody would be able to look through these directly.
+        leave: Leave it without pages
+        give: Give it pages
+        empty: No subject is ticked, so no list or single-item screens will be drawn. Go back a step to tick one.
+      landing:
+        label: Where people land
+        hint: A dashboard is numbers across everything. A list drops people straight into the work.
+        options:
+          dashboard: A dashboard page
+          list: The busiest list page
+          content: A content page
+        notes:
+          dashboard: '“{name} Dashboard” counts the records of every subject with screens, and lists the first subject’s records under the counts — beside a chart of them when that subject has a choice field to group by.'
+          list: The {module} list page comes first in the menu, so people open the application on it.
+          content: A “Welcome” page says what the application is for and names the lists people find things on.
+        problems:
+          noSubjects: A dashboard or a list needs a subject with screens. Give one its pages, or land on a content page.
+      review:
+        name: Application
+        purpose: What it is for
+        subjects: Keeps track of
+        screens: Screens
+        landing: They land on
+        values:
+          unnamed: No name yet
+          notStated: Not stated
+          nothing: Nothing yet
+          noScreens: Nothing new — every screen is already there
+          screens: '1 new: {parts} | {count} new: {parts}'
+          lists: '1 list | {count} lists'
+          records: '1 single-item screen | {count} single-item screens'
+          landingPage: the landing page
+      tree:
+        label: Page tree · {name}
+        unnamed: Your application
+        pages: '1 page | {count} pages'
+        pairs: 'no list and detail pairs | 1 list and detail pair | {count} list and detail pairs'
+        empty: No pages would be drawn.
+        new: New
+        hidden: Hidden
+        exists: Exists
+        dashboardNote: Metric, chart and list · no module
+        contentNote: Content · no module
+        listNote: RecordList · module {module}
+        recordNote: Record · child of {module}
+        landsHere: where people land
+      titles:
+        record: '{module} Details'
+        allOf: All {module}
+        dashboard: '{name} Dashboard'
+        welcome: Welcome
+        summary: Summary
+        total: Total {module}
+        chart: '{module} by {field}'
+      welcome:
+        intro: This is {name}.
+        lists: 'Find things on these pages in the menu:'
+      apply:
+        list: 'Create the list page “{title}”'
+        record: 'Create the single-item page “{title}”'
+        chart: 'Create the chart “{name}”'
+        landing: 'Create the landing page “{title}”'
+        reorder: Put the landing page first in the menu
+      why:
+        application:
+          title: Why the page map comes before any page
+          plain: "{'@'}Human applications are built from the data outwards: namespace, then modules, then pages, then the links between pages. A page built before the module it reads exists saves successfully and is broken — nothing errors until somebody opens it."
+          plainExtra: Deciding the whole map first is what stops that happening one page at a time.
+          technical: Pages are created list before detail, because a detail page names its list page as its parent. Each page is created with its blocks and their positions, and those positions seed the page's primary layout — the layout is what the page renders.
+        subjects:
+          title: Why this decides the screens
+          plain: Anything people work with needs two screens — one to find things on, and one to open a single thing in full. That pairing is what makes it usable; a list on its own shows people rows they can never open.
+          plainExtra: Things the application only uses behind the scenes need no screens at all.
+          technical: Each ticked module yields a list page with a RecordList block of the module, and a paired record page (visible false, its parent the list page, the module set on the page rather than on the block).
+        screens:
+          title: Why detail pages are hidden
+          plain: A detail page in the menu is a page that opens with no record loaded. It belongs to its list, which is why the pattern sets it hidden with the list page as its parent.
+          plainExtra: People still reach it constantly — by clicking a row.
+          technical: Record pages are created with visible false, selfID the list page's ID, moduleID set on the page, and a Record block carrying no module of its own. A module has at most one record page, so one that already has it is left as it is.
+        landing:
+          title: Why the first page matters
+          plain: People open the application on its first page. A dashboard tells them how things stand before they start; a list drops them straight into the work; a welcome page says what the application is for and where things are.
+          plainExtra: The menu is the page tree itself, so the order of the pages is the order of the menu.
+          technical: The landing page is the first visible, top-level page that is not a record page, by weight. Once the pages exist, the top-level pages are reordered so the chosen one comes first and the rest keep their order.
+        review:
+          title: What happens when you draw it
+          plain: Every screen appears with its first part already on it — a list screen with its table, a single-item screen with its details.
+          plainExtra: Nothing is published, and every screen is yours to rearrange afterwards in the page builder.
+          technical: 'Creates, in order: each list page, its record page under it, the chart a dashboard draws when the first subject has a Select field, the landing page, then the reorder. Each step first looks for the page already there — by module, and by title — so a retry never makes a second.'
   agents:
     new: New agent
     agent: Agent
@@ -1416,6 +1559,48 @@ console:
       journey: Journey
       handoff: Handoff
       reach: Reach
+  pages:
+    new: New page
+    newName: Page {n}
+    count: 'No pages | 1 page | {count} pages'
+    visibleCount: '{count} in the menu'
+    empty: No pages yet.
+    noNamespace: This project version has no data namespace, so it has no pages.
+    loadFailed: The pages of this project version could not be loaded
+    createFailed: The page could not be created
+    visibilityFailed: The page could not be shown or hidden
+    tree:
+      visible: Visible
+      hidden: Hidden
+      show: Hidden from the menu — click to show it
+      hide: In the menu — click to hide it
+      expand: Show the pages under it
+      collapse: Hide the pages under it
+      openBuilder: Opens in the page builder, in a new tab
+      recordPage: Record page · {module}
+    builder:
+      page: Page
+      palette: What you can put on a screen
+      paletteCount: '{count} to choose from'
+      paletteNote: Putting a part on a screen from here comes next. For now, open the page in the page builder to add one.
+      openBuilder: Open in the page builder
+      toScale: The screen, to scale
+      rowsDeep: '0 rows deep | 1 row deep | {count} rows deep'
+      cols: '1 col | {count} cols'
+      axisStart: col 1
+      emptyPage: Nothing is placed on this page yet. A screen only draws what its layout places — open it in the page builder to put a part on it.
+      fixedNote: Nothing you put here appears to anyone until it is arranged on a screen — and a part that points at something you have not set up yet shows as an empty panel with no warning.
+      noPages: Nothing to lay out yet
+      noPagesLead: No pages yet. The co-pilot on Page tree builds the whole set from your modules — a list and a detail page for each, and a landing page. New page on Page tree adds a single one to lay out by hand.
+      start: Start with the page map
+      notes:
+        opensFrom: Opens from {parent}
+        opensFromRow: Opens from a row
+        list: Where people find things
+        standalone: A screen of its own
+        about: about {module}
+        parts: 'nothing on it | 1 part | {count} parts'
+        partsOn: 'nothing on it | 1 part on it | {count} parts on it'
   dataLayer:
     new: New module
     module: Module
@@ -1471,6 +1656,10 @@ console:
       User: User
       Url: URL
       Geometry: Location
+  subs:
+    pages:
+      tree: Page tree
+      builder: Page builder
   sections:
     members: Project roles and members
     gates: Approval Gates
@@ -1539,7 +1728,7 @@ console:
     automations: Automate record actions and background jobs. Each automation runs a trigger, action and query flow that you can build out in the full automation builder.
     chatbots: Add the conversational chatbots for this project. Name each one here, then design its scenarios, styling and channels in the chatbot builder.
     customApp: A single-file web app served inside the project's sandbox, built by Claude from the project's data.
-    pages: Design the record detail and standalone pages people see. Drag and drop pages to arrange the page tree, then lay out each page's blocks in the page builder.
+    pages: The screens people see in this application, as a tree — the pages in the menu, and the record pages that open from a list under them. A page opens in the page builder, where its blocks are laid out.
     roles: Define the access roles for this project and the people in each. You grant every role its resource permissions in the next step.
     permissions: Grant each role access to the project's resources. Pick a capability, then toggle it per role.
     users: The people who use this application, and the access role each one holds. A user without a role can sign in and see nothing.

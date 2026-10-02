@@ -2,7 +2,8 @@
 // truth for the stage bar and the section nav. `nav` picks how a stage's
 // sections are listed: `steps` (numbered, in order) or `groups` (grouped, with
 // counts). `hue` names a palette entry; label keys resolve under
-// `project.console`.
+// `project.console`. A section with `subs` lists them under itself while it
+// is the current one; the first is shown when none is picked.
 
 const section = (key, icon, hue, group) => ({
   key,
@@ -12,6 +13,14 @@ const section = (key, icon, hue, group) => ({
   hue,
   ...(group ? { group } : {}),
 })
+
+const sub = (section, key, icon) => ({
+  key,
+  labelKey: `project.console.subs.${section}.${key}`,
+  icon: `pi ${icon}`,
+})
+
+const withSubs = (s, subs) => ({ ...s, subs: subs.map(([key, icon]) => sub(s.key, key, icon)) })
 
 // Manage's sections, grouped: the monitors, the work categories and the
 // insights drawn from them. Operations shows the same list.
@@ -78,7 +87,10 @@ export const STAGES = [
       section('automations', 'pi-bolt', 'orange'),
       section('agents', 'pi-sparkles', 'violet'),
       section('chatbots', 'pi-comments', 'red'),
-      section('pages', 'pi-th-large', 'blue'),
+      withSubs(section('pages', 'pi-th-large', 'blue'), [
+        ['tree', 'pi-sitemap'],
+        ['builder', 'pi-objects-column'],
+      ]),
       section('roles', 'pi-id-card', 'purple'),
       section('permissions', 'pi-lock', 'slate'),
       section('users', 'pi-user', 'emerald'),
@@ -168,3 +180,7 @@ export const stageByKey = key =>
   STAGES.find(s => s.key === key) || OUTSIDE.find(s => s.key === key) || null
 
 export const stageIndex = key => STAGES.findIndex(s => s.key === key)
+
+// The sub-item of `section` named `key`, else its first; null when it has none.
+export const subOf = (section, key) =>
+  section?.subs?.length ? section.subs.find(s => s.key === key) || section.subs[0] : null

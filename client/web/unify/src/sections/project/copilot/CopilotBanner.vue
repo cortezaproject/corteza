@@ -8,6 +8,7 @@
   >
     <i class="pi pi-sparkles text-sm mt-0.5" :class="ACCENT" />
     <span class="flex-1 min-w-0 text-sm text-color">{{ banner.message }}</span>
+    <slot />
     <button
       v-tooltip.bottom="$t('project.console.copilot.dismiss')"
       type="button"
@@ -28,7 +29,7 @@ import { useConsoleStore } from '../stores/console'
 import { useCopilotStore } from '../stores/copilot'
 
 // What a flow left on its section once applied, until dismissed or another
-// co-pilot opens.
+// co-pilot opens; the default slot holds an action next to the message.
 const props = defineProps({
   flow: { type: String, required: true },
   project: { type: Object, required: true },

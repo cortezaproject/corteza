@@ -22,6 +22,7 @@ const BODIES = {
     dataLayer: defineAsyncComponent(() => import('../components/dataLayer/DataLayerRegister.vue')),
     agents: defineAsyncComponent(() => import('../components/agents/AgentRegister.vue')),
     chatbots: defineAsyncComponent(() => import('../components/chatbots/ChatbotRegister.vue')),
+    pages: defineAsyncComponent(() => import('../components/pages/PagesSection.vue')),
   },
   govern: {
     riskScenarios,

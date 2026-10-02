@@ -129,6 +129,13 @@
           </div>
 
           <component
+            :is="VISUALS[built.visual.kind]"
+            v-if="built.visual"
+            class="shrink-0"
+            v-bind="built.visual.props"
+          />
+
+          <component
             :is="KINDS[built.kind]"
             class="shrink-0"
             v-bind="built.props"
@@ -242,9 +249,11 @@ import { useConsoleStore } from '../stores/console'
 import { useCopilotStore } from '../stores/copilot'
 import { neighboursOf } from './flows'
 import CardsKind from './kinds/CardsKind.vue'
+import ChecksKind from './kinds/ChecksKind.vue'
 import DraftKind from './kinds/DraftKind.vue'
 import FieldsKind from './kinds/FieldsKind.vue'
 import JourneyKind from './kinds/JourneyKind.vue'
+import PageTreeVisual from './kinds/PageTreeVisual.vue'
 import PermMatrixKind from './kinds/PermMatrixKind.vue'
 import PromptKind from './kinds/PromptKind.vue'
 import ReviewKind from './kinds/ReviewKind.vue'
@@ -253,8 +262,9 @@ import RowsKind from './kinds/RowsKind.vue'
 import { advance, isLastStep, railSteps, whyText } from './shell'
 
 // The co-pilot: a flow's steps on a rail, the current step's content by
-// kind, a Why panel at Plain or Technical depth, and a footer that moves
-// through the steps and applies the flow from the last one.
+// kind under an optional visual, a Why panel at Plain or Technical depth,
+// and a footer that moves through the steps and applies the flow from the
+// last one.
 const props = defineProps({
   project: { type: Object, required: true },
 })
@@ -269,6 +279,12 @@ const KINDS = {
   fields: FieldsKind,
   draft: DraftKind,
   journey: JourneyKind,
+  checks: ChecksKind,
+}
+
+// What a step may show above its content, by `visual.kind`.
+const VISUALS = {
+  pageTree: PageTreeVisual,
 }
 
 const PT = {
