@@ -10,6 +10,7 @@ import (
 
 	"github.com/crusttech/human/server/compose/dalutils"
 	composeTypes "github.com/crusttech/human/server/compose/types"
+	"github.com/crusttech/human/server/pkg/eventbus"
 	"github.com/crusttech/human/server/pkg/id"
 	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/system/types"
@@ -102,6 +103,10 @@ func (im *Importer) NewMigration() *Migration {
 // its name, and the module's Name was replaced by its handle. Verified on a
 // live publish that used the server's own suggested mappings.
 func (m *Migration) Run(ctx context.Context, mappingID uint64) error {
+	// A migrated record is the same record in a new revision, not a new one:
+	// its writes run no record automation.
+	ctx = eventbus.WithoutAutomation(ctx)
+
 	mp, err := m.im.mapping.FindByID(ctx, mappingID)
 	if err != nil {
 		return err

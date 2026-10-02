@@ -19,6 +19,10 @@ type (
 		eventTypes    map[string]bool
 		constraints   constraintSet
 		weight        int
+
+		// automation marks a handler that runs user-defined automation (TAQs,
+		// workflows, scripts); see WithoutAutomation
+		automation bool
 	}
 
 	// @todo add sorting interface
@@ -78,6 +82,10 @@ func (t handler) Handle(ctx context.Context, ev Event) (err error) {
 		err = fmt.Errorf("%s handler on %s panicked: %v", ev.EventType(), ev.ResourceType(), reason)
 	}()
 
+	if t.automation && automationSuppressed(ctx) {
+		return nil
+	}
+
 	if eis, ok := ev.(eventInvokerSettable); ok {
 		eis.SetInvoker(auth.GetIdentityFromContext(ctx))
 	}
@@ -121,10 +129,34 @@ func Constraint(c ConstraintMatcher) HandlerRegOp {
 	}
 }
 
+// Automation marks the handler as user-defined automation, which a context
+// made by WithoutAutomation does not run.
+func Automation() HandlerRegOp {
+	return func(t *handler) {
+		t.automation = true
+	}
+}
+
 func Weight(weight int) HandlerRegOp {
 	return func(t *handler) {
 		t.weight = weight
 	}
+}
+
+type automationSuppressedKey struct{}
+
+// WithoutAutomation returns a context whose events skip every handler
+// registered with Automation; other handlers still run.
+func WithoutAutomation(ctx context.Context) context.Context {
+	return context.WithValue(ctx, automationSuppressedKey{}, true)
+}
+
+func automationSuppressed(ctx context.Context) bool {
+	if ctx == nil {
+		return false
+	}
+	v, _ := ctx.Value(automationSuppressedKey{}).(bool)
+	return v
 }
 
 // handler sorting:

@@ -965,6 +965,7 @@ func (svc *ngAutomation) registerTrigger(log *zap.Logger, a *types.NgAutomation,
 	ops := []eventbus.HandlerRegOp{
 		eventbus.On(t.EventType),
 		eventbus.For(t.ResourceType),
+		eventbus.Automation(),
 	}
 
 	for _, c := range t.Constraints {

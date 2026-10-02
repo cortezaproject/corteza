@@ -199,3 +199,35 @@ func TestHandlerSorting(t *testing.T) {
 	sort.Sort(tt)
 	a.Equal(w2s(tt), "1,2,3,")
 }
+
+// A context made by WithoutAutomation skips the handlers marked as automation
+// and still runs every other one, whichever dispatcher delivers the event.
+func TestWithoutAutomation(t *testing.T) {
+	var (
+		a   = assert.New(t)
+		ctx = context.Background()
+		bus = New()
+		ev  = &mockEvent{rType: "compose:record", eType: "afterCreate"}
+
+		automation, other int
+	)
+
+	bus.Register(func(context.Context, Event) error { automation++; return nil },
+		For("compose:record"), On("afterCreate"), Automation())
+	bus.Register(func(context.Context, Event) error { other++; return nil },
+		For("compose:record"), On("afterCreate"))
+
+	a.NoError(bus.WaitFor(ctx, ev))
+	a.NoError(bus.WaitForEach(ctx, ev))
+	a.Equal(2, automation)
+	a.Equal(2, other)
+
+	quiet := WithoutAutomation(ctx)
+	a.NoError(bus.WaitFor(quiet, ev))
+	a.NoError(bus.WaitForEach(quiet, ev))
+	a.Empty(bus.WaitForAll(quiet, ev))
+	bus.Dispatch(quiet, ev)
+	bus.wait()
+	a.Equal(2, automation, "automation must not run")
+	a.Equal(6, other, "other handlers keep running")
+}

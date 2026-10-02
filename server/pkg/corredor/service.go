@@ -689,7 +689,7 @@ func (svc *service) registerTriggers(script *ServerScript) []uintptr {
 			}
 
 			return nil
-		}, ops...)
+		}, append(ops, eventbus.Automation())...)
 
 		ptrs = append(ptrs, ptr)
 	}

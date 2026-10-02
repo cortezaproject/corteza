@@ -521,6 +521,7 @@ func (svc *trigger) registerTriggers(wf *types.Workflow, tt ...*types.Trigger) {
 			ops,
 			eventbus.On(t.EventType),
 			eventbus.For(t.ResourceType),
+			eventbus.Automation(),
 		)
 
 		unusable := false
