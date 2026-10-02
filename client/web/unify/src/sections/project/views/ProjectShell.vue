@@ -66,7 +66,7 @@
         data-test-id="section-pane"
       >
         <div
-          v-if="!isDraft && !isOperations"
+          v-if="!isDraft && !isOperations && !chainWide"
           class="flex items-start gap-2 px-4 py-3 bg-emphasis border-b border-surface text-sm text-muted-color"
           data-test-id="read-only-note"
         >
@@ -146,7 +146,7 @@ import TopbarActions from '../components/TopbarActions.vue'
 import ViewMenu from '../components/ViewMenu.vue'
 import CopilotModal from '../copilot/CopilotModal.vue'
 import { useViewMode } from '../composables/useViewMode'
-import { sectionBody, sectionHasViews } from '../config/sectionBodies'
+import { sectionBody, sectionHasViews, sectionIsChainWide } from '../config/sectionBodies'
 import { projectIcon, projectTile } from '../config/projects'
 import { STAGES, stageByKey, subOf } from '../config/stages'
 import {
@@ -199,6 +199,8 @@ const versionState = computed(() =>
 )
 // Cards or list, per register; the toggle hides while a record is open.
 const { mode: view, setMode: setView } = useViewMode(sectionKey)
+const chainWide = computed(() => sectionIsChainWide(stageKey.value, sectionKey.value))
+
 const showViews = computed(
   () => sectionHasViews(stageKey.value, sectionKey.value) && !route.query.record,
 )

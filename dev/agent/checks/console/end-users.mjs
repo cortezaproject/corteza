@@ -1,0 +1,375 @@
+// Build › End-users, end to end on a throwaway draft project made through the
+// API: an existing user added to a role, a new platform user created with the
+// privacy notice accepted, roles and privacy edited, the list view, removal,
+// and the published pass. Publishing is stood in for by setting the project's
+// status to active in this checkout's database and branching a draft from it
+// through the API; the status goes back to draft at the end so both versions
+// can be deleted.
+//
+// Run: node dev/agent/drive.mjs dev/agent/checks/console/end-users.mjs
+import { execFileSync } from 'node:child_process'
+import { mkdirSync, readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { check, drive } from '../../drive.mjs'
+import { api, deleteAfter, gone, holds, still, throwawayProject, tid } from './_shared.mjs'
+
+const SHOTS = fileURLToPath(new URL('../../.state/console-checks/eu', import.meta.url))
+mkdirSync(SHOTS, { recursive: true })
+const STAMP = Date.now().toString(36)
+const NAME = `End-users drive ${STAMP}`
+const ENV = fileURLToPath(new URL('../../../../server/.env', import.meta.url))
+const DSN = readFileSync(ENV, 'utf8')
+  .match(/^DB_DSN=(.*)$/m)?.[1]
+  .trim()
+
+// Existing platform users, by the name the directory shows.
+const KB = { id: '516123974453624833', name: 'KB Approver' }
+const TU = { id: '508572337109860353', name: 'test_user' }
+const NEW = { name: `Drive User ${STAMP}`, email: `drive-${STAMP}@example.com` }
+
+const S = {}
+const url = (id = S.projectID) => `/projects/${id}/build/users`
+const count = (page, sel) => page.raw.locator(sel).count()
+const text = async (page, sel) => (await page.text(sel)).replace(/\s+/g, ' ').trim()
+const shot = (page, name) => page.raw.screenshot({ path: `${SHOTS}/${name}.png` })
+const inCard = (id, part) => `${tid(`eu-card-${id}`)} ${tid(`eu-card-${part}`)}`
+
+const holdersOf = roleID => (api('GET', `/system/roles/${roleID}/members`) || []).map(String)
+const noticesOf = projectID => api('GET', `/system/projects/${projectID}/privacy-notices`).set || []
+const roleIn = (projectID, suffix) =>
+  (api('GET', `/system/roles/?projectID=${projectID}`).set || []).find(
+    r => r.handle === `proj_${projectID}_${suffix}`,
+  )
+
+const setStatus = status =>
+  execFileSync('psql', [
+    DSN,
+    '-tAc',
+    `update projects set status='${status}' where id=${S.projectID}`,
+  ])
+
+// "01 Oct 2026" as the page formats a day.
+const dayOf = (page, iso) =>
+  page.raw.evaluate(
+    at =>
+      new Date(at).toLocaleDateString('en', { day: '2-digit', month: 'short', year: 'numeric' }),
+    iso,
+  )
+
+const textIs = (page, sel, want) =>
+  holds(
+    page,
+    ([s, w]) => document.querySelector(s)?.textContent.replace(/\s+/g, ' ').trim() === w,
+    [sel, want],
+  )
+
+const dialogGone = page => gone(page, tid('eu-dialog'))
+
+// Picks the end-user roles in the open dialog's multi-select.
+async function pickRoles(page, roleIDs) {
+  await page.click(tid('eu-dialog-roles'), { until: tid(`eu-dialog-role-${roleIDs[0]}`) })
+  for (const id of roleIDs) await page.raw.locator(tid(`eu-dialog-role-${id}`)).click()
+  await page.raw.locator(`${tid('eu-dialog')} .p-dialog-title`).click()
+  await still(page)
+}
+
+const chips = (page, userID) =>
+  page.raw.evaluate(
+    id =>
+      [...document.querySelectorAll(`[data-test-id="eu-card-${id}"] [data-test-id^="eu-role-"]`)]
+        .map(e => e.textContent.trim())
+        .sort(),
+    userID,
+  )
+
+drive('an empty project offers New user', async page => {
+  S.projectID = throwawayProject(NAME).projectID
+  S.endUser = String(roleIn(S.projectID, 'end_user')?.roleID || '')
+  check('the End user role exists', !!S.endUser)
+  S.field = String(
+    api('POST', '/system/roles/', { projectID: S.projectID, name: 'Field agent', meta: {} }).roleID,
+  )
+  check('a second role', !!S.field)
+
+  await page.raw.setViewportSize({ width: 1440, height: 900 })
+  await page.open(url(), { until: tid('eu-empty') })
+  check(
+    'the lead',
+    (await text(page, tid('section-lead'))).startsWith(
+      'The people who use this application, and the access role each one holds.',
+    ),
+  )
+  check(
+    'counts line',
+    (await text(page, tid('eu-counts'))) === 'No end-users · no privacy notice recorded',
+  )
+  check('New user on the toolbar', (await count(page, tid('eu-new'))) === 1)
+  check('Cards and List toggle', (await count(page, tid('view-list'))) === 1)
+})
+
+drive('an existing user is added to a role', async page => {
+  await page.open(url(), { until: tid('eu-new') })
+  await page.click(tid('eu-new'), { until: tid('eu-dialog-search') })
+  await still(page)
+  const dialog = await text(page, tid('eu-dialog'))
+  check(
+    'titled and explained',
+    dialog.includes('Add a user to the project') &&
+      dialog.includes(
+        'Add an existing platform user or create a brand-new one, then assign the end-user roles they should hold.',
+      ),
+    dialog,
+  )
+  check(
+    'Add is off until someone and a role are picked',
+    await page.raw.locator(tid('eu-dialog-submit')).isDisabled(),
+  )
+  check(
+    'the privacy toggle starts at No',
+    dialog.includes('No') && !(await page.raw.locator('#eu-privacy').isChecked()),
+  )
+
+  await page.raw.locator(tid('eu-dialog-search')).fill(KB.name)
+  await page.raw.locator(tid(`eu-dialog-search-add-${KB.id}`)).waitFor({ timeout: 10000 })
+  await page.raw.locator(tid(`eu-dialog-search-add-${KB.id}`)).click()
+  await page.raw.locator(tid('eu-dialog-picked')).waitFor({ timeout: 10000 })
+  await pickRoles(page, [S.endUser])
+  await shot(page, '01-add-existing')
+  await page.click(tid('eu-dialog-submit'), { settle: 0 })
+  await dialogGone(page)
+
+  await page.raw.locator(tid(`eu-card-${KB.id}`)).waitFor({ timeout: 10000 })
+  check('the card names them', (await text(page, inCard(KB.id, 'name'))) === KB.name)
+  check(
+    'with the role chip',
+    JSON.stringify(await chips(page, KB.id)) === JSON.stringify(['End user']),
+  )
+  check(
+    'and no privacy notice',
+    (await text(page, inCard(KB.id, 'privacy'))) === 'No privacy notice recorded',
+  )
+  check('they hold the role through the API', holdersOf(S.endUser).includes(KB.id))
+})
+
+drive('a new platform user is created with the privacy notice accepted', async page => {
+  await page.open(url(), { until: tid('eu-new') })
+  await page.click(tid('eu-new'), { until: tid('eu-dialog-tab-new') })
+  await still(page)
+  await page.click(tid('eu-dialog-tab-new'), { until: tid('eu-dialog-name') })
+  await page.raw.locator(tid('eu-dialog-name')).fill(NEW.name)
+  await page.raw.locator(tid('eu-dialog-email')).fill('not-an-email')
+  check(
+    'a malformed email is named',
+    (await text(page, tid('eu-dialog'))).includes('Enter an email address such as'),
+  )
+  await page.raw.locator(tid('eu-dialog-email')).fill(NEW.email)
+  await pickRoles(page, [S.field])
+  await page.raw.locator('#eu-privacy').click()
+  check('the toggle reads Yes', (await text(page, tid('eu-dialog'))).includes('Yes'))
+  check('and is on', await page.raw.locator('#eu-privacy').isChecked())
+  await still(page)
+  await shot(page, '02-add-new')
+  await page.click(tid('eu-dialog-submit'), { settle: 0 })
+  await dialogGone(page)
+
+  const made = (api('GET', `/system/users/?email=${encodeURIComponent(NEW.email)}`).set || [])[0]
+  S.newUser = String(made?.userID || '')
+  check('the platform user exists', !!S.newUser && made?.name === NEW.name, made?.name)
+
+  const client = (api('GET', '/system/auth/clients/?limit=100').set || []).find(
+    c => c.handle === 'human-webapp',
+  )
+  const group = String(client?.security?.userGroup || '')
+  check(
+    'in the default sign-up group',
+    !!group && String(made?.userGroupID) === group,
+    `${made?.userGroupID} vs ${group}`,
+  )
+  check('holding the role', holdersOf(S.field).includes(S.newUser))
+  const notice = noticesOf(S.projectID).find(n => String(n.userID) === S.newUser)
+  check('the notice is recorded', !!notice?.acceptedAt, JSON.stringify(notice))
+
+  await page.raw.locator(tid(`eu-card-${S.newUser}`)).waitFor({ timeout: 10000 })
+  check('the card names them', (await text(page, inCard(S.newUser, 'name'))) === NEW.name)
+  check('with the email', (await text(page, inCard(S.newUser, 'email'))) === NEW.email)
+  check(
+    'the privacy date shows',
+    (await text(page, inCard(S.newUser, 'privacy'))) ===
+      `Privacy notice accepted ${await dayOf(page, notice?.acceptedAt)}`,
+  )
+  check(
+    'counts line',
+    (await text(page, tid('eu-counts'))) === '2 end-users · 1 privacy notice accepted',
+  )
+  await shot(page, '03-cards')
+})
+
+drive('edit opens clean and saves roles and the privacy notice', async page => {
+  await page.open(url(), { until: tid(`eu-card-${KB.id}`) })
+  await page.click(inCard(KB.id, 'edit'), { until: tid('eu-dialog-roles') })
+  await still(page)
+  check(
+    'titled Edit end-user',
+    (await text(page, `${tid('eu-dialog')} .p-dialog-title`)) === 'Edit end-user',
+  )
+  check('names the user', (await text(page, tid('eu-dialog-user'))).startsWith(KB.name))
+  check(
+    'Save is off until something changes',
+    await page.raw.locator(tid('eu-dialog-submit')).isDisabled(),
+  )
+  check('the held role is picked', (await text(page, tid('eu-dialog-roles'))).includes('End user'))
+  await pickRoles(page, [S.field])
+  await page.raw.locator('#eu-privacy').click()
+  await page.click(tid('eu-dialog-submit'), { settle: 0 })
+  await dialogGone(page)
+
+  check(
+    'both chips',
+    await holds(
+      page,
+      id =>
+        document.querySelectorAll(`[data-test-id="eu-card-${id}"] [data-test-id^="eu-role-"]`)
+          .length === 2,
+      KB.id,
+    ),
+  )
+  check(
+    'holds both through the API',
+    holdersOf(S.endUser).includes(KB.id) && holdersOf(S.field).includes(KB.id),
+  )
+  const notice = noticesOf(S.projectID).find(n => String(n.userID) === KB.id)
+  check('the notice is recorded', !!notice?.acceptedAt)
+  check(
+    'and shown',
+    await textIs(
+      page,
+      inCard(KB.id, 'privacy'),
+      `Privacy notice accepted ${await dayOf(page, notice?.acceptedAt)}`,
+    ),
+  )
+
+  await page.click(inCard(KB.id, 'edit'), { until: tid('eu-dialog-roles') })
+  await still(page)
+  check(
+    'reopened, the hint gives the acceptance date',
+    (await text(page, tid('eu-dialog-privacy-hint'))) ===
+      `Accepted on ${await dayOf(page, notice?.acceptedAt)}.`,
+  )
+  await page.click(tid('eu-dialog-cancel'), { settle: 0 })
+  await dialogGone(page)
+})
+
+drive('the list view shows the same people', async page => {
+  await page.open(url(), { until: tid('eu-grid') })
+  await page.click(tid('view-list'), { until: tid('eu-table') })
+  const row = `${tid('eu-table')} tr:has(${tid(`eu-row-${S.newUser}`)})`
+  check('row name', (await text(page, `${row} ${tid('eu-row-name')}`)) === NEW.name)
+  check('row email', (await text(page, `${row} ${tid('eu-row-email')}`)) === NEW.email)
+  check('row roles', (await text(page, `${row} ${tid('eu-row-roles')}`)) === 'Field agent')
+  check(
+    'row privacy',
+    (await text(page, `${row} ${tid('eu-row-privacy')}`)).startsWith('Privacy notice accepted'),
+  )
+  check(
+    'row edit and remove',
+    (await count(page, `${row} ${tid('eu-row-edit')}, ${row} ${tid('eu-row-remove')}`)) === 2,
+  )
+  await shot(page, '04-list')
+  await page.click(tid('view-cards'), { until: tid('eu-grid') })
+})
+
+drive('remove asks first and takes every role away', async page => {
+  await page.open(url(), { until: tid(`eu-card-${S.newUser}`) })
+  await page.click(inCard(S.newUser, 'remove'), { until: tid('eu-remove-confirm') })
+  const dialog = await text(page, '.p-confirmdialog')
+  check(
+    'names the user and what is kept',
+    dialog.includes(`Remove “${NEW.name}” from every end-user role of this project?`) &&
+      dialog.includes('They keep their platform account'),
+    dialog,
+  )
+  await page.click(tid('eu-remove-confirm'), { settle: 0 })
+  await gone(page, tid(`eu-card-${S.newUser}`))
+  check('the card left', (await count(page, tid(`eu-card-${S.newUser}`))) === 0)
+  check(
+    'no role holds them',
+    !holdersOf(S.field).includes(S.newUser) && !holdersOf(S.endUser).includes(S.newUser),
+  )
+  check('the account stays', !api('GET', `/system/users/${S.newUser}`).deletedAt)
+})
+
+drive('on the published version a user is added and the draft has them too', async page => {
+  check('the database is reachable', !!DSN)
+  setStatus('active')
+  const draft = api('POST', `/system/projects/${S.projectID}/revision`)
+  S.draft = String(draft.projectID)
+  deleteAfter(S.draft)
+  check('a draft branched from it', !!S.draft && draft.status === 'draft', draft.status)
+  S.draftEndUser = String(roleIn(S.draft, 'end_user')?.roleID || '')
+  check(
+    'the draft starts with the live holders',
+    holdersOf(S.draftEndUser).includes(KB.id),
+    holdersOf(S.draftEndUser).join(),
+  )
+
+  await page.open(url(), { until: tid('eu-new') })
+  check(
+    'no read-only note: end-users are shared by every version',
+    (await count(page, tid('read-only-note'))) === 0,
+  )
+  check('New user is still offered', (await count(page, tid('eu-new'))) === 1)
+  check('edit is offered', (await count(page, tid('eu-card-edit'))) >= 1)
+
+  await page.click(tid('eu-new'), { until: tid('eu-dialog-search') })
+  await still(page)
+  await page.raw.locator(tid('eu-dialog-search')).fill(TU.name)
+  await page.raw.locator(tid(`eu-dialog-search-add-${TU.id}`)).waitFor({ timeout: 10000 })
+  await page.raw.locator(tid(`eu-dialog-search-add-${TU.id}`)).click()
+  await pickRoles(page, [S.endUser])
+  await page.click(tid('eu-dialog-submit'), { settle: 0 })
+  await dialogGone(page)
+  await page.raw.locator(tid(`eu-card-${TU.id}`)).waitFor({ timeout: 10000 })
+
+  check('the live role holds them', holdersOf(S.endUser).includes(TU.id))
+  check('the draft role holds them too', holdersOf(S.draftEndUser).includes(TU.id))
+  check(
+    'a session for them reads both roles',
+    (api('GET', `/system/roles/?memberID=${TU.id}&limit=500`).set || [])
+      .map(r => String(r.roleID))
+      .filter(id => id === S.endUser || id === S.draftEndUser).length === 2,
+  )
+  await shot(page, '05-published')
+
+  await page.open(url(S.draft), { until: tid(`eu-card-${TU.id}`) })
+  check(
+    'the draft lists them',
+    JSON.stringify(await chips(page, TU.id)) === JSON.stringify(['End user']),
+  )
+
+  await page.open(`/projects/${S.projectID}/build/roles`, {
+    until: tid(`eur-card-${S.endUser}`),
+  })
+  await page.click(`${tid(`eur-card-${S.endUser}`)} ${tid('eur-card-toggle')}`, {
+    until: tid('eur-card-holders'),
+  })
+  check(
+    'End-user roles offers the search on the live version',
+    (await count(page, tid('eur-card-search'))) === 1,
+  )
+  check('and removing a holder', (await count(page, tid(`eur-holder-remove-${TU.id}`))) === 1)
+  await page.click(tid(`eur-holder-remove-${TU.id}`), { settle: 0 })
+  await gone(page, tid(`eur-holder-${TU.id}`))
+  check(
+    'removed there, gone from the draft too',
+    !holdersOf(S.endUser).includes(TU.id) && !holdersOf(S.draftEndUser).includes(TU.id),
+  )
+})
+
+drive('put the project back to draft and remove the new user', async () => {
+  setStatus('draft')
+  if (S.newUser) api('DELETE', `/system/users/${S.newUser}`)
+  check(
+    'the new user is deleted',
+    !S.newUser || !!api('GET', `/system/users/${S.newUser}`).deletedAt,
+  )
+})

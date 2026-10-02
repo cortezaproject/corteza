@@ -283,7 +283,8 @@ import EndUserRoleHolders from './EndUserRoleHolders.vue'
 // Build › End-user roles: the access roles of the shown version and the
 // people who hold each, as cards or a list. A role's holders show under it
 // on demand. On the draft, roles are made, renamed, described and deleted
-// here, and people are added and removed; other versions are read only.
+// here. Who holds a role is shared by every version, so people are added and
+// removed on any version.
 const props = defineProps({
   project: { type: Object, required: true },
   editable: { type: Boolean, default: false },
@@ -335,7 +336,7 @@ const heldByOf = r => {
 
 const canEdit = r => props.editable && r.canUpdate
 const canDelete = r => props.editable && r.canDelete
-const canManage = r => props.editable && r.canManageMembers
+const canManage = r => r.canManageMembers
 
 const toggleLabel = r => t(`${BASE}.${openID.value === r.roleID ? 'hide' : 'show'}`)
 

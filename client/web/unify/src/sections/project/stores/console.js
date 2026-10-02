@@ -7,6 +7,7 @@ import {
   toEndUserRole,
   updatedEndUserRolePayload,
 } from '../config/endUserRoles'
+import { acceptedByUser, newEndUserPayload, roleChanges } from '../config/endUsers'
 import { groupMembers, orderRoles, sortRoles } from '../config/projectRoles'
 
 // Version state a revision's status reads as in the picker: the live one is
@@ -84,6 +85,7 @@ export const useConsoleStore = defineStore('project-console', () => {
   const membersByRoot = ref({})
   const rolesByRoot = ref({})
   const endUserRolesByVersion = ref({})
+  const privacyByRoot = ref({})
   const users = ref([])
   const manageCountsByRoot = ref({})
   const scope = ref('mine')
@@ -302,6 +304,48 @@ export const useConsoleStore = defineStore('project-console', () => {
     return putEndUserRole(project, { ...role, userIDs })
   }
 
+  // End-users: the people holding a version's end-user roles. Who holds a
+  // role is shared by every version, as are privacy notice acceptances.
+  const privacyAcceptedFor = computed(() => project => privacyByRoot.value[rootOf(project)] || {})
+
+  async function loadPrivacyNotices(project) {
+    const root = rootOf(project)
+    const { set = [] } = await $SystemAPI.projectListPrivacyNotices({ projectID: root })
+    privacyByRoot.value[root] = acceptedByUser(set)
+  }
+
+  async function loadEndUsers(project) {
+    await Promise.all([loadEndUserRoles(project), loadPrivacyNotices(project)])
+  }
+
+  async function setPrivacyNotice(project, userID, accepted) {
+    const known = !!privacyAcceptedFor.value(project)[String(userID)]
+    if (known === !!accepted) return
+    await $SystemAPI.projectSetPrivacyNotice({ projectID: project.projectID, userID, accepted })
+    await loadPrivacyNotices(project)
+  }
+
+  // Gives `userID` exactly the roles `roleIDs` among the version's end-user
+  // roles, one holder change at a time.
+  async function setEndUserRoles(project, userID, roleIDs) {
+    const roles = endUserRolesFor.value(project)
+    const held = roles.filter(r => r.userIDs.includes(String(userID))).map(r => r.roleID)
+    const { add, remove } = roleChanges(held, roleIDs)
+    for (const id of [...add, ...remove]) {
+      const role = endUserRolesFor.value(project).find(r => r.roleID === id)
+      if (role) await setEndUserHolder(project, role, String(userID), add.includes(id))
+    }
+  }
+
+  // A platform user made for this version, in the default user group, with
+  // the roles and, when accepted, the privacy notice recorded.
+  async function createEndUser(project, values) {
+    const raw = await $SystemAPI.projectCreateEndUser(newEndUserPayload(project.projectID, values))
+    rememberUsers([toUser(raw)])
+    await loadEndUsers(project)
+    return toUser(raw)
+  }
+
   async function listRevisions(projectId) {
     const { set = [] } = await $SystemAPI.projectListRevisions({ projectID: projectId })
     const chain = set.map(absorb)
@@ -419,6 +463,11 @@ export const useConsoleStore = defineStore('project-console', () => {
     updateEndUserRole,
     deleteEndUserRole,
     setEndUserHolder,
+    privacyAcceptedFor,
+    loadEndUsers,
+    setPrivacyNotice,
+    setEndUserRoles,
+    createEndUser,
     setScope,
   }
 })

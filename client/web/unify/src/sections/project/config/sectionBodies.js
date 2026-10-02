@@ -27,6 +27,7 @@ const BODIES = {
     chatbots: defineAsyncComponent(() => import('../components/chatbots/ChatbotRegister.vue')),
     pages: defineAsyncComponent(() => import('../components/pages/PagesSection.vue')),
     roles: defineAsyncComponent(() => import('../components/endUserRoles/EndUserRoleRegister.vue')),
+    users: defineAsyncComponent(() => import('../components/endUsers/EndUserRegister.vue')),
   },
   govern: {
     riskScenarios,
@@ -38,8 +39,15 @@ export const sectionBody = (stage, section) => BODIES[stage]?.[section] || null
 // Registers that show as cards or as a list.
 const VIEWS = {
   context: ['policies', 'sensitiveData', 'riskScenarios'],
-  build: ['dataLayer', 'automations', 'agents', 'chatbots', 'roles'],
+  build: ['dataLayer', 'automations', 'agents', 'chatbots', 'roles', 'users'],
   govern: ['riskScenarios'],
 }
 
 export const sectionHasViews = (stage, section) => !!VIEWS[stage]?.includes(section)
+
+// Sections whose content every version shares, editable on any version.
+const CHAIN_WIDE = {
+  build: ['users'],
+}
+
+export const sectionIsChainWide = (stage, section) => !!CHAIN_WIDE[stage]?.includes(section)

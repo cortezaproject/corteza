@@ -1,9 +1,10 @@
 // Build › End-user roles, end to end on a throwaway draft project made
 // through the API: the default End user role, New role, edit, holders added
 // and removed, the holder list shown and hidden, list view and delete. The
-// read-only pass shows the same project as published by rewriting its reads;
-// the REST pass publishes it for real by setting its status in this
-// checkout's database, and puts it back to draft afterwards.
+// published pass shows the same project as published by rewriting its reads:
+// roles are read only there, holders still change. The REST pass publishes it
+// for real by setting its status in this checkout's database, and puts it
+// back to draft afterwards.
 //
 // Run: node dev/agent/drive.mjs dev/agent/checks/console/enduser-roles.mjs
 import { execFileSync } from 'node:child_process'
@@ -334,7 +335,7 @@ const publish = (node, projectID) => {
   Object.values(node).forEach(v => publish(v, projectID))
 }
 
-drive('a published version shows roles and holders with no way to change them', async page => {
+drive('a published version locks its roles and keeps holders open', async page => {
   api('POST', `/system/roles/${S.endUser}/member/${PEOPLE[1].id}`)
   await page.raw.route(/\/system\/projects/, async route => {
     if (route.request().method() !== 'GET') return route.continue()
@@ -351,8 +352,11 @@ drive('a published version shows roles and holders with no way to change them', 
   check('count reads 1 member', (await text(page, inCard(S.endUser, 'count'))) === '1 member')
   await page.click(inCard(S.endUser, 'toggle'), { until: tid('eur-card-holders') })
   check('holders listed', (await count(page, tid(`eur-holder-${PEOPLE[1].id}`))) === 1)
-  check('no remove', (await count(page, '[data-test-id^="eur-holder-remove-"]')) === 0)
-  check('no search', (await count(page, tid('eur-card-search'))) === 0)
+  check(
+    'holders can be removed',
+    (await count(page, tid(`eur-holder-remove-${PEOPLE[1].id}`))) === 1,
+  )
+  check('and added', (await count(page, tid('eur-card-search'))) === 1)
   await shot(page, '04-readonly')
   await page.click(tid('view-list'), { until: tid('eur-table') })
   check(
@@ -374,7 +378,7 @@ const refused = (method, path, body) => {
   }
 }
 
-drive('REST refuses every role write on a published version', async () => {
+drive('REST refuses role writes on a published version and takes holder changes', async () => {
   check('the database is reachable', !!DSN)
   setStatus('active')
   try {
@@ -393,10 +397,16 @@ drive('REST refuses every role write on a published version', async () => {
       archive: refused('POST', `/system/roles/${S.endUser}/archive`),
       delete: refused('DELETE', `/system/roles/${S.endUser}`),
       undelete: refused('POST', `/system/roles/${S.field}/undelete`),
-      memberAdd: refused('POST', `/system/roles/${S.endUser}/member/${PEOPLE[0].id}`),
-      memberRemove: refused('DELETE', `/system/roles/${S.endUser}/member/${PEOPLE[1].id}`),
     }
     for (const [op, got] of Object.entries(results)) check(`${op} refused`, got === 'refused', got)
+    check(
+      'memberAdd accepted',
+      refused('POST', `/system/roles/${S.endUser}/member/${PEOPLE[0].id}`) === 'accepted',
+    )
+    check(
+      'memberRemove accepted',
+      refused('DELETE', `/system/roles/${S.endUser}/member/${PEOPLE[1].id}`) === 'accepted',
+    )
 
     const after = api('GET', `/system/roles/${S.endUser}`)
     check(
@@ -404,8 +414,9 @@ drive('REST refuses every role write on a published version', async () => {
       after.name === 'End user' && !after.deletedAt && !after.archivedAt,
     )
     check(
-      'its holders are unchanged',
-      JSON.stringify(holdersOf(S.endUser)) === JSON.stringify([PEOPLE[1].id]),
+      'its holders changed',
+      JSON.stringify(holdersOf(S.endUser)) === JSON.stringify([PEOPLE[0].id]),
+      holdersOf(S.endUser).join(),
     )
     check('no role was added', !rolesOf(S.projectID).some(r => r.name === 'Sneaked in'))
   } finally {

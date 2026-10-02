@@ -275,4 +275,88 @@ describe('useConsoleStore', () => {
     expect(api.projectIncidentList).toHaveBeenCalledWith({ projectID: '10', limit: 500 })
     expect(store.manageCounts(project)).toEqual({ incidents: 2 })
   })
+
+  describe('end-users', () => {
+    const project = { projectID: '11', rootProjectID: '10' }
+    const role = (id, userIDs) => ({
+      roleID: id,
+      name: `Role ${id}`,
+      canManageMembersOnRole: true,
+      userIDs,
+    })
+
+    beforeEach(() => {
+      const members = { 1: ['7'], 2: [] }
+      api.roleList = vi.fn().mockResolvedValue({ set: [role('1'), role('2')] })
+      api.roleMemberList = vi.fn(({ roleID }) => Promise.resolve([...members[roleID]]))
+      api.roleMemberAdd = vi.fn(({ roleID, userID }) => {
+        members[roleID].push(userID)
+        return Promise.resolve()
+      })
+      api.roleMemberRemove = vi.fn(({ roleID, userID }) => {
+        members[roleID] = members[roleID].filter(id => id !== userID)
+        return Promise.resolve()
+      })
+      api.projectListPrivacyNotices = vi.fn().mockResolvedValue({
+        set: [{ userID: '7', acceptedAt: '2026-10-01T10:00:00Z' }],
+      })
+      api.projectSetPrivacyNotice = vi.fn().mockResolvedValue({})
+      api.userList = vi.fn().mockResolvedValue({ set: [] })
+      api.userRead = vi.fn().mockResolvedValue(null)
+    })
+
+    it('reads privacy notices from the chain root', async () => {
+      const store = useConsoleStore()
+      await store.loadEndUsers(project)
+      expect(api.projectListPrivacyNotices).toHaveBeenCalledWith({ projectID: '10' })
+      expect(store.privacyAcceptedFor(project)).toEqual({ 7: '2026-10-01T10:00:00Z' })
+    })
+
+    it('gives and takes roles one holder change at a time', async () => {
+      const store = useConsoleStore()
+      await store.loadEndUsers(project)
+      await store.setEndUserRoles(project, '7', ['2'])
+      expect(api.roleMemberAdd).toHaveBeenCalledWith({ roleID: '2', userID: '7' })
+      expect(api.roleMemberRemove).toHaveBeenCalledWith({ roleID: '1', userID: '7' })
+      expect(store.endUserRolesFor(project).map(r => [r.roleID, r.userIDs])).toEqual([
+        ['1', []],
+        ['2', ['7']],
+      ])
+    })
+
+    it('writes a privacy notice only when it changes', async () => {
+      const store = useConsoleStore()
+      await store.loadEndUsers(project)
+      await store.setPrivacyNotice(project, '7', true)
+      expect(api.projectSetPrivacyNotice).not.toHaveBeenCalled()
+      await store.setPrivacyNotice(project, '7', false)
+      expect(api.projectSetPrivacyNotice).toHaveBeenCalledWith({
+        projectID: '11',
+        userID: '7',
+        accepted: false,
+      })
+    })
+
+    it('creates a new user on the shown version and names them', async () => {
+      api.projectCreateEndUser = vi
+        .fn()
+        .mockResolvedValue({ userID: '9', name: 'Ada', email: 'a@b.co' })
+      const store = useConsoleStore()
+      const u = await store.createEndUser(project, {
+        name: 'Ada',
+        email: 'a@b.co',
+        roleIDs: ['1'],
+        privacyAccepted: true,
+      })
+      expect(api.projectCreateEndUser).toHaveBeenCalledWith({
+        projectID: '11',
+        name: 'Ada',
+        email: 'a@b.co',
+        roleIDs: ['1'],
+        privacyNoticeAccepted: true,
+      })
+      expect(u).toMatchObject({ id: '9', name: 'Ada' })
+      expect(store.userById('9')?.name).toBe('Ada')
+    })
+  })
 })
