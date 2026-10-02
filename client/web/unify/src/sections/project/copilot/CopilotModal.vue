@@ -22,7 +22,7 @@
             :class="ACCENT"
             data-test-id="copilot-stage"
           >
-            {{ $t('project.console.copilot.stage', { n: flow.key, section: sectionLabel }) }}
+            {{ $t('project.console.copilot.stage', { n: flow.key, section: stageLabel }) }}
           </span>
         </span>
 
@@ -248,6 +248,7 @@ import { useRoleText } from '../composables/useRoleText'
 import { useConsoleStore } from '../stores/console'
 import { useCopilotStore } from '../stores/copilot'
 import { neighboursOf } from './flows'
+import BlockGridVisual from './kinds/BlockGridVisual.vue'
 import CardsKind from './kinds/CardsKind.vue'
 import ChecksKind from './kinds/ChecksKind.vue'
 import DraftKind from './kinds/DraftKind.vue'
@@ -259,6 +260,7 @@ import PromptKind from './kinds/PromptKind.vue'
 import ReviewKind from './kinds/ReviewKind.vue'
 import RoleAssignKind from './kinds/RoleAssignKind.vue'
 import RowsKind from './kinds/RowsKind.vue'
+import SwitchesKind from './kinds/SwitchesKind.vue'
 import { advance, isLastStep, railSteps, whyText } from './shell'
 
 // The co-pilot: a flow's steps on a rail, the current step's content by
@@ -280,11 +282,13 @@ const KINDS = {
   draft: DraftKind,
   journey: JourneyKind,
   checks: ChecksKind,
+  switches: SwitchesKind,
 }
 
 // What a step may show above its content, by `visual.kind`.
 const VISUALS = {
   pageTree: PageTreeVisual,
+  blockGrid: BlockGridVisual,
 }
 
 const PT = {
@@ -346,6 +350,7 @@ const depthOptions = computed(() => [
 
 const sectionName = f => t(`project.console.sections.${f.section}`)
 const sectionLabel = computed(() => (flow.value ? sectionName(flow.value) : ''))
+const stageLabel = computed(() => flow.value?.label || sectionLabel.value)
 
 const neighbours = computed(() => (flow.value ? neighboursOf(flow.value.key) : null))
 

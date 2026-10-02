@@ -1493,6 +1493,460 @@ console:
           plain: Every screen appears with its first part already on it — a list screen with its table, a single-item screen with its details.
           plainExtra: Nothing is published, and every screen is yours to rearrange afterwards in the page builder.
           technical: 'Creates, in order: each list page, its record page under it, the chart a dashboard draws when the first subject has a Select field, the landing page, then the reorder. Each step first looks for the page already there — by module, and by title — so a retry never makes a second.'
+    # Flows 6.3 to 6.21, one per page block kind.
+    blocks:
+      applyLabel: Put it on the page
+      result: '{kind} added to {page}.'
+      resultMade: '{kind} added to {page} — {made} set up with it.'
+      titled: '“{title}”'
+      untitled: No title
+      invalid: "{'@'}Human would show this block as an empty panel. It still needs: {what}."
+      steps:
+        purpose:
+          label: What it is for
+          subtitle: The job it does here
+          title: What do you want this part of {page} to do?
+          blurb: Pick what it is for here — everything after this follows from it. {'@'}Human builds this as a {kind} block.
+        needs:
+          label: What it needs
+          subtitle: So it is not an empty panel
+          title: What this needs before it will work
+          titleNone: This one needs nothing else
+          blurb: Read against what your application already has. What I can set up for you, I will — what has to come from somewhere else, I will point you at.
+          blurbNone: Nothing outside this screen has to exist first — it needs only what you tell it on the next step.
+        details:
+          label: Details
+          subtitle: What it shows, and how big
+          title: What it shows, and how much room it gets
+          blurb: The preview above follows every change. Width is in columns — the screen is 48 across, so half a screen is 24.
+        behaviour:
+          label: Behaviour
+          subtitle: What people can do with it
+          title: What people can do with it
+          blurb: Small decisions that change what this is like to use rather than what it looks like.
+        review:
+          label: Review
+          subtitle: Put it on the page
+          title: Ready to put it on the screen
+          blurb: This is where it lands on {page}. Nothing is published — you can move or change any of it afterwards in the page builder.
+      visual:
+        label: How the {kind} sits on {page}
+        withIt: '{page} · with it on'
+        parts: '1 part | {count} parts'
+        rows: '{count} rows deep'
+      widths:
+        '12': A quarter of the screen
+        '24': Half the screen
+        '36': Three quarters of the screen
+        '48': Full width
+      size:
+        width: Width on the grid
+        widths:
+          '12': Quarter width (12 columns)
+          '24': Half width (24 columns)
+          '36': Three-quarter width (36 columns)
+          '48': Full width (48 columns)
+        widthHint: The grid is 48 columns wide. A {kind} block starts at {w}.
+        height: Height
+        heights:
+          '20': Compact (20 rows)
+          '30': Standard (30 rows)
+          '40': Tall (40 rows)
+        heightHint: Rows on the grid. A block cuts off what does not fit — a {kind} block starts at {h}.
+      tags:
+        common: Most common
+        highRisk: High-risk
+        article12: Art. 12
+        recordContext: Record context
+      fields:
+        noModules: No module to pick yet
+      switches:
+        defaultOn: Default on
+        note: Every one of these stays editable in the page builder afterwards.
+      deps:
+        willCreate: '{value} — will be set up with this block'
+        leftForYou: '{value} — left for you to set up'
+        create: Set it up with the block
+        dontCreate: Do not set it up
+        cannotCreate: This block cannot set it up — it has to exist in {where} first.
+        external:
+          label: Anything outside this page
+          value: Nothing
+          note: Nothing elsewhere in the project can break it by being deleted.
+        own:
+          label: What it still needs
+          value: Its own options, filled in on the next step
+          note: A {kind} block with nothing filled in shows an empty panel — {'@'}Human would let you save one anyway.
+        modules:
+          picked: '{module} — one of your modules'
+          none: There are no modules in this project version yet
+          where: Build › Data Layer
+          gate: Add a module in Build › Data Layer first — this block reads the records of one.
+        pageModule:
+          set: '{module} is set on {page}'
+          none: No module is set on {page}
+          where: Build › Pages
+          gate: This block only works on a record page — a page that opens one record from a list. Pick one in the list of pages and open the block from there.
+        detailPage:
+          noModule: No module chosen yet — pick one on the next step
+          pairs: '“{title}” opens its rows'
+          missing: No record page for {module} — its rows could be seen but not opened
+          made: the “{title}” page
+          where: Build › Pages
+          apply: 'Create the record page “{title}”'
+        revisions:
+          noModule: No module to check — the page has none set
+          'on': Switched on for {module}
+          'off': Not switched on for {module}
+          made: record revisions on {module}
+          where: Build › Data Layer
+          apply: Switch record revisions on for {module}
+      review:
+        what: What it is
+        page: On screen
+        intents: There to
+        setup: Set up with
+        can: People can
+        made: Set up with it
+        outstanding: Outstanding
+        values:
+          what: '{kind} block · {w} columns × {h} rows'
+          notStated: Not stated
+          cannot: Nothing yet — it cannot go on this page
+          readOnly: Nothing beyond reading it
+          nothing: Nothing
+          allThere: Nothing — everything it points at already exists
+      apply:
+        block: 'Add the {kind} block to “{page}”'
+        layout: 'Place it on the layout of “{page}”'
+        noLayout: '“{page}” has no layout to place the block on, so nothing was added.'
+        noBlockID: The page was saved, but the answer did not name the block that was added.
+      why:
+        purpose:
+          title: Why the purpose comes before the options
+          plain: The same block kind serves several jobs, and the options that matter change with the job. Naming the job first means the co-pilot fills in the options that job needs instead of every option the block has.
+          plainExtra: 'It also decides the footprint: a summary strip and a working table are the same kind of decision made at different sizes.'
+          technical: The jobs ticked here set the starting value of the options that follow — a read-only register starts with adding and importing switched off. Options the co-pilot does not ask about keep the platform's defaults.
+        needs:
+          title: Why a dependency check comes second
+          plain: This is where blocks silently fail. A block can save cleanly and render an empty panel because the thing it points at does not exist. Nobody finds out until someone opens the page.
+          plainExtra: What the co-pilot can set up — a record page for a list's rows, revisions on a module — it sets up with the block. Anything else has to exist first, and you are told where.
+          technical: Each reference — the module, the page's own module, a record page for the module — is read from the project before any option is written. What is set up with the block is written first, in the same apply, so the block never lands pointing at something missing.
+        details:
+          title: Why required is not the same as working
+          plain: The platform's own required check is a presence check. A metric over nothing and an address that is not an address both pass it, and both render broken.
+          plainExtra: So the co-pilot fills the options that make the block do something, and holds you on this step until they would.
+          technical: "Required options are written first, then the rules the platform does not check: an operation other than a count names a number field, a progress bar's values are objects with a default rather than bare numbers, an embedded page's address is a full http or https address. The result is checked with {'@'}Human's own block class before it can be added."
+        behaviour:
+          title: Why display settings are a separate decision
+          plain: These are the switches that decide whether the block is usable rather than whether it renders. Whether rows open, whether export is available, whether anyone can create a record — each one is a permission decision wearing a display setting's clothes.
+          plainExtra: They are the settings most often left at their defaults and most often regretted.
+          technical: Each switch maps to one of the block's own options — hideAddButton, allowExport, enableRecordPageNavigation, showRefresh, inlineRecordEditEnabled and the like. They do not affect whether the block saves, only what it permits once placed.
+        review:
+          title: What adding does
+          plain: The block is added to this page at the footprint shown, with the options set here. Anything listed as set up with it is done first.
+          plainExtra: Nothing is published — this is the project's build. Every option stays editable in the page builder afterwards.
+          technical: Reads the page and sends it back whole with the block added, then places the block on the page's primary layout — under every block already there, or at the top with the rest moved down. A retry finds the block it already added rather than adding a second.
+      kinds:
+        Content:
+          says: A short note that explains the screen, or states the rule people keep forgetting.
+          purpose: A panel of text written here. It is the only block that depends on nothing else at all.
+          intents:
+            explain:
+              label: Explain the page
+              note: What this screen is for, in a sentence someone reads once.
+            rule:
+              label: State the rule people keep getting wrong
+              note: The note that saves a support call.
+            divide:
+              label: Divide a long page into sections
+              note: A heading between groups of blocks.
+          fields:
+            title:
+              label: Panel title
+              placeholder: What the panel is called
+              hint: Shown above the text. Leave it empty for a panel without a heading.
+            body:
+              label: What it says
+              placeholder: Write it here, one point per line
+              hint: Each line becomes a point when it is written as a list, or a paragraph when it is not. It is shown as written — nothing here reads any data.
+          switches:
+            bullets:
+              label: Write it as a list
+              note: Three short points get read; a paragraph often does not.
+            top:
+              label: Place it above everything else on the page
+              note: Instructions under the table are instructions nobody reads. The blocks already there move down to make room.
+          problems:
+            body: Write what the panel says first.
+          summary: '{title} · nothing written yet | {title} · 1 line | {title} · {count} lines'
+        IFrame:
+          says: A tool or dashboard from another system, shown inside this screen.
+          purpose: A page of another site, shown inside a panel on this one.
+          intents:
+            embed:
+              label: Embed a tool people already use
+              note: Rather than rebuilding it inside {'@'}Human.
+            dashboard:
+              label: Show a dashboard from elsewhere
+              note: Read-only, from someone else's system.
+            fromRecord:
+              label: Open an address held on the record
+              note: The address comes from a field of the record on screen — only on a record page.
+          fields:
+            src:
+              label: Address
+              placeholder: https://
+              hint: The full address of the page to show, starting with http:// or https://.
+            title:
+              label: Panel title
+              placeholder: What the panel is called
+              hint: Shown above the embedded page.
+            srcField:
+              label: Field holding the address
+              placeholder: Pick a field
+          framing: The site you embed decides whether it may be shown inside another page. Many refuse, and the panel then stays blank — {'@'}Human cannot change that.
+          switches:
+            fromfield:
+              label: Take the address from the record
+              note: Reads a URL or text field of the record on screen, so each record can show its own page.
+            refresh:
+              label: Show a refresh control
+              note: For an embedded page that goes stale while people look at it.
+          problems:
+            src: Give the address of the page to show.
+            address: The address has to be a full web address, starting with http:// or https://.
+            srcField: Pick the field that holds the address.
+            noAddressFields: '{module} has no URL or text field to read an address from. Add one in Build › Data Layer, or switch this off.'
+          summary: Shows {src}
+          summaryField: Shows the address held in {field}
+        Metric:
+          says: The two to four big numbers that tell someone how things stand before they read anything else.
+          purpose: A tile with one number worked out from a module's records.
+          intents:
+            count:
+              label: How many of something there are
+              note: A count — the tile people read first.
+            total:
+              label: A total that matters
+              note: 'Revenue, hours, volume: the sum of a number field.'
+            attention:
+              label: How many need attention
+              note: The number someone acts on. Narrowing it to those records is done in the page builder afterwards.
+          deps:
+            modules:
+              label: A module to count
+              why: The tile reads the records of one module. It never makes one — a tile pointing at a module that does not exist shows nothing.
+          fields:
+            moduleID:
+              label: Module
+              hint: Whose records the tile reads.
+            label:
+              label: Tile label
+              placeholder: What the number is
+              hint: Written with the number. A tile without one reads “Unnamed metric”.
+            op:
+              label: What it works out
+              hint: Anything but a count reads a number field of the module.
+              options:
+                count: How many records there are
+                sum: The total of a number field
+                avg: The average of a number field
+                min: The smallest value of a number field
+                max: The largest value of a number field
+            field:
+              label: Number field
+              placeholder: Pick a number field
+              hint: Only the module's number fields can be added up.
+          defaultLabel: Total {module}
+          switches:
+            compare:
+              label: Show a comparison
+              note: Against the previous month, so the number means something on its own.
+          problems:
+            label: Give the tile a label.
+            field: Pick the number field it works out.
+            noNumbers: '{module} has no number field to work this out from. Count its records instead, or add a number field in Build › Data Layer.'
+          summary: '“{label}” — {what}'
+          counts: how many {module} records there are
+          aggregates: '{operation} of {field} across {module}'
+          ops:
+            sum: the total
+            avg: the average
+            min: the smallest value
+            max: the largest value
+        Progress:
+          says: How far along something is against its limit.
+          purpose: A bar showing how many records a module holds against a fixed ceiling.
+          intents:
+            allowance:
+              label: Usage against an allowance
+              note: How much of a quota is gone.
+            target:
+              label: Progress towards a target
+              note: Where things stand against the goal.
+            threshold:
+              label: A threshold people need warning about
+              note: The point where the bar changes colour matters more than the bar.
+          deps:
+            modules:
+              label: A module to count
+              why: The bar's value is how many records the module holds. It never makes one.
+          fields:
+            moduleID:
+              label: Module counted
+              hint: The bar shows how many records this module holds.
+            title:
+              label: Panel title
+              placeholder: What the bar measures
+              hint: Shown above the bar.
+            max:
+              label: Ceiling
+              placeholder: A number
+              hint: The count at which the bar is full.
+            warn:
+              label: Warn from
+              placeholder: A number
+          defaultTitle: '{module} against its ceiling'
+          switches:
+            threshold:
+              label: Mark a warning threshold
+              note: From this count on, the bar turns to the warning colour — the point at which someone should act. It starts at 80% of the ceiling.
+            relative:
+              label: Show the percentage
+              note: The share of the ceiling, as well as the count itself.
+          problems:
+            max: The ceiling has to be a number above zero.
+            warn: The warning has to be a number.
+          summary: '{module} records counted against {max}{warn}'
+          warnsAt: ', warning from {value}'
+        RecordList:
+          says: The table people scan, search and sort to find the one they need.
+          purpose: Every record of a module as a table, with search, sorting and paging.
+          intents:
+            working:
+              label: The main working list
+              note: Where people start their day.
+            queue:
+              label: A filtered queue
+              note: Only the records someone has to act on. The filter itself is set in the page builder afterwards.
+            register:
+              label: A read-only register
+              note: Sight of the data without the ability to add to it.
+          deps:
+            modules:
+              label: A module to list
+              why: The table reads the records of one module.
+            detailPage:
+              label: A record page to open rows in
+              why: Rows open in the module's record page. A list without one shows records nobody can open. A module has at most one record page.
+          fields:
+            moduleID:
+              label: Module
+              hint: Whose records the table lists.
+            perPage:
+              label: Rows per page
+              hint: How many rows show before the next page.
+              options:
+                '5': 5 rows
+                '10': 10 rows
+                '25': 25 rows
+                '50': 50 rows
+            title:
+              label: Table title
+              placeholder: What the table is called
+              hint: Shown above the table.
+          defaultTitle: All {module}
+          switches:
+            create:
+              label: Allow new records
+              note: Shows the Add button — otherwise nobody can create one from here.
+            importexport:
+              label: Show import and export
+              note: Export is also how data leaves the application, so decide it deliberately.
+            open:
+              label: Rows open the record page
+              note: A click on a row opens it — the pairing that makes the module usable.
+          summary: '{module} · {perPage} rows a page · {title}'
+        Record:
+          says: The screen someone lands on when they open a row — every detail, and where they change it.
+          purpose: 'The form for one record: view it, edit it, create one.'
+          intents:
+            detail:
+              label: The detail half of a list and its record page
+              note: Where a row from the list opens.
+            create:
+              label: Create a new record
+              note: The same form, empty.
+            readOnly:
+              label: Read-only inspection
+              note: Everything visible, nothing editable in place.
+          deps:
+            pageModule:
+              label: A module set on the page
+              why: The form reads its module from the page it is on, not from its own options. Only a record page has one, and it is fixed when the page is made.
+          fields:
+            title:
+              label: Block title
+              placeholder: What the form is called
+              hint: Shown above the form.
+            mode:
+              label: Fields shown
+              hint: Every field is what a record page usually wants — fields added to the module later then show too.
+              options:
+                all: Every field of the module
+                subset: The fields picked here
+            fields:
+              label: Fields
+              placeholder: Pick the fields
+              hint: Shown in the module's order.
+          switches:
+            inline:
+              label: Allow editing in place
+              note: A field is changed where it is shown, rather than through a separate edit screen.
+          problems:
+            fields: Pick at least one field, or show them all.
+          summaryAll: Every field of {module}
+          summarySubset: '{fields} of {module}'
+        RecordRevisions:
+          says: Who changed what, and when.
+          purpose: The history of the record on screen — every change, field by field.
+          intents:
+            who:
+              label: Who changed what, and when
+              note: The ordinary audit question.
+            evidence:
+              label: Evidence for a decision record
+              note: What the record looked like at the time.
+            explain:
+              label: Explaining an outcome to the person affected
+              note: The trail behind a decision.
+          deps:
+            pageModule:
+              label: A module set on the page
+              why: Like the record form, the history reads the module of the page it is on. Only a record page has one.
+            revisions:
+              label: Record revisions switched on
+              why: A module keeps the history of its records only with revisions switched on — without them this block has nothing to show, however it is set up. Changes made before they are switched on are not recorded.
+          fields:
+            title:
+              label: Block title
+              placeholder: What the history is called
+              hint: Shown above the list of changes.
+            displayedFields:
+              label: Fields tracked
+              placeholder: Every field
+              hint: The fields worth a trail. Leave it empty to show changes to every field.
+          defaultTitle: Changes to {module}
+          switches:
+            newest:
+              label: Newest change first
+              note: What happened last is usually the question.
+            preload:
+              label: Load the history with the page
+              note: Off means people press a button before anything shows.
+          summaryAll: Changes to every field of {module}
+          summarySome: Changes to {fields} of {module}
   agents:
     new: New agent
     agent: Agent
@@ -1582,7 +2036,9 @@ console:
       page: Page
       palette: What you can put on a screen
       paletteCount: '{count} to choose from'
-      paletteNote: Putting a part on a screen from here comes next. For now, open the page in the page builder to add one.
+      paletteNote: Parts are put on a screen in the page builder — open the page there to add one.
+      paletteNoteCopilot: A part marked with a sparkle opens its co-pilot for the page picked, which sets it up and puts it on the page. The others are added in the page builder for now.
+      addWithCopilot: Set up a {kind} on {page} with the co-pilot
       openBuilder: Open in the page builder
       toScale: The screen, to scale
       rowsDeep: '0 rows deep | 1 row deep | {count} rows deep'

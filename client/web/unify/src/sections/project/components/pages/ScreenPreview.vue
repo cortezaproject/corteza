@@ -25,14 +25,18 @@
         :data-test-id="`pgb-cell-${c.blockID}`"
         :data-kind="c.kind"
         :data-xywh="[c.x, c.y, c.w, c.h].join(',')"
+        :data-lit="highlight ? String(lit(c)) : undefined"
       >
         <div
           class="w-full h-full rounded-md border px-2 py-1.5 overflow-hidden flex flex-col gap-0.5"
-          :class="[hue(spec(c.kind).hue).bg, hue(spec(c.kind).hue).border]"
+          :class="[
+            lit(c) ? [hue(spec(c.kind).hue).bg, hue(spec(c.kind).hue).border] : MUTED,
+            highlight && lit(c) ? LIT : '',
+          ]"
         >
           <span
             class="flex items-center gap-1.5 text-xs font-bold"
-            :class="hue(spec(c.kind).hue).text"
+            :class="lit(c) ? hue(spec(c.kind).hue).text : 'text-muted-color'"
             data-test-id="pgb-cell-label"
           >
             <i :class="spec(c.kind).icon" class="text-xs" />
@@ -61,11 +65,18 @@ import { useI18n } from 'vue-i18n'
 import { blockSpec, previewGeometry } from '../../config/pages'
 
 // A page's primary layout drawn to scale on the 48-column grid: one tile
-// per placed block, named by its kind, with its title and width.
+// per placed block, named by its kind, with its title and width. With
+// `highlight`, only that block is in colour.
 const props = defineProps({
   // [{ blockID, kind, title, x, y, w, h }]
   placed: { type: Array, required: true },
+  highlight: { type: String, default: '' },
 })
+
+const MUTED = 'bg-emphasis border-surface'
+const LIT = ['ring-2 ring-inset', hue('purple').ring].join(' ')
+
+const lit = c => !props.highlight || c.blockID === props.highlight
 
 const { t } = useI18n()
 

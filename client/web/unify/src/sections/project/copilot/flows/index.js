@@ -1,6 +1,7 @@
 import { STAGES } from '../../config/stages'
 import { setupNeighbours } from '../shell'
 import agents from './agents'
+import { BLOCK_FLOWS } from './blocks'
 import chatbots from './chatbots'
 import dataLayer from './dataLayer'
 import pages from './pages'
@@ -13,9 +14,10 @@ import roles from './roles'
 // runs, in order), `rebase` (the draft after a partial apply, given what
 // went through), `afterApply` (what follows a full apply), the label of its
 // last step's button and the message shown once applied — a key, or a
-// function of the draft and the apply context.
+// function of the draft and the apply context. A `label` names the flow in
+// the co-pilot's header in place of its section.
 export const FLOWS = Object.fromEntries(
-  [roles, dataLayer, agents, chatbots, pages].map(f => [f.key, f]),
+  [roles, dataLayer, agents, chatbots, pages, ...BLOCK_FLOWS].map(f => [f.key, f]),
 )
 
 export const flowByKey = key => FLOWS[key] || null

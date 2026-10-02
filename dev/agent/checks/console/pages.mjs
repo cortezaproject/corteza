@@ -605,7 +605,21 @@ drive('the builder previews the dashboard and a list to scale', async page => {
     (await count(page, '[data-test-id^="pgb-block-"]')) === 18 &&
       (await count(page, tid('pgb-block-SocialFeed'))) === 0,
   )
-  check('palette is read only', (await count(page, `${tid('pgb-palette')} button`)) === 0)
+  check(
+    'on a draft, the seven kinds with a co-pilot are buttons, the rest are not',
+    JSON.stringify(
+      await page.raw.evaluate(() =>
+        [...document.querySelectorAll('[data-test-id="pgb-palette"] button')].map(b =>
+          b.getAttribute('data-test-id'),
+        ),
+      ),
+    ) ===
+      JSON.stringify(
+        ['Content', 'IFrame', 'Metric', 'Progress', 'Record', 'RecordList', 'RecordRevisions'].map(
+          k => `pgb-block-${k}`,
+        ),
+      ),
+  )
   await shot(page, '30-builder-dashboard')
   await page.click(tid(`pgb-page-${state().list}`), { settle: 0 })
   await textIs(page, tid('pgb-title'), 'Assessment')
@@ -805,4 +819,9 @@ drive('a published version shows the tree and the builder with no write controls
   await page.click(tid('section-sub-builder'), { until: tid('pgb-title') })
   check('builder still previews', (await count(page, '[data-test-id^="pgb-cell-"][data-kind]')) > 0)
   check('no Start with the page map', (await count(page, tid('pgb-start'))) === 0)
+  check(
+    'the palette opens no co-pilot',
+    (await count(page, `${tid('pgb-palette')} button`)) === 0 &&
+      (await count(page, `${tid('pgb-palette')} [data-test-id^="pgb-block-"]`)) === 18,
+  )
 })

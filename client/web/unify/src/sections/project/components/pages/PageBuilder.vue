@@ -64,18 +64,40 @@
         </span>
       </div>
       <p class="text-xs text-muted-color" data-test-id="pgb-palette-note">
-        {{ $t(`${BASE}.paletteNote`) }}
+        {{ $t(`${BASE}.${blocksOffered && selected ? 'paletteNoteCopilot' : 'paletteNote'}`) }}
       </p>
       <div class="grid grid-cols-3 gap-2" data-test-id="pgb-palette">
-        <div
-          v-for="b in BLOCKS"
-          :key="b.kind"
-          class="flex flex-col items-center gap-2 px-2 py-3 rounded-lg border border-surface bg-surface"
-          :data-test-id="`pgb-block-${b.kind}`"
-        >
-          <i :class="[b.icon, hue(b.hue).text]" class="text-lg" />
-          <span class="text-xs font-semibold text-color text-center break-all">{{ b.kind }}</span>
-        </div>
+        <template v-for="b in BLOCKS" :key="b.kind">
+          <button
+            v-if="actionable(b.kind)"
+            v-tooltip.bottom="
+              $t(`${BASE}.addWithCopilot`, { kind: b.kind, page: selected.page.title })
+            "
+            type="button"
+            class="relative flex flex-col items-center gap-2 px-2 py-3 rounded-lg border border-surface bg-surface hover:bg-emphasis transition-colors"
+            :aria-label="$t(`${BASE}.addWithCopilot`, { kind: b.kind, page: selected.page.title })"
+            :data-test-id="`pgb-block-${b.kind}`"
+            data-actionable="true"
+            @click="$emit('block', b.kind, selected.page)"
+          >
+            <span
+              class="absolute top-1 right-1 w-5 h-5 rounded grid place-items-center"
+              :class="COPILOT_TILE"
+            >
+              <i class="pi pi-sparkles text-xs" />
+            </span>
+            <i :class="[b.icon, hue(b.hue).text]" class="text-lg" />
+            <span class="text-xs font-semibold text-color text-center break-all">{{ b.kind }}</span>
+          </button>
+          <div
+            v-else
+            class="flex flex-col items-center gap-2 px-2 py-3 rounded-lg border border-surface bg-surface"
+            :data-test-id="`pgb-block-${b.kind}`"
+          >
+            <i :class="[b.icon, hue(b.hue).text]" class="text-lg" />
+            <span class="text-xs font-semibold text-color text-center break-all">{{ b.kind }}</span>
+          </div>
+        </template>
       </div>
     </aside>
 
@@ -103,6 +125,7 @@
         </header>
 
         <div class="flex-1 min-h-0 px-5 pb-5 flex flex-col gap-2">
+          <CopilotBanner v-if="bannerFlow" class="mb-2" :flow="bannerFlow" :project="project" />
           <div class="flex items-center gap-2.5">
             <span class="text-xs font-bold uppercase tracking-wider text-muted-color">
               {{ $t(`${BASE}.toScale`) }}
@@ -156,13 +179,19 @@ import { hue } from '@planetcrust/human-vue'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { BLOCKS, builderEntries, rowsDeep } from '../../config/pages'
+import CopilotBanner from '../../copilot/CopilotBanner.vue'
+import { BLOCK_FLOWS, blockFlowFor } from '../../copilot/flows/blocks'
+import { useConsoleStore } from '../../stores/console'
+import { useCopilotStore } from '../../stores/copilot'
 import ScreenPreview from './ScreenPreview.vue'
 
-// Build › Pages › Page builder, read only: every page with what it is, and
-// the one picked drawn to scale from its primary layout. The blocks a
-// screen can hold are listed; putting one on a page happens in Human's page
-// builder, which a page opens in a new tab.
+// Build › Pages › Page builder: every page with what it is, and the one
+// picked drawn to scale from its primary layout. The blocks a screen can
+// hold are listed; on a draft, a kind with a co-pilot opens it for the page
+// picked, and the rest are put on a page in Human's page builder, which a
+// page opens in a new tab.
 const props = defineProps({
+  project: { type: Object, required: true },
   pages: { type: Array, required: true },
   layouts: { type: Array, required: true },
   modules: { type: Array, required: true },
@@ -171,9 +200,11 @@ const props = defineProps({
   editable: { type: Boolean, default: false },
   // Whether the page map co-pilot is offered here.
   offered: { type: Boolean, default: false },
+  // Whether the block co-pilots are offered here.
+  blocksOffered: { type: Boolean, default: false },
 })
 
-defineEmits(['start', 'open'])
+defineEmits(['start', 'open', 'block'])
 
 const BASE = 'project.console.pages.builder'
 
@@ -198,6 +229,21 @@ const selected = computed(
 )
 
 const isSelected = e => selected.value === e
+
+const actionable = kind => props.blocksOffered && !!selected.value && !!blockFlowFor(kind)
+
+const copilot = useCopilotStore()
+const consoleStore = useConsoleStore()
+
+// The block co-pilot whose banner is up for this project, if any.
+const bannerFlow = computed(() => {
+  const b = copilot.banner
+  return b &&
+    BLOCK_FLOWS.some(f => f.key === b.key) &&
+    copilot.bannerFor(consoleStore.rootOf(props.project), b.key)
+    ? b.key
+    : ''
+})
 
 const rows = computed(() => rowsDeep(selected.value?.placed || []))
 

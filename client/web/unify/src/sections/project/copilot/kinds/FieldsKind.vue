@@ -45,6 +45,22 @@
             data-test-id="copilot-field-select"
             @update:model-value="change(f, $event)"
           />
+          <MultiSelect
+            v-else-if="f.type === 'multiselect'"
+            :model-value="f.value"
+            :options="f.options"
+            option-label="label"
+            option-value="value"
+            :placeholder="f.placeholder"
+            :input-id="inputId(f)"
+            :invalid="!!f.error"
+            display="chip"
+            size="small"
+            fluid
+            class="w-full"
+            data-test-id="copilot-field-multiselect"
+            @update:model-value="change(f, $event)"
+          />
           <TagInput
             v-else-if="f.type === 'tags'"
             :model-value="f.value"
@@ -99,7 +115,8 @@ import TagInput from '../../components/shared/TagInput.vue'
 import ModelField from './ModelField.vue'
 
 // Step kind `fields`: labelled inputs on a three-column grid, each a `text`,
-// `textarea`, `select` (options may be `disabled`), `tags` (free entries),
+// `textarea`, `select` (options may be `disabled`), `multiselect` (several of
+// the options), `tags` (free entries),
 // `user` (a person found by search; picking one also hands on their name) or
 // `model` (an LLM provider's model, given `providerID`), with a hint and an
 // optional error under it; a `wide` field takes the whole row. Notes follow

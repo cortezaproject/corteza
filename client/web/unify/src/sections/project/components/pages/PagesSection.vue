@@ -7,6 +7,7 @@
 
   <PageBuilder
     v-else-if="sub === 'builder'"
+    :project="project"
     :pages="pages"
     :layouts="layouts"
     :modules="modules"
@@ -14,8 +15,10 @@
     :failed="failed"
     :editable="editable"
     :offered="copilotOffered"
+    :blocks-offered="blocksOffered"
     @start="startMap"
     @open="openBuilder"
+    @block="openBlock"
   />
 
   <div v-else class="p-5 flex flex-col gap-4" data-test-id="pg-tree">
@@ -103,6 +106,7 @@ import {
 import CopilotBanner from '../../copilot/CopilotBanner.vue'
 import CopilotLauncher from '../../copilot/CopilotLauncher.vue'
 import { flowByKey } from '../../copilot/flows'
+import { blockFlowFor } from '../../copilot/flows/blocks'
 import { useConsoleStore } from '../../stores/console'
 import { useCopilotStore } from '../../stores/copilot'
 import SectionLead from '../shared/SectionLead.vue'
@@ -113,9 +117,10 @@ import PageTreeRow from './PageTreeRow.vue'
 // tree or the Page builder preview (`sub`). The tree shows each page with
 // whether it is in the menu and, for a record page, its module; a title
 // opens Human's page builder in a new tab. On the draft, New page adds a
-// hidden "Page N", Visible/Hidden shows or hides a page, and the co-pilot
-// (flow 6.1) maps the application's pages; everything is read again after
-// each co-pilot apply.
+// hidden "Page N", Visible/Hidden shows or hides a page, the co-pilot
+// (flow 6.1) maps the application's pages, and a block of the builder's
+// palette opens its own co-pilot for the page picked; everything is read
+// again after each co-pilot apply.
 const props = defineProps({
   project: { type: Object, required: true },
   editable: { type: Boolean, default: false },
@@ -254,19 +259,35 @@ const openBuilder = page => {
   window.open(href, '_blank')
 }
 
-// From the empty builder: the Page tree, with the page map co-pilot open.
-const startMap = async () => {
-  emit('select-sub', 'tree')
+const openFlow = async (key, extra = {}) => {
   try {
-    await copilot.open(FLOW, consoleStore.rootOf(props.project), {
+    await copilot.open(key, consoleStore.rootOf(props.project), {
       project: props.project,
       consoleStore,
       composeAPI: $ComposeAPI,
       systemAPI: $SystemAPI,
       automationAPI: $AutomationAPI,
+      ...extra,
     })
   } catch (err) {
     $toast?.toastErrorHandler(t('project.console.copilot.openFailed'))(err)
   }
+}
+
+// From the empty builder: the Page tree, with the page map co-pilot open.
+const startMap = () => {
+  emit('select-sub', 'tree')
+  return openFlow(FLOW)
+}
+
+// Whether the palette's blocks open their co-pilots: any one is offered here.
+const blocksOffered = computed(
+  () => !!blockFlowFor('Content')?.available({ project: props.project, editable: props.editable }),
+)
+
+// A palette block: its co-pilot, for `page`.
+const openBlock = (kind, page) => {
+  const f = blockFlowFor(kind)
+  if (f) return openFlow(f.key, { pageID: String(page.pageID) })
 }
 </script>
