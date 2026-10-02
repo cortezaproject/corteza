@@ -24,6 +24,7 @@ endpoints:
         parameters:
           get:
             - { name: workflowID, type: '[]string', title: 'Filter by workflow ID' }
+            - { name: projectID, type: 'uint64', title: 'Filter by project ID' }
             - { name: query, type: 'string', title: 'Filter workflows' }
             - {
                 name: deleted,
@@ -57,6 +58,7 @@ endpoints:
         parameters:
           post:
             - { name: handle, type: string, title: 'Workflow name' }
+            - { name: projectID, type: uint64, title: 'Project this workflow belongs to' }
             - {
                 name: labels,
                 type: 'map[string]labelTypes.LabelValue',
@@ -210,6 +212,7 @@ endpoints:
         parameters:
           get:
             - { name: triggerID, type: '[]string', title: 'Filter by trigger ID' }
+            - { name: projectID, type: 'uint64', title: 'Filter by project ID' }
             - { name: workflowID, type: '[]string', title: 'Filter by workflow ID' }
             - {
                 name: deleted,

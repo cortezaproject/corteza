@@ -318,6 +318,7 @@ type (
 		TruncateAutomationWorkflows(ctx context.Context) error
 		LookupAutomationWorkflowByID(ctx context.Context, id uint64) (*automationType.Workflow, error)
 		LookupAutomationWorkflowByHandle(ctx context.Context, handle string) (*automationType.Workflow, error)
+		LookupAutomationWorkflowByProjectIDHandle(ctx context.Context, projectID uint64, handle string) (*automationType.Workflow, error)
 	}
 
 	Chatbots interface {
@@ -2093,6 +2094,15 @@ func LookupAutomationWorkflowByID(ctx context.Context, s AutomationWorkflows, id
 // This function is auto-generated
 func LookupAutomationWorkflowByHandle(ctx context.Context, s AutomationWorkflows, handle string) (*automationType.Workflow, error) {
 	return s.LookupAutomationWorkflowByHandle(ctx, handle)
+}
+
+// LookupAutomationWorkflowByProjectIDHandle searches for workflow by project and handle
+//
+// It returns only valid workflows
+//
+// This function is auto-generated
+func LookupAutomationWorkflowByProjectIDHandle(ctx context.Context, s AutomationWorkflows, projectID uint64, handle string) (*automationType.Workflow, error) {
+	return s.LookupAutomationWorkflowByProjectIDHandle(ctx, projectID, handle)
 }
 
 // SearchChatbots returns all matching Chatbots from store

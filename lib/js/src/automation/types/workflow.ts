@@ -28,6 +28,7 @@ interface PartialWorkflow extends Partial<
 
 export class Workflow {
   public workflowID = NoID
+  public projectID = NoID
   public handle = ''
   public enabled = false
   public trace = false
@@ -67,7 +68,7 @@ export class Workflow {
   }
 
   apply(w?: PartialWorkflow): void {
-    Apply(this, w, HumanID, 'workflowID')
+    Apply(this, w, HumanID, 'workflowID', 'projectID')
     Apply(this, w, String, 'handle')
 
     Apply(this, w, Boolean, 'enabled', 'trace')

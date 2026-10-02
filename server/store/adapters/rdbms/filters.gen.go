@@ -687,6 +687,10 @@ func AutomationTriggerFilter(d drivers.Dialect, f automationType.TriggerFilter) 
 		ee = append(ee, goqu.C("id").In(f.TriggerID))
 	}
 
+	if f.ProjectID > 0 {
+		ee = append(ee, goqu.C("rel_project").Eq(f.ProjectID))
+	}
+
 	if len(f.WorkflowID) > 0 {
 		ee = append(ee, goqu.C("rel_workflow").In(f.WorkflowID))
 	}
@@ -725,6 +729,10 @@ func AutomationWorkflowFilter(d drivers.Dialect, f automationType.WorkflowFilter
 
 	if ss := trimStringSlice(f.WorkflowID); len(ss) > 0 {
 		ee = append(ee, goqu.C("id").In(ss))
+	}
+
+	if f.ProjectID > 0 {
+		ee = append(ee, goqu.C("rel_project").Eq(f.ProjectID))
 	}
 
 	if val := strings.TrimSpace(f.Handle); len(val) > 0 {

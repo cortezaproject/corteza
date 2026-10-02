@@ -44,6 +44,11 @@ type (
 		// Filter by trigger ID
 		TriggerID []string
 
+		// ProjectID GET parameter
+		//
+		// Filter by project ID
+		ProjectID uint64 `json:",string"`
+
 		// WorkflowID GET parameter
 		//
 		// Filter by workflow ID
@@ -240,6 +245,7 @@ func NewTriggerList() *TriggerList {
 func (r TriggerList) Auditable() map[string]interface{} {
 	return map[string]interface{}{
 		"triggerID":    r.TriggerID,
+		"projectID":    r.ProjectID,
 		"workflowID":   r.WorkflowID,
 		"deleted":      r.Deleted,
 		"disabled":     r.Disabled,
@@ -256,6 +262,11 @@ func (r TriggerList) Auditable() map[string]interface{} {
 // Auditable returns all auditable/loggable parameters
 func (r TriggerList) GetTriggerID() []string {
 	return r.TriggerID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r TriggerList) GetProjectID() uint64 {
+	return r.ProjectID
 }
 
 // Auditable returns all auditable/loggable parameters
@@ -322,6 +333,12 @@ func (r *TriggerList) Fill(req *http.Request) (err error) {
 			}
 		} else if val, ok := tmp["triggerID"]; ok {
 			r.TriggerID, err = val, nil
+			if err != nil {
+				return err
+			}
+		}
+		if val, ok := tmp["projectID"]; ok && len(val) > 0 {
+			r.ProjectID, err = payload.ParseUint64(val[0]), nil
 			if err != nil {
 				return err
 			}

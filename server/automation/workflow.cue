@@ -231,7 +231,7 @@ workflow: {
 		}
 
 		query: ["handle", "name"]
-		byValue: ["workflow_id", "handle"]
+		byValue: ["workflow_id", "project_id", "handle"]
 		byNilState: ["deleted"]
 		byFalseState: ["disabled"]
 	}
@@ -296,11 +296,22 @@ workflow: {
 						It returns workflow even if deleted
 						"""
 				}, {
+					// Global: resolves a bare handle with no project in hand (envoy).
 					fields: ["handle"]
+					nullConstraint: ["deleted_at"]
+					description: """
+						searches for workflow by their handle
+
+						It returns only valid workflows
+						"""
+				}, {
+					// A handle is unique within a project; a revision's draft holds
+					// copies of its parent's workflows under the same handles.
+					fields: ["project_id", "handle"]
 					nullConstraint: ["deleted_at"]
 					constraintCheck: true
 					description: """
-						searches for workflow by their handle
+						searches for workflow by project and handle
 
 						It returns only valid workflows
 						"""

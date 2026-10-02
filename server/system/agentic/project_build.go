@@ -27,7 +27,8 @@ import (
 //
 //   - a compose resource belongs to the project through its namespace, so the
 //     project's namespace is passed as the source's `namespace`;
-//   - an agent, chatbot, role or TAQ carries a ProjectID column, so the project
+//   - an agent, chatbot, role, TAQ, workflow or trigger carries a ProjectID
+//     column, so the project
 //     travels on the context (projectlink) for the source handler to stamp on
 //     what it creates and to narrow a listing by, and every reference argument
 //     is resolved inside the project and handed on as an ID.
@@ -58,9 +59,11 @@ type buildSource struct {
 }
 
 // buildKind groups the sources of one resource. resolve is nil for a compose
-// kind, which is confined by its namespace alone.
+// kind, which is confined by its namespace alone; byRef resolves the reference
+// arguments that name a resource of another kind.
 type buildKind struct {
 	resolve buildRef
+	byRef   map[string]buildRef
 	sources []buildSource
 }
 
@@ -74,9 +77,8 @@ func runSrc(name string, refs ...string) buildSource {
 //
 // Left out: compose_namespace_* (the project owns its namespace),
 // compose_page_block_schema (takes no namespace; the project group lists it
-// as it is), workflows and their triggers (WorkflowFilter and TriggerFilter
-// carry no ProjectID, so a project's workflows cannot be listed), and
-// permissions (a rule's resource can name anything on the instance).
+// as it is), and permissions (a rule's resource can name anything on the
+// instance).
 var projectBuildKinds = []buildKind{
 	{sources: []buildSource{
 		src("compose_module_lookup"), src("compose_module_create"), src("compose_module_update"),
@@ -123,6 +125,16 @@ var projectBuildKinds = []buildKind{
 		runSrc("automation_taq_exec", "taq"), src("automation_taq_executions", "taq"),
 		src("automation_taq_execution_trace", "taq"),
 	}},
+	{resolve: workflowInProject, sources: []buildSource{
+		src("automation_workflow_lookup", "workflow"), src("automation_workflow_create"),
+		src("automation_workflow_update", "workflow"), src("automation_workflow_delete", "workflow"),
+		src("automation_workflow_undelete", "workflowID"), runSrc("automation_workflow_exec", "workflow"),
+	}},
+	{resolve: triggerInProject, byRef: map[string]buildRef{"workflow": workflowInProject}, sources: []buildSource{
+		src("automation_trigger_lookup", "triggerID", "workflow"), src("automation_trigger_create", "workflow"),
+		src("automation_trigger_update", "triggerID", "workflow"), src("automation_trigger_delete", "triggerID"),
+		src("automation_trigger_undelete", "triggerID"),
+	}},
 }
 
 const (
@@ -147,7 +159,7 @@ func ProjectBuildHandler(reg toolRegistrar, agents projectBuildAgents) {
 				panic(fmt.Sprintf("mcp: project build source %q is not registered", s.name))
 			}
 			tool := projectBuildTool(c.tool, k.resolve != nil)
-			reg.RegisterTool(tool, c.title, projectBuildHandler(tool, c, s, k.resolve), c.opts...)
+			reg.RegisterTool(tool, c.title, projectBuildHandler(tool, c, s, k), c.opts...)
 			policy.RegisterProjectVariant(tool.Name, s.name)
 			skills.AliasTool(tool.Name, s.name)
 		}
@@ -164,6 +176,8 @@ func buildSources(reg toolRegistrar, agents projectBuildAgents) *buildCapture {
 	cmpAgentic.ChartHandler(sources)
 	cmpAgentic.RecordHandler(sources)
 	autoAgentic.TAQHandler(sources)
+	autoAgentic.WorkflowHandler(sources)
+	autoAgentic.TriggerHandler(sources)
 	AgentHandler(sources)
 	ChatbotHandler(sources)
 	RoleHandler(sources)
@@ -263,7 +277,7 @@ var summaryAbbreviations = map[string]bool{
 
 // projectBuildHandler loads the project, confines the call to it and hands it
 // to the source handler.
-func projectBuildHandler(tool mcp.Tool, c capturedTool, s buildSource, resolve buildRef) server.ToolHandlerFunc {
+func projectBuildHandler(tool mcp.Tool, c capturedTool, s buildSource, k buildKind) server.ToolHandlerFunc {
 	write := hmcp.RiskOf(tool) != hmcp.RiskRead
 	_, byNamespace := c.tool.InputSchema.Properties["namespace"]
 	nsRequired := slices.Contains(c.tool.InputSchema.Required, "namespace")
@@ -321,6 +335,10 @@ func projectBuildHandler(tool mcp.Tool, c capturedTool, s buildSource, resolve b
 			if ref == "" {
 				continue
 			}
+			resolve := k.resolve
+			if r, ok := k.byRef[key]; ok {
+				resolve = r
+			}
 			id, err := resolve(ctx, p.ID, ref)
 			if err != nil {
 				return nil, err
@@ -328,7 +346,7 @@ func projectBuildHandler(tool mcp.Tool, c capturedTool, s buildSource, resolve b
 			fwd[key] = strconv.FormatUint(id, 10)
 		}
 
-		if resolve != nil && !s.run {
+		if k.resolve != nil && !s.run {
 			ctx = projectlink.With(ctx, p.ID)
 		}
 

@@ -11,6 +11,7 @@ import (
 	"github.com/crusttech/human/server/pkg/expr"
 	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/crusttech/human/server/pkg/mcpkit/toolkit"
+	"github.com/crusttech/human/server/system/agentic/projectlink"
 	"github.com/mark3labs/mcp-go/mcp"
 )
 
@@ -133,7 +134,8 @@ func (h *workflowHandler) create(ctx context.Context, req mcp.CallToolRequest) (
 	}
 
 	wf := &autoTypes.Workflow{
-		Handle: hdl,
+		ProjectID: projectlink.From(ctx),
+		Handle:    hdl,
 		Meta: &autoTypes.WorkflowMeta{
 			Name:        name,
 			Description: toolkit.Str(args, "description"),
@@ -360,8 +362,9 @@ func (h *workflowHandler) exec(ctx context.Context, req mcp.CallToolRequest) (*m
 // own kind of surprise.
 func (h *workflowHandler) search(ctx context.Context, query string, paging filter.Paging, includeDisabled bool) (autoTypes.WorkflowSet, autoTypes.WorkflowFilter, error) {
 	ff := autoTypes.WorkflowFilter{
-		Query:  query,
-		Paging: paging,
+		ProjectID: projectlink.From(ctx),
+		Query:     query,
+		Paging:    paging,
 	}
 
 	if includeDisabled {
@@ -403,8 +406,9 @@ func (h *workflowHandler) resolve(ctx context.Context, args map[string]any) (*au
 	// one-way door — nothing holding only the handle could reach it to enable
 	// it again.
 	set, _, err := autoService.DefaultWorkflow.Search(ctx, autoTypes.WorkflowFilter{
-		Handle:   ref,
-		Disabled: filter.StateInclusive,
+		ProjectID: projectlink.From(ctx),
+		Handle:    ref,
+		Disabled:  filter.StateInclusive,
 	})
 	if err != nil {
 		return nil, toolkit.Errf("workflow lookup", err)

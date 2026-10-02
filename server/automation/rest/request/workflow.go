@@ -44,6 +44,11 @@ type (
 		// Filter by workflow ID
 		WorkflowID []string
 
+		// ProjectID GET parameter
+		//
+		// Filter by project ID
+		ProjectID uint64 `json:",string"`
+
 		// Query GET parameter
 		//
 		// Filter workflows
@@ -95,6 +100,11 @@ type (
 		//
 		// Workflow name
 		Handle string
+
+		// ProjectID POST parameter
+		//
+		// Project this workflow belongs to
+		ProjectID uint64 `json:",string"`
 
 		// Labels POST parameter
 		//
@@ -294,6 +304,7 @@ func NewWorkflowList() *WorkflowList {
 func (r WorkflowList) Auditable() map[string]interface{} {
 	return map[string]interface{}{
 		"workflowID":  r.WorkflowID,
+		"projectID":   r.ProjectID,
 		"query":       r.Query,
 		"deleted":     r.Deleted,
 		"disabled":    r.Disabled,
@@ -309,6 +320,11 @@ func (r WorkflowList) Auditable() map[string]interface{} {
 // Auditable returns all auditable/loggable parameters
 func (r WorkflowList) GetWorkflowID() []string {
 	return r.WorkflowID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r WorkflowList) GetProjectID() uint64 {
+	return r.ProjectID
 }
 
 // Auditable returns all auditable/loggable parameters
@@ -370,6 +386,12 @@ func (r *WorkflowList) Fill(req *http.Request) (err error) {
 			}
 		} else if val, ok := tmp["workflowID"]; ok {
 			r.WorkflowID, err = val, nil
+			if err != nil {
+				return err
+			}
+		}
+		if val, ok := tmp["projectID"]; ok && len(val) > 0 {
+			r.ProjectID, err = payload.ParseUint64(val[0]), nil
 			if err != nil {
 				return err
 			}
@@ -447,6 +469,7 @@ func NewWorkflowCreate() *WorkflowCreate {
 func (r WorkflowCreate) Auditable() map[string]interface{} {
 	return map[string]interface{}{
 		"handle":       r.Handle,
+		"projectID":    r.ProjectID,
 		"labels":       r.Labels,
 		"meta":         r.Meta,
 		"enabled":      r.Enabled,
@@ -463,6 +486,11 @@ func (r WorkflowCreate) Auditable() map[string]interface{} {
 // Auditable returns all auditable/loggable parameters
 func (r WorkflowCreate) GetHandle() string {
 	return r.Handle
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r WorkflowCreate) GetProjectID() uint64 {
+	return r.ProjectID
 }
 
 // Auditable returns all auditable/loggable parameters
@@ -538,6 +566,13 @@ func (r *WorkflowCreate) Fill(req *http.Request) (err error) {
 
 			if val, ok := req.MultipartForm.Value["handle"]; ok && len(val) > 0 {
 				r.Handle, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["projectID"]; ok && len(val) > 0 {
+				r.ProjectID, err = payload.ParseUint64(val[0]), nil
 				if err != nil {
 					return err
 				}
@@ -649,6 +684,13 @@ func (r *WorkflowCreate) Fill(req *http.Request) (err error) {
 
 		if val, ok := req.Form["handle"]; ok && len(val) > 0 {
 			r.Handle, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["projectID"]; ok && len(val) > 0 {
+			r.ProjectID, err = payload.ParseUint64(val[0]), nil
 			if err != nil {
 				return err
 			}

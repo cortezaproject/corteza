@@ -216,6 +216,7 @@ func (svc *project) CreateRevision(ctx context.Context, projectID uint64) (rev *
 	}
 
 	syncProjectTAQs(ctx, rev.ID)
+	syncProjectWorkflows(ctx, rev.ID)
 
 	return rev, nil
 }
@@ -604,8 +605,12 @@ func (svc *project) Publish(ctx context.Context, projectID uint64, req types.Pub
 			return e
 		}
 
-		// The draft's TAQs follow their namespace to the live slug.
+		// The draft's TAQs and workflow triggers follow their namespace to the
+		// live slug.
 		if e := retargetTAQNamespaceSlug(ctx, s, draft.ID, draftSlug, newNs.Slug); e != nil {
+			return e
+		}
+		if e := retargetWorkflowNamespaceSlug(ctx, s, draft.ID, draftSlug, newNs.Slug); e != nil {
 			return e
 		}
 
@@ -634,6 +639,7 @@ func (svc *project) Publish(ctx context.Context, projectID uint64, req types.Pub
 	}
 
 	syncProjectTAQs(ctx, parent.ID, draft.ID)
+	syncProjectWorkflows(ctx, parent.ID, draft.ID)
 
 	return draft, nil
 }

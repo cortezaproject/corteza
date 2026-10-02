@@ -192,9 +192,14 @@ func TestCreateRevision_AgentReferencesFollowTheDraft(t *testing.T) {
 		cp.Access.TAQs,
 	)
 
-	// Workflows are still not copied by this pass, so a parent-owned one is
-	// dropped rather than left pointing at the live revision's logic.
-	require.Equal(t, []types.AgentAccessWorkflow{{ID: sharedWf.ID}}, cp.Access.Workflows)
+	// The parent's own workflow is copied too; the binding follows the copy.
+	draftWf, err := store.LookupAutomationWorkflowByProjectIDHandle(ctx, s, rev.ID, ownedWf.Handle)
+	require.NoError(t, err)
+	require.NotEqual(t, ownedWf.ID, draftWf.ID)
+	require.Equal(t,
+		[]types.AgentAccessWorkflow{{ID: draftWf.ID}, {ID: sharedWf.ID}},
+		cp.Access.Workflows,
+	)
 
 	require.NoError(t, label.Load(ctx, s, cp))
 	require.Equal(t, map[string]labelTypes.LabelValue{"tier": {Val: "gold"}}, cp.Labels)

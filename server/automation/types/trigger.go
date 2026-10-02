@@ -8,6 +8,7 @@ import (
 type (
 	TriggerFilter struct {
 		TriggerID  []string `json:"triggerID"`
+		ProjectID  uint64   `json:"projectID,string,omitempty"`
 		WorkflowID []string `json:"workflowID"`
 
 		EventType    string `json:"eventType"`

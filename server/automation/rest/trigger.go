@@ -39,6 +39,7 @@ func (ctrl Trigger) makeFilter(ctx context.Context, r *request.TriggerList) (typ
 		err error
 		f   = types.TriggerFilter{
 			WorkflowID:   r.WorkflowID,
+			ProjectID:    r.ProjectID,
 			TriggerID:    r.TriggerID,
 			EventType:    r.EventType,
 			ResourceType: r.ResourceType,

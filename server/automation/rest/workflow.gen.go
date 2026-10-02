@@ -28,6 +28,7 @@ func (ctrl *Workflow) List(ctx context.Context, r *request.WorkflowList) (interf
 func (ctrl *Workflow) Create(ctx context.Context, r *request.WorkflowCreate) (interface{}, error) {
 	res := &types.Workflow{
 		Handle:       r.Handle,
+		ProjectID:    r.ProjectID,
 		Labels:       r.Labels,
 		Enabled:      r.Enabled,
 		Trace:        r.Trace,

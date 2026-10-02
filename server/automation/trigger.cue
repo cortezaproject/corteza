@@ -146,7 +146,7 @@ trigger: {
 			resource_type: { goType: "string" }
 		}
 
-		byValue: ["trigger_id", "workflow_id", "event_type", "resource_type"]
+		byValue: ["trigger_id", "project_id", "workflow_id", "event_type", "resource_type"]
 		byNilState: ["deleted"]
 		byFalseState: ["disabled"]
 	}

@@ -34,3 +34,23 @@ describe('Workflow permission flags', () => {
     }
   })
 })
+
+describe('Workflow projectID', () => {
+  it('reads projectID from the payload and keeps it on a copy', () => {
+    const wf = new Workflow({
+      workflowID: '1',
+      projectID: '508584512737837057',
+      steps: [],
+      paths: [],
+      issues: [],
+      scope: {},
+    })
+
+    expect(wf.projectID).to.equal('508584512737837057')
+    expect(new Workflow(wf).projectID).to.equal('508584512737837057')
+  })
+
+  it('defaults to no project', () => {
+    expect(new Workflow().projectID).to.equal('0')
+  })
+})

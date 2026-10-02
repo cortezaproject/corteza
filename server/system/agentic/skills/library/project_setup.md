@@ -128,7 +128,7 @@ A framework cannot be deleted while a scenario names it, and its handle cannot c
 
 ### 5. Build
 
-Only now build, with the project tools: modules first (`system_project_module_create`), then automations (`system_project_taq_create`), agents and chatbots, then pages (a list page plus a record page per module), then roles. The `module_building`, `page_building`, `agent_building` and `taq_authoring` skills govern the content of each step — the field rules, block options and prompts are the same; only the tool is the project's. Workflows, connections and permissions have no project tool yet: tell the user they are set up in the console.
+Only now build, with the project tools: modules first (`system_project_module_create`), then automations (`system_project_taq_create`), agents and chatbots, then pages (a list page plus a record page per module), then roles. The `module_building`, `page_building`, `agent_building` and `taq_authoring` skills govern the content of each step — the field rules, block options and prompts are the same; only the tool is the project's. A classic workflow is built with `system_project_workflow_create` and fired by `system_project_trigger_create`. Connections and permissions have no project tool yet: tell the user they are set up in the console.
 
 ## Working style
 

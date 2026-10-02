@@ -16,7 +16,7 @@ import (
 
 type (
 	wfExecutor interface {
-		handleToID(string) uint64
+		handleToID(projectID uint64, handle string) uint64
 		Exec(ctx context.Context, workflowID uint64, p types.WorkflowExecParams) (*expr.Vars, uint64, types.Stacktrace, error)
 	}
 
@@ -647,7 +647,7 @@ func (svc workflowConverter) convExecWorkflowStep(wf *types.Workflow, s *types.W
 			return nil, err
 		} else {
 			if ap.string(argNameWorkflow, &workflowHandle) {
-				if workflowID = svc.graphs.handleToID(workflowHandle); workflowID == 0 {
+				if workflowID = svc.graphs.handleToID(wf.ProjectID, workflowHandle); workflowID == 0 {
 					return nil, errors.NotFound("workflow with handle %s not found", workflowHandle)
 				}
 			} else if !ap.uint64(argNameWorkflow, &workflowID) {

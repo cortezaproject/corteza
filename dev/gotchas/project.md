@@ -48,11 +48,11 @@ Rulings and non-obvious behaviour of projects: lifecycle, revisions and branch c
 ## Branch copy
 
 - `CreateRevision` clones the compose namespace (modules, pages, layouts, charts) through envoy. `project_revision_clone.go` copies the project-scoped system resources by hand, because envoy has no scope resolution or matchup outside compose.
-- Copy order is connections, TAQs, agents, chatbots, AI systems (with entries and FRIA scenarios), reviews, roles. TAQs are copied before agents, and their agent refs are repointed afterwards.
+- Copy order is connections, workflows (with triggers), TAQs, knowledge bases, agents, chatbots, AI systems (with entries and FRIA scenarios), reviews, roles. TAQs' agent refs are repointed after agents; workflows' step refs are remapped again after roles (agents, roles and exec-workflow targets are copied after them).
 - Every reference falls into one of three cases:
   - Copied with the revision: remapped through `projectCloneIDs`. Modules are matched by handle, because the compose clone returns no id map.
   - Shared (knowledge bases, LLM providers, users, service accounts): left untouched.
-  - Owned by the parent but not copied (classic workflows): dropped and logged.
+  - Owned by the parent with no copy (a module the namespace clone did not match): dropped and logged.
 - An agent access entry with an empty `ModuleIDs` covers every module in its namespace (`checkAllow`, `system/agentic/policy`). An entry whose modules all drop out must be removed whole.
 - A shallow struct copy of an agent shares slices with the live agent, so use `types.Agent.Clone()`.
 - A copied chatbot gets a fresh widget key, because a widget key is the public embed id.
@@ -61,7 +61,8 @@ Rulings and non-obvious behaviour of projects: lifecycle, revisions and branch c
 - The envoy namespace clone repoints compose refs (block module/chart/page/layout IDs, chart report modules, Record field `moduleID`) only because `toEnvoyRefs` keys each ref by its `resourceref.Ref.Path`, which the resource's `SetValue` must understand. A ref with no `Path` is a dependency only and is copied verbatim.
 - Which TAQs fire is decided in `registerAutomation` (`automation/service/ng_automation.go`): never one whose project is deprecated, archived or shelved. CreateRevision, Publish, Archive and Unarchive call `SyncProject` afterwards; boot applies the same rule. A deleted project's TAQs are not taken off.
 - Publish migrates records through the record service's `Bulk` on an `eventbus.WithoutAutomation` context (`dml.Migration.Run`): handlers registered with `eventbus.Automation()` (TAQs, workflow triggers, Corredor scripts) skip the migrated writes; other handlers (discovery activity) still see them.
-- `WorkflowFilter.ProjectID` is not in `byValue`, so a project-filtered workflow search returns every workflow. Probe ownership per ID.
+- A workflow copy keeps its handle and step IDs. Its triggers' ID constraints (`id`, `module.id`, `moduleID`, `namespace.id`, `namespaceID`, `configuredConnectionID`) follow the ID map, a namespace slug constraint becomes the draft's (and the root's handle again at publish, `retargetWorkflowNamespaceSlug`), and a `proj_<parent>_` role handle becomes the copy's. Which workflows fire is decided in `trigger.registerWorkflow`, by the same retired-revision rule as TAQs; `workflow.SyncProject` runs where `SyncProject` runs for TAQs.
+- A trigger constraint naming a module by handle alone (no namespace constraint) matches that handle in every namespace, so a draft's copy and the live workflow both fire on each other's records.
 
 ## AI systems and FRIA
 

@@ -8,6 +8,7 @@ import (
 	composeTypes "github.com/crusttech/human/server/compose/types"
 	"github.com/crusttech/human/server/pkg/errors"
 	"github.com/crusttech/human/server/pkg/filter"
+	"github.com/crusttech/human/server/pkg/id"
 	"github.com/crusttech/human/server/pkg/rbac"
 	"github.com/crusttech/human/server/pkg/resourceref"
 	"github.com/crusttech/human/server/pkg/scope"
@@ -98,6 +99,7 @@ var graphNodeKinds = map[string]bool{
 	"chart":      true,
 	"connection": true,
 	"automation": true,
+	"workflow":   true,
 	"agent":      true,
 	"chatbot":    true,
 	"role":       true,
@@ -105,13 +107,14 @@ var graphNodeKinds = map[string]bool{
 }
 
 // graphTargetKind maps a ref's target resource type to its displayed node kind.
-// Refs whose target type is absent (workflow, llm-provider, knowledge-base,
-// namespace, page-layout, template, role) are dropped.
+// Refs whose target type is absent (llm-provider, knowledge-base, namespace,
+// page-layout, template) are dropped.
 var graphTargetKind = map[string]string{
 	resourceref.KindComposeModule:        "module",
 	resourceref.KindComposePage:          "page",
 	resourceref.KindComposeChart:         "chart",
 	resourceref.KindNgAutomation:         "automation",
+	resourceref.KindAutomationWorkflow:   "workflow",
 	resourceref.KindAgent:                "agent",
 	resourceref.KindChatbot:              "chatbot",
 	resourceref.KindDalConnection:        "connection",
@@ -136,6 +139,12 @@ var graphEdgeKinds = map[[2]string]bool{
 	{"agent", "automation"}:      true,
 	{"automation", "chatbot"}:    true,
 	{"agent", "chatbot"}:         true,
+	{"module", "workflow"}:       true,
+	{"page", "workflow"}:         true,
+	{"connection", "workflow"}:   true,
+	{"agent", "workflow"}:        true,
+	{"workflow", "workflow"}:     true,
+	{"role", "workflow"}:         true,
 	// Access roles grant on the deployed app's pages and the records behind
 	// them; their RBAC edges land on page/module nodes.
 	{"module", "role"}: true,
@@ -282,6 +291,49 @@ func (s *projectGraphService) loadSources(ctx context.Context, projectID uint64,
 			Handle:       a.Handle,
 			Refs:         a.ResourceRefs(),
 		})
+	}
+
+	// Workflows with their triggers' refs (the modules they fire on).
+	ww, _, err := store.SearchAutomationWorkflows(ctx, s.store, automationTypes.WorkflowFilter{
+		ProjectID:   projectID,
+		Disabled:    filter.StateInclusive,
+		SubWorkflow: filter.StateInclusive,
+	})
+	if err != nil {
+		return nil, err
+	}
+	if len(ww) > 0 {
+		tt, _, err := store.SearchAutomationTriggers(ctx, s.store, automationTypes.TriggerFilter{
+			WorkflowID: id.Strings(ww.IDs()...),
+			Disabled:   filter.StateInclusive,
+		})
+		if err != nil {
+			return nil, err
+		}
+		for _, w := range ww {
+			refs := w.ResourceRefs()
+			for _, t := range tt.FilterByWorkflowID(w.ID) {
+				for _, ref := range t.ResourceRefs() {
+					// A trigger names its own workflow.
+					if ref.Kind() != resourceref.KindAutomationWorkflow {
+						refs = append(refs, ref)
+					}
+				}
+			}
+
+			name := w.Handle
+			if w.Meta != nil && w.Meta.Name != "" {
+				name = w.Meta.Name
+			}
+			out = append(out, &GraphSource{
+				ResourceType: resourceref.KindAutomationWorkflow,
+				Kind:         "workflow",
+				ID:           w.ID,
+				Name:         name,
+				Handle:       w.Handle,
+				Refs:         refs,
+			})
+		}
 	}
 
 	ag, _, err := store.SearchAgents(ctx, s.store, types.AgentFilter{ProjectID: projectID})

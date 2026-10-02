@@ -271,6 +271,7 @@ var statusCounts = struct {
 	pages       func(ctx context.Context, namespaceID uint64) (uint, error)
 	charts      func(ctx context.Context, namespaceID uint64) (uint, error)
 	automations func(ctx context.Context, projectID uint64) (uint, error)
+	workflows   func(ctx context.Context, projectID uint64) (uint, error)
 	agents      func(ctx context.Context, projectID uint64) (uint, error)
 	chatbots    func(ctx context.Context, projectID uint64) (uint, error)
 	roles       func(ctx context.Context, projectID uint64) (uint, error)
@@ -295,6 +296,10 @@ var statusCounts = struct {
 	},
 	automations: func(ctx context.Context, id uint64) (uint, error) {
 		set, f, err := autService.DefaultNgAutomation.Search(ctx, projectTAQCountFilter(id))
+		return total(len(set), f.Total), err
+	},
+	workflows: func(ctx context.Context, id uint64) (uint, error) {
+		set, f, err := autService.DefaultWorkflow.Search(ctx, projectWorkflowCountFilter(id))
 		return total(len(set), f.Total), err
 	},
 	agents: func(ctx context.Context, id uint64) (uint, error) {
@@ -331,6 +336,17 @@ func projectTAQCountFilter(projectID uint64) autTypes.NgAutomationFilter {
 		ProjectID: projectID,
 		Disabled:  filter.StateInclusive,
 		Paging:    countPaging(),
+	}
+}
+
+// projectWorkflowCountFilter selects every workflow of a project, the disabled
+// ones and sub-workflows included.
+func projectWorkflowCountFilter(projectID uint64) autTypes.WorkflowFilter {
+	return autTypes.WorkflowFilter{
+		ProjectID:   projectID,
+		Disabled:    filter.StateInclusive,
+		SubWorkflow: filter.StateInclusive,
+		Paging:      countPaging(),
 	}
 }
 
@@ -385,7 +401,6 @@ type stageStatus struct {
 	URL        string            `json:"url"`
 	Available  bool              `json:"available"`
 	Items      map[string]uint   `json:"items,omitempty"`
-	NotLinked  []string          `json:"notLinked,omitempty"`
 	Unreadable map[string]string `json:"unreadable,omitempty"`
 	Missing    []string          `json:"missing"`
 	Next       string            `json:"next,omitempty"`
@@ -555,8 +570,6 @@ func statusContext(ctx context.Context, s *stageStatus, projectID uint64) {
 }
 
 // statusBuild counts what is built in the namespace and linked to the revision.
-// Workflows carry a project column the store cannot filter on, so they are
-// named rather than guessed at.
 func statusBuild(ctx context.Context, s *stageStatus, p *sysTypes.Project) {
 	ns := p.Config.NamespaceID
 	if ns == 0 {
@@ -567,10 +580,10 @@ func statusBuild(ctx context.Context, s *stageStatus, p *sysTypes.Project) {
 		s.count("charts", func() (uint, error) { return statusCounts.charts(ctx, ns) })
 	}
 	s.count("automations", func() (uint, error) { return statusCounts.automations(ctx, p.ID) })
+	s.count("workflows", func() (uint, error) { return statusCounts.workflows(ctx, p.ID) })
 	s.count("agents", func() (uint, error) { return statusCounts.agents(ctx, p.ID) })
 	s.count("chatbots", func() (uint, error) { return statusCounts.chatbots(ctx, p.ID) })
 	s.count("roles", func() (uint, error) { return statusCounts.roles(ctx, p.ID) })
-	s.NotLinked = []string{"workflows"}
 
 	if s.readable("modules") && s.Items["modules"] == 0 {
 		s.gap("No module built", fmt.Sprintf("build the data layer: create the project's modules in namespace %d", ns))

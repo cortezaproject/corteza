@@ -147,3 +147,49 @@ func taqInProject(ctx context.Context, projectID uint64, ref string) (uint64, er
 		},
 	)
 }
+
+// workflowInProject reaches disabled workflows and sub-workflows by handle, as
+// the workflow tools do.
+func workflowInProject(ctx context.Context, projectID uint64, ref string) (uint64, error) {
+	return inProject("workflow", projectID, ref,
+		func(id uint64) (owned, error) {
+			w, err := autoService.DefaultWorkflow.FindByID(ctx, id)
+			if err != nil {
+				return owned{}, err
+			}
+			return owned{w.ID, w.ProjectID}, nil
+		},
+		func(h string) ([]owned, error) {
+			set, _, err := autoService.DefaultWorkflow.Search(ctx, autoTypes.WorkflowFilter{
+				ProjectID: projectID, Handle: h, Disabled: filter.StateInclusive,
+				SubWorkflow: filter.StateInclusive, Paging: filter.Paging{Limit: 2},
+			})
+			out := make([]owned, 0, len(set))
+			for _, w := range set {
+				out = append(out, owned{w.ID, w.ProjectID})
+			}
+			return out, err
+		},
+	)
+}
+
+// triggerInProject resolves a trigger ID; a trigger belongs to its workflow's
+// project.
+func triggerInProject(ctx context.Context, projectID uint64, ref string) (uint64, error) {
+	return inProject("trigger", projectID, ref,
+		func(id uint64) (owned, error) {
+			t, err := autoService.DefaultTrigger.FindByID(ctx, id)
+			if err != nil {
+				return owned{}, err
+			}
+			if t.ProjectID == 0 && t.WorkflowID > 0 {
+				w, err := autoService.DefaultWorkflow.FindByID(ctx, t.WorkflowID)
+				if err != nil {
+					return owned{}, err
+				}
+				return owned{t.ID, w.ProjectID}, nil
+			}
+			return owned{t.ID, t.ProjectID}, nil
+		},
+	)
+}

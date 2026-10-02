@@ -84,6 +84,7 @@ func (ctrl Workflow) makeFilter(ctx context.Context, r *request.WorkflowList) (t
 		err error
 		f   = types.WorkflowFilter{
 			WorkflowID:  r.WorkflowID,
+			ProjectID:   r.ProjectID,
 			Query:       r.Query,
 			Labels:      r.Labels,
 			Deleted:     filter.State(r.Deleted),

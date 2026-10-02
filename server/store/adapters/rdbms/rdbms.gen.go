@@ -9311,6 +9311,52 @@ func (s *Store) LookupAutomationWorkflowByHandle(ctx context.Context, handle str
 	return aux.decode()
 }
 
+// LookupAutomationWorkflowByProjectIDHandle searches for workflow by project and handle
+//
+// It returns only valid workflows
+//
+// This function is auto-generated
+func (s *Store) LookupAutomationWorkflowByProjectIDHandle(ctx context.Context, projectID uint64, handle string) (_ *automationType.Workflow, err error) {
+	var (
+		rows       *sql.Rows
+		aux        = new(auxAutomationWorkflow)
+		lookupExpr = []goqu.Expression{
+			goqu.I("rel_project").Eq(projectID),
+			s.Functions.LOWER(goqu.I("handle")).Eq(strings.ToLower(handle)),
+			stateNilComparison(s.Dialect, "deleted_at", filter.StateExcluded),
+		}
+	)
+
+	lookup := automationWorkflowSelectQuery(s.Dialect.GOQU()).Where(lookupExpr...).Limit(1)
+
+	rows, err = s.Query(ctx, lookup)
+	if err != nil {
+		return
+	}
+
+	defer func() {
+		closeError := rows.Close()
+		if err == nil {
+			// return error from close
+			err = closeError
+		}
+	}()
+
+	if err = rows.Err(); err != nil {
+		return
+	}
+
+	if !rows.Next() {
+		return nil, store.ErrNotFound.Stack(1)
+	}
+
+	if err = aux.scan(rows); err != nil {
+		return
+	}
+
+	return aux.decode()
+}
+
 // sortableAutomationWorkflowFields returns all AutomationWorkflow columns flagged as sortable
 //
 // # Notes
@@ -9422,6 +9468,11 @@ func (s *Store) collectAutomationWorkflowCursorValues(res *automationType.Workfl
 func (s *Store) checkAutomationWorkflowConstraints(ctx context.Context, res *automationType.Workflow) (err error) {
 	err = func() (err error) {
 
+		if res.ProjectID == 0 {
+			// skip check on empty values
+			return nil
+		}
+
 		// handling string type as default
 		if len(res.Handle) == 0 {
 			// skip check on empty values
@@ -9433,12 +9484,12 @@ func (s *Store) checkAutomationWorkflowConstraints(ctx context.Context, res *aut
 			return nil
 		}
 
-		ex, err := s.LookupAutomationWorkflowByHandle(ctx, res.Handle)
+		ex, err := s.LookupAutomationWorkflowByProjectIDHandle(ctx, res.ProjectID, res.Handle)
 		if err == nil && ex != nil && ex.ID != res.ID {
 			// Named, not a bare "not unique": a resource can have several
 			// unique constraints and the database raises its own violations
 			// too, so the message has to say which one this is.
-			return store.ErrNotUniqueOn("automationType.Workflow", "Handle")
+			return store.ErrNotUniqueOn("automationType.Workflow", "ProjectID", "Handle")
 		} else if !errors.IsNotFound(err) {
 			return err
 		}

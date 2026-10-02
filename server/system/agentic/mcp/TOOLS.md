@@ -15,7 +15,7 @@ rather than to Human, and are added to the MCP server directly
 (`pkg/mcpkit/server.go`, `registerMetaTools`). A `tools/list` returns them
 too, so a live listing is two longer than this table.
 
-## Registered tools (206)
+## Registered tools (217)
 
 | Tool | Group | Risk | Surface |
 |---|---|---|---|
@@ -188,7 +188,18 @@ too, so a live listing is two longer than this table.
 | `system_project_taq_lookup` | project | read | both |
 | `system_project_taq_undelete` | project | write | both |
 | `system_project_taq_update` | project | write | both |
+| `system_project_trigger_create` | project | write | both |
+| `system_project_trigger_delete` | project | destructive | both |
+| `system_project_trigger_lookup` | project | read | both |
+| `system_project_trigger_undelete` | project | write | both |
+| `system_project_trigger_update` | project | write | both |
 | `system_project_update` | project | write | both |
+| `system_project_workflow_create` | project | write | both |
+| `system_project_workflow_delete` | project | destructive | both |
+| `system_project_workflow_exec` | project | write | both |
+| `system_project_workflow_lookup` | project | read | both |
+| `system_project_workflow_undelete` | project | write | both |
+| `system_project_workflow_update` | project | write | both |
 | `system_reminder_create` | usage | write | both |
 | `system_reminder_delete` | usage | destructive | both |
 | `system_reminder_dismiss` | usage | write | both |
@@ -242,8 +253,8 @@ Present in the table above, but not on every instance.
 | group | configuring, project | 5 |
 | group | configuring, project, usage | 1 |
 | group | configuring, usage | 3 |
-| group | project | 81 |
+| group | project | 92 |
 | group | usage | 20 |
-| risk | destructive | 33 |
-| risk | read | 56 |
-| risk | write | 117 |
+| risk | destructive | 35 |
+| risk | read | 58 |
+| risk | write | 124 |

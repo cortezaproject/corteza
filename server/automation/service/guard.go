@@ -39,3 +39,29 @@ func guardProjectWritable(ctx context.Context, s store.Storer, projectID uint64)
 
 	return nil
 }
+
+// projectRetired reports whether a project is a retired revision (deprecated,
+// archived or shelved), whose automations never fire. A resource outside any
+// project, or one whose project is gone, is not retired.
+func projectRetired(ctx context.Context, s store.Storer, projectID uint64) (bool, error) {
+	if projectID == 0 {
+		return false, nil
+	}
+
+	p, err := store.LookupProjectByID(ctx, s, projectID)
+	if err != nil {
+		if errors.IsNotFound(err) {
+			return false, nil
+		}
+		return false, err
+	}
+
+	switch {
+	case p.ArchivedAt != nil,
+		p.Status == systemTypes.ProjectStatusDeprecated,
+		p.Status == systemTypes.ProjectStatusArchived:
+		return true, nil
+	}
+
+	return false, nil
+}

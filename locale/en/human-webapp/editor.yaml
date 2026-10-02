@@ -22,6 +22,7 @@ namespace: Namespace
 open-webapp-on-prompt-use: 'WARNING: If prompts are used in the workflow, make sure that the related webapp is also opened. Otherwise workflow will timeout'
 provide-initial-scope: The initial scope gets injected into the workflow at execution. To load available variables, provide them below
 provide-workflow-inputs: Provide values for the workflow inputs
+readOnly: This workflow belongs to a project version that is no longer a draft, so it is read-only. Create a new draft version of the project to change it.
 record: Record
 required-namespace: Namespace required
 reset: Reset

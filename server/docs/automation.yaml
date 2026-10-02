@@ -859,6 +859,14 @@ paths:
                     type: array
                     items:
                         type: string
+                - name: projectID
+                  in: query
+                  required: false
+                  description: Filter by project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
                 - name: workflowID
                   in: query
                   required: false
@@ -1151,6 +1159,14 @@ paths:
                     type: array
                     items:
                         type: string
+                - name: projectID
+                  in: query
+                  required: false
+                  description: Filter by project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
                 - name: query
                   in: query
                   required: false
@@ -1247,6 +1263,10 @@ paths:
                                 paths:
                                     type: object
                                     description: Workflow step paths definition
+                                projectID:
+                                    type: string
+                                    format: uint64
+                                    description: Project this workflow belongs to
                                 runAs:
                                     type: string
                                     format: uint64

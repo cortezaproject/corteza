@@ -147,7 +147,7 @@ func (h *workflowHandler) register() {
 					"time.",
 			),
 			mcp.WithString("workflow", mcp.Required(), mcp.Description("Workflow ID as a string (to prevent precision loss) or handle. Find it with automation_workflow_lookup; a disabled workflow resolves by handle too, though it is left out of the listing unless includeDisabled is set.")),
-			mcp.WithString("handle", mcp.Description("New handle. Must be unique across the instance. An empty string clears it, after which the workflow can only be referenced by ID.")),
+			mcp.WithString("handle", mcp.Description("New handle. Must be unique within the workflow's project, or among the workflows outside any project. An empty string clears it, after which the workflow can only be referenced by ID.")),
 			mcp.WithString("name", mcp.Description("New display name. Cannot be emptied — a workflow with no name is refused.")),
 			mcp.WithString("description", mcp.Description("New description. An empty string clears it.")),
 			mcp.WithBoolean("enabled", mcp.Description("Enable or disable the workflow. The definition is kept either way. A disabled workflow is left out of the automation_workflow_lookup listing unless includeDisabled is set, but it still resolves by handle, so this is reversible with the handle alone.")),

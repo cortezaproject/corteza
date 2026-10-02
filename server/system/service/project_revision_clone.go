@@ -25,7 +25,8 @@ import (
 // CreateRevision clones the compose namespace via the compose envoy path, which
 // carries modules, pages, layouts and charts. This file carries what that path
 // cannot: the resources scoped by PROJECT rather than by namespace -- agents,
-// knowledge bases, chatbots, automations, connections, roles. Without them a branch produces a
+// knowledge bases, chatbots, TAQs, workflows and their triggers, connections,
+// roles. Without them a branch produces a
 // draft holding the parent's data model and none of its logic or access model,
 // whose deployment plan then reports every one of them as a deletion.
 //
@@ -62,11 +63,10 @@ import (
 //   - Shared with the rest of the system (project-less knowledge bases, LLM
 //     providers, users, service accounts): left untouched. Those rows are not part of the
 //     revision and the draft must keep pointing at the same ones.
-//   - Part of the parent revision but not copied by this pass (classic
-//     automation workflows, which no kind here carries yet): DROPPED, and
-//     logged. The draft loses a binding the user can re-add; the alternative is
-//     a draft agent invoking logic bound to the live revision, which is the
-//     failure this file exists to prevent.
+//   - Part of the parent revision but with no copy (a module the namespace
+//     clone did not match): DROPPED, and logged. The draft loses a binding the
+//     user can re-add; the alternative is a draft resource driving the live
+//     revision, which is the failure this file exists to prevent.
 //
 // projectCloneIDs maps a parent revision's resource IDs to their copies in the
 // draft, per resource kind. References are remapped through it as each kind is
@@ -146,6 +146,10 @@ type (
 		// of the two directions cannot be resolved in a single ordered pass --
 		// see cloneProjectResources.
 		copiedTAQs []*automationTypes.NgAutomation
+
+		// The workflow copies, kept so their references to kinds copied after
+		// them (agents, roles, other workflows) are repointed at the end.
+		copiedWorkflows []*automationTypes.Workflow
 	}
 
 	// droppedRef is a reference the copy could not carry into the draft.
@@ -257,11 +261,6 @@ func (c *projectClone) ownedByParent(ctx context.Context, s store.Storer, kind s
 		}
 
 	case resourceref.KindAutomationWorkflow:
-		// Looked up one at a time rather than by a project-filtered search:
-		// WorkflowFilter carries a ProjectID field, but automation/workflow.cue
-		// does not list project_id in the filter's byValue, so the store never
-		// emits the predicate and a "project-scoped" search silently returns
-		// every workflow in the system.
 		var wf *automationTypes.Workflow
 		if wf, err = store.LookupAutomationWorkflowByID(ctx, s, id); err == nil {
 			owned = wf.ProjectID == c.parent.ID
@@ -321,11 +320,16 @@ func (svc *project) cloneProjectResources(ctx context.Context, s store.Storer, p
 	}
 
 	// Dependency order: a resource may only reference kinds copied before it.
-	// Connections are named by TAQ steps; TAQs and knowledge bases are named by
-	// agents; agents are named by chatbots; roles' RBAC rules name everything,
+	// Connections are named by TAQ and workflow steps; workflows are named by
+	// TAQ steps; TAQs, workflows and knowledge bases are named by agents;
+	// agents are named by chatbots; roles' RBAC rules name everything,
 	// including the compose resources the namespace clone already minted.
 	if err = svc.cloneProjectConnections(ctx, s, c); err != nil {
 		return fmt.Errorf("copy configured connections into revision: %w", err)
+	}
+
+	if err = svc.cloneProjectWorkflows(ctx, s, c); err != nil {
+		return fmt.Errorf("copy workflows into revision: %w", err)
 	}
 
 	if err = svc.cloneProjectTAQs(ctx, s, c); err != nil {
@@ -378,7 +382,12 @@ func (svc *project) cloneProjectResources(ctx context.Context, s store.Storer, p
 		return fmt.Errorf("copy roles into revision: %w", err)
 	}
 
-	// Last: page blocks name TAQs, agents, chatbots and roles, all copied above.
+	if err = svc.repointWorkflowRefs(ctx, s, c); err != nil {
+		return fmt.Errorf("repoint workflow references: %w", err)
+	}
+
+	// Last: page blocks name TAQs, workflows, agents, chatbots and roles, all
+	// copied above.
 	if err = svc.repointPageReferences(ctx, s, c); err != nil {
 		return fmt.Errorf("repoint page references: %w", err)
 	}
@@ -1439,11 +1448,8 @@ func (c *projectClone) remapAgentAccess(ctx context.Context, s store.Storer, cp 
 		tool.Allow = kept
 	}
 
-	// TAQs are copied by cloneProjectTAQs, which runs first, so these remap
-	// through the id map. Classic workflows are not copied by any pass yet, so a
-	// parent-owned one is dropped instead -- the third case in this file's
-	// header comment. Both go through carryRef, which is what makes the two
-	// behave differently without either loop knowing about it.
+	// TAQs and workflows are copied before agents, so these remap through the
+	// id map; a parent-owned one with no copy is dropped (carryRef).
 	if len(cp.Access.TAQs) > 0 {
 		kept := cp.Access.TAQs[:0]
 		for _, taq := range cp.Access.TAQs {

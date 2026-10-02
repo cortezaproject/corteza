@@ -34,6 +34,9 @@ const (
 	taqConstraintNamespaceID
 	taqConstraintModuleID
 	taqConstraintNamespaceSlug
+	// An ID of a kind the constraint name does not settle.
+	taqConstraintAnyID
+	taqConstraintRoleHandle
 )
 
 // projectTAQs resolves the TAQ runtime the revision flow drives; nil when the
@@ -45,10 +48,15 @@ var projectTAQs = func() projectTAQRuntime {
 	return autoService.DefaultNgAutomation
 }
 
-// syncProjectTAQs re-registers the TAQs of each project. A failure is logged:
-// it runs after the change it follows has been committed.
+// syncProjectTAQs re-registers the TAQs of each project.
 func syncProjectTAQs(ctx context.Context, projectIDs ...uint64) {
-	rt := projectTAQs()
+	syncProjectRuntime(ctx, projectTAQs(), "taq", projectIDs...)
+}
+
+// syncProjectRuntime brings one automation runtime in line with each project's
+// revision. A failure is logged: it runs after the change it follows has been
+// committed.
+func syncProjectRuntime(ctx context.Context, rt projectTAQRuntime, kind string, projectIDs ...uint64) {
 	if rt == nil {
 		return
 	}
@@ -57,6 +65,7 @@ func syncProjectTAQs(ctx context.Context, projectIDs ...uint64) {
 		if err := rt.SyncProject(ctx, id); err != nil && DefaultLogger != nil {
 			DefaultLogger.Warn(
 				"could not bring the project's automation triggers in line with its revision",
+				zap.String("kind", kind),
 				zap.Uint64("projectID", id),
 				zap.Error(err),
 			)
@@ -200,7 +209,7 @@ func retargetTAQNamespaceSlug(ctx context.Context, s store.Storer, projectID uin
 
 // repointPageReferences points the draft's pages and page layouts at the
 // draft's copies of what the revision clone copies outside the namespace: TAQs
-// (Automation buttons, record-list selection buttons), agents (AgentChat),
+// and workflows (Automation buttons, record-list selection buttons), agents (AgentChat),
 // chatbots (ChatbotInbox) and project roles (block, filter-preset, summary and
 // layout visibility). Compose references between pages, layouts, charts and
 // modules are repointed by the namespace clone itself. A reference with no copy
@@ -289,6 +298,7 @@ func (c *projectClone) repointBlock(b *composeTypes.PageBlock) (changed bool) {
 	button := func(btn map[string]interface{}) {
 		set(btn, "automationID", resourceref.KindNgAutomation)
 		set(btn, "automation", resourceref.KindNgAutomation)
+		set(btn, "workflowID", resourceref.KindAutomationWorkflow)
 	}
 
 	switch b.Kind {

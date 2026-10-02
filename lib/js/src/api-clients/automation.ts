@@ -123,6 +123,7 @@ export default class Automation {
   async workflowList(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
     const {
       workflowID,
+      projectID,
       query,
       deleted,
       disabled,
@@ -140,6 +141,7 @@ export default class Automation {
     }
     cfg.params = {
       workflowID,
+      projectID,
       query,
       deleted,
       disabled,
@@ -179,6 +181,7 @@ export default class Automation {
   async workflowCreate(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
     const {
       handle,
+      projectID,
       labels,
       meta,
       enabled,
@@ -203,6 +206,7 @@ export default class Automation {
     }
     cfg.data = {
       handle,
+      projectID,
       labels,
       meta,
       enabled,
@@ -524,6 +528,7 @@ export default class Automation {
   async triggerList(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
     const {
       triggerID,
+      projectID,
       workflowID,
       deleted,
       disabled,
@@ -542,6 +547,7 @@ export default class Automation {
     }
     cfg.params = {
       triggerID,
+      projectID,
       workflowID,
       deleted,
       disabled,

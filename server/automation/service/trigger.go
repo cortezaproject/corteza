@@ -163,6 +163,40 @@ func (svc *trigger) FindByID(ctx context.Context, triggerID uint64) (res *types.
 	return res, svc.recordAction(ctx, wap, TriggerActionLookup, err)
 }
 
+// guard refuses a write to a trigger whose project is not a draft. A trigger
+// belongs to its workflow's project; one stored without a project reads it off
+// the workflow.
+func (svc *trigger) guard(ctx context.Context, res *types.Trigger) error {
+	projectID, err := svc.projectOf(ctx, res)
+	if err != nil {
+		return err
+	}
+
+	return guardProjectWritable(ctx, svc.store, projectID)
+}
+
+// projectOf is the project a trigger belongs to.
+func (svc *trigger) projectOf(ctx context.Context, res *types.Trigger) (uint64, error) {
+	if res.ProjectID > 0 || res.WorkflowID == 0 {
+		return res.ProjectID, nil
+	}
+
+	wf, err := loadWorkflow(ctx, svc.store, res.WorkflowID)
+	if err != nil {
+		if errors.IsNotFound(err) {
+			return 0, nil
+		}
+		return 0, err
+	}
+
+	return wf.ProjectID, nil
+}
+
+// errTriggerProjectMismatch refuses a trigger on a workflow of another project.
+func errTriggerProjectMismatch() error {
+	return errors.InvalidData("a trigger belongs to its workflow's project and cannot be placed in another project")
+}
+
 // onCreate is the generated Create body handler.
 //
 // The recordAction wrapper, aProps and the res=new assignment are owned by the
@@ -173,10 +207,6 @@ func (svc *trigger) FindByID(ctx context.Context, triggerID uint64) (res *types.
 // new is mutated in place so the generated res=new carries the created trigger.
 // It adds a new trigger resource, saves it into the store and updates the
 // service's registrations.
-func (svc *trigger) guard(ctx context.Context, res *types.Trigger) error {
-	return guardProjectWritable(ctx, svc.store, res.ProjectID)
-}
-
 func (svc *trigger) onCreate(ctx context.Context, new *types.Trigger) (err error) {
 	var (
 		cUser = auth.GetIdentityFromContext(ctx).Identity()
@@ -193,6 +223,15 @@ func (svc *trigger) onCreate(ctx context.Context, new *types.Trigger) (err error
 
 		if !svc.ac.CanManageTriggersOnWorkflow(ctx, wf) {
 			return TriggerErrNotAllowedToCreate()
+		}
+
+		if new.ProjectID > 0 && new.ProjectID != wf.ProjectID {
+			return errTriggerProjectMismatch()
+		}
+
+		new.ProjectID = wf.ProjectID
+		if err = guardProjectWritable(ctx, svc.store, new.ProjectID); err != nil {
+			return err
 		}
 
 		// Meta is NOT NULL in the store but nothing defaults it, so omitting it
@@ -245,6 +284,17 @@ func (svc *trigger) onUpdate(ctx context.Context, s store.Storer, upd, res *type
 	}
 
 	changed := false
+
+	if upd.WorkflowID == 0 {
+		upd.WorkflowID = res.WorkflowID
+	}
+
+	if upd.WorkflowID != res.WorkflowID {
+		if err := svc.moveTrigger(ctx, res, upd.WorkflowID); err != nil {
+			return err
+		}
+		changed = true
+	}
 
 	if res.Enabled != upd.Enabled {
 		changed = true
@@ -359,6 +409,32 @@ func (svc *trigger) onUndelete(ctx context.Context, s store.Storer, res *types.T
 	return nil
 }
 
+// moveTrigger points a trigger at another workflow of the same project.
+func (svc *trigger) moveTrigger(ctx context.Context, res *types.Trigger, workflowID uint64) error {
+	target, err := loadWorkflow(ctx, svc.store, workflowID)
+	if err != nil {
+		return err
+	}
+
+	if !svc.ac.CanManageTriggersOnWorkflow(ctx, target) {
+		return TriggerErrNotAllowedToUpdate()
+	}
+
+	projectID, err := svc.projectOf(ctx, res)
+	if err != nil {
+		return err
+	}
+
+	if target.ProjectID != projectID {
+		return errTriggerProjectMismatch()
+	}
+
+	svc.unregisterTriggers(res)
+	res.WorkflowID = workflowID
+	res.ProjectID = projectID
+	return nil
+}
+
 func (svc trigger) canManageTrigger(ctx context.Context, res *types.Trigger, permErr error) error {
 	if wf, err := loadWorkflow(ctx, svc.store, res.WorkflowID); err != nil {
 		return err
@@ -434,6 +510,14 @@ func (svc *trigger) registerWorkflow(ctx context.Context, wf *types.Workflow, tt
 
 	if len(types.TriggerSet(tt).FilterByWorkflowID(wf.ID)) < len(tt) {
 		return fmt.Errorf("all triggers must reference the given workflow")
+	}
+
+	// A retired project revision's workflows never fire.
+	if retired, err := projectRetired(ctx, svc.store, wf.ProjectID); err != nil {
+		return err
+	} else if retired {
+		svc.unregisterTriggers(tt...)
+		return nil
 	}
 
 	if wis := validateWorkflowTriggers(wf, tt...); len(wis) > 0 {
@@ -575,7 +659,7 @@ func (svc *trigger) unregisterTriggers(tt ...*types.Trigger) {
 
 	for _, t := range tt {
 		if svc.services.reg[t.WorkflowID] == nil {
-			return
+			continue
 		}
 
 		if ptr, has := svc.services.reg[t.WorkflowID][t.ID]; has {

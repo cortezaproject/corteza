@@ -11,6 +11,7 @@ import (
 	"github.com/crusttech/human/server/pkg/expr"
 	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/crusttech/human/server/pkg/mcpkit/toolkit"
+	"github.com/crusttech/human/server/system/agentic/projectlink"
 	"github.com/mark3labs/mcp-go/mcp"
 )
 
@@ -68,6 +69,7 @@ func (h *triggerHandler) lookup(ctx context.Context, req mcp.CallToolRequest) (*
 	}
 
 	f := autoTypes.TriggerFilter{
+		ProjectID:    projectlink.From(ctx),
 		EventType:    toolkit.Str(args, "eventType"),
 		ResourceType: toolkit.Str(args, "resourceType"),
 	}
@@ -359,7 +361,7 @@ func (h *triggerHandler) resolveWorkflow(ctx context.Context, ref string) (*auto
 		return wf, nil
 	}
 
-	set, _, err := autoService.DefaultWorkflow.Search(ctx, autoTypes.WorkflowFilter{Handle: ref})
+	set, _, err := autoService.DefaultWorkflow.Search(ctx, autoTypes.WorkflowFilter{Handle: ref, ProjectID: projectlink.From(ctx)})
 	if err != nil {
 		return nil, toolkit.Errf("workflow lookup", err)
 	}

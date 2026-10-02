@@ -33,13 +33,20 @@ type (
 		// cache of workflows, graphs to workflow ID (key, uint64)
 		cache    map[uint64]*wfCacheItem
 		muxCache *sync.RWMutex
-		// handle to workflow index
-		wIndex    map[string]uint64
+		// (project, handle) to workflow index
+		wIndex    map[wfHandleKey]uint64
 		muxWIndex *sync.RWMutex
 		// workflow function registry
 		reg         *registry
 		corredorOpt options.CorredorOpt
 		parser      expr.Parsable
+	}
+
+	// wfHandleKey names a workflow by its handle within a project; project 0
+	// holds the workflows outside any project.
+	wfHandleKey struct {
+		projectID uint64
+		handle    string
 	}
 
 	wfCacheItem struct {
@@ -89,7 +96,7 @@ func Workflow(log *zap.Logger, corredorOpt options.CorredorOpt, opt options.Work
 			session:     DefaultSession,
 			eventbus:    eventbus.Service(),
 			cache:       make(map[uint64]*wfCacheItem),
-			wIndex:      make(map[string]uint64),
+			wIndex:      make(map[wfHandleKey]uint64),
 			muxCache:    &sync.RWMutex{},
 			muxWIndex:   &sync.RWMutex{},
 			parser:      expr.NewParser(),
@@ -134,12 +141,13 @@ func (svc *workflow) LookupByHandle(ctx context.Context, handle string) (*types.
 	return rr[0], nil
 }
 
-// Create adds new workflow resource and saves it into store
-// It updates service's cache
+// guard refuses a write to a workflow owned by a project that is not a draft.
 func (svc *workflow) guard(ctx context.Context, res *types.Workflow) error {
 	return guardProjectWritable(ctx, svc.store, res.ProjectID)
 }
 
+// Create adds new workflow resource and saves it into store
+// It updates service's cache
 func (svc *workflow) Create(ctx context.Context, new *types.Workflow) (wf *types.Workflow, err error) {
 	var (
 		wap   = &workflowActionProps{workflow: new}
@@ -150,6 +158,10 @@ func (svc *workflow) Create(ctx context.Context, new *types.Workflow) (wf *types
 	err = store.Tx(ctx, svc.store, func(ctx context.Context, s store.Storer) (err error) {
 		if !svc.ac.CanCreateWorkflow(ctx) {
 			return WorkflowErrNotAllowedToCreate()
+		}
+
+		if err = svc.guard(ctx, new); err != nil {
+			return err
 		}
 
 		// Meta is a pointer and was dereferenced unguarded, so omitting it was a
@@ -173,6 +185,7 @@ func (svc *workflow) Create(ctx context.Context, new *types.Workflow) (wf *types
 
 		wf = &types.Workflow{
 			ID:           nextID(),
+			ProjectID:    new.ProjectID,
 			Handle:       new.Handle,
 			Labels:       new.Labels,
 			Meta:         new.Meta,
@@ -240,6 +253,10 @@ func (svc *workflow) Update(ctx context.Context, upd *types.Workflow) (res *type
 		aProps.setWorkflow(res)
 		aProps.setUpdate(res)
 
+		if err = svc.guard(ctx, res); err != nil {
+			return
+		}
+
 		return svc.onUpdate(ctx, s, upd, res, aProps, nil, nil)
 	})
 
@@ -258,6 +275,11 @@ func (svc *workflow) DeleteByID(ctx context.Context, workflowID uint64) (err err
 		}
 
 		aProps.setWorkflow(res)
+
+		if err = svc.guard(ctx, res); err != nil {
+			return
+		}
+
 		return svc.onDelete(ctx, s, res, aProps)
 	})
 
@@ -276,15 +298,21 @@ func (svc *workflow) UndeleteByID(ctx context.Context, workflowID uint64) (err e
 		}
 
 		aProps.setWorkflow(res)
+
+		if err = svc.guard(ctx, res); err != nil {
+			return
+		}
+
 		return svc.onUndelete(ctx, s, res, aProps)
 	})
 
 	return svc.recordAction(ctx, aProps, WorkflowActionUndelete, err)
 }
 
+// uniqueCheck refuses a handle another workflow of the same project holds.
 func (svc workflow) uniqueCheck(ctx context.Context, res *types.Workflow) (err error) {
 	if res.Handle != "" {
-		if e, _ := store.LookupAutomationWorkflowByHandle(ctx, svc.store, res.Handle); e != nil && e.ID != res.ID {
+		if e, _ := store.LookupAutomationWorkflowByProjectIDHandle(ctx, svc.store, res.ProjectID, res.Handle); e != nil && e.ID != res.ID {
 			return WorkflowErrHandleNotUnique()
 		}
 	}
@@ -317,7 +345,7 @@ func (svc *workflow) onUpdate(ctx context.Context, s store.Storer, upd, res *typ
 		return WorkflowErrInvalidHandle()
 	}
 
-	if err := svc.uniqueCheck(ctx, upd); err != nil {
+	if err := svc.uniqueCheck(ctx, &types.Workflow{ID: res.ID, ProjectID: res.ProjectID, Handle: upd.Handle}); err != nil {
 		return err
 	}
 
@@ -487,10 +515,40 @@ func (svc *workflow) Load(ctx context.Context) error {
 	defer svc.services.muxWIndex.Unlock()
 
 	for _, wf := range set {
-		svc.services.wIndex[wf.Handle] = wf.ID
+		svc.services.wIndex[wfHandleKey{wf.ProjectID, wf.Handle}] = wf.ID
 
 		if g, err = svc.validateWorkflow(ctx, wf); err != nil {
 			continue
+		}
+
+		svc.updateCache(wf, g)
+	}
+
+	return svc.services.triggers.registerWorkflows(ctx, set...)
+}
+
+// SyncProject brings a project's workflows and their trigger registrations in
+// line with the project: a draft's or a live revision's enabled workflows fire,
+// a retired revision's do not.
+func (svc *workflow) SyncProject(ctx context.Context, projectID uint64) error {
+	if projectID == 0 {
+		return nil
+	}
+
+	set, _, err := store.SearchAutomationWorkflows(ctx, svc.store, types.WorkflowFilter{
+		ProjectID:   projectID,
+		Deleted:     filter.StateExcluded,
+		Disabled:    filter.StateInclusive,
+		SubWorkflow: filter.StateInclusive,
+	})
+	if err != nil {
+		return err
+	}
+
+	for _, wf := range set {
+		g, err := svc.validateWorkflow(ctx, wf)
+		if err != nil {
+			return err
 		}
 
 		svc.updateCache(wf, g)
@@ -504,13 +562,16 @@ func (svc *workflow) updateCache(wf *types.Workflow, g *wfexec.Graph) {
 	defer svc.services.muxCache.Unlock()
 	svc.services.muxCache.Lock()
 
+	key := wfHandleKey{wf.ProjectID, wf.Handle}
 	if wf.Executable() {
-		svc.services.wIndex[wf.Handle] = wf.ID
+		svc.services.wIndex[key] = wf.ID
 		svc.services.cache[wf.ID] = &wfCacheItem{g: g, wf: wf}
 	} else {
 		// remove deleted
 		delete(svc.services.cache, wf.ID)
-		delete(svc.services.wIndex, wf.Handle)
+		if svc.services.wIndex[key] == wf.ID {
+			delete(svc.services.wIndex, key)
+		}
 	}
 
 	return
@@ -803,11 +864,17 @@ func makeWorkflowHandler(svc *workflow, wf *types.Workflow, t *types.Trigger) ev
 	}
 }
 
-func (svc *workflow) handleToID(h string) uint64 {
+// handleToID resolves a handle to a workflow of the given project, or to one
+// outside any project.
+func (svc *workflow) handleToID(projectID uint64, h string) uint64 {
 	svc.services.muxWIndex.RLock()
 	defer svc.services.muxWIndex.RUnlock()
 
-	return svc.services.wIndex[h]
+	if id := svc.services.wIndex[wfHandleKey{projectID, h}]; id > 0 {
+		return id
+	}
+
+	return svc.services.wIndex[wfHandleKey{0, h}]
 }
 
 func loadWorkflow(ctx context.Context, s store.Storer, workflowID uint64) (res *types.Workflow, err error) {

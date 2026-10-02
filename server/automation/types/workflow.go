@@ -12,6 +12,7 @@ import (
 type (
 	WorkflowFilter struct {
 		WorkflowID []string `json:"workflowID"`
+		ProjectID  uint64   `json:"projectID,string,omitempty"`
 
 		Handle string `json:"handle"`
 

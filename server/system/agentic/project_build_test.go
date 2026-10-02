@@ -107,7 +107,7 @@ func stubVariant(t *testing.T, risk hmcp.Risk, props map[string]any, required []
 	}}
 
 	tool := projectBuildTool(source, resolve != nil)
-	return projectBuildHandler(tool, c, s, resolve), got
+	return projectBuildHandler(tool, c, s, buildKind{resolve: resolve}), got
 }
 
 func callVariant(h server.ToolHandlerFunc, args map[string]any) (*mcp.CallToolResult, error) {

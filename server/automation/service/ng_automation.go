@@ -22,7 +22,6 @@ import (
 	"github.com/crusttech/human/server/pkg/rbac"
 	"github.com/crusttech/human/server/pkg/scope"
 	sysAutomation "github.com/crusttech/human/server/system/automation"
-	systemTypes "github.com/crusttech/human/server/system/types"
 
 	"github.com/crusttech/human/server/store"
 	"go.uber.org/zap"
@@ -859,30 +858,9 @@ func (svc *ngAutomation) SyncProject(ctx context.Context, projectID uint64) erro
 	return nil
 }
 
-// projectRetired reports whether a project is a retired revision (deprecated,
-// archived or shelved), whose TAQs never fire. A TAQ outside any project, or
-// one whose project is gone, is not retired.
+// projectRetired reports whether the TAQ's project is a retired revision.
 func (svc *ngAutomation) projectRetired(ctx context.Context, projectID uint64) (bool, error) {
-	if projectID == 0 {
-		return false, nil
-	}
-
-	p, err := store.LookupProjectByID(ctx, svc.store, projectID)
-	if err != nil {
-		if errors.IsNotFound(err) {
-			return false, nil
-		}
-		return false, err
-	}
-
-	switch {
-	case p.ArchivedAt != nil,
-		p.Status == systemTypes.ProjectStatusDeprecated,
-		p.Status == systemTypes.ProjectStatusArchived:
-		return true, nil
-	}
-
-	return false, nil
+	return projectRetired(ctx, svc.store, projectID)
 }
 
 func (svc *ngAutomation) unregisterAutomation(a *types.NgAutomation) {

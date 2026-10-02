@@ -408,6 +408,7 @@ func (svc *project) setArchived(ctx context.Context, projectID uint64, at *time.
 
 	if err == nil {
 		syncProjectTAQs(ctx, p.ID)
+		syncProjectWorkflows(ctx, p.ID)
 	}
 
 	return p, svc.recordAction(ctx, aProps, action, err)
