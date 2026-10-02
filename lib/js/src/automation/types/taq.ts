@@ -134,6 +134,7 @@ type PartialNgAutomation = Partial<
  */
 export class NgAutomation {
   public automationID = NoID
+  public projectID = NoID
   public handle = ''
   public labels: Record<string, string> = {}
   public meta: NgAutomationMeta = { short: '' }
@@ -187,7 +188,7 @@ export class NgAutomation {
     Apply(this, t, Number, 'keepSessions')
 
     Apply(this, t, ISO8601Date, 'createdAt', 'updatedAt', 'deletedAt')
-    Apply(this, t, HumanID, 'runAs', 'ownedBy', 'createdBy', 'updatedBy', 'deletedBy')
+    Apply(this, t, HumanID, 'projectID', 'runAs', 'ownedBy', 'createdBy', 'updatedBy', 'deletedBy')
 
     Apply(
       this,
@@ -258,6 +259,7 @@ export class NgAutomation {
   toJSON(): Record<string, unknown> {
     return {
       automationID: this.automationID,
+      projectID: this.projectID,
       handle: this.handle,
       labels: this.labels,
       meta: this.meta,

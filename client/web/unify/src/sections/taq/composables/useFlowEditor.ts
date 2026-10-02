@@ -48,12 +48,15 @@ interface NodeType {
  */
 export function useFlowEditor() {
   const $AutomationAPI = inject<any>('$AutomationAPI')
+  const $SystemAPI = inject<any>('$SystemAPI')
   const $toast = inject<any>('$toast')
   const { t } = useI18n()
   const router = useRouter()
 
   // Core automation state
   const automation = ref<NgAutomationInstance>(new NgAutomation())
+  // Status of the project revision the TAQ belongs to; '' for none.
+  const projectStatus = ref('')
   const loading = ref(false)
   const saving = ref(false)
   const running = ref(false)
@@ -125,12 +128,35 @@ export function useFlowEditor() {
     edges.value = state.edges
   }
 
+  // A TAQ of a project revision that is not a draft cannot be saved.
+  const readOnly = computed(() => !!projectStatus.value && projectStatus.value !== 'draft')
+
+  // Reads the status of the TAQ's project; a project that cannot be read counts
+  // as locked.
+  let projectStatusRequest = 0
+  async function loadProjectStatus(projectID?: string) {
+    const request = ++projectStatusRequest
+    projectStatus.value = ''
+    if (!projectID || projectID === '0') return
+
+    let status = 'unknown'
+    try {
+      const project = await $SystemAPI.projectRead({ projectID })
+      status = project?.status || 'unknown'
+    } catch (e) {
+      console.error('Failed to load the automation project:', e)
+    }
+
+    if (request === projectStatusRequest) projectStatus.value = status
+  }
+
   // Load automation from API
   async function load(id: string) {
     loading.value = true
     try {
       const response = await withMinDuration($AutomationAPI.ngAutomationRead({ automationID: id }))
       automation.value = new NgAutomation(response)
+      await loadProjectStatus(automation.value.projectID)
 
       // Convert to VueFlow format (catalog resolves icons inline)
       const store = useAutomationStore()
@@ -156,6 +182,8 @@ export function useFlowEditor() {
 
   // Save automation to API
   async function save() {
+    if (readOnly.value) return automation.value
+
     saving.value = true
     try {
       // Build triggers and steps from nodes while preserving existing data
@@ -281,6 +309,7 @@ export function useFlowEditor() {
 
       const dataToSave = {
         automationID: automation.value.automationID,
+        projectID: automation.value.projectID,
         handle: automation.value.handle,
         labels: automation.value.labels,
         meta: automation.value.meta,
@@ -329,9 +358,12 @@ export function useFlowEditor() {
     }
   }
 
-  // Reset to empty state
-  function reset() {
-    automation.value = new NgAutomation()
+  // Reset to empty state; a new TAQ in a project starts disabled.
+  function reset({ projectID }: { projectID?: string } = {}) {
+    automation.value = projectID
+      ? new NgAutomation({ projectID, enabled: false })
+      : new NgAutomation()
+    loadProjectStatus(projectID)
     nodes.value = []
     edges.value = []
     history.value = []
@@ -1561,6 +1593,8 @@ export function useFlowEditor() {
     name,
     enabled,
     automationId,
+    projectStatus,
+    readOnly,
     isEmpty,
     canUndo,
     canRedo,

@@ -26,6 +26,16 @@
     <div
       class="absolute top-3 left-3 bottom-20 z-20 flex flex-col gap-2 max-w-screen-lg pointer-events-none [&>*]:pointer-events-auto"
     >
+      <Message
+        v-if="editor.readOnly.value"
+        severity="warn"
+        icon="pi pi-lock"
+        data-test-id="taq-read-only"
+        class="w-fit max-w-lg"
+      >
+        {{ $t('builder.readOnly.notice') }}
+      </Message>
+
       <!-- Optional Description -->
       <div
         v-if="editor.automation.value.meta?.description"
@@ -42,6 +52,7 @@
           <div class="flex items-center gap-2">
             <ToggleSwitch
               :model-value="editor.enabled.value"
+              :disabled="editor.readOnly.value"
               @update:model-value="toggleEnabled"
               input-id="taq-enabled"
             />
@@ -311,7 +322,8 @@
               :label="$t('builder.save')"
               icon="pi pi-save"
               :loading="editor.saving.value"
-              :disabled="editor.saving.value"
+              :disabled="editor.saving.value || editor.readOnly.value"
+              data-test-id="taq-save"
               @click="editor.save"
             />
           </div>
@@ -1077,8 +1089,8 @@ onUnmounted(() => {
 
 // Watch route for changes (waits for catalog to be ready)
 watch(
-  [() => route.params.id, () => store.catalogReady],
-  async ([id, ready], oldVals) => {
+  [() => route.params.id, () => store.catalogReady, () => route.query.projectID],
+  async ([id, ready, projectID], oldVals) => {
     if (!ready) return
 
     const oldId = oldVals?.[0]
@@ -1099,7 +1111,7 @@ watch(
         }, 100)
       })
     } else {
-      editor.reset()
+      editor.reset({ projectID: projectID ? String(projectID) : undefined })
     }
   },
   { immediate: true },

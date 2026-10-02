@@ -155,6 +155,8 @@ preview:
 properties:
   noSelection: Select a node to configure
   title: Properties
+readOnly:
+  notice: This automation belongs to a project version that is no longer a draft, so it is read-only. Create a new draft version of the project to change it.
 referencePanel:
   invoker: Invoker
   invokerDescription: The user who triggered this automation.
