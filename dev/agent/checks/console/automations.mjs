@@ -93,7 +93,7 @@ drive('a draft project with a Students module is made through the API', async ()
   check('project, module and run-as user', !!projectID && !!mod.moduleID && !!S.userID)
 })
 
-drive('an empty Automations page lists TAQ automations as its one sub-item', async page => {
+drive('an empty Automations page shows TAQ automations, its first sub-item', async page => {
   await page.open(url(), { until: tid('au-empty') })
   check('empty text', (await text(page, tid('au-empty'))).startsWith('No automations yet.'))
   check(
@@ -111,8 +111,9 @@ drive('an empty Automations page lists TAQ automations as its one sub-item', asy
   )
   const subs = await page.raw.locator(`${tid('section-subs-automations')} button`).allTextContents()
   check(
-    'one sub-item, TAQ automations, current',
-    JSON.stringify(subs.map(s => s.trim())) === JSON.stringify(['TAQ automations']) &&
+    'two sub-items, TAQ automations current',
+    JSON.stringify(subs.map(s => s.trim())) ===
+      JSON.stringify(['TAQ automations', 'Workflow automations']) &&
       (await page.raw.locator(tid('section-sub-taq')).getAttribute('aria-current')) === 'page',
     JSON.stringify(subs),
   )

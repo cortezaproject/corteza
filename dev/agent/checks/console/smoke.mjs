@@ -14,6 +14,7 @@ const SECTIONS = [
   ['context/riskScenarios', 'risk-register'],
   ['build/dataLayer', 'dl-register'],
   ['build/automations', 'au-register'],
+  ['build/automations?sub=workflow', 'au-register'],
   ['build/agents', 'ag-register'],
   ['build/chatbots', 'cb-register'],
   ['build/pages', 'pg-empty'],

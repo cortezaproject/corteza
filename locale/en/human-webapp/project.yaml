@@ -2706,6 +2706,7 @@ console:
       chatbotBefore: before a chatbot step runs
       chatbotAfter: after a chatbot step runs
       webhook: when a connection's webhook receives {event}
+      subWorkflow: when another workflow calls it
       other: on the {event} event
       record:
         after: on a record {verb} in {module}
@@ -2729,11 +2730,33 @@ console:
       none: It has no trigger yet, so nothing starts it. Open it in the builder to give it a trigger and its steps.
     runsAs: "Runs as {name} · borrows that account's access"
     runsAsStarter: Runs as the person or event that starts it
+    subWorkflow: Sub-workflow
     columns:
       automation: Automation
       status: Status
       start: Trigger
       runsAs: Runs as
+    workflows:
+      lead: Flows of steps drawn in the workflow editor. Each one is started by its triggers, or called from another workflow when it is a sub-workflow.
+      new: New workflow
+      count: 'No workflows | 1 workflow | {count} workflows'
+      empty: No workflows yet.
+      untitled: Untitled workflow
+      loadFailed: The workflows of this project version could not be loaded
+      deleteFailed: The workflow could not be deleted
+      refresh: Reload the workflows, to show what was changed in the workflow editor
+      openEditor: Opens in the workflow editor, in a new tab
+      delete: Delete this workflow
+      deleteHeader: Delete this workflow?
+      deleteConfirm: '“{name}” will be removed from this project, and nothing starts it any more. It is not erased: it can be restored later from the workflow list, under its Deleted filter.'
+      kind: Workflow · {start}
+      excerpt:
+        unattended: Runs unattended when its trigger fires. Open it in the workflow editor to see the trigger, the steps and what each one does.
+        manual: Runs when someone presses its button on a page. Open it in the workflow editor to see its steps.
+        none: It has no trigger yet, so nothing starts it. Open it in the workflow editor to give it a trigger and its steps.
+        subWorkflow: Runs when another workflow calls it. Open it in the workflow editor to see its steps.
+      columns:
+        automation: Workflow
   pages:
     new: New page
     newName: Page {n}
@@ -2933,3 +2956,4 @@ console:
   subs:
     automations:
       taq: TAQ automations
+      workflow: Workflow automations

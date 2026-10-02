@@ -1,6 +1,6 @@
 <template>
-  <div class="p-5 flex flex-col gap-4" data-test-id="au-register">
-    <SectionLead :text="lead">
+  <div class="p-5 flex flex-col gap-4" data-test-id="au-register" :data-kind="kind">
+    <SectionLead :text="leadText">
       <span
         v-if="!loading && !failed"
         class="text-xs text-muted-color whitespace-nowrap"
@@ -12,22 +12,22 @@
 
     <div v-if="!loading && !failed" class="flex items-center gap-2" data-test-id="au-toolbar">
       <Button
-        v-if="editable && automations.length"
-        :label="$t(`${BASE}.new`)"
+        v-if="editable && items.length"
+        :label="$t(own('new'))"
         icon="pi pi-plus"
         size="small"
         data-test-id="au-new"
         @click="openNew"
       />
       <Button
-        v-tooltip.bottom="$t(`${BASE}.refresh`)"
+        v-tooltip.bottom="$t(own('refresh'))"
         class="ml-auto"
         icon="pi pi-refresh"
         severity="secondary"
         text
         size="small"
         :loading="refreshing"
-        :aria-label="$t(`${BASE}.refresh`)"
+        :aria-label="$t(own('refresh'))"
         data-test-id="au-refresh"
         @click="refresh"
       />
@@ -36,15 +36,15 @@
     <CCardGrid v-if="loading" loading />
 
     <CEmptyState v-else-if="failed" data-test-id="au-failed">
-      {{ $t(`${BASE}.loadFailed`) }}
+      {{ $t(own('loadFailed')) }}
     </CEmptyState>
 
-    <CEmptyState v-else-if="!automations.length" data-test-id="au-empty">
+    <CEmptyState v-else-if="!items.length" data-test-id="au-empty">
       <div class="flex flex-col items-center gap-3">
-        <span>{{ $t(`${BASE}.empty`) }}</span>
+        <span>{{ $t(own('empty')) }}</span>
         <Button
           v-if="editable"
-          :label="$t(`${BASE}.new`)"
+          :label="$t(own('new'))"
           icon="pi pi-plus"
           size="small"
           data-test-id="au-new"
@@ -59,24 +59,33 @@
     >
       <DataTable
         :value="rows"
-        data-key="automationID"
+        data-key="id"
         row-hover
         :row-class="() => 'cursor-pointer'"
         data-test-id="au-table"
-        @row-click="openBuilder($event.data)"
+        @row-click="openEditor($event.data)"
       >
-        <Column :header="$t(`${BASE}.columns.automation`)">
+        <Column :header="$t(own('columns.automation'))">
           <template #body="{ data: a }">
-            <div class="flex items-center gap-3 min-w-0" :data-test-id="`au-row-${a.automationID}`">
+            <div class="flex items-center gap-3 min-w-0" :data-test-id="`au-row-${a.id}`">
               <span
                 class="w-8 h-8 rounded-lg grid place-items-center shrink-0"
                 :class="tileOf(a.facts)"
               >
-                <i :class="ICON" />
+                <i :class="adapter.icon" />
               </span>
               <div class="min-w-0">
-                <div class="text-sm font-semibold text-color whitespace-normal break-words">
-                  {{ nameOf(a.facts) }}
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="text-sm font-semibold text-color whitespace-normal break-words">
+                    {{ nameOf(a.facts) }}
+                  </span>
+                  <CPill
+                    v-if="a.facts.subWorkflow"
+                    variant="outline"
+                    :data-test-id="`au-row-sub-${a.id}`"
+                  >
+                    {{ $t(`${BASE}.subWorkflow`) }}
+                  </CPill>
                 </div>
                 <div class="text-xs text-muted-color whitespace-normal break-words">
                   {{ excerptOf(a.facts) }}
@@ -107,13 +116,13 @@
         <Column v-if="editable">
           <template #body="{ data: a }">
             <Button
-              v-tooltip.bottom="$t(`${BASE}.delete`)"
+              v-tooltip.bottom="$t(own('delete'))"
               icon="pi pi-trash"
               severity="danger"
               text
               size="small"
-              :aria-label="$t(`${BASE}.delete`)"
-              :data-test-id="`au-row-delete-${a.automationID}`"
+              :aria-label="$t(own('delete'))"
+              :data-test-id="`au-row-delete-${a.id}`"
               @click.stop="remove(a)"
             />
           </template>
@@ -124,12 +133,12 @@
     <CCardGrid v-else data-test-id="au-grid">
       <CCard
         v-for="a in rows"
-        :key="a.automationID"
-        :icon="ICON"
+        :key="a.id"
+        :icon="adapter.icon"
         :hue="a.facts.enabled ? 'orange' : 'gray'"
         clickable
-        :data-test-id="`au-card-${a.automationID}`"
-        @click="openBuilder(a)"
+        :data-test-id="`au-card-${a.id}`"
+        @click="openEditor(a)"
       >
         <template #title>
           <span data-test-id="au-card-name">{{ nameOf(a.facts) }}</span>
@@ -144,6 +153,9 @@
         </template>
         <span data-test-id="au-card-excerpt">{{ excerptOf(a.facts) }}</span>
         <template #chips>
+          <CPill v-if="a.facts.subWorkflow" variant="outline" data-test-id="au-card-sub">
+            {{ $t(`${BASE}.subWorkflow`) }}
+          </CPill>
           <CPill variant="outline" data-test-id="au-card-version">{{ versionChip }}</CPill>
         </template>
         <template #meta>
@@ -151,23 +163,23 @@
         </template>
         <template #actions>
           <Button
-            v-tooltip.bottom="$t(`${BASE}.openEditor`)"
+            v-tooltip.bottom="$t(own('openEditor'))"
             icon="pi pi-external-link"
             severity="secondary"
             text
             size="small"
-            :aria-label="$t(`${BASE}.openEditor`)"
+            :aria-label="$t(own('openEditor'))"
             data-test-id="au-card-open"
-            @click="openBuilder(a)"
+            @click="openEditor(a)"
           />
           <Button
             v-if="editable"
-            v-tooltip.bottom="$t(`${BASE}.delete`)"
+            v-tooltip.bottom="$t(own('delete'))"
             icon="pi pi-trash"
             severity="danger"
             text
             size="small"
-            :aria-label="$t(`${BASE}.delete`)"
+            :aria-label="$t(own('delete'))"
             data-test-id="au-card-delete"
             @click="remove(a)"
           />
@@ -180,28 +192,34 @@
 <script setup>
 import { NoID } from '@planetcrust/human-js'
 import { components, hue, useConfirmDelete } from '@planetcrust/human-vue'
-import { computed, inject, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { automationFacts, runAsID, sortAutomations } from '../../config/automations'
+import {
+  automationFacts,
+  runAsID,
+  sortAutomations,
+  sortWorkflows,
+  workflowFacts,
+} from '../../config/automations'
 import { toVersion, useConsoleStore } from '../../stores/console'
 import SectionLead from '../shared/SectionLead.vue'
 
-// Build › Automations › TAQ automations: the TAQs of the shown version as
-// cards or a list, each with what starts it, whether it is enabled and who
-// it runs as. One opens in the TAQ builder in a new tab; New automation opens
-// the builder on a new TAQ of this project. On the draft, a TAQ can be
+// Build › Automations: the TAQs (sub-item `taq`) or the workflows (`workflow`)
+// of the shown version as cards or a list, each with what starts it, whether
+// it is enabled and who it runs as. One opens in its editor in a new tab; New
+// opens the editor on a new one of this project. On the draft, one can be
 // deleted. The list is read again when the window regains focus.
 const props = defineProps({
   project: { type: Object, required: true },
   editable: { type: Boolean, default: false },
   lead: { type: String, default: '' },
   view: { type: String, default: 'cards' },
+  sub: { type: String, default: 'taq' },
 })
 
 defineOptions({ inheritAttrs: false })
 
-const ICON = 'pi pi-bolt'
 const BASE = 'project.console.automations'
 
 const { CCard, CCardGrid, CEmptyState, CPill } = components
@@ -213,7 +231,48 @@ const $AutomationAPI = inject('$AutomationAPI')
 const $ComposeAPI = inject('$ComposeAPI')
 const $toast = inject('$toast', null)
 
-const automations = ref([])
+// Per kind: where its own wording lives, its icon, how its rows are read,
+// worded, opened and deleted.
+const ADAPTERS = {
+  taq: {
+    keys: BASE,
+    icon: 'pi pi-bolt',
+    idKey: 'automationID',
+    async list(projectID) {
+      const res = await $AutomationAPI.ngAutomationList({ projectID, disabled: 1, limit: 1000 })
+      return { set: sortAutomations(res?.set || []), triggers: [] }
+    },
+    facts: (a, { modules }) => automationFacts(a, modules),
+    newRoute: projectID => ({ name: 'taq.builder', query: { projectID } }),
+    editRoute: id => ({ name: 'taq.builder-edit', params: { id } }),
+    remove: id => $AutomationAPI.ngAutomationDelete({ automationID: id }),
+  },
+  workflow: {
+    keys: `${BASE}.workflows`,
+    icon: 'pi pi-sitemap',
+    idKey: 'workflowID',
+    async list(projectID) {
+      const [wfs, trs] = await Promise.all([
+        $AutomationAPI.workflowList({ projectID, disabled: 1, subWorkflow: 1, limit: 1000 }),
+        $AutomationAPI.triggerList({ projectID, disabled: 1, limit: 1000 }),
+      ])
+      return { set: sortWorkflows(wfs?.set || []), triggers: trs?.set || [] }
+    },
+    facts: (w, { triggers, modules }) => workflowFacts(w, triggers, modules),
+    newRoute: projectID => ({ name: 'workflow.create', query: { projectID } }),
+    editRoute: workflowID => ({ name: 'workflow.edit', params: { workflowID } }),
+    remove: workflowID => $AutomationAPI.workflowDelete({ workflowID }),
+  },
+}
+
+const kind = computed(() => (props.sub === 'workflow' ? 'workflow' : 'taq'))
+const adapter = computed(() => ADAPTERS[kind.value])
+
+// A key under the kind's own wording.
+const own = key => `${adapter.value.keys}.${key}`
+
+const items = ref([])
+const triggers = ref([])
 const modules = ref([])
 const loading = ref(true)
 const failed = ref(false)
@@ -223,10 +282,12 @@ const projectID = computed(() => String(props.project.projectID))
 const namespaceID = computed(() => String(props.project.config?.namespaceID || ''))
 const hasNamespace = computed(() => !!namespaceID.value && namespaceID.value !== NoID)
 
+const leadText = computed(() => (kind.value === 'taq' ? props.lead : t(own('lead'))))
+
 const rows = computed(() =>
-  automations.value.map(a => ({
-    automationID: String(a.automationID),
-    facts: automationFacts(a, modules.value),
+  items.value.map(x => ({
+    id: String(x[adapter.value.idKey]),
+    facts: adapter.value.facts(x, { triggers: triggers.value, modules: modules.value }),
   })),
 )
 
@@ -240,16 +301,16 @@ const versionChip = computed(() => {
 })
 
 const countsLabel = computed(() => {
-  const n = automations.value.length
+  const n = items.value.length
   const enabled = rows.value.filter(r => r.facts.enabled).length
-  return [t(`${BASE}.count`, { count: n }, n), t(`${BASE}.enabledCount`, { count: enabled })].join(
+  return [t(own('count'), { count: n }, n), t(`${BASE}.enabledCount`, { count: enabled })].join(
     ' · ',
   )
 })
 
 const tileOf = facts => hue(facts.enabled ? 'orange' : 'gray').solid
 
-const nameOf = facts => facts.name || t(`${BASE}.untitled`)
+const nameOf = facts => facts.name || t(own('untitled'))
 
 const statusOf = facts => t(`${BASE}.status.${facts.enabled ? 'enabled' : 'disabled'}`)
 
@@ -261,9 +322,9 @@ const startOf = ({ start }) => {
   return start.key === 'several' ? t(key, params, params.count) : t(key, params)
 }
 
-const kindOf = facts => t(`${BASE}.kind`, { start: startOf(facts) })
+const kindOf = facts => t(own('kind'), { start: startOf(facts) })
 
-const excerptOf = facts => facts.description || t(`${BASE}.excerpt.${facts.excerpt}`)
+const excerptOf = facts => facts.description || t(own(`excerpt.${facts.excerpt}`))
 
 const runsAsOf = facts =>
   facts.runAs
@@ -275,16 +336,21 @@ let seq = 0
 
 const fetchAll = async () => {
   const [list, mods] = await Promise.all([
-    $AutomationAPI.ngAutomationList({ projectID: projectID.value, disabled: 1, limit: 1000 }),
+    adapter.value.list(projectID.value),
     hasNamespace.value
       ? $ComposeAPI
           .moduleList({ namespaceID: namespaceID.value, limit: 1000 })
           .catch(() => ({ set: [] }))
       : { set: [] },
   ])
-  const set = list?.set || []
-  await store.ensureUsers(set.map(runAsID).filter(Boolean)).catch(() => {})
-  return { set, mods: mods?.set || [] }
+  await store.ensureUsers(list.set.map(runAsID).filter(Boolean)).catch(() => {})
+  return { ...list, mods: mods?.set || [] }
+}
+
+const apply = ({ set, triggers: trs, mods }) => {
+  items.value = set
+  triggers.value = trs
+  modules.value = mods
 }
 
 const load = async () => {
@@ -292,14 +358,13 @@ const load = async () => {
   loading.value = true
   failed.value = false
   try {
-    const { set, mods } = await fetchAll()
+    const got = await fetchAll()
     if (mine !== seq) return
-    automations.value = sortAutomations(set)
-    modules.value = mods
+    apply(got)
   } catch (err) {
     if (mine !== seq) return
     failed.value = true
-    $toast?.toastErrorHandler(t(`${BASE}.loadFailed`))(err)
+    $toast?.toastErrorHandler(t(own('loadFailed')))(err)
   } finally {
     if (mine === seq) loading.value = false
   }
@@ -312,12 +377,11 @@ const refresh = async () => {
   const mine = ++seq
   refreshing.value = true
   try {
-    const { set, mods } = await fetchAll()
+    const got = await fetchAll()
     if (mine !== seq) return
-    automations.value = sortAutomations(set)
-    modules.value = mods
+    apply(got)
   } catch (err) {
-    if (mine === seq) $toast?.toastErrorHandler(t(`${BASE}.loadFailed`))(err)
+    if (mine === seq) $toast?.toastErrorHandler(t(own('loadFailed')))(err)
   } finally {
     refreshing.value = false
   }
@@ -326,6 +390,12 @@ const refresh = async () => {
 const onVisible = () => {
   if (document.visibilityState === 'visible') refresh()
 }
+
+watch(kind, () => {
+  apply({ set: [], triggers: [], mods: [] })
+  refreshing.value = false
+  load()
+})
 
 onMounted(() => {
   load()
@@ -340,22 +410,24 @@ onBeforeUnmount(() => {
 
 const openTab = to => window.open(router.resolve(to).href, '_blank')
 
-const openNew = () => openTab({ name: 'taq.builder', query: { projectID: projectID.value } })
+const openNew = () => openTab(adapter.value.newRoute(projectID.value))
 
-const openBuilder = a => openTab({ name: 'taq.builder-edit', params: { id: a.automationID } })
+const openEditor = a => openTab(adapter.value.editRoute(a.id))
 
-const remove = a =>
+const remove = a => {
+  const { idKey, remove: del } = adapter.value
   confirmDelete({
-    header: t(`${BASE}.deleteHeader`),
-    message: t(`${BASE}.deleteConfirm`, { name: nameOf(a.facts) }),
+    header: t(own('deleteHeader')),
+    message: t(own('deleteConfirm'), { name: nameOf(a.facts) }),
     acceptProps: { 'data-test-id': 'au-delete-confirm' },
     onConfirm: async () => {
       try {
-        await $AutomationAPI.ngAutomationDelete({ automationID: a.automationID })
-        automations.value = automations.value.filter(x => String(x.automationID) !== a.automationID)
+        await del(a.id)
+        items.value = items.value.filter(x => String(x[idKey]) !== a.id)
       } catch (err) {
-        $toast?.toastErrorHandler(t(`${BASE}.deleteFailed`))(err)
+        $toast?.toastErrorHandler(t(own('deleteFailed')))(err)
       }
     },
   })
+}
 </script>

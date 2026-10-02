@@ -138,13 +138,14 @@ describe('STAGES', () => {
   })
 
   // Pages opens one page from its tree, not a sub-item. Automations lists
-  // TAQ automations alone.
+  // TAQ and workflow automations; script automations are not listed.
   it('gives sub-items to Build › Automations alone', () => {
     const all = [...STAGES, PUBLISH, CHANGELOG, OPERATIONS].flatMap(s => s.sections)
     expect(all.filter(s => s.subs).map(s => s.key)).toEqual(['automations'])
     const automations = stageByKey('build').sections.find(s => s.key === 'automations')
     expect(automations.subs.map(x => [x.key, x.labelKey, x.icon])).toEqual([
       ['taq', 'project.console.subs.automations.taq', 'pi pi-list-check'],
+      ['workflow', 'project.console.subs.automations.workflow', 'pi pi-sitemap'],
     ])
   })
 

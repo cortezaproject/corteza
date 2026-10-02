@@ -8,13 +8,19 @@ import {
   moduleLabel,
   runAsID,
   sortAutomations,
+  sortWorkflows,
   startSummary,
   triggerSummary,
+  workflowFacts,
+  workflowModuleRef,
+  workflowStart,
+  workflowTriggers,
 } from './automations'
 
 const repo = join(__dirname, '..', '..', '..', '..', '..', '..', '..')
 const locale = yaml.load(readFileSync(join(repo, 'locale/en/human-webapp/project.yaml'), 'utf8'))
 const A = locale.console.automations
+const W = A.workflows
 
 // A summary in English, the way the register words it: the verb on its own,
 // the plural picked by count.
@@ -175,4 +181,137 @@ it('sorts in creation order', () => {
     { automationID: '10' },
   ]).map(a => a.automationID)
   expect(ids).toEqual(['9', '10', '12'])
+})
+
+describe('workflows', () => {
+  // A workflow trigger row: its constraint values are plain strings.
+  const wfTrigger = (workflowID, eventType, constraints = [], more = {}) => ({
+    triggerID: `${workflowID}${eventType}`,
+    workflowID,
+    resourceType: 'compose:record',
+    eventType,
+    enabled: true,
+    constraints,
+    ...more,
+  })
+  const c = (name, value) => ({ name, op: '=', values: [value] })
+  const welcome = {
+    workflowID: '7',
+    handle: 'welcome',
+    enabled: true,
+    runAs: '508',
+    meta: { name: 'Welcome a student', description: ' Sends the welcome mail ' },
+  }
+  const helper = {
+    workflowID: '8',
+    handle: 'format_name',
+    enabled: true,
+    runAs: '0',
+    meta: { subWorkflow: true },
+  }
+
+  it('reads the module a trigger names by handle or by ID, as the matchers do', () => {
+    for (const name of ['module', 'module.handle']) {
+      expect(workflowModuleRef({ constraints: [c(name, 'courses')] })).toEqual({
+        value: 'courses',
+        by: 'handle',
+      })
+    }
+    for (const name of ['id', 'module.id', 'moduleID']) {
+      expect(workflowModuleRef({ constraints: [c(name, '41')] })).toEqual({ value: '41', by: 'id' })
+    }
+    expect(workflowModuleRef({ constraints: [c('namespace', 'crm')] })).toEqual({
+      value: '',
+      by: '',
+    })
+  })
+
+  it('words a record trigger with the module it names', () => {
+    const one = [wfTrigger('7', 'afterCreate', [c('namespace', 'crm'), c('module', 'students')])]
+    expect(say(workflowStart(welcome, one, modules))).toBe('on a record created in Students')
+    const byID = [wfTrigger('7', 'beforeUpdate', [c('moduleID', '42')])]
+    expect(say(workflowStart(welcome, byID, modules))).toBe('before a record is updated in courses')
+    const anywhere = [wfTrigger('7', 'afterDelete', [c('namespace', 'crm')])]
+    expect(say(workflowStart(welcome, anywhere, modules))).toBe('on a record deleted in any module')
+  })
+
+  it('takes an ID constraint as an ID and a handle constraint as a handle', () => {
+    const numeric = { moduleID: '43', handle: '41', name: 'Handle 41' }
+    const both = [students, numeric]
+    const byID = [wfTrigger('7', 'afterCreate', [c('module.id', '41')])]
+    expect(say(workflowStart(welcome, byID, both))).toBe('on a record created in Students')
+    const byHandle = [wfTrigger('7', 'afterCreate', [c('module.handle', '41')])]
+    expect(say(workflowStart(welcome, byHandle, both))).toBe('on a record created in Handle 41')
+  })
+
+  it('counts several triggers, and says nothing starts one with none', () => {
+    const two = [
+      wfTrigger('7', 'onManual'),
+      wfTrigger('7', 'onInterval', [], { resourceType: 'system' }),
+    ]
+    expect(say(workflowStart(welcome, two))).toBe('2 triggers')
+    expect(say(workflowStart(welcome, []))).toBe('no trigger yet')
+  })
+
+  it('says a sub-workflow with no trigger is called by another workflow', () => {
+    expect(say(workflowStart(helper, []))).toBe('when another workflow calls it')
+    expect(say(workflowStart(helper, [wfTrigger('8', 'onManual')]))).toBe(
+      'run by hand (button or agent)',
+    )
+  })
+
+  it("picks a workflow's own triggers from the project's rows, without deleted ones", () => {
+    const rows = [
+      wfTrigger('7', 'onManual'),
+      wfTrigger('8', 'onInterval'),
+      wfTrigger('7', 'afterCreate', [], { deletedAt: '2026-10-01T00:00:00Z' }),
+    ]
+    expect(workflowTriggers(welcome, rows).map(t => t.eventType)).toEqual(['onManual'])
+  })
+
+  it('state the name, description, state, sub-workflow tag, start, excerpt and runs-as', () => {
+    const rows = [
+      wfTrigger('7', 'afterCreate', [c('module', 'students')]),
+      wfTrigger('9', 'onManual'),
+    ]
+    expect(workflowFacts(welcome, rows, modules)).toEqual({
+      name: 'Welcome a student',
+      description: 'Sends the welcome mail',
+      enabled: true,
+      subWorkflow: false,
+      start: { key: 'record.after', params: { verb: 'Create', module: 'Students' } },
+      excerpt: 'unattended',
+      runAs: '508',
+    })
+    expect(workflowFacts({ ...helper, enabled: false }, rows, modules)).toEqual({
+      name: 'format_name',
+      description: '',
+      enabled: false,
+      subWorkflow: true,
+      start: { key: 'subWorkflow' },
+      excerpt: 'subWorkflow',
+      runAs: '',
+    })
+    expect(workflowFacts({ workflowID: '9', meta: {} }, rows).excerpt).toBe('manual')
+  })
+
+  it('has English for what a workflow card says', () => {
+    expect(W.kind.replace('{start}', 'on a schedule')).toBe('Workflow · on a schedule')
+    expect(Object.keys(W.excerpt).sort()).toEqual(['manual', 'none', 'subWorkflow', 'unattended'])
+    expect(A.subWorkflow).toBe('Sub-workflow')
+    expect(W.deleteConfirm).toContain('restored later from the workflow list')
+    expect(locale.console.subs.automations).toEqual({
+      taq: 'TAQ automations',
+      workflow: 'Workflow automations',
+    })
+  })
+
+  it('sort in creation order', () => {
+    const ids = sortWorkflows([
+      { workflowID: '12' },
+      { workflowID: '9' },
+      { workflowID: '10' },
+    ]).map(w => w.workflowID)
+    expect(ids).toEqual(['9', '10', '12'])
+  })
 })
