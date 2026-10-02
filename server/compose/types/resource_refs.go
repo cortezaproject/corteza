@@ -24,13 +24,13 @@ func (f ModuleField) resourceRefsExt(out []resourceref.Ref) []resourceref.Ref {
 		resourceref.KindComposeModule,
 		cast.ToString(f.Options["moduleID"]),
 		resourceref.ReasonModuleFieldRef,
-	))
+	).At("Options.ModuleID"))
 }
 
 // resourceRefsExt extends the generated Chart.ResourceRefs() with the report
 // module refs.
 func (c Chart) resourceRefsExt(out []resourceref.Ref) []resourceref.Ref {
-	for _, r := range c.Config.Reports {
+	for i, r := range c.Config.Reports {
 		if r == nil {
 			continue
 		}
@@ -39,7 +39,7 @@ func (c Chart) resourceRefsExt(out []resourceref.Ref) []resourceref.Ref {
 			resourceref.KindComposeModule,
 			r.ModuleID,
 			resourceref.ReasonChartModule,
-		))
+		).At(fmt.Sprintf("Config.Reports.%d.ModuleID", i)))
 	}
 
 	return out
@@ -53,59 +53,63 @@ func (p Page) resourceRefsExt(out []resourceref.Ref) []resourceref.Ref {
 
 // ResourceRefs returns configuration-level references found in page blocks
 func (bb PageBlocks) ResourceRefs() (out []resourceref.Ref) {
-	for _, b := range bb {
-		out = append(out, b.resourceRefs()...)
+	for i, b := range bb {
+		for _, r := range b.resourceRefs() {
+			if r.Path != "" {
+				r.Path = fmt.Sprintf("Blocks.%d.%s", i, r.Path)
+			}
+			out = append(out, r)
+		}
 	}
 
 	return
 }
 
+// resourceRefs returns the block's references, each located relative to the
+// block (Options.ModuleID).
 func (b PageBlock) resourceRefs() (out []resourceref.Ref) {
+	module := func(opt map[string]interface{}, path string) resourceref.Ref {
+		return resourceref.MakeIdent(
+			resourceref.KindComposeModule,
+			blockOptString(opt, "module", "moduleID"),
+			resourceref.ReasonPageModule,
+		).At(path)
+	}
+
 	switch b.Kind {
 	case "RecordList", "Comment", "RecordOrganizer":
-		out = resourceref.Append(out, resourceref.MakeIdent(
-			resourceref.KindComposeModule,
-			blockOptString(b.Options, "module", "moduleID"),
-			resourceref.ReasonPageModule,
-		))
+		out = resourceref.Append(out, module(b.Options, "Options.ModuleID"))
 
 		// RecordList selection buttons trigger workflows / ng-automations
 		// (same Button shape as the Automation block)
-		for _, btn := range blockOptSlice(b.Options, "selectionButtons") {
-			out = append(out, buttonRefs(btn)...)
-		}
+		blockOptEach(b.Options, "selectionButtons", func(j int, btn map[string]interface{}) {
+			out = append(out, buttonRefs(btn, fmt.Sprintf("Options.selectionButtons.%d", j))...)
+		})
+
+	case "Record":
+		out = resourceref.Append(out, resourceref.MakeIdent(
+			resourceref.KindComposeModule,
+			blockOptString(b.Options, "referenceModuleID"),
+			resourceref.ReasonPageModule,
+		).At("Options.ReferenceModuleID"))
 
 	case "Chart":
 		out = resourceref.Append(out, resourceref.MakeIdent(
 			resourceref.KindComposeChart,
 			blockOptString(b.Options, "chart", "chartID"),
 			resourceref.ReasonPageChart,
-		))
+		).At("Options.ChartID"))
 
-	case "Calendar":
-		ff, _ := b.Options["feeds"].([]interface{})
-		for _, f := range ff {
-			feed, _ := f.(map[string]interface{})
+	case "Calendar", "Geometry":
+		blockOptEach(b.Options, "feeds", func(j int, feed map[string]interface{}) {
 			opt, _ := feed["options"].(map[string]interface{})
-
-			out = resourceref.Append(out, resourceref.MakeIdent(
-				resourceref.KindComposeModule,
-				blockOptString(opt, "module", "moduleID"),
-				resourceref.ReasonPageModule,
-			))
-		}
+			out = resourceref.Append(out, module(opt, fmt.Sprintf("Options.feeds.%d.ModuleID", j)))
+		})
 
 	case "Metric":
-		mm, _ := b.Options["metrics"].([]interface{})
-		for _, m := range mm {
-			mops, _ := m.(map[string]interface{})
-
-			out = resourceref.Append(out, resourceref.MakeIdent(
-				resourceref.KindComposeModule,
-				blockOptString(mops, "module", "moduleID"),
-				resourceref.ReasonPageModule,
-			))
-		}
+		blockOptEach(b.Options, "metrics", func(j int, m map[string]interface{}) {
+			out = resourceref.Append(out, module(m, fmt.Sprintf("Options.metrics.%d.ModuleID", j)))
+		})
 
 	case "Progress":
 		for _, k := range []string{"minValue", "maxValue", "value"} {
@@ -114,17 +118,13 @@ func (b PageBlock) resourceRefs() (out []resourceref.Ref) {
 				continue
 			}
 
-			out = resourceref.Append(out, resourceref.MakeIdent(
-				resourceref.KindComposeModule,
-				blockOptString(opt, "module", "moduleID"),
-				resourceref.ReasonPageModule,
-			))
+			out = resourceref.Append(out, module(opt, "Options."+k+".ModuleID"))
 		}
 
 	case "Automation":
-		for _, btn := range blockOptSlice(b.Options, "buttons") {
-			out = append(out, buttonRefs(btn)...)
-		}
+		blockOptEach(b.Options, "buttons", func(j int, btn map[string]interface{}) {
+			out = append(out, buttonRefs(btn, fmt.Sprintf("Options.buttons.%d", j))...)
+		})
 
 	case "AgentChat":
 		out = resourceref.Append(out, resourceref.MakeIdent(
@@ -152,31 +152,21 @@ func (b PageBlock) resourceRefs() (out []resourceref.Ref) {
 			))
 		}
 
-	case "Geometry":
-		for _, f := range blockOptSlice(b.Options, "feeds") {
-			opt, _ := f["options"].(map[string]interface{})
-
-			out = resourceref.Append(out, resourceref.MakeIdent(
-				resourceref.KindComposeModule,
-				blockOptString(opt, "module", "moduleID"),
-				resourceref.ReasonPageModule,
-			))
-		}
-
 	case "Navigation":
-		for _, it := range blockOptSlice(b.Options, "navigationItems") {
+		blockOptEach(b.Options, "navigationItems", func(j int, it map[string]interface{}) {
 			opt, _ := it["options"].(map[string]interface{})
 			item, _ := opt["item"].(map[string]interface{})
 			if item == nil {
-				continue
+				return
 			}
 
+			at := fmt.Sprintf("Options.navigationItems.%d.", j)
 			out = resourceref.Append(out,
-				resourceref.MakeIdent(resourceref.KindComposePage, blockOptString(item, "pageID"), resourceref.ReasonPageNavigation),
-				resourceref.MakeIdent(resourceref.KindComposePageLayout, blockOptString(item, "pageLayoutID"), resourceref.ReasonPageNavigation),
-				resourceref.MakeIdent(resourceref.KindComposeModule, blockOptString(item, "moduleID"), resourceref.ReasonPageModule),
+				resourceref.MakeIdent(resourceref.KindComposePage, blockOptString(item, "pageID"), resourceref.ReasonPageNavigation).At(at+"PageID"),
+				resourceref.MakeIdent(resourceref.KindComposePageLayout, blockOptString(item, "pageLayoutID"), resourceref.ReasonPageNavigation).At(at+"PageLayoutID"),
+				resourceref.MakeIdent(resourceref.KindComposeModule, blockOptString(item, "moduleID"), resourceref.ReasonPageModule).At(at+"ModuleID"),
 			)
-		}
+		})
 	}
 
 	return
@@ -270,14 +260,14 @@ func (c Chart) LocatedRefs() map[string]resourceref.Ref {
 }
 
 // buttonRefs emits the workflow + ng-automation refs declared on a page-block
-// button. Automation-block buttons and RecordList selection buttons share the
-// Button shape (workflowID / automationID).
-func buttonRefs(button map[string]interface{}) (out []resourceref.Ref) {
+// button at path. Automation-block buttons and RecordList selection buttons
+// share the Button shape (workflowID / automationID).
+func buttonRefs(button map[string]interface{}, path string) (out []resourceref.Ref) {
 	out = resourceref.Append(out, resourceref.MakeIdent(
 		resourceref.KindAutomationWorkflow,
 		blockOptString(button, "workflow", "workflowID"),
 		resourceref.ReasonPageWorkflow,
-	))
+	).At(path+".WorkflowID"))
 	out = resourceref.Append(out, resourceref.MakeIdent(
 		resourceref.KindNgAutomation,
 		blockOptString(button, "automation", "automationID"),
@@ -287,18 +277,15 @@ func buttonRefs(button map[string]interface{}) (out []resourceref.Ref) {
 	return
 }
 
-// blockOptSlice returns a page-block option as a slice of string-keyed maps,
-// skipping entries that are not objects.
-func blockOptSlice(opt map[string]interface{}, key string) []map[string]interface{} {
+// blockOptEach calls fn for each object in a page-block option list, with its
+// index in the list; entries that are not objects are skipped.
+func blockOptEach(opt map[string]interface{}, key string, fn func(int, map[string]interface{})) {
 	raw, _ := opt[key].([]interface{})
-	out := make([]map[string]interface{}, 0, len(raw))
-	for _, v := range raw {
+	for i, v := range raw {
 		if m, ok := v.(map[string]interface{}); ok {
-			out = append(out, m)
+			fn(i, m)
 		}
 	}
-
-	return out
 }
 
 // blockOptString returns the first present option value as a string

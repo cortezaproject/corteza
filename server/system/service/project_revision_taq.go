@@ -198,15 +198,21 @@ func retargetTAQNamespaceSlug(ctx context.Context, s store.Storer, projectID uin
 	return nil
 }
 
-// repointPageAutomationButtons points the draft's Automation-block buttons and
-// record-list selection buttons at the TAQ copies.
-func (svc *project) repointPageAutomationButtons(ctx context.Context, s store.Storer, c *projectClone) error {
-	if len(c.ids[resourceref.KindNgAutomation]) == 0 || c.draft.Config.NamespaceID == 0 {
+// repointPageReferences points the draft's pages and page layouts at the
+// draft's copies of what the revision clone copies outside the namespace: TAQs
+// (Automation buttons, record-list selection buttons), agents (AgentChat),
+// chatbots (ChatbotInbox) and project roles (block, filter-preset, summary and
+// layout visibility). Compose references between pages, layouts, charts and
+// modules are repointed by the namespace clone itself. A reference with no copy
+// names something outside the project and is left as it is.
+func (svc *project) repointPageReferences(ctx context.Context, s store.Storer, c *projectClone) error {
+	nsID := c.draft.Config.NamespaceID
+	if nsID == 0 {
 		return nil
 	}
 
 	pp, _, err := store.SearchComposePages(ctx, s, composeTypes.PageFilter{
-		NamespaceID: c.draft.Config.NamespaceID,
+		NamespaceID: nsID,
 		Deleted:     filter.StateInclusive,
 	})
 	if err != nil {
@@ -216,40 +222,9 @@ func (svc *project) repointPageAutomationButtons(ctx context.Context, s store.St
 	for _, p := range pp {
 		changed := false
 
-		for _, b := range p.Blocks {
-			var key string
-			switch b.Kind {
-			case "Automation":
-				key = "buttons"
-			case "RecordList":
-				key = "selectionButtons"
-			default:
-				continue
-			}
-
-			bb, _ := b.Options[key].([]interface{})
-			for _, raw := range bb {
-				btn, ok := raw.(map[string]interface{})
-				if !ok {
-					continue
-				}
-
-				for _, k := range []string{"automationID", "automation"} {
-					v, has := btn[k]
-					if !has {
-						continue
-					}
-
-					id, perr := strconv.ParseUint(cast.ToString(v), 10, 64)
-					if perr != nil {
-						continue
-					}
-
-					if mapped, ok := c.ids.get(resourceref.KindNgAutomation, id); ok {
-						btn[k] = strconv.FormatUint(mapped, 10)
-						changed = true
-					}
-				}
+		for i := range p.Blocks {
+			if c.repointBlock(&p.Blocks[i]) {
+				changed = true
 			}
 		}
 
@@ -262,5 +237,136 @@ func (svc *project) repointPageAutomationButtons(ctx context.Context, s store.St
 		}
 	}
 
+	ll, _, err := store.SearchComposePageLayouts(ctx, s, composeTypes.PageLayoutFilter{
+		NamespaceID: nsID,
+		Deleted:     filter.StateInclusive,
+	})
+	if err != nil {
+		return err
+	}
+
+	for _, l := range ll {
+		roles, changed := c.remapIDStrings(resourceref.KindRole, l.Config.Visibility.Roles)
+		if !changed {
+			continue
+		}
+
+		l.Config.Visibility.Roles = roles
+		if err = store.UpdateComposePageLayout(ctx, s, l); err != nil {
+			return err
+		}
+	}
+
 	return nil
+}
+
+// repointBlock rewrites one block's references to the draft's copies and
+// reports whether anything changed.
+func (c *projectClone) repointBlock(b *composeTypes.PageBlock) (changed bool) {
+	set := func(m map[string]interface{}, key, kind string) {
+		if v, ok := c.remapIDValue(kind, m[key]); ok {
+			m[key] = v
+			changed = true
+		}
+	}
+
+	setList := func(m map[string]interface{}, key, kind string) {
+		if v, ok := c.remapIDValues(kind, m[key]); ok {
+			m[key] = v
+			changed = true
+		}
+	}
+
+	eachObject := func(m map[string]interface{}, key string, fn func(map[string]interface{})) {
+		raw, _ := m[key].([]interface{})
+		for _, v := range raw {
+			if o, ok := v.(map[string]interface{}); ok {
+				fn(o)
+			}
+		}
+	}
+
+	button := func(btn map[string]interface{}) {
+		set(btn, "automationID", resourceref.KindNgAutomation)
+		set(btn, "automation", resourceref.KindNgAutomation)
+	}
+
+	switch b.Kind {
+	case "Automation":
+		eachObject(b.Options, "buttons", button)
+
+	case "RecordList":
+		eachObject(b.Options, "selectionButtons", button)
+		for _, key := range []string{"filterPresets", "summaries"} {
+			eachObject(b.Options, key, func(o map[string]interface{}) {
+				setList(o, "roles", resourceref.KindRole)
+			})
+		}
+
+	case "AgentChat":
+		set(b.Options, "defaultAgentID", resourceref.KindAgent)
+		setList(b.Options, "allowedAgentIDs", resourceref.KindAgent)
+
+	case "ChatbotInbox":
+		setList(b.Options, "chatbotIDs", resourceref.KindChatbot)
+	}
+
+	if vis, ok := b.Meta["visibility"].(map[string]interface{}); ok {
+		setList(vis, "roles", resourceref.KindRole)
+	}
+
+	return
+}
+
+// remapIDValue resolves one ID-valued option to its copy, as the string the
+// option holds.
+func (c *projectClone) remapIDValue(kind string, v interface{}) (string, bool) {
+	if v == nil {
+		return "", false
+	}
+
+	id, err := strconv.ParseUint(cast.ToString(v), 10, 64)
+	if err != nil || id == 0 {
+		return "", false
+	}
+
+	mapped, ok := c.ids.get(kind, id)
+	if !ok {
+		return "", false
+	}
+
+	return strconv.FormatUint(mapped, 10), true
+}
+
+// remapIDValues resolves a list option of IDs; entries with no copy stay.
+func (c *projectClone) remapIDValues(kind string, v interface{}) ([]interface{}, bool) {
+	raw, _ := v.([]interface{})
+	out := make([]interface{}, len(raw))
+	changed := false
+
+	for i, e := range raw {
+		out[i] = e
+		if mapped, ok := c.remapIDValue(kind, e); ok {
+			out[i] = mapped
+			changed = true
+		}
+	}
+
+	return out, changed
+}
+
+// remapIDStrings is remapIDValues for a typed list.
+func (c *projectClone) remapIDStrings(kind string, ids []string) ([]string, bool) {
+	out := make([]string, len(ids))
+	changed := false
+
+	for i, e := range ids {
+		out[i] = e
+		if mapped, ok := c.remapIDValue(kind, e); ok {
+			out[i] = mapped
+			changed = true
+		}
+	}
+
+	return out, changed
 }

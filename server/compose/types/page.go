@@ -299,12 +299,40 @@ func (b *PageBlock) setOptionValue(path []string, pos uint, value any) (err erro
 		b.Options["applicationID"] = cast.ToString(value)
 		delete(b.Options, "application")
 
-	case "buttons":
+	case "referenceModuleID", "ReferenceModuleID":
+		b.Options["referenceModuleID"] = cast.ToString(value)
+
+	case "buttons", "selectionButtons":
 		switch path[2] {
 		case "workflowID", "WorkflowID":
-			button := (b.Options["buttons"].([]any))[cast.ToInt(path[1])].(map[string]interface{})
+			button := (b.Options[path[0]].([]any))[cast.ToInt(path[1])].(map[string]interface{})
 			button["workflowID"] = cast.ToString(value)
 			delete(button, "workflow")
+		}
+
+	case "navigationItems":
+		items, _ := b.Options["navigationItems"].([]any)
+		if len(path) < 3 {
+			return
+		}
+		i := cast.ToInt(path[1])
+		if i >= len(items) {
+			return
+		}
+		it, _ := items[i].(map[string]any)
+		opt, _ := it["options"].(map[string]any)
+		item, _ := opt["item"].(map[string]any)
+		if item == nil {
+			return
+		}
+
+		switch path[2] {
+		case "PageID":
+			item["pageID"] = cast.ToString(value)
+		case "PageLayoutID":
+			item["pageLayoutID"] = cast.ToString(value)
+		case "ModuleID":
+			item["moduleID"] = cast.ToString(value)
 		}
 	}
 

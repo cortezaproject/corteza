@@ -264,12 +264,19 @@ func toEnvoyRef(r resourceref.Ref) envoyx.Ref {
 }
 
 // toEnvoyRefs maps shared resourceref extractor output to envoy references,
-// keyed by the location of the reference within the resource
+// keyed by the location of the reference within the resource. The encoder
+// writes the resolved ID back through SetValue at that key; a reference with no
+// location is kept as a dependency only.
 func toEnvoyRefs(rr []resourceref.Ref) (refs map[string]envoyx.Ref) {
 	refs = make(map[string]envoyx.Ref, len(rr))
 
 	for _, r := range rr {
-		refs[r.Resource] = toEnvoyRef(r)
+		key := r.Path
+		if key == "" {
+			key = r.Resource
+		}
+
+		refs[key] = toEnvoyRef(r)
 	}
 
 	return

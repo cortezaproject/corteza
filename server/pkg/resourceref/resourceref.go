@@ -22,6 +22,11 @@ type Ref struct {
 	// (e.g. "corteza::compose:module/*/*"). Resolved by fanning out to all
 	// in-scope nodes of the kind, not a single target.
 	Wildcard bool
+
+	// Path locates the reference inside the resource that holds it, in the
+	// dotted form that resource's SetValue takes (Blocks.0.Options.ModuleID);
+	// empty when it cannot be written back in place.
+	Path string `json:"-"`
 }
 
 // Kind constants mirror *ResourceType constants in {compose,system,automation}/types/resources.gen.go.
@@ -108,6 +113,15 @@ func Append(out []Ref, rr ...Ref) []Ref {
 		out = append(out, r)
 	}
 	return out
+}
+
+// At returns the reference located at path; see Ref.Path.
+func (r Ref) At(path string) Ref {
+	if r.IsEmpty() {
+		return r
+	}
+	r.Path = path
+	return r
 }
 
 func (r Ref) Kind() string {

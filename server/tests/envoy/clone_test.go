@@ -3,6 +3,7 @@ package envoy
 import (
 	"context"
 	"sort"
+	"strconv"
 	"testing"
 
 	composeTypes "github.com/crusttech/human/server/compose/types"
@@ -510,4 +511,134 @@ func TestCloneNamespace_DoesNotPullForeignCharts(t *testing.T) {
 	req.NoError(err)
 	req.Len(otherCharts, 1, "an unrelated namespace must not gain or lose charts to someone else's clone")
 	req.Equal(otherChart.ID, otherCharts[0].ID)
+}
+
+// TestCloneNamespace_RepointsReferencesInsideTheNamespace: a cloned module
+// field, chart, page and page block names the clone's own modules, charts,
+// pages and layouts, never the source namespace's; block IDs carry over, so
+// references between blocks of one page stay as they are.
+func TestCloneNamespace_RepointsReferencesInsideTheNamespace(t *testing.T) {
+	ctx := context.Background()
+	req := require.New(t)
+	cleanup(t)
+
+	str := func(v uint64) string { return strconv.FormatUint(v, 10) }
+
+	srcNs := &composeTypes.Namespace{ID: id.Next(), Name: "clone-refs-src", Slug: "clone-refs-src", Enabled: true}
+	req.NoError(store.CreateComposeNamespace(ctx, defaultStore, srcNs))
+
+	lead := &composeTypes.Module{ID: id.Next(), NamespaceID: srcNs.ID, Handle: "lead", Name: "Lead"}
+	req.NoError(store.CreateComposeModule(ctx, defaultStore, lead))
+	deal := &composeTypes.Module{ID: id.Next(), NamespaceID: srcNs.ID, Handle: "deal", Name: "Deal"}
+	req.NoError(store.CreateComposeModule(ctx, defaultStore, deal))
+	req.NoError(store.CreateComposeModuleField(ctx, defaultStore, &composeTypes.ModuleField{
+		ID: id.Next(), NamespaceID: srcNs.ID, ModuleID: deal.ID, Kind: "Record", Name: "lead",
+		Options: composeTypes.ModuleFieldOptions{"moduleID": str(lead.ID)},
+	}))
+
+	chart := &composeTypes.Chart{ID: id.Next(), NamespaceID: srcNs.ID, Handle: "leads", Name: "Leads",
+		Config: composeTypes.ChartConfig{Reports: []*composeTypes.ChartConfigReport{{ModuleID: lead.ID}}}}
+	req.NoError(store.CreateComposeChart(ctx, defaultStore, chart))
+
+	recordPage := &composeTypes.Page{ID: id.Next(), NamespaceID: srcNs.ID, ModuleID: lead.ID, Handle: "lead_record", Title: "Lead"}
+	req.NoError(store.CreateComposePage(ctx, defaultStore, recordPage))
+	recordLayout := &composeTypes.PageLayout{ID: id.Next(), NamespaceID: srcNs.ID, PageID: recordPage.ID, Handle: "lead_record_layout"}
+	req.NoError(store.CreateComposePageLayout(ctx, defaultStore, recordLayout))
+
+	feed := func() []any {
+		return []any{map[string]any{"options": map[string]any{"moduleID": str(lead.ID)}}}
+	}
+	page := &composeTypes.Page{ID: id.Next(), NamespaceID: srcNs.ID, Handle: "home", Title: "Home", Blocks: composeTypes.PageBlocks{
+		{BlockID: 11, Kind: "RecordList", Options: map[string]any{"moduleID": str(lead.ID)}},
+		{BlockID: 12, Kind: "Chart", Options: map[string]any{"chartID": str(chart.ID), "drillDown": map[string]any{"enabled": true, "blockID": "11"}}},
+		{BlockID: 13, Kind: "Navigation", Options: map[string]any{"navigationItems": []any{map[string]any{"type": "compose", "options": map[string]any{"item": map[string]any{
+			"pageID": str(recordPage.ID), "pageLayoutID": str(recordLayout.ID), "moduleID": str(lead.ID),
+		}}}}}},
+		{BlockID: 14, Kind: "Tabs", Options: map[string]any{"tabs": []any{map[string]any{"blockID": "11", "title": "Leads"}}}},
+		{BlockID: 15, Kind: "Metric", Options: map[string]any{"metrics": []any{map[string]any{"moduleID": str(lead.ID)}}}},
+		{BlockID: 16, Kind: "Calendar", Options: map[string]any{"feeds": feed()}},
+		{BlockID: 17, Kind: "Geometry", Options: map[string]any{"feeds": feed()}},
+		{BlockID: 18, Kind: "Progress", Options: map[string]any{"value": map[string]any{"moduleID": str(lead.ID)}, "maxValue": map[string]any{"moduleID": str(lead.ID)}}},
+		{BlockID: 19, Kind: "Comment", Options: map[string]any{"moduleID": str(lead.ID)}},
+		{BlockID: 20, Kind: "RecordOrganizer", Options: map[string]any{"moduleID": str(lead.ID)}},
+		{BlockID: 21, Kind: "Record", Options: map[string]any{"referenceModuleID": str(lead.ID)}},
+	}}
+	req.NoError(store.CreateComposePage(ctx, defaultStore, page))
+	req.NoError(store.CreateComposePageLayout(ctx, defaultStore, &composeTypes.PageLayout{
+		ID: id.Next(), NamespaceID: srcNs.ID, PageID: page.ID, Handle: "home_layout",
+		Blocks: composeTypes.PageLayoutBlocks{{BlockID: 11}, {BlockID: 12}},
+	}))
+
+	clonedNs := cloneNamespaceViaStore(t, req, srcNs, "clone-refs-src-rev1", "clone-refs-src (revision 1)")
+
+	mods, _, err := store.SearchComposeModules(ctx, defaultStore, composeTypes.ModuleFilter{NamespaceID: clonedNs.ID})
+	req.NoError(err)
+	newLead, newDeal := mods.FindByHandle("lead"), mods.FindByHandle("deal")
+	req.NotNil(newLead)
+	req.NotNil(newDeal)
+	req.NotEqual(lead.ID, newLead.ID)
+
+	ff, _, err := store.SearchComposeModuleFields(ctx, defaultStore, composeTypes.ModuleFieldFilter{ModuleID: []uint64{newDeal.ID}})
+	req.NoError(err)
+	req.Len(ff, 1)
+	req.Equal(str(newLead.ID), ff[0].Options.String("moduleID"), "record field")
+
+	cc, _, err := store.SearchComposeCharts(ctx, defaultStore, composeTypes.ChartFilter{NamespaceID: clonedNs.ID})
+	req.NoError(err)
+	req.Len(cc, 1)
+	newChart := cc[0]
+	req.Equal(newLead.ID, newChart.Config.Reports[0].ModuleID, "chart report")
+
+	pp, _, err := store.SearchComposePages(ctx, defaultStore, composeTypes.PageFilter{NamespaceID: clonedNs.ID})
+	req.NoError(err)
+	newRecordPage, newPage := pp.FindByHandle("lead_record"), pp.FindByHandle("home")
+	req.NotNil(newRecordPage)
+	req.NotNil(newPage)
+	req.Equal(newLead.ID, newRecordPage.ModuleID, "record page")
+
+	ll, _, err := store.SearchComposePageLayouts(ctx, defaultStore, composeTypes.PageLayoutFilter{NamespaceID: clonedNs.ID})
+	req.NoError(err)
+	req.Len(ll, 2)
+	var newRecordLayout, newHomeLayout *composeTypes.PageLayout
+	for _, l := range ll {
+		switch l.Handle {
+		case "lead_record_layout":
+			newRecordLayout = l
+		case "home_layout":
+			newHomeLayout = l
+		}
+	}
+	req.NotNil(newRecordLayout)
+	req.NotNil(newHomeLayout)
+	req.Equal(newRecordPage.ID, newRecordLayout.PageID)
+	req.Equal(newPage.ID, newHomeLayout.PageID)
+	req.Equal(uint64(11), newHomeLayout.Blocks[0].BlockID)
+
+	opt := func(i int) map[string]any { return newPage.Blocks[i].Options }
+	sub := func(m map[string]any, k string) map[string]any { return m[k].(map[string]any) }
+	first := func(m map[string]any, k string) map[string]any { return m[k].([]any)[0].(map[string]any) }
+	newLeadID := str(newLead.ID)
+
+	req.Equal(uint64(11), newPage.Blocks[0].BlockID, "block IDs carry over")
+	req.Equal(newLeadID, opt(0)["moduleID"], "RecordList")
+	req.Equal(str(newChart.ID), opt(1)["chartID"], "Chart")
+	req.Equal("11", sub(opt(1), "drillDown")["blockID"], "Chart drill-down block")
+	item := sub(sub(first(opt(2), "navigationItems"), "options"), "item")
+	req.Equal(str(newRecordPage.ID), item["pageID"], "Navigation page")
+	req.Equal(str(newRecordLayout.ID), item["pageLayoutID"], "Navigation layout")
+	req.Equal(newLeadID, item["moduleID"], "Navigation module")
+	req.Equal("11", first(opt(3), "tabs")["blockID"], "Tabs block")
+	req.Equal(newLeadID, first(opt(4), "metrics")["moduleID"], "Metric")
+	req.Equal(newLeadID, sub(first(opt(5), "feeds"), "options")["moduleID"], "Calendar")
+	req.Equal(newLeadID, sub(first(opt(6), "feeds"), "options")["moduleID"], "Geometry")
+	req.Equal(newLeadID, sub(opt(7), "value")["moduleID"], "Progress value")
+	req.Equal(newLeadID, sub(opt(7), "maxValue")["moduleID"], "Progress max value")
+	req.Equal(newLeadID, opt(8)["moduleID"], "Comment")
+	req.Equal(newLeadID, opt(9)["moduleID"], "RecordOrganizer")
+	req.Equal(newLeadID, opt(10)["referenceModuleID"], "Record reference module")
+
+	// The source namespace keeps its own references.
+	src, err := store.LookupComposePageByID(ctx, defaultStore, page.ID)
+	req.NoError(err)
+	req.Equal(str(lead.ID), src.Blocks[0].Options["moduleID"])
 }

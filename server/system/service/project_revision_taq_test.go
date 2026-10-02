@@ -298,3 +298,132 @@ func TestCreateRevision_PageAutomationButtonsFollowTheDraft(t *testing.T) {
 	require.Equal(t, idStr(owned.ID), orig.Blocks[0].Options["buttons"].([]interface{})[0].(map[string]interface{})["automationID"],
 		"the parent's page keeps running the parent's TAQ")
 }
+
+// pageAndLayoutCopyingCloner is pageCopyingCloner plus the pages' layouts.
+type pageAndLayoutCopyingCloner struct{ fakeProjectNamespaceCloner }
+
+func (c pageAndLayoutCopyingCloner) CloneFromStore(ctx context.Context, sourceNsID uint64, dup *composeTypes.Namespace) (*composeTypes.Namespace, error) {
+	ns, err := pageCopyingCloner(c).CloneFromStore(ctx, sourceNsID, dup)
+	if err != nil {
+		return nil, err
+	}
+
+	ll, _, err := store.SearchComposePageLayouts(ctx, c.s, composeTypes.PageLayoutFilter{NamespaceID: sourceNsID})
+	if err != nil {
+		return nil, err
+	}
+
+	for _, l := range ll {
+		cp := *l
+		cp.ID = nextID()
+		cp.NamespaceID = ns.ID
+		if err = store.CreateComposePageLayout(ctx, c.s, &cp); err != nil {
+			return nil, err
+		}
+	}
+
+	return ns, nil
+}
+
+// TL;DR: a draft's AgentChat, ChatbotInbox and role-restricted blocks and
+// layouts name the draft's copies of the project's agents, chatbots and roles;
+// anything from outside the project is left alone.
+func TestCreateRevision_PageReferencesFollowTheDraft(t *testing.T) {
+	svc, s := newTestProjectRevisionService(t)
+	svc.services.nsSvc = pageAndLayoutCopyingCloner{fakeProjectNamespaceCloner{s: s}}
+	withRecordingTAQRuntime(t, s)
+	ctx := context.Background()
+
+	parent := seedRevisionProject(t, s, "page-refs")
+
+	agent := &types.Agent{ID: nextID(), ProjectID: parent.ID, Handle: "page_agent", Status: "active", CreatedAt: time.Now()}
+	require.NoError(t, store.CreateAgent(ctx, s, agent))
+	sharedAgent := &types.Agent{ID: nextID(), Handle: "shared_agent", Status: "active", CreatedAt: time.Now()}
+	require.NoError(t, store.CreateAgent(ctx, s, sharedAgent))
+
+	chatbot := &types.Chatbot{ID: nextID(), ProjectID: parent.ID, Handle: "page_bot", Name: "Bot", WidgetKey: "page-bot-key", CreatedAt: time.Now()}
+	require.NoError(t, store.CreateChatbot(ctx, s, chatbot))
+	sharedBot := &types.Chatbot{ID: nextID(), Handle: "shared_bot", Name: "Shared", WidgetKey: "shared-bot-key", CreatedAt: time.Now()}
+	require.NoError(t, store.CreateChatbot(ctx, s, sharedBot))
+
+	role := &types.Role{ID: nextID(), ProjectID: parent.ID, Handle: projectRoleHandle(parent.ID, "viewer"), Name: "Viewer", Meta: &types.RoleMeta{}, CreatedAt: time.Now()}
+	require.NoError(t, store.CreateRole(ctx, s, role))
+	globalRoleID := idStr(nextID())
+
+	roles := func() []interface{} { return []interface{}{idStr(role.ID), globalRoleID} }
+	page := &composeTypes.Page{
+		ID:          nextID(),
+		ProjectID:   parent.ID,
+		NamespaceID: parent.Config.NamespaceID,
+		Handle:      "refs",
+		Title:       "Refs",
+		CreatedAt:   time.Now(),
+		Blocks: composeTypes.PageBlocks{
+			{BlockID: 1, Kind: "AgentChat", Options: map[string]interface{}{
+				"defaultAgentID":  idStr(agent.ID),
+				"allowedAgentIDs": []interface{}{idStr(agent.ID), idStr(sharedAgent.ID)},
+			}, Meta: map[string]any{"visibility": map[string]interface{}{"expression": "", "roles": roles()}}},
+			{BlockID: 2, Kind: "ChatbotInbox", Options: map[string]interface{}{
+				"chatbotIDs": []interface{}{idStr(chatbot.ID), idStr(sharedBot.ID)},
+			}},
+			{BlockID: 3, Kind: "RecordList", Options: map[string]interface{}{
+				"filterPresets": []interface{}{map[string]interface{}{"name": "Mine", "roles": roles()}},
+				"summaries":     []interface{}{map[string]interface{}{"label": "Total", "roles": roles()}},
+			}},
+		},
+	}
+	require.NoError(t, store.CreateComposePage(ctx, s, page))
+
+	layout := &composeTypes.PageLayout{
+		ID:          nextID(),
+		ProjectID:   parent.ID,
+		NamespaceID: parent.Config.NamespaceID,
+		PageID:      page.ID,
+		Handle:      "refs_layout",
+		CreatedAt:   time.Now(),
+		Config: composeTypes.PageLayoutConfig{
+			Visibility: composeTypes.PageLayoutVisibility{Roles: []string{idStr(role.ID), globalRoleID}},
+		},
+	}
+	require.NoError(t, store.CreateComposePageLayout(ctx, s, layout))
+
+	draft, err := svc.CreateRevision(ctx, parent.ID)
+	require.NoError(t, err)
+
+	draftAgent := loadCopiedAgent(t, s, draft.ID)
+	bots, _, err := store.SearchChatbots(ctx, s, types.ChatbotFilter{ProjectID: draft.ID})
+	require.NoError(t, err)
+	require.Len(t, bots, 1)
+	draftBot := bots[0]
+	rr, _, err := store.SearchRoles(ctx, s, types.RoleFilter{ProjectID: draft.ID})
+	require.NoError(t, err)
+	require.Len(t, rr, 1)
+	draftRoles := []interface{}{idStr(rr[0].ID), globalRoleID}
+
+	pp, _, err := store.SearchComposePages(ctx, s, composeTypes.PageFilter{NamespaceID: draft.Config.NamespaceID, Deleted: filter.StateInclusive})
+	require.NoError(t, err)
+	require.Len(t, pp, 1)
+	bb := pp[0].Blocks
+
+	require.Equal(t, idStr(draftAgent.ID), bb[0].Options["defaultAgentID"])
+	require.Equal(t, []interface{}{idStr(draftAgent.ID), idStr(sharedAgent.ID)}, bb[0].Options["allowedAgentIDs"])
+	require.Equal(t, draftRoles, bb[0].Meta["visibility"].(map[string]interface{})["roles"])
+
+	require.Equal(t, []interface{}{idStr(draftBot.ID), idStr(sharedBot.ID)}, bb[1].Options["chatbotIDs"])
+
+	require.Equal(t, draftRoles, bb[2].Options["filterPresets"].([]interface{})[0].(map[string]interface{})["roles"])
+	require.Equal(t, draftRoles, bb[2].Options["summaries"].([]interface{})[0].(map[string]interface{})["roles"])
+
+	ll, _, err := store.SearchComposePageLayouts(ctx, s, composeTypes.PageLayoutFilter{NamespaceID: draft.Config.NamespaceID})
+	require.NoError(t, err)
+	require.Len(t, ll, 1)
+	require.Equal(t, []string{idStr(rr[0].ID), globalRoleID}, ll[0].Config.Visibility.Roles)
+
+	orig, err := store.LookupComposePageByID(ctx, s, page.ID)
+	require.NoError(t, err)
+	require.Equal(t, idStr(agent.ID), orig.Blocks[0].Options["defaultAgentID"], "the parent's page keeps its own agent")
+	require.Equal(t, []interface{}{idStr(chatbot.ID), idStr(sharedBot.ID)}, orig.Blocks[1].Options["chatbotIDs"])
+	origLayout, err := store.LookupComposePageLayoutByID(ctx, s, layout.ID)
+	require.NoError(t, err)
+	require.Equal(t, []string{idStr(role.ID), globalRoleID}, origLayout.Config.Visibility.Roles)
+}

@@ -350,10 +350,6 @@ func (svc *project) cloneProjectResources(ctx context.Context, s store.Storer, p
 		return fmt.Errorf("repoint automation agent references: %w", err)
 	}
 
-	if err = svc.repointPageAutomationButtons(ctx, s, c); err != nil {
-		return fmt.Errorf("repoint page automation buttons: %w", err)
-	}
-
 	if err = svc.cloneProjectChatbots(ctx, s, c); err != nil {
 		return fmt.Errorf("copy chatbots into revision: %w", err)
 	}
@@ -380,6 +376,11 @@ func (svc *project) cloneProjectResources(ctx context.Context, s store.Storer, p
 
 	if err = svc.cloneProjectRoles(ctx, s, c); err != nil {
 		return fmt.Errorf("copy roles into revision: %w", err)
+	}
+
+	// Last: page blocks name TAQs, agents, chatbots and roles, all copied above.
+	if err = svc.repointPageReferences(ctx, s, c); err != nil {
+		return fmt.Errorf("repoint page references: %w", err)
 	}
 
 	return
