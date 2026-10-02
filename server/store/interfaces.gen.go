@@ -101,6 +101,7 @@ type (
 		ProjectMembers
 		ProjectPolicys
 		ProjectPrivacys
+		ProjectPrivacyNotices
 		ProjectReviews
 		ProjectRiskFrameworks
 		ProjectSensitiveDatas
@@ -853,6 +854,19 @@ type (
 		DeleteProjectPrivacyByID(ctx context.Context, id uint64) error
 		TruncateProjectPrivacys(ctx context.Context) error
 		LookupProjectPrivacyByID(ctx context.Context, id uint64) (*systemType.ProjectPrivacy, error)
+	}
+
+	ProjectPrivacyNotices interface {
+		SearchProjectPrivacyNotices(ctx context.Context, f systemType.ProjectPrivacyNoticeFilter) (systemType.ProjectPrivacyNoticeSet, systemType.ProjectPrivacyNoticeFilter, error)
+		CreateProjectPrivacyNotice(ctx context.Context, rr ...*systemType.ProjectPrivacyNotice) error
+		UpdateProjectPrivacyNotice(ctx context.Context, rr ...*systemType.ProjectPrivacyNotice) error
+		UpsertProjectPrivacyNotice(ctx context.Context, rr ...*systemType.ProjectPrivacyNotice) error
+		DeleteProjectPrivacyNotice(ctx context.Context, rr ...*systemType.ProjectPrivacyNotice) error
+
+		DeleteProjectPrivacyNoticeByID(ctx context.Context, id uint64) error
+		TruncateProjectPrivacyNotices(ctx context.Context) error
+		LookupProjectPrivacyNoticeByID(ctx context.Context, id uint64) (*systemType.ProjectPrivacyNotice, error)
+		LookupProjectPrivacyNoticeByProjectIDUserID(ctx context.Context, projectID uint64, userID uint64) (*systemType.ProjectPrivacyNotice, error)
 	}
 
 	ProjectReviews interface {
@@ -4744,6 +4758,69 @@ func TruncateProjectPrivacys(ctx context.Context, s ProjectPrivacys) error {
 // This function is auto-generated
 func LookupProjectPrivacyByID(ctx context.Context, s ProjectPrivacys, id uint64) (*systemType.ProjectPrivacy, error) {
 	return s.LookupProjectPrivacyByID(ctx, id)
+}
+
+// SearchProjectPrivacyNotices returns all matching ProjectPrivacyNotices from store
+//
+// This function is auto-generated
+func SearchProjectPrivacyNotices(ctx context.Context, s ProjectPrivacyNotices, f systemType.ProjectPrivacyNoticeFilter) (systemType.ProjectPrivacyNoticeSet, systemType.ProjectPrivacyNoticeFilter, error) {
+	return s.SearchProjectPrivacyNotices(ctx, f)
+}
+
+// CreateProjectPrivacyNotice creates one or more ProjectPrivacyNotices in store
+//
+// This function is auto-generated
+func CreateProjectPrivacyNotice(ctx context.Context, s ProjectPrivacyNotices, rr ...*systemType.ProjectPrivacyNotice) error {
+	return s.CreateProjectPrivacyNotice(ctx, rr...)
+}
+
+// UpdateProjectPrivacyNotice updates one or more (existing) ProjectPrivacyNotices in store
+//
+// This function is auto-generated
+func UpdateProjectPrivacyNotice(ctx context.Context, s ProjectPrivacyNotices, rr ...*systemType.ProjectPrivacyNotice) error {
+	return s.UpdateProjectPrivacyNotice(ctx, rr...)
+}
+
+// UpsertProjectPrivacyNotice creates new or updates existing one or more ProjectPrivacyNotices in store
+//
+// This function is auto-generated
+func UpsertProjectPrivacyNotice(ctx context.Context, s ProjectPrivacyNotices, rr ...*systemType.ProjectPrivacyNotice) error {
+	return s.UpsertProjectPrivacyNotice(ctx, rr...)
+}
+
+// DeleteProjectPrivacyNotice deletes one or more ProjectPrivacyNotices from store
+//
+// This function is auto-generated
+func DeleteProjectPrivacyNotice(ctx context.Context, s ProjectPrivacyNotices, rr ...*systemType.ProjectPrivacyNotice) error {
+	return s.DeleteProjectPrivacyNotice(ctx, rr...)
+}
+
+// DeleteProjectPrivacyNoticeByID deletes one or more ProjectPrivacyNotices from store
+//
+// This function is auto-generated
+func DeleteProjectPrivacyNoticeByID(ctx context.Context, s ProjectPrivacyNotices, id uint64) error {
+	return s.DeleteProjectPrivacyNoticeByID(ctx, id)
+}
+
+// TruncateProjectPrivacyNotices Deletes all ProjectPrivacyNotices from store
+//
+// This function is auto-generated
+func TruncateProjectPrivacyNotices(ctx context.Context, s ProjectPrivacyNotices) error {
+	return s.TruncateProjectPrivacyNotices(ctx)
+}
+
+// LookupProjectPrivacyNoticeByID searches for a privacy notice record by ID
+//
+// This function is auto-generated
+func LookupProjectPrivacyNoticeByID(ctx context.Context, s ProjectPrivacyNotices, id uint64) (*systemType.ProjectPrivacyNotice, error) {
+	return s.LookupProjectPrivacyNoticeByID(ctx, id)
+}
+
+// LookupProjectPrivacyNoticeByProjectIDUserID searches for the privacy notice record of a user on a project
+//
+// This function is auto-generated
+func LookupProjectPrivacyNoticeByProjectIDUserID(ctx context.Context, s ProjectPrivacyNotices, projectID uint64, userID uint64) (*systemType.ProjectPrivacyNotice, error) {
+	return s.LookupProjectPrivacyNoticeByProjectIDUserID(ctx, projectID, userID)
 }
 
 // SearchProjectReviews returns all matching ProjectReviews from store

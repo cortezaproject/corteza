@@ -3,6 +3,8 @@ errors:
   approvalNotRequested: This revision hasn't been submitted for approval.
   approvalStale: This revision changed after it was approved. Submit it for approval again.
   cannotApproveOwnRequest: You submitted this revision for approval, so someone else has to decide on it.
+  endUserRoleNotInProject: A role you picked isn't an end-user role of this project version. Reload the page and pick the roles again.
+  endUserRolesMissing: Give the user at least one end-user role.
   generic: Something went wrong on the server, so the request couldn't be completed. Try again, and contact your administrator if it keeps happening.
   handleNotUnique: Another project already uses this handle.
   implicitRole: The organisation owner role comes from the organisation's super-admin role, so it can't be assigned or edited on a project.
@@ -14,6 +16,7 @@ errors:
   locked: >-
     This project is no longer a draft, so its resources are read-only. Changes are made on a new draft revision and published from there.
   memberNotFound: This user isn't a member of the project.
+  noDefaultUserGroup: New users can't be created because no default user group is configured. An administrator sets one on the default auth client in Global Admin, or with AUTH_DEFAULT_USER_GROUP.
   notAllowedToCreate: You don't have permission to create projects.
   notAllowedToDelete: You don't have permission to delete this project.
   notAllowedToGrantApproval: You don't have permission to approve or reject publishing this project.

@@ -349,6 +349,32 @@ func chainRoot(ctx context.Context, s store.Projects, p *types.Project) (*types.
 	return loadProject(ctx, s, p.RootProjectID())
 }
 
+// chainVersions are the chain's live (not deleted) versions, the root
+// included, archived ones too.
+func chainVersions(ctx context.Context, s store.Projects, rootID uint64) (types.ProjectSet, error) {
+	set, _, err := store.SearchProjects(ctx, s, types.ProjectFilter{
+		RootProjectID: rootID,
+		Archived:      filter.StateInclusive,
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	root, err := store.LookupProjectByID(ctx, s, rootID)
+	if errors.IsNotFound(err) {
+		return set, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+
+	if root.DeletedAt == nil && set.FindByID(root.ID) == nil {
+		set = append(types.ProjectSet{root}, set...)
+	}
+
+	return set, nil
+}
+
 // revisionInChain reports whether revisionID (if non-zero) names a project
 // row belonging to the same revision chain as rootProjectID — i.e. its own
 // chain root matches. Zero revisionID is always valid: work items are

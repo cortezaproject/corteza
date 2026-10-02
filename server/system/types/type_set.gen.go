@@ -56,6 +56,7 @@ type (
 	ProjectIncidentSet           []*ProjectIncident
 	ProjectFeatureSet            []*ProjectFeature
 	ProjectPrivacySet            []*ProjectPrivacy
+	ProjectPrivacyNoticeSet      []*ProjectPrivacyNotice
 	ProjectTaskSet               []*ProjectTask
 	ProjectReviewSet             []*ProjectReview
 	ProjectBacklogItemSet        []*ProjectBacklogItem
@@ -2115,6 +2116,50 @@ func (set ProjectPrivacySet) FindByID(ID uint64) *ProjectPrivacy {
 }
 
 func (set ProjectPrivacySet) IDs() (IDs []uint64) {
+	IDs = make([]uint64, len(set))
+
+	for i := range set {
+		IDs[i] = set[i].ID
+	}
+
+	return
+}
+
+func (set ProjectPrivacyNoticeSet) Walk(w func(*ProjectPrivacyNotice) error) (err error) {
+	for i := range set {
+		if err = w(set[i]); err != nil {
+			return
+		}
+	}
+
+	return
+}
+
+func (set ProjectPrivacyNoticeSet) Filter(f func(*ProjectPrivacyNotice) (bool, error)) (out ProjectPrivacyNoticeSet, err error) {
+	var ok bool
+	out = ProjectPrivacyNoticeSet{}
+	for i := range set {
+		if ok, err = f(set[i]); err != nil {
+			return
+		} else if ok {
+			out = append(out, set[i])
+		}
+	}
+
+	return
+}
+
+func (set ProjectPrivacyNoticeSet) FindByID(ID uint64) *ProjectPrivacyNotice {
+	for i := range set {
+		if set[i].ID == ID {
+			return set[i]
+		}
+	}
+
+	return nil
+}
+
+func (set ProjectPrivacyNoticeSet) IDs() (IDs []uint64) {
 	IDs = make([]uint64, len(set))
 
 	for i := range set {

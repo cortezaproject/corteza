@@ -5,6 +5,7 @@ import (
 
 	"github.com/crusttech/human/server/pkg/api"
 	"github.com/crusttech/human/server/pkg/filter"
+	"github.com/crusttech/human/server/pkg/payload"
 	"github.com/crusttech/human/server/system/rest/request"
 	"github.com/crusttech/human/server/system/service"
 	"github.com/crusttech/human/server/system/types"
@@ -42,6 +43,10 @@ type (
 		Set types.ProjectRoleSet `json:"set"`
 	}
 
+	projectPrivacyNoticeSetPayload struct {
+		Set types.ProjectPrivacyNoticeSet `json:"set"`
+	}
+
 	projectService interface {
 		FindByID(ctx context.Context, ID uint64) (*types.Project, error)
 		Create(ctx context.Context, new *types.Project) (*types.Project, error)
@@ -57,6 +62,10 @@ type (
 		ListRoles(ctx context.Context, projectID uint64) (types.ProjectRoleSet, error)
 		UpdateRole(ctx context.Context, projectID uint64, role types.ProjectMemberRole, matrix types.ProjectRoleMatrix) (*types.ProjectRole, error)
 		ResetRole(ctx context.Context, projectID uint64, role types.ProjectMemberRole) (*types.ProjectRole, error)
+
+		ListPrivacyNotices(ctx context.Context, projectID uint64) (types.ProjectPrivacyNoticeSet, error)
+		SetPrivacyNotice(ctx context.Context, projectID, userID uint64, accepted bool) (*types.ProjectPrivacyNotice, error)
+		CreateEndUser(ctx context.Context, projectID uint64, name, email string, roleIDs []uint64, privacyAccepted bool) (*types.User, error)
 
 		RequestApproval(ctx context.Context, projectID uint64, note string) (*types.Project, error)
 		GrantApproval(ctx context.Context, projectID uint64, note string) (*types.Project, error)
@@ -185,6 +194,25 @@ func (ctrl *Project) UpdateRole(ctx context.Context, r *request.ProjectUpdateRol
 
 func (ctrl *Project) ResetRole(ctx context.Context, r *request.ProjectResetRole) (interface{}, error) {
 	return ctrl.svc.ResetRole(ctx, r.ProjectID, types.ProjectMemberRole(r.Role))
+}
+
+func (ctrl *Project) ListPrivacyNotices(ctx context.Context, r *request.ProjectListPrivacyNotices) (interface{}, error) {
+	set, err := ctrl.svc.ListPrivacyNotices(ctx, r.ProjectID)
+	if err != nil {
+		return nil, err
+	}
+	if set == nil {
+		set = types.ProjectPrivacyNoticeSet{}
+	}
+	return &projectPrivacyNoticeSetPayload{Set: set}, nil
+}
+
+func (ctrl *Project) SetPrivacyNotice(ctx context.Context, r *request.ProjectSetPrivacyNotice) (interface{}, error) {
+	return ctrl.svc.SetPrivacyNotice(ctx, r.ProjectID, r.UserID, r.Accepted)
+}
+
+func (ctrl *Project) CreateEndUser(ctx context.Context, r *request.ProjectCreateEndUser) (interface{}, error) {
+	return ctrl.svc.CreateEndUser(ctx, r.ProjectID, r.Name, r.Email, payload.ParseUint64s(r.RoleIDs), r.PrivacyNoticeAccepted)
 }
 
 func (ctrl *Project) Archive(ctx context.Context, r *request.ProjectArchive) (interface{}, error) {

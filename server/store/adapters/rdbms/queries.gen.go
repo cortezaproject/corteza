@@ -6977,6 +6977,106 @@ var (
 		}
 	}
 
+	// projectPrivacyNoticeTable represents projectPrivacyNotices store table
+	//
+	// This value is auto-generated
+	projectPrivacyNoticeTable = goqu.T("project_privacy_notices")
+
+	// projectPrivacyNoticeSelectQuery assembles select query for fetching projectPrivacyNotices
+	//
+	// This function is auto-generated
+	projectPrivacyNoticeSelectQuery = func(d goqu.DialectWrapper) *goqu.SelectDataset {
+		return d.Select(
+			"id",
+			"rel_tenant",
+			"rel_project",
+			"rel_user",
+			"accepted_at",
+			"rel_recorded_by",
+			"created_at",
+			"updated_at",
+		).From(projectPrivacyNoticeTable)
+	}
+
+	// projectPrivacyNoticeInsertQuery assembles query inserting projectPrivacyNotices
+	//
+	// This function is auto-generated
+	projectPrivacyNoticeInsertQuery = func(d goqu.DialectWrapper, res *systemType.ProjectPrivacyNotice) *goqu.InsertDataset {
+		return d.Insert(projectPrivacyNoticeTable).
+			Rows(goqu.Record{
+				"id":              res.ID,
+				"rel_tenant":      res.TenantID,
+				"rel_project":     res.ProjectID,
+				"rel_user":        res.UserID,
+				"accepted_at":     res.AcceptedAt,
+				"rel_recorded_by": res.RecordedBy,
+				"created_at":      res.CreatedAt,
+				"updated_at":      res.UpdatedAt,
+			})
+	}
+
+	// projectPrivacyNoticeUpsertQuery assembles (insert+on-conflict) query for replacing projectPrivacyNotices
+	//
+	// This function is auto-generated
+	projectPrivacyNoticeUpsertQuery = func(d goqu.DialectWrapper, res *systemType.ProjectPrivacyNotice) *goqu.InsertDataset {
+		var target = `,id`
+
+		return projectPrivacyNoticeInsertQuery(d, res).
+			OnConflict(
+				goqu.DoUpdate(target[1:],
+					goqu.Record{
+						"rel_tenant":      res.TenantID,
+						"rel_project":     res.ProjectID,
+						"rel_user":        res.UserID,
+						"accepted_at":     res.AcceptedAt,
+						"rel_recorded_by": res.RecordedBy,
+						"created_at":      res.CreatedAt,
+						"updated_at":      res.UpdatedAt,
+					},
+				),
+			)
+	}
+
+	// projectPrivacyNoticeUpdateQuery assembles query for updating projectPrivacyNotices
+	//
+	// This function is auto-generated
+	projectPrivacyNoticeUpdateQuery = func(d goqu.DialectWrapper, res *systemType.ProjectPrivacyNotice) *goqu.UpdateDataset {
+		return d.Update(projectPrivacyNoticeTable).
+			Set(goqu.Record{
+				"rel_tenant":      res.TenantID,
+				"rel_project":     res.ProjectID,
+				"rel_user":        res.UserID,
+				"accepted_at":     res.AcceptedAt,
+				"rel_recorded_by": res.RecordedBy,
+				"created_at":      res.CreatedAt,
+				"updated_at":      res.UpdatedAt,
+			}).
+			Where(projectPrivacyNoticePrimaryKeys(res))
+	}
+
+	// projectPrivacyNoticeDeleteQuery assembles delete query for removing projectPrivacyNotices
+	//
+	// This function is auto-generated
+	projectPrivacyNoticeDeleteQuery = func(d goqu.DialectWrapper, ee ...goqu.Expression) *goqu.DeleteDataset {
+		return d.Delete(projectPrivacyNoticeTable).Where(ee...)
+	}
+
+	// projectPrivacyNoticeDeleteQuery assembles delete query for removing projectPrivacyNotices
+	//
+	// This function is auto-generated
+	projectPrivacyNoticeTruncateQuery = func(d goqu.DialectWrapper) *goqu.TruncateDataset {
+		return d.Truncate(projectPrivacyNoticeTable)
+	}
+
+	// projectPrivacyNoticePrimaryKeys assembles set of conditions for all primary keys
+	//
+	// This function is auto-generated
+	projectPrivacyNoticePrimaryKeys = func(res *systemType.ProjectPrivacyNotice) goqu.Ex {
+		return goqu.Ex{
+			"id": res.ID,
+		}
+	}
+
 	// projectReviewTable represents projectReviews store table
 	//
 	// This value is auto-generated

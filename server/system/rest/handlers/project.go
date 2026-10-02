@@ -33,6 +33,9 @@ type (
 		ListRoles(context.Context, *request.ProjectListRoles) (interface{}, error)
 		UpdateRole(context.Context, *request.ProjectUpdateRole) (interface{}, error)
 		ResetRole(context.Context, *request.ProjectResetRole) (interface{}, error)
+		ListPrivacyNotices(context.Context, *request.ProjectListPrivacyNotices) (interface{}, error)
+		SetPrivacyNotice(context.Context, *request.ProjectSetPrivacyNotice) (interface{}, error)
+		CreateEndUser(context.Context, *request.ProjectCreateEndUser) (interface{}, error)
 		Graph(context.Context, *request.ProjectGraph) (interface{}, error)
 		CreateRevision(context.Context, *request.ProjectCreateRevision) (interface{}, error)
 		ListRevisions(context.Context, *request.ProjectListRevisions) (interface{}, error)
@@ -45,28 +48,31 @@ type (
 
 	// HTTP API interface
 	Project struct {
-		List              func(http.ResponseWriter, *http.Request)
-		Create            func(http.ResponseWriter, *http.Request)
-		Read              func(http.ResponseWriter, *http.Request)
-		Update            func(http.ResponseWriter, *http.Request)
-		Delete            func(http.ResponseWriter, *http.Request)
-		Undelete          func(http.ResponseWriter, *http.Request)
-		Archive           func(http.ResponseWriter, *http.Request)
-		Unarchive         func(http.ResponseWriter, *http.Request)
-		ListMembers       func(http.ResponseWriter, *http.Request)
-		AddMember         func(http.ResponseWriter, *http.Request)
-		RemoveMember      func(http.ResponseWriter, *http.Request)
-		ListRoles         func(http.ResponseWriter, *http.Request)
-		UpdateRole        func(http.ResponseWriter, *http.Request)
-		ResetRole         func(http.ResponseWriter, *http.Request)
-		Graph             func(http.ResponseWriter, *http.Request)
-		CreateRevision    func(http.ResponseWriter, *http.Request)
-		ListRevisions     func(http.ResponseWriter, *http.Request)
-		RequestApproval   func(http.ResponseWriter, *http.Request)
-		GrantApproval     func(http.ResponseWriter, *http.Request)
-		RejectApproval    func(http.ResponseWriter, *http.Request)
-		GetDeploymentPlan func(http.ResponseWriter, *http.Request)
-		Publish           func(http.ResponseWriter, *http.Request)
+		List               func(http.ResponseWriter, *http.Request)
+		Create             func(http.ResponseWriter, *http.Request)
+		Read               func(http.ResponseWriter, *http.Request)
+		Update             func(http.ResponseWriter, *http.Request)
+		Delete             func(http.ResponseWriter, *http.Request)
+		Undelete           func(http.ResponseWriter, *http.Request)
+		Archive            func(http.ResponseWriter, *http.Request)
+		Unarchive          func(http.ResponseWriter, *http.Request)
+		ListMembers        func(http.ResponseWriter, *http.Request)
+		AddMember          func(http.ResponseWriter, *http.Request)
+		RemoveMember       func(http.ResponseWriter, *http.Request)
+		ListRoles          func(http.ResponseWriter, *http.Request)
+		UpdateRole         func(http.ResponseWriter, *http.Request)
+		ResetRole          func(http.ResponseWriter, *http.Request)
+		ListPrivacyNotices func(http.ResponseWriter, *http.Request)
+		SetPrivacyNotice   func(http.ResponseWriter, *http.Request)
+		CreateEndUser      func(http.ResponseWriter, *http.Request)
+		Graph              func(http.ResponseWriter, *http.Request)
+		CreateRevision     func(http.ResponseWriter, *http.Request)
+		ListRevisions      func(http.ResponseWriter, *http.Request)
+		RequestApproval    func(http.ResponseWriter, *http.Request)
+		GrantApproval      func(http.ResponseWriter, *http.Request)
+		RejectApproval     func(http.ResponseWriter, *http.Request)
+		GetDeploymentPlan  func(http.ResponseWriter, *http.Request)
+		Publish            func(http.ResponseWriter, *http.Request)
 	}
 )
 
@@ -296,6 +302,54 @@ func NewProject(h ProjectAPI) *Project {
 
 			api.Send(w, r, value)
 		},
+		ListPrivacyNotices: func(w http.ResponseWriter, r *http.Request) {
+			defer r.Body.Close()
+			params := request.NewProjectListPrivacyNotices()
+			if err := params.Fill(r); err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			value, err := h.ListPrivacyNotices(r.Context(), params)
+			if err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			api.Send(w, r, value)
+		},
+		SetPrivacyNotice: func(w http.ResponseWriter, r *http.Request) {
+			defer r.Body.Close()
+			params := request.NewProjectSetPrivacyNotice()
+			if err := params.Fill(r); err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			value, err := h.SetPrivacyNotice(r.Context(), params)
+			if err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			api.Send(w, r, value)
+		},
+		CreateEndUser: func(w http.ResponseWriter, r *http.Request) {
+			defer r.Body.Close()
+			params := request.NewProjectCreateEndUser()
+			if err := params.Fill(r); err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			value, err := h.CreateEndUser(r.Context(), params)
+			if err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			api.Send(w, r, value)
+		},
 		Graph: func(w http.ResponseWriter, r *http.Request) {
 			defer r.Body.Close()
 			params := request.NewProjectGraph()
@@ -444,6 +498,9 @@ func (h Project) MountRoutes(r chi.Router, middlewares ...func(http.Handler) htt
 		r.Get("/projects/{projectID}/roles", h.ListRoles)
 		r.Put("/projects/{projectID}/roles/{role}", h.UpdateRole)
 		r.Delete("/projects/{projectID}/roles/{role}", h.ResetRole)
+		r.Get("/projects/{projectID}/privacy-notices", h.ListPrivacyNotices)
+		r.Put("/projects/{projectID}/privacy-notices/{userID}", h.SetPrivacyNotice)
+		r.Post("/projects/{projectID}/end-users", h.CreateEndUser)
 		r.Get("/projects/{projectID}/graph", h.Graph)
 		r.Post("/projects/{projectID}/revision", h.CreateRevision)
 		r.Get("/projects/{projectID}/revisions", h.ListRevisions)

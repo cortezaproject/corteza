@@ -49,7 +49,11 @@ func Project() *project {
 		actionlog: DefaultActionlog,
 		store:     DefaultStore,
 		ac:        DefaultAccessControl,
-		services:  &projectServices{},
+		services: &projectServices{
+			users:      DefaultUser,
+			roles:      DefaultRole,
+			userGroups: DefaultAuthClient,
+		},
 	}
 }
 
@@ -63,6 +67,7 @@ type (
 		CanManageMembersOnProject(ctx context.Context, p *types.Project) bool
 		CanReviseProject(ctx context.Context, p *types.Project) bool
 		CanPublishProject(ctx context.Context, p *types.Project) bool
+		CanManageMembersOnRole(ctx context.Context, r *types.Role) bool
 	}
 
 	ProjectService interface {
@@ -99,6 +104,10 @@ type projectServices struct {
 	dalSvc    projectDALImporter
 	dalConns  projectDALConnSvc
 	recordSvc projectRecordSvc
+
+	users      projectUserCreator
+	roles      projectRoleMembers
+	userGroups projectDefaultUserGroup
 }
 
 func (svc *project) scopeServices(ctx context.Context) *projectServices {
@@ -109,6 +118,10 @@ func (svc *project) scopeServices(ctx context.Context) *projectServices {
 		dalSvc:    svc.services.dalSvc,
 		dalConns:  svc.services.dalConns,
 		recordSvc: svc.services.recordSvc,
+
+		users:      svc.services.users,
+		roles:      svc.services.roles,
+		userGroups: svc.services.userGroups,
 	}
 }
 

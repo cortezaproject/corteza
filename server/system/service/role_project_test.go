@@ -117,9 +117,10 @@ func roleMembers(t *testing.T, s store.Storer, roleID uint64) []string {
 
 const lockedMsg = "only draft projects can be modified"
 
-// TL;DR: every write to a project role — the role itself, its archive state,
-// its members and the rules cloned onto it — is refused once its project is
-// not a draft; a draft's roles and global roles stay writable.
+// TL;DR: every write to a project role — the role itself, its archive state
+// and the rules cloned onto it — is refused once its project is not a draft;
+// a draft's roles and global roles stay writable. Its members change on any
+// version.
 func TestRole_ProjectDraftLock(t *testing.T) {
 	ctx, s, svc := newProjectRoleTestService(t)
 
@@ -134,6 +135,8 @@ func TestRole_ProjectDraftLock(t *testing.T) {
 
 	type write struct {
 		name string
+		// a membership change, open on every version
+		members bool
 		// prepares the role the write is made on
 		seed func(r *types.Role)
 		run  func(r *types.Role) error
@@ -179,15 +182,17 @@ func TestRole_ProjectDraftLock(t *testing.T) {
 			landed: func(t *testing.T, r *types.Role) bool { return reload(t, r).ArchivedAt == nil },
 		},
 		{
-			name: "member add",
-			run:  func(r *types.Role) error { return svc.MemberAdd(ctx, r.ID, user.ID) },
+			name:    "member add",
+			members: true,
+			run:     func(r *types.Role) error { return svc.MemberAdd(ctx, r.ID, user.ID) },
 			landed: func(t *testing.T, r *types.Role) bool {
 				return len(roleMembers(t, s, r.ID)) == 1
 			},
 		},
 		{
-			name: "member remove",
-			seed: func(r *types.Role) {},
+			name:    "member remove",
+			members: true,
+			seed:    func(r *types.Role) {},
 			run: func(r *types.Role) error {
 				require.NoError(t, store.CreateRoleMember(context.Background(), s, &types.RoleMember{RoleID: r.ID, Resource: userRes}))
 				return svc.MemberRemove(ctx, r.ID, user.ID)
@@ -195,14 +200,16 @@ func TestRole_ProjectDraftLock(t *testing.T) {
 			landed: func(t *testing.T, r *types.Role) bool { return len(roleMembers(t, s, r.ID)) == 0 },
 		},
 		{
-			name: "group add",
-			run:  func(r *types.Role) error { return svc.MemberAddGroup(ctx, r.ID, group.ID) },
+			name:    "group add",
+			members: true,
+			run:     func(r *types.Role) error { return svc.MemberAddGroup(ctx, r.ID, group.ID) },
 			landed: func(t *testing.T, r *types.Role) bool {
 				return len(roleMembers(t, s, r.ID)) == 1
 			},
 		},
 		{
-			name: "group remove",
+			name:    "group remove",
+			members: true,
 			run: func(r *types.Role) error {
 				require.NoError(t, store.CreateRoleMember(context.Background(), s, &types.RoleMember{RoleID: r.ID, Resource: groupRes}))
 				return svc.MemberRemoveGroup(ctx, r.ID, group.ID)
@@ -222,6 +229,15 @@ func TestRole_ProjectDraftLock(t *testing.T) {
 
 	for _, w := range writes {
 		for _, p := range []*types.Project{live, old} {
+			if w.members {
+				t.Run(fmt.Sprintf("%s on a %s project's role lands", w.name, p.Status), func(t *testing.T) {
+					r := seedRoleIn(t, s, p.ID)
+					require.NoError(t, w.run(r))
+					require.True(t, w.landed(t, r))
+				})
+				continue
+			}
+
 			t.Run(fmt.Sprintf("%s on a %s project's role is refused", w.name, p.Status), func(t *testing.T) {
 				r := seedRoleIn(t, s, p.ID, func(r *types.Role) {
 					if w.seed != nil {

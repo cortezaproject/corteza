@@ -1022,6 +1022,18 @@ type (
 		DeletedBy        uint64     `db:"deleted_by"`
 	}
 
+	// auxProjectPrivacyNotice is an auxiliary structure used for transporting to/from RDBMS store
+	auxProjectPrivacyNotice struct {
+		ID         uint64     `db:"id"`
+		TenantID   uint64     `db:"tenant_id"`
+		ProjectID  uint64     `db:"project_id"`
+		UserID     uint64     `db:"user_id"`
+		AcceptedAt *time.Time `db:"accepted_at"`
+		RecordedBy uint64     `db:"recorded_by"`
+		CreatedAt  time.Time  `db:"created_at"`
+		UpdatedAt  *time.Time `db:"updated_at"`
+	}
+
 	// auxProjectReview is an auxiliary structure used for transporting to/from RDBMS store
 	auxProjectReview struct {
 		ID              uint64     `db:"id"`
@@ -4938,6 +4950,53 @@ func (aux *auxProjectPrivacy) scan(row scanner) error {
 		&aux.CreatedBy,
 		&aux.UpdatedBy,
 		&aux.DeletedBy,
+	)
+}
+
+// encodes ProjectPrivacyNotice to auxProjectPrivacyNotice
+//
+// This function is auto-generated
+func (aux *auxProjectPrivacyNotice) encode(res *systemType.ProjectPrivacyNotice) (_ error) {
+	aux.ID = res.ID
+	aux.TenantID = res.TenantID
+	aux.ProjectID = res.ProjectID
+	aux.UserID = res.UserID
+	aux.AcceptedAt = res.AcceptedAt
+	aux.RecordedBy = res.RecordedBy
+	aux.CreatedAt = res.CreatedAt
+	aux.UpdatedAt = res.UpdatedAt
+	return
+}
+
+// decodes ProjectPrivacyNotice from auxProjectPrivacyNotice
+//
+// This function is auto-generated
+func (aux auxProjectPrivacyNotice) decode() (res *systemType.ProjectPrivacyNotice, _ error) {
+	res = new(systemType.ProjectPrivacyNotice)
+	res.ID = aux.ID
+	res.TenantID = aux.TenantID
+	res.ProjectID = aux.ProjectID
+	res.UserID = aux.UserID
+	res.AcceptedAt = aux.AcceptedAt
+	res.RecordedBy = aux.RecordedBy
+	res.CreatedAt = aux.CreatedAt
+	res.UpdatedAt = aux.UpdatedAt
+	return
+}
+
+// scans row and fills auxProjectPrivacyNotice fields
+//
+// This function is auto-generated
+func (aux *auxProjectPrivacyNotice) scan(row scanner) error {
+	return row.Scan(
+		&aux.ID,
+		&aux.TenantID,
+		&aux.ProjectID,
+		&aux.UserID,
+		&aux.AcceptedAt,
+		&aux.RecordedBy,
+		&aux.CreatedAt,
+		&aux.UpdatedAt,
 	)
 }
 

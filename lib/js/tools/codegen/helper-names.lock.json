@@ -359,7 +359,10 @@
       "projectRiskFramework delete": "deleteProjectRiskFramework",
       "project listRoles": "projectListRoles",
       "project updateRole": "projectUpdateRole",
-      "project resetRole": "projectResetRole"
+      "project resetRole": "projectResetRole",
+      "project listPrivacyNotices": "projectListPrivacyNotices",
+      "project setPrivacyNotice": "projectSetPrivacyNotice",
+      "project createEndUser": "projectCreateEndUser"
     },
     "compose": {
       "namespace list": "findNamespaces",

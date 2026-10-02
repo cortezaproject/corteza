@@ -1221,6 +1221,16 @@
   "updatedBy": "uint64",
   "deletedBy": "uint64"
 } },
+  { "project-privacy-notice": {
+  "projectPrivacyNoticeID": "uint64",
+  "tenantID": "uint64",
+  "projectID": "uint64",
+  "userID": "uint64",
+  "acceptedAt": "time.Time",
+  "recordedBy": "uint64",
+  "createdAt": "time.Time",
+  "updatedAt": "time.Time"
+} },
   { "project-task": {
   "taskID": "uint64",
   "tenantID": "uint64",

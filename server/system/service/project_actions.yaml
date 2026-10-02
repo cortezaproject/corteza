@@ -188,3 +188,15 @@ errors:
   - error: memberNotFound
     message: "project member not found"
     severity: warning
+
+  - error: endUserRolesMissing
+    message: "give the user at least one end-user role"
+    severity: warning
+
+  - error: endUserRoleNotInProject
+    message: "an end-user role given is not a role of this project version"
+    severity: warning
+
+  - error: noDefaultUserGroup
+    message: "no default user group for new users is configured; set the default auth client's user group or AUTH_DEFAULT_USER_GROUP"
+    severity: warning

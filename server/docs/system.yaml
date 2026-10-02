@@ -8056,6 +8056,53 @@ paths:
                         application/json:
                             schema:
                                 type: object
+    /system/projects/{projectID}/end-users:
+        post:
+            operationId: project.createEndUser
+            summary: Create a platform user in the default user group and give them end-user roles of this project version
+            tags:
+                - Projects
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                email:
+                                    type: string
+                                    description: Email address
+                                name:
+                                    type: string
+                                    description: Full name
+                                privacyNoticeAccepted:
+                                    type: boolean
+                                    description: Record that the user accepted the privacy notice
+                                roleIDs:
+                                    type: array
+                                    items:
+                                        type: string
+                                    description: IDs of this version's end-user roles to give the user
+                            required:
+                                - email
+                                - name
+                                - roleIDs
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
     /system/projects/{projectID}/fria-scenarios/:
         get:
             operationId: projectFriaScenario.list
@@ -8783,6 +8830,68 @@ paths:
                                 version:
                                     type: string
                                     description: Policy version, e.g. 0.1
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/projects/{projectID}/privacy-notices:
+        get:
+            operationId: project.listPrivacyNotices
+            summary: List the privacy notice acceptances recorded on the project
+            tags:
+                - Projects
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/projects/{projectID}/privacy-notices/{userID}:
+        put:
+            operationId: project.setPrivacyNotice
+            summary: Record that a user accepted the project's privacy notice, or clear the record
+            tags:
+                - Projects
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: userID
+                  in: path
+                  required: true
+                  description: User ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            requestBody:
+                required: false
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                accepted:
+                                    type: boolean
+                                    description: Whether the user has accepted the privacy notice
             responses:
                 "200":
                     description: The result under "response", or the failure under "error".

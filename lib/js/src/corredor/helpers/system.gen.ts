@@ -2171,6 +2171,28 @@ export default class GeneratedSystemHelper {
     return this.SystemAPI.projectResetRole(args, extra)
   }
 
+  // List the privacy notice acceptances recorded on the project
+  async projectListPrivacyNotices(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'projectID')
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    return this.SystemAPI.projectListPrivacyNotices(args, extra)
+  }
+
+  // Record that a user accepted the project's privacy notice, or clear the record
+  async projectSetPrivacyNotice(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    args.userID = await this.resolveRef('user', args.userID, args)
+    return this.SystemAPI.projectSetPrivacyNotice(args, extra)
+  }
+
+  // Create a platform user in the default user group and give them end-user roles of this project version
+  async projectCreateEndUser(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'projectID')
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    return this.SystemAPI.projectCreateEndUser(args, extra)
+  }
+
   // Get project resource graph
   async projectGraph(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
     const args = argsOf(a, 'projectID')

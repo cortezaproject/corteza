@@ -1450,6 +1450,102 @@ func ProjectErrMemberNotFound(mm ...*projectActionProps) *errors.Error {
 	return e
 }
 
+// ProjectErrEndUserRolesMissing returns "system:project.endUserRolesMissing" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectErrEndUserRolesMissing(mm ...*projectActionProps) *errors.Error {
+	var p = &projectActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("give the user at least one end-user role", nil),
+
+		errors.Meta("type", "endUserRolesMissing"),
+		errors.Meta("resource", "system:project"),
+
+		errors.Meta(projectPropsMetaKey{}, p),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project.errors.endUserRolesMissing"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ProjectErrEndUserRoleNotInProject returns "system:project.endUserRoleNotInProject" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectErrEndUserRoleNotInProject(mm ...*projectActionProps) *errors.Error {
+	var p = &projectActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("an end-user role given is not a role of this project version", nil),
+
+		errors.Meta("type", "endUserRoleNotInProject"),
+		errors.Meta("resource", "system:project"),
+
+		errors.Meta(projectPropsMetaKey{}, p),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project.errors.endUserRoleNotInProject"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ProjectErrNoDefaultUserGroup returns "system:project.noDefaultUserGroup" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectErrNoDefaultUserGroup(mm ...*projectActionProps) *errors.Error {
+	var p = &projectActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("no default user group for new users is configured; set the default auth client's user group or AUTH_DEFAULT_USER_GROUP", nil),
+
+		errors.Meta("type", "noDefaultUserGroup"),
+		errors.Meta("resource", "system:project"),
+
+		errors.Meta(projectPropsMetaKey{}, p),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project.errors.noDefaultUserGroup"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
 // *********************************************************************************************************************
 // *********************************************************************************************************************
 

@@ -5119,6 +5119,37 @@ endpoints:
           path:
             - { type: uint64, name: projectID, required: true, title: Project ID }
             - { type: string, name: role, required: true, title: Project role }
+      # End-users: the people holding the project's end-user roles. Privacy
+      # notice acceptances are recorded on the chain root, one per user.
+      - name: listPrivacyNotices
+        method: GET
+        title: List the privacy notice acceptances recorded on the project
+        path: '/{projectID}/privacy-notices'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+      - name: setPrivacyNotice
+        method: PUT
+        title: Record that a user accepted the project's privacy notice, or clear the record
+        path: '/{projectID}/privacy-notices/{userID}'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+            - { type: uint64, name: userID, required: true, title: User ID }
+          post:
+            - { type: bool, name: accepted, title: Whether the user has accepted the privacy notice }
+      - name: createEndUser
+        method: POST
+        title: Create a platform user in the default user group and give them end-user roles of this project version
+        path: '/{projectID}/end-users'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+          post:
+            - { type: string, name: name, required: true, title: Full name }
+            - { type: string, name: email, required: true, title: Email address }
+            - { type: '[]string', name: roleIDs, required: true, title: IDs of this version's end-user roles to give the user }
+            - { type: bool, name: privacyNoticeAccepted, title: Record that the user accepted the privacy notice }
       - name: graph
         method: GET
         title: Get project resource graph

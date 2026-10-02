@@ -12889,6 +12889,143 @@ export default class System {
     return `/projects/${projectID}/roles/${role}`
   }
 
+  // List the privacy notice acceptances recorded on the project
+  async projectListPrivacyNotices(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.projectListPrivacyNoticesEndpoint({
+        projectID,
+      }),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectListPrivacyNoticesCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectListPrivacyNotices(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectListPrivacyNoticesEndpoint(a: KV): string {
+    const { projectID } = a || {}
+    return `/projects/${projectID}/privacy-notices`
+  }
+
+  // Record that a user accepted the project&#x27;s privacy notice, or clear the record
+  async projectSetPrivacyNotice(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID, userID, accepted } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    if (!userID) {
+      throw Error('field userID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'put',
+      url: this.projectSetPrivacyNoticeEndpoint({
+        projectID,
+        userID,
+      }),
+    }
+    cfg.data = {
+      accepted,
+    }
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectSetPrivacyNoticeCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectSetPrivacyNotice(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectSetPrivacyNoticeEndpoint(a: KV): string {
+    const { projectID, userID } = a || {}
+    return `/projects/${projectID}/privacy-notices/${userID}`
+  }
+
+  // Create a platform user in the default user group and give them end-user roles of this project version
+  async projectCreateEndUser(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID, name, email, roleIDs, privacyNoticeAccepted } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    if (!name) {
+      throw Error('field name is empty')
+    }
+    if (!email) {
+      throw Error('field email is empty')
+    }
+    if (!roleIDs) {
+      throw Error('field roleIDs is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: this.projectCreateEndUserEndpoint({
+        projectID,
+      }),
+    }
+    cfg.data = {
+      name,
+      email,
+      roleIDs,
+      privacyNoticeAccepted,
+    }
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectCreateEndUserCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectCreateEndUser(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectCreateEndUserEndpoint(a: KV): string {
+    const { projectID } = a || {}
+    return `/projects/${projectID}/end-users`
+  }
+
   // Get project resource graph
   async projectGraph(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
     const { projectID } = (a as KV) || {}

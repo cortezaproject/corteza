@@ -201,6 +201,9 @@ type (
 		// optional projectPrivacy filter function called after the generated function
 		ProjectPrivacy func(*Store, systemType.ProjectPrivacyFilter) ([]goqu.Expression, systemType.ProjectPrivacyFilter, error)
 
+		// optional projectPrivacyNotice filter function called after the generated function
+		ProjectPrivacyNotice func(*Store, systemType.ProjectPrivacyNoticeFilter) ([]goqu.Expression, systemType.ProjectPrivacyNoticeFilter, error)
+
 		// optional projectReview filter function called after the generated function
 		ProjectReview func(*Store, systemType.ProjectReviewFilter) ([]goqu.Expression, systemType.ProjectReviewFilter, error)
 
@@ -2155,6 +2158,26 @@ func ProjectPrivacyFilter(d drivers.Dialect, f systemType.ProjectPrivacyFilter) 
 		qq = append(qq, goqu.C("title").ILike("%"+f.Query+"%"))
 		qq = append(qq, goqu.C("status").ILike("%"+f.Query+"%"))
 		ee = append(ee, goqu.Or(qq...))
+	}
+
+	return ee, f, err
+}
+
+// ProjectPrivacyNoticeFilter returns logical expressions
+//
+// This function is called from Store.QueryProjectPrivacyNotices() and can be extended
+// by setting Store.Filters.ProjectPrivacyNotice. Extension is called after all expressions
+// are generated and can choose to ignore or alter them.
+//
+// This function is auto-generated
+func ProjectPrivacyNoticeFilter(d drivers.Dialect, f systemType.ProjectPrivacyNoticeFilter) (ee []goqu.Expression, _ systemType.ProjectPrivacyNoticeFilter, err error) {
+
+	if f.ProjectID > 0 {
+		ee = append(ee, goqu.C("rel_project").Eq(f.ProjectID))
+	}
+
+	if f.UserID > 0 {
+		ee = append(ee, goqu.C("rel_user").Eq(f.UserID))
 	}
 
 	return ee, f, err

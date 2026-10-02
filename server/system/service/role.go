@@ -280,10 +280,93 @@ func (svc *role) guard(ctx context.Context, res *types.Role) error {
 	return guardProjectWritable(ctx, svc.store, res.ProjectID)
 }
 
-// guardMembers decides whether the role's members may change: as the role
-// itself, only on a draft project or a global role.
-func (svc *role) guardMembers(ctx context.Context, r *types.Role) error {
-	return svc.guard(ctx, r)
+// guardMembers decides whether the role's members may change. Who holds a
+// project role is shared by every version of its project (memberMirrors), so
+// members stay open on a published version while the role itself is locked.
+func (svc *role) guardMembers(_ context.Context, _ *types.Role) error {
+	return nil
+}
+
+// memberMirrors are the roles one membership change is made on: a global role
+// alone; a project role together with the live role of the same handle suffix
+// in every other version of its project's chain.
+func (svc *role) memberMirrors(ctx context.Context, r *types.Role) (types.RoleSet, error) {
+	out := types.RoleSet{r}
+	if r.ProjectID == 0 {
+		return out, nil
+	}
+
+	p, err := store.LookupProjectByID(ctx, svc.store, r.ProjectID)
+	if errors.IsNotFound(err) {
+		return out, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+
+	versions, err := chainVersions(ctx, svc.store, p.RootProjectID())
+	if err != nil {
+		return nil, err
+	}
+
+	for _, v := range versions {
+		if v.ID == r.ProjectID {
+			continue
+		}
+
+		m, err := store.LookupRoleByProjectIDHandle(ctx, svc.store, v.ID, projectRoleHandle(v.ID, r.Handle))
+		if errors.IsNotFound(err) {
+			continue
+		}
+		if err != nil {
+			return nil, err
+		}
+
+		out = append(out, m)
+	}
+
+	return out, nil
+}
+
+// setMember adds (held) or removes the member resource on every role in rr;
+// a row already in the wanted state is left as it is.
+func setMember(ctx context.Context, s store.Storer, rr types.RoleSet, resource string, held bool) error {
+	return store.Tx(ctx, s, func(ctx context.Context, s store.Storer) error {
+		for _, r := range rr {
+			m := &types.RoleMember{RoleID: r.ID, Resource: resource}
+			if !held {
+				if err := store.DeleteRoleMember(ctx, s, m); err != nil {
+					return err
+				}
+				continue
+			}
+
+			ex, _, err := store.SearchRoleMembers(ctx, s, types.RoleMemberFilter{RoleID: r.ID, Resource: resource})
+			if err != nil {
+				return err
+			}
+			if len(ex) > 0 {
+				continue
+			}
+
+			if err = store.CreateRoleMember(ctx, s, m); err != nil {
+				return err
+			}
+		}
+
+		return nil
+	})
+}
+
+// canManageMembersOnAll reports whether the caller may manage members on every
+// role in rr.
+func (svc *role) canManageMembersOnAll(ctx context.Context, rr types.RoleSet) bool {
+	for _, r := range rr {
+		if !svc.ac.CanManageMembersOnRole(ctx, r) {
+			return false
+		}
+	}
+	return true
 }
 
 // guardByID applies guard to the role with this ID; a missing role passes.
@@ -686,20 +769,29 @@ func (svc *role) onMemberAdd(ctx context.Context, _ *roleActionProps, roleID, me
 		return err
 	}
 
-	if err = svc.services.eventbus.WaitFor(ctx, event.RoleMemberBeforeAdd(m, r)); err != nil {
+	rr, err := svc.memberMirrors(ctx, r)
+	if err != nil {
 		return err
 	}
 
-	if !svc.ac.CanManageMembersOnRole(ctx, r) {
+	for _, x := range rr {
+		if err = svc.services.eventbus.WaitFor(ctx, event.RoleMemberBeforeAdd(m, x)); err != nil {
+			return err
+		}
+	}
+
+	if !svc.canManageMembersOnAll(ctx, rr) {
 		return RoleErrNotAllowedToManageMembers()
 	}
 
 	resource := fmt.Sprintf("corteza::system:user/%d", m.ID)
-	if err = store.CreateRoleMember(ctx, svc.store, &types.RoleMember{RoleID: r.ID, Resource: resource}); err != nil {
+	if err = setMember(ctx, svc.store, rr, resource, true); err != nil {
 		return err
 	}
 
-	_ = svc.services.eventbus.WaitForEach(ctx, event.RoleMemberAfterAdd(m, r))
+	for _, x := range rr {
+		_ = svc.services.eventbus.WaitForEach(ctx, event.RoleMemberAfterAdd(m, x))
+	}
 	return nil
 }
 
@@ -725,7 +817,12 @@ func (svc *role) onMemberAddGroup(ctx context.Context, _ *roleActionProps, roleI
 		return RoleErrNotAllowedToManageMembers()
 	}
 
-	if !svc.ac.CanManageMembersOnRole(ctx, r) {
+	rr, err := svc.memberMirrors(ctx, r)
+	if err != nil {
+		return err
+	}
+
+	if !svc.canManageMembersOnAll(ctx, rr) {
 		return RoleErrNotAllowedToManageMembers()
 	}
 
@@ -739,11 +836,11 @@ func (svc *role) onMemberAddGroup(ctx context.Context, _ *roleActionProps, roleI
 	}
 
 	resource := fmt.Sprintf("corteza::system:user-group/%d", userGroupID)
-	if err = store.CreateRoleMember(ctx, svc.store, &types.RoleMember{RoleID: r.ID, Resource: resource}); err != nil {
+	if err = setMember(ctx, svc.store, rr, resource, true); err != nil {
 		return err
 	}
 
-	return svc.services.rbac.AddGroupRole(id.MustNumID(userGroupID), id.MustNumID(r.ID))
+	return svc.services.rbac.AddGroupRole(id.MustNumID(userGroupID), roleNumIDs(rr)...)
 }
 
 func (svc *role) onMemberRemove(ctx context.Context, _ *roleActionProps, roleID, memberID uint64) error {
@@ -769,20 +866,29 @@ func (svc *role) onMemberRemove(ctx context.Context, _ *roleActionProps, roleID,
 		return err
 	}
 
-	if err = svc.services.eventbus.WaitFor(ctx, event.RoleMemberBeforeRemove(m, r)); err != nil {
+	rr, err := svc.memberMirrors(ctx, r)
+	if err != nil {
 		return err
 	}
 
-	if !svc.ac.CanManageMembersOnRole(ctx, r) {
+	for _, x := range rr {
+		if err = svc.services.eventbus.WaitFor(ctx, event.RoleMemberBeforeRemove(m, x)); err != nil {
+			return err
+		}
+	}
+
+	if !svc.canManageMembersOnAll(ctx, rr) {
 		return RoleErrNotAllowedToManageMembers()
 	}
 
 	resource := fmt.Sprintf("corteza::system:user/%d", m.ID)
-	if err = store.DeleteRoleMember(ctx, svc.store, &types.RoleMember{RoleID: r.ID, Resource: resource}); err != nil {
+	if err = setMember(ctx, svc.store, rr, resource, false); err != nil {
 		return err
 	}
 
-	_ = svc.services.eventbus.WaitForEach(ctx, event.RoleMemberAfterRemove(m, r))
+	for _, x := range rr {
+		_ = svc.services.eventbus.WaitForEach(ctx, event.RoleMemberAfterRemove(m, x))
+	}
 	return nil
 }
 
@@ -808,12 +914,17 @@ func (svc *role) onMemberRemoveGroup(ctx context.Context, _ *roleActionProps, ro
 		return RoleErrNotAllowedToManageMembers()
 	}
 
-	if !svc.ac.CanManageMembersOnRole(ctx, r) {
+	rr, err := svc.memberMirrors(ctx, r)
+	if err != nil {
+		return err
+	}
+
+	if !svc.canManageMembersOnAll(ctx, rr) {
 		return RoleErrNotAllowedToManageMembers()
 	}
 
 	resource := fmt.Sprintf("corteza::system:user-group/%d", userGroupID)
-	if err = store.DeleteRoleMember(ctx, svc.store, &types.RoleMember{RoleID: r.ID, Resource: resource}); err != nil {
+	if err = setMember(ctx, svc.store, rr, resource, false); err != nil {
 		return err
 	}
 
@@ -823,7 +934,15 @@ func (svc *role) onMemberRemoveGroup(ctx context.Context, _ *roleActionProps, ro
 		return err
 	}
 
-	return svc.services.rbac.RemoveGroupRole(id.MustNumID(userGroupID), id.MustNumID(r.ID))
+	return svc.services.rbac.RemoveGroupRole(id.MustNumID(userGroupID), roleNumIDs(rr)...)
+}
+
+func roleNumIDs(rr types.RoleSet) []id.ID {
+	out := make([]id.ID, len(rr))
+	for i, r := range rr {
+		out[i] = id.MustNumID(r.ID)
+	}
+	return out
 }
 
 // liveUserGroup reports whether the group exists and is not deleted.

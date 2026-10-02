@@ -57,6 +57,7 @@ component: schema.#component & {
 		"project-incident":             project_incident
 		"project-feature":              project_feature
 		"project-privacy":              project_privacy
+		"project-privacy-notice":       project_privacy_notice
 		"project-task":                 project_task
 		"project-review":               project_review
 		"project-backlog-item":         project_backlog_item

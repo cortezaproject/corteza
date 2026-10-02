@@ -56,6 +56,7 @@ const (
 	ProjectIncidentResourceType           = "corteza::system:project-incident"
 	ProjectFeatureResourceType            = "corteza::system:project-feature"
 	ProjectPrivacyResourceType            = "corteza::system:project-privacy"
+	ProjectPrivacyNoticeResourceType      = "corteza::system:project-privacy-notice"
 	ProjectTaskResourceType               = "corteza::system:project-task"
 	ProjectReviewResourceType             = "corteza::system:project-review"
 	ProjectBacklogItemResourceType        = "corteza::system:project-backlog-item"
