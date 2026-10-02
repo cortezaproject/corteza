@@ -1,118 +1,115 @@
 <template>
-  <div class="flex min-h-full" data-test-id="pgb">
-    <aside
-      class="w-1/3 min-w-72 shrink-0 p-4 flex flex-col gap-2 border-r border-surface bg-emphasis"
-      data-test-id="pgb-pages"
-    >
-      <span class="text-xs font-bold uppercase tracking-wider text-muted-color">
-        {{ $t(`${BASE}.page`) }}
-      </span>
+  <div class="flex flex-col min-h-full" data-test-id="pgb">
+    <div class="flex items-center gap-2 px-4 py-2 border-b border-surface">
+      <Button
+        :label="$t(`${BASE}.allPages`)"
+        icon="pi pi-arrow-left"
+        size="small"
+        severity="secondary"
+        text
+        data-test-id="pgb-back"
+        @click="$emit('back')"
+      />
+    </div>
 
-      <div v-if="loading" class="flex justify-center py-6"><ProgressSpinner /></div>
+    <div v-if="loading" class="flex justify-center py-10"><ProgressSpinner /></div>
 
-      <p v-else-if="failed" class="text-sm text-muted-color" data-test-id="pgb-failed">
-        {{ $t('project.console.pages.loadFailed') }}
-      </p>
+    <CEmptyState v-else-if="failed" data-test-id="pgb-failed">
+      {{ $t('project.console.pages.loadFailed') }}
+    </CEmptyState>
 
-      <div
-        v-else-if="!entries.length"
-        class="flex flex-col gap-3 p-3 rounded-lg border border-surface bg-surface"
-        data-test-id="pgb-no-pages-lead"
+    <CEmptyState v-else-if="!entry" data-test-id="pgb-missing">
+      {{ $t(`${BASE}.missing`) }}
+    </CEmptyState>
+
+    <div v-else class="flex-1 flex min-h-0">
+      <aside
+        class="w-1/3 min-w-72 shrink-0 p-4 flex flex-col gap-2 border-r border-surface bg-emphasis"
+        data-test-id="pgb-aside"
       >
-        <span class="text-sm text-muted-color">{{ $t(`${BASE}.noPagesLead`) }}</span>
-        <button
-          v-if="editable && offered"
-          type="button"
-          class="self-start inline-flex items-center gap-2 h-9 px-3 rounded-lg ring-1 ring-inset text-sm font-semibold"
-          :class="COPILOT"
-          data-test-id="pgb-start"
-          @click="$emit('start')"
-        >
-          <i class="pi pi-sparkles text-xs" />
-          {{ $t(`${BASE}.start`) }}
-        </button>
-      </div>
-
-      <button
-        v-for="e in entries"
-        :key="e.page.pageID"
-        type="button"
-        class="w-full flex flex-col gap-0.5 px-3 py-2 rounded-lg ring-1 ring-inset text-left transition-colors"
-        :class="isSelected(e) ? SELECTED : 'bg-surface ring-surface hover:bg-emphasis'"
-        :aria-current="isSelected(e) ? 'true' : undefined"
-        :data-test-id="`pgb-page-${e.page.pageID}`"
-        @click="selectedID = String(e.page.pageID)"
-      >
-        <span
-          class="text-sm text-color truncate"
-          :class="isSelected(e) ? 'font-semibold' : 'font-medium'"
-          data-test-id="pgb-page-name"
-        >
-          {{ e.page.title }}
-        </span>
-        <span class="text-xs text-muted-color" data-test-id="pgb-page-note">
-          {{ noteOf(e, 'parts') }}
-        </span>
-      </button>
-
-      <div class="flex items-baseline gap-2 mt-4">
-        <span class="text-xs font-bold uppercase tracking-wider text-muted-color">
-          {{ $t(`${BASE}.palette`) }}
-        </span>
-        <span class="text-xs text-muted-color">
-          {{ $t(`${BASE}.paletteCount`, { count: BLOCKS.length }) }}
-        </span>
-      </div>
-      <p class="text-xs text-muted-color" data-test-id="pgb-palette-note">
-        {{ $t(`${BASE}.${blocksOffered && selected ? 'paletteNoteCopilot' : 'paletteNote'}`) }}
-      </p>
-      <div class="grid grid-cols-3 gap-2" data-test-id="pgb-palette">
-        <template v-for="b in BLOCKS" :key="b.kind">
-          <button
-            v-if="actionable(b.kind)"
-            v-tooltip.bottom="
-              $t(`${BASE}.addWithCopilot`, { kind: b.kind, page: selected.page.title })
-            "
-            type="button"
-            class="relative flex flex-col items-center gap-2 px-2 py-3 rounded-lg border border-surface bg-surface hover:bg-emphasis transition-colors"
-            :aria-label="$t(`${BASE}.addWithCopilot`, { kind: b.kind, page: selected.page.title })"
-            :data-test-id="`pgb-block-${b.kind}`"
-            data-actionable="true"
-            @click="$emit('block', b.kind, selected.page)"
-          >
-            <span
-              class="absolute top-1 right-1 w-5 h-5 rounded grid place-items-center"
-              :class="COPILOT_TILE"
+        <div class="flex items-baseline gap-2">
+          <span class="text-xs font-bold uppercase tracking-wider text-muted-color">
+            {{ $t(`${BASE}.palette`) }}
+          </span>
+          <span class="text-xs text-muted-color">
+            {{ $t(`${BASE}.paletteCount`, { count: BLOCKS.length }) }}
+          </span>
+        </div>
+        <p class="text-xs text-muted-color" data-test-id="pgb-palette-note">
+          {{ $t(`${BASE}.${blocksOffered ? 'paletteNoteCopilot' : 'paletteNote'}`) }}
+        </p>
+        <div class="grid grid-cols-3 gap-2" data-test-id="pgb-palette">
+          <template v-for="b in BLOCKS" :key="b.kind">
+            <button
+              v-if="actionable(b.kind)"
+              v-tooltip.bottom="$t(`${BASE}.addWithCopilot`, { kind: b.kind, page: page.title })"
+              type="button"
+              class="relative flex flex-col items-center gap-2 px-2 py-3 rounded-lg border border-surface bg-surface hover:bg-emphasis transition-colors"
+              :aria-label="$t(`${BASE}.addWithCopilot`, { kind: b.kind, page: page.title })"
+              :data-test-id="`pgb-block-${b.kind}`"
+              data-actionable="true"
+              @click="$emit('block', b.kind, page)"
             >
-              <i class="pi pi-sparkles text-xs" />
-            </span>
-            <i :class="[b.icon, hue(b.hue).text]" class="text-lg" />
-            <span class="text-xs font-semibold text-color text-center break-all">{{ b.kind }}</span>
-          </button>
-          <div
-            v-else
-            class="flex flex-col items-center gap-2 px-2 py-3 rounded-lg border border-surface bg-surface"
-            :data-test-id="`pgb-block-${b.kind}`"
-          >
-            <i :class="[b.icon, hue(b.hue).text]" class="text-lg" />
-            <span class="text-xs font-semibold text-color text-center break-all">{{ b.kind }}</span>
-          </div>
-        </template>
-      </div>
-    </aside>
+              <span
+                class="absolute top-1 right-1 w-5 h-5 rounded grid place-items-center"
+                :class="COPILOT_TILE"
+              >
+                <i class="pi pi-sparkles text-xs" />
+              </span>
+              <i :class="[b.icon, hue(b.hue).text]" class="text-lg" />
+              <span class="text-xs font-semibold text-color text-center break-all">
+                {{ b.kind }}
+              </span>
+            </button>
+            <div
+              v-else
+              class="flex flex-col items-center gap-2 px-2 py-3 rounded-lg border border-surface bg-surface"
+              :data-test-id="`pgb-block-${b.kind}`"
+            >
+              <i :class="[b.icon, hue(b.hue).text]" class="text-lg" />
+              <span class="text-xs font-semibold text-color text-center break-all">
+                {{ b.kind }}
+              </span>
+            </div>
+          </template>
+        </div>
+      </aside>
 
-    <section class="flex-1 min-w-0 flex flex-col">
-      <template v-if="selected">
+      <section class="flex-1 min-w-0 flex flex-col">
         <header class="flex items-center gap-3 flex-wrap px-5 pt-4 pb-3">
-          <span class="flex-1 min-w-0 flex flex-col gap-0.5">
+          <span class="flex-1 min-w-64 flex flex-col gap-0.5">
             <span class="text-lg font-semibold text-color truncate" data-test-id="pgb-title">
-              {{ selected.page.title }}
+              {{ page.title }}
             </span>
             <span class="text-xs text-muted-color" data-test-id="pgb-note">
-              {{ noteOf(selected, 'partsOn') }}
+              {{ note }}
             </span>
           </span>
           <Button
+            v-if="viewHref"
+            as="a"
+            :href="viewHref"
+            target="_blank"
+            rel="noopener"
+            :label="$t(`${BASE}.viewPage`)"
+            icon="pi pi-eye"
+            size="small"
+            data-test-id="pgb-view"
+          />
+          <span
+            v-else-if="isRecord"
+            class="inline-flex items-center gap-1.5 text-xs text-muted-color"
+            data-test-id="pgb-view-note"
+          >
+            <i class="pi pi-info-circle" />
+            {{ $t(`${BASE}.viewNeedsRecord`) }}
+          </span>
+          <Button
+            v-if="composeHref"
+            as="a"
+            :href="composeHref"
+            target="_blank"
+            rel="noopener"
             :label="$t(`${BASE}.openBuilder`)"
             icon="pi pi-external-link"
             icon-pos="right"
@@ -120,7 +117,6 @@
             severity="secondary"
             variant="outlined"
             data-test-id="pgb-open"
-            @click="$emit('open', selected.page)"
           />
         </header>
 
@@ -136,10 +132,10 @@
             </span>
           </div>
 
-          <ScreenPreview :placed="selected.placed" />
+          <ScreenPreview :placed="entry.placed" />
 
           <p
-            v-if="!selected.placed.length"
+            v-if="!entry.placed.length"
             class="mt-2 p-5 rounded-lg border border-surface bg-emphasis text-center text-sm text-muted-color"
             data-test-id="pgb-empty"
           >
@@ -155,82 +151,56 @@
             <span class="flex-1 min-w-0 text-xs text-color">{{ $t(`${BASE}.fixedNote`) }}</span>
           </div>
         </div>
-      </template>
-
-      <div
-        v-else-if="!loading && !failed"
-        class="flex-1 grid place-items-center p-8"
-        data-test-id="pgb-no-pages"
-      >
-        <div class="max-w-md flex flex-col items-center gap-3 text-center">
-          <span class="w-11 h-11 rounded-xl grid place-items-center" :class="COPILOT_TILE">
-            <i class="pi pi-objects-column" />
-          </span>
-          <span class="text-base font-semibold text-color">{{ $t(`${BASE}.noPages`) }}</span>
-          <span class="text-sm text-muted-color">{{ $t(`${BASE}.noPagesLead`) }}</span>
-        </div>
-      </div>
-    </section>
+      </section>
+    </div>
   </div>
 </template>
 
 <script setup>
-import { hue } from '@planetcrust/human-vue'
-import { computed, ref } from 'vue'
+import { components, hue } from '@planetcrust/human-vue'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { BLOCKS, builderEntries, rowsDeep } from '../../config/pages'
+import { BLOCKS, isRecordPage, rowsDeep } from '../../config/pages'
 import CopilotBanner from '../../copilot/CopilotBanner.vue'
 import { BLOCK_FLOWS, blockFlowFor } from '../../copilot/flows/blocks'
 import { useConsoleStore } from '../../stores/console'
 import { useCopilotStore } from '../../stores/copilot'
 import ScreenPreview from './ScreenPreview.vue'
 
-// Build › Pages › Page builder: every page with what it is, and the one
-// picked drawn to scale from its primary layout. The blocks a screen can
-// hold are listed; on a draft, a kind with a co-pilot opens it for the page
-// picked, and the rest are put on a page in Human's page builder, which a
-// page opens in a new tab.
+// Build › Pages, one page: what it is, drawn to scale from its primary
+// layout, with the blocks a screen can hold. On a draft, a kind with a
+// co-pilot opens it for this page; the rest are put on it in Compose's page
+// builder. View page opens it in the namespace, for a page that is not a
+// record page.
 const props = defineProps({
   project: { type: Object, required: true },
-  pages: { type: Array, required: true },
-  layouts: { type: Array, required: true },
-  modules: { type: Array, required: true },
+  // builderEntry() of the page shown; null when it is not in the namespace
+  entry: { type: Object, default: null },
   loading: { type: Boolean, default: false },
   failed: { type: Boolean, default: false },
-  editable: { type: Boolean, default: false },
-  // Whether the page map co-pilot is offered here.
-  offered: { type: Boolean, default: false },
   // Whether the block co-pilots are offered here.
   blocksOffered: { type: Boolean, default: false },
+  // The page in the namespace; empty when it cannot be viewed on its own.
+  viewHref: { type: String, default: '' },
+  // The page in Compose's page builder; empty when it may not be changed.
+  composeHref: { type: String, default: '' },
 })
 
-defineEmits(['start', 'open', 'block'])
+defineEmits(['back', 'block'])
 
 const BASE = 'project.console.pages.builder'
 
-const SELECTED = [hue('teal').bg, hue('teal').ring].join(' ')
 const NOTE = [hue('purple').bg, hue('purple').ring].join(' ')
 const ACCENT = hue('purple').text
-const COPILOT = [hue('purple').bg, hue('purple').text, hue('purple').ring].join(' ')
 const COPILOT_TILE = [hue('purple').bg, hue('purple').text].join(' ')
 
+const { CEmptyState } = components
 const { t } = useI18n()
 
-const selectedID = ref('')
+const page = computed(() => props.entry?.page || {})
+const isRecord = computed(() => isRecordPage(page.value))
 
-const modulesByID = computed(() =>
-  Object.fromEntries(props.modules.map(m => [String(m.moduleID), m.name || m.handle])),
-)
-
-const entries = computed(() => builderEntries(props.pages, props.layouts, modulesByID.value))
-
-const selected = computed(
-  () => entries.value.find(e => String(e.page.pageID) === selectedID.value) || entries.value[0],
-)
-
-const isSelected = e => selected.value === e
-
-const actionable = kind => props.blocksOffered && !!selected.value && !!blockFlowFor(kind)
+const actionable = kind => props.blocksOffered && !!blockFlowFor(kind)
 
 const copilot = useCopilotStore()
 const consoleStore = useConsoleStore()
@@ -245,11 +215,13 @@ const bannerFlow = computed(() => {
     : ''
 })
 
-const rows = computed(() => rowsDeep(selected.value?.placed || []))
+const rows = computed(() => rowsDeep(props.entry?.placed || []))
 
-// "Opens from Students · about Student · 1 part": what the page is, the
+// "Opens from Students · about Student · 1 part on it": what the page is, the
 // module it is about and how many blocks its layout places.
-const noteOf = (e, partsKey) => {
+const note = computed(() => {
+  const e = props.entry
+  if (!e) return ''
   const n = e.placed.length
   const kind =
     e.kind === 'record'
@@ -260,9 +232,9 @@ const noteOf = (e, partsKey) => {
   return [
     kind,
     e.module ? t(`${BASE}.notes.about`, { module: e.module }) : '',
-    t(`${BASE}.notes.${partsKey}`, { count: n }, n),
+    t(`${BASE}.notes.partsOn`, { count: n }, n),
   ]
     .filter(Boolean)
     .join(' · ')
-}
+})
 </script>

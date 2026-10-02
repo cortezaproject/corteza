@@ -6,21 +6,17 @@
   </div>
 
   <PageBuilder
-    v-else-if="sub === 'builder'"
+    v-else-if="pageID"
     :project="project"
-    :pages="pages"
-    :layouts="layouts"
-    :modules="modules"
+    :entry="entry"
     :loading="loading"
     :failed="failed"
-    :editable="editable"
-    :offered="copilotOffered"
     :blocks-offered="blocksOffered"
-    @start="startMap"
-    @open="openBuilder"
+    :view-href="viewHref"
+    :compose-href="composeHref"
+    @back="showTree"
     @block="openBlock"
   />
-
   <div v-else class="p-5 flex flex-col gap-4" data-test-id="pg-tree">
     <SectionLead :text="lead">
       <span
@@ -76,16 +72,18 @@
       </div>
     </CEmptyState>
 
-    <div v-else class="flex flex-col gap-2.5" data-test-id="pg-rows">
-      <PageTreeRow
-        v-for="node in tree"
-        :key="node.page.pageID"
-        :node="node"
+    <div v-else class="flex flex-col gap-2" data-test-id="pg-rows">
+      <p class="text-xs text-muted-color" data-test-id="pg-tree-hint">
+        {{ $t(`${BASE}.treeHint`) }}
+      </p>
+      <PageTree
+        :tree="tree"
         :modules="modulesByID"
+        :slug="namespaceID"
         :editable="editable"
         :busy="busy"
+        @select="showPage"
         @toggle-visible="toggleVisible"
-        @open="openBuilder"
       />
     </div>
   </div>
@@ -95,9 +93,11 @@
 import { components } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import {
   buildTree,
+  builderEntry,
+  canViewPage,
   isID,
   newPagePayload,
   nextPageNumber,
@@ -111,24 +111,20 @@ import { useConsoleStore } from '../../stores/console'
 import { useCopilotStore } from '../../stores/copilot'
 import SectionLead from '../shared/SectionLead.vue'
 import PageBuilder from './PageBuilder.vue'
-import PageTreeRow from './PageTreeRow.vue'
+import PageTree from './PageTree.vue'
 
-// Build › Pages: the pages of the shown version's namespace, as the Page
-// tree or the Page builder preview (`sub`). The tree shows each page with
-// whether it is in the menu and, for a record page, its module; a title
-// opens Human's page builder in a new tab. On the draft, New page adds a
-// hidden "Page N", Visible/Hidden shows or hides a page, the co-pilot
-// (flow 6.1) maps the application's pages, and a block of the builder's
-// palette opens its own co-pilot for the page picked; everything is read
-// again after each co-pilot apply.
+// Build › Pages: the pages of the shown version's namespace as a tree, or
+// one of them in the builder (`?page=`, from a row). The tree shows each page
+// as Compose's page tree does; a row's actions open it in Compose's page
+// builder in a new tab. On the draft, New page adds a hidden "Page N", a
+// row's actions show or hide it, the co-pilot (flow 6.1) maps the
+// application's pages, and the builder's palette opens a block's own
+// co-pilot for the page shown; everything is read again after each apply.
 const props = defineProps({
   project: { type: Object, required: true },
   editable: { type: Boolean, default: false },
   lead: { type: String, default: '' },
-  sub: { type: String, default: 'tree' },
 })
-
-const emit = defineEmits(['select-sub'])
 
 defineOptions({ inheritAttrs: false })
 
@@ -137,6 +133,7 @@ const BASE = 'project.console.pages'
 
 const { CEmptyState } = components
 const { t } = useI18n()
+const route = useRoute()
 const router = useRouter()
 const $ComposeAPI = inject('$ComposeAPI')
 const $SystemAPI = inject('$SystemAPI', null)
@@ -251,13 +248,38 @@ const toggleVisible = async page => {
   }
 }
 
-const openBuilder = page => {
-  const { href } = router.resolve({
-    name: 'admin.pages.builder',
-    params: { slug: namespaceID.value, pageID: String(page.pageID) },
-  })
-  window.open(href, '_blank')
+// The page shown in the builder; none shows the tree.
+const pageID = computed(() => String(route.query.page || ''))
+
+const entry = computed(() =>
+  pageID.value ? builderEntry(pages.value, layouts.value, modulesByID.value, pageID.value) : null,
+)
+
+const showPage = page => router.push({ query: { ...route.query, page: String(page.pageID) } })
+
+const showTree = () => {
+  const query = { ...route.query }
+  delete query.page
+  return router.push({ query })
 }
+
+const viewHref = computed(() =>
+  canViewPage(entry.value?.page)
+    ? router.resolve({
+        name: 'page',
+        params: { slug: namespaceID.value, pageID: String(entry.value.page.pageID) },
+      }).href
+    : '',
+)
+
+const composeHref = computed(() =>
+  entry.value?.page?.canUpdatePage
+    ? router.resolve({
+        name: 'admin.pages.builder',
+        params: { slug: namespaceID.value, pageID: String(entry.value.page.pageID) },
+      }).href
+    : '',
+)
 
 const openFlow = async (key, extra = {}) => {
   try {
@@ -274,18 +296,12 @@ const openFlow = async (key, extra = {}) => {
   }
 }
 
-// From the empty builder: the Page tree, with the page map co-pilot open.
-const startMap = () => {
-  emit('select-sub', 'tree')
-  return openFlow(FLOW)
-}
-
 // Whether the palette's blocks open their co-pilots: any one is offered here.
 const blocksOffered = computed(
   () => !!blockFlowFor('Content')?.available({ project: props.project, editable: props.editable }),
 )
 
-// A palette block: its co-pilot, for `page`.
+// A palette block: its co-pilot, for the page shown.
 const openBlock = (kind, page) => {
   const f = blockFlowFor(kind)
   if (f) return openFlow(f.key, { pageID: String(page.pageID) })

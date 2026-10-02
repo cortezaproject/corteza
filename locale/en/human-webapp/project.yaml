@@ -1397,7 +1397,7 @@ console:
         noneBlurb: There is nothing here yet. Screens show what the application keeps track of, so add the modules in Build › Data Layer first, then come back to draw the map.
         gate: Add the modules in Build › Data Layer first.
       screens:
-        pair: "{module}: a list of every record, and a screen for one record"
+        pair: '{module}: a list of every record, and a screen for one record'
         pairNote: The list appears in the menu. The single-item screen opens when someone picks a row.
         bothExist: Both screens are already there, so nothing is added for this one.
         listExists: The list is already there. I will add the screen for one {module} under it.
@@ -2023,32 +2023,29 @@ console:
     loadFailed: The pages of this project version could not be loaded
     createFailed: The page could not be created
     visibilityFailed: The page could not be shown or hidden
+    treeHint: Click a page to see it laid out here and add parts to it. Its actions menu opens it in the Compose page builder.
     tree:
-      visible: Visible
-      hidden: Hidden
-      show: Hidden from the menu — click to show it
-      hide: In the menu — click to hide it
-      expand: Show the pages under it
-      collapse: Hide the pages under it
-      openBuilder: Opens in the page builder, in a new tab
+      show: Show this page in the menu
+      hide: Hide this page from the menu
+      openInCompose: Open in the Compose page builder
       recordPage: Record page · {module}
     builder:
-      page: Page
+      allPages: All pages
+      missing: This page is not in this project version's namespace. It may have been deleted — go back to all pages to pick another one.
+      viewPage: View page
+      viewNeedsRecord: A record page shows one record, so it opens from a row of its list rather than on its own.
       palette: What you can put on a screen
       paletteCount: '{count} to choose from'
-      paletteNote: Parts are put on a screen in the page builder — open the page there to add one.
-      paletteNoteCopilot: A part marked with a sparkle opens its co-pilot for the page picked, which sets it up and puts it on the page. The others are added in the page builder for now.
+      paletteNote: Parts are put on a screen in the Compose page builder — open the page there to add one.
+      paletteNoteCopilot: A part marked with a sparkle opens its co-pilot for this page, which sets it up and puts it on the page. The others are added in the Compose page builder for now.
       addWithCopilot: Set up a {kind} on {page} with the co-pilot
-      openBuilder: Open in the page builder
+      openBuilder: Open in the Compose page builder
       toScale: The screen, to scale
       rowsDeep: '0 rows deep | 1 row deep | {count} rows deep'
       cols: '1 col | {count} cols'
       axisStart: col 1
-      emptyPage: Nothing is placed on this page yet. A screen only draws what its layout places — open it in the page builder to put a part on it.
+      emptyPage: Nothing is placed on this page yet. A screen only draws what its layout places — add a part from the palette, or open the page in the Compose page builder.
       fixedNote: Nothing you put here appears to anyone until it is arranged on a screen — and a part that points at something you have not set up yet shows as an empty panel with no warning.
-      noPages: Nothing to lay out yet
-      noPagesLead: No pages yet. The co-pilot on Page tree builds the whole set from your modules — a list and a detail page for each, and a landing page. New page on Page tree adds a single one to lay out by hand.
-      start: Start with the page map
       notes:
         opensFrom: Opens from {parent}
         opensFromRow: Opens from a row
@@ -2112,10 +2109,6 @@ console:
       User: User
       Url: URL
       Geometry: Location
-  subs:
-    pages:
-      tree: Page tree
-      builder: Page builder
   sections:
     members: Project roles and members
     gates: Approval Gates

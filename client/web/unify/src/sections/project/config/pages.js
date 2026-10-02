@@ -94,6 +94,19 @@ export const flattenTree = (tree, depth = 0, parent = null) =>
 
 export const isRecordPage = page => isID(page?.moduleID)
 
+// The tree as Compose's page tree draws it: { key, label, data, children },
+// `data` being the page with `isRecordPage` set.
+export const composeTreeNodes = tree =>
+  tree.map(({ page, children }) => ({
+    key: String(page.pageID),
+    label: page.title || page.handle || String(page.pageID),
+    data: { ...page, isRecordPage: isRecordPage(page) },
+    children: composeTreeNodes(children),
+  }))
+
+// Whether a page can be viewed on its own: a record page needs a record.
+export const canViewPage = page => !!page && !isRecordPage(page)
+
 // The module a page leads with a list of: its first block's, when that is a
 // RecordList naming one. A dashboard that lists records under its numbers
 // leads with something else.
@@ -200,7 +213,7 @@ export const visibilityPayload = (page, visible) => ({
   updatedAt: page.updatedAt || null,
 })
 
-// The Page builder's list: every page depth first, each with what it is
+// The builder's entries: every page depth first, each with what it is
 // (`kind`), the page it opens from, the module it is about and the blocks
 // its primary layout places. `modules` maps a moduleID to its name.
 export const builderEntries = (pages, layouts, modules = {}) =>
@@ -215,3 +228,8 @@ export const builderEntries = (pages, layouts, modules = {}) =>
       placed: placedBlocks(page, primaryLayout(layouts, page.pageID)),
     }
   })
+
+// The builder entry of page `pageID`, or null when it is not among `pages`.
+export const builderEntry = (pages, layouts, modules, pageID) =>
+  builderEntries(pages, layouts, modules).find(e => String(e.page.pageID) === String(pageID)) ||
+  null

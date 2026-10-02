@@ -39,7 +39,8 @@ const safeState = () => {
 }
 const state = () => safeState()
 const save = patch => writeFileSync(STATE, JSON.stringify({ ...safeState(), ...patch }))
-const url = (sub = '') => `/projects/${state().projectID}/build/pages${sub ? `?sub=${sub}` : ''}`
+const url = (pageID = '') =>
+  `/projects/${state().projectID}/build/pages${pageID ? `?page=${pageID}` : ''}`
 const title = page => text(page, tid('copilot-title'))
 const shot = (page, name) => page.raw.screenshot({ path: `${SHOTS}/${name}.png` })
 
@@ -91,12 +92,18 @@ const bodyHas = (page, ...res) =>
     20000,
   )
 
-// Picks the page `id` in the builder and opens the co-pilot of `kind` on it.
+// Opens page `id` from its row in the page tree and the co-pilot of `kind`
+// from its builder's palette.
 async function openBlock(page, id, kind) {
-  await page.open(url('builder'), { until: tid('pgb-palette') })
-  await page.click(tid(`pgb-page-${id}`), {
-    until: `${tid(`pgb-page-${id}`)}[aria-current="true"]`,
+  await page.open(url(), { until: tid('pg-rows') })
+  await page.click(`[data-test-id="page-tree-node"][data-key="${id}"] ${tid('page-tree-title')}`, {
+    until: tid('pgb-palette'),
   })
+  check(
+    `the row opens page ${id} in the builder`,
+    new URL(page.raw.url()).searchParams.get('page') === String(id),
+    page.raw.url(),
+  )
   await page.click(tid(`pgb-block-${kind}`), { until: tid('copilot-title') })
   await still(page)
 }
@@ -414,7 +421,11 @@ drive('Metric on the Student list: a count, then a sum of Score', async page => 
       }),
     JSON.stringify(count1.block?.options),
   )
-  check('a quarter wide, beside the bottom row where it fits', JSON.stringify(count1.xywh) === '[24,50,12,20]', JSON.stringify(count1.xywh))
+  check(
+    'a quarter wide, beside the bottom row where it fits',
+    JSON.stringify(count1.xywh) === '[24,50,12,20]',
+    JSON.stringify(count1.xywh),
+  )
 
   await openBlock(page, state().list, 'Metric')
   await step(page, 3)
@@ -804,7 +815,7 @@ drive('a published version: no block opens a co-pilot', async page => {
     publish(body, projectID)
     await route.fulfill({ response: resp, json: body })
   })
-  await page.open(url('builder'), { until: tid('pgb-palette') })
+  await page.open(url(state().list), { until: tid('pgb-palette') })
   check('no palette buttons', (await count(page, `${tid('pgb-palette')} button`)) === 0)
   await page.raw.locator(tid('pgb-block-Content')).click()
   check('clicking a block opens nothing', (await count(page, tid('copilot'))) === 0)

@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { HUES } from '@planetcrust/human-vue'
-import { CHANGELOG, OPERATIONS, PUBLISH, STAGES, stageByKey, stageIndex, subOf } from './stages'
+import {
+  CHANGELOG,
+  OPERATIONS,
+  PUBLISH,
+  STAGES,
+  stageByKey,
+  stageIndex,
+  subOf,
+  withSubs,
+} from './stages'
 
 // The stage order and each stage's section list are the design's fixed
 // vocabulary: the stage bar, the nav and every cross-reference ("Build ›
@@ -128,16 +137,24 @@ describe('STAGES', () => {
     ])
   })
 
-  // Build › Pages splits into the Page tree and the Page builder.
-  it('gives Pages its two sub-items, the tree first', () => {
-    const pages = stageByKey('build').sections.find(s => s.key === 'pages')
-    expect(pages.subs.map(s => [s.key, s.labelKey])).toEqual([
-      ['tree', 'project.console.subs.pages.tree'],
-      ['builder', 'project.console.subs.pages.builder'],
+  // Pages opens one page from its tree, not a sub-item; no section has any.
+  it('gives no section sub-items', () => {
+    const all = [...STAGES, PUBLISH, CHANGELOG, OPERATIONS].flatMap(s => s.sections)
+    expect(all.filter(s => s.subs)).toEqual([])
+  })
+
+  it('names a sub-item by key, falling back to the first', () => {
+    const s = withSubs({ key: 'connections' }, [
+      ['taq', 'pi-bolt'],
+      ['links', 'pi-link'],
     ])
-    expect(subOf(pages, 'builder').key).toBe('builder')
-    expect(subOf(pages, '').key).toBe('tree')
-    expect(subOf(pages, 'nope').key).toBe('tree')
+    expect(s.subs.map(x => [x.key, x.labelKey, x.icon])).toEqual([
+      ['taq', 'project.console.subs.connections.taq', 'pi pi-bolt'],
+      ['links', 'project.console.subs.connections.links', 'pi pi-link'],
+    ])
+    expect(subOf(s, 'links').key).toBe('links')
+    expect(subOf(s, '').key).toBe('taq')
+    expect(subOf(s, 'nope').key).toBe('taq')
     expect(subOf(stageByKey('build').sections[0], 'tree')).toBeNull()
   })
 })

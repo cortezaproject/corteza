@@ -20,7 +20,11 @@ const sub = (section, key, icon) => ({
   icon: `pi ${icon}`,
 })
 
-const withSubs = (s, subs) => ({ ...s, subs: subs.map(([key, icon]) => sub(s.key, key, icon)) })
+// `s` with sub-items, each [key, icon]. No section has any yet.
+export const withSubs = (s, subs) => ({
+  ...s,
+  subs: subs.map(([key, icon]) => sub(s.key, key, icon)),
+})
 
 // Manage's sections, grouped: the monitors, the work categories and the
 // insights drawn from them. Operations shows the same list.
@@ -87,10 +91,7 @@ export const STAGES = [
       section('automations', 'pi-bolt', 'orange'),
       section('agents', 'pi-sparkles', 'violet'),
       section('chatbots', 'pi-comments', 'red'),
-      withSubs(section('pages', 'pi-th-large', 'blue'), [
-        ['tree', 'pi-sitemap'],
-        ['builder', 'pi-objects-column'],
-      ]),
+      section('pages', 'pi-th-large', 'blue'),
       section('roles', 'pi-id-card', 'purple'),
       section('permissions', 'pi-lock', 'slate'),
       section('users', 'pi-user', 'emerald'),

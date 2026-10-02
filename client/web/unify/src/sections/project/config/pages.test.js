@@ -3,6 +3,9 @@ import {
   BLOCKS,
   buildTree,
   builderEntries,
+  builderEntry,
+  canViewPage,
+  composeTreeNodes,
   flattenTree,
   nextPageNumber,
   newPagePayload,
@@ -68,6 +71,30 @@ describe('the page tree', () => {
       ['Students', 0, ''],
       ['Students Details', 1, 'Students'],
     ])
+  })
+})
+
+describe('the tree as Compose draws it', () => {
+  it('keys each node by page ID, labels it by title and marks record pages', () => {
+    const nodes = composeTreeNodes(
+      buildTree([
+        page('1', 'Students'),
+        page('2', '', { selfID: '1', moduleID: '50', handle: 'student_record' }),
+      ]),
+    )
+    expect(nodes.map(n => [n.key, n.label, n.data.isRecordPage])).toEqual([
+      ['1', 'Students', false],
+    ])
+    expect(nodes[0].children.map(n => [n.key, n.label, n.data.isRecordPage])).toEqual([
+      ['2', 'student_record', true],
+    ])
+    expect(nodes[0].children[0].children).toEqual([])
+  })
+
+  it('views a page on its own unless it is a record page', () => {
+    expect(canViewPage(page('1', 'Students'))).toBe(true)
+    expect(canViewPage(page('2', 'Details', { moduleID: '50' }))).toBe(false)
+    expect(canViewPage(null)).toBe(false)
   })
 })
 
@@ -170,6 +197,23 @@ describe('the preview', () => {
       ['Students', 'list', '', 'Student', 0],
       ['Students Details', 'record', 'Students', 'Student', 0],
     ])
+  })
+})
+
+describe('one page in the builder', () => {
+  it('finds the entry of the page asked for, with its parent', () => {
+    const pages = [
+      page('3', 'Students'),
+      page('4', 'Students Details', { selfID: '3', moduleID: '50' }),
+    ]
+    const e = builderEntry(pages, [], { 50: 'Student' }, 4)
+    expect([e.page.title, e.kind, e.parent, e.module]).toEqual([
+      'Students Details',
+      'record',
+      'Students',
+      'Student',
+    ])
+    expect(builderEntry(pages, [], {}, '99')).toBeNull()
   })
 })
 

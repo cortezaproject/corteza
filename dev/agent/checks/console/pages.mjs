@@ -15,7 +15,7 @@ import {
   throwawayProject,
 } from './_shared.mjs'
 
-// Build › Pages (Page tree, Page builder preview) and co-pilot flow 6.1, end
+// Build › Pages (the page tree, one page in the builder) and co-pilot flow 6.1, end
 // to end on a throwaway draft project made through the API. Two
 // modules are made over the API (the first with a Select field), then 6.1 runs
 // once per landing choice; every apply is read back over the API and the
@@ -39,7 +39,9 @@ const safeState = () => {
 }
 const state = () => safeState()
 const save = patch => writeFileSync(STATE, JSON.stringify({ ...safeState(), ...patch }))
-const url = (sub = '') => `/projects/${state().projectID}/build/pages${sub ? `?sub=${sub}` : ''}`
+const url = (pageID = '') =>
+  `/projects/${state().projectID}/build/pages${pageID ? `?page=${pageID}` : ''}`
+const queryPage = page => new URL(page.raw.url()).searchParams.get('page') || ''
 const title = page => text(page, tid('copilot-title'))
 const shot = (page, name) => page.raw.screenshot({ path: `${SHOTS}/${name}.png` })
 
@@ -80,10 +82,41 @@ const treeNames = page =>
     ),
   )
 const apply = applied
+// A row of the page tree (Compose's page tree branch), by title or by page ID.
+const ROW = tid('page-tree-node')
 const rowByName = (page, name) =>
-  page.raw
-    .locator(`[data-test-id^="pg-row-"]:has(${tid('pg-row-name')}:text-is("${name}"))`)
-    .first()
+  page.raw.locator(`${ROW}:has(${tid('page-tree-title')}:text-is("${name}"))`).first()
+const rowOf = id => `${ROW}[data-key="${id}"]`
+const rowTag = async row => ((await row.locator('.p-tag').allTextContents()).join(' ') || '').trim()
+// The rows of the tree, depth first: [title, depth].
+const treeRows = page =>
+  page.raw.evaluate(() =>
+    [...document.querySelectorAll('[data-test-id="page-tree-node"]')].map(e => [
+      e.querySelector('[data-test-id="page-tree-title"]').textContent.trim(),
+      Number(e.dataset.depth),
+    ]),
+  )
+// Opens a row's actions menu and reads its items: [testId, href, target].
+const rowActions = async (page, id) => {
+  await page.raw.locator(`${rowOf(id)} ${tid('page-tree-actions')}`).click()
+  const menu = page.raw.locator('.p-menu-overlay')
+  await menu.waitFor({ timeout: 8000 })
+  const items = await menu.evaluate(m =>
+    [...m.querySelectorAll('[data-test-id^="pg-action-"]')].map(a => [
+      a.dataset.testId,
+      a.getAttribute('href') || '',
+      a.getAttribute('target') || '',
+    ]),
+  )
+  return items
+}
+const closeMenu = async page => {
+  await page.raw.keyboard.press('Escape')
+  await page.raw
+    .locator('.p-menu-overlay')
+    .waitFor({ state: 'detached', timeout: 5000 })
+    .catch(() => {})
+}
 
 // Every block of `p` placed on its primary layout at the xywh the page holds.
 const checkPlaced = (label, p, layouts) => {
@@ -162,18 +195,14 @@ drive('two modules with records: Assessment (with a Select field) and Student', 
   save({ assessment: assessment.moduleID, student: student.moduleID })
 })
 
-drive('an empty Page tree; nav shows Page tree and Page builder under Pages', async page => {
+drive('an empty Page tree; Pages has no sub-items', async page => {
   await page.raw.setViewportSize({ width: 1440, height: 900 })
   await page.open(url(), { until: tid('pg-empty') })
   check('empty text', (await text(page, tid('pg-empty'))).startsWith('No pages yet.'))
+  check('no sub-items under Pages', (await count(page, tid('section-subs-pages'))) === 0)
   check(
-    'sub-items under Pages',
-    (await text(page, tid('section-subs-pages'))) === 'Page tree Page builder',
-    await text(page, tid('section-subs-pages')),
-  )
-  check(
-    'Page tree is current',
-    (await page.raw.locator(tid('section-sub-tree')).getAttribute('aria-current')) === 'page',
+    'no sub-item anywhere in the nav',
+    (await count(page, '[data-test-id^="section-sub-"]')) === 0,
   )
   check(
     'Co-pilot offered in the toolbar',
@@ -191,27 +220,14 @@ drive('an empty Page tree; nav shows Page tree and Page builder under Pages', as
     await text(page, tid('pg-counts')),
   )
   await shot(page, '00-empty-tree')
-  await page.click(tid('section-sub-builder'), { until: tid('pgb-no-pages') })
-  check('the sub-item is in the URL', new URL(page.raw.url()).searchParams.get('sub') === 'builder')
+  await page.open(url('999999999999999999'), { until: tid('pgb-missing') })
   check(
-    'Nothing to lay out yet',
-    (await text(page, tid('pgb-no-pages'))).includes('Nothing to lay out yet'),
+    'a page not in the namespace says so',
+    (await text(page, tid('pgb-missing'))).startsWith('This page is not in this project version'),
   )
-  check(
-    'lead points at the Page tree co-pilot',
-    (await text(page, tid('pgb-no-pages-lead'))).includes(
-      'The co-pilot on Page tree builds the whole set',
-    ),
-  )
-  check('Start with the page map offered', (await count(page, tid('pgb-start'))) === 1)
-  await shot(page, '01-empty-builder')
-  await page.click(tid('pgb-start'), { until: tid('copilot-title') })
-  check(
-    'Start with the page map opens 6.1 on the Page tree',
-    (await text(page, tid('copilot-stage'))) === 'STAGE 6.1 · PAGES' &&
-      new URL(page.raw.url()).searchParams.get('sub') === 'tree',
-  )
-  await closeBy(page, 'copilot-close')
+  await shot(page, '01-missing-page')
+  await page.click(tid('pgb-back'), { until: tid('pg-empty') })
+  check('All pages goes back to the tree', queryPage(page) === '')
 })
 
 drive('New page adds a hidden "Page 1"; Visible/Hidden flips it', async page => {
@@ -221,10 +237,9 @@ drive('New page adds a hidden "Page 1"; Visible/Hidden flips it', async page => 
   const row = rowByName(page, 'Page 1')
   check(
     'one row, Page 1',
-    (await count(page, `${tid('pg-rows')} ${tid('pg-row-name')}`)) === 1 &&
-      (await row.count()) === 1,
+    (await count(page, `${tid('pg-rows')} ${ROW}`)) === 1 && (await row.count()) === 1,
   )
-  check('Hidden', (await row.locator(tid('pg-row-state')).textContent()).trim() === 'Hidden')
+  check('Hidden', (await rowTag(row)) === 'Hidden', await rowTag(row))
   check(
     'toolbar now holds New page then Co-pilot',
     (await page.raw.locator(`${tid('pg-toolbar')} > *`).count()) === 2,
@@ -243,33 +258,37 @@ drive('New page adds a hidden "Page 1"; Visible/Hidden flips it', async page => 
     'with a primary layout',
     layoutsNow().some(l => l.pageID === stored.pageID && l.handle === 'primary'),
   )
-  await row.locator(tid('pg-row-visibility')).click()
-  await row
-    .locator(`${tid('pg-row-visibility')}[aria-pressed="true"]`)
-    .waitFor({ timeout: 10000 })
-    .catch(() => {})
+  const id = stored.pageID
+  const actions = await rowActions(page, id)
   check(
-    'reads Visible',
-    (await row.locator(tid('pg-row-state')).textContent()).trim() === 'Visible',
+    'actions: Open in the Compose page builder, then Show',
+    JSON.stringify(actions.map(a => a[0])) ===
+      JSON.stringify(['pg-action-compose', 'pg-action-visibility']),
+    JSON.stringify(actions),
   )
-  check('stored visible', pagesNow().find(p => p.pageID === stored.pageID).visible === true)
-  await row.locator(tid('pg-row-visibility')).click()
-  await row
-    .locator(`${tid('pg-row-visibility')}[aria-pressed="false"]`)
-    .waitFor({ timeout: 10000 })
-    .catch(() => {})
   check(
-    'reads Hidden again',
-    (await row.locator(tid('pg-row-state')).textContent()).trim() === 'Hidden',
+    'the visibility action reads Show',
+    (await text(page, `.p-menu-overlay ${tid('pg-action-visibility')}`)) ===
+      'Show this page in the menu',
   )
-  check('stored hidden again', pagesNow().find(p => p.pageID === stored.pageID).visible === false)
+  await page.click(`.p-menu-overlay ${tid('pg-action-visibility')}`, { settle: 0 })
+  await holds(page, () => !document.querySelector('[data-test-id="page-tree-node"] .p-tag'))
+  check('the Hidden tag goes', (await rowTag(rowByName(page, 'Page 1'))) === '')
+  check('stored visible', pagesNow().find(p => p.pageID === id).visible === true)
+  check('the click opened no builder', queryPage(page) === '')
+  await rowActions(page, id)
+  check(
+    'the visibility action now reads Hide',
+    (await text(page, `.p-menu-overlay ${tid('pg-action-visibility')}`)) ===
+      'Hide this page from the menu',
+  )
+  await page.click(`.p-menu-overlay ${tid('pg-action-visibility')}`, { settle: 0 })
+  await holds(page, () => !!document.querySelector('[data-test-id="page-tree-node"] .p-tag'))
+  check('reads Hidden again', (await rowTag(rowByName(page, 'Page 1'))) === 'Hidden')
+  check('stored hidden again', pagesNow().find(p => p.pageID === id).visible === false)
   await page.raw.reload()
   await page.raw.locator(tid('pg-rows')).waitFor()
-  check(
-    'survives a reload',
-    (await rowByName(page, 'Page 1').locator(tid('pg-row-state')).textContent()).trim() ===
-      'Hidden',
-  )
+  check('survives a reload', (await rowTag(rowByName(page, 'Page 1'))) === 'Hidden')
 })
 
 drive('the co-pilot, landing on a dashboard with a chart', async page => {
@@ -516,7 +535,13 @@ drive('what the dashboard run stored', async () => {
     top(pages)[1]?.title === 'Page 1',
     JSON.stringify(top(pages).map(p => p.title)),
   )
-  save({ dashboard: dash.pageID, list: list.pageID, chart: chartID, count: pages.length })
+  save({
+    dashboard: dash.pageID,
+    list: list.pageID,
+    detail: detail.pageID,
+    chart: chartID,
+    count: pages.length,
+  })
 })
 
 drive(
@@ -559,24 +584,14 @@ drive(
   { allowProblems: true },
 )
 
-drive('the builder previews the dashboard and a list to scale', async page => {
+drive('a tree row opens that page in the builder; back and forward follow', async page => {
   await page.raw.setViewportSize({ width: 1440, height: 900 })
-  await page.open(url('builder'), { until: tid('pgb-title') })
-  const names = await page.raw.locator(tid('pgb-page-name')).allTextContents()
-  check(
-    'pages listed depth first',
-    JSON.stringify(names.map(n => n.trim())) ===
-      JSON.stringify([
-        'School Dashboard',
-        'Page 1',
-        'Assessment',
-        'Assessment Details',
-        'Student',
-        'Student Details',
-      ]),
-    JSON.stringify(names),
-  )
-  check('first page shown', (await text(page, tid('pgb-title'))) === 'School Dashboard')
+  const { dashboard, list, detail, page1 } = state()
+  await page.open(url(), { until: tid('pg-rows') })
+  await page.click(`${rowOf(dashboard)} ${tid('page-tree-title')}`, { until: tid('pgb-title') })
+  check('the row click puts the page in the URL', queryPage(page) === dashboard, page.raw.url())
+  check('no page list beside the builder', (await count(page, tid('pgb-pages'))) === 0)
+  check('dashboard title', (await text(page, tid('pgb-title'))) === 'School Dashboard')
   check(
     'dashboard note',
     (await text(page, tid('pgb-note'))) === 'A screen of its own · 3 parts on it',
@@ -620,10 +635,31 @@ drive('the builder previews the dashboard and a list to scale', async page => {
         ),
       ),
   )
+  const link = async id => [
+    await page.raw.locator(tid(id)).getAttribute('href'),
+    await page.raw.locator(tid(id)).getAttribute('target'),
+  ]
+  const [viewHref, viewTarget] = await link('pgb-view')
+  check(
+    'View page opens the dashboard in the namespace, in a new tab',
+    viewHref?.endsWith(`/compose/namespace/${ns()}/pages/${dashboard}`) && viewTarget === '_blank',
+    `${viewHref} ${viewTarget}`,
+  )
+  const [openHref, openTarget] = await link('pgb-open')
+  check(
+    'Open in the Compose page builder, in a new tab',
+    openHref?.endsWith(`/compose/namespace/${ns()}/admin/pages/${dashboard}/builder`) &&
+      openTarget === '_blank',
+    `${openHref} ${openTarget}`,
+  )
   await shot(page, '30-builder-dashboard')
-  await page.click(tid(`pgb-page-${state().list}`), { settle: 0 })
+
+  await page.click(tid('pgb-back'), { until: tid('pg-rows') })
+  check('All pages: back on the tree, no page in the URL', queryPage(page) === '')
+  await page.click(`${rowOf(list)} ${tid('page-tree-title')}`, { settle: 0 })
   await textIs(page, tid('pgb-title'), 'Assessment')
   check('list title', (await text(page, tid('pgb-title'))) === 'Assessment')
+  check('the list in the URL', queryPage(page) === list)
   check(
     'list note',
     (await text(page, tid('pgb-note'))) ===
@@ -631,49 +667,98 @@ drive('the builder previews the dashboard and a list to scale', async page => {
     await text(page, tid('pgb-note')),
   )
   check('30 rows deep', (await text(page, tid('pgb-rows'))) === '30 rows deep')
-  const detailNote = await text(
-    page,
-    `[data-test-id^="pgb-page-"]:has-text("Assessment Details") ${tid('pgb-page-note')}`,
+  const [listView] = await link('pgb-view')
+  check(
+    'View page on a list page',
+    listView?.endsWith(`/compose/namespace/${ns()}/pages/${list}`),
+    listView,
   )
+  await shot(page, '31-builder-list')
+
+  // Back and forward walk the tree and the page shown.
+  await page.raw.goBack()
+  await page.raw.locator(tid('pg-rows')).waitFor({ timeout: 10000 })
+  check('Back: the tree', queryPage(page) === '' && (await count(page, tid('pgb'))) === 0)
+  await page.raw.goBack()
+  await textIs(page, tid('pgb-title'), 'School Dashboard')
+  check('Back again: the dashboard', queryPage(page) === dashboard)
+  await page.raw.goForward()
+  await page.raw.locator(tid('pg-rows')).waitFor({ timeout: 10000 })
+  check('Forward: the tree', queryPage(page) === '')
+  await page.raw.goForward()
+  await textIs(page, tid('pgb-title'), 'Assessment')
+  check('Forward again: the list', queryPage(page) === list)
+
+  await page.open(url(detail), { until: tid('pgb-title') })
+  check('a link to a page opens it', (await text(page, tid('pgb-title'))) === 'Assessment Details')
   check(
     'record page note',
-    detailNote === 'Opens from Assessment · about Assessment · 1 part',
-    detailNote,
+    (await text(page, tid('pgb-note'))) ===
+      'Opens from Assessment · about Assessment · 1 part on it',
+    await text(page, tid('pgb-note')),
   )
-  await page.click(tid(`pgb-page-${state().page1}`), { until: tid('pgb-empty') })
+  check('no View page on a record page', (await count(page, tid('pgb-view'))) === 0)
+  check(
+    'a note says why',
+    (await text(page, tid('pgb-view-note'))).startsWith('A record page shows one record'),
+  )
+  check('Open in the Compose page builder still there', (await count(page, tid('pgb-open'))) === 1)
+  await shot(page, '32-builder-detail')
+
+  await page.open(url(page1), { until: tid('pgb-empty') })
   check(
     'empty page copy',
     (await count(page, tid('pgb-empty'))) === 1 &&
       (await text(page, tid('pgb-rows'))) === '0 rows deep',
   )
-  await shot(page, '31-builder-empty-page')
+  check('View page on a hidden page too', (await count(page, tid('pgb-view'))) === 1)
+  await shot(page, '33-builder-empty-page')
 })
 
 drive(
-  'the tree nests record pages, names their module and opens the page builder',
+  'the tree nests record pages, names their module and opens Compose’s page builder',
   async page => {
     await page.raw.setViewportSize({ width: 1440, height: 900 })
     await page.open(url(), { until: tid('pg-rows') })
-    const { list } = state()
-    const kids = await page.raw
-      .locator(`${tid(`pg-children-${list}`)} ${tid('pg-row-name')}`)
-      .allTextContents()
+    const { list, detail } = state()
+    const rows = await treeRows(page)
     check(
-      'Assessment Details under Assessment',
-      JSON.stringify(kids) === JSON.stringify(['Assessment Details']),
-      JSON.stringify(kids),
+      'pages depth first, record pages one level down',
+      JSON.stringify(rows) ===
+        JSON.stringify([
+          ['School Dashboard', 0],
+          ['Page 1', 0],
+          ['Assessment', 0],
+          ['Assessment Details', 1],
+          ['Student', 0],
+          ['Student Details', 1],
+        ]),
+      JSON.stringify(rows),
     )
-    const chip = await text(page, `${tid(`pg-children-${list}`)} ${tid('pg-row-module')}`)
-    check('module chip', chip === 'Record page · Assessment', chip)
-    await page.click(`${tid(`pg-row-${list}`)} ${tid('pg-row-chevron')}`, { settle: 0 })
-    await gone(page, tid(`pg-children-${list}`))
-    check('collapses', (await count(page, tid(`pg-children-${list}`))) === 0)
-    await page.click(`${tid(`pg-row-${list}`)} ${tid('pg-row-chevron')}`, {
-      until: tid(`pg-children-${list}`),
-    })
+    check(
+      'Assessment Details hangs under Assessment',
+      (await page.raw.locator(rowOf(detail)).getAttribute('data-parent')) === list,
+    )
+    check('module tag', (await rowTag(page.raw.locator(rowOf(detail)))) === 'Assessment')
+    check('no grips: pages are not dragged here', (await count(page, '.page-grip')) === 0)
+    const ids = await page.raw.evaluate(() =>
+      [...document.querySelectorAll('[data-test-id="page-tree-node"]')].map(e => e.dataset.key),
+    )
+    for (const id of ids) {
+      const actions = await rowActions(page, id)
+      const compose = actions.find(a => a[0] === 'pg-action-compose')
+      check(
+        `row ${id}: Open in the Compose page builder, new tab`,
+        compose?.[1].endsWith(`/compose/namespace/${ns()}/admin/pages/${id}/builder`) &&
+          compose?.[2] === '_blank',
+        JSON.stringify(actions),
+      )
+      await closeMenu(page)
+    }
+    await rowActions(page, list)
     const seen = []
     const popup = page.raw.context().waitForEvent('page', { timeout: 8000 })
-    await page.raw.locator(`${tid(`pg-row-${list}`)} ${tid('pg-row-title')}`).click()
+    await page.raw.locator(`.p-menu-overlay ${tid('pg-action-compose')}`).click()
     const tab = await popup
     seen.push(tab.url())
     tab.on('framenavigated', f => seen.push(f.url()))
@@ -685,6 +770,7 @@ drive(
       seen.join(' '),
     )
     await tab.close()
+    check('and leaves the tree where it was', queryPage(page) === '')
     await shot(page, '16-tree')
   },
   { allowProblems: true },
@@ -813,15 +899,23 @@ drive('a published version shows the tree and the builder with no write controls
   check('no toolbar', (await count(page, tid('pg-toolbar'))) === 0)
   check('no New page', (await count(page, tid('pg-new'))) === 0)
   check('no Co-pilot', (await count(page, tid('copilot-open'))) === 0)
-  check('no visibility buttons', (await count(page, tid('pg-row-visibility'))) === 0)
-  check('states still shown', (await count(page, tid('pg-row-state'))) > 0)
+  const actions = await rowActions(page, state().page1)
+  check(
+    'a row offers only Open in the Compose page builder',
+    JSON.stringify(actions.map(a => a[0])) === JSON.stringify(['pg-action-compose']),
+    JSON.stringify(actions),
+  )
+  await closeMenu(page)
+  check('Hidden still shown', (await rowTag(rowByName(page, 'Page 1'))) === 'Hidden')
   await shot(page, '40-readonly-tree')
-  await page.click(tid('section-sub-builder'), { until: tid('pgb-title') })
+  await page.click(`${rowOf(state().dashboard)} ${tid('page-tree-title')}`, {
+    until: tid('pgb-title'),
+  })
   check('builder still previews', (await count(page, '[data-test-id^="pgb-cell-"][data-kind]')) > 0)
-  check('no Start with the page map', (await count(page, tid('pgb-start'))) === 0)
   check(
     'the palette opens no co-pilot',
     (await count(page, `${tid('pgb-palette')} button`)) === 0 &&
       (await count(page, `${tid('pgb-palette')} [data-test-id^="pgb-block-"]`)) === 18,
   )
+  check('View page still offered', (await count(page, tid('pgb-view'))) === 1)
 })
