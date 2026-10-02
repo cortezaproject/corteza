@@ -294,7 +294,7 @@ var statusCounts = struct {
 		return total(len(set), f.Total), err
 	},
 	automations: func(ctx context.Context, id uint64) (uint, error) {
-		set, f, err := autService.DefaultNgAutomation.Search(ctx, autTypes.NgAutomationFilter{ProjectID: id, Paging: countPaging()})
+		set, f, err := autService.DefaultNgAutomation.Search(ctx, projectTAQCountFilter(id))
 		return total(len(set), f.Total), err
 	},
 	agents: func(ctx context.Context, id uint64) (uint, error) {
@@ -322,6 +322,16 @@ var statusCounts = struct {
 		}
 		return uint(res.Set[0].Metrics["open"]), nil
 	},
+}
+
+// projectTAQCountFilter selects every TAQ of a project, the disabled ones
+// included.
+func projectTAQCountFilter(projectID uint64) autTypes.NgAutomationFilter {
+	return autTypes.NgAutomationFilter{
+		ProjectID: projectID,
+		Disabled:  filter.StateInclusive,
+		Paging:    countPaging(),
+	}
 }
 
 // countPaging asks the store for one row and the total.
