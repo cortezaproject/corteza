@@ -7,7 +7,9 @@
     data-test-id="copilot-banner"
   >
     <i class="pi pi-sparkles text-sm mt-0.5" :class="ACCENT" />
-    <span class="flex-1 min-w-0 text-sm text-color">{{ banner.message }}</span>
+    <span class="flex-1 min-w-0 text-sm text-color" data-test-id="copilot-banner-text">
+      {{ banner.message }}
+    </span>
     <slot />
     <button
       v-tooltip.bottom="$t('project.console.copilot.dismiss')"

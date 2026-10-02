@@ -88,6 +88,17 @@
               {{ note }}
             </span>
           </span>
+          <button
+            v-if="pageCopilot"
+            type="button"
+            class="inline-flex items-center gap-2 h-9 px-3 rounded-lg ring-1 ring-inset text-sm font-semibold whitespace-nowrap"
+            :class="COPILOT_BUTTON"
+            data-test-id="pgb-copilot"
+            @click="$emit('design', page)"
+          >
+            <i class="pi pi-objects-column text-xs" />
+            {{ $t(`${BASE}.pageCopilot`) }}
+          </button>
           <Button
             v-if="viewHref"
             as="a"
@@ -172,9 +183,9 @@ import ScreenPreview from './ScreenPreview.vue'
 
 // Build › Pages, one page: what it is, drawn to scale from its primary
 // layout, with the blocks a screen can hold. On a draft, a kind with a
-// co-pilot opens it for this page; the rest are put on it in Compose's page
-// builder. View page opens it in the namespace, for a page that is not a
-// record page.
+// co-pilot opens it for this page, and the Page co-pilot designs the page
+// with several of them; the rest are put on it in Compose's page builder.
+// View page opens it in the namespace, for a page that is not a record page.
 const props = defineProps({
   project: { type: Object, required: true },
   // builderEntry() of the page shown; null when it is not in the namespace
@@ -183,19 +194,26 @@ const props = defineProps({
   failed: { type: Boolean, default: false },
   // Whether the block co-pilots are offered here.
   blocksOffered: { type: Boolean, default: false },
+  // Whether the page co-pilot (flow 6.2) is offered here.
+  pageCopilot: { type: Boolean, default: false },
   // The page in the namespace; empty when it cannot be viewed on its own.
   viewHref: { type: String, default: '' },
   // The page in Compose's page builder; empty when it may not be changed.
   composeHref: { type: String, default: '' },
 })
 
-defineEmits(['back', 'block'])
+defineEmits(['back', 'block', 'design'])
 
 const BASE = 'project.console.pages.builder'
 
 const NOTE = [hue('purple').bg, hue('purple').ring].join(' ')
 const ACCENT = hue('purple').text
 const COPILOT_TILE = [hue('purple').bg, hue('purple').text].join(' ')
+const COPILOT_BUTTON = [hue('purple').bg, hue('purple').text, hue('purple').ring].join(' ')
+
+// The co-pilots whose banner shows on a page: the page co-pilot and the
+// block co-pilots.
+const PAGE_FLOWS = ['6.2', ...BLOCK_FLOWS.map(f => f.key)]
 
 const { CEmptyState } = components
 const { t } = useI18n()
@@ -208,11 +226,11 @@ const actionable = kind => props.blocksOffered && !!blockFlowFor(kind)
 const copilot = useCopilotStore()
 const consoleStore = useConsoleStore()
 
-// The block co-pilot whose banner is up for this project, if any.
+// The page or block co-pilot whose banner is up for this project, if any.
 const bannerFlow = computed(() => {
   const b = copilot.banner
   return b &&
-    BLOCK_FLOWS.some(f => f.key === b.key) &&
+    PAGE_FLOWS.includes(b.key) &&
     copilot.bannerFor(consoleStore.rootOf(props.project), b.key)
     ? b.key
     : ''

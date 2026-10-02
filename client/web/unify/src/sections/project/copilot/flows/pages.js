@@ -726,11 +726,20 @@ export const applySteps = (draft, { project, composeAPI, t }) => {
         Object.values(made).map(p => p.pageID),
       )
       if (order.length) await composeAPI.pageReorder({ namespaceID, selfID: '0', pageIDs: order })
-      return { order }
+      return { order, landingID: isID(landing?.pageID) ? String(landing.pageID) : '' }
     },
   })
 
   return steps
+}
+
+// The page to design next once applied (`applied`: each step's { type,
+// value }): the landing page, else the first page a step made or found.
+export const designTarget = (applied = []) => {
+  const landing = applied.find(s => s.type === 'reorder')?.value?.landingID
+  if (isID(landing)) return String(landing)
+  const first = applied.find(s => s.type !== 'reorder' && isID(s.value?.pageID))
+  return first ? String(first.value.pageID) : ''
 }
 
 export default {

@@ -12,10 +12,12 @@
     :loading="loading"
     :failed="failed"
     :blocks-offered="blocksOffered"
+    :page-copilot="designOffered"
     :view-href="viewHref"
     :compose-href="composeHref"
     @back="showTree"
     @block="openBlock"
+    @design="design"
   />
   <div v-else class="p-5 flex flex-col gap-4" data-test-id="pg-tree">
     <SectionLead :text="lead">
@@ -47,7 +49,16 @@
       </span>
     </div>
 
-    <CopilotBanner :flow="FLOW" :project="project" />
+    <CopilotBanner :flow="FLOW" :project="project">
+      <Button
+        v-if="designNext"
+        :label="$t(`${BASE}.designPage`, { page: designNext.title })"
+        size="small"
+        class="shrink-0"
+        data-test-id="pg-design-next"
+        @click="design(designNext)"
+      />
+    </CopilotBanner>
 
     <div v-if="loading" class="flex justify-center py-10">
       <ProgressSpinner />
@@ -111,6 +122,7 @@ import CopilotBanner from '../../copilot/CopilotBanner.vue'
 import CopilotLauncher from '../../copilot/CopilotLauncher.vue'
 import { flowByKey } from '../../copilot/flows'
 import { blockFlowFor } from '../../copilot/flows/blocks'
+import { designTarget } from '../../copilot/flows/pages'
 import { useConsoleStore } from '../../stores/console'
 import { useCopilotStore } from '../../stores/copilot'
 import SectionLead from '../shared/SectionLead.vue'
@@ -124,7 +136,9 @@ import PageTree from './PageTree.vue'
 // row's actions show or hide it, a page is dragged by its grip to another
 // place in the tree as in Compose, the co-pilot (flow 6.1) maps the
 // application's pages, and the builder's palette opens a block's own
-// co-pilot for the page shown; everything is read again after each apply.
+// co-pilot for the page shown. The Page co-pilot (flow 6.2) designs one page
+// from the builder's header, or from 6.1's banner on the page it led to;
+// everything is read again after each apply.
 const props = defineProps({
   project: { type: Object, required: true },
   editable: { type: Boolean, default: false },
@@ -134,6 +148,7 @@ const props = defineProps({
 defineOptions({ inheritAttrs: false })
 
 const FLOW = '6.1'
+const DESIGN_FLOW = '6.2'
 const BASE = 'project.console.pages'
 
 const { CEmptyState } = components
@@ -338,5 +353,25 @@ const blocksOffered = computed(
 const openBlock = (kind, page) => {
   const f = blockFlowFor(kind)
   if (f) return openFlow(f.key, { pageID: String(page.pageID) })
+}
+
+const designOffered = computed(
+  () => !!flowByKey(DESIGN_FLOW)?.available({ project: props.project, editable: props.editable }),
+)
+
+// The page 6.1's banner leads to: its landing page, else the first page it
+// made; null while that page is not among the pages read.
+const designNext = computed(() => {
+  if (!designOffered.value) return null
+  const b = copilot.bannerFor(consoleStore.rootOf(props.project), FLOW)
+  const id = b ? designTarget(b.applied) : ''
+  return (id && pages.value.find(p => String(p.pageID) === id)) || null
+})
+
+// The page co-pilot on `page`, shown in the builder.
+const design = async page => {
+  const id = String(page.pageID)
+  if (pageID.value !== id) await router.push({ query: { ...route.query, page: id } })
+  return openFlow(DESIGN_FLOW, { pageID: id })
 }
 </script>

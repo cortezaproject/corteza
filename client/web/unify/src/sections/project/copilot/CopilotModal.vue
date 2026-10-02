@@ -333,7 +333,13 @@ const words = {
 
 const built = computed(() =>
   flow.value && copilot.draft
-    ? flow.value.build(copilot.step, { draft: copilot.draft, set: copilot.patch, t, words })
+    ? flow.value.build(copilot.step, {
+        draft: copilot.draft,
+        set: copilot.patch,
+        t,
+        words,
+        launch,
+      })
     : null,
 )
 
@@ -352,12 +358,14 @@ const depthOptions = computed(() => [
 
 const sectionName = f => t(`project.console.sections.${f.section}`)
 const sectionLabel = computed(() => (flow.value ? sectionName(flow.value) : ''))
-const stageLabel = computed(() => flow.value?.label || sectionLabel.value)
+const stageLabel = computed(() =>
+  flow.value?.labelKey ? t(flow.value.labelKey) : flow.value?.label || sectionLabel.value,
+)
 
 const neighbours = computed(() => (flow.value ? neighboursOf(flow.value.key) : null))
 
 // What a flow's seed, apply and afterApply are given. `openRecord` opens a
-// record of the section on show.
+// record of the section on show, `showPage` a page in the Page builder.
 const applyContext = () => ({
   project: props.project,
   consoleStore,
@@ -367,7 +375,17 @@ const applyContext = () => ({
   t,
   words,
   openRecord: id => router.push({ query: { ...route.query, record: id } }),
+  showPage: id => id && router.push({ query: { ...route.query, page: String(id) } }),
 })
+
+// Opens another flow from a step; it comes back here once applied or closed.
+async function launch(key, extra = {}) {
+  try {
+    await copilot.launch(key, root.value, { ...applyContext(), ...extra })
+  } catch (err) {
+    $toast?.toastErrorHandler(t('project.console.copilot.openFailed'))(err)
+  }
+}
 
 const resultMessage = (f, ctx) =>
   typeof f.result === 'function' ? f.result(copilot.draft, ctx) : t(f.result)
@@ -375,8 +393,9 @@ const resultMessage = (f, ctx) =>
 const apply = async () => {
   const f = flow.value
   const ctx = applyContext()
+  const draft = copilot.draft
   const result = await copilot.apply(ctx, resultMessage(f, ctx))
-  if (result?.ok) f.afterApply?.(result, ctx)
+  if (result?.ok) f.afterApply?.(result, ctx, draft)
   if (!result || result.ok) return
   const applied = result.applied.map(s => s.label)
   copilot.setHint(

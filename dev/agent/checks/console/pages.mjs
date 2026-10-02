@@ -490,9 +490,9 @@ drive('the co-pilot, landing on a dashboard with a chart', async page => {
   await apply(page)
   check(
     'banner',
-    (await text(page, tid('copilot-banner'))) ===
+    (await text(page, tid('copilot-banner-text'))) ===
       'Your map is drawn. Next: pick a screen and decide what people see on it.',
-    await text(page, tid('copilot-banner')),
+    await text(page, tid('copilot-banner-text')),
   )
   check('the tree reloads', (await rowByName(page, 'School Dashboard').count()) === 1)
   await shot(page, '15-applied-tree')

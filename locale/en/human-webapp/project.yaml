@@ -1493,6 +1493,100 @@ console:
           plain: Every screen appears with its first part already on it — a list screen with its table, a single-item screen with its details.
           plainExtra: Nothing is published, and every screen is yours to rearrange afterwards in the page builder.
           technical: 'Creates, in order: each list page, its record page under it, the chart a dashboard draws when the first subject has a Select field, the landing page, then the reorder. Each step first looks for the page already there — by module, and by title — so a retry never makes a second.'
+    # Flow 6.2, This page.
+    thisPage:
+      label: This page
+      applyLabel: Draw the screen
+      result: '{page} now has {count} new part on it: {parts}. | {page} now has {count} new parts on it: {parts}.'
+      resultLeft: 'Not placed, because they were not set up: {kinds}.'
+      steps:
+        page:
+          label: The page
+          subtitle: Which one you are designing
+          title: Which screen are you designing?
+          blurb: Pick the screen and I will show you what can go on it. Nothing appears to the people using your application until it is arranged on a screen — so this is where a screen becomes real.
+        types:
+          label: Block types
+          subtitle: What goes on it
+          title: What goes on {page}?
+          blurb: Pick by what it does for the people on this screen rather than by what it is called. The ones I would start with for a screen like this are marked.
+          blurbRecord: This screen is about one {module} at a time, so everything here already knows which one. Pick by what it does for the people on it — the ones I would start with are marked.
+        setup:
+          label: Set each one up
+          subtitle: Its own co-pilot
+          title: Set each one up
+          blurb: Every block type has its own co-pilot — what it reads, what it shows, how wide it sits. Open one, answer its questions, and it comes back here with the block placed on {page}.
+          blurbNone: Nothing is chosen yet. Go back a step and pick the block types this page needs.
+        review:
+          label: Review
+          subtitle: Draw the page
+          title: Ready to draw {page}
+          blurb: This is the page as people will meet it. Only the parts you set up are on it — a block type you chose but did not set up is left off until you set it up.
+      page:
+        opensFrom: Opens when someone picks a row on {parent}
+        opensFromRow: Opens when someone picks a row
+        list: A screen people find things on
+        standalone: A screen of its own
+        about: about {module}
+        partsSoFar: 'nothing on it so far | 1 part on it so far | {count} parts on it so far'
+        hidden: Reached from elsewhere
+        none: This project version has no pages yet. Draw the page map with the co-pilot in Build › Pages first.
+        gate: Pick the page you are designing.
+      types:
+        startHere: I’d start here
+        onIt: Already on it
+        recordOnly: Works only on a record page — a page that opens one record from a list.
+        oneRecord: record
+        gate: Pick at least one block type for this page.
+      setup:
+        notSetUp: Not set up
+        added: Added
+        addedNote: Set up with its co-pilot and placed on {page}.
+        opens: Opens the {kind} co-pilot — five steps, {w} columns wide to start with.
+        setUp: Set it up
+        empty: Nothing is chosen yet.
+      added:
+        titled: '{kind} — {titles}'
+        untitled: '{kind} (untitled)'
+      visual:
+        label: '{page} · to scale'
+        parts: 'nothing on it | 1 part | {count} parts'
+        rows: '0 rows deep | 1 row deep | {count} rows deep'
+      review:
+        page: Page
+        about: About
+        chosen: Block types chosen
+        added: Set up with its co-pilot
+        left: Not placed
+        depth: Depth of the page
+        gate: Set up at least one of them first — a block only goes on the page through its own co-pilot.
+        values:
+          nothing: Nothing
+          noneYet: None yet
+          noModule: Nothing in particular — each part brings its own subject
+          notPlaced: '{kind}: Not placed — set it up first'
+          rows: '0 rows | 1 row | {count} rows'
+      why:
+        page:
+          title: Why pages and layouts are separate things
+          plain: This is the distinction that decides whether anything renders. Every page is created with a primary layout seeded from its blocks, so a fresh page needs nothing extra — but a block added later has to be placed on a layout to appear.
+          plainExtra: On a page with several layouts each one can be a deliberately different subset, so the layout is named rather than guessed.
+          technical: A page holds its blocks — what each one is and what it shows. A page layout holds where they sit, as block IDs with a position on the 48-column grid, and the page draws only what its layout places. Each block co-pilot writes its block into the page, then places it on the page's primary layout.
+        types:
+          title: Why the block set is decided per page kind
+          plain: A list page and a detail page are not the same problem. The list is about finding a record among many; the detail page is about one record and everything attached to it. Blocks that make sense on one are noise on the other.
+          plainExtra: Dashboards are the third case — no module of their own, everything aggregated.
+          technical: A page with a module set on it is a record page, and its blocks read that module's open record. Any other page is a list page when its first block is a RecordList, else a page of its own. The suggestions follow from that, and so does whether a block takes its module from the page or from its own options.
+        setup:
+          title: Why each block has its own co-pilot
+          plain: A block type is a decision about what the page does; its options are decisions about what it reads and shows. They are not the same size of question, so they are not the same flow — and a RecordList's questions have nothing in common with a Metric's.
+          plainExtra: Nothing you leave unset goes on the page. A block with nothing set up is one the page builder refuses, so it waits until you set it up.
+          technical: Each block co-pilot writes a whole block — kind, title and options — into the page, then places it on the primary layout, setting up what it depends on first. This step only queues those co-pilots; it writes nothing of its own.
+        review:
+          title: What drawing does
+          plain: Every part you set up is already on the page, where the preview shows it. Drawing closes this co-pilot and shows you the page in the builder.
+          plainExtra: A block type you chose but did not set up is left off — open its co-pilot from the palette whenever you are ready.
+          technical: Each block co-pilot wrote and placed its block as it finished, so drawing sends nothing to the server; it reports what this run added and what it left off.
     # Flows 6.3 to 6.21, one per page block kind.
     blocks:
       applyLabel: Put it on the page
@@ -2591,6 +2685,7 @@ console:
     count: 'No pages | 1 page | {count} pages'
     visibleCount: '{count} in the menu'
     empty: No pages yet.
+    designPage: Design {page}
     noNamespace: This project version has no data namespace, so it has no pages.
     loadFailed: The pages of this project version could not be loaded
     createFailed: The page could not be created
@@ -2612,6 +2707,7 @@ console:
       paletteNoteCopilot: A part marked with a sparkle opens its co-pilot for this page, which sets it up and puts it on the page. The others are added in the Compose page builder for now.
       addWithCopilot: Set up a {kind} on {page} with the co-pilot
       openBuilder: Open in the Compose page builder
+      pageCopilot: Page co-pilot
       toScale: The screen, to scale
       rowsDeep: '0 rows deep | 1 row deep | {count} rows deep'
       cols: '1 col | {count} cols'

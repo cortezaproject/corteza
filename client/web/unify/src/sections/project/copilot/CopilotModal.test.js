@@ -301,3 +301,112 @@ describe('CopilotModal — flow 3.1', () => {
     expect(w.find(`${row} ${tid('copilot-row-delete')}`).exists()).toBe(false)
   })
 })
+
+describe('CopilotModal — flow 6.2 launching block co-pilots', () => {
+  let w, router, compose
+
+  const pgProject = { projectID: '11', rootProjectID: '10', config: { namespaceID: '900' } }
+
+  beforeEach(async () => {
+    createTestPinia({ $SystemAPI: createMockSystemAPI() })
+    const page = {
+      pageID: '201',
+      namespaceID: '900',
+      title: 'Student',
+      selfID: '0',
+      moduleID: '0',
+      visible: true,
+      blocks: [{ blockID: '1', kind: 'RecordList', title: 'All', options: { moduleID: '101' } }],
+    }
+    const layout = {
+      pageLayoutID: '301',
+      namespaceID: '900',
+      pageID: '201',
+      handle: 'primary',
+      blocks: [{ blockID: '1', xywh: [0, 0, 48, 30] }],
+    }
+    const copy = x => JSON.parse(JSON.stringify(x))
+    compose = {
+      pageList: vi.fn(async () => ({ set: [copy(page)] })),
+      pageLayoutListNamespace: vi.fn(async () => ({ set: [copy(layout)] })),
+      moduleList: vi.fn(async () => ({ set: [{ moduleID: '101', name: 'Student' }] })),
+      pageRead: vi.fn(async () => copy(page)),
+      pageLayoutList: vi.fn(async () => ({ set: [copy(layout)] })),
+      pageUpdate: vi.fn(async p => {
+        page.blocks = p.blocks.map(b => (b.blockID === '0' ? { ...b, blockID: '10' } : b))
+        return copy(page)
+      }),
+      pageLayoutUpdate: vi.fn(async l => {
+        layout.blocks = l.blocks
+        return l
+      }),
+    }
+    w = mountWithContext(
+      CopilotModal,
+      { composeAPI: compose },
+      {
+        props: { project: pgProject },
+        global: {
+          stubs: { Dialog, Button, InputText: true, Textarea: true, ToggleSwitch: true },
+          directives: { tooltip: {} },
+        },
+      },
+    )
+    router = w.vm.$router
+    await useCopilotStore().open('6.2', '10', {
+      project: pgProject,
+      consoleStore: useConsoleStore(),
+      composeAPI: compose,
+      pageID: '201',
+    })
+    useCopilotStore().patch({ picks: ['Content', 'Chart'] })
+    await flushPromises()
+  })
+
+  const click = async sel => {
+    await w.find(sel).trigger('click')
+    await flushPromises()
+  }
+  const current = () => w.find('[data-test-id^="copilot-step-"][data-state="current"]')
+  const row = kind => `${tid(`copilot-check-${kind}`)}`
+
+  it('opens a kind’s co-pilot from step 3 and comes back to step 3 when it is closed', async () => {
+    await click(tid('copilot-step-3'))
+    expect(w.find(row('Content')).attributes('data-state')).toBe('off')
+    await click(`${row('Content')} ${tid('copilot-check-toggle')}`)
+    expect(useCopilotStore().active.key).toBe('6.9')
+    expect(w.findAll('[data-test-id^="copilot-step-"][data-state]')).toHaveLength(5)
+    await click(tid('copilot-close'))
+    expect(useCopilotStore().active.key).toBe('6.2')
+    expect(current().attributes('data-test-id')).toBe('copilot-step-3')
+    expect(w.find(row('Content')).attributes('data-state')).toBe('off')
+  })
+
+  it('marks the kind added once its co-pilot applies, then draws and shows the page', async () => {
+    await click(tid('copilot-step-3'))
+    await click(`${row('Content')} ${tid('copilot-check-toggle')}`)
+    useCopilotStore().patch({ answers: { title: 'Read me', body: 'Hello' } })
+    await click(tid('copilot-step-5'))
+    await click(tid('copilot-apply'))
+    expect(compose.pageUpdate).toHaveBeenCalledTimes(1)
+    expect(useCopilotStore().active.key).toBe('6.2')
+    expect(current().attributes('data-test-id')).toBe('copilot-step-3')
+    expect(w.find(row('Content')).attributes('data-state')).toBe('on')
+    expect(w.find(`${row('Chart')} ${tid('copilot-check-toggle')}`).exists()).toBe(true)
+
+    await click(tid('copilot-step-4'))
+    await click(tid('copilot-apply'))
+    expect(compose.pageUpdate).toHaveBeenCalledTimes(1)
+    expect(w.find(tid('copilot')).exists()).toBe(false)
+    expect(useCopilotStore().bannerFor('10', '6.2')).not.toBeNull()
+    await flushPromises()
+    expect(router.currentRoute.value.query.page).toBe('201')
+  })
+
+  it('refuses to draw before anything was added', async () => {
+    await click(tid('copilot-step-4'))
+    await click(tid('copilot-apply'))
+    expect(w.find(tid('copilot-hint')).text()).toBe('project.console.copilot.thisPage.review.gate')
+    expect(useCopilotStore().active.key).toBe('6.2')
+  })
+})
