@@ -140,6 +140,7 @@ describe('the block flows', () => {
       ['6.7', 'ChatbotInbox'],
       ['6.8', 'Comment'],
       ['6.9', 'Content'],
+      ['6.10', 'File'],
       ['6.11', 'Geometry'],
       ['6.12', 'IFrame'],
       ['6.13', 'Metric'],
@@ -147,9 +148,12 @@ describe('the block flows', () => {
       ['6.15', 'Progress'],
       ['6.16', 'Record'],
       ['6.17', 'RecordList'],
+      ['6.18', 'RecordOrganizer'],
       ['6.19', 'RecordRevisions'],
+      ['6.21', 'Tabs'],
     ])
-    expect(blockFlowFor('Tabs')).toBe(null)
+    expect(blockFlowFor('SocialFeed')).toBe(null)
+    expect(blockFlowFor('Tabs').key).toBe('6.21')
     expect(blockFlowFor('Metric').key).toBe('6.13')
     for (const f of BLOCK_FLOWS) {
       expect(f.stage).toBe('build')

@@ -42,10 +42,18 @@ import { DEPS } from './deps'
 //   summary(r)           the review's "set up with" line
 //   placeTop(r)          whether it goes above every other block
 //   cellTitle(r)         what the preview names it when it has no title
+//   parts(r, made)       [{ title, w, options }] when it is several blocks of
+//                        the kind side by side, added and placed together
+//   fixedWidth           whether the parts size themselves (no width picker)
+//   hides(r)             IDs of the page's blocks it hides, drawn only inside
+//                        it; they keep their place but are left out of placing
+//   needs(r, change)     { kind, props, on } shown on the dependency step in
+//                        place of the checks
+//   what(r)              the review's "what it is" line
 //
 // `r` is the draft resolved: { spec, t, draft, page, recordPage, pageModule,
 // module, modules, pages, live, a (the answers, defaults applied), deps,
-// title, options, problems, issues, blocked, top }.
+// title, options, parts, hides, problems, issues, blocked, top }.
 
 export const BASE = 'project.console.copilot.blocks'
 
@@ -77,7 +85,19 @@ const fieldFacts = f => ({
     ? { target: isID(f.options?.moduleID) ? String(f.options.moduleID) : '' }
     : {}),
   ...(f.kind === 'DateTime' ? { dateOnly: !!f.options?.onlyDate } : {}),
+  ...(f.kind === 'Select' ? { values: selectValues(f.options?.options) } : {}),
 })
+
+// A Select field's values as { value, text }; stored either as strings or as
+// objects.
+const selectValues = options =>
+  (Array.isArray(options) ? options : [])
+    .map(o =>
+      typeof o === 'string'
+        ? { value: o, text: o }
+        : { value: String(o?.value ?? ''), text: String(o?.text || o?.value || '') },
+    )
+    .filter(o => o.value)
 
 // A module as the flows read it: its name, whether its records keep revisions,
 // and its own fields.
@@ -108,11 +128,26 @@ const listBlocks = page =>
       moduleID: isID(b.options?.moduleID) ? String(b.options.moduleID) : '',
     }))
 
+// The blocks the page's Tabs blocks hold in their tabs.
+const tabbedIDs = page =>
+  (page.blocks || [])
+    .filter(b => b.kind === 'Tabs')
+    .flatMap(b => (b.options?.tabs || []).map(x => String(x.blockID || '')))
+    .filter(isID)
+
+// The blocks an apply added, as `made` remembers them: one, or a kind's parts.
+const madeIDs = made =>
+  Array.isArray(made?.blockIDs)
+    ? made.blockIDs.map(String)
+    : made?.blockID
+      ? [String(made.blockID)]
+      : []
+
 // The draft as it opens on `page`: what its primary layout places, the
 // blocks it holds, the namespace's modules and pages, what else the kind
-// reads (`live`), and the answers given earlier for the same page. A block an
-// earlier apply added but did not get to place is remembered, so applying
-// again places it instead of adding another.
+// reads (`live`), and the answers given earlier for the same page. Blocks an
+// earlier apply added but did not get to place are remembered, so applying
+// again places them instead of adding others.
 export const seedDraft = (
   { page, layouts = [], modules = [], pages = [], live = {} },
   previous,
@@ -120,23 +155,26 @@ export const seedDraft = (
   const layout = primaryLayout(layouts, page.pageID)
   const same = !!previous && String(previous.pageID) === String(page.pageID)
   const ids = (page.blocks || []).map(b => String(b.blockID))
-  const pending = same ? String(previous.made?.blockID || '') : ''
-  const unplaced =
-    !!pending &&
-    ids.includes(pending) &&
-    !(layout?.blocks || []).some(b => String(b.blockID) === pending)
+  const pending = same ? madeIDs(previous.made).filter(id => ids.includes(id)) : []
+  const unplaced = pending.some(id => !(layout?.blocks || []).some(b => String(b.blockID) === id))
+  const made = !unplaced
+    ? {}
+    : Array.isArray(previous.made.blockIDs)
+      ? { blockIDs: pending }
+      : { blockID: pending[0] }
   return {
     pageID: String(page.pageID),
     page: pageFacts(page),
     layout: layout ? { pageLayoutID: String(layout.pageLayoutID), handle: layout.handle } : null,
     placed: placedBlocks(page, layout),
     lists: listBlocks(page),
+    tabbed: tabbedIDs(page),
     seen: ids,
     modules: sortModules(modules).map(moduleFacts),
     pages: sortPages(pages).map(pageFacts),
     live,
     answers: same ? { ...(previous.answers || {}) } : {},
-    made: unplaced ? { blockID: pending } : {},
+    made,
   }
 }
 
@@ -211,11 +249,19 @@ export const resolve = (draft, spec, t) => {
   r.blocked = r.deps.filter(d => d.blocks && !d.ok)
   r.title = spec.title ? spec.title(r) : String(r.a.title || '').trim()
   r.options = r.blocked.length ? {} : spec.options(r, {})
+  r.parts = r.blocked.length ? [] : partsOf(r, {})
+  r.hides = r.blocked.length ? [] : (spec.hides?.(r) || []).map(String)
   r.problems = r.blocked.length ? [] : spec.problems?.(r) || []
   r.issues = r.blocked.length ? [] : blockIssues(spec.kind, r.options)
   r.top = !!spec.placeTop?.(r)
   return r
 }
+
+// The blocks an apply adds: the kind's parts, else the one block.
+export const partsOf = (r, made) =>
+  r.spec.parts
+    ? r.spec.parts(r, made)
+    : [{ title: r.title, w: r.a.w, options: r.spec.options(r, made) }]
 
 // What keeps the block from being added: a dependency it cannot do without,
 // then what its own answers leave wrong, then what Human's block class still
@@ -259,34 +305,67 @@ export const placement = (blocks, w, h, top) => {
   return x + w <= 48 && clear ? [x, rowY, w, h] : [0, depth, w, h]
 }
 
-// The layout with `blockID` placed at `xywh`. At the top, every other block
-// moves down by its height, keeping their arrangement.
-export const layoutWithBlock = (layout, blockID, xywh, top) => {
-  const shift = top ? xywh[3] : 0
+// Where blocks of `sizes` ([w, h] each) go: one block as `placement` puts
+// it; several side by side from the left of a new row under every block (or
+// at the top), wrapping onto another row when the next does not fit.
+export const placeParts = (blocks, sizes, top) => {
+  if (sizes.length === 1) return [placement(blocks, sizes[0][0], sizes[0][1], top)]
+  let [x, y, rowH] = [0, top ? 0 : layoutDepth(blocks), 0]
+  return sizes.map(([w, h]) => {
+    if (x && x + w > 48) [x, y, rowH] = [0, y + rowH, 0]
+    const spot = [x, y, w, h]
+    x += w
+    rowH = Math.max(rowH, h)
+    return spot
+  })
+}
+
+// The layout with `entries` ({ blockID, xywh }) placed. At the top, every
+// other block moves down by their height, keeping its arrangement.
+export const layoutWithBlocks = (layout, entries, top) => {
+  const shift = top ? layoutDepth(entries) : 0
   const others = (layout.blocks || []).map(b => {
     if (!shift) return b
     const [x, y, w, h] = xywhOf(b)
     return { ...b, xywh: [x, y + shift, w, h] }
   })
-  const entry = { blockID: String(blockID), xywh: [...xywh] }
+  const added = entries.map(e => ({ blockID: String(e.blockID), xywh: [...e.xywh] }))
   return {
     ...layout,
     namespaceID: String(layout.namespaceID),
     pageID: String(layout.pageID),
     pageLayoutID: String(layout.pageLayoutID),
-    blocks: top ? [entry, ...others] : [...others, entry],
+    blocks: top ? [...added, ...others] : [...others, ...added],
   }
 }
 
-// The update that adds `block` to `page`: the whole page sent back as read,
-// with the block at the end of its blocks under a new ID.
-export const pageWithBlock = (page, { kind, title, xywh, options }) => ({
+// The layout with `blockID` placed at `xywh`.
+export const layoutWithBlock = (layout, blockID, xywh, top) =>
+  layoutWithBlocks(layout, [{ blockID, xywh }], top)
+
+// The update that adds `blocks` to `page`: the whole page sent back as read,
+// with the blocks at the end of its blocks under new IDs, and the blocks of
+// `hides` marked hidden.
+export const pageWithBlocks = (page, blocks, hides = []) => ({
   ...visibilityPayload(page, page.visible),
   blocks: [
-    ...(page.blocks || []),
-    { blockID: '0', kind, title, xywh: [...xywh], options, style: {}, meta: {} },
+    ...(page.blocks || []).map(b =>
+      hides.includes(String(b.blockID)) ? { ...b, meta: { ...(b.meta || {}), hidden: true } } : b,
+    ),
+    ...blocks.map(({ kind, title, xywh, options }) => ({
+      blockID: '0',
+      kind,
+      title,
+      xywh: [...xywh],
+      options,
+      style: {},
+      meta: {},
+    })),
   ],
 })
+
+// The update that adds `block` to `page`.
+export const pageWithBlock = (page, block) => pageWithBlocks(page, [block])
 
 // A block of `kind` titled `title` the page did not have when the flow
 // opened — what an earlier, failed apply added.
@@ -297,29 +376,60 @@ export const addedEarlier = (blocks, { seen = [], kind, title, blockID = '' }) =
   ) ||
   null
 
+// For each of several parts, the block an earlier apply added for it: one of
+// `ids` or one the page did not have, of `kind` and titled as the part, each
+// block found for one part only; null where none was added.
+export const partsAddedEarlier = (blocks, { seen = [], ids = [], kind, parts }) => {
+  const taken = new Set()
+  return parts.map(p => {
+    const b = (blocks || []).find(x => {
+      const id = String(x.blockID)
+      return (
+        !taken.has(id) &&
+        (ids.includes(id) || !seen.includes(id)) &&
+        x.kind === kind &&
+        sameText(x.title, p.title)
+      )
+    })
+    if (b) taken.add(String(b.blockID))
+    return b || null
+  })
+}
+
 // --- what the steps show -----------------------------------------------------------
 
 const widthName = (t, w) => t(`${BASE}.widths.${w}`)
 
 // The page to scale with the block on it, the block lit and the rest muted;
-// on the review, named for the page and counted in parts and rows.
+// on the review, named for the page and counted in parts and rows. Blocks it
+// hides are left out; several parts are drawn side by side.
 export const gridVisual = (r, review = false) => {
   const { t, a } = r
-  const shift = r.top ? a.h : 0
-  const placed = (r.draft.placed || []).map(b => (shift ? { ...b, y: b.y + shift } : b))
-  const [x, y, w, h] = r.top
-    ? [0, 0, a.w, a.h]
-    : [0, layoutDepth(toLayout(r.draft.placed)), a.w, a.h]
-  const cell = {
-    blockID: 'new',
-    kind: r.spec.kind,
-    title: r.title || r.spec.cellTitle?.(r) || '',
-    x,
-    y,
-    w,
-    h,
-  }
-  const all = [...placed, cell]
+  const kept = (r.draft.placed || []).filter(b => !r.hides.includes(String(b.blockID)))
+  const parts = r.parts.length > 1 ? r.parts : [{ title: r.title, w: a.w }]
+  const spots =
+    parts.length > 1
+      ? placeParts(
+          r.top ? [] : toLayout(kept),
+          parts.map(p => [p.w, a.h]),
+          r.top,
+        )
+      : [r.top ? [0, 0, a.w, a.h] : [0, layoutDepth(toLayout(kept)), a.w, a.h]]
+  const shift = r.top ? layoutDepth(spots.map(xywh => ({ xywh }))) : 0
+  const placed = kept.map(b => (shift ? { ...b, y: b.y + shift } : b))
+  const cells = parts.map((p, i) => {
+    const [x, y, w, h] = spots[i]
+    return {
+      blockID: i ? `new-${i + 1}` : 'new',
+      kind: r.spec.kind,
+      title: p.title || r.spec.cellTitle?.(r) || '',
+      x,
+      y,
+      w,
+      h,
+    }
+  })
+  const all = [...placed, ...cells]
   const rows = layoutDepth(toLayout(all))
   return {
     kind: 'blockGrid',
@@ -335,7 +445,7 @@ export const gridVisual = (r, review = false) => {
           ].join(' · ')
         : [widthName(t, a.w), t(`${BASE}.visual.rows`, { count: a.h })].join(' · '),
       placed: all,
-      highlight: 'new',
+      highlight: cells.length > 1 ? cells.map(c => c.blockID) : 'new',
     },
   }
 }
@@ -397,14 +507,7 @@ const sizeFields = r => {
   const { t, a } = r
   const size = blockSpec(r.spec.kind)
   return [
-    {
-      key: 'w',
-      type: 'select',
-      label: t(`${BASE}.size.width`),
-      value: a.w,
-      options: WIDTHS.map(value => ({ value, label: t(`${BASE}.size.widths.${value}`) })),
-      hint: t(`${BASE}.size.widthHint`, { kind: r.spec.kind, w: size.w }),
-    },
+    ...(r.spec.fixedWidth ? [] : [widthField(r, size)]),
     {
       key: 'h',
       type: 'select',
@@ -415,6 +518,15 @@ const sizeFields = r => {
     },
   ]
 }
+
+const widthField = ({ t, a, spec }, size) => ({
+  key: 'w',
+  type: 'select',
+  label: t(`${BASE}.size.width`),
+  value: a.w,
+  options: WIDTHS.map(value => ({ value, label: t(`${BASE}.size.widths.${value}`) })),
+  hint: t(`${BASE}.size.widthHint`, { kind: spec.kind, w: size.w }),
+})
 
 // The module picker of a block that reads a module of its own choosing; a
 // module the kind cannot read is offered disabled, saying why.
@@ -502,7 +614,9 @@ export const reviewRows = r => {
     {
       key: 'what',
       label: t(`${R}.what`),
-      value: t(`${R}.values.what`, { kind: r.spec.kind, w: a.w, h: a.h }),
+      value: r.spec.what
+        ? r.spec.what(r)
+        : t(`${R}.values.what`, { kind: r.spec.kind, w: a.w, h: a.h }),
       step: 3,
     },
     { key: 'page', label: t(`${R}.page`), value: r.page.title, step: 1 },
@@ -584,6 +698,13 @@ export const buildStep =
 
     if (step === 'needs') {
       const note = gateOf({ ...r, problems: [], issues: [] })
+      if (spec.needs)
+        return {
+          ...base,
+          gate: !!note,
+          gateNote: note,
+          ...spec.needs(r, changes => answer(draft, set, changes)),
+        }
       return {
         ...base,
         title: t(`${S}.${r.deps.length ? 'title' : 'titleNone'}`, { page: r.page.title }),
@@ -652,9 +773,10 @@ export const buildStep =
 
 // Apply steps for the shell to run in order: what the block depends on and
 // is set up with it, then the block written into the page, then placed on
-// the page's primary layout. The block step first looks for the block an
-// earlier apply added, and the layout step for the block already placed, so
-// a retry adds nothing twice.
+// the page's primary layout. A kind of several parts writes them all in one
+// page update and places them in one layout update. The block step first
+// looks for the blocks an earlier apply added, and the layout step for the
+// blocks already placed, so a retry adds nothing twice.
 export const applySteps = spec => (draft, ctx) => {
   const { project, composeAPI, t } = ctx
   const namespaceID = namespaceOf(project)
@@ -666,7 +788,9 @@ export const applySteps = spec => (draft, ctx) => {
     .flatMap(key => DEPS[key].steps?.(r, { ...ctx, namespaceID, draft }) || [])
     .map(s => ({ ...s, run: async () => (made[s.key] = await s.run()) }))
 
-  let blockID = String(draft.made?.blockID || '')
+  const several = !!spec.parts
+  let blockIDs = madeIDs(draft.made)
+  const outside = blocks => (blocks || []).filter(b => !r.hides.includes(String(b.blockID)))
   const primary = async () => {
     const { set = [] } = (await composeAPI.pageLayoutList({ namespaceID, pageID })) || {}
     const layout = primaryLayout(set || [], pageID)
@@ -679,34 +803,69 @@ export const applySteps = spec => (draft, ctx) => {
     {
       type: 'block',
       key: 'block',
-      label: t(`${A}.block`, { kind: spec.kind, page: r.page.title }),
+      label: several
+        ? t(
+            `${A}.blocks`,
+            { kind: spec.kind, page: r.page.title, count: r.parts.length },
+            r.parts.length,
+          )
+        : t(`${A}.block`, { kind: spec.kind, page: r.page.title }),
       run: async () => {
         const page = await composeAPI.pageRead({ namespaceID, pageID })
-        const there = addedEarlier(page.blocks, {
-          seen: draft.seen,
-          kind: spec.kind,
-          title: r.title,
-          blockID,
-        })
-        if (there) {
-          blockID = String(there.blockID)
-          return { pageID, blockID, found: true }
+        const parts = partsOf(r, made)
+        const there = several
+          ? partsAddedEarlier(page.blocks, {
+              seen: draft.seen,
+              ids: blockIDs,
+              kind: spec.kind,
+              parts,
+            })
+          : [
+              addedEarlier(page.blocks, {
+                seen: draft.seen,
+                kind: spec.kind,
+                title: r.title,
+                blockID: blockIDs[0] || '',
+              }),
+            ]
+        const done = value => {
+          blockIDs = there.map(b => String(b.blockID))
+          return several
+            ? { pageID, blockIDs, ...value }
+            : { pageID, blockID: blockIDs[0], ...value }
         }
+        if (there.every(Boolean)) return done({ found: true })
+        const missing = parts.filter((p, i) => !there[i])
         const layout = await primary()
-        const xywh = placement(layout.blocks, r.a.w, r.a.h, r.top)
-        const saved = await composeAPI.pageUpdate(
-          pageWithBlock(page, {
-            kind: spec.kind,
-            title: r.title,
-            xywh,
-            options: spec.options(r, made),
-          }),
+        const spots = placeParts(
+          outside(layout.blocks),
+          missing.map(p => [p.w, r.a.h]),
+          r.top,
         )
-        const added = (saved?.blocks || [])[(page.blocks || []).length]
-        if (!added || !isID(added.blockID) || added.kind !== spec.kind)
+        const saved = await composeAPI.pageUpdate(
+          pageWithBlocks(
+            page,
+            missing.map((p, i) => ({
+              kind: spec.kind,
+              title: p.title,
+              xywh: spots[i],
+              options: p.options,
+            })),
+            r.hides,
+          ),
+        )
+        const from = (page.blocks || []).length
+        const added = (saved?.blocks || []).slice(from, from + missing.length)
+        if (
+          added.length !== missing.length ||
+          added.some(b => !isID(b?.blockID) || b.kind !== spec.kind)
+        )
           throw new Error(t(`${A}.noBlockID`))
-        blockID = String(added.blockID)
-        return { pageID, blockID }
+        let next = 0
+        there.forEach((b, i) => {
+          if (!b) there[i] = added[next++]
+        })
+        return done({})
       },
     },
     {
@@ -715,23 +874,46 @@ export const applySteps = spec => (draft, ctx) => {
       label: t(`${A}.layout`, { page: r.page.title }),
       run: async () => {
         const layout = await primary()
-        if ((layout.blocks || []).some(b => String(b.blockID) === blockID)) return layout
-        const xywh = placement(layout.blocks, r.a.w, r.a.h, r.top)
-        return composeAPI.pageLayoutUpdate(layoutWithBlock(layout, blockID, xywh, r.top))
+        const on = new Set((layout.blocks || []).map(b => String(b.blockID)))
+        const parts = several ? r.parts : [{ w: r.a.w }]
+        const missing = blockIDs
+          .map((blockID, i) => ({ blockID, w: parts[i]?.w || r.a.w }))
+          .filter(x => !on.has(x.blockID))
+        if (!missing.length) return layout
+        const spots = placeParts(
+          outside(layout.blocks),
+          missing.map(x => [x.w, r.a.h]),
+          r.top,
+        )
+        return composeAPI.pageLayoutUpdate(
+          layoutWithBlocks(
+            layout,
+            missing.map((x, i) => ({ blockID: x.blockID, xywh: spots[i] })),
+            r.top,
+          ),
+        )
       },
     },
   ]
 }
 
-// The draft after a partial apply: the block an apply added is remembered,
-// and the pages and modules its dependency steps made or changed join the
-// draft, so the steps show them as there.
+// The draft after a partial apply: the blocks an apply added are remembered,
+// the files it uploaded keep their attachments, and the pages and modules
+// its dependency steps made or changed join the draft, so the steps show
+// them as there.
 export const rebaseDraft = (draft, result) => {
   const next = { ...draft, made: { ...(draft.made || {}) } }
   for (const s of result?.applied || []) {
     const v = s.value
     if (!v) continue
-    if (s.type === 'block' && isID(v.blockID)) next.made.blockID = String(v.blockID)
+    if (s.type === 'block' && Array.isArray(v.blockIDs)) next.made = { blockIDs: v.blockIDs }
+    else if (s.type === 'block' && isID(v.blockID)) next.made.blockID = String(v.blockID)
+    if (s.type === 'attachment' && isID(v.attachmentID)) {
+      const files = (next.answers?.files || []).map(f =>
+        f.key === s.fileKey ? { ...f, attachmentID: String(v.attachmentID) } : f,
+      )
+      next.answers = { ...(next.answers || {}), files }
+    }
     if (s.type === 'page' && isID(v.pageID)) {
       const p = pageFacts(v)
       next.pages = [...(next.pages || []).filter(x => x.pageID !== p.pageID), p]

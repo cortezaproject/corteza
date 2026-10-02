@@ -1,3 +1,5 @@
+import { useFileUpload } from '@planetcrust/human-vue'
+import { isID } from '../../../config/pages'
 import { chartPayload, pageFacts, recordPagePayload, titles } from '../pages'
 
 // What a page block can depend on, by key: how the dependency step reads it
@@ -231,6 +233,58 @@ export const DEPS = {
     },
   },
 
+  // Files to show, picked on the dependency step and uploaded to the page
+  // when the block is put on it; a file uploaded by an earlier apply is not
+  // uploaded again.
+  files: {
+    check: (r, t) => {
+      const K = kindDep(r, 'files')
+      const n = pickedFiles(r).length
+      return row(r, 'files', {
+        ok: n > 0,
+        blocks: true,
+        value: n ? t(`${K}.some`, { count: n }, n) : t(`${K}.none`),
+        gate: t(`${K}.gate`),
+      })
+    },
+    steps: (r, { t, composeAPI, namespaceID, draft }) => {
+      const K = kindDep(r, 'files')
+      return pickedFiles(r)
+        .filter(f => !f.attachmentID)
+        .map(f => ({
+          type: 'attachment',
+          key: `file:${f.key}`,
+          fileKey: f.key,
+          label: t(`${K}.apply`, { name: f.name, page: r.page.title }),
+          run: async () => {
+            const att = await uploadPageFile(composeAPI, {
+              namespaceID,
+              pageID: draft.pageID,
+              file: f.file,
+            })
+            if (!isID(att?.attachmentID)) throw new Error(t(`${K}.noAttachment`, { name: f.name }))
+            return att
+          },
+        }))
+    },
+  },
+
+  // Blocks of the page a Tabs block can hold: at least two, so there is
+  // something to switch between.
+  tabbable: {
+    check: (r, t) => {
+      const K = kindDep(r, 'tabbable')
+      const n = tabbable(r).length
+      return row(r, 'tabbable', {
+        ok: n >= 2,
+        blocks: true,
+        value: t(`${K}.count`, { count: n }, n),
+        where: t(`${K}.where`),
+        gate: t(`${K}.gate`, { page: r.page.title }),
+      })
+    },
+  },
+
   // Record revisions switched on for the page's module; the co-pilot can
   // switch them on with the block.
   revisions: {
@@ -295,3 +349,22 @@ export const newChartName = r =>
     module: r.module?.name || '',
     field: chartSelect(r)?.label || '',
   })
+
+// The files a File block was given, each { key, name, size, type, file,
+// attachmentID }; one with an `attachmentID` is on the page already.
+export const pickedFiles = r => (Array.isArray(r.a.files) ? r.a.files : [])
+
+// Uploads `file` to page `pageID`, as the File block's own configurator does;
+// resolves to the attachment made.
+export const uploadPageFile = (composeAPI, { namespaceID, pageID, file }) =>
+  useFileUpload().uploadFileRaw(file, {
+    url: composeAPI.baseURL + composeAPI.pageUploadEndpoint({ namespaceID, pageID }),
+    token: composeAPI.accessTokenFn ? composeAPI.accessTokenFn() : '',
+  })
+
+// The blocks a Tabs block can hold: placed on the page's layout, not a Tabs
+// block, and in no other Tabs block's tabs.
+export const tabbable = r =>
+  (r.draft.placed || []).filter(
+    b => b.kind !== 'Tabs' && !(r.draft.tabbed || []).includes(String(b.blockID)),
+  )

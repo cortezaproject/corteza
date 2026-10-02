@@ -1618,6 +1618,7 @@ console:
           allThere: Nothing — everything it points at already exists
       apply:
         block: 'Add the {kind} block to “{page}”'
+        blocks: 'Add the {kind} block to “{page}” | Add the {count} {kind} blocks to “{page}”'
         layout: 'Place it on the layout of “{page}”'
         noLayout: '“{page}” has no layout to place the block on, so nothing was added.'
         noBlockID: The page was saved, but the answer did not name the block that was added.
@@ -1631,7 +1632,7 @@ console:
           title: Why a dependency check comes second
           plain: This is where blocks silently fail. A block can save cleanly and render an empty panel because the thing it points at does not exist. Nobody finds out until someone opens the page.
           plainExtra: What the co-pilot can set up — a record page for a list's rows, revisions on a module, a chart counted by a Select field — it sets up with the block. Anything else has to exist first, and you are told where.
-          technical: Each reference — a module and the fields it needs, the page's own module, a record page, an agent, a chatbot, a chart, an automation with a manual trigger — is read from the project before any option is written. What is set up with the block is written first, in the same apply, so the block never lands pointing at something missing.
+          technical: Each reference — a module and the fields it needs, the page's own module, a record page, an agent, a chatbot, a chart, an automation with a manual trigger, the blocks a set of tabs wraps — is read from the project before any option is written. What is set up with the block — a record page, a chart, the files uploaded to the page — is written first, in the same apply, so the block never lands pointing at something missing.
         details:
           title: Why required is not the same as working
           plain: The platform's own required check is a presence check. A metric over nothing and an address that is not an address both pass it, and both render broken.
@@ -1646,7 +1647,7 @@ console:
           title: What adding does
           plain: The block is added to this page at the footprint shown, with the options set here. Anything listed as set up with it is done first.
           plainExtra: Nothing is published — this is the project's build. Every option stays editable in the page builder afterwards.
-          technical: Reads the page and sends it back whole with the block added, then places the block on the page's primary layout — under every block already there, or at the top with the rest moved down. A retry finds the block it already added rather than adding a second.
+          technical: Reads the page and sends it back whole with the block added — a board's columns all in the same update, and the blocks a set of tabs wraps marked hidden — then places it on the page's primary layout, under every block already there or at the top with the rest moved down. A retry finds the blocks it already added and the files it already uploaded rather than making them twice.
       kinds:
         Content:
           says: A short note that explains the screen, or states the rule people keep forgetting.
@@ -2358,6 +2359,166 @@ console:
             picked: Pick at least one page to link to.
             address: The address has to be a full web address, starting with http:// or https://.
           summary: '{brand} · no links | {brand} · 1 link | {brand} · {count} links'
+        File:
+          says: Documents and images sitting on the page, ready to read or download.
+          purpose: Files uploaded to the page, listed by name or shown as a gallery of previews.
+          intents:
+            document:
+              label: Give people the document they came for
+              note: A contract, a form, a survey.
+            image:
+              label: Show an image alongside a record
+              note: A photograph, a meter reading, a scan — shown as a picture rather than a name.
+            reference:
+              label: Keep a small reference set on the page
+              note: The two or three files everyone asks for.
+          deps:
+            files:
+              label: The files to show
+              why: A File block shows only the files uploaded to it — with none it is an empty panel. Pick them here; they are uploaded to the page when the block is put on it, not before.
+              some: 'One file picked | {count} files picked'
+              none: No file picked yet
+              gate: Pick at least one file — a File block with no file in it is an empty panel.
+              apply: 'Upload “{name}” to “{page}”'
+              noAttachment: 'The upload of “{name}” was answered without naming the file it made, so the block was not added.'
+          files:
+            title: The files {page} shows
+            blurb: Pick the files the block shows — as many as you like. They are uploaded to the page when the block is put on it, not before.
+            drop: Drop files here, or click to pick them
+            remove: Take this file off the list
+            note: '{kind} · {size}'
+            image: Image
+            document: Document
+            uploaded: On the page already
+            waiting: Uploaded when the block is put on the page
+          fields:
+            mode:
+              label: Shown as
+              hint: A gallery shows images as pictures; a list suits files whose name is what matters.
+              options:
+                grid: A gallery of previews
+                list: A list of file names
+            title:
+              label: Panel title
+              placeholder: What the panel is called
+              hint: Shown above the files.
+          modes:
+            grid: a gallery
+            list: a list
+          defaultTitle: Attachments
+          galleryNoImages: None of the files is an image, so the gallery shows an icon for each one instead of a picture.
+          switches:
+            download:
+              label: Allow downloads
+              note: A download button on each file. With it off, a gallery still opens each file in the browser, and a list only names them.
+            names:
+              label: Show file names
+              note: An icon or a picture alone rarely tells anyone which file it is.
+          summary: 'One file, as {mode} · {title} | {count} files, as {mode} · {title}'
+        RecordOrganizer:
+          says: A board people move cards across as work goes from one stage to the next.
+          purpose: A board of a module's records in columns, one column for each value of a Select field. Each column is a block of its own, and the columns sit side by side.
+          moduleWhy: '{module} — has no Select field with values to make columns of'
+          intents:
+            pipeline:
+              label: A pipeline people move things along
+              note: Leads, cases, applications.
+            owner:
+              label: Work in progress by owner
+              note: Who is carrying what — a Select field naming the people, one column each.
+            triage:
+              label: Triage
+              note: Sorting a pile into buckets.
+          deps:
+            modules:
+              label: A module with a Select field
+              why: The columns are the values of a Select field, and the cards are the module's records. The co-pilot never makes a module or a field.
+              none: None of your modules has a Select field with values
+              gate: Add a Select field with values to a module in Build › Data Layer first — its values become the board's columns.
+            detailPage:
+              label: A record page for the cards
+              why: A card opens its record on the module's record page, and each column's add button makes a new record there. Without one, cards cannot be opened and nothing can be added from the board.
+          fields:
+            moduleID:
+              label: Module
+              hint: Whose records are the cards. Modules without a Select field cannot be picked.
+            groupField:
+              label: Columns from
+              placeholder: Pick a Select field
+              hint: Each value of this field is a column. A card dragged to another column takes that column's value.
+            groups:
+              label: Columns
+              placeholder: Pick the values
+              hint: In the order the field lists them. Up to {most} fit side by side.
+            labelField:
+              label: Card label
+              placeholder: Pick a text field
+              hint: What is written on each card.
+            descriptionField:
+              label: Second line from
+              placeholder: Pick a field
+            positionField:
+              label: Order kept in
+              placeholder: Pick a number field
+          columnsNote: 'One column, the full width of the screen. | {count} columns side by side, {w} grid columns wide each.'
+          columnsWrap: '{count} columns, {w} grid columns wide each — only {most} fit side by side, so the rest wrap onto another row.'
+          switches:
+            desc:
+              label: Show a second line on each card
+              note: Enough context to act on a card without opening the record.
+            drag:
+              label: Keep the order people drag cards into
+              note: Cards can always be dragged from one column to another, which changes the field the columns come from. With this on, their order within a column is kept in a number field too.
+          problems:
+            groups: Pick at least one value to make a column of.
+            label: '{module} has no text field to write on the cards. Add one in Build › Data Layer.'
+            description: '{module} has no other field to show as a second line. Switch the second line off, or add a field in Build › Data Layer.'
+            position: '{module} has no number field to keep the order in. Switch the order off, or add a Number field in Build › Data Layer.'
+          what: 'One RecordOrganizer block · {w} columns × {h} rows | {count} RecordOrganizer blocks side by side · {w} columns × {h} rows each'
+          summary: '{module} in one column, by {field} · cards show {label} | {module} in {count} columns, by {field} · cards show {label}'
+        Tabs:
+          says: One crowded screen split into a few, so nothing important is buried.
+          purpose: A tabbed container over blocks already on the page — each tab shows one of them, one at a time.
+          intents:
+            crowded:
+              label: A crowded detail page
+              note: Details, contacts, history — one at a time.
+            heavy:
+              label: Keep the expensive block out of the way
+              note: A heavy table loads only when its tab is opened.
+            audit:
+              label: Separate the audit trail from the working view
+              note: Present, but not in the way.
+          deps:
+            tabbable:
+              label: The blocks to put in tabs
+              why: Tabs only groups blocks that are already on this page's layout — it never makes them. A block already inside another set of tabs cannot be in a second one.
+              count: 'No block to put in a tab | One block to put in a tab | {count} blocks to put in tabs'
+              where: the builder of this page, in Build › Pages
+              gate: Tabs needs at least two blocks on {page} to switch between. Put those blocks on the page first, then add the tabs over them.
+          fields:
+            count:
+              label: Number of tabs
+              options: '{count} tabs'
+              tooMany: '{count} tabs — the page has only {have} blocks to put in them'
+              hint: One tab for each block it wraps.
+            tab:
+              label: Tab {n} shows
+              hint: Each block can be in one tab only.
+            title:
+              label: Tab {n} title
+              hint: Starts as the block's own title.
+          blockChoice: '{name} · {kind}'
+          inTab: '{block} — in tab {n} already'
+          hiddenNote: The blocks in the tabs keep their place on the layout but are marked hidden, so the page draws them only inside the tabs.
+          switches:
+            lazy:
+              label: Load each tab when it is opened
+              note: Keeps the first paint cheap — a heavy table loads only when someone opens its tab.
+            top:
+              label: Tabs across the top
+              note: With it off, the tabs run down the side. Side tabs suit a longer list of panels; tabs across the top suit two to four.
+          summary: 'One tab: {tabs} | {count} tabs: {tabs}'
   agents:
     new: New agent
     agent: Agent

@@ -253,6 +253,7 @@ import CardsKind from './kinds/CardsKind.vue'
 import ChecksKind from './kinds/ChecksKind.vue'
 import DraftKind from './kinds/DraftKind.vue'
 import FieldsKind from './kinds/FieldsKind.vue'
+import FilesKind from './kinds/FilesKind.vue'
 import JourneyKind from './kinds/JourneyKind.vue'
 import PageTreeVisual from './kinds/PageTreeVisual.vue'
 import PermMatrixKind from './kinds/PermMatrixKind.vue'
@@ -283,6 +284,7 @@ const KINDS = {
   journey: JourneyKind,
   checks: ChecksKind,
   switches: SwitchesKind,
+  files: FilesKind,
 }
 
 // What a step may show above its content, by `visual.kind`.

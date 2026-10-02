@@ -27,7 +27,7 @@ defineProps({
   chip: { type: String, default: '' },
   // [{ blockID, kind, title, x, y, w, h }]
   placed: { type: Array, required: true },
-  highlight: { type: String, default: '' },
+  highlight: { type: [String, Array], default: '' },
 })
 
 const { CPill } = components

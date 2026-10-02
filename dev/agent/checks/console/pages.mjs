@@ -669,7 +669,7 @@ drive('a tree row opens that page in the builder; back and forward follow', asyn
       (await count(page, tid('pgb-block-SocialFeed'))) === 0,
   )
   check(
-    'on a draft, every kind with a co-pilot is a button, File, RecordOrganizer and Tabs are not',
+    'on a draft, every one of the 18 kinds has a co-pilot and is a button',
     JSON.stringify(
       await page.raw.evaluate(() =>
         [...document.querySelectorAll('[data-test-id="pgb-palette"] button')].map(b =>
@@ -686,6 +686,7 @@ drive('a tree row opens that page in the builder; back and forward follow', asyn
           'ChatbotInbox',
           'Comment',
           'Content',
+          'File',
           'Geometry',
           'IFrame',
           'Metric',
@@ -693,7 +694,9 @@ drive('a tree row opens that page in the builder; back and forward follow', asyn
           'Progress',
           'Record',
           'RecordList',
+          'RecordOrganizer',
           'RecordRevisions',
+          'Tabs',
         ].map(k => `pgb-block-${k}`),
       ),
   )

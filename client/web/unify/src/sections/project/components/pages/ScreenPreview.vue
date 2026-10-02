@@ -25,13 +25,13 @@
         :data-test-id="`pgb-cell-${c.blockID}`"
         :data-kind="c.kind"
         :data-xywh="[c.x, c.y, c.w, c.h].join(',')"
-        :data-lit="highlight ? String(lit(c)) : undefined"
+        :data-lit="lits.length ? String(lit(c)) : undefined"
       >
         <div
           class="w-full h-full rounded-md border px-2 py-1.5 overflow-hidden flex flex-col gap-0.5"
           :class="[
             lit(c) ? [hue(spec(c.kind).hue).bg, hue(spec(c.kind).hue).border] : MUTED,
-            highlight && lit(c) ? LIT : '',
+            lits.length && lit(c) ? LIT : '',
           ]"
         >
           <span
@@ -69,17 +69,19 @@ import { blockSpec, previewGeometry } from '../../config/pages'
 
 // A page's primary layout drawn to scale on the 48-column grid: one tile
 // per placed block, named by its kind, with its title and width. With
-// `highlight`, only that block is in colour.
+// `highlight` (a block ID, or several), only those blocks are in colour.
 const props = defineProps({
   // [{ blockID, kind, title, x, y, w, h }]
   placed: { type: Array, required: true },
-  highlight: { type: String, default: '' },
+  highlight: { type: [String, Array], default: '' },
 })
 
 const MUTED = 'bg-emphasis border-surface'
 const LIT = ['ring-2 ring-inset', hue('purple').ring].join(' ')
 
-const lit = c => !props.highlight || c.blockID === props.highlight
+const lits = computed(() => [props.highlight].flat().filter(Boolean))
+
+const lit = c => !lits.value.length || lits.value.includes(c.blockID)
 
 const { t } = useI18n()
 

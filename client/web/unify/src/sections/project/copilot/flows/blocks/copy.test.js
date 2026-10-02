@@ -116,6 +116,56 @@ const layout = p => [
   { pageLayoutID: `9${p.pageID}`, pageID: p.pageID, handle: 'primary', blocks: [] },
 ]
 
+// A module whose Select field has more values than fit side by side, and
+// one whose only field is the Select.
+const stages = {
+  moduleID: '404',
+  name: 'Deal',
+  createdAt: '2026-01-04T00:00:00Z',
+  fields: [
+    { name: 'Name', label: 'Name', kind: 'String' },
+    { name: 'Rank', label: 'Rank', kind: 'Number' },
+    {
+      name: 'Stage',
+      label: 'Stage',
+      kind: 'Select',
+      options: { options: ['a', 'b', 'c', 'd', 'e'] },
+    },
+  ],
+}
+const onlySelect = {
+  moduleID: '505',
+  name: 'Bucket',
+  createdAt: '2026-01-05T00:00:00Z',
+  fields: [{ name: 'Kind', label: 'Kind', kind: 'Select', options: { options: ['x'] } }],
+}
+const crowded = {
+  ...base,
+  pageID: '800',
+  title: 'Crowded',
+  blocks: [
+    { blockID: '31', kind: 'Content', title: 'Intro', options: {} },
+    { blockID: '32', kind: 'RecordList', title: '', options: {} },
+    { blockID: '33', kind: 'Comment', title: 'Notes', options: {} },
+  ],
+}
+const crowdedLayout = [
+  {
+    pageLayoutID: '9800',
+    pageID: '800',
+    handle: 'primary',
+    blocks: [
+      { blockID: '31', xywh: [0, 0, 48, 10] },
+      { blockID: '32', xywh: [0, 10, 24, 30] },
+      { blockID: '33', xywh: [24, 10, 24, 30] },
+    ],
+  },
+]
+const picked = [
+  { key: 'a', name: 'meter.png', size: 1200, type: 'image/png' },
+  { key: 'b', name: 'contract.pdf', size: 2500000, type: 'application/pdf', attachmentID: '9' },
+]
+
 const situations = {
   'a list page': { page: listPage, modules: [student(), course, counter], answers: {}, live },
   'a record page': { page: recordPage, modules: [student(), course, counter], answers: {}, live },
@@ -179,6 +229,26 @@ const situations = {
       body: 'One\nTwo',
     },
   },
+  'a crowded page, a board and files': {
+    page: crowded,
+    layouts: crowdedLayout,
+    modules: [stages],
+    answers: { files: picked, tab0: '33', tab1: '33', count: 4, title0: 'History' },
+  },
+  'a board that cannot keep its order, files that are not images': {
+    page: crowded,
+    layouts: crowdedLayout,
+    modules: [onlySelect],
+    answers: {
+      files: [picked[1]],
+      mode: 'grid',
+      desc: true,
+      drag: true,
+      'groups-Kind': [],
+      top: false,
+      lazy: false,
+    },
+  },
   'answers that do not work': {
     page: recordPage,
     modules: [student(true), course],
@@ -213,7 +283,7 @@ describe('the block flows read every word from the English bundle', () => {
         const draft = {
           ...seedDraft({
             page: s.page,
-            layouts: layout(s.page),
+            layouts: s.layouts || layout(s.page),
             modules: s.modules,
             pages: [listPage, recordPage, childPage],
             live: s.live || {},
