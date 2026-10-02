@@ -189,6 +189,9 @@ const autosave = useRecordAutosave({
 const { status: saveStatus, savedAt, error: saveError } = autosave
 const save = () => autosave.commit()
 
+// The module as opened counts as saved, so leaving it untouched writes nothing.
+autosave.reset()
+
 watch(
   () => props.module.moduleID,
   () => {
