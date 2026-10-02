@@ -100,7 +100,7 @@ Rule 7 is implemented (`guardProjectWritable` / `guardNamespaceWritable`, `compo
 
 ## Isolation rulings
 
-Status: decided. Only the copying of role members on branch is implemented (`cloneRoleMembers`, `project_revision_clone.go`). Handles are unique per project today (`unique_handle_per_project`, `system/agent.cue`).
+Status: decided. Implemented: copying role members on branch (`cloneRoleMembers`, `project_revision_clone.go`) and the default "End user" role seeded on root project create (`seedProjectRoles`, `system/service/project.go`; no RBAC rules). The role service mints a project role's handle as `proj_<projectID>_<suffix>` and refuses writes to it, and to its members, unless its project is a draft (`guard`/`guardMembers`, `system/service/role.go`). Handles are unique per project today (`unique_handle_per_project`, `system/agent.cue`).
 
 - RBAC is the single authority. Non-members get a 404 by default, but an explicit system rule can open parts of a project (to an auditor, say).
 - Project roles are contextual-style roles. They apply only to that project's resources and only to users assigned to them. Membership means holding at least one project role, and every project gets default roles that include "End user".
