@@ -62,6 +62,12 @@ Eleven resources keep their display name in the JSON `meta` column (`meta.name` 
 
 **How to apply:** test the ordering with a synchronous stub dispatcher (the real eventbus dispatches in a goroutine) and confirm visibility against the dev server.
 
+### A role search by member reads one row on SQLite
+
+The `Resource` branch of the role filter (`store/adapters/rdbms/filter.go`) renders `id IN ((SELECT rel_role ...))`. Postgres treats the doubled parentheses as a subquery; SQLite reads the inner one as a scalar and matches only its first row, so `SearchRoles(RoleFilter{Resource: ...})` and `LoadRoleMemberships` return one role on an in-memory test store.
+
+**How to apply:** in a SQLite test, read a user's roles from `SearchRoleMembers(RoleMemberFilter{Resource: ...})`; check the role search itself against the dev server (`GET /system/roles/?memberID=`).
+
 ### goqu GROUP BY over a value-bearing expression
 
 goqu binds every Go value as a placeholder, so `Select(caseExpr).GroupBy(caseExpr)` gives SELECT and GROUP BY different placeholders and postgres rejects it ("must appear in the GROUP BY clause"). SQLite accepts it, so a green sqlite store test hides the failure.
