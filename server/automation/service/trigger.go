@@ -513,9 +513,10 @@ func (svc *trigger) registerWorkflow(ctx context.Context, wf *types.Workflow, tt
 	}
 
 	// A retired project revision's workflows never fire.
-	if retired, err := projectRetired(ctx, svc.store, wf.ProjectID); err != nil {
+	sc, err := loadProjectScope(ctx, svc.store, wf.ProjectID)
+	if err != nil {
 		return err
-	} else if retired {
+	} else if sc.retired {
 		svc.unregisterTriggers(tt...)
 		return nil
 	}
@@ -530,14 +531,14 @@ func (svc *trigger) registerWorkflow(ctx context.Context, wf *types.Workflow, tt
 		return nil
 	}
 
-	svc.registerTriggers(wf, tt...)
+	svc.registerTriggers(wf, sc, tt...)
 	return nil
 }
 
 // registerTriggers registers workflows triggers to eventbus
 //
 // It finds a starting step for each trigger
-func (svc *trigger) registerTriggers(wf *types.Workflow, tt ...*types.Trigger) {
+func (svc *trigger) registerTriggers(wf *types.Workflow, sc projectScope, tt ...*types.Trigger) {
 	var (
 		handlerFn eventbus.HandlerFn
 		err       error
@@ -584,7 +585,7 @@ func (svc *trigger) registerTriggers(wf *types.Workflow, tt ...*types.Trigger) {
 
 		var (
 			cnstr eventbus.ConstraintMatcher
-			ops   = make([]eventbus.HandlerRegOp, 0, len(t.Constraints)+2)
+			ops   = make([]eventbus.HandlerRegOp, 0, len(t.Constraints)+4)
 		)
 
 		if g == nil {
@@ -607,6 +608,7 @@ func (svc *trigger) registerTriggers(wf *types.Workflow, tt ...*types.Trigger) {
 			eventbus.For(t.ResourceType),
 			eventbus.Automation(),
 		)
+		ops = append(ops, sc.handlerOps()...)
 
 		unusable := false
 		for _, c := range t.Constraints {

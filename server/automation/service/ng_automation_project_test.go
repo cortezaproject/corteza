@@ -45,14 +45,24 @@ func (permissiveNgAutomationAccess) Grant(context.Context, ...*rbac.Rule) error 
 
 // fakeTAQBus is an eventbus that keeps the handlers registered on it.
 type fakeTAQBus struct {
-	next uintptr
-	live map[uintptr]bool
+	next     uintptr
+	live     map[uintptr]bool
+	handlers map[uintptr]interface{ Match(eventbus.Event) bool }
 }
 
-func (b *fakeTAQBus) Register(eventbus.HandlerFn, ...eventbus.HandlerRegOp) uintptr {
+func (b *fakeTAQBus) Register(fn eventbus.HandlerFn, ops ...eventbus.HandlerRegOp) uintptr {
 	b.next++
 	b.live[b.next] = true
+	if b.handlers == nil {
+		b.handlers = map[uintptr]interface{ Match(eventbus.Event) bool }{}
+	}
+	b.handlers[b.next] = eventbus.NewHandler(fn, ops...)
 	return b.next
+}
+
+// fires reports whether the live handler at ptr matches the event.
+func (b *fakeTAQBus) fires(ptr uintptr, ev eventbus.Event) bool {
+	return ptr != 0 && b.live[ptr] && b.handlers[ptr].Match(ev)
 }
 
 func (b *fakeTAQBus) Unregister(ptrs ...uintptr) {

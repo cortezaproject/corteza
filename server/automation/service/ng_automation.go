@@ -884,9 +884,10 @@ func (svc *ngAutomation) registerAutomation(ctx context.Context, a *types.NgAuto
 		return nil
 	}
 
-	if retired, err := svc.projectRetired(ctx, a.ProjectID); err != nil {
+	sc, err := loadProjectScope(ctx, svc.store, a.ProjectID)
+	if err != nil {
 		return err
-	} else if retired {
+	} else if sc.retired {
 		svc.unregisterAutomation(a)
 		return nil
 	}
@@ -894,7 +895,6 @@ func (svc *ngAutomation) registerAutomation(ctx context.Context, a *types.NgAuto
 	var runAs auth.Identifiable
 	if a.RunAs > 0 {
 		sysCtx := auth.SetIdentityToContext(ctx, auth.ServiceUser())
-		var err error
 		if runAs, err = DefaultUser.FindByAny(sysCtx, a.RunAs); err != nil {
 			return fmt.Errorf("failed to load run-as user %d: %w", a.RunAs, err)
 		}
@@ -917,13 +917,13 @@ func (svc *ngAutomation) registerAutomation(ctx context.Context, a *types.NgAuto
 			continue
 		}
 
-		svc.registerTrigger(log, a, t)
+		svc.registerTrigger(log, sc, a, t)
 	}
 
 	return nil
 }
 
-func (svc *ngAutomation) registerTrigger(log *zap.Logger, a *types.NgAutomation, t *types.NgAutomationTrigger) {
+func (svc *ngAutomation) registerTrigger(log *zap.Logger, sc projectScope, a *types.NgAutomation, t *types.NgAutomationTrigger) {
 	log = log.With(logger.Uint64("triggerID", t.ID))
 
 	if t.ResourceType == "automation:trigger:agentic" {
@@ -940,11 +940,11 @@ func (svc *ngAutomation) registerTrigger(log *zap.Logger, a *types.NgAutomation,
 		svc.services.eventbus.Unregister(ptr)
 	}
 
-	ops := []eventbus.HandlerRegOp{
+	ops := append([]eventbus.HandlerRegOp{
 		eventbus.On(t.EventType),
 		eventbus.For(t.ResourceType),
 		eventbus.Automation(),
-	}
+	}, sc.handlerOps()...)
 
 	for _, c := range t.Constraints {
 		name, op, values, err := svc.prepConstraintBits(c)

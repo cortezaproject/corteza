@@ -18,6 +18,7 @@ type (
 		resourceTypes map[string]bool
 		eventTypes    map[string]bool
 		constraints   constraintSet
+		filters       []func(Event) bool
 		weight        int
 
 		// automation marks a handler that runs user-defined automation (TAQs,
@@ -56,6 +57,12 @@ func (t handler) Match(re Event) bool {
 	for _, c := range t.constraints {
 		// Should match all constraints
 		if !re.Match(c) {
+			return false
+		}
+	}
+
+	for _, f := range t.filters {
+		if !f(re) {
 			return false
 		}
 	}
@@ -126,6 +133,14 @@ func On(ee ...string) HandlerRegOp {
 func Constraint(c ConstraintMatcher) HandlerRegOp {
 	return func(t *handler) {
 		t.constraints = append(t.constraints, c)
+	}
+}
+
+// Filter adds a check on the whole event that must pass for the handler to
+// match, alongside its constraints.
+func Filter(f func(Event) bool) HandlerRegOp {
+	return func(t *handler) {
+		t.filters = append(t.filters, f)
 	}
 }
 

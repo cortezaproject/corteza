@@ -42,7 +42,7 @@ func TestTAQTriggerSkipsEventsWithoutAutomation(t *testing.T) {
 		parser:   expr.NewParser(),
 	}}
 
-	svc.registerTrigger(zap.NewNop(), &types.NgAutomation{ID: 1}, &types.NgAutomationTrigger{
+	svc.registerTrigger(zap.NewNop(), projectScope{}, &types.NgAutomation{ID: 1}, &types.NgAutomationTrigger{
 		ID: 2, ResourceType: "compose:record", EventType: "afterCreate",
 	})
 	require.NotEmpty(t, bus.ops)

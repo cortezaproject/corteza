@@ -88,6 +88,16 @@ func TestHandler_Match(t *testing.T) {
 				}},
 			false,
 		},
+		{"Filter pass",
+			[]HandlerRegOp{For("foo"), On("bar"), Filter(func(ev Event) bool { return ev.ResourceType() == "foo" })},
+			&mockEvent{rType: "foo", eType: "bar"},
+			true,
+		},
+		{"Filter reject",
+			[]HandlerRegOp{For("foo"), On("bar"), Filter(func(Event) bool { return true }), Filter(func(Event) bool { return false })},
+			&mockEvent{rType: "foo", eType: "bar"},
+			false,
+		},
 	}
 
 	for _, c := range cases {
