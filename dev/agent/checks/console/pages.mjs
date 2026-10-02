@@ -1,0 +1,794 @@
+import { check, drive } from '../../drive.mjs'
+import { fileURLToPath } from 'node:url'
+import { execFileSync } from 'node:child_process'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+
+// Build › Pages (Page tree, Page builder preview) and co-pilot flow 6.1, end
+// to end on a throwaway draft project created through the landing. Two
+// modules are made over the API (the first with a Select field), then 6.1 runs
+// once per landing choice; every apply is read back over the API and the
+// landing and a list page are opened in the namespace's runtime.
+const SP = fileURLToPath(new URL('../../.state/console-checks', import.meta.url))
+mkdirSync(SP, { recursive: true })
+const SHOTS = `${SP}/pg/shots`
+const STATE = `${SP}/pg/pages.state.json`
+const NAME = `Pages drive ${Date.now().toString(36)}`
+mkdirSync(SHOTS, { recursive: true })
+
+const tid = id => `[data-test-id="${id}"]`
+const count = (page, sel) => page.raw.locator(sel).count()
+const text = async (page, sel) => (await page.text(sel)).replace(/\s+/g, ' ').trim()
+const safeState = () => {
+  try {
+    return JSON.parse(readFileSync(STATE, 'utf8'))
+  } catch {
+    return {}
+  }
+}
+const state = () => safeState()
+const save = patch => writeFileSync(STATE, JSON.stringify({ ...safeState(), ...patch }))
+const url = (sub = '') => `/projects/${state().projectID}/build/pages${sub ? `?sub=${sub}` : ''}`
+const title = page => text(page, tid('copilot-title'))
+const shot = (page, name) => page.raw.screenshot({ path: `${SHOTS}/${name}.png` })
+
+const API = fileURLToPath(new URL('../../api.sh', import.meta.url))
+const api = (method, path, body) => {
+  const args = ['--json', method, path]
+  if (body) args.push('-H', 'Content-Type: application/json', '-d', JSON.stringify(body))
+  const out = JSON.parse(execFileSync(API, args, { encoding: 'utf8' }))
+  if (out.error) throw new Error(`${method} ${path}: ${JSON.stringify(out.error)}`)
+  return out.response
+}
+const ns = () => state().namespaceID
+const pagesNow = () => api('GET', `/compose/namespace/${ns()}/page/?limit=500`).set
+const layoutsNow = () => api('GET', `/compose/namespace/${ns()}/page-layout?limit=500`).set
+const chartsNow = () => api('GET', `/compose/namespace/${ns()}/chart/?limit=500`).set
+const numeric = id => /^[1-9]\d*$/.test(String(id || ''))
+const top = pages => pages.filter(p => String(p.selfID) === '0').sort((a, b) => a.weight - b.weight)
+// The page people land on: the first visible, top-level, non-record page by weight.
+const landingOf = pages => top(pages).find(p => p.visible && String(p.moduleID) === '0')
+
+const openCopilot = async page => {
+  await page.click(`${tid('pg-copilot')} ${tid('copilot-open')}`, { until: tid('copilot-title') })
+  await page.raw.waitForTimeout(400)
+}
+const next = page => page.click(tid('copilot-continue'), { settle: 300 })
+const step = (page, n) => page.click(tid(`copilot-step-${n}`), { settle: 300 })
+const field = key => tid(`copilot-field-${key}`)
+const pick = async (page, select, label) => {
+  await page.click(select, { until: '.p-select-option' })
+  await page.raw.locator('.p-select-option', { hasText: label }).first().click()
+  await page.raw
+    .locator('.p-select-overlay')
+    .waitFor({ state: 'detached', timeout: 5000 })
+    .catch(() => {})
+  await page.raw.waitForTimeout(200)
+}
+const pickLanding = (page, label) =>
+  pick(page, `${field('landing')} ${tid('copilot-field-select')}`, label)
+const reviewValue = (page, key) =>
+  text(page, `${tid(`copilot-review-row-${key}`)} ${tid('copilot-review-value')}`)
+const treeNames = page =>
+  page.raw.evaluate(() =>
+    [...document.querySelectorAll('[data-test-id="copilot-page-tree-name"]')].map(e =>
+      e.textContent.trim(),
+    ),
+  )
+const apply = async page => {
+  await page.click(tid('copilot-apply'), { until: tid('copilot-banner'), settle: 600 })
+  await page.raw
+    .locator(tid('copilot'))
+    .waitFor({ state: 'detached', timeout: 15000 })
+    .catch(() => {})
+}
+const rowByName = (page, name) =>
+  page.raw
+    .locator(`[data-test-id^="pg-row-"]:has(${tid('pg-row-name')}:text-is("${name}"))`)
+    .first()
+
+// Every block of `p` placed on its primary layout at the xywh the page holds.
+const checkPlaced = (label, p, layouts) => {
+  const layout = layouts.find(l => l.pageID === p.pageID && l.handle === 'primary')
+  check(
+    `${label}: has a primary layout`,
+    !!layout,
+    JSON.stringify(layouts.filter(l => l.pageID === p.pageID).map(l => l.handle)),
+  )
+  if (!layout) return
+  for (const b of p.blocks) {
+    const lb = (layout.blocks || []).find(x => String(x.blockID) === String(b.blockID))
+    check(
+      `${label}: ${b.kind} placed`,
+      !!lb && JSON.stringify(lb.xywh) === JSON.stringify(b.xywh),
+      JSON.stringify({ page: b.xywh, layout: lb?.xywh }),
+    )
+    check(
+      `${label}: ${b.kind} not at [0,0,0,0]`,
+      !!lb && lb.xywh.some(n => n !== 0) && lb.xywh[2] > 0 && lb.xywh[3] > 0,
+      JSON.stringify(lb?.xywh),
+    )
+  }
+}
+
+drive('a new draft project is created from the landing', async page => {
+  await page.raw.setViewportSize({ width: 1440, height: 900 })
+  await page.open('/projects', { until: tid('landing-add') })
+  await page.click(tid('landing-add'), { until: tid('project-name') })
+  await page.fill(tid('project-name'), NAME)
+  await page.fill(tid('project-description'), 'Track how students do in their assessments')
+  await page.click(tid('project-submit'), { until: tid('stage-bar') })
+  const m = page.path().match(/^\/projects\/(\d+)\//)
+  check('landed in the new project', !!m, page.path())
+  if (!m) return
+  const project = api('GET', `/system/projects/${m[1]}`)
+  check(
+    'it has a data namespace',
+    numeric(project.config?.namespaceID),
+    JSON.stringify(project.config),
+  )
+  save({ projectID: m[1], namespaceID: String(project.config.namespaceID) })
+})
+
+drive('two modules with records: Assessment (with a Select field) and Student', async () => {
+  const assessment = api('POST', `/compose/namespace/${ns()}/module/`, {
+    name: 'Assessment',
+    handle: 'Assessment',
+    fields: [
+      { name: 'Title', label: 'Title', kind: 'String' },
+      {
+        name: 'Status',
+        label: 'Status',
+        kind: 'Select',
+        options: {
+          options: [
+            { value: 'Open', text: 'Open' },
+            { value: 'Marked', text: 'Marked' },
+          ],
+        },
+      },
+    ],
+  })
+  const student = api('POST', `/compose/namespace/${ns()}/module/`, {
+    name: 'Student',
+    handle: 'Student',
+    fields: [{ name: 'Name', label: 'Name', kind: 'String' }],
+  })
+  check('modules made', numeric(assessment.moduleID) && numeric(student.moduleID))
+  for (const [t, s] of [
+    ['Essay', 'Open'],
+    ['Quiz', 'Marked'],
+    ['Exam', 'Marked'],
+  ])
+    api('POST', `/compose/namespace/${ns()}/module/${assessment.moduleID}/record/`, {
+      values: [
+        { name: 'Title', value: t },
+        { name: 'Status', value: s },
+      ],
+    })
+  for (const n of ['Ada', 'Brian'])
+    api('POST', `/compose/namespace/${ns()}/module/${student.moduleID}/record/`, {
+      values: [{ name: 'Name', value: n }],
+    })
+  save({ assessment: assessment.moduleID, student: student.moduleID })
+})
+
+drive('an empty Page tree; nav shows Page tree and Page builder under Pages', async page => {
+  await page.raw.setViewportSize({ width: 1440, height: 900 })
+  await page.open(url(), { until: tid('pg-empty') })
+  check('empty text', (await text(page, tid('pg-empty'))).startsWith('No pages yet.'))
+  check(
+    'sub-items under Pages',
+    (await text(page, tid('section-subs-pages'))) === 'Page tree Page builder',
+    await text(page, tid('section-subs-pages')),
+  )
+  check(
+    'Page tree is current',
+    (await page.raw.locator(tid('section-sub-tree')).getAttribute('aria-current')) === 'page',
+  )
+  check(
+    'Co-pilot offered in the toolbar',
+    (await count(page, `${tid('pg-toolbar')} ${tid('copilot-open')}`)) === 1,
+  )
+  check(
+    'no New page in the toolbar while empty',
+    (await count(page, `${tid('pg-toolbar')} ${tid('pg-new')}`)) === 0,
+  )
+  check('no dashed create card', (await count(page, '.border-dashed')) === 0)
+  check('no Dependency graph', (await page.raw.getByText('Dependency graph').count()) === 0)
+  check(
+    'counts',
+    (await text(page, tid('pg-counts'))) === 'No pages · 0 in the menu',
+    await text(page, tid('pg-counts')),
+  )
+  await shot(page, '00-empty-tree')
+  await page.click(tid('section-sub-builder'), { until: tid('pgb-no-pages') })
+  check('the sub-item is in the URL', new URL(page.raw.url()).searchParams.get('sub') === 'builder')
+  check(
+    'Nothing to lay out yet',
+    (await text(page, tid('pgb-no-pages'))).includes('Nothing to lay out yet'),
+  )
+  check(
+    'lead points at the Page tree co-pilot',
+    (await text(page, tid('pgb-no-pages-lead'))).includes(
+      'The co-pilot on Page tree builds the whole set',
+    ),
+  )
+  check('Start with the page map offered', (await count(page, tid('pgb-start'))) === 1)
+  await shot(page, '01-empty-builder')
+  await page.click(tid('pgb-start'), { until: tid('copilot-title') })
+  check(
+    'Start with the page map opens 6.1 on the Page tree',
+    (await text(page, tid('copilot-stage'))) === 'STAGE 6.1 · PAGES' &&
+      new URL(page.raw.url()).searchParams.get('sub') === 'tree',
+  )
+  await page.click(tid('copilot-close'), { settle: 300 })
+})
+
+drive('New page adds a hidden "Page 1"; Visible/Hidden flips it', async page => {
+  await page.raw.setViewportSize({ width: 1440, height: 900 })
+  await page.open(url(), { until: tid('pg-empty') })
+  await page.click(`${tid('pg-empty')} ${tid('pg-new')}`, { until: tid('pg-rows') })
+  const row = rowByName(page, 'Page 1')
+  check(
+    'one row, Page 1',
+    (await count(page, `${tid('pg-rows')} ${tid('pg-row-name')}`)) === 1 &&
+      (await row.count()) === 1,
+  )
+  check('Hidden', (await row.locator(tid('pg-row-state')).textContent()).trim() === 'Hidden')
+  check(
+    'toolbar now holds New page then Co-pilot',
+    (await page.raw.locator(`${tid('pg-toolbar')} > *`).count()) === 2,
+  )
+  const stored = pagesNow().find(p => p.title === 'Page 1')
+  check(
+    'stored hidden, top level, empty',
+    stored &&
+      stored.visible === false &&
+      String(stored.selfID) === '0' &&
+      !(stored.blocks || []).length,
+    JSON.stringify(stored),
+  )
+  save({ page1: stored.pageID })
+  check(
+    'with a primary layout',
+    layoutsNow().some(l => l.pageID === stored.pageID && l.handle === 'primary'),
+  )
+  await row.locator(tid('pg-row-visibility')).click()
+  await page.raw.waitForTimeout(800)
+  check(
+    'reads Visible',
+    (await row.locator(tid('pg-row-state')).textContent()).trim() === 'Visible',
+  )
+  check('stored visible', pagesNow().find(p => p.pageID === stored.pageID).visible === true)
+  await row.locator(tid('pg-row-visibility')).click()
+  await page.raw.waitForTimeout(800)
+  check(
+    'reads Hidden again',
+    (await row.locator(tid('pg-row-state')).textContent()).trim() === 'Hidden',
+  )
+  check('stored hidden again', pagesNow().find(p => p.pageID === stored.pageID).visible === false)
+  await page.raw.reload()
+  await page.raw.locator(tid('pg-rows')).waitFor()
+  check(
+    'survives a reload',
+    (await rowByName(page, 'Page 1').locator(tid('pg-row-state')).textContent()).trim() ===
+      'Hidden',
+  )
+})
+
+drive('the co-pilot, landing on a dashboard with a chart', async page => {
+  await page.raw.setViewportSize({ width: 1440, height: 900 })
+  await page.open(url(), { until: tid('pg-rows') })
+  await openCopilot(page)
+  check(
+    'stage line',
+    (await text(page, tid('copilot-stage'))) === 'STAGE 6.1 · PAGES',
+    await text(page, tid('copilot-stage')),
+  )
+  check(
+    'five steps on the rail',
+    (await count(page, '[data-test-id^="copilot-step-"][data-state]')) === 5,
+  )
+  check('step 1 title', (await title(page)) === 'What is it called, and what is it for?')
+  check('no canned areas', (await count(page, '[data-test-id^="copilot-card-"]')) === 0)
+  check(
+    'name defaults to the project name',
+    (await page.raw.locator(`${field('name')} input`).inputValue()) === NAME,
+  )
+  check(
+    'purpose defaults to the project description',
+    (await page.raw.locator(`${field('purpose')} textarea`).inputValue()) ===
+      'Track how students do in their assessments',
+  )
+  await page.raw.locator(`${field('name')} input`).fill('')
+  await page.raw.locator(tid('copilot-continue')).click({ force: true })
+  await page.raw.waitForTimeout(250)
+  check(
+    'a name is required',
+    (await text(page, tid('copilot-hint'))) === 'Give the application a name first.' &&
+      (await title(page)).startsWith('What is it called'),
+  )
+  await page.raw.locator(`${field('name')} input`).fill('School')
+  await shot(page, '10-step1')
+  await next(page)
+
+  check('step 2 title', (await title(page)) === 'What does it keep track of?')
+  const cards = await page.raw.evaluate(() =>
+    [...document.querySelectorAll('[data-test-id^="copilot-card-"]')].map(e => [
+      e.querySelector('.font-semibold').textContent.trim(),
+      e.getAttribute('data-state'),
+      e.textContent.includes('Have it'),
+    ]),
+  )
+  check(
+    'the two existing modules, ticked, Have it',
+    JSON.stringify(cards) ===
+      JSON.stringify([
+        ['Assessment', 'on', true],
+        ['Student', 'on', true],
+      ]),
+    JSON.stringify(cards),
+  )
+  check('no add box', (await count(page, tid('copilot-add'))) === 0)
+  check(
+    'the tree is drawn',
+    (await text(page, tid('copilot-page-tree-label'))) === 'PAGE TREE · SCHOOL',
+    await text(page, tid('copilot-page-tree-label')),
+  )
+  check(
+    'tree chip',
+    (await text(page, tid('copilot-page-tree-chip'))) === '5 pages · 2 list and detail pairs',
+    await text(page, tid('copilot-page-tree-chip')),
+  )
+  check(
+    'tree rows',
+    JSON.stringify(await treeNames(page)) ===
+      JSON.stringify([
+        'School Dashboard',
+        'Assessment',
+        'Assessment Details',
+        'Student',
+        'Student Details',
+      ]),
+    JSON.stringify(await treeNames(page)),
+  )
+  await shot(page, '11-step2')
+  await next(page)
+
+  check('step 3 title', (await title(page)) === 'The screens people will open')
+  check(
+    'a pair per subject',
+    (await text(
+      page,
+      `${tid(`copilot-check-${state().assessment}`)} ${tid('copilot-check-value')}`,
+    )) === 'Assessment: a list of every record, and a screen for one record',
+  )
+  await page.click(`${tid(`copilot-check-${state().student}`)} ${tid('copilot-check-toggle')}`, {
+    settle: 250,
+  })
+  check(
+    'Student left without pages',
+    (await text(
+      page,
+      `${tid(`copilot-check-${state().student}`)} ${tid('copilot-check-value')}`,
+    )) === 'No screens',
+  )
+  check('tree drops Student', !(await treeNames(page)).includes('Student'))
+  await page.click(`${tid(`copilot-check-${state().student}`)} ${tid('copilot-check-toggle')}`, {
+    settle: 250,
+  })
+  check('Student back', (await treeNames(page)).includes('Student Details'))
+  await shot(page, '12-step3')
+  await next(page)
+
+  check('step 4 title', (await title(page)) === 'The first thing they see')
+  check(
+    'dashboard by default',
+    (await text(page, `${field('landing')} .p-select-label`)) === 'A dashboard page',
+  )
+  check('no How they move around', (await page.raw.getByText(/move around/i).count()) === 0)
+  await page.click(`${field('landing')} ${tid('copilot-field-select')}`, {
+    until: '.p-select-option',
+  })
+  const options = await page.raw.locator('.p-select-option').allTextContents()
+  check(
+    'three landings',
+    JSON.stringify(options.map(o => o.trim())) ===
+      JSON.stringify(['A dashboard page', 'The busiest list page', 'A content page']),
+    JSON.stringify(options),
+  )
+  await page.raw.keyboard.press('Escape')
+  await page.raw.waitForTimeout(200)
+  await shot(page, '13-step4')
+  await next(page)
+
+  check('step 5 title', (await title(page)) === 'Ready to draw the map')
+  check('review: application', (await reviewValue(page, 'name')) === 'School')
+  check('review: subjects', (await reviewValue(page, 'subjects')) === 'Assessment · Student')
+  check(
+    'review: screens',
+    (await reviewValue(page, 'screens')) ===
+      '5 new: 2 lists, 2 single-item screens, the landing page',
+    await reviewValue(page, 'screens'),
+  )
+  check('review: landing', (await reviewValue(page, 'landing')) === 'A dashboard page')
+  check('no Moving around row', (await page.raw.getByText('Moving around').count()) === 0)
+  check('apply label', (await text(page, tid('copilot-apply'))) === 'Draw the map')
+  await shot(page, '14-review')
+  await apply(page)
+  check(
+    'banner',
+    (await text(page, tid('copilot-banner'))) ===
+      'Your map is drawn. Next: pick a screen and decide what people see on it.',
+    await text(page, tid('copilot-banner')),
+  )
+  check('the tree reloads', (await rowByName(page, 'School Dashboard').count()) === 1)
+  await shot(page, '15-applied-tree')
+})
+
+drive('what the dashboard run stored', async () => {
+  const { assessment, student } = state()
+  const pages = pagesNow()
+  const layouts = layoutsNow()
+  const by = t => pages.filter(p => p.title === t)
+  check(
+    'one page per title',
+    ['School Dashboard', 'Assessment', 'Assessment Details', 'Student', 'Student Details'].every(
+      t => by(t).length === 1,
+    ),
+    JSON.stringify(pages.map(p => p.title)),
+  )
+  const list = by('Assessment')[0]
+  const detail = by('Assessment Details')[0]
+  const dash = by('School Dashboard')[0]
+  check(
+    'list: visible, top level, a RecordList of the module',
+    list.visible &&
+      String(list.selfID) === '0' &&
+      list.blocks[0].kind === 'RecordList' &&
+      String(list.blocks[0].options.moduleID) === assessment,
+    JSON.stringify(list.blocks),
+  )
+  check(
+    'detail: hidden, under its list, module on the page',
+    !detail.visible &&
+      String(detail.selfID) === list.pageID &&
+      String(detail.moduleID) === assessment &&
+      detail.blocks[0].kind === 'Record',
+  )
+  check(
+    'Student detail under Student list',
+    String(by('Student Details')[0].selfID) === by('Student')[0].pageID &&
+      String(by('Student Details')[0].moduleID) === student,
+  )
+  check(
+    'dashboard blocks',
+    JSON.stringify(dash.blocks.map(b => b.kind)) ===
+      JSON.stringify(['Metric', 'Chart', 'RecordList']),
+    JSON.stringify(dash.blocks.map(b => b.kind)),
+  )
+  const metrics = dash.blocks[0].options.metrics
+  check(
+    'a count tile per subject, numeric module IDs',
+    metrics.length === 2 &&
+      metrics.every(m => numeric(m.moduleID) && m.metricField === 'count') &&
+      metrics.map(m => m.label).join() === 'Total Assessment,Total Student',
+    JSON.stringify(metrics),
+  )
+  const chartID = String(dash.blocks[1].options.chartID)
+  const chart = chartsNow().find(c => c.chartID === chartID)
+  check('the chart exists, numeric ID', numeric(chartID) && !!chart, chartID)
+  check(
+    'chart: Assessment by Status, doughnut of count',
+    chart?.name === 'Assessment by Status' &&
+      String(chart.config.reports[0].moduleID) === assessment &&
+      chart.config.reports[0].dimensions[0].field === 'Status' &&
+      chart.config.reports[0].metrics[0].type === 'doughnut',
+    JSON.stringify(chart?.config),
+  )
+  check(
+    'dashboard list of the first subject',
+    String(dash.blocks[2].options.moduleID) === assessment,
+  )
+  for (const p of [list, detail, dash, by('Student')[0], by('Student Details')[0]])
+    checkPlaced(p.title, p, layouts)
+  check(
+    'xywh as planned',
+    JSON.stringify(dash.blocks.map(b => b.xywh)) ===
+      JSON.stringify([
+        [0, 0, 48, 20],
+        [0, 20, 24, 30],
+        [24, 20, 24, 30],
+      ]),
+  )
+  check(
+    'the dashboard is where people land',
+    landingOf(pages)?.pageID === dash.pageID,
+    JSON.stringify(top(pages).map(p => [p.title, p.weight])),
+  )
+  check(
+    'Page 1 kept its place after the landing',
+    top(pages)[1]?.title === 'Page 1',
+    JSON.stringify(top(pages).map(p => p.title)),
+  )
+  save({ dashboard: dash.pageID, list: list.pageID, chart: chartID, count: pages.length })
+})
+
+drive(
+  'the runtime draws the dashboard and a list page with data',
+  async page => {
+    await page.raw.setViewportSize({ width: 1440, height: 900 })
+    await page.open(`/compose/namespace/${ns()}/pages/${state().dashboard}`, { settle: 3000 })
+    await page.raw.waitForTimeout(3000)
+    const body = await page.raw.locator('body').innerText()
+    check('no "No module selected"', !/No module selected/i.test(body))
+    check(
+      'Summary metric tiles with counts',
+      body.includes('Total Assessment') && body.includes('Total Student'),
+      body.slice(0, 400),
+    )
+    check(
+      'metric values 3 and 2',
+      /Total Assessment\s*3/.test(body) && /Total Student\s*2/.test(body),
+      body.slice(0, 600),
+    )
+    check('the chart draws', (await page.raw.locator('canvas').count()) > 0)
+    check('the list shows records', body.includes('Essay') && body.includes('Quiz'))
+    await shot(page, '20-runtime-dashboard')
+    await page.open(`/compose/namespace/${ns()}/pages/${state().list}`, { settle: 3000 })
+    await page.raw.waitForTimeout(2500)
+    const listBody = await page.raw.locator('body').innerText()
+    check(
+      'list page: records listed',
+      listBody.includes('Essay') &&
+        listBody.includes('Exam') &&
+        !/No module selected/i.test(listBody),
+    )
+    await shot(page, '21-runtime-list')
+  },
+  { allowProblems: true },
+)
+
+drive('the builder previews the dashboard and a list to scale', async page => {
+  await page.raw.setViewportSize({ width: 1440, height: 900 })
+  await page.open(url('builder'), { until: tid('pgb-title') })
+  const names = await page.raw.locator(tid('pgb-page-name')).allTextContents()
+  check(
+    'pages listed depth first',
+    JSON.stringify(names.map(n => n.trim())) ===
+      JSON.stringify([
+        'School Dashboard',
+        'Page 1',
+        'Assessment',
+        'Assessment Details',
+        'Student',
+        'Student Details',
+      ]),
+    JSON.stringify(names),
+  )
+  check('first page shown', (await text(page, tid('pgb-title'))) === 'School Dashboard')
+  check(
+    'dashboard note',
+    (await text(page, tid('pgb-note'))) === 'A screen of its own · 3 parts on it',
+    await text(page, tid('pgb-note')),
+  )
+  check('50 rows deep', (await text(page, tid('pgb-rows'))) === '50 rows deep')
+  const cells = await page.raw.evaluate(() =>
+    [...document.querySelectorAll('[data-test-id^="pgb-cell-"][data-kind]')].map(e => [
+      e.dataset.kind,
+      e.dataset.xywh,
+    ]),
+  )
+  check(
+    'tiles as placed',
+    JSON.stringify(cells) ===
+      JSON.stringify([
+        ['Metric', '0,0,48,20'],
+        ['Chart', '0,20,24,30'],
+        ['RecordList', '24,20,24,30'],
+      ]),
+    JSON.stringify(cells),
+  )
+  check('axis', (await text(page, tid('pgb-axis'))) === 'col 1 12 24 36 48')
+  check(
+    'palette of 18, no SocialFeed',
+    (await count(page, '[data-test-id^="pgb-block-"]')) === 18 &&
+      (await count(page, tid('pgb-block-SocialFeed'))) === 0,
+  )
+  check('palette is read only', (await count(page, `${tid('pgb-palette')} button`)) === 0)
+  await shot(page, '30-builder-dashboard')
+  await page.click(tid(`pgb-page-${state().list}`), { settle: 300 })
+  check('list title', (await text(page, tid('pgb-title'))) === 'Assessment')
+  check(
+    'list note',
+    (await text(page, tid('pgb-note'))) ===
+      'Where people find things · about Assessment · 1 part on it',
+    await text(page, tid('pgb-note')),
+  )
+  check('30 rows deep', (await text(page, tid('pgb-rows'))) === '30 rows deep')
+  const detailNote = await text(
+    page,
+    `[data-test-id^="pgb-page-"]:has-text("Assessment Details") ${tid('pgb-page-note')}`,
+  )
+  check(
+    'record page note',
+    detailNote === 'Opens from Assessment · about Assessment · 1 part',
+    detailNote,
+  )
+  await page.click(tid(`pgb-page-${state().page1}`), { settle: 300 })
+  check(
+    'empty page copy',
+    (await count(page, tid('pgb-empty'))) === 1 &&
+      (await text(page, tid('pgb-rows'))) === '0 rows deep',
+  )
+  await shot(page, '31-builder-empty-page')
+})
+
+drive(
+  'the tree nests record pages, names their module and opens the page builder',
+  async page => {
+    await page.raw.setViewportSize({ width: 1440, height: 900 })
+    await page.open(url(), { until: tid('pg-rows') })
+    const { list } = state()
+    const kids = await page.raw
+      .locator(`${tid(`pg-children-${list}`)} ${tid('pg-row-name')}`)
+      .allTextContents()
+    check(
+      'Assessment Details under Assessment',
+      JSON.stringify(kids) === JSON.stringify(['Assessment Details']),
+      JSON.stringify(kids),
+    )
+    const chip = await text(page, `${tid(`pg-children-${list}`)} ${tid('pg-row-module')}`)
+    check('module chip', chip === 'Record page · Assessment', chip)
+    await page.click(`${tid(`pg-row-${list}`)} ${tid('pg-row-chevron')}`, { settle: 300 })
+    check('collapses', (await count(page, tid(`pg-children-${list}`))) === 0)
+    await page.click(`${tid(`pg-row-${list}`)} ${tid('pg-row-chevron')}`, { settle: 300 })
+    const seen = []
+    const popup = page.raw.context().waitForEvent('page', { timeout: 8000 })
+    await page.raw.locator(`${tid(`pg-row-${list}`)} ${tid('pg-row-title')}`).click()
+    const tab = await popup
+    seen.push(tab.url())
+    tab.on('framenavigated', f => seen.push(f.url()))
+    await tab.waitForURL(/\/admin\/pages\/\d+\/builder/, { timeout: 20000 }).catch(() => {})
+    seen.push(tab.url())
+    check(
+      'opens the page builder in a new tab',
+      seen.some(u => u.includes(`/compose/namespace/${ns()}/admin/pages/${list}/builder`)),
+      seen.join(' '),
+    )
+    await tab.close()
+    await shot(page, '16-tree')
+  },
+  { allowProblems: true },
+)
+
+drive('rerunning with the busiest list makes no page and lands on the first list', async page => {
+  await page.raw.setViewportSize({ width: 1440, height: 900 })
+  await page.open(url(), { until: tid('pg-rows') })
+  await openCopilot(page)
+  check(
+    'after a reload the name follows the project again',
+    (await page.raw.locator(`${field('name')} input`).inputValue()) === NAME,
+  )
+  await page.raw.locator(`${field('name')} input`).fill('School')
+  await step(page, 3)
+  const tag = await text(
+    page,
+    `${tid(`copilot-check-${state().assessment}`)} ${tid('copilot-check-tag')}`,
+  )
+  check('existing screens marked Exists', tag === 'Exists', tag)
+  check(
+    'no toggle when both exist',
+    (await count(
+      page,
+      `${tid(`copilot-check-${state().assessment}`)} ${tid('copilot-check-toggle')}`,
+    )) === 0,
+  )
+  await shot(page, '17-rerun-step3')
+  await step(page, 4)
+  await pickLanding(page, 'The busiest list page')
+  await step(page, 5)
+  check(
+    'nothing new to create',
+    (await reviewValue(page, 'screens')) === 'Nothing new — every screen is already there',
+    await reviewValue(page, 'screens'),
+  )
+  await apply(page)
+  const pages = pagesNow()
+  check('no new page', pages.length === state().count, `${pages.length} vs ${state().count}`)
+  check(
+    'the Assessment list is where people land',
+    landingOf(pages)?.pageID === state().list,
+    JSON.stringify(top(pages).map(p => [p.title, p.weight])),
+  )
+})
+
+drive(
+  'rerunning with a content page adds a Welcome that lands first',
+  async page => {
+    await page.raw.setViewportSize({ width: 1440, height: 900 })
+    await page.open(url(), { until: tid('pg-rows') })
+    await openCopilot(page)
+    await page.raw.locator(`${field('name')} input`).fill('School')
+    await step(page, 4)
+    await pickLanding(page, 'A content page')
+    check('the tree shows Welcome', (await treeNames(page))[0] === 'Welcome')
+    await step(page, 5)
+    check(
+      'one new screen',
+      (await reviewValue(page, 'screens')) === '1 new: the landing page',
+      await reviewValue(page, 'screens'),
+    )
+    await apply(page)
+    const pages = pagesNow()
+    const welcome = pages.filter(p => p.title === 'Welcome')
+    check('exactly one Welcome', welcome.length === 1)
+    check('no other new page', pages.length === state().count + 1)
+    check(
+      'Welcome lands first',
+      landingOf(pages)?.pageID === welcome[0]?.pageID,
+      JSON.stringify(top(pages).map(p => [p.title, p.weight])),
+    )
+    const body = welcome[0]?.blocks[0]?.options?.body || ''
+    check(
+      'Welcome says what it is for and names the lists',
+      body.includes('Track how students do in their assessments') &&
+        body.includes('<li>Assessment</li>') &&
+        body.includes('<li>Student</li>'),
+      body,
+    )
+    checkPlaced('Welcome', welcome[0], layoutsNow())
+    await page.open(`/compose/namespace/${ns()}/pages/${welcome[0].pageID}`, { settle: 3000 })
+    await page.raw.waitForTimeout(2000)
+    const text2 = await page.raw.locator('body').innerText()
+    check(
+      'runtime shows the welcome text',
+      text2.includes('Track how students do in their assessments'),
+    )
+    await shot(page, '22-runtime-welcome')
+    // A dashboard rerun finds the dashboard and the chart already there.
+    await page.open(url(), { until: tid('pg-rows') })
+    await openCopilot(page)
+    await page.raw.locator(`${field('name')} input`).fill('School')
+    await step(page, 4)
+    await pickLanding(page, 'A dashboard page')
+    await step(page, 5)
+    await apply(page)
+    const after = pagesNow()
+    check('dashboard rerun: no new page', after.length === state().count + 1, `${after.length}`)
+    check('dashboard rerun: no second chart', chartsNow().length === 1)
+    check('dashboard lands first again', landingOf(after)?.pageID === state().dashboard)
+  },
+  { allowProblems: true },
+)
+
+// Marks every copy of `projectID` in a JSON body as published.
+const publish = (node, projectID) => {
+  if (Array.isArray(node)) return node.forEach(n => publish(n, projectID))
+  if (!node || typeof node !== 'object') return
+  if (String(node.projectID) === projectID && 'status' in node) node.status = 'published'
+  Object.values(node).forEach(v => publish(v, projectID))
+}
+
+drive('a published version shows the tree and the builder with no write controls', async page => {
+  const { projectID } = state()
+  await page.raw.setViewportSize({ width: 1440, height: 900 })
+  await page.raw.route(/\/system\/projects/, async route => {
+    if (route.request().method() !== 'GET') return route.continue()
+    const resp = await route.fetch()
+    const body = await resp.json()
+    publish(body, projectID)
+    await route.fulfill({ response: resp, json: body })
+  })
+  await page.open(url(), { until: tid('pg-rows') })
+  check('read-only note', (await count(page, tid('read-only-note'))) === 1)
+  check('no toolbar', (await count(page, tid('pg-toolbar'))) === 0)
+  check('no New page', (await count(page, tid('pg-new'))) === 0)
+  check('no Co-pilot', (await count(page, tid('copilot-open'))) === 0)
+  check('no visibility buttons', (await count(page, tid('pg-row-visibility'))) === 0)
+  check('states still shown', (await count(page, tid('pg-row-state'))) > 0)
+  await shot(page, '40-readonly-tree')
+  await page.click(tid('section-sub-builder'), { until: tid('pgb-title') })
+  check('builder still previews', (await count(page, '[data-test-id^="pgb-cell-"][data-kind]')) > 0)
+  check('no Start with the page map', (await count(page, tid('pgb-start'))) === 0)
+})

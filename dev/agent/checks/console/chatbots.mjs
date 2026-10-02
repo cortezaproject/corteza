@@ -1,0 +1,877 @@
+import { check, drive } from '../../drive.mjs'
+import { fileURLToPath } from 'node:url'
+import { execFileSync } from 'node:child_process'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+
+// Build › Chatbots and co-pilot flow 3.5, end to end on a throwaway draft
+// project created through the landing; the read-only check runs on the
+// active CRM project (never written).
+const SP = fileURLToPath(new URL('../../.state/console-checks', import.meta.url))
+mkdirSync(SP, { recursive: true })
+const SHOTS = `${SP}/cb/shots`
+const STATE = `${SP}/cb/chatbots.state.json`
+const ACTIVE = '506684529449828353' // CRM: active, read only
+const NAME = `Chatbots drive ${Date.now().toString(36)}`
+// Hue strokes, as lib/vue's utils/hues names them.
+const STROKES = {
+  violet: '#6d31d6',
+  indigo: '#4f46e5',
+  teal: '#0d9488',
+  orange: '#e07b2f',
+  red: '#e6413a',
+  rose: '#c0301f',
+  blue: '#1f6feb',
+  purple: '#7c3aed',
+  emerald: '#0f9d7a',
+  green: '#0f7a4a',
+  amber: '#b4530a',
+  slate: '#16232e',
+  gray: '#5e6772',
+}
+mkdirSync(SHOTS, { recursive: true })
+
+const tid = id => `[data-test-id="${id}"]`
+// JSON with object keys sorted, so key order the store chose does not count.
+const canon = v =>
+  JSON.stringify(v, (k, x) =>
+    x && typeof x === 'object' && !Array.isArray(x)
+      ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => a.localeCompare(b)))
+      : x,
+  )
+const count = (page, sel) => page.raw.locator(sel).count()
+const text = async (page, sel) => (await page.text(sel)).replace(/\s+/g, ' ').trim()
+const safeState = () => {
+  try {
+    return JSON.parse(readFileSync(STATE, 'utf8'))
+  } catch {
+    return {}
+  }
+}
+const state = () => safeState()
+const save = patch => writeFileSync(STATE, JSON.stringify({ ...safeState(), ...patch }))
+const url = section => `/projects/${state().projectID}/build/${section || 'chatbots'}`
+const title = page => text(page, tid('copilot-title'))
+const shot = (page, name) => page.raw.screenshot({ path: `${SHOTS}/${name}.png` })
+
+const cardIds = page =>
+  page.raw.evaluate(() =>
+    [...document.querySelectorAll('[data-test-id^="cb-card-"]')]
+      .map(e => e.getAttribute('data-test-id'))
+      .filter(id => /^cb-card-\d+$/.test(id))
+      .map(id => id.replace('cb-card-', '')),
+  )
+const inCard = (id, part) => `${tid(`cb-card-${id}`)} ${tid(`cb-card-${part}`)}`
+
+const API = fileURLToPath(new URL('../../api.sh', import.meta.url))
+const api = (method, path, body) => {
+  const args = [method, path]
+  if (body) args.push('-H', 'Content-Type: application/json', '-d', JSON.stringify(body))
+  const out = execFileSync(API, args, { encoding: 'utf8' })
+  return JSON.parse(out).response
+}
+
+const openCopilot = async page => {
+  await page.click(`${tid('cb-copilot')} ${tid('copilot-open')}`, { until: tid('copilot-title') })
+  await page.raw.waitForTimeout(400)
+}
+const next = page => page.click(tid('copilot-continue'), { settle: 300 })
+const step = (page, n) => page.click(tid(`copilot-step-${n}`), { settle: 300 })
+const field = key => tid(`copilot-field-${key}`)
+const input = key => `${field(key)} input, ${field(key)} textarea`
+const pick = async (page, select, label) => {
+  await page.click(select, { until: '.p-select-option' })
+  await page.raw.locator('.p-select-option', { hasText: label }).first().click()
+  await page.raw
+    .locator('.p-select-overlay')
+    .waitFor({ state: 'detached', timeout: 5000 })
+    .catch(() => {})
+  await page.raw.waitForTimeout(200)
+}
+const pickField = (page, key, label) =>
+  pick(page, `${field(key)} ${tid('copilot-field-select')}`, label)
+const selectText = async (page, key) => text(page, `${field(key)} .p-select-label`)
+const reviewValue = (page, key) =>
+  text(page, `${tid(`copilot-review-row-${key}`)} ${tid('copilot-review-value')}`)
+const hint = page => text(page, tid('copilot-hint'))
+const forceNext = async page => {
+  await page.raw.locator(tid('copilot-continue')).click({ force: true })
+  await page.raw.waitForTimeout(250)
+}
+const row = i => tid(`copilot-journey-${i}`)
+const rowNames = page =>
+  page.raw.evaluate(() =>
+    [...document.querySelectorAll('[data-test-id]')]
+      .filter(e => /^copilot-journey-\d+$/.test(e.getAttribute('data-test-id')))
+      .map(e => [
+        e.querySelector('[data-test-id="copilot-journey-name"]').value,
+        e
+          .querySelector('[data-test-id="copilot-journey-type"] .p-select-label')
+          ?.textContent.trim(),
+      ]),
+  )
+const addStep = async (page, name) => {
+  await page.raw.locator(tid('copilot-journey-add-input')).fill(name)
+  await page.raw.locator(tid('copilot-journey-add')).click()
+  await page.raw.waitForTimeout(250)
+}
+const addFormField = async (page, i, label) => {
+  await page.raw.locator(`${row(i)} ${tid('copilot-journey-field-add-input')}`).fill(label)
+  await page.raw.locator(`${row(i)} ${tid('copilot-journey-field-add')}`).click()
+  await page.raw.waitForTimeout(250)
+}
+
+drive('a new draft project is created from the landing', async page => {
+  await page.raw.setViewportSize({ width: 1440, height: 900 })
+  await page.open('/projects', { until: tid('landing-add') })
+  await page.click(tid('landing-add'), { until: tid('project-name') })
+  await page.fill(tid('project-name'), NAME)
+  await page.fill(tid('project-description'), 'Answer customers about their orders')
+  await page.click(tid('project-submit'), { until: tid('stage-bar') })
+  const m = page.path().match(/^\/projects\/(\d+)\//)
+  check('landed in the new project', !!m, page.path())
+  if (m) save({ projectID: m[1] })
+})
+
+drive('an empty Chatbots page; New chatbot makes a disabled, unreachable Chatbot 1', async page => {
+  await page.raw.setViewportSize({ width: 1440, height: 900 })
+  await page.open(url(), { until: tid('cb-empty') })
+  check('empty text', (await text(page, tid('cb-empty'))).startsWith('No chatbots yet.'))
+  check(
+    'Co-pilot offered in the toolbar',
+    (await count(page, `${tid('cb-toolbar')} ${tid('copilot-open')}`)) === 1,
+  )
+  check(
+    'no New chatbot in the toolbar while empty',
+    (await count(page, `${tid('cb-toolbar')} ${tid('cb-new')}`)) === 0,
+  )
+  check('no dashed create card', (await count(page, '.border-dashed')) === 0)
+  await shot(page, '00-empty')
+  await page.click(`${tid('cb-empty')} ${tid('cb-new')}`, { until: tid('cb-grid') })
+  const ids = await cardIds(page)
+  check('one card', ids.length === 1, ids.join())
+  const id = ids[0]
+  save({ first: id })
+  check('named Chatbot 1', (await text(page, inCard(id, 'name'))) === 'Chatbot 1')
+  check(
+    'kind',
+    (await text(page, inCard(id, 'kind'))) === 'Chatbot · no journey yet',
+    await text(page, inCard(id, 'kind')),
+  )
+  check('Disabled', (await text(page, inCard(id, 'status'))) === 'Disabled')
+  check(
+    'excerpt',
+    (await text(page, inCard(id, 'excerpt'))) ===
+      'No journey configured yet — it answers nothing until one is set.',
+  )
+  check('No handoff', (await text(page, inCard(id, 'handoff'))) === 'No handoff')
+  check(
+    'version chip',
+    (await text(page, inCard(id, 'version'))) === 'v1 · Draft',
+    await text(page, inCard(id, 'version')),
+  )
+  check(
+    'meta',
+    (await text(page, inCard(id, 'meta'))) === 'No agent bound · not reachable',
+    await text(page, inCard(id, 'meta')),
+  )
+  check(
+    'counts',
+    (await text(page, tid('cb-counts'))) === '1 chatbot · 0 enabled',
+    await text(page, tid('cb-counts')),
+  )
+  check(
+    'toolbar now holds New chatbot then Co-pilot',
+    (await page.raw.locator(`${tid('cb-toolbar')} > *`).count()) === 2,
+  )
+  await page.raw.locator(inCard(id, 'meta')).hover()
+  await page.raw.waitForTimeout(400)
+  const tip = await page.raw
+    .locator('.p-tooltip')
+    .first()
+    .textContent()
+    .catch(() => '')
+  check(
+    'tooltip names what is missing',
+    (tip || '').trim() ===
+      'Not reachable: It is disabled. No site is allowed to load it. Its journey has no steps.',
+    tip,
+  )
+  await page.raw.mouse.move(0, 0)
+  await page.raw.waitForTimeout(300)
+  await shot(page, '01-page')
+  const stored = api('GET', `/system/chatbots/${id}`)
+  check(
+    'stored disabled, with a handle and the launcher icon shown',
+    stored.enabled === false &&
+      stored.handle === 'chatbot-1' &&
+      stored.styling?.launcher?.iconVisible === true,
+    JSON.stringify({
+      enabled: stored.enabled,
+      handle: stored.handle,
+      launcher: stored.styling?.launcher,
+    }),
+  )
+  const seen = []
+  const popup = page.raw.context().waitForEvent('page', { timeout: 8000 })
+  await page.raw.locator(tid(`cb-card-${id}`)).click()
+  const editor = await popup
+  editor.on('framenavigated', f => seen.push(f.url()))
+  await editor.waitForURL(/\/chatbot\/\d+\/edit/, { timeout: 20000 }).catch(() => {})
+  seen.push(editor.url())
+  check(
+    'the card opens the chatbot editor in a new tab',
+    seen.some(u => u.includes(`/chatbot/${id}/edit`)),
+    seen.join(' '),
+  )
+  await editor.close()
+})
+
+drive('with no agent in the project, a Conversation step cannot go on', async page => {
+  await page.raw.setViewportSize({ width: 1440, height: 900 })
+  await page.open(url(), { until: tid('cb-grid') })
+  await openCopilot(page)
+  await step(page, 4)
+  check('step 4 title', (await title(page)) === 'The conversation')
+  check(
+    'no-agents note',
+    (await text(page, tid('copilot-fields-note'))).startsWith('This project has no agents yet'),
+  )
+  await forceNext(page)
+  check(
+    'gated',
+    (await hint(page)) ===
+      "Create an agent in Build › Agents first, or change the Conversation step's type." &&
+      (await title(page)) === 'The conversation',
+    await hint(page),
+  )
+  await shot(page, '02-no-agents')
+})
+
+drive('an agent and a TAQ to offer', async page => {
+  const agent = api('POST', '/system/agents', {
+    projectID: state().projectID,
+    handle: `orders-${Date.now().toString(36)}`,
+    status: 'active',
+    meta: { short: 'Order Agent' },
+  })
+  check('an agent of the project', !!agent?.agentID, JSON.stringify(agent).slice(0, 200))
+  const taq = api('POST', '/automation/ng-automation/', {
+    projectID: state().projectID,
+    handle: `open-case-${Date.now().toString(36)}`,
+    meta: { short: 'Open a case' },
+    enabled: false,
+  })
+  check('a TAQ of the project', !!taq?.automationID)
+  save({ agent: agent.agentID, taq: taq.automationID })
+})
+
+drive(
+  'the co-pilot end to end: preset, identity, journey, conversation, handoff, styling, review',
+  async page => {
+    await page.raw.setViewportSize({ width: 1440, height: 900 })
+    await page.open(url(), { until: tid('cb-grid') })
+    await openCopilot(page)
+    check(
+      'stage line',
+      (await text(page, tid('copilot-stage'))) === 'STAGE 3.5 · CHATBOTS',
+      await text(page, tid('copilot-stage')),
+    )
+    check(
+      'seven steps on the rail',
+      (await count(page, '[data-test-id^="copilot-step-"][data-state]')) === 7,
+    )
+    check('step 1 title', (await title(page)) === 'What is this chatbot for?')
+    check(
+      'four presets, the first picked',
+      (await count(page, '[data-test-id^="copilot-preset-"]')) === 4 &&
+        (await page.raw.locator(tid('copilot-preset-answer')).getAttribute('data-state')) === 'on',
+    )
+    check('step tag', (await text(page, tid('copilot-preset-qualify'))).includes('3 steps'))
+    check('no idea chips', (await count(page, tid('copilot-prompt-chip'))) === 0)
+    check('no Suggest more anywhere', (await page.raw.getByText(/Suggest more/).count()) === 0)
+    await shot(page, '10-purpose')
+
+    // A preset seeds the journey, the TTL and the handoff.
+    await page.click(tid('copilot-preset-announce'), { settle: 250 })
+    await step(page, 2)
+    check(
+      'Announce seeds 24h',
+      (await selectText(page, 'ttl')) === '24h',
+      await selectText(page, 'ttl'),
+    )
+    check(
+      'Announce names Notice bot',
+      (await page.raw.locator(input('name')).inputValue()) === 'Notice bot',
+    )
+    await step(page, 3)
+    check(
+      'Announce seeds Message, Form',
+      JSON.stringify(await rowNames(page)) ===
+        JSON.stringify([
+          ['Announcement', 'Message'],
+          ['Confirm', 'Form'],
+        ]),
+      JSON.stringify(await rowNames(page)),
+    )
+    await step(page, 4)
+    check(
+      'no conversation: a note and nothing to set',
+      (await text(page, tid('copilot-blurb'))).startsWith(
+        'This journey has no Conversation step',
+      ) && (await count(page, '[data-test-id^="copilot-field-"]')) === 0,
+    )
+    await step(page, 5)
+    check('Announce seeds no handoff', (await selectText(page, 'handoff')) === 'No handoff')
+    check('no handoff automations while off', (await count(page, field('onRequested'))) === 0)
+    await step(page, 1)
+    await page.click(tid('copilot-preset-qualify'), { settle: 250 })
+    await page.raw.locator(tid('copilot-prompt')).fill('Answer customers about their orders')
+
+    // Identity.
+    await next(page)
+    check('step 2 title', (await title(page)) === 'Name it and set the widget')
+    check('default name', (await page.raw.locator(input('name')).inputValue()) === 'Front desk')
+    check(
+      'handle follows the name',
+      (await page.raw.locator(input('handle')).inputValue()) === 'front-desk',
+    )
+    check('Qualify seeds 2h', (await selectText(page, 'ttl')) === '2h')
+    check('enabled on save', (await selectText(page, 'enabled')) === 'Enabled on save')
+    check(
+      'origins default None yet',
+      (await selectText(page, 'origins')) === 'None yet — add them later',
+    )
+    check(
+      'origins hint says none refuses every site',
+      (await text(page, field('origins'))).includes('With none, the widget refuses every site'),
+    )
+    await page.raw.locator(input('handle')).fill('1bad')
+    await page.raw.waitForTimeout(200)
+    check(
+      'an invalid handle errors',
+      (await text(page, `${field('handle')} ${tid('copilot-field-error')}`)).startsWith(
+        'A handle starts with a letter',
+      ),
+    )
+    await forceNext(page)
+    check(
+      'gate on the handle',
+      (await hint(page)).startsWith('A handle starts with a letter') &&
+        (await title(page)) === 'Name it and set the widget',
+    )
+    await page.raw.locator(input('handle')).fill('Chatbot-1')
+    await page.raw.waitForTimeout(200)
+    check(
+      'a taken handle errors',
+      (await text(page, `${field('handle')} ${tid('copilot-field-error')}`)) ===
+        'Another chatbot of this project already has this handle.',
+    )
+    await page.raw.locator(input('handle')).fill('front-desk')
+    await page.raw.locator(input('name')).fill('')
+    await page.raw.waitForTimeout(200)
+    await forceNext(page)
+    check('gate on the name', (await hint(page)) === 'Give the chatbot a name.')
+    await page.raw.locator(input('name')).fill('Front desk')
+    await pickField(page, 'ttl', '8h')
+    await pickField(page, 'origins', 'These sites')
+    check('a sites field appears', (await count(page, field('originList'))) === 1)
+    await forceNext(page)
+    check(
+      'gate on no sites',
+      (await hint(page)) === 'Add at least one site, or choose another option for allowed origins.',
+      await hint(page),
+    )
+    await page.raw.locator(tid('copilot-field-originList-tags-input')).fill('shop.example.com')
+    await page.raw.keyboard.press('Enter')
+    await page.raw.waitForTimeout(250)
+    check(
+      'a bare host errors',
+      (await text(page, `${field('originList')} ${tid('copilot-field-error')}`)) ===
+        'Not an origin: shop.example.com. Write each one as https://host, with no path.',
+      await text(page, `${field('originList')} ${tid('copilot-field-error')}`),
+    )
+    await forceNext(page)
+    check('gate on a bad site', (await hint(page)).startsWith('Not an origin: shop.example.com'))
+    await page.raw
+      .locator(`${tid('copilot-field-originList-tags')} button`)
+      .first()
+      .click()
+    await page.raw
+      .locator(tid('copilot-field-originList-tags-input'))
+      .fill('https://Shop.Example.com/')
+    await page.raw.keyboard.press('Enter')
+    await page.raw.waitForTimeout(250)
+    check(
+      'the site is written as its origin',
+      (await text(page, tid('copilot-field-originList-tags'))) === 'https://shop.example.com',
+      await text(page, tid('copilot-field-originList-tags')),
+    )
+    check(
+      'no origin error left',
+      (await count(page, `${field('originList')} ${tid('copilot-field-error')}`)) === 0,
+    )
+    await shot(page, '11-identity')
+
+    // Journey.
+    await next(page)
+    check('step 3 title', (await title(page)) === 'The journey')
+    check(
+      'Qualify seeds three steps',
+      JSON.stringify(await rowNames(page)) ===
+        JSON.stringify([
+          ['Welcome', 'Message'],
+          ['Your details', 'Form'],
+          ['Conversation', 'Conversation'],
+        ]),
+      JSON.stringify(await rowNames(page)),
+    )
+    check(
+      'a message box under the Message step',
+      (await count(page, `${row(0)} ${tid('copilot-journey-message')}`)) === 1,
+    )
+    check(
+      'a field list under the Form step',
+      (await count(page, `${row(1)} ${tid('copilot-journey-field-add-input')}`)) === 1,
+    )
+    check(
+      'the form button reads Continue',
+      (await page.raw.locator(`${row(1)} ${tid('copilot-journey-submit')}`).inputValue()) ===
+        'Continue',
+    )
+    check('no Suggest more steps', (await page.raw.getByText(/Suggest more/).count()) === 0)
+    await shot(page, '12-journey-empty')
+    await forceNext(page)
+    check(
+      'gate on an empty message',
+      (await hint(page)) === 'Step 1 is a Message with no text yet — write what it says.',
+      await hint(page),
+    )
+    await page.raw
+      .locator(`${row(0)} ${tid('copilot-journey-message')}`)
+      .fill('Hello! We answer within one working day.')
+    await page.raw.waitForTimeout(200)
+    await forceNext(page)
+    check(
+      'gate on a form without fields',
+      (await hint(page)) === 'Step 2 is a Form with no fields yet — add what it asks.',
+      await hint(page),
+    )
+    await addFormField(page, 1, 'Email address')
+    await addFormField(page, 1, 'Order number')
+    check(
+      'two fields',
+      (await count(page, `${row(1)} ${tid('copilot-journey-field-label')}`)) === 2,
+    )
+    await pick(
+      page,
+      `${row(1)} ${tid('copilot-journey-field-0')} ${tid('copilot-journey-field-type')}`,
+      'Email',
+    )
+    await page.raw
+      .locator(
+        `${row(1)} ${tid('copilot-journey-field-0')} ${tid('copilot-journey-field-required')}`,
+      )
+      .click()
+    await page.raw.waitForTimeout(200)
+    await addStep(page, 'Closing message')
+    await addStep(page, 'Live chat')
+    const added = await rowNames(page)
+    check(
+      'added steps get a guessed type',
+      JSON.stringify(added.slice(3)) ===
+        JSON.stringify([
+          ['Closing message', 'Message'],
+          ['Live chat', 'Conversation'],
+        ]),
+      JSON.stringify(added),
+    )
+    await page.raw.locator(`${row(4)} ${tid('copilot-journey-delete')}`).click()
+    await page.raw.locator(`${row(3)} ${tid('copilot-journey-delete')}`).click()
+    await page.raw.waitForTimeout(200)
+    check('back to three steps', (await rowNames(page)).length === 3)
+    await page.raw.locator(tid('copilot-title')).scrollIntoViewIfNeeded()
+    await shot(page, '13-journey')
+
+    // Conversation.
+    await next(page)
+    check('step 4 title', (await title(page)) === 'The conversation')
+    check(
+      'blurb names runs-as, not a service account',
+      !(await text(page, tid('copilot-blurb'))).includes('service account') &&
+        (await text(page, tid('copilot-blurb'))).includes(
+          'the permissions of the person it runs as',
+        ),
+    )
+    check(
+      'the project agent is picked',
+      (await selectText(page, 'agentID')) === 'Order Agent',
+      await selectText(page, 'agentID'),
+    )
+    const me = await text(page, `${field('runAs')} .p-select-label`)
+    check('runs as the current user by default', /Dev Agent/.test(me), me)
+    check(
+      'runs-as hint',
+      (await text(page, field('runAs'))).includes(
+        "The agent answers with this person's permissions.",
+      ),
+    )
+    check(
+      'no initial prompt, no typing indicator',
+      !(await text(page, tid('copilot'))).match(/Initial prompt|Typing indicator/i),
+    )
+    await page.raw.locator(`${field('runAs')} .p-select-clear-icon`).click()
+    await page.raw.waitForTimeout(250)
+    await forceNext(page)
+    check(
+      'gate on no runs-as',
+      (await hint(page)) === 'Choose the person the agent runs as.',
+      await hint(page),
+    )
+    await page.click(`${field('runAs')} .p-select`, { until: '.p-select-option' })
+    await page.raw.locator('.p-select-filter').fill('Dev Agent')
+    await page.raw.waitForTimeout(900)
+    await page.raw.locator('.p-select-option', { hasText: 'Dev Agent' }).first().click()
+    await page.raw.waitForTimeout(300)
+    await page.raw.locator(input('placeholder')).fill('Ask about your order')
+    await pickField(page, 'before', 'Open a case')
+    check('before automation picked', (await selectText(page, 'before')) === 'Open a case')
+    await shot(page, '14-conversation')
+
+    // Handoff.
+    await next(page)
+    check('step 5 title', (await title(page)) === 'The route to a person')
+    check(
+      'Qualify seeds handoff on',
+      (await selectText(page, 'handoff')) === 'Show the “Talk to human” button',
+    )
+    check(
+      'inbox note',
+      (await text(page, tid('copilot-fields-note'))) ===
+        "Requests land in this chatbot's sessions inbox, for the people allowed to manage its handoffs.",
+    )
+    await pickField(page, 'onRequested', 'Open a case')
+    await shot(page, '15-handoff')
+
+    // Styling.
+    await next(page)
+    check('step 6 title', (await title(page)) === 'The widget')
+    check(
+      'title follows the name',
+      (await page.raw.locator(input('title')).inputValue()) === 'Front desk',
+    )
+    check(
+      'palette Project ink on white',
+      (await selectText(page, 'palette')) === 'Project ink on white',
+    )
+    await pickField(page, 'heading', '18 px')
+    await pickField(page, 'position', 'Bottom left')
+    await pickField(page, 'startOpen', 'Open')
+    await shot(page, '16-styling')
+
+    // Review.
+    await next(page)
+    check('step 7 title', (await title(page)) === 'Create the chatbot')
+    check(
+      'purpose',
+      (await reviewValue(page, 'purpose')) ===
+        'Qualify, then hand to a human · Answer customers about their orders',
+      await reviewValue(page, 'purpose'),
+    )
+    check(
+      'identity',
+      (await reviewValue(page, 'identity')) === 'Front desk · front-desk · enabled',
+      await reviewValue(page, 'identity'),
+    )
+    check(
+      'widget',
+      (await reviewValue(page, 'widget')) === 'Session 8h · origins: https://shop.example.com',
+      await reviewValue(page, 'widget'),
+    )
+    check(
+      'journey',
+      (await reviewValue(page, 'journey')) ===
+        '1. Welcome (Message: “Hello! We answer within one working day.”) → 2. Your details (Form: Email address, Order number · Continue) → 3. Conversation (Conversation)',
+      await reviewValue(page, 'journey'),
+    )
+    check(
+      'conversation',
+      /^Order Agent · runs as .*Dev Agent.* · “Ask about your order” · before: Open a case · after: None$/.test(
+        await reviewValue(page, 'conversation'),
+      ),
+      await reviewValue(page, 'conversation'),
+    )
+    check(
+      'handoff',
+      (await reviewValue(page, 'handoff')) ===
+        'Talk to human, on every step · requested: Open a case · accepted: None',
+      await reviewValue(page, 'handoff'),
+    )
+    check(
+      'styling',
+      (await reviewValue(page, 'styling')) ===
+        'Front desk · project ink on white · 18/14 px · circle launcher 56 px, bottom left · starts open',
+      await reviewValue(page, 'styling'),
+    )
+    check('apply button', (await text(page, tid('copilot-apply'))) === 'Create the chatbot')
+    await shot(page, '17-review')
+    await page.click(tid('copilot-review-edit-3'), { settle: 250, nth: 0 })
+    check('Edit on the journey goes to step 3', (await title(page)) === 'The journey')
+    await step(page, 7)
+
+    // The first create reaches the server but its answer is lost; the retry
+    // brings that chatbot up to date instead of making a second.
+    let posts = 0
+    let puts = 0
+    await page.raw.route(/\/system\/chatbots\/?(\?.*)?$/, async route => {
+      if (route.request().method() !== 'POST') return route.continue()
+      posts++
+      if (posts === 1) {
+        await route.fetch()
+        return route.fulfill({
+          status: 400,
+          contentType: 'application/json',
+          body: JSON.stringify({ error: { message: 'Answer lost by the drive suite' } }),
+        })
+      }
+      return route.continue()
+    })
+    page.raw.on('request', r => {
+      if (r.method() === 'PUT' && /\/system\/chatbots\/\d+\/?$/.test(new URL(r.url()).pathname))
+        puts++
+    })
+    await page.click(tid('copilot-apply'), { until: tid('copilot-hint') })
+    check('co-pilot stays open', (await count(page, tid('copilot-title'))) === 1)
+    const h = await hint(page)
+    check(
+      'hint says nothing went through',
+      h ===
+        'Nothing was applied. Stopped at: Create the chatbot Front desk. Your choices are kept.',
+      h,
+    )
+    await page.raw.waitForTimeout(600)
+    await shot(page, '18-apply-failed')
+    await page.click(tid('copilot-apply'))
+    await page.raw.locator(tid('copilot-title')).waitFor({ state: 'detached', timeout: 20000 })
+    await page.raw.waitForTimeout(1200)
+    await page.raw.unroute(/\/system\/chatbots\/?(\?.*)?$/)
+    check('one create in all', posts === 1, String(posts))
+    check('the retry updated what the first attempt made', puts === 1, String(puts))
+    const listed = api('GET', `/system/chatbots/?projectID=${state().projectID}`)
+    check(
+      'two chatbots in the project, one Front desk',
+      (listed.set || []).length === 2 &&
+        (listed.set || []).filter(c => c.name === 'Front desk').length === 1,
+      (listed.set || []).map(c => c.name).join(),
+    )
+    const banner = await text(page, tid('copilot-banner'))
+    check(
+      'banner',
+      banner === 'Front desk created · 3 journey steps · enabled · handoff on.',
+      banner,
+    )
+    const ids = await cardIds(page)
+    check('two cards', ids.length === 2, ids.join())
+    const created = ids.find(id => id !== state().first)
+    save({ created })
+    check('card name', (await text(page, inCard(created, 'name'))) === 'Front desk')
+    check('card kind', (await text(page, inCard(created, 'kind'))) === 'Chatbot · 3 steps')
+    check('card Enabled', (await text(page, inCard(created, 'status'))) === 'Enabled')
+    check(
+      'card excerpt',
+      (await text(page, inCard(created, 'excerpt'))) === 'Welcome → Your details → Conversation',
+    )
+    check('card handoff', (await text(page, inCard(created, 'handoff'))) === 'Handoff on')
+    check(
+      'card meta',
+      (await text(page, inCard(created, 'meta'))) === 'Runs Order Agent · live in chat',
+      await text(page, inCard(created, 'meta')),
+    )
+    check('counts', (await text(page, tid('cb-counts'))) === '2 chatbots · 1 enabled')
+    await page.raw.waitForTimeout(400)
+    await shot(page, '19-applied')
+
+    // What the server holds.
+    const project = api('GET', `/system/projects/${state().projectID}`)
+    const ink = STROKES[project.meta?.color] || '#09344E'
+    const cb = api('GET', `/system/chatbots/${created}`)
+    const sc = cb.scenarios || []
+    check(
+      'scenario ids and types',
+      JSON.stringify(sc.map(s => [s.id, s.name, s.type])) ===
+        JSON.stringify([
+          ['step_1', 'Welcome', 'static_message'],
+          ['step_2', 'Your details', 'form'],
+          ['step_3', 'Conversation', 'conversation'],
+        ]),
+      JSON.stringify(sc.map(s => [s.id, s.type])),
+    )
+    check(
+      'message text and auto-advance',
+      sc[0]?.config?.message === '<p>Hello! We answer within one working day.</p>' &&
+        sc[0]?.config?.autoAdvanceMs === 500,
+      JSON.stringify(sc[0]?.config),
+    )
+    check(
+      'form fields and button',
+      canon(sc[1]?.config) ===
+        canon({
+          fields: [
+            { name: 'email_address', label: 'Email address', type: 'email', required: true },
+            { name: 'order_number', label: 'Order number', type: 'text', required: false },
+          ],
+          submitLabel: 'Continue',
+        }),
+      JSON.stringify(sc[1]?.config),
+    )
+    const user = api('GET', `/system/users/${sc[2]?.runAs}`)
+    check(
+      'conversation agent and runs-as',
+      sc[2]?.agentID === state().agent && /Dev Agent/.test(user?.name || ''),
+      JSON.stringify({ agentID: sc[2]?.agentID, runAs: sc[2]?.runAs, name: user?.name }),
+    )
+    check(
+      'conversation placeholder and before hook',
+      sc[2]?.config?.placeholder === 'Ask about your order' &&
+        sc[2]?.automation?.before?.automation ===
+          `corteza::automation:ng-automation/${state().taq}` &&
+        sc[2]?.automation?.after?.automation === '',
+      JSON.stringify([sc[2]?.config, sc[2]?.automation]),
+    )
+    check(
+      'origins and TTL',
+      JSON.stringify(cb.allowedOrigins) === '["https://shop.example.com"]' &&
+        cb.sessionTTL === '8h',
+      JSON.stringify([cb.allowedOrigins, cb.sessionTTL]),
+    )
+    check(
+      'handoff and its hook',
+      cb.handoff?.enabled === true &&
+        cb.handoff?.automation?.onRequested?.automation ===
+          `corteza::automation:ng-automation/${state().taq}` &&
+        cb.handoff?.automation?.onAccepted?.automation === '',
+      JSON.stringify(cb.handoff),
+    )
+    check(
+      'colours are the project ink on white',
+      cb.styling?.colors?.header?.toLowerCase() === ink.toLowerCase() &&
+        cb.styling.colors.background === '#ffffff' &&
+        cb.styling.colors.userBubble?.toLowerCase() === ink.toLowerCase() &&
+        cb.styling.colors.primary?.toLowerCase() === ink.toLowerCase(),
+      `${project.meta?.color} ${ink} ${JSON.stringify(cb.styling?.colors)}`,
+    )
+    check(
+      'type sizes',
+      JSON.stringify(cb.styling?.fontSizes) ===
+        JSON.stringify({ base: '14px', small: '12px', heading: '18px' }),
+      JSON.stringify(cb.styling?.fontSizes),
+    )
+    check(
+      'launcher: icon shown, title, position, open',
+      cb.styling?.launcher?.iconVisible === true &&
+        cb.styling.launcher.label === 'Front desk' &&
+        cb.styling.launcher.position === 'bottom-left' &&
+        cb.styling.launcher.startOpen === true &&
+        cb.styling.launcher.size === '56px' &&
+        cb.styling.launcher.shape === 'circle',
+      JSON.stringify(cb.styling?.launcher),
+    )
+    check(
+      'enabled, named, handled',
+      cb.enabled === true &&
+        cb.name === 'Front desk' &&
+        cb.handle === 'front-desk' &&
+        cb.projectID === state().projectID,
+    )
+  },
+)
+
+drive('a name already taken gets 2; a chatbot no site may load is not reachable', async page => {
+  await page.raw.setViewportSize({ width: 1440, height: 900 })
+  await page.open(url(), { until: tid('cb-grid') })
+  await openCopilot(page)
+  check('no banner on a fresh page', (await count(page, tid('copilot-banner'))) === 0)
+  await page.click(tid('copilot-preset-answer'), { settle: 250 })
+  await step(page, 2)
+  await page.raw.locator(input('name')).fill('Front desk')
+  await page.raw.waitForTimeout(200)
+  check(
+    'the derived handle skips the taken one',
+    (await page.raw.locator(input('handle')).inputValue()) === 'front-desk-2',
+  )
+  await pickField(page, 'origins', 'None yet — add them later')
+  await step(page, 6)
+  await pickField(page, 'palette', 'White on project ink')
+  await step(page, 7)
+  check(
+    'name gets 2',
+    (await reviewValue(page, 'identity')).startsWith('Front desk 2 · front-desk-2 ·'),
+    await reviewValue(page, 'identity'),
+  )
+  check(
+    'no origins',
+    (await reviewValue(page, 'widget')) === 'Session 2h · no allowed origins yet',
+    await reviewValue(page, 'widget'),
+  )
+  await page.click(tid('copilot-apply'))
+  await page.raw.locator(tid('copilot-title')).waitFor({ state: 'detached', timeout: 20000 })
+  await page.raw.waitForTimeout(1200)
+  const banner = await text(page, tid('copilot-banner'))
+  check(
+    'banner names Front desk 2',
+    banner === 'Front desk 2 created · 1 journey step · enabled · handoff on.',
+    banner,
+  )
+  const ids = await cardIds(page)
+  const created = ids.find(id => ![state().first, state().created].includes(id))
+  check('a third card', ids.length === 3 && !!created, ids.join())
+  check(
+    'runs the agent, not reachable',
+    (await text(page, inCard(created, 'meta'))) === 'Runs Order Agent · not reachable',
+    await text(page, inCard(created, 'meta')),
+  )
+  await page.raw.locator(inCard(created, 'meta')).hover()
+  await page.raw.waitForTimeout(400)
+  const tip = await page.raw
+    .locator('.p-tooltip')
+    .first()
+    .textContent()
+    .catch(() => '')
+  check(
+    'the tooltip names the missing origins',
+    (tip || '').trim() === 'Not reachable: No site is allowed to load it.',
+    tip,
+  )
+  const cb = api('GET', `/system/chatbots/${created}`)
+  check(
+    'stored with no origins',
+    (cb.allowedOrigins || []).length === 0,
+    JSON.stringify(cb.allowedOrigins),
+  )
+  check(
+    'inverse palette: white text on the ink',
+    cb.styling?.colors?.text === '#ffffff' &&
+      cb.styling.colors.primary === '#ffffff' &&
+      cb.styling.colors.background !== '#ffffff',
+    JSON.stringify(cb.styling?.colors),
+  )
+})
+
+drive('the list view', async page => {
+  await page.raw.setViewportSize({ width: 1440, height: 900 })
+  await page.open(url(), { until: tid('cb-grid') })
+  await page.click(tid('view-list'), { until: tid('cb-table') })
+  check('a row per chatbot', (await count(page, '[data-test-id^="cb-row-"]')) === 3)
+  await page.raw.waitForTimeout(300)
+  await shot(page, '20-list')
+  await page.click(tid('view-cards'), { until: tid('cb-grid') })
+})
+
+drive('a read-only version offers no New chatbot and no Co-pilot', async page => {
+  await page.open(`/projects/${ACTIVE}/build/chatbots`, {
+    until: `${tid('cb-grid')}, ${tid('cb-empty')}, ${tid('cb-failed')}`,
+  })
+  check('read-only note', (await count(page, tid('read-only-note'))) === 1)
+  check('no Co-pilot button', (await count(page, tid('copilot-open'))) === 0)
+  check('no New chatbot', (await count(page, tid('cb-new'))) === 0)
+  check('no toolbar', (await count(page, tid('cb-toolbar'))) === 0)
+})

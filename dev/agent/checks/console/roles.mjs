@@ -1,0 +1,207 @@
+import { check, drive } from '../../drive.mjs'
+import { fileURLToPath } from 'node:url'
+import { mkdirSync } from 'node:fs'
+
+// Setup › Project roles and members, end to end on a throwaway project.
+const SP = fileURLToPath(new URL('../../.state/console-checks', import.meta.url))
+mkdirSync(SP, { recursive: true })
+const PROJECT = process.env.ROLES_PROJECT || '515983639484301313'
+const PATH = `/projects/${PROJECT}/setup/members`
+const USER = '508572337109860353' // test_user
+const ROLES = [
+  'organisation-owner',
+  'project-owner',
+  'builder',
+  'governance-owner',
+  'executive-authority',
+  'data-protection-officer',
+]
+const tid = id => `[data-test-id="${id}"]`
+const count = (page, sel) => page.raw.locator(sel).count()
+const chip = async (page, role, stage) =>
+  (await page.text(tid(`role-chip-${role}-${stage}`))).replace(/\s+/g, ' ')
+const state = (page, area, cap) =>
+  page.raw.locator(tid(`copilot-cell-${area}-${cap}`)).getAttribute('data-state')
+
+// The co-pilot on the Builder's matrix (step 4) or its people (step 3).
+const openCopilot = async (page, step) => {
+  await page.click(tid('copilot-open'), { until: tid('copilot-title') })
+  await page.raw.waitForTimeout(400)
+  await page.click(tid(`copilot-step-${step}`), { settle: 250 })
+  if (step === 4) await page.click(tid('copilot-perm-tab-builder'), { settle: 200 })
+}
+
+// Applies from the review step and waits until the co-pilot has closed.
+const apply = async page => {
+  await page.click(tid('copilot-step-5'), { settle: 250 })
+  await page.click(tid('copilot-apply'))
+  await page.raw.locator(tid('copilot-title')).waitFor({ state: 'detached', timeout: 15000 })
+  await page.raw.waitForTimeout(300)
+}
+
+drive('the page lists the six roles in order with their default chips', async page => {
+  await page.open(PATH, { until: tid('roles-card') })
+  const order = await page.raw.evaluate(() =>
+    [...document.querySelectorAll('[data-test-id^="role-row-"]')].map(e =>
+      e.getAttribute('data-test-id').replace('role-row-', ''),
+    ),
+  )
+  check(
+    'six rows in the fixed order',
+    JSON.stringify(order) === JSON.stringify(ROLES),
+    order.join(),
+  )
+  check('Builder Setup chip reads R', (await chip(page, 'builder', 'setup')) === 'Setup R')
+  check(
+    'Builder Policies and Risk chip reads R E RA',
+    (await chip(page, 'builder', 'context')) === 'Policies and Risk R E RA',
+  )
+  check(
+    'Builder Build chip reads R E RA',
+    (await chip(page, 'builder', 'build')) === 'Build R E RA',
+  )
+  check(
+    'organisation owner notes Global Admin',
+    (await count(page, tid('role-implicit-organisation-owner'))) === 1,
+  )
+  check('no role has an Edit button', (await count(page, '[data-test-id^="role-edit-"]')) === 0)
+  check(
+    'counts line reads roles · members',
+    /6 roles · \d+ members?/.test(await page.text(tid('roles-counts'))),
+  )
+  check('one Co-pilot button', (await count(page, tid('copilot-open'))) === 1)
+  await page.raw.screenshot({ path: `${SP}/roles-page.png`, fullPage: false })
+})
+
+drive('v4: roles render as a card grid, each a Standard role', async page => {
+  await page.open(PATH, { until: tid('roles-card') })
+  const grid = page.raw.locator(tid('roles-card'))
+  const display = await grid.evaluate(e => getComputedStyle(e).display)
+  check('roles container is a grid', display === 'grid', display)
+  const cols = await grid.evaluate(e => getComputedStyle(e).gridTemplateColumns.split(' ').length)
+  check('more than one column at desktop width', cols > 1, `${cols} columns`)
+  check(
+    'every role card sits directly in the grid',
+    await page.raw.evaluate(() =>
+      [...document.querySelectorAll('[data-test-id^="role-row-"]')].every(
+        e => e.parentElement.getAttribute('data-test-id') === 'roles-card',
+      ),
+    ),
+  )
+  for (const r of ROLES)
+    check(
+      `${r} reads Standard role`,
+      (await page.text(tid(`role-kind-${r}`))).trim() === 'Standard role',
+    )
+  const legend = await page.raw.locator(tid('roles-legend')).boundingBox()
+  const counts = await page.raw.locator(tid('roles-counts')).boundingBox()
+  check(
+    'legend and counts share one row',
+    !!legend &&
+      !!counts &&
+      Math.abs(legend.y + legend.height / 2 - (counts.y + counts.height / 2)) < 8,
+  )
+  const box = await grid.boundingBox()
+  check('legend row sits above the grid', !!legend && !!box && legend.y + legend.height <= box.y)
+  await page.raw.screenshot({ path: `${SP}/roles-grid.png`, fullPage: false })
+})
+
+drive('a holder is added and removed through the co-pilot', async page => {
+  await page.open(PATH, { until: tid('copilot-open') })
+  const before = await page.text(tid('role-count-builder'))
+  await openCopilot(page, 3)
+  await page.fill(tid('copilot-search-builder'), 'test_user', {
+    until: tid(`copilot-search-builder-add-${USER}`),
+  })
+  check(
+    'at most five results',
+    (await count(page, '[data-test-id^="copilot-search-builder-add-"]')) <= 5,
+  )
+  await page.click(tid(`copilot-search-builder-add-${USER}`), {
+    until: tid(`copilot-holder-remove-builder-${USER}`),
+  })
+  check(
+    'holder pill shows in the co-pilot',
+    (await count(page, tid(`copilot-holder-remove-builder-${USER}`))) === 1,
+  )
+  check(
+    'added person left the results',
+    (await count(page, tid(`copilot-search-builder-add-${USER}`))) === 0,
+  )
+  await page.fill(tid('copilot-search-builder'), 'zzzz-nobody-here', {
+    until: tid('copilot-search-builder-none'),
+  })
+  check(
+    'no-match text',
+    (await page.text(tid('copilot-search-builder-none'))) ===
+      'Nobody in the organisation matches that search.',
+  )
+  await page.fill(tid('copilot-search-builder'), '')
+  await page.raw.screenshot({ path: `${SP}/roles-copilot-people.png`, fullPage: false })
+  await apply(page)
+  check('row count moved', (await page.text(tid('role-count-builder'))) !== before, before)
+
+  await openCopilot(page, 3)
+  await page.click(tid(`copilot-holder-remove-builder-${USER}`), { settle: 200 })
+  check('holder pill gone', (await count(page, tid(`copilot-holder-remove-builder-${USER}`))) === 0)
+  await apply(page)
+  check('row count back', (await page.text(tid('role-count-builder'))) === before)
+})
+
+drive('a matrix cell saves, survives a reload and marks the role customised', async page => {
+  await page.open(PATH, { until: tid('copilot-open') })
+  await openCopilot(page, 4)
+  check('cell off at first', (await state(page, 'build', 'grant')) === 'off')
+  await page.click(tid('copilot-cell-build-grant'))
+  check('cell on', (await state(page, 'build', 'grant')) === 'own')
+  await apply(page)
+  check('co-pilot closed', (await count(page, tid('copilot'))) === 0)
+  await page.open(PATH, { until: tid('role-chip-builder-build') })
+  check('Build reads Full after reload', (await chip(page, 'builder', 'build')) === 'Build Full')
+  check('Customised shows', (await count(page, tid('role-customised-builder'))) === 1)
+})
+
+drive('a section override shows +1 on its stage chip', async page => {
+  await page.open(PATH, { until: tid('copilot-open') })
+  await openCopilot(page, 4)
+  await page.click(tid('copilot-expand-build'), { until: tid('copilot-cell-build.dataLayer-edit') })
+  check('section inherits first', (await state(page, 'build.dataLayer', 'edit')) === 'inherited')
+  await page.click(tid('copilot-cell-build.dataLayer-edit'))
+  check('toggled cell is off', (await state(page, 'build.dataLayer', 'edit')) === 'off')
+  check(
+    'rest of the section became its own rule',
+    (await state(page, 'build.dataLayer', 'read')) === 'own',
+  )
+  check(
+    'stage note counts one own rule',
+    (await page.raw.locator(tid('copilot')).innerText()).includes(
+      '11 sections · 1 with its own rule',
+    ),
+  )
+  check(
+    'Reset offered on the section',
+    (await count(page, tid('copilot-section-reset-build.dataLayer'))) === 1,
+  )
+  await page.raw.screenshot({ path: `${SP}/roles-matrix.png`, fullPage: false })
+  await apply(page)
+  const text = await chip(page, 'builder', 'build')
+  check('Build chip carries +1', /\+1$/.test(text), text)
+  await page.raw.locator(tid('role-row-builder')).scrollIntoViewIfNeeded()
+  await page.raw.screenshot({ path: `${SP}/roles-customised.png`, fullPage: false })
+})
+
+drive('putting the defaults back restores the chips', async page => {
+  await page.open(PATH, { until: tid('copilot-open') })
+  await openCopilot(page, 4)
+  await page.click(tid('copilot-expand-build'), {
+    until: tid('copilot-section-reset-build.dataLayer'),
+  })
+  await page.click(tid('copilot-section-reset-build.dataLayer'))
+  check('section inherits again', (await state(page, 'build.dataLayer', 'read')) === 'inherited')
+  await page.click(tid('copilot-cell-build-grant'))
+  check('build grant off again', (await state(page, 'build', 'grant')) === 'off')
+  await apply(page)
+  await page.open(PATH, { until: tid('role-chip-builder-build') })
+  check('Build back to R E RA', (await chip(page, 'builder', 'build')) === 'Build R E RA')
+  check('Customised gone', (await count(page, tid('role-customised-builder'))) === 0)
+})

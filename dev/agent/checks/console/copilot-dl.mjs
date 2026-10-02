@@ -1,0 +1,562 @@
+import { check, drive } from '../../drive.mjs'
+import { fileURLToPath } from 'node:url'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+
+// Co-pilot flow 3.1 (Data Layer), end to end on a throwaway draft project
+// created through the landing; the read-only check runs on the active CRM
+// project (never written).
+const SP = fileURLToPath(new URL('../../.state/console-checks', import.meta.url))
+mkdirSync(SP, { recursive: true })
+const SHOTS = `${SP}/cp31`
+const STATE = `${SP}/copilot-dl.state.json`
+const ACTIVE = '506684529449828353' // CRM: active, read only
+const NAME = `Co-pilot DL drive ${Date.now().toString(36)}`
+const PURPOSE = 'Advise students and the counselors who look after them'
+mkdirSync(SHOTS, { recursive: true })
+
+const tid = id => `[data-test-id="${id}"]`
+const count = (page, sel) => page.raw.locator(sel).count()
+const text = async (page, sel) => (await page.text(sel)).replace(/\s+/g, ' ').trim()
+const state = () => JSON.parse(readFileSync(STATE, 'utf8'))
+const save = patch => writeFileSync(STATE, JSON.stringify({ ...safeState(), ...patch }))
+const safeState = () => {
+  try {
+    return state()
+  } catch {
+    return {}
+  }
+}
+const url = record =>
+  `/projects/${state().projectID}/build/dataLayer${record ? `?record=${record}` : ''}`
+const title = page => text(page, tid('copilot-title'))
+const shot = (page, name) => page.raw.screenshot({ path: `${SHOTS}/${name}.png` })
+const row = i => tid(`copilot-row-${i}`)
+const inRow = (i, id) => `${row(i)} ${tid(id)}`
+
+const openCopilot = async page => {
+  await page.click(`${tid('dl-copilot')} ${tid('copilot-open')}`, { until: tid('copilot-title') })
+  await page.raw.waitForTimeout(400)
+}
+const closeBy = async (page, id) => {
+  await page.click(tid(id))
+  await page.raw
+    .locator(tid('copilot'))
+    .waitFor({ state: 'detached', timeout: 5000 })
+    .catch(() => {})
+}
+const step = (page, n) => page.click(tid(`copilot-step-${n}`), { settle: 250 })
+const applyAndWait = async (page, act) => {
+  await act()
+  await page.raw.locator(tid('copilot-title')).waitFor({ state: 'detached', timeout: 20000 })
+  await page.raw.waitForTimeout(600)
+}
+
+const addModule = async (page, name) => {
+  await page.fill(tid('copilot-add-input'), name)
+  await page.click(tid('copilot-add'), { settle: 250 })
+}
+const addField = async (page, name) => {
+  await page.fill(tid('copilot-rows-add-input'), name)
+  await page.click(tid('copilot-rows-add'), { settle: 250 })
+}
+const pick = async (page, select, label) => {
+  await page.click(select, { until: '.p-select-option' })
+  await page.raw.locator('.p-select-option', { hasText: label }).first().click()
+  await page.raw
+    .locator('.p-select-overlay')
+    .waitFor({ state: 'detached', timeout: 5000 })
+    .catch(() => {})
+  await page.raw.waitForTimeout(150)
+}
+const kindOf = async (page, i) => text(page, inRow(i, 'copilot-row-kind'))
+const rowNames = page =>
+  page.raw.evaluate(() =>
+    [
+      ...document.querySelectorAll(
+        '[data-test-id^="copilot-row-"] [data-test-id="copilot-row-name"]',
+      ),
+    ].map(e => e.value),
+  )
+const cardIds = page =>
+  page.raw.evaluate(() =>
+    [...document.querySelectorAll('[data-test-id^="dl-card-"]')]
+      .map(e => e.getAttribute('data-test-id'))
+      .filter(id => /^dl-card-\d+$/.test(id))
+      .map(id => id.replace('dl-card-', '')),
+  )
+const cardNames = page =>
+  page.raw.evaluate(() =>
+    [...document.querySelectorAll('[data-test-id="dl-card-name"]')].map(e => e.textContent.trim()),
+  )
+const reviewValue = (page, key) =>
+  text(page, `${tid(`copilot-review-row-${key}`)} ${tid('copilot-review-value')}`)
+
+drive('a new draft project with a purpose is created from the landing', async page => {
+  await page.raw.setViewportSize({ width: 1440, height: 900 })
+  await page.open('/projects', { until: tid('landing-add') })
+  await page.click(tid('landing-add'), { until: tid('project-name') })
+  await page.fill(tid('project-name'), NAME)
+  await page.fill(tid('project-description'), PURPOSE)
+  await page.click(tid('project-submit'), { until: tid('stage-bar') })
+  const m = page.path().match(/^\/projects\/(\d+)\//)
+  check('landed in the new project', !!m, page.path())
+  if (m) save({ projectID: m[1] })
+})
+
+drive(
+  'the empty Data Layer offers Co-pilot in the toolbar; New module makes an existing module',
+  async page => {
+    await page.raw.setViewportSize({ width: 1440, height: 900 })
+    await page.open(url(), { until: tid('dl-empty') })
+    check(
+      'Co-pilot in the toolbar',
+      (await count(page, `${tid('dl-toolbar')} ${tid('dl-copilot')} ${tid('copilot-open')}`)) === 1,
+    )
+    check('reads Co-pilot', (await text(page, tid('copilot-open'))) === 'Co-pilot')
+    check(
+      'New module stays in the empty state',
+      (await count(page, `${tid('dl-empty')} ${tid('dl-new')}`)) === 1,
+    )
+    await page.click(`${tid('dl-empty')} ${tid('dl-new')}`, { until: tid('dl-grid') })
+    const ids = await cardIds(page)
+    check('one module', ids.length === 1, ids.join())
+    save({ existing: ids[0] })
+    check(
+      'toolbar holds New module then Co-pilot',
+      (await page.raw.locator(`${tid('dl-toolbar')} > *`).count()) === 2 &&
+        (await count(page, `${tid('dl-toolbar')} ${tid('dl-new')}`)) === 1,
+    )
+    await page.raw.waitForTimeout(500)
+    await shot(page, '00-page')
+  },
+)
+
+drive(
+  'the flow end to end: brief, modules, fields, review, manual close, apply, reopen',
+  async page => {
+    await page.raw.setViewportSize({ width: 1440, height: 900 })
+    await page.open(url(), { until: tid('dl-grid') })
+    await openCopilot(page)
+    check(
+      'stage line',
+      (await text(page, tid('copilot-stage'))) === 'STAGE 3.1 · DATA LAYER',
+      await text(page, tid('copilot-stage')),
+    )
+    check(
+      'four steps on the rail',
+      (await count(page, '[data-test-id^="copilot-step-"][data-state]')) === 4,
+    )
+    check('step 1 title', (await title(page)) === 'What should the system manage?')
+    check(
+      'blurb',
+      (await text(page, tid('copilot-blurb'))).startsWith(
+        'One or two sentences on what this system keeps records about.',
+      ),
+    )
+    check(
+      'placeholder',
+      (await page.raw.locator(tid('copilot-prompt')).getAttribute('placeholder')).startsWith(
+        'e.g. Manage the students we advise',
+      ),
+    )
+    check('one idea chip', (await count(page, tid('copilot-prompt-chip'))) === 1)
+    check(
+      'chip reads The project’s purpose',
+      (await text(page, tid('copilot-prompt-chip'))) === "The project's purpose",
+    )
+    check('no Suggest more anywhere', (await page.raw.getByText(/Suggest more/).count()) === 0)
+    await page.click(tid('copilot-prompt-chip'), { settle: 200 })
+    check(
+      'the chip fills the brief',
+      (await page.raw.locator(tid('copilot-prompt')).inputValue()) === PURPOSE,
+    )
+    await page.raw
+      .locator(tid('copilot-prompt'))
+      .fill('Students, their counselors and the module we already have')
+    await page.click(tid('copilot-why'), { settle: 200 })
+    check(
+      'Why title',
+      (await text(page, tid('copilot-why'))) === 'Why a description beats a list of screens',
+    )
+    await page.click(tid('copilot-depth-technical'), { settle: 200 })
+    check(
+      'technical Why describes our flow',
+      (await text(page, tid('copilot-why-text'))).startsWith(
+        'The brief stays with this co-pilot draft',
+      ),
+    )
+    await page.click(tid('copilot-depth-plain'), { settle: 200 })
+    await page.click(tid('copilot-why'), { settle: 200 })
+    await shot(page, '01-prompt')
+
+    // Step 2
+    await page.click(tid('copilot-continue'), { settle: 250 })
+    check('step 2 title', (await title(page)) === 'The modules')
+    const existing = tid(`copilot-card-${state().existing}`)
+    check('existing module card tagged Exists', (await text(page, existing)).includes('Exists'))
+    check(
+      'existing note',
+      (await text(page, existing)).includes(
+        'Already exists in the data layer — only your field edits are folded in.',
+      ),
+    )
+    check(
+      'existing starts unticked',
+      (await page.raw.locator(existing).getAttribute('data-state')) === 'off',
+    )
+    await page.raw.locator(tid('copilot-continue')).click({ force: true })
+    await page.raw.waitForTimeout(250)
+    check(
+      'gate hint',
+      (await text(page, tid('copilot-hint'))) ===
+        'Tick at least one module, or name one of your own.',
+    )
+    check('still on step 2', (await title(page)) === 'The modules')
+    await addModule(page, 'Student')
+    await addModule(page, 'Counselor')
+    await addModule(page, 'student')
+    check('two cards of your own', (await count(page, '[data-test-id^="copilot-card-new-"]')) === 2)
+    check(
+      'Yours tag and ticked',
+      (await text(page, tid('copilot-card-new-1'))).includes('Yours') &&
+        (await page.raw.locator(tid('copilot-card-new-1')).getAttribute('data-state')) === 'on',
+    )
+    check(
+      'the add input cleared',
+      (await page.raw.locator(tid('copilot-add-input')).inputValue()) === '',
+    )
+    await page.click(existing, { settle: 200 })
+    check('existing ticked', (await page.raw.locator(existing).getAttribute('data-state')) === 'on')
+    await shot(page, '02-modules')
+
+    // Step 3
+    await page.click(tid('copilot-continue'), { settle: 250 })
+    check('step 3 title', (await title(page)) === 'Fields for each module')
+    check(
+      'pager MODULE 1 OF 3',
+      (await text(page, tid('copilot-pager-step'))) === 'MODULE 1 OF 3',
+      await text(page, tid('copilot-pager-step')),
+    )
+    check('existing module first', (await text(page, tid('copilot-pager-title'))) === 'Module 1')
+    check(
+      'Previous disabled on the first',
+      await page.raw.locator(tid('copilot-pager-prev')).isDisabled(),
+    )
+    check(
+      'note names the eleven types',
+      (await text(page, tid('copilot-rows-note'))).includes(
+        '@Human has eleven field types: Text, Number, Date and Time, Checkbox (Y/N), Relation, Select, Email, File, User, URL and Location.',
+      ),
+    )
+    check(
+      'the old five-type sentence is gone',
+      !(await text(page, tid('copilot-rows-note'))).includes('supports Text, Number'),
+    )
+    check(
+      'existing Name field as a row',
+      (await page.raw.locator(inRow(0, 'copilot-row-name')).inputValue()) === 'Name',
+    )
+    check(
+      'its name is read-only',
+      await page.raw.locator(inRow(0, 'copilot-row-name')).isDisabled(),
+    )
+    check(
+      'no delete on an existing field',
+      (await count(page, inRow(0, 'copilot-row-delete'))) === 0,
+    )
+    await pick(page, inRow(0, 'copilot-row-kind'), 'Email')
+    check('type change on the existing field', (await kindOf(page, 0)) === 'Email')
+    await addField(page, 'Score')
+    check('Score guessed Number', (await kindOf(page, 1)) === 'Number')
+    check('a new field can be deleted', (await count(page, inRow(1, 'copilot-row-delete'))) === 1)
+
+    await page.click(tid('copilot-pager-next'), { settle: 250 })
+    check(
+      'MODULE 2 OF 3 Student',
+      (await text(page, tid('copilot-pager-step'))) === 'MODULE 2 OF 3' &&
+        (await text(page, tid('copilot-pager-title'))) === 'Student',
+    )
+    await addField(page, 'Date of birth')
+    check(
+      'Date of birth guessed Date and Time',
+      (await kindOf(page, 0)) === 'Date and Time',
+      await kindOf(page, 0),
+    )
+    await addField(page, 'Active')
+    check(
+      'Active guessed Checkbox (Y/N), with no Multiple',
+      (await kindOf(page, 1)) === 'Checkbox (Y/N)' &&
+        (await count(page, inRow(1, 'copilot-row-multi'))) === 0,
+    )
+    await addField(page, 'Counselor')
+    check(
+      'three rows',
+      (await rowNames(page)).join() === 'Date of birth,Active,Counselor',
+      (await rowNames(page)).join(),
+    )
+    await page.click(inRow(1, 'copilot-row-delete'), { settle: 250 })
+    check(
+      'Active deleted',
+      (await rowNames(page)).join() === 'Date of birth,Counselor',
+      (await rowNames(page)).join(),
+    )
+    await pick(page, inRow(1, 'copilot-row-kind'), 'Relation')
+    check('a relation offers a target', (await count(page, inRow(1, 'copilot-row-target'))) === 1)
+    await page.click(inRow(1, 'copilot-row-target'), { until: '.p-select-option' })
+    const targets = await page.raw.locator('.p-select-option').allInnerTexts()
+    check(
+      'targets: existing and new modules',
+      targets.map(s => s.trim()).join() === 'Module 1,Student,Counselor',
+      targets.join(),
+    )
+    await page.raw.locator('.p-select-option', { hasText: 'Counselor' }).first().click()
+    await page.raw.waitForTimeout(250)
+    check(
+      'Multiple offered on a relation',
+      (await count(page, inRow(1, 'copilot-row-multi'))) === 1,
+    )
+    await page.click(inRow(1, 'copilot-row-multi'), { settle: 200 })
+    check(
+      'Multiple on',
+      await page.raw.locator(`${inRow(1, 'copilot-row-multi')} input`).isChecked(),
+    )
+    await shot(page, '03-fields')
+
+    await page.click(tid('copilot-pager-next'), { settle: 250 })
+    check(
+      'MODULE 3 OF 3 Counselor, Last module disabled',
+      (await text(page, tid('copilot-pager-title'))) === 'Counselor' &&
+        (await page.raw.locator(tid('copilot-pager-next')).isDisabled()) &&
+        (await text(page, tid('copilot-pager-next'))) === 'Last module',
+    )
+    check(
+      'a new module with no fields has no rows',
+      (await count(page, '[data-test-id^="copilot-row-"][data-test-id$="0"]')) === 0,
+    )
+    await page.click(tid('copilot-pager-prev'), { settle: 250 })
+    check(
+      'Previous goes back to Student',
+      (await text(page, tid('copilot-pager-title'))) === 'Student',
+    )
+
+    // Step 4
+    await page.click(tid('copilot-continue'), { settle: 250 })
+    check('step 4 title', (await title(page)) === 'Create the modules')
+    check(
+      'no STARTING POINT row',
+      !(await text(page, tid('copilot-review'))).includes('Starting point'),
+    )
+    check(
+      'what it manages',
+      (await reviewValue(page, 'brief')) ===
+        'Students, their counselors and the module we already have',
+    )
+    check(
+      'modules',
+      (await reviewValue(page, 'modules')) === 'Module 1, Student, Counselor',
+      await reviewValue(page, 'modules'),
+    )
+    check('new modules', (await reviewValue(page, 'new')) === 'Student, Counselor')
+    check(
+      'fields',
+      (await reviewValue(page, 'fields')) === 'Module 1 (2) · Student (2) · Counselor (1)',
+      await reviewValue(page, 'fields'),
+    )
+    check('relations', (await reviewValue(page, 'relations')) === 'Student → Counselor')
+    check('apply button', (await text(page, tid('copilot-apply'))) === 'Create the modules')
+    await page.raw.waitForTimeout(300)
+    await shot(page, '04-review')
+    await page.click(tid('copilot-review-edit-3'), { settle: 250, nth: 0 })
+    check('Edit on fields goes to step 3', (await title(page)) === 'Fields for each module')
+    await step(page, 4)
+    await page.click(tid('copilot-review-edit-1'), { settle: 250 })
+    check(
+      'Edit on the brief goes to step 1',
+      (await title(page)) === 'What should the system manage?',
+    )
+    check(
+      'the brief was kept',
+      (await page.raw.locator(tid('copilot-prompt')).inputValue()) ===
+        'Students, their counselors and the module we already have',
+    )
+
+    // Do it manually keeps the draft.
+    await closeBy(page, 'copilot-manual')
+    check('closed', (await count(page, tid('copilot'))) === 0)
+    check('nothing was created', (await cardIds(page)).length === 1)
+    await openCopilot(page)
+    await step(page, 4)
+    check(
+      'reopened draft still has both new modules',
+      (await reviewValue(page, 'new')) === 'Student, Counselor',
+    )
+
+    // Apply.
+    const creates = []
+    page.raw.on('request', r => {
+      if (r.method() === 'POST' && /\/namespace\/\d+\/module\/$/.test(r.url()))
+        creates.push(r.url())
+    })
+    await applyAndWait(page, () => page.click(tid('copilot-apply')))
+    check('two creates', creates.length === 2, String(creates.length))
+    await page.raw
+      .locator(tid('dl-record'))
+      .waitFor({ timeout: 10000 })
+      .catch(() => {})
+    check('lands on a module record', (await count(page, tid('dl-record'))) === 1)
+    check('it is Student', (await text(page, tid('dl-module-name'))) === 'Student')
+    const banner = await text(page, tid('copilot-banner'))
+    check(
+      'banner on the record view',
+      banner === '2 modules created: Student, Counselor · Module 1 updated.',
+      banner,
+    )
+    const studentID = new URL(page.raw.url()).searchParams.get('record')
+    save({ student: studentID })
+    await page.raw.waitForTimeout(400)
+    await shot(page, '05-applied-record')
+
+    // Reopening has nothing left to do.
+    await page.click(tid('dl-back'), { settle: 800 })
+    await page.raw.locator(tid('dl-grid')).waitFor({ timeout: 10000 })
+    await openCopilot(page)
+    check('the banner cleared on open', (await count(page, tid('copilot-banner'))) === 0)
+    await step(page, 4)
+    check(
+      'nothing new now',
+      (await reviewValue(page, 'new')).startsWith('None — everything picked already exists'),
+    )
+    await applyAndWait(page, () => page.click(tid('copilot-apply')))
+    check(
+      'no-change banner',
+      (await text(page, tid('copilot-banner'))) ===
+        'No change: every module picked already exists with these fields.',
+    )
+    check('three modules still', (await cardIds(page)).length === 3, (await cardIds(page)).join())
+    await page.raw.waitForTimeout(500)
+    await shot(page, '06-list-banner')
+
+    await page.open(url(studentID), { until: tid('dl-record') })
+    check(
+      'after reload: Date of birth is a date',
+      (await text(page, tid('dl-field-DateOfBirth'))).includes('Date and Time'),
+    )
+    check(
+      'after reload: relation points at Counselor',
+      (await text(page, `${tid('dl-field-Counselor')} ${tid('dl-field-target')}`)) === 'Counselor',
+    )
+    check(
+      'after reload: Multiple',
+      (await count(page, `${tid('dl-field-Counselor')} ${tid('dl-field-multiple')}`)) === 1,
+    )
+
+    await page.open(url(), { until: tid('dl-grid') })
+    check(
+      'three modules in the list',
+      (await cardNames(page)).join() === 'Module 1,Student,Counselor',
+      (await cardNames(page)).join(),
+    )
+    await page.open(url(state().existing), { until: tid('dl-record') })
+    check('existing Name became Email', (await text(page, tid('dl-field-Name'))).includes('Email'))
+    check(
+      'existing gained Score (Number)',
+      (await text(page, tid('dl-field-Score'))).includes('Number'),
+    )
+  },
+)
+
+drive(
+  'a failure mid-apply reports what went through, and a retry creates nothing twice',
+  async page => {
+    await page.raw.setViewportSize({ width: 1440, height: 900 })
+    await page.open(url(), { until: tid('dl-grid') })
+    await openCopilot(page)
+    await step(page, 2)
+    const ticked = await page.raw.evaluate(() =>
+      [...document.querySelectorAll('[data-test-id^="copilot-card-"][data-state="on"]')].map(e =>
+        e.getAttribute('data-test-id'),
+      ),
+    )
+    check('a fresh page opens with nothing ticked', ticked.length === 0, ticked.join())
+    for (const id of ticked) await page.click(tid(id), { settle: 150 })
+    await addModule(page, 'Session')
+    await addModule(page, 'Room')
+    await step(page, 3)
+    check(
+      'only the two new modules ticked',
+      (await text(page, tid('copilot-pager-step'))) === 'MODULE 1 OF 2',
+    )
+    await addField(page, 'Room')
+    await pick(page, inRow(0, 'copilot-row-kind'), 'Relation')
+    await pick(page, inRow(0, 'copilot-row-target'), 'Room')
+    await step(page, 4)
+
+    let creates = 0
+    let blocked = 0
+    await page.raw.route(/\/namespace\/\d+\/module\/$/, route => {
+      if (route.request().method() !== 'POST') return route.continue()
+      creates++
+      if (creates === 2) {
+        blocked++
+        return route.fulfill({
+          status: 400,
+          contentType: 'application/json',
+          body: JSON.stringify({ error: { message: 'Refused by the drive suite' } }),
+        })
+      }
+      return route.continue()
+    })
+    await page.click(tid('copilot-apply'), { until: tid('copilot-hint') })
+    check('the second create was refused', blocked === 1)
+    check('co-pilot stays open', (await count(page, tid('copilot-title'))) === 1)
+    const hint = await text(page, tid('copilot-hint'))
+    check(
+      'hint names what went through',
+      hint ===
+        'Applied: Create the module Session. Stopped at: Create the module Room. Nothing after it was tried, and your choices are kept.',
+      hint,
+    )
+    check('the error toast shows', (await page.raw.locator('.p-toast-message').count()) >= 1)
+    await page.raw.waitForTimeout(800)
+    await shot(page, '07-apply-failed')
+    check(
+      'Session now reads as existing in the review',
+      (await reviewValue(page, 'new')) === 'Room',
+      await reviewValue(page, 'new'),
+    )
+
+    const before = creates
+    await applyAndWait(page, () => page.click(tid('copilot-apply')))
+    check('the retry created only Room', creates - before === 1, String(creates - before))
+    await page.raw.unroute(/\/namespace\/\d+\/module\/$/)
+    const banner = await text(page, tid('copilot-banner'))
+    check('banner after the retry', banner === '1 module created: Room · Session updated.', banner)
+    check('lands on Room', (await text(page, tid('dl-module-name'))) === 'Room')
+    await page.open(url(), { until: tid('dl-grid') })
+    const names = await cardNames(page)
+    check(
+      'one Session and one Room',
+      names.filter(n => n === 'Session').length === 1 &&
+        names.filter(n => n === 'Room').length === 1,
+      names.join(),
+    )
+    const sessionCard = await page.raw
+      .locator('[data-test-id^="dl-card-"]', { hasText: 'Session' })
+      .first()
+      .getAttribute('data-test-id')
+    await page.open(url(sessionCard.replace('dl-card-', '')), { until: tid('dl-record') })
+    check(
+      'Session’s relation points at the Room created on the retry',
+      (await text(page, `${tid('dl-field-Room')} ${tid('dl-field-target')}`)) === 'Room',
+    )
+  },
+)
+
+drive('a read-only version offers no Co-pilot', async page => {
+  await page.open(`/projects/${ACTIVE}/build/dataLayer`, {
+    until: `${tid('dl-grid')}, ${tid('dl-empty')}, ${tid('dl-failed')}, ${tid('dl-no-namespace')}`,
+  })
+  check('read-only note', (await count(page, tid('read-only-note'))) === 1)
+  check('no Co-pilot button', (await count(page, tid('copilot-open'))) === 0)
+  check('no toolbar', (await count(page, tid('dl-toolbar'))) === 0)
+})
