@@ -9,11 +9,13 @@ import (
 	a "github.com/crusttech/human/server/pkg/auth"
 	"github.com/crusttech/human/server/pkg/dal"
 	"github.com/crusttech/human/server/pkg/errors"
+	"github.com/crusttech/human/server/pkg/eventbus"
 	"github.com/crusttech/human/server/pkg/handle"
 	"github.com/crusttech/human/server/pkg/label"
 	"github.com/crusttech/human/server/pkg/scope"
 	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/system/service/dml"
+	"github.com/crusttech/human/server/system/service/event"
 	"github.com/crusttech/human/server/system/types"
 )
 
@@ -191,6 +193,7 @@ func (svc *project) onCreate(ctx context.Context, new *types.Project) error {
 	}
 	new.Config.NamespaceID = ns.ID
 
+	var seeded types.RoleSet
 	err := store.Tx(ctx, svc.store, func(ctx context.Context, s store.Storer) error {
 		// Slug uniqueness only matters when one is actually set; empty
 		// slugs are allowed to repeat (partial unique index).
@@ -206,10 +209,20 @@ func (svc *project) onCreate(ctx context.Context, new *types.Project) error {
 			return err
 		}
 
-		return store.CreateProject(ctx, s, new)
+		if err := store.CreateProject(ctx, s, new); err != nil {
+			return err
+		}
+
+		var err error
+		seeded, err = seedProjectRoles(ctx, s, new)
+		return err
 	})
 	if err != nil {
 		return err
+	}
+
+	for _, r := range seeded {
+		eventbus.Service().Dispatch(ctx, event.RoleAfterCreate(r, r))
 	}
 
 	if err := label.Create(ctx, svc.store, new); err != nil {
@@ -233,6 +246,33 @@ func (svc *project) onCreate(ctx context.Context, new *types.Project) error {
 	}
 
 	return nil
+}
+
+// defaultProjectRoles are the end-user roles every new project starts with.
+// They carry no RBAC rules; a revision gets them by copy, not by seeding.
+var defaultProjectRoles = []struct{ suffix, name, description string }{
+	{"end_user", "End user", "People who use this project's application."},
+}
+
+func seedProjectRoles(ctx context.Context, s store.Storer, p *types.Project) (types.RoleSet, error) {
+	out := make(types.RoleSet, 0, len(defaultProjectRoles))
+	for _, d := range defaultProjectRoles {
+		r := &types.Role{
+			ID:        nextID(),
+			TenantID:  p.TenantID,
+			ProjectID: p.ID,
+			Name:      d.name,
+			Handle:    projectRoleHandle(p.ID, d.suffix),
+			Meta:      &types.RoleMeta{Description: d.description},
+			CreatedAt: *now(),
+		}
+		if err := store.CreateRole(ctx, s, r); err != nil {
+			return nil, err
+		}
+		out = append(out, r)
+	}
+
+	return out, nil
 }
 
 func (svc *project) beforeUpdate(ctx context.Context, upd, res *types.Project) error {

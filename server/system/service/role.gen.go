@@ -275,7 +275,6 @@ func toLabeledRoles(set []*types.Role) []label.LabeledResource {
 
 	return ll
 }
-func (svc *role) guard(_ context.Context, _ *types.Role) error { return nil }
 
 func (svc *role) checkScope(ctx context.Context, cap scope.Capability) error {
 	if err := scope.RequireTenantMembership(ctx); err != nil {

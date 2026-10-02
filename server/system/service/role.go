@@ -274,9 +274,97 @@ func (svc role) validateContext(ctx context.Context, r *types.RoleContext) error
 	return nil
 }
 
+// guard refuses writes to a project role unless its project is a draft;
+// global roles (ProjectID 0) are always writable.
+func (svc *role) guard(ctx context.Context, res *types.Role) error {
+	return guardProjectWritable(ctx, svc.store, res.ProjectID)
+}
+
+// guardMembers decides whether the role's members may change: as the role
+// itself, only on a draft project or a global role.
+func (svc *role) guardMembers(ctx context.Context, r *types.Role) error {
+	return svc.guard(ctx, r)
+}
+
+// guardByID applies guard to the role with this ID; a missing role passes.
+func (svc *role) guardByID(ctx context.Context, roleID uint64) error {
+	r, err := store.LookupRoleByID(ctx, svc.store, roleID)
+	if errors.IsNotFound(err) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+
+	return svc.guard(ctx, r)
+}
+
+// mintProjectRoleHandle gives a project role its proj_<projectID>_<suffix>
+// handle: the given handle is the suffix, or a slug of the name when none is
+// given. A slug is numbered when another role of the project holds it.
+func (svc *role) mintProjectRoleHandle(ctx context.Context, r *types.Role) error {
+	if r.ProjectID == 0 {
+		return nil
+	}
+
+	if r.Handle != "" {
+		r.Handle = projectRoleHandle(r.ProjectID, r.Handle)
+		return nil
+	}
+
+	base := projectRoleHandle(r.ProjectID, roleHandleSlug(r.Name))
+	r.Handle = base
+	for n := 2; ; n++ {
+		ex, err := store.LookupRoleByProjectIDHandle(ctx, svc.store, r.ProjectID, r.Handle)
+		if errors.IsNotFound(err) || (err == nil && (ex == nil || ex.ID == r.ID)) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+
+		r.Handle = fmt.Sprintf("%s_%d", base, n)
+	}
+}
+
+// roleHandleSlug is a name in lower case with every run of other characters
+// turned into one underscore; "role" when nothing usable is left.
+func roleHandleSlug(name string) string {
+	var (
+		b   strings.Builder
+		sep bool
+	)
+
+	for _, c := range strings.ToLower(name) {
+		if (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') {
+			if sep && b.Len() > 0 {
+				b.WriteByte('_')
+			}
+			b.WriteRune(c)
+			sep = false
+			continue
+		}
+		sep = true
+	}
+
+	if b.Len() == 0 {
+		return "role"
+	}
+
+	return b.String()
+}
+
 // -- hooks --
 
 func (svc *role) validate(ctx context.Context, new *types.Role) error {
+	if err := svc.guard(ctx, new); err != nil {
+		return err
+	}
+
+	if err := svc.mintProjectRoleHandle(ctx, new); err != nil {
+		return err
+	}
+
 	if !handle.IsValid(new.Handle) {
 		return RoleErrInvalidHandle()
 	}
@@ -352,6 +440,16 @@ func (svc *role) onUpdate(ctx context.Context, _ store.Storer, upd *types.Role, 
 			return nil
 		}
 		return RoleErrNotAllowedToUpdate()
+	}
+
+	// A role's project never changes; a project role keeps a proj_ handle.
+	upd.ProjectID = res.ProjectID
+	if res.ProjectID > 0 {
+		if upd.Handle == "" {
+			upd.Handle = res.Handle
+		} else {
+			upd.Handle = projectRoleHandle(res.ProjectID, upd.Handle)
+		}
 	}
 
 	if err := svc.services.eventbus.WaitFor(ctx, event.RoleBeforeUpdate(upd, res)); err != nil {
@@ -432,6 +530,10 @@ func (svc *role) onArchive(ctx context.Context, _ *roleActionProps, roleID uint6
 		return err
 	}
 
+	if err = svc.guard(ctx, r); err != nil {
+		return err
+	}
+
 	if svc.IsSystem(r) {
 		return RoleErrNotAllowedToArchive()
 	}
@@ -460,6 +562,10 @@ func (svc *role) onUnarchive(ctx context.Context, _ *roleActionProps, roleID uin
 		return err
 	}
 
+	if err = svc.guard(ctx, r); err != nil {
+		return err
+	}
+
 	if svc.IsSystem(r) {
 		return RoleErrNotAllowedToUnarchive()
 	}
@@ -483,6 +589,12 @@ func (svc *role) onUnarchive(ctx context.Context, _ *roleActionProps, roleID uin
 }
 
 func (svc *role) onCloneRules(ctx context.Context, _ *roleActionProps, roleID uint64, cloneToRoleID ...uint64) error {
+	for _, id := range cloneToRoleID {
+		if err := svc.guardByID(ctx, id); err != nil {
+			return err
+		}
+	}
+
 	return svc.services.rbac.CloneRulesByRoleID(ctx, roleID, cloneToRoleID...)
 }
 
@@ -561,6 +673,10 @@ func (svc *role) onMemberAdd(ctx context.Context, _ *roleActionProps, roleID, me
 		return err
 	}
 
+	if err = svc.guardMembers(ctx, r); err != nil {
+		return err
+	}
+
 	if svc.IsClosed(r) || svc.IsContextual(r) {
 		return RoleErrNotAllowedToManageMembers()
 	}
@@ -594,6 +710,10 @@ func (svc *role) onMemberAddGroup(ctx context.Context, _ *roleActionProps, roleI
 
 	r, err := svc.findByID(ctx, roleID)
 	if err != nil {
+		return err
+	}
+
+	if err = svc.guardMembers(ctx, r); err != nil {
 		return err
 	}
 
@@ -636,6 +756,10 @@ func (svc *role) onMemberRemove(ctx context.Context, _ *roleActionProps, roleID,
 		return err
 	}
 
+	if err = svc.guardMembers(ctx, r); err != nil {
+		return err
+	}
+
 	if svc.IsClosed(r) || svc.IsContextual(r) {
 		return RoleErrNotAllowedToManageMembers()
 	}
@@ -669,6 +793,10 @@ func (svc *role) onMemberRemoveGroup(ctx context.Context, _ *roleActionProps, ro
 
 	r, err := svc.findByID(ctx, roleID)
 	if err != nil {
+		return err
+	}
+
+	if err = svc.guardMembers(ctx, r); err != nil {
 		return err
 	}
 

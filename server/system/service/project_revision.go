@@ -997,8 +997,8 @@ func diffSources(oldSrc, newSrc []*GraphSource) []types.ProjectChange {
 // diffKey is the identity one resource is matched on across revisions.
 //
 // Kind + handle for everything but roles. A project role's handle EMBEDS the
-// revision id -- proj_<projectID>_<name>, minted that way because role handles
-// are globally unique, so a copy cannot keep the original (see
+// revision id -- proj_<projectID>_<name>, so a bare handle names one role
+// across every project and a copy cannot keep the original (see
 // projectRoleHandle) -- which means comparing raw handles would report every
 // single role as removed and re-added on a branch that touched none of them.
 // The part after the revision id is what actually names the role, so that is

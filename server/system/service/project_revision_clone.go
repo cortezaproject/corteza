@@ -1212,8 +1212,8 @@ func (svc *project) cloneProjectReviews(ctx context.Context, s store.Storer, c *
 // live revision's permissions would be changing production before anyone
 // approved it.
 //
-// Handles are the one thing that cannot be carried over: they are minted as
-// proj_<projectID>_<name> by the wizard and a role handle is not project-scoped,
+// Handles are the one thing that cannot be carried over: a project role's
+// handle is proj_<projectID>_<suffix> (minted by the role service on create),
 // so the copy re-mints its own with the draft's id. That is why the publish diff
 // compares project roles on the SUFFIX -- see diffSources.
 func (svc *project) cloneProjectRoles(ctx context.Context, s store.Storer, c *projectClone) (err error) {
@@ -1331,12 +1331,12 @@ func (svc *project) cloneRoleRules(
 	return
 }
 
-// projectRoleHandle re-mints a project role handle for the given revision.
+// projectRoleHandle mints a project role handle for the given revision.
 //
-// Wizard-created handles are proj_<projectID>_<name> (see the projects store in
-// the webapp), so the revision id is stripped and replaced. A handle in any other
-// shape is taken whole as the suffix rather than guessed at -- it still has to be
-// made revision-unique, because role handles are globally unique.
+// A proj_<projectID>_<suffix> handle has its revision id replaced; a handle in
+// any other shape is taken whole as the suffix. Handles are unique per project,
+// but a bare handle resolves a role across every project (LookupRoleByHandle,
+// FindByAny, workflow role constraints), so the revision id keeps them apart.
 func projectRoleHandle(projectID uint64, handle string) string {
 	suffix := handle
 
