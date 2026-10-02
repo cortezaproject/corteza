@@ -42,13 +42,7 @@
 
           <div v-if="shownNodes.length" ref="treeEl" class="relative">
             <PageTreeBranch :nodes="shownNodes" parent-id="0" :depth="0" root class="page-tree" />
-            <!-- Where the carried page will land -->
-            <div
-              v-if="drag?.lineStyle"
-              class="page-drop-line"
-              :style="drag.lineStyle"
-              data-test-id="page-drop-line"
-            />
+            <PageTreeDragLayer :drag="drag" />
           </div>
 
           <div v-else-if="!loading" class="flex items-center justify-center h-32 text-muted-color">
@@ -110,47 +104,6 @@
       />
     </template>
   </Dialog>
-
-  <!-- The carried page, at the pointer -->
-  <Teleport to="body">
-    <Transition name="page-carry">
-      <div
-        v-if="drag"
-        class="page-carry fixed flex flex-col gap-1 border rounded-md bg-[var(--p-content-background)] pl-3 pr-3 py-2"
-        :class="{ 'page-carry-landing': drag.landing }"
-        :style="{
-          left: `${drag.x - drag.offsetX}px`,
-          top: `${drag.y - drag.offsetY}px`,
-          width: `${drag.width}px`,
-        }"
-        data-test-id="page-carry"
-      >
-        <div class="flex items-center gap-2 min-w-0">
-          <span class="truncate">{{ drag.node.label }}</span>
-          <Tag
-            v-if="drag.node.children.length"
-            :value="$t('page.list.subPages', drag.node.children.length)"
-            severity="secondary"
-            class="text-xs leading-none py-0.5 shrink-0"
-          />
-        </div>
-        <!-- What travels with it: the subtree, in brief -->
-        <ul v-if="carriedRows.length" class="page-carry-kids">
-          <li
-            v-for="kid in carriedRows"
-            :key="kid.key"
-            class="truncate text-xs text-muted-color"
-            :style="{ paddingLeft: `${kid.depth * 12}px` }"
-          >
-            {{ kid.label }}
-          </li>
-          <li v-if="carriedMore" class="text-xs text-muted-color">
-            {{ $t('page.list.andMore', carriedMore) }}
-          </li>
-        </ul>
-      </div>
-    </Transition>
-  </Teleport>
 </template>
 
 <script setup>
@@ -162,11 +115,12 @@ import {
   usePageStore,
   usePermissions,
 } from '@planetcrust/human-vue'
-import { computed, inject, onBeforeUnmount, onMounted, provide, ref } from 'vue'
+import { computed, inject, onMounted, provide, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import PageTreeBranch from './PageTreeBranch.vue'
-import { dropPlan, projectDrop } from './pageTreeDrop'
+import PageTreeDragLayer from './PageTreeDragLayer.vue'
+import { findNode, usePageTreeDrag } from './usePageTreeDrag'
 
 const { CInputSearch, CPermissionsButton, CRouterLinkButton, CViewContainer } = components
 const { t } = useI18n()
@@ -224,15 +178,6 @@ function recordPageLabel(page) {
 
 function hasChildren(page) {
   return !!findNode(treeNodes.value, page.pageID)?.children?.length
-}
-
-function findNode(nodes, key) {
-  for (const node of nodes) {
-    if (node.key === key) return node
-    const found = findNode(node.children || [], key)
-    if (found) return found
-  }
-  return undefined
 }
 
 function viewRoute(page) {
@@ -470,33 +415,15 @@ function onSelect(node) {
   )
 }
 
-// One save per drop: the new parent when it changed, then the order of the
-// level the page landed in. The level it left keeps its weights, in order
-// with one gap. A drop where the page already is saves nothing.
-async function applyDrop(node, spot) {
+// A landing: the new parent when it changed, then the order of the level
+async function persistDrop(node, plan) {
   const namespaceID = props.namespace.namespaceID
-  const childrenOf = key =>
-    (key === NoID ? treeNodes.value : (findNode(treeNodes.value, key)?.children ?? [])).map(
-      n => n.key,
-    )
-  const plan = dropPlan(spot, node.key, childrenOf)
-  const unchanged =
-    node.data.selfID === plan.parentKey &&
-    JSON.stringify(childrenOf(plan.parentKey)) === JSON.stringify(plan.pageIDs)
-  if (unchanged) return
-
-  try {
-    if (node.data.selfID !== plan.parentKey) {
-      node.data.selfID = plan.parentKey
-      node.data.namespaceID = namespaceID
-      await pageStore.update(node.data)
-    }
-    await pageStore.reorder({ namespaceID, selfID: plan.parentKey, pageIDs: plan.pageIDs })
-  } catch (e) {
-    console.error('Failed to move page:', e)
-    $toast.toastErrorHandler(t('page.pageMoveFailed'))(e)
+  if (node.data.selfID !== plan.parentKey) {
+    node.data.selfID = plan.parentKey
+    node.data.namespaceID = namespaceID
+    await pageStore.update(node.data)
   }
-  await reloadAll()
+  await pageStore.reorder({ namespaceID, selfID: plan.parentKey, pageIDs: plan.pageIDs })
 }
 
 // The server's order either way: the new one after a save, and after a
@@ -512,193 +439,13 @@ async function reloadAll() {
   }
 }
 
-// ─── Carrying a page ─────────────────────────────────────────────────────────
-// A page is carried by its grip. The rows stay where they are; a line shows
-// where the page will land, and the tree changes only on release. Pointer
-// events, so a finger works the same as a mouse.
-const DRAG_THRESHOLD = 5
-// The child indent: the branch's 1rem margin plus 15px padding; the gap
-// between rows
-const INDENT = 30
-const GAP = 12
-const AUTOSCROLL_EDGE = 48
-
-const treeEl = ref()
-const drag = ref(null)
-const carriedKey = computed(() => drag.value?.node.key ?? null)
-
-// The carried subtree, a few rows of it, in tree order
-const CARRIED_ROWS = 4
-const carriedAll = computed(() => {
-  const out = []
-  const walk = (nodes, depth) => {
-    for (const node of nodes) {
-      out.push({ key: node.key, label: node.label, depth })
-      walk(node.children, depth + 1)
-    }
-  }
-  if (drag.value) walk(drag.value.node.children, 1)
-  return out
+// Carrying a page by its grip; see usePageTreeDrag
+const pageTreeDrag = usePageTreeDrag({
+  nodes: treeNodes,
+  persist: persistDrop,
+  reload: reloadAll,
 })
-const carriedRows = computed(() => carriedAll.value.slice(0, CARRIED_ROWS))
-const carriedMore = computed(() => Math.max(0, carriedAll.value.length - CARRIED_ROWS))
-const targetKey = computed(() => drag.value?.spot?.intoKey ?? null)
-
-// A press on a grip, until the pointer has travelled far enough to be a drag
-let pending = null
-let scrollFrame = 0
-
-function onGripDown(event, node) {
-  if (event.pointerType === 'mouse' && event.button !== 0) return
-  pending = {
-    node,
-    x: event.clientX,
-    y: event.clientY,
-    pointerId: event.pointerId,
-    grip: event.currentTarget,
-  }
-  try {
-    event.currentTarget.setPointerCapture?.(event.pointerId)
-  } catch {
-    // an already-released pointer; the drag still works without capture
-  }
-  document.addEventListener('pointermove', onPointerMove)
-  document.addEventListener('pointerup', onPointerUp)
-  document.addEventListener('pointercancel', stopDrag)
-  document.addEventListener('keydown', onDragKey)
-}
-
-function onPointerMove(event) {
-  if (pending && !drag.value) {
-    if (Math.hypot(event.clientX - pending.x, event.clientY - pending.y) < DRAG_THRESHOLD) return
-    startDrag(pending, event)
-  }
-  if (!drag.value) return
-  drag.value.x = event.clientX
-  drag.value.y = event.clientY
-  project()
-  autoscroll()
-}
-
-function startDrag(from, event) {
-  const rect = from.grip.closest('.page-row').getBoundingClientRect()
-  drag.value = {
-    node: from.node,
-    x: event.clientX,
-    y: event.clientY,
-    offsetX: from.x - rect.left,
-    offsetY: from.y - rect.top,
-    width: rect.width,
-    spot: null,
-    lineStyle: null,
-    landing: false,
-  }
-  // The lib's carry state: no text selection while a page is carried
-  document.body.classList.add('c-dragging')
-}
-
-// The rows on screen, top to bottom, without the carried page's own block
-function visibleRows() {
-  const carried = new Set()
-  const collect = node => {
-    carried.add(node.key)
-    node.children.forEach(collect)
-  }
-  collect(drag.value.node)
-
-  return [...treeEl.value.querySelectorAll('.page-row')]
-    .filter(el => !carried.has(el.dataset.key))
-    .map(el => {
-      const r = el.getBoundingClientRect()
-      return {
-        key: el.dataset.key,
-        parentKey: el.dataset.parent,
-        depth: Number(el.dataset.depth),
-        top: r.top,
-        bottom: r.bottom,
-      }
-    })
-}
-
-// The carried card's left edge says how deep the page goes
-function project() {
-  const d = drag.value
-  const base = treeEl.value.querySelector('.tree-root > .page-node > .page-row')
-  const host = treeEl.value.getBoundingClientRect()
-  const baseX = base ? base.getBoundingClientRect().left : host.left
-  const spot = projectDrop(visibleRows(), d.x - d.offsetX, d.y, { indent: INDENT, baseX, gap: GAP })
-  d.spot = spot
-  d.lineStyle = {
-    top: `${spot.lineY - host.top}px`,
-    left: `${baseX + spot.depth * INDENT - host.left}px`,
-    width: `${d.width}px`,
-  }
-}
-
-// Near the top or bottom of the scrolling card, the tree scrolls on its own
-function autoscroll() {
-  const host = treeEl.value.closest('.overflow-auto')
-  globalThis.cancelAnimationFrame?.(scrollFrame)
-  if (!host) return
-  const r = host.getBoundingClientRect()
-  const y = drag.value.y
-  const pull =
-    y < r.top + AUTOSCROLL_EDGE
-      ? y - (r.top + AUTOSCROLL_EDGE)
-      : y > r.bottom - AUTOSCROLL_EDGE
-        ? y - (r.bottom - AUTOSCROLL_EDGE)
-        : 0
-  if (!pull) return
-  const step = () => {
-    if (!drag.value) return
-    host.scrollTop += Math.sign(pull) * Math.min(24, Math.abs(pull) / 2)
-    project()
-    scrollFrame = requestAnimationFrame(step)
-  }
-  scrollFrame = requestAnimationFrame(step)
-}
-
-// On release the card flies to where the line was and stays there while the
-// page is saved and the tree reloaded with it in that place; then it fades
-// under the real row
-async function onPointerUp() {
-  const d = drag.value
-  if (!d?.spot || !d.lineStyle) return stopDrag()
-  unlisten()
-  const host = treeEl.value.getBoundingClientRect()
-  d.landing = true
-  d.x = host.left + parseFloat(d.lineStyle.left) + d.offsetX
-  d.y = host.top + parseFloat(d.lineStyle.top) + GAP / 2 + d.offsetY
-  d.lineStyle = null
-  await applyDrop(d.node, d.spot)
-  if (drag.value === d) drag.value = null
-}
-
-function onDragKey(event) {
-  if (event.key === 'Escape') stopDrag()
-}
-
-function unlisten() {
-  try {
-    pending?.grip.releasePointerCapture?.(pending.pointerId)
-  } catch {
-    // never captured
-  }
-  pending = null
-  globalThis.cancelAnimationFrame?.(scrollFrame)
-  document.body.classList.remove('c-dragging')
-  document.removeEventListener('pointermove', onPointerMove)
-  document.removeEventListener('pointerup', onPointerUp)
-  document.removeEventListener('pointercancel', stopDrag)
-  document.removeEventListener('keydown', onDragKey)
-}
-
-function stopDrag() {
-  unlisten()
-  drag.value = null
-}
-
-onBeforeUnmount(stopDrag)
+const { treeEl, drag, carriedKey, targetKey, onGripDown } = pageTreeDrag
 
 // What every level of the tree shares; the branch component reads it
 provide('pageTree', {
@@ -712,73 +459,3 @@ provide('pageTree', {
   recordPageLabel,
 })
 </script>
-
-<style scoped>
-/* The line where the carried page will land: at the depth the card's left
- * edge asks for, with a ring at its start */
-.page-drop-line {
-  position: absolute;
-  height: 2px;
-  transition:
-    top 120ms ease,
-    left 120ms ease,
-    width 120ms ease;
-  margin-top: -1px;
-  border-radius: 1px;
-  background: var(--p-primary-color);
-  pointer-events: none;
-  z-index: 1;
-}
-
-.page-drop-line::before {
-  content: '';
-  position: absolute;
-  left: -4px;
-  top: -3px;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  border: 2px solid var(--p-primary-color);
-  background: var(--p-content-background);
-}
-
-.page-carry {
-  z-index: 1100;
-  pointer-events: none;
-  cursor: grabbing;
-  opacity: 0.95;
-  box-shadow: var(--p-overlay-popover-shadow, 0 8px 24px rgb(0 0 0 / 25%));
-}
-
-.page-carry-kids {
-  margin: 0;
-  padding: 0.125rem 0 0 0.25rem;
-  list-style: none;
-  border-left: 1px solid var(--page-tree-guide, var(--p-surface-300));
-}
-
-.page-carry-enter-active {
-  transition:
-    opacity 120ms ease,
-    transform 120ms ease;
-}
-
-.page-carry-enter-from {
-  opacity: 0;
-  transform: scale(0.97);
-}
-
-.page-carry-landing {
-  transition:
-    left 180ms ease,
-    top 180ms ease;
-}
-
-.page-carry-leave-active {
-  transition: opacity 120ms ease;
-}
-
-.page-carry-leave-to {
-  opacity: 0;
-}
-</style>

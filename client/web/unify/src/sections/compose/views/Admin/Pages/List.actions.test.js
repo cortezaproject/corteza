@@ -329,7 +329,10 @@ describe('page tree actions', () => {
     tree = [page('101', { children: [page('102', { selfID: '101' })] }), page('103')]
     await mountList()
 
-    await wrapper.vm.$.setupState.applyDrop(nodeFor('103'), { parentKey: '101', afterKey: '102' })
+    await wrapper.vm.$.setupState.pageTreeDrag.applyDrop(nodeFor('103'), {
+      parentKey: '101',
+      afterKey: '102',
+    })
 
     expect(pageUpdate).toHaveBeenCalledTimes(1)
     expect(pageUpdate.mock.calls[0][0]).toMatchObject({
@@ -347,7 +350,7 @@ describe('page tree actions', () => {
   it('saves a drop within a level as a reorder alone, and nothing for a drop in place', async () => {
     tree = [page('101'), page('103')]
     await mountList()
-    const { applyDrop } = wrapper.vm.$.setupState
+    const { applyDrop } = wrapper.vm.$.setupState.pageTreeDrag
 
     await applyDrop(nodeFor('103'), { parentKey: '0', afterKey: null })
     expect(pageUpdate).not.toHaveBeenCalled()
@@ -431,7 +434,10 @@ describe('page tree actions', () => {
     await mountList()
     pageReorder.mockRejectedValueOnce(new Error('denied'))
 
-    await wrapper.vm.$.setupState.applyDrop(nodeFor('102'), { parentKey: '0', afterKey: null })
+    await wrapper.vm.$.setupState.pageTreeDrag.applyDrop(nodeFor('102'), {
+      parentKey: '0',
+      afterKey: null,
+    })
 
     expect(titles()).toEqual(['First', 'Second'])
   })

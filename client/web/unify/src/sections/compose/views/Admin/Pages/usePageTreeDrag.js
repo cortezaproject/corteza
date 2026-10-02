@@ -1,0 +1,223 @@
+import { NoID } from '@planetcrust/human-js'
+import { computed, inject, onBeforeUnmount, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { dropPlan, projectDrop } from './pageTreeDrop'
+
+// Carrying a page through a page tree drawn by PageTreeBranch, and saving
+// where it lands. A page is carried by its grip. The rows stay where they
+// are; a line shows where the page will land, and the tree changes only on
+// release. Pointer events, so a finger works the same as a mouse.
+//
+// `nodes` is the whole tree ({ key, label, data, children }), `persist(node,
+// plan)` saves one landing (the new parent when it changed, then the order of
+// the level, `plan` being dropPlan's), and `reload()` reads the tree back
+// from the server, after a save and after a failure alike.
+export const DRAG_THRESHOLD = 5
+// The child indent: the branch's 1rem margin plus 15px padding; the gap
+// between rows
+export const INDENT = 30
+export const GAP = 12
+export const AUTOSCROLL_EDGE = 48
+
+export function findNode(nodes, key) {
+  for (const node of nodes) {
+    if (node.key === key) return node
+    const found = findNode(node.children || [], key)
+    if (found) return found
+  }
+  return undefined
+}
+
+export function usePageTreeDrag({ nodes, persist, reload }) {
+  const { t } = useI18n()
+  const $toast = inject('$toast', null)
+
+  const treeEl = ref()
+  const drag = ref(null)
+  const carriedKey = computed(() => drag.value?.node.key ?? null)
+  const targetKey = computed(() => drag.value?.spot?.intoKey ?? null)
+
+  // One save per drop: the new parent when it changed, then the order of the
+  // level the page landed in. The level it left keeps its weights, in order
+  // with one gap. A drop where the page already is saves nothing.
+  async function applyDrop(node, spot) {
+    const childrenOf = key =>
+      (key === NoID ? nodes.value : (findNode(nodes.value, key)?.children ?? [])).map(n => n.key)
+    const plan = dropPlan(spot, node.key, childrenOf)
+    const unchanged =
+      node.data.selfID === plan.parentKey &&
+      JSON.stringify(childrenOf(plan.parentKey)) === JSON.stringify(plan.pageIDs)
+    if (unchanged) return
+
+    try {
+      await persist(node, plan)
+    } catch (e) {
+      console.error('Failed to move page:', e)
+      $toast?.toastErrorHandler(t('page.pageMoveFailed'))(e)
+    }
+    await reload()
+  }
+
+  // A press on a grip, until the pointer has travelled far enough to be a drag
+  let pending = null
+  let scrollFrame = 0
+
+  function onGripDown(event, node) {
+    if (event.pointerType === 'mouse' && event.button !== 0) return
+    pending = {
+      node,
+      x: event.clientX,
+      y: event.clientY,
+      pointerId: event.pointerId,
+      grip: event.currentTarget,
+    }
+    try {
+      event.currentTarget.setPointerCapture?.(event.pointerId)
+    } catch {
+      // an already-released pointer; the drag still works without capture
+    }
+    document.addEventListener('pointermove', onPointerMove)
+    document.addEventListener('pointerup', onPointerUp)
+    document.addEventListener('pointercancel', stopDrag)
+    document.addEventListener('keydown', onDragKey)
+  }
+
+  function onPointerMove(event) {
+    if (pending && !drag.value) {
+      if (Math.hypot(event.clientX - pending.x, event.clientY - pending.y) < DRAG_THRESHOLD) return
+      startDrag(pending, event)
+    }
+    if (!drag.value) return
+    drag.value.x = event.clientX
+    drag.value.y = event.clientY
+    project()
+    autoscroll()
+  }
+
+  function startDrag(from, event) {
+    const rect = from.grip.closest('.page-row').getBoundingClientRect()
+    drag.value = {
+      node: from.node,
+      x: event.clientX,
+      y: event.clientY,
+      offsetX: from.x - rect.left,
+      offsetY: from.y - rect.top,
+      width: rect.width,
+      spot: null,
+      lineStyle: null,
+      landing: false,
+    }
+    // The lib's carry state: no text selection while a page is carried
+    document.body.classList.add('c-dragging')
+  }
+
+  // The rows on screen, top to bottom, without the carried page's own block
+  function visibleRows() {
+    const carried = new Set()
+    const collect = node => {
+      carried.add(node.key)
+      node.children.forEach(collect)
+    }
+    collect(drag.value.node)
+
+    return [...treeEl.value.querySelectorAll('.page-row')]
+      .filter(el => !carried.has(el.dataset.key))
+      .map(el => {
+        const r = el.getBoundingClientRect()
+        return {
+          key: el.dataset.key,
+          parentKey: el.dataset.parent,
+          depth: Number(el.dataset.depth),
+          top: r.top,
+          bottom: r.bottom,
+        }
+      })
+  }
+
+  // The carried card's left edge says how deep the page goes
+  function project() {
+    const d = drag.value
+    const base = treeEl.value.querySelector('.tree-root > .page-node > .page-row')
+    const host = treeEl.value.getBoundingClientRect()
+    const baseX = base ? base.getBoundingClientRect().left : host.left
+    const spot = projectDrop(visibleRows(), d.x - d.offsetX, d.y, {
+      indent: INDENT,
+      baseX,
+      gap: GAP,
+    })
+    d.spot = spot
+    d.lineStyle = {
+      top: `${spot.lineY - host.top}px`,
+      left: `${baseX + spot.depth * INDENT - host.left}px`,
+      width: `${d.width}px`,
+    }
+  }
+
+  // Near the top or bottom of the scrolling container, the tree scrolls on
+  // its own
+  function autoscroll() {
+    const host = treeEl.value.closest('.overflow-auto')
+    globalThis.cancelAnimationFrame?.(scrollFrame)
+    if (!host) return
+    const r = host.getBoundingClientRect()
+    const y = drag.value.y
+    const pull =
+      y < r.top + AUTOSCROLL_EDGE
+        ? y - (r.top + AUTOSCROLL_EDGE)
+        : y > r.bottom - AUTOSCROLL_EDGE
+          ? y - (r.bottom - AUTOSCROLL_EDGE)
+          : 0
+    if (!pull) return
+    const step = () => {
+      if (!drag.value) return
+      host.scrollTop += Math.sign(pull) * Math.min(24, Math.abs(pull) / 2)
+      project()
+      scrollFrame = requestAnimationFrame(step)
+    }
+    scrollFrame = requestAnimationFrame(step)
+  }
+
+  // On release the card flies to where the line was and stays there while the
+  // page is saved and the tree reloaded with it in that place; then it fades
+  // under the real row
+  async function onPointerUp() {
+    const d = drag.value
+    if (!d?.spot || !d.lineStyle) return stopDrag()
+    unlisten()
+    const host = treeEl.value.getBoundingClientRect()
+    d.landing = true
+    d.x = host.left + parseFloat(d.lineStyle.left) + d.offsetX
+    d.y = host.top + parseFloat(d.lineStyle.top) + GAP / 2 + d.offsetY
+    d.lineStyle = null
+    await applyDrop(d.node, d.spot)
+    if (drag.value === d) drag.value = null
+  }
+
+  function onDragKey(event) {
+    if (event.key === 'Escape') stopDrag()
+  }
+
+  function unlisten() {
+    try {
+      pending?.grip.releasePointerCapture?.(pending.pointerId)
+    } catch {
+      // never captured
+    }
+    pending = null
+    globalThis.cancelAnimationFrame?.(scrollFrame)
+    document.body.classList.remove('c-dragging')
+    document.removeEventListener('pointermove', onPointerMove)
+    document.removeEventListener('pointerup', onPointerUp)
+    document.removeEventListener('pointercancel', stopDrag)
+    document.removeEventListener('keydown', onDragKey)
+  }
+
+  function stopDrag() {
+    unlisten()
+    drag.value = null
+  }
+
+  onBeforeUnmount(stopDrag)
+
+  return { treeEl, drag, carriedKey, targetKey, onGripDown, applyDrop, stopDrag }
+}
