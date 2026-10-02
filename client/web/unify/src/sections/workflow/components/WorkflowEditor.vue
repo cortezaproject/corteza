@@ -55,6 +55,16 @@
     <div class="w-full h-full border-0 shadow-sm rounded-none relative">
       <!-- Workflow info overlay -->
       <div v-if="workflow.meta" class="absolute pl-2 pt-2" style="z-index: 1">
+        <Message
+          v-if="readOnly"
+          severity="warn"
+          icon="pi pi-lock"
+          data-test-id="workflow-read-only"
+          class="w-fit max-w-lg mb-2"
+        >
+          {{ $t('editor.readOnly') }}
+        </Message>
+
         <p
           v-if="workflow.meta.description"
           :class="{ 'mb-2': getRunAs }"
@@ -561,6 +571,7 @@ const props = defineProps({
   workflowTriggers: { type: Array, default: () => [] },
   changeDetected: { type: Boolean },
   canCreate: { type: Boolean },
+  readOnly: { type: Boolean },
   processingSave: { type: Boolean },
   processingDelete: { type: Boolean },
 })

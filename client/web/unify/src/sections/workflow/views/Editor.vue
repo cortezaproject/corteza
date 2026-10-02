@@ -5,7 +5,8 @@
     :workflow-object="workflow"
     :workflow-triggers="triggers"
     :change-detected="changeDetected"
-    :can-create="canCreate"
+    :can-create="canCreate && !readOnly"
+    :read-only="readOnly"
     :processing-save="processingSave"
     :processing-delete="processingDelete"
     class="overflow-hidden"
@@ -18,6 +19,7 @@
 
 <script setup>
 import WorkflowEditor from '../components/WorkflowEditor.vue'
+import { loadProjectStatus, lockWorkflow, projectLocked, routeProjectID } from '../lib/project'
 import { automation } from '@planetcrust/human-js'
 import { isEqual, pick, throttle } from 'lodash-es'
 
@@ -36,6 +38,7 @@ const toast = useToast()
 const workflowStore = useWorkflowStore()
 
 const $AutomationAPI = inject('$AutomationAPI')
+const $SystemAPI = inject('$SystemAPI')
 const $Auth = inject('$Auth')
 
 // State
@@ -47,6 +50,9 @@ const triggers = ref([])
 // Plain copies of the triggers as fetched; rendering attaches graph cells to them
 const storedTriggers = ref({})
 const changeDetected = ref(false)
+// Status of the project version the workflow belongs to; '' for none.
+const projectStatus = ref('')
+const readOnly = computed(() => projectLocked(projectStatus.value))
 
 // Computed
 const rbacStore = useRBACStore()
@@ -74,9 +80,9 @@ onMounted(load)
 // Re-fetch when navigating between workflows — Vue Router reuses this
 // component instance for route-param changes, so onMounted doesn't fire again.
 watch(
-  () => route.params.workflowID,
-  (next, prev) => {
-    if (next === prev) return
+  () => [route.params.workflowID, route.query.projectID],
+  ([next, nextProject], [prev, prevProject]) => {
+    if (next === prev && nextProject === prevProject) return
     load()
   },
 )
@@ -92,6 +98,7 @@ async function load() {
     if (loadSeq !== seq) return
   } else {
     workflow.value = new automation.Workflow({
+      projectID: routeProjectID(route.query) || '0',
       ownedBy: userID.value,
       runAs: '0',
       enabled: true,
@@ -99,6 +106,12 @@ async function load() {
     })
     triggers.value = []
   }
+
+  const status = await loadProjectStatus($SystemAPI, workflow.value.projectID)
+  if (loadSeq !== seq) return
+  projectStatus.value = status
+  if (readOnly.value) lockWorkflow(workflow.value)
+
   processing.value = false
 }
 
@@ -150,6 +163,8 @@ defineExpose({ onChangeDetected })
 
 const saveWorkflow = throttle(
   async function (wf) {
+    if (readOnly.value) return
+
     try {
       processingSave.value = true
 
