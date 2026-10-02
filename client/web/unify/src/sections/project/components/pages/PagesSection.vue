@@ -74,7 +74,7 @@
 
     <div v-else class="flex flex-col gap-2" data-test-id="pg-rows">
       <p class="text-xs text-muted-color" data-test-id="pg-tree-hint">
-        {{ $t(`${BASE}.treeHint`) }}
+        {{ $t(`${BASE}.${canMove ? 'treeHintDrag' : 'treeHint'}`) }}
       </p>
       <PageTree
         :tree="tree"
@@ -82,6 +82,9 @@
         :slug="namespaceID"
         :editable="editable"
         :busy="busy"
+        :draggable="canMove"
+        :persist="persistMove"
+        :reload="reloadPages"
         @select="showPage"
         @toggle-visible="toggleVisible"
       />
@@ -101,6 +104,7 @@ import {
   isID,
   newPagePayload,
   nextPageNumber,
+  parentPayload,
   visibilityPayload,
 } from '../../config/pages'
 import CopilotBanner from '../../copilot/CopilotBanner.vue'
@@ -117,7 +121,8 @@ import PageTree from './PageTree.vue'
 // one of them in the builder (`?page=`, from a row). The tree shows each page
 // as Compose's page tree does; a row's actions open it in Compose's page
 // builder in a new tab. On the draft, New page adds a hidden "Page N", a
-// row's actions show or hide it, the co-pilot (flow 6.1) maps the
+// row's actions show or hide it, a page is dragged by its grip to another
+// place in the tree as in Compose, the co-pilot (flow 6.1) maps the
 // application's pages, and the builder's palette opens a block's own
 // co-pilot for the page shown; everything is read again after each apply.
 const props = defineProps({
@@ -146,6 +151,7 @@ const hasNamespace = computed(() => isID(namespaceID.value))
 const pages = ref([])
 const layouts = ref([])
 const modules = ref([])
+const namespace = ref(null)
 const loading = ref(true)
 const failed = ref(false)
 const creating = ref(false)
@@ -169,15 +175,17 @@ const load = async () => {
   loading.value = true
   failed.value = false
   try {
-    const namespace = { namespaceID: namespaceID.value, limit: 1000 }
-    const [pageSet, layoutSet, moduleSet] = await Promise.all([
-      $ComposeAPI.pageList(namespace),
-      $ComposeAPI.pageLayoutListNamespace(namespace),
-      $ComposeAPI.moduleList(namespace),
+    const listed = { namespaceID: namespaceID.value, limit: 1000 }
+    const [pageSet, layoutSet, moduleSet, ns] = await Promise.all([
+      $ComposeAPI.pageList(listed),
+      $ComposeAPI.pageLayoutListNamespace(listed),
+      $ComposeAPI.moduleList(listed),
+      $ComposeAPI.namespaceRead({ namespaceID: namespaceID.value }).catch(() => null),
     ])
     pages.value = pageSet?.set || []
     layouts.value = layoutSet?.set || []
     modules.value = moduleSet?.set || []
+    namespace.value = ns
   } catch (err) {
     failed.value = true
     $toast?.toastErrorHandler(t(`${BASE}.loadFailed`))(err)
@@ -246,6 +254,31 @@ const toggleVisible = async page => {
   } finally {
     busy.value = busy.value.filter(x => x !== id)
   }
+}
+
+// Pages are moved by drag on the draft, by whoever Compose lets reorder
+// them: a reorder is answered with the namespace's page-create permission.
+const canMove = computed(() => props.editable && !!namespace.value?.canCreatePage)
+
+// The pages read again in place, the tree staying on screen.
+const reloadPages = async () => {
+  try {
+    const set = await $ComposeAPI.pageList({ namespaceID: namespaceID.value, limit: 1000 })
+    pages.value = set?.set || []
+  } catch (err) {
+    $toast?.toastErrorHandler(t(`${BASE}.loadFailed`))(err)
+  }
+}
+
+// A drop's save, as Compose saves it: the page under its new parent when
+// that changed (read fresh, sent whole), then the order of the level.
+const persistMove = async (node, plan) => {
+  const ns = namespaceID.value
+  if (String(node.data.selfID || '0') !== plan.parentKey) {
+    const fresh = await $ComposeAPI.pageRead({ namespaceID: ns, pageID: node.key })
+    await $ComposeAPI.pageUpdate(parentPayload(fresh, plan.parentKey))
+  }
+  await $ComposeAPI.pageReorder({ namespaceID: ns, selfID: plan.parentKey, pageIDs: plan.pageIDs })
 }
 
 // The page shown in the builder; none shows the tree.

@@ -195,9 +195,10 @@ export const newPagePayload = ({ namespaceID, title }) => ({
   blocks: [],
 })
 
-// The update request that shows or hides `page`, everything else kept as
-// read (blocks included: an update replaces them wholesale).
-export const visibilityPayload = (page, visible) => ({
+// The update request that stores `page` as read, with `changes` over it. An
+// update replaces the whole page, blocks included, so every field is sent;
+// a record page's module is not among them, as an update never changes it.
+export const pagePayload = (page, changes = {}) => ({
   namespaceID: String(page.namespaceID),
   pageID: String(page.pageID),
   selfID: String(page.selfID || '0'),
@@ -206,12 +207,19 @@ export const visibilityPayload = (page, visible) => ({
   description: page.description || '',
   weight: page.weight || 0,
   labels: page.labels || {},
-  visible: !!visible,
+  visible: !!page.visible,
   blocks: page.blocks || [],
   config: page.config || {},
   meta: page.meta || {},
   updatedAt: page.updatedAt || null,
+  ...changes,
 })
+
+// The update request that shows or hides `page`.
+export const visibilityPayload = (page, visible) => pagePayload(page, { visible: !!visible })
+
+// The update request that puts `page` under `selfID` ('0': the top level).
+export const parentPayload = (page, selfID) => pagePayload(page, { selfID: String(selfID) })
 
 // The builder's entries: every page depth first, each with what it is
 // (`kind`), the page it opens from, the module it is about and the blocks

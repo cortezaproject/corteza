@@ -117,6 +117,54 @@ const closeMenu = async page => {
     .waitFor({ state: 'detached', timeout: 5000 })
     .catch(() => {})
 }
+// The row keys of the tree, depth first: [key, parent key].
+const treeKeys = page =>
+  page.raw.evaluate(() =>
+    [...document.querySelectorAll('[data-test-id="page-tree-node"]')].map(e => [
+      e.dataset.key,
+      e.dataset.parent,
+    ]),
+  )
+// Carries row `id` by its grip to the point `to(rows)` returns, given every
+// row's box by key, in paced steps (a single jump moves nothing). Reports
+// whether the drop line and the carried card were up before the release,
+// then releases and waits for the reorder and for the card to settle.
+const dragRow = async (page, id, to) => {
+  const grip = await page.raw.locator(`${rowOf(id)} .page-grip`).boundingBox()
+  const boxes = await page.raw.evaluate(() =>
+    Object.fromEntries(
+      [...document.querySelectorAll('[data-test-id="page-tree-node"]')].map(e => {
+        const r = e.getBoundingClientRect()
+        return [e.dataset.key, { x: r.left, y: r.top, w: r.width, h: r.height }]
+      }),
+    ),
+  )
+  const [sx, sy] = [grip.x + grip.width / 2, grip.y + grip.height / 2]
+  const [tx, ty] = to(boxes, { x: sx, y: sy })
+  await page.raw.mouse.move(sx, sy)
+  await page.raw.mouse.down()
+  const steps = Math.max(4, Math.ceil(Math.hypot(tx - sx, ty - sy) / 8))
+  for (let i = 1; i <= steps; i++) {
+    await page.raw.mouse.move(sx + ((tx - sx) * i) / steps, sy + ((ty - sy) * i) / steps)
+    await page.raw.waitForTimeout(25)
+  }
+  const shown = {
+    line: await page.raw.locator(tid('page-drop-line')).isVisible(),
+    card: await page.raw.locator(tid('page-carry')).isVisible(),
+  }
+  const reorder = page.raw
+    .waitForResponse(
+      r => /\/page\/\d+\/reorder$/.test(r.url()) && r.request().method() === 'POST',
+      {
+        timeout: 15000,
+      },
+    )
+    .catch(() => null)
+  await page.raw.mouse.up()
+  const resp = await reorder
+  await gone(page, tid('page-carry'))
+  return { ...shown, saved: !!resp && resp.ok() }
+}
 
 // Every block of `p` placed on its primary layout at the xywh the page holds.
 const checkPlaced = (label, p, layouts) => {
@@ -757,7 +805,15 @@ drive(
       'module tag, worded as Compose words it',
       (await rowTag(page.raw.locator(rowOf(detail)))) === 'Assessment · Record page',
     )
-    check('no grips: pages are not dragged here', (await count(page, '.page-grip')) === 0)
+    check(
+      'every page has a grip on the draft',
+      (await count(page, '.page-grip')) === rows.length,
+      `${await count(page, '.page-grip')} grips, ${rows.length} rows`,
+    )
+    check(
+      'the hint says pages are dragged',
+      (await text(page, tid('pg-tree-hint'))).includes('Drag a page by its grip'),
+    )
     const ids = await page.raw.evaluate(() =>
       [...document.querySelectorAll('[data-test-id="page-tree-node"]')].map(e => e.dataset.key),
     )
@@ -893,6 +949,164 @@ drive(
   { allowProblems: true },
 )
 
+drive('dragging a page above the first one moves it there and changes the landing', async page => {
+  await page.raw.setViewportSize({ width: 1440, height: 900 })
+  await page.open(url(), { until: tid('pg-rows') })
+  const before = pagesNow()
+  const { list } = state()
+  const firstKey = (await treeKeys(page))[0][0]
+  check(
+    'the Assessment list is not first, nor where people land',
+    firstKey !== list && landingOf(before)?.pageID !== list,
+    JSON.stringify(top(before).map(p => [p.title, p.weight])),
+  )
+  const moved = await dragRow(page, list, (boxes, start) => [start.x, boxes[firstKey].y + 3])
+  check('the drop line showed while carrying', moved.line)
+  check('the carried card followed the pointer', moved.card)
+  check('the reorder was saved', moved.saved)
+  await holds(
+    page,
+    k => document.querySelector('[data-test-id="page-tree-node"]')?.dataset.key === k,
+    list,
+  )
+  check('the tree shows it first', (await treeKeys(page))[0][0] === list)
+  const after = pagesNow()
+  check(
+    'stored first among the top-level pages',
+    top(after)[0]?.pageID === list,
+    JSON.stringify(top(after).map(p => [p.title, p.weight])),
+  )
+  check('and it is now where people land', landingOf(after)?.pageID === list)
+  check(
+    'the others kept their order',
+    JSON.stringify(
+      top(after)
+        .slice(1)
+        .map(p => p.pageID),
+    ) ===
+      JSON.stringify(
+        top(before)
+          .filter(p => p.pageID !== list)
+          .map(p => p.pageID),
+      ),
+  )
+  check(
+    'record pages stayed under their lists',
+    JSON.stringify(
+      after
+        .filter(p => String(p.selfID) !== '0')
+        .map(p => [p.pageID, p.selfID])
+        .sort(),
+    ) ===
+      JSON.stringify(
+        before
+          .filter(p => String(p.selfID) !== '0')
+          .map(p => [p.pageID, p.selfID])
+          .sort(),
+      ),
+  )
+  await page.raw.reload()
+  await page.raw.locator(tid('pg-rows')).waitFor()
+  check('first after a reload', (await treeKeys(page))[0][0] === list)
+  await page.open(`/compose/namespace/${ns()}`, { settle: 0 })
+  await page.raw.waitForURL(/\/pages\/\d+/, { timeout: 20000 }).catch(() => {})
+  check(
+    'the namespace opens on it',
+    page.raw.url().endsWith(`/compose/namespace/${ns()}/pages/${list}`),
+    page.raw.url(),
+  )
+})
+
+drive('dragging a record page onto another page puts it under that page', async page => {
+  await page.raw.setViewportSize({ width: 1440, height: 900 })
+  await page.open(url(), { until: tid('pg-rows') })
+  const before = pagesNow()
+  const details = before.find(p => p.title === 'Student Details')
+  const { dashboard } = state()
+  check(
+    'Student Details sits under Student',
+    before.find(p => p.pageID === details?.selfID)?.title === 'Student',
+  )
+  const moved = await dragRow(page, details.pageID, boxes => [
+    boxes[dashboard].x + 40,
+    boxes[dashboard].y + boxes[dashboard].h / 2,
+  ])
+  check('the drop line showed while carrying', moved.line)
+  check('the save went through', moved.saved)
+  await holds(
+    page,
+    ([k, p]) =>
+      document.querySelector(`[data-test-id="page-tree-node"][data-key="${k}"]`)?.dataset.parent ===
+      p,
+    [details.pageID, dashboard],
+  )
+  const keys = await treeKeys(page)
+  const at = keys.findIndex(([k]) => k === details.pageID)
+  check(
+    'the tree shows it first under the dashboard',
+    keys[at]?.[1] === dashboard && keys[at - 1]?.[0] === dashboard,
+    JSON.stringify(keys),
+  )
+  const stored = pagesNow().find(p => p.pageID === details.pageID)
+  check('stored under the dashboard', stored.selfID === dashboard, stored.selfID)
+  check(
+    'everything else about the page kept',
+    stored.title === details.title &&
+      stored.handle === details.handle &&
+      stored.visible === details.visible &&
+      stored.moduleID === details.moduleID &&
+      JSON.stringify(stored.blocks) === JSON.stringify(details.blocks) &&
+      JSON.stringify(stored.config) === JSON.stringify(details.config),
+    JSON.stringify({ before: details, after: stored }),
+  )
+  check(
+    'its layout still places its blocks',
+    layoutsNow().some(
+      l => l.pageID === details.pageID && (l.blocks || []).length === details.blocks.length,
+    ),
+  )
+  await page.raw.reload()
+  await page.raw.locator(tid('pg-rows')).waitFor()
+  check(
+    'under the dashboard after a reload',
+    (await page.raw.locator(rowOf(details.pageID)).getAttribute('data-parent')) === dashboard,
+  )
+  await page.click(`${rowOf(details.pageID)} ${tid('page-tree-title')}`, { until: tid('pgb-note') })
+  check(
+    'the builder says it opens from the dashboard',
+    (await text(page, tid('pgb-note'))).startsWith('Opens from School Dashboard · about Student'),
+    await text(page, tid('pgb-note')),
+  )
+  save({ studentDetails: details.pageID })
+})
+
+drive('Compose’s own page tree drags the same way', async page => {
+  await page.raw.setViewportSize({ width: 1440, height: 900 })
+  await page.open(`/compose/namespace/${ns()}/admin/pages`, { until: ROW })
+  const { dashboard, list } = state()
+  const firstKey = (await treeKeys(page))[0][0]
+  check('the Assessment list is first', firstKey === list, firstKey)
+  check('every page has a grip', (await count(page, '.page-grip')) === (await count(page, ROW)))
+  const moved = await dragRow(page, dashboard, (boxes, start) => [start.x, boxes[firstKey].y + 3])
+  check('the drop line showed while carrying', moved.line)
+  check('the carried card followed the pointer', moved.card)
+  check('the reorder was saved', moved.saved)
+  await holds(
+    page,
+    k => document.querySelector('[data-test-id="page-tree-node"]')?.dataset.key === k,
+    dashboard,
+  )
+  check('the dashboard is first again', (await treeKeys(page))[0][0] === dashboard)
+  const after = pagesNow()
+  check(
+    'stored first, where people land',
+    top(after)[0]?.pageID === dashboard && landingOf(after)?.pageID === dashboard,
+    JSON.stringify(top(after).map(p => [p.title, p.weight])),
+  )
+  await page.open(url(), { until: tid('pg-rows') })
+  check('the console tree follows', (await treeKeys(page))[0][0] === dashboard)
+})
+
 // Marks every copy of `projectID` in a JSON body as published.
 const publish = (node, projectID) => {
   if (Array.isArray(node)) return node.forEach(n => publish(n, projectID))
@@ -916,6 +1130,14 @@ drive('a published version shows the tree and the builder with no write controls
   check('no toolbar', (await count(page, tid('pg-toolbar'))) === 0)
   check('no New page', (await count(page, tid('pg-new'))) === 0)
   check('no Co-pilot', (await count(page, tid('copilot-open'))) === 0)
+  check(
+    'no grips: pages are not dragged on a published version',
+    (await count(page, '.page-grip')) === 0,
+  )
+  check(
+    'the hint says nothing of dragging',
+    !(await text(page, tid('pg-tree-hint'))).includes('Drag'),
+  )
   const actions = await rowActions(page, state().page1)
   check(
     'a row offers only Open in the Compose page builder',

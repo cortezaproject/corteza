@@ -15,6 +15,7 @@ import {
   previewGeometry,
   primaryLayout,
   rowsDeep,
+  parentPayload,
   sortPages,
   visibilityPayload,
 } from './pages'
@@ -279,5 +280,38 @@ describe('writes', () => {
       updatedAt: '2026-10-01T10:00:00Z',
     })
     expect(visibilityPayload({ ...p, updatedAt: undefined }, false).updatedAt).toBe(null)
+  })
+
+  it('moves a page under another, sending everything else as read', () => {
+    const blocks = [{ blockID: '1', kind: 'Record', xywh: [0, 0, 48, 30], options: {} }]
+    const p = page('7', 'Students Details', {
+      selfID: '3',
+      moduleID: '50',
+      visible: false,
+      blocks,
+      weight: 4,
+      handle: 'details',
+      description: 'One student',
+      labels: { x: 'y' },
+      config: { buttons: {} },
+      meta: { a: 1 },
+      updatedAt: '2026-10-01T10:00:00Z',
+    })
+    expect(parentPayload(p, '0')).toEqual({
+      namespaceID: '900',
+      pageID: '7',
+      selfID: '0',
+      title: 'Students Details',
+      handle: 'details',
+      description: 'One student',
+      weight: 4,
+      labels: { x: 'y' },
+      visible: false,
+      blocks,
+      config: { buttons: {} },
+      meta: { a: 1 },
+      updatedAt: '2026-10-01T10:00:00Z',
+    })
+    expect(parentPayload(p, 12).selfID).toBe('12')
   })
 })

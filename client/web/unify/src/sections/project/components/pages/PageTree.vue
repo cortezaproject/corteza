@@ -1,6 +1,7 @@
 <template>
-  <div class="page-tree-host" data-test-id="pg-tree-nodes">
+  <div ref="treeEl" class="page-tree-host relative" data-test-id="pg-tree-nodes">
     <PageTreeBranch :nodes="nodes" parent-id="0" :depth="0" root class="page-tree" />
+    <PageTreeDragLayer :drag="drag" />
   </div>
 
   <Menu ref="menu" :model="items" popup data-test-id="pg-actions-menu">
@@ -29,11 +30,15 @@ import { computed, provide, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import PageTreeBranch from '../../../compose/views/Admin/Pages/PageTreeBranch.vue'
+import PageTreeDragLayer from '../../../compose/views/Admin/Pages/PageTreeDragLayer.vue'
+import { usePageTreeDrag } from '../../../compose/views/Admin/Pages/usePageTreeDrag'
 import { composeTreeNodes } from '../../config/pages'
 
 // The Page tree, drawn by Compose's own page tree branch: a row opens the
 // page here; its actions open it in Compose's page builder (new tab) and, on
-// the draft, show or hide it in the menu. Pages are not dragged here.
+// the draft, show or hide it in the menu. When `draggable`, a page is carried
+// by its grip as in Compose's page tree; `persist(node, plan)` saves where it
+// lands and `reload()` reads the pages back, after a failure too.
 const props = defineProps({
   // buildTree() output
   tree: { type: Array, required: true },
@@ -44,6 +49,9 @@ const props = defineProps({
   editable: { type: Boolean, default: false },
   // IDs of pages being saved
   busy: { type: Array, default: () => [] },
+  draggable: { type: Boolean, default: false },
+  persist: { type: Function, default: async () => {} },
+  reload: { type: Function, default: async () => {} },
 })
 
 const emit = defineEmits(['select', 'toggle-visible'])
@@ -54,6 +62,12 @@ const { t } = useI18n()
 const router = useRouter()
 
 const nodes = computed(() => composeTreeNodes(props.tree))
+
+const { treeEl, drag, carriedKey, targetKey, onGripDown } = usePageTreeDrag({
+  nodes,
+  persist: (node, plan) => props.persist(node, plan),
+  reload: () => props.reload(),
+})
 
 const menu = ref(null)
 const items = ref([])
@@ -89,10 +103,10 @@ const actionItems = page => {
 }
 
 provide('pageTree', {
-  canDrag: ref(false),
-  carriedKey: ref(null),
-  targetKey: ref(null),
-  onGripDown: () => {},
+  canDrag: computed(() => props.draggable),
+  carriedKey,
+  targetKey,
+  onGripDown,
   onSelect: node => node?.data && emit('select', node.data),
   actionItems,
   showActionsMenu: (event, page) => {
