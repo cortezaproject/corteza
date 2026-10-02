@@ -739,7 +739,7 @@ drive(
       'Assessment Details hangs under Assessment',
       (await page.raw.locator(rowOf(detail)).getAttribute('data-parent')) === list,
     )
-    check('module tag', (await rowTag(page.raw.locator(rowOf(detail)))) === 'Assessment')
+    check('module tag, worded as Compose words it', (await rowTag(page.raw.locator(rowOf(detail)))) === 'Assessment · Record page')
     check('no grips: pages are not dragged here', (await count(page, '.page-grip')) === 0)
     const ids = await page.raw.evaluate(() =>
       [...document.querySelectorAll('[data-test-id="page-tree-node"]')].map(e => e.dataset.key),

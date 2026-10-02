@@ -2028,7 +2028,6 @@ console:
       show: Show this page in the menu
       hide: Hide this page from the menu
       openInCompose: Open in the Compose page builder
-      recordPage: Record page · {module}
     builder:
       allPages: All pages
       missing: This page is not in this project version's namespace. It may have been deleted — go back to all pages to pick another one.

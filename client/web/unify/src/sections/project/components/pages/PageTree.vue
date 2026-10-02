@@ -99,7 +99,10 @@ provide('pageTree', {
     items.value = actionItems(page)
     menu.value?.show(event, event.currentTarget)
   },
-  recordPageLabel: page => t(`${BASE}.recordPage`, { module: moduleName(page) }),
+  recordPageLabel: page =>
+    props.modules[String(page.moduleID)]
+      ? t('page.list.recordPageOf', { module: moduleName(page) })
+      : t('page.list.recordPage'),
   recordModuleName: moduleName,
 })
 </script>
