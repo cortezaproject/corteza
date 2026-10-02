@@ -1,6 +1,12 @@
 import { system } from '@planetcrust/human-js'
 import { defineStore } from 'pinia'
 import { computed, inject, ref } from 'vue'
+import {
+  newEndUserRolePayload,
+  sortEndUserRoles,
+  toEndUserRole,
+  updatedEndUserRolePayload,
+} from '../config/endUserRoles'
 import { groupMembers, orderRoles, sortRoles } from '../config/projectRoles'
 
 // Version state a revision's status reads as in the picker: the live one is
@@ -77,6 +83,7 @@ export const useConsoleStore = defineStore('project-console', () => {
   const revisionsByRoot = ref({})
   const membersByRoot = ref({})
   const rolesByRoot = ref({})
+  const endUserRolesByVersion = ref({})
   const users = ref([])
   const manageCountsByRoot = ref({})
   const scope = ref('mine')
@@ -235,6 +242,66 @@ export const useConsoleStore = defineStore('project-console', () => {
     await loadRoles(project)
   }
 
+  // End-user roles: system roles of one version (not the chain), each with
+  // the IDs of the people who hold it.
+  const endUserRolesFor = computed(
+    () => project => endUserRolesByVersion.value[String(project?.projectID || '')] || [],
+  )
+
+  const endUserHolders = roleID =>
+    $SystemAPI.roleMemberList({ roleID }).then(ids => (Array.isArray(ids) ? ids.map(String) : []))
+
+  async function loadEndUserRoles(project) {
+    const id = String(project.projectID)
+    const { set = [] } = await $SystemAPI.roleList({ projectID: id, limit: 1000 })
+    const roles = await Promise.all(
+      sortEndUserRoles(set || []).map(async r => toEndUserRole(r, await endUserHolders(r.roleID))),
+    )
+    await ensureUsers(roles.flatMap(r => r.userIDs))
+    endUserRolesByVersion.value[id] = roles
+    return roles
+  }
+
+  const putEndUserRole = (project, role) => {
+    const id = String(project.projectID)
+    const list = endUserRolesByVersion.value[id] || []
+    const at = list.findIndex(r => r.roleID === role.roleID)
+    endUserRolesByVersion.value[id] =
+      at < 0 ? [...list, role] : list.map((r, i) => (i === at ? role : r))
+    return role
+  }
+
+  async function createEndUserRole(project, { name, description }) {
+    const raw = await $SystemAPI.roleCreate(
+      newEndUserRolePayload({ projectID: project.projectID, name, description }),
+    )
+    return putEndUserRole(project, toEndUserRole(raw))
+  }
+
+  async function updateEndUserRole(project, role, { name, description }) {
+    const raw = await $SystemAPI.roleUpdate(updatedEndUserRolePayload(role, { name, description }))
+    return putEndUserRole(project, toEndUserRole(raw, role.userIDs))
+  }
+
+  async function deleteEndUserRole(project, role) {
+    await $SystemAPI.roleDelete({ roleID: role.roleID })
+    const id = String(project.projectID)
+    endUserRolesByVersion.value[id] = (endUserRolesByVersion.value[id] || []).filter(
+      r => r.roleID !== role.roleID,
+    )
+  }
+
+  // Gives `userID` the role (`held`) or takes it away, then reads the role's
+  // holders back so the card shows what the server holds. Every holder change
+  // goes through here.
+  async function setEndUserHolder(project, role, userID, held) {
+    const call = held ? 'roleMemberAdd' : 'roleMemberRemove'
+    await $SystemAPI[call]({ roleID: role.roleID, userID })
+    const userIDs = await endUserHolders(role.roleID)
+    await ensureUsers(userIDs)
+    return putEndUserRole(project, { ...role, userIDs })
+  }
+
   async function listRevisions(projectId) {
     const { set = [] } = await $SystemAPI.projectListRevisions({ projectID: projectId })
     const chain = set.map(absorb)
@@ -327,6 +394,7 @@ export const useConsoleStore = defineStore('project-console', () => {
     userById,
     membersFor,
     rolesFor,
+    endUserRolesFor,
     scopedProjects,
     scopeCounts,
     orgMembers,
@@ -346,6 +414,11 @@ export const useConsoleStore = defineStore('project-console', () => {
     removeMember,
     updateRole,
     resetRole,
+    loadEndUserRoles,
+    createEndUserRole,
+    updateEndUserRole,
+    deleteEndUserRole,
+    setEndUserHolder,
     setScope,
   }
 })

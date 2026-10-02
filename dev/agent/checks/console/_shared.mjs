@@ -38,9 +38,10 @@ export const deleteAfter = projectID => made.push(String(projectID))
 
 // A project delete marks the project and its namespace deleted, which takes
 // the namespace's modules, pages and charts with it. The project's chatbots,
-// agents, knowledge bases, TAQs, workflows and workflow triggers are rows of
-// their own, so they go first, dependants before what they use. TAQ, workflow
-// and trigger lists leave disabled ones (and sub-workflows) out unless asked.
+// agents, knowledge bases, TAQs, workflows, workflow triggers and end-user
+// roles are rows of their own, so they go first, dependants before what they
+// use. TAQ, workflow and trigger lists leave disabled ones (and sub-workflows)
+// out unless asked, and the role list archived ones.
 const LEFTOVERS = [
   ['/system/chatbots/', 'chatbotID'],
   ['/system/agents/', 'agentID'],
@@ -48,6 +49,7 @@ const LEFTOVERS = [
   ['/automation/ng-automation/', 'automationID', '&disabled=1'],
   ['/automation/triggers/', 'triggerID', '&disabled=1'],
   ['/automation/workflows/', 'workflowID', '&disabled=1&subWorkflow=1'],
+  ['/system/roles/', 'roleID', '&archived=1'],
 ]
 
 const leftovers = projectID =>
@@ -73,7 +75,7 @@ after('delete the throwaway project', () => {
     deleteProject(id)
     const left = leftovers(id)
     check(
-      `project ${id} and its chatbots, agents, knowledge bases, TAQs and workflows deleted`,
+      `project ${id} and its chatbots, agents, knowledge bases, TAQs, workflows and roles deleted`,
       !!api('GET', `/system/projects/${id}`).deletedAt && !left.length,
       left.join(' '),
     )

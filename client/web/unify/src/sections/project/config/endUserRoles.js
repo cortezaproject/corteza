@@ -1,0 +1,73 @@
+// Build › End-user roles: a project version's own system roles (roles with
+// its projectID) and the people who hold each. The server mints a project
+// role's handle, so a new role is sent with a name and description only.
+
+export const endUserRoleName = role => String(role?.name || role?.handle || '').trim()
+
+const created = role => new Date(role?.createdAt || 0).getTime() || 0
+
+// In the order they were made, so a new role lands last.
+export const sortEndUserRoles = roles =>
+  [...(roles || [])].sort(
+    (a, b) => created(a) - created(b) || String(a.roleID).localeCompare(String(b.roleID)),
+  )
+
+export const toEndUserRole = (raw, userIDs = []) => ({
+  roleID: String(raw.roleID),
+  name: endUserRoleName(raw),
+  handle: raw.handle || '',
+  description: String(raw.meta?.description || '').trim(),
+  meta: raw.meta || {},
+  labels: raw.labels,
+  updatedAt: raw.updatedAt,
+  canUpdate: !!raw.canUpdateRole,
+  canDelete: !!raw.canDeleteRole,
+  canManageMembers: !!raw.canManageMembersOnRole,
+  userIDs: (userIDs || []).map(String),
+})
+
+export const endUserRoleNameTaken = (name, roles = [], exceptID = '') => {
+  const want = String(name || '')
+    .trim()
+    .toLowerCase()
+  return (roles || []).some(
+    r => String(r.roleID) !== String(exceptID) && endUserRoleName(r).toLowerCase() === want,
+  )
+}
+
+// The first n whose `nameOf(n)` no role of the version holds.
+export const nextEndUserRoleNumber = (roles, nameOf) => {
+  let n = 1
+  while (endUserRoleNameTaken(nameOf(n), roles)) n++
+  return n
+}
+
+export const newEndUserRolePayload = ({ projectID, name, description = '' }) => ({
+  projectID: String(projectID),
+  name: String(name).trim(),
+  meta: { description: String(description).trim() },
+})
+
+// An existing role with a new name and description; the rest of its meta,
+// its handle and labels are sent back as they are.
+export const updatedEndUserRolePayload = (role, { name, description = '' }) => ({
+  roleID: role.roleID,
+  name: String(name).trim(),
+  handle: role.handle,
+  meta: { ...(role.meta || {}), description: String(description).trim() },
+  labels: role.labels,
+  updatedAt: role.updatedAt,
+})
+
+// The footer line's message key and values for these holder names.
+export const heldBy = names => {
+  const [a, b] = names || []
+  const n = (names || []).length
+  if (!n) return { key: 'nobody', values: {} }
+  if (n === 1) return { key: 'heldByOne', values: { a } }
+  if (n === 2) return { key: 'heldByTwo', values: { a, b } }
+  return { key: 'heldByMore', values: { a, b, count: n - 2 } }
+}
+
+// People holding at least one of the roles.
+export const holderCount = roles => new Set((roles || []).flatMap(r => r.userIDs || [])).size

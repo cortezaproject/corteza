@@ -2679,6 +2679,49 @@ console:
       journey: Journey
       handoff: Handoff
       reach: Reach
+  # Build › End-user roles: the project's own access roles and who holds each.
+  endUserRoles:
+    new: New role
+    newName: Role {n}
+    count: 'No roles | 1 role | {count} roles'
+    peopleCount: 'nobody holds one | 1 person holds one | {count} people hold one'
+    kind: End-user role
+    members: '0 members | 1 member | {count} members'
+    noDescription: No description yet.
+    nobody: Nobody holds this role yet
+    nobodyLong: Nobody holds this role yet.
+    heldByOne: 'Held by {a}'
+    heldByTwo: 'Held by {a} and {b}'
+    heldByMore: 'Held by {a}, {b} and {count} more'
+    show: Show who holds it
+    hide: Hide who holds it
+    holders: People who hold {role}
+    search: Search people to add…
+    remove: Remove {name} from {role}
+    edit: Edit role
+    delete: Delete role
+    empty: This version has no end-user roles yet.
+    loadFailed: The end-user roles of this project version could not be loaded
+    createFailed: The role could not be created
+    saveFailed: The role could not be saved
+    deleteFailed: The role could not be deleted
+    addFailed: The person could not be added to the role
+    removeFailed: The person could not be removed from the role
+    deleteHeader: Delete role
+    deleteConfirm: 'Delete the role “{name}” from this version? A deleted role can be restored from Global Admin › Roles.'
+    dialog:
+      newTitle: New end-user role
+      editTitle: Edit end-user role
+      name: Name
+      description: Description
+      descriptionHint: Who holds this role and what they use the application for.
+      create: Create role
+      save: Save
+      cancel: Cancel
+    columns:
+      role: Role
+      members: Members
+      holders: Held by
   automations:
     new: New automation
     count: 'No automations | 1 automation | {count} automations'

@@ -18,6 +18,7 @@ const SECTIONS = [
   ['build/agents', 'ag-register'],
   ['build/chatbots', 'cb-register'],
   ['build/pages', 'pg-empty'],
+  ['build/roles', 'eur-grid'],
 ]
 
 let projectID
