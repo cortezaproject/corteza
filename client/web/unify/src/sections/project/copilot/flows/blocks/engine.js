@@ -21,6 +21,12 @@ import { DEPS } from './deps'
 //   kind, key            the block kind and the flow number
 //   module               'pick' (a module of the namespace, picked on the
 //                        details step), 'page' (the record page's own) or none
+//   moduleFits(m)        whether a module can be picked; the others are
+//                        offered disabled, with `moduleWhy` saying why
+//   prefers(m, pageModule) the module picked until one is chosen, when one
+//                        fits
+//   load(ctx)            what else the flow reads when it opens (agents,
+//                        chatbots, charts, automations), kept as `live`
 //   recordPageOnly       whether the block only works on a record page
 //   intents              [{ key, tag, seeds }] what it can be for; the ticked
 //                        ones' `seeds` are the answers they start from
@@ -38,8 +44,8 @@ import { DEPS } from './deps'
 //   cellTitle(r)         what the preview names it when it has no title
 //
 // `r` is the draft resolved: { spec, t, draft, page, recordPage, pageModule,
-// module, modules, pages, a (the answers, defaults applied), deps, title,
-// options, problems, issues, blocked, top }.
+// module, modules, pages, live, a (the answers, defaults applied), deps,
+// title, options, problems, issues, blocked, top }.
 
 export const BASE = 'project.console.copilot.blocks'
 
@@ -61,27 +67,56 @@ export const namespaceOf = project => String(project?.config?.namespaceID || '')
 
 // --- live data ---------------------------------------------------------------------
 
+// A field as the flows read it; `target` is the module a Record field points
+// at, `dateOnly` whether a DateTime field holds a date without a time.
+const fieldFacts = f => ({
+  name: String(f.name),
+  label: String(f.label || f.name),
+  kind: String(f.kind || ''),
+  ...(f.kind === 'Record'
+    ? { target: isID(f.options?.moduleID) ? String(f.options.moduleID) : '' }
+    : {}),
+  ...(f.kind === 'DateTime' ? { dateOnly: !!f.options?.onlyDate } : {}),
+})
+
 // A module as the flows read it: its name, whether its records keep revisions,
 // and its own fields.
 export const moduleFacts = m => ({
   moduleID: String(m.moduleID),
   name: String(m.name || m.handle || m.moduleID),
   revisions: !!m.config?.recordRevisions?.enabled,
-  fields: (m.fields || [])
-    .filter(f => !f.isSystem)
-    .map(f => ({
-      name: String(f.name),
-      label: String(f.label || f.name),
-      kind: String(f.kind || ''),
-    })),
+  fields: (m.fields || []).filter(f => !f.isSystem).map(fieldFacts),
 })
 
+// A chart as the flows read it: its name and the module its first report reads.
+export const chartFacts = c => {
+  const moduleID = c.config?.reports?.[0]?.moduleID
+  return {
+    chartID: String(c.chartID),
+    name: String(c.name || c.handle || c.chartID),
+    moduleID: isID(moduleID) ? String(moduleID) : '',
+  }
+}
+
+// The RecordList blocks a page holds, with the module each lists.
+const listBlocks = page =>
+  (page.blocks || [])
+    .filter(b => b.kind === 'RecordList' && isID(b.blockID))
+    .map(b => ({
+      blockID: String(b.blockID),
+      title: String(b.title || ''),
+      moduleID: isID(b.options?.moduleID) ? String(b.options.moduleID) : '',
+    }))
+
 // The draft as it opens on `page`: what its primary layout places, the
-// blocks it holds, the namespace's modules and pages, and the answers given
-// earlier for the same page. A block an earlier apply added but did not get
-// to place is remembered, so applying again places it instead of adding
-// another.
-export const seedDraft = ({ page, layouts = [], modules = [], pages = [] }, previous) => {
+// blocks it holds, the namespace's modules and pages, what else the kind
+// reads (`live`), and the answers given earlier for the same page. A block an
+// earlier apply added but did not get to place is remembered, so applying
+// again places it instead of adding another.
+export const seedDraft = (
+  { page, layouts = [], modules = [], pages = [], live = {} },
+  previous,
+) => {
   const layout = primaryLayout(layouts, page.pageID)
   const same = !!previous && String(previous.pageID) === String(page.pageID)
   const ids = (page.blocks || []).map(b => String(b.blockID))
@@ -95,9 +130,11 @@ export const seedDraft = ({ page, layouts = [], modules = [], pages = [] }, prev
     page: pageFacts(page),
     layout: layout ? { pageLayoutID: String(layout.pageLayoutID), handle: layout.handle } : null,
     placed: placedBlocks(page, layout),
+    lists: listBlocks(page),
     seen: ids,
     modules: sortModules(modules).map(moduleFacts),
     pages: sortPages(pages).map(pageFacts),
+    live,
     answers: same ? { ...(previous.answers || {}) } : {},
     made: unplaced ? { blockID: pending } : {},
   }
@@ -122,9 +159,16 @@ export const resolve = (draft, spec, t) => {
   const recordPage = isID(page.moduleID)
   const pageModule = recordPage ? modules.find(m => m.moduleID === page.moduleID) || null : null
   const lead = page.lead ? modules.find(m => m.moduleID === page.lead) : null
+  const fits = m => !!m && (!spec.moduleFits || spec.moduleFits(m))
+  const pickable = modules.filter(fits)
+  const preferred = spec.prefers ? pickable.find(m => spec.prefers(m, pageModule)) : null
   const module =
     spec.module === 'pick'
-      ? modules.find(m => m.moduleID === ans.moduleID) || pageModule || lead || modules[0] || null
+      ? pickable.find(m => m.moduleID === ans.moduleID) ||
+        preferred ||
+        [pageModule, lead].find(fits) ||
+        pickable[0] ||
+        null
       : pageModule
   const keys = spec.intents.map(i => i.key)
   const intents = Array.isArray(ans.intents)
@@ -141,6 +185,7 @@ export const resolve = (draft, spec, t) => {
     module,
     modules,
     pages: draft.pages || [],
+    live: draft.live || {},
   }
   const switches = spec.switches || []
   const seeds = Object.assign(
@@ -371,13 +416,22 @@ const sizeFields = r => {
   ]
 }
 
-// The module picker of a block that reads a module of its own choosing.
+// The module picker of a block that reads a module of its own choosing; a
+// module the kind cannot read is offered disabled, saying why.
 export const moduleField = r => ({
   key: 'moduleID',
   type: 'select',
   label: r.t(kindKey(r.spec, 'fields.moduleID.label')),
   value: r.module?.moduleID || '',
-  options: r.modules.map(m => ({ value: m.moduleID, label: m.name })),
+  options: r.modules.map(m =>
+    !r.spec.moduleFits || r.spec.moduleFits(m)
+      ? { value: m.moduleID, label: m.name }
+      : {
+          value: m.moduleID,
+          label: r.t(kindKey(r.spec, 'moduleWhy'), { module: m.name }),
+          disabled: true,
+        },
+  ),
   placeholder: r.t(`${BASE}.fields.noModules`),
   hint: r.t(kindKey(r.spec, 'fields.moduleID.hint')),
   error: r.module ? '' : r.t(`${D}.modules.gate`),
@@ -686,6 +740,11 @@ export const rebaseDraft = (draft, result) => {
       const m = moduleFacts(v)
       next.modules = (next.modules || []).map(x => (x.moduleID === m.moduleID ? m : x))
     }
+    if (s.type === 'chart' && isID(v.chartID)) {
+      const c = chartFacts(v)
+      const charts = (next.live?.charts || []).filter(x => x.chartID !== c.chartID)
+      next.live = { ...(next.live || {}), charts: [...charts, c] }
+    }
   }
   return next
 }
@@ -719,16 +778,18 @@ export const blockFlow = spec => ({
   available: ({ project, editable }) => !!editable && isID(namespaceOf(project)),
 
   // Opens on `pageID`, the page picked in the Page builder.
-  async seed({ project, composeAPI, pageID }, previous) {
+  async seed(ctx, previous) {
+    const { project, composeAPI, pageID } = ctx
     const namespaceID = namespaceOf(project)
     const id = String(pageID || previous?.pageID || '')
-    const [page, layouts, modules, pages] = await Promise.all([
+    const [page, layouts, modules, pages, live] = await Promise.all([
       composeAPI.pageRead({ namespaceID, pageID: id }),
       composeAPI.pageLayoutList({ namespaceID, pageID: id }).then(res => res?.set || []),
       composeAPI.moduleList({ namespaceID, limit: 1000 }).then(res => res?.set || []),
       composeAPI.pageList({ namespaceID, limit: 1000 }).then(res => res?.set || []),
+      spec.load ? spec.load({ ...ctx, namespaceID }) : {},
     ])
-    return seedDraft({ page, layouts, modules, pages }, previous)
+    return seedDraft({ page, layouts, modules, pages, live }, previous)
   },
 
   build: buildStep(spec),

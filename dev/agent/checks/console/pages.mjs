@@ -621,7 +621,7 @@ drive('a tree row opens that page in the builder; back and forward follow', asyn
       (await count(page, tid('pgb-block-SocialFeed'))) === 0,
   )
   check(
-    'on a draft, the seven kinds with a co-pilot are buttons, the rest are not',
+    'on a draft, every kind with a co-pilot is a button, File, RecordOrganizer and Tabs are not',
     JSON.stringify(
       await page.raw.evaluate(() =>
         [...document.querySelectorAll('[data-test-id="pgb-palette"] button')].map(b =>
@@ -630,9 +630,23 @@ drive('a tree row opens that page in the builder; back and forward follow', asyn
       ),
     ) ===
       JSON.stringify(
-        ['Content', 'IFrame', 'Metric', 'Progress', 'Record', 'RecordList', 'RecordRevisions'].map(
-          k => `pgb-block-${k}`,
-        ),
+        [
+          'AgentChat',
+          'Automation',
+          'Calendar',
+          'Chart',
+          'ChatbotInbox',
+          'Comment',
+          'Content',
+          'Geometry',
+          'IFrame',
+          'Metric',
+          'Navigation',
+          'Progress',
+          'Record',
+          'RecordList',
+          'RecordRevisions',
+        ].map(k => `pgb-block-${k}`),
       ),
   )
   const link = async id => [
@@ -739,7 +753,10 @@ drive(
       'Assessment Details hangs under Assessment',
       (await page.raw.locator(rowOf(detail)).getAttribute('data-parent')) === list,
     )
-    check('module tag, worded as Compose words it', (await rowTag(page.raw.locator(rowOf(detail)))) === 'Assessment · Record page')
+    check(
+      'module tag, worded as Compose words it',
+      (await rowTag(page.raw.locator(rowOf(detail)))) === 'Assessment · Record page',
+    )
     check('no grips: pages are not dragged here', (await count(page, '.page-grip')) === 0)
     const ids = await page.raw.evaluate(() =>
       [...document.querySelectorAll('[data-test-id="page-tree-node"]')].map(e => e.dataset.key),

@@ -1,4 +1,4 @@
-import { pageFacts, recordPagePayload, titles } from '../pages'
+import { chartPayload, pageFacts, recordPagePayload, titles } from '../pages'
 
 // What a page block can depend on, by key: how the dependency step reads it
 // (`check`) and, for one the co-pilot can set up with the block, the apply
@@ -9,26 +9,161 @@ const D = 'project.console.copilot.blocks.deps'
 
 const staged = (r, key) => r.a.stage?.[key] !== false
 
+const kindDep = (r, key) => `project.console.copilot.blocks.kinds.${r.spec.kind}.deps.${key}`
+
 // Common to every check row: the kind's label and reason for the dependency.
 const row = (r, key, rest) => {
-  const K = `project.console.copilot.blocks.kinds.${r.spec.kind}.deps.${key}`
+  const K = kindDep(r, key)
   return { key, label: r.t(`${K}.label`), why: r.t(`${K}.why`), blocks: false, ...rest }
 }
+
+// A dependency on things of the project the block picks one of and never
+// makes: there when at least one can be picked, else it holds the flow with
+// a pointer to the section that makes them.
+const picked = (key, list, count) => ({
+  check: (r, t) => {
+    const K = kindDep(r, key)
+    const all = list(r)
+    const n = count(all)
+    return row(r, key, {
+      ok: n > 0,
+      blocks: true,
+      value: n
+        ? t(`${K}.some`, { count: n }, n)
+        : all.length
+          ? t(`${K}.noneReady`, { count: all.length }, all.length)
+          : t(`${K}.none`),
+      where: t(`${K}.where`),
+      gate: t(`${K}.gate`),
+    })
+  },
+})
 
 export const DEPS = {
   // A module of the namespace to read from, picked on the details step.
   // Blocks are never given a module that does not exist yet.
+  // A kind with `moduleFits` needs a module it can read: one with the right
+  // kind of field.
   modules: {
-    check: (r, t) =>
-      row(r, 'modules', {
+    check: (r, t) => {
+      const unfit = !r.module && !!r.spec.moduleFits && r.modules.length > 0
+      const K = kindDep(r, 'modules')
+      return row(r, 'modules', {
         ok: !!r.module,
         blocks: true,
         value: r.module
           ? t(`${D}.modules.picked`, { module: r.module.name })
-          : t(`${D}.modules.none`),
+          : unfit
+            ? t(`${K}.none`)
+            : t(`${D}.modules.none`),
         where: t(`${D}.modules.where`),
-        gate: t(`${D}.modules.gate`),
-      }),
+        gate: unfit ? t(`${K}.gate`) : t(`${D}.modules.gate`),
+      })
+    },
+  },
+
+  // Agents of the project that can answer: switched on, with a provider and
+  // a model.
+  agents: picked(
+    'agents',
+    r => r.live.agents || [],
+    all => all.filter(a => !a.missing.length).length,
+  ),
+
+  // TAQs of the project a button can run: switched on, with a manual trigger.
+  automations: picked(
+    'automations',
+    r => r.live.targets || [],
+    all => all.filter(x => x.enabled).length,
+  ),
+
+  // Chatbots of the project; a switched-off one can be picked, its inbox
+  // stays empty until it is switched on.
+  chatbots: picked(
+    'chatbots',
+    r => r.live.chatbots || [],
+    all => all.length,
+  ),
+
+  // The pages a navigation bar can link to: every page that is not a record
+  // page. It needs two, so there is somewhere to go.
+  pages: {
+    check: (r, t) => {
+      const K = kindDep(r, 'pages')
+      const n = r.pages.filter(p => !p.moduleID).length
+      return row(r, 'pages', {
+        ok: n >= 2,
+        blocks: true,
+        value: t(`${K}.count`, { count: n }, n),
+        where: t(`${K}.where`),
+        gate: t(`${K}.gate`),
+      })
+    },
+  },
+
+  // A chart of the namespace to show; picking "a new one" sets one up with
+  // the block, counting a module's records by one of its Select fields.
+  chart: {
+    check: (r, t) => {
+      const K = kindDep(r, 'chart')
+      const charts = r.live.charts || []
+      const chosen = charts.find(c => c.chartID === r.a.chartID)
+      if (chosen)
+        return row(r, 'chart', { ok: true, value: t(`${K}.picked`, { name: chosen.name }) })
+      if (r.a.chartID === NEW_CHART && chartSelect(r)) {
+        const on = staged(r, 'chart')
+        return row(r, 'chart', {
+          ok: false,
+          canCreate: true,
+          staged: on,
+          blocks: !on,
+          value: t(`${K}.missing`, { name: newChartName(r) }),
+          made: t(`${K}.made`, { name: newChartName(r) }),
+          where: t(`${K}.where`),
+          gate: t(`${K}.gateOff`),
+        })
+      }
+      return row(r, 'chart', {
+        ok: false,
+        blocks: true,
+        value: t(`${K}.none`),
+        where: t(`${K}.where`),
+        gate: t(`${K}.gate`),
+      })
+    },
+    steps: (r, { t, composeAPI, namespaceID }) => {
+      const dep = r.deps.find(d => d.key === 'chart')
+      if (!dep || dep.ok || !dep.staged) return []
+      const name = newChartName(r)
+      const field = chartSelect(r)
+      return [
+        {
+          type: 'chart',
+          key: 'chart',
+          label: t(`${kindDep(r, 'chart')}.apply`, { name }),
+          run: async () => {
+            const { set = [] } = (await composeAPI.chartList({ namespaceID, limit: 1000 })) || {}
+            const there = (set || []).find(
+              c =>
+                String(c.name || '')
+                  .trim()
+                  .toLowerCase() === name.trim().toLowerCase(),
+            )
+            if (there) return there
+            return composeAPI.chartCreate(
+              chartPayload({
+                namespaceID,
+                module: {
+                  moduleID: r.module.moduleID,
+                  select: { name: field.name, label: field.label },
+                },
+                name,
+              }),
+            )
+          },
+        },
+      ]
+    },
   },
 
   // The module set on the page the block goes on: only a record page has one,
@@ -143,3 +278,20 @@ export const revisionsOnPayload = module => ({
     recordRevisions: { ...(module.config?.recordRevisions || {}), enabled: true },
   },
 })
+
+// The chart choice that sets a new chart up with the block.
+export const NEW_CHART = 'new'
+
+// The Select field a new chart counts by: the one picked while it is a field
+// of the module picked, else the module's first.
+export const chartSelect = r => {
+  const selects = (r.module?.fields || []).filter(f => f.kind === 'Select')
+  return selects.find(f => f.name === r.a.selectField) || selects[0] || null
+}
+
+// A new chart's name: the module, counted by its Select field.
+export const newChartName = r =>
+  r.t('project.console.copilot.blocks.kinds.Chart.newName', {
+    module: r.module?.name || '',
+    field: chartSelect(r)?.label || '',
+  })

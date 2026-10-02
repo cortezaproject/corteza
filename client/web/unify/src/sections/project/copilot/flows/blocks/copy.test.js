@@ -40,13 +40,68 @@ const student = (revisions = false) => ({
     { name: 'Name', label: 'Name', kind: 'String' },
     { name: 'Score', label: 'Score', kind: 'Number' },
     { name: 'Site', label: 'Site', kind: 'Url' },
+    { name: 'Starts', label: 'Starts', kind: 'DateTime' },
+    { name: 'Where', label: 'Where', kind: 'Geometry' },
+    { name: 'Status', label: 'Status', kind: 'Select' },
   ],
 })
 const course = {
   moduleID: '202',
   name: 'Course',
   createdAt: '2026-01-02T00:00:00Z',
-  fields: [{ name: 'Title', label: 'Title', kind: 'String' }],
+  fields: [
+    { name: 'Title', label: 'Title', kind: 'String' },
+    { name: 'Student', label: 'Student', kind: 'Record', options: { moduleID: '101' } },
+    { name: 'Files', label: 'Files', kind: 'File' },
+  ],
+}
+const counter = {
+  moduleID: '303',
+  name: 'Counter',
+  createdAt: '2026-01-03T00:00:00Z',
+  fields: [{ name: 'N', label: 'N', kind: 'Number' }],
+}
+
+// What the second batch reads besides modules and pages: some of it ready,
+// some of it not, so both kinds of choice are drawn.
+const live = {
+  agents: [
+    { agentID: '1', name: 'Helper', missing: [] },
+    { agentID: '2', name: 'Sleepy', missing: ['inactive'] },
+    { agentID: '3', name: 'Bare', missing: ['provider', 'model'] },
+  ],
+  targets: [
+    {
+      value: '41:m',
+      automationID: '41',
+      triggerHandle: 'm',
+      resourceType: 'compose',
+      name: 'Close',
+      enabled: true,
+    },
+    {
+      value: '42:m',
+      automationID: '42',
+      triggerHandle: 'm',
+      resourceType: 'compose',
+      name: 'Void',
+      enabled: false,
+    },
+  ],
+  charts: [{ chartID: '77', name: 'Students by status', moduleID: '101' }],
+  chatbots: [
+    { chatbotID: '61', name: 'Front desk', enabled: true },
+    { chatbotID: '62', name: 'Night', enabled: false },
+  ],
+  projectName: 'School',
+}
+// Nothing the second batch can pick: what is there cannot be used.
+const unready = {
+  agents: [live.agents[1]],
+  targets: [live.targets[1]],
+  charts: [],
+  chatbots: [],
+  projectName: '',
 }
 const base = { namespaceID: NS, selfID: '0', moduleID: '0', visible: true }
 const listPage = {
@@ -56,19 +111,62 @@ const listPage = {
   blocks: [{ blockID: '11', kind: 'RecordList', title: 'All', options: { moduleID: '101' } }],
 }
 const recordPage = { ...base, pageID: '600', title: 'Student Details', moduleID: '101', blocks: [] }
+const childPage = { ...base, pageID: '650', selfID: '500', title: 'Timetable', blocks: [] }
 const layout = p => [
   { pageLayoutID: `9${p.pageID}`, pageID: p.pageID, handle: 'primary', blocks: [] },
 ]
 
 const situations = {
-  'a list page': { page: listPage, modules: [student(), course], answers: {} },
-  'a record page': { page: recordPage, modules: [student(), course], answers: {} },
+  'a list page': { page: listPage, modules: [student(), course, counter], answers: {}, live },
+  'a record page': { page: recordPage, modules: [student(), course, counter], answers: {}, live },
   'no modules at all': { page: listPage, modules: [], answers: {} },
+  'nothing ready to pick': {
+    page: listPage,
+    modules: [counter],
+    answers: { stage: { chart: false } },
+    live: unready,
+  },
+  'a new chart, set up with it': {
+    page: listPage,
+    modules: [student(), course],
+    answers: { chartID: 'new' },
+    live: { ...live, charts: [] },
+  },
   'every switch on': {
     page: recordPage,
     modules: [student(), course],
+    live,
     answers: {
-      intents: ['explain', 'fromRecord', 'total', 'threshold', 'readOnly', 'register', 'who'],
+      intents: [
+        'explain',
+        'fromRecord',
+        'total',
+        'threshold',
+        'readOnly',
+        'register',
+        'who',
+        'draft',
+        'destructive',
+        'load',
+        'drill',
+        'review',
+        'decision',
+        'coverage',
+        'group',
+        'external',
+      ],
+      danger: true,
+      sealed: true,
+      livefilter: true,
+      attach: true,
+      newest: true,
+      marker: true,
+      polygon: true,
+      dropdown: true,
+      items: 'picked',
+      pageIDs: ['500'],
+      linkUrl: 'https://example.org',
+      titleField: 'Name',
       fromfield: true,
       importexport: true,
       compare: true,
@@ -84,7 +182,17 @@ const situations = {
   'answers that do not work': {
     page: recordPage,
     modules: [student(true), course],
+    live,
     answers: {
+      agentID: '2',
+      target: '42:m',
+      chatbotID: 'gone',
+      marker: false,
+      polygon: false,
+      attach: true,
+      items: 'picked',
+      intents: ['external'],
+      linkUrl: 'nope',
       moduleID: '202',
       op: 'sum',
       label: '',
@@ -107,7 +215,8 @@ describe('the block flows read every word from the English bundle', () => {
             page: s.page,
             layouts: layout(s.page),
             modules: s.modules,
-            pages: [listPage, recordPage],
+            pages: [listPage, recordPage, childPage],
+            live: s.live || {},
           }),
           answers: s.answers,
         }

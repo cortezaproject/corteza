@@ -133,15 +133,23 @@ const fakeAPI = ({ p, layout, pages = [], modules = [] }) => {
 describe('the block flows', () => {
   it('registers one flow per spec, numbered as the design numbers them', () => {
     expect(BLOCK_FLOWS.map(f => [f.key, f.blockKind])).toEqual([
+      ['6.3', 'AgentChat'],
+      ['6.4', 'Automation'],
+      ['6.5', 'Calendar'],
+      ['6.6', 'Chart'],
+      ['6.7', 'ChatbotInbox'],
+      ['6.8', 'Comment'],
       ['6.9', 'Content'],
+      ['6.11', 'Geometry'],
       ['6.12', 'IFrame'],
       ['6.13', 'Metric'],
+      ['6.14', 'Navigation'],
       ['6.15', 'Progress'],
       ['6.16', 'Record'],
       ['6.17', 'RecordList'],
       ['6.19', 'RecordRevisions'],
     ])
-    expect(blockFlowFor('Chart')).toBe(null)
+    expect(blockFlowFor('Tabs')).toBe(null)
     expect(blockFlowFor('Metric').key).toBe('6.13')
     for (const f of BLOCK_FLOWS) {
       expect(f.stage).toBe('build')

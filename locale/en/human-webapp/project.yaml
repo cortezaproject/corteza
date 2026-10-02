@@ -1630,18 +1630,18 @@ console:
         needs:
           title: Why a dependency check comes second
           plain: This is where blocks silently fail. A block can save cleanly and render an empty panel because the thing it points at does not exist. Nobody finds out until someone opens the page.
-          plainExtra: What the co-pilot can set up — a record page for a list's rows, revisions on a module — it sets up with the block. Anything else has to exist first, and you are told where.
-          technical: Each reference — the module, the page's own module, a record page for the module — is read from the project before any option is written. What is set up with the block is written first, in the same apply, so the block never lands pointing at something missing.
+          plainExtra: What the co-pilot can set up — a record page for a list's rows, revisions on a module, a chart counted by a Select field — it sets up with the block. Anything else has to exist first, and you are told where.
+          technical: Each reference — a module and the fields it needs, the page's own module, a record page, an agent, a chatbot, a chart, an automation with a manual trigger — is read from the project before any option is written. What is set up with the block is written first, in the same apply, so the block never lands pointing at something missing.
         details:
           title: Why required is not the same as working
           plain: The platform's own required check is a presence check. A metric over nothing and an address that is not an address both pass it, and both render broken.
           plainExtra: So the co-pilot fills the options that make the block do something, and holds you on this step until they would.
-          technical: "Required options are written first, then the rules the platform does not check: an operation other than a count names a number field, a progress bar's values are objects with a default rather than bare numbers, an embedded page's address is a full http or https address. The result is checked with {'@'}Human's own block class before it can be added."
+          technical: "Required options are written first, then the rules the platform does not check: a field an option names is a field of the module, of a kind that can do the job; a calendar's or a map's module sits inside its feed; an operation other than a count names a number field; a progress bar's values are objects with a default rather than bare numbers; an address is a full http or https address. The result is checked with {'@'}Human's own block class before it can be added."
         behaviour:
           title: Why display settings are a separate decision
           plain: These are the switches that decide whether the block is usable rather than whether it renders. Whether rows open, whether export is available, whether anyone can create a record — each one is a permission decision wearing a display setting's clothes.
           plainExtra: They are the settings most often left at their defaults and most often regretted.
-          technical: Each switch maps to one of the block's own options — hideAddButton, allowExport, enableRecordPageNavigation, showRefresh, inlineRecordEditEnabled and the like. They do not affect whether the block saves, only what it permits once placed.
+          technical: Each switch maps to one of the block's own options — hideAddButton, allowExport, enableRecordPageNavigation, inlineRecordEditEnabled, autoResume, drillDown, hidePrevNext and the like. They do not affect whether the block saves, only what it permits once placed.
         review:
           title: What adding does
           plain: The block is added to this page at the footprint shown, with the options set here. Anything listed as set up with it is done first.
@@ -1947,6 +1947,417 @@ console:
               note: Off means people press a button before anything shows.
           summaryAll: Changes to every field of {module}
           summarySome: Changes to {fields} of {module}
+        AgentChat:
+          says: A chat panel on the screen where someone asks a question and gets an answer back.
+          purpose: A chat window inside the application, answered by one of your agents.
+          intents:
+            onScreen:
+              label: Answer questions about the record on screen
+              note: The agent is told which page and record it is opened on, and explains what the person is looking at.
+            lookUp:
+              label: Look things up across modules
+              note: The agent finds what the person would otherwise search for by hand — as far as its own access reaches.
+            draft:
+              label: Draft something for the person to accept
+              note: The agent proposes and a person confirms. Whether it may change anything is decided by its tools in Build › Agents.
+          deps:
+            agents:
+              label: An agent to answer
+              why: The panel talks to an agent of this project. It never makes one — an agent that is switched off, or has no model to run on, leaves the panel unable to answer.
+              some: 'One of your agents can answer | {count} of your agents can answer'
+              noneReady: 'Your agent cannot answer yet | None of your {count} agents can answer yet'
+              none: There are no agents in this project version yet
+              where: Build › Agents
+              gate: Make an agent in Build › Agents and switch it on first — this block cannot make one.
+          fields:
+            agentID:
+              label: Agent
+              placeholder: Pick an agent
+              hint: The agent the panel talks to. Agents that cannot answer yet are listed, but cannot be picked.
+            title:
+              label: Panel title
+              placeholder: What the panel is called
+              hint: Shown above the chat.
+          defaultTitle: '{agent} assistant'
+          unready: '{agent} — {why}'
+          missing:
+            inactive: switched off
+            provider: no AI provider to run on
+            model: no model chosen
+          switches:
+            resume:
+              label: Resume the last conversation
+              note: People pick up where they left off instead of starting again each time they open the page.
+          problems:
+            agent: Pick the agent that answers in the panel.
+          summary: Answered by {agent}
+        Automation:
+          says: The one or two actions this screen is really for — approve it, send it, close it.
+          purpose: A button on the page that runs one of your automations when someone presses it.
+          intents:
+            advance:
+              label: Move a record to its next state
+              note: Mark as paid, approve, close — the ordinary case.
+            send:
+              label: Send something out
+              note: A reminder, a notification, a document.
+            destructive:
+              label: Do the destructive thing deliberately
+              note: Void, delete, reverse — the button is drawn in the warning colour so it is not pressed out of habit.
+          deps:
+            automations:
+              label: An automation a button can run
+              why: The button runs an automation of this project that has a manual trigger. It never makes one — a button with nothing to run does nothing when pressed.
+              some: 'One automation can be run from a button | {count} automations can be run from a button'
+              noneReady: 'Your automation with a manual trigger is switched off | All {count} automations with a manual trigger are switched off'
+              none: No automation of this project version has a manual trigger
+              where: Build › Automations
+              gate: Give an automation a manual trigger and switch it on in Build › Automations first — this block cannot make one.
+          fields:
+            target:
+              label: What the button runs
+              placeholder: Pick an automation
+              hint: The automations of this project with a manual trigger. One that is switched off would not run, so it cannot be picked.
+            label:
+              label: Button label
+              placeholder: Mark as paid
+              hint: What the button says. Name the action people take, not the automation.
+          disabled: '{name} — switched off'
+          workflows: Workflows do not belong to a project, so they are not offered here — a button that runs one is added in the Compose page builder.
+          switches:
+            danger:
+              label: Mark it as destructive
+              note: Draws the button in the warning colour, so it is not pressed by habit.
+            sealed:
+              label: Keep the buttons to this one
+              note: Buttons that automations offer to pages later are not added to this block on their own.
+          problems:
+            target: Pick the automation the button runs.
+            label: Give the button a label.
+          summary: '“{label}” runs {name}'
+        Calendar:
+          says: Work laid out on dates, so a week can be read at a glance.
+          purpose: A module's records on a month, week or day calendar, placed by a date field of theirs.
+          moduleWhy: '{module} — has no date field'
+          intents:
+            schedule:
+              label: Schedule work that happens somewhere
+              note: Installations, visits, appointments.
+            load:
+              label: See the load across a period
+              note: Where a week is full and where it is empty. It opens on the week.
+            deadlines:
+              label: Show deadlines
+              note: Due dates from a date field. Narrowing it to the record on screen is done in the page builder afterwards.
+          deps:
+            modules:
+              label: A module with a date field
+              why: Each record is placed on the calendar by a date field of its own. The co-pilot never makes a module or a field.
+              none: None of your modules has a date field
+              gate: Add a date field to a module in Build › Data Layer first — the calendar places records by one.
+          fields:
+            moduleID:
+              label: Module
+              hint: Whose records the calendar shows. Modules without a date field cannot be picked.
+            startField:
+              label: Starts on
+              placeholder: Pick a date field
+              hint: The date field that places each record on the calendar.
+            endField:
+              label: Ends on
+              hint: A second date field, for records that last a while. Without one, each record sits on its start alone.
+            titleField:
+              label: Shown as
+              hint: The field each entry is named by. Without one, entries show the record's ID.
+            view:
+              label: Opens on
+              hint: Month reads as a plan, week as a workload.
+              options:
+                month: Month
+                week: Week
+                day: Day
+            title:
+              label: Calendar title
+              placeholder: What the calendar is called
+              hint: Shown above the calendar.
+          none: None
+          defaultTitle: '{module} calendar'
+          switches:
+            prevnext:
+              label: Let people move between periods
+              note: Previous and next buttons. Without them the calendar only ever shows the current period.
+            today:
+              label: Show a Today button
+              note: The quickest way back from wherever someone has moved to.
+          problems:
+            startField: Pick the date field that places each record.
+          summary: '{module} placed by {start} · {view} view · {title}'
+        Chart:
+          says: The shape of things — how many of each, or how it moves over time.
+          purpose: A chart of your application on the page — one already made, or a new one set up with the block.
+          moduleWhy: '{module} — has no Select field to count by'
+          intents:
+            breakdown:
+              label: Break a population down by status
+              note: The composition question — how many of each.
+            trend:
+              label: Show a measure over time
+              note: Trend rather than snapshot. A chart over time is built in the chart builder; pick it here once it exists.
+            drill:
+              label: Open the underlying records
+              note: The chart is the way in, not the answer — a click on a segment lists its records.
+          deps:
+            chart:
+              label: A chart to show
+              why: A chart is made on its own and shown by the block. One that counts a module's records by a Select field can be set up with the block; anything else is built in the chart builder first.
+              picked: '“{name}” — one of your charts'
+              missing: A new chart, “{name}”
+              made: the chart “{name}”
+              where: the Compose chart builder
+              gateOff: Pick one of your charts on the next step, or let the new one be set up with the block.
+              none: There is no chart yet, and none of your modules has a Select field to count by
+              gate: Add a Select field to a module in Build › Data Layer so a chart can count by it, or make a chart in the Compose chart builder first.
+              apply: 'Create the chart “{name}”'
+          fields:
+            chartID:
+              label: Chart
+              placeholder: Pick a chart
+              hint: The charts of this application, or a new one counted by a Select field.
+            moduleID:
+              label: Module counted
+              hint: Whose records the new chart counts. Modules without a Select field cannot be picked.
+            selectField:
+              label: Counted by
+              placeholder: Pick a Select field
+              hint: Each value of the field becomes a segment of a doughnut.
+            title:
+              label: Panel title
+              placeholder: What the panel is called
+              hint: Shown above the chart.
+          newChoice: A new chart, set up with the block
+          newName: '{module} by {field}'
+          drillModal: There is no list of the chart's records on this page, so a click on a segment opens its records in a window of their own.
+          switches:
+            drill:
+              label: A click on a segment opens its records
+              note: In the list of the same records on this page when there is one, else in a window of their own.
+            livefilter:
+              label: Let people filter the chart
+              note: A filter button on the chart narrows what it counts, for whoever is looking.
+          summary: Shows “{name}”
+          summaryNew: Shows the new chart “{name}”
+        ChatbotInbox:
+          says: A queue someone works through, replying where the assistant could not.
+          purpose: The conversations of one of your chatbots, for people to watch and answer.
+          intents:
+            watch:
+              label: Watch a live queue
+              note: Someone is on duty and answers what the chatbot could not.
+            review:
+              label: Review what the chatbot said
+              note: Quality and safety, after the fact — every conversation, closed ones too.
+            takeOver:
+              label: Take over a conversation
+              note: A person picks up in the middle of a thread.
+          deps:
+            chatbots:
+              label: A chatbot whose conversations to show
+              why: The inbox lists the conversations of a chatbot of this project. It never makes one — and a chatbot that is switched off has no conversations to show.
+              some: 'One chatbot | {count} chatbots'
+              none: There are no chatbots in this project version yet
+              where: Build › Chatbots
+              gate: Make a chatbot in Build › Chatbots first — this block cannot make one.
+          fields:
+            chatbotID:
+              label: Chatbot
+              placeholder: Pick a chatbot
+              hint: Whose conversations the inbox lists.
+            status:
+              label: Shows
+              hint: The working queue, or everything for a review.
+              options:
+                open: Conversations waiting for a person or with one
+                pending: Those, and conversations still with the chatbot
+                everything: Every conversation, closed ones too
+            title:
+              label: Inbox title
+              placeholder: What the inbox is called
+              hint: Shown above the inbox.
+          defaultTitle: '{chatbot} inbox'
+          switchedOff: '{chatbot} — switched off'
+          offNote: '{chatbot} is switched off, so its inbox stays empty until it is switched on in Build › Chatbots.'
+          switches:
+            autoopen:
+              label: Open the first conversation
+              note: Saves a click for someone working through the queue.
+            showfilter:
+              label: Let people change what it shows
+              note: A filter button over the list, for status, chatbot and source.
+          problems:
+            chatbot: Pick the chatbot whose conversations the inbox shows.
+          summary: '{chatbot} · {status} · {title}'
+        Comment:
+          says: Notes people leave each other about the thing on screen.
+          purpose: A thread of notes, kept as records of a module of their own.
+          moduleWhy: '{module} — has no text field for the note'
+          intents:
+            notes:
+              label: Case notes on a record
+              note: What was tried, what happened, who did it.
+            handover:
+              label: Hand a case between people
+              note: The written trail a change of shift relies on.
+            decision:
+              label: Record a decision and its reason
+              note: Why someone chose what they chose — oldest first, so it reads as a history.
+          deps:
+            modules:
+              label: A module to keep the notes in
+              why: Each note is a record of a module with a text field for what it says. The co-pilot never makes one.
+              none: None of your modules has a text field to keep a note in
+              gate: Add a module with a text field in Build › Data Layer first — each note is kept as one of its records.
+          fields:
+            moduleID:
+              label: Notes kept in
+              hint: The module whose records are the notes. Modules without a text field cannot be picked.
+            contentField:
+              label: What a note says
+              placeholder: Pick a text field
+              hint: The text field each note is written into.
+            titleField:
+              label: Note heading
+              hint: An optional second text field, for a short heading over each note.
+            referenceField:
+              label: Tied to the record by
+              placeholder: Pick a Record field
+              hint: 'A Record field pointing at {module}: each note is tied to the record on screen through it, so every record has a thread of its own.'
+            title:
+              label: Panel title
+              placeholder: What the panel is called
+              hint: Shown above the notes.
+            attachmentField:
+              label: Files kept in
+              placeholder: Pick a file field
+          defaultTitle: Notes
+          noHeading: No heading
+          oneThread: This is not a record page, so the notes are not tied to a record — everyone writes in one thread. On a record page each record gets its own.
+          switches:
+            newest:
+              label: Newest note first
+              note: Newest first suits a live case; oldest first reads as a history.
+            attach:
+              label: Allow attachments
+              note: Files land beside the note rather than in an email.
+          problems:
+            reference: '{module} has no Record field pointing at {page}, so its notes cannot be tied to the record on screen. Pick a module that has one, or add one in Build › Data Layer.'
+            attachment: '{module} has no file field to keep attachments in. Add one in Build › Data Layer, or switch attachments off.'
+          summary: Notes in {module}, written into {field} · {title}
+          summaryRecord: Notes in {module}, written into {field}, tied to the record by {reference} · {title}
+        Geometry:
+          says: Where things are — as pins, or as areas.
+          purpose: A module's records on a map, placed by a location field of theirs.
+          moduleWhy: '{module} — has no location field'
+          intents:
+            where:
+              label: Where the work is
+              note: Sites, installations, visits — a pin for each.
+            coverage:
+              label: Coverage and territory
+              note: An area around the records rather than a pin for each.
+            one:
+              label: One record on a map
+              note: The location of the thing on screen. Narrowing it to that record is done in the page builder afterwards.
+          deps:
+            modules:
+              label: A module with a location field
+              why: Each record is placed on the map by a Geometry field of its own. The co-pilot never makes a module or a field.
+              none: None of your modules has a location field
+              gate: Add a Geometry field to a module in Build › Data Layer first — the map places records by one.
+          fields:
+            moduleID:
+              label: Module
+              hint: Whose records the map shows. Modules without a location field cannot be picked.
+            geometryField:
+              label: Placed by
+              placeholder: Pick a location field
+              hint: The Geometry field that places each record on the map.
+            titleField:
+              label: Pins named by
+              hint: The field shown when someone points at a pin.
+            title:
+              label: Map title
+              placeholder: What the map is called
+              hint: Shown above the map.
+          noName: Nothing
+          defaultTitle: '{module} on a map'
+          switches:
+            marker:
+              label: Draw a pin for each record
+              note: The usual map — one pin where each record is.
+            polygon:
+              label: Draw an area around them
+              note: One shape joining every record's location, for coverage rather than points. It needs at least three records.
+            search:
+              label: Allow searching the map
+              note: A search box for finding a place on the map.
+          problems:
+            nothingDrawn: With neither pins nor an area the map draws nothing at all. Switch one of them on.
+          summary: '{module} placed by {field} · {title}'
+        Navigation:
+          says: How people move between the screens of the application.
+          purpose: A bar of links to the application's pages, with its name at the start.
+          intents:
+            menu:
+              label: The application's main menu
+              note: One bar, linking the screens people start from.
+            group:
+              label: Group the crowded areas
+              note: A page with pages under it opens a dropdown of them, rather than a link each.
+            external:
+              label: Link out to something elsewhere
+              note: An address outside the application, opening in a new tab.
+          deps:
+            pages:
+              label: Pages to link to
+              why: The bar links to pages of this application. Record pages are reached by opening a row, so they are never linked — and a bar with nowhere else to go has no point.
+              count: 'No page to link to | One page to link to | {count} pages to link to'
+              where: Build › Pages
+              gate: A bar needs at least two pages to link between. Add pages in Build › Pages first.
+          fields:
+            brand:
+              label: Name at the start
+              placeholder: The application's name
+              hint: Written at the start of the bar, before the links. Leave it empty for links only.
+            items:
+              label: Links to
+              hint: Record pages are never linked — they are reached by opening a row.
+              options:
+                visible: Every page in the menu
+                lists: The top-level pages in the menu
+                picked: The pages picked here
+            pageIDs:
+              label: Pages
+              placeholder: Pick the pages
+              hint: Linked in menu order.
+            linkUrl:
+              label: Address elsewhere
+              placeholder: https://
+              hint: Opens in a new tab, after the links to pages.
+            linkLabel:
+              label: Its label
+              placeholder: What the link says
+              hint: Without one, the link shows the address.
+          brandNote: The name is written as plain text at the start of the bar — it is not a link.
+          switches:
+            dropdown:
+              label: Pages under a page open as a dropdown
+              note: A linked page with pages under it lists them in a dropdown, so the bar stays readable past five entries.
+          problems:
+            visible: None of the pages is in the menu, so there is nothing to link to.
+            lists: None of the top-level pages is in the menu, so there is nothing to link to.
+            picked: Pick at least one page to link to.
+            address: The address has to be a full web address, starting with http:// or https://.
+          summary: '{brand} · no links | {brand} · 1 link | {brand} · {count} links'
   agents:
     new: New agent
     agent: Agent
