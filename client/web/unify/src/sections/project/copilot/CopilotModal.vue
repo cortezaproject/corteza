@@ -179,6 +179,37 @@
         class="shrink-0 flex items-center gap-2.5 px-4 py-3 border-t border-surface bg-emphasis"
       >
         <button
+          type="button"
+          class="shrink-0 h-9 px-3 text-sm font-semibold text-color hover:underline"
+          data-test-id="copilot-manual"
+          @click="copilot.close()"
+        >
+          {{ $t('project.console.copilot.manual') }}
+        </button>
+        <span class="flex-1 min-w-0">
+          <span
+            v-if="copilot.hint"
+            class="text-sm font-medium"
+            :class="HINT"
+            role="alert"
+            data-test-id="copilot-hint"
+          >
+            {{ copilot.hint }}
+          </span>
+        </span>
+        <span class="shrink-0 text-xs text-muted-color" data-test-id="copilot-step-count">
+          {{ $t('project.console.copilot.stepCount', { n: copilot.step, total: copilot.total }) }}
+        </span>
+        <button
+          v-if="copilot.step > 1"
+          type="button"
+          class="shrink-0 h-9 px-3 rounded-lg border border-surface bg-surface text-sm font-medium text-color hover:bg-emphasis"
+          data-test-id="copilot-back"
+          @click="copilot.goStep(copilot.step - 1)"
+        >
+          {{ $t('project.console.copilot.back') }}
+        </button>
+        <button
           v-if="!last"
           type="button"
           class="shrink-0 inline-flex items-center gap-2 h-9 px-4 rounded-lg text-sm font-semibold"
@@ -201,37 +232,6 @@
         >
           <i class="pi text-xs" :class="copilot.applying ? 'pi-spin pi-spinner' : 'pi-check'" />
           {{ $t(flow.applyLabel) }}
-        </button>
-        <button
-          v-if="copilot.step > 1"
-          type="button"
-          class="shrink-0 h-9 px-3 rounded-lg border border-surface bg-surface text-sm font-medium text-color hover:bg-emphasis"
-          data-test-id="copilot-back"
-          @click="copilot.goStep(copilot.step - 1)"
-        >
-          {{ $t('project.console.copilot.back') }}
-        </button>
-        <span class="flex-1 min-w-0">
-          <span
-            v-if="copilot.hint"
-            class="text-sm font-medium"
-            :class="HINT"
-            role="alert"
-            data-test-id="copilot-hint"
-          >
-            {{ copilot.hint }}
-          </span>
-        </span>
-        <span class="shrink-0 text-xs text-muted-color" data-test-id="copilot-step-count">
-          {{ $t('project.console.copilot.stepCount', { n: copilot.step, total: copilot.total }) }}
-        </span>
-        <button
-          type="button"
-          class="shrink-0 h-9 px-3 text-sm font-semibold text-color hover:underline"
-          data-test-id="copilot-manual"
-          @click="copilot.close()"
-        >
-          {{ $t('project.console.copilot.manual') }}
         </button>
       </footer>
     </template>
