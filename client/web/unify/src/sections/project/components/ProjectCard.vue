@@ -9,7 +9,7 @@
         <i :class="projectIcon(project)" />
       </span>
       <div class="flex-1 min-w-0">
-        <div class="text-base font-semibold leading-tight text-color truncate">
+        <div class="text-base font-semibold leading-tight text-color whitespace-normal break-words">
           {{ project.name }}
         </div>
         <div class="text-sm text-muted-color">{{ versionLabel(project) }}</div>
@@ -45,7 +45,7 @@
           class="border-2 border-surface"
         />
       </div>
-      <span class="flex-1 min-w-0 text-muted-color truncate">
+      <span class="flex-1 min-w-0 text-muted-color whitespace-normal break-words">
         {{ $t('project.console.card.members') }}
       </span>
       <span class="text-muted-color whitespace-nowrap">

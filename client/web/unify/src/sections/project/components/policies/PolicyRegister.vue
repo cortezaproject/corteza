@@ -56,7 +56,7 @@
                 <i :class="policyKindIcon(p.kind)" />
               </span>
               <div class="min-w-0">
-                <div class="text-sm font-semibold text-color truncate">
+                <div class="text-sm font-semibold text-color whitespace-normal break-words">
                   {{ p.title || $t('project.console.policies.untitled') }}
                 </div>
                 <div class="text-xs text-muted-color">{{ categoryLine(p) }}</div>
@@ -273,7 +273,7 @@
             >
               <i :class="policyKindIcon('pdf')" class="text-xl text-red-600 dark:text-red-400" />
               <div class="min-w-0">
-                <div class="text-sm font-medium text-color truncate">
+                <div class="text-sm font-medium text-color whitespace-normal break-words">
                   {{ draft.fileName || '—' }}
                 </div>
                 <div class="text-xs text-muted-color">{{ draft.fileSize }}</div>

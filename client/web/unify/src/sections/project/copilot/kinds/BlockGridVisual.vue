@@ -3,7 +3,7 @@
     <div class="flex items-center gap-2.5 px-3 py-2.5 border-b border-surface bg-surface">
       <i class="pi pi-objects-column text-xs text-muted-color" />
       <span
-        class="flex-1 min-w-0 truncate text-xs font-bold uppercase tracking-wider text-muted-color"
+        class="flex-1 min-w-0 whitespace-normal break-words text-xs font-bold uppercase tracking-wider text-muted-color"
         data-test-id="copilot-block-grid-label"
       >
         {{ label }}

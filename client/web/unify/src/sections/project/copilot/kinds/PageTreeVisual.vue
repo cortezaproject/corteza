@@ -3,7 +3,7 @@
     <div class="flex items-center gap-2.5 px-3 py-2.5 border-b border-surface bg-surface">
       <i class="pi pi-sitemap text-xs text-muted-color" />
       <span
-        class="flex-1 min-w-0 truncate text-xs font-bold uppercase tracking-wider text-muted-color"
+        class="flex-1 min-w-0 whitespace-normal break-words text-xs font-bold uppercase tracking-wider text-muted-color"
         data-test-id="copilot-page-tree-label"
       >
         {{ label }}
@@ -26,7 +26,7 @@
         :data-test-id="`copilot-page-tree-row-${r.key}`"
       >
         <span
-          class="shrink min-w-0 truncate text-sm text-color"
+          class="shrink min-w-0 whitespace-normal break-words text-sm text-color"
           :class="r.depth ? 'font-medium' : 'font-semibold'"
           data-test-id="copilot-page-tree-name"
         >
@@ -35,7 +35,9 @@
         <CPill :tone="r.tone" class="shrink-0" data-test-id="copilot-page-tree-tag">
           {{ r.tag }}
         </CPill>
-        <span class="flex-1 min-w-0 truncate text-right text-xs text-muted-color">
+        <span
+          class="flex-1 min-w-0 whitespace-normal break-words text-right text-xs text-muted-color"
+        >
           {{ r.note }}
         </span>
       </div>

@@ -31,7 +31,7 @@
           v-else-if="canEdit"
           v-tooltip.bottom="$t('project.console.dataLayer.rename')"
           type="button"
-          class="max-w-full truncate text-left hover:underline"
+          class="max-w-full whitespace-normal break-words text-left hover:underline"
           data-test-id="dl-module-name"
           @click="startRename"
         >

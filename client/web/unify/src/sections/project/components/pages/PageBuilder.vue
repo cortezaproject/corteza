@@ -78,7 +78,10 @@
       <section class="flex-1 min-w-0 flex flex-col">
         <header class="flex items-center gap-3 flex-wrap px-5 pt-4 pb-3">
           <span class="flex-1 min-w-64 flex flex-col gap-0.5">
-            <span class="text-lg font-semibold text-color truncate" data-test-id="pgb-title">
+            <span
+              class="text-lg font-semibold text-color whitespace-normal break-words"
+              data-test-id="pgb-title"
+            >
               {{ page.title }}
             </span>
             <span class="text-xs text-muted-color" data-test-id="pgb-note">

@@ -31,12 +31,14 @@
     </span>
     <div class="flex-1 min-w-0">
       <div
-        class="text-lg font-semibold leading-tight text-color truncate"
+        class="text-lg font-semibold leading-tight text-color whitespace-normal break-words"
         data-test-id="record-title"
       >
         <slot name="title">{{ title }}</slot>
       </div>
-      <div v-if="subtitle" class="text-sm text-muted-color truncate">{{ subtitle }}</div>
+      <div v-if="subtitle" class="text-sm text-muted-color whitespace-normal break-words">
+        {{ subtitle }}
+      </div>
     </div>
     <slot name="tags" />
     <template v-if="editable">

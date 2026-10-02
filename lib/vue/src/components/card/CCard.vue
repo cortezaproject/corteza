@@ -26,8 +26,7 @@
       </span>
       <div class="flex-1 min-w-0">
         <div
-          class="text-base font-semibold leading-tight text-color"
-          :class="titleLines > 1 ? 'line-clamp-2' : 'truncate'"
+          class="text-base font-semibold leading-tight text-color whitespace-normal break-words"
           data-card-part="title"
         >
           <slot name="title">{{ title }}</slot>
@@ -45,8 +44,7 @@
 
     <div
       v-if="$slots.default"
-      class="flex-1 text-sm text-muted-color leading-relaxed"
-      :class="CLAMP[lines]"
+      class="flex-1 text-sm text-muted-color leading-relaxed whitespace-normal break-words"
       data-card-part="body"
     >
       <slot />
@@ -62,7 +60,7 @@
       data-card-part="footer"
     >
       <slot name="footer">
-        <span class="flex-1 min-w-0 truncate">
+        <span class="flex-1 min-w-0 whitespace-normal break-words">
           <slot name="meta">{{ meta }}</slot>
         </span>
         <slot name="footer-end" />
@@ -103,10 +101,6 @@ const props = withDefaults(
     hue?: string
     // `solid` is a filled tile with a white icon, `soft` a light tint.
     tile?: CardTile
-    // Title lines before it is cut: 1 truncates, 2 clamps.
-    titleLines?: 1 | 2
-    // Body lines before it is clamped; 0 shows it whole.
-    lines?: number
     meta?: string
     clickable?: boolean
     active?: boolean
@@ -117,8 +111,6 @@ const props = withDefaults(
     icon: '',
     hue: 'gray',
     tile: 'solid',
-    titleLines: 1,
-    lines: 3,
     meta: '',
     clickable: false,
     active: false,
@@ -128,15 +120,6 @@ const props = withDefaults(
 const emit = defineEmits<{ click: [event: MouseEvent | KeyboardEvent] }>()
 
 const slots = useSlots()
-
-const CLAMP: Record<number, string> = {
-  1: 'line-clamp-1',
-  2: 'line-clamp-2',
-  3: 'line-clamp-3',
-  4: 'line-clamp-4',
-  5: 'line-clamp-5',
-  6: 'line-clamp-6',
-}
 
 const tileClass = computed(() => {
   const h = hueOf(props.hue)

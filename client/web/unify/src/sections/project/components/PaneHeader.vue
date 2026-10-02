@@ -6,7 +6,9 @@
     >
       <i :class="icon" />
     </span>
-    <h2 class="flex-1 min-w-0 text-lg font-semibold leading-tight truncate text-color">
+    <h2
+      class="flex-1 min-w-0 text-lg font-semibold leading-tight whitespace-normal break-words text-color"
+    >
       {{ title }}
     </h2>
     <slot name="actions" />

@@ -74,8 +74,10 @@
                 <i :class="ICON" />
               </span>
               <div class="min-w-0">
-                <div class="text-sm font-semibold text-color truncate">{{ a.facts.name }}</div>
-                <div class="text-xs text-muted-color truncate">
+                <div class="text-sm font-semibold text-color whitespace-normal break-words">
+                  {{ a.facts.name }}
+                </div>
+                <div class="text-xs text-muted-color whitespace-normal break-words">
                   {{ a.facts.description || $t('project.console.agents.noDescription') }}
                 </div>
               </div>
@@ -118,7 +120,6 @@
         :icon="ICON"
         :hue="a.facts.active ? 'violet' : 'gray'"
         :subtitle="$t('project.console.agents.agent')"
-        :lines="3"
         clickable
         :data-test-id="`ag-card-${a.agentID}`"
         @click="openEditor(a)"
@@ -146,7 +147,7 @@
           <CPill variant="outline" data-test-id="ag-card-version">{{ versionChip }}</CPill>
         </template>
         <template #footer>
-          <span class="flex-1 min-w-0 truncate" data-test-id="ag-card-meta">
+          <span class="flex-1 min-w-0 whitespace-normal break-words" data-test-id="ag-card-meta">
             {{ guardrailsOf(a.facts) }} · {{ toolsOf(a.facts) }}
           </span>
           <i

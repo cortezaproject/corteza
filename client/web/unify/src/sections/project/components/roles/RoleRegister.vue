@@ -44,7 +44,6 @@
           :title="roleName(r.role)"
           icon="pi pi-id-card"
           hue="purple"
-          :lines="0"
           :data-test-id="`role-row-${r.role}`"
         >
           <template #subtitle>

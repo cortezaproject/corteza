@@ -54,7 +54,7 @@
                 <i :class="categoryIcon(e.category)" />
               </span>
               <div class="min-w-0">
-                <div class="text-sm font-semibold text-color truncate">
+                <div class="text-sm font-semibold text-color whitespace-normal break-words">
                   {{ e.name || $t('project.console.sensitiveData.untitled') }}
                 </div>
                 <div class="text-xs text-muted-color">{{ label('categories', e.category) }}</div>
@@ -102,7 +102,6 @@
         v-for="e in shown"
         :key="e.id"
         :title="e.name || $t('project.console.sensitiveData.untitled')"
-        :title-lines="2"
         :subtitle="label('categories', e.category)"
         :icon="categoryIcon(e.category)"
         hue="teal"
@@ -335,7 +334,9 @@
             >
               <i :class="kindIcon(loc.kind)" />
             </span>
-            <span class="flex-1 min-w-0 text-sm font-semibold text-color truncate">
+            <span
+              class="flex-1 min-w-0 text-sm font-semibold text-color whitespace-normal break-words"
+            >
               {{ label('locationKinds', loc.kind) }}
               <template v-if="loc.place">· {{ loc.place }}</template>
             </span>

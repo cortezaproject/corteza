@@ -173,10 +173,8 @@
         v-for="s in shown"
         :key="s.id"
         :title="s.title || $t('project.console.risk.untitled')"
-        :title-lines="2"
         :icon="scenarioKindIcon(s.kind)"
         :hue="scenarioKindHue(s.kind)"
-        :lines="5"
         :meta="$t('project.console.risk.open')"
         clickable
         :data-test-id="`risk-card-${s.id}`"

@@ -77,8 +77,10 @@
                 <i class="pi pi-database" />
               </span>
               <div class="min-w-0">
-                <div class="text-sm font-semibold text-color truncate">{{ m.name }}</div>
-                <div class="text-xs text-muted-color truncate">
+                <div class="text-sm font-semibold text-color whitespace-normal break-words">
+                  {{ m.name }}
+                </div>
+                <div class="text-xs text-muted-color whitespace-normal break-words">
                   {{ fieldExcerpt(m) || $t('project.console.dataLayer.noFieldsShort') }}
                 </div>
               </div>
@@ -112,7 +114,6 @@
         icon="pi pi-database"
         hue="indigo"
         :subtitle="$t('project.console.dataLayer.module')"
-        :lines="2"
         clickable
         :data-test-id="`dl-card-${m.moduleID}`"
         @click="open(m.moduleID)"

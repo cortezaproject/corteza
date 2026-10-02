@@ -27,8 +27,12 @@
           {{ initials(u.name) }}
         </span>
         <span class="flex-1 min-w-0">
-          <span class="block text-sm font-semibold text-color truncate">{{ u.name }}</span>
-          <span class="block text-xs text-muted-color truncate">{{ describe(u) }}</span>
+          <span class="block text-sm font-semibold text-color whitespace-normal break-words">
+            {{ u.name }}
+          </span>
+          <span class="block text-xs text-muted-color whitespace-normal break-words">
+            {{ describe(u) }}
+          </span>
         </span>
         <span class="shrink-0 text-xs font-bold" :class="ADD">
           {{ $t('project.console.roles.people.add') }}

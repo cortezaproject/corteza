@@ -54,7 +54,7 @@
               <span class="text-xs font-bold tracking-wider" :class="stepClass(i)">
                 {{ $t('project.console.step', { n: i + 1 }) }}
               </span>
-              <span class="text-base truncate" :class="labelClass(i)">
+              <span class="text-base whitespace-normal break-words" :class="labelClass(i)">
                 {{ $t(stage.labelKey) }}
               </span>
             </span>

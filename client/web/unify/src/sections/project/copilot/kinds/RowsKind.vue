@@ -14,7 +14,7 @@
         {{ pager.step }}
       </span>
       <span
-        class="flex-1 min-w-24 text-base font-bold text-color truncate"
+        class="flex-1 min-w-24 text-base font-bold text-color whitespace-normal break-words"
         data-test-id="copilot-pager-title"
       >
         {{ pager.title }}

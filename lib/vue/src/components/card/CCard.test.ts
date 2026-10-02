@@ -60,24 +60,17 @@ describe('CCard', () => {
     expect(part(w, 'chevron').exists()).toBe(false)
   })
 
-  it('clamps the title and the body as asked', () => {
-    const one = mount(CCard, { props: { title: 't' }, slots: { default: () => 'b' } })
-    expect(part(one, 'title').classes()).toContain('truncate')
-    expect(part(one, 'body').classes()).toContain('line-clamp-3')
-
-    const two = mount(CCard, {
-      props: { title: 't', titleLines: 2, lines: 5 },
+  it('wraps the title, body and meta rather than cutting them', () => {
+    const w = mount(CCard, {
+      props: { title: 't', meta: 'm' },
       slots: { default: () => 'b' },
     })
-    expect(part(two, 'title').classes()).toContain('line-clamp-2')
-    expect(part(two, 'body').classes()).toContain('line-clamp-5')
-
-    const whole = mount(CCard, { props: { lines: 0 }, slots: { default: () => 'b' } })
-    expect(
-      part(whole, 'body')
-        .classes()
-        .some(c => c.startsWith('line-clamp')),
-    ).toBe(false)
+    for (const name of ['title', 'body']) {
+      const classes = part(w, name).classes()
+      expect(classes).toContain('break-words')
+      expect(classes.some(c => c === 'truncate' || c.startsWith('line-clamp'))).toBe(false)
+    }
+    expect(w.html()).not.toContain('truncate')
   })
 
   it('tints the tile with the named hue, solid or soft', () => {

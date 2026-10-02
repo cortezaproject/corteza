@@ -74,8 +74,12 @@
                 <i :class="ICON" />
               </span>
               <div class="min-w-0">
-                <div class="text-sm font-semibold text-color truncate">{{ c.facts.name }}</div>
-                <div class="text-xs text-muted-color truncate">{{ excerptOf(c.facts) }}</div>
+                <div class="text-sm font-semibold text-color whitespace-normal break-words">
+                  {{ c.facts.name }}
+                </div>
+                <div class="text-xs text-muted-color whitespace-normal break-words">
+                  {{ excerptOf(c.facts) }}
+                </div>
               </div>
             </div>
           </template>
@@ -116,7 +120,6 @@
         :key="c.chatbotID"
         :icon="ICON"
         :hue="c.facts.enabled ? 'red' : 'gray'"
-        :lines="3"
         clickable
         :data-test-id="`cb-card-${c.chatbotID}`"
         @click="openEditor(c)"
@@ -146,7 +149,7 @@
         <template #footer>
           <span
             v-tooltip.bottom="missingOf(c.facts)"
-            class="flex-1 min-w-0 truncate"
+            class="flex-1 min-w-0 whitespace-normal break-words"
             data-test-id="cb-card-meta"
           >
             {{ metaOf(c.facts) }}

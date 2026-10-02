@@ -85,7 +85,7 @@
         data-test-id="dl-field-delete"
         @click="$emit('delete')"
       />
-      <span class="flex-1 min-w-0 text-xs text-muted-color truncate">
+      <span class="flex-1 min-w-0 text-xs text-muted-color whitespace-normal break-words">
         {{ $t('project.console.dataLayer.field.key', { name: field.name }) }}
       </span>
       <Button
@@ -133,7 +133,7 @@
     </span>
     <span
       v-if="field.kind === 'Select' && selectValues(field).length"
-      class="min-w-0 text-xs text-muted-color truncate"
+      class="min-w-0 text-xs text-muted-color whitespace-normal break-words"
       data-test-id="dl-field-option-list"
     >
       {{ selectValues(field).join(', ') }}

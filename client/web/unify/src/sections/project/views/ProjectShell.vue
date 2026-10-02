@@ -8,7 +8,9 @@
         <i :class="projectIcon(project)" />
       </span>
       <span class="flex flex-col items-start gap-0.5 min-w-0">
-        <span class="max-w-60 truncate text-lg font-semibold leading-tight text-color">
+        <span
+          class="max-w-60 whitespace-normal break-words text-lg font-semibold leading-tight text-color"
+        >
           {{ project.name }}
         </span>
         <StatusPill
