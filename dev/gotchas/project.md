@@ -48,7 +48,7 @@ Rulings and non-obvious behaviour of projects: lifecycle, revisions and branch c
 ## Branch copy
 
 - `CreateRevision` clones the compose namespace (modules, pages, layouts, charts) through envoy. `project_revision_clone.go` copies the project-scoped system resources by hand, because envoy has no scope resolution or matchup outside compose.
-- Copy order is connections, workflows (with triggers), TAQs, knowledge bases, agents, chatbots, AI systems (with entries and FRIA scenarios), reviews, roles. TAQs' agent refs are repointed after agents; workflows' step refs are remapped again after roles (agents, roles and exec-workflow targets are copied after them).
+- Copy order is connections, workflows (with triggers), TAQs, knowledge bases, agents, chatbots, AI systems (with entries and FRIA scenarios), reviews, custom applications, roles. TAQs' agent refs are repointed after agents; workflows' step refs are remapped again after roles (agents, roles and exec-workflow targets are copied after them).
 - Every reference falls into one of three cases:
   - Copied with the revision: remapped through `projectCloneIDs`. The compose clone's own ID map (`CloneFromStoreWithIDs`: modules, module fields, pages, page layouts, charts) is seeded first; modules are also matched by handle.
   - Shared (knowledge bases, LLM providers, users, service accounts): left untouched.
@@ -56,6 +56,7 @@ Rulings and non-obvious behaviour of projects: lifecycle, revisions and branch c
 - An agent access entry with an empty `ModuleIDs` covers every module in its namespace (`checkAllow`, `system/agentic/policy`). An entry whose modules all drop out must be removed whole.
 - A shallow struct copy of an agent shares slices with the live agent, so use `types.Agent.Clone()`.
 - A copied chatbot gets a fresh widget key, because a widget key is the public embed id.
+- A custom application (`applications.rel_project`, custom kind only) is copied disabled, never the home, with its source declaration moved onto the draft's namespace and module copies (a module with no copy is dropped). At publish `swapApplications` gives the incoming copies the live slug and, matched by name, the outgoing one's enabled state, weight and home, and disables the outgoing one. Global roles' grants on the outgoing app are not carried to the copy; project roles' are, through the ID map. Linking (`POST /system/application/{id}/project`) takes a custom app in no project whose declaration names a namespace of the chain, or none, onto a draft.
 - Pages, page layouts and charts are paired with their copies only through the clone's ID map (`namespace.envoyRun` reads each node's ID before and after the encode): console pages have no handle. A copied role's rules on them, and on module fields, are remapped through it.
 - The draft namespace is created disabled.
 - A TAQ copy's trigger constraints are remapped: namespace and module IDs through the ID map, the namespace slug to the draft's (and to the root's handle again at publish, `retargetTAQNamespaceSlug`). A trigger on a parent module with no copy is disabled. Page blocks' TAQ, agent, chatbot and project-role IDs (and layout visibility roles) are repointed at the copies in `repointPageReferences`, after every kind is copied.
