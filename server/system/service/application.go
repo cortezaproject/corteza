@@ -31,6 +31,7 @@ type (
 		CanUpdateApplication(context.Context, *types.Application) bool
 		CanDeleteApplication(context.Context, *types.Application) bool
 		CanManageSourceOnApplication(context.Context, *types.Application) bool
+		CanUpdateProject(context.Context, *types.Project) bool
 	}
 )
 
@@ -124,6 +125,21 @@ func (svc *application) beforeCreate(ctx context.Context, new *types.Application
 		new.OwnerID = a.GetIdentityFromContext(ctx).Identity()
 	}
 
+	if new.ProjectID != 0 {
+		if err := checkProjectApplication(new); err != nil {
+			return err
+		}
+
+		p, err := svc.draftProjectFor(ctx, new.ProjectID)
+		if err != nil {
+			return err
+		}
+
+		if !svc.ac.CanUpdateProject(ctx, p) {
+			return ProjectErrNotAllowedToUpdate()
+		}
+	}
+
 	return svc.claimHome(ctx, new.ID, false, new.Unify.Home)
 }
 
@@ -213,6 +229,10 @@ func (svc *application) onSetSource(ctx context.Context, aProps *applicationActi
 		return ApplicationErrNotAllowedToManageSource()
 	}
 
+	if err = svc.guard(ctx, app); err != nil {
+		return err
+	}
+
 	if app.Unify == nil || app.Unify.Kind != ApplicationKindCustom {
 		return ApplicationErrNotCustom()
 	}
@@ -244,6 +264,10 @@ func (svc *application) onSetSource(ctx context.Context, aProps *applicationActi
 	// it: a page that names a namespace carries the IDs its viewers read by.
 	if meta.Namespace != "" && (meta.NamespaceID == 0 || len(meta.ModuleIDs) != len(meta.Modules)) {
 		return ApplicationErrDeclarationNotResolved()
+	}
+
+	if err = svc.checkSourceInProject(ctx, app, meta); err != nil {
+		return err
 	}
 
 	sum := sha256.Sum256([]byte(source))

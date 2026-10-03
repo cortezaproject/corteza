@@ -1333,6 +1333,14 @@ paths:
                   description: Exclude (0, default), include (1) or return only (2) deleted roles
                   schema:
                     type: integer
+                - name: projectID
+                  in: query
+                  required: false
+                  description: Only the applications of this project version
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
                 - name: labels
                   in: query
                   required: false
@@ -1412,6 +1420,10 @@ paths:
                                 name:
                                     type: string
                                     description: Application name
+                                projectID:
+                                    type: string
+                                    format: uint64
+                                    description: Project version the custom application belongs to; only a draft takes one
                                 unify:
                                     type: object
                                     description: Unify properties
@@ -1595,6 +1607,62 @@ paths:
                     type: string
                     format: uint64
                     description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/application/{applicationID}/project:
+        delete:
+            operationId: application.unlink
+            summary: Unlink a custom application from its draft project version
+            tags:
+                - Applications
+            parameters:
+                - name: applicationID
+                  in: path
+                  required: true
+                  description: Application ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+        post:
+            operationId: application.link
+            summary: Link a custom application to a draft project version
+            tags:
+                - Applications
+            parameters:
+                - name: applicationID
+                  in: path
+                  required: true
+                  description: Application ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                projectID:
+                                    type: string
+                                    format: uint64
+                                    description: Draft project version the application joins
+                            required:
+                                - projectID
             responses:
                 "200":
                     description: The result under "response", or the failure under "error".

@@ -27,7 +27,8 @@ import (
 //
 //   - a compose resource belongs to the project through its namespace, so the
 //     project's namespace is passed as the source's `namespace`;
-//   - an agent, chatbot, role, TAQ, workflow or trigger carries a ProjectID
+//   - an agent, chatbot, custom application, role, TAQ, workflow or trigger
+//     carries a ProjectID
 //     column, so the project
 //     travels on the context (projectlink) for the source handler to stamp on
 //     what it creates and to narrow a listing by, and every reference argument
@@ -112,6 +113,12 @@ var projectBuildKinds = []buildKind{
 		src("system_chatbot_update", "chatbot"), src("system_chatbot_delete", "chatbot"),
 		src("system_chatbot_undelete", "chatbotID"), src("system_chatbot_regenerate_key", "chatbot"),
 	}},
+	{resolve: applicationInProject, sources: []buildSource{
+		src("system_application_lookup", "application"), src("system_application_create"),
+		src("system_application_update", "application"), src("system_application_delete", "application"),
+		src("system_application_undelete", "applicationID"),
+		src("system_application_source_get", "application"), src("system_application_source_set", "application"),
+	}},
 	{resolve: roleInProject, sources: []buildSource{
 		src("system_role_lookup", "role"), src("system_role_create"), src("system_role_update", "role"),
 		src("system_role_delete", "role"), src("system_role_undelete", "roleID"),
@@ -180,6 +187,7 @@ func buildSources(reg toolRegistrar, agents projectBuildAgents) *buildCapture {
 	autoAgentic.TriggerHandler(sources)
 	AgentHandler(sources)
 	ChatbotHandler(sources)
+	ApplicationHandler(sources)
 	RoleHandler(sources)
 
 	return sources

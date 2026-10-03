@@ -274,6 +274,7 @@ var statusCounts = struct {
 	workflows   func(ctx context.Context, projectID uint64) (uint, error)
 	agents      func(ctx context.Context, projectID uint64) (uint, error)
 	chatbots    func(ctx context.Context, projectID uint64) (uint, error)
+	customApps  func(ctx context.Context, projectID uint64) (uint, error)
 	roles       func(ctx context.Context, projectID uint64) (uint, error)
 	aiSystems   func(ctx context.Context, projectID uint64) (uint, error)
 	open        func(ctx context.Context, projectID uint64, category string) (uint, error)
@@ -308,6 +309,10 @@ var statusCounts = struct {
 	},
 	chatbots: func(ctx context.Context, id uint64) (uint, error) {
 		set, f, err := sysService.DefaultChatbot.Search(ctx, sysTypes.ChatbotFilter{ProjectID: id, Paging: countPaging()})
+		return total(len(set), f.Total), err
+	},
+	customApps: func(ctx context.Context, id uint64) (uint, error) {
+		set, f, err := sysService.DefaultApplication.Search(ctx, sysTypes.ApplicationFilter{ProjectID: id, Paging: countPaging()})
 		return total(len(set), f.Total), err
 	},
 	roles: func(ctx context.Context, id uint64) (uint, error) {
@@ -583,6 +588,7 @@ func statusBuild(ctx context.Context, s *stageStatus, p *sysTypes.Project) {
 	s.count("workflows", func() (uint, error) { return statusCounts.workflows(ctx, p.ID) })
 	s.count("agents", func() (uint, error) { return statusCounts.agents(ctx, p.ID) })
 	s.count("chatbots", func() (uint, error) { return statusCounts.chatbots(ctx, p.ID) })
+	s.count("customApps", func() (uint, error) { return statusCounts.customApps(ctx, p.ID) })
 	s.count("roles", func() (uint, error) { return statusCounts.roles(ctx, p.ID) })
 
 	if s.readable("modules") && s.Items["modules"] == 0 {

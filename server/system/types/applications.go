@@ -8,6 +8,7 @@ import (
 type (
 	ApplicationFilter struct {
 		ApplicationID []string `json:"applicationID"`
+		ProjectID     uint64   `json:"projectID,string,omitempty"`
 		Name          string   `json:"name"`
 		Query         string   `json:"query"`
 

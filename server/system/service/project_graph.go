@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"fmt"
+	"strconv"
 
 	automationTypes "github.com/crusttech/human/server/automation/types"
 	composeTypes "github.com/crusttech/human/server/compose/types"
@@ -104,6 +105,7 @@ var graphNodeKinds = map[string]bool{
 	"chatbot":    true,
 	"role":       true,
 	"user":       true,
+	"app":        true,
 }
 
 // graphTargetKind maps a ref's target resource type to its displayed node kind.
@@ -120,7 +122,8 @@ var graphTargetKind = map[string]string{
 	resourceref.KindDalConnection:        "connection",
 	resourceref.KindConfiguredConnection: "connection",
 	// Users reference the access roles they belong to.
-	resourceref.KindRole: "role",
+	resourceref.KindRole:        "role",
+	resourceref.KindApplication: "app",
 }
 
 // graphEdgeKinds is the allowed set of unordered node-kind pairs, mirroring the
@@ -151,6 +154,8 @@ var graphEdgeKinds = map[[2]string]bool{
 	{"page", "role"}:   true,
 	// Project users belong to access roles (user → role membership edges).
 	{"role", "user"}: true,
+	// Custom apps read and write the modules their source declares.
+	{"app", "module"}: true,
 }
 
 func filterSources(sources []*GraphSource) []*GraphSource {
@@ -363,6 +368,20 @@ func (s *projectGraphService) loadSources(ctx context.Context, projectID uint64,
 			Name:         firstNonEmpty(c.Name, c.Handle),
 			Handle:       c.Handle,
 			Refs:         c.ResourceRefs(),
+		})
+	}
+
+	apps, _, err := store.SearchApplications(ctx, s.store, types.ApplicationFilter{ProjectID: projectID})
+	if err != nil {
+		return nil, err
+	}
+	for _, a := range apps {
+		out = append(out, &GraphSource{
+			ResourceType: resourceref.KindApplication,
+			Kind:         "app",
+			ID:           a.ID,
+			Name:         a.Name,
+			Refs:         applicationRefs(a),
 		})
 	}
 
@@ -734,4 +753,17 @@ func firstNonEmpty(ss ...string) string {
 		}
 	}
 	return ""
+}
+
+// applicationRefs are the modules a custom application's source declares, in
+// declaration order.
+func applicationRefs(a *types.Application) (out []resourceref.Ref) {
+	if a.SourceMeta == nil {
+		return nil
+	}
+	for _, handle := range a.SourceMeta.Modules {
+		id, _ := strconv.ParseUint(a.SourceMeta.ModuleIDs[handle], 10, 64)
+		out = resourceref.Append(out, resourceref.Make(resourceref.KindComposeModule, id, resourceref.ReasonApplicationModule))
+	}
+	return out
 }

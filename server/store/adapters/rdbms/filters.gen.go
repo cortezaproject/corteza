@@ -467,6 +467,10 @@ func ApplicationFilter(d drivers.Dialect, f systemType.ApplicationFilter) (ee []
 		ee = append(ee, goqu.C("name").Eq(f.Name))
 	}
 
+	if f.ProjectID > 0 {
+		ee = append(ee, goqu.C("rel_project").Eq(f.ProjectID))
+	}
+
 	if len(f.LabeledIDs) > 0 {
 		ee = append(ee, goqu.I("id").In(f.LabeledIDs))
 	}

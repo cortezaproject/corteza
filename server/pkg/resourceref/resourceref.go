@@ -50,6 +50,7 @@ const (
 	KindApplication          = "corteza::system:application"
 	KindRole                 = "corteza::system:role"
 	KindTemplate             = "corteza::system:template"
+	KindApplication          = "corteza::system:application"
 )
 
 const (
@@ -77,6 +78,7 @@ const (
 	ReasonStepConnection      = "step-connection"
 	ReasonRoleRbac            = "role-rbac"
 	ReasonUserRole            = "user-role"
+	ReasonApplicationModule   = "application-module"
 )
 
 func Make(kind string, id uint64, reason string) Ref {

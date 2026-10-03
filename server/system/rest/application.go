@@ -34,6 +34,8 @@ type (
 		Flag(ctx context.Context, app *types.Application, ownedBy uint64, f string) error
 		Unflag(ctx context.Context, app *types.Application, ownedBy uint64, f string) error
 		SetSource(ctx context.Context, app *types.Application, source string, meta *types.ApplicationSourceMeta) error
+		Link(ctx context.Context, ID uint64, projectID uint64) (*types.Application, error)
+		Unlink(ctx context.Context, ID uint64) (*types.Application, error)
 	}
 
 	applicationAccessController interface {
@@ -86,6 +88,8 @@ func (ctrl Application) makeFilter(ctx context.Context, r *request.ApplicationLi
 			Labels:   r.Labels,
 			Flags:    r.Flags,
 			IncFlags: r.IncFlags,
+
+			ProjectID: r.ProjectID,
 
 			Deleted: filter.State(r.Deleted),
 		}
@@ -209,6 +213,16 @@ func (ctrl *Application) SourceSet(ctx context.Context, r *request.ApplicationSo
 	}
 
 	app, err = ctrl.application.FindByID(ctx, r.ApplicationID)
+	return ctrl.makePayload(ctx, app, err)
+}
+
+func (ctrl *Application) Link(ctx context.Context, r *request.ApplicationLink) (interface{}, error) {
+	app, err := ctrl.application.Link(ctx, r.ApplicationID, r.ProjectID)
+	return ctrl.makePayload(ctx, app, err)
+}
+
+func (ctrl *Application) Unlink(ctx context.Context, r *request.ApplicationUnlink) (interface{}, error) {
+	app, err := ctrl.application.Unlink(ctx, r.ApplicationID)
 	return ctrl.makePayload(ctx, app, err)
 }
 

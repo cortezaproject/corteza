@@ -11,6 +11,7 @@ import (
 	"strconv"
 
 	cmpService "github.com/crusttech/human/server/compose/service"
+	cmpTypes "github.com/crusttech/human/server/compose/types"
 	sysService "github.com/crusttech/human/server/system/service"
 	"github.com/crusttech/human/server/system/types"
 )
@@ -31,11 +32,12 @@ func Resolve(ctx context.Context, meta *types.ApplicationSourceMeta) error {
 		return nil
 	}
 
-	ns, err := cmpService.DefaultNamespace.FindByHandle(ctx, meta.Namespace)
+	ns, err := findNamespace(ctx, meta.Namespace)
 	if err != nil || ns == nil {
 		return sysService.ApplicationErrUnknownNamespace()
 	}
 	meta.NamespaceID = ns.ID
+	meta.Namespace = ns.Slug
 
 	meta.ModuleIDs = make(map[string]string, len(meta.Modules))
 	for _, handle := range meta.Modules {
@@ -47,4 +49,12 @@ func Resolve(ctx context.Context, meta *types.ApplicationSourceMeta) error {
 	}
 
 	return nil
+}
+
+// findNamespace takes a slug, or an ID as the project tools pass it.
+func findNamespace(ctx context.Context, ref string) (*cmpTypes.Namespace, error) {
+	if id, err := strconv.ParseUint(ref, 10, 64); err == nil && id > 0 {
+		return cmpService.DefaultNamespace.FindByID(ctx, id)
+	}
+	return cmpService.DefaultNamespace.FindByHandle(ctx, ref)
 }

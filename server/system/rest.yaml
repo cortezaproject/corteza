@@ -1503,6 +1503,10 @@ endpoints:
               required: false
               title: Exclude (0, default), include (1) or return only (2) deleted roles
               type: uint
+            - name: projectID
+              required: false
+              title: Only the applications of this project version
+              type: uint64
             - type: map[string]labelTypes.LabelValue
               name: labels
               title: Labels
@@ -1560,6 +1564,10 @@ endpoints:
               name: labels
               title: Labels
               parser: label.ParseStrings
+            - name: projectID
+              type: uint64
+              required: false
+              title: Project version the custom application belongs to; only a draft takes one
       - name: update
         method: PUT
         title: Update user details
@@ -1660,6 +1668,33 @@ endpoints:
               type: '[]string'
               required: false
               title: Handles of the chatbots the app may open
+
+      - name: link
+        method: POST
+        title: Link a custom application to a draft project version
+        path: '/{applicationID}/project'
+        parameters:
+          path:
+            - type: uint64
+              name: applicationID
+              required: true
+              title: Application ID
+          post:
+            - name: projectID
+              type: uint64
+              required: true
+              title: Draft project version the application joins
+
+      - name: unlink
+        method: DELETE
+        title: Unlink a custom application from its draft project version
+        path: '/{applicationID}/project'
+        parameters:
+          path:
+            - type: uint64
+              name: applicationID
+              required: true
+              title: Application ID
 
       - name: upload
         path: '/upload'

@@ -149,7 +149,7 @@ application: {
 		}
 
 		query: ["name"]
-		byValue: ["name"]
+		byValue: ["name", "project_id"]
 		byNilState: ["deleted"]
 	}
 
@@ -188,7 +188,10 @@ application: {
 
 		undelete: true
 
-		customBodyOps: ["search"]
+		// A project application is read on any version and changed only on a
+		// draft: the guard covers update, delete and undelete, not lookup.
+		customBodyOps: ["search", "lookup"]
+		guard: true
 
 		customFunctions: [
 			{
@@ -225,6 +228,31 @@ application: {
 					{name: "meta", goType: "*types.ApplicationSourceMeta"},
 				]
 				results: [
+					{name: "err", goType: "error"},
+				]
+			},
+			{
+				name:   "Link"
+				cap:    "write"
+				action: "Link"
+				args: [
+					{name: "ID", goType: "uint64"},
+					{name: "projectID", goType: "uint64"},
+				]
+				results: [
+					{name: "app", goType: "*types.Application"},
+					{name: "err", goType: "error"},
+				]
+			},
+			{
+				name:   "Unlink"
+				cap:    "write"
+				action: "Unlink"
+				args: [
+					{name: "ID", goType: "uint64"},
+				]
+				results: [
+					{name: "app", goType: "*types.Application"},
 					{name: "err", goType: "error"},
 				]
 			},

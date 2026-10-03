@@ -53,6 +53,11 @@ type (
 		// Exclude (0, default), include (1) or return only (2) deleted roles
 		Deleted uint
 
+		// ProjectID GET parameter
+		//
+		// Only the applications of this project version
+		ProjectID uint64 `json:",string"`
+
 		// Labels GET parameter
 		//
 		// Labels
@@ -124,6 +129,11 @@ type (
 		//
 		// Labels
 		Labels map[string]labelTypes.LabelValue
+
+		// ProjectID POST parameter
+		//
+		// Project version the custom application belongs to; only a draft takes one
+		ProjectID uint64 `json:",string"`
 	}
 
 	ApplicationUpdate struct {
@@ -225,6 +235,25 @@ type (
 		//
 		// Handles of the chatbots the app may open
 		Chatbots []string
+	}
+
+	ApplicationLink struct {
+		// ApplicationID PATH parameter
+		//
+		// Application ID
+		ApplicationID uint64 `json:",string"`
+
+		// ProjectID POST parameter
+		//
+		// Draft project version the application joins
+		ProjectID uint64 `json:",string"`
+	}
+
+	ApplicationUnlink struct {
+		// ApplicationID PATH parameter
+		//
+		// Application ID
+		ApplicationID uint64 `json:",string"`
 	}
 
 	ApplicationUpload struct {
@@ -330,6 +359,7 @@ func (r ApplicationList) Auditable() map[string]interface{} {
 		"name":       r.Name,
 		"query":      r.Query,
 		"deleted":    r.Deleted,
+		"projectID":  r.ProjectID,
 		"labels":     r.Labels,
 		"flags":      r.Flags,
 		"incFlags":   r.IncFlags,
@@ -353,6 +383,11 @@ func (r ApplicationList) GetQuery() string {
 // Auditable returns all auditable/loggable parameters
 func (r ApplicationList) GetDeleted() uint {
 	return r.Deleted
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ApplicationList) GetProjectID() uint64 {
+	return r.ProjectID
 }
 
 // Auditable returns all auditable/loggable parameters
@@ -411,6 +446,12 @@ func (r *ApplicationList) Fill(req *http.Request) (err error) {
 		}
 		if val, ok := tmp["deleted"]; ok && len(val) > 0 {
 			r.Deleted, err = payload.ParseUint(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+		if val, ok := tmp["projectID"]; ok && len(val) > 0 {
+			r.ProjectID, err = payload.ParseUint64(val[0]), nil
 			if err != nil {
 				return err
 			}
@@ -480,13 +521,14 @@ func NewApplicationCreate() *ApplicationCreate {
 // Auditable returns all auditable/loggable parameters
 func (r ApplicationCreate) Auditable() map[string]interface{} {
 	return map[string]interface{}{
-		"name":    r.Name,
-		"enabled": r.Enabled,
-		"weight":  r.Weight,
-		"meta":    r.Meta,
-		"unify":   r.Unify,
-		"config":  r.Config,
-		"labels":  r.Labels,
+		"name":      r.Name,
+		"enabled":   r.Enabled,
+		"weight":    r.Weight,
+		"meta":      r.Meta,
+		"unify":     r.Unify,
+		"config":    r.Config,
+		"labels":    r.Labels,
+		"projectID": r.ProjectID,
 	}
 }
 
@@ -523,6 +565,11 @@ func (r ApplicationCreate) GetConfig() sqlxTypes.JSONText {
 // Auditable returns all auditable/loggable parameters
 func (r ApplicationCreate) GetLabels() map[string]labelTypes.LabelValue {
 	return r.Labels
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ApplicationCreate) GetProjectID() uint64 {
+	return r.ProjectID
 }
 
 // Fill processes request and fills internal variables
@@ -599,6 +646,13 @@ func (r *ApplicationCreate) Fill(req *http.Request) (err error) {
 					return err
 				}
 			}
+
+			if val, ok := req.MultipartForm.Value["projectID"]; ok && len(val) > 0 {
+				r.ProjectID, err = payload.ParseUint64(val[0]), nil
+				if err != nil {
+					return err
+				}
+			}
 		}
 	}
 
@@ -658,6 +712,13 @@ func (r *ApplicationCreate) Fill(req *http.Request) (err error) {
 			}
 		} else if val, ok := req.Form["labels"]; ok {
 			r.Labels, err = label.ParseStrings(val)
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["projectID"]; ok && len(val) > 0 {
+			r.ProjectID, err = payload.ParseUint64(val[0]), nil
 			if err != nil {
 				return err
 			}
@@ -1101,6 +1162,124 @@ func (r *ApplicationSourceSet) Fill(req *http.Request) (err error) {
 		//    }
 		//}
 	}
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "applicationID")
+		r.ApplicationID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewApplicationLink request
+func NewApplicationLink() *ApplicationLink {
+	return &ApplicationLink{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ApplicationLink) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"applicationID": r.ApplicationID,
+		"projectID":     r.ProjectID,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ApplicationLink) GetApplicationID() uint64 {
+	return r.ApplicationID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ApplicationLink) GetProjectID() uint64 {
+	return r.ProjectID
+}
+
+// Fill processes request and fills internal variables
+func (r *ApplicationLink) Fill(req *http.Request) (err error) {
+
+	if strings.HasPrefix(strings.ToLower(req.Header.Get("content-type")), "application/json") {
+		err = json.NewDecoder(req.Body).Decode(r)
+
+		switch {
+		case err == io.EOF:
+			err = nil
+		case err != nil:
+			return fmt.Errorf("error parsing http request body: %w", err)
+		}
+	}
+
+	{
+		// Caching 32MB to memory, the rest to disk
+		if err = req.ParseMultipartForm(32 << 20); err != nil && err != http.ErrNotMultipart {
+			return err
+		} else if err == nil {
+			// Multipart params
+
+			if val, ok := req.MultipartForm.Value["projectID"]; ok && len(val) > 0 {
+				r.ProjectID, err = payload.ParseUint64(val[0]), nil
+				if err != nil {
+					return err
+				}
+			}
+		}
+	}
+
+	{
+		if err = req.ParseForm(); err != nil {
+			return err
+		}
+
+		// POST params
+
+		if val, ok := req.Form["projectID"]; ok && len(val) > 0 {
+			r.ProjectID, err = payload.ParseUint64(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+	}
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "applicationID")
+		r.ApplicationID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewApplicationUnlink request
+func NewApplicationUnlink() *ApplicationUnlink {
+	return &ApplicationUnlink{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ApplicationUnlink) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"applicationID": r.ApplicationID,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ApplicationUnlink) GetApplicationID() uint64 {
+	return r.ApplicationID
+}
+
+// Fill processes request and fills internal variables
+func (r *ApplicationUnlink) Fill(req *http.Request) (err error) {
 
 	{
 		var val string

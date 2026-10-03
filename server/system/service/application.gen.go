@@ -33,21 +33,8 @@ func (svc *application) FindByID(ctx context.Context, ID uint64) (res *types.App
 		if err = svc.checkScope(ctx, scope.CapRead); err != nil {
 			return err
 		}
-		if res, err = loadApplication(ctx, svc.store, ID); err != nil {
-			return ApplicationErrInvalidID().Wrap(err)
-		}
-
-		aProps.setApplication(res)
-
-		if err = svc.guard(ctx, res); err != nil {
-			return err
-		}
-
-		if !svc.ac.CanReadApplication(ctx, res) {
-			return ApplicationErrNotAllowedToRead()
-		}
-
-		return nil
+		res, err = svc.onLookup(ctx, ID, aProps)
+		return err
 	}()
 
 	return res, svc.recordAction(ctx, aProps, ApplicationActionLookup, err)
@@ -256,7 +243,6 @@ func toLabeledApplications(set []*types.Application) []label.LabeledResource {
 
 	return ll
 }
-func (svc *application) guard(_ context.Context, _ *types.Application) error { return nil }
 
 func (svc *application) checkScope(ctx context.Context, cap scope.Capability) error {
 	if err := scope.RequireTenantMembership(ctx); err != nil {
@@ -314,6 +300,40 @@ func (svc *application) SetSource(ctx context.Context, app *types.Application, s
 	}()
 
 	return svc.recordAction(ctx, aProps, ApplicationActionSourceSet, err)
+}
+
+func (svc *application) Link(ctx context.Context, ID uint64, projectID uint64) (app *types.Application, err error) {
+	var (
+		aProps = &applicationActionProps{}
+	)
+
+	err = func() (err error) {
+		if err = svc.checkScope(ctx, scope.CapWrite); err != nil {
+			return err
+		}
+
+		app, err = svc.onLink(ctx, aProps, ID, projectID)
+		return err
+	}()
+
+	return app, svc.recordAction(ctx, aProps, ApplicationActionLink, err)
+}
+
+func (svc *application) Unlink(ctx context.Context, ID uint64) (app *types.Application, err error) {
+	var (
+		aProps = &applicationActionProps{}
+	)
+
+	err = func() (err error) {
+		if err = svc.checkScope(ctx, scope.CapWrite); err != nil {
+			return err
+		}
+
+		app, err = svc.onUnlink(ctx, aProps, ID)
+		return err
+	}()
+
+	return app, svc.recordAction(ctx, aProps, ApplicationActionUnlink, err)
 }
 
 func (svc *application) Reorder(ctx context.Context, order []uint64) (err error) {

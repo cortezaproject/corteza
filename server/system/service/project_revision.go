@@ -640,6 +640,10 @@ func (svc *project) Publish(ctx context.Context, projectID uint64, req types.Pub
 			return e
 		}
 
+		if e := svc.swapApplications(ctx, s, parent, draft, newNs); e != nil {
+			return e
+		}
+
 		// Hand the public embed ids over to the revision going live -- the same
 		// swap the namespace slug just went through, for the same reason.
 		if e := svc.swapChatbotWidgetKeys(ctx, s, parent, draft); e != nil {

@@ -666,6 +666,20 @@ export default class GeneratedSystemHelper {
     return this.SystemAPI.applicationSourceSet(args, extra)
   }
 
+  // Link a custom application to a draft project version
+  async applicationLink(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'applicationID')
+    args.applicationID = await this.resolveRef('application', args.applicationID, args)
+    return this.SystemAPI.applicationLink(args, extra)
+  }
+
+  // Unlink a custom application from its draft project version
+  async applicationUnlink(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'applicationID')
+    args.applicationID = await this.resolveRef('application', args.applicationID, args)
+    return this.SystemAPI.applicationUnlink(args, extra)
+  }
+
   // Upload application assets
   applicationUpload(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
     const args = argsOf(a)

@@ -12,6 +12,7 @@ import (
 	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/crusttech/human/server/pkg/mcpkit/toolkit"
 	"github.com/crusttech/human/server/pkg/weburl"
+	"github.com/crusttech/human/server/system/agentic/projectlink"
 	"github.com/crusttech/human/server/system/customapp"
 	sysService "github.com/crusttech/human/server/system/service"
 	sysTypes "github.com/crusttech/human/server/system/types"
@@ -67,8 +68,9 @@ func (h *applicationHandler) lookup(ctx context.Context, req mcp.CallToolRequest
 	}
 
 	f := sysTypes.ApplicationFilter{
-		Query:   toolkit.Str(args, "query"),
-		Deleted: deleted,
+		Query:     toolkit.Str(args, "query"),
+		ProjectID: projectlink.From(ctx),
+		Deleted:   deleted,
 	}
 
 	if raw, ok := args["flags"]; ok && raw != nil {
@@ -121,8 +123,9 @@ func (h *applicationHandler) create(ctx context.Context, req mcp.CallToolRequest
 	}
 
 	app := &sysTypes.Application{
-		Name:    name,
-		Enabled: toolkit.Bool(args, "enabled"),
+		Name:      name,
+		Enabled:   toolkit.Bool(args, "enabled"),
+		ProjectID: projectlink.From(ctx),
 	}
 
 	// The service fills in an empty Unify block when none is given, so merging
@@ -131,6 +134,16 @@ func (h *applicationHandler) create(ctx context.Context, req mcp.CallToolRequest
 		app.Unify = &sysTypes.ApplicationUnify{}
 		if err = mergeApplicationUnify(app.Unify, raw); err != nil {
 			return nil, err
+		}
+	}
+
+	// A project holds custom applications only.
+	if app.ProjectID != 0 {
+		if app.Unify == nil {
+			app.Unify = &sysTypes.ApplicationUnify{}
+		}
+		if app.Unify.Kind == "" {
+			app.Unify.Kind = sysService.ApplicationKindCustom
 		}
 	}
 

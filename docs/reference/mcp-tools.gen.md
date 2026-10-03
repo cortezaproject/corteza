@@ -1042,6 +1042,98 @@ Change an existing agent. Scoped to a project: links what it creates to the proj
 | `meta` | string |  | JSON object: the agent's labels. {"short":"Support triage","description":"Reads new tickets and files them","sidebarRoles":["&lt;roleID>"]}. 'short' is the name a person sees and is required — an agent has no separate name field. 'sidebarRoles' limits who sees it in the webapp sidebar and is not an authorization check. |
 | `status` | string |  | New lifecycle status. |
 
+### `system_project_application_create` {#system_project_application_create}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
+
+Create an application, adding an entry to this instance's app selector. Scoped to a project: links what it creates to the project and refuses anything the project does not own. 'name' is the administrative name used in listings; the 'unify' block is what users actually see, and an application with no unify URL has nothing to open. A new application is disabled and unlisted unless you say otherwise: pass enabled true and unify.listed true for it to reach users. It is also placed last in the ordering — this tool sets no weight, use system_application_reorder to position it. With unify.kind "custom" the application is its own HTML document rather than a link to a section: leave unify.url out and it is filled in with app/&lt;applicationID> once the ID exists, and system_application_source_set is what gives it a body. Call system_application_lookup on an existing application first if you are unsure what a working unify block looks like on this instance.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `name` | string | Yes | Administrative name of the application, shown in admin listings. |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+| `enabled` | boolean |  | Whether the application is active. Defaults to false, which hides it from every user regardless of the unify block. |
+| `unify` | string |  | App selector configuration, as a JSON object. Keys: "name" (label in the selector, falls back to the application name), "listed" (boolean, whether users see it), "url" (where it opens), "config" (free-form configuration string), "icon" and "logo" (URLs), "iconID" and "logoID" (attachment IDs as strings), "kind" ("custom" for an application whose UI is one HTML document, shown by the app view at /app/&lt;applicationID>; with no "url" of your own the server sets it to app/&lt;applicationID>). Example: {"name":"Reports","listed":true,"url":"/compose/ns/reports"} |
+
+### `system_project_application_delete` {#system_project_application_delete}
+
+<Badge type="danger" text="Deletes" /> Listed under `/api/mcp/project`.
+
+Delete an application, removing it from the app selector for every user. Scoped to a project: links what it creates to the project and refuses anything the project does not own. The delete is soft: the record is kept, is visible again by passing includeDeleted to system_application_lookup, and is restored by system_application_undelete. Prefer system_application_update with enabled false when you only want to take the application out of circulation — that leaves it in the admin listing where someone can find it again.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `application` | string | Yes | Exact application name, or an application ID as a string to prevent precision loss. |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+
+### `system_project_application_lookup` {#system_project_application_lookup}
+
+<Badge type="tip" text="Reads" /> Listed under `/api/mcp/project`.
+
+Look up one application by name or ID, or list and filter applications. Scoped to a project: links what it creates to the project and refuses anything the project does not own. An application is an entry in this instance's app selector: an administrative name, an on/off switch, an ordering weight, and an 'unify' block holding the label, URL, icon, logo and configuration the selector renders. Provide 'application' to fetch one, which returns the full record including the unify block; omit it to list, which returns a compact form (applicationID, name, enabled, weight, flags, deletedAt) with the unify block left out because it is bulky and useless for picking one out of a list — fetch by name or ID when you need it. 'application' matches an exact name or an ID, never a partial name; use 'query' to search by fragment. Deleted applications are hidden unless you set 'includeDeleted', which is how you find the ID that system_application_undelete requires. Weights are listed in ascending order of appearance; call this before system_application_reorder to get the current order and the complete set of IDs.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+| `application` | string |  | Exact application name, or an application ID as a string to prevent precision loss. Omit to list instead of fetching one. |
+| `flags` | string |  | List mode only. Return only applications carrying any of these flags. JSON array of strings, e.g. ["pinned"]. Matches your own flags plus global ones, exactly as the app selector sees them. |
+| `includeDeleted` | boolean |  | Include soft-deleted applications alongside live ones. Deletes are reversible with system_application_undelete. |
+| `limit` | string |  | Maximum results, default 50, capped at 200. |
+| `pageCursor` | string |  | Cursor from a previous response, to fetch the next page. |
+| `query` | string |  | List mode only. Case-insensitive substring match against the application name. |
+
+### `system_project_application_source_get` {#system_project_application_source_get}
+
+<Badge type="tip" text="Reads" /> Listed under `/api/mcp/project`.
+
+Read a custom application's HTML back, exactly as stored, with the meta the app view reads instead of the document: hash, byte size, and the namespace and modules the app is allowed to query. Scoped to a project: links what it creates to the project and refuses anything the project does not own. Neither system_application_lookup nor the listing carries the source — this is the only way to see it. Call it before patching with system_application_source_set, so 'old_string' is copied from what is actually stored rather than from what you believe you wrote. Needs 'access' on the application, the same grant that lets a user open it.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `application` | string | Yes | Exact application name, or an application ID as a string to prevent precision loss. |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+
+### `system_project_application_source_set` {#system_project_application_source_set}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
+
+Store the HTML of a custom application — the whole document the app view renders inside its sandbox. Scoped to a project: resolves the project's namespace and links what it creates to the project. The application must already carry unify.kind "custom"; any other application is refused. Send it one of two ways: 'source' replaces the document outright, or 'old_string' with 'new_string' patches the stored one, which is how you edit an app without resending it. A patch is applied only when 'old_string' matches exactly once — zero or several matches are refused with the count, so include enough surrounding text to be unambiguous. 'namespace' and 'modules' declare the data the app may read: the bridge refuses every module not named here. A patch that sends neither keeps the declaration already stored. The document is plain HTML with inline script. JSX, ES modules and a React import are refused, and so are fetch, XMLHttpRequest and WebSocket — the sandbox's CSP blocks all of them, so an app using them fails in front of a user instead of here. Load the custom_app skill with system_skill_lookup before writing one.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `application` | string | Yes | Exact application name, or an application ID as a string to prevent precision loss. |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+| `modules` | string |  | JSON array of module handles the app may query, as strings, e.g. ["Lead","Deal"]. This is the allowlist the bridge enforces; a module left out is refused at runtime. Omit in patch mode to keep the stored list. |
+| `new_string` | string |  | Patch mode: what old_string becomes. Pass an empty string to delete the matched text. Required whenever old_string is given. |
+| `old_string` | string |  | Patch mode: the exact text to replace, whitespace included. It must occur exactly once in the stored source — read it with system_application_source_get first. |
+| `source` | string |  | The whole HTML document, replacing whatever is stored. Capped at 256 KB; aim well under that. Cannot be combined with old_string. |
+| `writes` | string |  | JSON array of the declared module handles the app may also create and change records in, e.g. ["Lead"]; every one must be in modules too. Leave it out for a read-only app. Each viewer is asked once, in Human, before the app's first change, and changes run with that viewer's own permissions. Omit in patch mode to keep the stored list. |
+
+### `system_project_application_undelete` {#system_project_application_undelete}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
+
+Restore a soft-deleted application, putting it back in the app selector with all of its settings intact. Scoped to a project: links what it creates to the project and refuses anything the project does not own. This one takes an ID rather than a name, because name lookup only ever sees live applications: call system_application_lookup with includeDeleted set to find the applicationID of the deleted entry first.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `applicationID` | string | Yes | Application ID as a string, to prevent precision loss. Get it from system_application_lookup with includeDeleted set. |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+
+### `system_project_application_update` {#system_project_application_update}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
+
+Update an application. Scoped to a project: links what it creates to the project and refuses anything the project does not own. Omit a field to leave it unchanged. 'unify' is merged key by key: the keys you send are applied, the ones you leave out keep their current value, and sending a key with an empty value clears it — so you can flip listed without resending the URL. This tool never changes the ordering weight; use system_application_reorder for that. Setting unify.kind to "custom" on an application with no unify.url points the URL at app/&lt;applicationID>, which is where the app view serves the stored HTML. To take an application away from users without deleting it, set enabled false — that is reversible and keeps every setting.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `application` | string | Yes | Exact application name, or an application ID as a string to prevent precision loss. |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+| `enabled` | boolean |  | Whether the application is active. Omit to leave unchanged. |
+| `name` | string |  | New administrative name. Omit to leave unchanged; it cannot be set to an empty string. |
+| `unify` | string |  | App selector configuration to merge in, as a JSON object. Same keys as system_application_create, "kind" included. Only the keys present are touched, so {"listed":false} hides the application from the selector and leaves the URL, icon and logo alone. |
+
 ### `system_project_chart_create` {#system_project_chart_create}
 
 <Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.

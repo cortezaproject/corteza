@@ -345,6 +345,21 @@ When the user is happy with the preview:
 3. Compare the returned `size` and `hash` with what you sent, then give the user
    the returned `url`.
 
+### An app for a project
+
+When the app is about a project's data, it belongs to the project: build it
+with the project's own tools — `system_project_application_create`, then
+`system_project_application_source_set` — on the project's draft version
+(`system_project_status` says which version that is). They take `projectID`
+instead of a namespace: the app reads the draft's namespace, a published
+version cannot be changed, and the app is copied into every later draft and
+follows the project when it goes live. An app built with the plain tools
+belongs to no project; whoever runs the project can still link it from the
+console's Build › Custom web app, as long as its source declares that
+project's namespace. End-users open a project app once a project role is
+given "Open" on it in Build › Permissions, alongside App access and View on
+the modules it reads.
+
 To change an app later, read it with `system_application_source_get` and send a
 patch: `old_string` copied exactly from what came back, with `new_string`.
 Somebody may have edited the page in Human since you wrote it, so patch what

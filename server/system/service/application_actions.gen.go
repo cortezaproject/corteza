@@ -510,6 +510,44 @@ func ApplicationActionSourceSet(props ...*applicationActionProps) *applicationAc
 	return a
 }
 
+// ApplicationActionLink returns "system:application.link" action
+//
+// This function is auto-generated.
+func ApplicationActionLink(props ...*applicationActionProps) *applicationAction {
+	a := &applicationAction{
+		timestamp: time.Now(),
+		resource:  "system:application",
+		action:    "link",
+		log:       "linked {{application}} to a project",
+		severity:  actionlog.Notice,
+	}
+
+	if len(props) > 0 {
+		a.props = props[0]
+	}
+
+	return a
+}
+
+// ApplicationActionUnlink returns "system:application.unlink" action
+//
+// This function is auto-generated.
+func ApplicationActionUnlink(props ...*applicationActionProps) *applicationAction {
+	a := &applicationAction{
+		timestamp: time.Now(),
+		resource:  "system:application",
+		action:    "unlink",
+		log:       "unlinked {{application}} from its project",
+		severity:  actionlog.Notice,
+	}
+
+	if len(props) > 0 {
+		a.props = props[0]
+	}
+
+	return a
+}
+
 // *********************************************************************************************************************
 // *********************************************************************************************************************
 // Error constructors
@@ -930,6 +968,102 @@ func ApplicationErrNotCustom(mm ...*applicationActionProps) *errors.Error {
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
 		errors.Meta(locale.ErrorMetaKey{}, "application.errors.notCustom"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ApplicationErrLinkedElsewhere returns "system:application.linkedElsewhere" as *errors.Error
+//
+// This function is auto-generated.
+func ApplicationErrLinkedElsewhere(mm ...*applicationActionProps) *errors.Error {
+	var p = &applicationActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("this application already belongs to another project; unlink it there first", nil),
+
+		errors.Meta("type", "linkedElsewhere"),
+		errors.Meta("resource", "system:application"),
+
+		errors.Meta(applicationPropsMetaKey{}, p),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "application.errors.linkedElsewhere"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ApplicationErrNamespaceOutsideProject returns "system:application.namespaceOutsideProject" as *errors.Error
+//
+// This function is auto-generated.
+func ApplicationErrNamespaceOutsideProject(mm ...*applicationActionProps) *errors.Error {
+	var p = &applicationActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("the namespace this app declares is not its project version's own", nil),
+
+		errors.Meta("type", "namespaceOutsideProject"),
+		errors.Meta("resource", "system:application"),
+
+		errors.Meta(applicationPropsMetaKey{}, p),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "application.errors.namespaceOutsideProject"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ApplicationErrNotLinkable returns "system:application.notLinkable" as *errors.Error
+//
+// This function is auto-generated.
+func ApplicationErrNotLinkable(mm ...*applicationActionProps) *errors.Error {
+	var p = &applicationActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("only a custom application can belong to a project", nil),
+
+		errors.Meta("type", "notLinkable"),
+		errors.Meta("resource", "system:application"),
+
+		errors.Meta(applicationPropsMetaKey{}, p),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "application.errors.notLinkable"),
 
 		errors.StackSkip(1),
 	)

@@ -96,6 +96,30 @@ func chatbotInProject(ctx context.Context, projectID uint64, ref string) (uint64
 	)
 }
 
+// applicationInProject resolves an ID, or an exact name among the project's
+// applications.
+func applicationInProject(ctx context.Context, projectID uint64, ref string) (uint64, error) {
+	return inProject("application", projectID, ref,
+		func(id uint64) (owned, error) {
+			a, err := sysService.DefaultApplication.FindByID(ctx, id)
+			if err != nil {
+				return owned{}, err
+			}
+			return owned{a.ID, a.ProjectID}, nil
+		},
+		func(name string) ([]owned, error) {
+			set, _, err := sysService.DefaultApplication.Search(ctx, sysTypes.ApplicationFilter{
+				ProjectID: projectID, Name: name, Paging: filter.Paging{Limit: 2},
+			})
+			out := make([]owned, 0, len(set))
+			for _, a := range set {
+				out = append(out, owned{a.ID, a.ProjectID})
+			}
+			return out, err
+		},
+	)
+}
+
 // roleInProject mirrors FindByAny — ID, then handle, then name — and, like it,
 // reaches archived and deleted roles, which unarchive and undelete act on.
 func roleInProject(ctx context.Context, projectID uint64, ref string) (uint64, error) {

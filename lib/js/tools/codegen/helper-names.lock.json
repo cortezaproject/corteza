@@ -362,7 +362,9 @@
       "project resetRole": "projectResetRole",
       "project listPrivacyNotices": "projectListPrivacyNotices",
       "project setPrivacyNotice": "projectSetPrivacyNotice",
-      "project createEndUser": "projectCreateEndUser"
+      "project createEndUser": "projectCreateEndUser",
+      "application link": "applicationLink",
+      "application unlink": "applicationUnlink"
     },
     "compose": {
       "namespace list": "findNamespaces",

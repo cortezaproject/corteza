@@ -60,6 +60,7 @@ func withStatusFakes(t *testing.T, counts map[string]uint) {
 	statusCounts.workflows = counter("workflows")
 	statusCounts.agents = counter("agents")
 	statusCounts.chatbots = counter("chatbots")
+	statusCounts.customApps = counter("customApps")
 	statusCounts.roles = counter("roles")
 	statusCounts.aiSystems = counter("aiSystems")
 	statusCounts.open = func(_ context.Context, _ uint64, category string) (uint, error) {
@@ -82,7 +83,7 @@ func TestProjectStatus(t *testing.T) {
 	withStatusFakes(t, map[string]uint{
 		"members": 2, "modules": 0, "pages": 2, "charts": 1,
 		"agents": 1, "chatbots": 0, "roles": 0, "aiSystems": 0, "workflows": 3,
-		"open:incident": 2, "open:task": 1,
+		"customApps": 2, "open:incident": 2, "open:task": 1,
 	})
 	reg := projectTools(t)
 
@@ -118,6 +119,7 @@ func TestProjectStatus(t *testing.T) {
 	assert.Equal(t, []any{"No module built"}, build["missing"], "pages exist, modules do not")
 	assert.NotContains(t, build, "notLinked")
 	assert.Equal(t, 3.0, build["items"].(map[string]any)["workflows"])
+	assert.Equal(t, 2.0, build["items"].(map[string]any)["customApps"], "the version's custom apps are counted")
 	assert.Contains(t, build["unreadable"], "automations", "a count that cannot be read is reported, not zeroed")
 	assert.NotContains(t, build["items"], "automations")
 	assert.Equal(t, 1.0, build["items"].(map[string]any)["agents"])

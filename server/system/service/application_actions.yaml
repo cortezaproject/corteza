@@ -65,6 +65,12 @@ actions:
   - action: sourceSet
     log: 'replaced source of application {{application}}'
 
+  - action: link
+    log: 'linked {{application}} to a project'
+
+  - action: unlink
+    log: 'unlinked {{application}} from its project'
+
 errors:
   - error: notFound
     message: 'application not found'
@@ -112,6 +118,18 @@ errors:
 
   - error: notCustom
     message: 'this application is not a custom application'
+    severity: warning
+
+  - error: linkedElsewhere
+    message: 'this application already belongs to another project; unlink it there first'
+    severity: warning
+
+  - error: namespaceOutsideProject
+    message: 'the namespace this app declares is not its project version''s own'
+    severity: warning
+
+  - error: notLinkable
+    message: 'only a custom application can belong to a project'
     severity: warning
 
   - error: sourceTooLarge

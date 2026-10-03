@@ -27,10 +27,11 @@ func (ctrl *Application) List(ctx context.Context, r *request.ApplicationList) (
 
 func (ctrl *Application) Create(ctx context.Context, r *request.ApplicationCreate) (interface{}, error) {
 	res := &types.Application{
-		Name:    r.Name,
-		Enabled: r.Enabled,
-		Weight:  r.Weight,
-		Labels:  r.Labels,
+		Name:      r.Name,
+		Enabled:   r.Enabled,
+		Weight:    r.Weight,
+		Labels:    r.Labels,
+		ProjectID: r.ProjectID,
 	}
 
 	if err := ctrl.beforeCreate(ctx, res, r); err != nil {

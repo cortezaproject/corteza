@@ -388,6 +388,10 @@ func (svc *project) cloneProjectResources(ctx context.Context, s store.Storer, p
 		return fmt.Errorf("copy reviews into revision: %w", err)
 	}
 
+	if err = svc.cloneProjectApplications(ctx, s, c); err != nil {
+		return fmt.Errorf("copy custom applications into revision: %w", err)
+	}
+
 	if err = svc.cloneProjectRoles(ctx, s, c); err != nil {
 		return fmt.Errorf("copy roles into revision: %w", err)
 	}

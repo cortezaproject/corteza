@@ -3478,8 +3478,19 @@ export default class System {
 
   // List applications
   async applicationList(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
-    const { name, query, deleted, labels, flags, incFlags, limit, incTotal, pageCursor, sort } =
-      (a as KV) || {}
+    const {
+      name,
+      query,
+      deleted,
+      projectID,
+      labels,
+      flags,
+      incFlags,
+      limit,
+      incTotal,
+      pageCursor,
+      sort,
+    } = (a as KV) || {}
     const cfg: AxiosRequestConfig = {
       ...extra,
       method: 'get',
@@ -3489,6 +3500,7 @@ export default class System {
       name,
       query,
       deleted,
+      projectID,
       labels,
       flags,
       incFlags,
@@ -3524,7 +3536,7 @@ export default class System {
 
   // Create application
   async applicationCreate(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
-    const { name, enabled, weight, meta, unify, config, labels } = (a as KV) || {}
+    const { name, enabled, weight, meta, unify, config, labels, projectID } = (a as KV) || {}
     if (!name) {
       throw Error('field name is empty')
     }
@@ -3541,6 +3553,7 @@ export default class System {
       unify,
       config,
       labels,
+      projectID,
     }
     return this.api()
       .request(cfg)
@@ -3716,6 +3729,89 @@ export default class System {
   applicationSourceSetEndpoint(a: KV): string {
     const { applicationID } = a || {}
     return `/application/${applicationID}/source`
+  }
+
+  // Link a custom application to a draft project version
+  async applicationLink(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { applicationID, projectID } = (a as KV) || {}
+    if (!applicationID) {
+      throw Error('field applicationID is empty')
+    }
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: this.applicationLinkEndpoint({
+        applicationID,
+      }),
+    }
+    cfg.data = {
+      projectID,
+    }
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  applicationLinkCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.applicationLink(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  applicationLinkEndpoint(a: KV): string {
+    const { applicationID } = a || {}
+    return `/application/${applicationID}/project`
+  }
+
+  // Unlink a custom application from its draft project version
+  async applicationUnlink(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { applicationID } = (a as KV) || {}
+    if (!applicationID) {
+      throw Error('field applicationID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'delete',
+      url: this.applicationUnlinkEndpoint({
+        applicationID,
+      }),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  applicationUnlinkCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.applicationUnlink(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  applicationUnlinkEndpoint(a: KV): string {
+    const { applicationID } = a || {}
+    return `/application/${applicationID}/project`
   }
 
   // Upload application assets

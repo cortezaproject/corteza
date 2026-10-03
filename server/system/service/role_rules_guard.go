@@ -198,6 +198,24 @@ func ruleResourceOwner(ctx context.Context, s store.Storer, resource string) (ou
 			return r.ProjectID, nil
 		})
 
+	case kind == types.ApplicationResourceType:
+		// Applications are global unless a custom one is linked to a
+		// project version.
+		if first == 0 {
+			return ruleOwner{scoped: true}, nil
+		}
+		app, err := store.LookupApplicationByID(ctx, s, first)
+		if errors.IsNotFound(err) {
+			return ruleOwner{}, nil
+		}
+		if err != nil {
+			return ruleOwner{}, err
+		}
+		if app.ProjectID == 0 {
+			return ruleOwner{}, nil
+		}
+		return ruleOwner{scoped: true, projectID: app.ProjectID}, nil
+
 	case kind == types.ProjectResourceType:
 		return lookup(func() (uint64, error) { return first, nil })
 

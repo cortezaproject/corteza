@@ -22,6 +22,7 @@ func (allowAll) CanReadApplication(context.Context, *types.Application) bool    
 func (allowAll) CanUpdateApplication(context.Context, *types.Application) bool         { return true }
 func (allowAll) CanDeleteApplication(context.Context, *types.Application) bool         { return true }
 func (allowAll) CanManageSourceOnApplication(context.Context, *types.Application) bool { return true }
+func (allowAll) CanUpdateProject(context.Context, *types.Project) bool                 { return true }
 
 func newTestApplication(t *testing.T) (*application, *types.Application) {
 	t.Helper()
