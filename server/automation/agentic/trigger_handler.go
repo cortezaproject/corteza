@@ -4,10 +4,12 @@ import (
 	"context"
 	"fmt"
 	"strconv"
+	"strings"
 	"time"
 
 	autoService "github.com/crusttech/human/server/automation/service"
 	autoTypes "github.com/crusttech/human/server/automation/types"
+	"github.com/crusttech/human/server/pkg/eventbus"
 	"github.com/crusttech/human/server/pkg/expr"
 	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/crusttech/human/server/pkg/mcpkit/toolkit"
@@ -50,8 +52,8 @@ func (h *triggerHandler) lookup(ctx context.Context, req mcp.CallToolRequest) (*
 		return nil, err
 	}
 
-	// Reference param is never Required, so an absent triggerID means "list".
-	triggerID, err := toolkit.ID(args, "triggerID")
+	// Reference param is never Required, so an absent trigger means "list".
+	triggerID, err := triggerArg(args, false)
 	if err != nil {
 		return nil, err
 	}
@@ -179,6 +181,10 @@ func (h *triggerHandler) create(ctx context.Context, req mcp.CallToolRequest) (*
 		return nil, err
 	}
 
+	if t.Constraints, _, err = triggerConstraints(args); err != nil {
+		return nil, err
+	}
+
 	if t.Meta == nil {
 		t.Meta = &autoTypes.TriggerMeta{}
 	}
@@ -218,7 +224,7 @@ func (h *triggerHandler) update(ctx context.Context, req mcp.CallToolRequest) (*
 		return nil, err
 	}
 
-	triggerID, err := toolkit.ReqID(args, "triggerID")
+	triggerID, err := triggerArg(args, true)
 	if err != nil {
 		return nil, err
 	}
@@ -301,6 +307,12 @@ func (h *triggerHandler) update(ctx context.Context, req mcp.CallToolRequest) (*
 		}
 	}
 
+	if cc, given, err := triggerConstraints(args); err != nil {
+		return nil, err
+	} else if given {
+		upd.Constraints = cc
+	}
+
 	res, err := autoService.DefaultTrigger.Update(ctx, upd)
 	if err != nil {
 		return nil, toolkit.Errf("trigger update", err)
@@ -314,7 +326,7 @@ func (h *triggerHandler) delete(ctx context.Context, req mcp.CallToolRequest) (*
 		return nil, err
 	}
 
-	triggerID, err := toolkit.ReqID(args, "triggerID")
+	triggerID, err := triggerArg(args, true)
 	if err != nil {
 		return nil, err
 	}
@@ -388,4 +400,51 @@ func triggerInput(raw interface{}) (*expr.Vars, error) {
 		return nil, toolkit.Errf("trigger input build", err)
 	}
 	return vars, nil
+}
+
+// triggerArg reads the trigger reference: 'trigger', or its alias 'triggerID'.
+func triggerArg(args map[string]any, required bool) (uint64, error) {
+	key := "trigger"
+	if args["trigger"] == nil && args["triggerID"] != nil {
+		key = "triggerID"
+	}
+	id, err := toolkit.ID(args, key)
+	if err != nil || id != 0 || !required {
+		return id, err
+	}
+	return 0, toolkit.Requiredf("trigger is required: the trigger's ID as a string, from automation_trigger_lookup")
+}
+
+// triggerConstraints reads the 'constraints' argument; given says whether it
+// was sent at all, so an update can tell "clear" from "leave alone".
+func triggerConstraints(args map[string]any) (cc autoTypes.TriggerConstraintSet, given bool, err error) {
+	raw, ok := args["constraints"]
+	if !ok || raw == nil {
+		return nil, false, nil
+	}
+	if s, isStr := raw.(string); isStr && strings.TrimSpace(s) == "" {
+		return autoTypes.TriggerConstraintSet{}, true, nil
+	}
+
+	if _, err = toolkit.JSONArg(args, "constraints", "constraints", &cc); err != nil {
+		return nil, true, toolkit.WithCode(fmt.Errorf(
+			`constraints must be a JSON array of {"name":"module","op":"=","values":["ticket"]}, values as plain strings: %w`, err,
+		), toolkit.CodeInvalidArgument, "")
+	}
+
+	for i, c := range cc {
+		if c == nil || strings.TrimSpace(c.Name) == "" {
+			return nil, true, toolkit.Requiredf("constraints[%d]: name is required, e.g. \"module\" or \"namespace\"", i)
+		}
+		if len(c.Values) == 0 {
+			return nil, true, toolkit.Requiredf("constraints[%d] %q: values is required, an array of strings any one of which matches", i, c.Name)
+		}
+		if _, err = eventbus.ConstraintMaker(c.Name, c.Op, c.Values...); err != nil {
+			return nil, true, toolkit.Requiredf("constraints[%d] %q: op %q is not one of =, !=, like, not like, ~, !~", i, c.Name, c.Op)
+		}
+	}
+	if cc == nil {
+		cc = autoTypes.TriggerConstraintSet{}
+	}
+	return cc, true, nil
 }

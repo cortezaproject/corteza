@@ -50,7 +50,6 @@ const (
 	KindApplication          = "corteza::system:application"
 	KindRole                 = "corteza::system:role"
 	KindTemplate             = "corteza::system:template"
-	KindApplication          = "corteza::system:application"
 )
 
 const (

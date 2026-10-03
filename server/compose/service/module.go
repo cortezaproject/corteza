@@ -24,8 +24,10 @@ import (
 	"github.com/crusttech/human/server/pkg/handle"
 	"github.com/crusttech/human/server/pkg/label"
 	"github.com/crusttech/human/server/pkg/locale"
+	"github.com/crusttech/human/server/pkg/projectref"
 	"github.com/crusttech/human/server/store"
 	systemTypes "github.com/crusttech/human/server/system/types"
+	"github.com/spf13/cast"
 )
 
 type (
@@ -223,6 +225,10 @@ func (svc *module) onUpdate(ctx context.Context, s store.Storer, upd *types.Modu
 	res.Meta = upd.Meta
 	res.Config = upd.Config
 	res.Fields = upd.Fields
+
+	if err = checkRecordFieldTargets(ctx, s, res, ns.ProjectID); err != nil {
+		return err
+	}
 
 	// Keep the system-field DAL encoding intact (an update payload must not be
 	// able to disable it).
@@ -553,6 +559,10 @@ func (svc *module) createModule(ctx context.Context, new *types.Module) (*types.
 		// into that module as dangling while the module sat right there in the
 		// project's own namespace.
 		new.ProjectID = ns.ProjectID
+
+		if err = checkRecordFieldTargets(ctx, s, new, ns.ProjectID); err != nil {
+			return err
+		}
 
 		if new.Fields != nil {
 			place := 0
@@ -1600,6 +1610,53 @@ func modulesByConnection(defConnID uint64, modules ...*types.Module) map[uint64]
 func handleDalSysFieldEncodingUpdate(mod *types.Module) error {
 	if mod.Config.DAL.SystemFieldEncoding.ID != nil && mod.Config.DAL.SystemFieldEncoding.ID.Omit {
 		mod.Config.DAL.SystemFieldEncoding.ID.Omit = false
+	}
+	return nil
+}
+
+// checkRecordFieldTargets refuses a Record field whose options.moduleID is not
+// a module ID, names no module, or names another project's module.
+func checkRecordFieldTargets(ctx context.Context, s store.ComposeModules, m *types.Module, projectID uint64) error {
+	for _, f := range m.Fields {
+		if f == nil || f.Kind != "Record" {
+			continue
+		}
+		raw, has := f.Options["moduleID"]
+		if !has || raw == nil {
+			continue
+		}
+		ref := strings.TrimSpace(cast.ToString(raw))
+		if v, isFloat := raw.(float64); isFloat {
+			ref = strconv.FormatFloat(v, 'f', -1, 64)
+		}
+		if ref == "" || ref == "0" {
+			continue
+		}
+
+		id, err := strconv.ParseUint(ref, 10, 64)
+		if err != nil {
+			return errors.New(errors.KindInvalidData, fmt.Sprintf(
+				"field %q (Record): options.moduleID %q is not a module ID; set it to the target module's ID as a string",
+				f.Name, ref,
+			), errors.Meta("type", "invalidRecordFieldTarget"), errors.Meta("field", f.Name))
+		}
+		if id == m.ID {
+			continue
+		}
+
+		target, err := store.LookupComposeModuleByID(ctx, s, id)
+		if errors.IsNotFound(err) {
+			return errors.New(errors.KindInvalidData, fmt.Sprintf(
+				"field %q (Record): options.moduleID %d names no module", f.Name, id,
+			), errors.Meta("type", "invalidRecordFieldTarget"), errors.Meta("field", f.Name))
+		}
+		if err != nil {
+			return err
+		}
+
+		if err = projectref.Check(projectID, target.ProjectID, "module", fmt.Sprintf("field %q options.moduleID", f.Name), "module", id); err != nil {
+			return err
+		}
 	}
 	return nil
 }

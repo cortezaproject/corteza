@@ -41,6 +41,24 @@ names the near matches, so a singular/plural slip corrects itself.
 runs, so give the TAQ one if you want to be able to test it. The
 `compose:record` and `system:user` pairs fire on real events.
 
+## Trigger constraints are typed values
+
+A `compose:record` trigger names its namespace and module in `constraints`.
+Every value is an object with a type, never a bare string:
+
+```json
+"constraints": [
+  {"name": "namespace", "values": [{"@type": "ID", "@value": "<namespace ID>"}]},
+  {"name": "module", "values": [{"@type": "ID", "@value": "<module ID>"}]}
+]
+```
+
+`@type` is `ID` (the ID as a string of digits) or `Handle` (the namespace slug
+or module handle); the `triggers` catalogue lists each constraint and the types
+it takes. A TAQ that belongs to a project fires only for events in that
+project's own namespace whatever its constraints say, and a constraint naming
+another project's namespace or module is refused.
+
 ## The smallest thing that runs
 
 One trigger, one function step, `"paths": []`. A lone unconnected trigger and a

@@ -274,8 +274,9 @@ build tools scoped to it), `human_tool_search`, `human_tool_load`, `system_skill
 and the read-only catalogues a builder picks from inside a project and that
 have no project-scoped equivalent: `system_llm_provider_lookup` (an agent's
 provider), `automation_event_type_lookup`, `automation_taq_construct_lookup`
-and `automation_workflow_function_lookup` (authoring automations) and
-`compose_page_block_schema` (page blocks). Anything else stays out; a builder
+and `automation_workflow_function_lookup` (authoring automations),
+`compose_page_block_schema` (page blocks) and `system_theme_lookup` (the colours
+a custom app is styled with). Anything else stays out; a builder
 who needs it connects at another group. Like every group it is filtering only:
 RBAC and the draft guard govern what a project session can do.
 `server/tests/mcp/scope_test.go` pins the listing.

@@ -205,6 +205,10 @@ func (svc *workflow) Create(ctx context.Context, new *types.Workflow) (wf *types
 
 		wap.workflow = wf
 
+		if err = checkProjectRefs(ctx, s, wf.ProjectID, "workflow", workflowProjectRefs(wf.Steps)); err != nil {
+			return
+		}
+
 		if g, err = svc.validateWorkflow(ctx, wf); err != nil {
 			return
 		}
@@ -329,6 +333,10 @@ func (svc *workflow) onUpdate(ctx context.Context, s store.Storer, upd, res *typ
 
 	if !svc.ac.CanUpdateWorkflow(ctx, res) {
 		return WorkflowErrNotAllowedToUpdate()
+	}
+
+	if err := checkProjectRefs(ctx, s, res.ProjectID, "workflow", workflowProjectRefs(upd.Steps)); err != nil {
+		return err
 	}
 
 	if isStale(upd.UpdatedAt, res.UpdatedAt, res.CreatedAt) {

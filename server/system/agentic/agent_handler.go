@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"strconv"
+	"strings"
 
 	cmpService "github.com/crusttech/human/server/compose/service"
 	"github.com/crusttech/human/server/pkg/auth"
@@ -135,6 +136,9 @@ func (h *agentHandler) create(ctx context.Context, req mcp.CallToolRequest) (*mc
 
 	if err = applyAgentSections(a, args); err != nil {
 		return nil, err
+	}
+	if strings.TrimSpace(a.Meta.Short) == "" {
+		return nil, toolkit.Requiredf(`missing name: meta.short is the agent's name, e.g. meta {"short":"Booking assistant"}`)
 	}
 
 	seeded := seedNamespaceAccess(ctx, a, toolkit.Str(args, "namespace"))

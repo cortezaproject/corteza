@@ -282,12 +282,18 @@ func defaultValidator(svc *record) recordValuesValidator {
 			return false, nil
 		}
 
-		var (
-			referencedModuleID = f.Options.Uint64("moduleID")
+		referencedModuleID := f.Options.Uint64("moduleID")
+		if referencedModuleID == 0 {
+			if raw := strings.TrimSpace(f.Options.String("moduleID")); raw != "" {
+				return false, fmt.Errorf(
+					"the field is misconfigured: it points at module %q, which is not a module ID — set the field's options.moduleID to the target module's ID (as a string) with a module update",
+					raw,
+				)
+			}
+			return false, fmt.Errorf("the field is misconfigured: it names no target module — set the field's options.moduleID to the target module's ID (as a string) with a module update")
+		}
 
-			r, _, err = svc.FindByID(ctx, f.NamespaceID, referencedModuleID, v.Ref)
-		)
-
+		r, _, err := svc.FindByID(ctx, f.NamespaceID, referencedModuleID, v.Ref)
 		return r != nil, err
 	})
 

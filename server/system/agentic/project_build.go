@@ -2,6 +2,8 @@ package agentic
 
 import (
 	"context"
+	"encoding/json"
+	"errors"
 	"fmt"
 	"github.com/crusttech/human/server/system/agentic/policy"
 	"github.com/crusttech/human/server/system/agentic/skills"
@@ -9,6 +11,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 
 	autoAgentic "github.com/crusttech/human/server/automation/agentic"
 	cmpAgentic "github.com/crusttech/human/server/compose/agentic"
@@ -62,6 +65,14 @@ type buildSource struct {
 	// chainWide marks a write shared by every version of the project, which
 	// any version takes, not only a draft.
 	chainWide bool
+
+	// data marks a write to the project's records: data, not build, which the
+	// live version takes as well as the draft.
+	data bool
+
+	// note is what the variant's description adds to its source's: behaviour
+	// the source does not have inside a project.
+	note string
 }
 
 // buildKind groups the sources of one resource. resolve is nil for a compose
@@ -81,6 +92,16 @@ func runSrc(name string, refs ...string) buildSource {
 
 func chainSrc(name string, refs ...string) buildSource {
 	return buildSource{name: name, refs: refs, chainWide: true}
+}
+
+func dataSrc(name string, refs ...string) buildSource {
+	return buildSource{name: name, refs: refs, data: true}
+}
+
+// noted is s with a project-only note on its description.
+func noted(s buildSource, note string) buildSource {
+	s.note = note
+	return s
 }
 
 // projectBuildKinds is every tool that gets a project variant.
@@ -109,8 +130,8 @@ var projectBuildKinds = []buildKind{
 	}},
 	{sources: []buildSource{
 		src("compose_record_lookup"), src("compose_record_report"), src("compose_record_draft"),
-		src("compose_record_create"), src("compose_record_update"), src("compose_record_delete"),
-		src("compose_record_undelete"),
+		dataSrc("compose_record_create"), dataSrc("compose_record_update"), dataSrc("compose_record_delete"),
+		dataSrc("compose_record_undelete"),
 	}},
 	{resolve: agentInProject, sources: []buildSource{
 		src("system_agent_lookup", "agent"), src("system_agent_create"), src("system_agent_update", "agent"),
@@ -129,8 +150,9 @@ var projectBuildKinds = []buildKind{
 		src("system_application_source_get", "application"), src("system_application_source_set", "application"),
 	}},
 	{resolve: roleInProject, sources: []buildSource{
-		src("system_role_lookup", "role"), src("system_role_create"), src("system_role_update", "role"),
-		src("system_role_delete", "role"), src("system_role_undelete", "roleID"),
+		src("system_role_lookup", "role"), noted(src("system_role_create"), roleCreateNote),
+		src("system_role_update", "role"), noted(src("system_role_delete", "role"), roleDeleteNote),
+		src("system_role_undelete", "roleID"),
 		src("system_role_archive", "role"), src("system_role_unarchive", "role"),
 		src("system_role_member_list", "role"), chainSrc("system_role_member_add", "role"),
 		chainSrc("system_role_member_remove", "role"), src("system_role_clone_rules", "role", "targetRole"),
@@ -145,11 +167,12 @@ var projectBuildKinds = []buildKind{
 		src("automation_workflow_lookup", "workflow"), src("automation_workflow_create"),
 		src("automation_workflow_update", "workflow"), src("automation_workflow_delete", "workflow"),
 		src("automation_workflow_undelete", "workflowID"), runSrc("automation_workflow_exec", "workflow"),
+		src("automation_workflow_executions", "workflow"), src("automation_workflow_execution_trace", "workflow"),
 	}},
 	{resolve: triggerInProject, byRef: map[string]buildRef{"workflow": workflowInProject}, sources: []buildSource{
-		src("automation_trigger_lookup", "triggerID", "workflow"), src("automation_trigger_create", "workflow"),
-		src("automation_trigger_update", "triggerID", "workflow"), src("automation_trigger_delete", "triggerID"),
-		src("automation_trigger_undelete", "triggerID"),
+		src("automation_trigger_lookup", "trigger", "triggerID", "workflow"), src("automation_trigger_create", "workflow"),
+		src("automation_trigger_update", "trigger", "triggerID", "workflow"),
+		src("automation_trigger_delete", "trigger", "triggerID"), src("automation_trigger_undelete", "triggerID"),
 	}},
 }
 
@@ -161,6 +184,12 @@ const (
 
 	chainWideNote      = "Who holds a project role is shared by every version of the project: the change is made on the role of the same handle in every live version, and works on a published version as well as on the draft."
 	chainWideProjectID = "ID of any version of the project, as a string: role membership is shared by every version, so a published one works too."
+
+	roleCreateNote = "In a project the role is stored with the handle proj_<projectID>_<handle> (proj_<projectID>_<name as a slug> when none is given), which is what system_project_role_lookup shows; every system_project_role_* tool also accepts the handle as you gave it."
+	roleDeleteNote = "Every project starts with an \"End user\" role (handle proj_<projectID>_end_user). It can be deleted like any other role, but whoever holds it loses what it allows: delete it only when its end-users hold another role of the project."
+
+	dataNote      = "Records are the application's data, not its build: they are written on the live (active) version as well as on the draft."
+	dataProjectID = "ID of the project version whose records to write, as a string: the draft or the live (active) version."
 )
 
 // ProjectBuildHandler registers the project variant of every build tool.
@@ -171,6 +200,12 @@ const (
 func ProjectBuildHandler(reg toolRegistrar, agents projectBuildAgents) {
 	sources := buildSources(reg, agents)
 
+	// A project session reads every tool's documentation with the tools it can
+	// call: the shared catalogues name the generic tools too.
+	if n, ok := reg.(groupToolNamer); ok {
+		n.SetGroupToolNames(hmcp.GroupProject, projectToolNames().Replace)
+	}
+
 	for _, k := range projectBuildKinds {
 		for _, s := range k.sources {
 			c, ok := sources.tools[s.name]
@@ -178,8 +213,15 @@ func ProjectBuildHandler(reg toolRegistrar, agents projectBuildAgents) {
 				panic(fmt.Sprintf("mcp: project build source %q is not registered", s.name))
 			}
 			tool := projectBuildTool(c.tool, k.resolve != nil)
-			if s.chainWide {
+			projectNamedTool(&tool)
+			switch {
+			case s.chainWide:
 				chainWideTool(&tool)
+			case s.data:
+				dataTool(&tool)
+			}
+			if s.note != "" {
+				tool.Description = strings.TrimSpace(tool.Description) + " " + s.note
 			}
 			reg.RegisterTool(tool, c.title, projectBuildHandler(tool, c, s, k), c.opts...)
 			policy.RegisterProjectVariant(tool.Name, s.name)
@@ -267,6 +309,13 @@ func chainWideTool(t *mcp.Tool) {
 	t.Description = strings.TrimSpace(t.Description) + " " + chainWideNote
 }
 
+// dataTool rewrites a record write variant's draft-only wording: records are
+// written on the live version too.
+func dataTool(t *mcp.Tool) {
+	t.InputSchema.Properties["projectID"] = map[string]any{"type": "string", "description": dataProjectID}
+	t.Description = strings.TrimSpace(t.Description) + " " + dataNote
+}
+
 // insertAfterSummary places s after the description's first sentence. The
 // listing summarises a tool to that sentence, so it stays the source's own.
 func insertAfterSummary(desc, s string) string {
@@ -332,10 +381,15 @@ func projectBuildHandler(tool mcp.Tool, c capturedTool, s buildSource, k buildKi
 		}
 
 		var p *sysTypes.Project
-		if write && !s.chainWide {
+		switch {
+		case write && s.data:
+			p, err = requireDataProject(ctx, projectID)
+		case write && !s.chainWide:
 			p, err = requireDraftProject(ctx, projectID)
-		} else if p, err = findProject(ctx, projectID); err != nil {
-			err = toolkit.Errf("project lookup", err)
+		default:
+			if p, err = findProject(ctx, projectID); err != nil {
+				err = toolkit.Errf("project lookup", err)
+			}
 		}
 		if err != nil {
 			return nil, err
@@ -379,11 +433,167 @@ func projectBuildHandler(tool mcp.Tool, c capturedTool, s buildSource, k buildKi
 		if k.resolve != nil && !s.run {
 			ctx = projectlink.With(ctx, p.ID)
 		}
+		ctx = projectlink.WithCaller(ctx, p.ID)
 
 		req.Params.Name = c.tool.Name
 		req.Params.Arguments = fwd
-		return c.handler(ctx, req)
+		return projectNamedResult(c.handler(ctx, req))
 	}
+}
+
+// projectEquivalents maps a tool the project group does not list, and that has
+// no project variant, to the project tool that does its job there.
+var projectEquivalents = map[string]string{
+	"compose_namespace_lookup": "system_project_lookup",
+	"system_user_lookup":       "system_project_user_lookup",
+	"system_user_create":       "system_project_end_user_create",
+	"system_permission_lookup": "system_project_permission_lookup",
+	"system_permission_grant":  "system_project_permission_allow",
+	"system_permission_revoke": "system_project_permission_revoke",
+}
+
+var (
+	projectNamesOnce sync.Once
+	projectNames     *strings.Replacer
+)
+
+// projectToolNames rewrites every tool name a project session cannot call to
+// the project tool that does the same: a source to its variant, and the
+// equivalents above. Longer names go first, so automation_taq_executions is
+// never read as automation_taq_exec.
+func projectToolNames() *strings.Replacer {
+	projectNamesOnce.Do(func() {
+		pairs := map[string]string{}
+		for _, k := range projectBuildKinds {
+			for _, s := range k.sources {
+				pairs[s.name] = projectBuildName(s.name)
+			}
+		}
+		for from, to := range projectEquivalents {
+			pairs[from] = to
+		}
+
+		names := make([]string, 0, len(pairs))
+		for from := range pairs {
+			names = append(names, from)
+		}
+		sort.Slice(names, func(i, j int) bool {
+			if len(names[i]) != len(names[j]) {
+				return len(names[i]) > len(names[j])
+			}
+			return names[i] < names[j]
+		})
+
+		args := make([]string, 0, len(names)*2)
+		for _, from := range names {
+			args = append(args, from, pairs[from])
+		}
+		projectNames = strings.NewReplacer(args...)
+	})
+	return projectNames
+}
+
+// projectNamedTool rewrites the tool names in a variant's description and its
+// parameters' descriptions. The property map is the variant's own copy.
+func projectNamedTool(t *mcp.Tool) {
+	r := projectToolNames()
+	t.Description = r.Replace(t.Description)
+	for k, v := range t.InputSchema.Properties {
+		prop, ok := v.(map[string]any)
+		if !ok {
+			continue
+		}
+		desc, ok := prop["description"].(string)
+		if !ok {
+			continue
+		}
+		cp := make(map[string]any, len(prop))
+		for pk, pv := range prop {
+			cp[pk] = pv
+		}
+		cp["description"] = r.Replace(desc)
+		t.InputSchema.Properties[k] = cp
+	}
+}
+
+// projectNamedResult rewrites the tool names in what a variant returns: an
+// error's message, a plain-text result, and the hints of a JSON result (its
+// top-level note and next). Data is left alone: an agent's granted tools are
+// stored names, not hints.
+func projectNamedResult(res *mcp.CallToolResult, err error) (*mcp.CallToolResult, error) {
+	r := projectToolNames()
+	if err != nil {
+		return res, renameErr(err, r)
+	}
+	if res == nil {
+		return res, nil
+	}
+
+	for i, c := range res.Content {
+		tc, ok := c.(mcp.TextContent)
+		if !ok {
+			continue
+		}
+		var obj map[string]json.RawMessage
+		if json.Unmarshal([]byte(tc.Text), &obj) != nil {
+			if !strings.HasPrefix(strings.TrimSpace(tc.Text), "{") && !strings.HasPrefix(strings.TrimSpace(tc.Text), "[") {
+				tc.Text = r.Replace(tc.Text)
+				res.Content[i] = tc
+			}
+			continue
+		}
+
+		changed := false
+		for _, key := range []string{"note", "next", "hint", "warning"} {
+			var v string
+			if raw, ok := obj[key]; !ok || json.Unmarshal(raw, &v) != nil {
+				continue
+			}
+			if nv := r.Replace(v); nv != v {
+				enc, _ := json.Marshal(nv)
+				obj[key] = enc
+				changed = true
+			}
+		}
+		if changed {
+			if out, mErr := json.Marshal(obj); mErr == nil {
+				tc.Text = string(out)
+				res.Content[i] = tc
+			}
+		}
+	}
+	return res, nil
+}
+
+// renamedErr is an error whose message names the project tools; it unwraps to
+// the original so its kind and code still classify it.
+type renamedErr struct {
+	err error
+	msg string
+}
+
+func (e *renamedErr) Error() string { return e.msg }
+func (e *renamedErr) Unwrap() error { return e.err }
+
+// renamedCodedErr is a renamedErr of an error that names its own code.
+type renamedCodedErr struct {
+	renamedErr
+	code, next string
+}
+
+func (e *renamedCodedErr) ToolErrorCode() string { return e.code }
+func (e *renamedCodedErr) ToolErrorNext() string { return e.next }
+
+func renameErr(err error, r *strings.Replacer) error {
+	msg := r.Replace(err.Error())
+	var coded toolkit.Coded
+	if errors.As(err, &coded) {
+		return &renamedCodedErr{renamedErr: renamedErr{err: err, msg: msg}, code: coded.ToolErrorCode(), next: r.Replace(coded.ToolErrorNext())}
+	}
+	if msg == err.Error() {
+		return err
+	}
+	return &renamedErr{err: err, msg: msg}
 }
 
 func declaredOnly(tool mcp.Tool, args map[string]any) error {
@@ -409,6 +619,11 @@ func ownedBy(kind string, id, owner, projectID uint64) (uint64, error) {
 		)
 	}
 	return id, nil
+}
+
+// groupToolNamer is a registrar that rewrites the tool names one group reads.
+type groupToolNamer interface {
+	SetGroupToolNames(g hmcp.Group, fn func(string) string)
 }
 
 // buildCapture is the registrar the source handlers are built against. It keeps

@@ -118,6 +118,7 @@ func (m *MCPServer) listFilter() server.ToolFilterFunc {
 			if !scope.Permits(GroupsOf(tool), RiskOf(tool)) {
 				continue
 			}
+			tool = m.reg.forScope(tool, scope)
 			if !scope.FullDocs {
 				tool = slimTool(tool)
 			}
@@ -216,7 +217,11 @@ func (m *MCPServer) handleToolSearch(ctx context.Context, req mcp.CallToolReques
 		return nil, fmt.Errorf("query is required")
 	}
 
-	hits := m.searchTools(query, ScopeFromContext(ctx))
+	scope := ScopeFromContext(ctx)
+	hits := m.searchTools(query, scope)
+	for i := range hits {
+		hits[i] = m.reg.forScope(hits[i], scope)
+	}
 	return m.toolDefsResult(hits, fmt.Sprintf("no tool matches %q — try one broader word", query))
 }
 
@@ -289,7 +294,7 @@ func (m *MCPServer) handleToolLoad(ctx context.Context, req mcp.CallToolRequest)
 			unknown = append(unknown, name)
 			continue
 		}
-		hits = append(hits, t.Tool)
+		hits = append(hits, m.reg.forScope(t.Tool, scope))
 	}
 
 	if len(unknown) > 0 && len(hits) == 0 {

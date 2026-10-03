@@ -194,7 +194,7 @@ func (h *taqHandler) create(ctx context.Context, req mcp.CallToolRequest) (*mcp.
 	}
 
 	if _, err = toolkit.JSONArg(args, "triggers", "triggers", &newTaq.Triggers); err != nil {
-		return nil, err
+		return nil, taqTriggersErr(err)
 	}
 	if _, err = toolkit.JSONArg(args, "steps", "steps", &newTaq.Steps); err != nil {
 		return nil, err
@@ -280,7 +280,7 @@ func (h *taqHandler) update(ctx context.Context, req mcp.CallToolRequest) (*mcp.
 	// That is the service's own rule — handleUpdate branches on a nil slice —
 	// so the two only agree if an omitted param stays nil here.
 	if _, err = toolkit.JSONArg(args, "triggers", "triggers", &upd.Triggers); err != nil {
-		return nil, err
+		return nil, taqTriggersErr(err)
 	}
 	if _, err = toolkit.JSONArg(args, "steps", "steps", &upd.Steps); err != nil {
 		return nil, err
@@ -752,4 +752,21 @@ func fixInputCasing(inputMap map[string]interface{}, schema autoTypes.NgAutomati
 		}
 	}
 	return correctedMap
+}
+
+// taqTriggerConstraintShape is a trigger's constraints as the TAQ stores them.
+const taqTriggerConstraintShape = `"constraints":[{"name":"namespace","values":[{"@type":"ID","@value":"<namespace ID>"}]},` +
+	`{"name":"module","values":[{"@type":"ID","@value":"<module ID>"}]}]`
+
+// taqTriggersErr explains a triggers argument that did not decode; a constraint
+// value is a typed object, which a plain string is not.
+func taqTriggersErr(err error) error {
+	if strings.Contains(err.Error(), "NgTriggerConstraint") {
+		return toolkit.WithCode(fmt.Errorf(
+			"triggers: every constraint value is an object {\"@type\":\"ID\",\"@value\":\"<ID>\"} "+
+				"(or \"@type\":\"Handle\" with a handle), never a bare string, e.g. %s (%w)",
+			taqTriggerConstraintShape, err,
+		), toolkit.CodeInvalidArgument, "")
+	}
+	return err
 }

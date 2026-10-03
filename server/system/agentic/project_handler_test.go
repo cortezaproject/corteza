@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	hmcp "github.com/crusttech/human/server/pkg/mcpkit"
+	sysService "github.com/crusttech/human/server/system/service"
 	sysTypes "github.com/crusttech/human/server/system/types"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -22,6 +23,7 @@ func TestProjectHandlerRegistersTools(t *testing.T) {
 		"system_project_status": hmcp.RiskRead,
 
 		"system_project_member_lookup":      hmcp.RiskRead,
+		"system_project_user_lookup":        hmcp.RiskRead,
 		"system_project_member_add":         hmcp.RiskWrite,
 		"system_project_member_remove":      hmcp.RiskDestructive,
 		"system_project_member_role_lookup": hmcp.RiskRead,
@@ -40,7 +42,8 @@ func TestProjectHandlerRegistersTools(t *testing.T) {
 		"system_project_end_user_remove": hmcp.RiskDestructive,
 
 		"system_project_permission_lookup": hmcp.RiskRead,
-		"system_project_permission_set":    hmcp.RiskDestructive,
+		"system_project_permission_allow":  hmcp.RiskWrite,
+		"system_project_permission_revoke": hmcp.RiskDestructive,
 
 		"system_project_application_link":   hmcp.RiskWrite,
 		"system_project_application_unlink": hmcp.RiskDestructive,
@@ -97,10 +100,10 @@ func TestProjectLookupContract(t *testing.T) {
 // withProjects swaps the project loader for a fixed set.
 func withProjects(t *testing.T, pp ...*sysTypes.Project) {
 	t.Helper()
-	orig := findProject
-	t.Cleanup(func() { findProject = orig })
+	orig := fetchProject
+	t.Cleanup(func() { fetchProject = orig })
 
-	findProject = func(_ context.Context, id uint64) (*sysTypes.Project, error) {
+	fetchProject = func(_ context.Context, id uint64) (*sysTypes.Project, error) {
 		for _, p := range pp {
 			if p.ID == id {
 				return p, nil
@@ -172,4 +175,12 @@ func TestNewProjectDetail(t *testing.T) {
 	orig := newProjectDetail(&sysTypes.Project{ID: 10})
 	assert.Equal(t, "10", orig.RootProjectID)
 	assert.Empty(t, orig.ParentRevisionID)
+}
+
+func TestProjectLoadErrNamesTheProjectID(t *testing.T) {
+	err := projectLoadErr(123, sysService.ProjectErrInvalidID().Wrap(sysService.ProjectErrNotFound()))
+	require.ErrorContains(t, err, "no project with projectID 123")
+
+	other := errors.New("boom")
+	require.Equal(t, other, projectLoadErr(123, other))
 }

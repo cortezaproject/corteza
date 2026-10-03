@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 
+	hmcp "github.com/crusttech/human/server/pkg/mcpkit"
 	"github.com/crusttech/human/server/pkg/mcpkit/toolkit"
 	"github.com/crusttech/human/server/system/agentic/skills"
 	"github.com/mark3labs/mcp-go/mcp"
@@ -72,21 +73,24 @@ func (h *skillHandler) lookup(ctx context.Context, req mcp.CallToolRequest) (*mc
 		return nil, fmt.Errorf("skill library is not loaded on this instance")
 	}
 
+	tool := strings.TrimSpace(toolkit.Str(args, "tool"))
+	render := renderFor(ctx, tool)
+
 	if name := strings.TrimSpace(toolkit.Str(args, "skill")); name != "" {
 		for _, s := range h.lib.All() {
 			if s.Name == name {
-				return toolkit.JSONResult(whole(s))
+				return toolkit.JSONResult(render(s))
 			}
 		}
 		// A tool name passed as 'skill' is read as 'tool'.
 		if len(h.lib.ForTool(name)) > 0 || h.isTool(name) {
-			return h.forTool(name)
+			return h.forTool(name, renderFor(ctx, name))
 		}
 		return nil, fmt.Errorf("no such skill or tool %q — call this tool with no arguments to list the skills", name)
 	}
 
-	if tool := strings.TrimSpace(toolkit.Str(args, "tool")); tool != "" {
-		return h.forTool(tool)
+	if tool != "" {
+		return h.forTool(tool, render)
 	}
 
 	all := h.lib.All()
@@ -101,11 +105,11 @@ func (h *skillHandler) lookup(ctx context.Context, req mcp.CallToolRequest) (*mc
 // forTool returns every skill one tool triggers, whole: the caller is about to
 // make that call, so a name and a summary would only cost it a second round
 // trip.
-func (h *skillHandler) forTool(tool string) (*mcp.CallToolResult, error) {
+func (h *skillHandler) forTool(tool string, render func(*skills.Skill) skillItem) (*mcp.CallToolResult, error) {
 	hits := h.lib.ForTool(tool)
 	out := make([]skillItem, 0, len(hits))
 	for _, s := range hits {
-		out = append(out, whole(s))
+		out = append(out, render(s))
 	}
 	return toolkit.JSONResult(map[string]any{"tool": tool, "skills": out})
 }
@@ -120,6 +124,42 @@ func (h *skillHandler) isTool(name string) bool {
 	return ok && tc.HasTool(name)
 }
 
+// renderFor is how a skill reads to a caller: with project tool names in a
+// project session or when asked for a project tool, as written otherwise.
+func renderFor(ctx context.Context, tool string) func(*skills.Skill) skillItem {
+	if hmcp.ScopeFromContext(ctx).Group == hmcp.GroupProject || strings.HasPrefix(tool, "system_project_") {
+		return projectSkill
+	}
+	return whole
+}
+
 func whole(s *skills.Skill) skillItem {
 	return skillItem{Name: s.Name, Description: s.Description, Tools: s.Triggers, Body: s.Body}
+}
+
+// projectSkillNote heads a skill read in a project session.
+const projectSkillNote = "In a project session every tool this skill names is written as the project tool that does " +
+	"its job (system_project_<kind>_<verb>): it takes projectID where the generic tool takes a namespace, " +
+	"and keeps what it builds inside the project."
+
+// projectSkill is a skill as a project session reads it: the generic tools it
+// names are the project tools that session can call.
+func projectSkill(s *skills.Skill) skillItem {
+	r := projectToolNames()
+	it := whole(s)
+	if body := r.Replace(it.Body); body != it.Body {
+		it.Body = projectSkillNote + "\n\n" + body
+	}
+
+	seen := map[string]bool{}
+	tools := make([]string, 0, len(it.Tools))
+	for _, t := range it.Tools {
+		t = r.Replace(t)
+		if !seen[t] {
+			seen[t] = true
+			tools = append(tools, t)
+		}
+	}
+	it.Tools = tools
+	return it
 }

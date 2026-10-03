@@ -24,7 +24,8 @@ var fieldsParamDoc = fmt.Sprintf(
 		`type the webapp can render. `+
 		`Kind-specific options: Select→{"options":[{"value":"a","text":"A"}]}, `+
 		`Record→{"moduleID":"123","labelField":"name","queryFields":["name"],"selectType":"default"} `+
-		`(labelField is what the picker and every viewer show; without it they fall back to the `+
+		`(moduleID is the target module's ID as a string, or its handle in the same namespace, which is `+
+		`stored as its ID; a module of another project is refused. labelField is what the picker and every viewer show; without it they fall back to the `+
 		`module's first field. recordLabelField is only the second-level label for when labelField `+
 		`itself points at a Record field), `+
 		`Number→{"precision":2,"format":"0,0.00","prefix":"","suffix":""} `+

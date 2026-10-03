@@ -189,6 +189,10 @@ func (svc *ngAutomation) Create(ctx context.Context, new *types.NgAutomation) (a
 			return err
 		}
 
+		if err = checkProjectRefs(ctx, s, new.ProjectID, "TAQ", taqProjectRefs(new.Triggers, new.Steps)); err != nil {
+			return err
+		}
+
 		// Triggers carry an ID so paths can reference them. Only mint one where the
 		// caller did not supply it: overwriting unconditionally orphans any
 		// trigger->step path in the same payload, making a one-call create impossible.
@@ -271,6 +275,10 @@ func (svc *ngAutomation) Update(ctx context.Context, upd *types.NgAutomation) (*
 
 		if !svc.ac.CanUpdateNgAutomation(ctx, res) {
 			return ngAutomationUnchanged, NgAutomationErrNotAllowedToUpdate()
+		}
+
+		if err := checkProjectRefs(ctx, svc.store, res.ProjectID, "TAQ", taqProjectRefs(upd.Triggers, upd.Steps)); err != nil {
+			return ngAutomationUnchanged, err
 		}
 
 		handler := svc.handleUpdate(upd)

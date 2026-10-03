@@ -4,8 +4,10 @@ import (
 	"context"
 	"fmt"
 	"slices"
+	"sort"
 	"strings"
 
+	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/crusttech/human/server/pkg/mcpkit/toolkit"
 	sysService "github.com/crusttech/human/server/system/service"
 	sysTypes "github.com/crusttech/human/server/system/types"
@@ -107,6 +109,86 @@ func (h *projectHandler) memberLookup(ctx context.Context, req mcp.CallToolReque
 		res["note"] = note
 	}
 
+	return toolkit.JSONResult(res)
+}
+
+// projectUserItem is a person as system_project_user_lookup returns them.
+type projectUserItem struct {
+	UserID       string   `json:"userID"`
+	Name         string   `json:"name,omitempty"`
+	Handle       string   `json:"handle,omitempty"`
+	Email        string   `json:"email,omitempty"`
+	MemberRoles  []string `json:"memberRoles"`
+	EndUserRoles []string `json:"endUserRoles"`
+}
+
+// searchUsers is the user search the lookup runs; a variable so tests can
+// stand in for the service.
+var searchUsers = func(ctx context.Context, f sysTypes.UserFilter) (sysTypes.UserSet, sysTypes.UserFilter, error) {
+	return sysService.DefaultUser.Search(ctx, f)
+}
+
+func (h *projectHandler) userLookup(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	args, projectID, err := recordArgs(req)
+	if err != nil {
+		return nil, err
+	}
+
+	p, err := findProject(ctx, projectID)
+	if err != nil {
+		return nil, toolkit.Errf("project lookup", err)
+	}
+
+	var (
+		users sysTypes.UserSet
+		next  any
+	)
+	if ref := strings.TrimSpace(toolkit.Str(args, "user")); ref != "" {
+		u, err := projectMembers.findUser(ctx, ref)
+		if err != nil {
+			return nil, toolkit.Errf("user lookup", err)
+		}
+		users = sysTypes.UserSet{u}
+	} else {
+		f := sysTypes.UserFilter{Query: strings.TrimSpace(toolkit.Str(args, "query"))}
+		if f.Paging, err = paging(args); err != nil {
+			return nil, err
+		}
+		set, out, err := searchUsers(ctx, f)
+		if err != nil {
+			return nil, toolkit.Errf("user list", err)
+		}
+		users, next = set, out.NextPage
+	}
+
+	memberRoles := map[uint64][]string{}
+	members, _, err := searchProjectMembers(ctx, sysTypes.ProjectMemberFilter{ProjectID: p.ID, Paging: filter.Paging{Limit: statusScanLimit}})
+	if err == nil {
+		for _, m := range members {
+			memberRoles[m.UserID] = append(memberRoles[m.UserID], string(m.Role))
+		}
+	}
+	endUsers, euErr := loadEndUsers(ctx, p.ID)
+
+	items := make([]projectUserItem, 0, len(users))
+	for _, u := range users {
+		it := projectUserItem{
+			UserID: idStr(u.ID), Name: u.Name, Handle: u.Handle, Email: u.Email,
+			MemberRoles: append([]string{}, memberRoles[u.ID]...), EndUserRoles: []string{},
+		}
+		sortRoles(it.MemberRoles)
+		if euErr == nil {
+			for _, r := range endUsers.holders[u.ID] {
+				it.EndUserRoles = append(it.EndUserRoles, r.Name)
+			}
+		}
+		items = append(items, it)
+	}
+
+	res := map[string]any{"projectID": idStr(p.ID), "users": items, "nextPageCursor": next}
+	if err != nil || euErr != nil {
+		res["note"] = "what some people already are in the project could not be read; memberRoles or endUserRoles may be incomplete"
+	}
 	return toolkit.JSONResult(res)
 }
 
@@ -234,6 +316,9 @@ func (h *projectHandler) memberRoleUpdate(ctx context.Context, req mcp.CallToolR
 	if !present {
 		return nil, toolkit.Requiredf("capabilities is required: the whole matrix, as system_project_member_role_lookup returns it")
 	}
+	if err = matrixAreas(matrix); err != nil {
+		return nil, err
+	}
 	if _, err = matrix.Normalize(); err != nil {
 		return nil, toolkit.WithCode(fmt.Errorf(
 			"capabilities: %w; an area is a stage (%s) or a section of one such as \"build.dataLayer\", and a capability is read, edit, request or grant",
@@ -348,4 +433,41 @@ func assignableRoleNames() []string {
 		}
 	}
 	return out
+}
+
+// matrixAreas refuses an area that is no stage or section, naming the sections
+// its stage has.
+func matrixAreas(m sysTypes.ProjectRoleMatrix) error {
+	areas := make([]string, 0, len(m))
+	for area := range m {
+		areas = append(areas, area)
+	}
+	sort.Strings(areas)
+
+	for _, area := range areas {
+		if sysTypes.ValidProjectArea(area) {
+			continue
+		}
+		stage, _, _ := strings.Cut(area, ".")
+		if sections, ok := sysTypes.ProjectStageSections[stage]; ok {
+			return toolkit.WithCode(fmt.Errorf(
+				"capabilities: %q is not a section of %s; its sections are %s",
+				area, stage, strings.Join(sections, ", "),
+			), toolkit.CodeInvalidArgument, "")
+		}
+		return toolkit.WithCode(fmt.Errorf(
+			"capabilities: %q is not an area; an area is a stage (%s) or \"<stage>.<section>\" such as \"build.dataLayer\"",
+			area, strings.Join(sysTypes.ProjectStages, ", "),
+		), toolkit.CodeInvalidArgument, "")
+	}
+	return nil
+}
+
+// stageSectionsDoc lists each stage's sections, as an area names them.
+func stageSectionsDoc() string {
+	parts := make([]string, 0, len(sysTypes.ProjectStages))
+	for _, st := range sysTypes.ProjectStages {
+		parts = append(parts, st+" ("+strings.Join(sysTypes.ProjectStageSections[st], ", ")+")")
+	}
+	return strings.Join(parts, "; ")
 }

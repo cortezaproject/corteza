@@ -3,6 +3,7 @@ package agentic
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"slices"
 	"strconv"
@@ -930,6 +931,12 @@ func checkScenarioOptions(ctx context.Context, projectID uint64, s *sysTypes.Pro
 	all = all || args["framework"] != nil
 
 	var fw *riskFrameworkDetail
+	if args["framework"] != nil {
+		var err error
+		if fw, err = scenarioFrameworkOptions(ctx, projectID, scenarioFramework(s)); err != nil {
+			return err
+		}
+	}
 	for _, f := range scenarioOptionFields {
 		sent := args[f.field] != nil
 		kindBound := f.harm != f.benefit
@@ -1003,7 +1010,24 @@ func scenarioFrameworkOptions(ctx context.Context, projectID uint64, handle stri
 		}
 	}
 	return nil, fmt.Errorf("framework %q is not a framework of project %d; call system_project_risk_framework_lookup "+
-		"for the handles it has (\"rights\" is always one)", handle, projectID)
+		"for each one's options. framework takes a handle: %s",
+		handle, projectID, strings.Join(frameworkHandles(ctx, projectID), ", "))
+}
+
+// frameworkHandles lists the handles a scenario's framework may take in the
+// project, each with its name.
+func frameworkHandles(ctx context.Context, projectID uint64) []string {
+	out := []string{`"rights" (the built-in fundamental-rights framework)`}
+	set, _, err := riskFrameworkService().Search(ctx, sysTypes.ProjectRiskFrameworkFilter{
+		ProjectID: projectID, Paging: filter.Paging{Limit: statusScanLimit},
+	})
+	if err != nil {
+		return append(out, "and the project's own, which system_project_risk_framework_lookup lists")
+	}
+	for _, fw := range set {
+		out = append(out, fmt.Sprintf("%q (%s)", fw.Handle, fw.Name))
+	}
+	return out
 }
 
 // optionKeys is the set of keys a scenario may store from one of the
@@ -1343,9 +1367,30 @@ func (h *projectHandler) riskFrameworkDelete(ctx context.Context, req mcp.CallTo
 		return nil, err
 	}
 	if err = riskFrameworkService().DeleteByID(ctx, fw.ID); err != nil {
+		if errors.Is(err, sysService.ProjectRiskFrameworkErrInUse()) {
+			return nil, frameworkInUse(ctx, projectID, fw)
+		}
 		return nil, toolkit.Errf("risk framework delete", err)
 	}
 	return toolkit.TextResult("risk framework %d (%q) deleted from project %d", fw.ID, fw.Handle, projectID), nil
+}
+
+// frameworkInUse names the scenarios that keep a framework from being deleted.
+func frameworkInUse(ctx context.Context, projectID uint64, fw *sysTypes.ProjectRiskFramework) error {
+	set, _, _ := riskScenarioService().Search(ctx, sysTypes.ProjectFriaScenarioFilter{
+		ProjectID: projectID, Paging: filter.Paging{Limit: statusScanLimit},
+	})
+	var using []string
+	for _, sc := range set {
+		if strings.EqualFold(sc.Meta.Framework, fw.Handle) {
+			using = append(using, fmt.Sprintf("%q (%d)", sc.Title, sc.ID))
+		}
+	}
+	return toolkit.WithCode(fmt.Errorf(
+		"risk framework delete failed: %d risk scenario(s) use framework %q: %s; move them to another framework "+
+			"with system_project_risk_scenario_update or delete them first",
+		len(using), fw.Handle, strings.Join(using, ", "),
+	), toolkit.CodeConflict, "move the scenarios to another framework or delete them, then retry")
 }
 
 func riskFrameworkInProject(ctx context.Context, projectID, id uint64) (*sysTypes.ProjectRiskFramework, error) {

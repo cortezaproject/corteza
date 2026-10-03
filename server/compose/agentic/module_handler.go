@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -138,10 +139,14 @@ func (h *moduleHandler) create(ctx context.Context, req mcp.CallToolRequest) (*m
 		CreatedByAgent: a.GetAgentIDFromContext(ctx),
 	}
 
+	var selfRefs []string
 	if rawFields, ok := args["fields"]; ok && rawFields != nil {
 		mod.Fields, err = parseModuleFields(rawFields)
 		if err != nil {
 			return nil, fmt.Errorf("invalid fields: %w", err)
+		}
+		if selfRefs, err = resolveRecordTargets(ctx, ns, mod.Fields, handle, name); err != nil {
+			return nil, err
 		}
 	}
 
@@ -156,7 +161,74 @@ func (h *moduleHandler) create(ctx context.Context, req mcp.CallToolRequest) (*m
 	if err != nil {
 		return nil, toolkit.Errf("module creation", err)
 	}
+
+	// A Record field pointing at the module itself gets its ID once there is one.
+	if len(selfRefs) > 0 {
+		for _, f := range mod.Fields {
+			if slices.Contains(selfRefs, f.Name) {
+				f.Options["moduleID"] = strconv.FormatUint(mod.ID, 10)
+			}
+		}
+		if mod, err = cmpService.DefaultModule.Update(ctx, mod); err != nil {
+			return nil, toolkit.Errf("module self-reference update", err)
+		}
+	}
 	return moduleWriteResult(ctx, mod, args)
+}
+
+// resolveOwnRecordTargets is resolveRecordTargets for fields added to a stored
+// module, which a field may name by the module's own handle.
+func resolveOwnRecordTargets(ctx context.Context, mod *cmpTypes.Module, fields cmpTypes.ModuleFieldSet) error {
+	ns, err := cmpService.DefaultNamespace.FindByID(ctx, mod.NamespaceID)
+	if err != nil {
+		return toolkit.Errf("namespace lookup", err)
+	}
+	self, err := resolveRecordTargets(ctx, ns, fields, mod.Handle, mod.Name)
+	if err != nil {
+		return err
+	}
+	for _, f := range fields {
+		if slices.Contains(self, f.Name) {
+			f.Options["moduleID"] = strconv.FormatUint(mod.ID, 10)
+		}
+	}
+	return nil
+}
+
+// resolveRecordTargets turns a Record field's options.moduleID given as a
+// handle or name into the ID of that module in the namespace. A field naming
+// the module being written (selfHandle or selfName) is cleared and returned, to
+// be set once the module has its ID.
+func resolveRecordTargets(ctx context.Context, ns *cmpTypes.Namespace, fields cmpTypes.ModuleFieldSet, selfHandle, selfName string) (selfRefs []string, err error) {
+	for _, f := range fields {
+		if f == nil || f.Kind != "Record" || f.Options == nil {
+			continue
+		}
+		raw, ok := f.Options["moduleID"].(string)
+		ref := strings.TrimSpace(raw)
+		if !ok || ref == "" || ref == "0" {
+			continue
+		}
+		if _, numErr := strconv.ParseUint(ref, 10, 64); numErr == nil {
+			continue
+		}
+
+		if (selfHandle != "" && strings.EqualFold(ref, selfHandle)) || (selfName != "" && strings.EqualFold(ref, selfName)) {
+			delete(f.Options, "moduleID")
+			selfRefs = append(selfRefs, f.Name)
+			continue
+		}
+
+		target, err := resolveModuleRef(ctx, ns, ref)
+		if err != nil {
+			return nil, toolkit.WithCode(fmt.Errorf(
+				"field %q (Record): options.moduleID %q is not a module of this namespace — it takes the target module's ID or handle: %w",
+				f.Name, ref, err,
+			), toolkit.CodeInvalidArgument, "")
+		}
+		f.Options["moduleID"] = strconv.FormatUint(target.ID, 10)
+	}
+	return selfRefs, nil
 }
 
 func (h *moduleHandler) update(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
@@ -187,6 +259,9 @@ func (h *moduleHandler) update(ctx context.Context, req mcp.CallToolRequest) (*m
 		incoming, err := parseModuleFields(rawFields)
 		if err != nil {
 			return nil, fmt.Errorf("invalid fields: %w", err)
+		}
+		if err = resolveOwnRecordTargets(ctx, mod, incoming); err != nil {
+			return nil, err
 		}
 		mod.Fields = mergeModuleFields(mod.Fields, incoming)
 	}

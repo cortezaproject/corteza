@@ -31,6 +31,7 @@ var projectGroupExtras = []string{
 	"automation_taq_construct_lookup",
 	"automation_workflow_function_lookup",
 	"compose_page_block_schema",
+	"system_theme_lookup",
 }
 
 func TestProjectGroupListing(t *testing.T) {
@@ -74,6 +75,17 @@ func TestConfiguringGroupListingIsUnchangedByProject(t *testing.T) {
 
 // listToolsAt returns the tool names an MCP session at path is shown.
 func listToolsAt(t *testing.T, reg *hmcp.Registry, path string) []string {
+	t.Helper()
+
+	tools := listToolDefsAt(t, reg, path)
+	out := make([]string, 0, len(tools))
+	for _, tool := range tools {
+		out = append(out, tool.Name)
+	}
+	return out
+}
+
+func listToolDefsAt(t *testing.T, reg *hmcp.Registry, path string) []mcp.Tool {
 	t.Helper()
 
 	r := chi.NewRouter()
@@ -128,10 +140,47 @@ func listToolsAt(t *testing.T, reg *hmcp.Registry, path string) []string {
 		Tools []mcp.Tool `json:"tools"`
 	}
 	require.NoError(t, json.Unmarshal(call("tools/list", map[string]any{}, 2), &listed))
+	return listed.Tools
+}
 
-	out := make([]string, 0, len(listed.Tools))
-	for _, tool := range listed.Tools {
-		out = append(out, tool.Name)
+// A project session is told the project tools, in every description it reads:
+// a generic tool a project variant stands in for is never named to it.
+func TestProjectGroupDocumentationNamesTheProjectTools(t *testing.T) {
+	reg := buildRegistry(t)
+	tools := listToolDefsAt(t, reg, "/api/mcp/project?docs=full")
+
+	listed := map[string]bool{}
+	for _, tool := range tools {
+		listed[tool.Name] = true
 	}
-	return out
+
+	var replaced []string
+	for name := range listed {
+		rest, ok := strings.CutPrefix(name, "system_project_")
+		if !ok {
+			continue
+		}
+		for _, app := range []string{"compose_", "automation_", "system_"} {
+			if src := app + rest; reg.HasTool(src) && !listed[src] {
+				replaced = append(replaced, src)
+			}
+		}
+	}
+	require.Contains(t, replaced, "compose_module_create")
+	require.Contains(t, replaced, "automation_trigger_create")
+
+	for _, tool := range tools {
+		raw, err := json.Marshal(tool)
+		require.NoError(t, err)
+		for _, src := range replaced {
+			assert.NotRegexpf(t, `\b`+src+`\b`, string(raw), "%s names %s to a project session", tool.Name, src)
+		}
+	}
+
+	conf := listToolDefsAt(t, reg, "/api/mcp/configuring?docs=full")
+	for _, tool := range conf {
+		if tool.Name == "automation_event_type_lookup" {
+			assert.Contains(t, tool.Description, "automation_trigger_create", "other sessions read the generic names")
+		}
+	}
 }

@@ -17,13 +17,14 @@ func (h *projectHandler) registerApplications() {
 		mcp.NewTool("system_project_application_link",
 			mcp.WithDescription(
 				"Bring a custom web app that belongs to no project into a draft project version: the console's Build "+
-					"› Custom web app › Link. Only a custom app (one with source, made by system_application_create "+
-					"or the custom_app skill) can be linked, and only when its source declares no namespace or a "+
+					"› Custom web app › Link. Only a custom app (one with source, built outside any project with the "+
+					"custom_app skill) can be linked, and only when its source declares no namespace or a "+
 					"namespace of this project's chain — a declaration naming an earlier version is moved onto the "+
 					"draft's namespace and modules by handle. Once linked it is copied into every later draft and "+
 					"follows the project when it goes live, and system_project_application_* reach it. An app built "+
-					"with system_project_application_create is already the project's. Find the app with "+
-					"system_application_lookup. Refused unless the project is a draft.",
+					"with system_project_application_create is already the project's. Find the app's ID in the console "+
+					"(Admin › Applications) or with the application lookup of a configuring session. Refused unless "+
+					"the project is a draft.",
 			),
 			mcp.WithString("projectID", mcp.Required(), mcp.Description("ID of the draft project version, as a string.")),
 			mcp.WithString("application", mcp.Required(), mcp.Description("The custom app: its ID as a string, or its exact name.")),

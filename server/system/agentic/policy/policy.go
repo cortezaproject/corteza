@@ -328,6 +328,11 @@ var resourceScopeExempt = map[string]bool{
 	"automation_taq_execution_trace": true,
 	"automation_workflow_lookup":     true,
 
+	// A run's history is read against the workflow it belongs to, which the
+	// session service checks; it has no compose resource to narrow on.
+	"automation_workflow_executions":      true,
+	"automation_workflow_execution_trace": true,
+
 	// Undelete restores a definition rather than running one, so it is
 	// classified with its lookup sibling and not with exec. Mapping it in
 	// buildResource instead would route it through checkAllow, which denies a

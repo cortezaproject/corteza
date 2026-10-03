@@ -56,7 +56,7 @@ func (h *projectHandler) register() {
 			),
 			mcp.WithString("name", mcp.Required(), mcp.Description("Display name of the project.")),
 			mcp.WithString("description", mcp.Description("What the application does and for whom, in a paragraph.")),
-			mcp.WithString("handle", mcp.Description("Optional unique handle, lower-case letters, digits, '-' and '_'. Also becomes the namespace slug.")),
+			mcp.WithString("handle", mcp.Description("Optional unique handle, lower-case letters, digits, '-' and '_'. Also becomes the namespace slug, which a draft version carries as <handle>-revN. Omitted, it is derived from the name (numbered when taken).")),
 			mcp.WithString("icon", mcp.Enum(projectIcons...), mcp.Description("Icon of the project's tile. Default 'pi pi-folder'.")),
 			mcp.WithString("color", mcp.Enum(projectColors...), mcp.Description("Colour of the project's tile. Default 'blue'.")),
 			hmcp.InGroup(hmcp.GroupProject),

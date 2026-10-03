@@ -19,6 +19,7 @@ import (
 	"github.com/crusttech/human/server/system/agentic/knowledge"
 	"github.com/crusttech/human/server/system/agentic/observability"
 	"github.com/crusttech/human/server/system/agentic/policy"
+	"github.com/crusttech/human/server/system/agentic/projectlink"
 	"github.com/crusttech/human/server/system/types"
 )
 
@@ -38,6 +39,10 @@ func (r *runtime) Run(ctx context.Context, req *AgentRequest) (*AgentResponse, e
 	// Tag the identity with the agent ID so resources created during this
 	// invocation are attributed back to the agent (see compose service Create).
 	ctx = auth.SetIdentityToContext(ctx, auth.IdentityWithAgent(auth.GetIdentityFromContext(ctx), agent.ID))
+
+	// A project agent works inside its project: a lookup that fails lists that
+	// project's resources, never another project's.
+	ctx = projectlink.WithCaller(ctx, agent.ProjectID)
 
 	// Pre-fetch all TAQ infos once to avoid N+1 lookups across tool building,
 	// system prompt generation, and input schema computation.
@@ -414,6 +419,7 @@ func (r *runtime) buildSystemPrompt(ctx context.Context, agent *types.Agent, taq
 	}
 
 	if r.nsModResolver != nil {
+		systemPrompt += buildProjectContext(ctx, agent, r.nsModResolver)
 		systemPrompt += buildComposeContext(ctx, agent, r.nsModResolver)
 		systemPrompt += buildDiscoveryContext(ctx, agent, r.nsModResolver)
 	}
@@ -1350,14 +1356,35 @@ func agentCanBuild(agent *types.Agent) bool {
 	return false
 }
 
+// buildProjectContext names a project agent's namespace: its data lives there,
+// and a namespace found by name could be another project's with a similar one.
+func buildProjectContext(ctx context.Context, agent *types.Agent, resolver NsModResolver) string {
+	pr, ok := resolver.(ProjectNamespaceResolver)
+	if !ok || agent.ProjectID == 0 {
+		return ""
+	}
+	ns, err := pr.LookupProjectNamespace(ctx, agent.ProjectID)
+	if err != nil {
+		return ""
+	}
+	return fmt.Sprintf(
+		"\n\n## PROJECT NAMESPACE\n\nThis agent belongs to a project. The project's data lives in one namespace: "+
+			"handle=%q id=%q. Pass that id as the namespace in every compose tool call (records, modules); never search "+
+			"for it by name — other namespaces may carry similar names. Look the namespace's modules up with "+
+			"compose_module_lookup before reading records.\n",
+		sanitizePromptInput(ns.Handle), strconv.FormatUint(ns.ID, 10),
+	)
+}
+
 func buildComposeContext(ctx context.Context, agent *types.Agent, resolver NsModResolver) string {
-	// Collect unique namespace/module ID pairs from tool allow lists
+	// Collect unique namespace/module ID pairs from the agent's own scope and
+	// its tool allow lists
 	type modKey struct{ nsID, modID uint64 }
 	seen := make(map[modKey]bool)
 	nsIDs := make(map[uint64]bool)
 
-	for _, tool := range agent.Access.Tools {
-		for _, a := range tool.Allow {
+	add := func(aa []types.AgentAccessAllow) {
+		for _, a := range aa {
 			if a.NamespaceID == 0 {
 				continue
 			}
@@ -1366,6 +1393,10 @@ func buildComposeContext(ctx context.Context, agent *types.Agent, resolver NsMod
 				seen[modKey{a.NamespaceID, mid}] = true
 			}
 		}
+	}
+	add(agent.Access.Allow)
+	for _, tool := range agent.Access.Tools {
+		add(tool.Allow)
 	}
 
 	if len(nsIDs) == 0 {

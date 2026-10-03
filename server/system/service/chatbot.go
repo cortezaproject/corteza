@@ -9,6 +9,7 @@ import (
 
 	"github.com/crusttech/human/server/pkg/handle"
 	"github.com/crusttech/human/server/pkg/label"
+	"github.com/crusttech/human/server/pkg/projectref"
 	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/system/types"
 )
@@ -221,6 +222,9 @@ func prepareChatbotOnCreate(ctx context.Context, s store.Storer, c *types.Chatbo
 	if err := validateChatbotScenarios(ctx, s, c.Scenarios); err != nil {
 		return err
 	}
+	if err := validateChatbotScenarioProject(ctx, s, c); err != nil {
+		return err
+	}
 	if c.WidgetKey == "" {
 		k, err := generateChatbotWidgetKey()
 		if err != nil {
@@ -233,6 +237,9 @@ func prepareChatbotOnCreate(ctx context.Context, s store.Storer, c *types.Chatbo
 
 func prepareChatbotOnUpdate(ctx context.Context, s store.Storer, upd, existing *types.Chatbot) error {
 	if err := validateChatbotScenarios(ctx, s, upd.Scenarios); err != nil {
+		return err
+	}
+	if err := validateChatbotScenarioProject(ctx, s, upd); err != nil {
 		return err
 	}
 	if upd.WidgetKey == "" {
@@ -278,6 +285,28 @@ func validateChatbotScenarios(ctx context.Context, s store.Storer, ss types.Chat
 		}
 	}
 
+	return nil
+}
+
+// validateChatbotScenarioProject refuses a project chatbot whose scenario hands
+// visitors to another project's agent.
+func validateChatbotScenarioProject(ctx context.Context, s store.Storer, c *types.Chatbot) error {
+	if c.ProjectID == 0 {
+		return nil
+	}
+	for i, sc := range c.Scenarios {
+		if sc.AgentID == 0 {
+			continue
+		}
+		a, err := store.LookupAgentByID(ctx, s, sc.AgentID)
+		if err != nil || a == nil {
+			continue
+		}
+		where := fmt.Sprintf("scenarios[%d] %q agentID", i, sc.ID)
+		if err = projectref.Check(c.ProjectID, a.ProjectID, "chatbot", where, "agent", a.ID); err != nil {
+			return err
+		}
+	}
 	return nil
 }
 

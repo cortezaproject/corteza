@@ -256,6 +256,10 @@ func (svc *trigger) onCreate(ctx context.Context, new *types.Trigger) (err error
 			return
 		}
 
+		if err = checkProjectRefs(ctx, s, new.ProjectID, "trigger", triggerProjectRefs(new)); err != nil {
+			return
+		}
+
 		if err = store.CreateAutomationTrigger(ctx, s, new); err != nil {
 			return
 		}
@@ -330,6 +334,10 @@ func (svc *trigger) onUpdate(ctx context.Context, s store.Storer, upd, res *type
 	}
 
 	if err := validateTrigger(res); err != nil {
+		return err
+	}
+
+	if err := checkProjectRefs(ctx, s, res.ProjectID, "trigger", triggerProjectRefs(res)); err != nil {
 		return err
 	}
 

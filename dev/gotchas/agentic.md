@@ -65,3 +65,9 @@ the body needs a title and `##` sections and at least 600 characters, and
 block option a skill shows exists. The server embeds the files at build time,
 so an edit reaches a running server only after a rebuild, which `make watch`
 does on `.go` writes alone.
+
+## A project session reads the project tools' names everywhere
+
+`ProjectBuildHandler` registers a name rewriter for the `project` group (`Registry.SetGroupToolNames`): in a project session every listed description, `human_tool_load` / `human_tool_search` result, skill body (`system_skill_lookup`), variant error and hint names the `system_project_*` tool (or `projectEquivalents`) instead of the generic one. Data in results is never rewritten (an agent's granted tool names stay as stored). A project agent gets a `PROJECT NAMESPACE` section with its namespace handle and ID (`buildProjectContext`), and `projectlink.Caller` narrows what a namespace lookup matches and lists to that project.
+
+**How to apply:** write descriptions with the generic names; check the project listing with `mcp.py --group project schema <tool>`.

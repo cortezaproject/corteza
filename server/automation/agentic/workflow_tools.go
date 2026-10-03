@@ -226,4 +226,47 @@ func (h *workflowHandler) register() {
 		"Execute workflow",
 		h.exec,
 	)
+
+	h.reg.RegisterTool(
+		mcp.NewTool("automation_workflow_executions",
+			mcp.WithDescription(
+				"List past runs of one workflow: executionID, status (started, prompted, suspended, failed, "+
+					"completed, canceled), the event that started it, any error, and when it started and ended. "+
+					"Use it to check whether a workflow ran and whether it succeeded — a record write that fires "+
+					"a failing workflow still saves and returns normally, so a failure is only visible here — "+
+					"then pass an executionID to automation_workflow_execution_trace for the step-by-step "+
+					"detail of one run. Newest first, so the run you just caused is the first entry.",
+			),
+			mcp.WithString("workflow", mcp.Required(), mcp.Description("Workflow ID as a string (to prevent precision loss), or handle.")),
+			mcp.WithString("status", mcp.Enum("started", "prompted", "suspended", "failed", "completed", "canceled"), mcp.Description("Only runs in this state.")),
+			mcp.WithString("limit", mcp.Description("Maximum results, default 50, capped at 200.")),
+			mcp.WithString("pageCursor", mcp.Description("Cursor from a previous response, to fetch the next page.")),
+			hmcp.InGroup(hmcp.GroupUsage),
+			hmcp.WithRisk(hmcp.RiskRead),
+		),
+		"List workflow executions",
+		h.executions,
+	)
+
+	h.reg.RegisterTool(
+		mcp.NewTool("automation_workflow_execution_trace",
+			mcp.WithDescription(
+				"Get the step-by-step trace of one workflow run: a frame per executed step under 'frames', with "+
+					"its stepID, the results it produced, timings and error, plus the run's status, input, output "+
+					"and error. This is the tool for diagnosing why a run failed — an expression naming a "+
+					"variable the run does not have (\"unknown parameter\", \"no such key\") shows here with the "+
+					"step it failed on. Any frame that recorded an error is also listed under 'failedSteps'. "+
+					"Frames carry each step's whole scope only when the workflow has 'trace' on (or the run was "+
+					"started with it); otherwise they record the step, its timing and its error. "+
+					"Get the executionID from automation_workflow_executions, or from a failed "+
+					"automation_workflow_exec. A long run can exceed the result size limit.",
+			),
+			mcp.WithString("workflow", mcp.Required(), mcp.Description("Workflow ID as a string (to prevent precision loss), or handle.")),
+			mcp.WithString("executionID", mcp.Required(), mcp.Description("Execution ID as a string (to prevent precision loss), from automation_workflow_executions.")),
+			hmcp.InGroup(hmcp.GroupUsage),
+			hmcp.WithRisk(hmcp.RiskRead),
+		),
+		"Get workflow execution trace",
+		h.executionTrace,
+	)
 }

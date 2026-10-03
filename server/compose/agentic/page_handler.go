@@ -3,6 +3,7 @@ package agentic
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"sort"
 	"strconv"
@@ -415,6 +416,13 @@ func (h *pageHandler) del(ctx context.Context, req mcp.CallToolRequest) (*mcp.Ca
 	}
 
 	if err = cmpService.DefaultPage.DeleteByID(ctx, nsID, pg.ID, strategy); err != nil {
+		if errors.Is(err, cmpService.PageErrDeleteAbortedForPageWithSubpages()) {
+			return nil, toolkit.WithCode(fmt.Errorf(
+				"page delete failed: page %d has child pages (its record pages, typically); pass strategy "+
+					"\"cascade\" to delete them with it, or \"rebase\" to move them up a level, or delete the children first",
+				pg.ID,
+			), toolkit.CodeConflict, "retry with strategy \"cascade\" or \"rebase\"")
+		}
 		return nil, toolkit.Errf("page delete", err)
 	}
 

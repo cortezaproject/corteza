@@ -25,7 +25,7 @@ func (h *themeHandler) register() {
 					themeColorDoc,
 			),
 			mcp.WithString("theme", mcp.Enum("light", "dark", "general"), mcp.Description(`Which theme to read: "light", "dark", or "general". Omit for all of them.`)),
-			hmcp.InGroup(hmcp.GroupConfiguring),
+			hmcp.InGroup(hmcp.GroupConfiguring, hmcp.GroupProject),
 			hmcp.WithRisk(hmcp.RiskRead),
 		),
 		"Read theme colours",

@@ -26,6 +26,9 @@ const taqTriggersDoc = `JSON array of triggers — what starts the TAQ. One trig
 resourceType and eventType are a pair from the trigger catalogue: automation_taq_construct_lookup with catalogue "triggers", 22 entries. "automation:trigger:agentic" with "onAgentic" is the pair automation_taq_exec runs, so include one of those if you want to be able to run the TAQ on demand; the compose:record and system:user pairs fire on real events instead.
 triggerID is a string of digits. Omit it on create and one is minted for you and returned. Supply it when a path references the trigger, and echo the existing triggerID on update — a trigger sent without one is replaced by a new trigger with a new ID, orphaning any path that pointed at the old one.
 handle names the trigger: it is what automation_taq_exec takes as entryPoint, and what a step reads from as a scope.
+constraints narrow a trigger to one namespace and module — a compose:record trigger needs both — and each value is a typed object, never a bare string:
+"constraints":[{"name":"namespace","values":[{"@type":"ID","@value":"<namespace ID>"}]},{"name":"module","values":[{"@type":"ID","@value":"<module ID>"}]}]
+"@type" is ID (the ID as a string of digits) or Handle (the namespace slug or module handle); the trigger catalogue names each constraint and the types it takes. A TAQ that belongs to a project fires only for events in that project's own namespace, whatever its constraints say.
 inputSchema declares the parameters automation_taq_exec accepts under "input"; it is the only place those names are written down.`
 
 const taqStepsDoc = `JSON array of steps — what the TAQ does. One step:

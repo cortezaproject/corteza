@@ -152,3 +152,32 @@ func TestSkillLookupTakesAToolWithoutSkills(t *testing.T) {
 	require.True(t, ok)
 	require.JSONEq(t, `{"tool":"demo_tool_lookup","skills":[]}`, text.Text)
 }
+
+// A skill read in a project session names the project tools that session can
+// call, not the generic ones it cannot.
+func TestSkillLookupInAProjectSessionNamesTheProjectTools(t *testing.T) {
+	// Registering the variants is what gives each its source's skills.
+	ProjectBuildHandler(&handlerRegistrar{}, nil)
+
+	out := callSkillLookup(t, map[string]any{"skill": "module_building"})
+	require.Contains(t, out["body"], "compose_module_create")
+
+	out = callSkillLookup(t, map[string]any{"tool": "system_project_module_create"})
+	list := out["skills"].([]any)
+	require.NotEmpty(t, list)
+	var names []any
+	for _, raw := range list {
+		s := raw.(map[string]any)
+		names = append(names, s["name"])
+		body := s["body"].(string)
+		require.NotContains(t, body, "compose_module_create", s["name"])
+		if s["name"] == "module_building" {
+			require.True(t, strings.HasPrefix(body, projectSkillNote), "a rewritten skill says why its names differ")
+			require.Contains(t, body, "system_project_module_create")
+		}
+		for _, tool := range s["tools"].([]any) {
+			require.NotEqual(t, "compose_module_create", tool, s["name"])
+		}
+	}
+	require.Contains(t, names, "module_building")
+}

@@ -3,7 +3,7 @@ package types
 import (
 	"encoding/json"
 	"fmt"
-	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/crusttech/human/server/pkg/filter"
@@ -90,7 +90,28 @@ var (
 		ProjectCapabilityGrant,
 	}
 
-	projectAreaRx = regexp.MustCompile(`^(setup|context|build|govern|manage|comply)(\.[a-zA-Z][a-zA-Z0-9]*)?$`)
+	// ProjectStageSections are each stage's sections, as the console's
+	// config/stages.js lists them; an area names a stage or one of these.
+	ProjectStageSections = map[string][]string{
+		ProjectStageSetup: {
+			"members", "gates", "auth", "encryption", "aiProviders", "infraProviders", "clients", "cdn",
+			"connections", "history",
+		},
+		ProjectStageContext: {"policies", "sensitiveData", "riskScenarios"},
+		ProjectStageBuild: {
+			"dataLayer", "connections", "automations", "agents", "chatbots", "pages", "roles", "permissions",
+			"users", "customApp", "guide",
+		},
+		ProjectStageGovern: {
+			"foundation", "dataGovernance", "dpia", "aiSystems", "riskScenarios", "runtimeEnforcement",
+			"monitoringRules", "residualRisk",
+		},
+		ProjectStageManage: {
+			"overview", "board", "activity", "incidents", "features", "privacy", "tasks", "reviews", "reports",
+			"backlog",
+		},
+		ProjectStageComply: {"euAiAct", "iso42001", "uk", "gdpr"},
+	}
 
 	projectRoleDefaults = map[ProjectMemberRole]ProjectRoleMatrix{
 		ProjectMemberRoleOrganisationOwner: {
@@ -178,9 +199,15 @@ func (c ProjectCapability) Valid() bool {
 	return false
 }
 
-// ValidProjectArea reports whether area is a stage or "<stage>.<section>".
+// ValidProjectArea reports whether area is a stage or "<stage>.<section>" of
+// one of its sections.
 func ValidProjectArea(area string) bool {
-	return projectAreaRx.MatchString(area)
+	stage, section, isSection := strings.Cut(area, ".")
+	sections, ok := ProjectStageSections[stage]
+	if !ok {
+		return false
+	}
+	return !isSection || slices.Contains(sections, section)
 }
 
 func ParseProjectRoleMatrix(ss []string) (m ProjectRoleMatrix, err error) {

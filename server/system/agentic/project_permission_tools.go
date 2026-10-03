@@ -31,7 +31,7 @@ func (h *projectHandler) registerPermissions() {
 					"itself, every module, page, agent, chatbot, TAQ, workflow and custom app — the state of each "+
 					"capability: 'allow', 'deny' (not held), 'partial' (some of the operations it takes are held: "+
 					"setting it again completes it) or 'unknown' (could not be read). The console's Build › Permissions. "+
-					"Read it before system_project_permission_set and to confirm a change. Only the version's own "+
+					"Read it before system_project_permission_allow or system_project_permission_revoke, and to confirm a change. Only the version's own "+
 					"end-user roles are covered (system_project_role_lookup); member roles of the project are a "+
 					"different thing (system_project_member_role_lookup). Reads work on any version.",
 			),
@@ -46,30 +46,50 @@ func (h *projectHandler) registerPermissions() {
 		h.permissionLookup,
 	)
 
+	resourceParam := mcp.WithString("resource", mcp.Required(), mcp.Description(
+		`JSON object naming the resource: {"kind":"module","ref":"ticket"}. kind is one of `+permissionKindDoc+
+			` ref is the resource's ID as a string or its handle (an application by its exact name), resolved inside the version; app takes no ref.`))
+	roleParam := mcp.WithString("role", mcp.Required(), mcp.Description("End-user role of the version: ID as a string, handle or name. system_project_role_lookup lists them."))
+	verbParam := mcp.WithString("verb", mcp.Required(), mcp.Enum(permissionVerbNames...), mcp.Description("The capability: one the kind offers (see 'resource')."))
+	projectParam := mcp.WithString("projectID", mcp.Required(), mcp.Description("ID of the draft project version, as a string."))
+
 	h.reg.RegisterTool(
-		mcp.NewTool("system_project_permission_set",
+		mcp.NewTool("system_project_permission_allow",
 			mcp.WithDescription(
-				"Allow or revoke one capability of one end-user role on one resource of a draft project version, "+
-					"exactly as a cell of the console's Build › Permissions matrix: 'allow' true writes every operation "+
-					"the capability takes, false removes them (back to inherited, never an explicit deny) while keeping "+
-					"what another held capability of the same resource still needs. An end-user needs app → open "+
-					"before anything else is reachable, then module view for records and page view for each page they "+
-					"open. Only the version's own end-user roles and resources can be named; the one exception is the "+
-					"application entry and namespace listing that app → open takes. You can only allow what you hold "+
-					"yourself. Refused unless the project is a draft. Returns the resource's capabilities for the role "+
-					"after the change; people already signed in see it after signing in again.",
+				"Allow one capability of one end-user role on one resource of a draft project version, exactly as "+
+					"ticking a cell of the console's Build › Permissions matrix: writes every operation the capability "+
+					"takes. An end-user needs app → open before anything else is reachable, then module view for "+
+					"records and page view for each page they open. Only the version's own end-user roles and "+
+					"resources can be named; the one exception is the application entry and namespace listing that "+
+					"app → open takes. You can only allow what you hold yourself. Refused unless the project is a "+
+					"draft. Returns the resource's capabilities for the role after the change; people already signed "+
+					"in see it after signing in again. system_project_permission_revoke takes a capability away.",
 			),
-			mcp.WithString("projectID", mcp.Required(), mcp.Description("ID of the draft project version, as a string.")),
-			mcp.WithString("role", mcp.Required(), mcp.Description("End-user role of the version: ID as a string, handle or name. system_project_role_lookup lists them.")),
-			mcp.WithString("resource", mcp.Required(), mcp.Description(
-				`JSON object naming the resource: {"kind":"module","ref":"ticket"}. kind is one of `+permissionKindDoc+
-					` ref is the resource's ID as a string or its handle (an application by its exact name), resolved inside the version; app takes no ref.`)),
-			mcp.WithString("verb", mcp.Required(), mcp.Enum(permissionVerbNames...), mcp.Description("The capability: one the kind offers (see 'resource').")),
-			mcp.WithBoolean("allow", mcp.Required(), mcp.Description("true allows the capability, false revokes it.")),
+			projectParam, roleParam, resourceParam, verbParam,
+			hmcp.InGroup(hmcp.GroupProject),
+			hmcp.WithRisk(hmcp.RiskWrite),
+		),
+		"Allow project permission",
+		h.permissionAllow,
+	)
+
+	h.reg.RegisterTool(
+		mcp.NewTool("system_project_permission_revoke",
+			mcp.WithDescription(
+				"Revoke one capability of one end-user role on one resource of a draft project version, exactly as "+
+					"clearing a cell of the console's Build › Permissions matrix: removes the operations the capability "+
+					"takes (back to inherited, never an explicit deny) while keeping what another held capability of "+
+					"the same resource still needs. Revoking app → open locks the role out of the application "+
+					"altogether. Only the version's own end-user roles and resources can be named. Refused unless the "+
+					"project is a draft, and refused with nothing changed when what the role holds cannot be read. "+
+					"Returns the resource's capabilities for the role after the change. "+
+					"system_project_permission_allow grants one.",
+			),
+			projectParam, roleParam, resourceParam, verbParam,
 			hmcp.InGroup(hmcp.GroupProject),
 			hmcp.WithRisk(hmcp.RiskDestructive),
 		),
-		"Set project permission",
-		h.permissionSet,
+		"Revoke project permission",
+		h.permissionRevoke,
 	)
 }

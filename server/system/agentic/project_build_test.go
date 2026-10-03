@@ -5,8 +5,10 @@ import (
 	"errors"
 	"strings"
 	"testing"
+	"time"
 
 	hmcp "github.com/crusttech/human/server/pkg/mcpkit"
+	"github.com/crusttech/human/server/pkg/mcpkit/toolkit"
 	"github.com/crusttech/human/server/system/agentic/projectlink"
 	sysTypes "github.com/crusttech/human/server/system/types"
 	"github.com/mark3labs/mcp-go/mcp"
@@ -62,7 +64,7 @@ func TestProjectBuildRegistersAVariantPerSource(t *testing.T) {
 			require.True(t, ok, s.name)
 			assert.Equal(t, hmcp.RiskOf(s2.tool), hmcp.RiskOf(v.tool), name)
 			assert.Equal(t, s2.title, v.title, name)
-			assert.Equal(t, s2.tool.Description[:summaryEnd(s2.tool.Description)],
+			assert.Equal(t, projectToolNames().Replace(s2.tool.Description[:summaryEnd(s2.tool.Description)]),
 				v.tool.Description[:summaryEnd(v.tool.Description)], name)
 			for p := range s2.tool.InputSchema.Properties {
 				if p != "namespace" {
@@ -295,4 +297,79 @@ func TestInsertAfterSummaryKeepsTheSourceSummary(t *testing.T) {
 		assert.Equal(t, desc[:summaryEnd(desc)], out[:summaryEnd(out)], desc)
 		assert.Contains(t, out, scopedByNamespace)
 	}
+}
+
+func TestProjectBuildWritesRecordsOnTheLiveVersion(t *testing.T) {
+	archived := &sysTypes.Project{ID: 13, Status: sysTypes.ProjectStatusDeprecated, Config: sysTypes.ProjectConfig{NamespaceID: 44}}
+	withProjects(t, activeProject, archived)
+
+	for _, name := range []string{"compose_record_create", "compose_record_update", "compose_record_delete", "compose_record_undelete"} {
+		h, got := stubVariant(t, hmcp.RiskWrite, nsProps(), []string{"namespace"}, dataSrc(name), nil)
+		_, err := callVariant(h, map[string]any{"projectID": "12"})
+		require.NoError(t, err, name)
+		assert.True(t, got.called, name)
+		assert.Equal(t, "43", got.args["namespace"], name)
+
+		_, err = callVariant(h, map[string]any{"projectID": "13"})
+		require.ErrorContains(t, err, "retired version", name)
+	}
+
+	reg := &handlerRegistrar{}
+	ProjectBuildHandler(reg, nil)
+	assert.Contains(t, reg.tools["system_project_record_create"].tool.Description, dataNote)
+	assert.NotContains(t, reg.tools["system_project_module_create"].tool.Description, dataNote)
+}
+
+func TestProjectBuildRefusesADeletedProject(t *testing.T) {
+	gone := time.Now()
+	deleted := &sysTypes.Project{ID: 14, Status: sysTypes.ProjectStatusDraft, DeletedAt: &gone, Meta: sysTypes.ProjectMeta{Short: "Gone"}}
+	withProjects(t, deleted)
+
+	for _, risk := range []hmcp.Risk{hmcp.RiskRead, hmcp.RiskWrite} {
+		h, got := stubVariant(t, risk, nsProps(), []string{"namespace"}, src("compose_module_create"), nil)
+		_, err := callVariant(h, map[string]any{"projectID": "14"})
+		require.ErrorContains(t, err, "was deleted on", string(risk))
+		assert.False(t, got.called)
+	}
+}
+
+func TestProjectBuildNamesTheProjectTools(t *testing.T) {
+	reg := &handlerRegistrar{}
+	ProjectBuildHandler(reg, nil)
+
+	sources := map[string]bool{"compose_namespace_lookup": true, "system_user_lookup": true}
+	for _, k := range projectBuildKinds {
+		for _, s := range k.sources {
+			sources[s.name] = true
+		}
+	}
+	for name, v := range reg.tools {
+		if !strings.HasPrefix(name, "system_project_") {
+			continue
+		}
+		for src := range sources {
+			assert.NotRegexp(t, `\b`+src+`\b`, v.tool.Description, "%s names %s", name, src)
+		}
+	}
+
+	r := projectToolNames()
+	assert.Equal(t, "system_project_taq_executions, then system_project_taq_exec",
+		r.Replace("automation_taq_executions, then automation_taq_exec"), "the longer name wins")
+
+	err := toolkit.WithCode(errors.New("restore it with system_agent_undelete"), toolkit.CodeNotFound, "see compose_module_lookup")
+	res, got := projectNamedResult(nil, err)
+	assert.Nil(t, res)
+	assert.EqualError(t, got, "restore it with system_project_agent_undelete")
+	var coded toolkit.Coded
+	require.ErrorAs(t, got, &coded)
+	assert.Equal(t, toolkit.CodeNotFound, coded.ToolErrorCode())
+	assert.Equal(t, "see system_project_module_lookup", coded.ToolErrorNext())
+
+	res, _ = projectNamedResult(mcp.NewToolResultText(`{"note":"run automation_taq_exec","access":{"tools":[{"name":"compose_record_lookup"}]}}`), nil)
+	text := res.Content[0].(mcp.TextContent).Text
+	assert.Contains(t, text, "run system_project_taq_exec")
+	assert.Contains(t, text, `"name":"compose_record_lookup"`, "data is left alone")
+
+	res, _ = projectNamedResult(mcp.NewToolResultText("agent 5 deleted; system_agent_undelete restores it"), nil)
+	assert.Equal(t, "agent 5 deleted; system_project_agent_undelete restores it", res.Content[0].(mcp.TextContent).Text)
 }

@@ -10,6 +10,7 @@ import (
 
 	autoService "github.com/crusttech/human/server/automation/service"
 	pkgErrors "github.com/crusttech/human/server/pkg/errors"
+	"github.com/crusttech/human/server/pkg/projectref"
 	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/system/types"
 	"github.com/mark3labs/mcp-go/mcp"
@@ -135,13 +136,45 @@ func ValidateAgentKnowledgeBases(ctx context.Context, s store.KnowledgeBases, a 
 // agentRefInProject refuses a reference from a project agent to a resource
 // another project owns; global resources (project 0) are shared.
 func agentRefInProject(a *types.Agent, path string, i int, kind string, id, owner uint64) error {
-	if a.ProjectID == 0 || owner == 0 || owner == a.ProjectID {
+	return projectref.Check(a.ProjectID, owner, "agent", fmt.Sprintf("%s[%d]", path, i), kind, id)
+}
+
+// ValidateAgentNamespaces refuses a project agent whose access names another
+// project's namespace, in its own scope or in a tool's.
+func ValidateAgentNamespaces(ctx context.Context, s store.ComposeNamespaces, a *types.Agent) error {
+	if a.ProjectID == 0 || s == nil {
 		return nil
 	}
-	return fmt.Errorf(
-		"%s[%d]: %s %d belongs to project %d, not to this agent's project %d. A project agent uses its own project's resources or global ones, never another project's",
-		path, i, kind, id, owner, a.ProjectID,
-	)
+
+	check := func(path string, i int, nsID uint64) error {
+		if nsID == 0 {
+			return nil
+		}
+		ns, err := store.LookupComposeNamespaceByID(ctx, s, nsID)
+		if pkgErrors.IsNotFound(err) {
+			// A scope naming no namespace reaches nothing; it is not a foreign one.
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		return agentRefInProject(a, path, i, "namespace", nsID, ns.ProjectID)
+	}
+
+	for i, al := range a.Access.Allow {
+		if err := check("access.allow", i, al.NamespaceID); err != nil {
+			return err
+		}
+	}
+	for t, tool := range a.Access.Tools {
+		for i, al := range tool.Allow {
+			if err := check(fmt.Sprintf("access.tools[%d].allow", t), i, al.NamespaceID); err != nil {
+				return err
+			}
+		}
+	}
+
+	return nil
 }
 
 // ValidateAgentTools refuses a tool grant naming a tool the registry does not

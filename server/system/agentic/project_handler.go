@@ -2,6 +2,7 @@ package agentic
 
 import (
 	"context"
+	stdErrors "errors"
 	"fmt"
 	"strings"
 	"time"
@@ -29,10 +30,44 @@ func ProjectHandler(reg toolRegistrar) *projectHandler {
 	return h
 }
 
-// findProject loads a project by ID; a variable so the draft guard can be
-// tested without a store.
-var findProject = func(ctx context.Context, projectID uint64) (*sysTypes.Project, error) {
+// fetchProject loads a project by ID, deleted ones included; a variable so the
+// draft guard can be tested without a store.
+var fetchProject = func(ctx context.Context, projectID uint64) (*sysTypes.Project, error) {
 	return sysService.DefaultProject.FindByID(ctx, projectID)
+}
+
+// findProject loads a project by ID and refuses a deleted one. Every project
+// tool reaches its project through it.
+func findProject(ctx context.Context, projectID uint64) (*sysTypes.Project, error) {
+	p, err := fetchProject(ctx, projectID)
+	if err != nil {
+		return nil, projectLoadErr(projectID, err)
+	}
+	return p, notDeleted(p)
+}
+
+// projectLoadErr names the projectID a failed load was given when the project
+// does not exist; the service reports that as a bare "invalid ID".
+func projectLoadErr(projectID uint64, err error) error {
+	if !stdErrors.Is(err, sysService.ProjectErrNotFound()) {
+		return err
+	}
+	return toolkit.NotFoundf(
+		"no project with projectID %d, or you may not read it; projectID is the numeric ID system_project_lookup returns",
+		projectID,
+	)
+}
+
+// notDeleted refuses a deleted project: its namespace and build go with it,
+// so nothing can be read from or written to it.
+func notDeleted(p *sysTypes.Project) error {
+	if p.DeletedAt == nil {
+		return nil
+	}
+	return toolkit.WithCode(fmt.Errorf(
+		"project %s (%d) was deleted on %s; nothing can be read from or built in it",
+		projectName(p), p.ID, p.DeletedAt.Format(time.DateOnly),
+	), toolkit.CodeNotFound, "work on a project that exists (system_project_lookup lists them); no tool restores a deleted project")
 }
 
 // requireDraftProject loads a project and refuses it unless it is a draft.
@@ -47,6 +82,23 @@ func requireDraftProject(ctx context.Context, projectID uint64) (*sysTypes.Proje
 		return nil, err
 	}
 	return p, nil
+}
+
+// requireDataProject loads a project whose records may be written: the draft
+// or the live version. A retired version's namespace is gone with it.
+func requireDataProject(ctx context.Context, projectID uint64) (*sysTypes.Project, error) {
+	p, err := findProject(ctx, projectID)
+	if err != nil {
+		return nil, toolkit.Errf("project lookup", err)
+	}
+	switch p.Status {
+	case sysTypes.ProjectStatusDraft, sysTypes.ProjectStatusActive:
+		return p, nil
+	}
+	return nil, fmt.Errorf(
+		"project %s (%s) is a retired version; write records on the live (active) version or the draft — system_project_lookup with chain=true lists them",
+		projectName(p), p.Status,
+	)
 }
 
 // draftOnly is the draft rule on an already loaded project.
@@ -167,12 +219,17 @@ func (h *projectHandler) lookup(ctx context.Context, req mcp.CallToolRequest) (*
 	if id > 0 || hnd != "" {
 		var p *sysTypes.Project
 		if id > 0 {
-			p, err = sysService.DefaultProject.FindByID(ctx, id)
+			if p, err = sysService.DefaultProject.FindByID(ctx, id); err != nil {
+				err = projectLoadErr(id, err)
+			}
 		} else {
 			p, err = sysService.DefaultProject.FindByHandle(ctx, hnd)
 		}
 		if err != nil {
 			return nil, toolkit.Errf("project lookup", err)
+		}
+		if err = notDeleted(p); err != nil {
+			return nil, err
 		}
 		if toolkit.Bool(args, "chain") {
 			return projectChain(ctx, p)
@@ -512,6 +569,10 @@ type stageStatus struct {
 	Missing    []string          `json:"missing"`
 	Next       string            `json:"next,omitempty"`
 
+	// Optional lists what the stage could still hold but does not need: a
+	// policy category that may not apply. It never sets next.
+	Optional []string `json:"optional,omitempty"`
+
 	// nexts holds the step for each missing entry, in the same order.
 	nexts []string
 }
@@ -653,10 +714,10 @@ func statusContext(ctx context.Context, s *stageStatus, projectID uint64) {
 		} else {
 			for _, c := range policyCategories {
 				if policies[c] == 0 {
-					s.gap(
-						fmt.Sprintf("No policy in the %s category", strings.ToLower(policyCategoryLabels[c])),
-						fmt.Sprintf("add a policy in the %s category with system_project_policy_create, category %q", strings.ToLower(policyCategoryLabels[c]), c),
-					)
+					s.Optional = append(s.Optional, fmt.Sprintf(
+						"No policy in the %s category: add one with system_project_policy_create, category %q, only if it applies to this project",
+						strings.ToLower(policyCategoryLabels[c]), c,
+					))
 				}
 			}
 		}
@@ -702,7 +763,7 @@ func statusBuild(ctx context.Context, s *stageStatus, p *sysTypes.Project) {
 		s.gap("No page built", fmt.Sprintf("create pages over the modules with system_project_page_create, projectID %d", p.ID))
 	}
 	if s.readable("endUserRoles") && s.Items["endUserRoles"] == 0 {
-		s.gap("No end-user role", fmt.Sprintf("create the roles end-users hold with system_project_role_create, then give them access with system_project_permission_set, projectID %d", p.ID))
+		s.gap("No end-user role", fmt.Sprintf("create the roles end-users hold with system_project_role_create, then give them access with system_project_permission_allow, projectID %d", p.ID))
 	} else if s.readable("endUsers") && s.Items["endUsers"] == 0 {
 		s.gap("No end-user", fmt.Sprintf("add the people who use the application with system_project_end_user_create or system_project_end_user_update, projectID %d", p.ID))
 	}

@@ -277,19 +277,27 @@ func withPermissionFakes(t *testing.T) *permissionFakes {
 	return f
 }
 
-func setArgs(project uint64, role string, allow bool) map[string]any {
+func setArgs(project uint64, role string) map[string]any {
 	return map[string]any{
-		"projectID": pid(project), "role": role, "verb": "view", "allow": allow,
+		"projectID": pid(project), "role": role, "verb": "view",
 		"resource": `{"kind":"module","ref":"ticket"}`,
 	}
 }
 
-func TestProjectPermissionSet(t *testing.T) {
+// permTool is the allow or the revoke tool.
+func permTool(allow bool) string {
+	if allow {
+		return "system_project_permission_allow"
+	}
+	return "system_project_permission_revoke"
+}
+
+func TestProjectPermissionAllowAndRevoke(t *testing.T) {
 	reg := projectTools(t)
 
 	t.Run("allow writes the capability and reports its state", func(t *testing.T) {
 		f := withPermissionFakes(t)
-		out, err := reg.call(t, "system_project_permission_set", setArgs(draftProjectID, "Agent", true))
+		out, err := reg.call(t, permTool(true), setArgs(draftProjectID, "Agent"))
 		require.NoError(t, err)
 		require.Len(t, f.written, 1)
 		assert.Len(t, f.written[0], 4)
@@ -298,9 +306,9 @@ func TestProjectPermissionSet(t *testing.T) {
 
 	t.Run("revoke removes the rules as inherit", func(t *testing.T) {
 		f := withPermissionFakes(t)
-		_, err := reg.call(t, "system_project_permission_set", setArgs(draftProjectID, "Agent", true))
+		_, err := reg.call(t, permTool(true), setArgs(draftProjectID, "Agent"))
 		require.NoError(t, err)
-		out, err := reg.call(t, "system_project_permission_set", setArgs(draftProjectID, "Agent", false))
+		out, err := reg.call(t, permTool(false), setArgs(draftProjectID, "Agent"))
 		require.NoError(t, err)
 		require.Len(t, f.written, 2)
 		for _, r := range f.written[1] {
@@ -311,16 +319,16 @@ func TestProjectPermissionSet(t *testing.T) {
 
 	t.Run("a non-draft version is refused", func(t *testing.T) {
 		f := withPermissionFakes(t)
-		_, err := reg.call(t, "system_project_permission_set", setArgs(activeProjectID, "Agent", true))
+		_, err := reg.call(t, permTool(true), setArgs(activeProjectID, "Agent"))
 		require.ErrorContains(t, err, "not a draft")
 		assert.Empty(t, f.written)
 	})
 
 	t.Run("a role that is not an end-user role of the version is refused", func(t *testing.T) {
 		f := withPermissionFakes(t)
-		_, err := reg.call(t, "system_project_permission_set", setArgs(draftProjectID, "Administrators", true))
+		_, err := reg.call(t, permTool(true), setArgs(draftProjectID, "Administrators"))
 		require.ErrorContains(t, err, "is not an end-user role of project")
-		_, err = reg.call(t, "system_project_permission_set", setArgs(draftProjectID, "999", true))
+		_, err = reg.call(t, permTool(true), setArgs(draftProjectID, "999"))
 		require.Error(t, err)
 		assert.Empty(t, f.written)
 	})
@@ -328,16 +336,16 @@ func TestProjectPermissionSet(t *testing.T) {
 	t.Run("only what the caller holds can be allowed", func(t *testing.T) {
 		f := withPermissionFakes(t)
 		f.held["!corteza::compose:record/77/2/*|read"] = true
-		_, err := reg.call(t, "system_project_permission_set", setArgs(draftProjectID, "Agent", true))
+		_, err := reg.call(t, permTool(true), setArgs(draftProjectID, "Agent"))
 		require.ErrorContains(t, err, `you do not hold "read" on corteza::compose:record/77/2/*`)
 		assert.Empty(t, f.written, "nothing is written when one rule is refused")
 	})
 
 	t.Run("a verb the kind does not offer is refused", func(t *testing.T) {
 		withPermissionFakes(t)
-		args := setArgs(draftProjectID, "Agent", true)
+		args := setArgs(draftProjectID, "Agent")
 		args["verb"] = "run"
-		_, err := reg.call(t, "system_project_permission_set", args)
+		_, err := reg.call(t, "system_project_permission_allow", args)
 		require.ErrorContains(t, err, "a module offers view, create, edit, delete")
 	})
 }

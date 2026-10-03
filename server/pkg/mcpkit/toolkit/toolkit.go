@@ -140,7 +140,9 @@ func ID(args map[string]any, key string) (uint64, error) {
 
 	id, err := strconv.ParseUint(s, 10, 64)
 	if err != nil {
-		return 0, WithCode(fmt.Errorf("invalid %s: %w", key, err), CodeInvalidArgument, "")
+		return 0, WithCode(fmt.Errorf(
+			"invalid %s %q: an ID is a string of digits, such as \"516399028094631937\" (not a name or handle)", key, s,
+		), CodeInvalidArgument, "")
 	}
 	return id, nil
 }

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"time"
 
 	autoService "github.com/crusttech/human/server/automation/service"
 	autoTypes "github.com/crusttech/human/server/automation/types"
@@ -347,12 +348,154 @@ func (h *workflowHandler) exec(ctx context.Context, req mcp.CallToolRequest) (*m
 		params.Input = vars
 	}
 
-	result, _, _, err := autoService.DefaultWorkflow.Exec(ctx, wf.ID, params)
+	result, sessionID, _, err := autoService.DefaultWorkflow.Exec(ctx, wf.ID, params)
 	if err != nil {
+		if sessionID != 0 {
+			return nil, fmt.Errorf(
+				"workflow execution failed: %w; automation_workflow_execution_trace with executionID \"%d\" shows the step it failed on",
+				err, sessionID,
+			)
+		}
 		return nil, toolkit.Errf("workflow execution", err)
 	}
 
 	return toolkit.JSONResult(result)
+}
+
+// workflowExecutionItem is one run as the executions list returns it.
+type workflowExecutionItem struct {
+	ExecutionID  string     `json:"executionID"`
+	Status       string     `json:"status"`
+	EventType    string     `json:"eventType,omitempty"`
+	ResourceType string     `json:"resourceType,omitempty"`
+	Error        string     `json:"error,omitempty"`
+	CreatedAt    time.Time  `json:"createdAt"`
+	CompletedAt  *time.Time `json:"completedAt,omitempty"`
+	Frames       int        `json:"frames"`
+}
+
+var workflowSessionStatuses = map[string]autoTypes.SessionStatus{
+	"started":   autoTypes.SessionStarted,
+	"prompted":  autoTypes.SessionPrompted,
+	"suspended": autoTypes.SessionSuspended,
+	"failed":    autoTypes.SessionFailed,
+	"completed": autoTypes.SessionCompleted,
+	"canceled":  autoTypes.SessionCanceled,
+}
+
+func (h *workflowHandler) executions(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	args, err := toolkit.Args(req)
+	if err != nil {
+		return nil, err
+	}
+
+	wf, err := h.resolve(ctx, args)
+	if err != nil {
+		return nil, err
+	}
+
+	f := autoTypes.SessionFilter{
+		WorkflowID: []string{strconv.FormatUint(wf.ID, 10)},
+		Completed:  filter.StateInclusive,
+	}
+	if st := strings.TrimSpace(toolkit.Str(args, "status")); st != "" {
+		v, ok := workflowSessionStatuses[st]
+		if !ok {
+			return nil, toolkit.Requiredf("status %q is not one of started, prompted, suspended, failed, completed, canceled", st)
+		}
+		f.Status = []uint{uint(v)}
+	}
+
+	page := toolkit.Page(args)
+	if f.Paging, err = filter.NewPaging(page.Limit, page.Cursor); err != nil {
+		return nil, fmt.Errorf("invalid pageCursor: %w", err)
+	}
+	if f.Sorting, err = filter.NewSorting("createdAt DESC"); err != nil {
+		return nil, err
+	}
+
+	set, out, err := autoService.DefaultSession.Search(ctx, f)
+	if err != nil {
+		return nil, toolkit.Errf("workflow execution list", err)
+	}
+
+	items := make([]workflowExecutionItem, 0, len(set))
+	for _, ses := range set {
+		items = append(items, workflowExecutionItem{
+			ExecutionID:  strconv.FormatUint(ses.ID, 10),
+			Status:       ses.Status.String(),
+			EventType:    ses.EventType,
+			ResourceType: ses.ResourceType,
+			Error:        ses.Error,
+			CreatedAt:    ses.CreatedAt,
+			CompletedAt:  ses.CompletedAt,
+			Frames:       len(ses.Stacktrace),
+		})
+	}
+
+	return toolkit.JSONResult(map[string]any{
+		"workflowID":     strconv.FormatUint(wf.ID, 10),
+		"executions":     items,
+		"nextPageCursor": out.NextPage,
+	})
+}
+
+// workflowTraceFailure is a frame that recorded an error.
+type workflowTraceFailure struct {
+	StepID string `json:"stepID"`
+	Error  string `json:"error"`
+}
+
+func (h *workflowHandler) executionTrace(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	args, err := toolkit.Args(req)
+	if err != nil {
+		return nil, err
+	}
+
+	wf, err := h.resolve(ctx, args)
+	if err != nil {
+		return nil, err
+	}
+
+	execID, err := toolkit.ReqID(args, "executionID")
+	if err != nil {
+		return nil, err
+	}
+
+	ses, err := autoService.DefaultSession.LookupByID(ctx, execID)
+	if err != nil {
+		return nil, toolkit.Errf("workflow execution lookup", err)
+	}
+	if ses.WorkflowID != wf.ID {
+		return nil, toolkit.NotFoundf("execution %d is a run of workflow %d, not of workflow %d", execID, ses.WorkflowID, wf.ID)
+	}
+
+	var failed []workflowTraceFailure
+	for _, fr := range ses.Stacktrace {
+		if fr != nil && fr.Error != "" {
+			failed = append(failed, workflowTraceFailure{StepID: strconv.FormatUint(fr.StepID, 10), Error: fr.Error})
+		}
+	}
+
+	res := map[string]any{
+		"executionID": strconv.FormatUint(ses.ID, 10),
+		"workflowID":  strconv.FormatUint(ses.WorkflowID, 10),
+		"status":      ses.Status.String(),
+		"input":       ses.Input,
+		"output":      ses.Output,
+		"frames":      ses.Stacktrace,
+		"createdAt":   ses.CreatedAt,
+	}
+	if ses.CompletedAt != nil {
+		res["completedAt"] = ses.CompletedAt
+	}
+	if ses.Error != "" {
+		res["error"] = ses.Error
+	}
+	if len(failed) > 0 {
+		res["failedSteps"] = failed
+	}
+	return toolkit.JSONResult(res)
 }
 
 // search runs a workflow search with the house error wrapping.

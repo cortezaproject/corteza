@@ -165,6 +165,12 @@ type (
 		LookupModule(ctx context.Context, nsID, modID uint64) (ModHandle, error)
 	}
 
+	// ProjectNamespaceResolver is an NsModResolver that also finds the
+	// namespace a project version builds in.
+	ProjectNamespaceResolver interface {
+		LookupProjectNamespace(ctx context.Context, projectID uint64) (NsHandle, error)
+	}
+
 	NsHandle struct {
 		ID             uint64
 		Handle         string

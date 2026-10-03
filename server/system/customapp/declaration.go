@@ -58,3 +58,15 @@ func findNamespace(ctx context.Context, ref string) (*cmpTypes.Namespace, error)
 	}
 	return cmpService.DefaultNamespace.FindByHandle(ctx, ref)
 }
+
+// UnknownModules lists the module handles the namespace does not have, or that
+// the caller may not read.
+func UnknownModules(ctx context.Context, namespaceID uint64, handles []string) []string {
+	var out []string
+	for _, handle := range handles {
+		if mod, err := cmpService.DefaultModule.FindByHandle(ctx, namespaceID, handle); err != nil || mod == nil {
+			out = append(out, handle)
+		}
+	}
+	return out
+}

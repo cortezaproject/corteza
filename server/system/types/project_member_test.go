@@ -1,6 +1,9 @@
 package types
 
 import (
+	"os"
+	"regexp"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -42,4 +45,49 @@ func TestProjectRoleMatrixOfImplicitRoleIsFixed(t *testing.T) {
 	m, customised := cfg.RoleMatrix(ProjectMemberRoleOrganisationOwner)
 	require.False(t, customised)
 	require.Equal(t, ProjectMemberRoleOrganisationOwner.DefaultMatrix(), m)
+}
+
+// TestProjectStageSectionsMatchTheConsole pins ProjectStageSections to the
+// console's stage list, which is what writes a role matrix's section areas.
+func TestProjectStageSectionsMatchTheConsole(t *testing.T) {
+	raw, err := os.ReadFile("../../../client/web/unify/src/sections/project/config/stages.js")
+	require.NoError(t, err)
+	src := string(raw)
+
+	sectionKeys := func(s string) []string {
+		var out []string
+		for _, m := range regexp.MustCompile(`section\('(\w+)'`).FindAllStringSubmatch(s, -1) {
+			out = append(out, m[1])
+		}
+		return out
+	}
+
+	start := strings.Index(src, "export const STAGES = [")
+	end := strings.Index(src, "export const PUBLISH")
+	require.True(t, start >= 0 && end > start, "stages.js no longer declares STAGES before PUBLISH")
+	manageStart := strings.Index(src, "const MANAGE_SECTIONS = [")
+	require.True(t, manageStart >= 0)
+	manage := sectionKeys(src[manageStart : manageStart+strings.Index(src[manageStart:], "]")])
+
+	stages := src[start:end]
+	heads := regexp.MustCompile(`key: '(\w+)',\s*labelKey: 'project\.console\.stages\.`).FindAllStringSubmatchIndex(stages, -1)
+	got := map[string][]string{}
+	for i, h := range heads {
+		body := stages[h[1]:]
+		if i+1 < len(heads) {
+			body = stages[h[1]:heads[i+1][0]]
+		}
+		key := stages[h[2]:h[3]]
+		if strings.Contains(body, "sections: MANAGE_SECTIONS") {
+			got[key] = manage
+			continue
+		}
+		got[key] = sectionKeys(body)
+	}
+
+	require.Equal(t, ProjectStageSections, got)
+	require.True(t, ValidProjectArea("build.dataLayer"))
+	require.True(t, ValidProjectArea("manage"))
+	require.False(t, ValidProjectArea("context.bogusSection"))
+	require.False(t, ValidProjectArea("publish"))
 }

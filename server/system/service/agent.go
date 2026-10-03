@@ -85,6 +85,10 @@ func (svc *agent) onCreate(ctx context.Context, new *types.Agent) (err error) {
 		return agentAccessErr(err)
 	}
 
+	if err = ValidateAgentNamespaces(ctx, svc.store, new); err != nil {
+		return agentAccessErr(err)
+	}
+
 	new.ID = nextID()
 	new.CreatedAt = *now()
 	// An agent carries a tool allow-list and reads data on somebody's behalf,
@@ -150,6 +154,10 @@ func (svc *agent) onUpdate(ctx context.Context, s store.Storer, upd, res *types.
 	}
 
 	if err := ValidateAgentKnowledgeBases(ctx, s, upd); err != nil {
+		return agentAccessErr(err)
+	}
+
+	if err := ValidateAgentNamespaces(ctx, s, upd); err != nil {
 		return agentAccessErr(err)
 	}
 

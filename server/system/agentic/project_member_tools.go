@@ -19,7 +19,7 @@ const (
 	memberRoleDoc = "Project role: project-owner, builder, governance-owner, executive-authority or " +
 		"data-protection-officer. organisation-owner is implicit (the organisation's super-admins) and cannot be assigned."
 
-	memberUserDoc = "The person: a user ID as a string, a handle, or an email address. system_user_lookup finds one."
+	memberUserDoc = "The person: a user ID as a string, a handle, or an email address. system_project_user_lookup finds one."
 )
 
 func (h *projectHandler) registerMembers() {
@@ -47,6 +47,29 @@ func (h *projectHandler) registerMembers() {
 	)
 
 	h.reg.RegisterTool(
+		mcp.NewTool("system_project_user_lookup",
+			mcp.WithDescription(
+				"Find people on the instance to add to a project: as a member (system_project_member_add) or as an "+
+					"end-user who already has an account (system_project_end_user_update). Pass 'user' — an ID as a "+
+					"string, a handle or an email — to fetch one person, or 'query' to search names, handles and "+
+					"emails. Each item is the userID, name, handle and email, and what the person already is in this "+
+					"project: their member roles and the version's end-user roles they hold. Only people you may see "+
+					"are listed, and a search leaves suspended and deleted ones out. Read-only; it never creates an account — "+
+					"system_project_end_user_create does, for someone with none.",
+			),
+			mcp.WithString("projectID", mcp.Required(), mcp.Description("Project ID as a string: the version whose end-user roles are reported. Any version works.")),
+			mcp.WithString("user", mcp.Description("One person: a user ID as a string, a handle or an email address. Omit to search instead.")),
+			mcp.WithString("query", mcp.Description("Case-insensitive part of a name, handle or email. Ignored when 'user' is given.")),
+			mcp.WithString("limit", mcp.Description("Maximum results, default 50, capped at 200.")),
+			mcp.WithString("pageCursor", mcp.Description("Cursor from a previous response, to fetch the next page.")),
+			hmcp.InGroup(hmcp.GroupProject),
+			hmcp.WithRisk(hmcp.RiskRead),
+		),
+		"Lookup users for a project",
+		h.userLookup,
+	)
+
+	h.reg.RegisterTool(
 		mcp.NewTool("system_project_member_add",
 			mcp.WithDescription(
 				"Give a person a role on a project, making them a member: the console's Setup › Members. One call "+
@@ -55,7 +78,7 @@ func (h *projectHandler) registerMembers() {
 					"executive-authority and governance-owner can grant approval, so confirm with the human who gets "+
 					"those before adding them. Shared by every version, so it works on a published project too. "+
 					"A member is someone who builds or governs the project; an end-user of the application it builds "+
-					"is added with system_project_end_user_create instead. Find the person with system_user_lookup; "+
+					"is added with system_project_end_user_create instead. Find the person with system_project_user_lookup; "+
 					"reversible with system_project_member_remove.",
 			),
 			mcp.WithString("projectID", mcp.Required(), mcp.Description(memberProjectIDDoc)),
@@ -123,6 +146,7 @@ func (h *projectHandler) registerMembers() {
 			mcp.WithString("capabilities", mcp.Required(), mcp.Description(
 				`JSON object: area → capabilities. {"setup":["read"],"context":["read","edit","request"],"build":["read","edit","request"],"build.dataLayer":["read"],"govern":["read"],"manage":["read"],"comply":["read"]}. `+
 					`An area is a stage (setup, context, build, govern, manage, comply) or a section of one ("build.dataLayer"), which otherwise inherits its stage. `+
+					`Sections: `+stageSectionsDoc()+`. `+
 					`Capabilities: read, edit, request (ask for approval), grant (approve).`)),
 			hmcp.InGroup(hmcp.GroupProject),
 			hmcp.WithRisk(hmcp.RiskDestructive),

@@ -314,7 +314,8 @@ def verify_scope():
     proj = {t["name"] for t in project} - meta
     project_extras = {"system_skill_lookup", "system_llm_provider_lookup",
                       "automation_event_type_lookup", "automation_taq_construct_lookup",
-                      "automation_workflow_function_lookup", "compose_page_block_schema"}
+                      "automation_workflow_function_lookup", "compose_page_block_schema",
+                      "system_theme_lookup"}
     stray = {n for n in proj if not n.startswith("system_project_")} - project_extras
     check(proj and not stray, f"the project group lists the project family and its extras ({len(proj)})",
           ", ".join(sorted(stray)))

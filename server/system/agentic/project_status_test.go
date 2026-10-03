@@ -109,13 +109,10 @@ func TestProjectStatus(t *testing.T) {
 		"policies": 2.0, "sensitiveData": 1.0, "customRiskFrameworks": 0.0,
 		"riskScenarios": 1.0, "harmScenarios": 1.0, "benefitScenarios": 0.0,
 	}, ctxStage["items"])
-	assert.Equal(t, []any{
-		"No policy in the data category",
-		"No policy in the assessments category",
-		"No policy in the security category",
-		"No policy in the procurement category",
-		"No benefit scenario yet",
-	}, ctxStage["missing"])
+	assert.Equal(t, []any{"No benefit scenario yet"}, ctxStage["missing"],
+		"a policy category with no policy is optional once one policy exists: categories that do not apply are dropped")
+	require.Len(t, ctxStage["optional"], 4)
+	assert.Contains(t, ctxStage["optional"].([]any)[0], `category "data", only if it applies`)
 
 	build := stageByKey(t, out, "build")
 	assert.Equal(t, []any{"No module built", "No end-user role"}, build["missing"], "pages exist, modules and end-user roles do not")
@@ -141,7 +138,7 @@ func TestProjectStatus(t *testing.T) {
 	assert.NotContains(t, comply, "items", "nothing stored is not the same as zero")
 
 	assert.Equal(t,
-		`Policies and Risk: add a policy in the data category with system_project_policy_create, category "data"`,
+		`Policies and Risk: write a benefit scenario with system_project_risk_scenario_create, kind "benefit"`,
 		out["next"])
 }
 

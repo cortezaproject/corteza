@@ -3,6 +3,7 @@ package knowledge
 import (
 	"context"
 	"fmt"
+	"strconv"
 	"strings"
 
 	cmpTypes "github.com/crusttech/human/server/compose/types"
@@ -88,7 +89,8 @@ func renderComposeContext(ctx context.Context, ns NamespaceLookup, mod ModuleLoo
 			continue
 		}
 
-		sb.WriteString(fmt.Sprintf("\nNamespace: %s\n", sanitize(namespace.Name)))
+		sb.WriteString(fmt.Sprintf("\nNamespace: %s (handle %q, id %q — pass the id as namespace in tool calls)\n",
+			sanitize(namespace.Name), sanitize(namespace.Slug), strconv.FormatUint(namespace.ID, 10)))
 
 		for _, moduleID := range nsCtx.ModuleIDs {
 			module, err := mod.FindByID(ctx, namespace.ID, moduleID)
@@ -96,7 +98,7 @@ func renderComposeContext(ctx context.Context, ns NamespaceLookup, mod ModuleLoo
 				continue
 			}
 
-			sb.WriteString(fmt.Sprintf("\nModule: %s\n", sanitize(module.Name)))
+			sb.WriteString(fmt.Sprintf("\nModule: %s (handle %q)\n", sanitize(module.Name), sanitize(module.Handle)))
 			for _, f := range module.Fields {
 				sb.WriteString(fmt.Sprintf("- %s (%s)\n", sanitize(f.Name), f.Kind))
 			}

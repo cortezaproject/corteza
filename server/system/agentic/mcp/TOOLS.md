@@ -15,7 +15,7 @@ rather than to Human, and are added to the MCP server directly
 (`pkg/mcpkit/server.go`, `registerMetaTools`). A `tools/list` returns them
 too, so a live listing is two longer than this table.
 
-## Registered tools (241)
+## Registered tools (247)
 
 | Tool | Group | Risk | Surface |
 |---|---|---|---|
@@ -37,6 +37,8 @@ too, so a live listing is two longer than this table.
 | `automation_workflow_create` | configuring | write | both |
 | `automation_workflow_delete` | configuring | destructive | both |
 | `automation_workflow_exec` | usage | write | both |
+| `automation_workflow_execution_trace` | usage | read | both |
+| `automation_workflow_executions` | usage | read | both |
 | `automation_workflow_function_lookup` | configuring, project | read | both |
 | `automation_workflow_lookup` | configuring | read | both |
 | `automation_workflow_undelete` | configuring | write | both |
@@ -167,8 +169,9 @@ too, so a live listing is two longer than this table.
 | `system_project_page_reorder` | project | write | both |
 | `system_project_page_undelete` | project | write | both |
 | `system_project_page_update` | project | write | both |
+| `system_project_permission_allow` | project | write | both |
 | `system_project_permission_lookup` | project | read | both |
-| `system_project_permission_set` | project | destructive | both |
+| `system_project_permission_revoke` | project | destructive | both |
 | `system_project_policy_create` | project | write | both |
 | `system_project_policy_delete` | project | destructive | both |
 | `system_project_policy_lookup` | project | read | both |
@@ -218,9 +221,12 @@ too, so a live listing is two longer than this table.
 | `system_project_trigger_undelete` | project | write | both |
 | `system_project_trigger_update` | project | write | both |
 | `system_project_update` | project | write | both |
+| `system_project_user_lookup` | project | read | both |
 | `system_project_workflow_create` | project | write | both |
 | `system_project_workflow_delete` | project | destructive | both |
 | `system_project_workflow_exec` | project | write | both |
+| `system_project_workflow_execution_trace` | project | read | both |
+| `system_project_workflow_executions` | project | read | both |
 | `system_project_workflow_lookup` | project | read | both |
 | `system_project_workflow_undelete` | project | write | both |
 | `system_project_workflow_update` | project | write | both |
@@ -243,7 +249,7 @@ too, so a live listing is two longer than this table.
 | `system_role_undelete` | configuring | write | both |
 | `system_role_update` | configuring | write | both |
 | `system_skill_lookup` | configuring, project, usage | read | both |
-| `system_theme_lookup` | configuring | read | both |
+| `system_theme_lookup` | configuring, project | read | both |
 | `system_theme_update` | configuring | write | both |
 | `system_user_create` | configuring | write | both |
 | `system_user_delete` | configuring | destructive | both |
@@ -273,12 +279,12 @@ Present in the table above, but not on every instance.
 
 | Dimension | Value | Tools |
 |---|---|---|
-| group | configuring | 96 |
-| group | configuring, project | 5 |
+| group | configuring | 95 |
+| group | configuring, project | 6 |
 | group | configuring, project, usage | 1 |
 | group | configuring, usage | 3 |
-| group | project | 116 |
-| group | usage | 20 |
+| group | project | 120 |
+| group | usage | 22 |
 | risk | destructive | 43 |
-| risk | read | 63 |
-| risk | write | 135 |
+| risk | read | 68 |
+| risk | write | 136 |

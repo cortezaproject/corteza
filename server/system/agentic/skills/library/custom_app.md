@@ -357,7 +357,7 @@ follows the project when it goes live. An app built with the plain tools
 belongs to no project; `system_project_application_link` (or the console's
 Build › Custom web app) brings it in, as long as its source declares that
 project's namespace. End-users open a project app once a project role is
-given `open` on it with `system_project_permission_set`, alongside `app` →
+given `open` on it with `system_project_permission_allow`, alongside `app` →
 `open` and `view` on the modules it reads.
 
 To change an app later, read it with `system_application_source_get` (for a

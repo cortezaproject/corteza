@@ -32,6 +32,7 @@ type (
 		resources    map[string]registeredResource
 		instructions []string
 		classify     Classifier
+		groupNames   map[Group]func(string) string
 	}
 
 	// RegisterOption adjusts how a tool is registered. These are

@@ -349,6 +349,14 @@ func (h *applicationHandler) sourceSet(ctx context.Context, req mcp.CallToolRequ
 	}
 
 	if err = customapp.Resolve(ctx, meta); err != nil {
+		if meta.NamespaceID != 0 {
+			if unknown := customapp.UnknownModules(ctx, meta.NamespaceID, meta.Modules); len(unknown) > 0 {
+				return nil, fmt.Errorf(
+					"application source set failed: the namespace has no module %s, or you may not read it; modules are module handles as module lookup returns them",
+					strings.Join(quoteAll(unknown), ", "),
+				)
+			}
+		}
 		return nil, toolkit.Errf("application source set", err)
 	}
 
@@ -645,4 +653,12 @@ func applyApplicationSourcePatch(stored, oldString, newString string) (string, e
 	default:
 		return "", fmt.Errorf("old_string matches %d times in the stored source; extend it with the surrounding lines until exactly one place matches", n)
 	}
+}
+
+func quoteAll(ss []string) []string {
+	out := make([]string, len(ss))
+	for i, s := range ss {
+		out[i] = strconv.Quote(s)
+	}
+	return out
 }

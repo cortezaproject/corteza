@@ -2,7 +2,9 @@ package service
 
 import (
 	"context"
+	"fmt"
 	"strconv"
+	"strings"
 	"time"
 
 	composeTypes "github.com/crusttech/human/server/compose/types"
@@ -179,6 +181,14 @@ func (svc *project) onCreate(ctx context.Context, new *types.Project) error {
 	// Role matrices are written by the role endpoints alone.
 	new.Config.Roles = nil
 
+	if new.Handle == "" {
+		h, err := mintProjectHandle(ctx, svc.store, new.Meta.Short)
+		if err != nil {
+			return err
+		}
+		new.Handle = h
+	}
+
 	if err := svc.uniqueCheck(ctx, new); err != nil {
 		return err
 	}
@@ -188,10 +198,9 @@ func (svc *project) onCreate(ctx context.Context, new *types.Project) error {
 	new.CreatedBy = a.GetIdentityFromContext(ctx).Identity()
 
 	// Project-scoped compose resources (modules, pages, charts) live in a
-	// namespace created alongside the project. Projects are referenced by
-	// ID; handle and slug stay empty unless a client explicitly sets one.
-	// The scope refs are stamped explicitly: the request context carries
-	// no project scope yet at creation time.
+	// namespace created alongside the project, whose slug is the project's
+	// handle. The scope refs are stamped explicitly: the request context
+	// carries no project scope yet at creation time.
 	ns := &composeTypes.Namespace{
 		ID:        nextID(),
 		TenantID:  new.TenantID,
@@ -259,6 +268,41 @@ func (svc *project) onCreate(ctx context.Context, new *types.Project) error {
 	}
 
 	return nil
+}
+
+// mintProjectHandle derives a handle from a project's name for a project
+// created without one: the namespace slug is the project's handle, and a
+// namespace with a slug is one an agent or a person can name. It is numbered
+// when a project or a namespace already holds it.
+func mintProjectHandle(ctx context.Context, s store.Storer, name string) (string, error) {
+	base := "project"
+	if strings.IndexFunc(strings.ToLower(name), func(c rune) bool { return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') }) >= 0 {
+		base = roleHandleSlug(name)
+	}
+	if base[0] >= '0' && base[0] <= '9' || len(base) < 2 {
+		base = "project_" + base
+	}
+
+	for n := 1; ; n++ {
+		h := base
+		if n > 1 {
+			h = fmt.Sprintf("%s_%d", base, n)
+		}
+
+		if _, err := store.LookupProjectByHandle(ctx, s, h); err == nil {
+			continue
+		} else if !errors.IsNotFound(err) {
+			return "", err
+		}
+
+		if _, err := store.LookupComposeNamespaceBySlug(ctx, s, h); err == nil {
+			continue
+		} else if !errors.IsNotFound(err) {
+			return "", err
+		}
+
+		return h, nil
+	}
 }
 
 // defaultProjectRoles are the end-user roles every new project starts with.

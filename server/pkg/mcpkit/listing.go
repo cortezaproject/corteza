@@ -107,6 +107,51 @@ func slimTool(t mcp.Tool) mcp.Tool {
 	return out
 }
 
+// SetGroupToolNames installs how a session of group g reads tool names in the
+// documentation it is shown: a session that cannot call a tool is told the one
+// it can. Applied to every tool a listing, a load or a search hands that
+// session.
+func (r *Registry) SetGroupToolNames(g Group, fn func(string) string) {
+	if r.groupNames == nil {
+		r.groupNames = map[Group]func(string) string{}
+	}
+	r.groupNames[g] = fn
+}
+
+// forScope is t as a session of scope reads it. The copy is the caller's own:
+// t's property maps are shared with the registry.
+func (r *Registry) forScope(t mcp.Tool, scope Scope) mcp.Tool {
+	fn := r.groupNames[scope.Group]
+	if fn == nil {
+		return t
+	}
+
+	out := t
+	out.Description = fn(t.Description)
+	if len(t.InputSchema.Properties) == 0 {
+		return out
+	}
+
+	props := make(map[string]any, len(t.InputSchema.Properties))
+	for name, raw := range t.InputSchema.Properties {
+		prop, ok := raw.(map[string]any)
+		if !ok {
+			props[name] = raw
+			continue
+		}
+		cp := make(map[string]any, len(prop))
+		for k, v := range prop {
+			if desc, isStr := v.(string); isStr && k == "description" {
+				v = fn(desc)
+			}
+			cp[k] = v
+		}
+		props[name] = cp
+	}
+	out.InputSchema.Properties = props
+	return out
+}
+
 // abbreviations end in a period without ending a sentence. Without this, the
 // summary of a description whose first sentence contains "e.g." stops there,
 // and the listing says half of what the tool does.

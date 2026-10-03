@@ -152,7 +152,16 @@ func (h *projectHandler) permissionLookup(ctx context.Context, req mcp.CallToolR
 	return toolkit.JSONResultWith(res, map[string]string{"url": projectSectionURL(p.ID, "build", "permissions")})
 }
 
-func (h *projectHandler) permissionSet(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+func (h *projectHandler) permissionAllow(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	return h.permissionChange(ctx, req, true)
+}
+
+func (h *projectHandler) permissionRevoke(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	return h.permissionChange(ctx, req, false)
+}
+
+// permissionChange allows or revokes one capability of one end-user role.
+func (h *projectHandler) permissionChange(ctx context.Context, req mcp.CallToolRequest, allow bool) (*mcp.CallToolResult, error) {
 	args, projectID, err := recordArgs(req)
 	if err != nil {
 		return nil, err
@@ -195,11 +204,6 @@ func (h *projectHandler) permissionSet(ctx context.Context, req mcp.CallToolRequ
 		return nil, fmt.Errorf("a %s offers %s, not %q", row.Kind, strings.Join(row.verbs.order, ", "), verb)
 	}
 
-	allow, ok := toolkit.OptBool(args, "allow")
-	if !ok {
-		return nil, toolkit.Requiredf("allow is required: true to allow, false to revoke")
-	}
-
 	resources := opResources(row.verbs.all())
 	access, failed := projectPermissions.trace(ctx, role.ID, resources)
 	if !allow && len(failed) > 0 {
@@ -213,14 +217,14 @@ func (h *projectHandler) permissionSet(ctx context.Context, req mcp.CallToolRequ
 	for _, r := range plan {
 		if !projectPermissions.holds(ctx, r.Resource, r.Operation) {
 			return nil, fmt.Errorf(
-				"permission set refused: you do not hold %q on %s yourself, and a permission can only be passed on by someone who holds it. Nothing was changed",
+				"permission allow refused: you do not hold %q on %s yourself, and a permission can only be passed on by someone who holds it. Nothing was changed",
 				r.Operation, r.Resource,
 			)
 		}
 	}
 
 	if err = projectPermissions.write(ctx, role.ID, plan); err != nil {
-		return nil, toolkit.Errf("permission set", err)
+		return nil, toolkit.Errf("permission change", err)
 	}
 
 	after, _ := projectPermissions.trace(ctx, role.ID, resources)

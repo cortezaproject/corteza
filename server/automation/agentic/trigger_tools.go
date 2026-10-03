@@ -17,14 +17,25 @@ import (
 // This file holds declarations only. Implementations are in trigger_handler.go,
 // in the same order.
 
+const (
+	triggerIDAliasDoc = "Alias of 'trigger', the name the other trigger tools' results use for it."
+
+	triggerConstraintsDoc = `JSON array narrowing which events fire the trigger; every constraint must match. ` +
+		`One constraint: {"name":"module","op":"=","values":["ticket"]}. "values" are plain strings, any one of which matches; ` +
+		`"op" is "=" (the default), "!=", "like", "not like", "~" (regular expression) or "!~". ` +
+		`On compose events the names are "namespace" (the namespace slug), "namespaceID" (its ID), "module" (the module handle), ` +
+		`"moduleID" (its ID) and their ".name" forms ("namespace.name", "module.name"); a record event also takes "record.values.<field>". ` +
+		`A name the event does not know never matches, so the trigger never fires.`
+)
+
 func (h *triggerHandler) register() {
 	h.reg.RegisterTool(
 		mcp.NewTool("automation_trigger_lookup",
 			mcp.WithDescription(
 				"List automation triggers, or fetch one whole. A trigger binds a workflow to an event: when "+
 					"an event of its eventType fires on its resourceType, the workflow runs. "+
-					"Omit 'triggerID' to list: a list row is a compact form — triggerID, workflowID, eventType, "+
-					"resourceType, enabled, deletedAt — enough to pick a trigger out of a list. Pass 'triggerID' "+
+					"Omit 'trigger' to list: a list row is a compact form — triggerID, workflowID, eventType, "+
+					"resourceType, enabled, deletedAt — enough to pick a trigger out of a list. Pass 'trigger' "+
 					"to fetch that one trigger in full, which additionally returns its constraints (the "+
 					"conditions that decide whether it actually fires), its fixed input and its metadata; those "+
 					"are left out of list rows because they are bulky and rarely what tells two rows apart. "+
@@ -33,12 +44,13 @@ func (h *triggerHandler) register() {
 					"exactly, not as substrings, and the values that exist are listed by "+
 					"automation_event_type_lookup — guessing them returns an empty list rather than an error. "+
 					"Disabled triggers are omitted unless you set 'includeDisabled', deleted ones unless you set "+
-					"'includeDeleted'. Fetching by 'triggerID' ignores both flags and returns the trigger either "+
+					"'includeDeleted'. Fetching by 'trigger' ignores both flags and returns the trigger either "+
 					"way, so this is also how you inspect a deleted trigger before restoring it with "+
 					"automation_trigger_undelete.",
 			),
-			mcp.WithString("triggerID", mcp.Description("Trigger ID as a string (to prevent precision loss). Omit to list instead. Triggers have no handle; they are identified by ID only.")),
-			mcp.WithString("workflow", mcp.Description("Workflow ID as a string (to prevent precision loss), or workflow handle. Lists only that workflow's triggers. Ignored when 'triggerID' is given.")),
+			mcp.WithString("trigger", mcp.Description("Trigger ID as a string (to prevent precision loss). Omit to list instead. Triggers have no handle; they are identified by ID only.")),
+			mcp.WithString("triggerID", mcp.Description(triggerIDAliasDoc)),
+			mcp.WithString("workflow", mcp.Description("Workflow ID as a string (to prevent precision loss), or workflow handle. Lists only that workflow's triggers. Ignored when 'trigger' is given.")),
 			mcp.WithString("eventType", mcp.Description("Exact event type to match, e.g. \"onManual\" or \"afterUpdate\". Valid values come from automation_event_type_lookup.")),
 			mcp.WithString("resourceType", mcp.Description("Exact resource type to match, e.g. \"compose:record\". Valid values come from automation_event_type_lookup.")),
 			mcp.WithBoolean("includeDisabled", mcp.Description("Also list disabled triggers, which stay stored but never fire.")),
@@ -63,11 +75,11 @@ func (h *triggerHandler) register() {
 					"'eventType' and 'resourceType' must be a pair that actually exists — call "+
 					"automation_event_type_lookup for the catalogue and copy a pair from it. A pair that does "+
 					"not exist is stored without complaint and simply never fires. "+
-					"A trigger created here carries NO constraints, so it fires for every event of that type on "+
-					"that resource type: an afterUpdate trigger on compose:record runs the workflow for every "+
-					"record update in every module of every namespace. Constraints, which narrow a trigger to a "+
-					"particular namespace, module or field value, cannot be set through this tool — create "+
-					"constrained triggers in the workflow editor in the Human webapp instead. "+
+					"Without 'constraints' a trigger fires for every event of that type on that resource type: "+
+					"an afterUpdate trigger on compose:record runs the workflow for every record update in every "+
+					"module of every namespace. A workflow that belongs to a project is the exception: it fires "+
+					"only for events in that project's own namespace, whatever its constraints say, so there "+
+					"'constraints' only narrow it further (to one module, say). "+
 					"Two cases are stored but silently never registered, so nothing fires and no error is "+
 					"returned: an onInterval or onTimestamp trigger (and system:sink and system:queue events) on "+
 					"a workflow with no run-as user, and any enabled trigger on a workflow marked as a "+
@@ -81,6 +93,7 @@ func (h *triggerHandler) register() {
 			mcp.WithBoolean("enabled", mcp.Description("Whether the trigger fires. Defaults to true. A disabled trigger is stored but never registered.")),
 			mcp.WithString("description", mcp.Description("Human-readable note on what this trigger is for. Shown in the workflow editor.")),
 			mcp.WithString("input", mcp.Description("JSON object of fixed input variables merged into the workflow's scope on every run. Omit when the event's own properties are all the workflow needs.")),
+			mcp.WithString("constraints", mcp.Description(triggerConstraintsDoc)),
 			hmcp.InGroup(hmcp.GroupConfiguring),
 			hmcp.WithRisk(hmcp.RiskWrite),
 			hmcp.NeedsFullDocs(),
@@ -98,14 +111,16 @@ func (h *triggerHandler) register() {
 					"'workflow', 'eventType' and 'resourceType' can be changed but not cleared — an empty value "+
 					"is refused rather than stored, because a trigger with no workflow can never be loaded again "+
 					"and so becomes impossible to edit, delete or restore. "+
-					"Constraints and labels are preserved untouched; neither can be set here. New "+
+					"'constraints' replaces the whole set when given ([] clears it, and the trigger then fires "+
+					"for every event of its type); labels are preserved untouched. New "+
 					"'eventType'/'resourceType' values must be a pair automation_event_type_lookup reports, and "+
 					"an invalid pair is stored without complaint and simply never fires. "+
 					"The change takes effect immediately: the trigger is re-registered on the running "+
 					"instance, so a trigger you disable here stops firing at once and one you re-point starts "+
 					"firing on its new event.",
 			),
-			mcp.WithString("triggerID", mcp.Required(), mcp.Description("Trigger ID as a string (to prevent precision loss). Find it with automation_trigger_lookup.")),
+			mcp.WithString("trigger", mcp.Description("Trigger ID as a string (to prevent precision loss); required. Find it with automation_trigger_lookup.")),
+			mcp.WithString("triggerID", mcp.Description(triggerIDAliasDoc)),
 			mcp.WithString("workflow", mcp.Description("Move the trigger to this workflow: an ID string or a handle. Cannot be cleared.")),
 			mcp.WithString("eventType", mcp.Description("New event type, from automation_event_type_lookup. Cannot be cleared.")),
 			mcp.WithString("resourceType", mcp.Description("New resource type, from automation_event_type_lookup. Cannot be cleared.")),
@@ -113,6 +128,7 @@ func (h *triggerHandler) register() {
 			mcp.WithBoolean("enabled", mcp.Description("Enable or disable the trigger. See the note above: disabling does not stop it firing until the workflow is saved again or the server restarts.")),
 			mcp.WithString("description", mcp.Description("New note. Empty clears it.")),
 			mcp.WithString("input", mcp.Description("Replacement JSON object of fixed input variables. Replaces the stored set wholesale rather than merging. Empty clears it.")),
+			mcp.WithString("constraints", mcp.Description("Replaces every constraint; [] clears them. "+triggerConstraintsDoc)),
 			hmcp.InGroup(hmcp.GroupConfiguring),
 			hmcp.WithRisk(hmcp.RiskWrite),
 			hmcp.NeedsFullDocs(),
@@ -134,7 +150,8 @@ func (h *triggerHandler) register() {
 					"The trigger stops firing immediately — it is unregistered from the running instance as "+
 					"well as marked deleted — and automation_trigger_undelete brings it back.",
 			),
-			mcp.WithString("triggerID", mcp.Required(), mcp.Description("Trigger ID as a string (to prevent precision loss). Find it with automation_trigger_lookup.")),
+			mcp.WithString("trigger", mcp.Description("Trigger ID as a string (to prevent precision loss); required. Find it with automation_trigger_lookup.")),
+			mcp.WithString("triggerID", mcp.Description(triggerIDAliasDoc)),
 			hmcp.InGroup(hmcp.GroupConfiguring),
 			hmcp.WithRisk(hmcp.RiskDestructive),
 		),
@@ -150,7 +167,7 @@ func (h *triggerHandler) register() {
 					"they were. "+
 					"Find the ID with automation_trigger_lookup: unlike most resources here, deleted triggers "+
 					"are reachable — pass 'includeDeleted' to list them, and passing a deleted trigger's ID as "+
-					"'triggerID' returns it in full with 'deletedAt' set, so you can check what you are about to "+
+					"'trigger' returns it in full with 'deletedAt' set, so you can check what you are about to "+
 					"restore. Restoring a trigger that is not deleted succeeds and changes nothing. "+
 					"The trigger starts firing again immediately: it is re-registered on the running instance "+
 					"as part of the restore.",

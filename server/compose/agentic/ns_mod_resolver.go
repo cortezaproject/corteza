@@ -9,7 +9,9 @@ import (
 	cmpTypes "github.com/crusttech/human/server/compose/types"
 	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/crusttech/human/server/pkg/mcpkit/toolkit"
+	"github.com/crusttech/human/server/system/agentic/projectlink"
 	agenticRuntime "github.com/crusttech/human/server/system/agentic/runtime"
+	sysService "github.com/crusttech/human/server/system/service"
 )
 
 // looseMatchLimit caps the search a partial name runs. A term matching more
@@ -69,8 +71,14 @@ func resolveNamespaceRef(ctx context.Context, ref string) (*cmpTypes.Namespace, 
 
 	case 0:
 		all, err := findNamespaces(ctx, "")
+		if err == nil {
+			all = listedNamespaces(ctx, all)
+		}
 		if err != nil || len(all) == 0 {
 			return nil, toolkit.NotFoundf("namespace %q not found", ref)
+		}
+		if projectlink.Caller(ctx) != 0 {
+			return nil, toolkit.NotFoundf("namespace %q not found. This project's namespace is %s (ID %d)", ref, namespaceNames(all), all[0].ID)
 		}
 		return nil, toolkit.NotFoundf("namespace %q not found. These exist: %s", ref, namespaceNames(all))
 
@@ -134,7 +142,44 @@ func findNamespaces(ctx context.Context, query string) (cmpTypes.NamespaceSet, e
 	}
 
 	set, _, err := cmpService.DefaultNamespace.Search(ctx, f)
-	return set, err
+	if err != nil {
+		return nil, err
+	}
+	return callerNamespaces(ctx, set), nil
+}
+
+// callerNamespaces narrows a namespace set for a caller working inside a
+// project (a project tool or a project agent) to that project's namespace and
+// global ones: another project's namespace is neither matched by name nor
+// listed to it.
+func callerNamespaces(ctx context.Context, set cmpTypes.NamespaceSet) cmpTypes.NamespaceSet {
+	project := projectlink.Caller(ctx)
+	if project == 0 {
+		return set
+	}
+	out := make(cmpTypes.NamespaceSet, 0, len(set))
+	for _, ns := range set {
+		if ns.ProjectID == 0 || ns.ProjectID == project {
+			out = append(out, ns)
+		}
+	}
+	return out
+}
+
+// listedNamespaces is what a not-found error lists: inside a project, only the
+// project's own namespace.
+func listedNamespaces(ctx context.Context, set cmpTypes.NamespaceSet) cmpTypes.NamespaceSet {
+	project := projectlink.Caller(ctx)
+	if project == 0 {
+		return set
+	}
+	out := make(cmpTypes.NamespaceSet, 0, 1)
+	for _, ns := range set {
+		if ns.ProjectID == project {
+			out = append(out, ns)
+		}
+	}
+	return out
 }
 
 func findModules(ctx context.Context, nsID uint64, query string) (cmpTypes.ModuleSet, error) {
@@ -187,6 +232,22 @@ func (r *nsModResolver) LookupNamespace(ctx context.Context, id uint64) (agentic
 		handle = ns.Name
 	}
 	return agenticRuntime.NsHandle{ID: ns.ID, Handle: handle, Name: ns.Name, CreatedByAgent: ns.CreatedByAgent}, nil
+}
+
+// LookupProjectNamespace is the namespace a project version builds in.
+func (r *nsModResolver) LookupProjectNamespace(ctx context.Context, projectID uint64) (agenticRuntime.NsHandle, error) {
+	p, err := sysService.DefaultProject.FindByID(ctx, projectID)
+	if err != nil {
+		return agenticRuntime.NsHandle{}, err
+	}
+	if p.Config.NamespaceID == 0 {
+		return agenticRuntime.NsHandle{}, fmt.Errorf("project %d has no namespace", projectID)
+	}
+	ns, err := cmpService.DefaultNamespace.FindByID(ctx, p.Config.NamespaceID)
+	if err != nil {
+		return agenticRuntime.NsHandle{}, err
+	}
+	return agenticRuntime.NsHandle{ID: ns.ID, Handle: ns.Slug, Name: ns.Name, CreatedByAgent: ns.CreatedByAgent}, nil
 }
 
 func (r *nsModResolver) LookupModule(ctx context.Context, nsID, modID uint64) (agenticRuntime.ModHandle, error) {
