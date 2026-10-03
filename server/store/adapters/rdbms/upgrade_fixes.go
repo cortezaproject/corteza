@@ -98,6 +98,7 @@ var (
 		fix_2026_09_25_moveAgentServiceAccountOntoChatbotScenarios,
 		fix_2026_09_25_dropInvocationOnAgents,
 		fix_2026_10_01_dropGlobalUniqueHandleOnKnowledgeBases,
+		fix_2026_10_03_dropUniqueProjectUserOnProjectMembers,
 	}, actionlogFixes...)
 
 	// actionlog-only additive column fixes. Shared here so both the main Upgrade
@@ -2350,6 +2351,15 @@ func fix_2026_09_25_dropInvocationOnAgents(ctx context.Context, s *Store) error 
 // upgrade only adds declared indexes, never drops stale ones.
 func fix_2026_10_01_dropGlobalUniqueHandleOnKnowledgeBases(ctx context.Context, s *Store) error {
 	return dropIndexes(ctx, s, "knowledge_bases", "knowledge_bases_uniqueHandle")
+}
+
+// fix_2026_10_03_dropUniqueProjectUserOnProjectMembers drops the
+// project_members_uniqueProjectUser index, which allows a user one row per
+// project and so refuses a second role. The upgrade only adds declared
+// indexes; project_members_uniqueProjectUserRole (system/project_member.cue)
+// is the one that holds.
+func fix_2026_10_03_dropUniqueProjectUserOnProjectMembers(ctx context.Context, s *Store) error {
+	return dropIndexes(ctx, s, "project_members", "project_members_uniqueProjectUser")
 }
 
 // fix_2026_09_30_recreateProjectMembers drops a project_members table that
