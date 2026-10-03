@@ -28,6 +28,10 @@ const groups = () =>
     chatbots: [{ chatbotID: '50', name: 'Desk' }],
     taqs: [{ automationID: '60', meta: { short: 'Notify' } }],
     workflows: [{ workflowID: '70', meta: { name: 'Escalate' } }],
+    customApps: [
+      { applicationID: '90', name: 'b-app', unify: { kind: 'custom', name: 'Ticket board' } },
+      { applicationID: '80', name: 'Aging', unify: { kind: 'custom' } },
+    ],
   })
 
 const rowOf = key =>
@@ -116,6 +120,7 @@ describe('the operations each capability folds', () => {
       'agents',
       'chatbots',
       'automations',
+      'customApps',
     ])
     const pages = groups().find(g => g.key === 'pages').rows
     expect(pages.map(r => [r.name, r.kind, r.depth])).toEqual([
@@ -123,6 +128,19 @@ describe('the operations each capability folds', () => {
       ['Ticket', 'recordPage', 1],
     ])
     expect(buildPermissionGroups({ namespaceID: NS }).map(g => g.key)).toEqual(['app'])
+  })
+
+  it("lists the version's custom apps by name, each opened with read and access", () => {
+    const rows = groups().find(g => g.key === 'customApps').rows
+    expect(rows.map(r => [r.key, r.kind, r.name])).toEqual([
+      ['customApp:80', 'customApp', 'Aging'],
+      ['customApp:90', 'customApp', 'Ticket board'],
+    ])
+    expect(opsOf(rows[1].verbs.open)).toEqual([
+      'corteza::system:application/90 read',
+      'corteza::system:application/90 access',
+    ])
+    expect(rowVerb(rows[0], 'delete')).toBe('open')
   })
 
   it('shows the switched records capability on module rows only', () => {

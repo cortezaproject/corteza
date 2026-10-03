@@ -405,16 +405,18 @@ const load = async () => {
   const projectID = String(props.project.projectID)
   const listed = { namespaceID: namespaceID.value, limit: 1000 }
   try {
-    const [, modules, pages, agents, chatbots, taqs, workflows, applicationID] = await Promise.all([
-      store.loadEndUserRoles(props.project),
-      $ComposeAPI.moduleList(listed),
-      $ComposeAPI.pageList(listed),
-      $SystemAPI.agentList({ projectID, limit: 1000 }),
-      $SystemAPI.chatbotList({ projectID, limit: 1000 }),
-      $AutomationAPI.ngAutomationList({ projectID, disabled: 1, limit: 1000 }),
-      $AutomationAPI.workflowList({ projectID, disabled: 1, limit: 1000 }),
-      entryApplicationID(),
-    ])
+    const [, modules, pages, agents, chatbots, taqs, workflows, applicationID, customApps] =
+      await Promise.all([
+        store.loadEndUserRoles(props.project),
+        $ComposeAPI.moduleList(listed),
+        $ComposeAPI.pageList(listed),
+        $SystemAPI.agentList({ projectID, limit: 1000 }),
+        $SystemAPI.chatbotList({ projectID, limit: 1000 }),
+        $AutomationAPI.ngAutomationList({ projectID, disabled: 1, limit: 1000 }),
+        $AutomationAPI.workflowList({ projectID, disabled: 1, limit: 1000 }),
+        entryApplicationID(),
+        $SystemAPI.applicationList({ projectID, limit: 1000 }),
+      ])
     groups.value = buildPermissionGroups({
       namespaceID: namespaceID.value,
       applicationID,
@@ -424,6 +426,7 @@ const load = async () => {
       chatbots: chatbots?.set || [],
       taqs: taqs?.set || [],
       workflows: workflows?.set || [],
+      customApps: customApps?.set || [],
     })
   } catch (err) {
     failed.value = true

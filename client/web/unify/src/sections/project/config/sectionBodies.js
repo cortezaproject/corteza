@@ -31,6 +31,7 @@ const BODIES = {
       () => import('../components/permissions/PermissionMatrix.vue'),
     ),
     users: defineAsyncComponent(() => import('../components/endUsers/EndUserRegister.vue')),
+    customApp: defineAsyncComponent(() => import('../components/customApps/CustomAppRegister.vue')),
   },
   govern: {
     riskScenarios,

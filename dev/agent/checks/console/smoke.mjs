@@ -21,6 +21,7 @@ const SECTIONS = [
   ['build/roles', 'eur-grid'],
   ['build/permissions', 'perm-matrix'],
   ['build/users', 'eu-register'],
+  ['build/customApp', 'ca-register'],
 ]
 
 let projectID

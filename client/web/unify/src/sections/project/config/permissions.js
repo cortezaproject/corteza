@@ -12,6 +12,7 @@
 import { agentName, sortAgents } from './agents'
 import { sortAutomations, sortWorkflows, taqName, workflowName } from './automations'
 import { chatbotName, sortChatbots } from './chatbots'
+import { customAppName, sortCustomApps } from './customApps'
 import { sortModules } from './dataLayer'
 import { buildTree, flattenTree, isRecordPage } from './pages'
 
@@ -95,6 +96,11 @@ export const taqVerbs = id => ({
   run: { ops: [op(RES.taq(id), 'read'), op(RES.taq(id), 'execute')] },
 })
 
+// A custom app of the version: read to list it, access to open it.
+export const customAppVerbs = id => ({
+  open: { ops: [op(RES.application(id), 'read'), op(RES.application(id), 'access')] },
+})
+
 export const workflowVerbs = id => ({
   run: { ops: [op(RES.workflow(id), 'read'), op(RES.workflow(id), 'execute')] },
 })
@@ -108,6 +114,7 @@ export const PERMISSION_GROUPS = [
   { key: 'agents', icon: 'pi pi-sparkles', hue: 'violet' },
   { key: 'chatbots', icon: 'pi pi-comments', hue: 'red' },
   { key: 'automations', icon: 'pi pi-bolt', hue: 'orange' },
+  { key: 'customApps', icon: 'pi pi-window-maximize', hue: 'teal' },
 ]
 
 // Every group with its rows, from what the version holds. A row is
@@ -121,6 +128,7 @@ export const buildPermissionGroups = ({
   chatbots = [],
   taqs = [],
   workflows = [],
+  customApps = [],
 }) => {
   const ns = String(namespaceID)
   const rows = {
@@ -169,6 +177,13 @@ export const buildPermissionGroups = ({
         verbs: workflowVerbs(String(w.workflowID)),
       })),
     ],
+    customApps: sortCustomApps(customApps).map(a => ({
+      key: `customApp:${a.applicationID}`,
+      kind: 'customApp',
+      name: customAppName(a) || String(a.applicationID),
+      depth: 0,
+      verbs: customAppVerbs(String(a.applicationID)),
+    })),
   }
 
   return PERMISSION_GROUPS.map(g => ({ ...g, rows: rows[g.key] })).filter(g => g.rows.length)
