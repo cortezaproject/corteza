@@ -27,6 +27,7 @@ const (
 	chatbotScenariosDoc = `JSON array: what the chatbot can do, in order. ` +
 		`[{"id":"triage","name":"Triage","type":"conversation","agentID":"<agentID>","automation":{"before":{},"after":{}}}]. ` +
 		`A scenario of type "conversation" MUST carry an agentID — the whole save is rejected otherwise, not just that scenario. ` +
+		`Its "runAs" (a user ID) is whose data access the agent answers anonymous visitors with, so choose a low-access account holding only the project's end-user roles, never an administrator. ` +
 		`Find the agent with system_agent_lookup. This is a collection and always replaces: send every scenario the chatbot should have, not only the new one.`
 )
 

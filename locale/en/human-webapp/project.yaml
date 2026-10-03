@@ -1211,7 +1211,10 @@ console:
         runAs:
           label: Runs as
           placeholder: Search for a person
-          hint: The agent answers with this person's permissions.
+          hint: The agent answers with this person's permissions. Nobody is chosen for you — pick an account that holds only this project's end-user roles.
+        adminWarning:
+          text: Visitors to the website would see whatever {name} can see — including other projects' data. Pick an account that only holds this project's end-user roles.
+          note: No such account yet? Create a low-access one in Build › End-users.
         placeholder:
           label: Input placeholder
           placeholder: Type a message…
@@ -1286,6 +1289,7 @@ console:
         conversation: Conversation
         handoff: Handoff
         styling: Styling
+        visitorAccess: Visitor access
         values:
           enabled: enabled
           disabled: disabled
@@ -1341,9 +1345,9 @@ console:
           technical: Each step is written as a scenario with an id (step_1, step_2 … in order), a name and a type — static_message, form or conversation. A Message holds its text as rich text and moves on after half a second; a Form holds its fields, each with a name made once from its label, and its button label; a Conversation step takes its agent and runs-as user from the next step.
         conversation:
           title: Why “runs as” is the real permission boundary
-          plain: A visitor has no account, so the agent cannot act as them. It acts as the person chosen here — every record it reads and every tool it calls is checked against that person's permissions, so choose someone whose access is no wider than a visitor should reach.
+          plain: A visitor has no account, so the agent cannot act as them. It acts as the person chosen here — every record it reads and every tool it calls is checked against that person's permissions. Nobody is chosen for you, because the obvious choice, your own account, usually holds an administrator role, and then any visitor to the website could reach whatever you can, other projects included. Choose a low-access account that holds only this project's end-user roles.
           plainExtra: The before automation blocks the step on failure, so it is the right place for an eligibility check — and the wrong place for anything slow.
-          technical: Writes agentID, runAs, the input placeholder and the before and after hooks on every Conversation step. Each turn runs the agent under the runs-as user and their roles. A conversation step without an agent is refused when the chatbot is saved, and one without a runs-as user cannot answer.
+          technical: Writes agentID, runAs, the input placeholder and the before and after hooks on every Conversation step. Each turn runs the agent under the runs-as user and their roles. A conversation step without an agent is refused when the chatbot is saved, and one without a runs-as user cannot answer. The runs-as user starts empty; one holding a bypass role (super-admin) or the Administrator role is warned about on this step and in the review, but not refused.
         handoff:
           title: Why the handoff is not optional in practice
           plain: A visitor who cannot reach a person will keep asking the agent until it says something it should not. The button is the release valve, and the automation behind it is what makes the request visible to a team.

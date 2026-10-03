@@ -6,6 +6,7 @@ import { runSteps } from '../shell'
 import flow, {
   addField,
   addStep,
+  adminsOf,
   applySteps,
   buildStep,
   chatbotPayload,
@@ -14,6 +15,7 @@ import flow, {
   finalIdentity,
   guessType,
   handleProblem,
+  isAdminRole,
   journeyProblem,
   messageHtml,
   mixHex,
@@ -31,6 +33,7 @@ import flow, {
   resolve,
   resultNote,
   retypeStep,
+  runAsWarning,
   seedDraft,
   setMessage,
 } from './chatbots'
@@ -65,7 +68,7 @@ const live = (extra = {}) => ({
     { automationID: '700', meta: { short: 'Open a case' } },
     { automationID: '701', handle: 'notify-team' },
   ],
-  me: { id: '9', name: 'Dev Agent' },
+  admins: ['1', 1, '9'],
   ink: '#1f6feb',
   ...extra,
 })
@@ -83,15 +86,17 @@ const filled = (changes = {}, extra = {}) => {
 }
 
 describe('seeding', () => {
-  it('opens on the first preset, the first agent and the current user', () => {
+  it('opens on the first preset and the first agent, running as nobody', () => {
     const d = seedDraft(live())
     const r = resolve(d, t)
     expect(r.preset).toBe('answer')
     expect(r.name).toBe('Support assistant')
     expect(r.handle).toBe('support-assistant')
     expect(r.agent).toEqual({ id: '70', name: 'Question Agent' })
-    expect(r.runAs).toBe('9')
-    expect(r.runAsName).toBe('Dev Agent')
+    expect(r.runAs).toBe('')
+    expect(r.runAsName).toBe('')
+    expect(r.runAsAdmin).toBe(false)
+    expect(d.admins).toEqual(['1', '9'])
     expect(d.taqs).toEqual([
       { id: '700', name: 'Open a case' },
       { id: '701', name: 'notify-team' },
@@ -339,11 +344,86 @@ describe('the conversation', () => {
     const d = draftOf()
     expect(conversationProblem(resolve({ ...d, agentID: 'gone' }, t), d.agents)).toBe('agent')
     expect(conversationProblem(resolve({ ...d, runAs: '' }, t), d.agents)).toBe('runAs')
-    expect(conversationProblem(resolve(d, t), d.agents)).toBe('')
-    const noMe = draftOf({}, { me: null })
-    expect(buildStep(4, { draft: noMe, set: () => {}, t }).gateNote).toBe(
-      'Choose the person the agent runs as.',
+    expect(conversationProblem(resolve({ ...d, runAs: '12' }, t), d.agents)).toBe('')
+  })
+
+  it('picks nobody to run as, and stays gated until someone is picked', () => {
+    const d = draftOf()
+    expect(conversationProblem(resolve(d, t), d.agents)).toBe('runAs')
+    const s = buildStep(4, { draft: d, set: () => {}, t })
+    expect(s.gate).toBe(true)
+    expect(s.gateNote).toBe('Choose the person the agent runs as.')
+    expect(s.props.fields.find(f => f.key === 'runAs')).toMatchObject({
+      value: '',
+      error: 'Choose the person the agent runs as.',
+    })
+    const earlier = seedDraft(live(), { preset: 'qualify' })
+    expect(resolve(earlier, t).runAs).toBe('')
+    const picked = buildStep(4, {
+      draft: { ...d, runAs: '12', runAsName: 'Ana' },
+      set: () => {},
+      t,
+    })
+    expect(picked.gate).toBe(false)
+  })
+
+  it('warns, without gating, when the account holds an administrator role', () => {
+    const admin = draftOf({ runAs: '9', runAsName: 'Dev Agent' })
+    const r = resolve(admin, t)
+    expect(r.runAsAdmin).toBe(true)
+    const s = buildStep(4, { draft: admin, set: () => {}, t })
+    expect(s.gate).toBe(false)
+    expect(s.props.warning).toEqual({
+      text: "Visitors to the website would see whatever Dev Agent can see — including other projects' data. Pick an account that only holds this project's end-user roles.",
+      note: 'No such account yet? Create a low-access one in Build › End-users.',
+    })
+    const review = buildStep(7, { draft: admin, set: () => {}, t }).props.rows
+    const row = review.find(x => x.key === 'runAsAdmin')
+    expect(row).toMatchObject({ label: 'Visitor access', step: 4, warn: true })
+    expect(row.value).toBe(`${s.props.warning.text} ${s.props.warning.note}`)
+    expect(review.findIndex(x => x.key === 'runAsAdmin')).toBe(
+      review.findIndex(x => x.key === 'conversation') + 1,
     )
+  })
+
+  it('does not warn about an account without an administrator role, or with no conversation', () => {
+    const plain = draftOf({ runAs: '12', runAsName: 'Ana Novak' })
+    expect(resolve(plain, t).runAsAdmin).toBe(false)
+    expect(buildStep(4, { draft: plain, set: () => {}, t }).props.warning).toBeNull()
+    const rows = buildStep(7, { draft: plain, set: () => {}, t }).props.rows
+    expect(rows.some(x => x.key === 'runAsAdmin' || x.warn)).toBe(false)
+    const announce = draftOf({ preset: 'announce', runAs: '9' })
+    expect(runAsWarning(t, resolve(announce, t))).toBeNull()
+    expect(runAsWarning(t, resolve(draftOf(), t))).toBeNull()
+  })
+
+  it('counts bypass roles and the platform administrator role, not project roles', () => {
+    expect(isAdminRole({ handle: 'super-admin' })).toBe(true)
+    expect(isAdminRole({ handle: 'admin', projectID: '0' })).toBe(true)
+    expect(isAdminRole({ handle: 'my-bypass', isBypass: true })).toBe(true)
+    expect(isAdminRole({ handle: 'admin', projectID: '55' })).toBe(false)
+    expect(isAdminRole({ handle: 'security-admin' })).toBe(false)
+    expect(isAdminRole({ handle: 'authenticated' })).toBe(false)
+  })
+
+  it('reads who holds an administrator role, and nobody when it cannot', async () => {
+    const systemAPI = {
+      roleList: vi.fn(async () => ({
+        set: [
+          { roleID: '1', handle: 'super-admin', isBypass: true },
+          { roleID: '2', handle: 'admin' },
+          { roleID: '3', handle: 'authenticated' },
+          { roleID: '4', handle: 'admin', projectID: '55' },
+        ],
+      })),
+      roleMemberList: vi.fn(async ({ roleID }) => ({ 1: ['9', '10'], 2: ['10', 11] })[roleID]),
+    }
+    expect(await adminsOf(systemAPI)).toEqual(['9', '10', '11'])
+    expect(systemAPI.roleMemberList.mock.calls.map(c => c[0])).toEqual([
+      { roleID: '1' },
+      { roleID: '2' },
+    ])
+    expect(await adminsOf({ roleList: vi.fn().mockRejectedValue(new Error('denied')) })).toEqual([])
   })
 
   it('keeps the picked person’s name, and maps None to no TAQ', () => {
@@ -640,7 +720,11 @@ describe('review', () => {
       placeholder: 'Ask away',
       onRequested: '700',
     })
-    const s = buildStep(7, { draft: d, set: () => {}, t })
+    const s = buildStep(7, {
+      draft: { ...d, runAs: '12', runAsName: 'Ana Novak' },
+      set: () => {},
+      t,
+    })
     expect(s.kind).toBe('review')
     const rows = Object.fromEntries(s.props.rows.map(r => [r.key, [r.value, r.step]]))
     expect(rows).toEqual({
@@ -652,7 +736,7 @@ describe('review', () => {
         3,
       ],
       conversation: [
-        'Question Agent · runs as Dev Agent · “Ask away” · before: None · after: None',
+        'Question Agent · runs as Ana Novak · “Ask away” · before: None · after: None',
         4,
       ],
       handoff: ['Talk to human, on every step · requested: Open a case · accepted: None', 5],
@@ -690,10 +774,14 @@ describe('the flow', () => {
     expect(flow.available({ editable: false })).toBe(false)
   })
 
-  it('seeds from the project’s chatbots, agents, TAQs, the current user and its colour', async () => {
+  it('seeds from the project’s chatbots, agents, TAQs, the administrators and its colour', async () => {
     const systemAPI = {
       chatbotList: vi.fn(async () => ({ set: [{ chatbotID: '1', handle: 'support-assistant' }] })),
       agentList: vi.fn(async () => ({ set: [{ agentID: '70', handle: 'qa' }] })),
+      roleList: vi.fn(async () => ({
+        set: [{ roleID: '1', handle: 'super-admin', isBypass: true }],
+      })),
+      roleMemberList: vi.fn(async () => ['9']),
       userRead: vi.fn(async () => ({ name: 'Read Name' })),
     }
     const automationAPI = {
@@ -716,7 +804,10 @@ describe('the flow', () => {
       disabled: 1,
       limit: 1000,
     })
-    expect(d.me).toEqual({ id: '9', name: 'Read Name' })
+    expect(d.admins).toEqual(['9'])
+    expect(d.me).toBeUndefined()
+    expect(resolve(d, t).runAs).toBe('')
+    expect(systemAPI.userRead).not.toHaveBeenCalled()
     expect(d.ink).toBe('#e6413a')
     expect(resolve(d, t).handle).toBe('support-assistant-2')
   })

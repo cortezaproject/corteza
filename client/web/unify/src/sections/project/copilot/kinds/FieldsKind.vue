@@ -97,6 +97,23 @@
         </FormField>
       </div>
     </div>
+    <div
+      v-if="warning"
+      role="alert"
+      class="flex items-start gap-2 rounded-lg border px-3 py-2.5 text-sm"
+      :class="[WARN.bg, WARN.border]"
+      data-test-id="copilot-fields-warning"
+    >
+      <i class="pi pi-exclamation-triangle mt-0.5" :class="WARN.text" />
+      <div class="flex flex-col gap-1 min-w-0 break-words">
+        <span class="font-semibold" :class="WARN.text" data-test-id="copilot-fields-warning-text">
+          {{ warning.text }}
+        </span>
+        <span v-if="warning.note" class="text-color" data-test-id="copilot-fields-warning-note">
+          {{ warning.note }}
+        </span>
+      </div>
+    </div>
     <p
       v-for="(n, i) in notes"
       :key="i"
@@ -119,12 +136,13 @@ import ModelField from './ModelField.vue'
 // the options), `tags` (free entries),
 // `user` (a person found by search; picking one also hands on their name) or
 // `model` (an LLM provider's model, given `providerID`), with a hint and an
-// optional error under it; a `wide` field takes the whole row. Notes follow
-// the grid.
+// optional error under it; a `wide` field takes the whole row. A `warning`
+// ({ text, note }) stands out under the grid, and notes follow it.
 defineProps({
   // [{ key, type, label, value, options, placeholder, hint, error, wide, providerID }]
   fields: { type: Array, required: true },
   notes: { type: Array, default: () => [] },
+  warning: { type: Object, default: null },
 })
 
 const emit = defineEmits(['change'])
@@ -132,6 +150,7 @@ const emit = defineEmits(['change'])
 const { CInputUser } = components
 
 const ERROR = hue('red').text
+const WARN = hue('amber')
 
 const inputId = f => `copilot-field-${f.key}-input`
 

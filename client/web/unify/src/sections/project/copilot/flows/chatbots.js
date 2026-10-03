@@ -345,8 +345,8 @@ export const messageHtml = text =>
 // --- the draft -------------------------------------------------------------------
 
 // Choices a draft carries from one opening to the next. `undefined` follows
-// the preset (or, for name, handle, title, agent and runs-as, what they are
-// derived from).
+// the preset (or, for name, handle, title and agent, what they are derived
+// from); runs-as has no default and stays empty until someone is picked.
 const CHOICES = [
   'preset',
   'brief',
@@ -394,12 +394,21 @@ const DEFAULTS = {
 
 const TAQ_CHOICES = ['before', 'after', 'onRequested', 'onAccepted']
 
-// The live data a draft is offered from, as the flow reads it.
+// Handles of the platform roles a runs-as account should never hold, besides
+// the bypass roles.
+export const ADMIN_ROLE_HANDLES = ['super-admin', 'admin']
+
+// Whether a role makes its members administrators of the whole instance.
+export const isAdminRole = role =>
+  !hasID(role?.projectID) && (!!role?.isBypass || ADMIN_ROLE_HANDLES.includes(role?.handle))
+
+// The live data a draft is offered from, as the flow reads it. `admins` are
+// the IDs of the people holding an administrator role.
 export const liveOf = ({
   chatbots = [],
   agents = [],
   taqs = [],
-  me = null,
+  admins = [],
   ink = DEFAULT_INK,
 }) => ({
   chatbots: chatbots.map(c => ({
@@ -415,7 +424,7 @@ export const liveOf = ({
     id: String(a.automationID),
     name: String(a.meta?.short || a.handle || a.automationID),
   })),
-  me: me && hasID(me.id) ? { id: String(me.id), name: String(me.name || me.id) } : null,
+  admins: [...new Set(admins.map(String))],
   ink,
 })
 
@@ -454,9 +463,8 @@ export const resolve = (draft, t) => {
     draft.agentID !== undefined
       ? agents.find(a => a.id === draft.agentID) || null
       : agents[0] || null
-  const runAsDefault = draft.runAs === undefined
-  const runAs = runAsDefault ? draft.me?.id || '' : String(draft.runAs || '')
-  const runAsName = runAsDefault ? draft.me?.name || '' : String(draft.runAsName || runAs)
+  const runAs = String(draft.runAs || '')
+  const runAsName = String(draft.runAsName || runAs)
   const title = draft.title !== undefined ? String(draft.title).trim() : ''
   return {
     preset: preset.key,
@@ -477,6 +485,7 @@ export const resolve = (draft, t) => {
     agent,
     runAs,
     runAsName,
+    runAsAdmin: !!runAs && (draft.admins || []).includes(runAs),
     placeholder: String(draft.placeholder || '').trim(),
     before: taq(draft.before),
     after: taq(draft.after),
@@ -851,6 +860,16 @@ const taqHint = (t, taqs, key) => (taqs.length ? t(key) : t(`${BASE}.taqs.empty`
 
 const taqChange = (key, value) => ({ [key]: value === NO_TAQ ? '' : value || '' })
 
+// What a runs-as account holding an administrator role exposes, and what to
+// pick instead; null when it holds none.
+export const runAsWarning = (t, r) =>
+  r.hasConversation && r.runAsAdmin
+    ? {
+        text: t(`${BASE}.conversation.adminWarning.text`, { name: r.runAsName }),
+        note: t(`${BASE}.conversation.adminWarning.note`),
+      }
+    : null
+
 const conversationStep = (t, draft, r, set) => {
   const C = `${BASE}.conversation`
   if (!r.hasConversation)
@@ -908,6 +927,7 @@ const conversationStep = (t, draft, r, set) => {
         ),
       ],
       notes: agents.length ? [] : [t(`${C}.noAgents`)],
+      warning: runAsWarning(t, r),
     },
     on: {
       change: (key, value, label) => {
@@ -1063,6 +1083,7 @@ export const reviewRows = (t, draft, r) => {
   const R = `${BASE}.review`
   const value = key => t(`${R}.values.${key}`)
   const taqName = taq => (taq ? taq.name : value('none'))
+  const warning = runAsWarning(t, r)
   const origins =
     r.origins === 'these'
       ? t(`${R}.values.originsThese`, { list: r.allowedOrigins.join(', ') })
@@ -1108,6 +1129,17 @@ export const reviewRows = (t, draft, r) => {
         : value('noConversation'),
       step: 4,
     },
+    ...(warning
+      ? [
+          {
+            key: 'runAsAdmin',
+            label: t(`${R}.visitorAccess`),
+            value: `${warning.text} ${warning.note}`,
+            step: 4,
+            warn: true,
+          },
+        ]
+      : []),
     {
       key: 'handoff',
       label: t(`${R}.handoff`),
@@ -1180,6 +1212,26 @@ const madeByAttempt = async (systemAPI, projectID, draft) => {
   return null
 }
 
+// The IDs of the people holding an administrator role; none when the roles
+// or their members cannot be read.
+export const adminsOf = async systemAPI => {
+  try {
+    const { set = [] } = (await systemAPI.roleList({ limit: 1000 })) || {}
+    const roles = (set || []).filter(isAdminRole)
+    const members = await Promise.all(
+      roles.map(r =>
+        systemAPI
+          .roleMemberList({ roleID: String(r.roleID) })
+          .then(ids => (Array.isArray(ids) ? ids.map(String) : []))
+          .catch(() => []),
+      ),
+    )
+    return [...new Set(members.flat())]
+  } catch {
+    return []
+  }
+}
+
 // Apply steps for the shell to run: the chatbot, created — or, on a retry
 // after an attempt that got no answer, the chatbot that attempt made brought
 // up to date.
@@ -1220,10 +1272,9 @@ export default {
   // Offered on a draft version.
   available: ({ editable }) => !!editable,
 
-  async seed({ project, systemAPI, automationAPI, consoleStore }, previous) {
+  async seed({ project, systemAPI, automationAPI }, previous) {
     const projectID = String(project.projectID)
-    const meID = String(consoleStore?.currentUserID || '')
-    const [chatbots, agents, taqs, me] = await Promise.all([
+    const [chatbots, agents, taqs, admins] = await Promise.all([
       systemAPI.chatbotList({ projectID, limit: 1000 }).then(r => r?.set || []),
       systemAPI.agentList({ projectID, limit: 1000 }).then(r => r?.set || []),
       automationAPI
@@ -1232,20 +1283,9 @@ export default {
             .then(r => r?.set || [])
             .catch(() => [])
         : [],
-      hasID(meID)
-        ? Promise.resolve(consoleStore.userById(meID))
-            .then(
-              u =>
-                u ||
-                systemAPI
-                  .userRead({ userID: meID })
-                  .then(x => ({ name: x.name || x.username || x.email || x.handle })),
-            )
-            .then(u => ({ id: meID, name: u?.name || meID }))
-            .catch(() => ({ id: meID, name: meID }))
-        : null,
+      adminsOf(systemAPI),
     ])
-    return seedDraft({ chatbots, agents, taqs, me, ink: projectInk(project) }, previous)
+    return seedDraft({ chatbots, agents, taqs, admins, ink: projectInk(project) }, previous)
   },
 
   build: buildStep,

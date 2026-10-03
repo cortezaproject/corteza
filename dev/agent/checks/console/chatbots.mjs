@@ -124,6 +124,19 @@ const rowNames = page =>
       ]),
   )
 const addStep = (page, name) => addRow(page, 'copilot-journey-add', name)
+// A super-admin (the dev agent) and a platform user holding no role at all.
+const ADMIN = 'Dev Agent'
+const PLAIN = { id: '508572337109860353', name: 'test_user' }
+const ADMIN_WARNING =
+  "Visitors to the website would see whatever Dev Agent (local tooling) can see — including other projects' data. Pick an account that only holds this project's end-user roles."
+const ADMIN_NOTE = 'No such account yet? Create a low-access one in Build › End-users.'
+const pickRunAs = async (page, name) => {
+  await page.click(`${field('runAs')} .p-select`, { until: '.p-select-option' })
+  await page.raw.locator('.p-select-filter').fill(name)
+  await page.raw.locator('.p-select-option', { hasText: name }).first().click()
+  await gone(page, '.p-select-overlay')
+}
+const warningShown = page => count(page, tid('copilot-fields-warning'))
 const addFormField = (page, i, label) => addRow(page, 'copilot-journey-field-add', label, row(i))
 
 drive('a new draft project is made through the API', async () => {
@@ -515,29 +528,33 @@ drive(
       (await selectText(page, 'agentID')) === 'Order Agent',
       await selectText(page, 'agentID'),
     )
-    const me = await text(page, `${field('runAs')} .p-select-label`)
-    check('runs as the current user by default', /Dev Agent/.test(me), me)
+    const nobody = await text(page, `${field('runAs')} .p-select-label`)
+    check('runs as nobody by default', !/Dev Agent/.test(nobody), nobody)
     check(
       'runs-as hint',
       (await text(page, field('runAs'))).includes(
-        "The agent answers with this person's permissions.",
+        "The agent answers with this person's permissions. Nobody is chosen for you",
       ),
     )
     check(
       'no initial prompt, no typing indicator',
       !(await text(page, tid('copilot'))).match(/Initial prompt|Typing indicator/i),
     )
-    await page.raw.locator(`${field('runAs')} .p-select-clear-icon`).click()
+    check('no warning while nobody is picked', (await warningShown(page)) === 0)
     await forceNext(page)
     check(
       'gate on no runs-as',
       (await hint(page)) === 'Choose the person the agent runs as.',
       await hint(page),
     )
-    await page.click(`${field('runAs')} .p-select`, { until: '.p-select-option' })
-    await page.raw.locator('.p-select-filter').fill('Dev Agent')
-    await page.raw.locator('.p-select-option', { hasText: 'Dev Agent' }).first().click()
-    await gone(page, '.p-select-overlay')
+    await pickRunAs(page, ADMIN)
+    await page.raw.locator(tid('copilot-fields-warning')).waitFor({ timeout: 5000 })
+    check(
+      'a super-admin runs-as is warned about',
+      (await text(page, tid('copilot-fields-warning-text'))) === ADMIN_WARNING &&
+        (await text(page, tid('copilot-fields-warning-note'))) === ADMIN_NOTE,
+      await text(page, tid('copilot-fields-warning')),
+    )
     await page.raw.locator(input('placeholder')).fill('Ask about your order')
     await pickField(page, 'before', 'Open a case')
     check('before automation picked', (await selectText(page, 'before')) === 'Open a case')
@@ -611,6 +628,23 @@ drive(
       (await reviewValue(page, 'handoff')) ===
         'Talk to human, on every step · requested: Open a case · accepted: None',
       await reviewValue(page, 'handoff'),
+    )
+    check(
+      'the review warns about the super-admin',
+      (await reviewValue(page, 'runAsAdmin')) === `${ADMIN_WARNING} ${ADMIN_NOTE}` &&
+        (await count(page, `${tid('copilot-review-row-runAsAdmin')} [data-warn]`)) === 1,
+      await reviewValue(page, 'runAsAdmin'),
+    )
+    await shot(page, '17-review-admin')
+    await moves(page, tid('copilot-review-edit-4'), { nth: 0 })
+    check('Edit on the conversation goes to step 4', (await title(page)) === 'The conversation')
+    await pickRunAs(page, PLAIN.name)
+    await gone(page, tid('copilot-fields-warning'))
+    check('no warning for an account without roles', (await warningShown(page)) === 0)
+    await step(page, 7)
+    check(
+      'no warning row in the review',
+      (await count(page, tid('copilot-review-row-runAsAdmin'))) === 0,
     )
     check(
       'styling',
@@ -728,11 +762,10 @@ drive(
         }),
       JSON.stringify(sc[1]?.config),
     )
-    const user = api('GET', `/system/users/${sc[2]?.runAs}`)
     check(
       'conversation agent and runs-as',
-      sc[2]?.agentID === state().agent && /Dev Agent/.test(user?.name || ''),
-      JSON.stringify({ agentID: sc[2]?.agentID, runAs: sc[2]?.runAs, name: user?.name }),
+      sc[2]?.agentID === state().agent && sc[2]?.runAs === PLAIN.id,
+      JSON.stringify({ agentID: sc[2]?.agentID, runAs: sc[2]?.runAs }),
     )
     check(
       'conversation placeholder and before hook',
@@ -804,6 +837,8 @@ drive('a name already taken gets 2; a chatbot no site may load is not reachable'
     (await page.raw.locator(input('handle')).inputValue()) === 'front-desk-2',
   )
   await pickField(page, 'origins', 'None yet — add them later')
+  await step(page, 4)
+  await pickRunAs(page, PLAIN.name)
   await step(page, 6)
   await pickField(page, 'palette', 'White on project ink')
   await step(page, 7)
