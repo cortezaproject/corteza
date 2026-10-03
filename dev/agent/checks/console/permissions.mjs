@@ -486,16 +486,17 @@ drive('a published version shows the matrix read only and refuses rule writes', 
     const copy = api('GET', `/system/roles/?projectID=${S.revisionID}`).set[0]
     const revMod = api('GET', `/compose/namespace/${rev.config.namespaceID}/module/?limit=10`)
       .set[0]
+    const revPage = api('GET', `/compose/namespace/${rev.config.namespaceID}/page/?limit=10`).set[0]
+    check('the draft has its own page', revPage.pageID !== S.pageID, revPage.pageID)
     await openMatrix(page, S.revisionID)
-    // A branch carries no page ID map, so page rules stay on the parent.
     const states = await Promise.all(
-      ['app', `module:${revMod.moduleID}`].map(row =>
+      ['app', `module:${revMod.moduleID}`, `page:${revPage.pageID}`].map(row =>
         page.raw.locator(tid(`perm-cell-${row}-${copy.roleID}`)).getAttribute('data-state'),
       ),
     )
     check(
-      'the draft revision’s copied role holds App access and Records View at once',
-      states.join() === 'allow,allow',
+      'the draft revision’s copied role holds App access, Records View and Page View at once',
+      states.join() === 'allow,allow,allow',
       states.join(),
     )
     await shot(page, '06-revision')
