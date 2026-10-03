@@ -70,6 +70,7 @@ type (
 		Update(ctx context.Context, namespace *types.Namespace) (*types.Namespace, error)
 		Clone(ctx context.Context, namespaceID uint64, dup *types.Namespace, decoder func() (envoyx.NodeSet, error)) (ns *types.Namespace, err error)
 		CloneFromStore(ctx context.Context, sourceNsID uint64, dup *types.Namespace) (*types.Namespace, error)
+		CloneFromStoreWithIDs(ctx context.Context, sourceNsID uint64, dup *types.Namespace) (*types.Namespace, types.NamespaceCloneIDs, error)
 		ImportInit(ctx context.Context, f multipart.File, size int64) (namespaceImportSession, error)
 		ImportRun(ctx context.Context, sessionID uint64, dup *types.Namespace) (ns *types.Namespace, err error)
 		DeleteByID(ctx context.Context, namespaceID uint64) error
@@ -318,6 +319,13 @@ func (svc namespace) FindByAny(ctx context.Context, identifier interface{}) (r *
 }
 
 func (svc namespace) Clone(ctx context.Context, namespaceID uint64, dup *types.Namespace, decoder func() (envoyx.NodeSet, error)) (ns *types.Namespace, err error) {
+	ns, _, err = svc.clone(ctx, namespaceID, dup, decoder)
+	return
+}
+
+// clone copies a namespace and reports, per resource type, the ID each copied
+// module, module field, page, page layout and chart was given.
+func (svc namespace) clone(ctx context.Context, namespaceID uint64, dup *types.Namespace, decoder func() (envoyx.NodeSet, error)) (ns *types.Namespace, ids types.NamespaceCloneIDs, err error) {
 	var (
 		aProps = &namespaceActionProps{namespace: dup}
 	)
@@ -357,7 +365,7 @@ func (svc namespace) Clone(ctx context.Context, namespaceID uint64, dup *types.N
 			}
 
 			aProps.setNamespace(dup)
-			dup, err = svc.envoyRun(ctx, s, nn, targetNs, dup)
+			dup, ids, err = svc.envoyRun(ctx, s, nn, targetNs, dup)
 			if err != nil {
 				return err
 			}
@@ -381,7 +389,7 @@ func (svc namespace) Clone(ctx context.Context, namespaceID uint64, dup *types.N
 		return err
 	}()
 
-	return dup, svc.recordAction(ctx, aProps, NamespaceActionClone, err)
+	return dup, ids, svc.recordAction(ctx, aProps, NamespaceActionClone, err)
 }
 
 func (svc namespace) ImportInit(ctx context.Context, f multipart.File, size int64) (namespaceImportSession, error) {
@@ -530,7 +538,7 @@ func (svc namespace) ImportRun(ctx context.Context, sessionID uint64, dup *types
 
 			aProps.setNamespace(dup)
 
-			newNS, err = svc.envoyRun(ctx, s, session.Nodes, &types.Namespace{ID: session.NamespaceID, Slug: session.Slug, Name: session.Name}, dup)
+			newNS, _, err = svc.envoyRun(ctx, s, session.Nodes, &types.Namespace{ID: session.NamespaceID, Slug: session.Slug, Name: session.Name}, dup)
 			if err != nil {
 				return err
 			}
@@ -784,7 +792,7 @@ func (svc namespace) canImport(ctx context.Context) error {
 	return nil
 }
 
-func (svc namespace) envoyRun(ctx context.Context, s store.Storer, nodes envoyx.NodeSet, oldNS, newNS *types.Namespace) (ns *types.Namespace, err error) {
+func (svc namespace) envoyRun(ctx context.Context, s store.Storer, nodes envoyx.NodeSet, oldNS, newNS *types.Namespace) (ns *types.Namespace, ids types.NamespaceCloneIDs, err error) {
 	// Get the NS node
 	oldRef := envoyx.Ref{
 		ResourceType: types.NamespaceResourceType,
@@ -827,6 +835,15 @@ func (svc namespace) envoyRun(ctx context.Context, s store.Storer, nodes envoyx.
 		}
 	}
 
+	// The source ID of every copied child, read back after the encode gives
+	// each one its new ID.
+	srcIDs := make(map[*envoyx.Node]uint64, len(nodes))
+	for _, n := range nodes {
+		if _, copied := namespaceCloneIDTypes[n.ResourceType]; copied && n.Resource != nil {
+			srcIDs[n] = n.Resource.GetID()
+		}
+	}
+
 	// Get expected placeholder refs
 	// - roles
 	roles, _, err := svc.services.envoy.Decode(ctx, envoyx.DecodeParams{
@@ -866,8 +883,32 @@ func (svc namespace) envoyRun(ctx context.Context, s store.Storer, nodes envoyx.
 			"dal":    dal.Service(),
 		},
 	}, gg)
+	if err != nil {
+		return
+	}
+
+	ids = make(types.NamespaceCloneIDs)
+	for n, src := range srcIDs {
+		dst := n.Resource.GetID()
+		if src == 0 || dst == 0 || src == dst {
+			continue
+		}
+		if ids[n.ResourceType] == nil {
+			ids[n.ResourceType] = make(map[uint64]uint64)
+		}
+		ids[n.ResourceType][src] = dst
+	}
 
 	return
+}
+
+// namespaceCloneIDTypes are the child resource types whose IDs a clone reports.
+var namespaceCloneIDTypes = map[string]struct{}{
+	types.ModuleResourceType:      {},
+	types.ModuleFieldResourceType: {},
+	types.PageResourceType:        {},
+	types.PageLayoutResourceType:  {},
+	types.ChartResourceType:       {},
 }
 
 func (svc namespace) reloadServices(ctx context.Context, ns *types.Namespace) (err error) {
@@ -896,9 +937,16 @@ func (svc namespace) reloadServices(ctx context.Context, ns *types.Namespace) (e
 }
 
 func (svc namespace) CloneFromStore(ctx context.Context, sourceNsID uint64, dup *types.Namespace) (*types.Namespace, error) {
+	ns, _, err := svc.CloneFromStoreWithIDs(ctx, sourceNsID, dup)
+	return ns, err
+}
+
+// CloneFromStoreWithIDs is CloneFromStore that also reports the ID each copied
+// child resource was given, per resource type.
+func (svc namespace) CloneFromStoreWithIDs(ctx context.Context, sourceNsID uint64, dup *types.Namespace) (*types.Namespace, types.NamespaceCloneIDs, error) {
 	srcNs, err := store.LookupComposeNamespaceByID(ctx, svc.store, sourceNsID)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	// Scope every child resource type to the source namespace, otherwise the
@@ -928,7 +976,7 @@ func (svc namespace) CloneFromStore(ctx context.Context, sourceNsID uint64, dup 
 		},
 	}
 
-	return svc.Clone(ctx, sourceNsID, dup, func() (envoyx.NodeSet, error) {
+	return svc.clone(ctx, sourceNsID, dup, func() (envoyx.NodeSet, error) {
 		nn, _, err := svc.services.envoy.Decode(ctx, envoyx.DecodeParams{
 			Type: envoyx.DecodeTypeStore,
 			Params: map[string]any{

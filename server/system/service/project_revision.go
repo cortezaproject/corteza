@@ -142,7 +142,7 @@ func (svc *project) CreateRevision(ctx context.Context, projectID uint64) (rev *
 		Name:     baseName + " (revision " + strconv.Itoa(newRevision) + ")",
 		Slug:     revSlug,
 	}
-	clonedNs, err := svc.services.nsSvc.CloneFromStore(ctx, parent.Config.NamespaceID, dup)
+	clonedNs, clonedIDs, err := svc.services.nsSvc.CloneFromStoreWithIDs(ctx, parent.Config.NamespaceID, dup)
 	if err != nil {
 		return nil, fmt.Errorf("clone namespace for revision: %w", err)
 	}
@@ -210,7 +210,7 @@ func (svc *project) CreateRevision(ctx context.Context, projectID uint64) (rev *
 	// The compose clone and the copies below do not share a transaction (
 	// CloneFromStore opens and commits its own), so this is a compensating
 	// delete rather than a rollback.
-	if err = svc.cloneProjectResources(ctx, svc.store, parent, rev); err != nil {
+	if err = svc.cloneProjectResources(ctx, svc.store, parent, rev, clonedIDs); err != nil {
 		svc.discardHalfBuiltRevision(ctx, rev)
 		return nil, err
 	}

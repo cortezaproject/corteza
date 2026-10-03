@@ -50,27 +50,29 @@ func withRecordingTAQRuntime(t *testing.T, s store.Storer) *recordingTAQRuntime 
 // copied verbatim the way the envoy clone copies them.
 type pageCopyingCloner struct{ fakeProjectNamespaceCloner }
 
-func (c pageCopyingCloner) CloneFromStore(ctx context.Context, sourceNsID uint64, dup *composeTypes.Namespace) (*composeTypes.Namespace, error) {
-	ns, err := c.fakeProjectNamespaceCloner.CloneFromStore(ctx, sourceNsID, dup)
+func (c pageCopyingCloner) CloneFromStoreWithIDs(ctx context.Context, sourceNsID uint64, dup *composeTypes.Namespace) (*composeTypes.Namespace, composeTypes.NamespaceCloneIDs, error) {
+	ns, ids, err := c.fakeProjectNamespaceCloner.CloneFromStoreWithIDs(ctx, sourceNsID, dup)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	pp, _, err := store.SearchComposePages(ctx, c.s, composeTypes.PageFilter{NamespaceID: sourceNsID})
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
+	ids[composeTypes.PageResourceType] = make(map[uint64]uint64)
 	for _, p := range pp {
 		cp := *p
 		cp.ID = nextID()
 		cp.NamespaceID = ns.ID
 		if err = store.CreateComposePage(ctx, c.s, &cp); err != nil {
-			return nil, err
+			return nil, nil, err
 		}
+		ids[composeTypes.PageResourceType][p.ID] = cp.ID
 	}
 
-	return ns, nil
+	return ns, ids, nil
 }
 
 func taqConstraint(name, typ, value string) automationTypes.NgTriggerConstraint {
@@ -302,27 +304,32 @@ func TestCreateRevision_PageAutomationButtonsFollowTheDraft(t *testing.T) {
 // pageAndLayoutCopyingCloner is pageCopyingCloner plus the pages' layouts.
 type pageAndLayoutCopyingCloner struct{ fakeProjectNamespaceCloner }
 
-func (c pageAndLayoutCopyingCloner) CloneFromStore(ctx context.Context, sourceNsID uint64, dup *composeTypes.Namespace) (*composeTypes.Namespace, error) {
-	ns, err := pageCopyingCloner(c).CloneFromStore(ctx, sourceNsID, dup)
+func (c pageAndLayoutCopyingCloner) CloneFromStoreWithIDs(ctx context.Context, sourceNsID uint64, dup *composeTypes.Namespace) (*composeTypes.Namespace, composeTypes.NamespaceCloneIDs, error) {
+	ns, ids, err := pageCopyingCloner(c).CloneFromStoreWithIDs(ctx, sourceNsID, dup)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	ll, _, err := store.SearchComposePageLayouts(ctx, c.s, composeTypes.PageLayoutFilter{NamespaceID: sourceNsID})
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
+	ids[composeTypes.PageLayoutResourceType] = make(map[uint64]uint64)
 	for _, l := range ll {
 		cp := *l
 		cp.ID = nextID()
 		cp.NamespaceID = ns.ID
-		if err = store.CreateComposePageLayout(ctx, c.s, &cp); err != nil {
-			return nil, err
+		if pageID, ok := ids[composeTypes.PageResourceType][l.PageID]; ok {
+			cp.PageID = pageID
 		}
+		if err = store.CreateComposePageLayout(ctx, c.s, &cp); err != nil {
+			return nil, nil, err
+		}
+		ids[composeTypes.PageLayoutResourceType][l.ID] = cp.ID
 	}
 
-	return ns, nil
+	return ns, ids, nil
 }
 
 // TL;DR: a draft's AgentChat, ChatbotInbox and role-restricted blocks and

@@ -29,18 +29,19 @@ import (
 // its ID map), and modules come across with fresh IDs but their handles
 // UNCHANGED — which is the only thing the two sides share, and so the only
 // thing a reference remap can match on. Everything else about the source
-// namespace is left out.
+// namespace is left out. It reports no ID map, so modules are remapped by
+// handle alone.
 type fakeProjectNamespaceCloner struct{ s store.Storer }
 
-func (c fakeProjectNamespaceCloner) CloneFromStore(ctx context.Context, sourceNsID uint64, dup *composeTypes.Namespace) (*composeTypes.Namespace, error) {
+func (c fakeProjectNamespaceCloner) CloneFromStoreWithIDs(ctx context.Context, sourceNsID uint64, dup *composeTypes.Namespace) (*composeTypes.Namespace, composeTypes.NamespaceCloneIDs, error) {
 	dup.ID = nextID()
 	if err := store.CreateComposeNamespace(ctx, c.s, dup); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	mm, _, err := store.SearchComposeModules(ctx, c.s, composeTypes.ModuleFilter{NamespaceID: sourceNsID})
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	for _, m := range mm {
@@ -48,11 +49,11 @@ func (c fakeProjectNamespaceCloner) CloneFromStore(ctx context.Context, sourceNs
 		cp.ID = nextID()
 		cp.NamespaceID = dup.ID
 		if err = store.CreateComposeModule(ctx, c.s, &cp); err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 	}
 
-	return dup, nil
+	return dup, composeTypes.NamespaceCloneIDs{}, nil
 }
 
 // permissiveProjectAccess answers yes to everything. These tests are about the

@@ -21,7 +21,7 @@ import (
 
 type (
 	projectNamespaceSvc interface {
-		CloneFromStore(ctx context.Context, sourceNsID uint64, dup *composeTypes.Namespace) (*composeTypes.Namespace, error)
+		CloneFromStoreWithIDs(ctx context.Context, sourceNsID uint64, dup *composeTypes.Namespace) (*composeTypes.Namespace, composeTypes.NamespaceCloneIDs, error)
 	}
 
 	// A publish migrates every mapped module, but the modules are not

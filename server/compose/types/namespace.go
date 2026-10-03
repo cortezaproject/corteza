@@ -33,6 +33,9 @@ type (
 		filter.Paging
 	}
 
+	// NamespaceCloneIDs maps a cloned namespace's source resource IDs to their
+	// copies' IDs, keyed by resource type.
+	NamespaceCloneIDs map[string]map[uint64]uint64
 )
 
 // Dict exposes namespace attributes for RBAC contextual role evaluation.

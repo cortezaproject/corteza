@@ -162,9 +162,10 @@ type (
 )
 
 // newProjectClone builds the reference state for one branch copy: the compose
-// side is already cloned by the time this runs, so its ID mapping can be
-// resolved up front and every kind copied afterwards remaps against it.
-func newProjectClone(ctx context.Context, s store.Storer, parent, draft *types.Project) (*projectClone, error) {
+// side is already cloned by the time this runs, so its ID mapping (cloned, as
+// the namespace clone reported it) is seeded up front and every kind copied
+// afterwards remaps against it.
+func newProjectClone(ctx context.Context, s store.Storer, parent, draft *types.Project, cloned composeTypes.NamespaceCloneIDs) (*projectClone, error) {
 	c := &projectClone{
 		parent: parent,
 		draft:  draft,
@@ -185,11 +186,10 @@ func newProjectClone(ctx context.Context, s store.Storer, parent, draft *types.P
 	c.ids.set(resourceref.KindComposeNamespace, parentNs.ID, draftNs.ID)
 	c.setOwned(resourceref.KindComposeNamespace, parentNs.ID, true)
 
-	// Modules are matched by HANDLE. The compose clone mints fresh IDs and
-	// returns no mapping of its own -- CloneFromStore hands back only the
-	// namespace -- but it carries handles across unchanged, so the handle is
-	// the one thing both sides share. (It is the same identity the publish
-	// diff uses across revisions; see diffModules.)
+	// Modules are also matched by HANDLE, which the clone carries across
+	// unchanged (the identity the publish diff uses across revisions; see
+	// diffModules). The clone's own ID map, applied after, wins where both
+	// answer.
 	parentMods, _, err := store.SearchComposeModules(ctx, s, composeTypes.ModuleFilter{NamespaceID: parentNs.ID})
 	if err != nil {
 		return nil, fmt.Errorf("load parent revision modules: %w", err)
@@ -218,6 +218,14 @@ func newProjectClone(ctx context.Context, s store.Storer, parent, draft *types.P
 		}
 		if id, ok := draftByHandle[m.Handle]; ok {
 			c.ids.set(resourceref.KindComposeModule, m.ID, id)
+		}
+	}
+
+	// Modules, module fields, pages, page layouts and charts, keyed by the
+	// compose resource type, which is the resourceref kind.
+	for kind, kk := range cloned {
+		for old, new := range kk {
+			c.ids.set(kind, old, new)
 		}
 	}
 
@@ -315,8 +323,8 @@ func (c *projectClone) carryRef(ctx context.Context, s store.Storer, kind string
 //
 // Runs inside CreateRevision's flow AFTER the namespace clone, so the compose
 // side already has its new IDs.
-func (svc *project) cloneProjectResources(ctx context.Context, s store.Storer, parent, draft *types.Project) (err error) {
-	c, err := newProjectClone(ctx, s, parent, draft)
+func (svc *project) cloneProjectResources(ctx context.Context, s store.Storer, parent, draft *types.Project, cloned composeTypes.NamespaceCloneIDs) (err error) {
+	c, err := newProjectClone(ctx, s, parent, draft, cloned)
 	if err != nil {
 		return err
 	}
