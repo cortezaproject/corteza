@@ -1,0 +1,302 @@
+import { describe, expect, it, vi } from 'vitest'
+import {
+  accessIn,
+  absorbTraces,
+  buildPermissionGroups,
+  byComponent,
+  componentOf,
+  rowVerb,
+  togglePlan,
+  tracePermissions,
+  traceResources,
+  verbState,
+  writePermissions,
+} from './permissions'
+
+const NS = '10'
+
+const groups = () =>
+  buildPermissionGroups({
+    namespaceID: NS,
+    applicationID: '7',
+    modules: [{ moduleID: '20', name: 'Tickets', createdAt: '2026-01-01' }],
+    pages: [
+      { pageID: '30', title: 'Tickets', weight: 1 },
+      { pageID: '31', title: 'Ticket', selfID: '30', moduleID: '20', weight: 1 },
+    ],
+    agents: [{ agentID: '40', meta: { short: 'Helper' } }],
+    chatbots: [{ chatbotID: '50', name: 'Desk' }],
+    taqs: [{ automationID: '60', meta: { short: 'Notify' } }],
+    workflows: [{ workflowID: '70', meta: { name: 'Escalate' } }],
+  })
+
+const rowOf = key =>
+  groups()
+    .flatMap(g => g.rows)
+    .find(r => r.key === key)
+
+const opsOf = verb => verb.ops.map(o => `${o.resource} ${o.op}`)
+
+describe('the operations each capability folds', () => {
+  it('opens the app with the entry application and the namespace browse operations', () => {
+    expect(opsOf(rowOf('app').verbs.open)).toEqual([
+      'corteza::system:application/7 read',
+      'corteza::system:application/7 access',
+      'corteza::compose/ namespaces.search',
+      'corteza::compose:namespace/10 read',
+      'corteza::compose:namespace/10 pages.search',
+      'corteza::compose:namespace/10 modules.search',
+      'corteza::compose:namespace/10 charts.search',
+    ])
+  })
+
+  it('folds records view, create, edit and delete onto the module, its records and its fields', () => {
+    const { verbs } = rowOf('module:20')
+    expect(opsOf(verbs.view)).toEqual([
+      'corteza::compose:module/10/20 read',
+      'corteza::compose:module/10/20 records.search',
+      'corteza::compose:record/10/20/* read',
+      'corteza::compose:module-field/10/20/* record.value.read',
+    ])
+    expect(opsOf(verbs.create)).toEqual(['corteza::compose:module/10/20 record.create'])
+    expect(opsOf(verbs.edit)).toEqual(['corteza::compose:record/10/20/* update'])
+    expect(opsOf(verbs.delete)).toEqual(['corteza::compose:record/10/20/* delete'])
+    for (const v of [verbs.create, verbs.edit]) {
+      expect(v.needs.map(o => `${o.resource} ${o.op}`)).toEqual([
+        'corteza::compose:module-field/10/20/* record.value.update',
+      ])
+    }
+  })
+
+  it('gives pages, agents, chatbots and automations one runtime capability each', () => {
+    expect(opsOf(rowOf('page:30').verbs.view)).toEqual([
+      'corteza::compose:page/10/30 read',
+      'corteza::compose:page-layout/10/30/* read',
+    ])
+    expect(opsOf(rowOf('agent:40').verbs.use)).toEqual(['corteza::system:agent/40 read'])
+    expect(opsOf(rowOf('chatbot:50').verbs.answer)).toEqual([
+      'corteza::system:chatbot/50 read',
+      'corteza::system:chatbot/50 sessions.view',
+      'corteza::system:chatbot/50 sessions.manage',
+      'corteza::system:chatbot/50 sessions.handoff.manage',
+    ])
+    expect(opsOf(rowOf('taq:60').verbs.run)).toEqual([
+      'corteza::automation:ng-automation/60 read',
+      'corteza::automation:ng-automation/60 execute',
+    ])
+    expect(opsOf(rowOf('workflow:70').verbs.run)).toEqual([
+      'corteza::automation:workflow/70 read',
+      'corteza::automation:workflow/70 execute',
+    ])
+  })
+
+  it('grants no builder operation anywhere', () => {
+    const builder = /(^| )(update|delete|grant|manage|.*\.create|.*\.manage)$/
+    const runtime = new Set([
+      'corteza::compose:record/10/20/* update',
+      'corteza::compose:record/10/20/* delete',
+      'corteza::compose:module/10/20 record.create',
+      'corteza::compose:module-field/10/20/* record.value.update',
+      'corteza::system:chatbot/50 sessions.manage',
+      'corteza::system:chatbot/50 sessions.handoff.manage',
+    ])
+    const all = groups().flatMap(g =>
+      g.rows.flatMap(r =>
+        Object.values(r.verbs).flatMap(v => [...opsOf(v), ...opsOf({ ops: v.needs || [] })]),
+      ),
+    )
+    expect(all.filter(o => builder.test(o) && !runtime.has(o))).toEqual([])
+  })
+
+  it('lists the groups in order, pages as a tree, and leaves empty groups out', () => {
+    expect(groups().map(g => g.key)).toEqual([
+      'app',
+      'records',
+      'pages',
+      'agents',
+      'chatbots',
+      'automations',
+    ])
+    const pages = groups().find(g => g.key === 'pages').rows
+    expect(pages.map(r => [r.name, r.kind, r.depth])).toEqual([
+      ['Tickets', 'page', 0],
+      ['Ticket', 'recordPage', 1],
+    ])
+    expect(buildPermissionGroups({ namespaceID: NS }).map(g => g.key)).toEqual(['app'])
+  })
+
+  it('shows the switched records capability on module rows only', () => {
+    expect(rowVerb(rowOf('module:20'), 'edit')).toBe('edit')
+    expect(rowVerb(rowOf('page:30'), 'edit')).toBe('view')
+    expect(rowVerb(rowOf('taq:60'), 'delete')).toBe('run')
+  })
+})
+
+describe('cell state', () => {
+  const lookup = map => o => map[`${o.resource} ${o.op}`]
+  const view = rowOf('module:20').verbs.view
+  const create = rowOf('module:20').verbs.create
+  const allOf = (verb, state) => Object.fromEntries(opsOf(verb).map(k => [k, state]))
+
+  it('is allowed when every operation is, denied when none is', () => {
+    expect(verbState(view, lookup(allOf(view, 'allow')))).toBe('allow')
+    expect(verbState(view, lookup(allOf(view, 'inherit')))).toBe('deny')
+    expect(verbState(view, lookup(allOf(view, 'deny')))).toBe('deny')
+  })
+
+  it('is partial when the folded operations disagree', () => {
+    const map = allOf(view, 'allow')
+    map['corteza::compose:module/10/20 records.search'] = 'deny'
+    expect(verbState(view, lookup(map))).toBe('partial')
+  })
+
+  it('is partial when its operations are allowed and a shared need is not', () => {
+    const map = allOf(create, 'allow')
+    map['corteza::compose:module-field/10/20/* record.value.update'] = 'inherit'
+    expect(verbState(create, lookup(map))).toBe('partial')
+    map['corteza::compose:module-field/10/20/* record.value.update'] = 'allow'
+    expect(verbState(create, lookup(map))).toBe('allow')
+  })
+
+  it('is denied when its own operations are, whatever its needs', () => {
+    const map = {
+      'corteza::compose:module/10/20 record.create': 'inherit',
+      'corteza::compose:module-field/10/20/* record.value.update': 'allow',
+    }
+    expect(verbState(create, lookup(map))).toBe('deny')
+  })
+
+  it('is unknown while any operation is not loaded', () => {
+    const map = allOf(view, 'allow')
+    delete map['corteza::compose:record/10/20/* read']
+    expect(verbState(view, lookup(map))).toBe('unknown')
+  })
+
+  it('reads traces per role', () => {
+    const access = absorbTraces({}, '1', [
+      { resource: 'corteza::system:agent/40', operation: 'read', access: 'allow' },
+      { resource: 'corteza::system:agent/40', operation: 'update', access: 'inherit' },
+    ])
+    absorbTraces(access, '2', [
+      { resource: 'corteza::system:agent/40', operation: 'read', access: 'deny' },
+    ])
+    const use = rowOf('agent:40').verbs.use
+    expect(verbState(use, accessIn(access, '1'))).toBe('allow')
+    expect(verbState(use, accessIn(access, '2'))).toBe('deny')
+    expect(verbState(use, accessIn(access, '3'))).toBe('unknown')
+  })
+})
+
+describe('toggling', () => {
+  const row = rowOf('module:20')
+  const VALUES = 'corteza::compose:module-field/10/20/* record.value.update'
+  const rules = list => list.map(r => `${r.resource} ${r.operation} ${r.access}`)
+  const accessOf = map => o => map[`${o.resource} ${o.op}`] || 'inherit'
+
+  it('allowing writes the operations and their needs as allow', () => {
+    expect(rules(togglePlan(row, 'create', true, accessOf({})))).toEqual([
+      'corteza::compose:module/10/20 record.create allow',
+      `${VALUES} allow`,
+    ])
+  })
+
+  it('revoking removes the rules rather than denying', () => {
+    expect(rules(togglePlan(row, 'view', false, accessOf({})))).toEqual([
+      'corteza::compose:module/10/20 read inherit',
+      'corteza::compose:module/10/20 records.search inherit',
+      'corteza::compose:record/10/20/* read inherit',
+      'corteza::compose:module-field/10/20/* record.value.read inherit',
+    ])
+  })
+
+  it('revoking keeps a need another held capability of the row uses', () => {
+    const editHeld = accessOf({
+      'corteza::compose:record/10/20/* update': 'allow',
+      [VALUES]: 'allow',
+    })
+    expect(rules(togglePlan(row, 'create', false, editHeld))).toEqual([
+      'corteza::compose:module/10/20 record.create inherit',
+    ])
+    expect(rules(togglePlan(row, 'create', false, accessOf({ [VALUES]: 'allow' })))).toEqual([
+      'corteza::compose:module/10/20 record.create inherit',
+      `${VALUES} inherit`,
+    ])
+  })
+
+  it('batches the rules per component, one write each', async () => {
+    const app = rowOf('app')
+    const plan = togglePlan(app, 'open', true, accessOf({}))
+    expect(Object.keys(byComponent(plan))).toEqual(['system', 'compose'])
+
+    const apis = {
+      system: { permissionsUpdate: vi.fn(async () => ({})) },
+      compose: { permissionsUpdate: vi.fn(async () => ({})) },
+      automation: { permissionsUpdate: vi.fn(async () => ({})) },
+    }
+    await writePermissions(apis, '99', plan)
+    expect(apis.system.permissionsUpdate).toHaveBeenCalledTimes(1)
+    expect(apis.compose.permissionsUpdate).toHaveBeenCalledTimes(1)
+    expect(apis.automation.permissionsUpdate).not.toHaveBeenCalled()
+    expect(apis.system.permissionsUpdate.mock.calls[0][0]).toEqual({
+      roleID: '99',
+      rules: [
+        { resource: 'corteza::system:application/7', operation: 'read', access: 'allow' },
+        { resource: 'corteza::system:application/7', operation: 'access', access: 'allow' },
+      ],
+    })
+    expect(apis.compose.permissionsUpdate.mock.calls[0][0].rules.map(r => r.resource)).toEqual([
+      'corteza::compose/',
+      'corteza::compose:namespace/10',
+      'corteza::compose:namespace/10',
+      'corteza::compose:namespace/10',
+      'corteza::compose:namespace/10',
+    ])
+  })
+})
+
+describe('reading', () => {
+  it('names the component of each resource kind', () => {
+    expect(componentOf('corteza::compose/')).toBe('compose')
+    expect(componentOf('corteza::compose:record/1/2/*')).toBe('compose')
+    expect(componentOf('corteza::system:agent/4')).toBe('system')
+    expect(componentOf('corteza::automation:workflow/4')).toBe('automation')
+  })
+
+  it('traces every resource once, per component', () => {
+    const r = traceResources(groups())
+    expect(Object.keys(r).sort()).toEqual(['automation', 'compose', 'system'])
+    expect(new Set(r.compose).size).toBe(r.compose.length)
+    expect(r.automation).toEqual([
+      'corteza::automation:ng-automation/60',
+      'corteza::automation:workflow/70',
+    ])
+  })
+
+  it('traces per role, component and chunk, and leaves a failed call unknown', async () => {
+    const trace = component =>
+      vi.fn(async ({ roleID, resource }) => {
+        if (component === 'automation') throw new Error('refused')
+        return resource.map(res => ({
+          resource: res,
+          operation: 'read',
+          access: `allow-${roleID[0]}`,
+        }))
+      })
+    const apis = {
+      system: { permissionsTrace: trace('system') },
+      compose: { permissionsTrace: trace('compose') },
+      automation: { permissionsTrace: trace('automation') },
+    }
+    const compose = Array.from({ length: 45 }, (_, i) => `corteza::compose:page/10/${i}`)
+    const access = await tracePermissions(apis, ['1', '2'], {
+      compose,
+      system: ['corteza::system:agent/40'],
+      automation: ['corteza::automation:workflow/70'],
+    })
+    expect(apis.compose.permissionsTrace).toHaveBeenCalledTimes(4)
+    expect(apis.system.permissionsTrace).toHaveBeenCalledTimes(2)
+    expect(apis.compose.permissionsTrace.mock.calls[0][0].resource).toHaveLength(40)
+    expect(access['2|corteza::system:agent/40|read']).toBe('allow-2')
+    expect(access['1|corteza::automation:workflow/70|read']).toBeUndefined()
+  })
+})

@@ -19,6 +19,7 @@ const SECTIONS = [
   ['build/chatbots', 'cb-register'],
   ['build/pages', 'pg-empty'],
   ['build/roles', 'eur-grid'],
+  ['build/permissions', 'perm-matrix'],
   ['build/users', 'eu-register'],
 ]
 

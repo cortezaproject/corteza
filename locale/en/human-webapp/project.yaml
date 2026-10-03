@@ -2722,6 +2722,75 @@ console:
       role: Role
       members: Members
       holders: Held by
+  permissions:
+    counts: '{roles} · {resources}'
+    roleCount: 'No end-user roles | 1 end-user role | {count} end-user roles'
+    resourceCount: 'no resources | 1 resource | {count} resources'
+    loading: Reading what each role may do…
+    legend:
+      allow: Allowed
+      deny: Denied
+      partial: Partial
+      unknown: Unknown
+    switchLabel: 'Records:'
+    switchHint: The switch picks what the records rows show. Every other row has one capability of its own.
+    verbs:
+      view: View
+      create: Create
+      edit: Edit
+      delete: Delete
+      open: Open
+      use: Use
+      answer: Answer
+      run: Run
+    groups:
+      app: App access
+      records: Records
+      pages: Pages
+      agents: Agents
+      chatbots: Chatbots
+      automations: Automations
+    kinds:
+      recordPage: Record page
+      taq: TAQ automation
+      workflow: Workflow
+    app:
+      name: Open the application
+      desc: Open this project's application in the Namespaces app, see its menu of pages, and load its modules and charts. Nothing else works without it.
+    desc:
+      view: 'See the records in “{name}” and the value of every field.'
+      create: 'Add records to “{name}” and fill in their fields.'
+      edit: 'Change records in “{name}” and the values of their fields.'
+      delete: 'Delete records from “{name}”.'
+      page: 'View the “{name}” page, in whichever of its layouts applies.'
+      recordPage: 'Open records on the “{name}” record page, in whichever of its layouts applies.'
+      agent: 'Talk to the “{name}” agent. It acts with the permissions of the person using it.'
+      chatbot: 'Answer “{name}”''s conversations and take over handoffs in a chatbot inbox. Visitors talk to the chatbot through its widget without signing in, so that needs no permission here.'
+      taq: 'Run the “{name}” TAQ automation from a page button.'
+      workflow: 'Run the “{name}” workflow from a page button.'
+    cell:
+      allow: Allowed — click to deny
+      deny: Denied — click to allow
+      partial: Partly allowed — click to allow all of it
+      unknown: Not loaded, so it can't be changed here
+      busy: Saving…
+    cellReadOnly:
+      allow: Allowed
+      deny: Denied
+      partial: Partly allowed
+      unknown: Not loaded
+    cellLabel: '{verb} for {role}: {state}'
+    showOps: Show the permissions this writes
+    hideOps: Hide the permissions this writes
+    ops: 'Writes {ops}'
+    opOn: '{op} on {resource}'
+    needs: 'Also writes {ops}, shared with another records capability'
+    showGroup: 'Show {group}'
+    hideGroup: 'Hide {group}'
+    empty: This version has no end-user roles yet. Create the roles in End-user roles, then set what each one may do here.
+    goRoles: Open End-user roles
+    loadFailed: The permissions of this project version could not be loaded
+    saveFailed: The permission could not be saved
   endUsers:
     new: New user
     count: 'No end-users | 1 end-user | {count} end-users'
@@ -3015,7 +3084,7 @@ console:
     customApp: A single-file web app served inside the project's sandbox, built by Claude from the project's data.
     pages: The screens people see in this application, as a tree — the pages in the menu, and the record pages that open from a list under them. A page opens in the page builder, where its blocks are laid out.
     roles: Define the access roles for this project and the people in each. You grant every role its resource permissions in the next step.
-    permissions: Grant each role access to the project's resources. Pick a capability, then toggle it per role.
+    permissions: What each end-user role may do in the running application — open it, work with the records in each module, view pages, use agents and chatbots, and run automations. Pick a records capability with the switch, then allow or deny it per role. Building and changing the application is not granted here.
     users: The people who use this application, and the access role each one holds. A user without a role can sign in and see nothing.
     guide: The written guide for the people who use this project day to day — what each page is for, who may do what, and the steps to follow when something needs a human.
     foundation: 'The base the rest of the project is configured against: who this organisation is, what it is permitted to run on, its quality management system, and its GDPR position.'

@@ -27,6 +27,9 @@ const BODIES = {
     chatbots: defineAsyncComponent(() => import('../components/chatbots/ChatbotRegister.vue')),
     pages: defineAsyncComponent(() => import('../components/pages/PagesSection.vue')),
     roles: defineAsyncComponent(() => import('../components/endUserRoles/EndUserRoleRegister.vue')),
+    permissions: defineAsyncComponent(
+      () => import('../components/permissions/PermissionMatrix.vue'),
+    ),
     users: defineAsyncComponent(() => import('../components/endUsers/EndUserRegister.vue')),
   },
   govern: {
