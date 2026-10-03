@@ -10,9 +10,18 @@
       </span>
     </SectionLead>
 
+    <p
+      v-if="!editorOpen"
+      class="flex items-center gap-2 text-sm text-muted-color"
+      data-test-id="au-app-off"
+    >
+      <i class="pi pi-info-circle" />
+      {{ $t(`${BASE}.appOff`, { app: editorAppName }) }}
+    </p>
+
     <div v-if="!loading && !failed" class="flex items-center gap-2" data-test-id="au-toolbar">
       <Button
-        v-if="editable && items.length"
+        v-if="editable && editorOpen && items.length"
         :label="$t(own('new'))"
         icon="pi pi-plus"
         size="small"
@@ -43,7 +52,7 @@
       <div class="flex flex-col items-center gap-3">
         <span>{{ $t(own('empty')) }}</span>
         <Button
-          v-if="editable"
+          v-if="editable && editorOpen"
           :label="$t(own('new'))"
           icon="pi pi-plus"
           size="small"
@@ -60,8 +69,8 @@
       <DataTable
         :value="rows"
         data-key="id"
-        row-hover
-        :row-class="() => 'cursor-pointer'"
+        :row-hover="editorOpen"
+        :row-class="() => (editorOpen ? 'cursor-pointer' : '')"
         data-test-id="au-table"
         @row-click="openEditor($event.data)"
       >
@@ -136,7 +145,7 @@
         :key="a.id"
         :icon="adapter.icon"
         :hue="a.facts.enabled ? 'orange' : 'gray'"
-        clickable
+        :clickable="editorOpen"
         :data-test-id="`au-card-${a.id}`"
         @click="openEditor(a)"
       >
@@ -163,6 +172,7 @@
         </template>
         <template #actions>
           <Button
+            v-if="editorOpen"
             v-tooltip.bottom="$t(own('openEditor'))"
             icon="pi pi-external-link"
             severity="secondary"
@@ -191,7 +201,7 @@
 
 <script setup>
 import { NoID } from '@planetcrust/human-js'
-import { components, hue, useConfirmDelete } from '@planetcrust/human-vue'
+import { components, hue, useApplicationsStore, useConfirmDelete } from '@planetcrust/human-vue'
 import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
@@ -408,11 +418,22 @@ onBeforeUnmount(() => {
   document.removeEventListener('visibilitychange', onVisible)
 })
 
+// Whether the application the kind's editor lives in is switched on; when
+// it is off, nothing here opens the editor.
+const applications = useApplicationsStore()
+applications.ready?.()
+
+const editorPath = computed(() => router.resolve(adapter.value.newRoute(projectID.value)).path)
+const editorOpen = computed(() => applications.isPathEnabled(editorPath.value))
+const editorAppName = computed(
+  () => applications.appForPath(editorPath.value)?.name || t(own('appName')),
+)
+
 const openTab = to => window.open(router.resolve(to).href, '_blank')
 
-const openNew = () => openTab(adapter.value.newRoute(projectID.value))
+const openNew = () => editorOpen.value && openTab(adapter.value.newRoute(projectID.value))
 
-const openEditor = a => openTab(adapter.value.editRoute(a.id))
+const openEditor = a => editorOpen.value && openTab(adapter.value.editRoute(a.id))
 
 const remove = a => {
   const { idKey, remove: del } = adapter.value

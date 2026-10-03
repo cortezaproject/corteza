@@ -92,7 +92,7 @@ console:
     scopes:
       mine: My projects
       all: All projects
-    showing: 'Showing {count} projects'
+    showing: 'Showing {count} project | Showing {count} projects'
     empty: No project matches this scope. Start a new one, or widen the scope.
     loadFailed: The projects could not be loaded
   card:
@@ -516,11 +516,13 @@ console:
       edit: Edit
       request: Request approval
       grant: Grant approval
-    enforcement: Request approval and Grant approval are enforced on publish approvals today. Read and Edit are recorded now, for the access checks that are still to come.
+    enforcement: Request approval and Grant approval are enforced today, when a version is sent for approval and approved. Read and Edit are saved now, but nothing checks them yet — they take effect once access checks are switched on for project roles.
     full: Full
     none: None
     nothing: nothing
     nobody: Nobody holds this role on this project.
+    nobodyRequired: Nobody holds this role yet — it is required.
+    optionalUnused: Optional — nobody holds it, so it does not apply on this project yet.
     implicit: Held by the system's super administrators. It cannot be assigned on a project; it is managed in Global Admin.
     standard: Standard role
     customised: Customised
@@ -567,8 +569,10 @@ console:
     dismiss: Dismiss
     openFailed: The co-pilot could not be opened
     applyFailed: The co-pilot could not apply every change
-    applyPartial: 'Applied: {applied}. Stopped at: {failed}. Nothing after it was tried, and your choices are kept.'
-    applyNone: 'Nothing was applied. Stopped at: {failed}. Your choices are kept.'
+    applyPartial: 'Applied: {applied}. Stopped at: {failed} — {reason}. Nothing after it was tried, and your choices are kept.'
+    applyNone: 'Nothing was applied. Stopped at: {failed} — {reason}. Your choices are kept.'
+    applyUndone: 'Nothing was changed. {failed} was refused — {reason}. What had gone through before it was put back as it was, and your choices are kept.'
+    refused: the server refused it
     fields:
       modelFallback: The provider's list of models could not be read, or is empty — type the model's name as the provider spells it.
     # Flow 1.1, Project roles and members.
@@ -649,6 +653,7 @@ console:
         may: '{role} · may'
         none: None
         noAccess: No access
+        nobodyRequired: Nobody holds this role yet — it is required
       apply:
         add: Add {name} as {role}
         remove: Remove {name} from {role}
@@ -674,12 +679,12 @@ console:
           title: Why capabilities and not job titles
           plain: A role name tells you what somebody is for; a capability tells you what they can actually do at 2am. Splitting request from grant is the part auditors care about — the person who asks for sign-off must not be the person who gives it.
           plainExtra: 'Stage level is usually enough. Drop to a section only where the exception is real: a Data Protection Officer who may edit Policies but nothing else in Policies and Risk.'
-          technical: Applying saves one capability map for each role you changed, keyed by stage, with a section's own rule keyed by stage and section. A section with no rule of its own inherits its stage. A map equal to the role's defaults clears the project's customisation of that role. Request approval and Grant approval are enforced on publish approvals today; Read and Edit are recorded for the access checks still to come.
+          technical: Applying saves one capability map for each role you changed, keyed by stage, with a section's own rule keyed by stage and section. A section with no rule of its own inherits its stage. A map equal to the role's defaults clears the project's customisation of that role. Request approval and Grant approval are enforced today, when a version is sent for approval and approved. Read and Edit are saved now, but nothing checks them yet — they take effect once access checks are switched on for project roles.
         review:
           title: What applying does
           plain: The roles appear on the Project roles and members page with their capability set shown against them. The people you named get the role on this project only.
           plainExtra: Standard roles already exist — nothing is duplicated.
-          technical: Applying adds and removes member rows, then saves each changed capability map, one call at a time. If a call fails, the co-pilot stops there and says what went through; nothing after it is tried. Roles outside the set, and roles you did not change, keep the people and capabilities they had.
+          technical: Applying adds and removes member rows, then saves each changed capability map, one call at a time. If a call fails, the co-pilot stops there, puts back each change made before it, and says why; nothing after it is tried. Roles outside the set, and roles you did not change, keep the people and capabilities they had.
     # Flow 3.1, Data Layer.
     dataLayer:
       applyLabel: Create the modules
@@ -737,6 +742,10 @@ console:
         existingNote: This module already exists, so its fields keep their names here — you can change their type and add new ones.
         noModules: No module is ticked yet — go back a step and pick or name one.
         gate: Every field needs a name.
+        options: Options people choose from
+        optionsPlaceholder: Type an option, then press Enter
+        optionsGate: 'Give each Select field at least one option to choose from: {fields}.'
+        nameNote: A new module also gets a Name field first, unless one of its fields already names its records (a name, title or subject). Relations show the records they point at by that field.
       review:
         brief: What it manages
         modules: Modules
@@ -1149,7 +1158,7 @@ console:
         originList:
           label: Sites
           placeholder: https://www.example.com — press Enter after each
-          hint: An origin is the scheme and the host, and the port when it is not the default — no path.
+          hint: An origin is the scheme and the host, and the port when it is not the default — no path. A bare domain such as shop.example.com is read as https://shop.example.com.
           empty: Add at least one site, or choose another option for allowed origins.
           invalid: 'Not an origin: {list}. Write each one as https://host, with no path.'
       journey:
@@ -1452,11 +1461,11 @@ console:
         landsHere: where people land
       titles:
         record: '{module} Details'
-        allOf: All {module}
+        allOf: All {module} records
         dashboard: '{name} Dashboard'
         welcome: Welcome
         summary: Summary
-        total: Total {module}
+        total: 'Total: {module}'
         chart: '{module} by {field}'
       welcome:
         intro: This is {name}.
@@ -1595,6 +1604,7 @@ console:
       titled: '“{title}”'
       untitled: No title
       invalid: "{'@'}Human would show this block as an empty panel. It still needs: {what}."
+      duplicate: This page already has a {kind} block for {module}. You can add another, but people will see the same thing twice unless the two are set up differently.
       steps:
         purpose:
           label: What it is for
@@ -1646,7 +1656,9 @@ console:
           '20': Compact (20 rows)
           '30': Standard (30 rows)
           '40': Tall (40 rows)
+          fit: Fits every field ({h} rows)
         heightHint: Rows on the grid. A block cuts off what does not fit — a {kind} block starts at {h}.
+        heightFitHint: Rows on the grid. A block cuts off what does not fit, so this {kind} block starts at {h} rows, enough for the fields it shows.
       tags:
         common: Most common
         highRisk: High-risk
@@ -1853,7 +1865,7 @@ console:
               label: Number field
               placeholder: Pick a number field
               hint: Only the module's number fields can be added up.
-          defaultLabel: Total {module}
+          defaultLabel: 'Total: {module}'
           switches:
             compare:
               label: Show a comparison
@@ -1951,8 +1963,11 @@ console:
               label: Table title
               placeholder: What the table is called
               hint: Shown above the table.
-          defaultTitle: All {module}
+          defaultTitle: All {module} records
           switches:
+            related:
+              label: Only this {page}'s {module} records
+              note: Lists just the {module} records linked to the {page} on the screen, and links a new one to it — otherwise the table lists every {module} record there is.
             create:
               label: Allow new records
               note: Shows the Add button — otherwise nobody can create one from here.
@@ -2455,14 +2470,14 @@ console:
           summary: '{brand} · no links | {brand} · 1 link | {brand} · {count} links'
         File:
           says: Documents and images sitting on the page, ready to read or download.
-          purpose: Files uploaded to the page, listed by name or shown as a gallery of previews.
+          purpose: 'Files uploaded to the page, listed by name or shown as a gallery of previews. They belong to the page, not to a record: on a record page every record shows the same files. For a file each record keeps of its own, add a File field to the module instead.'
           intents:
             document:
               label: Give people the document they came for
               note: A contract, a form, a survey.
             image:
-              label: Show an image alongside a record
-              note: A photograph, a meter reading, a scan — shown as a picture rather than a name.
+              label: Show an image on the page
+              note: A floor plan, a logo, a reference photograph — shown as a picture rather than a name, the same for everyone who opens the page.
             reference:
               label: Keep a small reference set on the page
               note: The two or three files everyone asks for.
@@ -2477,7 +2492,7 @@ console:
               noAttachment: 'The upload of “{name}” was answered without naming the file it made, so the block was not added.'
           files:
             title: The files {page} shows
-            blurb: Pick the files the block shows — as many as you like. They are uploaded to the page when the block is put on it, not before.
+            blurb: Pick the files the block shows — as many as you like. They are uploaded to the page when the block is put on it, not before, and every record the page shows will show these same files.
             drop: Drop files here, or click to pick them
             remove: Take this file off the list
             note: '{kind} · {size}'
@@ -2633,6 +2648,10 @@ console:
     status:
       active: Active
       inactive: Inactive
+      needs: Active · needs {what}
+      needsWhat:
+        model: a model
+        provider: an LLM provider
     missing:
       lead: 'Not invocable: {reasons}'
       inactive: It is inactive.
@@ -2701,7 +2720,7 @@ console:
     unlinkFailed: The app could not be unlinked from this version
     empty:
       title: This version has no custom apps yet.
-      body: 'Custom apps are single-page web apps that Claude builds with the Human MCP server: ask Claude for a dashboard or report over this project''s data, and its custom_app skill builds the app with the project''s tools, already part of this version.'
+      body: 'A custom app is a small web page, such as a dashboard or a report over this project''s data, that Claude builds for you. Connect Claude to {''@''}Human, ask it for the page you need, and it builds the app inside this version.'
       link: An app built on its own can be linked here, as long as its source reads this project's data or none.
     dialog:
       title: Link a custom app
@@ -2773,7 +2792,7 @@ console:
       delete: Delete
       open: Open
       use: Use
-      answer: Answer
+      answer: Handle conversations
       run: Run
     groups:
       app: App access
@@ -2798,7 +2817,7 @@ console:
       page: 'View the “{name}” page, in whichever of its layouts applies.'
       recordPage: 'Open records on the “{name}” record page, in whichever of its layouts applies.'
       agent: 'Talk to the “{name}” agent. It acts with the permissions of the person using it.'
-      chatbot: 'Answer “{name}”''s conversations and take over handoffs in a chatbot inbox. Visitors talk to the chatbot through its widget without signing in, so that needs no permission here.'
+      chatbot: 'Work the inbox of “{name}”: see its conversations and take over the ones handed to a person. Talking to the chatbot needs no permission here — visitors use its widget without signing in.'
       taq: 'Run the “{name}” TAQ automation from a page button.'
       workflow: 'Run the “{name}” workflow from a page button.'
       customApp: 'Open the “{name}” custom app. It reads and changes records with the permissions of the person using it, so they also need App access and View on the modules it reads.'
@@ -2874,6 +2893,9 @@ console:
       save: Save
   automations:
     new: New automation
+    appName: The TAQ automation app
+    backToProject: Back to {project}
+    appOff: '{app} is switched off on this instance, so the editor cannot be opened from here. An administrator can switch it on in Global Admin › Applications.'
     count: 'No automations | 1 automation | {count} automations'
     enabledCount: '{count} enabled'
     empty: No automations yet.
@@ -2930,6 +2952,7 @@ console:
       start: Trigger
       runsAs: Runs as
     workflows:
+      appName: The workflow app
       lead: Flows of steps drawn in the workflow editor. Each one is started by its triggers, or called from another workflow when it is a sub-workflow.
       new: New workflow
       count: 'No workflows | 1 workflow | {count} workflows'
@@ -2976,7 +2999,7 @@ console:
       paletteCount: '{count} to choose from'
       paletteNote: Parts are put on a screen in the Compose page builder — open the page there to add one.
       paletteNoteCopilot: A part marked with a sparkle opens its co-pilot for this page, which sets it up and puts it on the page. The others are added in the Compose page builder for now.
-      addWithCopilot: Set up a {kind} on {page} with the co-pilot
+      addWithCopilot: Set up the “{kind}” part on {page} with the co-pilot
       openBuilder: Open in the Compose page builder
       pageCopilot: Page co-pilot
       toScale: The screen, to scale
@@ -2993,6 +3016,26 @@ console:
         about: about {module}
         parts: 'nothing on it | 1 part | {count} parts'
         partsOn: 'nothing on it | 1 part on it | {count} parts on it'
+  # A page block kind as the palette names it.
+  blockKinds:
+    AgentChat: Agent chat
+    Automation: Automation button
+    Calendar: Calendar
+    Chart: Chart
+    ChatbotInbox: Chatbot inbox
+    Comment: Comments
+    Content: Text
+    File: Files
+    Geometry: Map
+    IFrame: Embedded web page
+    Metric: Number tile
+    Navigation: Links
+    Progress: Progress bar
+    Record: Record form
+    RecordList: Record table
+    RecordOrganizer: Board
+    RecordRevisions: Change history
+    Tabs: Tabs
   dataLayer:
     new: New module
     module: Module

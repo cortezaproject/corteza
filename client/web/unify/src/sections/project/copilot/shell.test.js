@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest'
 import {
   advance,
   clampStep,
+  firstGate,
   isEmptyValue,
   railSteps,
+  readableError,
   runSteps,
   setupNeighbours,
   whyText,
@@ -12,11 +14,50 @@ import {
 describe('co-pilot shell', () => {
   it('marks steps before the current one done, after it upcoming', () => {
     expect(railSteps(4, 3)).toEqual([
-      { n: 1, state: 'done', mark: '✓' },
-      { n: 2, state: 'done', mark: '✓' },
-      { n: 3, state: 'current', mark: '3' },
-      { n: 4, state: 'upcoming', mark: '4' },
+      { n: 1, state: 'done', mark: '✓', locked: false, blockedBy: 0 },
+      { n: 2, state: 'done', mark: '✓', locked: false, blockedBy: 0 },
+      { n: 3, state: 'current', mark: '3', locked: false, blockedBy: 0 },
+      { n: 4, state: 'upcoming', mark: '4', locked: false, blockedBy: 0 },
     ])
+  })
+
+  it('locks every step past a gated one, never the steps already reached', () => {
+    const rail = railSteps(5, 2, [false, false, true, false, false])
+    expect(rail.map(s => s.locked)).toEqual([false, false, false, true, true])
+    expect(rail.map(s => s.blockedBy)).toEqual([0, 0, 0, 3, 3])
+    expect(railSteps(5, 5, [false, true, false, false, false]).map(s => s.locked)).toEqual([
+      false,
+      false,
+      false,
+      false,
+      false,
+    ])
+    expect(railSteps(3, 1, [true, false, false]).map(s => s.blockedBy)).toEqual([0, 1, 1])
+  })
+
+  it('names the first gated step before a given one', () => {
+    expect(firstGate([false, true, true], 3)).toBe(2)
+    expect(firstGate([false, false, true], 3)).toBe(0)
+    expect(firstGate([], 4)).toBe(0)
+  })
+
+  it('reads a refusal as words, never a database error', () => {
+    expect(readableError(new Error('Role is not assignable'))).toBe('Role is not assignable')
+    expect(
+      readableError({
+        message:
+          'pq: duplicate key value violates unique constraint "project_members_uniqueProjectUser"',
+      }),
+    ).toBe('')
+    expect(readableError({ message: 'ERROR: x (SQLSTATE 23505)' })).toBe('')
+    expect(
+      readableError({
+        message: 'Request failed with status code 400',
+        response: { data: { error: { message: 'Refused by the drive suite' } } },
+      }),
+    ).toBe('Refused by the drive suite')
+    expect(readableError({ message: 'Request failed with status code 502' })).toBe('')
+    expect(readableError(null)).toBe('')
   })
 
   it('keeps the step inside the flow', () => {
@@ -82,5 +123,51 @@ describe('co-pilot shell', () => {
     expect(done).toEqual(['a'])
 
     expect(await runSteps([step('x')])).toMatchObject({ ok: true })
+  })
+
+  it('undoes what went through, newest first, when a later step fails', async () => {
+    const log = []
+    const step = (label, { fail = false, undo = true } = {}) => ({
+      label,
+      run: async () => {
+        if (fail) throw new Error(label)
+        log.push(`run ${label}`)
+        return `${label}!`
+      },
+      ...(undo ? { undo: async value => log.push(`undo ${label} ${value}`) } : {}),
+    })
+    const result = await runSteps([step('a'), step('b'), step('c', { fail: true })])
+    expect(log).toEqual(['run a', 'run b', 'undo b b!', 'undo a a!'])
+    expect(result).toMatchObject({ ok: false, applied: [] })
+    expect(result.rolledBack.map(s => s.label)).toEqual(['b', 'a'])
+
+    log.length = 0
+    const partial = await runSteps([
+      step('a', { undo: false }),
+      step('b'),
+      step('c', { fail: true }),
+    ])
+    expect(partial.applied.map(s => s.label)).toEqual(['a'])
+    expect(partial.rolledBack.map(s => s.label)).toEqual(['b'])
+  })
+
+  it('keeps a step that could not be undone among those that went through', async () => {
+    const result = await runSteps([
+      {
+        label: 'a',
+        run: async () => 1,
+        undo: async () => {
+          throw new Error('no')
+        },
+      },
+      {
+        label: 'b',
+        run: async () => {
+          throw new Error('b')
+        },
+      },
+    ])
+    expect(result.applied.map(s => s.label)).toEqual(['a'])
+    expect(result.rolledBack).toEqual([])
   })
 })

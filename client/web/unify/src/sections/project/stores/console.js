@@ -88,6 +88,7 @@ export const useConsoleStore = defineStore('project-console', () => {
   const privacyByRoot = ref({})
   const users = ref([])
   const manageCountsByRoot = ref({})
+  const lastActionByRoot = ref({})
   const scope = ref('mine')
   const loaded = ref(false)
 
@@ -365,7 +366,24 @@ export const useConsoleStore = defineStore('project-console', () => {
       .sort((a, b) => new Date(b.updatedAt || b.createdAt) - new Date(a.updatedAt || a.createdAt))
     await Promise.all([...new Set(heads.value.map(rootOf))].map(loadMembers))
     loaded.value = true
+    loadLastActions()
   }
+
+  // When the last action was recorded on each chain, read in the background;
+  // a chain whose action log cannot be read goes by its own row.
+  function loadLastActions() {
+    for (const root of new Set(heads.value.map(rootOf))) {
+      Promise.resolve()
+        .then(() => $SystemAPI.actionlogList({ resourceProjectID: root, limit: 1 }))
+        .then(({ set = [] } = {}) => {
+          const at = set?.[0]?.timestamp
+          if (at) lastActionByRoot.value = { ...lastActionByRoot.value, [root]: at }
+        })
+        .catch(() => {})
+    }
+  }
+
+  const lastActionOf = project => lastActionByRoot.value[rootOf(project)] || ''
 
   // One project row for the shell, with its chain's revisions and members.
   async function fetchProject(id) {
@@ -430,6 +448,7 @@ export const useConsoleStore = defineStore('project-console', () => {
 
   return {
     heads,
+    lastActionOf,
     users,
     scope,
     loaded,

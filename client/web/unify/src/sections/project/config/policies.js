@@ -143,3 +143,15 @@ export const policyPayload = p => ({
   fileSize: p.fileSize,
   ...(p.updatedAt ? { updatedAt: p.updatedAt } : {}),
 })
+
+// `text` on one line, cut at the last whole word within `max` characters
+// with an ellipsis; a first word longer than `max` is cut where it reaches it.
+export const wordExcerpt = (text, max) => {
+  const flat = String(text || '')
+    .replace(/\s+/g, ' ')
+    .trim()
+  if (flat.length <= max) return flat
+  const cut = flat.slice(0, max + 1)
+  const end = cut.lastIndexOf(' ')
+  return `${(end > 0 ? cut.slice(0, end) : flat.slice(0, max)).replace(/[\s,;:.]+$/, '')}…`
+}

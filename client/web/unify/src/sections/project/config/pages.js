@@ -137,17 +137,20 @@ export const primaryLayout = (layouts, pageID) => {
   )
 }
 
-// The blocks a layout places, each with the page block's kind and title and
-// the layout's position; layout entries naming no block of the page are
-// left out.
+// What a block is called: its title, else the label of its first metric.
+export const blockLabel = b => String(b?.title || b?.options?.metrics?.[0]?.label || '')
+
+// The blocks a layout places, each with the page block's kind and name and
+// the layout's position; layout entries naming no block of the page, and
+// blocks drawn only inside a Tabs block, are left out.
 export const placedBlocks = (page, layout) => {
   const blocks = new Map((page?.blocks || []).map(b => [String(b.blockID), b]))
   return (layout?.blocks || [])
     .map(lb => {
       const b = blocks.get(String(lb.blockID))
-      if (!b) return null
+      if (!b || b.meta?.hidden) return null
       const [x, y, w, h] = (lb.xywh || []).map(n => Number(n) || 0)
-      return { blockID: String(lb.blockID), kind: b.kind, title: b.title || '', x, y, w, h }
+      return { blockID: String(lb.blockID), kind: b.kind, title: blockLabel(b), x, y, w, h }
     })
     .filter(Boolean)
 }

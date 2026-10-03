@@ -64,6 +64,14 @@ export const agentFacts = (agent, providers = []) => {
   }
 }
 
+// The one state a card shows: `inactive`, `active`, or `needs` when it is
+// active but cannot be invoked, with `needs` naming what it lacks first.
+export const agentState = facts => {
+  if (!facts.active) return { key: 'inactive', needs: '' }
+  if (facts.invocable) return { key: 'active', needs: '' }
+  return { key: 'needs', needs: facts.missing.find(m => m !== 'inactive') || '' }
+}
+
 // Agents in creation order; IDs grow with creation.
 export const sortAgents = agents =>
   [...agents].sort((a, b) => {

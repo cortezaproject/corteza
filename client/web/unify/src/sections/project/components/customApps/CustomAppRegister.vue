@@ -31,7 +31,7 @@
     </CEmptyState>
 
     <CEmptyState v-else-if="!apps.length" data-test-id="ca-empty">
-      <div class="flex flex-col items-center gap-3 max-w-xl">
+      <div class="flex flex-col items-center gap-3 max-w-xl mx-auto">
         <span class="font-semibold text-color">{{ $t(`${BASE}.empty.title`) }}</span>
         <span class="whitespace-normal break-words">{{ $t(`${BASE}.empty.body`) }}</span>
         <span v-if="editable" class="whitespace-normal break-words">

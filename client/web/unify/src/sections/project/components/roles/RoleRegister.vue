@@ -39,7 +39,7 @@
 
       <CCardGrid data-test-id="roles-card">
         <CCard
-          v-for="r in roles"
+          v-for="r in shownRoles"
           :key="r.role"
           :title="roleName(r.role)"
           icon="pi pi-id-card"
@@ -100,6 +100,18 @@
               >
                 <HolderPill v-for="id in r.userIDs" :key="id" :name="userName(id)" />
               </div>
+              <p
+                v-else-if="isRequiredRole(r.role)"
+                class="flex items-center gap-1.5 font-semibold"
+                :class="WARN"
+                :data-test-id="`role-nobody-required-${r.role}`"
+              >
+                <i class="pi pi-exclamation-triangle text-xs" />
+                {{ $t('project.console.roles.nobodyRequired') }}
+              </p>
+              <p v-else-if="!r.implicit" :data-test-id="`role-unused-${r.role}`">
+                {{ $t('project.console.roles.optionalUnused') }}
+              </p>
               <p v-else>{{ $t('project.console.roles.nobody') }}</p>
               <p
                 v-if="r.implicit"
@@ -118,7 +130,7 @@
 </template>
 
 <script setup>
-import { components } from '@planetcrust/human-vue'
+import { components, hue } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoleText } from '../../composables/useRoleText'
@@ -130,10 +142,14 @@ import HolderPill from './HolderPill.vue'
 import RoleChip from './RoleChip.vue'
 import CopilotBanner from '../../copilot/CopilotBanner.vue'
 import CopilotLauncher from '../../copilot/CopilotLauncher.vue'
+import { isRequiredRole, roleSet } from '../../copilot/flows/roles'
+import { useCopilotStore } from '../../stores/copilot'
 
 // Setup › Project roles and members: the six roles a person can hold on the
 // project chain, one read-only card each with what it may do per stage and
-// who holds it. Holders and capabilities change through the co-pilot.
+// who holds it, a required role nobody holds marked. An optional role nobody
+// holds and the co-pilot's draft leaves out of the set is not shown. Holders
+// and capabilities change through the co-pilot.
 const props = defineProps({
   project: { type: Object, required: true },
   editable: { type: Boolean, default: false },
@@ -153,7 +169,20 @@ const { roleName, stageName, capName, chipFor, chipText, chipTooltip } = useRole
 const loading = ref(true)
 const failed = ref(false)
 
+const WARN = hue('amber').text
+
+const copilot = useCopilotStore()
+
 const roles = computed(() => store.rolesFor(props.project))
+
+const shownRoles = computed(() => {
+  const draft = copilot.draftFor(store.rootOf(props.project), FLOW)
+  if (!draft) return roles.value
+  const set = roleSet(draft)
+  return roles.value.filter(
+    r => r.implicit || r.userIDs.length || isRequiredRole(r.role) || set.includes(r.role),
+  )
+})
 
 const countsLabel = computed(() => {
   const members = holderCount(roles.value)

@@ -271,6 +271,24 @@ describe('flow 6.2 — setting each one up', () => {
     expect(resolve(draft).added).toHaveLength(1)
   })
 
+  it('names an untitled metric by its label', async () => {
+    const read = async () => ({
+      page: {
+        ...listPage,
+        blocks: [
+          ...listPage.blocks,
+          block('11', 'Metric', '', { metrics: [{ label: 'Open leave' }] }),
+        ],
+      },
+      layouts: [layout('201', [['11', [0, 0, 12, 20]]])],
+    })
+    const draft = await withAdded(draftOn('201'), back('Metric', { blockID: '11' }), read)
+    expect(draft.added[0].titles).toEqual(['Open leave'])
+    expect(build(4, draft).props.rows.find(r => r.key === 'added').value).toBe(
+      'Metric — “Open leave”',
+    )
+  })
+
   it('remembers every part of a kind added as several blocks', async () => {
     const draft = await withAdded(
       draftOn('201'),

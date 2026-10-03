@@ -4,14 +4,18 @@ import {
   FIELD_KINDS,
   fieldNameFor,
   guessKind,
+  isNameLike,
   kindIcon,
   kindLabelKey,
   moduleHandleFor,
   moduleSnapshot,
+  nameFieldOf,
+  selectValues,
   sortModules,
   targetModuleID,
   userFields,
   withKind,
+  withSelectValues,
 } from '../../config/dataLayer'
 
 // Flow 3.1, Data Layer: a brief of what the system manages, the modules it
@@ -24,7 +28,8 @@ const BASE = 'project.console.copilot.dataLayer'
 // The draft's modules: an existing one is keyed by its moduleID, a new one
 // by `new-N` until it is created. Each row is a field: an existing field
 // carries its record key in `fieldName`, a new one has none yet. A row's
-// `target` is the key of the module a relation points at.
+// `target` is the key of the module a relation points at, its `options` the
+// values a choice field offers.
 
 const folded = text =>
   String(text || '')
@@ -35,14 +40,23 @@ const sameText = (a, b) => folded(a) === folded(b)
 
 const isNew = entry => !entry.moduleID
 
+const optionsOf = field => (field.kind === 'Select' ? selectValues(field) : [])
+
 const baseRow = field => ({
   key: `f:${field.name}`,
   label: field.label || field.name,
   kind: field.kind,
   multi: !!field.isMulti,
   target: targetModuleID(field),
+  options: optionsOf(field),
   fieldName: field.name,
 })
+
+const sameList = (a = [], b = []) => a.length === b.length && a.every((v, i) => v === b[i])
+
+// Choice values as typed: trimmed, blanks and repeats left out.
+const cleanOptions = list =>
+  (list || []).map(v => String(v || '').trim()).filter((v, i, all) => v && all.indexOf(v) === i)
 
 const upsert = (list, module) => {
   const at = list.findIndex(m => m.moduleID === module.moduleID)
@@ -52,7 +66,10 @@ const upsert = (list, module) => {
 
 // Whether a field's row carries no edit.
 const unedited = (r, f) =>
-  r.kind === f.kind && !!r.multi === !!f.isMulti && r.target === targetModuleID(f)
+  r.kind === f.kind &&
+  !!r.multi === !!f.isMulti &&
+  r.target === targetModuleID(f) &&
+  sameList(r.options, optionsOf(f))
 
 // `entry` as an existing entry of `module`: the module's fields as rows, each
 // keeping the edits `entry` made to it; a new row whose label matches a field
@@ -186,19 +203,38 @@ const pendingResolver = draft => key => {
 const liveModule = (draft, entry) =>
   (draft.live || []).find(m => m.moduleID === entry.moduleID) || null
 
-const makeField = ({ name, label, kind, multi, moduleID }) =>
-  compose.ModuleFieldMaker({
+// A new field; a relation shows the records it points at by `labelField`,
+// a choice field offers `options`.
+const makeField = ({ name, label, kind, multi, moduleID, labelField, options }) => {
+  const f = compose.ModuleFieldMaker({
     kind,
     label,
     name,
     isMulti: allowsMulti(kind) && !!multi,
-    ...(kind === 'Record' && moduleID ? { options: { moduleID } } : {}),
+    ...(kind === 'Record' && (moduleID || labelField)
+      ? { options: { ...(moduleID ? { moduleID } : {}), ...(labelField ? { labelField } : {}) } }
+      : {}),
   })
+  if (kind === 'Select') f.options.options = withSelectValues(f, options || [])
+  return f
+}
+
+// The field a module of the draft is known by: an existing module's own, a
+// new one's from `planned`, a created one's from `made`.
+const nameFieldResolver =
+  (draft, made = {}, planned = {}) =>
+  moduleID => {
+    const created = Object.values(made).find(m => m?.moduleID === moduleID)
+    const live = (draft.live || []).find(m => m.moduleID === moduleID)
+    if (created || live) return nameFieldOf(created || live)
+    return planned[moduleID] || ''
+  }
 
 // `module` with an existing entry's field edits folded in: a field's new
-// kind, Multiple and relation target, and each new field appended. Existing
-// fields are never removed. Null when nothing changes.
-export const foldInto = (module, entry, resolve) => {
+// kind, Multiple, relation target (shown by `nameField(target)`) and choice
+// values, and each new field appended. Existing fields are never removed.
+// Null when nothing changes.
+export const foldInto = (module, entry, resolve, nameField = () => '') => {
   const next = module.clone()
   for (const r of entry.rows) {
     if (r.fieldName) {
@@ -212,16 +248,24 @@ export const foldInto = (module, entry, resolve) => {
       if (allowsMulti(r.kind)) f.isMulti = !!r.multi
       if (r.kind === 'Record') {
         const id = resolve(r.target)
-        if (id !== targetModuleID(f)) f.options.moduleID = id || NoID
+        if (id !== targetModuleID(f)) {
+          f.options.moduleID = id || NoID
+          f.options.labelField = (id && nameField(id)) || ''
+        }
       }
+      if (r.kind === 'Select' && !sameList(r.options, selectValues(f)))
+        f.options.options = withSelectValues(f, r.options || [])
     } else if (r.label.trim()) {
+      const moduleID = resolve(r.target)
       next.fields.push(
         makeField({
           name: fieldNameFor(r.label.trim(), next),
           label: r.label.trim(),
           kind: r.kind,
           multi: r.multi,
-          moduleID: resolve(r.target),
+          moduleID,
+          labelField: moduleID ? nameField(moduleID) : '',
+          options: r.options,
         }),
       )
     }
@@ -239,7 +283,8 @@ export const hasEdits = (module, entry, resolve) =>
     return (
       f.kind !== r.kind ||
       (allowsMulti(r.kind) && !!f.isMulti !== !!r.multi) ||
-      (r.kind === 'Record' && resolve(r.target) !== targetModuleID(f))
+      (r.kind === 'Record' && resolve(r.target) !== targetModuleID(f)) ||
+      (r.kind === 'Select' && !sameList(r.options, selectValues(f)))
     )
   })
 
@@ -251,30 +296,60 @@ export const touchedModules = draft =>
     return !!m && hasEdits(m, e, pendingResolver(draft))
   })
 
+// The rows a new module is created with: its named rows, after a text field
+// labelled `firstField` unless one of them already names its records.
+const namedRows = (entry, firstField) => {
+  const rows = entry.rows.filter(r => r.label.trim())
+  const named = rows.some(r => r.kind === 'String' && isNameLike(r.label))
+  return named ? rows : [{ label: firstField, kind: 'String', options: [] }, ...rows]
+}
+
+// How many fields a module will have once applied.
+const fieldCount = (e, firstField = 'Name') =>
+  isNew(e) ? namedRows(e, firstField).length : e.rows.length
+
 // The create requests of the new modules, in order, each with its relations
-// to other new modules left for a second pass. A module without fields gets
-// one text field labelled `firstField`.
+// to other new modules left for a second pass. A module gets a text field
+// labelled `firstField` first unless one of its fields names its records,
+// and each relation shows its target's records by the field they are known
+// by.
 export const createPlan = (draft, { namespaceID, firstField }) => {
   const taken = [...(draft.live || [])]
   const resolve = resolver(draft)
-  return newModules(draft).map(entry => {
+  const plans = newModules(draft).map(entry => {
     const payload = new compose.Module({
       namespaceID,
       name: entry.name,
       handle: moduleHandleFor(entry.name, taken),
     })
     taken.push(payload)
-    const rows = entry.rows.filter(r => r.label.trim())
+    const rows = namedRows(entry, firstField).map(r => ({
+      ...r,
+      name: fieldNameFor(r.label.trim(), payload),
+    }))
+    for (const r of rows)
+      payload.fields.push(makeField({ name: r.name, label: r.label.trim(), kind: r.kind }))
+    return { entry, payload, rows }
+  })
+  const nameOfKey = Object.fromEntries(plans.map(p => [p.entry.key, nameFieldOf(p.payload)]))
+  const nameOfLive = nameFieldResolver(draft)
+  return plans.map(({ entry, payload, rows }) => {
     const links = []
-    for (const r of rows.length ? rows : [{ label: firstField, kind: 'String' }]) {
-      const name = fieldNameFor(r.label.trim(), payload)
+    payload.fields = rows.map(r => {
       const moduleID = r.kind === 'Record' ? resolve(r.target) : ''
-      payload.fields.push(
-        makeField({ name, label: r.label.trim(), kind: r.kind, multi: r.multi, moduleID }),
-      )
       const target = r.kind === 'Record' && r.target ? entryByKey(draft, r.target) : null
-      if (target && isNew(target) && target.on) links.push({ fieldName: name, target: r.target })
-    }
+      const pending = target && isNew(target) && target.on
+      if (pending) links.push({ fieldName: r.name, target: r.target })
+      return makeField({
+        name: r.name,
+        label: r.label.trim(),
+        kind: r.kind,
+        multi: r.multi,
+        moduleID,
+        labelField: pending ? nameOfKey[r.target] : moduleID ? nameOfLive(moduleID) : '',
+        options: r.options,
+      })
+    })
     return { key: entry.key, name: entry.name, payload, links }
   })
 }
@@ -360,14 +435,15 @@ export const addRow = (draft, key, label) => {
     kind: guessKind(text),
     multi: false,
     target: '',
+    options: [],
     fieldName: '',
   }
   return { seq, ...withEntry(draft, key, e => ({ rows: [...e.rows, row] })) }
 }
 
 // One change to row `i` of module `key`. An existing field keeps its name; a
-// kind that cannot hold several values drops Multiple, and only a relation
-// keeps a target.
+// kind that cannot hold several values drops Multiple, only a relation keeps
+// a target and only a choice field its options.
 export const editRow = (draft, key, i, change) =>
   withEntry(draft, key, e => ({
     rows: e.rows.map((r, j) => {
@@ -376,6 +452,7 @@ export const editRow = (draft, key, i, change) =>
       if (r.fieldName) next.label = r.label
       if (!allowsMulti(next.kind)) next.multi = false
       if (next.kind !== 'Record') next.target = ''
+      next.options = next.kind === 'Select' ? cleanOptions(next.options) : []
       return next
     }),
   }))
@@ -429,6 +506,7 @@ const fieldRows = (t, draft, entry) => {
     kind: r.kind,
     target: targets.some(o => o.value === r.target) ? r.target : '',
     targets: r.kind === 'Record' ? targets : [],
+    options: r.kind === 'Select' ? r.options || [] : [],
     multi: !!r.multi,
     multiAllowed: allowsMulti(r.kind),
     removable: !r.fieldName,
@@ -436,12 +514,12 @@ const fieldRows = (t, draft, entry) => {
 }
 
 const fieldsNote = (t, entry) =>
-  [entry && !isNew(entry) ? t(`${BASE}.fields.existingNote`) : '', t(`${BASE}.fields.note`)]
+  [
+    entry && !isNew(entry) ? t(`${BASE}.fields.existingNote`) : t(`${BASE}.fields.nameNote`),
+    t(`${BASE}.fields.note`),
+  ]
     .filter(Boolean)
     .join(' ')
-
-// Fields a module will have: a new one without any gets its first field.
-const fieldCount = e => (isNew(e) && !e.rows.length ? 1 : e.rows.length)
 
 const reviewRows = (t, draft) => {
   const none = t(`${BASE}.review.none`)
@@ -484,6 +562,18 @@ const reviewRows = (t, draft) => {
 
 // A field row that would be saved without a name.
 const blankRow = draft => pickedModules(draft).some(e => e.rows.some(r => !r.label.trim()))
+
+// The choice fields that offer no option yet, by label.
+const choicesWithoutOptions = draft =>
+  pickedModules(draft).flatMap(e =>
+    e.rows.filter(r => r.kind === 'Select' && !(r.options || []).length).map(r => r.label.trim()),
+  )
+
+const fieldsGate = (t, draft) => {
+  if (blankRow(draft)) return t(`${BASE}.fields.gate`)
+  const bare = choicesWithoutOptions(draft)
+  return bare.length ? t(`${BASE}.fields.optionsGate`, { fields: bare.join(', ') }) : ''
+}
 
 // One step as the shell renders it. `ctx` carries the draft, `set` to
 // change it and `t`.
@@ -532,11 +622,12 @@ export const buildStep = (n, { draft, set, t }) => {
     const picked = pickedModules(draft)
     const idx = currentIndex(draft)
     const entry = currentModule(draft)
+    const gateNote = fieldsGate(t, draft)
     return {
       ...base,
       kind: 'rows',
-      gate: blankRow(draft),
-      gateNote: t(`${BASE}.fields.gate`),
+      gate: !!gateNote,
+      gateNote,
       props: {
         pager: entry
           ? {
@@ -563,6 +654,8 @@ export const buildStep = (n, { draft, set, t }) => {
           noTarget: t(`${BASE}.fields.noTarget`),
           multi: t(`${BASE}.fields.multi`),
           remove: t(`${BASE}.fields.remove`),
+          options: t(`${BASE}.fields.options`),
+          optionsPlaceholder: t(`${BASE}.fields.optionsPlaceholder`),
         },
       },
       on: entry
@@ -573,6 +666,7 @@ export const buildStep = (n, { draft, set, t }) => {
             kind: (i, kind) => set(editRow(draft, entry.key, i, { kind })),
             target: (i, target) => set(editRow(draft, entry.key, i, { target: target || '' })),
             multi: (i, multi) => set(editRow(draft, entry.key, i, { multi: !!multi })),
+            options: (i, options) => set(editRow(draft, entry.key, i, { options })),
             remove: i => set(removeRow(draft, entry.key, i)),
             add: label => set(addRow(draft, entry.key, label)),
           }
@@ -639,6 +733,7 @@ export const applySteps = (draft, { project, composeAPI, t }) => {
       },
     }))
 
+  const nameField = nameFieldResolver(draft, made)
   const updateSteps = touchedModules(draft).map(e => ({
     type: 'update',
     key: e.key,
@@ -647,7 +742,7 @@ export const applySteps = (draft, { project, composeAPI, t }) => {
       const fresh = new compose.Module(
         await composeAPI.moduleRead({ namespaceID, moduleID: e.moduleID }),
       )
-      const next = foldInto(fresh, e, resolve)
+      const next = foldInto(fresh, e, resolve, nameField)
       return next ? new compose.Module(await composeAPI.moduleUpdate(next)) : fresh
     },
   }))

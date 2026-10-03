@@ -12,9 +12,17 @@
       </span>
       <span
         class="flex-1 min-w-0 text-sm"
-        :class="isEmptyValue(r.value, empties) ? 'text-muted-color' : 'text-color'"
+        :class="
+          r.warn
+            ? ['font-medium', WARN]
+            : isEmptyValue(r.value, empties)
+              ? 'text-muted-color'
+              : 'text-color'
+        "
+        :data-warn="r.warn || undefined"
         data-test-id="copilot-review-value"
       >
+        <i v-if="r.warn" class="pi pi-exclamation-triangle text-xs mr-1" />
         {{ r.value }}
       </span>
       <button
@@ -35,7 +43,7 @@ import { hue } from '@planetcrust/human-vue'
 import { isEmptyValue } from '../shell'
 
 // Step kind `review`: one striped row per decision, each with an Edit that
-// goes back to the step it was made on.
+// goes back to the step it was made on; a row marked `warn` stands out.
 defineProps({
   rows: { type: Array, required: true },
   empties: { type: Array, default: () => [] },
@@ -44,4 +52,5 @@ defineProps({
 defineEmits(['edit'])
 
 const EDIT = hue('blue').text
+const WARN = hue('amber').text
 </script>

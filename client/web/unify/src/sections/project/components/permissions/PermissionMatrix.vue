@@ -79,13 +79,15 @@
             <div
               v-for="r in roles"
               :key="r.roleID"
-              class="flex items-center gap-2 px-2.5 py-2.5 border-l border-surface min-w-0"
+              class="flex flex-col items-start gap-1 px-2.5 py-2.5 border-l border-surface min-w-0"
               :data-test-id="`perm-role-${r.roleID}`"
             >
               <span class="w-5 h-5 rounded-md grid place-items-center shrink-0" :class="ROLE_TILE">
                 <i class="pi pi-id-card text-xs" />
               </span>
-              <span class="min-w-0 text-sm font-bold text-color whitespace-normal break-words">
+              <span
+                class="w-full min-w-0 text-sm font-bold text-color whitespace-normal break-words"
+              >
                 {{ r.name }}
               </span>
             </div>
@@ -276,7 +278,7 @@ const roles = computed(() => store.endUserRolesFor(props.project))
 const namespaceID = computed(() => String(props.project?.config?.namespaceID || ''))
 
 const gridStyle = computed(() => ({
-  gridTemplateColumns: `minmax(18rem, 1fr) repeat(${roles.value.length}, 7rem)`,
+  gridTemplateColumns: `minmax(18rem, 1fr) repeat(${roles.value.length}, 8rem)`,
 }))
 
 const verbOptions = computed(() =>

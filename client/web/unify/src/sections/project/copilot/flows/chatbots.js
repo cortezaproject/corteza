@@ -156,9 +156,13 @@ export const paletteColors = (palette, ink) => {
 // --- origins ---------------------------------------------------------------------
 
 // A typed site as the origin the widget is checked against — scheme, host and
-// a non-default port — or null when it is not one.
+// a non-default port — or null when it is not one. A bare domain (one with a
+// dot and no scheme) is read as https.
 export const parseOrigin = text => {
-  const raw = String(text || '').trim()
+  const typed = String(text || '').trim()
+  const bare =
+    !/^[a-z][a-z0-9+.-]*:\/\//i.test(typed) && /^[^/:\s]+\.[^/:\s]+(:\d+)?\/?$/.test(typed)
+  const raw = bare ? `https://${typed}` : typed
   if (!/^https?:\/\//i.test(raw)) return null
   let url
   try {

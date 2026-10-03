@@ -72,7 +72,7 @@
             </div>
           </div>
           <div class="text-xs text-muted-color text-right">
-            {{ $t('project.console.landing.showing', { count: projects.length }) }}
+            {{ $t('project.console.landing.showing', { count: projects.length }, projects.length) }}
           </div>
         </div>
 
@@ -94,6 +94,7 @@
             :key="p.projectID"
             :project="p"
             :members="store.membersFor(p)"
+            :last-action="store.lastActionOf(p)"
             @open="openProject"
             @edit="openEdit"
           />

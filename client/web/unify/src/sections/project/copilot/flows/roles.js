@@ -263,13 +263,19 @@ const reviewRows = (t, words, draft) => {
       step: 2,
     },
     ...set
-      .filter(r => holdersOf(draft, r).length)
-      .map(r => ({
-        key: `holders-${r}`,
-        label: words.roleName(r),
-        value: holdersOf(draft, r).map(words.userName).join(', '),
-        step: 3,
-      })),
+      .filter(r => holdersOf(draft, r).length || isRequiredRole(r))
+      .map(r => {
+        const nobody = !holdersOf(draft, r).length
+        return {
+          key: `holders-${r}`,
+          label: words.roleName(r),
+          value: nobody
+            ? t(`${BASE}.review.nobodyRequired`)
+            : holdersOf(draft, r).map(words.userName).join(', '),
+          step: 3,
+          warn: nobody,
+        }
+      }),
     ...set.map(r => ({
       key: `may-${r}`,
       label: t(`${BASE}.review.may`, { role: words.roleName(r) }),
@@ -398,7 +404,10 @@ export default {
     return rebaseDraft(draft, consoleStore.rolesFor(project))
   },
 
-  // Apply steps for the shell to run in order.
+  // Apply steps for the shell to run in order, each with the step that puts
+  // back what it changed: a holder added is removed again, a holder removed
+  // added again, and a capability map restored to what was live (a reset
+  // when that was the role's defaults).
   applySteps(draft, { project, consoleStore, t, words }) {
     const run = {
       add: op => consoleStore.addMember(project, op.userID, op.role),
@@ -406,9 +415,22 @@ export default {
       update: op => consoleStore.updateRole(project, op.role, op.capabilities),
       reset: op => consoleStore.resetRole(project, op.role),
     }
+    const restore = op => {
+      const live = draft.live?.matrices?.[op.role] || {}
+      return sameCapabilities(live, draft.defaults?.[op.role])
+        ? run.reset(op)
+        : run.update({ ...op, capabilities: live })
+    }
+    const undo = {
+      add: op => run.remove(op),
+      remove: op => run.add(op),
+      update: restore,
+      reset: restore,
+    }
     return applyPlan(draft).map(op => ({
       label: stepLabel(t, words, op),
       run: () => run[op.type](op),
+      undo: () => undo[op.type](op),
     }))
   },
 }

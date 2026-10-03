@@ -7,6 +7,10 @@ const K = 'project.console.copilot.blocks.kinds.Record'
 
 export const FIELD_MODES = ['all', 'subset']
 
+// Grid rows a form of `n` fields takes, its title bar included, kept between
+// a compact block and a screenful.
+export const fitHeight = n => Math.min(Math.max(6 + 9 * n, 20), 90)
+
 // The picked fields that are still fields of the module, in the module's order.
 const picked = r => {
   const chosen = Array.isArray(r.a.fields) ? r.a.fields : []
@@ -30,6 +34,8 @@ export default {
   switches: [{ key: 'inline', on: true }],
   deps: ['pageModule'],
   defaults: r => ({ title: r.pageModule?.name || '', mode: 'all', fields: [] }),
+  height: r =>
+    r.pageModule ? fitHeight(subset(r) ? picked(r).length : fieldChoices(r.pageModule).length) : 0,
   fields: r => [
     textField(r, 'title'),
     choiceField(r, 'mode', FIELD_MODES),

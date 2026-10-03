@@ -34,26 +34,38 @@
     </div>
 
     <div class="flex items-center gap-3 pt-3 mt-auto border-t border-surface text-xs">
-      <div v-if="members.length" class="flex -space-x-1.5">
+      <div
+        v-if="avatars.shown.length"
+        class="flex shrink-0 -space-x-1.5"
+        data-test-id="project-card-avatars"
+      >
         <Avatar
-          v-for="m in members.slice(0, 3)"
+          v-for="m in avatars.shown"
           :key="m.id"
           v-tooltip.bottom="holderLine(m)"
-          :label="initials(m.name)"
+          :label="m.initials"
           shape="circle"
           size="small"
           class="border-2 border-surface"
         />
+        <Avatar
+          v-if="avatars.more"
+          v-tooltip.bottom="moreLine"
+          :label="`+${avatars.more}`"
+          shape="circle"
+          size="small"
+          class="border-2 border-surface"
+          data-test-id="project-card-more"
+        />
       </div>
-      <span class="flex-1 min-w-0 text-muted-color whitespace-normal break-words">
+      <span class="shrink-0 text-muted-color whitespace-nowrap">
         {{ $t('project.console.card.members') }}
       </span>
-      <span class="text-muted-color whitespace-nowrap">
-        {{
-          $t('project.console.card.updated', {
-            when: relativeTime(project.updatedAt || project.createdAt, locale),
-          })
-        }}
+      <span
+        class="flex-1 min-w-0 text-right text-muted-color whitespace-normal"
+        data-test-id="project-card-updated"
+      >
+        {{ $t('project.console.card.updated', { when: relativeTime(changedAt, locale) }) }}
       </span>
     </div>
   </div>
@@ -63,16 +75,19 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoleText } from '../composables/useRoleText'
-import { projectIcon, projectTile } from '../config/projects'
+import { avatarStack, lastChangeOf, projectIcon, projectTile } from '../config/projects'
 import { versionLabel } from '../stores/console'
 import { relativeTime } from '../utils/time'
 import StatusPill from './StatusPill.vue'
 
 // One project chain on the landing grid: its head's name, version and status
-// (a live head names its version), the people on it and when it last changed.
+// (a live head names its version), the people on it (three, then a count)
+// and when it last changed: the latest of its row and `lastAction`, the last
+// action recorded on it.
 const props = defineProps({
   project: { type: Object, required: true },
   members: { type: Array, default: () => [] },
+  lastAction: { type: String, default: '' },
 })
 
 defineEmits(['open', 'edit'])
@@ -106,11 +121,11 @@ const { roleName } = useRoleText()
 const holderLine = m =>
   m.roles?.length ? `${m.name} · ${m.roles.map(roleName).join(', ')}` : m.name
 
-const initials = name =>
-  String(name || '')
-    .split(/\s+/)
-    .map(p => p[0])
-    .join('')
-    .slice(0, 2)
-    .toUpperCase()
+const avatars = computed(() => avatarStack(props.members))
+
+const moreLine = computed(() =>
+  props.members.slice(avatars.value.shown.length).map(holderLine).join('\n'),
+)
+
+const changedAt = computed(() => lastChangeOf(props.project, props.lastAction))
 </script>

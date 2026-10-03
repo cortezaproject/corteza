@@ -81,11 +81,18 @@
             :key="s.n"
             type="button"
             class="flex items-start gap-2.5 p-2.5 rounded-lg text-left transition-colors"
-            :class="s.state === 'current' ? 'bg-surface shadow-sm' : 'hover:bg-surface'"
+            :class="
+              s.state === 'current'
+                ? 'bg-surface shadow-sm'
+                : s.locked
+                  ? 'cursor-not-allowed opacity-60'
+                  : 'hover:bg-surface'
+            "
             :aria-current="s.state === 'current' ? 'step' : undefined"
+            :aria-disabled="s.locked || undefined"
             :data-test-id="`copilot-step-${s.n}`"
             :data-state="s.state"
-            @click="copilot.goStep(s.n)"
+            @click="goRail(s)"
           >
             <span
               class="w-6 h-6 rounded-full grid place-items-center shrink-0 text-xs font-bold"
@@ -196,6 +203,13 @@
           >
             {{ copilot.hint }}
           </span>
+          <span
+            v-else-if="built.gate && built.gateNote"
+            class="text-sm text-muted-color"
+            data-test-id="copilot-gate-note"
+          >
+            {{ built.gateNote }}
+          </span>
         </span>
         <span class="shrink-0 text-xs text-muted-color" data-test-id="copilot-step-count">
           {{ $t('project.console.copilot.stepCount', { n: copilot.step, total: copilot.total }) }}
@@ -262,7 +276,7 @@ import ReviewKind from './kinds/ReviewKind.vue'
 import RoleAssignKind from './kinds/RoleAssignKind.vue'
 import RowsKind from './kinds/RowsKind.vue'
 import SwitchesKind from './kinds/SwitchesKind.vue'
-import { advance, isLastStep, railSteps, whyText } from './shell'
+import { advance, firstGate, isLastStep, railSteps, readableError, whyText } from './shell'
 
 // The co-pilot: a flow's steps on a rail, the current step's content by
 // kind under an optional visual, a Why panel at Plain or Technical depth,
@@ -331,19 +345,28 @@ const words = {
   userName: id => consoleStore.userById(id)?.name || String(id),
 }
 
-const built = computed(() =>
+const buildAt = n =>
+  flow.value.build(n, { draft: copilot.draft, set: copilot.patch, t, words, launch })
+
+const built = computed(() => (flow.value && copilot.draft ? buildAt(copilot.step) : null))
+
+// Whether each step's gate is shut, by step.
+const gates = computed(() =>
   flow.value && copilot.draft
-    ? flow.value.build(copilot.step, {
-        draft: copilot.draft,
-        set: copilot.patch,
-        t,
-        words,
-        launch,
-      })
-    : null,
+    ? flow.value.steps.map((_, i) => (i + 1 === copilot.step ? built.value : buildAt(i + 1)).gate)
+    : [],
 )
 
-const rail = computed(() => railSteps(copilot.total, copilot.step))
+const rail = computed(() => railSteps(copilot.total, copilot.step, gates.value))
+
+const gateNoteOf = n => buildAt(n).gateNote || t('project.console.copilot.gate')
+
+// A rail step past a shut gate stays put and says what the gate wants.
+const goRail = ({ n }) => {
+  const s = rail.value[n - 1]
+  if (s?.locked) return copilot.setHint(gateNoteOf(s.blockedBy))
+  copilot.goStep(n)
+}
 const last = computed(() => isLastStep(copilot.step, copilot.total))
 const why = computed(() => whyText(built.value?.why, copilot.depth))
 
@@ -398,19 +421,26 @@ const apply = async () => {
   if (result?.ok) f.afterApply?.(result, ctx, draft)
   if (!result || result.ok) return
   const applied = result.applied.map(s => s.label)
+  const params = {
+    failed: result.failed.label,
+    reason: (readableError(result.error) || t('project.console.copilot.refused')).replace(
+      /[.\s]+$/,
+      '',
+    ),
+  }
   copilot.setHint(
     applied.length
-      ? t('project.console.copilot.applyPartial', {
-          applied: applied.join('; '),
-          failed: result.failed.label,
-        })
-      : t('project.console.copilot.applyNone', { failed: result.failed.label }),
+      ? t('project.console.copilot.applyPartial', { ...params, applied: applied.join('; ') })
+      : result.rolledBack?.length
+        ? t('project.console.copilot.applyUndone', params)
+        : t('project.console.copilot.applyNone', params),
   )
-  $toast?.toastErrorHandler(t('project.console.copilot.applyFailed'))(result.error)
 }
 
 const next = () => {
   if (copilot.applying) return
+  const shut = firstGate(gates.value, copilot.step)
+  if (shut) return copilot.setHint(gateNoteOf(shut))
   const move = advance({
     step: copilot.step,
     total: copilot.total,

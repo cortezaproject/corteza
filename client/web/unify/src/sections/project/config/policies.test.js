@@ -11,6 +11,7 @@ import {
   policySnapshot,
   policyVersion,
   policyVersionOptions,
+  wordExcerpt,
 } from './policies'
 
 const raw = {
@@ -149,5 +150,15 @@ describe('policyKindIcon', () => {
     expect(policyKindIcon('text')).toBe('pi pi-file')
     expect(policyKindIcon('pdf')).toBe('pi pi-file-pdf')
     expect(policyKindIcon('docx')).toBe('pi pi-file')
+  })
+})
+
+describe('policy excerpt', () => {
+  it('keeps whole words and marks a cut with an ellipsis', () => {
+    expect(wordExcerpt('Short and sweet.', 180)).toBe('Short and sweet.')
+    expect(wordExcerpt('  One\n two   three ', 180)).toBe('One two three')
+    expect(wordExcerpt('Annual leave is approved by the line manager', 20)).toBe('Annual leave is…')
+    expect(wordExcerpt('Supercalifragilistic word', 10)).toBe('Supercalif…')
+    expect(wordExcerpt('', 10)).toBe('')
   })
 })

@@ -574,7 +574,6 @@ const saveFramework = async f => {
     const saved = await frameworks.save(f)
     frameworkDialog.visible = false
     selectFramework(saved.handle)
-    $toast?.toastSuccess(t('project.console.record.saved'))
   } catch (err) {
     $toast?.toastErrorHandler(t('project.console.record.saveFailed'))(err)
   } finally {

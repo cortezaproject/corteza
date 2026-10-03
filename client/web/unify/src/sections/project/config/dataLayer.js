@@ -213,18 +213,44 @@ export const moduleSnapshot = module =>
   })
 
 // A field kind guessed from the name a person gives a field: dates and
-// times, numbers, yes/no flags and references to other records; Text
-// otherwise.
+// times, yes/no flags, numbers, e-mail addresses, web addresses, files and
+// references to other records; Text otherwise.
 export const guessKind = name => {
   const n = String(name || '').toLowerCase()
   if (/(\bat$|_at\b|date|dob|birth|time|when|deadline|due)/.test(n)) return 'DateTime'
+  if (/(^is[_ ]|^has[_ ]|^approved$|active|complete|confirmed|enabled|verified|flag)/.test(n))
+    return 'Bool'
+  if (/(e-?mail)/.test(n)) return 'Email'
   if (
-    /((?<!ac)count|score|amount|number|qty|quantity|total|caseload|strength|\bage\b|threshold|price|value)/.test(
+    /((?<!ac)count|score|amount|number|qty|quantity|total|caseload|strength|\bage\b|threshold|price|value|\bdays?\b)/.test(
       n,
     )
   )
     return 'Number'
-  if (/(^is[_ ]|^has[_ ]|active|complete|confirmed|enabled|verified|flag)/.test(n)) return 'Bool'
+  if (/(website|\burl\b|\blink\b|homepage)/.test(n)) return 'Url'
+  if (/(photo|image|picture|attachment|document|\bfile\b|scan\b)/.test(n)) return 'File'
   if (/([_ ]id$|^id$|[_ ]ref$)/.test(n)) return 'Record'
   return 'String'
+}
+
+// Whether a field's label says it names its record: a name, title or subject.
+export const isNameLike = label => /\b(name|title|subject)\b/i.test(String(label || ''))
+
+// The field a module's records are known by: its first text field whose
+// label names them, else its first text field; empty when it has none.
+export const nameFieldOf = module => {
+  const text = userFields(module).filter(f => f.kind === 'String')
+  return (text.find(f => isNameLike(f.label || f.name)) || text[0])?.name || ''
+}
+
+// The key a field gets when its label changes: a new field still keyed from
+// the label it was created with takes its key from the new label while the
+// module holds no records; every other field keeps its key.
+export const relabelledFieldName = (field, label, module, { hasRecords, defaultLabel }) => {
+  const auto = toIdentifier(defaultLabel)
+  if (hasRecords || !auto || !new RegExp(`^${auto}\\d*$`).test(field.name)) return field.name
+  const base = toIdentifier(label)
+  if (!base) return field.name
+  const others = { fields: userFields(module).filter(f => f !== field) }
+  return fieldNameFor(label, others)
 }

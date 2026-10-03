@@ -164,7 +164,28 @@ describe('CopilotModal — flow 1.1', () => {
     await click('copilot-apply')
     expect(w.find(tid('copilot')).exists()).toBe(true)
     expect(w.find(tid('copilot-hint')).text()).toContain('applyNone')
-    expect(toastError).toHaveBeenCalled()
+    expect(toastError).not.toHaveBeenCalled()
+  })
+
+  it('puts back what went through when a later call fails', async () => {
+    api.projectUpdateRole = vi.fn().mockRejectedValue(new Error('refused'))
+    api.projectAddMember = vi.fn().mockResolvedValue({})
+    api.projectRemoveMember = vi.fn().mockResolvedValue({})
+    api.userRead = vi.fn().mockResolvedValue({ userID: '8', name: 'Ana Bell' })
+    await click('copilot-step-3')
+    useCopilotStore().patch({
+      holders: { ...useCopilotStore().draft.holders, builder: ['7', '8'] },
+    })
+    await click('copilot-step-4')
+    await click('copilot-perm-tab-builder')
+    await click('copilot-cell-build-grant')
+    await click('copilot-step-5')
+    await click('copilot-apply')
+    expect(api.projectAddMember).toHaveBeenCalledTimes(1)
+    expect(api.projectRemoveMember.mock.calls.map(([c]) => [c.userID, c.role])).toEqual([
+      ['8', 'builder'],
+    ])
+    expect(w.find(tid('copilot-hint')).text()).toContain('applyUndone')
   })
 
   it('closes on Do it manually and keeps the draft', async () => {
@@ -283,13 +304,28 @@ describe('CopilotModal — flow 3.1', () => {
 
     expect(compose.moduleCreate).toHaveBeenCalledTimes(1)
     const payload = compose.moduleCreate.mock.calls[0][0]
-    expect(payload.fields.map(f => [f.name, f.label, f.kind])).toEqual([
-      ['DateOfBirth', 'Date of birth', 'DateTime'],
+    expect(payload.fields.map(f => [f.label, f.kind])).toEqual([
+      ['project.console.dataLayer.firstField', 'String'],
+      ['Date of birth', 'DateTime'],
     ])
     expect(w.find(tid('copilot')).exists()).toBe(false)
     expect(useCopilotStore().bannerFor('10', '3.1').message).toContain('result.createdOnly')
     await flushPromises()
     expect(router.currentRoute.value.query.record).toBe('501')
+  })
+
+  it('will not jump past a gated step on the rail, and says why', async () => {
+    await click('copilot-step-3')
+    expect(title()).toBe('project.console.copilot.dataLayer.steps.purpose.title')
+    expect(w.find(tid('copilot-step-3')).attributes('aria-disabled')).toBe('true')
+    expect(w.find(tid('copilot-hint')).text()).toBe(
+      'project.console.copilot.dataLayer.modules.gate',
+    )
+    await click('copilot-step-2')
+    expect(title()).toBe('project.console.copilot.dataLayer.steps.modules.title')
+    await click('copilot-card-101')
+    await click('copilot-step-4')
+    expect(title()).toBe('project.console.copilot.dataLayer.steps.review.title')
   })
 
   it('shows an existing module’s fields with their names locked and no delete', async () => {
@@ -405,6 +441,9 @@ describe('CopilotModal — flow 6.2 launching block co-pilots', () => {
 
   it('refuses to draw before anything was added', async () => {
     await click(tid('copilot-step-4'))
+    expect(w.find(tid('copilot-gate-note')).text()).toBe(
+      'project.console.copilot.thisPage.review.gate',
+    )
     await click(tid('copilot-apply'))
     expect(w.find(tid('copilot-hint')).text()).toBe('project.console.copilot.thisPage.review.gate')
     expect(useCopilotStore().active.key).toBe('6.2')

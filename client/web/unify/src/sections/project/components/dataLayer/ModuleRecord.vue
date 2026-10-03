@@ -71,13 +71,13 @@
         </p>
         <FieldRow
           v-for="f in fields"
-          :key="f.name"
+          :key="keyOf(f)"
           class="first:border-t-0"
           :field="f"
           :modules="modules"
           :editable="canEdit"
-          :open="canEdit && editing === f.name"
-          @open="editing = f.name"
+          :open="canEdit && editing === keyOf(f)"
+          @open="editing = keyOf(f)"
           @close="editing = ''"
           @label="setLabel(f, $event)"
           @kind="setKind(f, $event)"
@@ -104,12 +104,13 @@
 <script setup>
 import { compose, NoID } from '@planetcrust/human-js'
 import { components, useConfirmDelete } from '@planetcrust/human-vue'
-import { computed, inject, nextTick, ref, watch } from 'vue'
+import { computed, inject, nextTick, ref, toRaw, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRecordAutosave } from '../../composables/useRecordAutosave'
 import {
   moduleSnapshot,
   newField,
+  relabelledFieldName,
   relationCount,
   userFields,
   withKind,
@@ -170,8 +171,17 @@ const write = async ({ module: m }) => {
   return { id: saved.moduleID }
 }
 
+// Puts the module back as last saved; each field keeps its row, so an open
+// row stays open.
 const revert = () => {
+  const was = draft.value.module.fields
   draft.value = wrap(props.module)
+  const same = (a, b) =>
+    a.fieldID && a.fieldID !== NoID ? a.fieldID === b.fieldID : a.name === b.name
+  for (const f of draft.value.module.fields) {
+    const old = was.find(o => same(o, f))
+    if (old) keys.set(toRaw(f), keyOf(old))
+  }
   autosave.reset()
 }
 
@@ -192,12 +202,30 @@ const save = () => autosave.commit()
 // The module as opened counts as saved, so leaving it untouched writes nothing.
 autosave.reset()
 
+// Whether the module holds records; taken to until the count is read.
+const hasRecords = ref(true)
+
+const readHasRecords = async () => {
+  hasRecords.value = true
+  const { namespaceID, moduleID } = props.module
+  try {
+    const { set = [] } =
+      (await $ComposeAPI.recordList({ namespaceID, moduleID, limit: 1, deleted: 1 })) || {}
+    if (props.module.moduleID === moduleID) hasRecords.value = !!(set || []).length
+  } catch {
+    hasRecords.value = true
+  }
+}
+
+readHasRecords()
+
 watch(
   () => props.module.moduleID,
   () => {
     draft.value = wrap(props.module)
     editing.value = ''
     autosave.reset()
+    readHasRecords()
   },
 )
 
@@ -227,18 +255,35 @@ const commitName = () => {
 
 // --- fields -------------------------------------------------------------------
 
-// The field row open for editing, by field name.
+// The field row open for editing, by row key.
 const editing = ref('')
+
+// Row keys that stay with a field while its name and kind change.
+const keys = new WeakMap()
+let lastKey = 0
+const keyOf = field => {
+  const f = toRaw(field)
+  if (!keys.has(f)) keys.set(f, `field-${++lastKey}`)
+  return keys.get(f)
+}
 
 const indexOf = f => draft.value.module.fields.indexOf(f)
 
+// A new field takes its key from its first label while the module holds no
+// records.
 const setLabel = (f, label) => {
+  f.name = relabelledFieldName(f, label, draft.value.module, {
+    hasRecords: hasRecords.value,
+    defaultLabel: t('project.console.dataLayer.newField'),
+  })
   f.label = label
   save()
 }
 
 const setKind = (f, kind) => {
-  draft.value.module.fields.splice(indexOf(f), 1, withKind(f, kind))
+  const next = withKind(f, kind)
+  keys.set(toRaw(next), keyOf(f))
+  draft.value.module.fields.splice(indexOf(f), 1, next)
   save()
 }
 
@@ -273,7 +318,7 @@ const removeField = f =>
 const addField = () => {
   const f = newField(t('project.console.dataLayer.newField'), draft.value.module)
   draft.value.module.fields.push(f)
-  editing.value = f.name
+  editing.value = keyOf(f)
   save()
 }
 </script>

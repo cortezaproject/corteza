@@ -180,6 +180,29 @@ describe('flow 1.1 — apply plan', () => {
       ['update', 'builder'],
     ])
   })
+
+  it('gives every apply step the step that undoes it', async () => {
+    const calls = []
+    const consoleStore = {
+      addMember: (p, id, role) => calls.push(['add', id, role]),
+      removeMember: (p, id, role) => calls.push(['remove', id, role]),
+      updateRole: (p, role, caps) => calls.push(['update', role, caps]),
+      resetRole: (p, role) => calls.push(['reset', role]),
+    }
+    let draft = seedDraft(liveRoles({ builder: ['7'] }, { 'project-owner': { setup: ['edit'] } }))
+    draft = apply(draft, addHolder(draft, 'builder', '8'))
+    draft = apply(draft, removeHolder(draft, 'builder', '7'))
+    draft = apply(draft, toggleMatrixCap(draft, 'builder', 'build', 'grant'))
+    draft = apply(draft, toggleMatrixCap(draft, 'project-owner', 'setup', 'read'))
+    const steps = flow.applySteps(draft, { project: {}, consoleStore, t, words })
+    for (const s of [...steps].reverse()) await s.undo()
+    expect(calls).toEqual([
+      ['reset', 'builder'],
+      ['update', 'project-owner', { setup: ['edit'] }],
+      ['add', '7', 'builder'],
+      ['remove', '8', 'builder'],
+    ])
+  })
 })
 
 describe('flow 1.1 — steps', () => {
@@ -244,9 +267,14 @@ describe('flow 1.1 — steps', () => {
     let draft = seedDraft(liveRoles({ builder: ['7'] }))
     draft = apply(draft, toggleDuty(draft, 'personalData'))
     const rows = build(5, draft).props.rows
-    expect(rows.map(r => r.step)).toEqual([1, 1, 2, 3, 4, 4, 4, 4])
+    expect(rows.map(r => r.step)).toEqual([1, 1, 2, 3, 3, 3, 3, 4, 4, 4, 4])
     expect(rows[1].value).toBe('project.console.copilot.roles.review.none')
     expect(rows.find(r => r.key === 'holders-builder').value).toBe('user 7')
+    expect(rows.find(r => r.key === 'holders-governance-owner').value).toBe(
+      'project.console.copilot.roles.review.nobodyRequired',
+    )
+    expect(rows.find(r => r.key === 'holders-governance-owner').warn).toBe(true)
+    expect(rows.find(r => r.key === 'holders-builder').warn).toBeFalsy()
     expect(rows.filter(r => r.key?.startsWith('may-'))).toHaveLength(4)
   })
 })

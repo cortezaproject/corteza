@@ -102,6 +102,15 @@
           data-test-id="copilot-row-delete"
           @click="$emit('remove', i)"
         />
+        <div v-if="r.kind === 'Select'" class="basis-full flex flex-col gap-1">
+          <span class="text-xs font-semibold text-muted-color">{{ labels.options }}</span>
+          <TagInput
+            :model-value="r.options || []"
+            :placeholder="labels.optionsPlaceholder"
+            test-id="copilot-row-options"
+            @update:model-value="$emit('options', i, $event)"
+          />
+        </div>
       </div>
     </div>
 
@@ -119,27 +128,28 @@
 <script setup>
 import { hue } from '@planetcrust/human-vue'
 import IconSelect from '../../components/shared/IconSelect.vue'
+import TagInput from '../../components/shared/TagInput.vue'
 import AddRow from './AddRow.vue'
 
 // Step kind `rows`: one editable row per item — its name (read-only when
-// `locked`), its kind, for a relation the module it points at, Multiple
-// where the kind allows it, and remove — under an optional pager through
-// several groups, with a row to add one more.
+// `locked`), its kind, for a relation the module it points at, for a choice
+// field its options, Multiple where the kind allows it, and remove — under
+// an optional pager through several groups, with a row to add one more.
 defineProps({
   // { step, title, canPrev, canNext, prevLabel, nextLabel }
   pager: { type: Object, default: null },
   note: { type: String, default: '' },
-  // [{ key, tag, label, locked, kind, target, targets, multi, multiAllowed, removable }]
+  // [{ key, tag, label, locked, kind, target, targets, options, multi, multiAllowed, removable }]
   rows: { type: Array, required: true },
   // [{ value, label, icon }]
   kinds: { type: Array, default: () => [] },
   // { placeholder, label }
   add: { type: Object, default: null },
-  // { name, locked, kind, target, noTarget, multi, remove }
+  // { name, locked, kind, target, noTarget, multi, remove, options, optionsPlaceholder }
   labels: { type: Object, default: () => ({}) },
 })
 
-defineEmits(['prev', 'next', 'label', 'kind', 'target', 'multi', 'remove', 'add'])
+defineEmits(['prev', 'next', 'label', 'kind', 'target', 'multi', 'options', 'remove', 'add'])
 
 const PAGER = [hue('purple').bg, hue('purple').ring].join(' ')
 const ACCENT = hue('purple').text

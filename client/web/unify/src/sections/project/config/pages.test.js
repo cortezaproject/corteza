@@ -165,6 +165,18 @@ describe('the preview', () => {
     expect(rowsDeep(placed)).toBe(50)
   })
 
+  it('leaves out the blocks drawn inside a Tabs block, and names a metric by its label', () => {
+    const tabbed = page('1', 'Dashboard', {
+      blocks: [
+        { blockID: '1', kind: 'Metric', title: '', options: { metrics: [{ label: 'Open' }] } },
+        { blockID: '2', kind: 'Chart', title: 'By status', meta: { hidden: true } },
+      ],
+    })
+    expect(placedBlocks(tabbed, primaryLayout(layouts, '1'))).toEqual([
+      { blockID: '1', kind: 'Metric', title: 'Open', x: 0, y: 0, w: 48, h: 20 },
+    ])
+  })
+
   it('scales columns to percentages and rows to pixels', () => {
     const g = previewGeometry(placedBlocks(dashboard, primaryLayout(layouts, '1')), 2)
     expect(g.rows).toBe(50)

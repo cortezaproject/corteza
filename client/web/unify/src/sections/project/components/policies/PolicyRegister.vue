@@ -392,6 +392,7 @@ import {
   policySnapshot,
   policyVersion,
   policyVersionOptions,
+  wordExcerpt,
 } from '../../config/policies'
 import { toVersion, useConsoleStore } from '../../stores/console'
 import { formatDate } from '../../utils/time'
@@ -504,7 +505,7 @@ const categoryLine = p =>
 const excerpt = p =>
   p.kind === 'pdf'
     ? [p.fileName, p.fileSize].filter(Boolean).join(' · ')
-    : p.body.replace(/\s+/g, ' ').slice(0, 180) || t('project.console.policies.noContent')
+    : wordExcerpt(p.body, 180) || t('project.console.policies.noContent')
 
 const clone = v => JSON.parse(JSON.stringify(v))
 const when = iso => formatDate(iso, locale.value)

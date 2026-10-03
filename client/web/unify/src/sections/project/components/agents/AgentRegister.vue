@@ -86,7 +86,9 @@
         </Column>
         <Column :header="$t('project.console.agents.columns.status')">
           <template #body="{ data: a }">
-            <CPill :tone="a.facts.active ? 'green' : 'neutral'">{{ statusOf(a.facts) }}</CPill>
+            <CPill v-tooltip.bottom="stateTip(a.facts)" :tone="toneOf(a.facts)">
+              {{ statusOf(a.facts) }}
+            </CPill>
           </template>
         </Column>
         <Column :header="$t('project.console.agents.columns.invocable')">
@@ -128,7 +130,11 @@
           <span data-test-id="ag-card-name">{{ a.facts.name }}</span>
         </template>
         <template #aside>
-          <CPill :tone="a.facts.active ? 'green' : 'neutral'" data-test-id="ag-card-status">
+          <CPill
+            v-tooltip.bottom="stateTip(a.facts)"
+            :tone="toneOf(a.facts)"
+            data-test-id="ag-card-status"
+          >
             {{ statusOf(a.facts) }}
           </CPill>
         </template>
@@ -137,6 +143,7 @@
         </span>
         <template #chips>
           <CPill
+            v-if="agentState(a.facts).key !== 'needs'"
             v-tooltip.bottom="missingOf(a.facts)"
             variant="outline"
             :tone="a.facts.invocable ? 'violet' : 'plain'"
@@ -167,7 +174,13 @@ import { components, hue } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { agentFacts, newAgentPayload, nextAgentNumber, sortAgents } from '../../config/agents'
+import {
+  agentFacts,
+  agentState,
+  newAgentPayload,
+  nextAgentNumber,
+  sortAgents,
+} from '../../config/agents'
 import CopilotBanner from '../../copilot/CopilotBanner.vue'
 import CopilotLauncher from '../../copilot/CopilotLauncher.vue'
 import { flowByKey } from '../../copilot/flows'
@@ -233,10 +246,20 @@ const countsLabel = computed(() => {
 
 const tileOf = facts => hue(facts.active ? 'violet' : 'gray').solid
 
-const statusOf = facts =>
-  facts.active
-    ? t('project.console.agents.status.active')
-    : t('project.console.agents.status.inactive')
+// One state: inactive, active, or active but not yet invocable and why.
+const statusOf = facts => {
+  const { key, needs } = agentState(facts)
+  return key === 'needs'
+    ? t('project.console.agents.status.needs', {
+        what: t(`project.console.agents.status.needsWhat.${needs || 'model'}`),
+      })
+    : t(`project.console.agents.status.${key}`)
+}
+
+const toneOf = facts =>
+  ({ active: 'green', needs: 'amber', inactive: 'neutral' })[agentState(facts).key]
+
+const stateTip = facts => (agentState(facts).key === 'needs' ? missingOf(facts) : undefined)
 
 const invocableOf = facts =>
   facts.invocable ? t('project.console.agents.invocable') : t('project.console.agents.notInvocable')

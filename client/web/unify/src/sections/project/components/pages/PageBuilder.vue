@@ -42,10 +42,14 @@
           <template v-for="b in BLOCKS" :key="b.kind">
             <button
               v-if="actionable(b.kind)"
-              v-tooltip.bottom="$t(`${BASE}.addWithCopilot`, { kind: b.kind, page: page.title })"
+              v-tooltip.bottom="
+                $t(`${BASE}.addWithCopilot`, { kind: kindName(b.kind), page: page.title })
+              "
               type="button"
               class="relative flex flex-col items-center gap-2 px-2 py-3 rounded-lg border border-surface bg-surface hover:bg-emphasis transition-colors"
-              :aria-label="$t(`${BASE}.addWithCopilot`, { kind: b.kind, page: page.title })"
+              :aria-label="
+                $t(`${BASE}.addWithCopilot`, { kind: kindName(b.kind), page: page.title })
+              "
               :data-test-id="`pgb-block-${b.kind}`"
               data-actionable="true"
               @click="$emit('block', b.kind, page)"
@@ -57,8 +61,10 @@
                 <i class="pi pi-sparkles text-xs" />
               </span>
               <i :class="[b.icon, hue(b.hue).text]" class="text-lg" />
-              <span class="text-xs font-semibold text-color text-center break-all">
-                {{ b.kind }}
+              <span
+                class="text-xs font-semibold text-color text-center whitespace-normal break-words"
+              >
+                {{ kindName(b.kind) }}
               </span>
             </button>
             <div
@@ -67,8 +73,10 @@
               :data-test-id="`pgb-block-${b.kind}`"
             >
               <i :class="[b.icon, hue(b.hue).text]" class="text-lg" />
-              <span class="text-xs font-semibold text-color text-center break-all">
-                {{ b.kind }}
+              <span
+                class="text-xs font-semibold text-color text-center whitespace-normal break-words"
+              >
+                {{ kindName(b.kind) }}
               </span>
             </div>
           </template>
@@ -216,7 +224,13 @@ const COPILOT_BUTTON = [hue('purple').bg, hue('purple').text, hue('purple').ring
 const PAGE_FLOWS = ['6.2', ...BLOCK_FLOWS.map(f => f.key)]
 
 const { CEmptyState } = components
-const { t } = useI18n()
+const { t, te } = useI18n()
+
+// A block kind as people call it; the kind itself when it has no name.
+const kindName = kind => {
+  const key = `project.console.blockKinds.${kind}`
+  return te(key) ? t(key) : kind
+}
 
 const page = computed(() => props.entry?.page || {})
 const isRecord = computed(() => isRecordPage(page.value))

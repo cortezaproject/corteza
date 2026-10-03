@@ -125,5 +125,18 @@ provide('pageTree', {
 /* The guide lines Compose's branch draws between rows */
 .page-tree-host {
   --page-tree-guide: var(--p-content-border-color);
+  width: 100%;
+  max-width: 48rem;
+}
+
+/* Rows reach the same right edge, whatever their title's length */
+.page-tree-host :deep(.tree-root),
+.page-tree-host :deep(.tree-branch) {
+  align-items: stretch;
+}
+
+.page-tree-host :deep(.page-row) {
+  display: flex;
+  width: 100%;
 }
 </style>

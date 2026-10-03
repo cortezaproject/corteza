@@ -1,6 +1,7 @@
 import { sortModules } from '../../config/dataLayer'
 import {
   BLOCKS,
+  blockLabel,
   blockSpec,
   builderEntries,
   isID,
@@ -155,7 +156,7 @@ export const withAdded = async (draft, { flow, result }, read) => {
   try {
     const { page, layouts } = await read(pageID)
     const byID = new Map((page?.blocks || []).map(b => [String(b.blockID), b]))
-    titles = ids.map(id => String(byID.get(id)?.title || ''))
+    titles = ids.map(id => blockLabel(byID.get(id)))
     const placed = placedBlocks(page, primaryLayout(layouts, pageID))
     entries = entries.map(e => (e.pageID === pageID ? { ...e, placed } : e))
   } catch {

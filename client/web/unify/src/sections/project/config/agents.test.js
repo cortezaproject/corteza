@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   agentFacts,
+  agentState,
   grantsTools,
   guardrailCount,
   handleTaken,
@@ -80,6 +81,17 @@ describe('card facts', () => {
       tools: false,
     })
     expect(agentFacts({ handle: 'h', status: 'inactive' }).name).toBe('h')
+  })
+
+  it('reads one state: inactive, active, or active but needing what it lacks first', () => {
+    expect(agentState(agentFacts(agent(), [MISTRAL]))).toEqual({ key: 'active', needs: '' })
+    expect(agentState(agentFacts(agent({ status: 'inactive' }), [MISTRAL]))).toEqual({
+      key: 'inactive',
+      needs: '',
+    })
+    const noModel = agent({ execution: { model: { llmProviderID: '0', model: '' } } })
+    expect(agentState(agentFacts(noModel, [MISTRAL]))).toEqual({ key: 'needs', needs: 'model' })
+    expect(agentState(agentFacts(noModel, []))).toEqual({ key: 'needs', needs: 'provider' })
   })
 
   it('sorts by creation', () => {

@@ -17,6 +17,7 @@ import {
   moduleSnapshot,
   newModulePayload,
   nextModuleNumber,
+  relabelledFieldName,
   relationCount,
   sortModules,
   toIdentifier,
@@ -229,8 +230,61 @@ describe('kind guess', () => {
       Message: 'String',
       Account: 'String',
       '': 'String',
+      Email: 'Email',
+      'Contact email': 'Email',
+      'E-mail address': 'Email',
+      Website: 'Url',
+      URL: 'Url',
+      'Profile link': 'Url',
+      Photo: 'File',
+      Image: 'File',
+      Attachment: 'File',
+      'Signed contract document': 'File',
+      Approved: 'Bool',
+      'Is urgent': 'Bool',
+      'Has parking': 'Bool',
+      'Approved at': 'DateTime',
+      'Annual leave days': 'Number',
+      'Days requested': 'Number',
+      'Item count': 'Number',
+      'Invoice amount': 'Number',
+      Total: 'Number',
+      'Email sent date': 'DateTime',
+      Holidays: 'String',
     }
     for (const [name, kind] of Object.entries(cases))
       expect([name, guessKind(name)]).toEqual([name, kind])
+  })
+})
+
+describe('field key on relabel', () => {
+  const mod = (...fields) => ({ name: 'M', fields })
+  const newField = (name, label = 'New field') => ({ name, label, kind: 'String' })
+
+  it('takes its key from the first label a new field is given while the module has no records', () => {
+    const a = newField('NewField')
+    const m = mod(a, newField('NewField2'), field('Score'))
+    const opts = { hasRecords: false, defaultLabel: 'New field' }
+    expect(relabelledFieldName(a, 'Points', m, opts)).toBe('Points')
+    expect(relabelledFieldName(a, 'Score', m, opts)).toBe('Score2')
+    expect(relabelledFieldName(m.fields[1], 'Annual leave days', m, opts)).toBe('AnnualLeaveDays')
+    expect(relabelledFieldName(a, 'New field', m, opts)).toBe('NewField')
+  })
+
+  it('keeps the key once records hold the field, or once it was named', () => {
+    const a = newField('NewField')
+    const m = mod(a, field('Score'))
+    expect(
+      relabelledFieldName(a, 'Points', m, { hasRecords: true, defaultLabel: 'New field' }),
+    ).toBe('NewField')
+    expect(
+      relabelledFieldName(m.fields[1], 'Points', m, {
+        hasRecords: false,
+        defaultLabel: 'New field',
+      }),
+    ).toBe('Score')
+    expect(relabelledFieldName(a, '!!!', m, { hasRecords: false, defaultLabel: 'New field' })).toBe(
+      'NewField',
+    )
   })
 })

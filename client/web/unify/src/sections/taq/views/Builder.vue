@@ -26,6 +26,16 @@
     <div
       class="absolute top-3 left-3 bottom-20 z-20 flex flex-col gap-2 max-w-screen-lg pointer-events-none [&>*]:pointer-events-auto"
     >
+      <RouterLink
+        v-if="projectLink"
+        :to="projectLink"
+        class="w-fit inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-surface bg-surface shadow-sm text-sm font-medium text-color hover:bg-emphasis"
+        data-test-id="taq-project-back"
+      >
+        <i class="pi pi-arrow-left text-xs" />
+        {{ $t('project.console.automations.backToProject', { project: editor.projectName.value }) }}
+      </RouterLink>
+
       <Message
         v-if="editor.readOnly.value"
         severity="warn"
@@ -510,6 +520,17 @@ import RunModal from '@/sections/taq/components/builder/RunModal.vue'
 import TaqConfigModal from '@/sections/taq/components/common/TaqConfigModal.vue'
 
 const route = useRoute()
+
+// Back to the project console's automations, for a TAQ of a project.
+const projectLink = computed(() => {
+  const projectId = String(editor.automation.value?.projectID || route.query.projectID || '')
+  if (!projectId || projectId === '0' || !editor.projectName.value) return null
+  return {
+    name: 'project.stage',
+    params: { projectId, stage: 'build', section: 'automations' },
+    query: { sub: 'taq' },
+  }
+})
 const rbac = useRBACStore()
 const canGrant = computed(() => rbac.can('automation/', 'grant'))
 const router = useRouter()

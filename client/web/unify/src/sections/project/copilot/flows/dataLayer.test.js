@@ -178,12 +178,74 @@ describe('flow 3.1 — plan and apply', () => {
     expect(
       counselor.payload.fields.map(f => [f.name, f.label, f.kind, f.options.moduleID || '']),
     ).toEqual([
+      ['Name', 'Name', 'String', ''],
       ['Student', 'Student', 'Record', '101'],
       ['Peer', 'Peer', 'Record', NoID],
       ['CreatedAt', 'Created at', 'DateTime', ''],
     ])
     expect(counselor.links).toEqual([{ fieldName: 'Peer', target: 'new-2' }])
     expect(empty.payload.fields.map(f => [f.label, f.kind])).toEqual([['Name', 'String']])
+  })
+
+  it('gives a new module a Name field first unless one of its fields names it', () => {
+    let d = draftWith(['Counselor', 'Room'])
+    d = apply(d, addRow(d, 'new-1', 'Notes'))
+    d = apply(d, addRow(d, 'new-2', 'Notes'))
+    d = apply(d, addRow(d, 'new-2', 'Room title'))
+    const [counselor, room] = createPlan(d, { namespaceID: NS, firstField: 'Name' })
+    expect(counselor.payload.fields.map(f => [f.name, f.kind])).toEqual([
+      ['Name', 'String'],
+      ['Notes', 'String'],
+    ])
+    expect(room.payload.fields.map(f => f.name)).toEqual(['Notes', 'RoomTitle'])
+    const rows = buildStep(4, { draft: d, set: () => {}, t }).props.rows
+    expect(rows.find(r => r.key === 'fields').value).toBe('Counselor (2) · Room (2)')
+  })
+
+  it('shows a relation by the name field of the module it points at', () => {
+    let d = draftWith(['Counselor', 'Session'])
+    d = apply(d, addRow(d, 'new-2', 'Counselor'))
+    d = apply(d, editRow(d, 'new-2', 0, { kind: 'Record', target: 'new-1' }))
+    d = apply(d, addRow(d, 'new-2', 'Student'))
+    d = apply(d, editRow(d, 'new-2', 1, { kind: 'Record', target: '101' }))
+    const [, session] = createPlan(d, { namespaceID: NS, firstField: 'Name' })
+    const label = name => session.payload.fields.find(f => f.name === name).options.labelField
+    expect(label('Counselor')).toBe('Name')
+    expect(label('Student')).toBe('FullName')
+  })
+
+  it('keeps the options a choice field is given, and gates the fields step until it has one', async () => {
+    let d = draftWith(['Ticket'])
+    d = apply(d, addRow(d, 'new-1', 'Priority'))
+    d = apply(d, editRow(d, 'new-1', 0, { kind: 'Select' }))
+    const gated = buildStep(3, { draft: d, set: () => {}, t })
+    expect(gated.gate).toBe(true)
+    expect(gated.gateNote).toBe(
+      'project.console.copilot.dataLayer.fields.optionsGate{"fields":"Priority"}',
+    )
+    expect(gated.props.rows[0]).toMatchObject({ kind: 'Select', options: [] })
+    d = apply(d, editRow(d, 'new-1', 0, { options: ['Low', ' High ', 'Low', ''] }))
+    expect(d.modules[1].rows[0].options).toEqual(['Low', 'High'])
+    expect(buildStep(3, { draft: d, set: () => {}, t }).gate).toBe(false)
+    const [ticket] = createPlan(d, { namespaceID: NS, firstField: 'Name' })
+    const priority = ticket.payload.fields.find(f => f.name === 'Priority')
+    expect(priority.options.options.map(o => [o.value, o.text])).toEqual([
+      ['Low', 'Low'],
+      ['High', 'High'],
+    ])
+    d = apply(d, editRow(d, 'new-1', 0, { kind: 'String' }))
+    expect(d.modules[1].rows[0].options).toEqual([])
+  })
+
+  it('folds a choice field’s options into an existing module', async () => {
+    const api = fakeAPI([student()])
+    let d = apply(draftWith([]), toggleModule(draftWith([]), '101'))
+    d = apply(d, editRow(d, '101', 1, { kind: 'Select', options: ['Spring', 'Autumn'] }))
+    expect(touchedModules(d).map(e => e.name)).toEqual(['Student'])
+    expect((await runSteps(applySteps(d, ctxFor(api)))).ok).toBe(true)
+    const born = api.store.get('101').fields.find(f => f.name === 'Born')
+    expect(born.kind).toBe('Select')
+    expect(born.options.options.map(o => o.value)).toEqual(['Spring', 'Autumn'])
   })
 
   it('creates, then points new modules at each other, then folds edits into the existing one', async () => {
@@ -268,6 +330,8 @@ describe('flow 3.1 — plan and apply', () => {
     const counselor = rebased.modules.find(e => e.name === 'Counselor')
     expect(counselor).toMatchObject({ key: counselorID, moduleID: counselorID, on: true })
     expect(counselor.rows.map(r => [r.label, r.fieldName, r.target])).toEqual([
+      // the first field is labelled by the bundle; this t echoes its key
+      ['project.console.dataLayer.firstField', 'ProjectConsoleDataLayerFirstField', ''],
       ['Sessions', 'Sessions', 'new-2'],
     ])
     // Relations that pointed at the old key follow it.
@@ -285,7 +349,9 @@ describe('flow 3.1 — plan and apply', () => {
     expect((await runSteps(retry)).ok).toBe(true)
     expect([...api.store.values()].filter(m => m.name === 'Counselor')).toHaveLength(1)
     const session = [...api.store.values()].find(m => m.name === 'Session')
-    expect(api.store.get(counselorID).fields[0].options.moduleID).toBe(session.moduleID)
+    expect(
+      api.store.get(counselorID).fields.find(f => f.name === 'Sessions').options.moduleID,
+    ).toBe(session.moduleID)
 
     // A second failure after the existing module was updated: its new field
     // is not added again on the next retry.

@@ -30,9 +30,12 @@ import { DEPS } from './deps'
 //   recordPageOnly       whether the block only works on a record page
 //   intents              [{ key, tag, seeds }] what it can be for; the ticked
 //                        ones' `seeds` are the answers they start from
-//   switches             [{ key, on, recordPageOnly }] behaviour, with defaults
+//   switches             [{ key, on, recordPageOnly, offered(r), params(r) }]
+//                        behaviour, with defaults; `offered` says when it is
+//                        shown, `params` what its label and note name
 //   deps                 keys of DEPS it depends on, in order
 //   defaults(r)          answers derived from the live data
+//   height(r)            the rows it starts with, when its content decides
 //   fields(r)            the details step's inputs (FieldsKind entries)
 //   inputs(r)            inputs shown under a switch that is on, by switch key
 //   problems(r)          [{ key, step, text }] what keeps it from working
@@ -128,6 +131,17 @@ const listBlocks = page =>
       moduleID: isID(b.options?.moduleID) ? String(b.options.moduleID) : '',
     }))
 
+// The module a block reads: its own, a metric's, else none.
+const blockModuleID = b => {
+  const id = b.options?.moduleID || b.options?.metrics?.[0]?.moduleID || ''
+  return isID(id) ? String(id) : ''
+}
+
+// The page's blocks as kind and module, to tell when another of the same is
+// added.
+const existingBlocks = page =>
+  (page.blocks || []).map(b => ({ kind: String(b.kind), moduleID: blockModuleID(b) }))
+
 // The blocks the page's Tabs blocks hold in their tabs.
 const tabbedIDs = page =>
   (page.blocks || [])
@@ -168,6 +182,7 @@ export const seedDraft = (
     layout: layout ? { pageLayoutID: String(layout.pageLayoutID), handle: layout.handle } : null,
     placed: placedBlocks(page, layout),
     lists: listBlocks(page),
+    existing: existingBlocks(page),
     tabbed: tabbedIDs(page),
     seen: ids,
     modules: sortModules(modules).map(moduleFacts),
@@ -182,7 +197,23 @@ export const seedDraft = (
 
 const defined = o => Object.fromEntries(Object.entries(o || {}).filter(([, v]) => v !== undefined))
 
-export const switchOffered = (s, r) => !s.recordPageOnly || r.recordPage
+export const switchOffered = (s, r) =>
+  (!s.recordPageOnly || r.recordPage) && (!s.offered || !!s.offered(r))
+
+// The heights a block can take: the fixed ones, and the one its content
+// asks for.
+export const heightsOf = r =>
+  [...new Set([...HEIGHTS, ...(r.fit ? [r.fit] : [])])].sort((a, b) => a - b)
+
+// Whether the page already has a block of this kind reading the same module;
+// a block of a record page's own module may leave its module unnamed.
+export const duplicateOf = r =>
+  !!r.module &&
+  (r.draft.existing || []).some(
+    b =>
+      b.kind === r.spec.kind &&
+      (b.moduleID || (r.spec.module === 'page' ? r.page.moduleID : '')) === r.module.moduleID,
+  )
 
 // The issues Human's own block class finds in `options`; empty when the block
 // would render.
@@ -242,9 +273,11 @@ export const resolve = (draft, spec, t) => {
     intents,
     moduleID: module?.moduleID || '',
     w: WIDTHS.includes(Number(ans.w)) ? Number(ans.w) : size.w,
-    h: HEIGHTS.includes(Number(ans.h)) ? Number(ans.h) : size.h,
+    h: size.h,
     stage: ans.stage || {},
   }
+  r.fit = spec.height?.(r) || 0
+  r.a.h = heightsOf(r).includes(Number(ans.h)) ? Number(ans.h) : r.fit || size.h
   r.deps = (spec.deps || []).map(key => DEPS[key].check(r, t))
   r.blocked = r.deps.filter(d => d.blocks && !d.ok)
   r.title = spec.title ? spec.title(r) : String(r.a.title || '').trim()
@@ -254,6 +287,7 @@ export const resolve = (draft, spec, t) => {
   r.problems = r.blocked.length ? [] : spec.problems?.(r) || []
   r.issues = r.blocked.length ? [] : blockIssues(spec.kind, r.options)
   r.top = !!spec.placeTop?.(r)
+  r.duplicate = duplicateOf(r)
   return r
 }
 
@@ -513,8 +547,15 @@ const sizeFields = r => {
       type: 'select',
       label: t(`${BASE}.size.height`),
       value: a.h,
-      options: HEIGHTS.map(value => ({ value, label: t(`${BASE}.size.heights.${value}`) })),
-      hint: t(`${BASE}.size.heightHint`, { kind: r.spec.kind, h: size.h }),
+      options: heightsOf(r).map(value => ({
+        value,
+        label: HEIGHTS.includes(value)
+          ? t(`${BASE}.size.heights.${value}`)
+          : t(`${BASE}.size.heights.fit`, { h: value }),
+      })),
+      hint: r.fit
+        ? t(`${BASE}.size.heightFitHint`, { kind: r.spec.kind, h: r.fit })
+        : t(`${BASE}.size.heightHint`, { kind: r.spec.kind, h: size.h }),
     },
   ]
 }
@@ -592,8 +633,8 @@ const switchRows = r => {
     .filter(s => switchOffered(s, r))
     .map(s => ({
       key: s.key,
-      label: r.t(kindKey(r.spec, `switches.${s.key}.label`)),
-      note: r.t(kindKey(r.spec, `switches.${s.key}.note`)),
+      label: r.t(kindKey(r.spec, `switches.${s.key}.label`), s.params?.(r)),
+      note: r.t(kindKey(r.spec, `switches.${s.key}.note`), s.params?.(r)),
       tag: s.on ? r.t(`${BASE}.switches.defaultOn`) : '',
       on: !!r.a[s.key],
       input: r.a[s.key] ? inputs[s.key] || null : null,
@@ -636,7 +677,7 @@ export const reviewRows = r => {
       key: 'can',
       label: t(`${R}.can`),
       value:
-        on.map(s => t(kindKey(r.spec, `switches.${s.key}.label`))).join(' · ') ||
+        on.map(s => t(kindKey(r.spec, `switches.${s.key}.label`), s.params?.(r))).join(' · ') ||
         t(`${R}.values.readOnly`),
       step: 4,
     },
@@ -731,7 +772,14 @@ export const buildStep =
         gateNote: note,
         props: {
           fields: [...(r.blocked.length ? [] : spec.fields(r)), ...sizeFields(r)],
-          notes: r.blocked.length ? [r.blocked[0].value] : spec.notes?.(r) || [],
+          notes: r.blocked.length
+            ? [r.blocked[0].value]
+            : [
+                ...(r.duplicate
+                  ? [t(`${BASE}.duplicate`, { kind: spec.kind, module: r.module.name })]
+                  : []),
+                ...(spec.notes?.(r) || []),
+              ],
         },
         on: { change: (key, value) => answer(draft, set, { [key]: value }) },
       }
@@ -947,6 +995,7 @@ export const blockFlow = spec => ({
   stage: 'build',
   section: 'pages',
   label: spec.kind,
+  labelKey: `project.console.blockKinds.${spec.kind}`,
   blockKind: spec.kind,
   icon: blockSpec(spec.kind).icon,
   steps: STEPS.map(key => ({

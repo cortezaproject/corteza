@@ -57,6 +57,8 @@ export function useFlowEditor() {
   const automation = ref<NgAutomationInstance>(new NgAutomation())
   // Status of the project revision the TAQ belongs to; '' for none.
   const projectStatus = ref('')
+  // The name of the TAQ's project, '' outside a project.
+  const projectName = ref('')
   const loading = ref(false)
   const saving = ref(false)
   const running = ref(false)
@@ -137,17 +139,23 @@ export function useFlowEditor() {
   async function loadProjectStatus(projectID?: string) {
     const request = ++projectStatusRequest
     projectStatus.value = ''
+    projectName.value = ''
     if (!projectID || projectID === '0') return
 
     let status = 'unknown'
+    let name = ''
     try {
       const project = await $SystemAPI.projectRead({ projectID })
       status = project?.status || 'unknown'
+      name = project?.meta?.short || project?.name || ''
     } catch (e) {
       console.error('Failed to load the automation project:', e)
     }
 
-    if (request === projectStatusRequest) projectStatus.value = status
+    if (request === projectStatusRequest) {
+      projectStatus.value = status
+      projectName.value = name
+    }
   }
 
   // Load automation from API
@@ -1594,6 +1602,7 @@ export function useFlowEditor() {
     enabled,
     automationId,
     projectStatus,
+    projectName,
     readOnly,
     isEmpty,
     canUndo,

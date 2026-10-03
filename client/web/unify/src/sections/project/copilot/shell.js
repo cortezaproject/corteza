@@ -5,12 +5,21 @@ export const DEPTHS = ['plain', 'technical']
 
 export const clampStep = (n, total) => Math.min(Math.max(Number(n) || 1, 1), Math.max(total, 1))
 
-// Rail entries: every step is clickable; the ones before the current read done.
-export const railSteps = (count, current) =>
+// The first step before `n` whose gate is shut, by number; 0 when none is.
+export const firstGate = (gates, n) => {
+  const i = (gates || []).slice(0, n - 1).findIndex(Boolean)
+  return i < 0 ? 0 : i + 1
+}
+
+// Rail entries: the ones before the current read done. A step past one whose
+// gate is shut is locked (`blockedBy` names that step); the steps up to the
+// current one never are.
+export const railSteps = (count, current, gates = []) =>
   Array.from({ length: count }, (_, i) => {
     const n = i + 1
     const state = n === current ? 'current' : n < current ? 'done' : 'upcoming'
-    return { n, state, mark: state === 'done' ? '✓' : String(n) }
+    const blockedBy = n > current ? firstGate(gates, n) : 0
+    return { n, state, mark: state === 'done' ? '✓' : String(n), locked: !!blockedBy, blockedBy }
   })
 
 export const isLastStep = (step, total) => step >= total
@@ -47,9 +56,22 @@ export const setupNeighbours = (flowKey, flows, setupSections) => {
   }
 }
 
-// Runs apply steps one at a time and stops at the first failure, reporting
-// what went through, each with the `value` its run resolved to, and what did
-// not.
+// A refusal's message as a person can read it: the server's own message
+// when the response carries one; empty for a database error or a bare
+// status line, which say nothing to them.
+const RAW_ERROR =
+  /duplicate key|unique constraint|violates|sqlstate|\bpq:|\bsql:|^request failed with status code/i
+
+export const readableError = err => {
+  const text = String(err?.response?.data?.error?.message || err?.message || '').trim()
+  return !text || RAW_ERROR.test(text) ? '' : text
+}
+
+// Runs apply steps one at a time and stops at the first failure. Steps that
+// went through and carry an `undo` are then undone, newest first, so a
+// failure leaves things as they were. Reports what went through and stays
+// (each with the `value` its run resolved to), what was undone, and what
+// failed.
 export const runSteps = async steps => {
   const applied = []
   for (const step of steps) {
@@ -57,7 +79,18 @@ export const runSteps = async steps => {
     try {
       value = await step.run()
     } catch (error) {
-      return { ok: false, applied, failed: step, error }
+      const rolledBack = []
+      for (const done of [...applied].reverse()) {
+        if (!done.undo) continue
+        try {
+          await done.undo(done.value)
+          rolledBack.push(done)
+        } catch {
+          // stays among the steps that went through
+        }
+      }
+      const kept = applied.filter(s => !rolledBack.includes(s))
+      return { ok: false, applied: kept, rolledBack, failed: step, error }
     }
     applied.push({ ...step, value })
   }

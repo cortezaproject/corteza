@@ -185,9 +185,10 @@ describe('identity', () => {
     expect(gate({ origins: 'these' }).gateNote).toBe(
       'Add at least one site, or choose another option for allowed origins.',
     )
-    expect(gate({ origins: 'these', originList: ['example.com'] }).gateNote).toBe(
-      'Not an origin: example.com. Write each one as https://host, with no path.',
+    expect(gate({ origins: 'these', originList: ['example.com/shop'] }).gateNote).toBe(
+      'Not an origin: example.com/shop. Write each one as https://host, with no path.',
     )
+    expect(gate({ origins: 'these', originList: ['example.com'] }).gate).toBe(false)
     expect(gate({ origins: 'these', originList: ['https://example.com'] }).gate).toBe(false)
   })
 
@@ -206,9 +207,16 @@ describe('origins', () => {
     expect(parseOrigin('https://example.com:443')).toBe('https://example.com')
   })
 
+  it('reads a bare domain as its https origin', () => {
+    expect(parseOrigin('example.com')).toBe('https://example.com')
+    expect(parseOrigin(' Shop.Example.com/ ')).toBe('https://shop.example.com')
+    expect(parseOrigin('shop.example.com:8443')).toBe('https://shop.example.com:8443')
+  })
+
   it('refuses what is not an http(s) origin', () => {
     for (const bad of [
-      'example.com',
+      'shop',
+      'example.com/path',
       'ftp://example.com',
       'https://example.com/path',
       'https://example.com?q=1',
@@ -222,9 +230,9 @@ describe('origins', () => {
   it('maps each choice onto the allowed origins', () => {
     expect(originsOf('none', ['https://a.com'])).toEqual({ allowed: [], invalid: [] })
     expect(originsOf('any')).toEqual({ allowed: ['*'], invalid: [] })
-    expect(originsOf('these', ['https://a.com/', 'HTTPS://A.COM', 'b.com'])).toEqual({
+    expect(originsOf('these', ['https://a.com/', 'HTTPS://A.COM', 'a.com', 'b.com/x'])).toEqual({
       allowed: ['https://a.com'],
-      invalid: ['b.com'],
+      invalid: ['b.com/x'],
     })
   })
 

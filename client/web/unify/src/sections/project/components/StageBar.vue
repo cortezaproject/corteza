@@ -18,7 +18,7 @@
       </div>
 
       <div
-        class="flex items-center gap-0.5 p-1 rounded-2xl border"
+        class="flex items-stretch gap-0.5 p-1 rounded-2xl border"
         :class="
           phase.active
             ? 'bg-teal-50 border-teal-100 dark:bg-teal-950/30 dark:border-teal-900/60'
@@ -33,7 +33,7 @@
           <span v-if="n > 0" class="w-5 shrink-0 mx-0.5 border-t-2" :class="railClass(i)" />
           <button
             type="button"
-            class="flex items-center gap-3 flex-1 min-w-0 h-14 px-3 rounded-xl border transition-colors"
+            class="flex items-center gap-3 flex-1 min-w-0 self-stretch min-h-14 px-3 py-1.5 rounded-xl border transition-colors"
             :class="
               current === stage.key
                 ? 'bg-surface border-surface shadow-sm'

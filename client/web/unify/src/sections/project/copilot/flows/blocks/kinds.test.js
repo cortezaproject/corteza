@@ -4,7 +4,7 @@ import content, { contentBody } from './kinds/content'
 import iframe, { isWebAddress } from './kinds/iframe'
 import metric from './kinds/metric'
 import progress, { warnDefault } from './kinds/progress'
-import record from './kinds/record'
+import record, { fitHeight } from './kinds/record'
 import recordList from './kinds/recordList'
 import recordRevisions from './kinds/recordRevisions'
 
@@ -269,7 +269,72 @@ describe('RecordList', () => {
   })
 })
 
+describe('RecordList on a record page', () => {
+  const visit = mod('3030', 'Visit', [
+    { name: 'When', label: 'When', kind: 'DateTime' },
+    { name: 'Student', label: 'Student', kind: 'Record', options: { moduleID: '101' } },
+  ])
+  const modules = [student, course, visit]
+
+  it('lists only the records of the page’s record when the module points back at it', () => {
+    const r = R(recordList, recordPage, { moduleID: '3030' }, modules)
+    expect(r.a.related).toBe(true)
+    expect(r.options).toMatchObject({ moduleID: '3030', refField: 'Student' })
+    valid(recordList, r.options)
+    const s = buildStep(recordList)(4, {
+      draft: draft(recordPage, { moduleID: '3030' }, modules),
+      set: () => {},
+      t,
+    })
+    expect(s.props.switches.find(w => w.key === 'related').label).toBe(
+      'project.console.copilot.blocks.kinds.RecordList.switches.related.label{"page":"Student","module":"Visit"}',
+    )
+  })
+
+  it('lists every record when switched off, or when nothing points back', () => {
+    const off = R(recordList, recordPage, { moduleID: '3030', related: false }, modules)
+    expect(off.options.refField).toBeUndefined()
+    const course = R(recordList, recordPage, { moduleID: '2020' }, modules)
+    expect(course.options.refField).toBeUndefined()
+    const s = buildStep(recordList)(4, {
+      draft: draft(recordPage, { moduleID: '2020' }, modules),
+      set: () => {},
+      t,
+    })
+    expect(s.props.switches.map(w => w.key)).not.toContain('related')
+    const list = R(recordList, standalone, { moduleID: '3030' }, modules)
+    expect(list.options.refField).toBeUndefined()
+  })
+})
+
 describe('Record', () => {
+  it('starts tall enough for its fields', () => {
+    expect(fitHeight(1)).toBe(20)
+    expect(fitHeight(5)).toBe(51)
+    expect(fitHeight(40)).toBe(90)
+    expect(R(record, recordPage, {}).a.h).toBe(51)
+    expect(R(record, recordPage, { mode: 'subset', fields: ['Name', 'Score'] }).a.h).toBe(24)
+    expect(R(record, recordPage, { h: 30 }).a.h).toBe(30)
+    const s = buildStep(record)(3, { draft: draft(recordPage), set: () => {}, t })
+    expect(s.props.fields.find(f => f.key === 'h').options.map(o => o.value)).toEqual([
+      20, 30, 40, 51,
+    ])
+  })
+
+  it('warns, without stopping, when the page already has one for the same module', () => {
+    const p = {
+      ...recordPage,
+      blocks: [{ blockID: '41', kind: 'Record', title: 'Student', options: {} }],
+    }
+    const s = buildStep(record)(3, { draft: draft(p), set: () => {}, t })
+    expect(s.props.notes).toContain(
+      'project.console.copilot.blocks.duplicate{"kind":"Record","module":"Student"}',
+    )
+    expect(s.gate).toBe(false)
+    const fresh = buildStep(record)(3, { draft: draft(recordPage), set: () => {}, t })
+    expect(fresh.props.notes.join(' ')).not.toContain('duplicate')
+  })
+
   it('shows every field of the page module, editable in place by default', () => {
     const r = R(record, recordPage, {})
     expect(r.title).toBe('Student')

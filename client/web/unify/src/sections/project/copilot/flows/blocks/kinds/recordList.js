@@ -1,7 +1,15 @@
 import { choiceField, moduleField, textField, titleText } from '../engine'
 
 // Flow 6.17, RecordList: a module's records as a table, with the record
-// page its rows open set up with it when the module has none.
+// page its rows open set up with it when the module has none. On a record
+// page, a module with a relation to the page's module can list only the
+// records that point at the record shown.
+
+// The relation of the listed module that points at the record page's module.
+export const relatedField = r =>
+  r.recordPage && r.module && r.pageModule
+    ? r.module.fields.find(f => f.kind === 'Record' && f.target === r.pageModule.moduleID) || null
+    : null
 
 const K = 'project.console.copilot.blocks.kinds.RecordList'
 
@@ -20,6 +28,13 @@ export default {
     { key: 'create', on: true },
     { key: 'importexport', on: false },
     { key: 'open', on: true },
+    {
+      key: 'related',
+      on: true,
+      recordPageOnly: true,
+      offered: r => !!relatedField(r),
+      params: r => ({ page: r.pageModule?.name || '', module: r.module?.name || '' }),
+    },
   ],
   deps: ['modules', 'detailPage'],
   defaults: r => ({
@@ -33,6 +48,7 @@ export default {
   ],
   options: r => {
     const io = !!r.a.importexport
+    const related = r.a.related ? relatedField(r) : null
     return {
       moduleID: r.module.moduleID,
       fields: [],
@@ -41,6 +57,7 @@ export default {
       hideImportButton: !io,
       allowExport: io,
       enableRecordPageNavigation: !!r.a.open,
+      ...(related ? { refField: related.name } : {}),
     }
   },
   summary: r =>
