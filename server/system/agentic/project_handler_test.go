@@ -22,7 +22,28 @@ func TestProjectHandlerRegistersTools(t *testing.T) {
 		"system_project_status": hmcp.RiskRead,
 
 		"system_project_member_lookup":      hmcp.RiskRead,
+		"system_project_member_add":         hmcp.RiskWrite,
+		"system_project_member_remove":      hmcp.RiskDestructive,
 		"system_project_member_role_lookup": hmcp.RiskRead,
+		"system_project_member_role_update": hmcp.RiskDestructive,
+		"system_project_member_role_reset":  hmcp.RiskDestructive,
+
+		"system_project_knowledge_base_lookup":   hmcp.RiskRead,
+		"system_project_knowledge_base_create":   hmcp.RiskWrite,
+		"system_project_knowledge_base_update":   hmcp.RiskWrite,
+		"system_project_knowledge_base_delete":   hmcp.RiskDestructive,
+		"system_project_knowledge_base_undelete": hmcp.RiskWrite,
+
+		"system_project_end_user_lookup": hmcp.RiskRead,
+		"system_project_end_user_create": hmcp.RiskWrite,
+		"system_project_end_user_update": hmcp.RiskWrite,
+		"system_project_end_user_remove": hmcp.RiskDestructive,
+
+		"system_project_permission_lookup": hmcp.RiskRead,
+		"system_project_permission_set":    hmcp.RiskDestructive,
+
+		"system_project_application_link":   hmcp.RiskWrite,
+		"system_project_application_unlink": hmcp.RiskDestructive,
 	}
 	for _, rec := range []string{"policy", "sensitive_data", "risk_scenario", "risk_framework"} {
 		wantRisk["system_project_"+rec+"_lookup"] = hmcp.RiskRead

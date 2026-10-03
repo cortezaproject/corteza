@@ -7,7 +7,8 @@ import (
 
 // Project record tools: the records of a project's Policies and Risk stage —
 // policies, the sensitive-data register, risk frameworks and the risk
-// scenarios written under them — plus the member list an owner is picked from.
+// scenarios written under them. Owners are picked from the member list
+// (project_member_tools.go).
 // Every record belongs to one project row; writes go through
 // requireDraftProject, so only a draft revision's records change.
 //
@@ -36,7 +37,6 @@ func (h *projectHandler) registerRecords() {
 	h.registerSensitiveDataTools()
 	h.registerRiskScenarioTools()
 	h.registerRiskFrameworkTools()
-	h.registerMemberTools()
 }
 
 // --- policies ---
@@ -487,49 +487,5 @@ func (h *projectHandler) registerRiskFrameworkTools() {
 		),
 		"Delete project risk framework",
 		h.riskFrameworkDelete,
-	)
-}
-
-// --- members ---
-
-func (h *projectHandler) registerMemberTools() {
-	h.reg.RegisterTool(
-		mcp.NewTool("system_project_member_lookup",
-			mcp.WithDescription(
-				"List the members of a project — the people an owner can be picked from. Each item is a user ID, "+
-					"name, email and the roles the person holds on the project (one person can hold several). "+
-					"Membership is shared by every revision of a project, so any revision's ID gives the same list. "+
-					"Call this before setting 'ownerID' on a policy or a sensitive-data entry, and use a member's "+
-					"userID; members are added in the console's Setup stage, not by a tool. Pages are cut per role, "+
-					"so a person can appear on two pages with part of their roles on each: merge by userID.",
-			),
-			mcp.WithString("projectID", mcp.Required(), mcp.Description("Project ID as a string: any revision of the project.")),
-			mcp.WithString("role", mcp.Description("Filter: project-owner, builder, governance-owner, executive-authority or data-protection-officer.")),
-			mcp.WithString("limit", mcp.Description("Maximum role assignments, default 50, capped at 200.")),
-			mcp.WithString("pageCursor", mcp.Description("Cursor from a previous response, to fetch the next page.")),
-			hmcp.InGroup(hmcp.GroupProject),
-			hmcp.WithRisk(hmcp.RiskRead),
-		),
-		"Lookup project member",
-		h.memberLookup,
-	)
-
-	h.reg.RegisterTool(
-		mcp.NewTool("system_project_member_role_lookup",
-			mcp.WithDescription(
-				"List a project's six roles with what each may do and who holds it. Each role carries "+
-					"'capabilities' (in effect on this project), 'defaults', 'customised' and 'holders'. Capabilities "+
-					"are read, edit, request and grant per area: a stage (setup, context, build, govern, manage, comply) "+
-					"or a section of one ('build.dataLayer'), which otherwise inherits its stage. organisation-owner is "+
-					"implicit — its holders are the organisation's super-admins — and has every capability. A person's "+
-					"capabilities are the union of their roles'. Roles are shared by every revision of a project and "+
-					"changed in the console's Setup stage, not by a tool.",
-			),
-			mcp.WithString("projectID", mcp.Required(), mcp.Description("Project ID as a string: any revision of the project.")),
-			hmcp.InGroup(hmcp.GroupProject),
-			hmcp.WithRisk(hmcp.RiskRead),
-		),
-		"Lookup project member role",
-		h.memberRoleLookup,
 	)
 }

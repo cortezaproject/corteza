@@ -1,0 +1,75 @@
+package agentic
+
+import (
+	hmcp "github.com/crusttech/human/server/pkg/mcpkit"
+	"github.com/mark3labs/mcp-go/mcp"
+)
+
+// Project permissions: what each end-user role of a project version may do in
+// the running application — Build › Permissions in the console. A capability
+// (view, create, edit, delete, use, answer, run, open) folds the RBAC
+// operations it takes on one of the version's own resources into one state;
+// project_permission_verbs.go holds the table. Raw rules are never shown or
+// taken: system_permission_* is the general tool and is not in this group.
+//
+// This file holds declarations only. Implementations are in
+// project_permission_handler.go, in the same order.
+
+var permissionKinds = []string{"app", "module", "page", "agent", "chatbot", "taq", "workflow", "application"}
+
+var permissionVerbNames = []string{"view", "create", "edit", "delete", "use", "answer", "run", "open"}
+
+const permissionKindDoc = "app — signing in to the application and opening the project's namespace (verb open; every role needs it before anything else shows); " +
+	"module — the records of one module (view, create, edit, delete); page — one page (view); agent (use); chatbot (answer: handle its conversations); " +
+	"taq and workflow (run); application — a custom app of the version (open)."
+
+func (h *projectHandler) registerPermissions() {
+	h.reg.RegisterTool(
+		mcp.NewTool("system_project_permission_lookup",
+			mcp.WithDescription(
+				"Show what each end-user role of a project version may do: per resource of the version — the app "+
+					"itself, every module, page, agent, chatbot, TAQ, workflow and custom app — the state of each "+
+					"capability: 'allow', 'deny' (not held), 'partial' (some of the operations it takes are held: "+
+					"setting it again completes it) or 'unknown' (could not be read). The console's Build › Permissions. "+
+					"Read it before system_project_permission_set and to confirm a change. Only the version's own "+
+					"end-user roles are covered (system_project_role_lookup); member roles of the project are a "+
+					"different thing (system_project_member_role_lookup). Reads work on any version.",
+			),
+			mcp.WithString("projectID", mcp.Required(), mcp.Description("ID of the project version, as a string.")),
+			mcp.WithString("role", mcp.Description("One end-user role of the version: ID as a string, handle or name. Omit for every end-user role.")),
+			mcp.WithString("kind", mcp.Enum(permissionKinds...), mcp.Description("Only resources of this kind.")),
+			mcp.WithString("limit", mcp.Description("Maximum resources per role, default 50, capped at 200; 'truncated' says when there were more. Narrow with 'kind'.")),
+			hmcp.InGroup(hmcp.GroupProject),
+			hmcp.WithRisk(hmcp.RiskRead),
+		),
+		"Lookup project permissions",
+		h.permissionLookup,
+	)
+
+	h.reg.RegisterTool(
+		mcp.NewTool("system_project_permission_set",
+			mcp.WithDescription(
+				"Allow or revoke one capability of one end-user role on one resource of a draft project version, "+
+					"exactly as a cell of the console's Build › Permissions matrix: 'allow' true writes every operation "+
+					"the capability takes, false removes them (back to inherited, never an explicit deny) while keeping "+
+					"what another held capability of the same resource still needs. An end-user needs app → open "+
+					"before anything else is reachable, then module view for records and page view for each page they "+
+					"open. Only the version's own end-user roles and resources can be named; the one exception is the "+
+					"application entry and namespace listing that app → open takes. You can only allow what you hold "+
+					"yourself. Refused unless the project is a draft. Returns the resource's capabilities for the role "+
+					"after the change; people already signed in see it after signing in again.",
+			),
+			mcp.WithString("projectID", mcp.Required(), mcp.Description("ID of the draft project version, as a string.")),
+			mcp.WithString("role", mcp.Required(), mcp.Description("End-user role of the version: ID as a string, handle or name. system_project_role_lookup lists them.")),
+			mcp.WithString("resource", mcp.Required(), mcp.Description(
+				`JSON object naming the resource: {"kind":"module","ref":"ticket"}. kind is one of `+permissionKindDoc+
+					` ref is the resource's ID as a string or its handle (an application by its exact name), resolved inside the version; app takes no ref.`)),
+			mcp.WithString("verb", mcp.Required(), mcp.Enum(permissionVerbNames...), mcp.Description("The capability: one the kind offers (see 'resource').")),
+			mcp.WithBoolean("allow", mcp.Required(), mcp.Description("true allows the capability, false revokes it.")),
+			hmcp.InGroup(hmcp.GroupProject),
+			hmcp.WithRisk(hmcp.RiskDestructive),
+		),
+		"Set project permission",
+		h.permissionSet,
+	)
+}

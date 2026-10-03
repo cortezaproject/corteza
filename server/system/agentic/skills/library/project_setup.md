@@ -1,12 +1,18 @@
 ---
 name: project_setup
-description: What a project is and how to build one — the draft-only rule, the project's own namespace, and the staged setup interview (purpose, policies, sensitive data, risk frameworks and scenarios) that comes before Build.
+description: What a project is and how to build one — the draft-only rule, the project's own namespace, members and their role matrices, the staged setup interview (purpose, policies, sensitive data, risk frameworks and scenarios), and the Build order through knowledge bases, agents, automations, pages, end-user roles, permissions and end-users.
 announce: Asked to create or set up a project, write its policies, sensitive data register or risk scenarios, or build anything for one, the skill project_setup gives the order a project is built in and the tools that keep everything inside it.
 triggers:
   - system_project_lookup
   - system_project_status
   - system_project_create
   - system_project_update
+  - system_project_member_lookup
+  - system_project_member_add
+  - system_project_member_remove
+  - system_project_member_role_lookup
+  - system_project_member_role_update
+  - system_project_member_role_reset
   - system_project_policy_lookup
   - system_project_policy_create
   - system_project_policy_update
@@ -23,14 +29,23 @@ triggers:
   - system_project_risk_framework_create
   - system_project_risk_framework_update
   - system_project_risk_framework_delete
-  - system_project_member_lookup
-  - system_project_member_role_lookup
   - system_project_module_create
   - system_project_page_create
+  - system_project_knowledge_base_create
   - system_project_agent_create
   - system_project_chatbot_create
   - system_project_taq_create
+  - system_project_workflow_create
+  - system_project_trigger_create
+  - system_project_application_create
+  - system_project_application_link
   - system_project_role_create
+  - system_project_end_user_lookup
+  - system_project_end_user_create
+  - system_project_end_user_update
+  - system_project_end_user_remove
+  - system_project_permission_lookup
+  - system_project_permission_set
 ---
 
 # Projects
@@ -48,16 +63,25 @@ A project is a revision chain. A new project is a `draft`; publishing makes it `
 
 ## Rules that are never bent
 
-- **Write only to a draft.** Every project write tool refuses a project whose status is not `draft`. When it does, tell the user the owner must create a new revision in the console, then work on that draft. Do not look for another way in.
+- **Write only to a draft.** Every project write tool refuses a project whose status is not `draft`. When it does, tell the user the owner must create a new revision in the console, then work on that draft. Do not look for another way in. Three things are shared by every version and so change on any version, published ones included: members and their role matrices (`system_project_member_*`), who holds an end-user role (`system_project_end_user_*`, `system_project_role_member_add` / `_remove`), and the privacy notice acceptances.
 - **Never approve, publish or branch a revision.** Those are human actions in the console, and there are no tools for them. When the work is ready, tell the user it is ready for their review and approval.
-- **Build with the project's own tools.** Everything built for a project goes through the `system_project_<kind>_<verb>` tools — module, page, page_layout, chart, record, agent, chatbot, taq, role. Each takes `projectID`: it puts compose resources in the project's namespace and links agents, chatbots, TAQs and roles to the project, and it refuses a resource the project does not own. Never use the generic `compose_*`, `system_agent_*`, `system_chatbot_*`, `automation_taq_*` or `system_role_*` tools for a project, and never create a namespace for one — a resource built that way is not part of the project.
+- **Build with the project's own tools.** Everything built for a project goes through the `system_project_<kind>_<verb>` tools — module, page, page_layout, chart, record, knowledge_base, agent, chatbot, taq, workflow, trigger, application, role, end_user, permission. Each takes `projectID`: it puts compose resources in the project's namespace, links everything else to the project, and refuses a resource the project does not own. Never use the generic `compose_*`, `system_agent_*`, `system_chatbot_*`, `system_application_*`, `automation_taq_*`, `automation_workflow_*`, `automation_trigger_*`, `system_role_*`, `system_user_*` or `system_permission_*` tools for a project, and never create a namespace for one — a resource built that way is not part of the project, and a rule written that way can reach outside it.
 - **Know where the project stands before acting.** Call `system_project_status` at the start of a session, after a break, and before telling the user what is left: it reports each stage's contents, what is missing and the next step, with console links.
 - **Never invent facts about the user's organisation.** Names of roles, owners, suppliers, retention periods, regulators, countries — ask. A clause skeleton is a proposal; its content comes from the user.
-- **Owners are project members.** Before writing a policy or a register entry with an owner, call `system_project_member_lookup` and use a member's `userID` as `ownerID`. Never invent an owner and never use someone who is not on the list — the write is refused. When it is unclear who owns a record, leave `ownerID` empty and ask; members are added in the console's Setup stage.
+- **Owners are project members.** Before writing a policy or a register entry with an owner, call `system_project_member_lookup` and use a member's `userID` as `ownerID`. Never invent an owner and never use someone who is not on the list — the write is refused. When it is unclear who owns a record, leave `ownerID` empty and ask; add the owner as a member first if the user names someone who is not one.
+- **Members are not end-users.** Members (`system_project_member_*`) build and govern the project. End-users (`system_project_end_user_*`) use the application it builds, through its end-user roles (`system_project_role_*`) and what those roles may do (`system_project_permission_*`).
 
 ## Creating a project
 
-`system_project_create` takes a name and a description only. Everything else is configured in the console or through the record tools below. Get the purpose (stage 1 of the interview) before creating, so the description is real.
+`system_project_create` takes a name, a description, and the icon and colour of the project's tile; you become its first member, as project-owner. Approval gates, authentication, providers and connections are configured in the console. Get the purpose (stage 1 of the interview) before creating, so the description is real. `system_project_lookup` with `chain: true` lists a project's versions and says which one is the draft.
+
+## Members and their roles
+
+Tools: `system_project_member_lookup`, `system_project_member_add`, `system_project_member_remove`, `system_project_member_role_lookup`, `system_project_member_role_update`, `system_project_member_role_reset`. Console: Setup › Members.
+
+A project has five assignable roles — `project-owner`, `builder`, `governance-owner`, `executive-authority`, `data-protection-officer` — and the implicit `organisation-owner` (the organisation's super-admins). Each role has a capability matrix: read, edit, request (ask for approval) and grant (approve) per stage or section. Ask who holds each role; never assign a person a role the user has not named for them.
+
+**Confirm every matrix change with the human before making it.** `system_project_member_role_update` replaces a role's whole matrix for everyone holding it, and `grant` is the power to approve a version for publishing. Show the current matrix (`system_project_member_role_lookup`), the cells you would change, and wait for a yes. The same goes for `system_project_member_role_reset`, which can widen a role back to its default.
 
 ## The setup interview
 
@@ -128,12 +152,24 @@ A framework cannot be deleted while a scenario names it, and its handle cannot c
 
 ### 5. Build
 
-Only now build, with the project tools: modules first (`system_project_module_create`), then automations (`system_project_taq_create`), agents and chatbots, then pages (a list page plus a record page per module), then roles. The `module_building`, `page_building`, `agent_building` and `taq_authoring` skills govern the content of each step — the field rules, block options and prompts are the same; only the tool is the project's. A classic workflow is built with `system_project_workflow_create` and fired by `system_project_trigger_create`. Connections and permissions have no project tool yet: tell the user they are set up in the console.
+Only now build, with the project tools, in this order. The `module_building`, `page_building`, `agent_building` and `taq_authoring` skills govern the content of each step — the field rules, block options and prompts are the same; only the tool is the project's. Each step has a console location under Build.
+
+1. **Data layer** — `system_project_module_create`, then sample data with `system_project_record_create` if the user wants it. Build › Data layer.
+2. **Automations** — TAQs with `system_project_taq_create`; classic workflows with `system_project_workflow_create`, fired by `system_project_trigger_create`. Build › Automations.
+3. **Knowledge bases** — `system_project_knowledge_base_create` describes a set of the project's modules for an agent. Build › Agents.
+4. **Agents and chatbots** — `system_project_agent_create` (its `behavior.knowledgeBases` and `access.taqs` / `access.workflows` may name only this project's knowledge bases and automations, or global ones), `system_project_chatbot_create`. Build › Agents, Build › Chatbots.
+5. **Pages** — a list page plus a record page per module, `system_project_page_create`. Build › Pages.
+6. **Custom web app**, if wanted — the `custom_app` skill with `system_project_application_create`; an app built outside the project is brought in with `system_project_application_link`. Build › Custom web app.
+7. **End-user roles** — `system_project_role_create`: the roles the people using the application hold (agent, supervisor, …). Build › Roles.
+8. **Permissions** — `system_project_permission_set`, one capability per call: every role needs `app` → `open`, then `view` (and `create` / `edit` / `delete`) on the modules it works with, `view` on each page it opens, `use` / `answer` / `run` / `open` on the agents, chatbots, automations and custom apps it needs. Read the matrix with `system_project_permission_lookup` before and after. Propose the matrix and confirm it with the user first. Build › Permissions.
+9. **End-users** — `system_project_end_user_create` for a new person (name, email, roles, and the privacy notice only when the user says it was accepted), `system_project_end_user_update` to give an existing account roles or change them. Build › Users.
+
+Connections have no project tool: tell the user they are set up in the console.
 
 ## Working style
 
 - **Propose, confirm, write.** At each stage, present a staged list — what you intend to create and why — and wait for the user's confirmation before writing anything. Adjust the list to their answers; do not write a record they have not agreed to.
 - **Write with the tools**, one record per call, and check each result before moving on. A refusal because the project is not a draft stops the whole stage.
-- **Say where to look.** After writing, give the console location — every record tool's result carries it as `url`: policies are at `/projects/<projectID>/context/policies`, the sensitive data register at `/projects/<projectID>/context/sensitiveData`, risk scenarios and frameworks at `/projects/<projectID>/context/riskScenarios`.
+- **Say where to look.** After writing, give the console location — most project tools' results carry it as `url`: policies are at `/projects/<projectID>/context/policies`, the sensitive data register at `/projects/<projectID>/context/sensitiveData`, risk scenarios and frameworks at `/projects/<projectID>/context/riskScenarios`, members at `/projects/<projectID>/setup/members`, and each Build section at `/projects/<projectID>/build/<section>` (dataLayer, automations, agents, chatbots, pages, roles, permissions, users, customApp).
 - **Updates change only what you send.** Omit a field to keep it; a list you send replaces that list whole, and `[]` clears it.
 - **Exact argument names** for the record tools are in their own documentation — load it with `human_tool_load` before the first call.

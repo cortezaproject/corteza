@@ -23,6 +23,7 @@ const (
 
 	agentBehaviorDoc = `JSON object: what the agent is told and what it may draw on. ` +
 		`{"systemPrompt":"You triage support tickets.","guardrails":["no-pii"],"knowledgeBases":["<knowledgeBaseID>"]}. ` +
+		`An agent of a project may name only that project's knowledge bases (system_project_knowledge_base_lookup) or global ones, and its access.taqs and access.workflows only that project's automations or global ones. ` +
 		`The platform context — what namespaces, modules and records are, and how to work with them — is not a setting: the server adds it to the prompt of any agent granted a tool in access.tools.`
 
 	agentExecutionDoc = `JSON object: which model runs it and how far it may go. ` +

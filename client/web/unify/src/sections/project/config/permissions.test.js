@@ -1,15 +1,25 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import {
   accessIn,
   absorbTraces,
+  agentVerbs,
+  appVerbs,
   buildPermissionGroups,
   byComponent,
+  chatbotVerbs,
   componentOf,
+  customAppVerbs,
+  pageVerbs,
+  recordVerbs,
   rowVerb,
+  taqVerbs,
   togglePlan,
   tracePermissions,
   traceResources,
   verbState,
+  workflowVerbs,
   writePermissions,
 } from './permissions'
 
@@ -316,5 +326,53 @@ describe('reading', () => {
     expect(apis.compose.permissionsTrace.mock.calls[0][0].resource).toHaveLength(40)
     expect(access['2|corteza::system:agent/40|read']).toBe('allow-2')
     expect(access['1|corteza::automation:workflow/70|read']).toBeUndefined()
+  })
+})
+
+// The server's project permission tools fold the same capabilities into the
+// same rules; the golden file is written from the Go table and both sides are
+// held to it.
+describe('the server mirror', () => {
+  const golden = JSON.parse(
+    readFileSync(
+      join(
+        __dirname,
+        '../../../../../../../server/system/agentic/testdata/project_permission_verbs.json',
+      ),
+      'utf8',
+    ),
+  )
+
+  const verbs = {
+    app: appVerbs('1', '9'),
+    appWithoutEntry: appVerbs('1', ''),
+    module: recordVerbs('1', '2'),
+    page: pageVerbs('1', '3'),
+    agent: agentVerbs('4'),
+    chatbot: chatbotVerbs('5'),
+    taq: taqVerbs('6'),
+    workflow: workflowVerbs('7'),
+    application: customAppVerbs('8'),
+  }
+
+  const heldAccess = held => o => (held.includes(`${o.resource}|${o.op}`) ? 'allow' : 'inherit')
+
+  it('takes the same operations per capability', () => {
+    expect(JSON.parse(JSON.stringify(verbs))).toEqual(golden.verbs)
+  })
+
+  it('plans the same rules for a toggle', () => {
+    for (const c of golden.plans) {
+      const plan = togglePlan({ verbs: verbs[c.kind] }, c.verb, c.allow, heldAccess(c.held))
+      expect(plan, `${c.kind} ${c.verb} ${c.allow}`).toEqual(c.plan)
+    }
+  })
+
+  it('reads the same state', () => {
+    for (const c of golden.states) {
+      expect(verbState(verbs[c.kind][c.verb], heldAccess(c.held)), `${c.kind} ${c.verb}`).toBe(
+        c.state,
+      )
+    }
   })
 })

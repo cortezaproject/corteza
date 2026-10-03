@@ -160,6 +160,32 @@ func TestProjectBuildRefusesAWriteToANonDraftProject(t *testing.T) {
 	assert.Equal(t, "43", got.args["namespace"])
 }
 
+func TestProjectBuildLetsRoleMembershipChangeOnAnyVersion(t *testing.T) {
+	withProjects(t, activeProject)
+
+	roles := ownedRefs(map[string]owned{"end_user": {id: 5, projectID: 12}}, nil)
+	props := map[string]any{"role": map[string]any{"type": "string"}, "user": map[string]any{"type": "string"}}
+
+	h, got := stubVariant(t, hmcp.RiskWrite, props, []string{"role"}, chainSrc("system_role_member_add", "role"), roles)
+	_, err := callVariant(h, map[string]any{"projectID": "12", "role": "end_user", "user": "7"})
+	require.NoError(t, err)
+	require.True(t, got.called)
+	assert.Equal(t, "5", got.args["role"])
+
+	// The role itself stays draft-only.
+	h, got = stubVariant(t, hmcp.RiskWrite, props, []string{"role"}, src("system_role_update", "role"), roles)
+	_, err = callVariant(h, map[string]any{"projectID": "12", "role": "end_user"})
+	require.ErrorContains(t, err, "not a draft")
+	assert.False(t, got.called)
+
+	reg := &handlerRegistrar{}
+	ProjectBuildHandler(reg, nil)
+	for _, name := range []string{"system_project_role_member_add", "system_project_role_member_remove"} {
+		assert.Contains(t, reg.tools[name].tool.Description, chainWideNote, name)
+	}
+	assert.NotContains(t, reg.tools["system_project_role_update"].tool.Description, chainWideNote)
+}
+
 func TestProjectBuildRefusesArgumentsItDoesNotDeclare(t *testing.T) {
 	withProjects(t, draftProject)
 	h, got := stubVariant(t, hmcp.RiskWrite, nsProps(), []string{"namespace", "name"}, src("compose_module_create"), nil)

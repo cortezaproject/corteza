@@ -1,0 +1,410 @@
+{
+  "verbs": {
+    "agent": {
+      "use": {
+        "ops": [
+          {
+            "resource": "corteza::system:agent/4",
+            "op": "read"
+          }
+        ]
+      }
+    },
+    "app": {
+      "open": {
+        "ops": [
+          {
+            "resource": "corteza::system:application/9",
+            "op": "read"
+          },
+          {
+            "resource": "corteza::system:application/9",
+            "op": "access"
+          },
+          {
+            "resource": "corteza::compose/",
+            "op": "namespaces.search"
+          },
+          {
+            "resource": "corteza::compose:namespace/1",
+            "op": "read"
+          },
+          {
+            "resource": "corteza::compose:namespace/1",
+            "op": "pages.search"
+          },
+          {
+            "resource": "corteza::compose:namespace/1",
+            "op": "modules.search"
+          },
+          {
+            "resource": "corteza::compose:namespace/1",
+            "op": "charts.search"
+          }
+        ]
+      }
+    },
+    "appWithoutEntry": {
+      "open": {
+        "ops": [
+          {
+            "resource": "corteza::compose/",
+            "op": "namespaces.search"
+          },
+          {
+            "resource": "corteza::compose:namespace/1",
+            "op": "read"
+          },
+          {
+            "resource": "corteza::compose:namespace/1",
+            "op": "pages.search"
+          },
+          {
+            "resource": "corteza::compose:namespace/1",
+            "op": "modules.search"
+          },
+          {
+            "resource": "corteza::compose:namespace/1",
+            "op": "charts.search"
+          }
+        ]
+      }
+    },
+    "application": {
+      "open": {
+        "ops": [
+          {
+            "resource": "corteza::system:application/8",
+            "op": "read"
+          },
+          {
+            "resource": "corteza::system:application/8",
+            "op": "access"
+          }
+        ]
+      }
+    },
+    "chatbot": {
+      "answer": {
+        "ops": [
+          {
+            "resource": "corteza::system:chatbot/5",
+            "op": "read"
+          },
+          {
+            "resource": "corteza::system:chatbot/5",
+            "op": "sessions.view"
+          },
+          {
+            "resource": "corteza::system:chatbot/5",
+            "op": "sessions.manage"
+          },
+          {
+            "resource": "corteza::system:chatbot/5",
+            "op": "sessions.handoff.manage"
+          }
+        ]
+      }
+    },
+    "module": {
+      "create": {
+        "ops": [
+          {
+            "resource": "corteza::compose:module/1/2",
+            "op": "record.create"
+          }
+        ],
+        "needs": [
+          {
+            "resource": "corteza::compose:module-field/1/2/*",
+            "op": "record.value.update"
+          }
+        ]
+      },
+      "delete": {
+        "ops": [
+          {
+            "resource": "corteza::compose:record/1/2/*",
+            "op": "delete"
+          }
+        ]
+      },
+      "edit": {
+        "ops": [
+          {
+            "resource": "corteza::compose:record/1/2/*",
+            "op": "update"
+          }
+        ],
+        "needs": [
+          {
+            "resource": "corteza::compose:module-field/1/2/*",
+            "op": "record.value.update"
+          }
+        ]
+      },
+      "view": {
+        "ops": [
+          {
+            "resource": "corteza::compose:module/1/2",
+            "op": "read"
+          },
+          {
+            "resource": "corteza::compose:module/1/2",
+            "op": "records.search"
+          },
+          {
+            "resource": "corteza::compose:record/1/2/*",
+            "op": "read"
+          },
+          {
+            "resource": "corteza::compose:module-field/1/2/*",
+            "op": "record.value.read"
+          }
+        ]
+      }
+    },
+    "page": {
+      "view": {
+        "ops": [
+          {
+            "resource": "corteza::compose:page/1/3",
+            "op": "read"
+          },
+          {
+            "resource": "corteza::compose:page-layout/1/3/*",
+            "op": "read"
+          }
+        ]
+      }
+    },
+    "taq": {
+      "run": {
+        "ops": [
+          {
+            "resource": "corteza::automation:ng-automation/6",
+            "op": "read"
+          },
+          {
+            "resource": "corteza::automation:ng-automation/6",
+            "op": "execute"
+          }
+        ]
+      }
+    },
+    "workflow": {
+      "run": {
+        "ops": [
+          {
+            "resource": "corteza::automation:workflow/7",
+            "op": "read"
+          },
+          {
+            "resource": "corteza::automation:workflow/7",
+            "op": "execute"
+          }
+        ]
+      }
+    }
+  },
+  "plans": [
+    {
+      "kind": "module",
+      "verb": "create",
+      "allow": true,
+      "held": [],
+      "plan": [
+        {
+          "resource": "corteza::compose:module/1/2",
+          "operation": "record.create",
+          "access": "allow"
+        },
+        {
+          "resource": "corteza::compose:module-field/1/2/*",
+          "operation": "record.value.update",
+          "access": "allow"
+        }
+      ]
+    },
+    {
+      "kind": "module",
+      "verb": "edit",
+      "allow": false,
+      "held": [
+        "corteza::compose:record/1/2/*|update",
+        "corteza::compose:module-field/1/2/*|record.value.update",
+        "corteza::compose:module/1/2|record.create"
+      ],
+      "plan": [
+        {
+          "resource": "corteza::compose:record/1/2/*",
+          "operation": "update",
+          "access": "inherit"
+        }
+      ]
+    },
+    {
+      "kind": "module",
+      "verb": "edit",
+      "allow": false,
+      "held": [
+        "corteza::compose:record/1/2/*|update",
+        "corteza::compose:module-field/1/2/*|record.value.update"
+      ],
+      "plan": [
+        {
+          "resource": "corteza::compose:record/1/2/*",
+          "operation": "update",
+          "access": "inherit"
+        },
+        {
+          "resource": "corteza::compose:module-field/1/2/*",
+          "operation": "record.value.update",
+          "access": "inherit"
+        }
+      ]
+    },
+    {
+      "kind": "module",
+      "verb": "view",
+      "allow": false,
+      "held": [
+        "corteza::compose:module/1/2|read",
+        "corteza::compose:module/1/2|records.search",
+        "corteza::compose:record/1/2/*|read",
+        "corteza::compose:module-field/1/2/*|record.value.read"
+      ],
+      "plan": [
+        {
+          "resource": "corteza::compose:module/1/2",
+          "operation": "read",
+          "access": "inherit"
+        },
+        {
+          "resource": "corteza::compose:module/1/2",
+          "operation": "records.search",
+          "access": "inherit"
+        },
+        {
+          "resource": "corteza::compose:record/1/2/*",
+          "operation": "read",
+          "access": "inherit"
+        },
+        {
+          "resource": "corteza::compose:module-field/1/2/*",
+          "operation": "record.value.read",
+          "access": "inherit"
+        }
+      ]
+    },
+    {
+      "kind": "app",
+      "verb": "open",
+      "allow": true,
+      "held": [],
+      "plan": [
+        {
+          "resource": "corteza::system:application/9",
+          "operation": "read",
+          "access": "allow"
+        },
+        {
+          "resource": "corteza::system:application/9",
+          "operation": "access",
+          "access": "allow"
+        },
+        {
+          "resource": "corteza::compose/",
+          "operation": "namespaces.search",
+          "access": "allow"
+        },
+        {
+          "resource": "corteza::compose:namespace/1",
+          "operation": "read",
+          "access": "allow"
+        },
+        {
+          "resource": "corteza::compose:namespace/1",
+          "operation": "pages.search",
+          "access": "allow"
+        },
+        {
+          "resource": "corteza::compose:namespace/1",
+          "operation": "modules.search",
+          "access": "allow"
+        },
+        {
+          "resource": "corteza::compose:namespace/1",
+          "operation": "charts.search",
+          "access": "allow"
+        }
+      ]
+    },
+    {
+      "kind": "page",
+      "verb": "view",
+      "allow": false,
+      "held": [
+        "corteza::compose:page/1/3|read",
+        "corteza::compose:page-layout/1/3/*|read"
+      ],
+      "plan": [
+        {
+          "resource": "corteza::compose:page/1/3",
+          "operation": "read",
+          "access": "inherit"
+        },
+        {
+          "resource": "corteza::compose:page-layout/1/3/*",
+          "operation": "read",
+          "access": "inherit"
+        }
+      ]
+    }
+  ],
+  "states": [
+    {
+      "kind": "module",
+      "verb": "create",
+      "held": [
+        "corteza::compose:module/1/2|record.create"
+      ],
+      "state": "partial"
+    },
+    {
+      "kind": "module",
+      "verb": "create",
+      "held": [
+        "corteza::compose:module/1/2|record.create",
+        "corteza::compose:module-field/1/2/*|record.value.update"
+      ],
+      "state": "allow"
+    },
+    {
+      "kind": "module",
+      "verb": "view",
+      "held": [
+        "corteza::compose:module/1/2|read",
+        "corteza::compose:module/1/2|records.search"
+      ],
+      "state": "partial"
+    },
+    {
+      "kind": "module",
+      "verb": "view",
+      "held": [],
+      "state": "deny"
+    },
+    {
+      "kind": "chatbot",
+      "verb": "answer",
+      "held": [
+        "corteza::system:chatbot/5|read",
+        "corteza::system:chatbot/5|sessions.view",
+        "corteza::system:chatbot/5|sessions.manage",
+        "corteza::system:chatbot/5|sessions.handoff.manage"
+      ],
+      "state": "allow"
+    }
+  ]
+}

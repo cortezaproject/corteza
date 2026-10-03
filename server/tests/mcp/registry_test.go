@@ -310,6 +310,14 @@ func TestLookupContract(t *testing.T) {
 		// The six project roles are a compile-time list; each carries its
 		// matrix and the IDs of the project's members holding it.
 		"system_project_member_role_lookup": true,
+		// Assembled from the role-member rows of a version's handful of
+		// end-user roles, which the store returns whole with no cursor; cut at
+		// 'limit' and reported as truncated, narrowed by 'user'.
+		"system_project_end_user_lookup": true,
+		// Computed from RBAC traces of the version's resources, which RBAC
+		// answers from memory with no cursor; cut at 'limit' per role and
+		// reported as truncated, narrowed by 'role' and 'kind'.
+		"system_project_permission_lookup": true,
 	}
 
 	// Of those, the ones that cannot meaningfully bound either. discovery_search

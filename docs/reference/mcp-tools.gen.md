@@ -544,7 +544,7 @@ Create an AI agent. An agent's configuration is four objects — meta, behavior,
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
 | `access` | string |  | JSON object: what the agent may reach. {"allow":[{"namespaceID":"&lt;id>","moduleIDs":[]}],"tools":[{"name":"compose_record_lookup","permission":"always","description":"Read leads","allow":[{"namespaceID":"&lt;id>","moduleIDs":["&lt;id>"]}]}],"taqs":[{"id":"&lt;taqID>","description":"Escalate"}],"workflows":[{"id":"&lt;workflowID>","description":"Notify"}]}. Access is deny-by-default: an agent whose 'tools' is EMPTY can call no tool at all — it still answers from its prompt and knowledge, but cannot look anything up or change anything. Granting a tool does not widen anything — an agent runs as the person who invoked it, so RBAC is the ceiling on every call and the agent can never do what that user could not. 'allow' on the access object itself scopes the whole agent to namespaces and modules however its tools were granted; that is the setting to use for "this agent is only for namespace X". Granting an agent system_agent_update lets it re-grant itself any tool, so treat that entry the way you would a permission change. Every name is checked against the registry when you write it, and an unknown one is refused with the near matches: the runtime resolves the allow-list as a whole, so a single typo would stop the agent running at all rather than cost it one tool. An entry's "moduleIDs" narrows it to those modules; leave it EMPTY to mean every module in that namespace, now and in future. Prefer empty unless you actually need to withhold a module: an enumerated list has to be edited on every tool entry each time a module is added, and until it is the agent cannot see the new module and nothing says so. Each entry may carry a "permission": "always" runs the tool unannounced, "ask" stops the run and puts it to the user (the exec call comes back with status "awaiting_approval" and the pending call; send it again with that tool in "approvedTools" to carry on), and "deny" refuses it whatever the scope says. Omit it and the mode follows the tool's risk — reading always, anything that writes asks. An entry names ONE tool via "name", or a whole set via "group" plus "maxRisk" — {"group":"usage","maxRisk":"read","allow":[{"namespaceID":"&lt;id>","moduleIDs":[]}]} grants every read-only data tool in that namespace and picks up tools added later. "group" is "usage" (data and execution) or "configuring" (schema and definitions); "maxRisk" is "read", "write" or "destructive" and defaults to "read". Set one or the other, never both. Prefer a group: naming tools one at a time is what makes an agent tedious to set up and stale afterwards. |
-| `behavior` | string |  | JSON object: what the agent is told and what it may draw on. {"systemPrompt":"You triage support tickets.","guardrails":["no-pii"],"knowledgeBases":["&lt;knowledgeBaseID>"]}. The platform context — what namespaces, modules and records are, and how to work with them — is not a setting: the server adds it to the prompt of any agent granted a tool in access.tools. |
+| `behavior` | string |  | JSON object: what the agent is told and what it may draw on. {"systemPrompt":"You triage support tickets.","guardrails":["no-pii"],"knowledgeBases":["&lt;knowledgeBaseID>"]}. An agent of a project may name only that project's knowledge bases (system_project_knowledge_base_lookup) or global ones, and its access.taqs and access.workflows only that project's automations or global ones. The platform context — what namespaces, modules and records are, and how to work with them — is not a setting: the server adds it to the prompt of any agent granted a tool in access.tools. |
 | `execution` | string |  | JSON object: which model runs it and how far it may go. {"model":{"llmProviderID":"&lt;id>","model":"claude-sonnet-5","temperature":0.2},"limits":{"maxIterations":10,"timeout":"5m","softLimitRatio":0.8,"contextWindow":200000,"outputTokens":8192}}. 'timeout' is a Go duration string. 'contextWindow' is NOT the model's window: it is a cumulative token budget for the whole conversation, checked after each iteration and across turns, and 'softLimitRatio' is the fraction of it at which the agent is told to wrap up. Omitting 'llmProviderID' is resolved when the agent RUNS, not when it is written: the instance's sole active provider is used, and where there are several the run fails naming them. So an agent created without one reads back with an empty 'model' object and is not necessarily broken — system_llm_provider_lookup says which case this instance is in, and is where an ID and a model name come from. Sending a 'temperature' makes the server call the provider to check it, which also validates 'llmProviderID' and the model name — an unrecognised model fails with the provider's own error. Omit temperature and none of that is checked: the model name is stored as given. |
 | `handle` | string |  | URL-friendly identifier, unique across agents. Use snake_case (lowercase letters, digits, underscores). |
 | `meta` | string |  | JSON object: the agent's labels. {"short":"Support triage","description":"Reads new tickets and files them","sidebarRoles":["&lt;roleID>"]}. 'short' is the name a person sees and is required — an agent has no separate name field. 'sidebarRoles' limits who sees it in the webapp sidebar and is not an authorization check. |
@@ -611,7 +611,7 @@ Change an existing agent. An agent's configuration is four objects — meta, beh
 | --- | --- | --- | --- |
 | `agent` | string | Yes | Agent handle, or ID as a string to prevent precision loss. |
 | `access` | string |  | JSON object: what the agent may reach. {"allow":[{"namespaceID":"&lt;id>","moduleIDs":[]}],"tools":[{"name":"compose_record_lookup","permission":"always","description":"Read leads","allow":[{"namespaceID":"&lt;id>","moduleIDs":["&lt;id>"]}]}],"taqs":[{"id":"&lt;taqID>","description":"Escalate"}],"workflows":[{"id":"&lt;workflowID>","description":"Notify"}]}. Access is deny-by-default: an agent whose 'tools' is EMPTY can call no tool at all — it still answers from its prompt and knowledge, but cannot look anything up or change anything. Granting a tool does not widen anything — an agent runs as the person who invoked it, so RBAC is the ceiling on every call and the agent can never do what that user could not. 'allow' on the access object itself scopes the whole agent to namespaces and modules however its tools were granted; that is the setting to use for "this agent is only for namespace X". Granting an agent system_agent_update lets it re-grant itself any tool, so treat that entry the way you would a permission change. Every name is checked against the registry when you write it, and an unknown one is refused with the near matches: the runtime resolves the allow-list as a whole, so a single typo would stop the agent running at all rather than cost it one tool. An entry's "moduleIDs" narrows it to those modules; leave it EMPTY to mean every module in that namespace, now and in future. Prefer empty unless you actually need to withhold a module: an enumerated list has to be edited on every tool entry each time a module is added, and until it is the agent cannot see the new module and nothing says so. Each entry may carry a "permission": "always" runs the tool unannounced, "ask" stops the run and puts it to the user (the exec call comes back with status "awaiting_approval" and the pending call; send it again with that tool in "approvedTools" to carry on), and "deny" refuses it whatever the scope says. Omit it and the mode follows the tool's risk — reading always, anything that writes asks. An entry names ONE tool via "name", or a whole set via "group" plus "maxRisk" — {"group":"usage","maxRisk":"read","allow":[{"namespaceID":"&lt;id>","moduleIDs":[]}]} grants every read-only data tool in that namespace and picks up tools added later. "group" is "usage" (data and execution) or "configuring" (schema and definitions); "maxRisk" is "read", "write" or "destructive" and defaults to "read". Set one or the other, never both. Prefer a group: naming tools one at a time is what makes an agent tedious to set up and stale afterwards. |
-| `behavior` | string |  | JSON object: what the agent is told and what it may draw on. {"systemPrompt":"You triage support tickets.","guardrails":["no-pii"],"knowledgeBases":["&lt;knowledgeBaseID>"]}. The platform context — what namespaces, modules and records are, and how to work with them — is not a setting: the server adds it to the prompt of any agent granted a tool in access.tools. |
+| `behavior` | string |  | JSON object: what the agent is told and what it may draw on. {"systemPrompt":"You triage support tickets.","guardrails":["no-pii"],"knowledgeBases":["&lt;knowledgeBaseID>"]}. An agent of a project may name only that project's knowledge bases (system_project_knowledge_base_lookup) or global ones, and its access.taqs and access.workflows only that project's automations or global ones. The platform context — what namespaces, modules and records are, and how to work with them — is not a setting: the server adds it to the prompt of any agent granted a tool in access.tools. |
 | `execution` | string |  | JSON object: which model runs it and how far it may go. {"model":{"llmProviderID":"&lt;id>","model":"claude-sonnet-5","temperature":0.2},"limits":{"maxIterations":10,"timeout":"5m","softLimitRatio":0.8,"contextWindow":200000,"outputTokens":8192}}. 'timeout' is a Go duration string. 'contextWindow' is NOT the model's window: it is a cumulative token budget for the whole conversation, checked after each iteration and across turns, and 'softLimitRatio' is the fraction of it at which the agent is told to wrap up. Omitting 'llmProviderID' is resolved when the agent RUNS, not when it is written: the instance's sole active provider is used, and where there are several the run fails naming them. So an agent created without one reads back with an empty 'model' object and is not necessarily broken — system_llm_provider_lookup says which case this instance is in, and is where an ID and a model name come from. Sending a 'temperature' makes the server call the provider to check it, which also validates 'llmProviderID' and the model name — an unrecognised model fails with the provider's own error. Omit temperature and none of that is checked: the model name is stored as given. |
 | `handle` | string |  | New handle. Pass an empty string to clear it. |
 | `meta` | string |  | JSON object: the agent's labels. {"short":"Support triage","description":"Reads new tickets and files them","sidebarRoles":["&lt;roleID>"]}. 'short' is the name a person sees and is required — an agent has no separate name field. 'sidebarRoles' limits who sees it in the webapp sidebar and is not an authorization check. |
@@ -965,7 +965,7 @@ Create an AI agent. Scoped to a project: resolves the project's namespace and li
 | --- | --- | --- | --- |
 | `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
 | `access` | string |  | JSON object: what the agent may reach. {"allow":[{"namespaceID":"&lt;id>","moduleIDs":[]}],"tools":[{"name":"compose_record_lookup","permission":"always","description":"Read leads","allow":[{"namespaceID":"&lt;id>","moduleIDs":["&lt;id>"]}]}],"taqs":[{"id":"&lt;taqID>","description":"Escalate"}],"workflows":[{"id":"&lt;workflowID>","description":"Notify"}]}. Access is deny-by-default: an agent whose 'tools' is EMPTY can call no tool at all — it still answers from its prompt and knowledge, but cannot look anything up or change anything. Granting a tool does not widen anything — an agent runs as the person who invoked it, so RBAC is the ceiling on every call and the agent can never do what that user could not. 'allow' on the access object itself scopes the whole agent to namespaces and modules however its tools were granted; that is the setting to use for "this agent is only for namespace X". Granting an agent system_agent_update lets it re-grant itself any tool, so treat that entry the way you would a permission change. Every name is checked against the registry when you write it, and an unknown one is refused with the near matches: the runtime resolves the allow-list as a whole, so a single typo would stop the agent running at all rather than cost it one tool. An entry's "moduleIDs" narrows it to those modules; leave it EMPTY to mean every module in that namespace, now and in future. Prefer empty unless you actually need to withhold a module: an enumerated list has to be edited on every tool entry each time a module is added, and until it is the agent cannot see the new module and nothing says so. Each entry may carry a "permission": "always" runs the tool unannounced, "ask" stops the run and puts it to the user (the exec call comes back with status "awaiting_approval" and the pending call; send it again with that tool in "approvedTools" to carry on), and "deny" refuses it whatever the scope says. Omit it and the mode follows the tool's risk — reading always, anything that writes asks. An entry names ONE tool via "name", or a whole set via "group" plus "maxRisk" — {"group":"usage","maxRisk":"read","allow":[{"namespaceID":"&lt;id>","moduleIDs":[]}]} grants every read-only data tool in that namespace and picks up tools added later. "group" is "usage" (data and execution) or "configuring" (schema and definitions); "maxRisk" is "read", "write" or "destructive" and defaults to "read". Set one or the other, never both. Prefer a group: naming tools one at a time is what makes an agent tedious to set up and stale afterwards. |
-| `behavior` | string |  | JSON object: what the agent is told and what it may draw on. {"systemPrompt":"You triage support tickets.","guardrails":["no-pii"],"knowledgeBases":["&lt;knowledgeBaseID>"]}. The platform context — what namespaces, modules and records are, and how to work with them — is not a setting: the server adds it to the prompt of any agent granted a tool in access.tools. |
+| `behavior` | string |  | JSON object: what the agent is told and what it may draw on. {"systemPrompt":"You triage support tickets.","guardrails":["no-pii"],"knowledgeBases":["&lt;knowledgeBaseID>"]}. An agent of a project may name only that project's knowledge bases (system_project_knowledge_base_lookup) or global ones, and its access.taqs and access.workflows only that project's automations or global ones. The platform context — what namespaces, modules and records are, and how to work with them — is not a setting: the server adds it to the prompt of any agent granted a tool in access.tools. |
 | `execution` | string |  | JSON object: which model runs it and how far it may go. {"model":{"llmProviderID":"&lt;id>","model":"claude-sonnet-5","temperature":0.2},"limits":{"maxIterations":10,"timeout":"5m","softLimitRatio":0.8,"contextWindow":200000,"outputTokens":8192}}. 'timeout' is a Go duration string. 'contextWindow' is NOT the model's window: it is a cumulative token budget for the whole conversation, checked after each iteration and across turns, and 'softLimitRatio' is the fraction of it at which the agent is told to wrap up. Omitting 'llmProviderID' is resolved when the agent RUNS, not when it is written: the instance's sole active provider is used, and where there are several the run fails naming them. So an agent created without one reads back with an empty 'model' object and is not necessarily broken — system_llm_provider_lookup says which case this instance is in, and is where an ID and a model name come from. Sending a 'temperature' makes the server call the provider to check it, which also validates 'llmProviderID' and the model name — an unrecognised model fails with the provider's own error. Omit temperature and none of that is checked: the model name is stored as given. |
 | `handle` | string |  | URL-friendly identifier, unique across agents. Use snake_case (lowercase letters, digits, underscores). |
 | `meta` | string |  | JSON object: the agent's labels. {"short":"Support triage","description":"Reads new tickets and files them","sidebarRoles":["&lt;roleID>"]}. 'short' is the name a person sees and is required — an agent has no separate name field. 'sidebarRoles' limits who sees it in the webapp sidebar and is not an authorization check. |
@@ -1036,7 +1036,7 @@ Change an existing agent. Scoped to a project: links what it creates to the proj
 | `agent` | string | Yes | Agent handle, or ID as a string to prevent precision loss. |
 | `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
 | `access` | string |  | JSON object: what the agent may reach. {"allow":[{"namespaceID":"&lt;id>","moduleIDs":[]}],"tools":[{"name":"compose_record_lookup","permission":"always","description":"Read leads","allow":[{"namespaceID":"&lt;id>","moduleIDs":["&lt;id>"]}]}],"taqs":[{"id":"&lt;taqID>","description":"Escalate"}],"workflows":[{"id":"&lt;workflowID>","description":"Notify"}]}. Access is deny-by-default: an agent whose 'tools' is EMPTY can call no tool at all — it still answers from its prompt and knowledge, but cannot look anything up or change anything. Granting a tool does not widen anything — an agent runs as the person who invoked it, so RBAC is the ceiling on every call and the agent can never do what that user could not. 'allow' on the access object itself scopes the whole agent to namespaces and modules however its tools were granted; that is the setting to use for "this agent is only for namespace X". Granting an agent system_agent_update lets it re-grant itself any tool, so treat that entry the way you would a permission change. Every name is checked against the registry when you write it, and an unknown one is refused with the near matches: the runtime resolves the allow-list as a whole, so a single typo would stop the agent running at all rather than cost it one tool. An entry's "moduleIDs" narrows it to those modules; leave it EMPTY to mean every module in that namespace, now and in future. Prefer empty unless you actually need to withhold a module: an enumerated list has to be edited on every tool entry each time a module is added, and until it is the agent cannot see the new module and nothing says so. Each entry may carry a "permission": "always" runs the tool unannounced, "ask" stops the run and puts it to the user (the exec call comes back with status "awaiting_approval" and the pending call; send it again with that tool in "approvedTools" to carry on), and "deny" refuses it whatever the scope says. Omit it and the mode follows the tool's risk — reading always, anything that writes asks. An entry names ONE tool via "name", or a whole set via "group" plus "maxRisk" — {"group":"usage","maxRisk":"read","allow":[{"namespaceID":"&lt;id>","moduleIDs":[]}]} grants every read-only data tool in that namespace and picks up tools added later. "group" is "usage" (data and execution) or "configuring" (schema and definitions); "maxRisk" is "read", "write" or "destructive" and defaults to "read". Set one or the other, never both. Prefer a group: naming tools one at a time is what makes an agent tedious to set up and stale afterwards. |
-| `behavior` | string |  | JSON object: what the agent is told and what it may draw on. {"systemPrompt":"You triage support tickets.","guardrails":["no-pii"],"knowledgeBases":["&lt;knowledgeBaseID>"]}. The platform context — what namespaces, modules and records are, and how to work with them — is not a setting: the server adds it to the prompt of any agent granted a tool in access.tools. |
+| `behavior` | string |  | JSON object: what the agent is told and what it may draw on. {"systemPrompt":"You triage support tickets.","guardrails":["no-pii"],"knowledgeBases":["&lt;knowledgeBaseID>"]}. An agent of a project may name only that project's knowledge bases (system_project_knowledge_base_lookup) or global ones, and its access.taqs and access.workflows only that project's automations or global ones. The platform context — what namespaces, modules and records are, and how to work with them — is not a setting: the server adds it to the prompt of any agent granted a tool in access.tools. |
 | `execution` | string |  | JSON object: which model runs it and how far it may go. {"model":{"llmProviderID":"&lt;id>","model":"claude-sonnet-5","temperature":0.2},"limits":{"maxIterations":10,"timeout":"5m","softLimitRatio":0.8,"contextWindow":200000,"outputTokens":8192}}. 'timeout' is a Go duration string. 'contextWindow' is NOT the model's window: it is a cumulative token budget for the whole conversation, checked after each iteration and across turns, and 'softLimitRatio' is the fraction of it at which the agent is told to wrap up. Omitting 'llmProviderID' is resolved when the agent RUNS, not when it is written: the instance's sole active provider is used, and where there are several the run fails naming them. So an agent created without one reads back with an empty 'model' object and is not necessarily broken — system_llm_provider_lookup says which case this instance is in, and is where an ID and a model name come from. Sending a 'temperature' makes the server call the provider to check it, which also validates 'llmProviderID' and the model name — an unrecognised model fails with the provider's own error. Omit temperature and none of that is checked: the model name is stored as given. |
 | `handle` | string |  | New handle. Pass an empty string to clear it. |
 | `meta` | string |  | JSON object: the agent's labels. {"short":"Support triage","description":"Reads new tickets and files them","sidebarRoles":["&lt;roleID>"]}. 'short' is the name a person sees and is required — an agent has no separate name field. 'sidebarRoles' limits who sees it in the webapp sidebar and is not an authorization check. |
@@ -1065,6 +1065,17 @@ Delete an application, removing it from the app selector for every user. Scoped 
 | --- | --- | --- | --- |
 | `application` | string | Yes | Exact application name, or an application ID as a string to prevent precision loss. |
 | `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+
+### `system_project_application_link` {#system_project_application_link}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
+
+Bring a custom web app that belongs to no project into a draft project version: the console's Build › Custom web app › Link. Only a custom app (one with source, made by system_application_create or the custom_app skill) can be linked, and only when its source declares no namespace or a namespace of this project's chain — a declaration naming an earlier version is moved onto the draft's namespace and modules by handle. Once linked it is copied into every later draft and follows the project when it goes live, and system_project_application_\* reach it. An app built with system_project_application_create is already the project's. Find the app with system_application_lookup. Refused unless the project is a draft.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `application` | string | Yes | The custom app: its ID as a string, or its exact name. |
+| `projectID` | string | Yes | ID of the draft project version, as a string. |
 
 ### `system_project_application_lookup` {#system_project_application_lookup}
 
@@ -1119,6 +1130,17 @@ Restore a soft-deleted application, putting it back in the app selector with all
 | --- | --- | --- | --- |
 | `applicationID` | string | Yes | Application ID as a string, to prevent precision loss. Get it from system_application_lookup with includeDeleted set. |
 | `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+
+### `system_project_application_unlink` {#system_project_application_unlink}
+
+<Badge type="danger" text="Deletes" /> Listed under `/api/mcp/project`.
+
+Take a custom web app out of a draft project version, leaving it an app of no project: it stays in the app selector and keeps its source, but is no longer copied into later drafts, and project roles' permissions on it stop applying to it as a project resource. Linking it again with system_project_application_link reverses it. To remove the app altogether use system_project_application_delete. Refused unless the project is a draft.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `application` | string | Yes | The project's custom app: its ID as a string, or its exact name. |
+| `projectID` | string | Yes | ID of the draft project version, as a string. |
 
 ### `system_project_application_update` {#system_project_application_update}
 
@@ -1286,22 +1308,141 @@ Change an existing chatbot. Scoped to a project: links what it creates to the pr
 
 <Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
 
-Create a project: a new draft governed application, with its own compose namespace created alongside it. Takes a name and a description only — every other setting is made in the console. Build everything for it with the system_project_&lt;kind>_\* tools, which take this project's ID — never the generic compose, agent, chatbot or automation tools. Read the project_setup skill first (system_skill_lookup {"skill": "project_setup"}) — it is the order a project is built in. Approving and publishing a project are human actions in the console and have no tool.
+Create a project: a new draft governed application, with its own compose namespace created alongside it, and you as its first member (project-owner). Takes a name, a description, and the icon and colour of its tile; approval gates, providers and connections are set in the console. Build everything for it with the system_project_&lt;kind>_\* tools, which take this project's ID — never the generic compose, agent, chatbot, knowledge base, role or automation tools. Read the project_setup skill first (system_skill_lookup {"skill": "project_setup"}) — it is the order a project is built in. Approving and publishing a project are human actions in the console and have no tool.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
 | `name` | string | Yes | Display name of the project. |
+| `color` | string |  | Colour of the project's tile. Default 'blue'. |
 | `description` | string |  | What the application does and for whom, in a paragraph. |
 | `handle` | string |  | Optional unique handle, lower-case letters, digits, '-' and '_'. Also becomes the namespace slug. |
+| `icon` | string |  | Icon of the project's tile. Default 'pi pi-folder'. |
+
+### `system_project_end_user_create` {#system_project_end_user_create}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
+
+Create a new platform user and make them an end-user of a project: a name, an email and at least one of the version's end-user roles, optionally recording that they accepted the privacy notice. The user goes into the default group for new sign-ups and can sign in once they set a password through the usual reset; creating them takes the permission to create users. For a person who already has an account, use system_project_end_user_update with their user and the roles instead — this refuses an email that is taken. The roles' permissions decide what they can do (system_project_permission_lookup). Works on any version.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `email` | string | Yes | Email address; it is also how they sign in. |
+| `name` | string | Yes | Full name of the person. |
+| `projectID` | string | Yes | Project ID as a string: the version whose end-user roles are meant. Any version works, published ones included; who holds a role is shared by every version. |
+| `roles` | string | Yes | JSON array of the version's end-user roles, each an ID (as a string), a handle or a name: ["Agent","Supervisor"]. system_project_role_lookup lists them; a role of another project, or a global one, is refused. |
+| `privacyNoticeAccepted` | boolean |  | Record that the person accepted the project's privacy notice. Set only when the human says they did. |
+
+### `system_project_end_user_lookup` {#system_project_end_user_lookup}
+
+<Badge type="tip" text="Reads" /> Listed under `/api/mcp/project`.
+
+List the end-users of a project version: everyone holding at least one of its end-user roles, with the roles each holds and when they accepted the project's privacy notice (empty when not recorded). The console's Build › Users. End-users use the application; the people who build and govern the project are its members (system_project_member_lookup). Also returns the version's end-user roles, so an empty list still says which roles there are to give. The list is cut at 'limit' with 'truncated' set; narrow with 'user'. Membership through a user group is not listed.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `projectID` | string | Yes | Project ID as a string: the version whose end-user roles are meant. Any version works, published ones included; who holds a role is shared by every version. |
+| `limit` | string |  | Maximum end-users, default 50, capped at 200. |
+| `user` | string |  | Fetch one person: a user ID as a string, a handle or an email. Omit to list everyone. |
+
+### `system_project_end_user_remove` {#system_project_end_user_remove}
+
+<Badge type="danger" text="Deletes" /> Listed under `/api/mcp/project`.
+
+Stop a person being an end-user of a project: take away every end-user role of the version they hold, in every version. The platform user is never deleted and keeps any other access, and the privacy notice record stays. Reversible with system_project_end_user_update and the roles. Works on any version.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `projectID` | string | Yes | Project ID as a string: the version whose end-user roles are meant. Any version works, published ones included; who holds a role is shared by every version. |
+| `user` | string | Yes | The end-user: a user ID as a string, a handle, or an email address. |
+
+### `system_project_end_user_update` {#system_project_end_user_update}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
+
+Set which of a version's end-user roles a person holds, or record their privacy notice acceptance. 'roles' is the whole set: roles left out are taken away, so read the person with system_project_end_user_lookup first. Giving roles to someone who holds none makes an existing platform user an end-user. Sending [] is refused — system_project_end_user_remove takes every role away. Omit 'roles' to change only the privacy notice. Works on any version; the change reaches the same roles in every version.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `projectID` | string | Yes | Project ID as a string: the version whose end-user roles are meant. Any version works, published ones included; who holds a role is shared by every version. |
+| `user` | string | Yes | The end-user: a user ID as a string, a handle, or an email address. |
+| `privacyNoticeAccepted` | boolean |  | true records the acceptance (an existing one keeps its date), false clears it. Omit to leave it. |
+| `roles` | string |  | JSON array of the version's end-user roles, each an ID (as a string), a handle or a name: ["Agent","Supervisor"]. system_project_role_lookup lists them; a role of another project, or a global one, is refused. Omit to keep the roles as they are. |
+
+### `system_project_knowledge_base_create` {#system_project_knowledge_base_create}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
+
+Create a knowledge base in a draft project: a title, a description and the project's modules it describes. It does nothing on its own — an agent uses it once its ID is in the agent's behavior.knowledgeBases (system_project_agent_create or system_project_agent_update), and a project agent may name only its own project's knowledge bases or global ones. Module refs come from system_project_module_lookup. The text is context, not data: an agent that must read records still needs record tools in its access. Refused unless the project is a draft.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+| `title` | string | Yes | Title, shown to people and given to the agent as the heading of this context. |
+| `description` | string |  | Free text the agent is given verbatim: what the data means, how it is used, terms of art. |
+| `handle` | string |  | Optional handle, unique in the project: lower-case letters, digits, '-' and '_'. |
+| `modules` | string |  | JSON array of the modules the knowledge base describes — their names and fields are what an agent using it is told. Each is a module ID (as a string) or handle in the project's namespace: ["ticket","customer"]. A module of another namespace cannot be named. On update, omit to keep the list; a list sent replaces it whole and [] clears it. |
+
+### `system_project_knowledge_base_delete` {#system_project_knowledge_base_delete}
+
+<Badge type="danger" text="Deletes" /> Listed under `/api/mcp/project`.
+
+Delete a knowledge base of a draft project. Agents naming it keep the ID in behavior.knowledgeBases but are no longer given its text, so remove it from them too (system_project_agent_update). The delete is soft: system_project_knowledge_base_undelete brings it back. Refused unless the project is a draft.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `knowledgeBase` | string | Yes | Knowledge base ID as a string, or handle. |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+
+### `system_project_knowledge_base_lookup` {#system_project_knowledge_base_lookup}
+
+<Badge type="tip" text="Reads" /> Listed under `/api/mcp/project`.
+
+Look up one of a project's knowledge bases, or list them. A knowledge base is the description of a set of the project's modules — their names and fields, plus a free-text description — that an agent naming it in behavior.knowledgeBases is given as context. Provide 'knowledgeBase' (an ID or handle) to fetch one with its modules; omit it to list, one compact row each. Deleted ones are hidden unless 'includeDeleted' is set, which is how to find the ID for system_project_knowledge_base_undelete. Reads work on any version; each version has its own copies.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+| `includeDeleted` | boolean |  | Include deleted knowledge bases alongside live ones. |
+| `knowledgeBase` | string |  | Knowledge base ID as a string, or handle. Omit to list instead. |
+| `limit` | string |  | Maximum results, default 50, capped at 200. |
+| `pageCursor` | string |  | Cursor from a previous response, to fetch the next page. |
+| `query` | string |  | List filter: matches the title or handle. |
+
+### `system_project_knowledge_base_undelete` {#system_project_knowledge_base_undelete}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
+
+Restore a deleted knowledge base of a draft project. Find its ID with system_project_knowledge_base_lookup and 'includeDeleted'. Agents that still name it are given its text again. Refused unless the project is a draft.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `knowledgeBaseID` | string | Yes | ID of the deleted knowledge base, as a string. |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+
+### `system_project_knowledge_base_update` {#system_project_knowledge_base_update}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
+
+Change a knowledge base of a draft project. Only the arguments sent change: omit a field to keep it, send an empty description to clear it; 'modules' replaces the whole list. Every agent naming the knowledge base is given the new text on its next run. Refused unless the project is a draft. Read it first with system_project_knowledge_base_lookup.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `knowledgeBase` | string | Yes | Knowledge base ID as a string, or handle. |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+| `description` | string |  | New description. Empty clears it. |
+| `handle` | string |  | New handle. Empty clears it. |
+| `modules` | string |  | JSON array of the modules the knowledge base describes — their names and fields are what an agent using it is told. Each is a module ID (as a string) or handle in the project's namespace: ["ticket","customer"]. A module of another namespace cannot be named. On update, omit to keep the list; a list sent replaces it whole and [] clears it. |
+| `title` | string |  | New title. Cannot be emptied. |
 
 ### `system_project_lookup` {#system_project_lookup}
 
 <Badge type="tip" text="Reads" /> Listed under `/api/mcp/project`.
 
-Look up a project — a governed application with its own namespace, policies, sensitive-data register and risk scenarios — or list projects. Provide 'projectID' or 'handle' to fetch one, which returns its status, revision, approval status and the 'namespaceID' its modules, pages, automations, agents and chatbots are built in. Omit both to list, which returns a compact row per revision. A project is a revision chain: 'draft' is the one revision that can still change, 'active' is the published one. Only a draft may be changed through these tools. A project is not a project task, feature or incident — those are separate families.
+Look up a project — a governed application with its own namespace, policies, sensitive-data register and risk scenarios — or list projects. Provide 'projectID' or 'handle' to fetch one, which returns its status, revision, approval status, icon, colour and the 'namespaceID' its modules, pages, automations, agents and chatbots are built in. Omit both to list, which returns a compact row per revision. A project is a revision chain: 'draft' is the one revision that can still change, 'active' is the published one; set 'chain' with a project to list its versions. Only a draft may be changed through these tools. A project is not a project task, feature or incident — those are separate families.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
+| `chain` | boolean |  | With 'projectID' or 'handle': list every version of that project instead, oldest first, archived ones included — which one is the draft, which is live. The other list filters do not apply. |
 | `handle` | string |  | Project handle, to fetch one project by it. Most projects have none; prefer projectID. |
 | `headsOnly` | boolean |  | List one row per revision chain: its newest revision, which is the draft whenever one exists. |
 | `limit` | string |  | Maximum results, default 50, capped at 200. |
@@ -1310,11 +1451,23 @@ Look up a project — a governed application with its own namespace, policies, s
 | `query` | string |  | List filter: matches the project's name or handle. |
 | `status` | string |  | List filter: only revisions in this status — draft, active, deprecated, archived, suspended. |
 
+### `system_project_member_add` {#system_project_member_add}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
+
+Give a person a role on a project, making them a member: the console's Setup › Members. One call adds one role; call again for a second role, and adding a role the person already holds changes nothing. What the role lets them do is its capability matrix (system_project_member_role_lookup) — executive-authority and governance-owner can grant approval, so confirm with the human who gets those before adding them. Shared by every version, so it works on a published project too. A member is someone who builds or governs the project; an end-user of the application it builds is added with system_project_end_user_create instead. Find the person with system_user_lookup; reversible with system_project_member_remove.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `projectID` | string | Yes | Project ID as a string: any version of the project. Members and role matrices are shared by every version. |
+| `role` | string | Yes | Project role: project-owner, builder, governance-owner, executive-authority or data-protection-officer. organisation-owner is implicit (the organisation's super-admins) and cannot be assigned. |
+| `user` | string | Yes | The person: a user ID as a string, a handle, or an email address. system_user_lookup finds one. |
+
 ### `system_project_member_lookup` {#system_project_member_lookup}
 
 <Badge type="tip" text="Reads" /> Listed under `/api/mcp/project`.
 
-List the members of a project — the people an owner can be picked from. Each item is a user ID, name, email and the roles the person holds on the project (one person can hold several). Membership is shared by every revision of a project, so any revision's ID gives the same list. Call this before setting 'ownerID' on a policy or a sensitive-data entry, and use a member's userID; members are added in the console's Setup stage, not by a tool. Pages are cut per role, so a person can appear on two pages with part of their roles on each: merge by userID.
+List the members of a project — the people an owner can be picked from. Each item is a user ID, name, email and the roles the person holds on the project (one person can hold several). Membership is shared by every revision of a project, so any revision's ID gives the same list. Call this before setting 'ownerID' on a policy or a sensitive-data entry, and use a member's userID; add someone with system_project_member_add. Members are the people who build and govern the project, not the end-users of the application it builds — those are system_project_end_user_lookup. Pages are cut per role, so a person can appear on two pages with part of their roles on each: merge by userID.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -1323,15 +1476,50 @@ List the members of a project — the people an owner can be picked from. Each i
 | `pageCursor` | string |  | Cursor from a previous response, to fetch the next page. |
 | `role` | string |  | Filter: project-owner, builder, governance-owner, executive-authority or data-protection-officer. |
 
+### `system_project_member_remove` {#system_project_member_remove}
+
+<Badge type="danger" text="Deletes" /> Listed under `/api/mcp/project`.
+
+Take a role on a project away from a member, or every role they hold when 'role' is omitted, which removes them from the project. Shared by every version, so it works on a published project too. Records they own (policies, register entries) keep them as owner; reassign those first if the person is leaving. The user account itself is never touched. Reversible with system_project_member_add; system_project_member_lookup lists who holds what.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `projectID` | string | Yes | Project ID as a string: any version of the project. Members and role matrices are shared by every version. |
+| `user` | string | Yes | The person: a user ID as a string, a handle, or an email address. system_user_lookup finds one. |
+| `role` | string |  | The one role to take away. Omit to take every role, which removes the person from the project. |
+
 ### `system_project_member_role_lookup` {#system_project_member_role_lookup}
 
 <Badge type="tip" text="Reads" /> Listed under `/api/mcp/project`.
 
-List a project's six roles with what each may do and who holds it. Each role carries 'capabilities' (in effect on this project), 'defaults', 'customised' and 'holders'. Capabilities are read, edit, request and grant per area: a stage (setup, context, build, govern, manage, comply) or a section of one ('build.dataLayer'), which otherwise inherits its stage. organisation-owner is implicit — its holders are the organisation's super-admins — and has every capability. A person's capabilities are the union of their roles'. Roles are shared by every revision of a project and changed in the console's Setup stage, not by a tool.
+List a project's six roles with what each may do and who holds it. Each role carries 'capabilities' (in effect on this project), 'defaults', 'customised' and 'holders'. Capabilities are read, edit, request and grant per area: a stage (setup, context, build, govern, manage, comply) or a section of one ('build.dataLayer'), which otherwise inherits its stage. organisation-owner is implicit — its holders are the organisation's super-admins — and has every capability. A person's capabilities are the union of their roles'. Roles are shared by every revision of a project; change a matrix with system_project_member_role_update and restore it with system_project_member_role_reset.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
 | `projectID` | string | Yes | Project ID as a string: any revision of the project. |
+
+### `system_project_member_role_reset` {#system_project_member_role_reset}
+
+<Badge type="danger" text="Deletes" /> Listed under `/api/mcp/project`.
+
+Restore one project role's capability matrix to the product default, dropping the project's customisation of it. It can widen as well as narrow what holders may do — the default of executive-authority and governance-owner includes 'grant', the power to approve a version — so confirm with the human first. system_project_member_role_lookup shows the 'defaults' it restores. Shared by every version; a role that is not customised is returned unchanged.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `projectID` | string | Yes | Project ID as a string: any version of the project. Members and role matrices are shared by every version. |
+| `role` | string | Yes | Project role: project-owner, builder, governance-owner, executive-authority or data-protection-officer. organisation-owner is implicit (the organisation's super-admins) and cannot be assigned. |
+
+### `system_project_member_role_update` {#system_project_member_role_update}
+
+<Badge type="danger" text="Deletes" /> Listed under `/api/mcp/project`.
+
+Replace the capability matrix of one project role: what everyone holding it may read, edit, request and grant in each stage. This is a privilege change for every holder, and 'grant' is the power to approve a version for publishing — never change a matrix the human has not confirmed cell by cell. Read the current matrix with system_project_member_role_lookup and send an edited copy: the matrix sent replaces the role's whole matrix, so a stage left out carries no capability. A matrix equal to the default clears the customisation. Shared by every version. system_project_member_role_reset restores the default.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `capabilities` | string | Yes | JSON object: area → capabilities. {"setup":["read"],"context":["read","edit","request"],"build":["read","edit","request"],"build.dataLayer":["read"],"govern":["read"],"manage":["read"],"comply":["read"]}. An area is a stage (setup, context, build, govern, manage, comply) or a section of one ("build.dataLayer"), which otherwise inherits its stage. Capabilities: read, edit, request (ask for approval), grant (approve). |
+| `projectID` | string | Yes | Project ID as a string: any version of the project. Members and role matrices are shared by every version. |
+| `role` | string | Yes | Project role: project-owner, builder, governance-owner, executive-authority or data-protection-officer. organisation-owner is implicit (the organisation's super-admins) and cannot be assigned. |
 
 ### `system_project_module_create` {#system_project_module_create}
 
@@ -1575,6 +1763,33 @@ Update an existing page — the page holds what its blocks ARE and a LAYOUT is w
 | `parent` | string |  | New parent page title, handle, or ID (as string to prevent precision loss). Pass an empty string to move the page to the root. |
 | `title` | string |  | New title. An empty string is ignored — a page cannot be left without a title. |
 | `visible` | boolean |  | Show page in navigation |
+
+### `system_project_permission_lookup` {#system_project_permission_lookup}
+
+<Badge type="tip" text="Reads" /> Listed under `/api/mcp/project`.
+
+Show what each end-user role of a project version may do: per resource of the version — the app itself, every module, page, agent, chatbot, TAQ, workflow and custom app — the state of each capability: 'allow', 'deny' (not held), 'partial' (some of the operations it takes are held: setting it again completes it) or 'unknown' (could not be read). The console's Build › Permissions. Read it before system_project_permission_set and to confirm a change. Only the version's own end-user roles are covered (system_project_role_lookup); member roles of the project are a different thing (system_project_member_role_lookup). Reads work on any version.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `projectID` | string | Yes | ID of the project version, as a string. |
+| `kind` | string |  | Only resources of this kind. |
+| `limit` | string |  | Maximum resources per role, default 50, capped at 200; 'truncated' says when there were more. Narrow with 'kind'. |
+| `role` | string |  | One end-user role of the version: ID as a string, handle or name. Omit for every end-user role. |
+
+### `system_project_permission_set` {#system_project_permission_set}
+
+<Badge type="danger" text="Deletes" /> Listed under `/api/mcp/project`.
+
+Allow or revoke one capability of one end-user role on one resource of a draft project version, exactly as a cell of the console's Build › Permissions matrix: 'allow' true writes every operation the capability takes, false removes them (back to inherited, never an explicit deny) while keeping what another held capability of the same resource still needs. An end-user needs app → open before anything else is reachable, then module view for records and page view for each page they open. Only the version's own end-user roles and resources can be named; the one exception is the application entry and namespace listing that app → open takes. You can only allow what you hold yourself. Refused unless the project is a draft. Returns the resource's capabilities for the role after the change; people already signed in see it after signing in again.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `allow` | boolean | Yes | true allows the capability, false revokes it. |
+| `projectID` | string | Yes | ID of the draft project version, as a string. |
+| `resource` | string | Yes | JSON object naming the resource: {"kind":"module","ref":"ticket"}. kind is one of app — signing in to the application and opening the project's namespace (verb open; every role needs it before anything else shows); module — the records of one module (view, create, edit, delete); page — one page (view); agent (use); chatbot (answer: handle its conversations); taq and workflow (run); application — a custom app of the version (open). ref is the resource's ID as a string or its handle (an application by its exact name), resolved inside the version; app takes no ref. |
+| `role` | string | Yes | End-user role of the version: ID as a string, handle or name. system_project_role_lookup lists them. |
+| `verb` | string | Yes | The capability: one the kind offers (see 'resource'). |
 
 ### `system_project_policy_create` {#system_project_policy_create}
 
@@ -1972,11 +2187,11 @@ Look up a role by ID, handle or name, or list and filter roles. Scoped to a proj
 
 <Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
 
-Add a user or a user group to a role, granting that user — or every member of that group — everything the role is permitted to do. Scoped to a project: links what it creates to the project and refuses anything the project does not own. This is a privilege change, not bookkeeping: read the role first and do not add anyone to a role whose permissions you have not inspected. Pass exactly one of 'user' or 'userGroup'. Requires permission to manage members on the role. Closed roles and context roles refuse membership changes; system_role_lookup shows isClosed. Reversible with system_role_member_remove.
+Add a user or a user group to a role, granting that user — or every member of that group — everything the role is permitted to do. Scoped to a project: links what it creates to the project and refuses anything the project does not own. This is a privilege change, not bookkeeping: read the role first and do not add anyone to a role whose permissions you have not inspected. Pass exactly one of 'user' or 'userGroup'. Requires permission to manage members on the role. Closed roles and context roles refuse membership changes; system_role_lookup shows isClosed. Reversible with system_role_member_remove. Who holds a project role is shared by every version of the project: the change is made on the role of the same handle in every live version, and works on a published version as well as on the draft.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+| `projectID` | string | Yes | ID of any version of the project, as a string: role membership is shared by every version, so a published one works too. |
 | `role` | string | Yes | Role ID as a string, handle, or name. This is the role whose permissions the member will hold. |
 | `user` | string |  | User ID as a string, handle, or email address. Pass this or userGroup, not both. |
 | `userGroup` | string |  | User group ID as a string, or handle. Adds the whole group, so every current and future member of it holds the role. |
@@ -1996,11 +2211,11 @@ List the members of a role — the users and user groups that hold whatever the 
 
 <Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
 
-Remove a user or a user group from a role, withdrawing everything that role granted them. Scoped to a project: links what it creates to the project and refuses anything the project does not own. Any other role they hold is unaffected, so this does not necessarily leave them without access — check system_role_lookup with the 'member' filter if that is the goal. Pass exactly one of 'user' or 'userGroup'. Removing a user does not remove them from a user group that is itself a member of the role: if their access comes through the group, remove the group or remove them from it. Requires permission to manage members on the role; closed and context roles refuse membership changes. Reversible with system_role_member_add.
+Remove a user or a user group from a role, withdrawing everything that role granted them. Scoped to a project: links what it creates to the project and refuses anything the project does not own. Any other role they hold is unaffected, so this does not necessarily leave them without access — check system_role_lookup with the 'member' filter if that is the goal. Pass exactly one of 'user' or 'userGroup'. Removing a user does not remove them from a user group that is itself a member of the role: if their access comes through the group, remove the group or remove them from it. Requires permission to manage members on the role; closed and context roles refuse membership changes. Reversible with system_role_member_add. Who holds a project role is shared by every version of the project: the change is made on the role of the same handle in every live version, and works on a published version as well as on the draft.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+| `projectID` | string | Yes | ID of any version of the project, as a string: role membership is shared by every version, so a published one works too. |
 | `role` | string | Yes | Role ID as a string, handle, or name. |
 | `user` | string |  | User ID as a string, handle, or email address. Pass this or userGroup, not both. |
 | `userGroup` | string |  | User group ID as a string, or handle. Removes the whole group's membership of the role. |
@@ -2129,7 +2344,7 @@ Change an entry of a draft project's sensitive data register. Only the arguments
 
 <Badge type="tip" text="Reads" /> Listed under `/api/mcp/project`.
 
-Show how far a project has got: one entry per stage, in the console's order — setup, context (Policies and Risk), build, govern, manage, comply — each with its console 'url', counts of what exists ('items'), what is still 'missing' in plain words, and the 'next' step. Build counts the modules, pages and charts in the project's namespace and the automations, agents, chatbots and roles linked to this revision; manage counts open items across every revision. A stage the product stores nothing for yet reports 'available': false rather than zeros. The top-level 'next' is the single step to take now. Call it when resuming work on a project or before telling the user it is ready. Counts only — use the lookup tools for the records themselves.
+Show how far a project has got: one entry per stage, in the console's order — setup, context (Policies and Risk), build, govern, manage, comply — each with its console 'url', counts of what exists ('items'), what is still 'missing' in plain words, and the 'next' step. Setup counts the members; build counts the modules, pages and charts in the project's namespace, the automations, workflows, knowledge bases, agents, chatbots, custom apps and end-user roles linked to this revision and the end-users holding those roles; manage counts open items across every revision. A stage the product stores nothing for yet reports 'available': false rather than zeros. The top-level 'next' is the single step to take now. Call it when resuming work on a project or before telling the user it is ready. Counts only — use the lookup tools for the records themselves.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -2323,12 +2538,14 @@ Change an existing trigger: re-point it at another workflow or event, enable or 
 
 <Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
 
-Change a draft project's name or description. Omit a field to leave it unchanged. Refused for any project that is not a draft: a published ('active') revision is changed by its owner creating a new revision in the console, and Claude writes only to that draft. Status, approval and namespace cannot be changed here.
+Change a draft project's name, description, icon or colour. Omit a field to leave it unchanged. Refused for any project that is not a draft: a published ('active') revision is changed by its owner creating a new revision in the console, and Claude writes only to that draft. Status, approval and namespace cannot be changed here.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
 | `projectID` | string | Yes | ID of the draft project, as a string. |
+| `color` | string |  | New colour of the project's tile. |
 | `description` | string |  | New description. Empty clears it. |
+| `icon` | string |  | New icon of the project's tile. |
 | `name` | string |  | New display name. Cannot be emptied. |
 
 ### `system_project_workflow_create` {#system_project_workflow_create}

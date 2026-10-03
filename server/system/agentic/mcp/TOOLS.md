@@ -15,7 +15,7 @@ rather than to Human, and are added to the MCP server directly
 (`pkg/mcpkit/server.go`, `registerMetaTools`). A `tools/list` returns them
 too, so a live listing is two longer than this table.
 
-## Registered tools (224)
+## Registered tools (241)
 
 | Tool | Group | Risk | Surface |
 |---|---|---|---|
@@ -116,10 +116,12 @@ too, so a live listing is two longer than this table.
 | `system_project_agent_update` | project | write | both |
 | `system_project_application_create` | project | write | both |
 | `system_project_application_delete` | project | destructive | both |
+| `system_project_application_link` | project | write | both |
 | `system_project_application_lookup` | project | read | both |
 | `system_project_application_source_get` | project | read | both |
 | `system_project_application_source_set` | project | write | both |
 | `system_project_application_undelete` | project | write | both |
+| `system_project_application_unlink` | project | destructive | both |
 | `system_project_application_update` | project | write | both |
 | `system_project_chart_create` | project | write | both |
 | `system_project_chart_delete` | project | destructive | both |
@@ -133,9 +135,22 @@ too, so a live listing is two longer than this table.
 | `system_project_chatbot_undelete` | project | write | both |
 | `system_project_chatbot_update` | project | write | both |
 | `system_project_create` | project | write | both |
+| `system_project_end_user_create` | project | write | both |
+| `system_project_end_user_lookup` | project | read | both |
+| `system_project_end_user_remove` | project | destructive | both |
+| `system_project_end_user_update` | project | write | both |
+| `system_project_knowledge_base_create` | project | write | both |
+| `system_project_knowledge_base_delete` | project | destructive | both |
+| `system_project_knowledge_base_lookup` | project | read | both |
+| `system_project_knowledge_base_undelete` | project | write | both |
+| `system_project_knowledge_base_update` | project | write | both |
 | `system_project_lookup` | project | read | both |
+| `system_project_member_add` | project | write | both |
 | `system_project_member_lookup` | project | read | both |
+| `system_project_member_remove` | project | destructive | both |
 | `system_project_member_role_lookup` | project | read | both |
+| `system_project_member_role_reset` | project | destructive | both |
+| `system_project_member_role_update` | project | destructive | both |
 | `system_project_module_create` | project | write | both |
 | `system_project_module_delete` | project | destructive | both |
 | `system_project_module_lookup` | project | read | both |
@@ -152,6 +167,8 @@ too, so a live listing is two longer than this table.
 | `system_project_page_reorder` | project | write | both |
 | `system_project_page_undelete` | project | write | both |
 | `system_project_page_update` | project | write | both |
+| `system_project_permission_lookup` | project | read | both |
+| `system_project_permission_set` | project | destructive | both |
 | `system_project_policy_create` | project | write | both |
 | `system_project_policy_delete` | project | destructive | both |
 | `system_project_policy_lookup` | project | read | both |
@@ -260,8 +277,8 @@ Present in the table above, but not on every instance.
 | group | configuring, project | 5 |
 | group | configuring, project, usage | 1 |
 | group | configuring, usage | 3 |
-| group | project | 99 |
+| group | project | 116 |
 | group | usage | 20 |
-| risk | destructive | 36 |
-| risk | read | 60 |
-| risk | write | 128 |
+| risk | destructive | 43 |
+| risk | read | 63 |
+| risk | write | 135 |

@@ -121,6 +121,46 @@ func TestAgentCreate_Guards(t *testing.T) {
 		require.ErrorContains(t, err, "no TAQ with ID 424242")
 	})
 
+	t.Run("a knowledge base of another project is refused", func(t *testing.T) {
+		other := seedAgentProject(t, s, types.ProjectStatusDraft)
+		own := &types.KnowledgeBase{ID: nextID(), ProjectID: draft.ID, Handle: "own-kb", Title: "Own"}
+		foreign := &types.KnowledgeBase{ID: nextID(), ProjectID: other.ID, Handle: "foreign-kb", Title: "Foreign"}
+		global := &types.KnowledgeBase{ID: nextID(), Handle: "global-kb", Title: "Global"}
+		for _, kb := range []*types.KnowledgeBase{own, foreign, global} {
+			require.NoError(t, store.CreateKnowledgeBase(ctx, s, kb))
+		}
+
+		a := named(draft.ID, "kb_agent")
+		a.Behavior.KnowledgeBases = types.KnowledgeBaseIDList{own.ID, global.ID}
+		res, err := svc.Create(ctx, a)
+		require.NoError(t, err)
+
+		a = named(draft.ID, "kb_foreign_agent")
+		a.Behavior.KnowledgeBases = types.KnowledgeBaseIDList{foreign.ID}
+		_, err = svc.Create(ctx, a)
+		require.ErrorContains(t, err, fmt.Sprintf("knowledge base %d belongs to project %d", foreign.ID, other.ID))
+		require.True(t, errors.IsInvalidData(err))
+
+		a = named(draft.ID, "kb_missing_agent")
+		a.Behavior.KnowledgeBases = types.KnowledgeBaseIDList{424242}
+		_, err = svc.Create(ctx, a)
+		require.ErrorContains(t, err, "no knowledge base with ID 424242")
+
+		// An update without the project in its payload is still checked
+		// against the stored agent's project.
+		upd := res.Clone()
+		upd.ProjectID = 0
+		upd.Behavior.KnowledgeBases = types.KnowledgeBaseIDList{foreign.ID}
+		_, err = svc.Update(ctx, upd)
+		require.ErrorContains(t, err, "belongs to project")
+
+		// An agent in no project is not narrowed.
+		a = named(0, "kb_global_agent")
+		a.Behavior.KnowledgeBases = types.KnowledgeBaseIDList{foreign.ID}
+		_, err = svc.Create(ctx, a)
+		require.NoError(t, err)
+	})
+
 	t.Run("update checks access references too", func(t *testing.T) {
 		res, err := svc.Create(ctx, named(draft.ID, "update_agent"))
 		require.NoError(t, err)
@@ -130,4 +170,16 @@ func TestAgentCreate_Guards(t *testing.T) {
 		_, err = svc.Update(ctx, upd)
 		require.ErrorContains(t, err, `no tool named "nope_not_here"`)
 	})
+}
+
+// TL;DR: a project agent may name its own project's automations and global
+// ones, never another project's.
+func TestAgentRefInProject(t *testing.T) {
+	a := &types.Agent{ProjectID: 7}
+
+	require.NoError(t, agentRefInProject(a, "access.taqs", 0, "TAQ", 1, 7))
+	require.NoError(t, agentRefInProject(a, "access.taqs", 0, "TAQ", 1, 0))
+	require.ErrorContains(t, agentRefInProject(a, "access.workflows", 2, "workflow", 1, 8),
+		"access.workflows[2]: workflow 1 belongs to project 8")
+	require.NoError(t, agentRefInProject(&types.Agent{}, "access.taqs", 0, "TAQ", 1, 8))
 }

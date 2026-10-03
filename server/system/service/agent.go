@@ -81,6 +81,10 @@ func (svc *agent) onCreate(ctx context.Context, new *types.Agent) (err error) {
 		return agentAccessErr(err)
 	}
 
+	if err = ValidateAgentKnowledgeBases(ctx, svc.store, new); err != nil {
+		return agentAccessErr(err)
+	}
+
 	new.ID = nextID()
 	new.CreatedAt = *now()
 	// An agent carries a tool allow-list and reads data on somebody's behalf,
@@ -136,7 +140,16 @@ func (svc *agent) onUpdate(ctx context.Context, s store.Storer, upd, res *types.
 		return err
 	}
 
+	// ProjectID is set at create and isn't part of the update payload; the
+	// existing owning project is kept so an update never unlinks the agent
+	// from it, and the access references are checked against it.
+	upd.ProjectID = res.ProjectID
+
 	if err := ValidateAgentAccess(ctx, agentToolRegistry(), upd); err != nil {
+		return agentAccessErr(err)
+	}
+
+	if err := ValidateAgentKnowledgeBases(ctx, s, upd); err != nil {
 		return agentAccessErr(err)
 	}
 
@@ -146,10 +159,6 @@ func (svc *agent) onUpdate(ctx context.Context, s store.Storer, upd, res *types.
 	upd.CreatedAt = res.CreatedAt
 	upd.CreatedBy = res.CreatedBy
 	upd.DeletedAt = res.DeletedAt
-	// ProjectID is set at create and isn't part of the update payload; preserve
-	// the existing owning project so an update never unlinks the agent from it
-	// (otherwise it would vanish from the project-scoped resource graph).
-	upd.ProjectID = res.ProjectID
 
 	if err := store.UpdateAgent(ctx, s, upd); err != nil {
 		return err

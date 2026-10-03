@@ -34,7 +34,8 @@ import (
 //     what it creates and to narrow a listing by, and every reference argument
 //     is resolved inside the project and handed on as an ID.
 //
-// A read loads the project; anything else requires it to be a draft.
+// A read loads the project; anything else requires it to be a draft, except a
+// role membership change, which every version shares.
 
 // projectBuildAgents is the agent service the compose module handler takes, to
 // drop a deleted module from agents' scope.
@@ -57,6 +58,10 @@ type buildSource struct {
 	// run marks a tool that executes the resource. The project is checked but
 	// not carried on the context: what runs is not building the project.
 	run bool
+
+	// chainWide marks a write shared by every version of the project, which
+	// any version takes, not only a draft.
+	chainWide bool
 }
 
 // buildKind groups the sources of one resource. resolve is nil for a compose
@@ -72,6 +77,10 @@ func src(name string, refs ...string) buildSource { return buildSource{name: nam
 
 func runSrc(name string, refs ...string) buildSource {
 	return buildSource{name: name, refs: refs, run: true}
+}
+
+func chainSrc(name string, refs ...string) buildSource {
+	return buildSource{name: name, refs: refs, chainWide: true}
 }
 
 // projectBuildKinds is every tool that gets a project variant.
@@ -123,8 +132,8 @@ var projectBuildKinds = []buildKind{
 		src("system_role_lookup", "role"), src("system_role_create"), src("system_role_update", "role"),
 		src("system_role_delete", "role"), src("system_role_undelete", "roleID"),
 		src("system_role_archive", "role"), src("system_role_unarchive", "role"),
-		src("system_role_member_list", "role"), src("system_role_member_add", "role"),
-		src("system_role_member_remove", "role"), src("system_role_clone_rules", "role", "targetRole"),
+		src("system_role_member_list", "role"), chainSrc("system_role_member_add", "role"),
+		chainSrc("system_role_member_remove", "role"), src("system_role_clone_rules", "role", "targetRole"),
 	}},
 	{resolve: taqInProject, sources: []buildSource{
 		src("automation_taq_lookup", "taq"), src("automation_taq_create"), src("automation_taq_update", "taq"),
@@ -149,6 +158,9 @@ const (
 	scopedByColumn    = "Scoped to a project: links what it creates to the project and refuses anything the project does not own."
 
 	projectIDParam = "ID of the project, as a string. Only a draft project can be changed; reads work on any revision."
+
+	chainWideNote      = "Who holds a project role is shared by every version of the project: the change is made on the role of the same handle in every live version, and works on a published version as well as on the draft."
+	chainWideProjectID = "ID of any version of the project, as a string: role membership is shared by every version, so a published one works too."
 )
 
 // ProjectBuildHandler registers the project variant of every build tool.
@@ -166,6 +178,9 @@ func ProjectBuildHandler(reg toolRegistrar, agents projectBuildAgents) {
 				panic(fmt.Sprintf("mcp: project build source %q is not registered", s.name))
 			}
 			tool := projectBuildTool(c.tool, k.resolve != nil)
+			if s.chainWide {
+				chainWideTool(&tool)
+			}
 			reg.RegisterTool(tool, c.title, projectBuildHandler(tool, c, s, k), c.opts...)
 			policy.RegisterProjectVariant(tool.Name, s.name)
 			skills.AliasTool(tool.Name, s.name)
@@ -245,6 +260,13 @@ func projectBuildTool(t mcp.Tool, linked bool) mcp.Tool {
 	return out
 }
 
+// chainWideTool rewrites a variant's draft-only wording for a write every
+// version takes. The variant's property map is its own copy.
+func chainWideTool(t *mcp.Tool) {
+	t.InputSchema.Properties["projectID"] = map[string]any{"type": "string", "description": chainWideProjectID}
+	t.Description = strings.TrimSpace(t.Description) + " " + chainWideNote
+}
+
 // insertAfterSummary places s after the description's first sentence. The
 // listing summarises a tool to that sentence, so it stays the source's own.
 func insertAfterSummary(desc, s string) string {
@@ -310,7 +332,7 @@ func projectBuildHandler(tool mcp.Tool, c capturedTool, s buildSource, k buildKi
 		}
 
 		var p *sysTypes.Project
-		if write {
+		if write && !s.chainWide {
 			p, err = requireDraftProject(ctx, projectID)
 		} else if p, err = findProject(ctx, projectID); err != nil {
 			err = toolkit.Errf("project lookup", err)

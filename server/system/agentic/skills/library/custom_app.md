@@ -354,16 +354,17 @@ with the project's own tools — `system_project_application_create`, then
 instead of a namespace: the app reads the draft's namespace, a published
 version cannot be changed, and the app is copied into every later draft and
 follows the project when it goes live. An app built with the plain tools
-belongs to no project; whoever runs the project can still link it from the
-console's Build › Custom web app, as long as its source declares that
+belongs to no project; `system_project_application_link` (or the console's
+Build › Custom web app) brings it in, as long as its source declares that
 project's namespace. End-users open a project app once a project role is
-given "Open" on it in Build › Permissions, alongside App access and View on
-the modules it reads.
+given `open` on it with `system_project_permission_set`, alongside `app` →
+`open` and `view` on the modules it reads.
 
-To change an app later, read it with `system_application_source_get` and send a
-patch: `old_string` copied exactly from what came back, with `new_string`.
-Somebody may have edited the page in Human since you wrote it, so patch what
-`system_application_source_get` returns rather than what you remember sending.
+To change an app later, read it with `system_application_source_get` (for a
+project's app, `system_project_application_source_get`, and patch it with
+`system_project_application_source_set`) and send a patch: `old_string`
+copied exactly from what came back, with `new_string`. Somebody may have edited the page in Human since you wrote it, so patch what
+the source tool returns rather than what you remember sending.
 `old_string` must match exactly once, so include the surrounding lines. Sending
 the whole file again is right only for a rewrite.
 

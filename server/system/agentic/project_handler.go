@@ -73,6 +73,25 @@ func projectName(p *sysTypes.Project) string {
 	}
 }
 
+// projectIcons and projectColors are the icons and colours a project tile can
+// carry, as the console offers them.
+var (
+	projectIcons = []string{
+		"pi pi-folder", "pi pi-bell", "pi pi-box", "pi pi-truck", "pi pi-building-columns", "pi pi-heart",
+		"pi pi-users", "pi pi-briefcase", "pi pi-shield", "pi pi-chart-line", "pi pi-calendar", "pi pi-book",
+		"pi pi-home", "pi pi-globe", "pi pi-comments", "pi pi-sparkles",
+	}
+	projectColors = []string{
+		"violet", "indigo", "teal", "orange", "red", "rose", "blue", "purple", "emerald", "green", "amber",
+		"slate", "gray",
+	}
+)
+
+const (
+	defaultProjectIcon  = "pi pi-folder"
+	defaultProjectColor = "blue"
+)
+
 // projectDetail is a single project as the tools return it: identity, place in
 // its revision chain, and the namespace its build lives in.
 type projectDetail struct {
@@ -80,6 +99,8 @@ type projectDetail struct {
 	Handle           string     `json:"handle,omitempty"`
 	Name             string     `json:"name"`
 	Description      string     `json:"description,omitempty"`
+	Icon             string     `json:"icon,omitempty"`
+	Color            string     `json:"color,omitempty"`
 	Status           string     `json:"status"`
 	Revision         int        `json:"revision"`
 	RootProjectID    string     `json:"rootProjectID"`
@@ -96,6 +117,8 @@ func newProjectDetail(p *sysTypes.Project) projectDetail {
 		Handle:         p.Handle,
 		Name:           p.Meta.Short,
 		Description:    p.Meta.Description,
+		Icon:           p.Meta.Icon,
+		Color:          p.Meta.Color,
 		Status:         string(p.Status),
 		Revision:       p.Revision,
 		RootProjectID:  fmt.Sprintf("%d", p.RootProjectID()),
@@ -151,7 +174,13 @@ func (h *projectHandler) lookup(ctx context.Context, req mcp.CallToolRequest) (*
 		if err != nil {
 			return nil, toolkit.Errf("project lookup", err)
 		}
+		if toolkit.Bool(args, "chain") {
+			return projectChain(ctx, p)
+		}
 		return toolkit.JSONResultWith(newProjectDetail(p), projectLinks(p))
+	}
+	if toolkit.Bool(args, "chain") {
+		return nil, toolkit.Requiredf("chain lists one project's versions: pass 'projectID' or 'handle' with it")
 	}
 
 	f := sysTypes.ProjectFilter{
@@ -172,21 +201,71 @@ func (h *projectHandler) lookup(ctx context.Context, req mcp.CallToolRequest) (*
 
 	items := make([]projectItem, 0, len(set))
 	for _, p := range set {
-		items = append(items, projectItem{
-			ProjectID:     fmt.Sprintf("%d", p.ID),
-			Handle:        p.Handle,
-			Name:          p.Meta.Short,
-			Status:        string(p.Status),
-			Revision:      p.Revision,
-			RootProjectID: fmt.Sprintf("%d", p.RootProjectID()),
-			NamespaceID:   fmt.Sprintf("%d", p.Config.NamespaceID),
-		})
+		items = append(items, newProjectItem(p))
 	}
 
 	return toolkit.JSONResult(map[string]any{
 		"projects":       items,
 		"nextPageCursor": out.NextPage,
 	})
+}
+
+func newProjectItem(p *sysTypes.Project) projectItem {
+	return projectItem{
+		ProjectID:     fmt.Sprintf("%d", p.ID),
+		Handle:        p.Handle,
+		Name:          p.Meta.Short,
+		Status:        string(p.Status),
+		Revision:      p.Revision,
+		RootProjectID: fmt.Sprintf("%d", p.RootProjectID()),
+		NamespaceID:   fmt.Sprintf("%d", p.Config.NamespaceID),
+	}
+}
+
+// listRevisions is the project's version chain; a variable so tests can stand
+// in for the service.
+var listRevisions = func(ctx context.Context, projectID uint64) (sysTypes.ProjectSet, error) {
+	return sysService.DefaultProject.ListRevisions(ctx, projectID)
+}
+
+// projectChain lists every version of p's chain, oldest first.
+func projectChain(ctx context.Context, p *sysTypes.Project) (*mcp.CallToolResult, error) {
+	set, err := listRevisions(ctx, p.ID)
+	if err != nil {
+		return nil, toolkit.Errf("project version list", err)
+	}
+
+	type version struct {
+		projectItem
+		Archived bool `json:"archived,omitempty"`
+	}
+
+	out := make([]version, 0, len(set))
+	draft := ""
+	for _, v := range set {
+		out = append(out, version{projectItem: newProjectItem(v), Archived: v.ArchivedAt != nil})
+		if v.Status == sysTypes.ProjectStatusDraft && v.ArchivedAt == nil {
+			draft = idStr(v.ID)
+		}
+	}
+
+	res := map[string]any{
+		"rootProjectID": idStr(p.RootProjectID()),
+		"versions":      out,
+	}
+	if draft != "" {
+		res["draftProjectID"] = draft
+	}
+	return toolkit.JSONResult(res)
+}
+
+// tileArgs reads the icon and colour of a project tile; an absent one is
+// left alone.
+func tileArgs(args map[string]any, meta *sysTypes.ProjectMeta) error {
+	if err := setEnum(args, "icon", projectIcons, false, &meta.Icon); err != nil {
+		return err
+	}
+	return setEnum(args, "color", projectColors, false, &meta.Color)
 }
 
 func (h *projectHandler) create(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
@@ -205,7 +284,12 @@ func (h *projectHandler) create(ctx context.Context, req mcp.CallToolRequest) (*
 		Meta: sysTypes.ProjectMeta{
 			Short:       strings.TrimSpace(name),
 			Description: strings.TrimSpace(toolkit.Str(args, "description")),
+			Icon:        defaultProjectIcon,
+			Color:       defaultProjectColor,
 		},
+	}
+	if err = tileArgs(args, &p.Meta); err != nil {
+		return nil, err
 	}
 
 	if p, err = sysService.DefaultProject.Create(ctx, p); err != nil {
@@ -214,11 +298,13 @@ func (h *projectHandler) create(ctx context.Context, req mcp.CallToolRequest) (*
 
 	extra := projectLinks(p)
 	extra["next"] = fmt.Sprintf(
-		"build inside namespace %d — every compose, automation, agent and chatbot call for this project targets it; "+
-			"Policies and Risk records go through system_project_policy_*, system_project_sensitive_data_*, "+
-			"system_project_risk_framework_* and system_project_risk_scenario_* with projectID %d; "+
-			"owners come from system_project_member_lookup",
-		p.Config.NamespaceID, p.ID,
+		"everything for this project takes projectID %d: members through system_project_member_*, "+
+			"Policies and Risk records through system_project_policy_*, system_project_sensitive_data_*, "+
+			"system_project_risk_framework_* and system_project_risk_scenario_*, and the build through "+
+			"system_project_<kind>_* (module, page, chart, record, knowledge_base, agent, chatbot, taq, workflow, "+
+			"trigger, application, role, end_user, permission) — never the generic compose, agent, chatbot, role "+
+			"or automation tools; system_project_status says what is missing",
+		p.ID,
 	)
 	return toolkit.JSONResultWith(newProjectDetail(p), extra)
 }
@@ -250,6 +336,9 @@ func (h *projectHandler) update(ctx context.Context, req mcp.CallToolRequest) (*
 	if v, ok := toolkit.OptStr(args, "description"); ok {
 		p.Meta.Description = strings.TrimSpace(v)
 	}
+	if err = tileArgs(args, &p.Meta); err != nil {
+		return nil, err
+	}
 
 	if p, err = sysService.DefaultProject.Update(ctx, p); err != nil {
 		return nil, toolkit.Errf("project update", err)
@@ -266,18 +355,20 @@ const statusScanLimit = 500
 // statusCounts are the single-query counters system_project_status reads; a
 // variable so tests can stand in for the services.
 var statusCounts = struct {
-	members     func(ctx context.Context, projectID uint64) (uint, error)
-	modules     func(ctx context.Context, namespaceID uint64) (uint, error)
-	pages       func(ctx context.Context, namespaceID uint64) (uint, error)
-	charts      func(ctx context.Context, namespaceID uint64) (uint, error)
-	automations func(ctx context.Context, projectID uint64) (uint, error)
-	workflows   func(ctx context.Context, projectID uint64) (uint, error)
-	agents      func(ctx context.Context, projectID uint64) (uint, error)
-	chatbots    func(ctx context.Context, projectID uint64) (uint, error)
-	customApps  func(ctx context.Context, projectID uint64) (uint, error)
-	roles       func(ctx context.Context, projectID uint64) (uint, error)
-	aiSystems   func(ctx context.Context, projectID uint64) (uint, error)
-	open        func(ctx context.Context, projectID uint64, category string) (uint, error)
+	members        func(ctx context.Context, projectID uint64) (uint, error)
+	modules        func(ctx context.Context, namespaceID uint64) (uint, error)
+	pages          func(ctx context.Context, namespaceID uint64) (uint, error)
+	charts         func(ctx context.Context, namespaceID uint64) (uint, error)
+	automations    func(ctx context.Context, projectID uint64) (uint, error)
+	workflows      func(ctx context.Context, projectID uint64) (uint, error)
+	agents         func(ctx context.Context, projectID uint64) (uint, error)
+	chatbots       func(ctx context.Context, projectID uint64) (uint, error)
+	customApps     func(ctx context.Context, projectID uint64) (uint, error)
+	knowledgeBases func(ctx context.Context, projectID uint64) (uint, error)
+	endUserRoles   func(ctx context.Context, projectID uint64) (uint, error)
+	endUsers       func(ctx context.Context, projectID uint64) (uint, error)
+	aiSystems      func(ctx context.Context, projectID uint64) (uint, error)
+	open           func(ctx context.Context, projectID uint64, category string) (uint, error)
 }{
 	members: func(ctx context.Context, id uint64) (uint, error) {
 		set, f, err := searchProjectMembers(ctx, sysTypes.ProjectMemberFilter{ProjectID: id, Paging: countPaging()})
@@ -315,9 +406,20 @@ var statusCounts = struct {
 		set, f, err := sysService.DefaultApplication.Search(ctx, sysTypes.ApplicationFilter{ProjectID: id, Paging: countPaging()})
 		return total(len(set), f.Total), err
 	},
-	roles: func(ctx context.Context, id uint64) (uint, error) {
+	knowledgeBases: func(ctx context.Context, id uint64) (uint, error) {
+		set, f, err := sysService.DefaultKnowledgeBase.Search(ctx, sysTypes.KnowledgeBaseFilter{ProjectID: id, Paging: countPaging()})
+		return total(len(set), f.Total), err
+	},
+	endUserRoles: func(ctx context.Context, id uint64) (uint, error) {
 		set, f, err := sysService.DefaultRole.Find(ctx, sysTypes.RoleFilter{ProjectID: id, Paging: countPaging()})
 		return total(len(set), f.Total), err
+	},
+	endUsers: func(ctx context.Context, id uint64) (uint, error) {
+		st, err := loadEndUsers(ctx, id)
+		if err != nil {
+			return 0, err
+		}
+		return uint(len(st.order)), nil
 	},
 	aiSystems: func(ctx context.Context, id uint64) (uint, error) {
 		set, f, err := sysService.DefaultProjectAiSystem.Search(ctx, sysTypes.ProjectAiSystemFilter{ProjectID: id, Paging: countPaging()})
@@ -586,16 +688,23 @@ func statusBuild(ctx context.Context, s *stageStatus, p *sysTypes.Project) {
 	}
 	s.count("automations", func() (uint, error) { return statusCounts.automations(ctx, p.ID) })
 	s.count("workflows", func() (uint, error) { return statusCounts.workflows(ctx, p.ID) })
+	s.count("knowledgeBases", func() (uint, error) { return statusCounts.knowledgeBases(ctx, p.ID) })
 	s.count("agents", func() (uint, error) { return statusCounts.agents(ctx, p.ID) })
 	s.count("chatbots", func() (uint, error) { return statusCounts.chatbots(ctx, p.ID) })
 	s.count("customApps", func() (uint, error) { return statusCounts.customApps(ctx, p.ID) })
-	s.count("roles", func() (uint, error) { return statusCounts.roles(ctx, p.ID) })
+	s.count("endUserRoles", func() (uint, error) { return statusCounts.endUserRoles(ctx, p.ID) })
+	s.count("endUsers", func() (uint, error) { return statusCounts.endUsers(ctx, p.ID) })
 
 	if s.readable("modules") && s.Items["modules"] == 0 {
-		s.gap("No module built", fmt.Sprintf("build the data layer: create the project's modules in namespace %d", ns))
+		s.gap("No module built", fmt.Sprintf("build the data layer: create the project's modules with system_project_module_create, projectID %d", p.ID))
 	}
 	if s.readable("pages") && s.Items["pages"] == 0 {
-		s.gap("No page built", fmt.Sprintf("create pages over the modules in namespace %d", ns))
+		s.gap("No page built", fmt.Sprintf("create pages over the modules with system_project_page_create, projectID %d", p.ID))
+	}
+	if s.readable("endUserRoles") && s.Items["endUserRoles"] == 0 {
+		s.gap("No end-user role", fmt.Sprintf("create the roles end-users hold with system_project_role_create, then give them access with system_project_permission_set, projectID %d", p.ID))
+	} else if s.readable("endUsers") && s.Items["endUsers"] == 0 {
+		s.gap("No end-user", fmt.Sprintf("add the people who use the application with system_project_end_user_create or system_project_end_user_update, projectID %d", p.ID))
 	}
 }
 

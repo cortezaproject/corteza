@@ -268,8 +268,9 @@ later retrofit.
 is in it and in no other group, so everything project-shaped has one home and
 the configuring listing stays about definitions. The shared tools it also lists
 keep their own group as well. A connector at `/api/mcp/project` lists every `system_project_*` tool
-(the project, its Policies and Risk records, its members, and the build tools
-scoped to it), `human_tool_search`, `human_tool_load`, `system_skill_lookup`,
+(the project, its Policies and Risk records, its members and their role
+matrices, its knowledge bases, end-users and end-user permissions, and the
+build tools scoped to it), `human_tool_search`, `human_tool_load`, `system_skill_lookup`,
 and the read-only catalogues a builder picks from inside a project and that
 have no project-scoped equivalent: `system_llm_provider_lookup` (an agent's
 provider), `automation_event_type_lookup`, `automation_taq_construct_lookup`

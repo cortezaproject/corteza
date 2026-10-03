@@ -82,7 +82,7 @@ purpose.
 | `agent`                | `system_agent`                  |                                                                                                                                                                          |
 | `llmProvider`          | `system_llm_provider`           | read-only: creating one takes an API key, which §8.6b keeps out of a tool the same way it keeps a secret out of a result                                                 |
 | `chatbot`              | `system_chatbot`                | `chatbotSession` and `chatbotPreview` are on the §8.6 deny-list                                                                                                          |
-| `knowledgeBase`        | `system_knowledge_base`         |                                                                                                                                                                          |
+| `knowledgeBase`        | `system_knowledge_base`         | no global tools; a project's knowledge bases are `system_project_knowledge_base` (lookup, create, update, delete, undelete), confined to the project's namespace         |
 | `aiConversation`       | `system_ai_conversation`        |                                                                                                                                                                          |
 | `connection`           | `system_connection`             | L4 builds on this                                                                                                                                                        |
 | `configuredConnection` | `system_configured_connection`  | L4 builds on this                                                                                                                                                        |
@@ -102,7 +102,16 @@ purpose.
 | `projectPolicy`        | `system_project_policy`         |                                                                                                                                                                          |
 | `projectSensitiveData` | `system_project_sensitive_data` |                                                                                                                                                                          |
 | `projectRiskFramework` | `system_project_risk_framework` |                                                                                                                                                                          |
-| `projectMember`        | `system_project_member`         | lookup only; members are managed in the console                                                                                                                          |
+| `projectMember`        | `system_project_member`         | lookup, add, remove; the six roles' capability matrices are `system_project_member_role` (lookup, update, reset). Chain-wide: any version, no draft guard                |
+
+Three more project segments map to no REST resource of their own, so they are
+recorded here rather than derived:
+
+| Surface                                     | Tool segment                 | Notes                                                                                                                                                                          |
+| ------------------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `projects/{id}/end-users` + role membership | `system_project_end_user`    | lookup, create, update, remove: the people holding a version's end-user roles. Chain-wide like role membership; `remove` takes roles, never the user                           |
+| Build › Permissions (RBAC rules)            | `system_project_permission`  | lookup, set: capabilities folded from rules (`project_permission_verbs.go`, pinned to the console's `permissions.js`). Draft only, version resources only, grant what you hold |
+| `application/{id}/project`                  | `system_project_application` | `link` / `unlink` beside the generated `system_project_application_*` build variants                                                                                           |
 
 `discovery_search` is not in this table: it is a legacy two-segment name in
 package `system/agentic`, hardcoded in eight places in `executor.go`, and

@@ -121,7 +121,8 @@ func applicationInProject(ctx context.Context, projectID uint64, ref string) (ui
 }
 
 // roleInProject mirrors FindByAny — ID, then handle, then name — and, like it,
-// reaches archived and deleted roles, which unarchive and undelete act on.
+// reaches archived and deleted roles, which unarchive and undelete act on. A
+// handle may be given without its proj_<projectID>_ prefix, as it was created.
 func roleInProject(ctx context.Context, projectID uint64, ref string) (uint64, error) {
 	search := func(f sysTypes.RoleFilter) ([]owned, error) {
 		f.ProjectID = projectID
@@ -145,6 +146,9 @@ func roleInProject(ctx context.Context, projectID uint64, ref string) (uint64, e
 			return owned{r.ID, r.ProjectID}, nil
 		},
 		func(h string) ([]owned, error) { return search(sysTypes.RoleFilter{Handle: h}) },
+		func(h string) ([]owned, error) {
+			return search(sysTypes.RoleFilter{Handle: fmt.Sprintf("proj_%d_%s", projectID, h)})
+		},
 		func(n string) ([]owned, error) { return search(sysTypes.RoleFilter{Name: n}) },
 	)
 }
@@ -214,6 +218,30 @@ func triggerInProject(ctx context.Context, projectID uint64, ref string) (uint64
 				return owned{t.ID, w.ProjectID}, nil
 			}
 			return owned{t.ID, t.ProjectID}, nil
+		},
+	)
+}
+
+// knowledgeBaseInProject resolves an ID, or a handle among the project's
+// knowledge bases; deleted ones are reached only when deleted is inclusive.
+func knowledgeBaseInProject(ctx context.Context, projectID uint64, ref string, deleted filter.State) (uint64, error) {
+	return inProject("knowledge base", projectID, ref,
+		func(id uint64) (owned, error) {
+			kb, err := sysService.DefaultKnowledgeBase.FindByID(ctx, id)
+			if err != nil {
+				return owned{}, err
+			}
+			return owned{kb.ID, kb.ProjectID}, nil
+		},
+		func(h string) ([]owned, error) {
+			set, _, err := sysService.DefaultKnowledgeBase.Search(ctx, sysTypes.KnowledgeBaseFilter{
+				ProjectID: projectID, Handle: h, Deleted: deleted, Paging: filter.Paging{Limit: 2},
+			})
+			out := make([]owned, 0, len(set))
+			for _, kb := range set {
+				out = append(out, owned{kb.ID, kb.ProjectID})
+			}
+			return out, err
 		},
 	)
 }

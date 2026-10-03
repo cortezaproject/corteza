@@ -61,7 +61,9 @@ func withStatusFakes(t *testing.T, counts map[string]uint) {
 	statusCounts.agents = counter("agents")
 	statusCounts.chatbots = counter("chatbots")
 	statusCounts.customApps = counter("customApps")
-	statusCounts.roles = counter("roles")
+	statusCounts.knowledgeBases = counter("knowledgeBases")
+	statusCounts.endUserRoles = counter("endUserRoles")
+	statusCounts.endUsers = counter("endUsers")
 	statusCounts.aiSystems = counter("aiSystems")
 	statusCounts.open = func(_ context.Context, _ uint64, category string) (uint, error) {
 		return counts["open:"+category], nil
@@ -82,8 +84,8 @@ func stageByKey(t *testing.T, out map[string]any, key string) map[string]any {
 func TestProjectStatus(t *testing.T) {
 	withStatusFakes(t, map[string]uint{
 		"members": 2, "modules": 0, "pages": 2, "charts": 1,
-		"agents": 1, "chatbots": 0, "roles": 0, "aiSystems": 0, "workflows": 3,
-		"customApps": 2, "open:incident": 2, "open:task": 1,
+		"agents": 1, "chatbots": 0, "endUserRoles": 0, "aiSystems": 0, "workflows": 3,
+		"customApps": 2, "knowledgeBases": 1, "endUsers": 0, "open:incident": 2, "open:task": 1,
 	})
 	reg := projectTools(t)
 
@@ -116,7 +118,10 @@ func TestProjectStatus(t *testing.T) {
 	}, ctxStage["missing"])
 
 	build := stageByKey(t, out, "build")
-	assert.Equal(t, []any{"No module built"}, build["missing"], "pages exist, modules do not")
+	assert.Equal(t, []any{"No module built", "No end-user role"}, build["missing"], "pages exist, modules and end-user roles do not")
+	assert.Contains(t, build["next"], "system_project_module_create")
+	assert.Equal(t, 1.0, build["items"].(map[string]any)["knowledgeBases"])
+	assert.Equal(t, 0.0, build["items"].(map[string]any)["endUsers"])
 	assert.NotContains(t, build, "notLinked")
 	assert.Equal(t, 3.0, build["items"].(map[string]any)["workflows"])
 	assert.Equal(t, 2.0, build["items"].(map[string]any)["customApps"], "the version's custom apps are counted")
@@ -142,7 +147,7 @@ func TestProjectStatus(t *testing.T) {
 
 func TestProjectStatusOfAPublishedRevision(t *testing.T) {
 	withStatusFakes(t, map[string]uint{"members": 1, "modules": 3, "pages": 4, "charts": 0,
-		"automations": 0, "agents": 0, "chatbots": 0, "roles": 0, "aiSystems": 1})
+		"automations": 0, "agents": 0, "chatbots": 0, "endUserRoles": 1, "endUsers": 2, "knowledgeBases": 0, "aiSystems": 1})
 	reg := projectTools(t)
 
 	out, err := reg.call(t, "system_project_status", map[string]any{"projectID": pid(activeProjectID)})

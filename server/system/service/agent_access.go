@@ -9,6 +9,8 @@ import (
 	"strings"
 
 	autoService "github.com/crusttech/human/server/automation/service"
+	pkgErrors "github.com/crusttech/human/server/pkg/errors"
+	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/system/types"
 	"github.com/mark3labs/mcp-go/mcp"
 )
@@ -72,11 +74,15 @@ func ValidateAgentAutomations(ctx context.Context, a *types.Agent) error {
 			return fmt.Errorf(`access.taqs[%d]: %w — the TAQ this entry lets the agent run`, i, ErrAgentAccessIDMissing)
 		}
 		if svc := autoService.DefaultNgAutomation; svc != nil {
-			if _, err := svc.FindByID(ctx, t.ID); err != nil {
+			taq, err := svc.FindByID(ctx, t.ID)
+			if err != nil {
 				return fmt.Errorf(
 					"access.taqs[%d]: no TAQ with ID %d. A TAQ the runtime cannot find is skipped in silence, so the agent would simply not have it: %w",
 					i, t.ID, err,
 				)
+			}
+			if err = agentRefInProject(a, "access.taqs", i, "TAQ", t.ID, taq.ProjectID); err != nil {
+				return err
 			}
 		}
 	}
@@ -86,16 +92,56 @@ func ValidateAgentAutomations(ctx context.Context, a *types.Agent) error {
 			return fmt.Errorf(`access.workflows[%d]: %w — the workflow this entry lets the agent run`, i, ErrAgentAccessIDMissing)
 		}
 		if svc := autoService.DefaultWorkflow; svc != nil {
-			if _, err := svc.FindByID(ctx, w.ID); err != nil {
+			wf, err := svc.FindByID(ctx, w.ID)
+			if err != nil {
 				return fmt.Errorf(
 					"access.workflows[%d]: no workflow with ID %d. The agent is still handed automation_workflow_exec, so this fails when it calls it: %w",
 					i, w.ID, err,
 				)
 			}
+			if err = agentRefInProject(a, "access.workflows", i, "workflow", w.ID, wf.ProjectID); err != nil {
+				return err
+			}
 		}
 	}
 
 	return nil
+}
+
+// ValidateAgentKnowledgeBases refuses a project agent naming a knowledge base
+// that does not exist or that another project owns. An agent in no project is
+// not checked.
+func ValidateAgentKnowledgeBases(ctx context.Context, s store.KnowledgeBases, a *types.Agent) error {
+	if a.ProjectID == 0 || s == nil {
+		return nil
+	}
+
+	for i, id := range a.Behavior.KnowledgeBases {
+		kb, err := store.LookupKnowledgeBaseByID(ctx, s, id)
+		if pkgErrors.IsNotFound(err) {
+			return fmt.Errorf("behavior.knowledgeBases[%d]: no knowledge base with ID %d", i, id)
+		}
+		if err != nil {
+			return err
+		}
+		if err = agentRefInProject(a, "behavior.knowledgeBases", i, "knowledge base", id, kb.ProjectID); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+// agentRefInProject refuses a reference from a project agent to a resource
+// another project owns; global resources (project 0) are shared.
+func agentRefInProject(a *types.Agent, path string, i int, kind string, id, owner uint64) error {
+	if a.ProjectID == 0 || owner == 0 || owner == a.ProjectID {
+		return nil
+	}
+	return fmt.Errorf(
+		"%s[%d]: %s %d belongs to project %d, not to this agent's project %d. A project agent uses its own project's resources or global ones, never another project's",
+		path, i, kind, id, owner, a.ProjectID,
+	)
 }
 
 // ValidateAgentTools refuses a tool grant naming a tool the registry does not
