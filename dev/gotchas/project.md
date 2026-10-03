@@ -56,6 +56,7 @@ Rulings and non-obvious behaviour of projects: lifecycle, revisions and branch c
 - An agent access entry with an empty `ModuleIDs` covers every module in its namespace (`checkAllow`, `system/agentic/policy`). An entry whose modules all drop out must be removed whole.
 - A shallow struct copy of an agent shares slices with the live agent, so use `types.Agent.Clone()`.
 - A copied chatbot gets a fresh widget key, because a widget key is the public embed id.
+- A branch carries no page ID map: the compose clone returns none and console pages have no handle, so a copied role's rules on pages and page layouts keep the parent's IDs and grant nothing in the draft.
 - The draft namespace is created disabled.
 - A TAQ copy's trigger constraints are remapped: namespace and module IDs through the ID map, the namespace slug to the draft's (and to the root's handle again at publish, `retargetTAQNamespaceSlug`). A trigger on a parent module with no copy is disabled. Page blocks' TAQ, agent, chatbot and project-role IDs (and layout visibility roles) are repointed at the copies in `repointPageReferences`, after every kind is copied.
 - The envoy namespace clone repoints compose refs (block module/chart/page/layout IDs, chart report modules, Record field `moduleID`) only because `toEnvoyRefs` keys each ref by its `resourceref.Ref.Path`, which the resource's `SetValue` must understand. A ref with no `Path` is a dependency only and is copied verbatim.

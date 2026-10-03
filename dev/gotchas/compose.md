@@ -127,3 +127,7 @@ Select `selectType: multiple` is one MultiSelect (a set); `each` is one dropdown
 `Search`, `FindN`, the automation record iterator and export refuse a filter or sort that names a field the caller cannot read (`server/compose/service/record_field_access.go`), matching the name case-insensitively because the DAL resolves identifiers that way (`strings.EqualFold`, `pkg/dal/model.go`). A block prefilter or presort on such a field therefore errors for users who cannot read it. Export also leaves out unreadable values and records; fields loaded with an envoy module may carry no namespace ID, and the permission check needs it set first (`compose/envoy/record_datasource.go`).
 
 **How to apply:** a test of a query restriction must try the upper-case spelling; an exact-name check passes `SALARY > 1`.
+
+## Opening a namespace takes four searches
+
+`views/Namespace/View.vue` preloads modules, pages, charts and layouts with one `Promise.all`; the lists need `modules.search`, `pages.search` and `charts.search` on the namespace (layouts by namespace need no search op), and finding the namespace by slug needs `namespaces.search` on `corteza::compose/`. One refused list rejects the batch before the pages arrive, so the page view reads an empty store and shows "Invalid configuration" while the sidebar lists the page. The authenticated role is denied all four, so a project role has to grant them (Build › Permissions › App access does).

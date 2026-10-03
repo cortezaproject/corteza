@@ -151,7 +151,9 @@ An RBAC resource needs one segment per ID in its `RbacResource()` (`server/compo
 
 `getSessionRoles` (`pkg/rbac/roles.go`) skips a session role missing from `rbac.service.roles`. That list is written only by `UpdateRbacRoles` (`system/service/role.go`) at boot and on `system:role` after-create/update/delete events; the hourly `rbac.Watch` reloads rules, not roles. Deleted and archived roles are excluded; their rules and memberships outlive them.
 
-**How to apply:** if role changes look one event behind, suspect this registry.
+A branch copy writes roles and rules straight to the store, so `cloneProjectRoles` reloads the rules and announces each copy after the commit (`announceCopiedRoles`).
+
+**How to apply:** if role changes look one event behind, suspect this registry; anything else writing roles to the store announces them the same way.
 
 ### rbac.Deny is the zero value
 
@@ -191,9 +193,15 @@ Only compose Record, automation Workflow and NgAutomation have an `undelete` RBA
 
 **How to apply:** gate restore on `canUndelete*` for those three and `canDelete*` for everything else.
 
-### ngAutomation execute is not enforced
+### ngAutomation execute is enforced on demand only
 
-`canExecuteNgAutomation` is declared and returned in the payload, but `ngAutomation.Exec`/`ExecAndWait` load the automation with `loadNgAutomation` and run no RBAC check at all — only tenant membership and the write capability (`checkScope`, `automation/service/ng_automation.gen.go`). The REST exec handler checks nothing either.
+`ExecOnDemand` (`automation/service/ng_automation.go`), behind the REST exec endpoint a page button calls, refuses without `read` and `execute` on the TAQ. `Exec` and `ExecAndWait` check neither: trigger-fired runs, the agentic TAQ tool and chatbot hooks go through them with only tenant membership and the write capability (`checkScope`, `automation/service/ng_automation.gen.go`).
+
+### Project role rules are guarded
+
+Every component's generated `Grant` calls `rbac.EnforceRuleGuard` before the grant ceiling; the system service installs `projectRuleGuard` (`system/service/role_rules_guard.go`). For a role with a `ProjectID`, any rule write (inherit included) is refused with `projectLocked` unless the version is a draft, and an allow or deny must name the version's own resources or global ones: another project's resource, a wildcard where a project-owned kind's owner ID goes (`compose:record/*/*/*`, `system:agent/*`), or a project kind the guard cannot resolve is refused with `ruleOutsideProject`. Role rule cloning runs it too. Rules written straight to the store (the branch copy) bypass it.
+
+**How to apply:** a new project-owned RBAC kind needs an owner lookup in `ruleResourceOwner`, or project roles can never be granted on it.
 
 ## REST API
 

@@ -46,7 +46,9 @@ Facts about the `dev/agent` scripts, the dev MCP tools, worktrees, running tests
 
 `dev/agent` has no "act as user X" helper; auth is a session-plus-CSRF HTML flow. With one cookie jar against the API origin: `GET /auth/oauth2/authorize?response_type=code&client_id=…&redirect_uri=…&scope=profile+api` (or `GET -L /auth/oauth2/default-client?…`), scrape `same-site-authenticity-token` from `GET /auth/login`, `POST /auth/login` with email, password and token, follow the redirects to `…?code=`, then `POST /auth/oauth2/default-client` with `code`, `redirect_uri` and a fresh token for JSON with `access_token`. Landing on `/auth` means the flow was rejected; the alert is in the HTML.
 
-**How to apply:** set a password with `POST /system/users/{id}/password`; toggle confirmation with a JSON-patch `PATCH /system/users/{id}`. Users you create are not in the ledger; delete them by hand.
+For the API alone, `source dev/agent/common.sh; server_cli auth jwt <email> --scope profile --scope api` prints a token for any user (on stderr); `checks/console/permissions.mjs` uses it.
+
+**How to apply:** set a password with `POST /system/users/{id}/password` (the policy wants a digit and a symbol); toggle confirmation with a JSON-patch `PATCH /system/users/{id}`. Users you create are not in the ledger; delete them by hand.
 
 ### Vite and edits under `lib/`
 
@@ -287,6 +289,10 @@ The left sidebar is a PrimeVue `Drawer` with `data-testid="app-sidebar"` (`.p-dr
 When a `drive.mjs` check records `/record/` requests, the first column-header click is followed by an unrelated `limit=1` request with no `sort`, so "last request wins" reads an empty sort. The prev/next ID list is `limit=50`; a page-2 fetch carries `pageCursor`.
 
 **How to apply:** filter to requests whose `limit` equals the block's perPage.
+
+### `aria-disabled` stops a playwright click
+
+Playwright treats `aria-disabled="true"` as not enabled, so `locator.click()` waits out its timeout on a control that is only marked unavailable. A check that a click on such a control changes nothing needs `click({ force: true })`.
 
 ### A probe that reuses one resource trips domain rules
 
