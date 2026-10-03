@@ -41,6 +41,9 @@ func (permissiveNgAutomationAccess) CanDeleteNgAutomation(context.Context, *type
 func (permissiveNgAutomationAccess) CanUndeleteNgAutomation(context.Context, *types.NgAutomation) bool {
 	return true
 }
+func (permissiveNgAutomationAccess) CanExecuteNgAutomation(context.Context, *types.NgAutomation) bool {
+	return true
+}
 func (permissiveNgAutomationAccess) Grant(context.Context, ...*rbac.Rule) error { return nil }
 
 // fakeTAQBus is an eventbus that keeps the handlers registered on it.

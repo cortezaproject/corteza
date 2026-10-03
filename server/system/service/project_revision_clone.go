@@ -10,11 +10,13 @@ import (
 	composeTypes "github.com/crusttech/human/server/compose/types"
 	a "github.com/crusttech/human/server/pkg/auth"
 	"github.com/crusttech/human/server/pkg/errors"
+	"github.com/crusttech/human/server/pkg/eventbus"
 	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/crusttech/human/server/pkg/label"
 	"github.com/crusttech/human/server/pkg/rbac"
 	"github.com/crusttech/human/server/pkg/resourceref"
 	"github.com/crusttech/human/server/store"
+	"github.com/crusttech/human/server/system/service/event"
 	"github.com/crusttech/human/server/system/types"
 	"github.com/spf13/cast"
 	"go.uber.org/zap"
@@ -1245,6 +1247,7 @@ func (svc *project) cloneProjectRoles(ctx context.Context, s store.Storer, c *pr
 		byRole[rule.RoleID] = append(byRole[rule.RoleID], rule)
 	}
 
+	copies := make(types.RoleSet, 0, len(rr))
 	for _, src := range rr {
 		cp := *src.Clone()
 
@@ -1269,9 +1272,26 @@ func (svc *project) cloneProjectRoles(ctx context.Context, s store.Storer, c *pr
 		if err = svc.cloneRoleRules(ctx, s, c, byRole[src.ID], cp.ID); err != nil {
 			return err
 		}
+
+		copies = append(copies, &cp)
 	}
 
+	store.AfterCommit(ctx, func() { announceCopiedRoles(ctx, copies) })
+
 	return
+}
+
+// announceCopiedRoles makes roles written straight to the store live in RBAC:
+// their rules by reloading them, the roles through the role event the RBAC
+// role registry rebuilds on.
+func announceCopiedRoles(ctx context.Context, rr types.RoleSet) {
+	if g := rbac.Global(); g != nil {
+		g.Reload(ctx)
+	}
+
+	for _, r := range rr {
+		eventbus.Service().Dispatch(ctx, event.RoleAfterCreate(r, r))
+	}
 }
 
 // cloneRoleMembers carries a copied role's membership over.

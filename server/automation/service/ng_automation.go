@@ -50,7 +50,7 @@ type (
 	}
 
 	ngAutomationExecController interface {
-		// CanExecuteNgAutomation(context.Context, *types.NgAutomation) bool
+		CanExecuteNgAutomation(context.Context, *types.NgAutomation) bool
 	}
 
 	ngAutomationEventTriggerHandler interface {
@@ -302,6 +302,26 @@ func (svc *ngAutomation) UndeleteByID(ctx context.Context, ngAutomationID uint64
 		return changes, err
 
 	}))
+}
+
+// ExecOnDemand runs a TAQ someone asked for directly (a page button, the
+// builder's run): the caller has to be able to read and execute it.
+// Trigger-fired runs go through ExecAndWait.
+func (svc *ngAutomation) ExecOnDemand(ctx context.Context, automationID uint64, p types.NgAutomationExecParams) (*execTypes.ExecutionResult, error) {
+	atm, err := loadNgAutomation(ctx, svc.store, automationID)
+	if err != nil {
+		return nil, err
+	}
+
+	if !svc.ac.CanReadNgAutomation(ctx, atm) {
+		return nil, NgAutomationErrNotAllowedToRead()
+	}
+
+	if !svc.ac.CanExecuteNgAutomation(ctx, atm) {
+		return nil, NgAutomationErrNotAllowedToExecute()
+	}
+
+	return svc.ExecAndWait(ctx, automationID, p)
 }
 
 func (svc *ngAutomation) onExec(ctx context.Context, _ *ngAutomationActionProps, automationID uint64, p types.NgAutomationExecParams) (executionID id.ID, err error) {

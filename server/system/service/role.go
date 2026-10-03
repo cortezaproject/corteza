@@ -678,7 +678,34 @@ func (svc *role) onCloneRules(ctx context.Context, _ *roleActionProps, roleID ui
 		}
 	}
 
+	if err := svc.guardClonedRules(ctx, roleID, cloneToRoleID...); err != nil {
+		return err
+	}
+
 	return svc.services.rbac.CloneRulesByRoleID(ctx, roleID, cloneToRoleID...)
+}
+
+// guardClonedRules runs the rule guard over the rules a clone gives each
+// target role.
+func (svc *role) guardClonedRules(ctx context.Context, fromRoleID uint64, toRoleIDs ...uint64) error {
+	rr, _, err := store.SearchRbacRules(ctx, svc.store, rbac.RuleFilter{})
+	if err != nil {
+		return err
+	}
+
+	var out []*rbac.Rule
+	for _, to := range toRoleIDs {
+		for _, r := range rr {
+			if r.RoleID != fromRoleID {
+				continue
+			}
+			cp := *r
+			cp.RoleID = to
+			out = append(out, &cp)
+		}
+	}
+
+	return rbac.EnforceRuleGuard(ctx, out...)
 }
 
 // onMembership returns every role a user holds.

@@ -274,6 +274,12 @@ func (svc accessControl) Grant(ctx context.Context, rr ...*rbac.Rule) error {
 		}
 	}
 
+	// What the role's owner allows: a project role's rules are locked with
+	// its version and stay inside its project.
+	if err := rbac.EnforceRuleGuard(ctx, rr...); err != nil {
+		return err
+	}
+
 	// The ceiling: a permission is passed on, never invented. Enforced here
 	// rather than at each entry point so REST, the MCP tools and anything else
 	// that writes rules carry the same one.
