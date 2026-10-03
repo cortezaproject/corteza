@@ -2,6 +2,7 @@ import { check, drive } from '../../drive.mjs'
 import { fileURLToPath } from 'node:url'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import {
+  api,
   applied,
   closeBy,
   gone,
@@ -475,8 +476,12 @@ drive('removing the holder and restoring the defaults resets the role', async pa
   check('build grant off', (await cell(page, 'build', 'grant')) === 'off')
   await step(page, 5)
   check(
-    'no Builder holders row once removed',
-    (await count(page, tid('copilot-review-row-holders-builder'))) === 0,
+    'the review flags Builder, a required role, as held by nobody',
+    (await text(
+      page,
+      `${tid('copilot-review-row-holders-builder')} ${tid('copilot-review-value')}`,
+    )) === 'Nobody holds this role yet — it is required',
+    await text(page, tid('copilot-review-row-holders-builder')),
   )
   await applied(page)
   check('banner after the second apply', (await count(page, tid('copilot-banner'))) === 1)
@@ -498,7 +503,7 @@ drive('opening a co-pilot clears the last banner', async page => {
 })
 
 drive(
-  'a refused call stops the apply, says what went through, and a retry finishes the rest',
+  'a refused call stops the apply, puts back what went through, and a retry applies it all',
   async page => {
     await page.open(path(), { until: tid('copilot-open') })
     const before = await text(page, tid('role-count-builder'))
@@ -519,7 +524,7 @@ drive(
     })
     await step(page, 5)
 
-    // The role save is refused once; the member add before it goes through.
+    // The role save is refused once; the member add before it is undone.
     let refused = 0
     await page.raw.route(/\/projects\/\d+\/roles\/builder$/, route => {
       if (route.request().method() !== 'PUT' || refused) return route.continue()
@@ -536,12 +541,20 @@ drive(
     check('still on the review step', (await title(page)) === 'Ready to apply')
     const hint = await text(page, tid('copilot-hint'))
     check(
-      'hint names what went through and where it stopped',
-      /^Applied: Add .+ as Builder\. Stopped at: Save what Builder may do\./.test(hint),
+      'hint says nothing changed, what was refused and why',
+      /^Nothing was changed\. Save what Builder may do was refused — Refused by the drive suite\. What had gone through before it was put back/.test(
+        hint,
+      ),
       hint,
     )
-    check('the house error toast shows', (await page.raw.locator('.p-toast-message').count()) >= 1)
+    check('no toast covers the buttons', (await page.raw.locator('.p-toast-message').count()) === 0)
     check('no banner on a failure', (await count(page, tid('copilot-banner'))) === 0)
+    const members = api('GET', `/system/projects/${state().projectID}/members`).set || []
+    check(
+      'the member added before the refusal was taken off again',
+      !members.some(m => String(m.userID) === USER && m.role === 'builder'),
+      JSON.stringify(members),
+    )
     await still(page)
     await shot(page, 'cp-apply-failed')
 
@@ -550,7 +563,7 @@ drive(
       if (r.method() === 'POST' && /\/projects\/\d+\/members/.test(r.url())) adds++
     })
     await applied(page)
-    check('the retry does not add the member again', adds === 0, `${adds} member calls`)
+    check('the retry adds the member once', adds === 1, `${adds} member calls`)
     check(
       'banner after the retry',
       (await text(page, tid('copilot-banner'))) === 'Applied to this project.',

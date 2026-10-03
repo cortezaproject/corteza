@@ -318,16 +318,10 @@ drive(
         ]),
       JSON.stringify(await rowNames(page)),
     )
-    await step(page, 4)
     check(
-      'no conversation: a note and nothing to set',
-      (await text(page, tid('copilot-blurb'))).startsWith(
-        'This journey has no Conversation step',
-      ) && (await count(page, '[data-test-id^="copilot-field-"]')) === 0,
+      'the rail will not jump past a step whose gate is shut',
+      (await page.raw.locator(tid('copilot-step-4')).getAttribute('aria-disabled')) === 'true',
     )
-    await step(page, 5)
-    check('Announce seeds no handoff', (await selectText(page, 'handoff')) === 'No handoff')
-    check('no handoff automations while off', (await count(page, field('onRequested'))) === 0)
     await step(page, 1)
     await page.click(tid('copilot-preset-qualify'), { until: on('copilot-preset-qualify') })
     await page.raw.locator(tid('copilot-prompt')).fill('Answer customers about their orders')
@@ -385,24 +379,25 @@ drive(
       (await hint(page)) === 'Add at least one site, or choose another option for allowed origins.',
       await hint(page),
     )
-    await page.raw.locator(tid('copilot-field-originList-tags-input')).fill('shop.example.com')
+    await page.raw.locator(tid('copilot-field-originList-tags-input')).fill('shop.example.com/cart')
     await page.raw.keyboard.press('Enter')
     await errorHas(page, 'originList', 'Not an origin')
     check(
-      'a bare host errors',
+      'a site with a path errors',
       (await text(page, `${field('originList')} ${tid('copilot-field-error')}`)) ===
-        'Not an origin: shop.example.com. Write each one as https://host, with no path.',
+        'Not an origin: shop.example.com/cart. Write each one as https://host, with no path.',
       await text(page, `${field('originList')} ${tid('copilot-field-error')}`),
     )
     await forceNext(page)
-    check('gate on a bad site', (await hint(page)).startsWith('Not an origin: shop.example.com'))
+    check(
+      'gate on a bad site',
+      (await hint(page)).startsWith('Not an origin: shop.example.com/cart'),
+    )
     await page.raw
       .locator(`${tid('copilot-field-originList-tags')} button`)
       .first()
       .click()
-    await page.raw
-      .locator(tid('copilot-field-originList-tags-input'))
-      .fill('https://Shop.Example.com/')
+    await page.raw.locator(tid('copilot-field-originList-tags-input')).fill('Shop.Example.com')
     await page.raw.keyboard.press('Enter')
     await holds(
       page,
@@ -412,7 +407,7 @@ drive(
       tid('copilot-field-originList-tags'),
     )
     check(
-      'the site is written as its origin',
+      'a bare domain is written as its https origin',
       (await text(page, tid('copilot-field-originList-tags'))) === 'https://shop.example.com',
       await text(page, tid('copilot-field-originList-tags')),
     )
@@ -656,7 +651,7 @@ drive(
     check(
       'hint says nothing went through',
       h ===
-        'Nothing was applied. Stopped at: Create the chatbot Front desk. Your choices are kept.',
+        'Nothing was applied. Stopped at: Create the chatbot Front desk — Answer lost by the drive suite. Your choices are kept.',
       h,
     )
     await still(page)

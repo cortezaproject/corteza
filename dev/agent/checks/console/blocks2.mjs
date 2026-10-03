@@ -420,7 +420,7 @@ drive('AgentChat on Overview binds the active agent', async page => {
   await openBlock(page, state().overview, 'AgentChat')
   check(
     'stage line',
-    (await text(page, tid('copilot-stage'))) === 'STAGE 6.3 · AGENTCHAT',
+    (await text(page, tid('copilot-stage'))) === 'STAGE 6.3 · AGENT CHAT',
     await text(page, tid('copilot-stage')),
   )
   await next(page)

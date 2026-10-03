@@ -227,7 +227,7 @@ drive('Content on the Student list: the steps, the gate, then on top of the list
   await openBlock(page, state().list, 'Content')
   check(
     'stage line names the block',
-    (await text(page, tid('copilot-stage'))) === 'STAGE 6.9 · CONTENT',
+    (await text(page, tid('copilot-stage'))) === 'STAGE 6.9 · TEXT',
     await text(page, tid('copilot-stage')),
   )
   check(
@@ -343,7 +343,7 @@ drive('Content on the Student list: the steps, the gate, then on top of the list
 drive('IFrame on the Student list: a web address only, under every block', async page => {
   await page.raw.setViewportSize({ width: 1440, height: 900 })
   await openBlock(page, state().list, 'IFrame')
-  check('stage', (await text(page, tid('copilot-stage'))) === 'STAGE 6.12 · IFRAME')
+  check('stage', (await text(page, tid('copilot-stage'))) === 'STAGE 6.12 · EMBEDDED WEB PAGE')
   await step(page, 3)
   await fill(page, 'src', 'example.org')
   await forceNext(page)
@@ -402,7 +402,7 @@ drive('Metric on the Student list: a count, then a sum of Score', async page => 
   await next(page)
   check(
     'label follows the module',
-    (await page.raw.locator(`${field('label')} input`).inputValue()) === 'Total Student',
+    (await page.raw.locator(`${field('label')} input`).inputValue()) === 'Total: Student',
   )
   check('no number field for a count', (await count(page, field('field'))) === 0)
   await step(page, 5)
@@ -412,7 +412,7 @@ drive('Metric on the Student list: a count, then a sum of Score', async page => 
     'a count of Student',
     canon(count1.block?.options?.metrics?.[0]) ===
       canon({
-        label: 'Total Student',
+        label: 'Total: Student',
         moduleID: state().student,
         metricField: 'count',
         operation: '',
@@ -503,7 +503,7 @@ drive('RecordList for Course on Page 1, with the Course record page made for it'
   await pick(page, `${field('perPage')} ${tid('copilot-field-select')}`, '5 rows')
   check(
     'title follows the module',
-    (await page.raw.locator(`${field('title')} input`).inputValue()) === 'All Course',
+    (await page.raw.locator(`${field('title')} input`).inputValue()) === 'All Course records',
   )
   await step(page, 2)
   check(
@@ -526,7 +526,7 @@ drive('RecordList for Course on Page 1, with the Course record page made for it'
       'RecordList added to Page 1 — the “Course Details” page set up with it.',
     await text(page, tid('copilot-banner')),
   )
-  const { block, xywh } = added(state().page1, 'RecordList', 'All Course')
+  const { block, xywh } = added(state().page1, 'RecordList', 'All Course records')
   check(
     'options',
     canon(block?.options) ===
@@ -596,6 +596,13 @@ drive('Record on Student Details: a subset of Name and Score', async page => {
       'Student is set on Student Details',
   )
   await next(page)
+  check(
+    'warns that the page already has a Record block for Student',
+    (await page.raw.locator(tid('copilot-fields-note')).allInnerTexts()).some(n =>
+      n.startsWith('This page already has a Record block for Student.'),
+    ),
+    JSON.stringify(await page.raw.locator(tid('copilot-fields-note')).allInnerTexts()),
+  )
   await fill(page, 'title', 'Key facts')
   await pick(page, `${field('mode')} ${tid('copilot-field-select')}`, 'The fields picked here')
   await forceNext(page)
@@ -628,7 +635,11 @@ drive('Record on Student Details: a subset of Name and Score', async page => {
       }),
     JSON.stringify(block?.options),
   )
-  check('under the record form', JSON.stringify(xywh) === '[0,30,48,30]', JSON.stringify(xywh))
+  check(
+    'under the record form, as tall as its two fields need',
+    JSON.stringify(xywh) === '[0,30,48,24]',
+    JSON.stringify(xywh),
+  )
   save({ record: block?.blockID })
 })
 
@@ -670,7 +681,7 @@ drive('RecordRevisions on Student Details switches revisions on for Student', as
       }),
     JSON.stringify(block?.options),
   )
-  check('half wide, under the rest', JSON.stringify(xywh) === '[0,60,24,30]', JSON.stringify(xywh))
+  check('half wide, under the rest', JSON.stringify(xywh) === '[0,54,24,30]', JSON.stringify(xywh))
   const student = api('GET', `/compose/namespace/${ns()}/module/${state().student}`)
   check(
     'Student keeps revisions now, its fields untouched',
@@ -760,7 +771,7 @@ drive(
         20000,
       ),
     )
-    check('Metric: three students', await inBlock(s.metricCount, /Total Student\s*3/))
+    check('Metric: three students', await inBlock(s.metricCount, /Total: Student\s*3/))
     check(
       'Metric: scores add up to 65 (Ada now 15)',
       await inBlock(s.metricSum, /Total score\s*65/),

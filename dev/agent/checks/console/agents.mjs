@@ -234,13 +234,10 @@ drive(
       'preset seeded temperature 0.2',
       (await selectText(page, 'temperature')) === '0.2 · precise',
     )
-    await step(page, 6)
     check(
-      'preset seeded read-only tools',
-      (await selectText(page, 'tools')) === 'Read-only — may look records up',
-      await selectText(page, 'tools'),
+      'with no model yet, the rail will not jump past step 3',
+      (await page.raw.locator(tid('copilot-step-6')).getAttribute('aria-disabled')) === 'true',
     )
-    check('preset seeded no TAQ', (await selectText(page, 'taq')) === 'None')
     await step(page, 1)
     await page.click(tid('copilot-preset-act'), { until: on('copilot-preset-act') })
     await step(page, 3)
@@ -248,16 +245,6 @@ drive(
       'Act seeded 10 iterations and 2m',
       (await selectText(page, 'iterations')) === '10' &&
         (await selectText(page, 'timeout')) === '2m',
-    )
-    await step(page, 6)
-    check(
-      'Act grants no TAQ on its own',
-      (await selectText(page, 'taq')) === 'None',
-      await selectText(page, 'taq'),
-    )
-    check(
-      'Act seeded write with confirmation',
-      (await selectText(page, 'tools')) === 'Read and write, with confirmation',
     )
     await step(page, 1)
     await page.raw
@@ -329,6 +316,16 @@ drive(
     check(
       'gate until a model is chosen',
       (await hint(page)) === 'Choose the model this agent runs.',
+    )
+    check(
+      'the rail locks the steps past it',
+      (await page.raw.locator(tid('copilot-step-5')).getAttribute('aria-disabled')) === 'true',
+    )
+    await page.raw.locator(tid('copilot-step-5')).click({ force: true })
+    check(
+      'a locked rail step stays on step 3',
+      (await title(page)) === 'Provider, model and ceilings',
+      await title(page),
     )
     await page.click(tid('copilot-field-model-select'), { until: '.p-select-option' })
     const models = await page.raw.locator('.p-select-option').count()
@@ -552,7 +549,7 @@ drive(
     check(
       'hint names what went through',
       h ===
-        "Applied: Create the knowledge base of Student Helper's topics. Stopped at: Create the agent Student Helper. Nothing after it was tried, and your choices are kept.",
+        "Applied: Create the knowledge base of Student Helper's topics. Stopped at: Create the agent Student Helper — Refused by the drive suite. Nothing after it was tried, and your choices are kept.",
       h,
     )
     check('one knowledge base made', kbPosts === 1, String(kbPosts))

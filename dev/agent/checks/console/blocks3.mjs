@@ -326,7 +326,7 @@ drive(
     await openBlock(page, state().docs, 'File')
     check(
       'stage line',
-      (await text(page, tid('copilot-stage'))) === 'STAGE 6.10 · FILE',
+      (await text(page, tid('copilot-stage'))) === 'STAGE 6.10 · FILES',
       await text(page, tid('copilot-stage')),
     )
     await next(page)

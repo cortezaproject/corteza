@@ -544,7 +544,7 @@ drive('what the dashboard run stored', async () => {
     'a count tile per subject, numeric module IDs',
     metrics.length === 2 &&
       metrics.every(m => numeric(m.moduleID) && m.metricField === 'count') &&
-      metrics.map(m => m.label).join() === 'Total Assessment,Total Student',
+      metrics.map(m => m.label).join() === 'Total: Assessment,Total: Student',
     JSON.stringify(metrics),
   )
   const chartID = String(dash.blocks[1].options.chartID)
@@ -597,7 +597,7 @@ drive(
   async page => {
     await page.raw.setViewportSize({ width: 1440, height: 900 })
     await page.open(`/compose/namespace/${ns()}/pages/${state().dashboard}`, { settle: 0 })
-    await bodyHas(page, /Total Assessment\s*3/, /Total Student\s*2/, /Essay/, /Quiz/)
+    await bodyHas(page, /Total: Assessment\s*3/, /Total: Student\s*2/, /Essay/, /Quiz/)
     await page.raw
       .locator('canvas')
       .first()
@@ -607,12 +607,12 @@ drive(
     check('no "No module selected"', !/No module selected/i.test(body))
     check(
       'Summary metric tiles with counts',
-      body.includes('Total Assessment') && body.includes('Total Student'),
+      body.includes('Total: Assessment') && body.includes('Total: Student'),
       body.slice(0, 400),
     )
     check(
       'metric values 3 and 2',
-      /Total Assessment\s*3/.test(body) && /Total Student\s*2/.test(body),
+      /Total: Assessment\s*3/.test(body) && /Total: Student\s*2/.test(body),
       body.slice(0, 600),
     )
     check('the chart draws', (await page.raw.locator('canvas').count()) > 0)

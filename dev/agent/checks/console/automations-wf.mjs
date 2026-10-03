@@ -3,7 +3,9 @@
 // through the API too. The workflow editor may be switched off on this
 // instance, so opening one asserts the URL the console opens, not the editor.
 // The read-only pass shows the same project as published by rewriting its
-// reads.
+// reads. When the workflow application is switched off, the register offers
+// no way into the editor and says why, and the checks that open it check that
+// instead.
 //
 // Run: node dev/agent/drive.mjs dev/agent/checks/console/automations-wf.mjs
 import { mkdirSync } from 'node:fs'
@@ -16,6 +18,12 @@ mkdirSync(SHOTS, { recursive: true })
 const NAME = `Workflow automations drive ${Date.now().toString(36)}`
 
 const S = {}
+
+// The workflow application, and whether it is switched on.
+const WF_APP = (api('GET', '/system/application/?limit=200').set || []).find(
+  a => String(a.unify?.url || '').replace(/^\/|\/$/g, '') === 'workflow',
+)
+const WF_ON = !WF_APP || !!WF_APP.enabled
 const url = (sub = 'workflow') => `/projects/${S.projectID}/build/automations?sub=${sub}`
 const count = (page, sel) => page.raw.locator(sel).count()
 const text = async (page, sel) => (await page.text(sel)).replace(/\s+/g, ' ').trim()
@@ -140,6 +148,19 @@ drive('Workflow automations is the second sub-item and starts empty', async page
     JSON.stringify(subs),
   )
   check('empty text', (await text(page, tid('au-empty'))).startsWith('No workflows yet.'))
+  if (!WF_ON) {
+    check(
+      'the workflow app is off: no New workflow, and a note says why',
+      (await count(page, tid('au-new'))) === 0 &&
+        (await text(page, tid('au-app-off'))).startsWith(
+          `${WF_APP.name} is switched off on this instance`,
+        ),
+      await text(page, tid('au-register')),
+    )
+    await shot(page, '00-empty-app-off')
+    return
+  }
+  check('no note while the workflow app is on', (await count(page, tid('au-app-off'))) === 0)
   check(
     'New workflow in the empty state',
     (await text(page, `${tid('au-empty')} ${tid('au-new')}`)) === 'New workflow',
@@ -204,8 +225,8 @@ drive('workflows made elsewhere show up when the window regains focus', async pa
     await text(page, tid('au-counts')),
   )
   check(
-    'toolbar holds New workflow',
-    (await count(page, `${tid('au-toolbar')} ${tid('au-new')}`)) === 1,
+    WF_ON ? 'toolbar holds New workflow' : 'no New workflow while the app is off',
+    (await count(page, `${tid('au-toolbar')} ${tid('au-new')}`)) === (WF_ON ? 1 : 0),
   )
   await still(page)
   await shot(page, '01-cards')
@@ -247,8 +268,8 @@ drive('each card states what starts it, its state, its tag and who it runs as', 
       await text(page, inCard(id, 'version')),
     )
     check(
-      `${parts.name}: open and delete`,
-      (await count(page, inCard(id, 'open'))) === 1 &&
+      `${parts.name}: ${WF_ON ? 'open and delete' : 'delete, and no open while the app is off'}`,
+      (await count(page, inCard(id, 'open'))) === (WF_ON ? 1 : 0) &&
         (await count(page, inCard(id, 'delete'))) === 1,
     )
   }
@@ -271,6 +292,15 @@ drive('each card states what starts it, its state, its tag and who it runs as', 
 
 drive('a card and its open icon open the workflow editor, in a new tab', async page => {
   await page.open(url(), { until: tid('au-grid') })
+  if (!WF_ON) {
+    check('no open icon while the app is off', (await count(page, inCard(S.record, 'open'))) === 0)
+    let tabs = 0
+    page.raw.context().on('page', () => tabs++)
+    await page.raw.locator(inCard(S.sub, 'name')).click()
+    await page.raw.waitForTimeout(800)
+    check('a card opens nothing while the app is off', tabs === 0, String(tabs))
+    return
+  }
   const edit = new RegExp(`/workflow/${S.record}/edit`)
   const byIcon = await opensTab(page, inCard(S.record, 'open'), edit)
   check('the open icon opens the editor on it', edit.test(new URL(byIcon).pathname), byIcon)
@@ -390,15 +420,20 @@ drive('a published version lists its workflows with no New and no delete', async
   check('read-only note', (await count(page, tid('read-only-note'))) === 1)
   check('no New workflow', (await count(page, tid('au-new'))) === 0)
   check('no delete', (await count(page, '[data-test-id="au-card-delete"]')) === 0)
-  check('still opens', (await count(page, '[data-test-id="au-card-open"]')) === 3)
+  check(
+    WF_ON ? 'still opens' : 'no open while the workflow app is off',
+    (await count(page, '[data-test-id="au-card-open"]')) === (WF_ON ? 3 : 0),
+  )
   check(
     'version chip reads Current',
     (await text(page, inCard(S.record, 'version'))) === 'v1 · Current',
     await text(page, inCard(S.record, 'version')),
   )
-  const edit = new RegExp(`/workflow/${S.record}/edit`)
-  const at = await opensTab(page, inCard(S.record, 'open'), edit)
-  check('opens the editor on it, which is read-only there', edit.test(new URL(at).pathname), at)
+  if (WF_ON) {
+    const edit = new RegExp(`/workflow/${S.record}/edit`)
+    const at = await opensTab(page, inCard(S.record, 'open'), edit)
+    check('opens the editor on it, which is read-only there', edit.test(new URL(at).pathname), at)
+  }
   await page.click(tid('view-list'), { until: tid('au-table') })
   check('no row delete', (await count(page, '[data-test-id^="au-row-delete-"]')) === 0)
   await page.click(tid('view-cards'), { until: tid('au-grid') })

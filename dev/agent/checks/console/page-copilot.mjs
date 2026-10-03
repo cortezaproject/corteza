@@ -294,7 +294,7 @@ drive(
 
     // RecordList's co-pilot, closed without applying: back on step 3.
     await setUp(page, 'RecordList')
-    check('RecordList’s co-pilot opens', (await stage(page)) === 'STAGE 6.17 · RECORDLIST')
+    check('RecordList’s co-pilot opens', (await stage(page)) === 'STAGE 6.17 · RECORD TABLE')
     await page.click(tid('copilot-close'), { settle: 0 })
     check('closed, it comes back to step 3', await atStep(page, 3))
     check('still 6.2', (await stage(page)) === 'STAGE 6.2 · THIS PAGE', await stage(page))
@@ -302,7 +302,7 @@ drive(
 
     // Metric.
     await setUp(page, 'Metric')
-    check('Metric’s co-pilot opens', (await stage(page)) === 'STAGE 6.13 · METRIC')
+    check('Metric’s co-pilot opens', (await stage(page)) === 'STAGE 6.13 · NUMBER TILE')
     check(
       'on the Student list',
       (await title(page)) === 'What do you want this part of Student to do?',
@@ -313,8 +313,8 @@ drive(
     check('applied, it comes back to step 3', (await stage(page)) === 'STAGE 6.2 · THIS PAGE')
     check('Metric added', (await rowState(page, 'Metric')) === 'on')
     check(
-      'Metric: added, untitled',
-      (await rowValue(page, 'Metric')) === 'Metric (untitled)',
+      'Metric: added, named by its label',
+      (await rowValue(page, 'Metric')) === 'Metric — “Total: Student”',
       await rowValue(page, 'Metric'),
     )
     check(
@@ -364,7 +364,7 @@ drive(
         JSON.stringify({
           page: 'Student · A screen people find things on',
           chosen: 'RecordList · Metric · Chart',
-          added: 'Metric (untitled) · Chart — “Student by Status”',
+          added: 'Metric — “Total: Student” · Chart — “Student by Status”',
           left: 'RecordList: Not placed — set it up first',
         }),
       JSON.stringify(review),
@@ -376,7 +376,7 @@ drive(
     check(
       'banner says what was added and what was not',
       (await text(page, tid('copilot-banner-text'))) ===
-        'Student now has 2 new parts on it: Metric (untitled), Chart — “Student by Status”. Not placed, because they were not set up: RecordList.',
+        'Student now has 2 new parts on it: Metric — “Total: Student”, Chart — “Student by Status”. Not placed, because they were not set up: RecordList.',
       await text(page, tid('copilot-banner-text')),
     )
     check('drawing wrote nothing more', JSON.stringify(pageNow(s.list).blocks) === before)
@@ -437,7 +437,7 @@ drive(
         20000,
       )
     await page.open(`/compose/namespace/${ns()}/pages/${s.list}`, { settle: 0 })
-    check('Metric: three students', await inBlock(s.metric, /Total Student\s*3/))
+    check('Metric: three students', await inBlock(s.metric, /Total: Student\s*3/))
     check('Chart: drawn on a canvas', await has(s.chart, 'canvas'))
     await shot(page, '09-runtime')
   },

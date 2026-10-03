@@ -498,11 +498,19 @@ drive('a version with no custom apps says how they are made', async page => {
   await page.open(url('customApp', bare.projectID), { until: tid('ca-empty') })
   const text = await page.text(tid('ca-empty'))
   check(
-    'the empty state names Claude and the custom_app skill',
+    'the empty state says in plain words that Claude builds them',
     text.includes('This version has no custom apps yet.') &&
-      text.includes('Human MCP server') &&
-      text.includes('custom_app skill'),
+      text.includes('that Claude builds for you') &&
+      !text.includes('MCP') &&
+      !text.includes('custom_app'),
     text,
+  )
+  const box = await page.raw.locator(`${tid('ca-empty')} > div`).boundingBox()
+  const outer = await page.raw.locator(tid('ca-empty')).boundingBox()
+  check(
+    'the empty state is centred',
+    Math.abs(box.x - outer.x - (outer.x + outer.width - box.x - box.width)) < 4,
+    JSON.stringify({ box, outer }),
   )
   check('no create button, only Link', (await page.raw.locator(tid('ca-link')).count()) === 1)
 })

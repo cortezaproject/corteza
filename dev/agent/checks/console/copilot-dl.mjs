@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import {
   addRow,
+  api,
   applied,
   closeBy,
   gone,
@@ -333,6 +334,27 @@ drive(
       'Multiple on',
       await page.raw.locator(`${inRow(1, 'copilot-row-multi')} input`).isChecked(),
     )
+    await addField(page, 'Level')
+    await pick(page, inRow(2, 'copilot-row-kind'), 'Select')
+    check(
+      'a Select field offers options',
+      (await count(page, inRow(2, 'copilot-row-options'))) === 1,
+    )
+    await forceNext(page)
+    check(
+      'Continue waits for an option',
+      (await text(page, tid('copilot-hint'))) ===
+        'Give each Select field at least one option to choose from: Level.',
+      await text(page, tid('copilot-hint')),
+    )
+    await page.raw.locator(inRow(2, 'copilot-row-options-input')).fill('First year')
+    await page.raw.locator(inRow(2, 'copilot-row-options-input')).press('Enter')
+    await holds(page, sel => !document.querySelector(sel), tid('copilot-hint'))
+    check(
+      'the option is kept',
+      (await text(page, inRow(2, 'copilot-row-options'))).startsWith('First year'),
+      await text(page, inRow(2, 'copilot-row-options')),
+    )
     await shot(page, '03-fields')
 
     await turn(page, 'copilot-pager-next')
@@ -372,7 +394,7 @@ drive(
     check('new modules', (await reviewValue(page, 'new')) === 'Student, Counselor')
     check(
       'fields',
-      (await reviewValue(page, 'fields')) === 'Module 1 (2) · Student (2) · Counselor (1)',
+      (await reviewValue(page, 'fields')) === 'Module 1 (2) · Student (4) · Counselor (1)',
       await reviewValue(page, 'fields'),
     )
     check('relations', (await reviewValue(page, 'relations')) === 'Student → Counselor')
@@ -461,6 +483,27 @@ drive(
       'after reload: Multiple',
       (await count(page, `${tid('dl-field-Counselor')} ${tid('dl-field-multiple')}`)) === 1,
     )
+    const ns = api('GET', `/system/projects/${state().projectID}`).config.namespaceID
+    const student = api('GET', `/compose/namespace/${ns}/module/${studentID}`)
+    const own = student.fields.filter(f => !f.isSystem)
+    check(
+      'Student starts with a Name field',
+      own.map(f => `${f.name}:${f.kind}`).join() ===
+        'Name:String,DateOfBirth:DateTime,Counselor:Record,Level:Select',
+      own.map(f => `${f.name}:${f.kind}`).join(),
+    )
+    check(
+      'the relation shows a counselor by their name',
+      own.find(f => f.name === 'Counselor')?.options?.labelField === 'Name',
+      JSON.stringify(own.find(f => f.name === 'Counselor')?.options),
+    )
+    check(
+      'Level offers its option',
+      JSON.stringify(
+        (own.find(f => f.name === 'Level')?.options?.options || []).map(o => o.value ?? o),
+      ) === '["First year"]',
+      JSON.stringify(own.find(f => f.name === 'Level')?.options),
+    )
 
     await page.open(url(), { until: tid('dl-grid') })
     check(
@@ -525,10 +568,10 @@ drive(
     check(
       'hint names what went through',
       hint ===
-        'Applied: Create the module Session. Stopped at: Create the module Room. Nothing after it was tried, and your choices are kept.',
+        'Applied: Create the module Session. Stopped at: Create the module Room — Refused by the drive suite. Nothing after it was tried, and your choices are kept.',
       hint,
     )
-    check('the error toast shows', (await page.raw.locator('.p-toast-message').count()) >= 1)
+    check('no toast covers the buttons', (await page.raw.locator('.p-toast-message').count()) === 0)
     await still(page)
     await shot(page, '07-apply-failed')
     check(

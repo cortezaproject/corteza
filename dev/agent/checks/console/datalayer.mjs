@@ -183,9 +183,9 @@ drive('fields are added, relabelled, retyped and made Multiple', async page => {
   await writes(page, () => page.click(tid('dl-field-multi')), 'Multiple on')
   await page.raw.screenshot({ path: `${SP}/dl-record-editing.png` })
   await page.click(tid('dl-field-done'))
-  const row = await text(page, fieldRow('NewField'))
+  const row = await text(page, fieldRow('Score'))
   check(
-    'row keeps its key and shows Score · Number · Multiple',
+    'row is keyed from its first label and shows Score · Number · Multiple',
     row.includes('Score') && row.includes('Number') && row.includes('Multiple'),
     row,
   )
@@ -200,8 +200,8 @@ drive('fields are added, relabelled, retyped and made Multiple', async page => {
   )
   check('no Multiple for a checkbox', (await count(page, tid('dl-field-multi'))) === 0)
   check(
-    'second field keyed NewField2',
-    (await count(page, `${fieldRow('NewField2')}[data-editing]`)) === 1,
+    'second field keyed from its label',
+    (await count(page, `${fieldRow('Active')}[data-editing]`)) === 1,
   )
   await page.raw.press(tid('dl-field-label-input'), 'Escape')
   check('Escape closes the row', (await count(page, '[data-editing]')) === 0)
@@ -225,7 +225,7 @@ drive('a Relation field points at another module and counts as a relation', asyn
     (await text(page, tid('dl-record-relations'))) === '1 relation',
   )
   await page.click(tid('dl-field-done'))
-  check('row names the target', (await text(page, fieldRow('NewField3'))).includes('Module 2'))
+  check('row names the target', (await text(page, fieldRow('Counsellor'))).includes('Module 2'))
   await page.click(tid('dl-back'), { until: tid('dl-grid') })
   const card = tid(`dl-card-${first}`)
   check(
@@ -259,9 +259,9 @@ drive('a Select field takes options, and a field is deleted after confirmation',
   await page.fill(tid('dl-field-options-input'), 'High')
   await writes(page, () => page.raw.press(tid('dl-field-options-input'), 'Enter'), 'option High')
   await page.click(tid('dl-field-done'))
-  check('row lists the options', (await text(page, fieldRow('NewField4'))).includes('Low, High'))
+  check('row lists the options', (await text(page, fieldRow('Level'))).includes('Low, High'))
 
-  await page.click(`${fieldRow('NewField2')} ${tid('dl-field-edit')}`, {
+  await page.click(`${fieldRow('Active')} ${tid('dl-field-edit')}`, {
     until: tid('dl-field-delete'),
   })
   await page.click(tid('dl-field-delete'), { until: tid('dl-field-delete-confirm') })
@@ -270,7 +270,7 @@ drive('a Select field takes options, and a field is deleted after confirmation',
     (await page.raw.locator('.p-confirmdialog').innerText()).includes('“Active”'),
   )
   await writes(page, () => page.click(tid('dl-field-delete-confirm')), 'delete field')
-  check('Active row gone', (await count(page, fieldRow('NewField2'))) === 0)
+  check('Active row gone', (await count(page, fieldRow('Active'))) === 0)
 })
 
 drive('everything survives a reload', async page => {
@@ -287,27 +287,22 @@ drive('everything survives a reload', async page => {
   check(
     'rows in order',
     JSON.stringify(rows) ===
-      JSON.stringify([
-        'dl-field-Name',
-        'dl-field-NewField',
-        'dl-field-NewField3',
-        'dl-field-NewField4',
-      ]),
+      JSON.stringify(['dl-field-Name', 'dl-field-Score', 'dl-field-Counsellor', 'dl-field-Level']),
     rows.join(),
   )
-  const score = await text(page, fieldRow('NewField'))
+  const score = await text(page, fieldRow('Score'))
   check(
     'Score · Number · Multiple',
     score.includes('Score') && score.includes('Number') && score.includes('Multiple'),
     score,
   )
-  const rel = await text(page, fieldRow('NewField3'))
+  const rel = await text(page, fieldRow('Counsellor'))
   check(
     'Counsellor · Relation → Module 2',
     rel.includes('Counsellor') && rel.includes('Relation') && rel.includes('Module 2'),
     rel,
   )
-  const sel = await text(page, fieldRow('NewField4'))
+  const sel = await text(page, fieldRow('Level'))
   check(
     'Level · Select · Low, High',
     sel.includes('Level') && sel.includes('Select') && sel.includes('Low, High'),
@@ -320,7 +315,7 @@ drive(
   'a refused save shows the error toast and puts the row back',
   async page => {
     const { projectID, first } = state()
-    await page.open(url(projectID, first), { until: fieldRow('NewField4') })
+    await page.open(url(projectID, first), { until: fieldRow('Level') })
     await page.raw.route(/\/namespace\/\d+\/module\/\d+$/, route =>
       route.request().method() === 'POST'
         ? route.fulfill({
@@ -330,7 +325,7 @@ drive(
           })
         : route.continue(),
     )
-    await page.click(`${fieldRow('NewField4')} ${tid('dl-field-edit')}`, {
+    await page.click(`${fieldRow('Level')} ${tid('dl-field-edit')}`, {
       until: tid('dl-field-label-input'),
     })
     await page.fill(tid('dl-field-label-input'), 'Refused label')
@@ -347,8 +342,8 @@ drive(
       (await page.raw.locator(tid('dl-field-label-input')).inputValue()) === 'Level',
     )
     await page.raw.unroute(/\/namespace\/\d+\/module\/\d+$/)
-    await page.open(url(projectID, first), { until: fieldRow('NewField4') })
-    check('server kept Level', (await text(page, fieldRow('NewField4'))).startsWith('Level'))
+    await page.open(url(projectID, first), { until: fieldRow('Level') })
+    check('server kept Level', (await text(page, fieldRow('Level'))).startsWith('Level'))
   },
   { allowProblems: true },
 )
@@ -422,6 +417,6 @@ drive('a published version shows its modules with no write controls', async page
     'version chip reads Current',
     (await text(page, tid('dl-record-version'))) === 'v1 · Current',
   )
-  check('fields still listed', (await text(page, fieldRow('NewField'))).includes('Score'))
+  check('fields still listed', (await text(page, fieldRow('Score'))).includes('Score'))
   await page.raw.screenshot({ path: `${SP}/dl-record-readonly.png` })
 })
