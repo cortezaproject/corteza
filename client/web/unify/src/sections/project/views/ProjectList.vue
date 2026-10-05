@@ -3,9 +3,9 @@
     <span>{{ $t('project.console.landing.title') }}</span>
   </Teleport>
 
-  <CViewContainer scroll width="list">
-    <div class="w-full max-w-7xl mx-auto flex flex-col gap-4" data-test-id="landing">
-      <div class="flex items-end gap-4 flex-wrap border-b border-surface">
+  <CViewContainer width="list">
+    <div class="w-full max-w-7xl mx-auto h-full min-h-0 flex flex-col gap-4" data-test-id="landing">
+      <div class="shrink-0 flex items-end gap-4 flex-wrap border-b border-surface">
         <div class="flex items-end gap-5 flex-1 min-w-64" role="tablist">
           <button
             v-for="item in tabs"
@@ -43,12 +43,12 @@
         />
       </div>
 
-      <p class="text-sm text-muted-color max-w-2xl">
+      <p class="shrink-0 text-sm text-muted-color max-w-2xl">
         {{ $t(`project.console.landing.blurb.${tab}`) }}
       </p>
 
       <template v-if="tab === 'projects'">
-        <div class="flex flex-col gap-2">
+        <div class="shrink-0 flex flex-col gap-2">
           <div
             class="flex flex-wrap items-center justify-between gap-3"
             data-test-id="landing-toolbar"
@@ -76,26 +76,29 @@
           </div>
         </div>
 
-        <CCardGrid v-if="loading" loading />
+        <!-- Only the cards scroll; the tabs, lead and toolbar stay. -->
+        <div class="flex-1 min-h-0 overflow-y-auto" data-test-id="landing-scroll">
+          <CCardGrid v-if="loading" loading />
 
-        <CEmptyState v-else-if="!projects.length" data-test-id="landing-empty">
-          {{ $t('project.console.landing.empty') }}
-        </CEmptyState>
+          <CEmptyState v-else-if="!projects.length" data-test-id="landing-empty">
+            {{ $t('project.console.landing.empty') }}
+          </CEmptyState>
 
-        <CCardGrid v-if="!loading" data-test-id="project-grid">
-          <ProjectCard
-            v-for="p in projects"
-            :key="p.projectID"
-            :project="p"
-            :members="store.membersFor(p)"
-            :last-action="store.lastActionOf(p)"
-            @open="openProject"
-            @edit="openEdit"
-          />
-        </CCardGrid>
+          <CCardGrid v-if="!loading" data-test-id="project-grid">
+            <ProjectCard
+              v-for="p in projects"
+              :key="p.projectID"
+              :project="p"
+              :members="store.membersFor(p)"
+              :last-action="store.lastActionOf(p)"
+              @open="openProject"
+              @edit="openEdit"
+            />
+          </CCardGrid>
+        </div>
       </template>
 
-      <div v-else class="bg-surface border border-surface rounded-xl overflow-hidden">
+      <div v-else class="flex-1 min-h-0 overflow-auto bg-surface border border-surface rounded-xl">
         <div class="flex items-center gap-3 px-4 py-3 border-b border-surface bg-emphasis">
           <span class="flex-1 text-sm font-semibold text-color">
             {{ $t('project.console.members.title') }}
