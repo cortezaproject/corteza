@@ -12,7 +12,7 @@ vi.mock('@planetcrust/human-vue', () => ({
 }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: k => k }) }))
 vi.mock('vue-router', () => ({
-  useRoute: () => ({ params: { workflowID: 'W1' } }),
+  useRoute: () => ({ params: { workflowID: 'W1' }, query: {} }),
   useRouter: () => ({ push: vi.fn() }),
 }))
 vi.mock('primevue/usetoast', () => ({ useToast: () => ({ add: vi.fn() }) }))
