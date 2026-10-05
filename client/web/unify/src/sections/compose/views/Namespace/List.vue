@@ -55,7 +55,8 @@
       </Card>
 
       <div v-if="areNamespacesVisible" class="flex-1 overflow-auto min-h-0 min-w-0">
-        <CCardGrid class="py-2" data-test-id="namespace-grid">
+        <CCardGrid v-if="!projectsReady" class="py-2" loading />
+        <CCardGrid v-else class="py-2" data-test-id="namespace-grid">
           <CCard
             v-for="namespace in sortedNamespaces"
             v-show="isNamespaceVisible(namespace)"
@@ -238,6 +239,11 @@
   </Menu>
 </template>
 
+<script>
+// Project labels, kept across visits to the list for the session.
+const projectLabels = { byID: {}, loaded: false }
+</script>
+
 <script setup>
 import NamespaceImporter from '@/sections/compose/components/Namespaces/NamespaceImporter.vue'
 import { useBrandLogo, useNamespaceStore } from '@planetcrust/human-vue'
@@ -251,7 +257,7 @@ import {
   useResourceList,
 } from '@planetcrust/human-vue'
 import { relativeTime } from '@/sections/project/utils/time'
-import { computed, inject, ref, watch } from 'vue'
+import { computed, inject, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 const {
@@ -312,35 +318,30 @@ const updatedAgo = namespace =>
 const openNamespace = namespace =>
   router.push({ name: 'pages', params: { slug: namespace.slug || namespace.namespaceID } })
 
-// The name and version of the project each namespace belongs to, by project
-// ID, read once per project; a project the user may not read stays unnamed.
-const projectNames = ref({})
+// The name and version of every project version, by ID, read in one call;
+// held for the session (projectLabels) so a later visit shows them at once
+// and refreshes them behind the cards.
+const projectNames = ref(projectLabels.byID)
+const projectsReady = ref(projectLabels.loaded)
 
 const projectOf = namespace => projectNames.value[String(namespace.projectID || '')] || ''
 
-watch(
-  () => [
-    ...new Set(
-      namespaceStore.set.map(n => String(n.projectID || '')).filter(id => id && id !== '0'),
-    ),
-  ],
-  ids => {
-    for (const projectID of ids) {
-      if (projectID in projectNames.value) continue
-      projectNames.value[projectID] = ''
-      $SystemAPI
-        .projectRead({ projectID })
-        .then(p => {
-          const name = p?.meta?.short || p?.handle || ''
-          if (name) {
-            projectNames.value[projectID] = `${name} · v${(Number(p.revision) || 0) + 1}`
-          }
-        })
-        .catch(() => {})
+$SystemAPI
+  .projectList({ limit: 1000 })
+  .then(({ set = [] } = {}) => {
+    const byID = {}
+    for (const p of set || []) {
+      const name = p?.meta?.short || p?.handle || ''
+      if (name) byID[String(p.projectID)] = `${name} · v${(Number(p.revision) || 0) + 1}`
     }
-  },
-  { immediate: true },
-)
+    projectLabels.byID = byID
+    projectNames.value = byID
+  })
+  .catch(() => {})
+  .finally(() => {
+    projectLabels.loaded = true
+    projectsReady.value = true
+  })
 
 const cardMenuRef = ref()
 const cardMenuItems = ref([])
