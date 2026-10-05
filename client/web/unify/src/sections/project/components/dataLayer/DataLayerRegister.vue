@@ -17,12 +17,11 @@
     </SectionLead>
 
     <div
-      v-if="editable && !loading && !failed && (modules.length || copilotOffered)"
+      v-if="editable && !loading && !failed"
       class="flex items-center gap-2"
       data-test-id="dl-toolbar"
     >
       <Button
-        v-if="modules.length"
         :label="$t('project.console.dataLayer.new')"
         icon="pi pi-plus"
         size="small"
@@ -31,7 +30,12 @@
         @click="createModule"
       />
       <span class="contents" data-test-id="dl-copilot">
-        <CopilotLauncher :flow="FLOW" :project="project" :editable="editable" />
+        <CopilotLauncher
+          :flow="FLOW"
+          :project="project"
+          :editable="editable"
+          :intro="!modules.length"
+        />
       </span>
     </div>
 
@@ -46,15 +50,6 @@
     <CEmptyState v-else-if="!modules.length" data-test-id="dl-empty">
       <div class="flex flex-col items-center gap-3">
         <span>{{ $t('project.console.dataLayer.empty') }}</span>
-        <Button
-          v-if="editable"
-          :label="$t('project.console.dataLayer.new')"
-          icon="pi pi-plus"
-          size="small"
-          :loading="creating"
-          data-test-id="dl-new"
-          @click="createModule"
-        />
       </div>
     </CEmptyState>
 
@@ -187,7 +182,6 @@ import {
 } from '../../config/dataLayer'
 import CopilotBanner from '../../copilot/CopilotBanner.vue'
 import CopilotLauncher from '../../copilot/CopilotLauncher.vue'
-import { flowByKey } from '../../copilot/flows'
 import { useCopilotStore } from '../../stores/copilot'
 import SectionLead from '../shared/SectionLead.vue'
 import StatusPill from '../StatusPill.vue'
@@ -268,10 +262,6 @@ onMounted(() => {
 })
 
 const copilot = useCopilotStore()
-
-const copilotOffered = computed(
-  () => !!flowByKey(FLOW)?.available({ project: props.project, editable: props.editable }),
-)
 
 // Bumped once the list is read again after a co-pilot apply, so an open
 // module shows what the co-pilot saved.

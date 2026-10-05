@@ -543,6 +543,21 @@ export async function run({
     })
 
     await forceTheme(context, wantTheme)
+
+    // The project console opens a section's co-pilot by itself the first time
+    // the section is empty; every check starts with those intros seen unless
+    // it asks for them (opts.copilotIntro).
+    if (!c.opts.copilotIntro) {
+      await context.addInitScript(() => {
+        try {
+          const seen = { 1.1: true, 3.1: true, 3.4: true, 3.5: true, 6.1: true }
+          localStorage.setItem('project.copilot.introSeen', JSON.stringify(seen))
+        } catch {
+          // about:blank and foreign origins have no storage
+        }
+      })
+    }
+
     const page = await context.newPage()
 
     const state = {

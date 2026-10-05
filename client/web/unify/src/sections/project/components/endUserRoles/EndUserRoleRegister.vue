@@ -11,7 +11,7 @@
     </SectionLead>
 
     <div
-      v-if="editable && !loading && !failed && roles.length"
+      v-if="editable && !loading && !failed"
       class="flex items-center gap-2"
       data-test-id="eur-toolbar"
     >
@@ -33,14 +33,6 @@
     <CEmptyState v-else-if="!roles.length" data-test-id="eur-empty">
       <div class="flex flex-col items-center gap-3">
         <span>{{ $t(`${BASE}.empty`) }}</span>
-        <Button
-          v-if="editable"
-          :label="$t(`${BASE}.new`)"
-          icon="pi pi-plus"
-          size="small"
-          data-test-id="eur-new"
-          @click="openNew"
-        />
       </div>
     </CEmptyState>
 

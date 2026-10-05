@@ -31,12 +31,11 @@
     </SectionLead>
 
     <div
-      v-if="editable && !loading && !failed && (pages.length || copilotOffered)"
+      v-if="editable && !loading && !failed"
       class="flex items-center gap-2"
       data-test-id="pg-toolbar"
     >
       <Button
-        v-if="pages.length"
         :label="$t(`${BASE}.new`)"
         icon="pi pi-plus"
         size="small"
@@ -45,7 +44,12 @@
         @click="createPage"
       />
       <span class="contents" data-test-id="pg-copilot">
-        <CopilotLauncher :flow="FLOW" :project="project" :editable="editable" />
+        <CopilotLauncher
+          :flow="FLOW"
+          :project="project"
+          :editable="editable"
+          :intro="!pages.length"
+        />
       </span>
     </div>
 
@@ -71,15 +75,6 @@
     <CEmptyState v-else-if="!pages.length" data-test-id="pg-empty">
       <div class="flex flex-col items-center gap-3">
         <span>{{ $t(`${BASE}.empty`) }}</span>
-        <Button
-          v-if="editable"
-          :label="$t(`${BASE}.new`)"
-          icon="pi pi-plus"
-          size="small"
-          :loading="creating"
-          data-test-id="pg-new"
-          @click="createPage"
-        />
       </div>
     </CEmptyState>
 
@@ -216,10 +211,6 @@ onMounted(() => {
 
 const copilot = useCopilotStore()
 const consoleStore = useConsoleStore()
-
-const copilotOffered = computed(
-  () => !!flowByKey(FLOW)?.available({ project: props.project, editable: props.editable }),
-)
 
 watch(
   () => copilot.applying,

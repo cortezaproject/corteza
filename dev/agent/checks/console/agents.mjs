@@ -71,11 +71,12 @@ drive('an empty Agents page; New agent makes an inactive, not invocable Agent 1'
     (await count(page, `${tid('ag-toolbar')} ${tid('copilot-open')}`)) === 1,
   )
   check(
-    'no New agent in the toolbar while empty',
-    (await count(page, `${tid('ag-toolbar')} ${tid('ag-new')}`)) === 0,
+    'New agent in the toolbar while empty, none in the empty state',
+    (await count(page, `${tid('ag-toolbar')} ${tid('ag-new')}`)) === 1 &&
+      (await count(page, `${tid('ag-empty')} button`)) === 0,
   )
   await shot(page, '00-empty')
-  await page.click(`${tid('ag-empty')} ${tid('ag-new')}`, { until: tid('ag-grid') })
+  await page.click(`${tid('ag-toolbar')} ${tid('ag-new')}`, { until: tid('ag-grid') })
   const ids = await cardIds(page)
   check('one card', ids.length === 1, ids.join())
   const id = ids[0]
@@ -174,7 +175,7 @@ const hint = page => text(page, tid('copilot-hint'))
 drive('two modules and a TAQ to offer', async page => {
   await page.raw.setViewportSize({ width: 1440, height: 900 })
   await page.open(url('dataLayer'), { until: tid('dl-empty') })
-  await page.click(`${tid('dl-empty')} ${tid('dl-new')}`, { until: tid('dl-grid') })
+  await page.click(`${tid('dl-toolbar')} ${tid('dl-new')}`, { until: tid('dl-grid') })
   await page.click(tid('dl-new'), { settle: 0 })
   await holds(page, () => document.querySelectorAll('[data-test-id="dl-card-name"]').length === 2)
   const modules = await page.raw.evaluate(() =>

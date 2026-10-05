@@ -72,9 +72,9 @@ drive('an empty data layer offers the single New module action', async page => {
   check('empty state, not "no namespace"', (await count(page, tid('dl-empty'))) === 1)
   check('empty text', (await text(page, tid('dl-empty'))).startsWith('No modules yet.'))
   check(
-    'exactly one New module, inside the empty state',
+    'exactly one New module, in the toolbar',
     (await count(page, tid('dl-new'))) === 1 &&
-      (await count(page, `${tid('dl-empty')} ${tid('dl-new')}`)) === 1,
+      (await count(page, `${tid('dl-toolbar')} ${tid('dl-new')}`)) === 1,
   )
   check(
     'Co-pilot in the toolbar',

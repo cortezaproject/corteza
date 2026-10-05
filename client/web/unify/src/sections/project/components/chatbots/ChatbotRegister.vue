@@ -11,12 +11,11 @@
     </SectionLead>
 
     <div
-      v-if="editable && !loading && !failed && (chatbots.length || copilotOffered)"
+      v-if="editable && !loading && !failed"
       class="flex items-center gap-2"
       data-test-id="cb-toolbar"
     >
       <Button
-        v-if="chatbots.length"
         :label="$t('project.console.chatbots.new')"
         icon="pi pi-plus"
         size="small"
@@ -25,7 +24,12 @@
         @click="createChatbot"
       />
       <span class="contents" data-test-id="cb-copilot">
-        <CopilotLauncher :flow="FLOW" :project="project" :editable="editable" />
+        <CopilotLauncher
+          :flow="FLOW"
+          :project="project"
+          :editable="editable"
+          :intro="!chatbots.length"
+        />
       </span>
     </div>
 
@@ -40,15 +44,6 @@
     <CEmptyState v-else-if="!chatbots.length" data-test-id="cb-empty">
       <div class="flex flex-col items-center gap-3">
         <span>{{ $t('project.console.chatbots.empty') }}</span>
-        <Button
-          v-if="editable"
-          :label="$t('project.console.chatbots.new')"
-          icon="pi pi-plus"
-          size="small"
-          :loading="creating"
-          data-test-id="cb-new"
-          @click="createChatbot"
-        />
       </div>
     </CEmptyState>
 
@@ -179,7 +174,6 @@ import {
 } from '../../config/chatbots'
 import CopilotBanner from '../../copilot/CopilotBanner.vue'
 import CopilotLauncher from '../../copilot/CopilotLauncher.vue'
-import { flowByKey } from '../../copilot/flows'
 import { toVersion } from '../../stores/console'
 import { useCopilotStore } from '../../stores/copilot'
 import SectionLead from '../shared/SectionLead.vue'
@@ -293,10 +287,6 @@ const load = async () => {
 onMounted(load)
 
 const copilot = useCopilotStore()
-
-const copilotOffered = computed(
-  () => !!flowByKey(FLOW)?.available({ project: props.project, editable: props.editable }),
-)
 
 watch(
   () => copilot.applying,

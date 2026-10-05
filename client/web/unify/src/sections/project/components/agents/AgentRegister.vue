@@ -11,12 +11,11 @@
     </SectionLead>
 
     <div
-      v-if="editable && !loading && !failed && (agents.length || copilotOffered)"
+      v-if="editable && !loading && !failed"
       class="flex items-center gap-2"
       data-test-id="ag-toolbar"
     >
       <Button
-        v-if="agents.length"
         :label="$t('project.console.agents.new')"
         icon="pi pi-plus"
         size="small"
@@ -25,7 +24,12 @@
         @click="createAgent"
       />
       <span class="contents" data-test-id="ag-copilot">
-        <CopilotLauncher :flow="FLOW" :project="project" :editable="editable" />
+        <CopilotLauncher
+          :flow="FLOW"
+          :project="project"
+          :editable="editable"
+          :intro="!agents.length"
+        />
       </span>
     </div>
 
@@ -40,15 +44,6 @@
     <CEmptyState v-else-if="!agents.length" data-test-id="ag-empty">
       <div class="flex flex-col items-center gap-3">
         <span>{{ $t('project.console.agents.empty') }}</span>
-        <Button
-          v-if="editable"
-          :label="$t('project.console.agents.new')"
-          icon="pi pi-plus"
-          size="small"
-          :loading="creating"
-          data-test-id="ag-new"
-          @click="createAgent"
-        />
       </div>
     </CEmptyState>
 
@@ -183,7 +178,6 @@ import {
 } from '../../config/agents'
 import CopilotBanner from '../../copilot/CopilotBanner.vue'
 import CopilotLauncher from '../../copilot/CopilotLauncher.vue'
-import { flowByKey } from '../../copilot/flows'
 import { toVersion } from '../../stores/console'
 import { useCopilotStore } from '../../stores/copilot'
 import SectionLead from '../shared/SectionLead.vue'
@@ -300,10 +294,6 @@ const load = async () => {
 onMounted(load)
 
 const copilot = useCopilotStore()
-
-const copilotOffered = computed(
-  () => !!flowByKey(FLOW)?.available({ project: props.project, editable: props.editable }),
-)
 
 watch(
   () => copilot.applying,

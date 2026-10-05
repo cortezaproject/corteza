@@ -154,12 +154,13 @@ drive('an empty Chatbots page; New chatbot makes a disabled, unreachable Chatbot
     (await count(page, `${tid('cb-toolbar')} ${tid('copilot-open')}`)) === 1,
   )
   check(
-    'no New chatbot in the toolbar while empty',
-    (await count(page, `${tid('cb-toolbar')} ${tid('cb-new')}`)) === 0,
+    'New chatbot in the toolbar while empty, none in the empty state',
+    (await count(page, `${tid('cb-toolbar')} ${tid('cb-new')}`)) === 1 &&
+      (await count(page, `${tid('cb-empty')} button`)) === 0,
   )
   check('no dashed create card', (await count(page, '.border-dashed')) === 0)
   await shot(page, '00-empty')
-  await page.click(`${tid('cb-empty')} ${tid('cb-new')}`, { until: tid('cb-grid') })
+  await page.click(`${tid('cb-toolbar')} ${tid('cb-new')}`, { until: tid('cb-grid') })
   const ids = await cardIds(page)
   check('one card', ids.length === 1, ids.join())
   const id = ids[0]

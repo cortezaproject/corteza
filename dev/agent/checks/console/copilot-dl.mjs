@@ -118,10 +118,10 @@ drive(
     )
     check('reads Co-pilot', (await text(page, tid('copilot-open'))) === 'Co-pilot')
     check(
-      'New module stays in the empty state',
-      (await count(page, `${tid('dl-empty')} ${tid('dl-new')}`)) === 1,
+      'New module in the toolbar, beside Co-pilot',
+      (await count(page, `${tid('dl-toolbar')} ${tid('dl-new')}`)) === 1,
     )
-    await page.click(`${tid('dl-empty')} ${tid('dl-new')}`, { until: tid('dl-grid') })
+    await page.click(`${tid('dl-toolbar')} ${tid('dl-new')}`, { until: tid('dl-grid') })
     const ids = await cardIds(page)
     check('one module', ids.length === 1, ids.join())
     save({ existing: ids[0] })

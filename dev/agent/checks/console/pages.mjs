@@ -257,8 +257,9 @@ drive('an empty Page tree; Pages has no sub-items', async page => {
     (await count(page, `${tid('pg-toolbar')} ${tid('copilot-open')}`)) === 1,
   )
   check(
-    'no New page in the toolbar while empty',
-    (await count(page, `${tid('pg-toolbar')} ${tid('pg-new')}`)) === 0,
+    'New page in the toolbar while empty, none in the empty state',
+    (await count(page, `${tid('pg-toolbar')} ${tid('pg-new')}`)) === 1 &&
+      (await count(page, `${tid('pg-empty')} button`)) === 0,
   )
   check('no dashed create card', (await count(page, '.border-dashed')) === 0)
   check('no Dependency graph', (await page.raw.getByText('Dependency graph').count()) === 0)
@@ -281,7 +282,7 @@ drive('an empty Page tree; Pages has no sub-items', async page => {
 drive('New page adds a hidden "Page 1"; Visible/Hidden flips it', async page => {
   await page.raw.setViewportSize({ width: 1440, height: 900 })
   await page.open(url(), { until: tid('pg-empty') })
-  await page.click(`${tid('pg-empty')} ${tid('pg-new')}`, { until: tid('pg-rows') })
+  await page.click(`${tid('pg-toolbar')} ${tid('pg-new')}`, { until: tid('pg-rows') })
   const row = rowByName(page, 'Page 1')
   check(
     'one row, Page 1',

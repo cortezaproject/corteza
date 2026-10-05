@@ -163,7 +163,7 @@ drive('Workflow automations is the second sub-item and starts empty', async page
   check('no note while the workflow app is on', (await count(page, tid('au-app-off'))) === 0)
   check(
     'New workflow in the empty state',
-    (await text(page, `${tid('au-empty')} ${tid('au-new')}`)) === 'New workflow',
+    (await text(page, `${tid('au-toolbar')} ${tid('au-new')}`)) === 'New workflow',
   )
   check(
     'no New workflow in the toolbar while empty',
@@ -176,7 +176,7 @@ drive('Workflow automations is the second sub-item and starts empty', async page
   )
   await shot(page, '00-empty')
 
-  const at = await opensTab(page, `${tid('au-empty')} ${tid('au-new')}`, /\/workflow\/new/)
+  const at = await opensTab(page, `${tid('au-toolbar')} ${tid('au-new')}`, /\/workflow\/new/)
   const opened = new URL(at)
   check(
     'New workflow opens the editor on this project, in a new tab',

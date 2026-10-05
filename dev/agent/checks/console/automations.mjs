@@ -97,12 +97,13 @@ drive('an empty Automations page shows TAQ automations, its first sub-item', asy
   await page.open(url(), { until: tid('au-empty') })
   check('empty text', (await text(page, tid('au-empty'))).startsWith('No automations yet.'))
   check(
-    'New automation in the empty state',
-    (await count(page, `${tid('au-empty')} ${tid('au-new')}`)) === 1,
+    'New automation in the toolbar while empty',
+    (await count(page, `${tid('au-toolbar')} ${tid('au-new')}`)) === 1,
   )
   check(
-    'no New automation in the toolbar while empty',
-    (await count(page, `${tid('au-toolbar')} ${tid('au-new')}`)) === 0,
+    'New automation in the toolbar while empty, none in the empty state',
+    (await count(page, `${tid('au-toolbar')} ${tid('au-new')}`)) === 1 &&
+      (await count(page, `${tid('au-empty')} button`)) === 0,
   )
   check('no dashed create card', (await count(page, '.border-dashed')) === 0)
   check(
@@ -120,7 +121,7 @@ drive('an empty Automations page shows TAQ automations, its first sub-item', asy
   check('counts', (await text(page, tid('au-counts'))) === 'No automations · 0 enabled')
   await shot(page, '00-empty')
 
-  const at = await opensTab(page, `${tid('au-empty')} ${tid('au-new')}`, /\/taq\/builder/)
+  const at = await opensTab(page, `${tid('au-toolbar')} ${tid('au-new')}`, /\/taq\/builder/)
   const opened = new URL(at)
   check(
     'New automation opens the builder on this project, in a new tab',

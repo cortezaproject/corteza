@@ -14,7 +14,7 @@
 </template>
 
 <script setup>
-import { computed, inject, ref } from 'vue'
+import { computed, inject, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { hue } from '@planetcrust/human-vue'
 import { useConsoleStore } from '../stores/console'
@@ -22,11 +22,13 @@ import { useCopilotStore } from '../stores/copilot'
 import { flowByKey } from './flows'
 
 // A section's Co-pilot button: shown when the section's flow is offered
-// here, and opens it.
+// here, and opens it. With `intro` set (the section is loaded and holds
+// nothing yet) it opens the flow by itself, once per flow in this browser.
 const props = defineProps({
   flow: { type: String, required: true },
   project: { type: Object, required: true },
   editable: { type: Boolean, default: false },
+  intro: { type: Boolean, default: false },
 })
 
 const CLASSES = [hue('purple').bg, hue('purple').text, hue('purple').ring].join(' ')
@@ -61,4 +63,33 @@ const open = async () => {
     opening.value = false
   }
 }
+
+// The flows whose intro this browser has shown, as { [flow]: true }.
+const INTRO_KEY = 'project.copilot.introSeen'
+
+const introSeen = () => {
+  try {
+    return JSON.parse(localStorage.getItem(INTRO_KEY) || '{}') || {}
+  } catch {
+    return {}
+  }
+}
+
+const markIntroSeen = () => {
+  try {
+    localStorage.setItem(INTRO_KEY, JSON.stringify({ ...introSeen(), [props.flow]: true }))
+  } catch {
+    // Without storage the intro shows again next time.
+  }
+}
+
+watch(
+  () => offered.value && props.intro,
+  due => {
+    if (!due || introSeen()[props.flow]) return
+    markIntroSeen()
+    open()
+  },
+  { immediate: true },
+)
 </script>

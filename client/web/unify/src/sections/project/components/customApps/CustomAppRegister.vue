@@ -11,7 +11,7 @@
     </SectionLead>
 
     <div
-      v-if="editable && !loading && !failed && apps.length"
+      v-if="editable && !loading && !failed"
       class="flex items-center gap-2"
       data-test-id="ca-toolbar"
     >
@@ -37,14 +37,6 @@
         <span v-if="editable" class="whitespace-normal break-words">
           {{ $t(`${BASE}.empty.link`) }}
         </span>
-        <Button
-          v-if="editable"
-          :label="$t(`${BASE}.link`)"
-          icon="pi pi-link"
-          size="small"
-          data-test-id="ca-link"
-          @click="openLink"
-        />
       </div>
     </CEmptyState>
 

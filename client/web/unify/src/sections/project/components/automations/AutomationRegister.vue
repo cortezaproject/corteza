@@ -21,7 +21,7 @@
 
     <div v-if="!loading && !failed" class="flex items-center gap-2" data-test-id="au-toolbar">
       <Button
-        v-if="editable && editorOpen && items.length"
+        v-if="editable && editorOpen"
         :label="$t(own('new'))"
         icon="pi pi-plus"
         size="small"
@@ -51,14 +51,6 @@
     <CEmptyState v-else-if="!items.length" data-test-id="au-empty">
       <div class="flex flex-col items-center gap-3">
         <span>{{ $t(own('empty')) }}</span>
-        <Button
-          v-if="editable && editorOpen"
-          :label="$t(own('new'))"
-          icon="pi pi-plus"
-          size="small"
-          data-test-id="au-new"
-          @click="openNew"
-        />
       </div>
     </CEmptyState>
 
