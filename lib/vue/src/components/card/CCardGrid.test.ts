@@ -6,22 +6,22 @@ import CCardGrid from './CCardGrid.vue'
 const skeletons = (w: ReturnType<typeof mount>) => w.findAll('[data-card-part="skeleton"]')
 
 describe('CCardGrid', () => {
-  it('shows its cards in the responsive grid', () => {
+  it('shows its cards in a grid that fits as many columns as it can', () => {
     const w = mount(CCardGrid, {
       attrs: { 'data-test-id': 'policy-grid' },
       slots: { default: () => [h('div', { class: 'card' }), h('div', { class: 'card' })] },
     })
     expect(w.attributes('data-test-id')).toBe('policy-grid')
-    expect(w.classes()).toEqual(
-      expect.arrayContaining(['grid', 'md:grid-cols-2', 'xl:grid-cols-3']),
-    )
+    expect(w.classes()).toEqual(expect.arrayContaining(['grid', 'c-card-grid']))
+    expect(w.attributes('style')).toContain('--c-card-min: 320px')
     expect(w.findAll('.card')).toHaveLength(2)
     expect(skeletons(w)).toHaveLength(0)
   })
 
-  it('takes a column count', () => {
-    expect(mount(CCardGrid, { props: { cols: 2 } }).classes()).not.toContain('xl:grid-cols-3')
-    expect(mount(CCardGrid, { props: { cols: 4 } }).classes()).toContain('2xl:grid-cols-4')
+  it('takes the narrowest a card may be', () => {
+    expect(mount(CCardGrid, { props: { minWidth: 360 } }).attributes('style')).toContain(
+      '--c-card-min: 360px',
+    )
   })
 
   it('shows three placeholder cards while loading, or as many as asked', () => {

@@ -3,7 +3,7 @@
     <span>{{ $t('project.console.landing.title') }}</span>
   </Teleport>
 
-  <CViewContainer scroll>
+  <CViewContainer scroll width="list">
     <div class="w-full max-w-7xl mx-auto flex flex-col gap-4" data-test-id="landing">
       <div class="flex items-end gap-4 flex-wrap border-b border-surface">
         <div class="flex items-end gap-5 flex-1 min-w-64" role="tablist">
@@ -76,19 +76,13 @@
           </div>
         </div>
 
-        <div v-if="loading" class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          <div v-for="n in 3" :key="n" class="h-44 rounded-xl bg-emphasis animate-pulse" />
-        </div>
+        <CCardGrid v-if="loading" loading />
 
         <CEmptyState v-else-if="!projects.length" data-test-id="landing-empty">
           {{ $t('project.console.landing.empty') }}
         </CEmptyState>
 
-        <div
-          v-if="!loading"
-          class="grid gap-4 md:grid-cols-2 xl:grid-cols-3"
-          data-test-id="project-grid"
-        >
+        <CCardGrid v-if="!loading" data-test-id="project-grid">
           <ProjectCard
             v-for="p in projects"
             :key="p.projectID"
@@ -98,7 +92,7 @@
             @open="openProject"
             @edit="openEdit"
           />
-        </div>
+        </CCardGrid>
       </template>
 
       <div v-else class="bg-surface border border-surface rounded-xl overflow-hidden">
@@ -240,7 +234,7 @@ import { useConsoleStore } from '../stores/console'
 // The landing: every project chain the user can reach, as cards scoped to
 // mine / all, and everyone holding a role on one. Opening a card enters the
 // shell on that chain's head; a new project starts empty on Setup.
-const { CViewContainer, CEmptyState, CInputSearch } = components
+const { CViewContainer, CCardGrid, CEmptyState, CInputSearch } = components
 
 const router = useRouter()
 const { t } = useI18n()

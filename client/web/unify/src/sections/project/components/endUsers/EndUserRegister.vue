@@ -146,7 +146,7 @@
       </DataTable>
     </div>
 
-    <CCardGrid v-else data-test-id="eu-grid">
+    <CCardGrid v-else :min-width="360" data-test-id="eu-grid">
       <CCard
         v-for="u in shown"
         :key="u.id"
