@@ -2098,18 +2098,18 @@ Create a risk scenario in a draft project. Every scenario sits under a framework
 | `projectID` | string | Yes | ID of the project the record belongs to, as a string: the draft revision's own ID, as system_project_lookup returns it. |
 | `title` | string | Yes | Short statement of the scenario. |
 | `aiSystemID` | string |  | ID of the project AI system the scenario concerns, as a string, when one exists. |
-| `description` | string |  | What happens, to whom, and how. |
+| `description` | string |  | What happens, to whom, and how. Markdown, shown formatted. |
 | `framework` | string |  | Handle of the framework the scenario is written under: "rights" — the built-in fundamental-rights framework (EU Charter; the FRIA taxonomy) — or the handle of one of this project's custom frameworks from system_project_risk_framework_lookup. A handle, never a name or an ID; an unknown handle is refused. Defaults to "rights". |
 | `harmVectors` | string |  | How it reaches people — the framework's harm vectors, or benefit vectors for a benefit. Each item names an option of the scenario's framework, by the 'key' or the 'label' system_project_risk_framework_lookup returns; it is stored as the key. A value that names no option is refused. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
-| `harmVectorsDescription` | string |  | The vectors in prose. |
+| `harmVectorsDescription` | string |  | The vectors in prose. Markdown, shown formatted. |
 | `impactedParties` | string |  | Who is affected — the framework's parties. Each item names an option of the scenario's framework, by the 'key' or the 'label' system_project_risk_framework_lookup returns; it is stored as the key. A value that names no option is refused. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
 | `kind` | string |  | harm (default) or benefit. |
 | `rights` | string |  | The framework values the scenario touches: fundamental rights under "rights", the framework's own values under a custom framework. Each item names an option of the scenario's framework, by the 'key' or the 'label' system_project_risk_framework_lookup returns; it is stored as the key. A value that names no option is refused. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
 | `severity` | string |  | low, medium, high or critical. |
-| `triggerDescription` | string |  | The trigger in prose. |
+| `triggerDescription` | string |  | The trigger in prose. Markdown, shown formatted. |
 | `triggerTypes` | string |  | What sets it off — the framework's harm triggers, or benefit enablers for a benefit. Each item names an option of the scenario's framework, by the 'key' or the 'label' system_project_risk_framework_lookup returns; it is stored as the key. A value that names no option is refused. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
 | `vulnerableGroups` | string |  | Priority groups affected — vulnerable groups under "rights", the framework's own groups under a custom framework. Each item names an option of the scenario's framework, by the 'key' or the 'label' system_project_risk_framework_lookup returns; it is stored as the key. A value that names no option is refused. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
-| `vulnerableGroupsNotes` | string |  | Why those groups are exposed. |
+| `vulnerableGroupsNotes` | string |  | Why those groups are exposed. Markdown, shown formatted. |
 
 ### `system_project_risk_scenario_delete` {#system_project_risk_scenario_delete}
 
@@ -2149,19 +2149,19 @@ Change a risk scenario of a draft project. Only the arguments you send change; e
 | `projectID` | string | Yes | ID of the project the record belongs to, as a string: the draft revision's own ID, as system_project_lookup returns it. |
 | `riskScenarioID` | string | Yes | Risk scenario ID as a string. |
 | `aiSystemID` | string |  | AI system ID as a string. Empty unlinks it. |
-| `description` | string |  | What happens, to whom, and how. Empty clears it. |
+| `description` | string |  | What happens, to whom, and how. Markdown, shown formatted. Empty clears it. |
 | `framework` | string |  | Handle of the framework the scenario is written under: "rights" — the built-in fundamental-rights framework (EU Charter; the FRIA taxonomy) — or the handle of one of this project's custom frameworks from system_project_risk_framework_lookup. A handle, never a name or an ID; an unknown handle is refused. |
 | `harmVectors` | string |  | Harm vectors, or benefit vectors. Each item names an option of the scenario's framework, by the 'key' or the 'label' system_project_risk_framework_lookup returns; it is stored as the key. A value that names no option is refused. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
-| `harmVectorsDescription` | string |  | The vectors in prose. Empty clears it. |
+| `harmVectorsDescription` | string |  | The vectors in prose. Markdown, shown formatted. Empty clears it. |
 | `impactedParties` | string |  | Who is affected. Each item names an option of the scenario's framework, by the 'key' or the 'label' system_project_risk_framework_lookup returns; it is stored as the key. A value that names no option is refused. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
 | `kind` | string |  | harm or benefit. |
 | `rights` | string |  | The framework values the scenario touches: fundamental rights under "rights", the framework's own values under a custom framework. Each item names an option of the scenario's framework, by the 'key' or the 'label' system_project_risk_framework_lookup returns; it is stored as the key. A value that names no option is refused. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
 | `severity` | string |  | low, medium, high or critical. Empty clears it. |
 | `title` | string |  | New title. Cannot be emptied. |
-| `triggerDescription` | string |  | The trigger in prose. Empty clears it. |
+| `triggerDescription` | string |  | The trigger in prose. Markdown, shown formatted. Empty clears it. |
 | `triggerTypes` | string |  | Triggers, or benefit enablers. Each item names an option of the scenario's framework, by the 'key' or the 'label' system_project_risk_framework_lookup returns; it is stored as the key. A value that names no option is refused. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
 | `vulnerableGroups` | string |  | Priority groups affected — vulnerable groups under "rights", the framework's own groups under a custom framework. Each item names an option of the scenario's framework, by the 'key' or the 'label' system_project_risk_framework_lookup returns; it is stored as the key. A value that names no option is refused. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
-| `vulnerableGroupsNotes` | string |  | Why those groups are exposed. Empty clears it. |
+| `vulnerableGroupsNotes` | string |  | Why those groups are exposed. Markdown, shown formatted. Empty clears it. |
 
 ### `system_project_role_archive` {#system_project_role_archive}
 
@@ -2317,11 +2317,11 @@ Add an entry to a draft project's sensitive data register: one kind of data, who
 | `controls` | string |  | What protects it, as a list, e.g. ["Encrypted at rest","Access logged"]. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
 | `countries` | string |  | Where it goes, as a list of country names or codes. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
 | `deletion` | string |  | How it is removed: scheduled-hard-delete, archive-then-delete, secure-overwrite, anonymise, provider-deletion or manual. |
-| `description` | string |  | What the data consists of. |
+| `description` | string |  | What the data consists of. Markdown, shown formatted. |
 | `level` | string |  | public, internal, confidential or restricted. |
 | `locations` | string |  | Every place the data lands: [{"id":"loc1","kind":"database-field","place":"Claims module","field":"email","region":"EU","persistence":"persistent"}]. Kinds: database-field, uploaded-file, form, log, agent-memory, prompt, output, external-connection — data sent to a model has landed somewhere. Persistence: persistent, cached, transient or archived. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
 | `ownerID` | string |  | User ID of the owner, as a string. Must be a member of the project — take it from system_project_member_lookup, never guess one; the call fails for anyone else. Empty clears the owner. |
-| `purpose` | string |  | Why the application holds it. |
+| `purpose` | string |  | Why the application holds it. Markdown, shown formatted. |
 | `recipients` | string |  | Who it is shared with, as a list. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
 | `retention` | string |  | How long it is kept. |
 | `reviewedAt` | string |  | When the entry was last reviewed, RFC3339. |
@@ -2373,12 +2373,12 @@ Change an entry of a draft project's sensitive data register. Only the arguments
 | `controls` | string |  | What protects it. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
 | `countries` | string |  | Where it goes. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
 | `deletion` | string |  | How it is removed: scheduled-hard-delete, archive-then-delete, secure-overwrite, anonymise, provider-deletion or manual. Empty clears it. |
-| `description` | string |  | What the data consists of. Empty clears it. |
+| `description` | string |  | What the data consists of. Markdown, shown formatted. Empty clears it. |
 | `level` | string |  | New level. Empty clears it. |
 | `locations` | string |  | Every place the data lands: [{"id":"loc1","kind":"database-field","place":"Claims module","field":"email","region":"EU","persistence":"persistent"}]. Kinds: database-field, uploaded-file, form, log, agent-memory, prompt, output, external-connection — data sent to a model has landed somewhere. Persistence: persistent, cached, transient or archived. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
 | `name` | string |  | New name. Cannot be emptied. |
 | `ownerID` | string |  | User ID of the owner, as a string. Must be a member of the project — take it from system_project_member_lookup, never guess one; the call fails for anyone else. Empty clears the owner. |
-| `purpose` | string |  | Why it is held. Empty clears it. |
+| `purpose` | string |  | Why it is held. Markdown, shown formatted. Empty clears it. |
 | `recipients` | string |  | Who it is shared with. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
 | `retention` | string |  | How long it is kept. Empty clears it. |
 | `reviewedAt` | string |  | Last review time, RFC3339. Empty clears it. |
