@@ -53,6 +53,15 @@
     <div v-if="$slots.chips" class="flex items-center gap-2 flex-wrap" data-card-part="chips">
       <slot name="chips" />
     </div>
+    <div
+      v-if="$slots.buttons"
+      class="flex items-center justify-end gap-2"
+      data-card-part="buttons"
+      @click.stop
+      @keydown.stop
+    >
+      <slot name="buttons" />
+    </div>
 
     <div
       v-if="hasFooter"
@@ -87,7 +96,9 @@ import { hue as hueOf } from '../../utils/hues'
 // excerpt, a row of chips and a footer line. A clickable card is a button that
 // opens on click, Enter or Space. With an `actions` slot it is a div with the
 // button role instead, since a button cannot hold other controls; the actions'
-// own clicks and keys do not reach the card.
+// own clicks and keys do not reach the card. A `buttons` slot is a
+// right-aligned row of controls above the footer and makes it a div the same
+// way.
 defineOptions({ name: 'CCard' })
 
 export type CardTile = 'solid' | 'soft'
@@ -134,7 +145,7 @@ CardRoot.props = ['tag']
 
 const tag = computed(() => {
   if (!props.clickable) return 'article'
-  return slots.actions ? 'div' : 'button'
+  return slots.actions || slots.buttons ? 'div' : 'button'
 })
 
 const hasFooter = computed(

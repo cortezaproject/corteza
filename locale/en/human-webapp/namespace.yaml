@@ -88,3 +88,7 @@ view-mode:
   cards: Cards
   list: List
 visit: View namespace
+card:
+  updated: Updated {date}
+  actions: Actions for this namespace
+  disabled: Disabled

@@ -177,6 +177,23 @@ describe('CCard', () => {
     })
   })
 
+  it('puts a row of buttons above the footer as a div card whose button clicks stay its own', async () => {
+    const w = mount(CCard, {
+      props: { title: 'Sales', clickable: true },
+      slots: { buttons: () => h('button', { 'data-test-id': 'more' }, '⋮') },
+      attachTo: document.body,
+    })
+    expect(w.element.tagName).toBe('DIV')
+    expect(w.attributes('role')).toBe('button')
+    const more = part(w, 'buttons').find('[data-test-id="more"]')
+    await more.trigger('click')
+    await more.trigger('keydown', { key: 'Enter' })
+    expect(w.emitted('click')).toBeUndefined()
+    await w.trigger('click')
+    expect(w.emitted('click')).toHaveLength(1)
+    w.unmount()
+  })
+
   it('marks the active card', () => {
     const w = mount(CCard, { props: { title: 't', active: true } })
     expect(w.attributes('aria-current')).toBe('true')

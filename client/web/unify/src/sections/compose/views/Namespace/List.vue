@@ -4,7 +4,10 @@
   </Teleport>
 
   <CViewContainer>
-    <div v-if="viewMode === 'cards'" class="h-full flex flex-col min-w-0 overflow-hidden gap-4">
+    <div
+      v-if="viewMode === 'cards'"
+      class="h-full w-full max-w-7xl mx-auto flex flex-col min-w-0 overflow-hidden gap-4"
+    >
       <Card
         :pt="{
           body: { class: 'p-3' },
@@ -52,70 +55,70 @@
       </Card>
 
       <div v-if="areNamespacesVisible" class="flex-1 overflow-auto min-h-0 min-w-0">
-        <div class="py-2">
-          <div class="flex flex-wrap justify-center gap-7">
-            <RouterLink
-              v-for="namespace in sortedNamespaces"
-              :key="namespace.namespaceID"
-              :to="{
-                name: 'pages',
-                params: { slug: namespace.slug || namespace.namespaceID },
-              }"
-              class="block relative group cursor-pointer hover:scale-105 hover:text-primary transition-all duration-100"
-              v-show="isNamespaceVisible(namespace)"
-            >
-              <Card
-                :pt="{
-                  body: {
-                    class: 'grow justify-center gap-0 py-1',
-                  },
-                  title: {
-                    class: 'text-center line-clamp-2 group-hover:line-clamp-none',
-                  },
-                  subtitle: {
-                    class: 'text-center line-clamp-2 group-hover:line-clamp-none',
-                  },
-                }"
-                class="group-hover:shadow-lg w-80 min-h-72 group-hover:h-full overflow-hidden"
+        <CCardGrid class="py-2" data-test-id="namespace-grid">
+          <CCard
+            v-for="namespace in sortedNamespaces"
+            v-show="isNamespaceVisible(namespace)"
+            :key="namespace.namespaceID"
+            :title="namespace.name"
+            :meta="$t('namespace.card.updated', { date: changedAtText(namespace) })"
+            clickable
+            :data-test-id="`namespace-card-${namespace.namespaceID}`"
+            @click="openNamespace(namespace)"
+          >
+            <template #icon>
+              <Avatar
+                :label="namespace.meta.logoEnabled ? null : getInitials(namespace)"
+                :image="namespace.meta.logoEnabled ? namespace.meta.logo || mainLogo : null"
+                :pt="{ image: { class: 'object-contain' } }"
+                class="w-10 h-10 text-sm font-bold"
+                :class="{ 'text-muted-color bg-emphasis': !namespace.meta.logoEnabled }"
+              />
+            </template>
+            <template v-if="getActionsMenuItems(namespace).length" #buttons>
+              <Button
+                v-if="namespace.canUpdateNamespace"
+                :label="$t('general.label.edit')"
+                icon="pi pi-pencil"
+                size="small"
+                severity="secondary"
+                variant="outlined"
+                data-test-id="namespace-card-edit"
+                @click="goToEdit(namespace)"
+              />
+              <Button
+                v-tooltip.bottom="$t('namespace.card.actions')"
+                icon="pi pi-ellipsis-v"
+                size="small"
+                severity="secondary"
+                variant="outlined"
+                :aria-label="$t('namespace.card.actions')"
+                data-test-id="namespace-card-menu"
+                @click="showCardMenu($event, namespace)"
+              />
+            </template>
+            <template v-if="namespace.meta.description">
+              {{ namespace.meta.description }}
+            </template>
+            <template v-if="!namespace.enabled || projectOf(namespace)" #chips>
+              <CPill
+                v-if="!namespace.enabled"
+                tone="neutral"
+                data-test-id="namespace-card-disabled"
               >
-                <template #header>
-                  <div
-                    class="relative flex items-center justify-center w-full h-full pt-7 shrink-0"
-                  >
-                    <Avatar
-                      :label="namespace.meta.logoEnabled ? null : namespace.initials"
-                      :image="namespace.meta.logoEnabled ? namespace.meta.logo || mainLogo : null"
-                      :pt="{
-                        image: { class: 'object-contain' },
-                      }"
-                      shape="circle"
-                      size="xlarge"
-                      :class="{ 'text-muted-color bg-emphasis': !namespace.meta.logoEnabled }"
-                      class="w-32 h-32 font-bold"
-                    />
-                    <Button
-                      v-if="getActionsMenuItems(namespace).length"
-                      icon="pi pi-ellipsis-v"
-                      size="small"
-                      text
-                      severity="secondary"
-                      class="!absolute !top-2 !right-2 z-10 opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity bg-[--p-card-background]"
-                      @click.stop.prevent="showCardMenu($event, namespace)"
-                    />
-                  </div>
-                </template>
-
-                <template #title>
-                  {{ namespace.name }}
-                </template>
-
-                <template v-if="namespace.meta.description" #subtitle>
-                  {{ namespace.meta.description }}
-                </template>
-              </Card>
-            </RouterLink>
-          </div>
-        </div>
+                {{ $t('namespace.card.disabled') }}
+              </CPill>
+              <CPill
+                v-if="projectOf(namespace)"
+                variant="outline"
+                icon="pi pi-folder"
+                data-test-id="namespace-card-project"
+              >
+                {{ projectOf(namespace) }}
+              </CPill>
+            </template>
+          </CCard>
+        </CCardGrid>
       </div>
     </div>
 
@@ -186,7 +189,6 @@
             :label="data.meta?.logoEnabled ? null : getInitials(data)"
             :image="data.meta?.logoEnabled ? data.meta?.logo || mainLogo : null"
             :pt="{ image: { class: 'object-contain' } }"
-            shape="circle"
             :class="{ 'text-muted-color bg-emphasis': !data.meta?.logoEnabled }"
             class="font-bold shrink-0 mr-1 !w-10 !h-10 !text-sm"
           />
@@ -228,15 +230,24 @@ import {
   useRBACStore,
   useResourceList,
 } from '@planetcrust/human-vue'
-import { computed, inject, ref } from 'vue'
+import { computed, inject, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-const { CInputSearch, CPermissionsButton, CResourceList, CRouterLinkButton, CViewContainer } =
-  components
+const {
+  CCard,
+  CCardGrid,
+  CInputSearch,
+  CPermissionsButton,
+  CPill,
+  CResourceList,
+  CRouterLinkButton,
+  CViewContainer,
+} = components
 
 const { t } = useI18n()
 const router = useRouter()
 const $ComposeAPI = inject('$ComposeAPI')
+const $SystemAPI = inject('$SystemAPI')
 const $toast = inject('$toast')
 
 const mainLogo = useBrandLogo('main')
@@ -272,6 +283,39 @@ const sortedNamespaces = computed(() =>
 )
 
 const areNamespacesVisible = computed(() => sortedNamespaces.value.some(isNamespaceVisible))
+
+const openNamespace = namespace =>
+  router.push({ name: 'pages', params: { slug: namespace.slug || namespace.namespaceID } })
+
+// The name and version of the project each namespace belongs to, by project
+// ID, read once per project; a project the user may not read stays unnamed.
+const projectNames = ref({})
+
+const projectOf = namespace => projectNames.value[String(namespace.projectID || '')] || ''
+
+watch(
+  () => [
+    ...new Set(
+      namespaceStore.set.map(n => String(n.projectID || '')).filter(id => id && id !== '0'),
+    ),
+  ],
+  ids => {
+    for (const projectID of ids) {
+      if (projectID in projectNames.value) continue
+      projectNames.value[projectID] = ''
+      $SystemAPI
+        .projectRead({ projectID })
+        .then(p => {
+          const name = p?.meta?.short || p?.handle || ''
+          if (name) {
+            projectNames.value[projectID] = `${name} · v${(Number(p.revision) || 0) + 1}`
+          }
+        })
+        .catch(() => {})
+    }
+  },
+  { immediate: true },
+)
 
 const cardMenuRef = ref()
 const cardMenuItems = ref([])
