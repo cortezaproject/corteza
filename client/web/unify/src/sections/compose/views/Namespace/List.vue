@@ -60,11 +60,19 @@
             v-for="namespace in sortedNamespaces"
             v-show="isNamespaceVisible(namespace)"
             :key="namespace.namespaceID"
-            :title="namespace.name"
             clickable
             :data-test-id="`namespace-card-${namespace.namespaceID}`"
             @click="openNamespace(namespace)"
           >
+            <template #title>
+              <span
+                v-tooltip.bottom="namespace.name"
+                class="block truncate"
+                data-test-id="namespace-card-title"
+              >
+                {{ namespace.name }}
+              </span>
+            </template>
             <template v-if="namespace.slug" #subtitle>
               <span
                 class="font-mono whitespace-normal break-words"
@@ -78,17 +86,21 @@
                 {{ $t('namespace.card.disabled') }}
               </CPill>
             </template>
-            <template #meta>
-              <span class="flex items-center gap-2 flex-wrap">
+            <template #footer>
+              <span class="flex-1 min-w-0 flex">
                 <CPill
                   v-if="projectOf(namespace)"
+                  v-tooltip.bottom="projectOf(namespace)"
                   variant="outline"
                   icon="pi pi-folder"
+                  class="max-w-full min-w-0"
                   data-test-id="namespace-card-project"
                 >
-                  {{ projectOf(namespace) }}
+                  <span class="truncate">{{ projectOf(namespace) }}</span>
                 </CPill>
-                <span>{{ $t('namespace.card.updated', { date: changedAtText(namespace) }) }}</span>
+              </span>
+              <span class="shrink-0 ml-2 text-right" data-test-id="namespace-card-updated">
+                {{ $t('namespace.card.updated', { date: updatedAgo(namespace) }) }}
               </span>
             </template>
             <template #icon>
@@ -238,6 +250,7 @@ import {
   useRBACStore,
   useResourceList,
 } from '@planetcrust/human-vue'
+import { relativeTime } from '@/sections/project/utils/time'
 import { computed, inject, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
@@ -252,7 +265,7 @@ const {
   CViewContainer,
 } = components
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const router = useRouter()
 const $ComposeAPI = inject('$ComposeAPI')
 const $SystemAPI = inject('$SystemAPI')
@@ -291,6 +304,10 @@ const sortedNamespaces = computed(() =>
 )
 
 const areNamespacesVisible = computed(() => sortedNamespaces.value.some(isNamespaceVisible))
+
+// "Updated 2 hours ago", as on project cards.
+const updatedAgo = namespace =>
+  relativeTime(namespace.updatedAt || namespace.createdAt, locale.value)
 
 const openNamespace = namespace =>
   router.push({ name: 'pages', params: { slug: namespace.slug || namespace.namespaceID } })
