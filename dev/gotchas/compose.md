@@ -131,3 +131,9 @@ Select `selectType: multiple` is one MultiSelect (a set); `each` is one dropdown
 ## Opening a namespace takes four searches
 
 `views/Namespace/View.vue` preloads modules, pages, charts and layouts with one `Promise.all`; the lists need `modules.search`, `pages.search` and `charts.search` on the namespace (layouts by namespace need no search op), and finding the namespace by slug needs `namespaces.search` on `corteza::compose/`. One refused list rejects the batch before the pages arrive, so the page view reads an empty store and shows "Invalid configuration" while the sidebar lists the page. The authenticated role is denied all four, so a project role has to grant them (Build › Permissions › App access does).
+
+## A record update with updatedAt = createdAt is refused as stale
+
+`isStale` (`compose/service/service.go`) treats a never-updated record's `updatedAt` sent as its `createdAt` as stale ("modified by someone else"); with no `updatedAt` at all it skips the check. Values of fields the caller may not update are kept from the stored record without an error (`record.go`, `Values.Merge`).
+
+**How to apply:** send `updatedAt` only when the record has one; check a protected field by reading it back, not by expecting an error.

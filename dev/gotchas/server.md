@@ -203,6 +203,19 @@ Every component's generated `Grant` calls `rbac.EnforceRuleGuard` before the gra
 
 **How to apply:** a new project-owned RBAC kind needs an owner lookup in `ruleResourceOwner`, or project roles can never be granted on it.
 
+
+### A rule read with no resource returns nothing
+
+`GET /<component>/permissions/{roleID}/rules` filters the role's rules by exact resource string; called without `resource`, it filters by the component's generic wildcard resources, so a rule on `record/<ns>/<module>/*` is not returned and the answer is `[]`. A context role cannot be traced on a wildcard resource either (the trace answers inherit, "unknown context").
+
+**How to apply:** read a role's rules with every exact resource passed as `resource` (the console's `readOwnerRules` chunks them), or from `rbac.Global().FindRulesByRoleID` on the server.
+
+### A context role applies to everyone its condition matches
+
+A role with `meta.context.expr` has no members: the condition runs on every check of a matching resource type, for every signed-in user. `memberOf` (the user's role IDs, as strings) lets a condition require a role. Project roles accept only the owner-role condition (`system/service/role_owner.go`); global roles take any.
+
+**How to apply:** never write a project context role by hand; Build › Permissions' "Own" makes it.
+
 ## REST API
 
 ### Update verbs differ per service
