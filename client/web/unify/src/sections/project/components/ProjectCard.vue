@@ -1,6 +1,6 @@
 <template>
   <div
-    class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-3 cursor-pointer transition-shadow hover:shadow-md"
+    class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-3 cursor-pointer transition hover:shadow-md hover:border-surface-hover"
     :data-test-id="`project-card-${project.projectID}`"
     @click="$emit('open', project)"
   >

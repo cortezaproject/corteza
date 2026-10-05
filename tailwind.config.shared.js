@@ -13,6 +13,8 @@ export default {
       borderColor: {
         DEFAULT: 'var(--p-content-border-color)',
         surface: 'var(--p-content-border-color)',
+        // A hovered control's edge, darker than surface in both themes.
+        'surface-hover': 'var(--p-form-field-hover-border-color)',
       },
       ringColor: {
         surface: 'var(--p-content-border-color)',

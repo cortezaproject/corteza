@@ -5,7 +5,7 @@
     :class="[
       active ? 'border-primary ring-1 ring-primary' : 'border-surface',
       clickable
-        ? 'cursor-pointer transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary'
+        ? 'cursor-pointer transition hover:shadow-md hover:border-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary'
         : '',
     ]"
     :type="tag === 'button' ? 'button' : undefined"
