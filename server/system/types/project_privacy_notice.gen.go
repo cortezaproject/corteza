@@ -18,8 +18,11 @@ type (
 		TenantID   uint64     `json:"tenantID,string,omitempty"`
 		ProjectID  uint64     `json:"projectID,string"`
 		UserID     uint64     `json:"userID,string"`
+		VersionID  uint64     `json:"versionID,string"`
 		AcceptedAt *time.Time `json:"acceptedAt,omitempty"`
 		RecordedBy uint64     `json:"recordedBy,string"`
+		Method     string     `json:"method"`
+		Note       string     `json:"note"`
 		CreatedAt  time.Time  `json:"createdAt,omitempty"`
 		UpdatedAt  *time.Time `json:"updatedAt,omitempty"`
 	}
@@ -61,12 +64,24 @@ func (r ProjectPrivacyNotice) Diff(cmp *ProjectPrivacyNotice) []*revisions.Chang
 		out = append(out, &revisions.Change{Key: "userID", Old: []any{cmp.UserID}, New: []any{r.UserID}})
 	}
 
+	if r.VersionID != cmp.VersionID {
+		out = append(out, &revisions.Change{Key: "versionID", Old: []any{cmp.VersionID}, New: []any{r.VersionID}})
+	}
+
 	if !reflect.DeepEqual(r.AcceptedAt, cmp.AcceptedAt) {
 		out = append(out, &revisions.Change{Key: "acceptedAt", Old: []any{cmp.AcceptedAt}, New: []any{r.AcceptedAt}})
 	}
 
 	if r.RecordedBy != cmp.RecordedBy {
 		out = append(out, &revisions.Change{Key: "recordedBy", Old: []any{cmp.RecordedBy}, New: []any{r.RecordedBy}})
+	}
+
+	if r.Method != cmp.Method {
+		out = append(out, &revisions.Change{Key: "method", Old: []any{cmp.Method}, New: []any{r.Method}})
+	}
+
+	if r.Note != cmp.Note {
+		out = append(out, &revisions.Change{Key: "note", Old: []any{cmp.Note}, New: []any{r.Note}})
 	}
 
 	if !reflect.DeepEqual(r.CreatedAt, cmp.CreatedAt) {

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"testing"
+	"time"
 
 	sysTypes "github.com/crusttech/human/server/system/types"
 	"github.com/stretchr/testify/assert"
@@ -15,7 +16,10 @@ import (
 type endUserCalls struct {
 	added, removed []string
 	notices        map[uint64]bool
+	notes          map[uint64]string
 	created        []uint64
+	// acceptances the stubbed notice list answers.
+	accepted sysTypes.ProjectPrivacyNoticeSet
 }
 
 // withEndUserRoles stubs the end-user roles of each version and the users
@@ -26,7 +30,7 @@ func withEndUserRoles(t *testing.T, roles map[uint64]sysTypes.RoleSet, members m
 		members = map[uint64][]uint64{}
 	}
 
-	calls := &endUserCalls{notices: map[uint64]bool{}}
+	calls := &endUserCalls{notices: map[uint64]bool{}, notes: map[uint64]string{}}
 	origE, origM := projectEndUsers, projectMembers
 	t.Cleanup(func() { projectEndUsers, projectMembers = origE, origM })
 
@@ -56,9 +60,13 @@ func withEndUserRoles(t *testing.T, roles map[uint64]sysTypes.RoleSet, members m
 		members[roleID] = kept
 		return nil
 	}
-	projectEndUsers.notices = func(context.Context, uint64) (sysTypes.ProjectPrivacyNoticeSet, error) { return nil, nil }
-	projectEndUsers.setNotice = func(_ context.Context, _, userID uint64, accepted bool) error {
+	projectEndUsers.notices = func(context.Context, uint64) (sysTypes.ProjectPrivacyNoticeSet, error) { return calls.accepted, nil }
+	projectEndUsers.notice = func(context.Context, uint64) (*sysTypes.ProjectPrivacyNoticeState, error) {
+		return noticeVersions(), nil
+	}
+	projectEndUsers.setNotice = func(_ context.Context, _, userID uint64, accepted bool, note string) error {
 		calls.notices[userID] = accepted
+		calls.notes[userID] = note
 		return nil
 	}
 	projectEndUsers.create = func(_ context.Context, _ uint64, _, _ string, roleIDs []uint64, accepted bool) (*sysTypes.User, error) {
@@ -84,6 +92,14 @@ func withEndUserRoles(t *testing.T, roles map[uint64]sysTypes.RoleSet, members m
 	findUsers = func(context.Context, []string) (sysTypes.UserSet, error) { return nil, nil }
 
 	return calls
+}
+
+// noticeVersions is a notice with v1 and the current v2 published.
+func noticeVersions() *sysTypes.ProjectPrivacyNoticeState {
+	at := time.Date(2026, 10, 3, 9, 0, 0, 0, time.UTC)
+	v1 := &sysTypes.ProjectPrivacyNoticeVersion{ID: 901, Number: 1, Title: "Privacy notice", Body: "v1 text", PublishedAt: &at, PublishedBy: 3}
+	v2 := &sysTypes.ProjectPrivacyNoticeVersion{ID: 902, Number: 2, Title: "Privacy notice", Body: "v2 text", PublishedAt: &at, PublishedBy: 3}
+	return &sysTypes.ProjectPrivacyNoticeState{Current: v2, Versions: sysTypes.ProjectPrivacyNoticeVersionSet{v2, v1}}
 }
 
 func endUserFixture(t *testing.T) *endUserCalls {
@@ -115,10 +131,46 @@ func TestProjectEndUserLookup(t *testing.T) {
 	users := out["endUsers"].([]any)
 	require.Len(t, users, 1)
 	assert.Equal(t, "7", users[0].(map[string]any)["userID"])
+	assert.EqualValues(t, 2, out["currentPrivacyNoticeVersion"])
+	assert.Nil(t, users[0].(map[string]any)["privacyNotice"], "nothing accepted, nothing reported")
 
 	out, err = reg.call(t, "system_project_end_user_lookup", map[string]any{"projectID": pid(draftProjectID), "user": "8"})
 	require.NoError(t, err)
 	assert.Empty(t, out["endUsers"], "a user holding no end-user role is not an end-user")
+}
+
+func TestProjectEndUserLookupAcceptances(t *testing.T) {
+	reg := projectTools(t)
+	at := time.Date(2026, 10, 3, 9, 0, 0, 0, time.UTC)
+
+	cases := []struct {
+		name     string
+		accepted sysTypes.ProjectPrivacyNoticeSet
+		want     map[string]any
+	}{
+		{"the current version wins over a newer-looking older one", sysTypes.ProjectPrivacyNoticeSet{
+			{UserID: 7, VersionID: 902, AcceptedAt: &at, RecordedBy: 7, Method: "self"},
+			{UserID: 7, VersionID: 901, AcceptedAt: &at, RecordedBy: 3, Method: "recorded", Note: "paper"},
+		}, map[string]any{"acceptedCurrent": true, "version": float64(2), "method": "self", "recordedBy": "7"}},
+		{"an older version is not the current one", sysTypes.ProjectPrivacyNoticeSet{
+			{UserID: 7, VersionID: 901, AcceptedAt: &at, RecordedBy: 3, Method: "recorded", Note: "paper"},
+		}, map[string]any{"acceptedCurrent": false, "version": float64(1), "method": "recorded", "note": "paper"}},
+		{"a record from before versions is version 0", sysTypes.ProjectPrivacyNoticeSet{
+			{UserID: 7, AcceptedAt: &at, RecordedBy: 3},
+		}, map[string]any{"acceptedCurrent": false, "version": float64(0), "method": "recorded"}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			calls := endUserFixture(t)
+			calls.accepted = c.accepted
+			out, err := reg.call(t, "system_project_end_user_lookup", map[string]any{"projectID": pid(draftProjectID)})
+			require.NoError(t, err)
+			got := out["endUsers"].([]any)[0].(map[string]any)["privacyNotice"].(map[string]any)
+			for k, v := range c.want {
+				assert.Equal(t, v, got[k], k)
+			}
+		})
+	}
 }
 
 func TestProjectEndUserCreate(t *testing.T) {
@@ -185,15 +237,16 @@ func TestProjectEndUserUpdate(t *testing.T) {
 		assert.Empty(t, calls.removed)
 	})
 
-	t.Run("only the privacy notice", func(t *testing.T) {
+	t.Run("only the privacy notice, recorded on their behalf with a note", func(t *testing.T) {
 		calls := endUserFixture(t)
 		_, err := reg.call(t, "system_project_end_user_update", map[string]any{
-			"projectID": pid(draftProjectID), "user": "7", "privacyNoticeAccepted": true,
+			"projectID": pid(draftProjectID), "user": "7", "privacyNoticeAccepted": true, "privacyNoticeNote": "signed paper copy",
 		})
 		require.NoError(t, err)
 		assert.Empty(t, calls.added)
 		assert.Empty(t, calls.removed)
 		assert.True(t, calls.notices[7])
+		assert.Equal(t, "signed paper copy", calls.notes[7])
 	})
 }
 

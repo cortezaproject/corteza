@@ -1226,10 +1226,27 @@
   "tenantID": "uint64",
   "projectID": "uint64",
   "userID": "uint64",
+  "versionID": "uint64",
   "acceptedAt": "time.Time",
   "recordedBy": "uint64",
+  "method": "string",
+  "note": "string",
   "createdAt": "time.Time",
   "updatedAt": "time.Time"
+} },
+  { "project-privacy-notice-version": {
+  "projectPrivacyNoticeVersionID": "uint64",
+  "tenantID": "uint64",
+  "projectID": "uint64",
+  "number": "int",
+  "title": "string",
+  "body": "string",
+  "publishedAt": "time.Time",
+  "publishedBy": "uint64",
+  "createdAt": "time.Time",
+  "createdBy": "uint64",
+  "updatedAt": "time.Time",
+  "updatedBy": "uint64"
 } },
   { "project-task": {
   "taskID": "uint64",

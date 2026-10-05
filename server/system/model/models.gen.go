@@ -5312,6 +5312,14 @@ var ProjectPrivacyNotice = &dal.Model{
 		},
 
 		&dal.Attribute{
+			Ident: "VersionID",
+			Type: &dal.TypeID{HasDefault: true,
+				DefaultValue: 0,
+			},
+			Store: &dal.CodecAlias{Ident: "rel_version"},
+		},
+
+		&dal.Attribute{
 			Ident: "AcceptedAt", Sortable: true,
 			Type:  &dal.TypeTimestamp{Nullable: true, Timezone: true, Precision: -1},
 			Store: &dal.CodecAlias{Ident: "accepted_at"},
@@ -5328,6 +5336,18 @@ var ProjectPrivacyNotice = &dal.Model{
 				},
 			},
 			Store: &dal.CodecAlias{Ident: "rel_recorded_by"},
+		},
+
+		&dal.Attribute{
+			Ident: "Method",
+			Type:  &dal.TypeText{Length: 16},
+			Store: &dal.CodecAlias{Ident: "method"},
+		},
+
+		&dal.Attribute{
+			Ident: "Note",
+			Type:  &dal.TypeText{},
+			Store: &dal.CodecAlias{Ident: "note"},
 		},
 
 		&dal.Attribute{
@@ -5358,7 +5378,7 @@ var ProjectPrivacyNotice = &dal.Model{
 		},
 
 		&dal.Index{
-			Ident:  "project_privacy_notices_uniqueProjectUser",
+			Ident:  "project_privacy_notices_uniqueProjectUserVersion",
 			Type:   "BTREE",
 			Unique: true,
 
@@ -5369,6 +5389,148 @@ var ProjectPrivacyNotice = &dal.Model{
 
 				{
 					AttributeIdent: "UserID",
+				},
+
+				{
+					AttributeIdent: "VersionID",
+				},
+			},
+		},
+	},
+}
+
+var ProjectPrivacyNoticeVersion = &dal.Model{
+	Ident:        "project_privacy_notice_versions",
+	ResourceType: types.ProjectPrivacyNoticeVersionResourceType,
+
+	Attributes: dal.AttributeSet{
+		&dal.Attribute{
+			Ident: "ID",
+			Type:  &dal.TypeID{},
+			Store: &dal.CodecAlias{Ident: "id"},
+		},
+
+		&dal.Attribute{
+			Ident: "TenantID",
+			Type: &dal.TypeID{HasDefault: true,
+				DefaultValue: 0,
+			},
+			Store: &dal.CodecAlias{Ident: "rel_tenant"},
+		},
+
+		&dal.Attribute{
+			Ident: "ProjectID",
+			Type: &dal.TypeID{HasDefault: true,
+				DefaultValue: 0,
+			},
+			Store: &dal.CodecAlias{Ident: "rel_project"},
+		},
+
+		&dal.Attribute{
+			Ident: "Number", Sortable: true,
+			Type: &dal.TypeNumber{HasDefault: true,
+				DefaultValue: 0,
+				Precision:    -1, Scale: -1, Meta: map[string]interface{}{"rdbms:type": "integer"},
+			},
+			Store: &dal.CodecAlias{Ident: "number"},
+		},
+
+		&dal.Attribute{
+			Ident: "Title",
+			Type:  &dal.TypeText{Length: 255},
+			Store: &dal.CodecAlias{Ident: "title"},
+		},
+
+		&dal.Attribute{
+			Ident: "Body",
+			Type:  &dal.TypeText{},
+			Store: &dal.CodecAlias{Ident: "body"},
+		},
+
+		&dal.Attribute{
+			Ident: "PublishedAt", Sortable: true,
+			Type:  &dal.TypeTimestamp{Nullable: true, Timezone: true, Precision: -1},
+			Store: &dal.CodecAlias{Ident: "published_at"},
+		},
+
+		&dal.Attribute{
+			Ident: "PublishedBy",
+			Type: &dal.TypeRef{HasDefault: true,
+				DefaultValue: 0,
+
+				RefAttribute: "id",
+				RefModel: &dal.ModelRef{
+					ResourceType: "corteza::system:user",
+				},
+			},
+			Store: &dal.CodecAlias{Ident: "rel_published_by"},
+		},
+
+		&dal.Attribute{
+			Ident: "CreatedAt", Sortable: true,
+			Type: &dal.TypeTimestamp{
+				DefaultCurrentTimestamp: true, Timezone: true, Precision: -1,
+			},
+			Store: &dal.CodecAlias{Ident: "created_at"},
+		},
+
+		&dal.Attribute{
+			Ident: "CreatedBy",
+			Type: &dal.TypeRef{HasDefault: true,
+				DefaultValue: 0,
+
+				RefAttribute: "id",
+				RefModel: &dal.ModelRef{
+					ResourceType: "corteza::system:user",
+				},
+			},
+			Store: &dal.CodecAlias{Ident: "created_by"},
+		},
+
+		&dal.Attribute{
+			Ident: "UpdatedAt", Sortable: true,
+			Type:  &dal.TypeTimestamp{Nullable: true, Timezone: true, Precision: -1},
+			Store: &dal.CodecAlias{Ident: "updated_at"},
+		},
+
+		&dal.Attribute{
+			Ident: "UpdatedBy",
+			Type: &dal.TypeRef{HasDefault: true,
+				DefaultValue: 0,
+
+				RefAttribute: "id",
+				RefModel: &dal.ModelRef{
+					ResourceType: "corteza::system:user",
+				},
+			},
+			Store: &dal.CodecAlias{Ident: "updated_by"},
+		},
+	},
+
+	Indexes: dal.IndexSet{
+		&dal.Index{
+			Ident: "PRIMARY",
+			Type:  "BTREE",
+
+			Fields: []*dal.IndexField{
+				{
+					AttributeIdent: "ID",
+				},
+			},
+		},
+
+		&dal.Index{
+			Ident:  "project_privacy_notice_versions_uniqueProjectNumber",
+			Type:   "BTREE",
+			Unique: true,
+
+			Fields: []*dal.IndexField{
+				{
+					AttributeIdent: "ProjectID",
+				},
+
+				{
+					AttributeIdent: "Number",
 				},
 			},
 		},
@@ -7540,6 +7702,7 @@ func init() {
 		ProjectPolicy,
 		ProjectPrivacy,
 		ProjectPrivacyNotice,
+		ProjectPrivacyNoticeVersion,
 		ProjectReview,
 		ProjectRiskFramework,
 		ProjectSensitiveData,

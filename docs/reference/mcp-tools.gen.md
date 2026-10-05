@@ -1322,7 +1322,7 @@ Create a project: a new draft governed application, with its own compose namespa
 
 <Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
 
-Create a new platform user and make them an end-user of a project: a name, an email and at least one of the version's end-user roles, optionally recording that they accepted the privacy notice. The user goes into the default group for new sign-ups and can sign in once they set a password through the usual reset; creating them takes the permission to create users. For a person who already has an account, use system_project_end_user_update with their user and the roles instead — this refuses an email that is taken. The roles' permissions decide what they can do (system_project_permission_lookup). Works on any version.
+Create a new platform user and make them an end-user of a project: a name, an email and at least one of the version's end-user roles, optionally recording on their behalf that they accepted the current privacy notice version. The user goes into the default group for new sign-ups and can sign in once they set a password through the usual reset; creating them takes the permission to create users. For a person who already has an account, use system_project_end_user_update with their user and the roles instead — this refuses an email that is taken. The roles' permissions decide what they can do (system_project_permission_lookup). Works on any version.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -1330,13 +1330,13 @@ Create a new platform user and make them an end-user of a project: a name, an em
 | `name` | string | Yes | Full name of the person. |
 | `projectID` | string | Yes | Project ID as a string: the version whose end-user roles are meant. Any version works, published ones included; who holds a role is shared by every version. |
 | `roles` | string | Yes | JSON array of the version's end-user roles, each an ID (as a string), a handle or a name: ["Agent","Supervisor"]. system_project_role_lookup lists them; a role of another project, or a global one, is refused. |
-| `privacyNoticeAccepted` | boolean |  | Record that the person accepted the project's privacy notice. Set only when the human says they did. |
+| `privacyNoticeAccepted` | boolean |  | Record on the person's behalf that they accepted the current privacy notice version, for an acceptance given outside the app. Set only when the human says they did; ignored while no notice is published. End-users otherwise accept it themselves when they open the app. |
 
 ### `system_project_end_user_lookup` {#system_project_end_user_lookup}
 
 <Badge type="tip" text="Reads" /> Listed under `/api/mcp/project`.
 
-List the end-users of a project version: everyone holding at least one of its end-user roles, with the roles each holds and when they accepted the project's privacy notice (empty when not recorded). The console's Build › Users. End-users use the application; the people who build and govern the project are its members (system_project_member_lookup). Also returns the version's end-user roles, so an empty list still says which roles there are to give. The list is cut at 'limit' with 'truncated' set; narrow with 'user'. Membership through a user group is not listed.
+List the end-users of a project version: everyone holding at least one of its end-user roles, with the roles each holds and the latest version of the project's privacy notice they accepted: privacyNotice.acceptedCurrent says whether it is the current version (currentPrivacyNoticeVersion, 0 when none is published), method is self (accepted in the app) or recorded (by an admin on their behalf), and version 0 is an acceptance recorded before the notice had versions. The console's Build › Users. End-users use the application; the people who build and govern the project are its members (system_project_member_lookup). Also returns the version's end-user roles, so an empty list still says which roles there are to give. The list is cut at 'limit' with 'truncated' set; narrow with 'user'. Membership through a user group is not listed.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -1344,11 +1344,44 @@ List the end-users of a project version: everyone holding at least one of its en
 | `limit` | string |  | Maximum end-users, default 50, capped at 200. |
 | `user` | string |  | Fetch one person: a user ID as a string, a handle or an email. Omit to list everyone. |
 
+### `system_project_end_user_notice_lookup` {#system_project_end_user_notice_lookup}
+
+<Badge type="tip" text="Reads" /> Listed under `/api/mcp/project`.
+
+Read a project's privacy notice: the text its end-users accept before they use the application. Returns the current version (the latest published, which end-users are asked to accept), the draft of the next one if there is one, and the history of versions with when and by whom each was published. Version text is returned for the current version and the draft; pass 'version' to read an older one. Not the privacy work items (system_project_privacy_\*). Who accepted which version is on system_project_end_user_lookup. The console's Build › Users › Privacy notice.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `projectID` | string | Yes | Project ID as a string. Any version works, published ones included; the notice is shared by every version. |
+| `version` | string |  | A version number ("2") to read that version's text as well. |
+
+### `system_project_end_user_notice_publish` {#system_project_end_user_notice_publish}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
+
+Publish the draft privacy notice version, making it the current one. Every end-user who has not accepted this version is asked to read and accept it the next time they open the application, and cannot use it until they do — so publish only when the human says the text is final. Refused when there is no draft or the draft has no text. Works on any version.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `projectID` | string | Yes | Project ID as a string. Any version works, published ones included; the notice is shared by every version. |
+
+### `system_project_end_user_notice_update` {#system_project_end_user_notice_update}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
+
+Write the draft of a project's next privacy notice version: its title and Markdown body (headings, lists, links; end-users see it rendered). The first call after a publish starts a new numbered draft; later calls overwrite that draft. End-users see nothing until the draft is published with system_project_end_user_notice_publish. Read the current text with system_project_end_user_notice_lookup first when revising it. Works on any version.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `body` | string | Yes | The whole text of the notice, in Markdown; it replaces the draft's text. |
+| `projectID` | string | Yes | Project ID as a string. Any version works, published ones included; the notice is shared by every version. |
+| `title` | string | Yes | Title of the notice, for example "Privacy notice". |
+
 ### `system_project_end_user_remove` {#system_project_end_user_remove}
 
 <Badge type="danger" text="Deletes" /> Listed under `/api/mcp/project`.
 
-Stop a person being an end-user of a project: take away every end-user role of the version they hold, in every version. The platform user is never deleted and keeps any other access, and the privacy notice record stays. Reversible with system_project_end_user_update and the roles. Works on any version.
+Stop a person being an end-user of a project: take away every end-user role of the version they hold, in every version. The platform user is never deleted and keeps any other access, and the privacy notice acceptances stay. Reversible with system_project_end_user_update and the roles. Works on any version.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -1359,13 +1392,14 @@ Stop a person being an end-user of a project: take away every end-user role of t
 
 <Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
 
-Set which of a version's end-user roles a person holds, or record their privacy notice acceptance. 'roles' is the whole set: roles left out are taken away, so read the person with system_project_end_user_lookup first. Giving roles to someone who holds none makes an existing platform user an end-user. Sending [] is refused — system_project_end_user_remove takes every role away. Omit 'roles' to change only the privacy notice. Works on any version; the change reaches the same roles in every version.
+Set which of a version's end-user roles a person holds, or record on their behalf that they accepted the current privacy notice version. 'roles' is the whole set: roles left out are taken away, so read the person with system_project_end_user_lookup first. Giving roles to someone who holds none makes an existing platform user an end-user. Sending [] is refused — system_project_end_user_remove takes every role away. Omit 'roles' to change only the privacy notice. Works on any version; the change reaches the same roles in every version.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
 | `projectID` | string | Yes | Project ID as a string: the version whose end-user roles are meant. Any version works, published ones included; who holds a role is shared by every version. |
 | `user` | string | Yes | The end-user: a user ID as a string, a handle, or an email address. |
-| `privacyNoticeAccepted` | boolean |  | true records the acceptance (an existing one keeps its date), false clears it. Omit to leave it. |
+| `privacyNoticeAccepted` | boolean |  | true records on their behalf that they accepted the current privacy notice version, for an acceptance given outside the app (an existing one keeps its date and method); false withdraws their acceptance of the current version. Refused while no notice is published. Omit to leave it. |
+| `privacyNoticeNote` | string |  | With privacyNoticeAccepted true: how the acceptance was given, for example "signed paper copy". Shown beside the acceptance. |
 | `roles` | string |  | JSON array of the version's end-user roles, each an ID (as a string), a handle or a name: ["Agent","Supervisor"]. system_project_role_lookup lists them; a role of another project, or a global one, is refused. Omit to keep the roles as they are. |
 
 ### `system_project_knowledge_base_create` {#system_project_knowledge_base_create}

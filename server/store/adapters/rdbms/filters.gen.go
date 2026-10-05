@@ -204,6 +204,9 @@ type (
 		// optional projectPrivacyNotice filter function called after the generated function
 		ProjectPrivacyNotice func(*Store, systemType.ProjectPrivacyNoticeFilter) ([]goqu.Expression, systemType.ProjectPrivacyNoticeFilter, error)
 
+		// optional projectPrivacyNoticeVersion filter function called after the generated function
+		ProjectPrivacyNoticeVersion func(*Store, systemType.ProjectPrivacyNoticeVersionFilter) ([]goqu.Expression, systemType.ProjectPrivacyNoticeVersionFilter, error)
+
 		// optional projectReview filter function called after the generated function
 		ProjectReview func(*Store, systemType.ProjectReviewFilter) ([]goqu.Expression, systemType.ProjectReviewFilter, error)
 
@@ -2182,6 +2185,26 @@ func ProjectPrivacyNoticeFilter(d drivers.Dialect, f systemType.ProjectPrivacyNo
 
 	if f.UserID > 0 {
 		ee = append(ee, goqu.C("rel_user").Eq(f.UserID))
+	}
+
+	if f.VersionID > 0 {
+		ee = append(ee, goqu.C("rel_version").Eq(f.VersionID))
+	}
+
+	return ee, f, err
+}
+
+// ProjectPrivacyNoticeVersionFilter returns logical expressions
+//
+// This function is called from Store.QueryProjectPrivacyNoticeVersions() and can be extended
+// by setting Store.Filters.ProjectPrivacyNoticeVersion. Extension is called after all expressions
+// are generated and can choose to ignore or alter them.
+//
+// This function is auto-generated
+func ProjectPrivacyNoticeVersionFilter(d drivers.Dialect, f systemType.ProjectPrivacyNoticeVersionFilter) (ee []goqu.Expression, _ systemType.ProjectPrivacyNoticeVersionFilter, err error) {
+
+	if f.ProjectID > 0 {
+		ee = append(ee, goqu.C("rel_project").Eq(f.ProjectID))
 	}
 
 	return ee, f, err

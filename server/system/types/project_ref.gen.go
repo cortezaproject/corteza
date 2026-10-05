@@ -346,6 +346,16 @@ func (r ProjectPrivacyNotice) ProjectRef() uint64 {
 	return r.ProjectID
 }
 
+// ProjectRef returns the ID of the project ProjectPrivacyNoticeVersion belongs to.
+//
+// It implements actionlog.ProjectResourcer, letting the action log attribute an
+// event to the project owning the affected resource.
+//
+// This function is auto-generated
+func (r ProjectPrivacyNoticeVersion) ProjectRef() uint64 {
+	return r.ProjectID
+}
+
 // ProjectRef returns the ID of the project ProjectTask belongs to.
 //
 // It implements actionlog.ProjectResourcer, letting the action log attribute an

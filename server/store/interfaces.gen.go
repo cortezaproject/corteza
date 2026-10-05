@@ -102,6 +102,7 @@ type (
 		ProjectPolicys
 		ProjectPrivacys
 		ProjectPrivacyNotices
+		ProjectPrivacyNoticeVersions
 		ProjectReviews
 		ProjectRiskFrameworks
 		ProjectSensitiveDatas
@@ -866,7 +867,20 @@ type (
 		DeleteProjectPrivacyNoticeByID(ctx context.Context, id uint64) error
 		TruncateProjectPrivacyNotices(ctx context.Context) error
 		LookupProjectPrivacyNoticeByID(ctx context.Context, id uint64) (*systemType.ProjectPrivacyNotice, error)
-		LookupProjectPrivacyNoticeByProjectIDUserID(ctx context.Context, projectID uint64, userID uint64) (*systemType.ProjectPrivacyNotice, error)
+		LookupProjectPrivacyNoticeByProjectIDUserIDVersionID(ctx context.Context, projectID uint64, userID uint64, versionID uint64) (*systemType.ProjectPrivacyNotice, error)
+	}
+
+	ProjectPrivacyNoticeVersions interface {
+		SearchProjectPrivacyNoticeVersions(ctx context.Context, f systemType.ProjectPrivacyNoticeVersionFilter) (systemType.ProjectPrivacyNoticeVersionSet, systemType.ProjectPrivacyNoticeVersionFilter, error)
+		CreateProjectPrivacyNoticeVersion(ctx context.Context, rr ...*systemType.ProjectPrivacyNoticeVersion) error
+		UpdateProjectPrivacyNoticeVersion(ctx context.Context, rr ...*systemType.ProjectPrivacyNoticeVersion) error
+		UpsertProjectPrivacyNoticeVersion(ctx context.Context, rr ...*systemType.ProjectPrivacyNoticeVersion) error
+		DeleteProjectPrivacyNoticeVersion(ctx context.Context, rr ...*systemType.ProjectPrivacyNoticeVersion) error
+
+		DeleteProjectPrivacyNoticeVersionByID(ctx context.Context, id uint64) error
+		TruncateProjectPrivacyNoticeVersions(ctx context.Context) error
+		LookupProjectPrivacyNoticeVersionByID(ctx context.Context, id uint64) (*systemType.ProjectPrivacyNoticeVersion, error)
+		LookupProjectPrivacyNoticeVersionByProjectIDNumber(ctx context.Context, projectID uint64, number int) (*systemType.ProjectPrivacyNoticeVersion, error)
 	}
 
 	ProjectReviews interface {
@@ -4816,11 +4830,74 @@ func LookupProjectPrivacyNoticeByID(ctx context.Context, s ProjectPrivacyNotices
 	return s.LookupProjectPrivacyNoticeByID(ctx, id)
 }
 
-// LookupProjectPrivacyNoticeByProjectIDUserID searches for the privacy notice record of a user on a project
+// LookupProjectPrivacyNoticeByProjectIDUserIDVersionID searches for a user's acceptance of a privacy notice version
 //
 // This function is auto-generated
-func LookupProjectPrivacyNoticeByProjectIDUserID(ctx context.Context, s ProjectPrivacyNotices, projectID uint64, userID uint64) (*systemType.ProjectPrivacyNotice, error) {
-	return s.LookupProjectPrivacyNoticeByProjectIDUserID(ctx, projectID, userID)
+func LookupProjectPrivacyNoticeByProjectIDUserIDVersionID(ctx context.Context, s ProjectPrivacyNotices, projectID uint64, userID uint64, versionID uint64) (*systemType.ProjectPrivacyNotice, error) {
+	return s.LookupProjectPrivacyNoticeByProjectIDUserIDVersionID(ctx, projectID, userID, versionID)
+}
+
+// SearchProjectPrivacyNoticeVersions returns all matching ProjectPrivacyNoticeVersions from store
+//
+// This function is auto-generated
+func SearchProjectPrivacyNoticeVersions(ctx context.Context, s ProjectPrivacyNoticeVersions, f systemType.ProjectPrivacyNoticeVersionFilter) (systemType.ProjectPrivacyNoticeVersionSet, systemType.ProjectPrivacyNoticeVersionFilter, error) {
+	return s.SearchProjectPrivacyNoticeVersions(ctx, f)
+}
+
+// CreateProjectPrivacyNoticeVersion creates one or more ProjectPrivacyNoticeVersions in store
+//
+// This function is auto-generated
+func CreateProjectPrivacyNoticeVersion(ctx context.Context, s ProjectPrivacyNoticeVersions, rr ...*systemType.ProjectPrivacyNoticeVersion) error {
+	return s.CreateProjectPrivacyNoticeVersion(ctx, rr...)
+}
+
+// UpdateProjectPrivacyNoticeVersion updates one or more (existing) ProjectPrivacyNoticeVersions in store
+//
+// This function is auto-generated
+func UpdateProjectPrivacyNoticeVersion(ctx context.Context, s ProjectPrivacyNoticeVersions, rr ...*systemType.ProjectPrivacyNoticeVersion) error {
+	return s.UpdateProjectPrivacyNoticeVersion(ctx, rr...)
+}
+
+// UpsertProjectPrivacyNoticeVersion creates new or updates existing one or more ProjectPrivacyNoticeVersions in store
+//
+// This function is auto-generated
+func UpsertProjectPrivacyNoticeVersion(ctx context.Context, s ProjectPrivacyNoticeVersions, rr ...*systemType.ProjectPrivacyNoticeVersion) error {
+	return s.UpsertProjectPrivacyNoticeVersion(ctx, rr...)
+}
+
+// DeleteProjectPrivacyNoticeVersion deletes one or more ProjectPrivacyNoticeVersions from store
+//
+// This function is auto-generated
+func DeleteProjectPrivacyNoticeVersion(ctx context.Context, s ProjectPrivacyNoticeVersions, rr ...*systemType.ProjectPrivacyNoticeVersion) error {
+	return s.DeleteProjectPrivacyNoticeVersion(ctx, rr...)
+}
+
+// DeleteProjectPrivacyNoticeVersionByID deletes one or more ProjectPrivacyNoticeVersions from store
+//
+// This function is auto-generated
+func DeleteProjectPrivacyNoticeVersionByID(ctx context.Context, s ProjectPrivacyNoticeVersions, id uint64) error {
+	return s.DeleteProjectPrivacyNoticeVersionByID(ctx, id)
+}
+
+// TruncateProjectPrivacyNoticeVersions Deletes all ProjectPrivacyNoticeVersions from store
+//
+// This function is auto-generated
+func TruncateProjectPrivacyNoticeVersions(ctx context.Context, s ProjectPrivacyNoticeVersions) error {
+	return s.TruncateProjectPrivacyNoticeVersions(ctx)
+}
+
+// LookupProjectPrivacyNoticeVersionByID searches for a privacy notice version by ID
+//
+// This function is auto-generated
+func LookupProjectPrivacyNoticeVersionByID(ctx context.Context, s ProjectPrivacyNoticeVersions, id uint64) (*systemType.ProjectPrivacyNoticeVersion, error) {
+	return s.LookupProjectPrivacyNoticeVersionByID(ctx, id)
+}
+
+// LookupProjectPrivacyNoticeVersionByProjectIDNumber searches for a privacy notice version of a project by its number
+//
+// This function is auto-generated
+func LookupProjectPrivacyNoticeVersionByProjectIDNumber(ctx context.Context, s ProjectPrivacyNoticeVersions, projectID uint64, number int) (*systemType.ProjectPrivacyNoticeVersion, error) {
+	return s.LookupProjectPrivacyNoticeVersionByProjectIDNumber(ctx, projectID, number)
 }
 
 // SearchProjectReviews returns all matching ProjectReviews from store

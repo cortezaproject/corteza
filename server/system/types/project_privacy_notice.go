@@ -10,6 +10,7 @@ type (
 	ProjectPrivacyNoticeFilter struct {
 		ProjectID uint64 `json:"projectID,string,omitempty"`
 		UserID    uint64 `json:"userID,string,omitempty"`
+		VersionID uint64 `json:"versionID,string,omitempty"`
 
 		Check func(*ProjectPrivacyNotice) (bool, error) `json:"-"`
 

@@ -10,15 +10,17 @@
     </div>
   </div>
 
-  <div v-else-if="namespace" class="flex h-full">
-    <!-- Main content area -->
-    <div class="flex-1 overflow-auto">
-      <RouterView :namespace="namespace" />
-    </div>
+  <PrivacyNoticeGate v-else-if="namespace" :projectID="namespace.projectID">
+    <div class="flex h-full">
+      <!-- Main content area -->
+      <div class="flex-1 overflow-auto">
+        <RouterView :namespace="namespace" />
+      </div>
 
-    <!-- Global Modals -->
-    <RecordModal :namespace="namespace" />
-  </div>
+      <!-- Global Modals -->
+      <RecordModal :namespace="namespace" />
+    </div>
+  </PrivacyNoticeGate>
 
   <!-- Error state -->
   <div v-else class="flex items-center justify-center h-full">
@@ -40,6 +42,7 @@ import { computed, inject, onMounted, provide, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import RecordModal from '@/sections/compose/components/Record/RecordModal.vue'
+import PrivacyNoticeGate from '@/components/PrivacyNoticeGate.vue'
 
 const props = defineProps({
   slug: {

@@ -10,13 +10,37 @@
       </span>
     </SectionLead>
 
-    <div v-if="canManage && !loading && !failed" class="flex items-center gap-2">
+    <PrivacyNoticePanel
+      v-if="!loading && !failed"
+      :project="project"
+      :people="people"
+      :can-manage="canManage"
+    />
+
+    <div
+      v-if="(canManage || filterable) && !loading && !failed"
+      class="flex flex-wrap items-center gap-2"
+    >
       <Button
+        v-if="canManage"
         :label="$t(`${BASE}.new`)"
         icon="pi pi-plus"
         size="small"
         data-test-id="eu-new"
         @click="openAdd"
+      />
+      <Button
+        v-if="filterable"
+        :label="$t(`${BASE}.needsToAccept`, { count: pendingCount })"
+        icon="pi pi-filter"
+        size="small"
+        :severity="pendingOnly ? undefined : 'secondary'"
+        :outlined="!pendingOnly"
+        :aria-pressed="pendingOnly"
+        class="ml-auto"
+        data-test-id="eu-filter-pending"
+        :data-active="pendingOnly"
+        @click="pendingOnly = !pendingOnly"
       />
     </div>
 
@@ -34,11 +58,15 @@
       {{ $t(`${BASE}.empty`) }}
     </CEmptyState>
 
+    <CEmptyState v-else-if="!shown.length" data-test-id="eu-all-accepted">
+      {{ $t(`${BASE}.allAccepted`) }}
+    </CEmptyState>
+
     <div
       v-else-if="view === 'list'"
       class="bg-surface border border-surface rounded-xl overflow-hidden"
     >
-      <DataTable :value="people" data-key="id" data-test-id="eu-table">
+      <DataTable :value="shown" data-key="id" data-test-id="eu-table">
         <Column :header="$t(`${BASE}.columns.user`)">
           <template #body="{ data: u }">
             <div class="min-w-0" :data-test-id="`eu-row-${u.id}`">
@@ -75,13 +103,18 @@
         </Column>
         <Column :header="$t(`${BASE}.columns.privacy`)">
           <template #body="{ data: u }">
-            <span
-              class="text-sm whitespace-normal break-words"
-              :class="u.acceptedAt ? 'text-color' : 'text-muted-color'"
-              data-test-id="eu-row-privacy"
-            >
-              {{ privacyOf(u) }}
-            </span>
+            <div class="min-w-0" data-test-id="eu-row-privacy" :data-state="u.privacy?.state">
+              <div class="text-sm whitespace-normal break-words" :class="privacyTone(u)">
+                {{ privacyOf(u) }}
+              </div>
+              <div
+                v-if="privacyDetail(u)"
+                class="text-xs text-muted-color whitespace-normal break-words"
+                data-test-id="eu-row-privacy-detail"
+              >
+                {{ privacyDetail(u) }}
+              </div>
+            </div>
           </template>
         </Column>
         <Column>
@@ -115,7 +148,7 @@
 
     <CCardGrid v-else data-test-id="eu-grid">
       <CCard
-        v-for="u in people"
+        v-for="u in shown"
         :key="u.id"
         icon="pi pi-user"
         hue="emerald"
@@ -143,14 +176,27 @@
         </template>
         <template #footer>
           <span
-            class="flex-1 min-w-0 flex items-center gap-1.5 whitespace-normal break-words"
+            class="flex-1 min-w-0 flex items-start gap-1.5"
             data-test-id="eu-card-privacy"
+            :data-state="u.privacy?.state"
           >
-            <i
-              :class="u.acceptedAt ? `pi pi-check-circle ${GREEN}` : 'pi pi-minus-circle'"
-              class="text-xs"
-            />
-            {{ privacyOf(u) }}
+            <i :class="privacyIcon(u)" class="text-xs mt-1" />
+            <span class="min-w-0">
+              <span
+                class="block whitespace-normal break-words"
+                :class="privacyTone(u)"
+                data-test-id="eu-card-privacy-text"
+              >
+                {{ privacyOf(u) }}
+              </span>
+              <span
+                v-if="privacyDetail(u)"
+                class="block text-xs text-muted-color whitespace-normal break-words"
+                data-test-id="eu-card-privacy-detail"
+              >
+                {{ privacyDetail(u) }}
+              </span>
+            </span>
           </span>
           <template v-if="canManage">
             <Button
@@ -181,6 +227,8 @@
     <EndUserDialog
       v-model:visible="dialog.visible"
       :user="dialog.user"
+      :notice="notice.current"
+      :describe-acceptance="privacyOf"
       :roles="manageableRoles"
       :exclude="people.map(u => u.id)"
       :can-create-users="canCreateUsers"
@@ -194,17 +242,19 @@
 import { components, hue, useConfirmDelete, useRBACStore } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { endUsersOf } from '../../config/endUsers'
+import { endUsersOf, needsToAccept } from '../../config/endUsers'
 import { useConsoleStore } from '../../stores/console'
 import { formatDay } from '../../utils/time'
 import SectionLead from '../shared/SectionLead.vue'
 import EndUserDialog from './EndUserDialog.vue'
+import PrivacyNoticePanel from './PrivacyNoticePanel.vue'
 
-// Build › End-users: the people who hold one of the version's end-user roles,
-// each with the roles they hold and whether they accepted the privacy notice,
-// as cards or a list. Who holds a role is shared by every version, so people
-// are added, edited and removed on any version by whoever may manage the
-// roles' members.
+// Build › End-users: the project's privacy notice, then the people who hold
+// one of the version's end-user roles, each with the roles they hold and the
+// notice version they accepted, as cards or a list, narrowed to those who
+// still have to accept the current version on request. Who holds a role and
+// the notice are shared by every version, so both are managed on any version
+// by whoever may manage the roles' members.
 const props = defineProps({
   project: { type: Object, required: true },
   lead: { type: String, default: '' },
@@ -215,6 +265,7 @@ defineOptions({ inheritAttrs: false })
 
 const BASE = 'project.console.endUsers'
 const GREEN = hue('green').text
+const AMBER = hue('amber').text
 
 const { CCard, CCardGrid, CEmptyState, CPill } = components
 const { t, locale } = useI18n()
@@ -231,27 +282,65 @@ const manageableRoles = computed(() => roles.value.filter(r => r.canManageMember
 const canManage = computed(() => manageableRoles.value.length > 0)
 const canCreateUsers = computed(() => rbac.can('system/', 'user.create'))
 
-const people = computed(() => {
-  const accepted = store.privacyAcceptedFor(props.project)
-  return endUsersOf(
-    roles.value,
-    id => store.userById(id),
-    id => accepted[id],
-  )
-})
+const notice = computed(() => store.privacyNoticeFor(props.project))
+
+const people = computed(() =>
+  endUsersOf(roles.value, id => store.userById(id), store.privacyStatusFor(props.project)),
+)
+
+const pendingOnly = ref(false)
+const pendingCount = computed(() => people.value.filter(needsToAccept).length)
+const filterable = computed(() => !!notice.value.current && people.value.length > 0)
+const shown = computed(() =>
+  pendingOnly.value && filterable.value ? people.value.filter(needsToAccept) : people.value,
+)
 
 const countsLabel = computed(() => {
   const n = people.value.length
-  const ok = people.value.filter(u => u.acceptedAt).length
-  return [t(`${BASE}.count`, { count: n }, n), t(`${BASE}.acceptedCount`, { count: ok }, ok)].join(
-    ' · ',
-  )
+  const parts = [t(`${BASE}.count`, { count: n }, n)]
+  const current = notice.value.current
+  if (current) {
+    const ok = people.value.filter(u => u.privacy?.state === 'accepted').length
+    parts.push(t(`${BASE}.acceptedCount`, { count: ok, number: current.number }, ok))
+  } else {
+    parts.push(t(`${BASE}.noNotice`))
+  }
+  return parts.join(' · ')
 })
 
-const privacyOf = u =>
-  u.acceptedAt
-    ? t(`${BASE}.privacyAccepted`, { date: formatDay(u.acceptedAt, locale.value) })
-    : t(`${BASE}.privacyNone`)
+const day = iso => formatDay(iso, locale.value)
+const nameOf = id => store.userById(id)?.name || id
+
+// "Accepted v2 on 03 Oct 2026" / "Hasn't accepted the current notice (v3)".
+const privacyOf = u => {
+  const p = u.privacy
+  if (!p || p.state === 'none') return t(`${BASE}.privacyNoNotice`)
+  if (p.state === 'accepted') {
+    return t(`${BASE}.privacyAccepted`, { number: p.last.number, date: day(p.last.acceptedAt) })
+  }
+  return t(`${BASE}.privacyPending`, { number: p.current })
+}
+
+// How the current acceptance was given, or what they accepted before.
+const privacyDetail = u => {
+  const a = u.privacy?.last
+  if (!a) return ''
+  if (u.privacy.state === 'accepted') {
+    if (a.method === 'self') return t(`${BASE}.privacyBySelf`)
+    const by = t(`${BASE}.privacyRecordedBy`, { name: nameOf(a.recordedBy) })
+    return a.note ? `${by} · ${a.note}` : by
+  }
+  return t(`${BASE}.privacyLastAccepted`, { number: a.number, date: day(a.acceptedAt) })
+}
+
+const privacyTone = u => (u.privacy?.state === 'accepted' ? 'text-color' : 'text-muted-color')
+
+const privacyIcon = u => {
+  const state = u.privacy?.state
+  if (state === 'accepted') return `pi pi-check-circle ${GREEN}`
+  if (state === 'pending') return `pi pi-exclamation-circle ${AMBER}`
+  return 'pi pi-minus-circle'
+}
 
 const load = async () => {
   loading.value = true
@@ -284,15 +373,19 @@ const submit = async form => {
   dialog.saving = true
   const editing = !!dialog.user
   try {
+    let userID
     if (form.tab === 'new') {
-      await store.createEndUser(props.project, form)
+      userID = (await store.createEndUser(props.project, { ...form, privacyAccepted: false })).id
     } else {
+      userID = form.user.id
       store.rememberUsers([form.user])
       await store.setEndUserRoles(props.project, form.user.id, [
         ...form.roleIDs,
         ...unmanaged(form.user),
       ])
-      await store.setPrivacyNotice(props.project, form.user.id, form.privacyAccepted)
+    }
+    if (form.privacyAccepted) {
+      await store.recordPrivacyAcceptance(props.project, userID, form.privacyNote)
     }
     dialog.visible = false
   } catch (err) {

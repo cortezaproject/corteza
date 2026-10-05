@@ -2574,6 +2574,10 @@ func (r *ProjectPrivacyNotice) GetValue(name string, pos uint) (any, error) {
 		return r.CreatedAt, nil
 	case "id", "ID":
 		return r.ID, nil
+	case "method", "Method":
+		return r.Method, nil
+	case "note", "Note":
+		return r.Note, nil
 	case "projectID", "ProjectID":
 		return r.ProjectID, nil
 	case "recordedBy", "RecordedBy":
@@ -2584,6 +2588,8 @@ func (r *ProjectPrivacyNotice) GetValue(name string, pos uint) (any, error) {
 		return r.UpdatedAt, nil
 	case "userID", "UserID":
 		return r.UserID, nil
+	case "versionID", "VersionID":
+		return r.VersionID, nil
 
 	}
 	return nil, nil
@@ -2601,6 +2607,10 @@ func (r *ProjectPrivacyNotice) SetValue(name string, pos uint, value any) (err e
 		return cast2.Time(value, &r.CreatedAt)
 	case "id", "ID":
 		return cast2.Uint64(value, &r.ID)
+	case "method", "Method":
+		return cast2.String(value, &r.Method)
+	case "note", "Note":
+		return cast2.String(value, &r.Note)
 	case "projectID", "ProjectID":
 		return cast2.Uint64(value, &r.ProjectID)
 	case "recordedBy", "RecordedBy":
@@ -2611,6 +2621,80 @@ func (r *ProjectPrivacyNotice) SetValue(name string, pos uint, value any) (err e
 		return cast2.TimePtr(value, &r.UpdatedAt)
 	case "userID", "UserID":
 		return cast2.Uint64(value, &r.UserID)
+	case "versionID", "VersionID":
+		return cast2.Uint64(value, &r.VersionID)
+
+	}
+	return nil
+}
+
+func (r ProjectPrivacyNoticeVersion) GetID() uint64 { return r.ID }
+
+func (r *ProjectPrivacyNoticeVersion) GetValue(name string, pos uint) (any, error) {
+	if r == nil {
+		return nil, nil
+	}
+
+	switch name {
+	case "body", "Body":
+		return r.Body, nil
+	case "createdAt", "CreatedAt":
+		return r.CreatedAt, nil
+	case "createdBy", "CreatedBy":
+		return r.CreatedBy, nil
+	case "id", "ID":
+		return r.ID, nil
+	case "number", "Number":
+		return r.Number, nil
+	case "projectID", "ProjectID":
+		return r.ProjectID, nil
+	case "publishedAt", "PublishedAt":
+		return r.PublishedAt, nil
+	case "publishedBy", "PublishedBy":
+		return r.PublishedBy, nil
+	case "tenantID", "TenantID":
+		return r.TenantID, nil
+	case "title", "Title":
+		return r.Title, nil
+	case "updatedAt", "UpdatedAt":
+		return r.UpdatedAt, nil
+	case "updatedBy", "UpdatedBy":
+		return r.UpdatedBy, nil
+
+	}
+	return nil, nil
+}
+
+func (r *ProjectPrivacyNoticeVersion) SetValue(name string, pos uint, value any) (err error) {
+	if r == nil {
+		r = &ProjectPrivacyNoticeVersion{}
+	}
+
+	switch name {
+	case "body", "Body":
+		return cast2.String(value, &r.Body)
+	case "createdAt", "CreatedAt":
+		return cast2.Time(value, &r.CreatedAt)
+	case "createdBy", "CreatedBy":
+		return cast2.Uint64(value, &r.CreatedBy)
+	case "id", "ID":
+		return cast2.Uint64(value, &r.ID)
+	case "number", "Number":
+		return cast2.Int(value, &r.Number)
+	case "projectID", "ProjectID":
+		return cast2.Uint64(value, &r.ProjectID)
+	case "publishedAt", "PublishedAt":
+		return cast2.TimePtr(value, &r.PublishedAt)
+	case "publishedBy", "PublishedBy":
+		return cast2.Uint64(value, &r.PublishedBy)
+	case "tenantID", "TenantID":
+		return cast2.Uint64(value, &r.TenantID)
+	case "title", "Title":
+		return cast2.String(value, &r.Title)
+	case "updatedAt", "UpdatedAt":
+		return cast2.TimePtr(value, &r.UpdatedAt)
+	case "updatedBy", "UpdatedBy":
+		return cast2.Uint64(value, &r.UpdatedBy)
 
 	}
 	return nil

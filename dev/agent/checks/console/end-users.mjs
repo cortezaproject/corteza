@@ -1,6 +1,6 @@
 // Build › End-users, end to end on a throwaway draft project made through the
 // API: an existing user added to a role, a new platform user created with the
-// privacy notice accepted, roles and privacy edited, the list view, removal,
+// privacy notice recorded on their behalf, roles and privacy edited, the list view, removal,
 // and the published pass. Publishing is stood in for by setting the project's
 // status to active in this checkout's database and branching a draft from it
 // through the API; the status goes back to draft at the end so both versions
@@ -101,7 +101,7 @@ drive('an empty project offers New user', async page => {
   )
   check(
     'counts line',
-    (await text(page, tid('eu-counts'))) === 'No end-users · no privacy notice recorded',
+    (await text(page, tid('eu-counts'))) === 'No end-users · no privacy notice published',
   )
   check('New user on the toolbar', (await count(page, tid('eu-new'))) === 1)
   check('Cards and List toggle', (await count(page, tid('view-list'))) === 1)
@@ -125,8 +125,10 @@ drive('an existing user is added to a role', async page => {
     await page.raw.locator(tid('eu-dialog-submit')).isDisabled(),
   )
   check(
-    'the privacy toggle starts at No',
-    dialog.includes('No') && !(await page.raw.locator('#eu-privacy').isChecked()),
+    'with no notice published there is nothing to record',
+    (await text(page, tid('eu-dialog-privacy-none'))).startsWith(
+      'No privacy notice is published yet.',
+    ) && !(await count(page, '#eu-privacy')),
   )
 
   await page.raw.locator(tid('eu-dialog-search')).fill(KB.name)
@@ -146,12 +148,17 @@ drive('an existing user is added to a role', async page => {
   )
   check(
     'and no privacy notice',
-    (await text(page, inCard(KB.id, 'privacy'))) === 'No privacy notice recorded',
+    (await text(page, inCard(KB.id, 'privacy-text'))) === 'No privacy notice published yet',
   )
   check('they hold the role through the API', holdersOf(S.endUser).includes(KB.id))
 })
 
 drive('a new platform user is created with the privacy notice accepted', async page => {
+  api('PUT', `/system/projects/${S.projectID}/privacy-notice/draft`, {
+    title: 'Privacy notice',
+    body: 'We keep your name and email.',
+  })
+  api('POST', `/system/projects/${S.projectID}/privacy-notice/publish`)
   await page.open(url(), { until: tid('eu-new') })
   await page.click(tid('eu-new'), { until: tid('eu-dialog-tab-new') })
   await still(page)
@@ -164,9 +171,15 @@ drive('a new platform user is created with the privacy notice accepted', async p
   )
   await page.raw.locator(tid('eu-dialog-email')).fill(NEW.email)
   await pickRoles(page, [S.field])
+  check(
+    'recording on their behalf names the version',
+    (await text(page, tid('eu-dialog-privacy-hint'))).startsWith(
+      'Only for an acceptance of version 1 given outside the application',
+    ),
+  )
   await page.raw.locator('#eu-privacy').click()
-  check('the toggle reads Yes', (await text(page, tid('eu-dialog'))).includes('Yes'))
   check('and is on', await page.raw.locator('#eu-privacy').isChecked())
+  await page.raw.locator(tid('eu-dialog-privacy-note')).fill('Signed paper copy')
   await still(page)
   await shot(page, '02-add-new')
   await page.click(tid('eu-dialog-submit'), { settle: 0 })
@@ -187,19 +200,23 @@ drive('a new platform user is created with the privacy notice accepted', async p
   )
   check('holding the role', holdersOf(S.field).includes(S.newUser))
   const notice = noticesOf(S.projectID).find(n => String(n.userID) === S.newUser)
-  check('the notice is recorded', !!notice?.acceptedAt, JSON.stringify(notice))
+  check(
+    'the notice is recorded on their behalf, with the note',
+    !!notice?.acceptedAt && notice.method === 'recorded' && notice.note === 'Signed paper copy',
+    JSON.stringify(notice),
+  )
 
   await page.raw.locator(tid(`eu-card-${S.newUser}`)).waitFor({ timeout: 10000 })
   check('the card names them', (await text(page, inCard(S.newUser, 'name'))) === NEW.name)
   check('with the email', (await text(page, inCard(S.newUser, 'email'))) === NEW.email)
   check(
-    'the privacy date shows',
-    (await text(page, inCard(S.newUser, 'privacy'))) ===
-      `Privacy notice accepted ${await dayOf(page, notice?.acceptedAt)}`,
+    'the version and date show',
+    (await text(page, inCard(S.newUser, 'privacy-text'))) ===
+      `Accepted v1 on ${await dayOf(page, notice?.acceptedAt)}`,
   )
   check(
     'counts line',
-    (await text(page, tid('eu-counts'))) === '2 end-users · 1 privacy notice accepted',
+    (await text(page, tid('eu-counts'))) === '2 end-users · 1 accepted the current notice (v1)',
   )
   await shot(page, '03-cards')
 })
@@ -243,17 +260,17 @@ drive('edit opens clean and saves roles and the privacy notice', async page => {
     'and shown',
     await textIs(
       page,
-      inCard(KB.id, 'privacy'),
-      `Privacy notice accepted ${await dayOf(page, notice?.acceptedAt)}`,
+      inCard(KB.id, 'privacy-text'),
+      `Accepted v1 on ${await dayOf(page, notice?.acceptedAt)}`,
     ),
   )
 
   await page.click(inCard(KB.id, 'edit'), { until: tid('eu-dialog-roles') })
   await still(page)
   check(
-    'reopened, the hint gives the acceptance date',
-    (await text(page, tid('eu-dialog-privacy-hint'))) ===
-      `Accepted on ${await dayOf(page, notice?.acceptedAt)}.`,
+    'reopened, it says they accepted and nothing is left to record',
+    (await text(page, tid('eu-dialog-privacy-accepted'))).startsWith('Accepted v1 on') &&
+      !(await count(page, '#eu-privacy')),
   )
   await page.click(tid('eu-dialog-cancel'), { settle: 0 })
   await dialogGone(page)
@@ -268,7 +285,7 @@ drive('the list view shows the same people', async page => {
   check('row roles', (await text(page, `${row} ${tid('eu-row-roles')}`)) === 'Field agent')
   check(
     'row privacy',
-    (await text(page, `${row} ${tid('eu-row-privacy')}`)).startsWith('Privacy notice accepted'),
+    (await text(page, `${row} ${tid('eu-row-privacy')}`)).startsWith('Accepted v1 on'),
   )
   check(
     'row edit and remove',

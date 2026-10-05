@@ -1,13 +1,14 @@
 // Build › End-users: the people who hold at least one of a version's end-user
-// roles, the roles each holds and the privacy-notice acceptance recorded for
-// them. Who holds a role is shared by every version of the project.
+// roles, the roles each holds and where each stands with the project's
+// privacy notice. Who holds a role, the notice and its acceptances are shared
+// by every version of the project.
 
 const byName = (a, b) =>
   a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }) || a.id.localeCompare(b.id)
 
 // One entry per person holding a role of `roles`: `userOf(id)` names them and
-// `acceptedAt(id)` is when they accepted the privacy notice, if recorded.
-export const endUsersOf = (roles, userOf, acceptedAt = () => '') => {
+// `privacyOf(id)` is where they stand with the privacy notice (privacyStatus).
+export const endUsersOf = (roles, userOf, privacyOf = () => null) => {
   const people = new Map()
   for (const r of roles || []) {
     for (const id of r.userIDs || []) {
@@ -19,7 +20,7 @@ export const endUsersOf = (roles, userOf, acceptedAt = () => '') => {
           name: u.name || key,
           email: u.email || '',
           roles: [],
-          acceptedAt: acceptedAt(key) || '',
+          privacy: privacyOf(key) || null,
         })
       }
       people.get(key).roles.push({ roleID: r.roleID, name: r.name })
@@ -57,8 +58,76 @@ export const newEndUserPayload = (projectID, { name, email, roleIDs, privacyAcce
   privacyNoticeAccepted: !!privacyAccepted,
 })
 
-// Privacy notices by user ID: when each accepted, for those who have.
-export const acceptedByUser = notices =>
-  Object.fromEntries(
-    (notices || []).filter(n => n?.acceptedAt).map(n => [String(n.userID), n.acceptedAt]),
-  )
+const idOf = v => (v && v !== '0' ? String(v) : '')
+
+// A privacy notice version as the console shows it.
+export const toNoticeVersion = raw =>
+  raw
+    ? {
+        id: String(raw.projectPrivacyNoticeVersionID),
+        number: Number(raw.number) || 0,
+        title: raw.title || '',
+        body: raw.body || '',
+        publishedAt: raw.publishedAt || '',
+        publishedBy: idOf(raw.publishedBy),
+        createdBy: idOf(raw.createdBy),
+        editedAt: raw.updatedAt || raw.createdAt || '',
+      }
+    : null
+
+// The project's privacy notice: the current (latest published) version, the
+// draft of the next one and every version, newest first.
+export const toNotice = raw => ({
+  current: toNoticeVersion(raw?.current),
+  draft: toNoticeVersion(raw?.draft),
+  versions: (raw?.versions || []).map(toNoticeVersion),
+})
+
+export const EMPTY_NOTICE = Object.freeze({ current: null, draft: null, versions: [] })
+
+// Privacy notice acceptances by user ID, every version's, cleared ones left out.
+export const acceptancesByUser = set => {
+  const out = {}
+  for (const n of set || []) {
+    if (!n?.acceptedAt) continue
+    const key = String(n.userID)
+    ;(out[key] ||= []).push({
+      versionID: idOf(n.versionID),
+      acceptedAt: n.acceptedAt,
+      method: n.method || 'recorded',
+      recordedBy: idOf(n.recordedBy),
+      note: n.note || '',
+    })
+  }
+  return out
+}
+
+// Where a person stands with the notice: `state` is accepted (the current
+// version), pending (a version is current and they have not accepted it) or
+// none (no version is published); `current` is the current version's number
+// and `last` their newest acceptance with its version `number`.
+export const privacyStatus = (acceptances, notice = EMPTY_NOTICE) => {
+  const numberOf = id => notice.versions.find(v => v.id === id)?.number || 0
+  const list = (acceptances || []).map(a => ({ ...a, number: numberOf(a.versionID) }))
+  const current = notice.current
+  const ofCurrent = current ? list.find(a => a.versionID === current.id) : null
+  const last =
+    ofCurrent ||
+    [...list].sort(
+      (a, b) => b.number - a.number || String(b.acceptedAt).localeCompare(String(a.acceptedAt)),
+    )[0] ||
+    null
+  return {
+    state: !current ? 'none' : ofCurrent ? 'accepted' : 'pending',
+    current: current?.number || 0,
+    last,
+  }
+}
+
+// Whether the person still has to accept the current notice version.
+export const needsToAccept = person => person?.privacy?.state === 'pending'
+
+// Whether the notice editor's form differs from what it opened with.
+export const noticeChanged = (form, from) =>
+  String(form?.title || '').trim() !== String(from?.title || '').trim() ||
+  String(form?.body || '') !== String(from?.body || '')

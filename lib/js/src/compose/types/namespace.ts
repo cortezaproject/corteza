@@ -23,6 +23,8 @@ interface PartialNamespace extends Partial<
 
 export class Namespace {
   public namespaceID = NoID
+  // The project version the namespace belongs to; NoID for a standalone one.
+  public projectID = NoID
   public name = ''
   public slug = ''
 
@@ -59,7 +61,7 @@ export class Namespace {
   apply(n?: PartialNamespace | Namespace): void {
     if (!n) return
 
-    Apply(this, n, HumanID, 'namespaceID')
+    Apply(this, n, HumanID, 'namespaceID', 'projectID')
     Apply(this, n, String, 'name', 'slug')
 
     Apply(this, n, Boolean, 'enabled')

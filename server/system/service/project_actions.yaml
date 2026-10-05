@@ -200,3 +200,27 @@ errors:
   - error: noDefaultUserGroup
     message: "no default user group for new users is configured; set the default auth client's user group or AUTH_DEFAULT_USER_GROUP"
     severity: warning
+
+  - error: privacyNoticeTitleMissing
+    message: "give the privacy notice a title"
+    severity: warning
+
+  - error: privacyNoticeNoDraft
+    message: "there is no draft privacy notice version to publish; edit the notice first"
+    severity: warning
+
+  - error: privacyNoticeBodyMissing
+    message: "the draft privacy notice version has no text to publish"
+    severity: warning
+
+  - error: privacyNoticeNone
+    message: "the project has no published privacy notice to accept"
+    severity: warning
+
+  - error: privacyNoticeNotCurrent
+    message: "only the current privacy notice version can be accepted; a newer version has been published"
+    severity: warning
+
+  - error: privacyNoticeNotEndUser
+    message: "only an end-user of the project accepts its privacy notice"
+    severity: warning

@@ -7,66 +7,67 @@ package types
 //
 
 type (
-	AttachmentSet                []*Attachment
-	ApplicationSet               []*Application
-	ApigwRouteSet                []*ApigwRoute
-	ApigwFilterSet               []*ApigwFilter
-	AuthClientSet                []*AuthClient
-	AuthConfirmedClientSet       []*AuthConfirmedClient
-	AuthSessionSet               []*AuthSession
-	AuthOa2tokenSet              []*AuthOa2token
-	CredentialSet                []*Credential
-	DataPrivacyRequestSet        []*DataPrivacyRequest
-	DataPrivacyRequestCommentSet []*DataPrivacyRequestComment
-	QueueSet                     []*Queue
-	QueueMessageSet              []*QueueMessage
-	ReminderSet                  []*Reminder
-	NotificationSet              []*Notification
-	ReportSet                    []*Report
-	ResourceTranslationSet       []*ResourceTranslation
-	RoleSet                      []*Role
-	RoleMemberSet                []*RoleMember
-	UserGroupSet                 []*UserGroup
-	SettingValueSet              []*SettingValue
-	TemplateSet                  []*Template
-	UserSet                      []*User
-	DalConnectionSet             []*DalConnection
-	DalSensitivityLevelSet       []*DalSensitivityLevel
-	DalSchemaAlterationSet       []*DalSchemaAlteration
-	ConnectionSet                []*Connection
-	ConfiguredConnectionSet      []*ConfiguredConnection
-	LlmProviderSet               []*LlmProvider
-	AgentSet                     []*Agent
-	AiConversationSet            []*AiConversation
-	KnowledgeBaseSet             []*KnowledgeBase
-	ChatbotSet                   []*Chatbot
-	ChatbotSessionSet            []*ChatbotSession
-	ChatbotSessionStepSet        []*ChatbotSessionStep
-	ChatbotSessionHandoffSet     []*ChatbotSessionHandoff
-	TenantSet                    []*Tenant
-	TenantMembershipSet          []*TenantMembership
-	ProjectSet                   []*Project
-	ProjectMemberSet             []*ProjectMember
-	ProjectAiSystemSet           []*ProjectAiSystem
-	ProjectAiSystemEntrySet      []*ProjectAiSystemEntry
-	ProjectFriaScenarioSet       []*ProjectFriaScenario
-	ProjectPolicySet             []*ProjectPolicy
-	ProjectSensitiveDataSet      []*ProjectSensitiveData
-	ProjectRiskFrameworkSet      []*ProjectRiskFramework
-	ProjectIncidentSet           []*ProjectIncident
-	ProjectFeatureSet            []*ProjectFeature
-	ProjectPrivacySet            []*ProjectPrivacy
-	ProjectPrivacyNoticeSet      []*ProjectPrivacyNotice
-	ProjectTaskSet               []*ProjectTask
-	ProjectReviewSet             []*ProjectReview
-	ProjectBacklogItemSet        []*ProjectBacklogItem
-	DmlConnectionSet             []*DmlConnection
-	DmlMappingSet                []*DmlMapping
-	DmlImportRunSet              []*DmlImportRun
-	ApigwProfilerHitSet          []*ApigwProfilerHit
-	ApigwProfilerAggregationSet  []*ApigwProfilerAggregation
-	PrivacyDalConnectionSet      []*PrivacyDalConnection
-	DmlColumnMapSet              []*DmlColumnMap
+	AttachmentSet                  []*Attachment
+	ApplicationSet                 []*Application
+	ApigwRouteSet                  []*ApigwRoute
+	ApigwFilterSet                 []*ApigwFilter
+	AuthClientSet                  []*AuthClient
+	AuthConfirmedClientSet         []*AuthConfirmedClient
+	AuthSessionSet                 []*AuthSession
+	AuthOa2tokenSet                []*AuthOa2token
+	CredentialSet                  []*Credential
+	DataPrivacyRequestSet          []*DataPrivacyRequest
+	DataPrivacyRequestCommentSet   []*DataPrivacyRequestComment
+	QueueSet                       []*Queue
+	QueueMessageSet                []*QueueMessage
+	ReminderSet                    []*Reminder
+	NotificationSet                []*Notification
+	ReportSet                      []*Report
+	ResourceTranslationSet         []*ResourceTranslation
+	RoleSet                        []*Role
+	RoleMemberSet                  []*RoleMember
+	UserGroupSet                   []*UserGroup
+	SettingValueSet                []*SettingValue
+	TemplateSet                    []*Template
+	UserSet                        []*User
+	DalConnectionSet               []*DalConnection
+	DalSensitivityLevelSet         []*DalSensitivityLevel
+	DalSchemaAlterationSet         []*DalSchemaAlteration
+	ConnectionSet                  []*Connection
+	ConfiguredConnectionSet        []*ConfiguredConnection
+	LlmProviderSet                 []*LlmProvider
+	AgentSet                       []*Agent
+	AiConversationSet              []*AiConversation
+	KnowledgeBaseSet               []*KnowledgeBase
+	ChatbotSet                     []*Chatbot
+	ChatbotSessionSet              []*ChatbotSession
+	ChatbotSessionStepSet          []*ChatbotSessionStep
+	ChatbotSessionHandoffSet       []*ChatbotSessionHandoff
+	TenantSet                      []*Tenant
+	TenantMembershipSet            []*TenantMembership
+	ProjectSet                     []*Project
+	ProjectMemberSet               []*ProjectMember
+	ProjectAiSystemSet             []*ProjectAiSystem
+	ProjectAiSystemEntrySet        []*ProjectAiSystemEntry
+	ProjectFriaScenarioSet         []*ProjectFriaScenario
+	ProjectPolicySet               []*ProjectPolicy
+	ProjectSensitiveDataSet        []*ProjectSensitiveData
+	ProjectRiskFrameworkSet        []*ProjectRiskFramework
+	ProjectIncidentSet             []*ProjectIncident
+	ProjectFeatureSet              []*ProjectFeature
+	ProjectPrivacySet              []*ProjectPrivacy
+	ProjectPrivacyNoticeSet        []*ProjectPrivacyNotice
+	ProjectPrivacyNoticeVersionSet []*ProjectPrivacyNoticeVersion
+	ProjectTaskSet                 []*ProjectTask
+	ProjectReviewSet               []*ProjectReview
+	ProjectBacklogItemSet          []*ProjectBacklogItem
+	DmlConnectionSet               []*DmlConnection
+	DmlMappingSet                  []*DmlMapping
+	DmlImportRunSet                []*DmlImportRun
+	ApigwProfilerHitSet            []*ApigwProfilerHit
+	ApigwProfilerAggregationSet    []*ApigwProfilerAggregation
+	PrivacyDalConnectionSet        []*PrivacyDalConnection
+	DmlColumnMapSet                []*DmlColumnMap
 )
 
 func (set AttachmentSet) Walk(w func(*Attachment) error) (err error) {
@@ -2160,6 +2161,50 @@ func (set ProjectPrivacyNoticeSet) FindByID(ID uint64) *ProjectPrivacyNotice {
 }
 
 func (set ProjectPrivacyNoticeSet) IDs() (IDs []uint64) {
+	IDs = make([]uint64, len(set))
+
+	for i := range set {
+		IDs[i] = set[i].ID
+	}
+
+	return
+}
+
+func (set ProjectPrivacyNoticeVersionSet) Walk(w func(*ProjectPrivacyNoticeVersion) error) (err error) {
+	for i := range set {
+		if err = w(set[i]); err != nil {
+			return
+		}
+	}
+
+	return
+}
+
+func (set ProjectPrivacyNoticeVersionSet) Filter(f func(*ProjectPrivacyNoticeVersion) (bool, error)) (out ProjectPrivacyNoticeVersionSet, err error) {
+	var ok bool
+	out = ProjectPrivacyNoticeVersionSet{}
+	for i := range set {
+		if ok, err = f(set[i]); err != nil {
+			return
+		} else if ok {
+			out = append(out, set[i])
+		}
+	}
+
+	return
+}
+
+func (set ProjectPrivacyNoticeVersionSet) FindByID(ID uint64) *ProjectPrivacyNoticeVersion {
+	for i := range set {
+		if set[i].ID == ID {
+			return set[i]
+		}
+	}
+
+	return nil
+}
+
+func (set ProjectPrivacyNoticeVersionSet) IDs() (IDs []uint64) {
 	IDs = make([]uint64, len(set))
 
 	for i := range set {

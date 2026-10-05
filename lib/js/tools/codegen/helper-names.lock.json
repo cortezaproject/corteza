@@ -364,7 +364,12 @@
       "project setPrivacyNotice": "projectSetPrivacyNotice",
       "project createEndUser": "projectCreateEndUser",
       "application link": "applicationLink",
-      "application unlink": "applicationUnlink"
+      "application unlink": "applicationUnlink",
+      "project privacyNotice": "projectPrivacyNotice",
+      "project savePrivacyNoticeDraft": "projectSavePrivacyNoticeDraft",
+      "project publishPrivacyNotice": "projectPublishPrivacyNotice",
+      "project privacyNoticeSelf": "projectPrivacyNoticeSelf",
+      "project acceptPrivacyNotice": "projectAcceptPrivacyNotice"
     },
     "compose": {
       "namespace list": "findNamespaces",

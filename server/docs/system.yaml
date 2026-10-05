@@ -8154,7 +8154,7 @@ paths:
                                     description: Full name
                                 privacyNoticeAccepted:
                                     type: boolean
-                                    description: Record that the user accepted the privacy notice
+                                    description: Record on the user's behalf that they accepted the current privacy notice version
                                 roleIDs:
                                     type: array
                                     items:
@@ -8905,10 +8905,148 @@ paths:
                         application/json:
                             schema:
                                 type: object
+    /system/projects/{projectID}/privacy-notice:
+        get:
+            operationId: project.privacyNotice
+            summary: Read the project's privacy notice, its current version, its draft and every version
+            tags:
+                - Projects
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/projects/{projectID}/privacy-notice/draft:
+        put:
+            operationId: project.savePrivacyNoticeDraft
+            summary: Save the draft of the next privacy notice version, starting one when there is none
+            tags:
+                - Projects
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                body:
+                                    type: string
+                                    description: Text of the notice
+                                title:
+                                    type: string
+                                    description: Title of the notice
+                            required:
+                                - title
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/projects/{projectID}/privacy-notice/publish:
+        post:
+            operationId: project.publishPrivacyNotice
+            summary: Publish the draft privacy notice version, making it the one end-users accept
+            tags:
+                - Projects
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/projects/{projectID}/privacy-notice/self:
+        get:
+            operationId: project.privacyNoticeSelf
+            summary: Whether the caller, as an end-user of the project, has to accept the current privacy notice version
+            tags:
+                - Projects
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/projects/{projectID}/privacy-notice/self/accept:
+        post:
+            operationId: project.acceptPrivacyNotice
+            summary: Accept the current privacy notice version as the caller
+            tags:
+                - Projects
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                versionID:
+                                    type: string
+                                    format: uint64
+                                    description: The privacy notice version accepted; must be the current one
+                            required:
+                                - versionID
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
     /system/projects/{projectID}/privacy-notices:
         get:
             operationId: project.listPrivacyNotices
-            summary: List the privacy notice acceptances recorded on the project
+            summary: List the privacy notice acceptances recorded on the project, every version's
             tags:
                 - Projects
             parameters:
@@ -8930,7 +9068,7 @@ paths:
     /system/projects/{projectID}/privacy-notices/{userID}:
         put:
             operationId: project.setPrivacyNotice
-            summary: Record that a user accepted the project's privacy notice, or clear the record
+            summary: Record on a user's behalf that they accepted the current privacy notice version, or withdraw that record
             tags:
                 - Projects
             parameters:
@@ -8959,7 +9097,10 @@ paths:
                             properties:
                                 accepted:
                                     type: boolean
-                                    description: Whether the user has accepted the privacy notice
+                                    description: Whether the user has accepted the current privacy notice version
+                                note:
+                                    type: string
+                                    description: How the acceptance was given
             responses:
                 "200":
                     description: The result under "response", or the failure under "error".

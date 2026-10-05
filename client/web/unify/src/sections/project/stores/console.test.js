@@ -299,9 +299,16 @@ describe('useConsoleStore', () => {
         return Promise.resolve()
       })
       api.projectListPrivacyNotices = vi.fn().mockResolvedValue({
-        set: [{ userID: '7', acceptedAt: '2026-10-01T10:00:00Z' }],
+        set: [{ userID: '7', versionID: '91', acceptedAt: '2026-10-01T10:00:00Z', method: 'self' }],
+      })
+      api.projectPrivacyNotice = vi.fn().mockResolvedValue({
+        current: { projectPrivacyNoticeVersionID: '91', number: 1, title: 'N', body: 'b' },
+        draft: null,
+        versions: [{ projectPrivacyNoticeVersionID: '91', number: 1, publishedBy: '3' }],
       })
       api.projectSetPrivacyNotice = vi.fn().mockResolvedValue({})
+      api.projectSavePrivacyNoticeDraft = vi.fn().mockResolvedValue({})
+      api.projectPublishPrivacyNotice = vi.fn().mockResolvedValue({})
       api.userList = vi.fn().mockResolvedValue({ set: [] })
       api.userRead = vi.fn().mockResolvedValue(null)
     })
@@ -334,11 +341,30 @@ describe('useConsoleStore', () => {
       )
     })
 
-    it('reads privacy notices from the chain root', async () => {
+    it('reads the notice and its acceptances, shared by the chain', async () => {
       const store = useConsoleStore()
       await store.loadEndUsers(project)
       expect(api.projectListPrivacyNotices).toHaveBeenCalledWith({ projectID: '10' })
-      expect(store.privacyAcceptedFor(project)).toEqual({ 7: '2026-10-01T10:00:00Z' })
+      expect(api.projectPrivacyNotice).toHaveBeenCalledWith({ projectID: '11' })
+      expect(store.privacyNoticeFor(project).current).toMatchObject({ id: '91', number: 1 })
+      expect(store.privacyNoticeFor({ projectID: '12', rootProjectID: '10' }).current?.id).toBe(
+        '91',
+      )
+      expect(store.privacyStatusFor(project)('7')).toMatchObject({ state: 'accepted' })
+      expect(store.privacyStatusFor(project)('8')).toMatchObject({ state: 'pending' })
+    })
+
+    it('saves the draft and publishes it on the shown version, then rereads the notice', async () => {
+      const store = useConsoleStore()
+      await store.savePrivacyNoticeDraft(project, { title: 'N', body: 'b2' })
+      expect(api.projectSavePrivacyNoticeDraft).toHaveBeenCalledWith({
+        projectID: '11',
+        title: 'N',
+        body: 'b2',
+      })
+      await store.publishPrivacyNotice(project)
+      expect(api.projectPublishPrivacyNotice).toHaveBeenCalledWith({ projectID: '11' })
+      expect(api.projectPrivacyNotice).toHaveBeenCalledTimes(2)
     })
 
     it('gives and takes roles one holder change at a time', async () => {
@@ -353,17 +379,16 @@ describe('useConsoleStore', () => {
       ])
     })
 
-    it('writes a privacy notice only when it changes', async () => {
+    it('records an acceptance on their behalf with a trimmed note', async () => {
       const store = useConsoleStore()
-      await store.loadEndUsers(project)
-      await store.setPrivacyNotice(project, '7', true)
-      expect(api.projectSetPrivacyNotice).not.toHaveBeenCalled()
-      await store.setPrivacyNotice(project, '7', false)
+      await store.recordPrivacyAcceptance(project, '8', ' signed paper copy ')
       expect(api.projectSetPrivacyNotice).toHaveBeenCalledWith({
         projectID: '11',
-        userID: '7',
-        accepted: false,
+        userID: '8',
+        accepted: true,
+        note: 'signed paper copy',
       })
+      expect(api.projectListPrivacyNotices).toHaveBeenCalledWith({ projectID: '10' })
     })
 
     it('creates a new user on the shown version and names them', async () => {

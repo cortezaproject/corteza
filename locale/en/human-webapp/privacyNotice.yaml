@@ -1,0 +1,10 @@
+gate:
+  lead: Before you use this application, please read its privacy notice. You can use the application once you have accepted it.
+  version: Version {number} · published {date}
+  accept: Accept
+  decline: Decline
+  acceptFailed: Your acceptance couldn't be saved. Please try again.
+  changed: The privacy notice was updated while you were reading it. Please read the current version before you accept it.
+  declinedTitle: You declined the privacy notice
+  declinedBody: This application can only be used once you accept its privacy notice, so it stays closed for now. If you have questions about how your personal data is handled, contact the people who run this application. You can come back and accept the notice whenever you are ready.
+  readAgain: Read the notice again

@@ -12,7 +12,7 @@
       {{ problem }}
     </Message>
 
-    <template v-else>
+    <PrivacyNoticeGate v-else :projectID="application?.projectID || ''">
       <Message
         v-if="application?.enabled === false"
         severity="info"
@@ -30,7 +30,7 @@
         @title="appTitle = $event"
         @navigated="problem = $t('app.state.navigated')"
       />
-    </template>
+    </PrivacyNoticeGate>
   </div>
 </template>
 
@@ -39,6 +39,7 @@ import { useApplicationsStore } from '@planetcrust/human-vue'
 import { inject, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
+import PrivacyNoticeGate from '@/components/PrivacyNoticeGate.vue'
 import CustomAppFrame from '../components/CustomAppFrame.vue'
 
 const { t } = useI18n()

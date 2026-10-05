@@ -26,7 +26,8 @@ var projectEndUsers = struct {
 	memberAdd    func(ctx context.Context, roleID, userID uint64) error
 	memberRemove func(ctx context.Context, roleID, userID uint64) error
 	notices      func(ctx context.Context, projectID uint64) (sysTypes.ProjectPrivacyNoticeSet, error)
-	setNotice    func(ctx context.Context, projectID, userID uint64, accepted bool) error
+	notice       func(ctx context.Context, projectID uint64) (*sysTypes.ProjectPrivacyNoticeState, error)
+	setNotice    func(ctx context.Context, projectID, userID uint64, accepted bool, note string) error
 	create       func(ctx context.Context, projectID uint64, name, email string, roleIDs []uint64, accepted bool) (*sysTypes.User, error)
 }{
 	roles: func(ctx context.Context, projectID uint64) (sysTypes.RoleSet, error) {
@@ -45,8 +46,11 @@ var projectEndUsers = struct {
 	notices: func(ctx context.Context, projectID uint64) (sysTypes.ProjectPrivacyNoticeSet, error) {
 		return sysService.DefaultProject.ListPrivacyNotices(ctx, projectID)
 	},
-	setNotice: func(ctx context.Context, projectID, userID uint64, accepted bool) error {
-		_, err := sysService.DefaultProject.SetPrivacyNotice(ctx, projectID, userID, accepted)
+	notice: func(ctx context.Context, projectID uint64) (*sysTypes.ProjectPrivacyNoticeState, error) {
+		return sysService.DefaultProject.PrivacyNotice(ctx, projectID)
+	},
+	setNotice: func(ctx context.Context, projectID, userID uint64, accepted bool, note string) error {
+		_, err := sysService.DefaultProject.SetPrivacyNotice(ctx, projectID, userID, accepted, note)
 		return err
 	},
 	create: func(ctx context.Context, projectID uint64, name, email string, roleIDs []uint64, accepted bool) (*sysTypes.User, error) {
@@ -62,12 +66,24 @@ type (
 	}
 
 	endUserItem struct {
-		UserID                  string        `json:"userID"`
-		Name                    string        `json:"name,omitempty"`
-		Handle                  string        `json:"handle,omitempty"`
-		Email                   string        `json:"email,omitempty"`
-		Roles                   []endUserRole `json:"roles"`
-		PrivacyNoticeAcceptedAt *time.Time    `json:"privacyNoticeAcceptedAt,omitempty"`
+		UserID        string                 `json:"userID"`
+		Name          string                 `json:"name,omitempty"`
+		Handle        string                 `json:"handle,omitempty"`
+		Email         string                 `json:"email,omitempty"`
+		Roles         []endUserRole          `json:"roles"`
+		PrivacyNotice *endUserNoticeAccepted `json:"privacyNotice,omitempty"`
+	}
+
+	// endUserNoticeAccepted is the latest privacy notice version a person
+	// accepted: the current one when they have. Version 0 is an acceptance
+	// recorded before the notice had versions.
+	endUserNoticeAccepted struct {
+		AcceptedCurrent bool       `json:"acceptedCurrent"`
+		Version         int        `json:"version"`
+		AcceptedAt      *time.Time `json:"acceptedAt,omitempty"`
+		Method          string     `json:"method,omitempty"`
+		RecordedBy      string     `json:"recordedBy,omitempty"`
+		Note            string     `json:"note,omitempty"`
 	}
 
 	// endUserState is a version's end-user roles and who holds each.
@@ -213,9 +229,10 @@ func (h *projectHandler) endUserLookup(ctx context.Context, req mcp.CallToolRequ
 	items, note := endUserItems(ctx, p, st, ids)
 
 	res := map[string]any{
-		"projectID":    idStr(p.ID),
-		"endUserRoles": roleItems(st.roles),
-		"endUsers":     items,
+		"projectID":                   idStr(p.ID),
+		"endUserRoles":                roleItems(st.roles),
+		"endUsers":                    items,
+		"currentPrivacyNoticeVersion": currentNoticeNumber(ctx, p),
 	}
 	if truncated {
 		res["truncated"] = true
@@ -248,13 +265,13 @@ func endUserItems(ctx context.Context, p *sysTypes.Project, st *endUserState, id
 	}
 
 	if len(ids) > 0 {
-		nn, err := projectEndUsers.notices(ctx, p.ID)
-		if err != nil {
-			notes = append(notes, "privacy notice acceptances could not be read: "+err.Error())
+		accepted, note := latestAcceptances(ctx, p)
+		if note != "" {
+			notes = append(notes, note)
 		}
-		for _, n := range nn {
-			if i, ok := byUser[idStr(n.UserID)]; ok && n.AcceptedAt != nil {
-				items[i].PrivacyNoticeAcceptedAt = n.AcceptedAt
+		for uid, a := range accepted {
+			if i, ok := byUser[uid]; ok {
+				items[i].PrivacyNotice = a
 			}
 		}
 	}
@@ -364,7 +381,8 @@ func (h *projectHandler) endUserUpdate(ctx context.Context, req mcp.CallToolRequ
 	}
 
 	if accepted, present := toolkit.OptBool(args, "privacyNoticeAccepted"); present {
-		if err = projectEndUsers.setNotice(ctx, p.ID, u.ID, accepted); err != nil {
+		note, _ := args["privacyNoticeNote"].(string)
+		if err = projectEndUsers.setNotice(ctx, p.ID, u.ID, accepted, note); err != nil {
 			return nil, toolkit.Errf("privacy notice update", err)
 		}
 	}
@@ -407,8 +425,69 @@ func (h *projectHandler) endUserRemove(ctx context.Context, req mcp.CallToolRequ
 		"projectID":    idStr(p.ID),
 		"userID":       idStr(u.ID),
 		"rolesRemoved": roleItems(held),
-		"note":         "the user account is kept; the privacy notice record stays",
+		"note":         "the user account is kept; the privacy notice acceptances stay",
 	})
+}
+
+// latestAcceptances is each person's latest privacy notice acceptance on the
+// project, by user ID: the current version's when they accepted it, else the
+// newest version they did. The note says what could not be read.
+func latestAcceptances(ctx context.Context, p *sysTypes.Project) (map[string]*endUserNoticeAccepted, string) {
+	nn, err := projectEndUsers.notices(ctx, p.ID)
+	if err != nil {
+		return nil, "privacy notice acceptances could not be read: " + err.Error()
+	}
+	st, err := projectEndUsers.notice(ctx, p.ID)
+	if err != nil {
+		return nil, "privacy notice versions could not be read: " + err.Error()
+	}
+
+	number := map[uint64]int{}
+	var current uint64
+	if st != nil {
+		for _, v := range st.Versions {
+			number[v.ID] = v.Number
+		}
+		if st.Current != nil {
+			current = st.Current.ID
+		}
+	}
+
+	out := map[string]*endUserNoticeAccepted{}
+	for _, n := range nn {
+		if n.AcceptedAt == nil {
+			continue
+		}
+		a := &endUserNoticeAccepted{
+			AcceptedCurrent: current != 0 && n.VersionID == current,
+			Version:         number[n.VersionID],
+			AcceptedAt:      n.AcceptedAt,
+			Method:          n.Method,
+			Note:            n.Note,
+		}
+		if a.Method == "" {
+			a.Method = sysTypes.PrivacyNoticeMethodRecorded
+		}
+		if n.RecordedBy != 0 {
+			a.RecordedBy = idStr(n.RecordedBy)
+		}
+		uid := idStr(n.UserID)
+		if was, ok := out[uid]; ok && (was.AcceptedCurrent || (!a.AcceptedCurrent && was.Version >= a.Version)) {
+			continue
+		}
+		out[uid] = a
+	}
+	return out, ""
+}
+
+// currentNoticeNumber is the number of the project's current privacy notice
+// version, 0 when none is published.
+func currentNoticeNumber(ctx context.Context, p *sysTypes.Project) int {
+	st, err := projectEndUsers.notice(ctx, p.ID)
+	if err != nil || st == nil || st.Current == nil {
+		return 0
+	}
+	return st.Current.Number
 }
 
 // endUserRolesArg reads 'roles' as end-user roles of the version.
@@ -435,7 +514,7 @@ func endUserResult(ctx context.Context, p *sysTypes.Project, userID uint64) (*mc
 		return nil, err
 	}
 	items, note := endUserItems(ctx, p, st, []uint64{userID})
-	res := map[string]any{"projectID": idStr(p.ID), "endUser": items[0]}
+	res := map[string]any{"projectID": idStr(p.ID), "endUser": items[0], "currentPrivacyNoticeVersion": currentNoticeNumber(ctx, p)}
 	if note != "" {
 		res["note"] = note
 	}

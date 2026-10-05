@@ -7,7 +7,14 @@ import {
   toEndUserRole,
   updatedEndUserRolePayload,
 } from '../config/endUserRoles'
-import { acceptedByUser, newEndUserPayload, roleChanges } from '../config/endUsers'
+import {
+  acceptancesByUser,
+  EMPTY_NOTICE,
+  newEndUserPayload,
+  privacyStatus,
+  roleChanges,
+  toNotice,
+} from '../config/endUsers'
 import { ownerRoleBase, ownerRolePayload } from '../config/permissions'
 import { groupMembers, orderRoles, sortRoles } from '../config/projectRoles'
 
@@ -87,6 +94,7 @@ export const useConsoleStore = defineStore('project-console', () => {
   const rolesByRoot = ref({})
   const endUserRolesByVersion = ref({})
   const privacyByRoot = ref({})
+  const noticeByRoot = ref({})
   const users = ref([])
   const manageCountsByRoot = ref({})
   const lastActionByRoot = ref({})
@@ -336,24 +344,77 @@ export const useConsoleStore = defineStore('project-console', () => {
   }
 
   // End-users: the people holding a version's end-user roles. Who holds a
-  // role is shared by every version, as are privacy notice acceptances.
-  const privacyAcceptedFor = computed(() => project => privacyByRoot.value[rootOf(project)] || {})
+  // role is shared by every version, as are the privacy notice, its versions
+  // and who accepted which.
+  const privacyNoticeFor = computed(
+    () => project => noticeByRoot.value[rootOf(project)] || EMPTY_NOTICE,
+  )
+
+  // Where each person stands with the notice, by user ID (privacyStatus).
+  const privacyStatusFor = computed(() => project => {
+    const accepted = privacyByRoot.value[rootOf(project)] || {}
+    const notice = privacyNoticeFor.value(project)
+    return userID => privacyStatus(accepted[String(userID)], notice)
+  })
+
+  // The people named on acceptances and versions, so the register can name them.
+  const nameNoticePeople = root => {
+    const ids = new Set()
+    for (const list of Object.values(privacyByRoot.value[root] || {})) {
+      for (const a of list) if (a.recordedBy) ids.add(a.recordedBy)
+    }
+    for (const v of noticeByRoot.value[root]?.versions || []) {
+      if (v.publishedBy) ids.add(v.publishedBy)
+      if (v.createdBy) ids.add(v.createdBy)
+    }
+    return ids.size ? ensureUsers([...ids]) : null
+  }
 
   async function loadPrivacyNotices(project) {
     const root = rootOf(project)
     const { set = [] } = await $SystemAPI.projectListPrivacyNotices({ projectID: root })
-    privacyByRoot.value[root] = acceptedByUser(set)
+    privacyByRoot.value[root] = acceptancesByUser(set)
+  }
+
+  async function loadPrivacyNotice(project) {
+    const root = rootOf(project)
+    const raw = await $SystemAPI.projectPrivacyNotice({ projectID: project.projectID })
+    noticeByRoot.value[root] = toNotice(raw)
   }
 
   async function loadEndUsers(project) {
-    await Promise.all([loadEndUserRoles(project), loadPrivacyNotices(project)])
+    await Promise.all([
+      loadEndUserRoles(project),
+      loadPrivacyNotices(project),
+      loadPrivacyNotice(project),
+    ])
+    await nameNoticePeople(rootOf(project))
   }
 
-  async function setPrivacyNotice(project, userID, accepted) {
-    const known = !!privacyAcceptedFor.value(project)[String(userID)]
-    if (known === !!accepted) return
-    await $SystemAPI.projectSetPrivacyNotice({ projectID: project.projectID, userID, accepted })
+  // Writes the title and text of the notice's next version, as its draft.
+  async function savePrivacyNoticeDraft(project, { title, body }) {
+    await $SystemAPI.projectSavePrivacyNoticeDraft({ projectID: project.projectID, title, body })
+    await loadPrivacyNotice(project)
+    await nameNoticePeople(rootOf(project))
+  }
+
+  // Publishes the draft, which every end-user is then asked to accept.
+  async function publishPrivacyNotice(project) {
+    await $SystemAPI.projectPublishPrivacyNotice({ projectID: project.projectID })
+    await loadPrivacyNotice(project)
+    await nameNoticePeople(rootOf(project))
+  }
+
+  // Records on the user's behalf that they accepted the current version.
+  async function recordPrivacyAcceptance(project, userID, note = '') {
+    await $SystemAPI.projectSetPrivacyNotice({
+      projectID: project.projectID,
+      userID,
+      accepted: true,
+      note: String(note || '').trim(),
+    })
     await loadPrivacyNotices(project)
+    await nameNoticePeople(rootOf(project))
   }
 
   // Gives `userID` exactly the roles `roleIDs` among the version's end-user
@@ -369,7 +430,8 @@ export const useConsoleStore = defineStore('project-console', () => {
   }
 
   // A platform user made for this version, in the default user group, with
-  // the roles and, when accepted, the privacy notice recorded.
+  // the roles and, when accepted, the current privacy notice recorded on
+  // their behalf.
   async function createEndUser(project, values) {
     const raw = await $SystemAPI.projectCreateEndUser(newEndUserPayload(project.projectID, values))
     rememberUsers([toUser(raw)])
@@ -514,9 +576,13 @@ export const useConsoleStore = defineStore('project-console', () => {
     updateEndUserRole,
     deleteEndUserRole,
     setEndUserHolder,
-    privacyAcceptedFor,
+    privacyNoticeFor,
+    privacyStatusFor,
     loadEndUsers,
-    setPrivacyNotice,
+    loadPrivacyNotice,
+    savePrivacyNoticeDraft,
+    publishPrivacyNotice,
+    recordPrivacyAcceptance,
     setEndUserRoles,
     createEndUser,
     setScope,

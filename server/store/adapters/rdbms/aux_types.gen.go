@@ -1028,10 +1028,29 @@ type (
 		TenantID   uint64     `db:"tenant_id"`
 		ProjectID  uint64     `db:"project_id"`
 		UserID     uint64     `db:"user_id"`
+		VersionID  uint64     `db:"version_id"`
 		AcceptedAt *time.Time `db:"accepted_at"`
 		RecordedBy uint64     `db:"recorded_by"`
+		Method     string     `db:"method"`
+		Note       string     `db:"note"`
 		CreatedAt  time.Time  `db:"created_at"`
 		UpdatedAt  *time.Time `db:"updated_at"`
+	}
+
+	// auxProjectPrivacyNoticeVersion is an auxiliary structure used for transporting to/from RDBMS store
+	auxProjectPrivacyNoticeVersion struct {
+		ID          uint64     `db:"id"`
+		TenantID    uint64     `db:"tenant_id"`
+		ProjectID   uint64     `db:"project_id"`
+		Number      int        `db:"number"`
+		Title       string     `db:"title"`
+		Body        string     `db:"body"`
+		PublishedAt *time.Time `db:"published_at"`
+		PublishedBy uint64     `db:"published_by"`
+		CreatedAt   time.Time  `db:"created_at"`
+		CreatedBy   uint64     `db:"created_by"`
+		UpdatedAt   *time.Time `db:"updated_at"`
+		UpdatedBy   uint64     `db:"updated_by"`
 	}
 
 	// auxProjectReview is an auxiliary structure used for transporting to/from RDBMS store
@@ -4961,8 +4980,11 @@ func (aux *auxProjectPrivacyNotice) encode(res *systemType.ProjectPrivacyNotice)
 	aux.TenantID = res.TenantID
 	aux.ProjectID = res.ProjectID
 	aux.UserID = res.UserID
+	aux.VersionID = res.VersionID
 	aux.AcceptedAt = res.AcceptedAt
 	aux.RecordedBy = res.RecordedBy
+	aux.Method = res.Method
+	aux.Note = res.Note
 	aux.CreatedAt = res.CreatedAt
 	aux.UpdatedAt = res.UpdatedAt
 	return
@@ -4977,8 +4999,11 @@ func (aux auxProjectPrivacyNotice) decode() (res *systemType.ProjectPrivacyNotic
 	res.TenantID = aux.TenantID
 	res.ProjectID = aux.ProjectID
 	res.UserID = aux.UserID
+	res.VersionID = aux.VersionID
 	res.AcceptedAt = aux.AcceptedAt
 	res.RecordedBy = aux.RecordedBy
+	res.Method = aux.Method
+	res.Note = aux.Note
 	res.CreatedAt = aux.CreatedAt
 	res.UpdatedAt = aux.UpdatedAt
 	return
@@ -4993,10 +5018,72 @@ func (aux *auxProjectPrivacyNotice) scan(row scanner) error {
 		&aux.TenantID,
 		&aux.ProjectID,
 		&aux.UserID,
+		&aux.VersionID,
 		&aux.AcceptedAt,
 		&aux.RecordedBy,
+		&aux.Method,
+		&aux.Note,
 		&aux.CreatedAt,
 		&aux.UpdatedAt,
+	)
+}
+
+// encodes ProjectPrivacyNoticeVersion to auxProjectPrivacyNoticeVersion
+//
+// This function is auto-generated
+func (aux *auxProjectPrivacyNoticeVersion) encode(res *systemType.ProjectPrivacyNoticeVersion) (_ error) {
+	aux.ID = res.ID
+	aux.TenantID = res.TenantID
+	aux.ProjectID = res.ProjectID
+	aux.Number = res.Number
+	aux.Title = res.Title
+	aux.Body = res.Body
+	aux.PublishedAt = res.PublishedAt
+	aux.PublishedBy = res.PublishedBy
+	aux.CreatedAt = res.CreatedAt
+	aux.CreatedBy = res.CreatedBy
+	aux.UpdatedAt = res.UpdatedAt
+	aux.UpdatedBy = res.UpdatedBy
+	return
+}
+
+// decodes ProjectPrivacyNoticeVersion from auxProjectPrivacyNoticeVersion
+//
+// This function is auto-generated
+func (aux auxProjectPrivacyNoticeVersion) decode() (res *systemType.ProjectPrivacyNoticeVersion, _ error) {
+	res = new(systemType.ProjectPrivacyNoticeVersion)
+	res.ID = aux.ID
+	res.TenantID = aux.TenantID
+	res.ProjectID = aux.ProjectID
+	res.Number = aux.Number
+	res.Title = aux.Title
+	res.Body = aux.Body
+	res.PublishedAt = aux.PublishedAt
+	res.PublishedBy = aux.PublishedBy
+	res.CreatedAt = aux.CreatedAt
+	res.CreatedBy = aux.CreatedBy
+	res.UpdatedAt = aux.UpdatedAt
+	res.UpdatedBy = aux.UpdatedBy
+	return
+}
+
+// scans row and fills auxProjectPrivacyNoticeVersion fields
+//
+// This function is auto-generated
+func (aux *auxProjectPrivacyNoticeVersion) scan(row scanner) error {
+	return row.Scan(
+		&aux.ID,
+		&aux.TenantID,
+		&aux.ProjectID,
+		&aux.Number,
+		&aux.Title,
+		&aux.Body,
+		&aux.PublishedAt,
+		&aux.PublishedBy,
+		&aux.CreatedAt,
+		&aux.CreatedBy,
+		&aux.UpdatedAt,
+		&aux.UpdatedBy,
 	)
 }
 

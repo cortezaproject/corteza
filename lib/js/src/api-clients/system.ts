@@ -12985,7 +12985,7 @@ export default class System {
     return `/projects/${projectID}/roles/${role}`
   }
 
-  // List the privacy notice acceptances recorded on the project
+  // List the privacy notice acceptances recorded on the project, every version&#x27;s
   async projectListPrivacyNotices(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
     const { projectID } = (a as KV) || {}
     if (!projectID) {
@@ -13024,9 +13024,9 @@ export default class System {
     return `/projects/${projectID}/privacy-notices`
   }
 
-  // Record that a user accepted the project&#x27;s privacy notice, or clear the record
+  // Record on a user&#x27;s behalf that they accepted the current privacy notice version, or withdraw that record
   async projectSetPrivacyNotice(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
-    const { projectID, userID, accepted } = (a as KV) || {}
+    const { projectID, userID, accepted, note } = (a as KV) || {}
     if (!projectID) {
       throw Error('field projectID is empty')
     }
@@ -13043,6 +13043,7 @@ export default class System {
     }
     cfg.data = {
       accepted,
+      note,
     }
     return this.api()
       .request(cfg)
@@ -13067,6 +13068,212 @@ export default class System {
   projectSetPrivacyNoticeEndpoint(a: KV): string {
     const { projectID, userID } = a || {}
     return `/projects/${projectID}/privacy-notices/${userID}`
+  }
+
+  // Read the project&#x27;s privacy notice, its current version, its draft and every version
+  async projectPrivacyNotice(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.projectPrivacyNoticeEndpoint({
+        projectID,
+      }),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectPrivacyNoticeCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectPrivacyNotice(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectPrivacyNoticeEndpoint(a: KV): string {
+    const { projectID } = a || {}
+    return `/projects/${projectID}/privacy-notice`
+  }
+
+  // Save the draft of the next privacy notice version, starting one when there is none
+  async projectSavePrivacyNoticeDraft(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID, title, body } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    if (!title) {
+      throw Error('field title is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'put',
+      url: this.projectSavePrivacyNoticeDraftEndpoint({
+        projectID,
+      }),
+    }
+    cfg.data = {
+      title,
+      body,
+    }
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectSavePrivacyNoticeDraftCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectSavePrivacyNoticeDraft(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectSavePrivacyNoticeDraftEndpoint(a: KV): string {
+    const { projectID } = a || {}
+    return `/projects/${projectID}/privacy-notice/draft`
+  }
+
+  // Publish the draft privacy notice version, making it the one end-users accept
+  async projectPublishPrivacyNotice(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: this.projectPublishPrivacyNoticeEndpoint({
+        projectID,
+      }),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectPublishPrivacyNoticeCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectPublishPrivacyNotice(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectPublishPrivacyNoticeEndpoint(a: KV): string {
+    const { projectID } = a || {}
+    return `/projects/${projectID}/privacy-notice/publish`
+  }
+
+  // Whether the caller, as an end-user of the project, has to accept the current privacy notice version
+  async projectPrivacyNoticeSelf(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.projectPrivacyNoticeSelfEndpoint({
+        projectID,
+      }),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectPrivacyNoticeSelfCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectPrivacyNoticeSelf(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectPrivacyNoticeSelfEndpoint(a: KV): string {
+    const { projectID } = a || {}
+    return `/projects/${projectID}/privacy-notice/self`
+  }
+
+  // Accept the current privacy notice version as the caller
+  async projectAcceptPrivacyNotice(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID, versionID } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    if (!versionID) {
+      throw Error('field versionID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: this.projectAcceptPrivacyNoticeEndpoint({
+        projectID,
+      }),
+    }
+    cfg.data = {
+      versionID,
+    }
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectAcceptPrivacyNoticeCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectAcceptPrivacyNotice(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectAcceptPrivacyNoticeEndpoint(a: KV): string {
+    const { projectID } = a || {}
+    return `/projects/${projectID}/privacy-notice/self/accept`
   }
 
   // Create a platform user in the default user group and give them end-user roles of this project version

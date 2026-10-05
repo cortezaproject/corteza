@@ -1546,6 +1546,198 @@ func ProjectErrNoDefaultUserGroup(mm ...*projectActionProps) *errors.Error {
 	return e
 }
 
+// ProjectErrPrivacyNoticeTitleMissing returns "system:project.privacyNoticeTitleMissing" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectErrPrivacyNoticeTitleMissing(mm ...*projectActionProps) *errors.Error {
+	var p = &projectActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("give the privacy notice a title", nil),
+
+		errors.Meta("type", "privacyNoticeTitleMissing"),
+		errors.Meta("resource", "system:project"),
+
+		errors.Meta(projectPropsMetaKey{}, p),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project.errors.privacyNoticeTitleMissing"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ProjectErrPrivacyNoticeNoDraft returns "system:project.privacyNoticeNoDraft" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectErrPrivacyNoticeNoDraft(mm ...*projectActionProps) *errors.Error {
+	var p = &projectActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("there is no draft privacy notice version to publish; edit the notice first", nil),
+
+		errors.Meta("type", "privacyNoticeNoDraft"),
+		errors.Meta("resource", "system:project"),
+
+		errors.Meta(projectPropsMetaKey{}, p),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project.errors.privacyNoticeNoDraft"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ProjectErrPrivacyNoticeBodyMissing returns "system:project.privacyNoticeBodyMissing" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectErrPrivacyNoticeBodyMissing(mm ...*projectActionProps) *errors.Error {
+	var p = &projectActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("the draft privacy notice version has no text to publish", nil),
+
+		errors.Meta("type", "privacyNoticeBodyMissing"),
+		errors.Meta("resource", "system:project"),
+
+		errors.Meta(projectPropsMetaKey{}, p),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project.errors.privacyNoticeBodyMissing"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ProjectErrPrivacyNoticeNone returns "system:project.privacyNoticeNone" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectErrPrivacyNoticeNone(mm ...*projectActionProps) *errors.Error {
+	var p = &projectActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("the project has no published privacy notice to accept", nil),
+
+		errors.Meta("type", "privacyNoticeNone"),
+		errors.Meta("resource", "system:project"),
+
+		errors.Meta(projectPropsMetaKey{}, p),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project.errors.privacyNoticeNone"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ProjectErrPrivacyNoticeNotCurrent returns "system:project.privacyNoticeNotCurrent" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectErrPrivacyNoticeNotCurrent(mm ...*projectActionProps) *errors.Error {
+	var p = &projectActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("only the current privacy notice version can be accepted; a newer version has been published", nil),
+
+		errors.Meta("type", "privacyNoticeNotCurrent"),
+		errors.Meta("resource", "system:project"),
+
+		errors.Meta(projectPropsMetaKey{}, p),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project.errors.privacyNoticeNotCurrent"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ProjectErrPrivacyNoticeNotEndUser returns "system:project.privacyNoticeNotEndUser" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectErrPrivacyNoticeNotEndUser(mm ...*projectActionProps) *errors.Error {
+	var p = &projectActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("only an end-user of the project accepts its privacy notice", nil),
+
+		errors.Meta("type", "privacyNoticeNotEndUser"),
+		errors.Meta("resource", "system:project"),
+
+		errors.Meta(projectPropsMetaKey{}, p),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project.errors.privacyNoticeNotEndUser"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
 // *********************************************************************************************************************
 // *********************************************************************************************************************
 

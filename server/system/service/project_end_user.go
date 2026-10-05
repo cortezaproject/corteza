@@ -2,16 +2,16 @@ package service
 
 import (
 	"context"
+	"strings"
 
-	a "github.com/crusttech/human/server/pkg/auth"
 	"github.com/crusttech/human/server/pkg/errors"
 	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/system/types"
 )
 
 // End-users of a project: the people who hold its end-user roles (system roles
-// with the version's projectID), and the privacy notice acceptance recorded
-// for each on the chain root.
+// with the version's projectID), and the privacy notice versions each has
+// accepted, recorded on the chain root.
 
 type (
 	projectUserCreator interface {
@@ -27,20 +27,28 @@ type (
 	}
 )
 
-// ListPrivacyNotices lists the privacy notice records of the project's chain.
+// ListPrivacyNotices lists the privacy notice acceptances recorded on the
+// project's chain, every version's.
 func (svc *project) ListPrivacyNotices(ctx context.Context, projectID uint64) (types.ProjectPrivacyNoticeSet, error) {
 	p, err := svc.readableProject(ctx, projectID)
 	if err != nil {
 		return nil, err
 	}
 
-	set, _, err := store.SearchProjectPrivacyNotices(ctx, svc.store, types.ProjectPrivacyNoticeFilter{ProjectID: p.RootProjectID()})
+	set, _, err := store.SearchProjectPrivacyNotices(ctx, svc.store, types.ProjectPrivacyNoticeFilter{
+		ProjectID: p.RootProjectID(),
+		Check: func(n *types.ProjectPrivacyNotice) (bool, error) {
+			return n.AcceptedAt != nil, nil
+		},
+	})
 	return set, err
 }
 
-// SetPrivacyNotice records that the user accepted the project's privacy
-// notice, or clears the record. An acceptance already recorded keeps its date.
-func (svc *project) SetPrivacyNotice(ctx context.Context, projectID, userID uint64, accepted bool) (*types.ProjectPrivacyNotice, error) {
+// SetPrivacyNotice records on the user's behalf that they accepted the
+// current privacy notice version, with a note on how (a signed paper copy),
+// or withdraws their acceptance of it. An acceptance already recorded keeps
+// its date and method. A withdrawal returns nil.
+func (svc *project) SetPrivacyNotice(ctx context.Context, projectID, userID uint64, accepted bool, note string) (*types.ProjectPrivacyNotice, error) {
 	p, err := svc.readableProject(ctx, projectID)
 	if err != nil {
 		return nil, err
@@ -62,51 +70,30 @@ func (svc *project) SetPrivacyNotice(ctx context.Context, projectID, userID uint
 		return nil, err
 	}
 
-	return setPrivacyNotice(ctx, svc.store, p, userID, accepted)
-}
-
-func setPrivacyNotice(ctx context.Context, s store.Storer, p *types.Project, userID uint64, accepted bool) (*types.ProjectPrivacyNotice, error) {
-	var (
-		by = a.GetIdentityFromContext(ctx).Identity()
-		n  *types.ProjectPrivacyNotice
-	)
-
-	n, err := store.LookupProjectPrivacyNoticeByProjectIDUserID(ctx, s, p.RootProjectID(), userID)
-	if err != nil && !errors.IsNotFound(err) {
+	v, err := currentPrivacyNotice(ctx, svc.store, p)
+	if err != nil {
 		return nil, err
 	}
-
-	if n == nil {
-		n = &types.ProjectPrivacyNotice{
-			ID:        nextID(),
-			TenantID:  p.TenantID,
-			ProjectID: p.RootProjectID(),
-			UserID:    userID,
-			CreatedAt: *now(),
-		}
-		if accepted {
-			n.AcceptedAt, n.RecordedBy = now(), by
-		}
-		return n, store.CreateProjectPrivacyNotice(ctx, s, n)
+	if v == nil {
+		return nil, ProjectErrPrivacyNoticeNone()
 	}
 
-	switch {
-	case accepted && n.AcceptedAt == nil:
-		n.AcceptedAt, n.RecordedBy = now(), by
-	case !accepted && n.AcceptedAt != nil:
-		n.AcceptedAt, n.RecordedBy = nil, by
-	default:
-		return n, nil
+	if accepted {
+		return recordAcceptance(ctx, svc.store, p, userID, v, types.PrivacyNoticeMethodRecorded, strings.TrimSpace(note))
 	}
 
-	n.UpdatedAt = now()
-	return n, store.UpdateProjectPrivacyNotice(ctx, s, n)
+	n, err := acceptanceOf(ctx, svc.store, p, userID, v.ID)
+	if err != nil || n == nil {
+		return nil, err
+	}
+	return nil, store.DeleteProjectPrivacyNoticeByID(ctx, svc.store, n.ID)
 }
 
 // CreateEndUser makes a platform user with the name and email, in the
 // default user group for new users, and gives them the end-user roles; the
-// roles must be this version's own. Creating the user takes the caller's
-// user.create.
+// roles must be this version's own. privacyAccepted records on their behalf
+// that they accepted the current privacy notice version, when there is one.
+// Creating the user takes the caller's user.create.
 func (svc *project) CreateEndUser(ctx context.Context, projectID uint64, name, email string, roleIDs []uint64, privacyAccepted bool) (*types.User, error) {
 	p, err := svc.readableProject(ctx, projectID)
 	if err != nil {
@@ -151,8 +138,14 @@ func (svc *project) CreateEndUser(ctx context.Context, projectID uint64, name, e
 	}
 
 	if privacyAccepted {
-		if _, err = setPrivacyNotice(ctx, svc.store, p, u.ID, true); err != nil {
+		v, err := currentPrivacyNotice(ctx, svc.store, p)
+		if err != nil {
 			return u, err
+		}
+		if v != nil {
+			if _, err = recordAcceptance(ctx, svc.store, p, u.ID, v, types.PrivacyNoticeMethodRecorded, ""); err != nil {
+				return u, err
+			}
 		}
 	}
 

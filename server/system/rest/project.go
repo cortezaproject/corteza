@@ -64,7 +64,12 @@ type (
 		ResetRole(ctx context.Context, projectID uint64, role types.ProjectMemberRole) (*types.ProjectRole, error)
 
 		ListPrivacyNotices(ctx context.Context, projectID uint64) (types.ProjectPrivacyNoticeSet, error)
-		SetPrivacyNotice(ctx context.Context, projectID, userID uint64, accepted bool) (*types.ProjectPrivacyNotice, error)
+		SetPrivacyNotice(ctx context.Context, projectID, userID uint64, accepted bool, note string) (*types.ProjectPrivacyNotice, error)
+		PrivacyNotice(ctx context.Context, projectID uint64) (*types.ProjectPrivacyNoticeState, error)
+		SavePrivacyNoticeDraft(ctx context.Context, projectID uint64, title, body string) (*types.ProjectPrivacyNoticeVersion, error)
+		PublishPrivacyNotice(ctx context.Context, projectID uint64) (*types.ProjectPrivacyNoticeVersion, error)
+		PrivacyNoticeGate(ctx context.Context, projectID uint64) (*types.ProjectPrivacyNoticeGate, error)
+		AcceptPrivacyNotice(ctx context.Context, projectID, versionID uint64) (*types.ProjectPrivacyNotice, error)
 		CreateEndUser(ctx context.Context, projectID uint64, name, email string, roleIDs []uint64, privacyAccepted bool) (*types.User, error)
 
 		RequestApproval(ctx context.Context, projectID uint64, note string) (*types.Project, error)
@@ -208,7 +213,31 @@ func (ctrl *Project) ListPrivacyNotices(ctx context.Context, r *request.ProjectL
 }
 
 func (ctrl *Project) SetPrivacyNotice(ctx context.Context, r *request.ProjectSetPrivacyNotice) (interface{}, error) {
-	return ctrl.svc.SetPrivacyNotice(ctx, r.ProjectID, r.UserID, r.Accepted)
+	n, err := ctrl.svc.SetPrivacyNotice(ctx, r.ProjectID, r.UserID, r.Accepted, r.Note)
+	if err != nil || n != nil {
+		return n, err
+	}
+	return api.OK(), nil
+}
+
+func (ctrl *Project) PrivacyNotice(ctx context.Context, r *request.ProjectPrivacyNotice) (interface{}, error) {
+	return ctrl.svc.PrivacyNotice(ctx, r.ProjectID)
+}
+
+func (ctrl *Project) SavePrivacyNoticeDraft(ctx context.Context, r *request.ProjectSavePrivacyNoticeDraft) (interface{}, error) {
+	return ctrl.svc.SavePrivacyNoticeDraft(ctx, r.ProjectID, r.Title, r.Body)
+}
+
+func (ctrl *Project) PublishPrivacyNotice(ctx context.Context, r *request.ProjectPublishPrivacyNotice) (interface{}, error) {
+	return ctrl.svc.PublishPrivacyNotice(ctx, r.ProjectID)
+}
+
+func (ctrl *Project) PrivacyNoticeSelf(ctx context.Context, r *request.ProjectPrivacyNoticeSelf) (interface{}, error) {
+	return ctrl.svc.PrivacyNoticeGate(ctx, r.ProjectID)
+}
+
+func (ctrl *Project) AcceptPrivacyNotice(ctx context.Context, r *request.ProjectAcceptPrivacyNotice) (interface{}, error) {
+	return ctrl.svc.AcceptPrivacyNotice(ctx, r.ProjectID, r.VersionID)
 }
 
 func (ctrl *Project) CreateEndUser(ctx context.Context, r *request.ProjectCreateEndUser) (interface{}, error) {

@@ -108,26 +108,53 @@
         </MultiSelect>
       </FormField>
 
-      <div class="flex items-center gap-3 rounded-lg border border-surface px-3 py-2.5">
-        <div class="flex-1 min-w-0">
-          <label
-            for="eu-privacy"
-            class="block text-xs font-bold tracking-wide uppercase text-muted-color"
-          >
-            {{ $t(`${BASE}.privacy`) }}
-          </label>
-          <div class="text-xs text-muted-color mt-0.5" data-test-id="eu-dialog-privacy-hint">
-            {{ privacyHint }}
-          </div>
+      <div
+        class="flex flex-col gap-3 rounded-lg border border-surface px-3 py-2.5"
+        data-test-id="eu-dialog-privacy-box"
+      >
+        <div class="block text-xs font-bold tracking-wide uppercase text-muted-color">
+          {{ $t(`${BASE}.privacy`) }}
         </div>
-        <span class="text-sm font-semibold" :class="form.privacy ? GREEN : 'text-muted-color'">
-          {{ $t(`${BASE}.${form.privacy ? 'yes' : 'no'}`) }}
-        </span>
-        <ToggleSwitch
-          v-model="form.privacy"
-          input-id="eu-privacy"
-          data-test-id="eu-dialog-privacy"
-        />
+
+        <p v-if="!notice" class="text-sm text-muted-color" data-test-id="eu-dialog-privacy-none">
+          {{ $t(`${BASE}.privacyNoNotice`) }}
+        </p>
+
+        <p
+          v-else-if="acceptedCurrent"
+          class="text-sm flex items-center gap-1.5"
+          :class="GREEN"
+          data-test-id="eu-dialog-privacy-accepted"
+        >
+          <i class="pi pi-check-circle text-xs" />
+          {{ describeAcceptance(user) }}
+        </p>
+
+        <template v-else>
+          <div class="flex items-center gap-3">
+            <div class="flex-1 min-w-0">
+              <label for="eu-privacy" class="block text-sm font-semibold text-color">
+                {{ $t(`${BASE}.recordOnBehalf`) }}
+              </label>
+              <div class="text-xs text-muted-color mt-0.5" data-test-id="eu-dialog-privacy-hint">
+                {{ $t(`${BASE}.recordOnBehalfHint`, { number: notice.number }) }}
+              </div>
+            </div>
+            <ToggleSwitch
+              v-model="form.privacy"
+              input-id="eu-privacy"
+              data-test-id="eu-dialog-privacy"
+            />
+          </div>
+          <FormField v-if="form.privacy" id="eu-privacy-note" :label="$t(`${BASE}.recordNote`)">
+            <InputText
+              id="eu-privacy-note"
+              v-model="form.note"
+              :placeholder="$t(`${BASE}.recordNotePlaceholder`)"
+              data-test-id="eu-dialog-privacy-note"
+            />
+          </FormField>
+        </template>
       </div>
     </div>
 
@@ -155,14 +182,15 @@ import { hue } from '@planetcrust/human-vue'
 import { computed, reactive, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { addFormReady, isEmail, roleChanges } from '../../config/endUsers'
-import { formatDay } from '../../utils/time'
 import ScopeSegment from '../ScopeSegment.vue'
 import HolderPill from '../roles/HolderPill.vue'
 import PeopleSearch from '../roles/PeopleSearch.vue'
 import FormField from '../shared/FormField.vue'
 
 // Adds a person to a version's end-user roles, an existing platform user or
-// a new one, or edits the roles and privacy notice of one who holds some.
+// a new one, or edits the roles of one who holds some. An acceptance of the
+// current privacy notice version given outside the app can be recorded on
+// their behalf, with a note on how it was given.
 const props = defineProps({
   visible: { type: Boolean, default: false },
   // The end-user being edited; none when adding.
@@ -172,6 +200,10 @@ const props = defineProps({
   exclude: { type: Array, default: () => [] },
   canCreateUsers: { type: Boolean, default: false },
   saving: { type: Boolean, default: false },
+  // The current privacy notice version; none while nothing is published.
+  notice: { type: Object, default: null },
+  // How the person's acceptance of the current version reads.
+  describeAcceptance: { type: Function, default: () => '' },
 })
 
 const emit = defineEmits(['update:visible', 'submit'])
@@ -179,7 +211,7 @@ const emit = defineEmits(['update:visible', 'submit'])
 const BASE = 'project.console.endUsers.dialog'
 const GREEN = hue('green').text
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
 
 const editing = computed(() => !!props.user)
 
@@ -190,12 +222,16 @@ const form = reactive({
   email: '',
   roleIDs: [],
   privacy: false,
+  note: '',
 })
 
 const saved = () => ({
   roleIDs: props.user ? props.user.roles.map(r => r.roleID) : [],
-  privacy: !!props.user?.acceptedAt,
+  privacy: false,
+  note: '',
 })
+
+const acceptedCurrent = computed(() => props.user?.privacy?.state === 'accepted')
 
 watch(
   () => props.visible,
@@ -217,13 +253,6 @@ const emailOk = computed(() => isEmail(form.email))
 
 const required = label => `${label} *`
 
-const privacyHint = computed(() => {
-  const at = props.user?.acceptedAt
-  return form.privacy && at
-    ? t(`${BASE}.privacyAcceptedOn`, { date: formatDay(at, locale.value) })
-    : t(`${BASE}.privacyHint`)
-})
-
 const changed = computed(() => {
   const was = saved()
   const { add, remove } = roleChanges(was.roleIDs, form.roleIDs)
@@ -244,7 +273,8 @@ const submit = () => {
     name: form.name.trim(),
     email: form.email.trim(),
     roleIDs: [...form.roleIDs],
-    privacyAccepted: form.privacy,
+    privacyAccepted: !!props.notice && !acceptedCurrent.value && form.privacy,
+    privacyNote: form.privacy ? form.note.trim() : '',
   })
 }
 </script>

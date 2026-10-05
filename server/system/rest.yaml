@@ -5154,25 +5154,67 @@ endpoints:
           path:
             - { type: uint64, name: projectID, required: true, title: Project ID }
             - { type: string, name: role, required: true, title: Project role }
-      # End-users: the people holding the project's end-user roles. Privacy
-      # notice acceptances are recorded on the chain root, one per user.
+      # End-users: the people holding the project's end-user roles. The
+      # privacy notice, its versions and the acceptances of each are on the
+      # chain root.
       - name: listPrivacyNotices
         method: GET
-        title: List the privacy notice acceptances recorded on the project
+        title: List the privacy notice acceptances recorded on the project, every version's
         path: '/{projectID}/privacy-notices'
         parameters:
           path:
             - { type: uint64, name: projectID, required: true, title: Project ID }
       - name: setPrivacyNotice
         method: PUT
-        title: Record that a user accepted the project's privacy notice, or clear the record
+        title: Record on a user's behalf that they accepted the current privacy notice version, or withdraw that record
         path: '/{projectID}/privacy-notices/{userID}'
         parameters:
           path:
             - { type: uint64, name: projectID, required: true, title: Project ID }
             - { type: uint64, name: userID, required: true, title: User ID }
           post:
-            - { type: bool, name: accepted, title: Whether the user has accepted the privacy notice }
+            - { type: bool, name: accepted, title: Whether the user has accepted the current privacy notice version }
+            - { type: string, name: note, title: How the acceptance was given, for example a signed paper copy }
+      - name: privacyNotice
+        method: GET
+        title: Read the project's privacy notice, its current version, its draft and every version
+        path: '/{projectID}/privacy-notice'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+      - name: savePrivacyNoticeDraft
+        method: PUT
+        title: Save the draft of the next privacy notice version, starting one when there is none
+        path: '/{projectID}/privacy-notice/draft'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+          post:
+            - { type: string, name: title, required: true, title: Title of the notice }
+            - { type: string, name: body, title: Text of the notice in Markdown }
+      - name: publishPrivacyNotice
+        method: POST
+        title: Publish the draft privacy notice version, making it the one end-users accept
+        path: '/{projectID}/privacy-notice/publish'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+      - name: privacyNoticeSelf
+        method: GET
+        title: Whether the caller, as an end-user of the project, has to accept the current privacy notice version
+        path: '/{projectID}/privacy-notice/self'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+      - name: acceptPrivacyNotice
+        method: POST
+        title: Accept the current privacy notice version as the caller
+        path: '/{projectID}/privacy-notice/self/accept'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+          post:
+            - { type: uint64, name: versionID, required: true, title: The privacy notice version accepted; must be the current one }
       - name: createEndUser
         method: POST
         title: Create a platform user in the default user group and give them end-user roles of this project version
@@ -5184,7 +5226,7 @@ endpoints:
             - { type: string, name: name, required: true, title: Full name }
             - { type: string, name: email, required: true, title: Email address }
             - { type: '[]string', name: roleIDs, required: true, title: IDs of this version's end-user roles to give the user }
-            - { type: bool, name: privacyNoticeAccepted, title: Record that the user accepted the privacy notice }
+            - { type: bool, name: privacyNoticeAccepted, title: Record on the user's behalf that they accepted the current privacy notice version }
       - name: graph
         method: GET
         title: Get project resource graph

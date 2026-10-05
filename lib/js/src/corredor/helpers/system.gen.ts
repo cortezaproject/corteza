@@ -2185,19 +2185,54 @@ export default class GeneratedSystemHelper {
     return this.SystemAPI.projectResetRole(args, extra)
   }
 
-  // List the privacy notice acceptances recorded on the project
+  // List the privacy notice acceptances recorded on the project, every version's
   async projectListPrivacyNotices(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
     const args = argsOf(a, 'projectID')
     args.projectID = await this.resolveRef('project', args.projectID, args)
     return this.SystemAPI.projectListPrivacyNotices(args, extra)
   }
 
-  // Record that a user accepted the project's privacy notice, or clear the record
+  // Record on a user's behalf that they accepted the current privacy notice version, or withdraw that record
   async projectSetPrivacyNotice(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
     const args = argsOf(a)
     args.projectID = await this.resolveRef('project', args.projectID, args)
     args.userID = await this.resolveRef('user', args.userID, args)
     return this.SystemAPI.projectSetPrivacyNotice(args, extra)
+  }
+
+  // Read the project's privacy notice, its current version, its draft and every version
+  async projectPrivacyNotice(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'projectID')
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    return this.SystemAPI.projectPrivacyNotice(args, extra)
+  }
+
+  // Save the draft of the next privacy notice version, starting one when there is none
+  async projectSavePrivacyNoticeDraft(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'projectID')
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    return this.SystemAPI.projectSavePrivacyNoticeDraft(args, extra)
+  }
+
+  // Publish the draft privacy notice version, making it the one end-users accept
+  async projectPublishPrivacyNotice(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'projectID')
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    return this.SystemAPI.projectPublishPrivacyNotice(args, extra)
+  }
+
+  // Whether the caller, as an end-user of the project, has to accept the current privacy notice version
+  async projectPrivacyNoticeSelf(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'projectID')
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    return this.SystemAPI.projectPrivacyNoticeSelf(args, extra)
+  }
+
+  // Accept the current privacy notice version as the caller
+  async projectAcceptPrivacyNotice(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'projectID')
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    return this.SystemAPI.projectAcceptPrivacyNotice(args, extra)
   }
 
   // Create a platform user in the default user group and give them end-user roles of this project version

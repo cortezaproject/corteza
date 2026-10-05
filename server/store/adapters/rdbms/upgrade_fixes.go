@@ -74,6 +74,7 @@ var (
 		fix_2026_07_21_dropModeOnProjects,
 		fix_2026_10_05_renameFederationNodeSyncModuleColumn,
 		fix_2026_09_30_recreateProjectMembers,
+		fix_2026_10_05_recreateProjectPrivacyNotices,
 	}
 
 	fixesPost = append([]func(context.Context, *Store) error{
@@ -2360,6 +2361,26 @@ func fix_2026_10_01_dropGlobalUniqueHandleOnKnowledgeBases(ctx context.Context, 
 // is the one that holds.
 func fix_2026_10_03_dropUniqueProjectUserOnProjectMembers(ctx context.Context, s *Store) error {
 	return dropIndexes(ctx, s, "project_members", "project_members_uniqueProjectUser")
+}
+
+// fix_2026_10_05_recreateProjectPrivacyNotices drops a project_privacy_notices
+// table with one acceptance per user and no notice version; the upgrade
+// recreates it with one row per user per version accepted.
+func fix_2026_10_05_recreateProjectPrivacyNotices(ctx context.Context, s *Store) error {
+	tbl, err := s.DataDefiner.TableLookup(ctx, "project_privacy_notices")
+	if err != nil {
+		if errors.IsNotFound(err) {
+			return nil
+		}
+		return err
+	}
+
+	if tbl.ColumnByIdent("rel_version") != nil {
+		return nil
+	}
+
+	s.log(ctx).Info("dropping project_privacy_notices table without notice versions")
+	return dropTable(ctx, s, "project_privacy_notices")
 }
 
 // fix_2026_09_30_recreateProjectMembers drops a project_members table that

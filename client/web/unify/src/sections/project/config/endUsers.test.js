@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import {
-  acceptedByUser,
+  acceptancesByUser,
   addFormReady,
   endUsersOf,
   isEmail,
+  needsToAccept,
   newEndUserPayload,
+  noticeChanged,
+  privacyStatus,
   roleChanges,
+  toNotice,
 } from './endUsers'
 
 const roles = [
@@ -21,10 +25,11 @@ const users = {
 
 describe('end-users', () => {
   it('lists each holder once, by name, with the roles they hold and their acceptance', () => {
+    const accepted = { state: 'accepted', current: 1, last: null }
     const got = endUsersOf(
       roles,
       id => users[id],
-      id => (id === '8' ? '2026-10-01T10:00:00Z' : ''),
+      id => (id === '8' ? accepted : null),
     )
     expect(got).toEqual([
       {
@@ -35,14 +40,14 @@ describe('end-users', () => {
           { roleID: '1', name: 'End user' },
           { roleID: '2', name: 'Field agent' },
         ],
-        acceptedAt: '2026-10-01T10:00:00Z',
+        privacy: { state: 'accepted', current: 1, last: null },
       },
       {
         id: '7',
         name: 'zoe',
         email: 'zoe@x.io',
         roles: [{ roleID: '1', name: 'End user' }],
-        acceptedAt: '',
+        privacy: null,
       },
     ])
   })
@@ -94,12 +99,82 @@ describe('end-users', () => {
     })
   })
 
-  it('keys accepted notices by user, leaving cleared ones out', () => {
-    expect(
-      acceptedByUser([
-        { userID: 7, acceptedAt: '2026-10-01T10:00:00Z' },
-        { userID: 8, acceptedAt: null },
-      ]),
-    ).toEqual({ 7: '2026-10-01T10:00:00Z' })
+  describe('privacy notice', () => {
+    const notice = toNotice({
+      current: { projectPrivacyNoticeVersionID: '92', number: 2, title: 'N', body: 'v2' },
+      draft: { projectPrivacyNoticeVersionID: '93', number: 3, title: 'N', body: 'v3' },
+      versions: [
+        { projectPrivacyNoticeVersionID: '93', number: 3 },
+        { projectPrivacyNoticeVersionID: '92', number: 2, publishedAt: '2026-10-02T10:00:00Z' },
+        { projectPrivacyNoticeVersionID: '91', number: 1, publishedAt: '2026-10-01T10:00:00Z' },
+      ],
+    })
+    const accepted = acceptancesByUser([
+      {
+        userID: 7,
+        versionID: '91',
+        acceptedAt: '2026-10-01T11:00:00Z',
+        method: 'self',
+        recordedBy: 7,
+      },
+      {
+        userID: 7,
+        versionID: '92',
+        acceptedAt: '2026-10-02T11:00:00Z',
+        method: 'recorded',
+        recordedBy: 3,
+        note: 'paper',
+      },
+      {
+        userID: 8,
+        versionID: '91',
+        acceptedAt: '2026-10-01T12:00:00Z',
+        method: 'self',
+        recordedBy: 8,
+      },
+      { userID: 9, versionID: '0', acceptedAt: '2026-09-01T12:00:00Z', recordedBy: 3 },
+      { userID: 10, versionID: '92', acceptedAt: null },
+    ])
+
+    it('reads the current version, the draft and the history', () => {
+      expect(notice.current).toMatchObject({ id: '92', number: 2, body: 'v2' })
+      expect(notice.draft).toMatchObject({ id: '93', number: 3 })
+      expect(notice.versions.map(v => v.number)).toEqual([3, 2, 1])
+      expect(toNotice(null)).toEqual({ current: null, draft: null, versions: [] })
+    })
+
+    it('keys acceptances by user, leaving cleared ones out', () => {
+      expect(Object.keys(accepted).sort()).toEqual(['7', '8', '9'])
+      expect(accepted[7]).toHaveLength(2)
+      expect(accepted[9][0]).toMatchObject({ versionID: '', method: 'recorded' })
+    })
+
+    it('says who accepted the current version, how, and who still has to', () => {
+      expect(privacyStatus(accepted[7], notice)).toMatchObject({
+        state: 'accepted',
+        current: 2,
+        last: { number: 2, method: 'recorded', recordedBy: '3', note: 'paper' },
+      })
+      const pending = privacyStatus(accepted[8], notice)
+      expect(pending).toMatchObject({ state: 'pending', current: 2, last: { number: 1 } })
+      expect(needsToAccept({ privacy: pending })).toBe(true)
+      expect(privacyStatus(accepted[9], notice)).toMatchObject({
+        state: 'pending',
+        last: { number: 0 },
+      })
+      expect(privacyStatus(undefined, notice)).toEqual({ state: 'pending', current: 2, last: null })
+    })
+
+    it('asks nobody while no version is published', () => {
+      const none = privacyStatus(accepted[8], toNotice({ draft: notice.draft }))
+      expect(none.state).toBe('none')
+      expect(needsToAccept({ privacy: none })).toBe(false)
+    })
+
+    it('knows when the notice editor has something to save', () => {
+      const from = { title: 'Privacy notice', body: 'text' }
+      expect(noticeChanged({ title: 'Privacy notice ', body: 'text' }, from)).toBe(false)
+      expect(noticeChanged({ title: 'Privacy notice', body: 'text.' }, from)).toBe(true)
+    })
   })
 })

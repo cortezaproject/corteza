@@ -314,6 +314,9 @@ func TestLookupContract(t *testing.T) {
 		// end-user roles, which the store returns whole with no cursor; cut at
 		// 'limit' and reported as truncated, narrowed by 'user'.
 		"system_project_end_user_lookup": true,
+		// One project's privacy notice: a handful of versions, the history
+		// without their text; one version's text is asked for by number.
+		"system_project_end_user_notice_lookup": true,
 		// Computed from RBAC traces of the version's resources, which RBAC
 		// answers from memory with no cursor; cut at 'limit' per role and
 		// reported as truncated, narrowed by 'role' and 'kind'.
@@ -323,12 +326,13 @@ func TestLookupContract(t *testing.T) {
 	// Of those, the ones that cannot meaningfully bound either. discovery_search
 	// still caps result size, so it keeps its `limit`.
 	noLimit := map[string]bool{
-		"automation_event_type_lookup":        true,
-		"automation_taq_construct_lookup":     true,
-		"automation_workflow_function_lookup": true,
-		"system_theme_lookup":                 true,
-		"system_skill_lookup":                 true,
-		"system_project_member_role_lookup":   true,
+		"automation_event_type_lookup":          true,
+		"automation_taq_construct_lookup":       true,
+		"automation_workflow_function_lookup":   true,
+		"system_theme_lookup":                   true,
+		"system_skill_lookup":                   true,
+		"system_project_member_role_lookup":     true,
+		"system_project_end_user_notice_lookup": true,
 	}
 
 	for _, tool := range buildRegistry(t).Tools() {

@@ -290,8 +290,63 @@ type (
 
 		// Accepted POST parameter
 		//
-		// Whether the user has accepted the privacy notice
+		// Whether the user has accepted the current privacy notice version
 		Accepted bool
+
+		// Note POST parameter
+		//
+		// How the acceptance was given
+		Note string
+	}
+
+	ProjectPrivacyNotice struct {
+		// ProjectID PATH parameter
+		//
+		// Project ID
+		ProjectID uint64 `json:",string"`
+	}
+
+	ProjectSavePrivacyNoticeDraft struct {
+		// ProjectID PATH parameter
+		//
+		// Project ID
+		ProjectID uint64 `json:",string"`
+
+		// Title POST parameter
+		//
+		// Title of the notice
+		Title string
+
+		// Body POST parameter
+		//
+		// Text of the notice
+		Body string
+	}
+
+	ProjectPublishPrivacyNotice struct {
+		// ProjectID PATH parameter
+		//
+		// Project ID
+		ProjectID uint64 `json:",string"`
+	}
+
+	ProjectPrivacyNoticeSelf struct {
+		// ProjectID PATH parameter
+		//
+		// Project ID
+		ProjectID uint64 `json:",string"`
+	}
+
+	ProjectAcceptPrivacyNotice struct {
+		// ProjectID PATH parameter
+		//
+		// Project ID
+		ProjectID uint64 `json:",string"`
+
+		// VersionID POST parameter
+		//
+		// The privacy notice version accepted; must be the current one
+		VersionID uint64 `json:",string"`
 	}
 
 	ProjectCreateEndUser struct {
@@ -317,7 +372,7 @@ type (
 
 		// PrivacyNoticeAccepted POST parameter
 		//
-		// Record that the user accepted the privacy notice
+		// Record on the user's behalf that they accepted the current privacy notice version
 		PrivacyNoticeAccepted bool
 	}
 
@@ -1567,6 +1622,7 @@ func (r ProjectSetPrivacyNotice) Auditable() map[string]interface{} {
 		"projectID": r.ProjectID,
 		"userID":    r.UserID,
 		"accepted":  r.Accepted,
+		"note":      r.Note,
 	}
 }
 
@@ -1583,6 +1639,11 @@ func (r ProjectSetPrivacyNotice) GetUserID() uint64 {
 // Auditable returns all auditable/loggable parameters
 func (r ProjectSetPrivacyNotice) GetAccepted() bool {
 	return r.Accepted
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectSetPrivacyNotice) GetNote() string {
+	return r.Note
 }
 
 // Fill processes request and fills internal variables
@@ -1612,6 +1673,13 @@ func (r *ProjectSetPrivacyNotice) Fill(req *http.Request) (err error) {
 					return err
 				}
 			}
+
+			if val, ok := req.MultipartForm.Value["note"]; ok && len(val) > 0 {
+				r.Note, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
 		}
 	}
 
@@ -1624,6 +1692,13 @@ func (r *ProjectSetPrivacyNotice) Fill(req *http.Request) (err error) {
 
 		if val, ok := req.Form["accepted"]; ok && len(val) > 0 {
 			r.Accepted, err = payload.ParseBool(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["note"]; ok && len(val) > 0 {
+			r.Note, err = val[0], nil
 			if err != nil {
 				return err
 			}
@@ -1642,6 +1717,297 @@ func (r *ProjectSetPrivacyNotice) Fill(req *http.Request) (err error) {
 
 		val = chi.URLParam(req, "userID")
 		r.UserID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewProjectPrivacyNotice request
+func NewProjectPrivacyNotice() *ProjectPrivacyNotice {
+	return &ProjectPrivacyNotice{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectPrivacyNotice) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"projectID": r.ProjectID,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectPrivacyNotice) GetProjectID() uint64 {
+	return r.ProjectID
+}
+
+// Fill processes request and fills internal variables
+func (r *ProjectPrivacyNotice) Fill(req *http.Request) (err error) {
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "projectID")
+		r.ProjectID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewProjectSavePrivacyNoticeDraft request
+func NewProjectSavePrivacyNoticeDraft() *ProjectSavePrivacyNoticeDraft {
+	return &ProjectSavePrivacyNoticeDraft{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectSavePrivacyNoticeDraft) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"projectID": r.ProjectID,
+		"title":     r.Title,
+		"body":      r.Body,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectSavePrivacyNoticeDraft) GetProjectID() uint64 {
+	return r.ProjectID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectSavePrivacyNoticeDraft) GetTitle() string {
+	return r.Title
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectSavePrivacyNoticeDraft) GetBody() string {
+	return r.Body
+}
+
+// Fill processes request and fills internal variables
+func (r *ProjectSavePrivacyNoticeDraft) Fill(req *http.Request) (err error) {
+
+	if strings.HasPrefix(strings.ToLower(req.Header.Get("content-type")), "application/json") {
+		err = json.NewDecoder(req.Body).Decode(r)
+
+		switch {
+		case err == io.EOF:
+			err = nil
+		case err != nil:
+			return fmt.Errorf("error parsing http request body: %w", err)
+		}
+	}
+
+	{
+		// Caching 32MB to memory, the rest to disk
+		if err = req.ParseMultipartForm(32 << 20); err != nil && err != http.ErrNotMultipart {
+			return err
+		} else if err == nil {
+			// Multipart params
+
+			if val, ok := req.MultipartForm.Value["title"]; ok && len(val) > 0 {
+				r.Title, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["body"]; ok && len(val) > 0 {
+				r.Body, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+		}
+	}
+
+	{
+		if err = req.ParseForm(); err != nil {
+			return err
+		}
+
+		// POST params
+
+		if val, ok := req.Form["title"]; ok && len(val) > 0 {
+			r.Title, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["body"]; ok && len(val) > 0 {
+			r.Body, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+	}
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "projectID")
+		r.ProjectID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewProjectPublishPrivacyNotice request
+func NewProjectPublishPrivacyNotice() *ProjectPublishPrivacyNotice {
+	return &ProjectPublishPrivacyNotice{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectPublishPrivacyNotice) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"projectID": r.ProjectID,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectPublishPrivacyNotice) GetProjectID() uint64 {
+	return r.ProjectID
+}
+
+// Fill processes request and fills internal variables
+func (r *ProjectPublishPrivacyNotice) Fill(req *http.Request) (err error) {
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "projectID")
+		r.ProjectID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewProjectPrivacyNoticeSelf request
+func NewProjectPrivacyNoticeSelf() *ProjectPrivacyNoticeSelf {
+	return &ProjectPrivacyNoticeSelf{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectPrivacyNoticeSelf) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"projectID": r.ProjectID,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectPrivacyNoticeSelf) GetProjectID() uint64 {
+	return r.ProjectID
+}
+
+// Fill processes request and fills internal variables
+func (r *ProjectPrivacyNoticeSelf) Fill(req *http.Request) (err error) {
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "projectID")
+		r.ProjectID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewProjectAcceptPrivacyNotice request
+func NewProjectAcceptPrivacyNotice() *ProjectAcceptPrivacyNotice {
+	return &ProjectAcceptPrivacyNotice{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectAcceptPrivacyNotice) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"projectID": r.ProjectID,
+		"versionID": r.VersionID,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectAcceptPrivacyNotice) GetProjectID() uint64 {
+	return r.ProjectID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectAcceptPrivacyNotice) GetVersionID() uint64 {
+	return r.VersionID
+}
+
+// Fill processes request and fills internal variables
+func (r *ProjectAcceptPrivacyNotice) Fill(req *http.Request) (err error) {
+
+	if strings.HasPrefix(strings.ToLower(req.Header.Get("content-type")), "application/json") {
+		err = json.NewDecoder(req.Body).Decode(r)
+
+		switch {
+		case err == io.EOF:
+			err = nil
+		case err != nil:
+			return fmt.Errorf("error parsing http request body: %w", err)
+		}
+	}
+
+	{
+		// Caching 32MB to memory, the rest to disk
+		if err = req.ParseMultipartForm(32 << 20); err != nil && err != http.ErrNotMultipart {
+			return err
+		} else if err == nil {
+			// Multipart params
+
+			if val, ok := req.MultipartForm.Value["versionID"]; ok && len(val) > 0 {
+				r.VersionID, err = payload.ParseUint64(val[0]), nil
+				if err != nil {
+					return err
+				}
+			}
+		}
+	}
+
+	{
+		if err = req.ParseForm(); err != nil {
+			return err
+		}
+
+		// POST params
+
+		if val, ok := req.Form["versionID"]; ok && len(val) > 0 {
+			r.VersionID, err = payload.ParseUint64(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+	}
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "projectID")
+		r.ProjectID, err = payload.ParseUint64(val), nil
 		if err != nil {
 			return err
 		}
