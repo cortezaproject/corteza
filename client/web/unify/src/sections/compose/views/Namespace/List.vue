@@ -32,18 +32,12 @@
             />
           </div>
           <div class="flex-1 flex items-center justify-end gap-2">
-            <SelectButton
-              v-model="viewMode"
+            <ScopeSegment
+              :model-value="viewMode"
               :options="viewModeOptions"
-              option-label="label"
-              option-value="value"
-              :allow-empty="false"
-              size="small"
-            >
-              <template #option="{ option }">
-                <i :class="option.icon" v-tooltip.bottom="option.label" />
-              </template>
-            </SelectButton>
+              test-id="namespace-view"
+              @update:model-value="viewMode = $event"
+            />
             <CInputSearch
               v-model="query"
               :placeholder="$t('namespace.searchPlaceholder')"
@@ -164,7 +158,7 @@
         searchPlaceholder: $t('namespace.searchPlaceholder'),
       }"
       clickable
-      class="h-full"
+      class="h-full w-full max-w-7xl mx-auto"
       @sort="handleSort"
       @search="filterList"
       @row-click="handleRowClick"
@@ -172,18 +166,12 @@
       @update:filter="onFilterUpdate"
     >
       <template #filter>
-        <SelectButton
-          v-model="viewMode"
+        <ScopeSegment
+          :model-value="viewMode"
           :options="viewModeOptions"
-          option-label="label"
-          option-value="value"
-          :allow-empty="false"
-          size="small"
-        >
-          <template #option="{ option }">
-            <i :class="option.icon" v-tooltip.bottom="option.label" />
-          </template>
-        </SelectButton>
+          test-id="namespace-view"
+          @update:model-value="viewMode = $event"
+        />
       </template>
 
       <template #header>
@@ -256,6 +244,7 @@ import {
   useRBACStore,
   useResourceList,
 } from '@planetcrust/human-vue'
+import ScopeSegment from '@/sections/project/components/ScopeSegment.vue'
 import { relativeTime } from '@/sections/project/utils/time'
 import { computed, inject, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -288,8 +277,8 @@ const canCreate = computed(() => rbac.can('compose/', 'namespace.create'))
 
 const viewMode = ref('cards')
 const viewModeOptions = computed(() => [
-  { value: 'cards', icon: 'pi pi-th-large', label: t('namespace.view-mode.cards') },
-  { value: 'list', icon: 'pi pi-list', label: t('namespace.view-mode.list') },
+  { key: 'cards', icon: 'pi pi-th-large', label: t('namespace.view-mode.cards') },
+  { key: 'list', icon: 'pi pi-list', label: t('namespace.view-mode.list') },
 ])
 
 // Cards mode
