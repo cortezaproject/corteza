@@ -319,7 +319,7 @@ type (
 
 		// Body POST parameter
 		//
-		// Text of the notice
+		// Text of the notice in Markdown
 		Body string
 	}
 
