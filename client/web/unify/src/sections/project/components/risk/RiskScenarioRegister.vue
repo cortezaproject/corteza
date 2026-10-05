@@ -160,8 +160,13 @@
         </Column>
         <Column :header="$t('project.console.risk.columns.description')">
           <template #body="{ data: s }">
-            <span class="text-sm text-muted-color line-clamp-2">
-              {{ s.description || $t('project.console.risk.noDescription') }}
+            <MarkdownText
+              v-if="s.description"
+              :source="s.description"
+              class="text-sm text-muted-color"
+            />
+            <span v-else class="text-sm text-muted-color">
+              {{ $t('project.console.risk.noDescription') }}
             </span>
           </template>
         </Column>
@@ -188,7 +193,8 @@
             {{ severityLabel(s.kind, s.severity) }}
           </StatusPill>
         </template>
-        {{ s.description || $t('project.console.risk.noDescription') }}
+        <MarkdownText v-if="s.description" :source="s.description" />
+        <template v-else>{{ $t('project.console.risk.noDescription') }}</template>
         <template #chips>
           <StatusPill
             :tone="s.kind === 'benefit' ? 'live' : 'high'"
@@ -261,7 +267,7 @@
           />
         </FormField>
         <FormField id="risk-description" :label="$t('project.console.risk.fields.description')">
-          <Textarea
+          <MarkdownTextarea
             id="risk-description"
             v-model="draft.description"
             rows="3"
@@ -314,7 +320,7 @@
           id="risk-trigger-desc"
           :label="$t(`project.console.risk.fields.triggerDescription.${draft.kind}`)"
         >
-          <Textarea
+          <MarkdownTextarea
             id="risk-trigger-desc"
             v-model="draft.triggerDescription"
             rows="2"
@@ -351,7 +357,7 @@
           />
         </FormField>
         <FormField id="risk-groups-notes" :label="$t('project.console.risk.fields.groupsNotes')">
-          <Textarea
+          <MarkdownTextarea
             id="risk-groups-notes"
             v-model="draft.vulnerableGroupsNotes"
             rows="2"
@@ -403,7 +409,7 @@
           id="risk-vectors-desc"
           :label="$t('project.console.risk.fields.vectorsDescription')"
         >
-          <Textarea
+          <MarkdownTextarea
             id="risk-vectors-desc"
             v-model="draft.harmVectorsDescription"
             rows="2"
@@ -422,6 +428,8 @@
 </template>
 
 <script setup>
+import MarkdownText from '@/components/MarkdownText.vue'
+import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 import { components, hue, useConfirmDelete } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, reactive, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'

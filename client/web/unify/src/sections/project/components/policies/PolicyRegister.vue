@@ -282,7 +282,7 @@
             <p class="text-xs text-muted-color">{{ $t('project.console.policies.pdfNote') }}</p>
           </template>
           <template v-else>
-            <Textarea
+            <MarkdownTextarea
               v-model="draft.body"
               rows="14"
               auto-resize
@@ -371,6 +371,7 @@
 </template>
 
 <script setup>
+import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 import { components, hue, useConfirmDelete } from '@planetcrust/human-vue'
 import { computed, inject, nextTick, onMounted, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'

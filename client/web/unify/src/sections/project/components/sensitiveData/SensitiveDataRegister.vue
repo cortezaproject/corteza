@@ -116,7 +116,8 @@
             {{ label('levels', e.level) }}
           </StatusPill>
         </template>
-        {{ e.description || $t('project.console.sensitiveData.noDescription') }}
+        <MarkdownText v-if="e.description" :source="e.description" />
+        <template v-else>{{ $t('project.console.sensitiveData.noDescription') }}</template>
         <template #chips>
           <CPill variant="outline" icon="pi pi-users">
             {{ e.subject || $t('project.console.sensitiveData.noSubject') }}
@@ -198,7 +199,7 @@
             :label="$t('project.console.sensitiveData.fields.description')"
             class="md:col-span-2 xl:col-span-4"
           >
-            <Textarea
+            <MarkdownTextarea
               id="sdr-description"
               v-model="draft.description"
               rows="2"
@@ -253,7 +254,7 @@
             :label="$t('project.console.sensitiveData.fields.purpose')"
             class="md:col-span-2 xl:col-span-4"
           >
-            <Textarea
+            <MarkdownTextarea
               id="sdr-purpose"
               v-model="draft.purpose"
               rows="2"
@@ -474,6 +475,8 @@
 </template>
 
 <script setup>
+import MarkdownText from '@/components/MarkdownText.vue'
+import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 import { components, hue, useConfirmDelete } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'

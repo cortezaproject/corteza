@@ -67,10 +67,13 @@
                 >
                   {{ r.name }}
                 </div>
-                <div
-                  class="text-xs text-muted-color whitespace-normal break-words"
+                <MarkdownText
+                  v-if="r.description"
+                  :source="r.description"
+                  class="text-xs text-muted-color"
                   data-test-id="eur-row-description"
-                >
+                />
+                <div v-else class="text-xs text-muted-color" data-test-id="eur-row-description">
                   {{ descriptionOf(r) }}
                 </div>
               </div>
@@ -166,7 +169,12 @@
             {{ countOf(r) }}
           </CPill>
         </template>
-        <span data-test-id="eur-card-description">{{ descriptionOf(r) }}</span>
+        <MarkdownText
+          v-if="r.description"
+          :source="r.description"
+          data-test-id="eur-card-description"
+        />
+        <span v-else data-test-id="eur-card-description">{{ descriptionOf(r) }}</span>
         <template v-if="openID === r.roleID" #chips>
           <EndUserRoleHolders
             :role="r"
@@ -241,7 +249,7 @@
           :label="$t(`${BASE}.dialog.description`)"
           :hint="$t(`${BASE}.dialog.descriptionHint`)"
         >
-          <Textarea
+          <MarkdownTextarea
             id="eur-description"
             v-model="dialog.description"
             rows="3"
@@ -271,6 +279,8 @@
 </template>
 
 <script setup>
+import MarkdownText from '@/components/MarkdownText.vue'
+import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 import { components, hue, useConfirmDelete } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
