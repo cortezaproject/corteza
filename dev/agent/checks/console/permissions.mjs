@@ -10,6 +10,13 @@
 // it carries the role's permissions, live at once. A version with no end-user
 // role points to End-user roles.
 //
+// Own records and fields: with Create allowed, two end-users each add a
+// record; View, Edit and Delete set to Own limit each to their own (through
+// the API and, for View, in the browser), and back to All restores the rest.
+// A field hidden from the role is absent from what they read and refused when
+// they write it; shown again it is back. The revision's copy of the role
+// keeps "only their own" on its own owner role.
+//
 // Run: node dev/agent/drive.mjs dev/agent/checks/console/permissions.mjs
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -43,27 +50,27 @@ const setStatus = status =>
     `update projects set status='${status}' where id=${S.projectID}`,
   ])
 
-// A token for the end-user, minted by the server CLI the way token.sh mints
+// A token for an end-user, minted by the server CLI the way token.sh mints
 // the agent's.
-const userToken = () => {
+const userToken = (email = S.email) => {
   const out = execFileSync(
     'bash',
     [
       '-c',
       'source "$0/common.sh" && server_cli auth jwt "$1" --scope profile --scope api 2>&1',
       AGENT,
-      S.email,
+      email,
     ],
     { encoding: 'utf8' },
   )
   return out.match(/ey[\w-]+\.[\w-]+\.[\w-]+/)?.[0] || ''
 }
 
-/** One call as the end-user: the response, or the error message. */
-const asUser = async (method, path, body) => {
+/** One call as the end-user (or the holder of `token`): the response, or the error message. */
+const asUser = async (method, path, body, token = S.token) => {
   const res = await fetch(`${HUMAN_API}${path}`, {
     method,
-    headers: { Authorization: `Bearer ${S.token}`, 'Content-Type': 'application/json' },
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
     body: body ? JSON.stringify(body) : undefined,
   })
   const text = await res.text()
@@ -135,9 +142,13 @@ drive('a draft project with records, a page, an agent, a TAQ and an end-user', a
     name: 'Tickets',
     handle: 'tickets',
     meta: {},
-    fields: [{ name: 'title', kind: 'String', label: 'Title' }],
+    fields: [
+      { name: 'title', kind: 'String', label: 'Title' },
+      { name: 'note', kind: 'String', label: 'Medical note' },
+    ],
   })
   S.moduleID = String(mod.moduleID)
+  S.noteFieldID = String(mod.fields.find(f => f.name === 'note').fieldID)
   for (const title of ['Printer jammed', 'Badge expired']) {
     api('POST', `/compose/namespace/${ns}/module/${S.moduleID}/record/`, {
       values: [{ name: 'title', value: title }],
@@ -243,7 +254,7 @@ drive('the matrix lists the role and every resource, all denied', async page => 
   const legend = await page.raw.$$eval('[data-test-id^="perm-legend-"]', els =>
     els.map(e => e.textContent.trim()),
   )
-  check('legend', legend.join() === 'Allowed,Denied,Partial,Unknown', legend.join())
+  check('legend', legend.join() === 'Allowed,Denied,Partial,Field hidden,Unknown', legend.join())
   for (const [name, row] of Object.entries(ROW)) {
     check(`${name} denied`, (await stateOf(page, row)) === 'deny', await stateOf(page, row))
   }
@@ -322,7 +333,9 @@ drive('the end-user lists the records through the API', async () => {
   check('the page is listed', (pages.response?.set || []).length === 1, JSON.stringify(pages))
 })
 
-drive('the end-user signs in and the namespace page lists the records', async page => {
+// Signs the end-user in to the list page in a context of their own, waits
+// for `text` to show, and hands the page to `fn`.
+const asEndUserOnPage = async (page, text, fn) => {
   const context = await page.raw
     .context()
     .browser()
@@ -338,22 +351,26 @@ drive('the end-user signs in and the namespace page lists the records', async pa
     await p.click('button[type="submit"]')
     await p.waitForURL(u => !u.href.includes('/auth/'), { timeout: 20000 })
     const listed = await p
-      .waitForFunction(() => document.body.innerText.includes('Badge expired'), null, {
-        timeout: 20000,
-      })
+      .waitForFunction(t => document.body.innerText.includes(t), text, { timeout: 20000 })
       .then(
         () => true,
         () => false,
       )
+    await fn(p, listed)
+  } finally {
+    await context.close()
+  }
+}
+
+drive('the end-user signs in and the namespace page lists the records', async page => {
+  await asEndUserOnPage(page, 'Badge expired', async (p, listed) => {
     check(
       'the page lists the records',
       listed && (await p.locator('body').innerText()).includes('Printer jammed'),
     )
     check('the page stays where it was opened', p.url().includes(`/pages/${S.pageID}`), p.url())
     await p.screenshot({ path: `${SHOTS}/03-end-user.png` })
-  } finally {
-    await context.close()
-  }
+  })
 })
 
 drive('revoking Records View refuses the records', async page => {
@@ -430,6 +447,220 @@ drive('Run on the TAQ lets the end-user past read and execute', async page => {
   )
 })
 
+// --- own records and fields ---------------------------------------------------
+
+const scopeBtn = (row, s, roleID = S.roleID) => tid(`perm-scope-${row}-${roleID}-${s}`)
+const scopeIs = (page, row, s) =>
+  holds(page, sel => document.querySelector(sel)?.dataset.active === 'true', [scopeBtn(row, s)])
+const setScope = async (page, row, s) => {
+  await page.raw.locator(scopeBtn(row, s)).click()
+  return (await stateIs(page, row, 'allow')) && scopeIs(page, row, s)
+}
+
+const recordsPath = () => `/compose/namespace/${S.namespaceID}/module/${S.moduleID}/record/`
+const titlesAs = async token => {
+  const out = await asUser('GET', `${recordsPath()}?limit=50`, undefined, token)
+  return (out.response?.set || [])
+    .map(r => r.values.find(v => v.name === 'title')?.value)
+    .sort()
+    .join()
+}
+const ownerRole = () =>
+  api('GET', `/system/roles/?projectID=${S.projectID}`).set.find(r =>
+    String(r.meta?.context?.expr || '').includes(`"${S.roleID}"`),
+  )
+
+drive('two end-users each add a record once Create is allowed', async page => {
+  S.email2 = `perm2-${STAMP}@example.test`
+  S.userID2 = String(
+    api('POST', `/system/projects/${S.projectID}/end-users`, {
+      projectID: S.projectID,
+      name: 'Bea Permission',
+      email: S.email2,
+      roleIDs: [S.roleID],
+      privacyNoticeAccepted: true,
+    }).userID,
+  )
+  madeUsers.push(S.userID2)
+  S.token2 = userToken(S.email2)
+
+  await openMatrix(page)
+  await pickVerb(page, 'create')
+  check('create allowed', await toggle(page, ROW.module, 'allow'))
+  check(
+    'create has no scope control',
+    !(await page.raw.locator(scopeBtn(ROW.module, 'own')).count()),
+  )
+  const mine = await asUser('POST', recordsPath(), {
+    values: [
+      { name: 'title', value: 'Pat own ticket' },
+      { name: 'note', value: 'Pat private' },
+    ],
+  })
+  const theirs = await asUser(
+    'POST',
+    recordsPath(),
+    { values: [{ name: 'title', value: 'Bea own ticket' }] },
+    S.token2,
+  )
+  S.mine = String(mine.response?.recordID || '')
+  S.theirs = String(theirs.response?.recordID || '')
+  check('both saved', !!S.mine && !!S.theirs, JSON.stringify([mine, theirs]))
+  check(
+    'each owns their own',
+    mine.response?.ownedBy === S.userID && theirs.response?.ownedBy === S.userID2,
+  )
+})
+
+drive('View on their own records limits each end-user to theirs', async page => {
+  await openMatrix(page)
+  check('view is on every record', await scopeIs(page, ROW.module, 'all'))
+  check('Pat sees all four', (await titlesAs(S.token)).split(',').length === 4)
+  check('view on their own', await setScope(page, ROW.module, 'own'))
+
+  const owner = ownerRole()
+  check('an owner role was made for the role', !!owner, JSON.stringify(owner))
+  const recordsRes = encodeURIComponent(`corteza::compose:record/${S.namespaceID}/${S.moduleID}/*`)
+  const rules = api('GET', `/compose/permissions/${owner.roleID}/rules?resource=${recordsRes}`)
+  check(
+    'it holds read on the records',
+    rules.length === 1 && rules[0].operation === 'read' && rules[0].access === 'allow',
+    JSON.stringify(rules),
+  )
+  check(
+    'the owner role is not an end-user role column',
+    !(await page.raw.locator(tid(`perm-role-${owner.roleID}`)).count()),
+  )
+
+  check('Pat sees only Pat’s', (await titlesAs(S.token)) === 'Pat own ticket')
+  check('Bea sees only Bea’s', (await titlesAs(S.token2)) === 'Bea own ticket')
+  const read = await asUser('GET', `${recordsPath()}${S.theirs}`)
+  check(
+    'Bea’s record by ID refused to Pat',
+    /not allowed/.test(read.error || ''),
+    JSON.stringify(read),
+  )
+
+  await openMatrix(page)
+  check('still own after a reload', await scopeIs(page, ROW.module, 'own'))
+  await shot(page, '07-own')
+
+  await asEndUserOnPage(page, 'Pat own ticket', async (p, listed) => {
+    const body = await p.locator('body').innerText()
+    check(
+      'the page lists only Pat’s record',
+      listed && !body.includes('Bea own ticket') && !body.includes('Printer jammed'),
+    )
+    await p.screenshot({ path: `${SHOTS}/08-own-end-user.png` })
+  })
+})
+
+drive('Edit and Delete on their own records', async page => {
+  await openMatrix(page)
+  await pickVerb(page, 'edit')
+  check('edit on their own', await setScope(page, ROW.module, 'own'))
+  const own = api('GET', `${recordsPath()}${S.mine}`)
+  const ok = await asUser('POST', `${recordsPath()}${S.mine}`, {
+    values: [
+      { name: 'title', value: 'Pat own ticket' },
+      { name: 'note', value: 'Pat private, edited' },
+    ],
+    updatedAt: own.updatedAt || undefined,
+  })
+  check('Pat changes Pat’s', !ok.error, JSON.stringify(ok))
+  const theirs = api('GET', `${recordsPath()}${S.theirs}`)
+  const no = await asUser('POST', `${recordsPath()}${S.theirs}`, {
+    values: [{ name: 'title', value: 'Taken over' }],
+    updatedAt: theirs.updatedAt || undefined,
+  })
+  check('Pat cannot change Bea’s', /not allowed/.test(no.error || ''), JSON.stringify(no))
+
+  await pickVerb(page, 'delete')
+  check('delete starts denied', (await stateOf(page, ROW.module)) === 'deny')
+  check('Own on a denied cell allows it on their own', await setScope(page, ROW.module, 'own'))
+  const del = await asUser('DELETE', `${recordsPath()}${S.theirs}`)
+  check('Pat cannot delete Bea’s', /not allowed/.test(del.error || ''), JSON.stringify(del))
+  check('Bea’s record is still there', !api('GET', `${recordsPath()}${S.theirs}`).deletedAt)
+  check('delete denied again', await toggle(page, ROW.module, 'deny'))
+  const recordsRes = encodeURIComponent(`corteza::compose:record/${S.namespaceID}/${S.moduleID}/*`)
+  const left = api('GET', `/compose/permissions/${ownerRole().roleID}/rules?resource=${recordsRes}`)
+    .map(r => r.operation)
+    .sort()
+    .join()
+  check('the owner role keeps read and update only', left === 'read,update', left)
+})
+
+drive('back to All restores every record', async page => {
+  await openMatrix(page)
+  check('view on every record', await setScope(page, ROW.module, 'all'))
+  check('Pat sees all four again', (await titlesAs(S.token)).split(',').length === 4)
+  check('view on their own again', await setScope(page, ROW.module, 'own'))
+})
+
+const fieldRow = () => `field:${S.moduleID}:${S.noteFieldID}`
+
+drive('a hidden field is gone from what the end-user reads, and refused on write', async page => {
+  await openMatrix(page)
+  await page.click(`${tid(`perm-row-${ROW.module}`)} ${tid('perm-row-fields-toggle')}`, {
+    until: tid(`perm-row-${fieldRow()}`),
+  })
+  check('the field follows the module', await stateIs(page, fieldRow(), 'allow'))
+  check(
+    'its tooltip says a click hides it',
+    (await tooltipOf(page, cell(fieldRow()))).startsWith('Shown, as the module allows'),
+  )
+  check('view hidden', await toggle(page, fieldRow(), 'hidden'))
+  const rule = roleRules(
+    'compose',
+    `corteza::compose:module-field/${S.namespaceID}/${S.moduleID}/${S.noteFieldID}`,
+  )
+  check(
+    'one deny on that field',
+    rule.length === 1 && rule[0].operation === 'record.value.read' && rule[0].access === 'deny',
+    JSON.stringify(rule),
+  )
+  const got = await asUser('GET', `${recordsPath()}${S.mine}`)
+  const names = (got.response?.values || []).map(v => v.name).join()
+  check('Pat reads the title but not the note', names === 'title', JSON.stringify(got))
+  await shot(page, '09-field-hidden')
+
+  await pickVerb(page, 'edit')
+  check('the field row shows Edit', await stateIs(page, fieldRow(), 'allow'))
+  check('edit hidden', await toggle(page, fieldRow(), 'hidden'))
+  const own = api('GET', `${recordsPath()}${S.mine}`)
+  const write = await asUser('POST', `${recordsPath()}${S.mine}`, {
+    values: [
+      { name: 'title', value: 'Pat own ticket' },
+      { name: 'note', value: 'Overwritten' },
+    ],
+    updatedAt: own.updatedAt || undefined,
+  })
+  const after = api('GET', `${recordsPath()}${S.mine}`).values.find(v => v.name === 'note')?.value
+  check(
+    'writing the note is refused or dropped',
+    !!write.error || after === 'Pat private, edited',
+    JSON.stringify({ write, after }),
+  )
+  check('the note is unchanged', after === 'Pat private, edited', after)
+
+  check('edit shown again', await toggle(page, fieldRow(), 'allow'))
+  await pickVerb(page, 'view')
+  check('view shown again', await toggle(page, fieldRow(), 'allow'))
+  const back = await asUser('GET', `${recordsPath()}${S.mine}`)
+  check(
+    'Pat reads the note again',
+    (back.response?.values || []).some(v => v.name === 'note'),
+    JSON.stringify(back),
+  )
+  check(
+    'no rule left on the field',
+    roleRules(
+      'compose',
+      `corteza::compose:module-field/${S.namespaceID}/${S.moduleID}/${S.noteFieldID}`,
+    ).length === 0,
+  )
+})
+
 drive('the server refuses a rule outside the project', async () => {
   const other = throwawayProject(`Permissions other ${STAMP}`)
   const outside = refusal('PATCH', `/compose/permissions/${S.roleID}/rules`, {
@@ -483,7 +714,14 @@ drive('a published version shows the matrix read only and refuses rule writes', 
     const rev = api('POST', `/system/projects/${S.projectID}/revision`)
     S.revisionID = String(rev.projectID)
     deleteAfter(S.revisionID)
-    const copy = api('GET', `/system/roles/?projectID=${S.revisionID}`).set[0]
+    const copied = api('GET', `/system/roles/?projectID=${S.revisionID}`).set
+    const copy = copied.find(r => !r.meta?.context?.expr)
+    const copyOwner = copied.find(r => r.meta?.context?.expr)
+    check(
+      'the owner role is copied for the copied role',
+      !!copyOwner && copyOwner.meta.context.expr.includes(`"${copy.roleID}"`),
+      JSON.stringify(copyOwner?.meta),
+    )
     const revMod = api('GET', `/compose/namespace/${rev.config.namespaceID}/module/?limit=10`)
       .set[0]
     const revPage = api('GET', `/compose/namespace/${rev.config.namespaceID}/page/?limit=10`).set[0]
@@ -498,6 +736,12 @@ drive('a published version shows the matrix read only and refuses rule writes', 
       'the draft revision’s copied role holds App access, Records View and Page View at once',
       states.join() === 'allow,allow,allow',
       states.join(),
+    )
+    check(
+      'Records View is still on their own records',
+      (await page.raw
+        .locator(scopeBtn(`module:${revMod.moduleID}`, 'own', copy.roleID))
+        .getAttribute('data-active')) === 'true',
     )
     await shot(page, '06-revision')
   } finally {

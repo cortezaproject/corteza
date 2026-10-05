@@ -31,7 +31,7 @@ var projectEndUsers = struct {
 }{
 	roles: func(ctx context.Context, projectID uint64) (sysTypes.RoleSet, error) {
 		set, _, err := sysService.DefaultRole.Find(ctx, sysTypes.RoleFilter{ProjectID: projectID, Paging: filter.Paging{Limit: 200}})
-		return set, err
+		return sysService.WithoutOwnerRoles(set), err
 	},
 	members: func(ctx context.Context, roleID uint64) (sysTypes.RoleMemberSet, error) {
 		return sysService.DefaultRole.MemberList(ctx, roleID)

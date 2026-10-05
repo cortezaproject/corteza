@@ -1,6 +1,8 @@
 package rbac
 
 import (
+	"strconv"
+
 	"github.com/crusttech/human/server/pkg/logger"
 	"github.com/crusttech/human/server/pkg/slice"
 	"go.uber.org/zap"
@@ -158,6 +160,13 @@ func getSessionRoles(s Session, res Resource, preloadedRoles []*Role) (out partR
 
 	scope["userID"] = s.Identity()
 	scope["agentID"] = s.AgentID()
+
+	// The IDs of the roles the user holds, as strings: has(memberOf, "<roleID>")
+	memberOf := make([]string, 0, len(s.Roles()))
+	for _, id := range s.Roles() {
+		memberOf = append(memberOf, strconv.FormatUint(id, 10))
+	}
+	scope["memberOf"] = memberOf
 
 	for _, r := range preloadedRoles {
 		if r.kind == ContextRole {

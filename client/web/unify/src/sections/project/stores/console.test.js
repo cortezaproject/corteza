@@ -1,5 +1,6 @@
 import { createMockSystemAPI, createTestPinia } from '@planetcrust/human-test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { ownerRoleExpr } from '../config/permissions'
 import {
   landingFor,
   liveVersion,
@@ -303,6 +304,34 @@ describe('useConsoleStore', () => {
       api.projectSetPrivacyNotice = vi.fn().mockResolvedValue({})
       api.userList = vi.fn().mockResolvedValue({ set: [] })
       api.userRead = vi.fn().mockResolvedValue(null)
+    })
+
+    it("keeps owner roles out of the end-user roles and finds or makes a role's one", async () => {
+      const owner = {
+        roleID: '9',
+        name: 'Role 1 (own records)',
+        meta: { context: { expr: ownerRoleExpr('1') } },
+      }
+      api.roleList = vi.fn().mockResolvedValue({ set: [role('1'), owner, role('2')] })
+      api.roleMemberList = vi.fn().mockResolvedValue([])
+      api.roleCreate = vi.fn().mockResolvedValue({ roleID: '12' })
+      const store = useConsoleStore()
+      await store.loadEndUserRoles(project)
+
+      expect(store.endUserRolesFor(project).map(r => r.roleID)).toEqual(['1', '2'])
+      expect(store.ownerRolesFor(project)).toEqual({ 1: '9' })
+      expect(await store.ownerRoleOf(project, { roleID: '1' }, true)).toBe('9')
+
+      const two = store.endUserRolesFor(project)[1]
+      expect(await store.ownerRoleOf(project, two)).toBe('')
+      expect(api.roleCreate).not.toHaveBeenCalled()
+      expect(await store.ownerRoleOf(project, two, true)).toBe('12')
+      expect(api.roleCreate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          projectID: '11',
+          meta: { context: expect.objectContaining({ expr: ownerRoleExpr('2') }) },
+        }),
+      )
     })
 
     it('reads privacy notices from the chain root', async () => {

@@ -468,8 +468,8 @@ var statusCounts = struct {
 		return total(len(set), f.Total), err
 	},
 	endUserRoles: func(ctx context.Context, id uint64) (uint, error) {
-		set, f, err := sysService.DefaultRole.Find(ctx, sysTypes.RoleFilter{ProjectID: id, Paging: countPaging()})
-		return total(len(set), f.Total), err
+		set, _, err := sysService.DefaultRole.Find(ctx, sysTypes.RoleFilter{ProjectID: id, Paging: filter.Paging{Limit: 1000}})
+		return uint(len(sysService.WithoutOwnerRoles(set))), err
 	},
 	endUsers: func(ctx context.Context, id uint64) (uint, error) {
 		st, err := loadEndUsers(ctx, id)

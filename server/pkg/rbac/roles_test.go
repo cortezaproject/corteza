@@ -101,3 +101,19 @@ func Test_getContextRoles(t *testing.T) {
 		})
 	}
 }
+
+// A context role's check sees the IDs of the roles the user holds as strings.
+func Test_getSessionRolesMemberOf(t *testing.T) {
+	var (
+		req  = require.New(t)
+		tres = NewResource("testResource")
+		seen interface{}
+		role = &Role{id: 9, kind: ContextRole, crtypes: map[string]bool{tres.RbacResource(): true}, check: func(scope map[string]interface{}) bool {
+			seen = scope["memberOf"]
+			return true
+		}}
+	)
+
+	getSessionRoles(&session{rr: []uint64{3, 12}}, tres, []*Role{role})
+	req.Equal([]string{"3", "12"}, seen)
+}

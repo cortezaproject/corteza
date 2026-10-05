@@ -26,6 +26,7 @@ type (
 	permRow struct {
 		Kind       string
 		ID         string
+		Module     string
 		Name       string
 		RecordPage bool
 		verbs      permVerbs
@@ -40,9 +41,11 @@ type (
 	permRowItem struct {
 		Kind       string            `json:"kind"`
 		ID         string            `json:"id,omitempty"`
+		Module     string            `json:"module,omitempty"`
 		Name       string            `json:"name,omitempty"`
 		RecordPage bool              `json:"recordPage,omitempty"`
 		Verbs      map[string]string `json:"verbs"`
+		Scopes     map[string]string `json:"scopes,omitempty"`
 	}
 
 	// permissionTracer is the part of a component's access controller that
@@ -52,8 +55,9 @@ type (
 	}
 
 	permResourceArg struct {
-		Kind string `json:"kind"`
-		Ref  string `json:"ref"`
+		Kind   string `json:"kind"`
+		Ref    string `json:"ref"`
+		Module string `json:"module"`
 	}
 )
 
@@ -61,16 +65,48 @@ type (
 // tests can stand in for the services and RBAC.
 var projectPermissions = struct {
 	rows  func(ctx context.Context, p *sysTypes.Project, kind string) ([]*permRow, error)
-	row   func(ctx context.Context, p *sysTypes.Project, kind, ref string) (*permRow, error)
+	row   func(ctx context.Context, p *sysTypes.Project, arg permResourceArg) (*permRow, error)
 	trace func(ctx context.Context, roleID uint64, resources []string) (map[permOp]string, []string)
+	owner func(ctx context.Context, roleID uint64, ensure bool) (uint64, error)
+	rules func(roleID uint64) map[permOp]string
 	holds func(ctx context.Context, resource, op string) bool
 	write func(ctx context.Context, roleID uint64, rules []permRule) error
 }{
 	rows:  versionPermRows,
 	row:   versionPermRow,
 	trace: traceRole,
+	owner: ownerRole,
+	rules: roleRules,
 	holds: callerHolds,
 	write: writeRoleRules,
+}
+
+// roleAccess is the role's access to the resources, and its owner role's to
+// the scoped ops: from the owner role's own rules, since a context role
+// cannot be traced on a wildcard resource.
+func roleAccess(ctx context.Context, roleID uint64, resources []string) (map[permOp]string, []string) {
+	access, failed := projectPermissions.trace(ctx, roleID, resources)
+
+	ownerID, err := projectPermissions.owner(ctx, roleID, false)
+	if err != nil {
+		return access, append(failed, "owner role: "+err.Error())
+	}
+
+	var rules map[permOp]string
+	if ownerID != 0 {
+		rules = projectPermissions.rules(ownerID)
+	}
+	for _, res := range resources {
+		for _, op := range []string{"read", "update", "delete"} {
+			o := permOp{Resource: res, Op: op}
+			if s, ok := rules[o]; ok {
+				access[ownOp(o)] = s
+			} else {
+				access[ownOp(o)] = permInherit
+			}
+		}
+	}
+	return access, failed
 }
 
 func (h *projectHandler) permissionLookup(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
@@ -120,9 +156,7 @@ func (h *projectHandler) permissionLookup(ctx context.Context, req mcp.CallToolR
 
 	var resources []string
 	for _, r := range rows {
-		for _, o := range r.verbs.all() {
-			resources = append(resources, o.Resource)
-		}
+		resources = append(resources, opResources(r.verbs.all())...)
 	}
 
 	type roleItem struct {
@@ -134,7 +168,7 @@ func (h *projectHandler) permissionLookup(ctx context.Context, req mcp.CallToolR
 
 	out := make([]roleItem, 0, len(roles))
 	for _, role := range roles {
-		access, failed := projectPermissions.trace(ctx, role.ID, resources)
+		access, failed := roleAccess(ctx, role.ID, resources)
 		item := roleItem{RoleID: idStr(role.ID), Name: role.Name, Resources: make([]permRowItem, 0, len(rows)), Unreadable: failed}
 		for _, r := range rows {
 			item.Resources = append(item.Resources, r.item(lookupAccess(access)))
@@ -193,24 +227,37 @@ func (h *projectHandler) permissionChange(ctx context.Context, req mcp.CallToolR
 	if !present || strings.TrimSpace(target.Kind) == "" {
 		return nil, toolkit.Requiredf(`resource is required: {"kind":"module","ref":"<ID or handle>"}`)
 	}
+	target.Kind, target.Ref, target.Module = strings.TrimSpace(target.Kind), strings.TrimSpace(target.Ref), strings.TrimSpace(target.Module)
 
-	row, err := projectPermissions.row(ctx, p, strings.TrimSpace(target.Kind), strings.TrimSpace(target.Ref))
+	row, err := projectPermissions.row(ctx, p, target)
 	if err != nil {
 		return nil, err
 	}
 
 	verb := strings.TrimSpace(toolkit.Str(args, "verb"))
-	if _, ok := row.verbs.verbs[verb]; !ok {
+	v, ok := row.verbs.verbs[verb]
+	if !ok {
 		return nil, fmt.Errorf("a %s offers %s, not %q", row.Kind, strings.Join(row.verbs.order, ", "), verb)
 	}
 
+	scope := strings.TrimSpace(toolkit.Str(args, "scope"))
+	switch {
+	case scope == "" || scope == scopeAll:
+	case scope != scopeOwn:
+		return nil, fmt.Errorf("scope must be all or own, not %q", scope)
+	case !allow:
+		return nil, fmt.Errorf("scope is for system_project_permission_allow: a revoke takes the capability away in both scopes")
+	case v.Scoped == nil:
+		return nil, fmt.Errorf("scope own is only for a module's view, edit and delete, not %s on a %s", verb, row.Kind)
+	}
+
 	resources := opResources(row.verbs.all())
-	access, failed := projectPermissions.trace(ctx, role.ID, resources)
+	access, failed := roleAccess(ctx, role.ID, resources)
 	if !allow && len(failed) > 0 {
 		return nil, fmt.Errorf("cannot read what role %q holds on %s, so a revoke cannot tell which shared operations to keep; nothing was changed", role.Name, strings.Join(failed, ", "))
 	}
 
-	plan := togglePlan(row.verbs, verb, allow, lookupAccess(access))
+	plan := togglePlan(row.verbs, verb, allow, lookupAccess(access), scope)
 	if err = planInVersion(plan, p.Config.NamespaceID, row); err != nil {
 		return nil, err
 	}
@@ -223,17 +270,21 @@ func (h *projectHandler) permissionChange(ctx context.Context, req mcp.CallToolR
 		}
 	}
 
-	if err = projectPermissions.write(ctx, role.ID, plan); err != nil {
+	if err = writePlan(ctx, role.ID, plan); err != nil {
 		return nil, toolkit.Errf("permission change", err)
 	}
 
-	after, _ := projectPermissions.trace(ctx, role.ID, resources)
+	after, _ := roleAccess(ctx, role.ID, resources)
+	note := "people already signed in get the change when they sign in again"
+	if row.Kind == "field" {
+		note = "a field follows its module's view and edit; hiding it is a deny on that field, which wins over any other role the person holds. " + note
+	}
 	return toolkit.JSONResultWith(map[string]any{
 		"projectID": idStr(p.ID),
 		"roleID":    idStr(role.ID),
 		"role":      role.Name,
 		"resource":  row.item(lookupAccess(after)),
-		"note":      "people already signed in get the change when they sign in again",
+		"note":      note,
 	}, map[string]string{"url": projectSectionURL(p.ID, "build", "permissions")})
 }
 
@@ -267,9 +318,16 @@ var namespacedPermTypes = map[string]bool{
 }
 
 func (r *permRow) item(access accessOf) permRowItem {
-	it := permRowItem{Kind: r.Kind, ID: r.ID, Name: r.Name, RecordPage: r.RecordPage, Verbs: map[string]string{}}
+	it := permRowItem{Kind: r.Kind, ID: r.ID, Module: r.Module, Name: r.Name, RecordPage: r.RecordPage, Verbs: map[string]string{}}
 	for _, k := range r.verbs.order {
-		it.Verbs[k] = verbState(r.verbs.verbs[k], access)
+		v := r.verbs.verbs[k]
+		it.Verbs[k] = verbState(v, access)
+		if v.Scoped != nil && it.Verbs[k] != permDeny && it.Verbs[k] != permUnknown {
+			if it.Scopes == nil {
+				it.Scopes = map[string]string{}
+			}
+			it.Scopes[k] = verbScope(v, access)
+		}
 	}
 	return it
 }
@@ -343,20 +401,85 @@ func traceRole(ctx context.Context, roleID uint64, resources []string) (map[perm
 	return access, failed
 }
 
+// ownerRole is the owner role of a role, created when ensure is set and it
+// has none; 0 when it has none.
+func ownerRole(ctx context.Context, roleID uint64, ensure bool) (uint64, error) {
+	var (
+		r   *sysTypes.Role
+		err error
+	)
+	if ensure {
+		r, err = sysService.DefaultRole.EnsureOwnerRole(ctx, roleID)
+	} else {
+		r, err = sysService.DefaultRole.OwnerRoleOf(ctx, roleID)
+	}
+	if err != nil || r == nil {
+		return 0, err
+	}
+	return r.ID, nil
+}
+
+// roleRules are a role's rules as written, by resource and operation.
+func roleRules(roleID uint64) map[permOp]string {
+	out := map[permOp]string{}
+	for _, r := range rbac.Global().FindRulesByRoleID(roleID) {
+		out[permOp{Resource: r.Resource, Op: r.Operation}] = r.Access.String()
+	}
+	return out
+}
+
+// writePlan writes a toggle plan: the own rules to the role's owner role,
+// made when one of them allows, the rest to the role.
+func writePlan(ctx context.Context, roleID uint64, plan []permRule) error {
+	var (
+		base, own []permRule
+		ensure    bool
+	)
+	for _, r := range plan {
+		if r.Own {
+			own = append(own, r)
+			ensure = ensure || r.Access == permAllow
+		} else {
+			base = append(base, r)
+		}
+	}
+
+	if len(own) > 0 {
+		ownerID, err := projectPermissions.owner(ctx, roleID, ensure)
+		if err != nil {
+			return err
+		}
+		if ownerID != 0 {
+			if err = projectPermissions.write(ctx, ownerID, own); err != nil {
+				return err
+			}
+		}
+	}
+
+	if len(base) == 0 {
+		return nil
+	}
+	return projectPermissions.write(ctx, roleID, base)
+}
+
 // writeRoleRules writes the role's rules through the component owning each.
 func writeRoleRules(ctx context.Context, roleID uint64, rules []permRule) error {
 	byComponent := map[string][]*rbac.Rule{}
 	acs := map[string]permissionAccessControl{}
 	for _, r := range rules {
+		target := roleID
 		c, ok := componentFor(r.Resource)
 		if !ok {
 			return fmt.Errorf("no component owns %s", r.Resource)
 		}
 		access := rbac.Inherit
-		if r.Access == permAllow {
+		switch r.Access {
+		case permAllow:
 			access = rbac.Allow
+		case permDeny:
+			access = rbac.Deny
 		}
-		byComponent[c.name] = append(byComponent[c.name], &rbac.Rule{RoleID: roleID, Resource: r.Resource, Operation: r.Operation, Access: access})
+		byComponent[c.name] = append(byComponent[c.name], &rbac.Rule{RoleID: target, Resource: r.Resource, Operation: r.Operation, Access: access})
 		acs[c.name] = c.ac
 	}
 	for name, rr := range byComponent {
@@ -394,6 +517,19 @@ func versionPermRows(ctx context.Context, p *sysTypes.Project, kind string) ([]*
 		}
 		for _, m := range set {
 			out = append(out, &permRow{Kind: "module", ID: idStr(m.ID), Name: firstOf(m.Name, m.Handle), verbs: recordVerbs(nsStr, idStr(m.ID))})
+		}
+	}
+
+	// Field rows only when asked for: one per field of every module.
+	if kind == "field" && ns != 0 {
+		set, _, err := cmpService.DefaultModule.Find(ctx, cmpTypes.ModuleFilter{NamespaceID: ns, Paging: all})
+		if err != nil {
+			return nil, toolkit.Errf("module list", err)
+		}
+		for _, m := range set {
+			for _, f := range m.Fields {
+				out = append(out, fieldRow(nsStr, m, f))
+			}
 		}
 	}
 
@@ -465,14 +601,18 @@ func versionPermRows(ctx context.Context, p *sysTypes.Project, kind string) ([]*
 }
 
 // versionPermRow resolves one resource of the version.
-func versionPermRow(ctx context.Context, p *sysTypes.Project, kind, ref string) (*permRow, error) {
-	ns := p.Config.NamespaceID
-	nsStr := idStr(ns)
+func versionPermRow(ctx context.Context, p *sysTypes.Project, arg permResourceArg) (*permRow, error) {
+	var (
+		ns    = p.Config.NamespaceID
+		nsStr = idStr(ns)
+		kind  = arg.Kind
+		ref   = arg.Ref
+	)
 
 	if kind != "app" && ref == "" {
 		return nil, toolkit.Requiredf("resource.ref is required for a %s: its ID as a string or its handle", kind)
 	}
-	if ns == 0 && (kind == "app" || kind == "module" || kind == "page") {
+	if ns == 0 && (kind == "app" || kind == "module" || kind == "field" || kind == "page") {
 		return nil, fmt.Errorf("project %s has no namespace", projectName(p))
 	}
 
@@ -489,6 +629,24 @@ func versionPermRow(ctx context.Context, p *sysTypes.Project, kind, ref string) 
 			return nil, fmt.Errorf("module %q is not in project %s's namespace", ref, projectName(p))
 		}
 		return &permRow{Kind: "module", ID: idStr(m.ID), Name: firstOf(m.Name, m.Handle), verbs: recordVerbs(nsStr, idStr(m.ID))}, nil
+
+	case "field":
+		if arg.Module == "" {
+			return nil, toolkit.Requiredf(`resource.module is required for a field: {"kind":"field","module":"<module ID or handle>","ref":"<field name or ID>"}`)
+		}
+		m, err := cmpService.DefaultModule.FindByAny(ctx, ns, arg.Module)
+		if err != nil {
+			return nil, fmt.Errorf("no module %q in project %s's namespace; system_project_module_lookup lists them: %w", arg.Module, projectName(p), err)
+		}
+		if m.NamespaceID != ns {
+			return nil, fmt.Errorf("module %q is not in project %s's namespace", arg.Module, projectName(p))
+		}
+		for _, f := range m.Fields {
+			if f.Name == ref || idStr(f.ID) == ref {
+				return fieldRow(nsStr, m, f), nil
+			}
+		}
+		return nil, fmt.Errorf("module %q has no field %q", firstOf(m.Name, m.Handle), ref)
 
 	case "page":
 		var (
@@ -587,6 +745,13 @@ var entryApplicationID = func(ctx context.Context) (string, error) {
 		}
 	}
 	return "", nil
+}
+
+func fieldRow(ns string, m *cmpTypes.Module, f *cmpTypes.ModuleField) *permRow {
+	return &permRow{
+		Kind: "field", ID: idStr(f.ID), Module: idStr(m.ID), Name: firstOf(f.Label, f.Name),
+		verbs: fieldVerbs(ns, idStr(m.ID), idStr(f.ID)),
+	}
 }
 
 func pageRow(ns string, pg *cmpTypes.Page) *permRow {

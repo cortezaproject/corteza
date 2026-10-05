@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import {
   accessIn,
+  absorbOwnerRules,
   absorbTraces,
   agentVerbs,
   appVerbs,
@@ -11,13 +12,21 @@ import {
   chatbotVerbs,
   componentOf,
   customAppVerbs,
+  fieldVerbFor,
+  fieldVerbs,
+  ownerRoleBase,
+  ownerRoleExpr,
+  ownerResources,
+  ownerRolePayload,
   pageVerbs,
+  readOwnerRules,
   recordVerbs,
   rowVerb,
   taqVerbs,
   togglePlan,
   tracePermissions,
   traceResources,
+  verbScope,
   verbState,
   workflowVerbs,
   writePermissions,
@@ -29,7 +38,14 @@ const groups = () =>
   buildPermissionGroups({
     namespaceID: NS,
     applicationID: '7',
-    modules: [{ moduleID: '20', name: 'Tickets', createdAt: '2026-01-01' }],
+    modules: [
+      {
+        moduleID: '20',
+        name: 'Tickets',
+        createdAt: '2026-01-01',
+        fields: [{ fieldID: '21', name: 'medical_note', label: 'Medical note' }],
+      },
+    ],
     pages: [
       { pageID: '30', title: 'Tickets', weight: 1 },
       { pageID: '31', title: 'Ticket', selfID: '30', moduleID: '20', weight: 1 },
@@ -218,7 +234,8 @@ describe('cell state', () => {
 describe('toggling', () => {
   const row = rowOf('module:20')
   const VALUES = 'corteza::compose:module-field/10/20/* record.value.update'
-  const rules = list => list.map(r => `${r.resource} ${r.operation} ${r.access}`)
+  const rules = list =>
+    list.map(r => `${r.own ? 'own ' : ''}${r.resource} ${r.operation} ${r.access}`)
   const accessOf = map => o => map[`${o.resource} ${o.op}`] || 'inherit'
 
   it('allowing writes the operations and their needs as allow', () => {
@@ -234,6 +251,28 @@ describe('toggling', () => {
       'corteza::compose:module/10/20 records.search inherit',
       'corteza::compose:record/10/20/* read inherit',
       'corteza::compose:module-field/10/20/* record.value.read inherit',
+      'own corteza::compose:record/10/20/* read inherit',
+    ])
+  })
+
+  it('allowing in a scope moves the scoped op and clears the other scope', () => {
+    expect(rules(togglePlan(row, 'delete', true, accessOf({}), 'own'))).toEqual([
+      'own corteza::compose:record/10/20/* delete allow',
+      'corteza::compose:record/10/20/* delete inherit',
+    ])
+    expect(rules(togglePlan(row, 'delete', true, accessOf({})))).toEqual([
+      'corteza::compose:record/10/20/* delete allow',
+      'own corteza::compose:record/10/20/* delete inherit',
+    ])
+  })
+
+  it('hiding a field denies it; showing it removes the deny', () => {
+    const field = rowOf('module:20').fields[0]
+    expect(rules(togglePlan(field, 'view', false, accessOf({})))).toEqual([
+      'corteza::compose:module-field/10/20/21 record.value.read deny',
+    ])
+    expect(rules(togglePlan(field, 'edit', true, accessOf({})))).toEqual([
+      'corteza::compose:module-field/10/20/21 record.value.update inherit',
     ])
   })
 
@@ -347,6 +386,7 @@ describe('the server mirror', () => {
     app: appVerbs('1', '9'),
     appWithoutEntry: appVerbs('1', ''),
     module: recordVerbs('1', '2'),
+    field: fieldVerbs('1', '2', '10'),
     page: pageVerbs('1', '3'),
     agent: agentVerbs('4'),
     chatbot: chatbotVerbs('5'),
@@ -355,7 +395,14 @@ describe('the server mirror', () => {
     application: customAppVerbs('8'),
   }
 
-  const heldAccess = held => o => (held.includes(`${o.resource}|${o.op}`) ? 'allow' : 'inherit')
+  const key = o => `${o.own ? 'own:' : ''}${o.resource}|${o.op}`
+  const heldAccess =
+    (held, denied = []) =>
+    o => {
+      if (held.includes(key(o))) return 'allow'
+      if (denied.includes(key(o))) return 'deny'
+      return 'inherit'
+    }
 
   it('takes the same operations per capability', () => {
     expect(JSON.parse(JSON.stringify(verbs))).toEqual(golden.verbs)
@@ -363,16 +410,157 @@ describe('the server mirror', () => {
 
   it('plans the same rules for a toggle', () => {
     for (const c of golden.plans) {
-      const plan = togglePlan({ verbs: verbs[c.kind] }, c.verb, c.allow, heldAccess(c.held))
-      expect(plan, `${c.kind} ${c.verb} ${c.allow}`).toEqual(c.plan)
+      const access = heldAccess(c.held, c.denied)
+      const plan = togglePlan({ verbs: verbs[c.kind] }, c.verb, c.allow, access, c.scope)
+      expect(plan, `${c.kind} ${c.verb} ${c.allow} ${c.scope || ''}`).toEqual(c.plan)
     }
   })
 
   it('reads the same state', () => {
     for (const c of golden.states) {
-      expect(verbState(verbs[c.kind][c.verb], heldAccess(c.held)), `${c.kind} ${c.verb}`).toBe(
-        c.state,
-      )
+      const access = heldAccess(c.held, c.denied)
+      const label = `${c.kind} ${c.verb} ${c.held.join(',')}`
+      expect(verbState(verbs[c.kind][c.verb], access), label).toBe(c.state)
+      expect(verbScope(verbs[c.kind][c.verb], access), label).toBe(c.scope || '')
     }
+  })
+
+  it("writes the server's owner role condition", () => {
+    expect(ownerRoleExpr('42')).toBe(golden.ownerRoleExpr)
+  })
+})
+
+describe('own records', () => {
+  const views = recordVerbs('1', '2').view
+  const OWN_READ = 'corteza::compose:record/1/2/*'
+
+  it('reads an own op as inherit once the owner role was read, unknown before', () => {
+    const access = {}
+    expect(accessIn(access, 'r1')({ resource: OWN_READ, op: 'read', own: true })).toBeUndefined()
+    absorbOwnerRules(access, 'r1', [{ resource: OWN_READ, operation: 'read', access: 'allow' }])
+    expect(accessIn(access, 'r1')({ resource: OWN_READ, op: 'read', own: true })).toBe('allow')
+    expect(accessIn(access, 'r1')({ resource: OWN_READ, op: 'delete', own: true })).toBe('inherit')
+    expect(
+      accessIn(access, 'r1')({ resource: OWN_READ, op: 'read' }),
+      'not the role',
+    ).toBeUndefined()
+  })
+
+  it('folds view in the scope it is held in', () => {
+    const access = {}
+    absorbTraces(
+      access,
+      'r1',
+      views.ops
+        .filter(o => o.resource !== OWN_READ)
+        .map(o => ({ resource: o.resource, operation: o.op, access: 'allow' }))
+        .concat([{ resource: OWN_READ, operation: 'read', access: 'inherit' }]),
+    )
+    absorbOwnerRules(access, 'r1', [{ resource: OWN_READ, operation: 'read', access: 'allow' }])
+    expect(verbState(views, accessIn(access, 'r1'))).toBe('allow')
+    expect(verbScope(views, accessIn(access, 'r1'))).toBe('own')
+  })
+
+  it('knows an owner role by its condition', () => {
+    expect(ownerRoleBase({ meta: { context: { expr: ownerRoleExpr('42') } } })).toBe('42')
+    expect(ownerRoleBase({ meta: { context: { expr: 'true' } } })).toBe('')
+    expect(ownerRoleBase({ meta: {} })).toBe('')
+    expect(ownerRolePayload('7', { roleID: '42', name: 'Staff', handle: 'proj_7_staff' })).toEqual({
+      projectID: '7',
+      name: 'Staff (own records)',
+      handle: 'proj_7_staff_own',
+      meta: { context: { resourceTypes: ['corteza::compose:record'], expr: ownerRoleExpr('42') } },
+    })
+  })
+
+  it('writes own rules to the owner role, made only when one allows', async () => {
+    const calls = []
+    const apis = {
+      compose: { permissionsUpdate: vi.fn(async a => calls.push(a)) },
+    }
+    const ensure = vi.fn(async allows => (allows ? 'o1' : ''))
+    await writePermissions(
+      apis,
+      'r1',
+      [
+        { resource: OWN_READ, operation: 'read', access: 'allow', own: true },
+        { resource: OWN_READ, operation: 'read', access: 'inherit' },
+      ],
+      ensure,
+    )
+    expect(ensure).toHaveBeenCalledWith(true)
+    expect(calls).toEqual([
+      { roleID: 'o1', rules: [{ resource: OWN_READ, operation: 'read', access: 'allow' }] },
+      { roleID: 'r1', rules: [{ resource: OWN_READ, operation: 'read', access: 'inherit' }] },
+    ])
+
+    calls.length = 0
+    await writePermissions(
+      apis,
+      'r1',
+      [{ resource: OWN_READ, operation: 'read', access: 'inherit', own: true }],
+      ensure,
+    )
+    expect(ensure).toHaveBeenLastCalledWith(false)
+    expect(calls, 'nothing to clear without an owner role').toEqual([])
+  })
+
+  it('a re-read clears an own op whose rule is gone', () => {
+    const access = {}
+    absorbOwnerRules(access, 'r1', [{ resource: OWN_READ, operation: 'delete', access: 'allow' }])
+    absorbOwnerRules(access, 'r1', [], [OWN_READ])
+    expect(accessIn(access, 'r1')({ resource: OWN_READ, op: 'delete', own: true })).toBe('inherit')
+  })
+
+  it("reads the owner roles' rules under their base role", async () => {
+    const apis = {
+      compose: {
+        permissionsRead: vi.fn(async () => [
+          { resource: OWN_READ, operation: 'read', access: 'allow' },
+        ]),
+      },
+    }
+    const access = await readOwnerRules(apis, { r1: 'o1', r2: '' }, [OWN_READ])
+    expect(apis.compose.permissionsRead).toHaveBeenCalledWith({
+      roleID: 'o1',
+      resource: [OWN_READ],
+    })
+    expect(accessIn(access, 'r1')({ resource: OWN_READ, op: 'read', own: true })).toBe('allow')
+    expect(accessIn(access, 'r2')({ resource: OWN_READ, op: 'read', own: true })).toBe('inherit')
+  })
+})
+
+it('reads owner rules on the record resources only', () => {
+  expect(ownerResources(groups())).toEqual(['corteza::compose:record/10/20/*'])
+})
+
+describe('field rows', () => {
+  it('lists every field of a module under it', () => {
+    const [field] = rowOf('module:20').fields
+    expect(field).toMatchObject({
+      key: 'field:20:21',
+      kind: 'field',
+      name: 'Medical note',
+      depth: 1,
+    })
+    expect(opsOf(field.verbs.view)).toEqual([
+      'corteza::compose:module-field/10/20/21 record.value.read',
+    ])
+  })
+
+  it('shows reading for view, writing for create and edit, nothing for delete', () => {
+    expect(['view', 'create', 'edit', 'delete'].map(fieldVerbFor)).toEqual([
+      'view',
+      'edit',
+      'edit',
+      '',
+    ])
+  })
+
+  it('is hidden when the field is denied, and follows the module otherwise', () => {
+    const v = fieldVerbs('1', '2', '3').view
+    expect(verbState(v, () => 'deny')).toBe('hidden')
+    expect(verbState(v, () => 'allow')).toBe('allow')
+    expect(verbState(v, () => 'inherit')).toBe('deny')
   })
 })

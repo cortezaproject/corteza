@@ -29,5 +29,6 @@ errors:
   notAllowedToUpdate: You don't have permission to change this project.
   notApproved: This revision hasn't been approved for publishing yet.
   notFound: This project doesn't exist or has been deleted.
+  invalidProjectRoleContext: A project role can only carry the condition Build › Permissions writes for "only their own records" — the person owns the record and holds a role of the same project version. Any other condition would give the role's permissions to people who hold none of the project's roles, so it is refused.
   ruleOutsideProject: A project role's permissions can only name this project version's own modules, pages, agents, chatbots and automations, or resources every project shares. A permission on another project's resources, or on every resource of a kind, is refused.
   staleData: Someone else changed this project after you opened it. Refresh to see the latest version.

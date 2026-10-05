@@ -8,6 +8,12 @@
 // they are all allowed and a need is not, it is partial. Allowing writes ops
 // and needs; revoking removes its ops and every need no other held
 // capability of the row uses.
+//
+// A record capability has a `scoped` op, the one "only their own" narrows:
+// held by the role it reaches every record, held by the role's owner role (an
+// op with `own` set) only the records the user owns. A field capability
+// `hides`: off is a deny on that one field, on is no rule, so the field
+// follows its module.
 
 import { agentName, sortAgents } from './agents'
 import { sortAutomations, sortWorkflows, taqName, workflowName } from './automations'
@@ -23,6 +29,7 @@ export const RES = {
   module: (ns, m) => `corteza::compose:module/${ns}/${m}`,
   records: (ns, m) => `corteza::compose:record/${ns}/${m}/*`,
   fields: (ns, m) => `corteza::compose:module-field/${ns}/${m}/*`,
+  field: (ns, m, f) => `corteza::compose:module-field/${ns}/${m}/${f}`,
   page: (ns, p) => `corteza::compose:page/${ns}/${p}`,
   layouts: (ns, p) => `corteza::compose:page-layout/${ns}/${p}/*`,
   agent: id => `corteza::system:agent/${id}`,
@@ -36,6 +43,29 @@ export const componentOf = resource =>
   String(resource).match(/^corteza::(system|compose|automation)[:/]/)?.[1] || ''
 
 const op = (resource, operation) => ({ resource, op: operation })
+
+export const ownOp = o => ({ resource: o.resource, op: o.op, own: true })
+
+// The condition of a role's owner role: the user owns the record and holds
+// the role. The server accepts no other condition on a project role.
+export const ownerRoleExpr = roleID =>
+  `has(memberOf, "${roleID}") && userID != 0 && resource.ownedBy == userID`
+
+const OWNER_EXPR =
+  /^has\(memberOf, "([1-9][0-9]*)"\) && userID != 0 && resource\.ownedBy == userID$/
+
+// The role an owner role is for, or '' for any other role.
+export const ownerRoleBase = role =>
+  String(role?.meta?.context?.expr || '').match(OWNER_EXPR)?.[1] || ''
+
+export const ownerRolePayload = (projectID, role) => ({
+  projectID: String(projectID),
+  name: `${role.name} (own records)`,
+  handle: `${role.handle}_own`,
+  meta: {
+    context: { resourceTypes: ['corteza::compose:record'], expr: ownerRoleExpr(role.roleID) },
+  },
+})
 
 // The records capabilities, in the order the switch offers them.
 export const RECORD_VERBS = ['view', 'create', 'edit', 'delete']
@@ -60,20 +90,35 @@ export const appVerbs = (ns, applicationID) => ({
 
 export const recordVerbs = (ns, m) => {
   const writeValues = op(RES.fields(ns, m), 'record.value.update')
+  const read = op(RES.records(ns, m), 'read')
+  const update = op(RES.records(ns, m), 'update')
+  const del = op(RES.records(ns, m), 'delete')
   return {
     view: {
       ops: [
         op(RES.module(ns, m), 'read'),
         op(RES.module(ns, m), 'records.search'),
-        op(RES.records(ns, m), 'read'),
+        read,
         op(RES.fields(ns, m), 'record.value.read'),
       ],
+      scoped: read,
     },
     create: { ops: [op(RES.module(ns, m), 'record.create')], needs: [writeValues] },
-    edit: { ops: [op(RES.records(ns, m), 'update')], needs: [writeValues] },
-    delete: { ops: [op(RES.records(ns, m), 'delete')] },
+    edit: { ops: [update], needs: [writeValues], scoped: update },
+    delete: { ops: [del], scoped: del },
   }
 }
+
+// One module field's: view and edit its value.
+export const fieldVerbs = (ns, m, f) => ({
+  view: { ops: [op(RES.field(ns, m, f), 'record.value.read')], hides: true },
+  edit: { ops: [op(RES.field(ns, m, f), 'record.value.update')], hides: true },
+})
+
+// The field capability a record capability shows: reading for view, writing
+// for create and edit, none for delete.
+export const fieldVerbFor = recordVerb =>
+  ({ view: 'view', create: 'edit', edit: 'edit' })[recordVerb] || ''
 
 export const pageVerbs = (ns, p) => ({
   view: { ops: [op(RES.page(ns, p), 'read'), op(RES.layouts(ns, p), 'read')] },
@@ -139,6 +184,13 @@ export const buildPermissionGroups = ({
       name: m.name || m.handle || String(m.moduleID),
       depth: 0,
       verbs: recordVerbs(ns, String(m.moduleID)),
+      fields: (m.fields || []).map(f => ({
+        key: `field:${m.moduleID}:${f.fieldID}`,
+        kind: 'field',
+        name: f.label || f.name || String(f.fieldID),
+        depth: 1,
+        verbs: fieldVerbs(ns, String(m.moduleID), String(f.fieldID)),
+      })),
     })),
     pages: flattenTree(buildTree(pages)).map(({ page, depth }) => ({
       key: `page:${page.pageID}`,
@@ -194,7 +246,12 @@ export const buildPermissionGroups = ({
 export const rowVerb = (row, recordVerb) =>
   row.kind === 'module' ? recordVerb : Object.keys(row.verbs)[0]
 
-const accessKey = (roleID, resource, operation) => `${roleID}|${resource}|${operation}`
+const accessKey = (roleID, resource, operation, own) =>
+  `${roleID}|${own ? 'own:' : ''}${resource}|${operation}`
+
+// Marks a role whose owner role's rules were read: an own op with no rule is
+// then inherit rather than unknown.
+const ownReadKey = roleID => `${roleID}|own:*`
 
 // Traces as a lookup of `roleID|resource|op` → allow, deny or inherit.
 export const absorbTraces = (into, roleID, traces) => {
@@ -205,15 +262,60 @@ export const absorbTraces = (into, roleID, traces) => {
   return into
 }
 
+// The ops an owner role takes.
+const OWNER_OPS = ['read', 'update', 'delete']
+
+// The rules of a role's owner role, as its own ops; none when it has no owner
+// role yet. Every op on the resources read and holding no rule is inherit.
+export const absorbOwnerRules = (into, roleID, rules, resources = []) => {
+  into[ownReadKey(roleID)] = 'read'
+  for (const resource of resources) {
+    for (const operation of OWNER_OPS)
+      into[accessKey(roleID, resource, operation, true)] = 'inherit'
+  }
+  for (const r of rules || []) {
+    if (!r?.resource || !r.operation) continue
+    into[accessKey(roleID, r.resource, r.operation, true)] = String(r.access || '')
+  }
+  return into
+}
+
 // A role's access to one operation, or undefined when it was not loaded.
-export const accessIn = (access, roleID) => o => access[accessKey(roleID, o.resource, o.op)]
+export const accessIn = (access, roleID) => o => {
+  const got = access[accessKey(roleID, o.resource, o.op, o.own)]
+  if (got !== undefined || !o.own) return got
+  return access[ownReadKey(roleID)] ? 'inherit' : undefined
+}
 
 const held = state => state === 'allow'
 
-// One capability's state for one role: allow, deny, partial or unknown.
-// `accessOf(op)` answers allow, deny or inherit (no rule, so not held).
+// A capability's ops in a scope: own puts its scoped op on the owner role.
+export const opsFor = (verb, scope) =>
+  verb.ops.map(o =>
+    scope === 'own' && verb.scoped && o.resource === verb.scoped.resource && o.op === verb.scoped.op
+      ? ownOp(o)
+      : o,
+  )
+
+// The scope a capability is held in: own when its scoped op is held by the
+// owner role and not by the role, all otherwise; '' without a scoped op.
+export const verbScope = (verb, accessOf) => {
+  if (!verb.scoped) return ''
+  if (held(accessOf(verb.scoped))) return 'all'
+  if (held(accessOf(ownOp(verb.scoped)))) return 'own'
+  return 'all'
+}
+
+// One capability's state for one role, in the scope it is held in: allow,
+// deny, partial or unknown; a field capability is hidden when its field is
+// denied. `accessOf(op)` answers allow, deny or inherit (no rule, so not held).
 export const verbState = (verb, accessOf) => {
-  const own = verb.ops.map(accessOf)
+  if (verb.hides) {
+    const states = verb.ops.map(accessOf)
+    if (states.some(s => s === undefined)) return 'unknown'
+    if (states.some(s => s === 'deny')) return 'hidden'
+  }
+  const own = opsFor(verb, verbScope(verb, accessOf)).map(accessOf)
   if (own.some(s => s === undefined)) return 'unknown'
   const allowed = own.filter(held).length
   if (!allowed) return 'deny'
@@ -223,35 +325,51 @@ export const verbState = (verb, accessOf) => {
   return needs.every(held) ? 'allow' : 'partial'
 }
 
-const opKey = o => `${o.resource}|${o.op}`
+const opKey = o => `${o.own ? 'own:' : ''}${o.resource}|${o.op}`
+
+const ruleOf = (o, access) => ({
+  resource: o.resource,
+  operation: o.op,
+  access,
+  ...(o.own ? { own: true } : {}),
+})
 
 // The rules one toggle writes for a role: allowing writes the capability's
-// ops and needs as allow; revoking removes its ops, and every need no other
-// capability of the row that the role holds in full also needs. A revoke is
-// an inherit, not a deny: a deny on one role would override another role's
-// allow for anyone holding both.
-export const togglePlan = (row, verbKey, allow, accessOf) => {
+// ops and needs as allow, in `scope` (all when not own), and clears its
+// scoped op from the other scope; revoking removes its ops in both scopes,
+// and every need no other capability of the row that the role holds in full
+// also needs. A revoke is an inherit, not a deny: a deny on one role would
+// override another role's allow for anyone holding both.
+//
+// A field capability is the one exception: hiding it (revoke) is a deny on
+// that field, showing it (allow) removes the deny.
+export const togglePlan = (row, verbKey, allow, accessOf, scope = '') => {
   const verb = row.verbs[verbKey]
-  const access = allow ? 'allow' : 'inherit'
+  if (verb.hides) return verb.ops.map(o => ruleOf(o, allow ? 'inherit' : 'deny'))
+
   if (allow) {
-    return [...verb.ops, ...(verb.needs || [])].map(o => ({
-      resource: o.resource,
-      operation: o.op,
-      access,
-    }))
+    const s = scope === 'own' ? 'own' : 'all'
+    const rules = [...opsFor(verb, s), ...(verb.needs || [])].map(o => ruleOf(o, 'allow'))
+    if (verb.scoped) {
+      rules.push(ruleOf(s === 'all' ? ownOp(verb.scoped) : verb.scoped, 'inherit'))
+    }
+    return rules
   }
 
   const kept = new Set(
     Object.entries(row.verbs)
-      .filter(([key, v]) => key !== verbKey && v.ops.every(o => held(accessOf(o))))
+      .filter(
+        ([key, v]) =>
+          key !== verbKey && opsFor(v, verbScope(v, accessOf)).every(o => held(accessOf(o))),
+      )
       .flatMap(([, v]) => [...v.ops, ...(v.needs || [])].map(opKey)),
   )
 
-  return [...verb.ops, ...(verb.needs || []).filter(o => !kept.has(opKey(o)))].map(o => ({
-    resource: o.resource,
-    operation: o.op,
-    access,
-  }))
+  return [
+    ...verb.ops,
+    ...(verb.scoped ? [ownOp(verb.scoped)] : []),
+    ...(verb.needs || []).filter(o => !kept.has(opKey(o))),
+  ].map(o => ruleOf(o, 'inherit'))
 }
 
 // Rules grouped by the component that owns them, components in a fixed order.
@@ -308,10 +426,45 @@ export const tracePermissions = async (apis, roleIDs, resources) => {
 }
 
 // Writes a role's rules, one call per component, since a rule write takes
-// one component's rules at a time.
-export const writePermissions = (apis, roleID, rules) =>
-  Promise.all(
-    Object.entries(byComponent(rules)).map(([component, list]) =>
-      apis[component].permissionsUpdate({ roleID, rules: list }),
-    ),
+// one component's rules at a time. The own rules go to the owner role that
+// `ownerRoleID()` resolves, making one when a rule allows; with none to
+// write to, they are dropped.
+export const writePermissions = async (apis, roleID, rules, ownerRoleID = async () => '') => {
+  const own = rules.filter(r => r.own).map(({ own: _, ...r }) => r)
+  const base = rules.filter(r => !r.own)
+  const write = (id, list) =>
+    Promise.all(
+      Object.entries(byComponent(list)).map(([component, part]) =>
+        apis[component].permissionsUpdate({ roleID: id, rules: part }),
+      ),
+    )
+  if (own.length) {
+    const ownerID = await ownerRoleID(own.some(r => r.access === 'allow'))
+    if (ownerID) await write(ownerID, own)
+  }
+  if (base.length) await write(roleID, base)
+}
+
+// The record resources of the groups: the only ones an owner role holds
+// rules on.
+export const ownerResources = groups =>
+  (traceResources(groups).compose || []).filter(r => r.startsWith('corteza::compose:record/'))
+
+// Reads each owner role's rules on `resources` into `access`, under its base
+// role; a role without an owner role reads as holding none of the own ops.
+// `owners` maps a base role's ID to its owner role's, or '' when it has none.
+// A rule read names its resources exactly, so they are passed in chunks.
+export const readOwnerRules = async (apis, owners, resources, access = {}) => {
+  await Promise.all(
+    Object.entries(owners).map(async ([roleID, ownerID]) => {
+      if (!ownerID) return absorbOwnerRules(access, roleID, [], resources)
+      const parts = await Promise.all(
+        chunk(resources, TRACE_CHUNK).map(resource =>
+          apis.compose.permissionsRead({ roleID: ownerID, resource }),
+        ),
+      ).catch(() => null)
+      if (parts) absorbOwnerRules(access, roleID, parts.flat(), resources)
+    }),
   )
+  return access
+}

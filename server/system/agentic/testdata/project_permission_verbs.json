@@ -106,6 +106,26 @@
         ]
       }
     },
+    "field": {
+      "edit": {
+        "ops": [
+          {
+            "resource": "corteza::compose:module-field/1/2/10",
+            "op": "record.value.update"
+          }
+        ],
+        "hides": true
+      },
+      "view": {
+        "ops": [
+          {
+            "resource": "corteza::compose:module-field/1/2/10",
+            "op": "record.value.read"
+          }
+        ],
+        "hides": true
+      }
+    },
     "module": {
       "create": {
         "ops": [
@@ -127,7 +147,11 @@
             "resource": "corteza::compose:record/1/2/*",
             "op": "delete"
           }
-        ]
+        ],
+        "scoped": {
+          "resource": "corteza::compose:record/1/2/*",
+          "op": "delete"
+        }
       },
       "edit": {
         "ops": [
@@ -141,7 +165,11 @@
             "resource": "corteza::compose:module-field/1/2/*",
             "op": "record.value.update"
           }
-        ]
+        ],
+        "scoped": {
+          "resource": "corteza::compose:record/1/2/*",
+          "op": "update"
+        }
       },
       "view": {
         "ops": [
@@ -161,7 +189,11 @@
             "resource": "corteza::compose:module-field/1/2/*",
             "op": "record.value.read"
           }
-        ]
+        ],
+        "scoped": {
+          "resource": "corteza::compose:record/1/2/*",
+          "op": "read"
+        }
       }
     },
     "page": {
@@ -240,6 +272,12 @@
           "resource": "corteza::compose:record/1/2/*",
           "operation": "update",
           "access": "inherit"
+        },
+        {
+          "resource": "corteza::compose:record/1/2/*",
+          "operation": "update",
+          "access": "inherit",
+          "own": true
         }
       ]
     },
@@ -256,6 +294,12 @@
           "resource": "corteza::compose:record/1/2/*",
           "operation": "update",
           "access": "inherit"
+        },
+        {
+          "resource": "corteza::compose:record/1/2/*",
+          "operation": "update",
+          "access": "inherit",
+          "own": true
         },
         {
           "resource": "corteza::compose:module-field/1/2/*",
@@ -293,6 +337,216 @@
         {
           "resource": "corteza::compose:module-field/1/2/*",
           "operation": "record.value.read",
+          "access": "inherit"
+        },
+        {
+          "resource": "corteza::compose:record/1/2/*",
+          "operation": "read",
+          "access": "inherit",
+          "own": true
+        }
+      ]
+    },
+    {
+      "kind": "module",
+      "verb": "view",
+      "allow": true,
+      "scope": "own",
+      "held": [],
+      "plan": [
+        {
+          "resource": "corteza::compose:module/1/2",
+          "operation": "read",
+          "access": "allow"
+        },
+        {
+          "resource": "corteza::compose:module/1/2",
+          "operation": "records.search",
+          "access": "allow"
+        },
+        {
+          "resource": "corteza::compose:record/1/2/*",
+          "operation": "read",
+          "access": "allow",
+          "own": true
+        },
+        {
+          "resource": "corteza::compose:module-field/1/2/*",
+          "operation": "record.value.read",
+          "access": "allow"
+        },
+        {
+          "resource": "corteza::compose:record/1/2/*",
+          "operation": "read",
+          "access": "inherit"
+        }
+      ]
+    },
+    {
+      "kind": "module",
+      "verb": "view",
+      "allow": true,
+      "scope": "all",
+      "held": [
+        "corteza::compose:module/1/2|read",
+        "corteza::compose:module/1/2|records.search",
+        "own:corteza::compose:record/1/2/*|read",
+        "corteza::compose:module-field/1/2/*|record.value.read"
+      ],
+      "plan": [
+        {
+          "resource": "corteza::compose:module/1/2",
+          "operation": "read",
+          "access": "allow"
+        },
+        {
+          "resource": "corteza::compose:module/1/2",
+          "operation": "records.search",
+          "access": "allow"
+        },
+        {
+          "resource": "corteza::compose:record/1/2/*",
+          "operation": "read",
+          "access": "allow"
+        },
+        {
+          "resource": "corteza::compose:module-field/1/2/*",
+          "operation": "record.value.read",
+          "access": "allow"
+        },
+        {
+          "resource": "corteza::compose:record/1/2/*",
+          "operation": "read",
+          "access": "inherit",
+          "own": true
+        }
+      ]
+    },
+    {
+      "kind": "module",
+      "verb": "view",
+      "allow": false,
+      "held": [
+        "corteza::compose:module/1/2|read",
+        "corteza::compose:module/1/2|records.search",
+        "own:corteza::compose:record/1/2/*|read",
+        "corteza::compose:module-field/1/2/*|record.value.read"
+      ],
+      "plan": [
+        {
+          "resource": "corteza::compose:module/1/2",
+          "operation": "read",
+          "access": "inherit"
+        },
+        {
+          "resource": "corteza::compose:module/1/2",
+          "operation": "records.search",
+          "access": "inherit"
+        },
+        {
+          "resource": "corteza::compose:record/1/2/*",
+          "operation": "read",
+          "access": "inherit"
+        },
+        {
+          "resource": "corteza::compose:module-field/1/2/*",
+          "operation": "record.value.read",
+          "access": "inherit"
+        },
+        {
+          "resource": "corteza::compose:record/1/2/*",
+          "operation": "read",
+          "access": "inherit",
+          "own": true
+        }
+      ]
+    },
+    {
+      "kind": "module",
+      "verb": "view",
+      "allow": false,
+      "held": [
+        "corteza::compose:module/1/2|read",
+        "corteza::compose:module/1/2|records.search",
+        "own:corteza::compose:record/1/2/*|read",
+        "corteza::compose:module-field/1/2/*|record.value.read",
+        "own:corteza::compose:record/1/2/*|update",
+        "corteza::compose:module-field/1/2/*|record.value.update"
+      ],
+      "plan": [
+        {
+          "resource": "corteza::compose:module/1/2",
+          "operation": "read",
+          "access": "inherit"
+        },
+        {
+          "resource": "corteza::compose:module/1/2",
+          "operation": "records.search",
+          "access": "inherit"
+        },
+        {
+          "resource": "corteza::compose:record/1/2/*",
+          "operation": "read",
+          "access": "inherit"
+        },
+        {
+          "resource": "corteza::compose:module-field/1/2/*",
+          "operation": "record.value.read",
+          "access": "inherit"
+        },
+        {
+          "resource": "corteza::compose:record/1/2/*",
+          "operation": "read",
+          "access": "inherit",
+          "own": true
+        }
+      ]
+    },
+    {
+      "kind": "module",
+      "verb": "delete",
+      "allow": true,
+      "scope": "own",
+      "held": [],
+      "plan": [
+        {
+          "resource": "corteza::compose:record/1/2/*",
+          "operation": "delete",
+          "access": "allow",
+          "own": true
+        },
+        {
+          "resource": "corteza::compose:record/1/2/*",
+          "operation": "delete",
+          "access": "inherit"
+        }
+      ]
+    },
+    {
+      "kind": "field",
+      "verb": "view",
+      "allow": false,
+      "held": [],
+      "plan": [
+        {
+          "resource": "corteza::compose:module-field/1/2/10",
+          "operation": "record.value.read",
+          "access": "deny"
+        }
+      ]
+    },
+    {
+      "kind": "field",
+      "verb": "edit",
+      "allow": true,
+      "held": [],
+      "denied": [
+        "corteza::compose:module-field/1/2/10|record.value.update"
+      ],
+      "plan": [
+        {
+          "resource": "corteza::compose:module-field/1/2/10",
+          "operation": "record.value.update",
           "access": "inherit"
         }
       ]
@@ -387,13 +641,84 @@
         "corteza::compose:module/1/2|read",
         "corteza::compose:module/1/2|records.search"
       ],
-      "state": "partial"
+      "state": "partial",
+      "scope": "all"
     },
     {
       "kind": "module",
       "verb": "view",
       "held": [],
+      "state": "deny",
+      "scope": "all"
+    },
+    {
+      "kind": "module",
+      "verb": "view",
+      "held": [
+        "corteza::compose:module/1/2|read",
+        "corteza::compose:module/1/2|records.search",
+        "own:corteza::compose:record/1/2/*|read",
+        "corteza::compose:module-field/1/2/*|record.value.read"
+      ],
+      "state": "allow",
+      "scope": "own"
+    },
+    {
+      "kind": "module",
+      "verb": "view",
+      "held": [
+        "corteza::compose:module/1/2|read",
+        "corteza::compose:module/1/2|records.search",
+        "own:corteza::compose:record/1/2/*|read",
+        "corteza::compose:module-field/1/2/*|record.value.read",
+        "corteza::compose:module/1/2|read",
+        "corteza::compose:module/1/2|records.search",
+        "corteza::compose:record/1/2/*|read",
+        "corteza::compose:module-field/1/2/*|record.value.read"
+      ],
+      "state": "allow",
+      "scope": "all"
+    },
+    {
+      "kind": "module",
+      "verb": "view",
+      "held": [
+        "own:corteza::compose:record/1/2/*|read"
+      ],
+      "state": "partial",
+      "scope": "own"
+    },
+    {
+      "kind": "module",
+      "verb": "edit",
+      "held": [
+        "own:corteza::compose:record/1/2/*|update"
+      ],
+      "state": "partial",
+      "scope": "own"
+    },
+    {
+      "kind": "field",
+      "verb": "view",
+      "held": [],
       "state": "deny"
+    },
+    {
+      "kind": "field",
+      "verb": "view",
+      "held": [
+        "corteza::compose:module-field/1/2/10|record.value.read"
+      ],
+      "state": "allow"
+    },
+    {
+      "kind": "field",
+      "verb": "view",
+      "held": [],
+      "denied": [
+        "corteza::compose:module-field/1/2/10|record.value.read"
+      ],
+      "state": "hidden"
     },
     {
       "kind": "chatbot",
@@ -406,5 +731,6 @@
       ],
       "state": "allow"
     }
-  ]
+  ],
+  "ownerRoleExpr": "has(memberOf, \"42\") \u0026\u0026 userID != 0 \u0026\u0026 resource.ownedBy == userID"
 }

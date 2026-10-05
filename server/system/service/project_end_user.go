@@ -180,7 +180,7 @@ func (svc *project) canManageEndUsers(ctx context.Context, p *types.Project) (bo
 		return false, err
 	}
 
-	for _, r := range rr {
+	for _, r := range WithoutOwnerRoles(rr) {
 		if svc.ac.CanManageMembersOnRole(ctx, r) {
 			return true, nil
 		}

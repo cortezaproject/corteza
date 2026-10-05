@@ -120,9 +120,10 @@
 
             <template v-if="isOpen(g)">
               <div
-                v-for="row in g.rows"
+                v-for="row in visibleRows(g)"
                 :key="row.key"
                 class="grid items-stretch border-b border-surface"
+                :class="{ 'bg-emphasis': row.kind === 'field' }"
                 :style="gridStyle"
                 :data-test-id="`perm-row-${row.key}`"
               >
@@ -146,6 +147,24 @@
                     >
                       {{ $t(`${BASE}.verbs.${verbOf(row)}`) }}
                     </span>
+                    <Button
+                      v-if="hasFields(row)"
+                      :label="
+                        $t(`${BASE}.fieldsCount`, { count: row.fields.length }, row.fields.length)
+                      "
+                      :icon="fieldsOpen[row.key] ? 'pi pi-chevron-down' : 'pi pi-chevron-right'"
+                      severity="secondary"
+                      text
+                      size="small"
+                      :aria-label="
+                        $t(`${BASE}.${fieldsOpen[row.key] ? 'hideFields' : 'showFields'}`, {
+                          name: row.name,
+                        })
+                      "
+                      :aria-expanded="fieldsOpen[row.key] ? 'true' : 'false'"
+                      data-test-id="perm-row-fields-toggle"
+                      @click="toggleFields(row)"
+                    />
                     <Button
                       v-tooltip.bottom="opsToggleLabel(row)"
                       :icon="opsOpen[row.key] ? 'pi pi-chevron-up' : 'pi pi-chevron-down'"
@@ -178,15 +197,22 @@
                   </div>
                 </div>
 
-                <div v-for="r in roles" :key="r.roleID" class="flex border-l border-surface">
+                <div
+                  v-for="r in roles"
+                  :key="r.roleID"
+                  class="flex flex-col items-stretch border-l border-surface"
+                >
                   <button
                     v-tooltip.bottom="cellTip(row, r)"
                     type="button"
                     role="switch"
-                    class="w-full py-3 grid place-items-center text-lg"
-                    :class="
-                      cellActionable(row, r) ? 'cursor-pointer hover:bg-emphasis' : 'cursor-default'
-                    "
+                    class="w-full grid place-items-center text-lg"
+                    :class="[
+                      scoped(row) ? 'pt-2 pb-1' : 'py-3 flex-1',
+                      cellActionable(row, r)
+                        ? 'cursor-pointer hover:bg-emphasis'
+                        : 'cursor-default',
+                    ]"
                     :aria-checked="cellState(row, r) === 'allow' ? 'true' : 'false'"
                     :aria-disabled="cellActionable(row, r) ? 'false' : 'true'"
                     :aria-label="cellLabel(row, r)"
@@ -196,6 +222,33 @@
                   >
                     <i :class="[cellIcon(row, r), cellTone(row, r)]" />
                   </button>
+                  <div
+                    v-if="scoped(row)"
+                    class="flex justify-center gap-1 px-1 pb-2"
+                    role="group"
+                    :aria-label="$t(`${BASE}.scope.label`)"
+                    :data-test-id="`perm-scope-${row.key}-${r.roleID}`"
+                  >
+                    <button
+                      v-for="s in SCOPES"
+                      :key="s"
+                      v-tooltip.bottom="scopeTip(row, r, s)"
+                      type="button"
+                      class="px-1.5 rounded text-xs whitespace-normal break-words"
+                      :class="
+                        scopeActive(row, r, s)
+                          ? 'bg-surface border border-surface font-semibold text-color'
+                          : 'border border-transparent text-muted-color'
+                      "
+                      :disabled="!scopeActionable(row, r, s)"
+                      :aria-pressed="scopeActive(row, r, s) ? 'true' : 'false'"
+                      :data-active="scopeActive(row, r, s) ? 'true' : 'false'"
+                      :data-test-id="`perm-scope-${row.key}-${r.roleID}-${s}`"
+                      @click="setScope(row, r, s)"
+                    >
+                      {{ $t(`${BASE}.scope.${s}`) }}
+                    </button>
+                  </div>
                 </div>
               </div>
             </template>
@@ -216,10 +269,14 @@ import {
   RECORD_VERBS,
   accessIn,
   buildPermissionGroups,
+  fieldVerbFor,
+  ownerResources,
+  readOwnerRules,
   rowVerb,
   togglePlan,
   tracePermissions,
   traceResources,
+  verbScope,
   verbState,
   writePermissions,
 } from '../../config/permissions'
@@ -240,17 +297,20 @@ defineOptions({ inheritAttrs: false })
 
 const BASE = 'project.console.permissions'
 const ROLE_TILE = hue('purple').solid
-const STATES = ['allow', 'deny', 'partial', 'unknown']
+const STATES = ['allow', 'deny', 'partial', 'hidden', 'unknown']
+const SCOPES = ['all', 'own']
 const STATE_ICON = {
   allow: 'pi pi-check-circle',
   deny: 'pi pi-times-circle',
   partial: 'pi pi-exclamation-circle',
+  hidden: 'pi pi-eye-slash',
   unknown: 'pi pi-question-circle',
 }
 const STATE_TONE = {
   allow: hue('green').text,
   deny: hue('red').text,
   partial: hue('amber').text,
+  hidden: hue('purple').text,
   unknown: 'text-muted-color',
 }
 
@@ -272,6 +332,8 @@ const access = ref({})
 const busy = ref({})
 const closed = reactive({})
 const opsOpen = reactive({})
+const fieldsOpen = reactive({})
+const fieldsTraced = reactive({})
 const recordVerb = ref('view')
 
 const roles = computed(() => store.endUserRolesFor(props.project))
@@ -304,7 +366,31 @@ const toggleGroup = g => {
   closed[g.key] = !closed[g.key]
 }
 
-const verbOf = row => rowVerb(row, recordVerb.value)
+const verbOf = row =>
+  row.kind === 'field' ? fieldVerbFor(recordVerb.value) : rowVerb(row, recordVerb.value)
+
+const hasFields = row => row.kind === 'module' && !!row.fields?.length
+
+// A group's rows, each module followed by its fields when they are open and
+// the records capability has a field one.
+const visibleRows = g =>
+  g.rows.flatMap(row =>
+    hasFields(row) && fieldsOpen[row.key] && fieldVerbFor(recordVerb.value)
+      ? [row, ...row.fields]
+      : [row],
+  )
+
+const toggleFields = async row => {
+  fieldsOpen[row.key] = !fieldsOpen[row.key]
+  if (!fieldsOpen[row.key] || fieldsTraced[row.key] || !roles.value.length) return
+  fieldsTraced[row.key] = true
+  const fresh = await tracePermissions(
+    apis,
+    roles.value.map(r => r.roleID),
+    traceResources([{ rows: row.fields }]),
+  )
+  access.value = { ...access.value, ...fresh }
+}
 
 const rowName = row => (row.kind === 'app' ? t(`${BASE}.app.name`) : row.name)
 
@@ -317,6 +403,10 @@ const rowDesc = row => {
       return t(`${BASE}.app.desc`)
     case 'module':
       return t(`${BASE}.desc.${recordVerb.value}`, { name: row.name })
+    case 'field':
+      return t(`${BASE}.desc.${verbOf(row) === 'view' ? 'fieldView' : 'fieldEdit'}`, {
+        name: row.name,
+      })
     default:
       return t(`${BASE}.desc.${row.kind}`, { name: row.name })
   }
@@ -331,12 +421,45 @@ const opsToggleLabel = row => t(`${BASE}.${opsOpen[row.key] ? 'hideOps' : 'showO
 
 const busyKey = (row, r) => `${row.key}|${verbOf(row)}|${r.roleID}`
 
-const cellState = (row, r) => verbState(row.verbs[verbOf(row)], accessIn(access.value, r.roleID))
+const accessOf = r => accessIn(access.value, r.roleID)
+
+const cellState = (row, r) => verbState(row.verbs[verbOf(row)], accessOf(r))
 
 const cellBusy = (row, r) => !!busy.value[busyKey(row, r)]
 
-const cellActionable = (row, r) =>
-  props.editable && !cellBusy(row, r) && cellState(row, r) !== 'unknown'
+// A field can be hidden while its module shows it, and shown again; with
+// the module not granting it there is nothing to change.
+const cellActionable = (row, r) => {
+  if (!props.editable || cellBusy(row, r)) return false
+  const state = cellState(row, r)
+  if (row.kind === 'field') return state === 'allow' || state === 'hidden'
+  return state !== 'unknown'
+}
+
+// --- scope: every record or only the person's own ---------------------------
+
+const scoped = row => row.kind === 'module' && !!row.verbs[verbOf(row)]?.scoped
+
+const cellScope = (row, r) => verbScope(row.verbs[verbOf(row)], accessOf(r))
+
+const scopeActive = (row, r, s) =>
+  cellState(row, r) !== 'deny' && cellState(row, r) !== 'unknown' && cellScope(row, r) === s
+
+const scopeActionable = (row, r, s) =>
+  props.editable &&
+  !cellBusy(row, r) &&
+  cellState(row, r) !== 'unknown' &&
+  !(scopeActive(row, r, s) && cellState(row, r) === 'allow')
+
+const scopeTip = (row, r, s) =>
+  props.editable && !scopeActive(row, r, s)
+    ? t(`${BASE}.scope.${s === 'own' ? 'allowOwn' : 'allowAll'}`)
+    : t(`${BASE}.scope.${s}Tip`)
+
+const setScope = (row, r, s) => {
+  if (!scopeActionable(row, r, s)) return
+  return write(row, r, togglePlan(row, verbOf(row), true, accessOf(r), s))
+}
 
 const cellIcon = (row, r) =>
   cellBusy(row, r) ? 'pi pi-spin pi-spinner' : STATE_ICON[cellState(row, r)]
@@ -346,6 +469,9 @@ const cellTone = (row, r) => (cellBusy(row, r) ? 'text-muted-color' : STATE_TONE
 const cellTip = (row, r) => {
   if (cellBusy(row, r)) return t(`${BASE}.cell.busy`)
   const state = cellState(row, r)
+  if (props.editable && row.kind === 'field' && state !== 'hidden' && state !== 'unknown') {
+    return t(`${BASE}.cell.${state === 'allow' ? 'fieldAllow' : 'fieldDeny'}`)
+  }
   return t(`${BASE}.${props.editable ? 'cell' : 'cellReadOnly'}.${state}`)
 }
 
@@ -356,21 +482,29 @@ const cellLabel = (row, r) =>
     state: t(`${BASE}.cellReadOnly.${cellState(row, r)}`),
   })
 
-// Re-reads one role's access to the resources of one row.
+// The owner role of each role, '' for one without.
+const ownersOf = roleIDs => {
+  const known = store.ownerRolesFor(props.project)
+  return Object.fromEntries(roleIDs.map(id => [id, known[id] || '']))
+}
+
+// Re-reads one role's access to the resources of one row, and its owner
+// role's rules.
 const retrace = async (row, roleID) => {
   const fresh = await tracePermissions(apis, [roleID], traceResources([{ rows: [row] }]))
+  if (row.kind === 'module') {
+    await readOwnerRules(apis, ownersOf([roleID]), ownerResources([{ rows: [row] }]), fresh)
+  }
   access.value = { ...access.value, ...fresh }
 }
 
-const toggle = async (row, r) => {
-  if (!cellActionable(row, r)) return
-  const verb = verbOf(row)
+const write = async (row, r, plan) => {
   const key = busyKey(row, r)
-  const allow = cellState(row, r) !== 'allow'
-  const plan = togglePlan(row, verb, allow, accessIn(access.value, r.roleID))
   busy.value = { ...busy.value, [key]: true }
   try {
-    await writePermissions(apis, r.roleID, plan)
+    await writePermissions(apis, r.roleID, plan, allows =>
+      store.ownerRoleOf(props.project, r, allows),
+    )
   } catch (err) {
     $toast?.toastErrorHandler(t(`${BASE}.saveFailed`))(err)
   } finally {
@@ -378,6 +512,14 @@ const toggle = async (row, r) => {
     const { [key]: _, ...rest } = busy.value
     busy.value = rest
   }
+}
+
+const toggle = (row, r) => {
+  if (!cellActionable(row, r)) return
+  const verb = verbOf(row)
+  const state = cellState(row, r)
+  const allow = row.kind === 'field' ? state === 'hidden' : state !== 'allow'
+  return write(row, r, togglePlan(row, verb, allow, accessOf(r), cellScope(row, r)))
 }
 
 // --- loading ---------------------------------------------------------------
@@ -391,11 +533,15 @@ const entryApplicationID = async () => {
 const traceAll = async () => {
   tracing.value = true
   try {
-    access.value = await tracePermissions(
+    const roleIDs = roles.value.map(r => r.roleID)
+    const traced = await tracePermissions(apis, roleIDs, traceResources(groups.value))
+    access.value = await readOwnerRules(
       apis,
-      roles.value.map(r => r.roleID),
-      traceResources(groups.value),
+      ownersOf(roleIDs),
+      ownerResources(groups.value),
+      traced,
     )
+    for (const k of Object.keys(fieldsTraced)) delete fieldsTraced[k]
   } finally {
     tracing.value = false
   }

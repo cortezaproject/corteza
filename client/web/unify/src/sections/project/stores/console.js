@@ -8,6 +8,7 @@ import {
   updatedEndUserRolePayload,
 } from '../config/endUserRoles'
 import { acceptedByUser, newEndUserPayload, roleChanges } from '../config/endUsers'
+import { ownerRoleBase, ownerRolePayload } from '../config/permissions'
 import { groupMembers, orderRoles, sortRoles } from '../config/projectRoles'
 
 // Version state a revision's status reads as in the picker: the live one is
@@ -254,15 +255,44 @@ export const useConsoleStore = defineStore('project-console', () => {
   const endUserHolders = roleID =>
     $SystemAPI.roleMemberList({ roleID }).then(ids => (Array.isArray(ids) ? ids.map(String) : []))
 
+  // A version's owner roles (Build › Permissions' "only their own"), by the
+  // ID of the end-user role each is for.
+  const ownerRolesByVersion = ref({})
+  const ownerRolesFor = computed(
+    () => project => ownerRolesByVersion.value[String(project?.projectID || '')] || {},
+  )
+
   async function loadEndUserRoles(project) {
     const id = String(project.projectID)
     const { set = [] } = await $SystemAPI.roleList({ projectID: id, limit: 1000 })
+    const owners = {}
+    for (const r of set || []) {
+      const base = ownerRoleBase(r)
+      if (base) owners[base] = String(r.roleID)
+    }
     const roles = await Promise.all(
-      sortEndUserRoles(set || []).map(async r => toEndUserRole(r, await endUserHolders(r.roleID))),
+      sortEndUserRoles((set || []).filter(r => !ownerRoleBase(r))).map(async r =>
+        toEndUserRole(r, await endUserHolders(r.roleID)),
+      ),
     )
     await ensureUsers(roles.flatMap(r => r.userIDs))
     endUserRolesByVersion.value[id] = roles
+    ownerRolesByVersion.value[id] = owners
     return roles
+  }
+
+  // The owner role of an end-user role, made when `create` is set and it has
+  // none; '' otherwise.
+  async function ownerRoleOf(project, role, create = false) {
+    const id = String(project.projectID)
+    const known = (ownerRolesByVersion.value[id] || {})[role.roleID]
+    if (known || !create) return known || ''
+    const raw = await $SystemAPI.roleCreate(ownerRolePayload(id, role))
+    ownerRolesByVersion.value[id] = {
+      ...(ownerRolesByVersion.value[id] || {}),
+      [role.roleID]: String(raw.roleID),
+    }
+    return String(raw.roleID)
   }
 
   const putEndUserRole = (project, role) => {
@@ -458,6 +488,8 @@ export const useConsoleStore = defineStore('project-console', () => {
     membersFor,
     rolesFor,
     endUserRolesFor,
+    ownerRolesFor,
+    ownerRoleOf,
     scopedProjects,
     scopeCounts,
     orgMembers,

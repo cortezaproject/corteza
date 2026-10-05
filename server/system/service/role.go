@@ -10,6 +10,7 @@ import (
 	"github.com/crusttech/human/server/pkg/errors"
 	"github.com/crusttech/human/server/pkg/eventbus"
 	"github.com/crusttech/human/server/pkg/expr"
+	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/crusttech/human/server/pkg/handle"
 	"github.com/crusttech/human/server/pkg/id"
 	"github.com/crusttech/human/server/pkg/label"
@@ -458,6 +459,10 @@ func (svc *role) validate(ctx context.Context, new *types.Role) error {
 		}
 	}
 
+	if err := guardProjectRoleContext(ctx, svc.store, new); err != nil {
+		return err
+	}
+
 	return svc.UniqueCheck(ctx, new)
 }
 
@@ -545,6 +550,11 @@ func (svc *role) onUpdate(ctx context.Context, _ store.Storer, upd *types.Role, 
 		}
 	}
 
+	upd.ID = res.ID
+	if err := guardProjectRoleContext(ctx, svc.store, upd); err != nil {
+		return err
+	}
+
 	if err := svc.UniqueCheck(ctx, upd); err != nil {
 		return err
 	}
@@ -571,13 +581,24 @@ func (svc *role) onDelete(ctx context.Context, s store.Storer, res *types.Role, 
 		return err
 	}
 
-	res.DeletedAt = now()
-	if err := store.UpdateRole(ctx, s, res); err != nil {
+	// A deleted role's owner roles go with it.
+	owners, err := ownerRolesOf(ctx, s, res, filter.StateExcluded)
+	if err != nil {
 		return err
 	}
 
+	res.DeletedAt = now()
+	for _, r := range append(types.RoleSet{res}, owners...) {
+		r.DeletedAt = res.DeletedAt
+		if err := store.UpdateRole(ctx, s, r); err != nil {
+			return err
+		}
+	}
+
 	store.AfterCommit(ctx, func() {
-		svc.services.eventbus.Dispatch(ctx, event.RoleAfterDelete(nil, res))
+		for _, r := range append(types.RoleSet{res}, owners...) {
+			svc.services.eventbus.Dispatch(ctx, event.RoleAfterDelete(nil, r))
+		}
 	})
 	return nil
 }
@@ -596,13 +617,40 @@ func (svc *role) onUndelete(ctx context.Context, s store.Storer, res *types.Role
 		return RoleErrNotAllowedToDelete()
 	}
 
+	if _, ok := OwnerRoleBase(upd); ok {
+		if err := guardProjectRoleContext(ctx, s, upd); err != nil {
+			return err
+		}
+	}
+
+	// Owner roles deleted with the role come back with it.
+	owners, err := ownerRolesOf(ctx, s, res, filter.StateExclusive)
+	if err != nil {
+		return err
+	}
+
 	upd.DeletedAt = nil
 	if err := store.UpdateRole(ctx, s, upd); err != nil {
 		return err
 	}
 
+	var restored types.RoleSet
+	for _, r := range owners {
+		if r.DeletedAt == nil || res.DeletedAt == nil || !r.DeletedAt.Equal(*res.DeletedAt) {
+			continue
+		}
+		r.DeletedAt = nil
+		if err := store.UpdateRole(ctx, s, r); err != nil {
+			return err
+		}
+		restored = append(restored, r)
+	}
+
 	store.AfterCommit(ctx, func() {
 		svc.services.eventbus.Dispatch(ctx, event.RoleAfterUpdate(upd, res))
+		for _, r := range restored {
+			svc.services.eventbus.Dispatch(ctx, event.RoleAfterUpdate(r, r))
+		}
 	})
 	return nil
 }

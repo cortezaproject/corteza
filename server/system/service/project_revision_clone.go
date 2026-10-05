@@ -1288,6 +1288,24 @@ func (svc *project) cloneProjectRoles(ctx context.Context, s store.Storer, c *pr
 		copies = append(copies, &cp)
 	}
 
+	// An owner role's condition names its base role, which has a copy of its own.
+	for _, cp := range copies {
+		baseID, ok := OwnerRoleBase(cp)
+		if !ok {
+			continue
+		}
+		mapped, remapped := c.ids.get(resourceref.KindRole, baseID)
+		if remapped {
+			cp.Meta.Context = ownerRoleContext(mapped)
+		} else {
+			// The base role was not copied; the owner role is left deleted.
+			cp.DeletedAt = now()
+		}
+		if err = store.UpdateRole(ctx, s, cp); err != nil {
+			return err
+		}
+	}
+
 	store.AfterCommit(ctx, func() { announceCopiedRoles(ctx, copies) })
 
 	return

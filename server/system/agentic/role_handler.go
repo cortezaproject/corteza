@@ -140,6 +140,11 @@ func (h *roleHandler) lookup(ctx context.Context, req mcp.CallToolRequest) (*mcp
 		return nil, toolkit.Errf("role list", err)
 	}
 
+	// A project's owner roles belong to Build › Permissions, not to its role list.
+	if f.ProjectID > 0 {
+		set = sysService.WithoutOwnerRoles(set)
+	}
+
 	items := make([]roleItem, 0, len(set))
 	for _, r := range set {
 		items = append(items, roleItem{

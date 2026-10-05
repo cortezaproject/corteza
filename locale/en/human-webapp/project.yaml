@@ -2787,6 +2787,7 @@ console:
       deny: Denied
       partial: Partial
       unknown: Unknown
+      hidden: Field hidden
     switchLabel: 'Records:'
     switchHint: The switch picks what the records rows show. Every other row has one capability of its own.
     verbs:
@@ -2825,18 +2826,36 @@ console:
       taq: 'Run the “{name}” TAQ automation from a page button.'
       workflow: 'Run the “{name}” workflow from a page button.'
       customApp: 'Open the “{name}” custom app. It reads and changes records with the permissions of the person using it, so they also need App access and View on the modules it reads.'
+      fieldView: See the value of “{name}” wherever the role sees its records. Hiding it hides it even from a person whose other role shows it.
+      fieldEdit: Fill in and change “{name}” wherever the role creates or changes its records. Hiding it blocks writing it even for a person whose other role allows it.
     cell:
       allow: Allowed — click to deny
       deny: Denied — click to allow
       partial: Partly allowed — click to allow all of it
       unknown: Not loaded, so it can't be changed here
       busy: Saving…
+      hidden: Hidden from this role — click to show it again
+      fieldAllow: Shown, as the module allows — click to hide this field from the role
+      fieldDeny: The module does not allow it, so there is nothing to hide
     cellReadOnly:
       allow: Allowed
       deny: Denied
       partial: Partly allowed
       unknown: Not loaded
+      hidden: Hidden
     cellLabel: '{verb} for {role}: {state}'
+    scope:
+      all: All
+      own: Own
+      label: Which records
+      allTip: Every record of the module
+      ownTip: Only the records the person owns — usually the ones they created
+      allowAll: Allow on every record
+      allowOwn: Allow only on their own records
+    showFields: Show the fields of {name}
+    hideFields: Hide the fields of {name}
+    fieldsCount: no fields | 1 field | {count} fields
+    fieldsHidden: "{count} hidden"
     showOps: Show the permissions this writes
     hideOps: Hide the permissions this writes
     ops: 'Writes {ops}'
@@ -3165,7 +3184,7 @@ console:
     customApp: A single-file web app served inside the project's sandbox, built by Claude from the project's data.
     pages: The screens people see in this application, as a tree — the pages in the menu, and the record pages that open from a list under them. A page opens in the page builder, where its blocks are laid out.
     roles: Define the access roles for this project and the people in each. You grant every role its resource permissions in the next step.
-    permissions: What each end-user role may do in the running application — open it, work with the records in each module, view pages, use agents and chatbots, and run automations. Pick a records capability with the switch, then allow or deny it per role. Building and changing the application is not granted here.
+    permissions: What each end-user role may do in the running application — open it, work with the records in each module, view pages, use agents and chatbots, and run automations. Pick a records capability with the switch, then allow or deny it per role — on every record, or only on the records each person owns — and open a module to hide single fields from a role. Building and changing the application is not granted here.
     users: The people who use this application, and the access role each one holds. A user without a role can sign in and see nothing.
     guide: The written guide for the people who use this project day to day — what each page is for, who may do what, and the steps to follow when something needs a human.
     foundation: 'The base the rest of the project is configured against: who this organisation is, what it is permitted to run on, its quality management system, and its GDPR position.'
