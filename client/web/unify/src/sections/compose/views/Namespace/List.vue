@@ -61,11 +61,36 @@
             v-show="isNamespaceVisible(namespace)"
             :key="namespace.namespaceID"
             :title="namespace.name"
-            :meta="$t('namespace.card.updated', { date: changedAtText(namespace) })"
             clickable
             :data-test-id="`namespace-card-${namespace.namespaceID}`"
             @click="openNamespace(namespace)"
           >
+            <template v-if="namespace.slug" #subtitle>
+              <span
+                class="font-mono whitespace-normal break-words"
+                data-test-id="namespace-card-slug"
+              >
+                {{ namespace.slug }}
+              </span>
+            </template>
+            <template v-if="!namespace.enabled" #aside>
+              <CPill tone="neutral" data-test-id="namespace-card-disabled">
+                {{ $t('namespace.card.disabled') }}
+              </CPill>
+            </template>
+            <template #meta>
+              <span class="flex items-center gap-2 flex-wrap">
+                <CPill
+                  v-if="projectOf(namespace)"
+                  variant="outline"
+                  icon="pi pi-folder"
+                  data-test-id="namespace-card-project"
+                >
+                  {{ projectOf(namespace) }}
+                </CPill>
+                <span>{{ $t('namespace.card.updated', { date: changedAtText(namespace) }) }}</span>
+              </span>
+            </template>
             <template #icon>
               <Avatar
                 :label="namespace.meta.logoEnabled ? null : getInitials(namespace)"
@@ -99,23 +124,6 @@
             </template>
             <template v-if="namespace.meta.description">
               {{ namespace.meta.description }}
-            </template>
-            <template v-if="!namespace.enabled || projectOf(namespace)" #chips>
-              <CPill
-                v-if="!namespace.enabled"
-                tone="neutral"
-                data-test-id="namespace-card-disabled"
-              >
-                {{ $t('namespace.card.disabled') }}
-              </CPill>
-              <CPill
-                v-if="projectOf(namespace)"
-                variant="outline"
-                icon="pi pi-folder"
-                data-test-id="namespace-card-project"
-              >
-                {{ projectOf(namespace) }}
-              </CPill>
             </template>
           </CCard>
         </CCardGrid>
