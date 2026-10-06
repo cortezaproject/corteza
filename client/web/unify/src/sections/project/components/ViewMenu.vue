@@ -5,7 +5,7 @@
     aria-haspopup="true"
     aria-controls="topbar-view-menu"
     data-test-id="topbar-view"
-    @click="menu.toggle($event)"
+    @click="open"
   >
     <i class="pi pi-external-link" />
     <span>{{ $t('project.console.topbar.view') }}</span>
@@ -29,17 +29,36 @@
 </template>
 
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, inject, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
+import { customAppName, isCustomApp, sortCustomApps } from '../config/customApps'
 
-// The topbar's View menu: where the project runs, each opened in a new tab.
-// Today that is the project's compose namespace.
+// The topbar's View menu: where the project runs, each opened in a new tab —
+// the version's compose namespace and its custom apps, read as the menu opens.
 const props = defineProps({
   namespaceHref: { type: String, default: '' },
+  projectId: { type: String, default: '' },
 })
 
 const { t } = useI18n()
+const router = useRouter()
+const $SystemAPI = inject('$SystemAPI')
 const menu = ref(null)
+const apps = ref([])
+
+const loadApps = async () => {
+  if (!props.projectId) return
+  const { set = [] } = await $SystemAPI
+    .applicationList({ projectID: props.projectId, limit: 1000 })
+    .catch(() => ({ set: [] }))
+  apps.value = sortCustomApps((set || []).filter(a => isCustomApp(a) && !a.deletedAt))
+}
+
+const open = event => {
+  menu.value.toggle(event)
+  loadApps()
+}
 
 const items = computed(() => [
   {
@@ -49,5 +68,11 @@ const items = computed(() => [
     disabled: !props.namespaceHref,
     testId: 'topbar-view-namespace',
   },
+  ...apps.value.map(a => ({
+    label: customAppName(a) || t('project.console.topbar.customApp'),
+    icon: 'pi pi-window-maximize',
+    url: router.resolve(`/app/${a.applicationID}`).href,
+    testId: `topbar-view-app-${a.applicationID}`,
+  })),
 ])
 </script>

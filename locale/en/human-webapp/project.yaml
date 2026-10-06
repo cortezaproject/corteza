@@ -78,6 +78,7 @@ console:
     versions: Versions
     view: View
     namespace: Namespace
+    customApp: Custom app
   landing:
     title: Projects
     tabs:

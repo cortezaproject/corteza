@@ -35,7 +35,11 @@
   </Teleport>
 
   <Teleport to="#topbar-tools" defer>
-    <ViewMenu v-if="project" :namespace-href="namespaceHref" />
+    <ViewMenu
+      v-if="project"
+      :namespace-href="namespaceHref"
+      :project-id="String(project.projectID)"
+    />
   </Teleport>
 
   <div
