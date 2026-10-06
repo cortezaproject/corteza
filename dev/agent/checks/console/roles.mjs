@@ -94,11 +94,16 @@ drive('v4: roles render as a card grid, each a Standard role', async page => {
       ),
     ),
   )
-  for (const r of ROLES)
+  for (const r of ROLES.filter(r => r !== 'organisation-owner'))
     check(
       `${r} reads Standard role`,
       (await page.text(tid(`role-kind-${r}`))).trim() === 'Standard role',
     )
+  check(
+    'organisation-owner reads Managed in Global Admin instead',
+    (await page.text(tid('role-implicit-organisation-owner'))).trim() ===
+      'Managed in Global Admin' && (await count(page, tid('role-kind-organisation-owner'))) === 0,
+  )
   const legend = await page.raw.locator(tid('roles-legend')).boundingBox()
   const counts = await page.raw.locator(tid('roles-counts')).boundingBox()
   check(

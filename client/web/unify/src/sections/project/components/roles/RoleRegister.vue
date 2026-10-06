@@ -6,7 +6,7 @@
 
     <CopilotBanner :flow="FLOW" :project="project" />
 
-    <CCardGrid v-if="loading" loading :skeletons="6" />
+    <CCardGrid :card-width="CARD_WIDTH" v-if="loading" loading :skeletons="6" />
 
     <CEmptyState v-else-if="failed" data-test-id="roles-failed">
       {{ $t('project.console.roles.loadFailed') }}
@@ -37,18 +37,25 @@
         <p class="text-xs text-muted-color">{{ $t('project.console.roles.enforcement') }}</p>
       </div>
 
-      <CCardGrid data-test-id="roles-card">
+      <CCardGrid :card-width="CARD_WIDTH" data-test-id="roles-card">
         <CCard
           v-for="r in shownRoles"
           :key="r.role"
           :title="roleName(r.role)"
-          icon="pi pi-id-card"
-          hue="purple"
+          :icon="roleLook(r.role).icon"
+          :hue="roleLook(r.role).hue"
           :data-test-id="`role-row-${r.role}`"
         >
           <template #subtitle>
             <div class="flex items-center gap-2 flex-wrap">
-              <span :data-test-id="`role-kind-${r.role}`">
+              <span
+                v-if="r.implicit"
+                v-tooltip.bottom="$t('project.console.roles.implicit')"
+                :data-test-id="`role-implicit-${r.role}`"
+              >
+                <CPill icon="pi pi-lock">{{ $t('project.console.roles.implicitTag') }}</CPill>
+              </span>
+              <span v-else :data-test-id="`role-kind-${r.role}`">
                 {{ $t('project.console.roles.standard') }}
               </span>
               <span
@@ -64,7 +71,7 @@
           </template>
           <template #aside>
             <CPill
-              :tone="r.userIDs.length ? 'purple' : 'neutral'"
+              :tone="r.userIDs.length ? roleLook(r.role).hue : 'neutral'"
               :data-test-id="`role-count-${r.role}`"
             >
               {{
@@ -85,6 +92,7 @@
               :key="stage"
               :chip="chipFor(r.capabilities, stage)"
               :label="stageName(stage)"
+              :icon="stageByKey(stage)?.icon"
               :text="chipText(chipFor(r.capabilities, stage))"
               :tooltip="chipTooltip(r.capabilities, stage)"
               :test-id="`role-chip-${r.role}-${stage}`"
@@ -93,13 +101,12 @@
 
           <template #footer>
             <div class="flex-1 min-w-0 flex flex-col gap-2">
-              <div
+              <CAvatarStack
                 v-if="r.userIDs.length"
-                class="flex flex-wrap gap-1.5"
+                :people="holders(r)"
+                :label="$t('project.console.card.members')"
                 :data-test-id="`role-holders-${r.role}`"
-              >
-                <HolderPill v-for="id in r.userIDs" :key="id" :name="userName(id)" />
-              </div>
+              />
               <p
                 v-else-if="isRequiredRole(r.role)"
                 class="flex items-center gap-1.5 font-semibold"
@@ -113,15 +120,14 @@
                 {{ $t('project.console.roles.optionalUnused') }}
               </p>
               <p v-else>{{ $t('project.console.roles.nobody') }}</p>
-              <p
-                v-if="r.implicit"
-                class="flex items-center gap-1.5"
-                :data-test-id="`role-implicit-${r.role}`"
-              >
-                <i class="pi pi-lock text-xs" />
-                {{ $t('project.console.roles.implicit') }}
-              </p>
             </div>
+            <span
+              v-if="r.updatedAt"
+              class="shrink-0 self-center text-right whitespace-nowrap"
+              :data-test-id="`role-updated-${r.role}`"
+            >
+              {{ $t('project.console.card.updated', { when: relativeTime(r.updatedAt, locale) }) }}
+            </span>
           </template>
         </CCard>
       </CCardGrid>
@@ -134,11 +140,20 @@ import { components, hue } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoleText } from '../../composables/useRoleText'
-import { CAP_ABBR, CAPS, holderCount, roleBlurbKey, STAGE_KEYS } from '../../config/projectRoles'
+import {
+  CAP_ABBR,
+  CAPS,
+  holderCount,
+  roleBlurbKey,
+  roleLook,
+  STAGE_KEYS,
+} from '../../config/projectRoles'
+import { CARD_WIDTH } from '../../config/projects'
+import { relativeTime } from '../../utils/time'
+import { stageByKey } from '../../config/stages'
 import { useConsoleStore } from '../../stores/console'
 import SectionLead from '../shared/SectionLead.vue'
 import StatusPill from '../StatusPill.vue'
-import HolderPill from './HolderPill.vue'
 import RoleChip from './RoleChip.vue'
 import CopilotBanner from '../../copilot/CopilotBanner.vue'
 import CopilotLauncher from '../../copilot/CopilotLauncher.vue'
@@ -160,8 +175,8 @@ defineOptions({ inheritAttrs: false })
 
 const FLOW = '1.1'
 
-const { CCard, CCardGrid, CEmptyState, CPill } = components
-const { t } = useI18n()
+const { CAvatarStack, CCard, CCardGrid, CEmptyState, CPill } = components
+const { t, locale } = useI18n()
 const $toast = inject('$toast', null)
 const store = useConsoleStore()
 const { roleName, stageName, capName, chipFor, chipText, chipTooltip } = useRoleText()
@@ -193,6 +208,8 @@ const countsLabel = computed(() => {
 })
 
 const userName = id => store.userById(id)?.name || id
+
+const holders = r => r.userIDs.map(id => ({ id, name: userName(id) }))
 
 onMounted(async () => {
   try {

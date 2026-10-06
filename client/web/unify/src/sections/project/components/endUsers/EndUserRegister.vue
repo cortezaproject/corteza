@@ -44,7 +44,7 @@
       />
     </div>
 
-    <CCardGrid v-if="loading" loading />
+    <CCardGrid :card-width="CARD_WIDTH" v-if="loading" loading />
 
     <CEmptyState v-else-if="failed" data-test-id="eu-failed">
       {{ $t(`${BASE}.loadFailed`) }}
@@ -146,7 +146,7 @@
       </DataTable>
     </div>
 
-    <CCardGrid v-else :min-width="360" data-test-id="eu-grid">
+    <CCardGrid :card-width="CARD_WIDTH" v-else data-test-id="eu-grid">
       <CCard
         v-for="u in shown"
         :key="u.id"
@@ -239,6 +239,7 @@
 </template>
 
 <script setup>
+import { CARD_WIDTH } from '../../config/projects'
 import { components, hue, useConfirmDelete, useRBACStore } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'

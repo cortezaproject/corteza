@@ -3,12 +3,7 @@
     class="inline-flex items-center gap-1.5 rounded-full border border-surface bg-surface py-0.5 pl-0.5 text-xs font-medium text-color whitespace-nowrap"
     :class="removable ? 'pr-1' : 'pr-2.5'"
   >
-    <span
-      class="w-5 h-5 rounded-full grid place-items-center shrink-0 text-xs font-bold"
-      :class="AVATAR"
-    >
-      {{ initials(name) }}
-    </span>
+    <Avatar :label="initials(name)" shape="circle" size="small" class="shrink-0" />
     {{ name }}
     <button
       v-if="removable"
@@ -26,12 +21,10 @@
 </template>
 
 <script setup>
-import { hue } from '@planetcrust/human-vue'
 import { initials } from '../../config/projectRoles'
 
-// A person holding a role: initials, full name and, when removable, a ×.
-const AVATAR = [hue('purple').bg, hue('purple').text].join(' ')
-
+// A person holding a role: their avatar as on a project card, full name and,
+// when removable, a ×.
 defineProps({
   name: { type: String, required: true },
   removable: { type: Boolean, default: false },

@@ -22,7 +22,7 @@
       </template>
     </RegisterToolbar>
 
-    <CCardGrid v-if="loading" loading />
+    <CCardGrid :card-width="CARD_WIDTH" v-if="loading" loading />
 
     <CEmptyState v-else-if="!shown.length" data-test-id="sdr-empty">
       {{
@@ -97,7 +97,7 @@
       </DataTable>
     </div>
 
-    <CCardGrid v-else data-test-id="sdr-grid">
+    <CCardGrid :card-width="CARD_WIDTH" v-else data-test-id="sdr-grid">
       <CCard
         v-for="e in shown"
         :key="e.id"
@@ -475,6 +475,7 @@
 </template>
 
 <script setup>
+import { CARD_WIDTH } from '../../config/projects'
 import MarkdownText from '@/components/MarkdownText.vue'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 import { components, hue, useConfirmDelete } from '@planetcrust/human-vue'

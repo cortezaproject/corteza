@@ -11,6 +11,19 @@ export const ROLE_KEYS = [
   'data-protection-officer',
 ]
 
+// Each role's icon and hue on its card; a role this list does not know keeps
+// the generic look.
+const ROLE_LOOK = {
+  'organisation-owner': { icon: 'pi pi-building-columns', hue: 'slate' },
+  'project-owner': { icon: 'pi pi-crown', hue: 'orange' },
+  builder: { icon: 'pi pi-hammer', hue: 'blue' },
+  'governance-owner': { icon: 'pi pi-eye', hue: 'teal' },
+  'executive-authority': { icon: 'pi pi-briefcase', hue: 'indigo' },
+  'data-protection-officer': { icon: 'pi pi-lock', hue: 'rose' },
+}
+
+export const roleLook = role => ROLE_LOOK[role] || { icon: 'pi pi-id-card', hue: 'purple' }
+
 export const roleLabelKey = role => `project.roles.${role}.label`
 export const roleBlurbKey = role => `project.roles.${role}.blurb`
 

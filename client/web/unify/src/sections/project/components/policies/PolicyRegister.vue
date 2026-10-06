@@ -26,7 +26,7 @@
       </template>
     </RegisterToolbar>
 
-    <CCardGrid v-if="loading" loading />
+    <CCardGrid :card-width="CARD_WIDTH" v-if="loading" loading />
 
     <CEmptyState v-else-if="!shown.length" data-test-id="policy-empty">
       {{
@@ -93,7 +93,7 @@
       </DataTable>
     </div>
 
-    <CCardGrid v-else data-test-id="policy-grid">
+    <CCardGrid :card-width="CARD_WIDTH" v-else data-test-id="policy-grid">
       <CCard
         v-for="p in shown"
         :key="p.id"
@@ -111,7 +111,14 @@
             {{ $t(`project.console.policies.statuses.${p.status}`) }}
           </StatusPill>
         </template>
-        {{ excerpt(p) }}
+        <div
+          v-if="p.kind !== 'pdf' && p.body"
+          class="policy-excerpt"
+          :data-test-id="`policy-excerpt-${p.id}`"
+        >
+          <MarkdownText :source="p.body" />
+        </div>
+        <template v-else>{{ excerpt(p) }}</template>
         <template #chips>
           <StatusPill :tone="kindTone(p)" :icon="policyKindIcon(p.kind)">
             {{ $t(`project.console.policies.kinds.${p.kind}`) }}
@@ -371,6 +378,8 @@
 </template>
 
 <script setup>
+import { CARD_WIDTH } from '../../config/projects'
+import MarkdownText from '@/components/MarkdownText.vue'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 import { components, hue, useConfirmDelete } from '@planetcrust/human-vue'
 import { computed, inject, nextTick, onMounted, ref, toRef, watch } from 'vue'
@@ -625,3 +634,24 @@ const remove = () =>
     },
   })
 </script>
+
+<style scoped>
+/* The opening of a policy's text on its card, fading out where it is cut. */
+.policy-excerpt {
+  max-height: 8.5rem;
+  overflow: hidden;
+  mask-image: linear-gradient(to bottom, black 65%, transparent);
+}
+
+.policy-excerpt :deep(h1),
+.policy-excerpt :deep(h2),
+.policy-excerpt :deep(h3) {
+  font-size: inherit;
+  margin-top: 0.5rem;
+  margin-bottom: 0.25rem;
+}
+
+.policy-excerpt :deep(.markdown-text > :first-child) {
+  margin-top: 0;
+}
+</style>

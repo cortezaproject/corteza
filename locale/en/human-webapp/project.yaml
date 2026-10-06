@@ -525,6 +525,7 @@ console:
     nobodyRequired: Nobody holds this role yet — it is required.
     optionalUnused: Optional — nobody holds it, so it does not apply on this project yet.
     implicit: Held by the system's super administrators. It cannot be assigned on a project; it is managed in Global Admin.
+    implicitTag: Managed in Global Admin
     standard: Standard role
     customised: Customised
     customisedHint: This role's capabilities have been changed from its defaults.

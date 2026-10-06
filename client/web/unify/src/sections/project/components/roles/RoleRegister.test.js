@@ -47,7 +47,14 @@ describe('RoleRegister', () => {
     api = createMockSystemAPI()
     createTestPinia({ $SystemAPI: api })
     api.projectListRoles = vi.fn().mockResolvedValue({
-      set: [...ROLE_KEYS].reverse().map(k => roleRow(k, k === 'builder' ? { userIDs: ['7'] } : {})),
+      set: [...ROLE_KEYS]
+        .reverse()
+        .map(k =>
+          roleRow(
+            k,
+            k === 'builder' ? { userIDs: ['7'], updatedAt: new Date().toISOString() } : {},
+          ),
+        ),
     })
     api.userList = vi.fn().mockResolvedValue({ set: [{ userID: '7', name: 'Kai Tan' }] })
     api.projectUpdateRole = vi.fn().mockResolvedValue({})
@@ -63,7 +70,12 @@ describe('RoleRegister', () => {
     const rows = w.findAll('[data-test-id^="role-row-"]').map(r => r.attributes('data-test-id'))
     expect(rows).toEqual(ROLE_KEYS.map(k => `role-row-${k}`))
     expect(w.find('[data-test-id="role-chip-builder-context"]').text()).toMatch(/R E RA/)
-    expect(w.find('[data-test-id="role-holders-builder"]').text()).toContain('Kai Tan')
+    expect(w.find('[data-test-id="role-holders-builder"] [aria-label="Kai Tan"]').exists()).toBe(
+      true,
+    )
+    expect(w.find('[data-test-id="role-holders-builder"]').text()).toContain('project.console.card.members')
+    expect(w.find('[data-test-id="role-updated-builder"]').exists()).toBe(true)
+    expect(w.find('[data-test-id="role-updated-project-owner"]').exists()).toBe(false)
     expect(w.find('[data-test-id="role-implicit-organisation-owner"]').exists()).toBe(true)
     expect(w.findAll('[data-test-id^="role-edit-"]')).toHaveLength(0)
     expect(w.find('[data-test-id="copilot-open"]').exists()).toBe(true)

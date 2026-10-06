@@ -24,6 +24,12 @@ describe('CCardGrid', () => {
     )
   })
 
+  it('makes every card exactly cardWidth wide when given one', () => {
+    const style = mount(CCardGrid, { props: { cardWidth: 391 } }).attributes('style')
+    expect(style).toContain('grid-template-columns: repeat(auto-fill, min(100%, 391px))')
+    expect(style).not.toContain('--c-card-min')
+  })
+
   it('shows three placeholder cards while loading, or as many as asked', () => {
     const slot = { default: () => h('div', { class: 'card' }) }
     const three = mount(CCardGrid, { props: { loading: true }, slots: slot })

@@ -6,6 +6,7 @@ import {
   orderRoles,
   resetSection,
   ROLE_KEYS,
+  roleLook,
   sameCapabilities,
   sectionCaps,
   sectionsOf,
@@ -162,5 +163,17 @@ describe('change detection and members', () => {
       { userID: '1', roles: ['project-owner', 'builder'] },
       { userID: '2', roles: ['project-owner'] },
     ])
+  })
+})
+
+describe('roleLook', () => {
+  it('gives every role its own icon and hue', () => {
+    const looks = ROLE_KEYS.map(roleLook)
+    expect(new Set(looks.map(l => l.icon)).size).toBe(ROLE_KEYS.length)
+    expect(new Set(looks.map(l => l.hue)).size).toBe(ROLE_KEYS.length)
+  })
+
+  it('falls back to the generic look for a role it does not know', () => {
+    expect(roleLook('someone-new')).toEqual({ icon: 'pi pi-id-card', hue: 'purple' })
   })
 })

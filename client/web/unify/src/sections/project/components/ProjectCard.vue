@@ -34,33 +34,12 @@
     </div>
 
     <div class="flex items-center gap-3 pt-3 mt-auto border-t border-surface text-xs">
-      <div
-        v-if="avatars.shown.length"
-        class="flex shrink-0 -space-x-1.5"
+      <CAvatarStack
+        :people="people"
+        :label="$t('project.console.card.members')"
+        class="shrink-0"
         data-test-id="project-card-avatars"
-      >
-        <Avatar
-          v-for="m in avatars.shown"
-          :key="m.id"
-          v-tooltip.bottom="holderLine(m)"
-          :label="m.initials"
-          shape="circle"
-          size="small"
-          class="border-2 border-surface"
-        />
-        <Avatar
-          v-if="avatars.more"
-          v-tooltip.bottom="moreLine"
-          :label="`+${avatars.more}`"
-          shape="circle"
-          size="small"
-          class="border-2 border-surface"
-          data-test-id="project-card-more"
-        />
-      </div>
-      <span class="shrink-0 text-muted-color whitespace-nowrap">
-        {{ $t('project.console.card.members') }}
-      </span>
+      />
       <span
         class="flex-1 min-w-0 text-right text-muted-color whitespace-normal"
         data-test-id="project-card-updated"
@@ -72,10 +51,11 @@
 </template>
 
 <script setup>
+import { components } from '@planetcrust/human-vue'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoleText } from '../composables/useRoleText'
-import { avatarStack, lastChangeOf, projectIcon, projectTile } from '../config/projects'
+import { lastChangeOf, projectIcon, projectTile } from '../config/projects'
 import { versionLabel } from '../stores/console'
 import { relativeTime } from '../utils/time'
 import StatusPill from './StatusPill.vue'
@@ -91,6 +71,8 @@ const props = defineProps({
 })
 
 defineEmits(['open', 'edit'])
+
+const { CAvatarStack } = components
 
 const { t, locale } = useI18n()
 
@@ -121,10 +103,8 @@ const { roleName } = useRoleText()
 const holderLine = m =>
   m.roles?.length ? `${m.name} · ${m.roles.map(roleName).join(', ')}` : m.name
 
-const avatars = computed(() => avatarStack(props.members))
-
-const moreLine = computed(() =>
-  props.members.slice(avatars.value.shown.length).map(holderLine).join('\n'),
+const people = computed(() =>
+  props.members.map(m => ({ id: m.id, name: m.name, tooltip: holderLine(m) })),
 )
 
 const changedAt = computed(() => lastChangeOf(props.project, props.lastAction))

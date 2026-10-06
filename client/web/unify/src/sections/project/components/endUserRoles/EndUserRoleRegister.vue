@@ -24,7 +24,7 @@
       />
     </div>
 
-    <CCardGrid v-if="loading" loading />
+    <CCardGrid :card-width="CARD_WIDTH" v-if="loading" loading />
 
     <CEmptyState v-else-if="failed" data-test-id="eur-failed">
       {{ $t(`${BASE}.loadFailed`) }}
@@ -142,7 +142,7 @@
       </DataTable>
     </div>
 
-    <CCardGrid v-else data-test-id="eur-grid">
+    <CCardGrid :card-width="CARD_WIDTH" v-else data-test-id="eur-grid">
       <CCard
         v-for="r in roles"
         :key="r.roleID"
@@ -271,6 +271,7 @@
 </template>
 
 <script setup>
+import { CARD_WIDTH } from '../../config/projects'
 import MarkdownText from '@/components/MarkdownText.vue'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 import { components, hue, useConfirmDelete } from '@planetcrust/human-vue'

@@ -41,7 +41,7 @@
 
     <CopilotBanner :flow="FLOW" :project="project" />
 
-    <CCardGrid v-if="loading" loading />
+    <CCardGrid :card-width="CARD_WIDTH" v-if="loading" loading />
 
     <CEmptyState v-else-if="failed" data-test-id="dl-failed">
       {{ $t('project.console.dataLayer.loadFailed') }}
@@ -102,7 +102,7 @@
       </DataTable>
     </div>
 
-    <CCardGrid v-else data-test-id="dl-grid">
+    <CCardGrid :card-width="CARD_WIDTH" v-else data-test-id="dl-grid">
       <CCard
         v-for="m in modules"
         :key="m.moduleID"
@@ -166,6 +166,7 @@
 </template>
 
 <script setup>
+import { CARD_WIDTH } from '../../config/projects'
 import { compose, NoID } from '@planetcrust/human-js'
 import { components, hue } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, watch } from 'vue'

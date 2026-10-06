@@ -22,7 +22,8 @@ import { computed } from 'vue'
 import CEmptyState from '../CEmptyState.vue'
 
 // The grid CCards sit in: as many columns as fit cards at least `minWidth`
-// px wide, one on a screen narrower than that. While `loading` it shows
+// px wide, one on a screen narrower than that. With `cardWidth` every card is
+// exactly that wide instead, and what is left of the row stays empty. While `loading` it shows
 // `skeletons` placeholder cards; when `empty` it shows the `empty` slot in a
 // CEmptyState. Attributes land on whichever of the three is shown.
 defineOptions({ name: 'CCardGrid' })
@@ -30,14 +31,19 @@ defineOptions({ name: 'CCardGrid' })
 const props = withDefaults(
   defineProps<{
     minWidth?: number
+    cardWidth?: number
     loading?: boolean
     skeletons?: number
     empty?: boolean
   }>(),
-  { minWidth: 320, loading: false, skeletons: 3, empty: false },
+  { minWidth: 320, cardWidth: undefined, loading: false, skeletons: 3, empty: false },
 )
 
-const track = computed(() => ({ '--c-card-min': `${props.minWidth}px` }))
+const track = computed(() =>
+  props.cardWidth
+    ? { gridTemplateColumns: `repeat(auto-fill, min(100%, ${props.cardWidth}px))` }
+    : { '--c-card-min': `${props.minWidth}px` },
+)
 </script>
 
 <style scoped>
