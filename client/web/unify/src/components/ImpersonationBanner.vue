@@ -6,8 +6,8 @@
     class="rounded-none"
     data-testid="impersonation-banner"
   >
-    <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-      <span class="whitespace-normal break-words">
+    <div class="flex w-full items-center gap-3">
+      <span class="min-w-0 flex-1 whitespace-normal break-words">
         {{ $t('navigation.impersonation.actingAs', { user: userLabel }) }}
         {{ $t('navigation.impersonation.endsAt', { time: endsAt }) }}
       </span>
@@ -16,6 +16,7 @@
         icon="pi pi-sign-out"
         severity="secondary"
         size="small"
+        class="ml-auto shrink-0"
         data-testid="impersonation-end"
         @click="$Auth.logout()"
       />
