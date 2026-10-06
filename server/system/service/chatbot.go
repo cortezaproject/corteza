@@ -5,7 +5,9 @@ import (
 	"crypto/rand"
 	"encoding/base64"
 	"fmt"
+	"slices"
 	"strconv"
+	"strings"
 
 	a "github.com/crusttech/human/server/pkg/auth"
 	"github.com/crusttech/human/server/pkg/handle"
@@ -262,6 +264,9 @@ func prepareChatbotOnUpdate(ctx context.Context, s store.Storer, upd, existing *
 	return nil
 }
 
+// chatbotScenarioTypes are the scenario types the widget can play.
+var chatbotScenarioTypes = []string{"static_message", "form", "consent", "conversation"}
+
 // validateChatbotScenarios rejects a conversation scenario that has no agent to
 // hand the visitor to.
 //
@@ -271,6 +276,9 @@ func prepareChatbotOnUpdate(ctx context.Context, s store.Storer, upd, existing *
 // in front of whoever is using it.
 func validateChatbotScenarios(ctx context.Context, s store.Storer, ss types.ChatbotScenarios) error {
 	for _, sc := range ss {
+		if !slices.Contains(chatbotScenarioTypes, sc.Type) {
+			return fmt.Errorf("scenario %q has type %q; a scenario is one of %s", sc.ID, sc.Type, strings.Join(chatbotScenarioTypes, ", "))
+		}
 		if sc.Type != "conversation" {
 			continue
 		}

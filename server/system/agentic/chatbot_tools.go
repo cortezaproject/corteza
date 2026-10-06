@@ -26,6 +26,7 @@ const (
 
 	chatbotScenariosDoc = `JSON array: what the chatbot can do, in order. ` +
 		`[{"id":"triage","name":"Triage","type":"conversation","agentID":"<agentID>","automation":{"before":{},"after":{}}}]. ` +
+		`"type" is one of static_message (config {"message":"<p>HTML</p>","autoAdvanceMs":500}), form (config {"fields":[{"name":"email","label":"Email","type":"text|email|number|textarea","required":true}],"submitLabel":"Send"}), consent (config {"body":"<p>HTML</p>","acceptLabel":"","rejectLabel":""}) or conversation (config {"placeholder":""}); any other type is refused. ` +
 		`A scenario of type "conversation" MUST carry an agentID — the whole save is rejected otherwise, not just that scenario. ` +
 		`Its "runAs" (a user ID) is whose data access the agent answers anonymous visitors with, so choose a low-access account holding only the project's end-user roles, never an administrator. ` +
 		`Find the agent with system_agent_lookup. This is a collection and always replaces: send every scenario the chatbot should have, not only the new one.`

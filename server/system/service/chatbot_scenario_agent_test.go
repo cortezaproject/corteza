@@ -78,3 +78,18 @@ func TestValidateChatbotScenarios_AgentMustExist(t *testing.T) {
 		require.Contains(t, err.Error(), `"bad"`)
 	})
 }
+
+// TL;DR: a scenario of a type the widget cannot play is refused, naming the types.
+// Example: a chatbot created over MCP with a "message" scenario saved cleanly;
+// the widget has no such step, so the greeting it carried never showed.
+func TestValidateChatbotScenarios_TypeMustBeKnown(t *testing.T) {
+	ctx, s := newScenarioTestStore(t)
+
+	err := validateChatbotScenarios(ctx, s, types.ChatbotScenarios{{ID: "hello", Type: "message"}})
+	require.ErrorContains(t, err, `type "message"`)
+	require.ErrorContains(t, err, "static_message")
+
+	for _, typ := range []string{"static_message", "form", "consent"} {
+		require.NoError(t, validateChatbotScenarios(ctx, s, types.ChatbotScenarios{{ID: "step", Type: typ}}), typ)
+	}
+}
