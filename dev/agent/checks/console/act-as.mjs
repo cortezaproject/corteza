@@ -143,6 +143,17 @@ drive(
       'the banner names the end-user',
       (await banner.innerText()).includes(`You are acting as Ada Actas ${STAMP}`),
     )
+    // Wide enough that the sentence no longer fills the row.
+    await tab.setViewportSize({ width: 2400, height: 900 })
+    const bannerBox = await banner.boundingBox()
+    const endBox = await tab.locator('[data-testid="impersonation-end"]').boundingBox()
+    const gap = bannerBox.x + bannerBox.width - (endBox.x + endBox.width)
+    check(
+      'End impersonation sits at the right of the banner',
+      gap < 32,
+      `${Math.round(gap)}px from the edge`,
+    )
+    await tab.setViewportSize({ width: 1440, height: 900 })
 
     await tab.locator(tid('privacy-gate')).waitFor({ timeout: 30000 })
     check(

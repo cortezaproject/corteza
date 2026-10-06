@@ -4,6 +4,7 @@
     severity="warn"
     :closable="false"
     class="rounded-none"
+    :pt="{ text: { class: 'flex-1 min-w-0' } }"
     data-testid="impersonation-banner"
   >
     <div class="flex w-full items-center gap-3">
