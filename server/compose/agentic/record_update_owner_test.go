@@ -19,12 +19,15 @@ func TestRecordForUpdate_KeepsOwner(t *testing.T) {
 	}}
 	sent := cmpTypes.RecordValueSet{{Name: "phone", Value: "041"}}
 
-	merged := recordForUpdate(cur, sent, []string{"phone"}, false)
+	merged := recordForUpdate(cur, sent, []string{"phone"}, false, 0)
 	require.Equal(t, uint64(42), merged.OwnedBy)
 	require.Equal(t, "Repair café", merged.Values.Get("title", 0).Value)
 	require.Equal(t, "041", merged.Values.Get("phone", 0).Value)
 
-	replaced := recordForUpdate(cur, sent, []string{"phone"}, true)
+	replaced := recordForUpdate(cur, sent, []string{"phone"}, true, 0)
 	require.Equal(t, uint64(42), replaced.OwnedBy)
 	require.Nil(t, replaced.Values.Get("title", 0))
+
+	handed := recordForUpdate(cur, sent, []string{"phone"}, false, 7)
+	require.Equal(t, uint64(7), handed.OwnedBy, "an owner the caller names replaces the stored one")
 }

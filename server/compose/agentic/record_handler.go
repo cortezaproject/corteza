@@ -589,7 +589,12 @@ func (h *recordHandler) create(ctx context.Context, req mcp.CallToolRequest) (*m
 		return nil, err
 	}
 
-	rec := &cmpTypes.Record{NamespaceID: nsID, ModuleID: modID, Values: values}
+	owner, err := toolkit.ID(args, "ownedBy")
+	if err != nil {
+		return nil, err
+	}
+
+	rec := &cmpTypes.Record{NamespaceID: nsID, ModuleID: modID, OwnedBy: owner, Values: values}
 
 	rec, dd, err := cmpService.DefaultRecord.Create(ctx, rec)
 	if err != nil {
@@ -619,12 +624,17 @@ func (h *recordHandler) update(ctx context.Context, req mcp.CallToolRequest) (*m
 		return nil, err
 	}
 
+	owner, err := toolkit.ID(args, "ownedBy")
+	if err != nil {
+		return nil, err
+	}
+
 	cur, _, err := cmpService.DefaultRecord.FindByID(ctx, nsID, modID, recID)
 	if err != nil {
 		return nil, toolkit.Errf("record lookup for update", err)
 	}
 
-	rec := recordForUpdate(cur, values, named, toolkit.Bool(args, "replace"))
+	rec := recordForUpdate(cur, values, named, toolkit.Bool(args, "replace"), owner)
 
 	rec, dd, err := cmpService.DefaultRecord.Update(ctx, rec)
 	if err != nil {
@@ -1009,14 +1019,18 @@ func reportLimit(args map[string]any) int {
 }
 
 // recordForUpdate is the record an update writes: the caller's values folded
-// onto the stored ones, or on their own when replacing, under the stored
-// record's owner. Compose hands a record saved without an owner to whoever
-// saves it, so an edit would otherwise take the record from its owner.
-func recordForUpdate(cur *cmpTypes.Record, values cmpTypes.RecordValueSet, named []string, replace bool) *cmpTypes.Record {
+// onto the stored ones, or on their own when replacing, under the owner the
+// caller names or else the stored record's. Compose hands a record saved
+// without an owner to whoever saves it, so an edit would otherwise take the
+// record from its owner.
+func recordForUpdate(cur *cmpTypes.Record, values cmpTypes.RecordValueSet, named []string, replace bool, owner uint64) *cmpTypes.Record {
 	if !replace {
 		values = mergeValues(cur.Values, values, named)
 	}
-	return &cmpTypes.Record{ID: cur.ID, NamespaceID: cur.NamespaceID, ModuleID: cur.ModuleID, OwnedBy: cur.OwnedBy, Values: values}
+	if owner == 0 {
+		owner = cur.OwnedBy
+	}
+	return &cmpTypes.Record{ID: cur.ID, NamespaceID: cur.NamespaceID, ModuleID: cur.ModuleID, OwnedBy: owner, Values: values}
 }
 
 // mergeValues folds the values a caller sent onto the ones the record

@@ -155,6 +155,7 @@ func (h *recordHandler) register() {
 			mcp.WithString("namespace", mcp.Required(), mcp.Description("Namespace name, handle, slug, or ID (as string to prevent precision loss)")),
 			mcp.WithString("module", mcp.Required(), mcp.Description("Module name, handle, or ID (as string to prevent precision loss)")),
 			mcp.WithString("values", mcp.Required(), mcp.Description(recordValuesDoc)),
+			mcp.WithString("ownedBy", mcp.Description(recordOwnerDoc+" Omit it and the record is yours.")),
 			hmcp.InGroup(hmcp.GroupUsage),
 			recordKeywords,
 			hmcp.WithRisk(hmcp.RiskWrite),
@@ -177,6 +178,7 @@ func (h *recordHandler) register() {
 			mcp.WithString("recordID", mcp.Required(), mcp.Description("Record ID (as string to prevent precision loss)")),
 			mcp.WithString("values", mcp.Required(), mcp.Description(recordValuesDoc+" On update only the fields named here change; the rest of the record is left alone. A named field is replaced entire, so adding one value to a multi-value field still means reading the record and writing the full list back.")),
 			mcp.WithBoolean("replace", mcp.Description("Write the value set whole, clearing every field not named in 'values'. Off by default — leave it off unless you have read the record and are sending all of it.")),
+			mcp.WithString("ownedBy", mcp.Description(recordOwnerDoc+" Omit it and the record keeps its owner.")),
 			hmcp.InGroup(hmcp.GroupUsage),
 			recordKeywords,
 			hmcp.WithRisk(hmcp.RiskWrite),
@@ -239,3 +241,8 @@ const recordValuesDoc = `JSON object of field name to value: {"title":"Kickoff",
 	`"done = false" finds none of those records, and the same goes for a prefilter or a Metric block ` +
 	`filter built on that field. Send every field a filter or chart will group on, including the ` +
 	`false ones.`
+
+const recordOwnerDoc = `User ID (as a string) of the person the record belongs to: whose record it is wherever ` +
+	`access is limited to people's own records, such as an applicant who may see only their own ` +
+	`applications. Setting someone else takes the permission to create records owned by others, or ` +
+	`to change a record's owner; the save is refused without it.`
