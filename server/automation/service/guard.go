@@ -43,7 +43,7 @@ func guardProjectWritable(ctx context.Context, s store.Storer, projectID uint64)
 }
 
 // projectScope is where a project revision's automations fire: nowhere once
-// the revision is retired, and for a compose event only from the revision's
+// the revision is retired or deleted, and for a compose event only from the revision's
 // own namespace. A zero projectID is outside any project and is not limited.
 type projectScope struct {
 	projectID   uint64
@@ -73,7 +73,8 @@ func loadProjectScope(ctx context.Context, s store.Storer, projectID uint64) (sc
 	}
 
 	sc.namespaceID = p.Config.NamespaceID
-	sc.retired = p.ArchivedAt != nil ||
+	sc.retired = p.DeletedAt != nil ||
+		p.ArchivedAt != nil ||
 		p.Status == systemTypes.ProjectStatusDeprecated ||
 		p.Status == systemTypes.ProjectStatusArchived
 
@@ -108,7 +109,7 @@ func (sc projectScope) handlerOps() []eventbus.HandlerRegOp {
 }
 
 // projectRetired reports whether a project is a retired revision (deprecated,
-// archived or shelved), whose automations never fire. A resource outside any
+// archived, shelved or deleted), whose automations never fire. A resource outside any
 // project, or one whose project is gone, is not retired.
 func projectRetired(ctx context.Context, s store.Storer, projectID uint64) (bool, error) {
 	sc, err := loadProjectScope(ctx, s, projectID)

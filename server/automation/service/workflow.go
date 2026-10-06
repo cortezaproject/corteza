@@ -543,9 +543,10 @@ func (svc *workflow) SyncProject(ctx context.Context, projectID uint64) error {
 		return nil
 	}
 
+	// Deleted ones too: registerWorkflows takes their triggers off.
 	set, _, err := store.SearchAutomationWorkflows(ctx, svc.store, types.WorkflowFilter{
 		ProjectID:   projectID,
-		Deleted:     filter.StateExcluded,
+		Deleted:     filter.StateInclusive,
 		Disabled:    filter.StateInclusive,
 		SubWorkflow: filter.StateInclusive,
 	})
@@ -554,6 +555,10 @@ func (svc *workflow) SyncProject(ctx context.Context, projectID uint64) error {
 	}
 
 	for _, wf := range set {
+		if wf.DeletedAt != nil {
+			continue
+		}
+
 		g, err := svc.validateWorkflow(ctx, wf)
 		if err != nil {
 			return err

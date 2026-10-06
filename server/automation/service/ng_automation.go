@@ -836,9 +836,10 @@ func (svc *ngAutomation) SyncProject(ctx context.Context, projectID uint64) erro
 		return nil
 	}
 
+	// Deleted ones too, so a TAQ deleted with its project leaves the eventbus.
 	set, _, err := store.SearchAutomationNgAutomations(ctx, svc.store, types.NgAutomationFilter{
 		ProjectID: projectID,
-		Deleted:   filter.StateExcluded,
+		Deleted:   filter.StateInclusive,
 		Disabled:  filter.StateInclusive,
 	})
 	if err != nil {

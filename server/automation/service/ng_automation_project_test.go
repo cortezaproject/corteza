@@ -274,7 +274,7 @@ func TestNgAutomationWrites_ProjectDraftLock(t *testing.T) {
 }
 
 // TL;DR: an enabled TAQ is put on the eventbus for a draft or live project and
-// for no project, never for a deprecated, archived or shelved one.
+// for no project, never for a deprecated, archived, shelved or deleted one.
 func TestNgAutomationRegistration_SkipsRetiredRevisions(t *testing.T) {
 	h := newTAQProjectHarness(t)
 
@@ -282,6 +282,10 @@ func TestNgAutomationRegistration_SkipsRetiredRevisions(t *testing.T) {
 	at := time.Now()
 	shelved.ArchivedAt = &at
 	require.NoError(t, store.UpdateProject(h.ctx, h.s, shelved))
+
+	deleted := h.project(t, systemTypes.ProjectStatusActive)
+	deleted.DeletedAt = &at
+	require.NoError(t, store.UpdateProject(h.ctx, h.s, deleted))
 
 	cases := []struct {
 		name    string
@@ -294,6 +298,7 @@ func TestNgAutomationRegistration_SkipsRetiredRevisions(t *testing.T) {
 		{"deprecated", h.project(t, systemTypes.ProjectStatusDeprecated).ID, false},
 		{"archived", h.project(t, systemTypes.ProjectStatusArchived).ID, false},
 		{"shelved", shelved.ID, false},
+		{"deleted", deleted.ID, false},
 	}
 
 	for _, c := range cases {
@@ -316,6 +321,22 @@ func TestNgAutomationLoad_SkipsRetiredRevisions(t *testing.T) {
 	require.NoError(t, h.svc.onLoad(h.ctx, nil))
 	require.True(t, h.registered(live))
 	require.False(t, h.registered(old))
+}
+
+// TL;DR: syncing a project takes a TAQ deleted with it off the eventbus.
+func TestNgAutomationSyncProject_DropsDeleted(t *testing.T) {
+	h := newTAQProjectHarness(t)
+	p := h.project(t, systemTypes.ProjectStatusDraft)
+
+	a := h.seedTAQ(t, validTAQ(p.ID, "sync_deleted", true))
+	require.NoError(t, h.svc.SyncProject(h.ctx, p.ID))
+	require.True(t, h.registered(a))
+
+	at := time.Now()
+	a.DeletedAt = &at
+	require.NoError(t, store.UpdateAutomationNgAutomation(h.ctx, h.s, a))
+	require.NoError(t, h.svc.SyncProject(h.ctx, p.ID))
+	require.False(t, h.registered(a))
 }
 
 // TL;DR: syncing a project registers its enabled TAQs (and their executables)
