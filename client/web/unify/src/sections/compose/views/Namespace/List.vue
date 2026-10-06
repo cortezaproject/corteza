@@ -55,19 +55,11 @@
             v-for="namespace in sortedNamespaces"
             v-show="isNamespaceVisible(namespace)"
             :key="namespace.namespaceID"
+            :title="namespace.name"
             clickable
             :data-test-id="`namespace-card-${namespace.namespaceID}`"
             @click="openNamespace(namespace)"
           >
-            <template #title>
-              <span
-                v-tooltip.bottom="namespace.name"
-                class="block truncate"
-                data-test-id="namespace-card-title"
-              >
-                {{ namespace.name }}
-              </span>
-            </template>
             <template v-if="namespace.slug" #subtitle>
               <span
                 class="font-mono whitespace-normal break-words"
@@ -85,13 +77,11 @@
               <span class="flex-1 min-w-0 flex">
                 <CPill
                   v-if="projectOf(namespace)"
-                  v-tooltip.bottom="projectOf(namespace)"
                   variant="outline"
                   icon="pi pi-folder"
-                  class="max-w-full min-w-0"
                   data-test-id="namespace-card-project"
                 >
-                  <span class="truncate">{{ projectOf(namespace) }}</span>
+                  {{ projectOf(namespace) }}
                 </CPill>
               </span>
               <span class="shrink-0 ml-2 text-right" data-test-id="namespace-card-updated">
