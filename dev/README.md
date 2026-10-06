@@ -213,6 +213,7 @@ than the binary, so restarting the MCP client is all a tool edit needs.
 | `dev_intent_governing` / `_check` / `_affected` | intent docs, drift, affected e2e specs                                                                                           |
 | `dev_server_status` / `dev_server_logs`         | up, how stale (`wait` blocks), filtered log tail                                                                                 |
 | `dev_ui_verify`                                 | render-check a webapp path in a real browser                                                                                     |
+| `dev_e2e_run`                                   | run named e2e specs; failures with error, trace and screenshot kept                                                              |
 | `dev_fixture_cleanup`                           | remove this session's seeded data                                                                                                |
 
 From the shell, `related` is `npx vitest related --run <files>` inside the
@@ -220,7 +221,7 @@ workspace (`cd lib/vue && npx vitest related --run src/components/input/CInputMo
 and the whole suite is `npx vitest run` there; `lib/js` runs mocha.
 
 `dev/mcp/SPEC.md` also describes `dev_diff_survey`, `dev_lint_run`,
-`dev_fixture_seed`, `dev_scratch_build` and `dev_e2e_run` — those are **planned,
+`dev_fixture_seed` and `dev_scratch_build` — those are **planned,
 not registered**. Use the scripts for those jobs today.
 
 Every repo-acting tool takes an optional `worktree`. It is stateless by design:

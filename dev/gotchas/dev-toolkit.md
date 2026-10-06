@@ -106,7 +106,7 @@ when they are stale.
 
 ### Which checkout a tool acts on
 
-The checkout tools (`dev_format_run`, `dev_test_run`, `dev_commit_create`, `dev_branch_status`, the intent tools) take a `worktree` argument (`dev/mcp/tools/tools.go`, `checkoutOption`). Omitted, they act on the checkout the MCP server was launched from and report success against files you never edited. `dev_ui_verify`, `dev_server_status`, `dev_server_logs` and `dev_fixture_cleanup` take none and always answer for the launch checkout.
+The checkout tools (`dev_format_run`, `dev_test_run`, `dev_e2e_run`, `dev_commit_create`, `dev_branch_status`, the intent tools) take a `worktree` argument (`dev/mcp/tools/tools.go`, `checkoutOption`). Omitted, they act on the checkout the MCP server was launched from and report success against files you never edited. `dev_ui_verify`, `dev_server_status`, `dev_server_logs` and `dev_fixture_cleanup` take none and always answer for the launch checkout.
 
 **How to apply:** name `worktree` whenever the work lives in one. For the UI against a worktree, run `node dev/mcp/uiverify.mjs '{"root":"<worktree abs path>","baseURL":"http://localhost:<vite>","path":…}'` — `root` is required (it resolves playwright and the session file; without it the script dies on `path.join(undefined)`) — or playwright from the worktree. A `.vue` that will not compile shows as HTTP 500 from `/@fs<abs-path>` on vite.
 
@@ -206,7 +206,7 @@ Vue casts a valueless attribute to `true` only for a prop declared `type: Boolea
 
 `client/web/unify` runs playwright (`npx playwright test`) against the live dev stack and needs `client/web/unify/.env.e2e` (gitignored). `make setup-agent` writes it with `E2E_USER=agent@local.dev` and the password from `dev/agent/.state/ui-password`; `worktree.sh new` writes a worktree's own. `auth.setup.ts` timing out on `waitForURL`, with every spec "did not run", is either the auth rate limit (`AUTH_REQUEST_RATE_LIMIT`, 60/min per IP) or a crashed or restarting server; page text "Human server initializing" means the latter.
 
-**How to apply:** check `dev_server_status` before assuming the rate limit. In specs, wait on `getByTestId('app-topbar')`, and keep that wait under the per-test timeout so a slow cold route names its element.
+**How to apply:** run specs with `dev_e2e_run`, which keeps each failure's trace and screenshot and counts specs that never ran apart; check `dev_server_status` before assuming the rate limit. In specs, wait on `getByTestId('app-topbar')`, and keep that wait under the per-test timeout so a slow cold route names its element.
 
 ### Two ways an e2e spec goes green without testing
 

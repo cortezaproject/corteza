@@ -15,7 +15,7 @@ The shared rules above apply in full. What follows is only what Claude Code adds
   `.claude/reporting.md`. Questions go through `AskUserQuestion`, priced.
 - **MCP servers**: `human-dev` (`.mcp.json`) is the repo toolkit —
   `dev_test_run`, `dev_format_run`, `dev_commit_create` (enforces the commit
-  convention), `dev_intent_*`, `dev_server_status`, `dev_ui_verify`.
+  convention), `dev_intent_*`, `dev_server_status`, `dev_ui_verify`, `dev_e2e_run`.
   `human-local`, this checkout's own `/api/mcp` with its ~125 configurator
   tools, attaches only with `make claude MCP=1`; `mcp__human-local__*` is the
   one Human MCP family that reaches the dev server.

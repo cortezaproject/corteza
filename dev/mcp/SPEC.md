@@ -153,7 +153,7 @@ would be two implementations of one thing, drifting.
 | `dev_fixture_cleanup` | destructive | Removes `agent-` prefixed data only                                                                                                                            |
 | `dev_scratch_build`   | write       | Stands up a scratch environment for the feature under test — pages and charts via `pagebuild.py`, never envoy YAML, because block refs do not resolve that way |
 | `dev_ui_verify`       | read        | Drives the frontend to check what a change actually looks like                                                                                                 |
-| `dev_e2e_run`         | read        | Runs named e2e specs, returns failures and trace paths                                                                                                         |
+| `dev_e2e_run`         | write       | Runs named e2e specs, returns failures and trace paths                                                                                                         |
 
 ## Rules that carry over from L2
 
