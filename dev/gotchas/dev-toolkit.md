@@ -246,6 +246,12 @@ The app sets `html.dark` at boot from the signed-in user's `theme`, carried in t
 
 **How to apply:** stub through `page.stub` (`dev/agent/stub.mjs`), which tells the runner; use `error: '…'` for the API's own refusal and `status`/`abort` for transport failures; read the app's reaction with `page.consoleErrors()`.
 
+### A mask hides paint, not size
+
+`verify-ui.mjs --mask` sets `visibility: hidden`, so a masked element still takes its room: if it grows, what sits beside it moves and `--compare` reports the move. That is correct, not noise. A mask also has to be given to both runs, since a baseline taken without it differs wherever the masked element was drawn.
+
+**How to apply:** mask the same selectors in `--baseline` and `--compare`; mask content that changes on its own (clocks, relative dates), never the thing under test.
+
 ### A PrimeVue button icon is a `<span>`
 
 `<Button icon="pi pi-cog" />` renders `<span class="p-button-icon pi pi-cog">`, so `button:has(i.pi-cog)` matches nothing and raises no error. Bare `<i class="pi …">` appears only in hand-written markup.
