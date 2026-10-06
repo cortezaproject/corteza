@@ -943,6 +943,10 @@ func (svc *user) onUnsuspend(ctx context.Context, aProps *userActionProps, userI
 }
 
 func (svc *user) onSetPassword(ctx context.Context, aProps *userActionProps, userID uint64, newPassword string) error {
+	if err := DenyWhileImpersonating(ctx); err != nil {
+		return err
+	}
+
 	u, err := loadUser(ctx, svc.store, userID)
 	if err != nil {
 		return err
@@ -1005,6 +1009,10 @@ func (svc *user) canManageSessionsOf(ctx context.Context, userID uint64) error {
 }
 
 func (svc *user) onDeleteAuthTokensByUserID(ctx context.Context, aProps *userActionProps, userID uint64) error {
+	if err := DenyWhileImpersonating(ctx); err != nil {
+		return err
+	}
+
 	if err := svc.canManageSessionsOf(ctx, userID); err != nil {
 		return err
 	}
@@ -1013,6 +1021,10 @@ func (svc *user) onDeleteAuthTokensByUserID(ctx context.Context, aProps *userAct
 }
 
 func (svc *user) onDeleteAuthSessionsByUserID(ctx context.Context, aProps *userActionProps, userID uint64) error {
+	if err := DenyWhileImpersonating(ctx); err != nil {
+		return err
+	}
+
 	if err := svc.canManageSessionsOf(ctx, userID); err != nil {
 		return err
 	}

@@ -49,6 +49,9 @@ type (
 		TenantID     uint64
 		Roles        []uint64
 		Scope        []string
+
+		// user acting as UserID; written as the act claim (RFC 8693)
+		ImpersonatorID uint64
 	}
 
 	// IssueOptFn functions modify TokenRequest
@@ -226,6 +229,12 @@ func makeToken(req *TokenRequest) (_ jwt.Token, err error) {
 		return
 	}
 
+	if req.ImpersonatorID != 0 {
+		if err = token.Set("act", map[string]interface{}{"sub": toString(req.ImpersonatorID)}); err != nil {
+			return
+		}
+	}
+
 	return token, nil
 }
 
@@ -237,12 +246,19 @@ func IdentityFromToken(token jwt.Token) *identity {
 
 	var (
 		roles, _ = token.Get("roles")
+		act, _   = token.Get("act")
+
+		i = Authenticated(
+			cast.ToUint64(token.Subject()),
+			payload.ParseUint64s(cast.ToStringSlice(roles))...,
+		)
 	)
 
-	return Authenticated(
-		cast.ToUint64(token.Subject()),
-		payload.ParseUint64s(cast.ToStringSlice(roles))...,
-	)
+	if act, ok := act.(map[string]interface{}); ok {
+		i.impersonatorID = cast.ToUint64(act["sub"])
+	}
+
+	return i
 }
 
 // TenantFromToken reads the tenantID claim from the token.
@@ -377,6 +393,15 @@ func WithIdentity(i Identifiable) IssueOptFn {
 	return func(t *TokenRequest) (err error) {
 		t.UserID = i.Identity()
 		t.Roles = i.Roles()
+		return
+	}
+}
+
+// WithImpersonator marks the token as issued to impersonatorID for acting as
+// the token's identity
+func WithImpersonator(impersonatorID uint64) IssueOptFn {
+	return func(t *TokenRequest) (err error) {
+		t.ImpersonatorID = impersonatorID
 		return
 	}
 }

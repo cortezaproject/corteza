@@ -2373,6 +2373,19 @@ paths:
                         application/json:
                             schema:
                                 type: object
+    /system/auth/impersonate/end:
+        post:
+            operationId: auth.impersonateEnd
+            summary: End impersonation and revoke its token
+            tags:
+                - Authentication
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
     /system/automation/:
         get:
             operationId: automation.list

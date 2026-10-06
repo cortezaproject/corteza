@@ -89,6 +89,10 @@ func (s OldState) Value() (driver.Value, error) {
 	return []byte(s), nil
 }
 
+// MetaImpersonatorID is the meta key holding the user really acting when the
+// actor was being impersonated
+const MetaImpersonatorID = "impersonatorID"
+
 type (
 	// Any additional data
 	// that can be packed with the raised audit event

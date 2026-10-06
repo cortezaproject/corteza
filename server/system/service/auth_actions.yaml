@@ -71,6 +71,9 @@ actions:
   - action: impersonate
     log: 'impersonating {{user}}'
 
+  - action: impersonateEnd
+    log: 'impersonation of {{user}} ended'
+
   - action: totpConfigure
     log: 'time-based one-time-password for {{user}} configured'
 
@@ -172,6 +175,17 @@ errors:
   - error: notAllowedToImpersonate
     message: 'not allowed to impersonate this user'
     severity: warning
+
+  - error: notAllowedToImpersonateInactive
+    message: 'suspended, deleted and system users cannot be impersonated'
+    severity: warning
+
+  - error: notAllowedWhileImpersonating
+    message: 'not allowed while impersonating another user'
+    severity: warning
+
+  - error: notImpersonating
+    message: 'not impersonating another user'
 
   - error: notAllowedToRemoveTOTP
     message: 'not allowed to remove TOTP'

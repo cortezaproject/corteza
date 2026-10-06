@@ -508,25 +508,72 @@ func (svc *auth) InternalLogin(ctx context.Context, email string, password strin
 
 // Impersonate verifies if user can impersonate another user and returns that user
 //
-// For now, it's the caller's responsibility to generate the auth token
+// The caller issues the token, marked with the impersonator (auth.WithImpersonator)
 func (svc *auth) Impersonate(ctx context.Context, userID uint64) (u *types.User, err error) {
 	var (
-		aam = &authActionProps{user: u}
+		aam = &authActionProps{}
 	)
 
 	err = func() error {
+		if err = DenyWhileImpersonating(ctx); err != nil {
+			return err
+		}
+
 		if u, err = store.LookupUserByID(ctx, svc.store, userID); err != nil {
 			return err
 		}
 
-		if !svc.ac.CanImpersonateUser(ctx, u) {
+		aam.setUser(u)
+
+		switch {
+		case u.ID == internalAuth.GetIdentityFromContext(ctx).Identity():
+			return AuthErrNotAllowedToImpersonate()
+		case u.SuspendedAt != nil, u.DeletedAt != nil, u.Kind == types.SystemUser:
+			return AuthErrNotAllowedToImpersonateInactive()
+		case !svc.ac.CanImpersonateUser(ctx, u):
 			return AuthErrNotAllowedToImpersonate()
 		}
 
-		return err
+		return nil
 	}()
 
 	return u, svc.recordAction(ctx, aam, AuthActionImpersonate, err)
+}
+
+// EndImpersonation revokes the access token of an impersonated session
+func (svc *auth) EndImpersonation(ctx context.Context, accessToken string) (err error) {
+	var (
+		aam = &authActionProps{}
+	)
+
+	err = func() error {
+		if internalAuth.GetImpersonatorIDFromContext(ctx) == 0 {
+			return AuthErrNotImpersonating()
+		}
+
+		if u, err := store.LookupUserByID(ctx, svc.store, internalAuth.GetIdentityFromContext(ctx).Identity()); err == nil {
+			aam.setUser(u)
+		}
+
+		t, err := store.LookupAuthOa2tokenByAccess(ctx, svc.store, accessToken)
+		if err != nil {
+			return err
+		}
+
+		return store.DeleteAuthOa2tokenByID(ctx, svc.store, t.ID)
+	}()
+
+	return svc.recordAction(ctx, aam, AuthActionImpersonateEnd, err)
+}
+
+// DenyWhileImpersonating refuses operations an impersonated session must not
+// perform: credentials, MFA, sessions, secrets and further impersonation
+func DenyWhileImpersonating(ctx context.Context) error {
+	if internalAuth.GetImpersonatorIDFromContext(ctx) != 0 {
+		return AuthErrNotAllowedWhileImpersonating()
+	}
+
+	return nil
 }
 
 // procLogin fn performs standard validation, credentials-update tasks and triggers events

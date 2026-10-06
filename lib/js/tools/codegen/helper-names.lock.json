@@ -369,7 +369,8 @@
       "project savePrivacyNoticeDraft": "projectSavePrivacyNoticeDraft",
       "project publishPrivacyNotice": "projectPublishPrivacyNotice",
       "project privacyNoticeSelf": "projectPrivacyNoticeSelf",
-      "project acceptPrivacyNotice": "projectAcceptPrivacyNotice"
+      "project acceptPrivacyNotice": "projectAcceptPrivacyNotice",
+      "auth impersonateEnd": "authImpersonateEnd"
     },
     "compose": {
       "namespace list": "findNamespaces",

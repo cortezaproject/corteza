@@ -47,6 +47,8 @@ type (
 		CanDeleteUser    bool `json:"canDeleteUser"`
 		CanSuspendUser   bool `json:"canSuspendUser"`
 		CanUnsuspendUser bool `json:"canUnsuspendUser"`
+
+		CanImpersonateUser bool `json:"canImpersonateUser"`
 	}
 
 	userSetPayload struct {
@@ -82,6 +84,7 @@ type (
 		CanDeleteUser(context.Context, *types.User) bool
 		CanSuspendUser(context.Context, *types.User) bool
 		CanUnsuspendUser(context.Context, *types.User) bool
+		CanImpersonateUser(context.Context, *types.User) bool
 	}
 )
 
@@ -584,6 +587,8 @@ func (ctrl User) makePayload(ctx context.Context, res *types.User, err error) (*
 		CanDeleteUser:    ctrl.userAc.CanDeleteUser(ctx, res),
 		CanSuspendUser:   ctrl.userAc.CanSuspendUser(ctx, res),
 		CanUnsuspendUser: ctrl.userAc.CanUnsuspendUser(ctx, res),
+
+		CanImpersonateUser: ctrl.userAc.CanImpersonateUser(ctx, res),
 	}
 
 	return pl, nil

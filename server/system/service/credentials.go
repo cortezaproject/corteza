@@ -58,6 +58,10 @@ func (svc *credentials) List(ctx context.Context, userID uint64) (cc types.Crede
 }
 
 func (svc *credentials) Create(ctx context.Context, c *types.Credential) (out *types.Credential, err error) {
+	if err = DenyWhileImpersonating(ctx); err != nil {
+		return
+	}
+
 	var (
 		u       *types.User
 		caProps = &credentialsActionProps{user: &types.User{ID: c.OwnerID}}
@@ -87,6 +91,10 @@ func (svc *credentials) Create(ctx context.Context, c *types.Credential) (out *t
 }
 
 func (svc *credentials) Update(ctx context.Context, c *types.Credential) (out *types.Credential, err error) {
+	if err = DenyWhileImpersonating(ctx); err != nil {
+		return
+	}
+
 	var (
 		u        *types.User
 		old      *types.Credential
@@ -134,6 +142,10 @@ func (svc *credentials) Update(ctx context.Context, c *types.Credential) (out *t
 }
 
 func (svc *credentials) Delete(ctx context.Context, userID, credentialsID uint64) (err error) {
+	if err = DenyWhileImpersonating(ctx); err != nil {
+		return
+	}
+
 	var (
 		c       *types.Credential
 		u       *types.User

@@ -23,7 +23,10 @@ errors:
   maxUserLimitReached: This server has reached its user limit. Contact your administrator.
   notAllowedToConfigureTOTP: not allowed to configure TOTP
   notAllowedToImpersonate: not allowed to impersonate this user
+  notAllowedToImpersonateInactive: Suspended, deleted and system users can't be impersonated.
   notAllowedToRemoveTOTP: not allowed to remove TOTP
+  notAllowedWhileImpersonating: This isn't allowed while you're impersonating another user. End the impersonation and sign in as that user instead.
+  notImpersonating: This session isn't impersonating another user.
   passwodResetFailedOldPasswordCheckFailed: failed to change password, old password does not match
   passwordChangeFailedForUnknownUser: failed to change password for the unknown user
   passwordCreateDisabledByConfig: Creating passwords is turned off on this server.

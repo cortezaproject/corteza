@@ -20,6 +20,10 @@ endpoints:
               type: uint64
               required: true
               title: ID of the impersonated user
+      - name: impersonateEnd
+        method: POST
+        title: End impersonation and revoke its token
+        path: '/impersonate/end'
   - title: Authentication clients
     path: '/auth/clients'
     entrypoint: authClient

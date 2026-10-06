@@ -85,6 +85,10 @@ func (svc *authClient) beforeCreate(ctx context.Context, new *types.AuthClient) 
 }
 
 func (svc *authClient) onRegenerateSecret(ctx context.Context, aProps *authClientActionProps, ID uint64) (secret string, err error) {
+	if err = DenyWhileImpersonating(ctx); err != nil {
+		return
+	}
+
 	var client *types.AuthClient
 
 	if client, err = svc.lookupByID(ctx, ID); err != nil {
@@ -126,6 +130,10 @@ func (svc *authClient) LookupByID(ctx context.Context, ID uint64) (client *types
 }
 
 func (svc *authClient) ExposeSecret(ctx context.Context, ID uint64) (secret string, err error) {
+	if err = DenyWhileImpersonating(ctx); err != nil {
+		return
+	}
+
 	var (
 		client  *types.AuthClient
 		aaProps = &authClientActionProps{authClient: &types.AuthClient{ID: ID}}

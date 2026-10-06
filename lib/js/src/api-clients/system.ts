@@ -157,6 +157,38 @@ export default class System {
     return '/auth/impersonate'
   }
 
+  // End impersonation and revoke its token
+  async authImpersonateEnd(extra: AxiosRequestConfig = {}): Promise<KV> {
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: this.authImpersonateEndEndpoint(),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  authImpersonateEndCancellable(extra: AxiosRequestConfig = {}): {
+    response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>
+    cancel: () => void
+  } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.authImpersonateEnd(options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  authImpersonateEndEndpoint(): string {
+    return '/auth/impersonate/end'
+  }
+
   // List clients
   async authClientList(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
     const { handle, query, deleted, labels, limit, incTotal, pageCursor, sort } = (a as KV) || {}

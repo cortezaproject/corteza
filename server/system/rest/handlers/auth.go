@@ -20,11 +20,13 @@ type (
 	// Internal API interface
 	AuthAPI interface {
 		Impersonate(context.Context, *request.AuthImpersonate) (interface{}, error)
+		ImpersonateEnd(context.Context, *request.AuthImpersonateEnd) (interface{}, error)
 	}
 
 	// HTTP API interface
 	Auth struct {
-		Impersonate func(http.ResponseWriter, *http.Request)
+		Impersonate    func(http.ResponseWriter, *http.Request)
+		ImpersonateEnd func(http.ResponseWriter, *http.Request)
 	}
 )
 
@@ -46,6 +48,22 @@ func NewAuth(h AuthAPI) *Auth {
 
 			api.Send(w, r, value)
 		},
+		ImpersonateEnd: func(w http.ResponseWriter, r *http.Request) {
+			defer r.Body.Close()
+			params := request.NewAuthImpersonateEnd()
+			if err := params.Fill(r); err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			value, err := h.ImpersonateEnd(r.Context(), params)
+			if err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			api.Send(w, r, value)
+		},
 	}
 }
 
@@ -53,5 +71,6 @@ func (h Auth) MountRoutes(r chi.Router, middlewares ...func(http.Handler) http.H
 	r.Group(func(r chi.Router) {
 		r.Use(middlewares...)
 		r.Post("/auth/impersonate", h.Impersonate)
+		r.Post("/auth/impersonate/end", h.ImpersonateEnd)
 	})
 }

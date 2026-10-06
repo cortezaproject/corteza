@@ -40,3 +40,13 @@ func GetAgentIDFromContext(ctx context.Context) uint64 {
 
 	return 0
 }
+
+// GetImpersonatorIDFromContext returns the user really acting when the context
+// identity is impersonating another user, or 0 otherwise.
+func GetImpersonatorIDFromContext(ctx context.Context) uint64 {
+	if ii, ok := GetIdentityFromContext(ctx).(ImpersonatorIdentifiable); ok {
+		return ii.ImpersonatorID()
+	}
+
+	return 0
+}

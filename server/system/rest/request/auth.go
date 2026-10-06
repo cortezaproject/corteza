@@ -39,6 +39,9 @@ type (
 		// ID of the impersonated user
 		UserID uint64 `json:",string"`
 	}
+
+	AuthImpersonateEnd struct {
+	}
 )
 
 // NewAuthImpersonate request
@@ -102,6 +105,22 @@ func (r *AuthImpersonate) Fill(req *http.Request) (err error) {
 			}
 		}
 	}
+
+	return err
+}
+
+// NewAuthImpersonateEnd request
+func NewAuthImpersonateEnd() *AuthImpersonateEnd {
+	return &AuthImpersonateEnd{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r AuthImpersonateEnd) Auditable() map[string]interface{} {
+	return map[string]interface{}{}
+}
+
+// Fill processes request and fills internal variables
+func (r *AuthImpersonateEnd) Fill(req *http.Request) (err error) {
 
 	return err
 }

@@ -11,12 +11,21 @@ type (
 		id       uint64
 		agentID  uint64
 		memberOf []uint64
+
+		// user acting through this identity; 0 unless impersonating
+		impersonatorID uint64
 	}
 
 	// AgentIdentifiable is implemented by identities that were established
 	// for an agent invocation. It carries the agent's ID alongside the user.
 	AgentIdentifiable interface {
 		AgentID() uint64
+	}
+
+	// ImpersonatorIdentifiable is implemented by identities issued to one
+	// user for acting as another; ImpersonatorID is the user really acting.
+	ImpersonatorIdentifiable interface {
+		ImpersonatorID() uint64
 	}
 )
 
@@ -39,10 +48,16 @@ func Authenticated(id uint64, rr ...uint64) *identity {
 // agent ID. Used by the agentic runtime so resources created during an
 // agent invocation can be attributed back to the agent.
 func IdentityWithAgent(i Identifiable, agentID uint64) *identity {
+	var impersonatorID uint64
+	if ii, ok := i.(ImpersonatorIdentifiable); ok {
+		impersonatorID = ii.ImpersonatorID()
+	}
+
 	return &identity{
-		id:       i.Identity(),
-		agentID:  agentID,
-		memberOf: i.Roles(),
+		id:             i.Identity(),
+		agentID:        agentID,
+		memberOf:       i.Roles(),
+		impersonatorID: impersonatorID,
 	}
 }
 
@@ -52,6 +67,10 @@ func (i identity) Identity() uint64 {
 
 func (i identity) AgentID() uint64 {
 	return i.agentID
+}
+
+func (i identity) ImpersonatorID() uint64 {
+	return i.impersonatorID
 }
 
 func (i identity) Roles() []uint64 {

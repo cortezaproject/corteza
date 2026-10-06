@@ -42,3 +42,24 @@ func TestIdentityDecoding(t *testing.T) {
 
 	}
 }
+
+func TestImpersonatorDecoding(t *testing.T) {
+	var (
+		req     = require.New(t)
+		tm, err = NewTokenIssuer(WithSecretSigner("test"))
+	)
+	req.NoError(err)
+
+	signed, err := tm.Sign(WithIdentity(&identity{id: 2, memberOf: []uint64{3}}), WithImpersonator(7))
+	req.NoError(err)
+	token, err := jwt.Parse(signed)
+	req.NoError(err)
+	req.Equal(uint64(7), IdentityFromToken(token).ImpersonatorID())
+	req.Equal(uint64(7), IdentityWithAgent(IdentityFromToken(token), 9).ImpersonatorID())
+
+	signed, err = tm.Sign(WithIdentity(&identity{id: 2}))
+	req.NoError(err)
+	token, err = jwt.Parse(signed)
+	req.NoError(err)
+	req.Zero(IdentityFromToken(token).ImpersonatorID())
+}

@@ -551,6 +551,25 @@ func AuthActionImpersonate(props ...*authActionProps) *authAction {
 	return a
 }
 
+// AuthActionImpersonateEnd returns "system:auth.impersonateEnd" action
+//
+// This function is auto-generated.
+func AuthActionImpersonateEnd(props ...*authActionProps) *authAction {
+	a := &authAction{
+		timestamp: time.Now(),
+		resource:  "system:auth",
+		action:    "impersonateEnd",
+		log:       "impersonation of {{user}} ended",
+		severity:  actionlog.Notice,
+	}
+
+	if len(props) > 0 {
+		a.props = props[0]
+	}
+
+	return a
+}
+
 // AuthActionTotpConfigure returns "system:auth.totpConfigure" action
 //
 // This function is auto-generated.
@@ -1433,6 +1452,102 @@ func AuthErrNotAllowedToImpersonate(mm ...*authActionProps) *errors.Error {
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
 		errors.Meta(locale.ErrorMetaKey{}, "auth.errors.notAllowedToImpersonate"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// AuthErrNotAllowedToImpersonateInactive returns "system:auth.notAllowedToImpersonateInactive" as *errors.Error
+//
+// This function is auto-generated.
+func AuthErrNotAllowedToImpersonateInactive(mm ...*authActionProps) *errors.Error {
+	var p = &authActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("suspended, deleted and system users cannot be impersonated", nil),
+
+		errors.Meta("type", "notAllowedToImpersonateInactive"),
+		errors.Meta("resource", "system:auth"),
+
+		errors.Meta(authPropsMetaKey{}, p),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "auth.errors.notAllowedToImpersonateInactive"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// AuthErrNotAllowedWhileImpersonating returns "system:auth.notAllowedWhileImpersonating" as *errors.Error
+//
+// This function is auto-generated.
+func AuthErrNotAllowedWhileImpersonating(mm ...*authActionProps) *errors.Error {
+	var p = &authActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("not allowed while impersonating another user", nil),
+
+		errors.Meta("type", "notAllowedWhileImpersonating"),
+		errors.Meta("resource", "system:auth"),
+
+		errors.Meta(authPropsMetaKey{}, p),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "auth.errors.notAllowedWhileImpersonating"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// AuthErrNotImpersonating returns "system:auth.notImpersonating" as *errors.Error
+//
+// This function is auto-generated.
+func AuthErrNotImpersonating(mm ...*authActionProps) *errors.Error {
+	var p = &authActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("not impersonating another user", nil),
+
+		errors.Meta("type", "notImpersonating"),
+		errors.Meta("resource", "system:auth"),
+
+		errors.Meta(authPropsMetaKey{}, p),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "auth.errors.notImpersonating"),
 
 		errors.StackSkip(1),
 	)

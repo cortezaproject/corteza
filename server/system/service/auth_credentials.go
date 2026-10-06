@@ -478,6 +478,10 @@ func (svc *auth) ExchangePasswordResetToken(ctx context.Context, token string) (
 
 // ChangePassword validates old password and changes it with new
 func (svc *auth) ChangePassword(ctx context.Context, userID uint64, oldPassword, newPassword string) (err error) {
+	if err = DenyWhileImpersonating(ctx); err != nil {
+		return
+	}
+
 	var (
 		u  *types.User
 		cc types.CredentialSet
@@ -603,6 +607,10 @@ func SetPasswordCredentials(ctx context.Context, s store.Storer, userID uint64, 
 //	USER MANAGEMENT:
 //	  administrator is resetting password for another user
 func (svc *auth) SetPassword(ctx context.Context, userID uint64, password string) (err error) {
+	if err = DenyWhileImpersonating(ctx); err != nil {
+		return
+	}
+
 	var (
 		u  *types.User
 		cc types.CredentialSet
@@ -759,6 +767,10 @@ func (svc *auth) ValidateTOTP(ctx context.Context, code string) (err error) {
 //
 // It returns the user with security policy changes
 func (svc *auth) ConfigureTOTP(ctx context.Context, secret string, code string) (u *types.User, err error) {
+	if err = DenyWhileImpersonating(ctx); err != nil {
+		return
+	}
+
 	var (
 		kind = credentialsTypeMfaTotpSecret
 		aam  = &authActionProps{credentials: &types.Credential{Kind: kind}}
@@ -818,6 +830,10 @@ func (svc *auth) ConfigureTOTP(ctx context.Context, secret string, code string) 
 //
 // It returns the user with security policy changes
 func (svc *auth) RemoveTOTP(ctx context.Context, userID uint64, code string) (u *types.User, err error) {
+	if err = DenyWhileImpersonating(ctx); err != nil {
+		return
+	}
+
 	var (
 		c    *types.Credential
 		kind = credentialsTypeMfaTotpSecret
@@ -961,6 +977,10 @@ func (svc *auth) SendEmailOTP(ctx context.Context) (err error) {
 }
 
 func (svc *auth) ConfigureEmailOTP(ctx context.Context, userID uint64, enable bool) (u *types.User, err error) {
+	if err = DenyWhileImpersonating(ctx); err != nil {
+		return
+	}
+
 	var (
 		kind = credentialsTypeMFAEmailOTP
 		aam  = &authActionProps{credentials: &types.Credential{Kind: kind}}

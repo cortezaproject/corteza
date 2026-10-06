@@ -2,6 +2,7 @@ package actionlog
 
 import (
 	"context"
+	"strconv"
 	"strings"
 	"time"
 
@@ -183,6 +184,15 @@ func enrich(ctx context.Context, a *Action) *Action {
 
 	// uses pkg/auth to extract stored identity from context
 	a.ActorID = auth.GetIdentityFromContext(ctx).Identity()
+
+	// the user really acting when the actor is being impersonated
+	if impersonatorID := auth.GetImpersonatorIDFromContext(ctx); impersonatorID != 0 {
+		if a.Meta == nil {
+			a.Meta = Meta{}
+		}
+
+		a.Meta[MetaImpersonatorID] = strconv.FormatUint(impersonatorID, 10)
+	}
 
 	// IP from the request,
 	// we're splitting by space & colon to remove any additional (proxy) IPs

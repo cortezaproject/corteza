@@ -123,6 +123,11 @@ export default class GeneratedSystemHelper {
     return this.SystemAPI.authImpersonate(args, extra)
   }
 
+  // End impersonation and revoke its token
+  authImpersonateEnd(extra: AxiosRequestConfig = {}): Promise<KV> {
+    return this.SystemAPI.authImpersonateEnd(extra)
+  }
+
   // List clients
   // Mirrors SystemAPI.authClientList.
   findAuthClients(
