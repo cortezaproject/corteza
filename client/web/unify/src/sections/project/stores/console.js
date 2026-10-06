@@ -77,6 +77,7 @@ const toUser = u => ({
   name: u.name || u.username || u.email || u.handle || String(u.userID),
   email: u.email || '',
   suspended: !!u.suspendedAt,
+  canImpersonate: !!u.canImpersonateUser,
 })
 
 // Console state over the backend: the chain heads the landing lists, every

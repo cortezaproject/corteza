@@ -240,6 +240,7 @@ import UserPasswordDialog from '@/sections/admin/components/User/UserPasswordDia
 import UserRoles from '@/sections/admin/components/User/UserRoles.vue'
 import UserAvatar from '@/sections/admin/components/User/UserAvatar.vue'
 import UserExternalAuth from '@/sections/admin/components/User/UserExternalAuth.vue'
+import { useImpersonate } from '@/utils/impersonate'
 
 const route = useRoute()
 const router = useRouter()
@@ -251,6 +252,7 @@ const $SystemAPI = inject('$SystemAPI')
 const $Auth = inject('$Auth')
 const $ScriptBus = inject('$ScriptBus', null)
 const userStore = useUserStore()
+const impersonate = useImpersonate()
 
 // State
 const loading = ref(false)
@@ -298,7 +300,7 @@ const canImpersonate = computed(
     !isSelf.value &&
     !userState.value &&
     user.value?.kind !== 'sys' &&
-    !$Auth?.impersonation,
+    impersonate.available(),
 )
 
 const pageTitle = computed(() => {
@@ -625,50 +627,10 @@ function confirmRevokeSessions(event) {
   })
 }
 
-// Called from the confirm's accept click, so the new tab still counts as opened
-// by the user.
-async function handleImpersonate() {
-  try {
-    await $Auth.openImpersonation(
-      () =>
-        $SystemAPI
-          .authImpersonate({ userID: user.value.userID })
-          .then(({ jwt, expiresIn, impersonatorID, user }) => ({
-            jwt,
-            expiresIn,
-            impersonatorID,
-            user,
-          })),
-      new URL(router.resolve('/').href, window.location.origin).href,
-    )
-  } catch (e) {
-    console.error('Failed to impersonate user:', e)
-    $toast.toastErrorHandler(t('notification.user.impersonate.error'))(e)
-  }
-}
-
 function confirmImpersonate(event) {
-  confirm.require({
-    target: event.currentTarget,
-    message: t('system.users.editor.info.impersonateConfirm', {
-      user: user.value.name || user.value.email || user.value.handle,
-    }),
-    header: t('system.users.editor.info.impersonate'),
-    icon: 'pi pi-user',
-    rejectProps: {
-      label: t('general.label.cancel'),
-      severity: 'secondary',
-      text: true,
-      size: 'small',
-    },
-    acceptProps: {
-      label: t('system.users.editor.info.impersonate'),
-      severity: 'help',
-      size: 'small',
-    },
-    accept: () => {
-      handleImpersonate()
-    },
+  impersonate.confirmStart(event, {
+    userID: user.value.userID,
+    label: user.value.name || user.value.email || user.value.handle,
   })
 }
 

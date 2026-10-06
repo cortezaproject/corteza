@@ -119,27 +119,40 @@
         </Column>
         <Column>
           <template #body="{ data: u }">
-            <div v-if="canManage" class="flex items-center justify-end gap-1">
+            <div v-if="canManage || canActAs(u)" class="flex items-center justify-end gap-1">
               <Button
-                v-tooltip.bottom="$t(`${BASE}.edit`)"
-                icon="pi pi-pencil"
+                v-if="canActAs(u)"
+                v-tooltip.bottom="$t('system.users.editor.info.impersonate')"
+                icon="pi pi-user"
                 severity="secondary"
                 text
                 size="small"
-                :aria-label="$t(`${BASE}.edit`)"
-                data-test-id="eu-row-edit"
-                @click.stop="openEdit(u)"
+                :aria-label="$t('system.users.editor.info.impersonate')"
+                data-test-id="eu-row-act-as"
+                @click.stop="actAs($event, u)"
               />
-              <Button
-                v-tooltip.bottom="$t(`${BASE}.remove`)"
-                icon="pi pi-user-minus"
-                severity="danger"
-                text
-                size="small"
-                :aria-label="$t(`${BASE}.remove`)"
-                data-test-id="eu-row-remove"
-                @click.stop="remove(u)"
-              />
+              <template v-if="canManage">
+                <Button
+                  v-tooltip.bottom="$t(`${BASE}.edit`)"
+                  icon="pi pi-pencil"
+                  severity="secondary"
+                  text
+                  size="small"
+                  :aria-label="$t(`${BASE}.edit`)"
+                  data-test-id="eu-row-edit"
+                  @click.stop="openEdit(u)"
+                />
+                <Button
+                  v-tooltip.bottom="$t(`${BASE}.remove`)"
+                  icon="pi pi-user-minus"
+                  severity="danger"
+                  text
+                  size="small"
+                  :aria-label="$t(`${BASE}.remove`)"
+                  data-test-id="eu-row-remove"
+                  @click.stop="remove(u)"
+                />
+              </template>
             </div>
           </template>
         </Column>
@@ -198,6 +211,17 @@
               </span>
             </span>
           </span>
+          <Button
+            v-if="canActAs(u)"
+            v-tooltip.bottom="$t('system.users.editor.info.impersonate')"
+            icon="pi pi-user"
+            severity="secondary"
+            text
+            size="small"
+            :aria-label="$t('system.users.editor.info.impersonate')"
+            data-test-id="eu-card-act-as"
+            @click.stop="actAs($event, u)"
+          />
           <template v-if="canManage">
             <Button
               v-tooltip.bottom="$t(`${BASE}.edit`)"
@@ -245,6 +269,7 @@ import { computed, inject, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { endUsersOf, needsToAccept } from '../../config/endUsers'
 import { useConsoleStore } from '../../stores/console'
+import { useImpersonate } from '@/utils/impersonate'
 import { formatDay } from '../../utils/time'
 import SectionLead from '../shared/SectionLead.vue'
 import EndUserDialog from './EndUserDialog.vue'
@@ -274,6 +299,8 @@ const $toast = inject('$toast', null)
 const store = useConsoleStore()
 const rbac = useRBACStore()
 const { confirmDelete } = useConfirmDelete()
+const impersonate = useImpersonate()
+const $Auth = inject('$Auth', null)
 
 const loading = ref(true)
 const failed = ref(false)
@@ -311,6 +338,28 @@ const countsLabel = computed(() => {
 
 const day = iso => formatDay(iso, locale.value)
 const nameOf = id => store.userById(id)?.name || id
+
+// Acting as an end user takes the impersonate permission on them, not the
+// right to manage the roles they hold.
+const canActAs = u => {
+  const user = store.userById(u.id)
+  return (
+    !!user?.canImpersonate &&
+    !user.suspended &&
+    u.id !== String($Auth?.user?.userID) &&
+    impersonate.available()
+  )
+}
+
+// Opens on the version's namespace, the application its end users work in.
+const actAs = (event, u) => {
+  const ns = String(props.project?.config?.namespaceID || '')
+  impersonate.confirmStart(event, {
+    userID: u.id,
+    label: u.name || u.email,
+    route: ns && ns !== '0' ? { name: 'pages', params: { slug: ns } } : '/',
+  })
+}
 
 // "Accepted v2 on 03 Oct 2026" / "Hasn't accepted the current notice (v3)".
 const privacyOf = u => {
