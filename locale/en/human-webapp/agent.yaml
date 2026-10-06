@@ -153,6 +153,9 @@ editor:
     moderate:
       description: Typical conversations with a few tool calls
       label: Moderate
+    providerDefault:
+      description: No cap set here. The model's own limit applies, or 4,096 tokens on Anthropic
+      label: Provider default
     short:
       description: Brief answers of a paragraph or two
       label: Short

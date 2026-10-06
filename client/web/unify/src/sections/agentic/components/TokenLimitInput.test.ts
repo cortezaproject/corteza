@@ -94,9 +94,16 @@ describe('TokenLimitInput', () => {
     expect(options[2].label).toContain((50000).toLocaleString())
   })
 
-  it('offers no Unlimited for the per-reply cap', () => {
+  it('offers Provider default, not Unlimited, for the per-reply cap', () => {
     const options = select(mountInput(500, OUTPUT_TOKEN_PRESETS)).props('options') as any[]
-    expect(options.map(o => o.key)).toEqual(['short', 'standard', 'long', 'custom'])
-    expect(select(mountInput(0, OUTPUT_TOKEN_PRESETS)).props('modelValue')).toBe('custom')
+    expect(options.map(o => o.key)).toEqual([
+      'providerDefault',
+      'short',
+      'standard',
+      'long',
+      'custom',
+    ])
+    expect(options[0].label).toBe('agent.editor.tokenPresets.providerDefault.label')
+    expect(select(mountInput(0, OUTPUT_TOKEN_PRESETS)).props('modelValue')).toBe('providerDefault')
   })
 })
