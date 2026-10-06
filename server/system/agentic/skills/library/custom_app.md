@@ -89,6 +89,19 @@ Unsure, say which you think it is and why, in one line, and build that.
    `white`, `light`, `extra-light`, `body-bg`, `sidebar-bg`, `topbar-bg`, and
    `content-bg`, `text`, `text-muted`, `border` besides — so the palette you
    read is the palette you get back. Yours are the fallback.
+4. Decide light and dark. Human has both, and the person picks. To follow it,
+   colour the page only with the pairs Human sets on the root before your
+   page draws, and again when the person switches: `--human-bg` with
+   `--human-text` and `--human-text-muted` for the page, `--human-surface`
+   with `--human-text` for cards, `--human-border`, `--human-primary` with
+   `--human-on-primary` for filled buttons, and `--human-success`,
+   `--human-warning`, `--human-danger`. `<html data-human-theme="dark|light">`
+   says which mode it is, for anything else you style per mode. Give each a
+   fallback (`var(--human-text, #18181b)`) for the preview. To keep your own
+   colours instead, set every background and its text together yourself.
+   Never put a live colour on a fixed one — `--human-text` or the `text`
+   colour on a fixed `light`, `white` or hex background is unreadable as soon
+   as the person switches mode.
 
 ## The file
 
@@ -199,7 +212,7 @@ Operations:
 | `human.records.report` | `{module, dimension, metrics?, filter?}`             | `{rows, refs}`                               |
 | `human.modules`        | —                                                    | the declared modules and their fields today  |
 | `human.user`           | —                                                    | `{userID, name, email}`                      |
-| `human.theme`          | —                                                    | `{dark, colors}`                             |
+| `human.theme`          | —                                                    | `{dark, colors, vars}`                       |
 | `human.records.create` | `{module, values}`                                   | `{record}`                                   |
 | `human.records.update` | `{module, recordID, values}`                         | `{record}`                                   |
 | `human.download`       | `(name, text)`                                       | `true` — Human saves the file for the person |
@@ -317,6 +330,7 @@ recordID, params}`. On a record page `recordID` is the record shown — read it
   field.
 - `human.toast`, `human.confirm`, `human.prompt` and `human.setTitle` show
   plain text in Human, at most 500 characters.
+- `human.on('theme', fn)` is called with `{dark, colors, vars}` when the person switches between light and dark; the `--human-*` properties are already updated by then.
 - `human.on('refresh', fn)` is called when something else on the page changed
   data — another block, an automation button — so the page reloads what it
   shows. Its own changes do not call it.

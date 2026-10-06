@@ -16,6 +16,18 @@ window.human = window.human || (function () {
   var waiting = {}
   var listeners = {}
 
+  // Human's colours as --human-* custom properties and data-human-theme on
+  // the root, from the snapshot written into the page and every 'theme' event
+  // after it. A page that does not use them looks the same either way.
+  function applyTheme (theme) {
+    if (!theme || !theme.vars) return
+    var root = document.documentElement
+    for (var name in theme.vars) root.style.setProperty(name, theme.vars[name])
+    root.setAttribute('data-human-theme', theme.dark ? 'dark' : 'light')
+  }
+  applyTheme(window.__humanTheme)
+  listeners.theme = [applyTheme]
+
   var ready = new Promise(function (resolve) {
     var timer = setTimeout(function () { resolve(false) }, 600)
 

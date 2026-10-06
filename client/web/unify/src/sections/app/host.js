@@ -191,7 +191,13 @@ export function hostScriptSource({ origin }) {
 // The inner document's base is its own address: a srcdoc document otherwise
 // resolves links against the shell's URL, so `#section` would load the shell
 // again inside the frame instead of scrolling.
-export function buildOuterDocument({ source, hostScript, bridgeScript, cspInner = CSP_INNER }) {
+export function buildOuterDocument({
+  source,
+  hostScript,
+  bridgeScript,
+  cspInner = CSP_INNER,
+  theme = null,
+}) {
   const inner = `<!doctype html>
 <meta charset="utf-8">
 <base href="about:srcdoc">
@@ -199,6 +205,7 @@ export function buildOuterDocument({ source, hostScript, bridgeScript, cspInner 
 <script>${REPORT_FAILURE}</script>
 <script>${NO_PEER_CONNECTIONS}</script>
 <script>${INERT_NAVIGATION}</script>
+<script>window.__humanTheme = ${embed(theme)}</script>
 <script>${bridgeScript}</script>
 ${source}`
 

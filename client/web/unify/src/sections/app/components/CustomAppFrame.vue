@@ -129,18 +129,35 @@ function themeInfo() {
     if (typeof value === 'string') palette[name] = value
   }
 
-  return {
-    dark,
-    colors: {
-      ...palette,
-      primary: read('--p-primary-color') || palette.primary,
-      'body-bg': read('--body-bg') || palette['body-bg'],
-      'content-bg': read('--p-content-background'),
-      text: read('--p-text-color'),
-      'text-muted': read('--p-text-muted-color'),
-      border: read('--p-content-border-color'),
-    },
+  const colors = {
+    ...palette,
+    primary: read('--p-primary-color') || palette.primary,
+    'body-bg': read('--body-bg') || palette['body-bg'],
+    'content-bg': read('--p-content-background'),
+    text: read('--p-text-color'),
+    'text-muted': read('--p-text-muted-color'),
+    border: read('--p-content-border-color'),
   }
+
+  return { dark, colors, vars: themeVars(colors, read) }
+}
+
+// Background and foreground pairs for the current mode, as the custom
+// properties the bridge sets on the app's root.
+function themeVars(colors, read) {
+  const pairs = {
+    '--human-bg': colors['body-bg'],
+    '--human-text': colors.text,
+    '--human-text-muted': colors['text-muted'],
+    '--human-surface': colors['content-bg'],
+    '--human-border': colors.border,
+    '--human-primary': colors.primary,
+    '--human-on-primary': read('--p-primary-contrast-color'),
+    '--human-success': colors.success,
+    '--human-warning': colors.warning,
+    '--human-danger': colors.danger,
+  }
+  return Object.fromEntries(Object.entries(pairs).filter(([, v]) => v))
 }
 
 function userInfo() {
@@ -679,16 +696,23 @@ async function build() {
     bridgeScript: BRIDGE_SCRIPT,
     hostScript: hostScriptSource({ origin: window.location.origin }),
     cspInner: cspInner(sourceMeta.value.origins),
+    theme: themeInfo(),
   })
 }
 
+// Human switching between light and dark is sent on as a 'theme' event.
+let themeWatch = null
+
 onMounted(() => {
   window.addEventListener('message', onMessage)
+  themeWatch = new MutationObserver(() => notify('theme', themeInfo()))
+  themeWatch.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
 })
 
 watch(() => [props.source, props.sourceMeta], build, { immediate: true })
 
 onBeforeUnmount(() => {
+  themeWatch?.disconnect()
   window.removeEventListener('message', onMessage)
   for (const chatbot of chatbots.values()) chatbot.destroy()
   chatbots.clear()

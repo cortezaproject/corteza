@@ -271,6 +271,78 @@ describe('in-page bridge', () => {
   })
 })
 
+describe('theme in the page', () => {
+  const page = theme => {
+    const props = {}
+    const attrs = {}
+    let onMessage = null
+    const sandbox = {
+      setTimeout: () => 0,
+      clearTimeout: () => {},
+      addEventListener: (type, fn) => {
+        if (type === 'message') onMessage = fn
+      },
+      document: {
+        documentElement: {
+          style: { setProperty: (k, v) => (props[k] = v) },
+          setAttribute: (k, v) => (attrs[k] = v),
+        },
+      },
+      __humanTheme: theme,
+    }
+    sandbox.window = sandbox
+    sandbox.parent = { postMessage: () => {} }
+    createContext(sandbox)
+    runInContext(BRIDGE_SCRIPT, sandbox)
+    // Connects the page the way the outer frame does, and returns its port.
+    const connect = () => {
+      const port = { postMessage: () => {} }
+      onMessage({ source: sandbox.parent, data: { type: 'human:port' }, ports: [port] })
+      return port
+    }
+    return { props, attrs, connect }
+  }
+
+  it("sets Human's colours on the root before the app draws", () => {
+    const { props, attrs } = page({
+      dark: true,
+      vars: { '--human-bg': '#27272a', '--human-text': '#fafafa' },
+    })
+    expect(props).toEqual({ '--human-bg': '#27272a', '--human-text': '#fafafa' })
+    expect(attrs['data-human-theme']).toBe('dark')
+  })
+
+  it('follows a switch between light and dark', () => {
+    const { props, attrs, connect } = page({ dark: false, vars: { '--human-text': '#18181b' } })
+    const port = connect()
+    port.onmessage({
+      data: { event: 'theme', payload: { dark: true, vars: { '--human-text': '#fafafa' } } },
+    })
+    expect(props['--human-text']).toBe('#fafafa')
+    expect(attrs['data-human-theme']).toBe('dark')
+  })
+
+  it('leaves a page with no theme untouched', () => {
+    const { props, attrs } = page(null)
+    expect(props).toEqual({})
+    expect(attrs).toEqual({})
+  })
+
+  it('is written into the page ahead of the bridge', () => {
+    const doc = buildOuterDocument({
+      source: '<p>app</p>',
+      hostScript: '',
+      bridgeScript: 'BRIDGE',
+      theme: { dark: true, vars: { '--human-bg': '#000' } },
+    })
+    const inner = JSON.parse(
+      doc.match(/window.__humanInner = (".*?")<\/script>/s)[1].replace(/<\\\//g, '</'),
+    )
+    expect(inner).toContain('window.__humanTheme = {"dark":true')
+    expect(inner.indexOf('__humanTheme')).toBeLessThan(inner.indexOf('BRIDGE'))
+  })
+})
+
 describe('bridge contract version', () => {
   it('reads the number the handshake in the page sends', () => {
     expect(bridgeVersion(`parent.postMessage({ type: 'human:hello', v: 1 }, '*')`)).toBe(1)
