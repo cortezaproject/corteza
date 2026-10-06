@@ -16,6 +16,11 @@ import (
 // serves both create and edit). Its state comes from its ops; when they are
 // all allowed and a need is not, it is partial.
 //
+// Shares are operations on a platform component that capabilities of several
+// rows rely on (talking to any agent starts an AI conversation). Allowing
+// writes them and the state needs them, but a revoke leaves them: another row
+// may still use them, and on their own they reach nothing.
+//
 // A record capability has a scoped op, the one "only their own" narrows: held
 // by the role it is on every record, held by the role's owner role (an op with
 // own set) only on the records the user owns. A field capability hides: off is
@@ -32,6 +37,7 @@ type (
 	permVerb struct {
 		Ops    []permOp `json:"ops"`
 		Needs  []permOp `json:"needs,omitempty"`
+		Shares []permOp `json:"shares,omitempty"`
 		Scoped *permOp  `json:"scoped,omitempty"`
 		Hides  bool     `json:"hides,omitempty"`
 	}
@@ -56,7 +62,7 @@ var permRes = struct {
 	application, namespace, agent, chatbot, taq, workflow func(id string) string
 	module, records, fields, page, layouts                func(ns, id string) string
 	field                                                 func(ns, m, f string) string
-	composeComponent                                      string
+	composeComponent, systemComponent                     string
 }{
 	application:      func(id string) string { return "corteza::system:application/" + id },
 	namespace:        func(ns string) string { return "corteza::compose:namespace/" + ns },
@@ -71,6 +77,7 @@ var permRes = struct {
 	layouts:          func(ns, p string) string { return fmt.Sprintf("corteza::compose:page-layout/%s/%s/*", ns, p) },
 	field:            func(ns, m, f string) string { return fmt.Sprintf("corteza::compose:module-field/%s/%s/%s", ns, m, f) },
 	composeComponent: "corteza::compose/",
+	systemComponent:  "corteza::system/",
 }
 
 // entryAppURL is the unify URL of the application end-users open a project's
@@ -136,7 +143,10 @@ func pageVerbs(ns, p string) permVerbs {
 }
 
 func agentVerbs(id string) permVerbs {
-	return verbsOf([]string{"use"}, map[string]permVerb{"use": {Ops: []permOp{pop(permRes.agent(id), "read")}}})
+	return verbsOf([]string{"use"}, map[string]permVerb{"use": {
+		Ops:    []permOp{pop(permRes.agent(id), "read")},
+		Shares: []permOp{pop(permRes.systemComponent, "ai-conversation.create")},
+	}})
 }
 
 func chatbotVerbs(id string) permVerbs {
@@ -176,7 +186,7 @@ func (vv permVerbs) all() []permOp {
 	)
 	for _, k := range vv.order {
 		v := vv.verbs[k]
-		ops := append(append([]permOp{}, v.Ops...), v.Needs...)
+		ops := append(append(append([]permOp{}, v.Ops...), v.Needs...), v.Shares...)
 		if v.Scoped != nil {
 			ops = append(ops, ownOp(*v.Scoped))
 		}
@@ -272,7 +282,7 @@ func verbState(v permVerb, access accessOf) string {
 		return permPartial
 	}
 	state := permAllow
-	for _, o := range v.Needs {
+	for _, o := range append(append([]permOp{}, v.Needs...), v.Shares...) {
 		s, ok := access(o)
 		if !ok {
 			return permUnknown
@@ -285,10 +295,11 @@ func verbState(v permVerb, access accessOf) string {
 }
 
 // togglePlan is the rules one toggle writes for a role: allowing writes the
-// capability's ops and needs as allow, in the scope given (all when empty),
-// and clears its scoped op from the other scope; revoking removes its ops in
-// both scopes, and every need no other capability of the row that the role
-// holds in full also needs. A revoke is an inherit, never a deny: a deny on
+// capability's ops, needs and shares as allow, in the scope given (all when
+// empty), and clears its scoped op from the other scope; revoking removes its
+// ops in both scopes, and every need no other capability of the row that the
+// role holds in full also needs, and leaves its shares. A revoke is an
+// inherit, never a deny: a deny on
 // one role would override another role's allow for anyone holding both.
 //
 // A field capability is the one exception: hiding it (revoke) is a deny on
@@ -315,7 +326,7 @@ func togglePlan(row permVerbs, verb string, allow bool, access accessOf, scope s
 		if scope != scopeOwn {
 			scope = scopeAll
 		}
-		for _, o := range append(opsFor(v, scope), v.Needs...) {
+		for _, o := range append(append(opsFor(v, scope), v.Needs...), v.Shares...) {
 			out = append(out, rule(o, permAllow))
 		}
 		if v.Scoped != nil {

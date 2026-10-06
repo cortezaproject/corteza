@@ -9,6 +9,11 @@
 // and needs; revoking removes its ops and every need no other held
 // capability of the row uses.
 //
+// `shares` are operations on a platform component that capabilities of
+// several rows rely on (talking to any agent starts an AI conversation).
+// Allowing writes them and the state needs them, but a revoke leaves them:
+// another row may still use them, and on their own they reach nothing.
+//
 // A record capability has a `scoped` op, the one "only their own" narrows:
 // held by the role it reaches every record, held by the role's owner role (an
 // op with `own` set) only the records the user owns. A field capability
@@ -25,6 +30,7 @@ import { buildTree, flattenTree, isRecordPage } from './pages'
 export const RES = {
   application: id => `corteza::system:application/${id}`,
   composeComponent: () => 'corteza::compose/',
+  systemComponent: () => 'corteza::system/',
   namespace: ns => `corteza::compose:namespace/${ns}`,
   module: (ns, m) => `corteza::compose:module/${ns}/${m}`,
   records: (ns, m) => `corteza::compose:record/${ns}/${m}/*`,
@@ -124,7 +130,12 @@ export const pageVerbs = (ns, p) => ({
   view: { ops: [op(RES.page(ns, p), 'read'), op(RES.layouts(ns, p), 'read')] },
 })
 
-export const agentVerbs = id => ({ use: { ops: [op(RES.agent(id), 'read')] } })
+export const agentVerbs = id => ({
+  use: {
+    ops: [op(RES.agent(id), 'read')],
+    shares: [op(RES.systemComponent(), 'ai-conversation.create')],
+  },
+})
 
 export const chatbotVerbs = id => ({
   answer: {
@@ -320,7 +331,7 @@ export const verbState = (verb, accessOf) => {
   const allowed = own.filter(held).length
   if (!allowed) return 'deny'
   if (allowed < own.length) return 'partial'
-  const needs = (verb.needs || []).map(accessOf)
+  const needs = [...(verb.needs || []), ...(verb.shares || [])].map(accessOf)
   if (needs.some(s => s === undefined)) return 'unknown'
   return needs.every(held) ? 'allow' : 'partial'
 }
@@ -335,10 +346,11 @@ const ruleOf = (o, access) => ({
 })
 
 // The rules one toggle writes for a role: allowing writes the capability's
-// ops and needs as allow, in `scope` (all when not own), and clears its
-// scoped op from the other scope; revoking removes its ops in both scopes,
-// and every need no other capability of the row that the role holds in full
-// also needs. A revoke is an inherit, not a deny: a deny on one role would
+// ops, needs and shares as allow, in `scope` (all when not own), and clears
+// its scoped op from the other scope; revoking removes its ops in both
+// scopes, and every need no other capability of the row that the role holds
+// in full also needs, and leaves its shares. A revoke is an inherit, not a
+// deny: a deny on one role would
 // override another role's allow for anyone holding both.
 //
 // A field capability is the one exception: hiding it (revoke) is a deny on
@@ -349,7 +361,9 @@ export const togglePlan = (row, verbKey, allow, accessOf, scope = '') => {
 
   if (allow) {
     const s = scope === 'own' ? 'own' : 'all'
-    const rules = [...opsFor(verb, s), ...(verb.needs || [])].map(o => ruleOf(o, 'allow'))
+    const rules = [...opsFor(verb, s), ...(verb.needs || []), ...(verb.shares || [])].map(o =>
+      ruleOf(o, 'allow'),
+    )
     if (verb.scoped) {
       rules.push(ruleOf(s === 'all' ? ownOp(verb.scoped) : verb.scoped, 'inherit'))
     }
@@ -389,7 +403,9 @@ export const byComponent = rules => {
 export const traceResources = groups => {
   const all = groups.flatMap(g =>
     g.rows.flatMap(r =>
-      Object.values(r.verbs).flatMap(v => [...v.ops, ...(v.needs || [])].map(o => o.resource)),
+      Object.values(r.verbs).flatMap(v =>
+        [...v.ops, ...(v.needs || []), ...(v.shares || [])].map(o => o.resource),
+      ),
     ),
   )
   const out = {}

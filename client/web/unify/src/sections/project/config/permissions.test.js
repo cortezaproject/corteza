@@ -220,6 +220,7 @@ describe('cell state', () => {
     const access = absorbTraces({}, '1', [
       { resource: 'corteza::system:agent/40', operation: 'read', access: 'allow' },
       { resource: 'corteza::system:agent/40', operation: 'update', access: 'inherit' },
+      { resource: 'corteza::system/', operation: 'ai-conversation.create', access: 'allow' },
     ])
     absorbTraces(access, '2', [
       { resource: 'corteza::system:agent/40', operation: 'read', access: 'deny' },
@@ -228,6 +229,39 @@ describe('cell state', () => {
     expect(verbState(use, accessIn(access, '1'))).toBe('allow')
     expect(verbState(use, accessIn(access, '2'))).toBe('deny')
     expect(verbState(use, accessIn(access, '3'))).toBe('unknown')
+  })
+
+  // An agent the role may read but not start a conversation with answers
+  // nothing, so it is not yet held in full.
+  it('is partial on an agent without the conversation it shares', () => {
+    const use = rowOf('agent:40').verbs.use
+    const map = {
+      'corteza::system:agent/40 read': 'allow',
+      'corteza::system/ ai-conversation.create': 'inherit',
+    }
+    expect(verbState(use, o => map[`${o.resource} ${o.op}`])).toBe('partial')
+  })
+})
+
+// TL;DR: using an agent grants starting a conversation, and revoking one agent
+// leaves it for the others.
+// Example: an applicant allowed to use the help agent was refused "not allowed
+// to create AI conversations" — the cell granted only the agent's read.
+describe('agent use', () => {
+  const row = rowOf('agent:40')
+  const rules = list => list.map(r => `${r.resource} ${r.operation} ${r.access}`)
+
+  it('allowing writes the agent read and the shared conversation', () => {
+    expect(rules(togglePlan(row, 'use', true, () => 'inherit'))).toEqual([
+      'corteza::system:agent/40 read allow',
+      'corteza::system/ ai-conversation.create allow',
+    ])
+  })
+
+  it('revoking takes the agent read and leaves the conversation', () => {
+    expect(rules(togglePlan(row, 'use', false, () => 'allow'))).toEqual([
+      'corteza::system:agent/40 read inherit',
+    ])
   })
 })
 

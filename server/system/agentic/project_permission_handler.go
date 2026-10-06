@@ -764,9 +764,18 @@ func pageRow(ns string, pg *cmpTypes.Page) *permRow {
 // ownedRow is a row over a resource the version owns by its project column;
 // every operation it takes names that resource.
 func ownedRow(kind, id, name string, verbs permVerbs) *permRow {
-	row := &permRow{Kind: kind, ID: id, Name: name, verbs: verbs, owned: map[string]bool{}}
+	row := &permRow{Kind: kind, ID: id, Name: name, verbs: verbs, owned: map[string]bool{}, globals: map[permOp]bool{}}
+	shared := map[permOp]bool{}
+	for _, k := range verbs.order {
+		for _, o := range verbs.verbs[k].Shares {
+			shared[o] = true
+			row.globals[o] = true
+		}
+	}
 	for _, o := range verbs.all() {
-		row.owned[o.Resource] = true
+		if !shared[o] {
+			row.owned[o.Resource] = true
+		}
 	}
 	return row
 }
