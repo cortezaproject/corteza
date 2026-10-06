@@ -1,7 +1,13 @@
 <template>
   <div class="p-5 flex flex-col gap-4" data-test-id="role-register">
     <SectionLead :text="$t('project.console.leads.members', { project: project.name })">
-      <CopilotLauncher :flow="FLOW" :project="project" :editable="editable" />
+      <CopilotLauncher
+        :flow="FLOW"
+        :project="project"
+        :editable="editable"
+        :intro="!loading && !failed"
+        :intro-scope="String(store.rootOf(project))"
+      />
     </SectionLead>
 
     <CopilotBanner :flow="FLOW" :project="project" />
@@ -44,6 +50,8 @@
           :title="roleName(r.role)"
           :icon="roleLook(r.role).icon"
           :hue="roleLook(r.role).hue"
+          clickable
+          @click="openRole = r.role"
           :data-test-id="`role-row-${r.role}`"
         >
           <template #subtitle>
@@ -53,7 +61,7 @@
                 v-tooltip.bottom="$t('project.console.roles.implicit')"
                 :data-test-id="`role-implicit-${r.role}`"
               >
-                <CPill icon="pi pi-lock">{{ $t('project.console.roles.implicitTag') }}</CPill>
+                {{ $t('project.console.roles.implicitTag') }}
               </span>
               <span v-else :data-test-id="`role-kind-${r.role}`">
                 {{ $t('project.console.roles.standard') }}
@@ -68,20 +76,6 @@
                 </StatusPill>
               </span>
             </div>
-          </template>
-          <template #aside>
-            <CPill
-              :tone="r.userIDs.length ? roleLook(r.role).hue : 'neutral'"
-              :data-test-id="`role-count-${r.role}`"
-            >
-              {{
-                $t(
-                  'project.console.roles.memberCount',
-                  { count: r.userIDs.length },
-                  r.userIDs.length,
-                )
-              }}
-            </CPill>
           </template>
 
           {{ $t(roleBlurbKey(r.role)) }}
@@ -104,7 +98,13 @@
               <CAvatarStack
                 v-if="r.userIDs.length"
                 :people="holders(r)"
-                :label="$t('project.console.card.members')"
+                :label="
+                  $t(
+                    'project.console.roles.memberCount',
+                    { count: r.userIDs.length },
+                    r.userIDs.length,
+                  )
+                "
                 :data-test-id="`role-holders-${r.role}`"
               />
               <p
@@ -132,6 +132,8 @@
         </CCard>
       </CCardGrid>
     </template>
+
+    <RolePanel :role="panelRole" :project="project" :editable="editable" @close="openRole = ''" />
   </div>
 </template>
 
@@ -155,6 +157,7 @@ import { useConsoleStore } from '../../stores/console'
 import SectionLead from '../shared/SectionLead.vue'
 import StatusPill from '../StatusPill.vue'
 import RoleChip from './RoleChip.vue'
+import RolePanel from './RolePanel.vue'
 import CopilotBanner from '../../copilot/CopilotBanner.vue'
 import CopilotLauncher from '../../copilot/CopilotLauncher.vue'
 import { isRequiredRole, roleSet } from '../../copilot/flows/roles'
@@ -175,13 +178,16 @@ defineOptions({ inheritAttrs: false })
 
 const FLOW = '1.1'
 
-const { CAvatarStack, CCard, CCardGrid, CEmptyState, CPill } = components
+const { CAvatarStack, CCard, CCardGrid, CEmptyState } = components
 const { t, locale } = useI18n()
 const $toast = inject('$toast', null)
 const store = useConsoleStore()
 const { roleName, stageName, capName, chipFor, chipText, chipTooltip } = useRoleText()
 
 const loading = ref(true)
+
+// The role shown in the side panel, by key, so it follows a reload.
+const openRole = ref('')
 const failed = ref(false)
 
 const WARN = hue('amber').text
@@ -189,6 +195,8 @@ const WARN = hue('amber').text
 const copilot = useCopilotStore()
 
 const roles = computed(() => store.rolesFor(props.project))
+
+const panelRole = computed(() => roles.value.find(r => r.role === openRole.value) || null)
 
 const shownRoles = computed(() => {
   const draft = copilot.draftFor(store.rootOf(props.project), FLOW)

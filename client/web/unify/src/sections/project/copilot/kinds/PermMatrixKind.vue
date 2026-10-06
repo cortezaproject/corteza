@@ -1,6 +1,6 @@
 <template>
   <div class="flex flex-col gap-3">
-    <div class="flex flex-wrap gap-1.5" role="tablist">
+    <div v-if="tabs.length" class="flex flex-wrap gap-1.5" role="tablist">
       <button
         v-for="tab in tabs"
         :key="tab.key"
@@ -12,6 +12,7 @@
         :data-test-id="`copilot-perm-tab-${tab.key}`"
         @click="$emit('select', tab.key)"
       >
+        <i v-if="tab.icon" :class="tab.icon" class="text-xs" />
         <span class="font-semibold">{{ tab.label }}</span>
         <span
           class="rounded px-1.5 text-xs font-bold"
@@ -69,6 +70,7 @@
             :on="row.caps.includes(cap)"
             own
             :label="toggleLabel(cap, row.label)"
+            :disabled="readonly"
             :test-id="`copilot-cell-${row.area}-${cap}`"
             @toggle="$emit('toggle', row.area, cap)"
           />
@@ -91,7 +93,7 @@
                 }}
               </StatusPill>
               <Button
-                v-if="section.own"
+                v-if="section.own && !readonly"
                 v-tooltip.bottom="
                   $t('project.console.roles.matrix.resetHint', { stage: row.label })
                 "
@@ -111,6 +113,7 @@
               :on="section.caps.includes(cap)"
               :own="section.own"
               :label="toggleLabel(cap, section.label)"
+              :disabled="readonly"
               :test-id="`copilot-cell-${section.area}-${cap}`"
               @toggle="$emit('toggle', section.area, cap)"
             />
@@ -132,13 +135,15 @@ import StatusPill from '../../components/StatusPill.vue'
 
 // Step kind `permMatrix`: a tab per role, then that role's capabilities per
 // stage; a stage opens to its sections, each inheriting the stage until it
-// is given a rule of its own.
+// is given a rule of its own. With no tabs it is one role's matrix, and
+// `readonly` only shows it.
 defineProps({
   tabs: { type: Array, required: true },
   current: { type: String, default: '' },
   caps: { type: Array, required: true },
   rows: { type: Array, required: true },
   note: { type: String, default: '' },
+  readonly: { type: Boolean, default: false },
 })
 
 defineEmits(['select', 'expand', 'toggle', 'reset'])

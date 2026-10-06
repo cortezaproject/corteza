@@ -522,8 +522,8 @@ console:
     none: None
     nothing: nothing
     nobody: Nobody holds this role on this project.
-    nobodyRequired: Nobody holds this role yet — it is required.
-    optionalUnused: Optional — nobody holds it, so it does not apply on this project yet.
+    nobodyRequired: Members required
+    optionalUnused: Optional
     implicit: Held by the system's super administrators. It cannot be assigned on a project; it is managed in Global Admin.
     implicitTag: Managed in Global Admin
     standard: Standard role
@@ -540,6 +540,11 @@ console:
       add: Add
       remove: Remove {name} from {role}
       searchFailed: People could not be searched
+    panel:
+      matrix: What this role may do
+      save: Save changes
+      cancel: Cancel
+      saveFailed: The changes to this role could not be saved
     matrix:
       area: Area
       expand: Show the sections of {stage}

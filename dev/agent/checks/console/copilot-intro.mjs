@@ -1,5 +1,6 @@
-// A section's first visit, on a throwaway draft project: an empty Data Layer
-// opens its co-pilot by itself, once in this browser; closed and reopened, the
+// A section's first visit, on a throwaway draft project: the project's first
+// visit opens the roles co-pilot by itself, once per project in this browser;
+// an empty Data Layer opens its co-pilot by itself, once in this browser; closed and reopened, the
 // section shows its empty state with New module and Co-pilot on the toolbar
 // and no button inside the empty state. A section that already holds
 // something (Agents, with one agent) opens no co-pilot.
@@ -62,6 +63,23 @@ drive(
       'New agent on the toolbar',
       (await page.raw.locator(`${tid('ag-toolbar')} ${tid('ag-new')}`).count()) === 1,
     )
+  },
+  INTRO,
+)
+
+drive(
+  "the project's first visit opens the roles co-pilot, once",
+  async page => {
+    await page.open(`/projects/${S.projectID}/setup/members`, { until: tid('copilot') })
+    check(
+      'the roles co-pilot opened by itself',
+      (await page.text(tid('copilot-stage'))).includes('1.1'),
+    )
+    await page.click(tid('copilot-close'))
+    await still(page)
+    await page.open(`/projects/${S.projectID}/setup/members`, { until: tid('roles-card') })
+    await still(page)
+    check('back again, it stays closed', (await page.raw.locator(tid('copilot')).count()) === 0)
   },
   INTRO,
 )

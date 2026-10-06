@@ -1,7 +1,15 @@
 import { check, drive } from '../../drive.mjs'
 import { fileURLToPath } from 'node:url'
 import { mkdirSync } from 'node:fs'
-import { applied, gone, openCopilot as open, step, throwawayProject } from './_shared.mjs'
+import {
+  applied,
+  gone,
+  openCopilot as open,
+  pickerEmpty,
+  pickUser,
+  step,
+  throwawayProject,
+} from './_shared.mjs'
 
 // Setup › Project roles and members, end to end on a throwaway project.
 const SP = fileURLToPath(new URL('../../.state/console-checks', import.meta.url))
@@ -23,6 +31,11 @@ const ROLES = [
 ]
 const tid = id => `[data-test-id="${id}"]`
 const count = (page, sel) => page.raw.locator(sel).count()
+// A role card's member count, from its avatar stack; a role nobody holds has none.
+const memberCount = async (page, role) =>
+  (await count(page, tid(`role-holders-${role}`)))
+    ? (await page.text(`${tid(`role-holders-${role}`)} [data-avatar-part="label"]`)).trim()
+    : '0 members'
 const chip = async (page, role, stage) =>
   (await page.text(tid(`role-chip-${role}-${stage}`))).replace(/\s+/g, ' ')
 const cellIs = (cell, state) => `${tid(`copilot-cell-${cell}`)}[data-state="${state}"]`
@@ -119,45 +132,25 @@ drive('v4: roles render as a card grid, each a Standard role', async page => {
 
 drive('a holder is added and removed through the co-pilot', async page => {
   await page.open(path(), { until: tid('copilot-open') })
-  const before = await page.text(tid('role-count-builder'))
+  const before = await memberCount(page, 'builder')
   await openCopilot(page, 3)
-  await page.fill(tid('copilot-search-builder'), 'test_user', {
-    until: tid(`copilot-search-builder-add-${USER}`),
-  })
-  check(
-    'at most five results',
-    (await count(page, '[data-test-id^="copilot-search-builder-add-"]')) <= 5,
-  )
-  await page.click(tid(`copilot-search-builder-add-${USER}`), {
-    until: tid(`copilot-holder-remove-builder-${USER}`),
-  })
+  await pickUser(page, tid('copilot-search-builder'), 'test_user')
+  await page.raw.locator(tid(`copilot-holder-remove-builder-${USER}`)).waitFor()
   check(
     'holder pill shows in the co-pilot',
     (await count(page, tid(`copilot-holder-remove-builder-${USER}`))) === 1,
   )
-  check(
-    'added person left the results',
-    (await count(page, tid(`copilot-search-builder-add-${USER}`))) === 0,
-  )
-  await page.fill(tid('copilot-search-builder'), 'zzzz-nobody-here', {
-    until: tid('copilot-search-builder-none'),
-  })
-  check(
-    'no-match text',
-    (await page.text(tid('copilot-search-builder-none'))) ===
-      'Nobody in the organisation matches that search.',
-  )
-  await page.fill(tid('copilot-search-builder'), '')
+  check('the picker is empty again', await pickerEmpty(page, tid('copilot-search-builder')))
   await page.raw.screenshot({ path: `${SP}/roles-copilot-people.png`, fullPage: false })
   await apply(page)
-  check('row count moved', (await page.text(tid('role-count-builder'))) !== before, before)
+  check('row count moved', (await memberCount(page, 'builder')) !== before, before)
 
   await openCopilot(page, 3)
   await page.click(tid(`copilot-holder-remove-builder-${USER}`), { settle: 0 })
   await gone(page, tid(`copilot-holder-remove-builder-${USER}`))
   check('holder pill gone', (await count(page, tid(`copilot-holder-remove-builder-${USER}`))) === 0)
   await apply(page)
-  check('row count back', (await page.text(tid('role-count-builder'))) === before)
+  check('row count back', (await memberCount(page, 'builder')) === before)
 })
 
 drive('a matrix cell saves, survives a reload and marks the role customised', async page => {
@@ -220,4 +213,43 @@ drive('putting the defaults back restores the chips', async page => {
   await page.open(path(), { until: tid('role-chip-builder-build') })
   check('Build back to R E RA', (await chip(page, 'builder', 'build')) === 'Build R E RA')
   check('Customised gone', (await count(page, tid('role-customised-builder'))) === 0)
+})
+
+drive('a role card opens its details; changes wait for Save and Cancel drops them', async page => {
+  await page.open(path(), { until: tid('role-row-builder') })
+  const before = await memberCount(page, 'builder')
+  const openPanel = () => page.click(tid('role-row-builder'), { until: tid('role-panel') })
+
+  await openPanel()
+  check('the panel names the role', (await page.text(tid('role-panel'))).includes('Builder'))
+  check(
+    'the matrix is there',
+    (await count(page, `${tid('role-panel')} ${tid('copilot-matrix')}`)) === 1,
+  )
+  check('Save waits for a change', await page.raw.locator(tid('role-panel-save')).isDisabled())
+
+  await page.click(tid('copilot-cell-build-grant'), { until: cellIs('build-grant', 'own') })
+  await page.click(tid('role-panel-cancel'))
+  await gone(page, tid('role-panel'))
+  check('Cancel keeps the chip', (await chip(page, 'builder', 'build')) === 'Build R E RA')
+
+  await openPanel()
+  check('reopened clean', (await state(page, 'build', 'grant')) === 'off')
+  await pickUser(page, tid('role-panel-add'), 'test_user')
+  await page.raw.locator(tid(`role-panel-remove-${USER}`)).waitFor()
+  check('the card waits for Save', (await memberCount(page, 'builder')) === before)
+  await page.click(tid('copilot-cell-build-grant'), { until: cellIs('build-grant', 'own') })
+  await page.click(tid('role-panel-save'))
+  await gone(page, tid('role-panel'))
+  check('saved: the card counts the holder', (await memberCount(page, 'builder')) !== before)
+  check('saved: Build chip gains GA', (await chip(page, 'builder', 'build')) === 'Build Full')
+
+  await openPanel()
+  await page.click(tid(`role-panel-remove-${USER}`), { settle: 0 })
+  await gone(page, tid(`role-panel-remove-${USER}`))
+  await page.click(tid('copilot-cell-build-grant'), { until: cellIs('build-grant', 'off') })
+  await page.click(tid('role-panel-save'))
+  await gone(page, tid('role-panel'))
+  check('back to the holders it had', (await memberCount(page, 'builder')) === before)
+  check('and to R E RA', (await chip(page, 'builder', 'build')) === 'Build R E RA')
 })

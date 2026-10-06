@@ -53,10 +53,10 @@ describe('flow 1.1 — duties and role set', () => {
       'personalData',
     ])
     expect(roleSet(draft)).toEqual([
-      'executive-authority',
-      'governance-owner',
       'project-owner',
       'builder',
+      'governance-owner',
+      'executive-authority',
       'data-protection-officer',
     ])
   })
@@ -227,14 +227,14 @@ describe('flow 1.1 — steps', () => {
     const step = build(3, seedDraft(liveRoles({ builder: ['7'] })))
     expect(step.kind).toBe('roleAssign')
     expect(step.props.roles.map(r => r.role)).toEqual([
-      'executive-authority',
-      'governance-owner',
       'project-owner',
       'builder',
+      'governance-owner',
+      'executive-authority',
       'data-protection-officer',
     ])
     expect(step.props.note).toContain('people.gap')
-    expect(step.props.note).toContain('<executive-authority>, <governance-owner>, <project-owner>')
+    expect(step.props.note).toContain('<project-owner>, <governance-owner>, <executive-authority>')
     expect(step.props.note).toContain('people.alsoEmpty')
   })
 
@@ -249,7 +249,7 @@ describe('flow 1.1 — steps', () => {
     const sets = []
     const step = build(4, seedDraft(liveRoles()), sets)
     expect(step.kind).toBe('permMatrix')
-    expect(step.props.current).toBe('executive-authority')
+    expect(step.props.current).toBe('project-owner')
     expect(step.props.tabs.find(tab => tab.key === 'builder').areas).toBe(2)
     expect(step.props.rows.map(r => r.area)).toEqual([
       'setup',
@@ -260,7 +260,7 @@ describe('flow 1.1 — steps', () => {
       'comply',
     ])
     step.on.toggle('setup', 'edit')
-    expect(sets[0].matrices['executive-authority'].setup).toEqual(['read', 'edit'])
+    expect(sets[0].matrices['project-owner'].setup).toEqual(['read', 'edit'])
   })
 
   it('reviews duties, the set, holders and what each role may do, each with its step', () => {

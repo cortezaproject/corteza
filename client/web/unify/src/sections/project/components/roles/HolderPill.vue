@@ -3,7 +3,7 @@
     class="inline-flex items-center gap-1.5 rounded-full border border-surface bg-surface py-0.5 pl-0.5 text-xs font-medium text-color whitespace-nowrap"
     :class="removable ? 'pr-1' : 'pr-2.5'"
   >
-    <Avatar :label="initials(name)" shape="circle" size="small" class="shrink-0" />
+    <CAvatar :name="name" tooltip="" />
     {{ name }}
     <button
       v-if="removable"
@@ -21,10 +21,12 @@
 </template>
 
 <script setup>
-import { initials } from '../../config/projectRoles'
+import { components } from '@planetcrust/human-vue'
 
-// A person holding a role: their avatar as on a project card, full name and,
-// when removable, a ×.
+// A person holding a role: their avatar as on a card, full name and, when
+// removable, a ×.
+const { CAvatar } = components
+
 defineProps({
   name: { type: String, required: true },
   removable: { type: Boolean, default: false },

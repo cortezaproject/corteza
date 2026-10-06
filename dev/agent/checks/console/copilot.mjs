@@ -10,6 +10,8 @@ import {
   moves,
   next,
   openCopilot,
+  pickerEmpty,
+  pickUser,
   step,
   still,
   throwawayProject,
@@ -35,6 +37,11 @@ const title = page => text(page, tid('copilot-title'))
 const cell = (page, area, cap) =>
   page.raw.locator(tid(`copilot-cell-${area}-${cap}`)).getAttribute('data-state')
 const card = (page, key) => page.raw.locator(tid(`copilot-card-${key}`)).getAttribute('data-state')
+// A role card's member count, from its avatar stack; a role nobody holds has none.
+const memberCount = async (page, role) =>
+  (await count(page, tid(`role-holders-${role}`)))
+    ? (await text(page, `${tid(`role-holders-${role}`)} [data-avatar-part="label"]`)).trim()
+    : '0 members'
 const chip = async (page, role, stage) => text(page, tid(`role-chip-${role}-${stage}`))
 const shot = (page, name) => page.raw.screenshot({ path: `${SHOTS}/${name}.png` })
 
@@ -235,7 +242,7 @@ drive(
   async page => {
     await page.raw.setViewportSize({ width: 1440, height: 900 })
     await page.open(path(), { until: tid('copilot-open') })
-    const before = await text(page, tid('role-count-builder'))
+    const before = await memberCount(page, 'builder')
     await openCopilot(page)
     await step(page, 3)
     check(
@@ -254,34 +261,14 @@ drive(
         'Required roles with nobody in them:',
       ),
     )
-    await page.fill(tid('copilot-search-builder'), 'test_user', {
-      until: tid(`copilot-search-builder-add-${USER}`),
-    })
-    check(
-      'at most five results',
-      (await count(page, '[data-test-id^="copilot-search-builder-add-"]')) <= 5,
-    )
-    await page.click(tid(`copilot-search-builder-add-${USER}`), {
-      until: tid(`copilot-holder-remove-builder-${USER}`),
-    })
+    await pickUser(page, tid('copilot-search-builder'), 'test_user')
+    await page.raw.locator(tid(`copilot-holder-remove-builder-${USER}`)).waitFor()
     check(
       'holder chip shows',
       (await count(page, tid(`copilot-holder-remove-builder-${USER}`))) === 1,
     )
     check('count reads 1 member', (await text(page, tid('copilot-count-builder'))) === '1 member')
-    check(
-      'search cleared after adding',
-      (await page.raw.locator(tid('copilot-search-builder')).inputValue()) === '',
-    )
-    await page.fill(tid('copilot-search-builder'), 'zzzz-nobody-here', {
-      until: tid('copilot-search-builder-none'),
-    })
-    check(
-      'no-match copy',
-      (await text(page, tid('copilot-search-builder-none'))) ===
-        'Nobody in the organisation matches that search.',
-    )
-    await page.fill(tid('copilot-search-builder'), '')
+    check('the picker is empty again', await pickerEmpty(page, tid('copilot-search-builder')))
     await shot(page, 'cp-3-people')
 
     await step(page, 4)
@@ -345,7 +332,7 @@ drive(
     check(
       'role set row',
       (await text(page, tid('copilot-review-row-2'))).includes(
-        'Executive authority, Governance owner, Project Owner, Builder, Data Protection Officer',
+        'Project Owner, Builder, Governance owner, Executive authority, Data Protection Officer',
       ),
     )
     const holders = await text(page, tid('copilot-review-row-holders-builder'))
@@ -376,7 +363,7 @@ drive(
       'banner shows the result',
       (await text(page, tid('copilot-banner'))) === 'Applied to this project.',
     )
-    check('row count moved', (await text(page, tid('role-count-builder'))) !== before, before)
+    check('row count moved', (await memberCount(page, 'builder')) !== before, before)
     check('Builder holds the person', (await count(page, `${tid('role-holders-builder')}`)) === 1)
     check(
       'Build chip reads Full +1',
@@ -487,7 +474,7 @@ drive('removing the holder and restoring the defaults resets the role', async pa
   await applied(page)
   check('banner after the second apply', (await count(page, tid('copilot-banner'))) === 1)
   await page.open(path(), { until: tid('role-chip-builder-build') })
-  check('Builder empty again', (await text(page, tid('role-count-builder'))) === '0 members')
+  check('Builder empty again', (await memberCount(page, 'builder')) === '0 members')
   check('Build back to R E RA', (await chip(page, 'builder', 'build')) === 'Build R E RA')
   check('Customised gone', (await count(page, tid('role-customised-builder'))) === 0)
 })
@@ -507,15 +494,11 @@ drive(
   'a refused call stops the apply, puts back what went through, and a retry applies it all',
   async page => {
     await page.open(path(), { until: tid('copilot-open') })
-    const before = await text(page, tid('role-count-builder'))
+    const before = await memberCount(page, 'builder')
     await openCopilot(page)
     await step(page, 3)
-    await page.fill(tid('copilot-search-builder'), 'test_user', {
-      until: tid(`copilot-search-builder-add-${USER}`),
-    })
-    await page.click(tid(`copilot-search-builder-add-${USER}`), {
-      until: tid(`copilot-holder-remove-builder-${USER}`),
-    })
+    await pickUser(page, tid('copilot-search-builder'), 'test_user')
+    await page.raw.locator(tid(`copilot-holder-remove-builder-${USER}`)).waitFor()
     await step(page, 4)
     await page.click(tid('copilot-perm-tab-builder'), {
       until: selected('copilot-perm-tab-builder'),
@@ -569,7 +552,7 @@ drive(
       'banner after the retry',
       (await text(page, tid('copilot-banner'))) === 'Applied to this project.',
     )
-    check('Builder holds the person', (await text(page, tid('role-count-builder'))) !== before)
+    check('Builder holds the person', (await memberCount(page, 'builder')) !== before)
     check('Build reads Full', (await chip(page, 'builder', 'build')) === 'Build Full')
     await page.raw.unroute(/\/projects\/\d+\/roles\/builder$/)
 
@@ -586,7 +569,7 @@ drive(
     })
     await step(page, 5)
     await applied(page)
-    check('back to nobody', (await text(page, tid('role-count-builder'))) === before)
+    check('back to nobody', (await memberCount(page, 'builder')) === before)
     check('Build back to R E RA', (await chip(page, 'builder', 'build')) === 'Build R E RA')
   },
 )

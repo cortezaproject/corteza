@@ -23,12 +23,15 @@ import { flowByKey } from './flows'
 
 // A section's Co-pilot button: shown when the section's flow is offered
 // here, and opens it. With `intro` set (the section is loaded and holds
-// nothing yet) it opens the flow by itself, once per flow in this browser.
+// nothing yet) it opens the flow by itself, once per flow in this browser;
+// with `introScope` too, once per flow and scope (a project), and a flow
+// marked seen as a whole stays seen everywhere.
 const props = defineProps({
   flow: { type: String, required: true },
   project: { type: Object, required: true },
   editable: { type: Boolean, default: false },
   intro: { type: Boolean, default: false },
+  introScope: { type: String, default: '' },
 })
 
 const CLASSES = [hue('purple').bg, hue('purple').text, hue('purple').ring].join(' ')
@@ -64,8 +67,13 @@ const open = async () => {
   }
 }
 
-// The flows whose intro this browser has shown, as { [flow]: true }.
+// The flows whose intro this browser has shown, as { [flow]: true } or
+// { ["flow:scope"]: true }.
 const INTRO_KEY = 'project.copilot.introSeen'
+
+const introEntry = computed(() =>
+  props.introScope ? `${props.flow}:${props.introScope}` : props.flow,
+)
 
 const introSeen = () => {
   try {
@@ -77,7 +85,7 @@ const introSeen = () => {
 
 const markIntroSeen = () => {
   try {
-    localStorage.setItem(INTRO_KEY, JSON.stringify({ ...introSeen(), [props.flow]: true }))
+    localStorage.setItem(INTRO_KEY, JSON.stringify({ ...introSeen(), [introEntry.value]: true }))
   } catch {
     // Without storage the intro shows again next time.
   }
@@ -86,7 +94,8 @@ const markIntroSeen = () => {
 watch(
   () => offered.value && props.intro,
   due => {
-    if (!due || introSeen()[props.flow]) return
+    const seen = introSeen()
+    if (!due || seen[props.flow] || seen[introEntry.value]) return
     markIntroSeen()
     open()
   },

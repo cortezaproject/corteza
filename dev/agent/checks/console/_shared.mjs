@@ -226,6 +226,34 @@ export async function addRow(page, id, text, scope = '') {
 }
 
 /** Picks `label` in the PrimeVue select `sel` and waits for its overlay to go. */
+/** Picks a person in the user picker (CInputUser) inside `scope`: opens it,
+ *  searches for `query` and takes the first match. */
+export async function pickUser(page, scope, query) {
+  const select = page.raw.locator(`${scope} .p-select`)
+  const filter = page.raw.locator('.p-select-overlay .p-select-filter')
+  // A click while a dialog or step is still moving can land before the picker
+  // listens; open it again until its search shows.
+  for (let i = 0; i < 3 && !(await filter.isVisible()); i++) {
+    await still(page)
+    await select.scrollIntoViewIfNeeded()
+    await select.click()
+    await filter.waitFor({ timeout: 3000 }).catch(() => {})
+  }
+  await filter.waitFor({ timeout: 3000 })
+  await filter.fill(query)
+  const option = page.raw.locator('.p-select-option', { hasText: query }).first()
+  await option.waitFor({ timeout: 10000 })
+  await option.click()
+  await page.raw
+    .locator('.p-select-overlay')
+    .waitFor({ state: 'detached', timeout: 5000 })
+    .catch(() => {})
+}
+
+/** True while the user picker inside `scope` holds nobody (shows its placeholder). */
+export const pickerEmpty = async (page, scope) =>
+  (await page.raw.locator(`${scope} .p-select-label.p-placeholder`).count()) === 1
+
 export async function pick(page, sel, label) {
   await page.click(sel, { until: '.p-select-option' })
   await page.raw.locator('.p-select-option', { hasText: label }).first().click()

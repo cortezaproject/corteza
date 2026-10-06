@@ -73,7 +73,9 @@ describe('RoleRegister', () => {
     expect(w.find('[data-test-id="role-holders-builder"] [aria-label="Kai Tan"]').exists()).toBe(
       true,
     )
-    expect(w.find('[data-test-id="role-holders-builder"]').text()).toContain('project.console.card.members')
+    expect(w.find('[data-test-id="role-holders-builder"]').text()).toContain(
+      'project.console.roles.memberCount',
+    )
     expect(w.find('[data-test-id="role-updated-builder"]').exists()).toBe(true)
     expect(w.find('[data-test-id="role-updated-project-owner"]').exists()).toBe(false)
     expect(w.find('[data-test-id="role-implicit-organisation-owner"]').exists()).toBe(true)

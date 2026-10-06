@@ -8,6 +8,8 @@ import {
   sectionCaps,
   sectionsOf,
   STAGE_KEYS,
+  roleLook,
+  sortRoles,
   stageSummary,
   toggleCap,
 } from '../../config/projectRoles'
@@ -43,13 +45,14 @@ export const dutiesOf = draft =>
     ...DUTIES.filter(d => !d.required && (draft.duties || []).includes(d.key)).map(d => d.key),
   ])
 
-// Roles step 2 offers: those the ticked duties imply, then any other role
-// somebody already holds on the project.
+// Roles step 2 offers, in the order the role cards are listed: those the
+// ticked duties imply and any other role somebody already holds on the
+// project.
 export const offeredRoles = draft => {
   const duties = dutiesOf(draft)
   const implied = DUTIES.filter(d => duties.includes(d.key)).map(d => d.role)
   const held = DUTIES.map(d => d.role).filter(r => (draft.live?.holders?.[r] || []).length)
-  return unique([...implied, ...held])
+  return sortRoles(unique([...implied, ...held]))
 }
 
 // The role set: every offered role unless step 2 left it out; required
@@ -218,7 +221,7 @@ const permFocus = draft => {
   return set.includes(draft.permRole) ? draft.permRole : set[0] || ''
 }
 
-const permRows = (words, t, capabilities, open) =>
+export const permRows = (words, t, capabilities, open) =>
   STAGE_KEYS.map(stage => {
     const { total, own } = stageSummary(capabilities, stage)
     return {
@@ -241,7 +244,7 @@ const permRows = (words, t, capabilities, open) =>
     }
   })
 
-const permNote = (t, words, role, capabilities) => {
+export const permNote = (t, words, role, capabilities) => {
   if (!role) return t(`${BASE}.perms.noRoles`)
   const text = words.matrixText(capabilities)
   return text
@@ -343,6 +346,7 @@ export const buildStep = (n, { draft, set, t, words }) => {
         tabs: roleSet(draft).map(role => ({
           key: role,
           label: words.roleName(role),
+          icon: roleLook(role).icon,
           areas: areaCount(draft.matrices?.[role]),
         })),
         current: focus,

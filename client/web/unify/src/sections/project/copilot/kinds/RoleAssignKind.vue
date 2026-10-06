@@ -8,6 +8,12 @@
     >
       <div>
         <div class="flex items-center gap-2 flex-wrap">
+          <span
+            class="w-7 h-7 rounded-md grid place-items-center shrink-0 text-white"
+            :class="hue(roleLook(r.role).hue).solid"
+          >
+            <i :class="roleLook(r.role).icon" class="text-xs" />
+          </span>
           <span class="flex-1 min-w-32 text-sm font-semibold text-color">{{ r.name }}</span>
           <span
             v-if="r.required"
@@ -50,32 +56,36 @@
         </span>
       </div>
 
-      <PeopleSearch
-        :placeholder="$t('project.console.roles.people.search', { role: r.name })"
-        :exclude="r.holders"
-        :describe="u => otherRoles(u.id, r.role) || u.email"
-        :test-id="`copilot-search-${r.role}`"
-        @add="u => add(r.role, u)"
-      />
+      <div :data-test-id="`copilot-search-${r.role}`">
+        <CInputUser
+          :placeholder="$t('project.console.roles.people.search', { role: r.name })"
+          clear-on-select
+          :exclude-users="r.holders"
+          size="small"
+          @select="u => add(r.role, u)"
+        />
+      </div>
     </div>
     <p class="text-xs text-muted-color" data-test-id="copilot-people-note">{{ note }}</p>
   </div>
 </template>
 
 <script setup>
-import { hue } from '@planetcrust/human-vue'
+import { components, hue } from '@planetcrust/human-vue'
+import { roleLook } from '../../config/projectRoles'
 import { useConsoleStore } from '../../stores/console'
 import HolderPill from '../../components/roles/HolderPill.vue'
-import PeopleSearch from '../../components/roles/PeopleSearch.vue'
 
 // Step kind `roleAssign`: one card per role with its holders, each removable,
-// and a search to add more. One person may hold several roles.
-const props = defineProps({
+// and the user picker to add more. One person may hold several roles.
+defineProps({
   roles: { type: Array, required: true },
   note: { type: String, default: '' },
 })
 
 const emit = defineEmits(['add', 'remove'])
+
+const { CInputUser } = components
 
 const store = useConsoleStore()
 
@@ -84,15 +94,10 @@ const PURPLE = [hue('purple').bg, hue('purple').text].join(' ')
 
 const userName = id => store.userById(id)?.name || id
 
-// The other roles in the set this person already holds here.
-const otherRoles = (id, role) =>
-  props.roles
-    .filter(r => r.role !== role && r.holders.includes(id))
-    .map(r => r.name)
-    .join(', ')
-
 const add = (role, user) => {
-  store.rememberUsers([user])
-  emit('add', role, user.id)
+  if (!user?.userID) return
+  const id = String(user.userID)
+  store.rememberUsers([{ id, name: user.name || user.email || id, email: user.email || '' }])
+  emit('add', role, id)
 }
 </script>
