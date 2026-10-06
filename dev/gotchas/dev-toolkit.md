@@ -108,7 +108,7 @@ when they are stale.
 
 The checkout tools (`dev_format_run`, `dev_test_run`, `dev_commit_create`, `dev_branch_status`, the intent tools) take a `worktree` argument (`dev/mcp/tools/tools.go`, `checkoutOption`). Omitted, they act on the checkout the MCP server was launched from and report success against files you never edited. `dev_ui_verify`, `dev_server_status`, `dev_server_logs` and `dev_fixture_cleanup` take none and always answer for the launch checkout.
 
-**How to apply:** name `worktree` whenever the work lives in one. For the UI against a worktree, run `node dev/mcp/uiverify.mjs` with `baseURL`, or playwright from the worktree. A `.vue` that will not compile shows as HTTP 500 from `/@fs<abs-path>` on vite.
+**How to apply:** name `worktree` whenever the work lives in one. For the UI against a worktree, run `node dev/mcp/uiverify.mjs '{"root":"<worktree abs path>","baseURL":"http://localhost:<vite>","path":…}'` — `root` is required (it resolves playwright and the session file; without it the script dies on `path.join(undefined)`) — or playwright from the worktree. A `.vue` that will not compile shows as HTTP 500 from `/@fs<abs-path>` on vite.
 
 ### `dev_test_run`'s `run` filters test names
 

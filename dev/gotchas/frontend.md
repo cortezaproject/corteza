@@ -275,3 +275,15 @@ The generated `lib/js/src/api-clients/*.ts` guard required fields more strictly 
 `useTheme.ts` merges the stored `ui.studio.themes` setting over its own defaults, and provisioning (`server/pkg/provision/stylesheet.go`) writes a full palette into that setting the first time the server runs. So every existing instance, the dev DB included, has every colour saved, and editing a default in code changes nothing there.
 
 **How to apply:** after changing a theme default, also change the stored value (`mcp.py call system_theme_update`) before you check it in the browser; only new instances and the Theming page's reset pick up the code default.
+
+### A PrimeVue component mounted in a unit test needs the PrimeVue plugin
+
+Registering `Select` or `InputNumber` under `global.components` is not enough: their style getters read `$primevue.config` and throw `Cannot read properties of undefined (reading 'config')` on mount.
+
+**How to apply:** `import PrimeVue from 'primevue/config'` and mount with `global: { plugins: [PrimeVue], components: { Select } }` (`agentic/components/TokenLimitInput.test.ts`).
+
+### A playwright run with a saved session renders the page, then re-authenticates
+
+Opened with `uiverify`'s `ui-session-*.json` as `storageState`, a page renders, then bounces through `/auth/callback` and renders again. A selector awaited on the first render resolves, and the screenshot taken after it shows the splash screen.
+
+**How to apply:** after `goto`, wait for `networkidle`, then await the selector again before acting or screenshotting.
