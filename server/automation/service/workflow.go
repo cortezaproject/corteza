@@ -794,6 +794,7 @@ func (svc *workflow) exec(ctx context.Context, wf *types.Workflow, p types.Workf
 		Runner:  runAs,
 
 		WorkflowID:   wf.ID,
+		ProjectID:    wf.ProjectID,
 		KeepFor:      wf.KeepSessions,
 		Trace:        wf.Trace || p.Trace,
 		Input:        scope,

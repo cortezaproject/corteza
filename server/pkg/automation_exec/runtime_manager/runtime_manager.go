@@ -13,6 +13,7 @@ import (
 	"github.com/crusttech/human/server/pkg/automation_exec/types"
 	"github.com/crusttech/human/server/pkg/expr"
 	"github.com/crusttech/human/server/pkg/id"
+	"github.com/crusttech/human/server/pkg/projectrun"
 	"github.com/modern-go/reflect2"
 	"go.uber.org/zap"
 )
@@ -353,6 +354,7 @@ func (rm *runtimeManager) processQueue(ctx context.Context) {
 		// Encode runner into execution context
 		// runner is used as identity and for access control
 		execCtx = auth.SetIdentityToContext(execCtx, entry.runner)
+		execCtx = projectrun.With(execCtx, entry.executable.ProjectID)
 
 		// Encode invoker into execution context
 		// invoker is used

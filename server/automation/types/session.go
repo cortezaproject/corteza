@@ -88,6 +88,7 @@ type (
 		Runner auth.Identifiable
 
 		WorkflowID   uint64
+		ProjectID    uint64
 		KeepFor      int
 		Trace        bool
 		Input        *expr.Vars

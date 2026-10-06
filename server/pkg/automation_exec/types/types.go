@@ -17,6 +17,9 @@ type (
 
 		RunAs auth.Identifiable
 
+		// ProjectID is the project the automation belongs to, 0 for none.
+		ProjectID uint64
+
 		Steps []Step
 
 		// @todo

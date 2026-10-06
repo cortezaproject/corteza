@@ -13,6 +13,7 @@ import (
 	"github.com/crusttech/human/server/pkg/expr"
 	"github.com/crusttech/human/server/pkg/logger"
 	"github.com/crusttech/human/server/pkg/options"
+	"github.com/crusttech/human/server/pkg/projectrun"
 	"github.com/crusttech/human/server/pkg/sentry"
 	"github.com/crusttech/human/server/pkg/wfexec"
 	"github.com/crusttech/human/server/store"
@@ -39,6 +40,7 @@ type (
 
 	spawn struct {
 		workflowID uint64
+		projectID  uint64
 		session    chan *wfexec.Session
 		graph      *wfexec.Graph
 		invoker    auth.Identifiable
@@ -218,7 +220,7 @@ func (svc *session) Start(ctx context.Context, g *wfexec.Graph, ssp types.Sessio
 		return nil, 0, errors.InvalidData("cannot start workflow on a step with parents")
 	}
 
-	ses, err := svc.spawn(g, ssp.WorkflowID, ssp.Trace, ssp.CallStack, ssp.Runner, ssp.Invoker)
+	ses, err := svc.spawn(g, ssp.WorkflowID, ssp.ProjectID, ssp.Trace, ssp.CallStack, ssp.Runner, ssp.Invoker)
 	if err != nil {
 		return
 	}
@@ -308,9 +310,10 @@ func (svc *session) Cancel(ctx context.Context, sessionID uint64) (err error) {
 //
 // We need initial context for the session because we want to catch all cancellations or timeouts from there
 // and not from any potential HTTP requests or similar temporary context that can prematurely destroy a workflow session
-func (svc *session) spawn(g *wfexec.Graph, workflowID uint64, trace bool, callStack []uint64, runner, invoker auth.Identifiable) (ses *types.Session, err error) {
+func (svc *session) spawn(g *wfexec.Graph, workflowID, projectID uint64, trace bool, callStack []uint64, runner, invoker auth.Identifiable) (ses *types.Session, err error) {
 	s := &spawn{
 		workflowID: workflowID,
+		projectID:  projectID,
 		session:    make(chan *wfexec.Session, 1),
 		graph:      g,
 		trace:      trace,
@@ -408,6 +411,7 @@ func (svc *session) newExecSession(ctx context.Context, s *spawn) *wfexec.Sessio
 	// Encode runner into execution context
 	// runner is used as identity and for access control
 	execCtx = auth.SetIdentityToContext(execCtx, s.runner)
+	execCtx = projectrun.With(execCtx, s.projectID)
 
 	// Encode invoker into execution context
 	// invoker is used

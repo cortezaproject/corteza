@@ -64,9 +64,10 @@ func ConvertNgAutomation(ctx context.Context, svc *ngAutomation, a *automationTy
 	}
 
 	return execTypes.Executable{
-		ID:     id.MustNumID(a.ID),
-		Handle: a.Handle,
-		Steps:  exSteps,
+		ID:        id.MustNumID(a.ID),
+		Handle:    a.Handle,
+		ProjectID: a.ProjectID,
+		Steps:     exSteps,
 	}, issues
 }
 

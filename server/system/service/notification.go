@@ -2,10 +2,13 @@ package service
 
 import (
 	"context"
+	"fmt"
 	"time"
 
 	intAuth "github.com/crusttech/human/server/pkg/auth"
+	"github.com/crusttech/human/server/pkg/errors"
 	"github.com/crusttech/human/server/pkg/filter"
+	"github.com/crusttech/human/server/pkg/projectrun"
 	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/system/types"
 	"go.uber.org/zap"
@@ -383,13 +386,58 @@ func (svc *notification) onMarkAllAsUnread(ctx context.Context, aProps *notifica
 
 func (svc *notification) checkAssignee(ctx context.Context, n *types.Notification) (err error) {
 	// Check if user is assigning to someone else
-	if n.Recipient != svc.currentUser(ctx) {
-		if !svc.ac.CanAssignNotification(ctx) {
-			return NotificationErrNotAllowedToAssign()
+	if n.Recipient == svc.currentUser(ctx) || svc.ac.CanAssignNotification(ctx) {
+		return nil
+	}
+
+	// A project's automation notifies the project's own people on its own
+	// authority, whoever set it off.
+	if projectID := projectrun.From(ctx); projectID != 0 {
+		ok, err := projectRecipient(ctx, svc.store, projectID, n.Recipient)
+		if err != nil {
+			return err
+		}
+		if ok {
+			return nil
 		}
 	}
 
-	return nil
+	return NotificationErrNotAllowedToAssign()
+}
+
+// projectRecipient reports whether userID belongs to the project chain of
+// projectID: a member of it, or the holder of an end-user role of any of its
+// versions.
+func projectRecipient(ctx context.Context, s store.Storer, projectID, userID uint64) (bool, error) {
+	p, err := store.LookupProjectByID(ctx, s, projectID)
+	if err != nil {
+		if errors.IsNotFound(err) {
+			return false, nil
+		}
+		return false, err
+	}
+	root := p.RootProjectID()
+
+	members, err := projectMemberRows(ctx, s, root, userID)
+	if err != nil || len(members) > 0 {
+		return len(members) > 0, err
+	}
+
+	held, _, err := store.SearchRoleMembers(ctx, s, types.RoleMemberFilter{Resource: fmt.Sprintf("corteza::system:user/%d", userID)})
+	if err != nil {
+		return false, err
+	}
+	for _, m := range held {
+		r, err := store.LookupRoleByID(ctx, s, m.RoleID)
+		if err != nil || r.ProjectID == 0 || r.DeletedAt != nil {
+			continue
+		}
+		rp, err := store.LookupProjectByID(ctx, s, r.ProjectID)
+		if err == nil && rp.RootProjectID() == root {
+			return true, nil
+		}
+	}
+	return false, nil
 }
 
 func (svc *notification) currentUser(ctx context.Context) uint64 {
