@@ -34,3 +34,21 @@ describe('CAvatarStack', () => {
     expect(mountStack({ people: [] }).findAll('[data-avatar-part="person"]')).toHaveLength(0)
   })
 })
+
+describe('CAvatar', () => {
+  it('shows a name as its initials, named for screen readers', async () => {
+    const { default: CAvatar } = await import('./CAvatar.vue')
+    const w = mount(CAvatar, {
+      props: { name: 'Kai Tan' },
+      global: { directives: { tooltip: {} } },
+    })
+    expect(w.text()).toBe('KT')
+    expect(w.attributes('aria-label')).toBe('Kai Tan')
+    expect(
+      mount(CAvatar, {
+        props: { name: 'Kai Tan', initials: 'KA' },
+        global: { directives: { tooltip: {} } },
+      }).text(),
+    ).toBe('KA')
+  })
+})

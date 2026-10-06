@@ -31,6 +31,9 @@ const initialsOptions = (name: string) => {
   ].map(x => x.toUpperCase())
 }
 
+// A name's usual two-letter initials.
+export const initialsOf = (name: string) => initialsOptions(name)[0]
+
 // The first `max` people as avatars, each with initials no other shown avatar
 // has where the names allow it, and how many more there are.
 export function avatarStack<P extends AvatarPerson>(people: P[], max = 3): AvatarStack<P> {
