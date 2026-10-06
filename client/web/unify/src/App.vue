@@ -75,7 +75,8 @@
         }"
       />
 
-      <ConfirmDialog />
+      <!-- Sized to its message up to max-w-lg, where a long one wraps -->
+      <ConfirmDialog class="max-w-lg mx-4" />
     </div>
 
     <CAppListSidebar
