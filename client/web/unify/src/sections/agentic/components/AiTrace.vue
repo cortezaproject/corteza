@@ -285,6 +285,7 @@
             }}%)
           </span>
         </template>
+        <span v-else class="text-muted-color">({{ $t('agent.editor.inspect.noLimit') }})</span>
       </div>
     </div>
   </div>

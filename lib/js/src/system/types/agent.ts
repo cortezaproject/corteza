@@ -117,7 +117,7 @@ export class Agent {
     },
     limits: {
       maxIterations: 10,
-      contextWindow: 10000,
+      contextWindow: 50000,
       outputTokens: 500,
       timeout: '30s',
       softLimitRatio: 0.8,

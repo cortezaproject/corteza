@@ -14,7 +14,7 @@ editor:
     toggleRawJson: Toggle raw JSON
     tokenUsage: '{input} in / {output} out / {total} total tokens'
   contextWindow:
-    help: Maximum number of tokens allowed in the conversation. When the limit is exceeded, the agent will stop executing
+    help: Total number of tokens the whole conversation may use. When it is exceeded, the agent stops. Unlimited sets no cap
     label: Token Limit
   create: Create agent
   description:
@@ -49,6 +49,7 @@ editor:
     in: in
     iteration: Iteration
     noActiveChat: No active chat selected
+    noLimit: no token limit
     out: out
     prompt: Prompt
     response: Response
@@ -97,7 +98,7 @@ editor:
     label: Name
     required: Name is required
   outputTokens:
-    help: Maximum number of tokens the agent can generate per single response
+    help: Maximum number of tokens the agent can generate in a single response
     label: Agent Response Limit
   panels:
     access: Access
@@ -133,6 +134,36 @@ editor:
   temperature:
     help: Controls randomness. Lower values (0.0) are more deterministic, higher values (1.0) are more creative. Only supported on certain models.
     label: Temperature
+  tokenPresets:
+    custom:
+      description: Enter an exact number of tokens
+      label: Custom…
+    extensive:
+      description: Large research or bulk tasks. Watch the cost
+      label: Extensive
+    generous:
+      description: Long conversations or tool-heavy work
+      label: Generous
+    light:
+      description: Short exchanges with little or no tool use
+      label: Light
+    long:
+      description: Long-form writing and large drafts
+      label: Long
+    moderate:
+      description: Typical conversations with a few tool calls
+      label: Moderate
+    short:
+      description: Brief answers of a paragraph or two
+      label: Short
+    standard:
+      description: Most replies, including short reports
+      label: Standard
+    tokens: tokens
+    unlimited:
+      description: No cap. The agent runs until it finishes, reaches Max Iterations or times out
+      label: Unlimited
+    withValue: '{name} — {value} tokens'
   timeout:
     help: Maximum duration for the entire agent execution (e.g. "30s", "2m")
     label: Timeout

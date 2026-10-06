@@ -194,7 +194,31 @@
 
                       <!-- Execution limits -->
                       <div class="md:col-span-2">
-                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                          <CFormGroup
+                            :label="$t('agent.editor.contextWindow.label')"
+                            :description="$t('agent.editor.contextWindow.help')"
+                            input-id="contextWindow"
+                          >
+                            <TokenLimitInput
+                              v-model="agent.execution.limits.contextWindow"
+                              input-id="contextWindow"
+                              :presets="CONTEXT_WINDOW_PRESETS"
+                              :disabled="!canEdit"
+                            />
+                          </CFormGroup>
+                          <CFormGroup
+                            :label="$t('agent.editor.outputTokens.label')"
+                            :description="$t('agent.editor.outputTokens.help')"
+                            input-id="outputTokens"
+                          >
+                            <TokenLimitInput
+                              v-model="agent.execution.limits.outputTokens"
+                              input-id="outputTokens"
+                              :presets="OUTPUT_TOKEN_PRESETS"
+                              :disabled="!canEdit"
+                            />
+                          </CFormGroup>
                           <CFormGroup
                             :label="$t('agent.editor.maxIterations.label')"
                             :description="$t('agent.editor.maxIterations.help')"
@@ -208,32 +232,7 @@
                               :min="1"
                               :max="50"
                               :disabled="!canEdit"
-                            />
-                          </CFormGroup>
-                          <CFormGroup
-                            :label="$t('agent.editor.contextWindow.label')"
-                            :description="$t('agent.editor.contextWindow.help')"
-                            input-id="contextWindow"
-                          >
-                            <InputNumber
-                              id="contextWindow"
-                              v-model="agent.execution.limits.contextWindow"
-                              mode="decimal"
-                              :useGrouping="false"
-                              :disabled="!canEdit"
-                            />
-                          </CFormGroup>
-                          <CFormGroup
-                            :label="$t('agent.editor.outputTokens.label')"
-                            :description="$t('agent.editor.outputTokens.help')"
-                            input-id="outputTokens"
-                          >
-                            <InputNumber
-                              id="outputTokens"
-                              v-model="agent.execution.limits.outputTokens"
-                              mode="decimal"
-                              :useGrouping="false"
-                              :disabled="!canEdit"
+                              fluid
                             />
                           </CFormGroup>
                           <CFormGroup
@@ -246,6 +245,7 @@
                               v-model="agent.execution.limits.timeout"
                               placeholder="30s"
                               :disabled="!canEdit"
+                              fluid
                             />
                           </CFormGroup>
                         </div>
@@ -758,6 +758,8 @@ import { components } from '@planetcrust/human-vue'
 import AiChat from '../components/AiChat.vue'
 import AiTrace from '../components/AiTrace.vue'
 import AgentToolDialog from '../components/AgentToolDialog.vue'
+import TokenLimitInput from '../components/TokenLimitInput.vue'
+import { CONTEXT_WINDOW_PRESETS, OUTPUT_TOKEN_PRESETS } from '../tokenLimits'
 import { useEditorSplit } from '../composables/useEditorSplit'
 import {
   MODE_COLOURS,
