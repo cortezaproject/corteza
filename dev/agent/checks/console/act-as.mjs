@@ -141,7 +141,8 @@ drive(
     await banner.waitFor({ timeout: 30000 })
     check(
       'the banner names the end-user',
-      (await banner.innerText()).includes(`You are acting as Ada Actas ${STAMP}`),
+      /Acting as[\s\S]*Ada Actas/i.test(await banner.innerText()) &&
+        (await banner.innerText()).includes(`Ada Actas ${STAMP}`),
     )
     // Wide enough that the sentence no longer fills the row.
     await tab.setViewportSize({ width: 2400, height: 900 })
@@ -166,6 +167,7 @@ drive(
       (await tab.locator(tid('privacy-gate-impersonating')).count()) === 1,
     )
     await tab.screenshot({ path: `${SHOTS}/gate.png` })
+    await banner.screenshot({ path: `${SHOTS}/banner.png` })
 
     // the gate unmounts while it re-checks, so wait for the app itself
     const inApp = () =>

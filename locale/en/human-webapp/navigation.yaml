@@ -47,9 +47,10 @@ federation:
     permissions: Permissions
 home: Home
 impersonation:
-  actingAs: 'You are acting as {user}. Everything you do is recorded as {user}, with you named as the person really acting.'
   end: End impersonation
   endsAt: The session ends at {time}.
+  label: Acting as
+  recorded: 'Everything you do is recorded as {user}, with you named as the person really acting.'
 module: Modules
 more: More
 namespace: Namespaces
