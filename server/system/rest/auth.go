@@ -37,6 +37,12 @@ type (
 		Handle   string `json:"handle"`
 
 		Roles []string `json:"roles"`
+
+		// profile fields as the OAuth2 token response names them
+		AvatarID          uint64 `json:"avatarID,string,omitempty"`
+		PreferredLanguage string `json:"preferred_language,omitempty"`
+		Theme             string `json:"theme,omitempty"`
+		HomeApplicationID uint64 `json:"home_application_id,string,omitempty"`
 	}
 
 	authUserService interface {
@@ -93,7 +99,7 @@ func (ctrl *Auth) ImpersonateEnd(ctx context.Context, r *request.AuthImpersonate
 }
 
 func makeAuthUserPayload(user *types.User) *authUserPayload {
-	return &authUserPayload{
+	p := &authUserPayload{
 		ID:       user.ID,
 		Name:     user.Name,
 		Handle:   user.Handle,
@@ -101,4 +107,13 @@ func makeAuthUserPayload(user *types.User) *authUserPayload {
 		Email:    user.Email,
 		Roles:    payload.Uint64stoa(user.Roles()),
 	}
+
+	if user.Meta != nil {
+		p.AvatarID = user.Meta.AvatarID
+		p.PreferredLanguage = user.Meta.PreferredLanguage
+		p.Theme = user.Meta.Theme
+		p.HomeApplicationID = user.Meta.HomeApplicationID
+	}
+
+	return p
 }

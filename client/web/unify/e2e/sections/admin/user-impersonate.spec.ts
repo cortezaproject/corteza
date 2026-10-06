@@ -80,6 +80,12 @@ test.describe.serial('impersonating a user', () => {
     await expect(banner).toContainText(`You are acting as ${NAME}`)
     await expect(tab.getByTestId('impersonation-end')).toHaveText('End impersonation')
 
+    // the tab takes the user's own theme; the token's claims do not carry it
+    const primary = await tab.evaluate(() =>
+      getComputedStyle(document.documentElement).getPropertyValue('--p-primary-500').trim(),
+    )
+    expect(primary).toMatch(/^#[0-9a-f]{6}$/i)
+
     // the token is never in the URL
     expect(tab.url()).not.toMatch(/jwt|token/i)
 

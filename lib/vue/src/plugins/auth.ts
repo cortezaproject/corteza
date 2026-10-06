@@ -46,10 +46,15 @@ export interface Impersonation {
   user: ImpersonatedProfile
 }
 
+// named as the OAuth2 token response names them
 interface ImpersonatedProfile {
   name?: string
   email?: string
   handle?: string
+  avatarID?: string
+  preferred_language?: string
+  theme?: string
+  home_application_id?: string
 }
 
 interface ImpersonationStart {
@@ -458,16 +463,16 @@ export class Auth {
         .then(({ data }) => {
           this.log.info('data fetch form info endpoint', { oauth2InfoURL, headers, data })
 
+          const profile = { ...data, ...this.impersonation?.user }
           const authUser = new system.User({
-            userID: data.sub,
+            userID: profile.sub,
             meta: {
-              preferredLanguage: data.preferred_language || 'en',
-              avatarID: data.avatarID,
-              theme: data.theme,
-              homeApplicationID: data.home_application_id,
+              preferredLanguage: profile.preferred_language || 'en',
+              avatarID: profile.avatarID,
+              theme: profile.theme,
+              homeApplicationID: profile.home_application_id,
             },
-            ...data,
-            ...this.impersonation?.user,
+            ...profile,
           })
 
           this[user] = authUser
@@ -778,7 +783,15 @@ export class Auth {
       const imp: Impersonation = {
         jwt,
         impersonatorID,
-        user: { name: user?.name, email: user?.email, handle: user?.handle },
+        user: {
+          name: user?.name,
+          email: user?.email,
+          handle: user?.handle,
+          avatarID: user?.avatarID,
+          preferred_language: user?.preferred_language,
+          theme: user?.theme,
+          home_application_id: user?.home_application_id,
+        },
         expiresAt: Date.now() + expiresIn * 1000,
       }
 
