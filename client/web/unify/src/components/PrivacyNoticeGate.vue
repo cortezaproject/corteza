@@ -66,6 +66,16 @@
           data-test-id="privacy-gate-body"
         />
 
+        <Message
+          v-if="impersonating"
+          severity="info"
+          size="small"
+          :closable="false"
+          data-test-id="privacy-gate-impersonating"
+        >
+          {{ $t('privacyNotice.gate.impersonating') }}
+        </Message>
+
         <div class="flex items-center justify-end gap-2">
           <Button
             :label="$t('privacyNotice.gate.decline')"
@@ -78,6 +88,7 @@
             :label="$t('privacyNotice.gate.accept')"
             icon="pi pi-check"
             :loading="accepting"
+            :disabled="impersonating"
             data-test-id="privacy-gate-accept"
             @click="accept"
           />
@@ -104,6 +115,7 @@ const props = defineProps({
 const { t, locale } = useI18n()
 const $SystemAPI = inject('$SystemAPI')
 const $toast = inject('$toast', null)
+const $Auth = inject('$Auth', null)
 
 const checking = ref(true)
 const gate = ref(null)
@@ -111,6 +123,9 @@ const declined = ref(false)
 const accepting = ref(false)
 const changed = ref(false)
 
+// Consent is the end-user's own: a session acting as them sees the notice
+// but cannot accept it.
+const impersonating = computed(() => !!$Auth?.impersonation)
 const inProject = computed(() => !!props.projectID && props.projectID !== '0')
 const open = computed(() => !inProject.value || (!checking.value && !gate.value?.required))
 const notice = computed(() => gate.value?.notice || {})

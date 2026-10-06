@@ -133,6 +133,11 @@ func (svc *project) PrivacyNoticeGate(ctx context.Context, projectID uint64) (*t
 // accepted the current notice version. An earlier acceptance of the same
 // version is kept as it was.
 func (svc *project) AcceptPrivacyNotice(ctx context.Context, projectID, versionID uint64) (*types.ProjectPrivacyNotice, error) {
+	// consent is the end-user's own; an impersonator cannot give it
+	if err := DenyWhileImpersonating(ctx); err != nil {
+		return nil, err
+	}
+
 	p, err := loadProject(ctx, svc.store, projectID)
 	if err != nil {
 		return nil, err

@@ -172,6 +172,7 @@ func TestAuthImpersonateGuards(t *testing.T) {
 		{"expose client secret", http.MethodGet, fmt.Sprintf("/auth/clients/%d/secret", client.ID), ""},
 		{"regenerate client secret", http.MethodPost, fmt.Sprintf("/auth/clients/%d/secret", client.ID), ""},
 		{"impersonate again", http.MethodPost, "/auth/impersonate", fmt.Sprintf(`{"userID": "%d"}`, other.ID)},
+		{"accept a privacy notice", http.MethodPost, fmt.Sprintf("/projects/%d/privacy-notice/self/accept", id.Next()), `{"versionID": "1"}`},
 	}
 
 	for _, c := range cases {
