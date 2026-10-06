@@ -92,7 +92,7 @@ when they are stale.
 
 ### The format step reflows generated and locale files
 
-`dev_format_run`, and the format step inside `dev_commit_create`, send every `.ts .js .vue .json .yaml .yml .md .css .scss` file to `prettier --write`; the skip list is only `.gen.go`, `/vendor/` and `/node_modules/`, and `.prettierignore` covers only `docs/**/*.gen.md`. Naming `pnpm-lock.yaml` reflows the whole lockfile; hand-written locale yaml gets unrelated quotes flipped. Same for `*.gen.ts`, `*.gen.json`, `.intent/intent.lock.json` and `server/system/agentic/mcp/TOOLS.md`.
+`dev_format_run`, and the format step inside `dev_commit_create`, send every `.ts .js .vue .json .yaml .yml .md .css .scss` file to `prettier --write`; the skip list is only `.gen.go`, `/vendor/` and `/node_modules/`, and `.prettierignore` covers only `docs/**/*.gen.md`. Naming `pnpm-lock.yaml` reflows the whole lockfile; hand-written locale yaml gets unrelated quotes flipped. Same for `*.gen.ts`, `*.gen.json`, `.intent/intent.lock.json` and `server/system/agentic/mcp/TOOLS.md`. On `server/*/rest.yaml` it changes meaning, not just layout: a one-line `{ …, title: A, b }` flow mapping is split at the comma inside the title into a second key; `server/docs/*.yaml` gets reflowed whole.
 
 **Why:** the format runs after you inspect `git diff`, and the tool reports success either way.
 
