@@ -19,7 +19,7 @@ type (
 		System      string             `json:"system,omitempty"`
 		Messages    []anthropicMessage `json:"messages"`
 		Tools       []anthropicTool    `json:"tools,omitempty"`
-		MaxTokens   *int               `json:"max_tokens,omitempty"`
+		MaxTokens   int                `json:"max_tokens"`
 		Temperature *float64           `json:"temperature,omitempty"`
 	}
 
@@ -56,16 +56,21 @@ type (
 	}
 )
 
+// The Messages API requires max_tokens; this stands in when the caller sets
+// no output cap. Every Claude model accepts it.
+const anthropicDefaultMaxTokens = 4096
+
 func promptAnthropic(ctx context.Context, provider *sysTypes.LlmProvider, cred *sysTypes.Credential, model string, temperature *float64, outputTokens int, messages []Message, tools []Tool, anthropicAPIVersion string) (*Response, error) {
 	if model == "" {
 		model = provider.Config.Model
 	}
 
 	req := anthropicRequest{
-		Model: model,
+		Model:     model,
+		MaxTokens: anthropicDefaultMaxTokens,
 	}
 	if outputTokens > 0 {
-		req.MaxTokens = &outputTokens
+		req.MaxTokens = outputTokens
 	}
 
 	if temperature != nil {
@@ -277,7 +282,6 @@ func normalizeAnthropicStopReason(reason string) string {
 		return reason
 	}
 }
-
 
 func toMapStringAny(v any) (map[string]any, error) {
 	if m, ok := v.(map[string]any); ok {

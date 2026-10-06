@@ -84,7 +84,7 @@ func TestAnthropicOutputTokens_Set(t *testing.T) {
 	assert.Equal(t, 8000, captured)
 }
 
-func TestAnthropicOutputTokens_Zero(t *testing.T) {
+func TestAnthropicOutputTokens_ZeroSendsDefault(t *testing.T) {
 	var captured int
 	srv := mockAnthropicServer(t, &captured)
 	defer srv.Close()
@@ -92,7 +92,7 @@ func TestAnthropicOutputTokens_Zero(t *testing.T) {
 	p, cred := anthropicProvider(srv.URL)
 	_, err := promptAnthropic(context.Background(), p, cred, "", nil, 0, nil, nil, "2023-06-01")
 	require.NoError(t, err)
-	assert.Equal(t, 0, captured)
+	assert.Equal(t, anthropicDefaultMaxTokens, captured)
 }
 
 func TestOpenAIOutputTokens_Set(t *testing.T) {
