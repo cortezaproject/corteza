@@ -61,6 +61,7 @@
           :label="$t('general.label.cancel')"
           severity="secondary"
           text
+          size="small"
           :disabled="saving"
           @click="close(false)"
         />
@@ -68,6 +69,7 @@
           type="submit"
           :label="$t('system.users.editor.password.set')"
           icon="pi pi-key"
+          size="small"
           :loading="saving"
         />
       </div>
