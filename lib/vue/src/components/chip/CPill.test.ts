@@ -61,4 +61,24 @@ describe('CPill', () => {
     const w = mount(CPill, { attrs: { 'data-test-id': 'dl-card-count' } })
     expect(w.attributes('data-test-id')).toBe('dl-card-count')
   })
+
+  it('cuts a label too wide for its container short and shows it whole on hover', async () => {
+    const w = mount(CPill, {
+      slots: { default: 'Supporters, sponsors and donors in the UK and Kenya' },
+    })
+    const label = w.find('[data-pill-part="label"]')
+    expect(label.classes()).toContain('truncate')
+    expect(w.classes()).toContain('max-w-full')
+
+    Object.defineProperty(label.element, 'scrollWidth', { value: 400 })
+    Object.defineProperty(label.element, 'clientWidth', { value: 120 })
+    await w.trigger('mouseenter')
+    expect(w.attributes('title')).toBe('Supporters, sponsors and donors in the UK and Kenya')
+  })
+
+  it('has no hover title when the label fits', async () => {
+    const w = mount(CPill, { slots: { default: 'Draft' } })
+    await w.trigger('mouseenter')
+    expect(w.attributes('title')).toBeUndefined()
+  })
 })
