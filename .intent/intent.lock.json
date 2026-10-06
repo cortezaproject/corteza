@@ -4272,7 +4272,7 @@
       "t": "2026-09-22"
     },
     "lib/vue/src/components/input/CCodeEditor.assist.test.ts": {
-      "h": "43b5c47846cc",
+      "h": "d39826668336",
       "doc": "lib/vue/src/components/input/input.intent.md",
       "t": "2026-10-06"
     },
@@ -4282,7 +4282,7 @@
       "t": "2026-10-06"
     },
     "lib/vue/src/components/input/CCodeEditor.vue": {
-      "h": "a6dbbc18f997",
+      "h": "38e96f8f4510",
       "doc": "lib/vue/src/components/input/input.intent.md",
       "t": "2026-10-06"
     },

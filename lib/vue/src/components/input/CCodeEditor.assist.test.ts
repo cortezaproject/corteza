@@ -95,6 +95,19 @@ describe('CCodeEditor assist', () => {
     w.unmount()
   })
 
+  it('gives the editor its height without lengthening the page around it', async () => {
+    const w = mountEditor({ assist: [], minHeight: '360px' })
+    const view = EditorView.findFromDOM(w.element)!
+    const tooltips = [...document.body.children].find(
+      el => el !== w.element && view.themeClasses.split(' ').every(c => el.classList.contains(c)),
+    ) as HTMLElement
+
+    expect(getComputedStyle(view.dom).minHeight).toBe('360px')
+    expect(tooltips).toBeTruthy()
+    expect(getComputedStyle(tooltips).minHeight).not.toBe('360px')
+    w.unmount()
+  })
+
   it('inserts at the cursor, indenting later lines like the line it lands on', async () => {
     const w = mountEditor({ modelValue: '<script>\n    \n</script>' })
     const view = EditorView.findFromDOM(w.element)!

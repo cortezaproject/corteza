@@ -106,8 +106,12 @@ function getExtensions() {
     }),
     // Theme — match surface background
     EditorView.theme({
-      '&': {
+      // The height on the editor alone: tooltips placed in the body carry the
+      // same theme class, and a min-height there lengthens the whole page.
+      '&.cm-editor': {
         minHeight: props.minHeight,
+      },
+      '&': {
         fontSize: '13px',
         fontFamily: 'ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace',
       },
