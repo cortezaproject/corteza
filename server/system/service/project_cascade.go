@@ -74,8 +74,22 @@ func cascadeChain(ctx context.Context, s store.Storer, rootID uint64, at, was *t
 		versions = append(types.ProjectSet{root}, versions...)
 	}
 
+	// Namespaces linked to a version besides the one in its config. The
+	// namespace store filter does not narrow by project, so they are matched
+	// here.
+	allNs, _, err := store.SearchComposeNamespaces(ctx, s, composeTypes.NamespaceFilter{Deleted: filter.StateInclusive})
+	if err != nil {
+		return out, err
+	}
+	linked := map[uint64][]uint64{}
+	for _, ns := range allNs {
+		if ns.ProjectID != 0 {
+			linked[ns.ProjectID] = append(linked[ns.ProjectID], ns.ID)
+		}
+	}
+
 	for _, v := range versions {
-		if err = cascadeVersion(ctx, s, v, at, was, &out); err != nil {
+		if err = cascadeVersion(ctx, s, v, linked[v.ID], at, was, &out); err != nil {
 			return out, err
 		}
 	}
@@ -89,13 +103,22 @@ func cascadeChain(ctx context.Context, s store.Storer, rootID uint64, at, was *t
 	return out, err
 }
 
-func cascadeVersion(ctx context.Context, s store.Storer, v *types.Project, at, was *time.Time, out *chainCascade) error {
-	if err := cascadeNamespace(ctx, s, v.Config.NamespaceID, at, was); err != nil {
-		return err
-	}
-
+func cascadeVersion(ctx context.Context, s store.Storer, v *types.Project, linkedNs []uint64, at, was *time.Time, out *chainCascade) error {
 	id := v.ID
 	all := filter.StateInclusive
+
+	// The version's namespace, and any other namespace linked to the version.
+	nsIDs := []uint64{v.Config.NamespaceID}
+	for _, nsID := range linkedNs {
+		if nsID != v.Config.NamespaceID {
+			nsIDs = append(nsIDs, nsID)
+		}
+	}
+	for _, nsID := range nsIDs {
+		if err := cascadeNamespace(ctx, s, nsID, at, was); err != nil {
+			return err
+		}
+	}
 
 	roles, _, err := store.SearchRoles(ctx, s, types.RoleFilter{ProjectID: id, Deleted: all, Archived: all})
 	if err != nil {

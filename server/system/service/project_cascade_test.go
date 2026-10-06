@@ -101,6 +101,11 @@ func TestProject_DeleteCascades(t *testing.T) {
 	early.DeletedAt = &hourAgo
 	req.NoError(store.UpdateAgent(ctx, s, early))
 
+	// A namespace linked to the project besides the one it was made with.
+	extra := &composeTypes.Namespace{ID: nextID(), ProjectID: parent.ID, Slug: "cascade-extra", Name: "Extra"}
+	req.NoError(store.CreateComposeNamespace(ctx, s, extra))
+	extraModule := seedCloneModule(t, s, parent.ID, extra.ID, "m_extra", "Extra module")
+
 	otherBefore := projectHoldings(t, s, other)
 	parentBefore := projectHoldings(t, s, parent)
 	draftBefore := projectHoldings(t, s, draft)
@@ -120,6 +125,13 @@ func TestProject_DeleteCascades(t *testing.T) {
 		}
 	}
 	req.Equal(otherBefore, projectHoldings(t, s, other), "another project is untouched")
+
+	gone, err := store.LookupComposeNamespaceByID(ctx, s, extra.ID)
+	req.NoError(err)
+	req.NotNil(gone.DeletedAt, "a namespace linked to the project goes with it")
+	goneModule, err := store.LookupComposeModuleByID(ctx, s, extraModule.ID)
+	req.NoError(err)
+	req.NotNil(goneModule.DeletedAt, "and what it holds")
 
 	req.NoError(svc.UndeleteByID(ctx, parent.ID))
 
