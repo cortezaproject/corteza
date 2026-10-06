@@ -134,3 +134,9 @@ Status: decided. Implemented: copying role members on branch (`cloneRoleMembers`
 - `NamespaceFilter.ProjectID` never reaches SQL: `ComposeNamespaceFilter` has no `rel_project` column filter, so a search by it returns every namespace. Match `ProjectID` in Go. The other kinds' `ProjectID` filters do reach SQL.
 - Records and rules held by other roles on the project's resources are left in place, so a restore finds them; only a hard purge removes them.
 - The dev fixtures (`agent-sandbox`, `awkward`, `contacts_crm`) can end up linked to a project. Purging every project's data takes them too, and the Corredor fixture scripts then log `namespace does not exist` every minute; `dev/agent/seed.sh` brings them back.
+
+## End-user runtime
+
+- A compose record saved without `ownedBy` goes to whoever saves it (`CalcRecordOwner`). The webapp sends the owner and a bulk `PATCH` keeps it; any other writer must carry the stored owner, or an edit takes the record from an end-user who may see only their own.
+- Automations and agents run as the person who set them off. What an end-user needs beyond the permission matrix is granted elsewhere: `use` on an agent shares `ai-conversation.create` (a share stays on revoke, other agents may rely on it); a conversation's starter reads, continues and lists it without conversation permissions; a project's TAQ or workflow notifies the project's members and end-users on its own authority (`projectrun` on the run context).
+- A project record tool finds its project without the permission to read the project (`findRecordsProject`); every other project tool needs it.
