@@ -234,6 +234,12 @@ Reuse a fixture rather than creating one per run: soft-deleting a user does not 
 
 **How to apply:** narrow a long list with its search box until the row is near the top before opening the row menu.
 
+### The webapp's theme comes from the user, not the browser
+
+The app sets `html.dark` at boot from the signed-in user's `theme`, carried in the `/auth/oauth2/default-client` token response and `/auth/oauth2/info`; `prefers-color-scheme` and `emulateMedia` change nothing. The token URL is also the login redirect the browser navigates through, so a route that fetches and fulfils every match follows that redirect and serves the login page under the wrong URL: every module script then fails with an empty MIME type.
+
+**How to apply:** use `--theme` (verify-ui, drive) or `theme` (`dev_ui_verify`), which rewrite only the XHR responses through `dev/agent/display.mjs`; never change the shared agent user's stored theme for a check.
+
 ### A PrimeVue button icon is a `<span>`
 
 `<Button icon="pi pi-cog" />` renders `<span class="p-button-icon pi pi-cog">`, so `button:has(i.pi-cog)` matches nothing and raises no error. Bare `<i class="pi …">` appears only in hand-written markup.
