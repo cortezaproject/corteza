@@ -82,6 +82,12 @@ var projectVariants = map[string]string{}
 // the variant exactly as it gates its source. Called at registration.
 func RegisterProjectVariant(variant, source string) { projectVariants[variant] = source }
 
+// ProjectVariantSource is the tool a project-scoped variant wraps.
+func ProjectVariantSource(variant string) (string, bool) {
+	src, ok := projectVariants[variant]
+	return src, ok
+}
+
 func Evaluate(ctx context.Context, agent *types.Agent, tool string, args ValueGetter, ownsTarget OwnershipFallback) Decision {
 	// A project-scoped variant is granted under its own name but passes every
 	// gate its source does: access.taqs, the page-tool rule and the compose

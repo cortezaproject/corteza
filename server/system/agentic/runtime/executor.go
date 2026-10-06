@@ -5,6 +5,7 @@ import (
 	_ "embed"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"regexp"
 	"sort"
 	"strconv"
@@ -747,13 +748,24 @@ func (r *runtime) executeTools(ctx context.Context, agent *types.Agent, calls []
 
 		policyStart := time.Now()
 		policyArgs := policy.MapValues(call.Args)
-		if strings.HasPrefix(call.Name, "compose_") && r.nsModResolver != nil {
-			ns, _ := call.Args["namespace"].(string)
+		ns, isCompose, nsErr := composeNamespaceArg(ctx, r.nsModResolver, call.Name, call.Args)
+		if isCompose && r.nsModResolver != nil {
 			mod, _ := call.Args["module"].(string)
 			// Always derive IDs from handles — ignore any direct namespaceID/moduleID
 			// the LLM may have hallucinated (those aren't schema parameters).
 			delete(policyArgs, "namespaceID")
 			delete(policyArgs, "moduleID")
+			if nsErr != nil {
+				errMsg := nsErr.Error()
+				infos = append(infos, ToolCallInfo{Tool: call.Name, Args: call.Args, Error: errMsg})
+				messages = append(messages, types.AiConversationMessage{
+					Role: "tool",
+					ToolResults: []types.AiConversationToolResult{
+						{CallID: call.ID, Data: errMsg, Error: errMsg},
+					},
+				})
+				continue
+			}
 			if ns != "" {
 				nsID, modID, resolveErr := r.nsModResolver.Resolve(ctx, ns, mod)
 				if resolveErr != nil {
@@ -994,7 +1006,7 @@ func (r *runtime) executeTools(ctx context.Context, agent *types.Agent, calls []
 		}
 
 		executeToolName := call.Name
-		executeArgs := decision.SanitizedArgs
+		executeArgs := toolCallArgs(call.Name, decision.SanitizedArgs)
 
 		if strings.HasPrefix(call.Name, "automation_") && !strings.HasPrefix(call.Name, "automation_taq_") && !strings.HasPrefix(call.Name, "automation_workflow_") {
 			idStr := strings.TrimPrefix(call.Name, "automation_")
@@ -1368,11 +1380,12 @@ func buildProjectContext(ctx context.Context, agent *types.Agent, resolver NsMod
 		return ""
 	}
 	return fmt.Sprintf(
-		"\n\n## PROJECT NAMESPACE\n\nThis agent belongs to a project. The project's data lives in one namespace: "+
+		"\n\n## PROJECT NAMESPACE\n\nThis agent belongs to a project, projectID=%q. The project's data lives in one namespace: "+
 			"handle=%q id=%q. Pass that id as the namespace in every compose tool call (records, modules); never search "+
 			"for it by name — other namespaces may carry similar names. Look the namespace's modules up with "+
-			"compose_module_lookup before reading records.\n",
-		sanitizePromptInput(ns.Handle), strconv.FormatUint(ns.ID, 10),
+			"compose_module_lookup before reading records. A project tool (system_project_*) takes the projectID "+
+			"instead, never the namespace id.\n",
+		strconv.FormatUint(agent.ProjectID, 10), sanitizePromptInput(ns.Handle), strconv.FormatUint(ns.ID, 10),
 	)
 }
 
@@ -1515,6 +1528,49 @@ func (r *runtime) resolveWorkflowRef(ctx context.Context, ref string) string {
 		return ref
 	}
 	return strconv.FormatUint(wf.ID, 10)
+}
+
+// toolCallArgs are the arguments a tool is called with once the policy has
+// passed it. A project variant declares neither namespaceID nor moduleID, which
+// exist only for the policy, and refuses an argument it does not declare.
+func toolCallArgs(tool string, sanitized map[string]any) map[string]any {
+	if _, variant := policy.ProjectVariantSource(tool); !variant {
+		return sanitized
+	}
+	out := maps.Clone(sanitized)
+	delete(out, "namespaceID")
+	delete(out, "moduleID")
+	return out
+}
+
+// composeNamespaceArg is the namespace a tool call reaches: a compose tool's
+// own namespace argument, or the namespace of the project version a project
+// variant of one names in projectID. isCompose is false for a tool that reaches
+// no compose namespace.
+func composeNamespaceArg(ctx context.Context, resolver NsModResolver, tool string, args map[string]any) (ns string, isCompose bool, err error) {
+	src, variant := policy.ProjectVariantSource(tool)
+	if !variant {
+		ns, _ = args["namespace"].(string)
+		return ns, strings.HasPrefix(tool, "compose_"), nil
+	}
+	if !strings.HasPrefix(src, "compose_") {
+		return "", false, nil
+	}
+
+	pr, ok := resolver.(ProjectNamespaceResolver)
+	if !ok {
+		return "", true, nil
+	}
+	ref, _ := args["projectID"].(string)
+	projectID, _ := strconv.ParseUint(ref, 10, 64)
+	if projectID == 0 {
+		return "", true, fmt.Errorf("projectID is required, as a string: the project ID your instructions give")
+	}
+	h, err := pr.LookupProjectNamespace(ctx, projectID)
+	if err != nil {
+		return "", true, fmt.Errorf("no project %s: projectID is the project ID your instructions give, not a namespace ID", ref)
+	}
+	return strconv.FormatUint(h.ID, 10), true, nil
 }
 
 // agentOwnsComposeTarget returns true when the invoking agent created the
