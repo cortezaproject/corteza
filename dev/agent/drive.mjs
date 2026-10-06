@@ -34,6 +34,7 @@ import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createRequire } from 'node:module'
 import { stack } from './stack.mjs'
+import { failing, installStub } from './stub.mjs'
 import {
   DEFAULT_VIEWPORT,
   appliedDisplay,
@@ -53,7 +54,7 @@ const SCRATCH = join(STATE_DIR, 'sessions', SESSION, basename(REPO_DIR))
 const SHOT_DIR = join(SCRATCH, 'drive')
 const STORAGE = join(SCRATCH, 'ui-storage.json')
 
-const { HUMAN_WEBAPP: WEBAPP, HUMAN_BASE: API_BASE } = stack()
+const { HUMAN_WEBAPP: WEBAPP, HUMAN_BASE: API_BASE, HUMAN_API } = stack()
 
 // Per-action ceiling. Long enough for a slow render, short enough that a
 // selector matching nothing reports as a failure rather than a hang.
@@ -354,12 +355,27 @@ function drivePage(page, state, context) {
     },
 
     problems: () => state.problems.slice(),
+    /** Every console error, including those a failing stub excused. */
+    consoleErrors: () => state.consoleErrors.slice(),
     clearProblems: () => {
       state.problems.length = 0
     },
 
     evaluate: (...a) => page.evaluate(...a),
     locator: (...a) => page.locator(...a),
+
+    /** Delay, fail, empty or reshape the app's calls to one API path, from
+     *  the next request on; see stub.mjs for patterns and options. A stub's
+     *  own failures are not problems, and once a failing stub has fired the
+     *  app's console errors are not either; an uncaught page error still is. */
+    stub: (pattern, opts) =>
+      installStub(page, pattern, opts, {
+        apiPrefix: new URL(HUMAN_API).pathname,
+        onFire: (req, o) => {
+          state.stubbed.add(req)
+          if (failing(o)) state.stubFailed = true
+        },
+      }),
   }
 
   return api
@@ -397,6 +413,8 @@ const CHURN = [
 // there.
 function looksLikeEnvironmentChurn(state) {
   if (state.neverMounted) return true
+  // A failure the check stubbed on purpose is not the environment.
+  if (state.stubFailed) return false
   return state.problems.some(p => CHURN.some(sig => p.includes(sig)))
 }
 
@@ -514,19 +532,31 @@ export async function run({
     await forceTheme(context, wantTheme)
     const page = await context.newPage()
 
-    const state = { dialog: null, problems: [], neverMounted: false }
+    const state = {
+      dialog: null,
+      problems: [],
+      neverMounted: false,
+      stubbed: new WeakSet(),
+      stubFailed: false,
+      consoleErrors: [],
+    }
     page.on('dialog', async d => {
       state.dialog = d.message()
       await d.accept()
     })
     page.on('pageerror', e => state.problems.push(`pageerror: ${e.message}`))
     page.on('console', m => {
-      if (m.type() === 'error' && !m.text().startsWith('Failed to load resource')) {
+      if (m.type() === 'error') state.consoleErrors.push(m.text().slice(0, 300))
+      if (
+        m.type() === 'error' &&
+        !state.stubFailed &&
+        !m.text().startsWith('Failed to load resource')
+      ) {
         state.problems.push(`console.error: ${m.text().slice(0, 300)}`)
       }
     })
     page.on('response', r => {
-      if (r.status() >= 500 && !isKnownDevNoise(r.url())) {
+      if (r.status() >= 500 && !isKnownDevNoise(r.url()) && !state.stubbed.has(r.request())) {
         state.problems.push(`HTTP ${r.status()}: ${r.url()}`)
       }
     })
