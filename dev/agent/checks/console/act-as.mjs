@@ -168,6 +168,25 @@ drive('Act as opens the namespace as the end-user, held at the notice', async pa
   await shot(page, 'after')
 })
 
+drive('the list view offers Act as on the row too', async page => {
+  await page.raw.setViewportSize({ width: 1440, height: 900 })
+  await page.open(usersURL(), { until: tid('view-list') })
+  await page.raw.locator(tid('view-list')).click()
+  const act = page.raw.locator(tid('eu-row-act-as'))
+  await act.first().waitFor({ timeout: 10000 })
+  check('one Act as per end-user row', (await act.count()) === 1)
+
+  await act.first().click()
+  const dialog = page.raw.getByRole('alertdialog')
+  await dialog.waitFor({ timeout: 10000 })
+  check(
+    'it confirms acting as that end-user',
+    (await dialog.innerText()).includes(`Open a new tab as Ada Actas ${STAMP}?`),
+  )
+  await dialog.getByRole('button', { name: 'Cancel' }).click()
+  await page.raw.locator(tid('view-cards')).click()
+})
+
 after('delete the end-user', async () => {
   if (process.env.DRIVE_KEEP) return
   for (const id of madeUsers) api('DELETE', `/system/users/${id}`)
