@@ -366,15 +366,23 @@ func (svc *project) onDelete(ctx context.Context, s store.Storer, p *types.Proje
 		return ProjectErrNotAllowedToDelete()
 	}
 
-	p.DeletedAt = now()
-	p.DeletedBy = a.GetIdentityFromContext(ctx).Identity()
-
-	// The project's namespace follows its lifecycle — leaving it active
-	// would squat the slug and block future creations.
-	if err := store.UpdateProject(ctx, s, p); err != nil {
+	// The whole chain goes, with everything its versions own.
+	at := now()
+	c, err := cascadeChain(ctx, s, p.RootProjectID(), at, nil)
+	if err != nil {
 		return err
 	}
-	return svc.setNamespaceDeleted(ctx, s, p.Config.NamespaceID, p.DeletedAt)
+
+	by := a.GetIdentityFromContext(ctx).Identity()
+	for _, v := range c.versions {
+		v.DeletedBy = by
+		if err = store.UpdateProject(ctx, s, v); err != nil {
+			return err
+		}
+	}
+
+	store.AfterCommit(ctx, func() { afterChainCascade(ctx, c) })
+	return nil
 }
 
 // setNamespaceDeleted stamps (or clears) DeletedAt on the project's compose
@@ -401,13 +409,26 @@ func (svc *project) onUndelete(ctx context.Context, s store.Storer, p *types.Pro
 		return ProjectErrNotAllowedToDelete()
 	}
 
-	p.DeletedAt = nil
-	p.DeletedBy = 0
+	// The chain comes back with what was deleted with it, and nothing that
+	// was deleted before.
+	if p.DeletedAt == nil {
+		return nil
+	}
 
-	if err := store.UpdateProject(ctx, s, p); err != nil {
+	c, err := cascadeChain(ctx, s, p.RootProjectID(), nil, p.DeletedAt)
+	if err != nil {
 		return err
 	}
-	return svc.setNamespaceDeleted(ctx, s, p.Config.NamespaceID, nil)
+
+	for _, v := range c.versions {
+		v.DeletedBy = 0
+		if err = store.UpdateProject(ctx, s, v); err != nil {
+			return err
+		}
+	}
+
+	store.AfterCommit(ctx, func() { afterChainCascade(ctx, c) })
+	return nil
 }
 
 // Archive takes a project out of service and puts it on the shelf, without

@@ -1,0 +1,300 @@
+package service
+
+import (
+	"context"
+	"time"
+
+	automationTypes "github.com/crusttech/human/server/automation/types"
+	composeTypes "github.com/crusttech/human/server/compose/types"
+	"github.com/crusttech/human/server/pkg/errors"
+	"github.com/crusttech/human/server/pkg/eventbus"
+	"github.com/crusttech/human/server/pkg/filter"
+	"github.com/crusttech/human/server/store"
+	"github.com/crusttech/human/server/system/service/event"
+	"github.com/crusttech/human/server/system/types"
+)
+
+// A project is deleted and restored as a whole: every version of its chain,
+// and everything those versions own — the namespace and its modules, fields,
+// pages, layouts and charts, the roles, agents, chatbots, knowledge bases,
+// automations and custom apps, and the policies, registers, risk records,
+// members and work items. Deleting stamps one time on everything not yet
+// deleted; restoring clears it from exactly what carries that time, so what
+// was deleted before stays deleted. Records stay in their modules.
+
+// chainCascade is what one delete or restore of a chain changed, for what
+// has to follow once it is committed.
+type chainCascade struct {
+	versions types.ProjectSet
+	roles    types.RoleSet
+}
+
+// stampDeleted sets `at` on each item not yet deleted when deleting (at is
+// set), or clears it from each item deleted at `was` when restoring (at is
+// nil), and writes each item it changed.
+func stampDeleted[T any](items []T, deletedAt func(T) **time.Time, update func(T) error, at, was *time.Time) (changed []T, err error) {
+	for _, it := range items {
+		p := deletedAt(it)
+		switch {
+		case at != nil && *p == nil:
+			*p = at
+		case at == nil && *p != nil && was != nil && sameSecond(**p, *was):
+			*p = nil
+		default:
+			continue
+		}
+
+		if err = update(it); err != nil {
+			return nil, err
+		}
+		changed = append(changed, it)
+	}
+
+	return changed, nil
+}
+
+// sameSecond compares times at the precision every store keeps.
+func sameSecond(a, b time.Time) bool {
+	return a.Truncate(time.Second).Equal(b.Truncate(time.Second))
+}
+
+// cascadeChain deletes (at set) or restores (at nil, was the time the chain
+// was deleted at) every version of the chain and what each owns.
+func cascadeChain(ctx context.Context, s store.Storer, rootID uint64, at, was *time.Time) (out chainCascade, err error) {
+	versions, _, err := store.SearchProjects(ctx, s, types.ProjectFilter{
+		RootProjectID: rootID,
+		Deleted:       filter.StateInclusive,
+		Archived:      filter.StateInclusive,
+	})
+	if err != nil {
+		return out, err
+	}
+
+	if root, e := store.LookupProjectByID(ctx, s, rootID); e == nil && versions.FindByID(root.ID) == nil {
+		versions = append(types.ProjectSet{root}, versions...)
+	}
+
+	for _, v := range versions {
+		if err = cascadeVersion(ctx, s, v, at, was, &out); err != nil {
+			return out, err
+		}
+	}
+
+	out.versions, err = stampDeleted(versions,
+		func(p *types.Project) **time.Time { return &p.DeletedAt },
+		func(p *types.Project) error { return store.UpdateProject(ctx, s, p) },
+		at, was,
+	)
+
+	return out, err
+}
+
+func cascadeVersion(ctx context.Context, s store.Storer, v *types.Project, at, was *time.Time, out *chainCascade) error {
+	if err := cascadeNamespace(ctx, s, v.Config.NamespaceID, at, was); err != nil {
+		return err
+	}
+
+	id := v.ID
+	all := filter.StateInclusive
+
+	roles, _, err := store.SearchRoles(ctx, s, types.RoleFilter{ProjectID: id, Deleted: all, Archived: all})
+	if err != nil {
+		return err
+	}
+	changedRoles, err := stampDeleted(roles,
+		func(r *types.Role) **time.Time { return &r.DeletedAt },
+		func(r *types.Role) error { return store.UpdateRole(ctx, s, r) },
+		at, was,
+	)
+	if err != nil {
+		return err
+	}
+	out.roles = append(out.roles, changedRoles...)
+
+	steps := []func() error{
+		func() error {
+			set, _, err := store.SearchAgents(ctx, s, types.AgentFilter{ProjectID: id, Deleted: all})
+			return stamp(set, err, func(x *types.Agent) **time.Time { return &x.DeletedAt },
+				func(x *types.Agent) error { return store.UpdateAgent(ctx, s, x) }, at, was)
+		},
+		func() error {
+			set, _, err := store.SearchChatbots(ctx, s, types.ChatbotFilter{ProjectID: id, Deleted: all})
+			return stamp(set, err, func(x *types.Chatbot) **time.Time { return &x.DeletedAt },
+				func(x *types.Chatbot) error { return store.UpdateChatbot(ctx, s, x) }, at, was)
+		},
+		func() error {
+			set, _, err := store.SearchKnowledgeBases(ctx, s, types.KnowledgeBaseFilter{ProjectID: id, Deleted: all})
+			return stamp(set, err, func(x *types.KnowledgeBase) **time.Time { return &x.DeletedAt },
+				func(x *types.KnowledgeBase) error { return store.UpdateKnowledgeBase(ctx, s, x) }, at, was)
+		},
+		func() error {
+			set, _, err := store.SearchApplications(ctx, s, types.ApplicationFilter{ProjectID: id, Deleted: all})
+			return stamp(set, err, func(x *types.Application) **time.Time { return &x.DeletedAt },
+				func(x *types.Application) error { return store.UpdateApplication(ctx, s, x) }, at, was)
+		},
+		func() error {
+			set, _, err := store.SearchAutomationNgAutomations(ctx, s, automationTypes.NgAutomationFilter{ProjectID: id, Deleted: all, Disabled: all})
+			return stamp(set, err, func(x *automationTypes.NgAutomation) **time.Time { return &x.DeletedAt },
+				func(x *automationTypes.NgAutomation) error { return store.UpdateAutomationNgAutomation(ctx, s, x) }, at, was)
+		},
+		func() error {
+			set, _, err := store.SearchAutomationWorkflows(ctx, s, automationTypes.WorkflowFilter{ProjectID: id, Deleted: all, Disabled: all, SubWorkflow: all})
+			return stamp(set, err, func(x *automationTypes.Workflow) **time.Time { return &x.DeletedAt },
+				func(x *automationTypes.Workflow) error { return store.UpdateAutomationWorkflow(ctx, s, x) }, at, was)
+		},
+		func() error {
+			set, _, err := store.SearchAutomationTriggers(ctx, s, automationTypes.TriggerFilter{ProjectID: id, Deleted: all, Disabled: all})
+			return stamp(set, err, func(x *automationTypes.Trigger) **time.Time { return &x.DeletedAt },
+				func(x *automationTypes.Trigger) error { return store.UpdateAutomationTrigger(ctx, s, x) }, at, was)
+		},
+		func() error {
+			set, _, err := store.SearchProjectPolicys(ctx, s, types.ProjectPolicyFilter{ProjectID: id, Deleted: all})
+			return stamp(set, err, func(x *types.ProjectPolicy) **time.Time { return &x.DeletedAt },
+				func(x *types.ProjectPolicy) error { return store.UpdateProjectPolicy(ctx, s, x) }, at, was)
+		},
+		func() error {
+			set, _, err := store.SearchProjectSensitiveDatas(ctx, s, types.ProjectSensitiveDataFilter{ProjectID: id, Deleted: all})
+			return stamp(set, err, func(x *types.ProjectSensitiveData) **time.Time { return &x.DeletedAt },
+				func(x *types.ProjectSensitiveData) error { return store.UpdateProjectSensitiveData(ctx, s, x) }, at, was)
+		},
+		func() error {
+			set, _, err := store.SearchProjectRiskFrameworks(ctx, s, types.ProjectRiskFrameworkFilter{ProjectID: id, Deleted: all})
+			return stamp(set, err, func(x *types.ProjectRiskFramework) **time.Time { return &x.DeletedAt },
+				func(x *types.ProjectRiskFramework) error { return store.UpdateProjectRiskFramework(ctx, s, x) }, at, was)
+		},
+		func() error {
+			set, _, err := store.SearchProjectFriaScenarios(ctx, s, types.ProjectFriaScenarioFilter{ProjectID: id, Deleted: all})
+			return stamp(set, err, func(x *types.ProjectFriaScenario) **time.Time { return &x.DeletedAt },
+				func(x *types.ProjectFriaScenario) error { return store.UpdateProjectFriaScenario(ctx, s, x) }, at, was)
+		},
+		func() error {
+			set, _, err := store.SearchProjectAiSystems(ctx, s, types.ProjectAiSystemFilter{ProjectID: id, Deleted: all})
+			return stamp(set, err, func(x *types.ProjectAiSystem) **time.Time { return &x.DeletedAt },
+				func(x *types.ProjectAiSystem) error { return store.UpdateProjectAiSystem(ctx, s, x) }, at, was)
+		},
+		func() error {
+			set, _, err := store.SearchProjectMembers(ctx, s, types.ProjectMemberFilter{ProjectID: id, Deleted: all})
+			return stamp(set, err, func(x *types.ProjectMember) **time.Time { return &x.DeletedAt },
+				func(x *types.ProjectMember) error { return store.UpdateProjectMember(ctx, s, x) }, at, was)
+		},
+		func() error {
+			set, _, err := store.SearchProjectTasks(ctx, s, types.ProjectTaskFilter{ProjectID: id, Deleted: all})
+			return stamp(set, err, func(x *types.ProjectTask) **time.Time { return &x.DeletedAt },
+				func(x *types.ProjectTask) error { return store.UpdateProjectTask(ctx, s, x) }, at, was)
+		},
+		func() error {
+			set, _, err := store.SearchProjectIncidents(ctx, s, types.ProjectIncidentFilter{ProjectID: id, Deleted: all})
+			return stamp(set, err, func(x *types.ProjectIncident) **time.Time { return &x.DeletedAt },
+				func(x *types.ProjectIncident) error { return store.UpdateProjectIncident(ctx, s, x) }, at, was)
+		},
+		func() error {
+			set, _, err := store.SearchProjectFeatures(ctx, s, types.ProjectFeatureFilter{ProjectID: id, Deleted: all})
+			return stamp(set, err, func(x *types.ProjectFeature) **time.Time { return &x.DeletedAt },
+				func(x *types.ProjectFeature) error { return store.UpdateProjectFeature(ctx, s, x) }, at, was)
+		},
+		func() error {
+			set, _, err := store.SearchProjectReviews(ctx, s, types.ProjectReviewFilter{ProjectID: id, Deleted: all})
+			return stamp(set, err, func(x *types.ProjectReview) **time.Time { return &x.DeletedAt },
+				func(x *types.ProjectReview) error { return store.UpdateProjectReview(ctx, s, x) }, at, was)
+		},
+		func() error {
+			set, _, err := store.SearchProjectBacklogItems(ctx, s, types.ProjectBacklogItemFilter{ProjectID: id, Deleted: all})
+			return stamp(set, err, func(x *types.ProjectBacklogItem) **time.Time { return &x.DeletedAt },
+				func(x *types.ProjectBacklogItem) error { return store.UpdateProjectBacklogItem(ctx, s, x) }, at, was)
+		},
+		func() error {
+			set, _, err := store.SearchProjectPrivacys(ctx, s, types.ProjectPrivacyFilter{ProjectID: id, Deleted: all})
+			return stamp(set, err, func(x *types.ProjectPrivacy) **time.Time { return &x.DeletedAt },
+				func(x *types.ProjectPrivacy) error { return store.UpdateProjectPrivacy(ctx, s, x) }, at, was)
+		},
+	}
+
+	for _, step := range steps {
+		if err = step(); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+// stamp is stampDeleted over a search result, passing its error on.
+func stamp[T any](items []T, err error, deletedAt func(T) **time.Time, update func(T) error, at, was *time.Time) error {
+	if err != nil {
+		return err
+	}
+	_, err = stampDeleted(items, deletedAt, update, at, was)
+	return err
+}
+
+// cascadeNamespace deletes or restores a version's namespace and what it
+// holds besides its records.
+func cascadeNamespace(ctx context.Context, s store.Storer, namespaceID uint64, at, was *time.Time) error {
+	if namespaceID == 0 {
+		return nil
+	}
+
+	ns, err := store.LookupComposeNamespaceByID(ctx, s, namespaceID)
+	if err != nil {
+		if errors.IsNotFound(err) {
+			return nil
+		}
+		return err
+	}
+
+	all := filter.StateInclusive
+
+	mm, _, err := store.SearchComposeModules(ctx, s, composeTypes.ModuleFilter{NamespaceID: ns.ID, Deleted: all})
+	if err != nil {
+		return err
+	}
+	if len(mm) > 0 {
+		ff, _, err := store.SearchComposeModuleFields(ctx, s, composeTypes.ModuleFieldFilter{ModuleID: mm.IDs(), Deleted: all})
+		if err = stamp(ff, err, func(x *composeTypes.ModuleField) **time.Time { return &x.DeletedAt },
+			func(x *composeTypes.ModuleField) error { return store.UpdateComposeModuleField(ctx, s, x) }, at, was); err != nil {
+			return err
+		}
+	}
+	if err = stamp(mm, nil, func(x *composeTypes.Module) **time.Time { return &x.DeletedAt },
+		func(x *composeTypes.Module) error { return store.UpdateComposeModule(ctx, s, x) }, at, was); err != nil {
+		return err
+	}
+
+	pp, _, err := store.SearchComposePages(ctx, s, composeTypes.PageFilter{NamespaceID: ns.ID, Deleted: all})
+	if err = stamp(pp, err, func(x *composeTypes.Page) **time.Time { return &x.DeletedAt },
+		func(x *composeTypes.Page) error { return store.UpdateComposePage(ctx, s, x) }, at, was); err != nil {
+		return err
+	}
+
+	ll, _, err := store.SearchComposePageLayouts(ctx, s, composeTypes.PageLayoutFilter{NamespaceID: ns.ID, Deleted: all})
+	if err = stamp(ll, err, func(x *composeTypes.PageLayout) **time.Time { return &x.DeletedAt },
+		func(x *composeTypes.PageLayout) error { return store.UpdateComposePageLayout(ctx, s, x) }, at, was); err != nil {
+		return err
+	}
+
+	cc, _, err := store.SearchComposeCharts(ctx, s, composeTypes.ChartFilter{NamespaceID: ns.ID, Deleted: all})
+	if err = stamp(cc, err, func(x *composeTypes.Chart) **time.Time { return &x.DeletedAt },
+		func(x *composeTypes.Chart) error { return store.UpdateComposeChart(ctx, s, x) }, at, was); err != nil {
+		return err
+	}
+
+	return stamp(composeTypes.NamespaceSet{ns}, nil, func(x *composeTypes.Namespace) **time.Time { return &x.DeletedAt },
+		func(x *composeTypes.Namespace) error { return store.UpdateComposeNamespace(ctx, s, x) }, at, was)
+}
+
+// afterChainCascade brings what runs outside the store in line with a
+// committed delete or restore: the RBAC role registry and the automations'
+// triggers.
+func afterChainCascade(ctx context.Context, c chainCascade) {
+	for _, r := range c.roles {
+		if r.DeletedAt != nil {
+			eventbus.Service().Dispatch(ctx, event.RoleAfterDelete(nil, r))
+		} else {
+			eventbus.Service().Dispatch(ctx, event.RoleAfterUpdate(r, r))
+		}
+	}
+
+	ids := c.versions.IDs()
+	syncProjectTAQs(ctx, ids...)
+	syncProjectWorkflows(ctx, ids...)
+}

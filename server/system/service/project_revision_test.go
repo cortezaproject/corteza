@@ -434,8 +434,13 @@ func TestPublishRefusesDeletedRevisions(t *testing.T) {
 
 	// And the mirror case: the parent is where the records come from, so
 	// publishing over a deleted one would migrate nothing and call it success.
+	// Deleting a project takes its whole chain, so the parent alone is
+	// deleted in the store.
 	require.NoError(t, svc.UndeleteByID(ctx, draft.ID))
-	require.NoError(t, svc.DeleteByID(ctx, parent.ID))
+	gone, err := store.LookupProjectByID(ctx, s, parent.ID)
+	require.NoError(t, err)
+	gone.DeletedAt = now()
+	require.NoError(t, store.UpdateProject(ctx, s, gone))
 
 	_, err = svc.Publish(ctx, draft.ID, types.PublishRequest{Confirm: true})
 	require.EqualError(t, err, "cannot publish over a deleted revision; restore "+parent.Handle+" first")
