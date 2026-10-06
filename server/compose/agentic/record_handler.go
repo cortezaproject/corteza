@@ -619,13 +619,12 @@ func (h *recordHandler) update(ctx context.Context, req mcp.CallToolRequest) (*m
 		return nil, err
 	}
 
-	if !toolkit.Bool(args, "replace") {
-		if values, err = mergeOntoRecord(ctx, nsID, modID, recID, values, named); err != nil {
-			return nil, err
-		}
+	cur, _, err := cmpService.DefaultRecord.FindByID(ctx, nsID, modID, recID)
+	if err != nil {
+		return nil, toolkit.Errf("record lookup for update", err)
 	}
 
-	rec := &cmpTypes.Record{ID: recID, NamespaceID: nsID, ModuleID: modID, Values: values}
+	rec := recordForUpdate(cur, values, named, toolkit.Bool(args, "replace"))
 
 	rec, dd, err := cmpService.DefaultRecord.Update(ctx, rec)
 	if err != nil {
@@ -1009,7 +1008,18 @@ func reportLimit(args map[string]any) int {
 	return 0
 }
 
-// mergeOntoRecord folds the values a caller sent onto the ones the record
+// recordForUpdate is the record an update writes: the caller's values folded
+// onto the stored ones, or on their own when replacing, under the stored
+// record's owner. Compose hands a record saved without an owner to whoever
+// saves it, so an edit would otherwise take the record from its owner.
+func recordForUpdate(cur *cmpTypes.Record, values cmpTypes.RecordValueSet, named []string, replace bool) *cmpTypes.Record {
+	if !replace {
+		values = mergeValues(cur.Values, values, named)
+	}
+	return &cmpTypes.Record{ID: cur.ID, NamespaceID: cur.NamespaceID, ModuleID: cur.ModuleID, OwnedBy: cur.OwnedBy, Values: values}
+}
+
+// mergeValues folds the values a caller sent onto the ones the record
 // already holds.
 //
 // Compose stores a record's values as one set and an update replaces it whole,
@@ -1018,24 +1028,19 @@ func reportLimit(args map[string]any) int {
 // update naming quantity and price silently dropped the holding's condition,
 // language, foil flag and storage. The named fields are replaced entire, so a
 // multi-value field still takes the whole list; everything unnamed survives.
-func mergeOntoRecord(ctx context.Context, nsID, modID, recID uint64, values cmpTypes.RecordValueSet, named []string) (cmpTypes.RecordValueSet, error) {
-	cur, _, err := cmpService.DefaultRecord.FindByID(ctx, nsID, modID, recID)
-	if err != nil {
-		return nil, toolkit.Errf("record lookup for update", err)
-	}
-
+func mergeValues(cur, values cmpTypes.RecordValueSet, named []string) cmpTypes.RecordValueSet {
 	replacing := make(map[string]struct{}, len(named))
 	for _, n := range named {
 		replacing[n] = struct{}{}
 	}
 
-	out := make(cmpTypes.RecordValueSet, 0, len(cur.Values)+len(values))
-	for _, v := range cur.Values {
+	out := make(cmpTypes.RecordValueSet, 0, len(cur)+len(values))
+	for _, v := range cur {
 		if _, ok := replacing[v.Name]; ok {
 			continue
 		}
 		out = append(out, &cmpTypes.RecordValue{Name: v.Name, Value: v.Value, Ref: v.Ref, Place: v.Place})
 	}
 
-	return append(out, values...), nil
+	return append(out, values...)
 }
