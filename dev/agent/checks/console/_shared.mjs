@@ -2,10 +2,13 @@
 // suite works in, and the waits that stand in for a fixed sleep. Not a suite:
 // run.mjs skips files that start with an underscore.
 import { execFileSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { after, check } from '../../drive.mjs'
 
 const API = fileURLToPath(new URL('../../api.sh', import.meta.url))
+const MCP = fileURLToPath(new URL('../../mcp.py', import.meta.url))
+const ENV = fileURLToPath(new URL('../../../../server/.env', import.meta.url))
 
 export const tid = id => `[data-test-id="${id}"]`
 
@@ -33,15 +36,32 @@ export function throwawayProject(name, description = '') {
   return { projectID: String(projectID), namespaceID: String(project.config?.namespaceID || '') }
 }
 
+/** One call to a project tool of this checkout's MCP server; its result. */
+export const mcp = (tool, args) =>
+  JSON.parse(
+    execFileSync('python3', [MCP, '--group', 'project', 'call', tool, JSON.stringify(args)], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+    }),
+  )
+
+/** A published (active) project: a throwaway draft set live straight in this
+ *  checkout's database, read only in the console, deleted after the suite. */
+export function liveProject(name) {
+  const p = throwawayProject(name)
+  const dsn = readFileSync(ENV, 'utf8')
+    .match(/^DB_DSN=(.*)$/m)?.[1]
+    .trim()
+  execFileSync('psql', [dsn, '-tAc', `update projects set status='active' where id=${p.projectID}`])
+  return p
+}
+
 /** Deletes a project the suite made some other way (through the UI) after the suite. */
 export const deleteAfter = projectID => made.push(String(projectID))
 
-// A project delete marks the project and its namespace deleted, which takes
-// the namespace's modules, pages and charts with it. The project's chatbots,
-// agents, knowledge bases, TAQs, workflows, workflow triggers and end-user
-// roles are rows of their own, so they go first, dependants before what they
-// use. TAQ, workflow and trigger lists leave disabled ones (and sub-workflows)
-// out unless asked, and the role list archived ones.
+// What a project owns as rows of its own, each list with the flags that keep
+// disabled TAQs, workflows and triggers (and sub-workflows) and archived roles
+// in it. Deleting the project takes them all; after the suite none is left.
 const LEFTOVERS = [
   ['/system/chatbots/', 'chatbotID'],
   ['/system/agents/', 'agentID'],
@@ -59,9 +79,8 @@ const leftovers = projectID =>
     ),
   )
 
-/** Deletes a project and what it leaves behind. */
+/** Deletes a project, which takes everything it owns with it. */
 export function deleteProject(projectID) {
-  for (const path of leftovers(projectID)) api('DELETE', path)
   api('DELETE', `/system/projects/${projectID}`)
 }
 

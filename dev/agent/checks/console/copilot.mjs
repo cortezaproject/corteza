@@ -6,6 +6,7 @@ import {
   applied,
   closeBy,
   gone,
+  liveProject,
   moves,
   next,
   openCopilot,
@@ -21,7 +22,7 @@ const SP = fileURLToPath(new URL('../../.state/console-checks', import.meta.url)
 mkdirSync(SP, { recursive: true })
 const SHOTS = `${SP}/cp`
 const STATE = `${SP}/copilot.state.json`
-const ACTIVE = '506684529449828353' // CRM: active, read only
+const ACTIVE = liveProject(`Live ${Date.now().toString(36)}`).projectID
 const USER = '508572337109860353' // test_user
 const NAME = `Co-pilot drive ${Date.now().toString(36)}`
 

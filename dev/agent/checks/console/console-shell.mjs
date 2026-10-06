@@ -1,13 +1,13 @@
 import { check, drive, expectPath } from '../../drive.mjs'
 import { fileURLToPath } from 'node:url'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { deleteAfter, gone, saved, still } from './_shared.mjs'
+import { deleteAfter, gone, liveProject, mcp, saved, still, throwawayProject } from './_shared.mjs'
 
 const P = '/projects'
 const SP = fileURLToPath(new URL('../../.state/console-checks', import.meta.url))
 mkdirSync(SP, { recursive: true })
 const STATE = `${SP}/console-shell.state.json`
-const ACTIVE = '506684529449828353' // CRM: an active, non-draft project on this server
+const ACTIVE = liveProject(`Live ${Date.now().toString(36)}`).projectID
 const count = (page, sel) => page.raw.locator(sel).count()
 const visible = (page, sel) => page.raw.locator(sel).first().isVisible()
 const state = () => JSON.parse(readFileSync(STATE, 'utf8'))
@@ -18,9 +18,12 @@ drive('landing lists every chain head and the members', async page => {
   await page.click('[data-test-id="scope-all"]')
   const cards = await count(page, '[data-test-id="project-grid"] > div')
   check('all scope shows cards', cards > 0, `${cards} cards`)
-  check('CRM card is there', await visible(page, `[data-test-id="project-card-${ACTIVE}"]`))
   check(
-    'CRM reads Live v1',
+    'the live project card is there',
+    await visible(page, `[data-test-id="project-card-${ACTIVE}"]`),
+  )
+  check(
+    'the live project reads Live v1',
     (
       await page.text(
         `[data-test-id="project-card-${ACTIVE}"] [data-test-id="project-card-status"]`,
@@ -211,7 +214,24 @@ drive('an active project reads read-only and offers the change log', async page 
   check('picker lists the chain', (await count(page, '[data-test-id^="version-v"]')) >= 1)
 })
 
-const DRAFT = '515796379292925953' // Community Grant Screening: draft only
+// A draft holding one policy, one sensitive data entry and one risk scenario.
+const DRAFT = throwawayProject(`Draft only ${Date.now().toString(36)}`).projectID
+mcp('system_project_policy_create', {
+  projectID: DRAFT,
+  title: 'Acceptable use',
+  category: 'use-conduct',
+})
+mcp('system_project_sensitive_data_create', {
+  projectID: DRAFT,
+  name: 'Contact details',
+  category: 'personal',
+  level: 'internal',
+})
+mcp('system_project_risk_scenario_create', {
+  projectID: DRAFT,
+  title: 'Wrong denial',
+  severity: 'high',
+})
 
 drive('the topbar holds exactly Operations, Versions and View', async page => {
   await page.open(`${P}/${DRAFT}/setup/members`, { until: '[data-test-id="topbar-modes"]' })

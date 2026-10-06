@@ -6,8 +6,10 @@ import {
   api,
   applied,
   closeBy,
+  forceNext,
   gone,
   holds,
+  liveProject,
   moves,
   next,
   openCopilot as open,
@@ -16,7 +18,6 @@ import {
   still,
   throwawayProject,
   valueIs,
-  forceNext,
 } from './_shared.mjs'
 
 // Co-pilot flow 3.1 (Data Layer), end to end on a throwaway draft project made
@@ -26,7 +27,7 @@ const SP = fileURLToPath(new URL('../../.state/console-checks', import.meta.url)
 mkdirSync(SP, { recursive: true })
 const SHOTS = `${SP}/cp31`
 const STATE = `${SP}/copilot-dl.state.json`
-const ACTIVE = '506684529449828353' // CRM: active, read only
+const ACTIVE = liveProject(`Live ${Date.now().toString(36)}`).projectID
 const NAME = `Co-pilot DL drive ${Date.now().toString(36)}`
 const PURPOSE = 'Advise students and the counselors who look after them'
 mkdirSync(SHOTS, { recursive: true })

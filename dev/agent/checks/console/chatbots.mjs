@@ -8,6 +8,7 @@ import {
   forceNext,
   gone,
   holds,
+  liveProject,
   moves,
   next,
   openCopilot as open,
@@ -25,7 +26,7 @@ const SP = fileURLToPath(new URL('../../.state/console-checks', import.meta.url)
 mkdirSync(SP, { recursive: true })
 const SHOTS = `${SP}/cb/shots`
 const STATE = `${SP}/cb/chatbots.state.json`
-const ACTIVE = '506684529449828353' // CRM: active, read only
+const ACTIVE = liveProject(`Live ${Date.now().toString(36)}`).projectID
 const NAME = `Chatbots drive ${Date.now().toString(36)}`
 // Hue strokes, as lib/vue's utils/hues names them.
 const STROKES = {

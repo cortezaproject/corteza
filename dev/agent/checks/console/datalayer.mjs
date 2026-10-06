@@ -1,14 +1,14 @@
 import { check, drive } from '../../drive.mjs'
 import { fileURLToPath } from 'node:url'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { holds, saved, throwawayProject, valueIs } from './_shared.mjs'
+import { holds, liveProject, saved, throwawayProject, valueIs } from './_shared.mjs'
 
 // Build › Data Layer, end to end on a throwaway draft project made through the
 // API; read-only checks on the active CRM project (never written).
 const SP = fileURLToPath(new URL('../../.state/console-checks', import.meta.url))
 mkdirSync(SP, { recursive: true })
 const STATE = `${SP}/datalayer.state.json`
-const ACTIVE = '506684529449828353' // CRM: active, read only
+const ACTIVE = liveProject(`Live ${Date.now().toString(36)}`).projectID
 const NAME = `Data layer drive ${Date.now().toString(36)}`
 
 const tid = id => `[data-test-id="${id}"]`
@@ -378,7 +378,7 @@ const publish = (node, projectID) => {
 }
 
 drive(
-  'the active CRM version offers no New module',
+  'an active version offers no New module',
   async page => {
     await page.open(url(ACTIVE), {
       until: `${tid('dl-grid')}, ${tid('dl-empty')}, ${tid('dl-failed')}, ${tid('dl-no-namespace')}`,
