@@ -70,6 +70,11 @@ type buildSource struct {
 	// live version takes as well as the draft.
 	data bool
 
+	// records marks a record tool. It finds its project without the
+	// permission to read the project: an end-user's agent reaches the records
+	// their module and record permissions allow, and nothing of the project.
+	records bool
+
 	// note is what the variant's description adds to its source's: behaviour
 	// the source does not have inside a project.
 	note string
@@ -95,8 +100,10 @@ func chainSrc(name string, refs ...string) buildSource {
 }
 
 func dataSrc(name string, refs ...string) buildSource {
-	return buildSource{name: name, refs: refs, data: true}
+	return buildSource{name: name, refs: refs, data: true, records: true}
 }
+
+func recordSrc(name string) buildSource { return buildSource{name: name, records: true} }
 
 // noted is s with a project-only note on its description.
 func noted(s buildSource, note string) buildSource {
@@ -129,7 +136,7 @@ var projectBuildKinds = []buildKind{
 		src("compose_chart_delete"), src("compose_chart_undelete"),
 	}},
 	{sources: []buildSource{
-		src("compose_record_lookup"), src("compose_record_report"), src("compose_record_draft"),
+		recordSrc("compose_record_lookup"), recordSrc("compose_record_report"), recordSrc("compose_record_draft"),
 		dataSrc("compose_record_create"), dataSrc("compose_record_update"), dataSrc("compose_record_delete"),
 		dataSrc("compose_record_undelete"),
 	}},
@@ -382,6 +389,10 @@ func projectBuildHandler(tool mcp.Tool, c capturedTool, s buildSource, k buildKi
 
 		var p *sysTypes.Project
 		switch {
+		case s.records:
+			if p, err = findRecordsProject(ctx, projectID); err == nil && write {
+				err = dataVersion(p)
+			}
 		case write && s.data:
 			p, err = requireDataProject(ctx, projectID)
 		case write && !s.chainWide:

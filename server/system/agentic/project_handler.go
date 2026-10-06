@@ -11,9 +11,11 @@ import (
 	autTypes "github.com/crusttech/human/server/automation/types"
 	cmpService "github.com/crusttech/human/server/compose/service"
 	cmpTypes "github.com/crusttech/human/server/compose/types"
+	"github.com/crusttech/human/server/pkg/errors"
 	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/crusttech/human/server/pkg/mcpkit/toolkit"
 	"github.com/crusttech/human/server/pkg/weburl"
+	"github.com/crusttech/human/server/store"
 	sysService "github.com/crusttech/human/server/system/service"
 	sysTypes "github.com/crusttech/human/server/system/types"
 	"github.com/mark3labs/mcp-go/mcp"
@@ -34,6 +36,26 @@ func ProjectHandler(reg toolRegistrar) *projectHandler {
 // draft guard can be tested without a store.
 var fetchProject = func(ctx context.Context, projectID uint64) (*sysTypes.Project, error) {
 	return sysService.DefaultProject.FindByID(ctx, projectID)
+}
+
+// fetchRecordsProject loads a project by ID without checking that the person
+// may read it, for a record tool to find the namespace its records are in.
+var fetchRecordsProject = func(ctx context.Context, projectID uint64) (*sysTypes.Project, error) {
+	return store.LookupProjectByID(ctx, sysService.DefaultStore, projectID)
+}
+
+// findRecordsProject is findProject for a record tool: the project is found
+// whether or not the person may read it, and what they reach is decided by
+// their module and record permissions.
+func findRecordsProject(ctx context.Context, projectID uint64) (*sysTypes.Project, error) {
+	p, err := fetchRecordsProject(ctx, projectID)
+	if err != nil {
+		if errors.IsNotFound(err) {
+			return nil, toolkit.NotFoundf("no project with projectID %d; projectID is the numeric ID system_project_lookup returns", projectID)
+		}
+		return nil, err
+	}
+	return p, notDeleted(p)
 }
 
 // findProject loads a project by ID and refuses a deleted one. Every project
@@ -91,11 +113,16 @@ func requireDataProject(ctx context.Context, projectID uint64) (*sysTypes.Projec
 	if err != nil {
 		return nil, toolkit.Errf("project lookup", err)
 	}
+	return p, dataVersion(p)
+}
+
+// dataVersion refuses record writes to a retired version.
+func dataVersion(p *sysTypes.Project) error {
 	switch p.Status {
 	case sysTypes.ProjectStatusDraft, sysTypes.ProjectStatusActive:
-		return p, nil
+		return nil
 	}
-	return nil, fmt.Errorf(
+	return fmt.Errorf(
 		"project %s (%s) is a retired version; write records on the live (active) version or the draft — system_project_lookup with chain=true lists them",
 		projectName(p), p.Status,
 	)

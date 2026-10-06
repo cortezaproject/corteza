@@ -104,8 +104,8 @@ func TestProjectLookupContract(t *testing.T) {
 // withProjects swaps the project loader for a fixed set.
 func withProjects(t *testing.T, pp ...*sysTypes.Project) {
 	t.Helper()
-	orig := fetchProject
-	t.Cleanup(func() { fetchProject = orig })
+	orig, origRecords := fetchProject, fetchRecordsProject
+	t.Cleanup(func() { fetchProject, fetchRecordsProject = orig, origRecords })
 
 	fetchProject = func(_ context.Context, id uint64) (*sysTypes.Project, error) {
 		for _, p := range pp {
@@ -115,6 +115,7 @@ func withProjects(t *testing.T, pp ...*sysTypes.Project) {
 		}
 		return nil, errors.New("project not found")
 	}
+	fetchRecordsProject = fetchProject
 }
 
 func TestRequireDraftProject(t *testing.T) {

@@ -373,3 +373,29 @@ func TestProjectBuildNamesTheProjectTools(t *testing.T) {
 	res, _ = projectNamedResult(mcp.NewToolResultText("agent 5 deleted; system_agent_undelete restores it"), nil)
 	assert.Equal(t, "agent 5 deleted; system_project_agent_undelete restores it", res.Content[0].(mcp.TextContent).Text)
 }
+
+// TL;DR: a record tool finds its project without the permission to read the
+// project; every other project tool needs it.
+// Example: an applicant asked the grants help agent when the round closes;
+// the agent's record lookup ran as the applicant, who may read funding rounds
+// but not the project, and every call failed with "no project".
+func TestProjectBuildRecordToolsNeedNoProjectRead(t *testing.T) {
+	orig, origRecords := fetchProject, fetchRecordsProject
+	t.Cleanup(func() { fetchProject, fetchRecordsProject = orig, origRecords })
+	fetchProject = func(context.Context, uint64) (*sysTypes.Project, error) {
+		return nil, errors.New("not allowed to read this project")
+	}
+	fetchRecordsProject = func(_ context.Context, id uint64) (*sysTypes.Project, error) {
+		return activeProject, nil
+	}
+
+	h, got := stubVariant(t, hmcp.RiskRead, nsProps(), []string{"namespace"}, recordSrc("compose_record_lookup"), nil)
+	_, err := callVariant(h, map[string]any{"projectID": "12"})
+	require.NoError(t, err)
+	assert.Equal(t, "43", got.args["namespace"])
+
+	h, got = stubVariant(t, hmcp.RiskRead, nsProps(), []string{"namespace"}, src("compose_module_lookup"), nil)
+	_, err = callVariant(h, map[string]any{"projectID": "12"})
+	require.ErrorContains(t, err, "not allowed to read this project")
+	assert.False(t, got.called)
+}

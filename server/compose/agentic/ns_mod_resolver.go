@@ -9,6 +9,7 @@ import (
 	cmpTypes "github.com/crusttech/human/server/compose/types"
 	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/crusttech/human/server/pkg/mcpkit/toolkit"
+	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/system/agentic/projectlink"
 	agenticRuntime "github.com/crusttech/human/server/system/agentic/runtime"
 	sysService "github.com/crusttech/human/server/system/service"
@@ -234,9 +235,12 @@ func (r *nsModResolver) LookupNamespace(ctx context.Context, id uint64) (agentic
 	return agenticRuntime.NsHandle{ID: ns.ID, Handle: handle, Name: ns.Name, CreatedByAgent: ns.CreatedByAgent}, nil
 }
 
-// LookupProjectNamespace is the namespace a project version builds in.
+// LookupProjectNamespace is the namespace a project version builds in. The
+// project is read without checking that the person may read it: an end-user
+// talking to a project's agent may not, and the namespace is still read under
+// their own permissions.
 func (r *nsModResolver) LookupProjectNamespace(ctx context.Context, projectID uint64) (agenticRuntime.NsHandle, error) {
-	p, err := sysService.DefaultProject.FindByID(ctx, projectID)
+	p, err := store.LookupProjectByID(ctx, sysService.DefaultStore, projectID)
 	if err != nil {
 		return agenticRuntime.NsHandle{}, err
 	}
