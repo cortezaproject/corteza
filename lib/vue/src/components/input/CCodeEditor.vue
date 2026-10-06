@@ -4,7 +4,8 @@
 
 <script setup>
 import { ref, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
-import { EditorState, Prec } from '@codemirror/state'
+import { currentTheme } from '../../composables/useTheme'
+import { Compartment, EditorState, Prec } from '@codemirror/state'
 import {
   EditorView,
   tooltips,
@@ -23,7 +24,7 @@ import {
 } from '@codemirror/autocomplete'
 import { html } from '@codemirror/lang-html'
 import { json } from '@codemirror/lang-json'
-import { oneDark } from '@codemirror/theme-one-dark'
+import { oneDark, oneDarkHighlightStyle } from '@codemirror/theme-one-dark'
 import {
   syntaxHighlighting,
   defaultHighlightStyle,
@@ -67,6 +68,16 @@ const editorContainer = ref(null)
 let view = null
 let isUpdating = false
 
+// Syntax colours for the app's theme, swapped as it changes. Declaring the
+// editor dark also gives the cursor, selection and brackets their dark look.
+const scheme = new Compartment()
+
+function schemeFor(theme) {
+  return theme === 'dark'
+    ? [syntaxHighlighting(oneDarkHighlightStyle), EditorView.theme({}, { dark: true })]
+    : [syntaxHighlighting(defaultHighlightStyle, { fallback: true })]
+}
+
 function getLanguageExtension() {
   switch (props.language) {
     case 'html':
@@ -85,7 +96,7 @@ function getExtensions() {
     highlightActiveLineGutter(),
     bracketMatching(),
     foldGutter(),
-    syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
+    scheme.of(props.dark ? [] : schemeFor(currentTheme.value)),
     keymap.of([...(props.assist ? completionKeymap : []), ...defaultKeymap, indentWithTab]),
     EditorView.lineWrapping,
     EditorView.updateListener.of(update => {
@@ -219,6 +230,10 @@ function insert(text) {
 }
 
 defineExpose({ insert })
+
+watch(currentTheme, theme => {
+  if (view && !props.dark) view.dispatch({ effects: scheme.reconfigure(schemeFor(theme)) })
+})
 
 watch(
   () => props.modelValue,
