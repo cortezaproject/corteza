@@ -3,8 +3,8 @@
 // allowed into the namespace, an end-user holding it and a published privacy
 // notice they have not accepted. The admin picks Act as on the end-user, which
 // opens a new tab on the project's namespace as them, under the impersonation
-// banner, held at the notice with Accept refused; ending it closes the tab and
-// leaves no acceptance recorded.
+// banner, held at the notice. Accept lets them in for that tab, a reload
+// included, without recording an acceptance; ending it closes the tab.
 //
 // Run: node dev/agent/drive.mjs dev/agent/checks/console/act-as.mjs
 import { execFileSync } from 'node:child_process'
@@ -119,54 +119,78 @@ drive('a draft project with a page, an end-user and a published notice', async (
   )
 })
 
-drive('Act as opens the namespace as the end-user, held at the notice', async page => {
-  await page.raw.setViewportSize({ width: 1440, height: 900 })
-  await page.open(usersURL(), { until: inCard(S.userID, 'act-as') })
+drive(
+  'Act as opens the namespace as the end-user, and Accept lets them in unrecorded',
+  async page => {
+    await page.raw.setViewportSize({ width: 1440, height: 900 })
+    await page.open(usersURL(), { until: inCard(S.userID, 'act-as') })
 
-  await page.raw.locator(inCard(S.userID, 'act-as')).click()
-  const dialog = page.raw.getByRole('alertdialog')
-  await dialog.waitFor({ timeout: 10000 })
-  check(
-    'the confirm names the end-user',
-    (await dialog.innerText()).includes(`Open a new tab as Ada Actas ${STAMP}?`),
-  )
+    await page.raw.locator(inCard(S.userID, 'act-as')).click()
+    const dialog = page.raw.getByRole('alertdialog')
+    await dialog.waitFor({ timeout: 10000 })
+    check(
+      'the confirm names the end-user',
+      (await dialog.innerText()).includes(`Open a new tab as Ada Actas ${STAMP}?`),
+    )
 
-  const [tab] = await Promise.all([
-    page.raw.context().waitForEvent('page'),
-    dialog.getByRole('button', { name: 'Impersonate', exact: true }).click(),
-  ])
-  const banner = tab.locator('[data-testid="impersonation-banner"]')
-  await banner.waitFor({ timeout: 30000 })
-  check(
-    'the banner names the end-user',
-    (await banner.innerText()).includes(`You are acting as Ada Actas ${STAMP}`),
-  )
+    const [tab] = await Promise.all([
+      page.raw.context().waitForEvent('page'),
+      dialog.getByRole('button', { name: 'Impersonate', exact: true }).click(),
+    ])
+    const banner = tab.locator('[data-testid="impersonation-banner"]')
+    await banner.waitFor({ timeout: 30000 })
+    check(
+      'the banner names the end-user',
+      (await banner.innerText()).includes(`You are acting as Ada Actas ${STAMP}`),
+    )
 
-  await tab.locator(tid('privacy-gate')).waitFor({ timeout: 30000 })
-  check(
-    'the tab is on the project namespace',
-    new URL(tab.url()).pathname.includes(`/compose/namespace/${S.namespaceID}`),
-    tab.url(),
-  )
-  check(
-    'the gate says only they can accept',
-    (await tab.locator(tid('privacy-gate-impersonating')).count()) === 1,
-  )
-  check('Accept is disabled', await tab.locator(tid('privacy-gate-accept')).isDisabled())
-  await tab.screenshot({ path: `${SHOTS}/gate.png` })
+    await tab.locator(tid('privacy-gate')).waitFor({ timeout: 30000 })
+    check(
+      'the tab is on the project namespace',
+      new URL(tab.url()).pathname.includes(`/compose/namespace/${S.namespaceID}`),
+      tab.url(),
+    )
+    check(
+      'the gate says only they can accept',
+      (await tab.locator(tid('privacy-gate-impersonating')).count()) === 1,
+    )
+    await tab.screenshot({ path: `${SHOTS}/gate.png` })
 
-  await Promise.all([
-    tab.waitForEvent('close'),
-    tab.locator('[data-testid="impersonation-end"]').click(),
-  ])
-  check('ending closes the tab', tab.isClosed())
-  check(
-    'no acceptance was recorded for them',
-    !acceptances().some(a => String(a.userID) === S.userID && a.accepted),
-    JSON.stringify(acceptances()),
-  )
-  await shot(page, 'after')
-})
+    // the gate unmounts while it re-checks, so wait for the app itself
+    const inApp = () =>
+      tab
+        .getByText('All tickets')
+        .first()
+        .waitFor({ timeout: 15000 })
+        .then(async () => (await tab.locator(tid('privacy-gate')).count()) === 0)
+        .catch(() => false)
+
+    await tab.locator(tid('privacy-gate-accept')).click()
+    check('Accept lets them into the app', await inApp())
+    check(
+      'without recording an acceptance',
+      !acceptances().some(a => String(a.userID) === S.userID && a.accepted),
+      JSON.stringify(acceptances()),
+    )
+    await tab.screenshot({ path: `${SHOTS}/in.png` })
+
+    await tab.reload()
+    await tab.locator('[data-testid="impersonation-banner"]').waitFor({ timeout: 30000 })
+    check('a reload keeps them in', await inApp())
+
+    await Promise.all([
+      tab.waitForEvent('close'),
+      tab.locator('[data-testid="impersonation-end"]').click(),
+    ])
+    check('ending closes the tab', tab.isClosed())
+    check(
+      'no acceptance was recorded for them',
+      !acceptances().some(a => String(a.userID) === S.userID && a.accepted),
+      JSON.stringify(acceptances()),
+    )
+    await shot(page, 'after')
+  },
+)
 
 drive('the list view offers Act as on the row too', async page => {
   await page.raw.setViewportSize({ width: 1440, height: 900 })

@@ -88,7 +88,6 @@
             :label="$t('privacyNotice.gate.accept')"
             icon="pi pi-check"
             :loading="accepting"
-            :disabled="impersonating"
             data-test-id="privacy-gate-accept"
             @click="accept"
           />
@@ -123,9 +122,27 @@ const declined = ref(false)
 const accepting = ref(false)
 const changed = ref(false)
 
-// Consent is the end-user's own: a session acting as them sees the notice
-// but cannot accept it.
+// Consent is the end-user's own: a session acting as them gets through the
+// gate, for that tab only, without accepting anything on their behalf.
 const impersonating = computed(() => !!$Auth?.impersonation)
+const passKey = versionID => `privacyNotice.impersonationPass.${props.projectID}.${versionID}`
+
+function passed(versionID) {
+  try {
+    return !!versionID && window.sessionStorage.getItem(passKey(versionID)) !== null
+  } catch {
+    return false
+  }
+}
+
+function letThrough(versionID) {
+  try {
+    window.sessionStorage.setItem(passKey(versionID), '1')
+  } catch {
+    // the pass then lasts until this gate is left
+  }
+  gate.value = { ...gate.value, required: false }
+}
 const inProject = computed(() => !!props.projectID && props.projectID !== '0')
 const open = computed(() => !inProject.value || (!checking.value && !gate.value?.required))
 const notice = computed(() => gate.value?.notice || {})
@@ -151,6 +168,10 @@ async function check() {
   checking.value = true
   try {
     gate.value = await $SystemAPI.projectPrivacyNoticeSelf({ projectID: props.projectID })
+    const versionID = gate.value?.notice?.projectPrivacyNoticeVersionID
+    if (gate.value?.required && impersonating.value && passed(versionID)) {
+      gate.value = { ...gate.value, required: false }
+    }
   } catch (err) {
     // The application stays usable when the check itself fails.
     console.error('privacy notice check failed', err)
@@ -162,6 +183,11 @@ async function check() {
 
 async function accept() {
   const shown = notice.value.projectPrivacyNoticeVersionID
+  if (impersonating.value) {
+    letThrough(shown)
+    return
+  }
+
   accepting.value = true
   try {
     await $SystemAPI.projectAcceptPrivacyNotice({

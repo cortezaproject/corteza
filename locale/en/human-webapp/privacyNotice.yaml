@@ -7,5 +7,5 @@ gate:
   changed: The privacy notice was updated while you were reading it. Please read the current version before you accept it.
   declinedTitle: You declined the privacy notice
   declinedBody: This application can only be used once you accept its privacy notice, so it stays closed for now. If you have questions about how your personal data is handled, contact the people who run this application. You can come back and accept the notice whenever you are ready.
-  impersonating: You are acting as this person, so you can read the notice but not accept it for them. Only they can accept it, the next time they sign in themselves.
+  impersonating: You are acting as this person. Accept lets you into the application in this tab, but does not record that they accepted the notice. Only they can accept it, the next time they sign in themselves.
   readAgain: Read the notice again
