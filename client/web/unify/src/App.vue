@@ -21,6 +21,7 @@
       :style="{ marginLeft: contentMargin }"
     >
       <header>
+        <ImpersonationBanner />
         <CTopbar
           v-model:sidebar-expanded="expanded"
           :sidebar-disabled="sidebarDisabled"
@@ -144,6 +145,7 @@ import {
   useOsColorScheme,
   useUserStore,
 } from '@planetcrust/human-vue'
+import ImpersonationBanner from '@/components/ImpersonationBanner.vue'
 import { appIconMap } from '@/utils/appIcons'
 import { useAppReachable } from '@/utils/appReachable'
 import { useDocumentTitle } from '@/utils/documentTitle'

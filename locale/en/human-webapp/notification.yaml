@@ -652,6 +652,8 @@ user:
     success: External auth providers updated
   fetch:
     error: User fetch failed
+  impersonate:
+    error: The impersonation could not be started
   import:
     success: Users imported successfully
   membershipUpdate:

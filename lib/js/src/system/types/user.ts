@@ -61,6 +61,7 @@ export class User {
   public canDeleteUser = false
   public canSuspendUser = false
   public canUnsuspendUser = false
+  public canImpersonateUser = false
   public createdAt?: Date = undefined
   public updatedAt?: Date = undefined
   public deletedAt?: Date = undefined
@@ -85,8 +86,7 @@ export class User {
       'canDeleteUser',
       'canSuspendUser',
       'canUnsuspendUser',
-      'canSuspendUser',
-      'canUnsuspendUser',
+      'canImpersonateUser',
     )
 
     if (u?.roles) {

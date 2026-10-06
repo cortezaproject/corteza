@@ -10,6 +10,7 @@ import { describe, expect, it, vi, beforeEach } from 'vitest'
 const stubs = vi.hoisted(() => ({
   handle: vi.fn(),
   startAuthenticationFlow: vi.fn(),
+  setImpersonationRevoker: vi.fn(),
   settingsInit: vi.fn(() => Promise.resolve()),
   localeGet: vi.fn(() => Promise.resolve({})),
   automationList: vi.fn(() => Promise.resolve({ set: [] })),
@@ -31,6 +32,7 @@ vi.mock('@planetcrust/human-vue', () => {
         app.config.globalProperties.$Auth = {
           handle: stubs.handle,
           startAuthenticationFlow: stubs.startAuthenticationFlow,
+          setImpersonationRevoker: stubs.setImpersonationRevoker,
           user: { meta: stubs.userMeta },
         }
       },

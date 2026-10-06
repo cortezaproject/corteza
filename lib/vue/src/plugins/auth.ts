@@ -20,6 +20,7 @@ const oauth2Scope = 'profile api'
 const storeKeyFlowStarted = 'auth.flow-started'
 const storeKeyFinalState = 'auth.state.final'
 const storeKeyRefreshToken = 'auth.refresh-token'
+const storeKeyImpersonation = 'auth.impersonation'
 
 const maxStartAttempts = 5
 
@@ -31,6 +32,32 @@ type eventListenerSignature = <K extends keyof WindowEventMap>(
   _listener: (this: Window, _ev: WindowEventMap[K]) => any,
   _options?: boolean | AddEventListenerOptions,
 ) => void
+
+/**
+ * A session acting as another user: its own token, written into the tab's
+ * session storage by the tab that opened it, valid until expiresAt, never refreshed
+ */
+export interface Impersonation {
+  jwt: string
+  expiresAt: number
+  impersonatorID: string
+
+  // the impersonated user's profile; the token's claims do not carry it
+  user: ImpersonatedProfile
+}
+
+interface ImpersonatedProfile {
+  name?: string
+  email?: string
+  handle?: string
+}
+
+interface ImpersonationStart {
+  jwt: string
+  expiresIn: number
+  impersonatorID: string
+  user: ImpersonatedProfile
+}
 
 interface AuthInfo {
   accessTokenFn: () => string | undefined
@@ -147,6 +174,12 @@ export class Auth {
    */
   private refreshTimeout?: number
   private expiresIn: number
+
+  /**
+   * Revokes the impersonated session's token on logout; set by the app,
+   * which holds the API client
+   */
+  private impersonationRevoker?: () => Promise<unknown>
 
   private $emit?: (_event: string, ..._args: unknown[]) => unknown
   private listeners = new Map<string, Set<(..._args: unknown[]) => void>>()
@@ -399,6 +432,20 @@ export class Auth {
   async handleState(): Promise<AuthInfo | null> {
     this.log.info('checking authentication')
 
+    const imp = this.impersonation
+    if (imp && !this[accessToken]) {
+      if (imp.expiresAt <= Date.now()) {
+        this.log.info('impersonation expired')
+        this.endImpersonation()
+        throw new Error('Unauthenticated')
+      }
+
+      this.log.info('impersonating, using the stored token')
+      this[accessToken] = imp.jwt
+      this.expiresIn = Math.floor((imp.expiresAt - Date.now()) / 1000)
+      this.refreshTimeout = window.setTimeout(() => this.logout(), imp.expiresAt - Date.now())
+    }
+
     if (this[accessToken]) {
       this.log.info('access token found')
 
@@ -420,6 +467,7 @@ export class Auth {
               homeApplicationID: data.home_application_id,
             },
             ...data,
+            ...this.impersonation?.user,
           })
 
           this[user] = authUser
@@ -461,6 +509,12 @@ export class Auth {
   }
 
   logout(): void {
+    if (this.impersonation) {
+      const revoke = this.impersonationRevoker ? this.impersonationRevoker() : Promise.resolve()
+      revoke.catch(() => {}).finally(() => this.endImpersonation())
+      return
+    }
+
     this.pruneStore()
 
     this.location.assign(
@@ -688,6 +742,61 @@ export class Auth {
     }
 
     return this.axios.post(oauth2FlowURL, data, config).then(({ data }) => data)
+  }
+
+  /**
+   * The impersonation this tab runs as, if any
+   */
+  get impersonation(): Impersonation | undefined {
+    try {
+      const raw = this.sessionStorage.getItem(storeKeyImpersonation)
+      return raw ? (JSON.parse(raw) as Impersonation) : undefined
+    } catch {
+      return undefined
+    }
+  }
+
+  setImpersonationRevoker(fn: () => Promise<unknown>): void {
+    this.impersonationRevoker = fn
+  }
+
+  /**
+   * Opens a new tab acting as another user. The tab is opened before start()
+   * runs so the click still counts as the user's gesture; start() asks the API
+   * for the token, which goes into the new tab's own session storage and never
+   * into a URL. Clearing it first drops the copy of this tab's storage the
+   * browser hands an opened window.
+   */
+  async openImpersonation(start: () => Promise<ImpersonationStart>, url: string): Promise<void> {
+    const win = window.open('', '_blank')
+    if (!win) {
+      throw new Error('could not open a new tab')
+    }
+
+    try {
+      const { jwt, expiresIn, impersonatorID, user } = await start()
+      const imp: Impersonation = {
+        jwt,
+        impersonatorID,
+        user: { name: user?.name, email: user?.email, handle: user?.handle },
+        expiresAt: Date.now() + expiresIn * 1000,
+      }
+
+      win.sessionStorage.clear()
+      win.sessionStorage.setItem(storeKeyImpersonation, JSON.stringify(imp))
+      win.location.href = url
+    } catch (err) {
+      win.close()
+      throw err
+    }
+  }
+
+  private endImpersonation(): void {
+    this.pruneStore()
+    window.close()
+
+    // a tab the script did not open stays open, and reloads as its own user
+    this.location.assign(this.entrypointURL)
   }
 
   private pruneStore(): void {

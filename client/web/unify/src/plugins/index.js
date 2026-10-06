@@ -94,6 +94,10 @@ export function setupAndAuthenticate(app) {
       app.use(AutomationAPIPlugin)
       app.use(FederationAPIPlugin)
 
+      $Auth.setImpersonationRevoker(() =>
+        app.config.globalProperties.$SystemAPI.authImpersonateEnd(),
+      )
+
       // Settings
       app.use(SettingsPlugin, {
         api: app.config.globalProperties.$SystemAPI,

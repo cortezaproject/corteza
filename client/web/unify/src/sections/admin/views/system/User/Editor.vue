@@ -34,6 +34,16 @@
           outlined
           @click="passwordDialogVisible = true"
         />
+        <Button
+          v-if="canImpersonate"
+          :label="$t('system.users.editor.info.impersonate')"
+          icon="pi pi-user"
+          severity="help"
+          size="small"
+          outlined
+          data-testid="user-impersonate"
+          @click="confirmImpersonate"
+        />
         <span
           v-if="user.canUpdateUser"
           v-tooltip.bottom="
@@ -278,6 +288,18 @@ const USER_STATE_SEVERITY = { deleted: 'danger', suspended: 'contrast' }
 const userState = computed(() => resourceState(user.value))
 
 const isSelf = computed(() => !!user.value && $Auth?.user?.userID === user.value.userID)
+
+// The server refuses yourself, inactive and system users, and a session that
+// is itself impersonating.
+const canImpersonate = computed(
+  () =>
+    isEdit.value &&
+    !!user.value?.canImpersonateUser &&
+    !isSelf.value &&
+    !userState.value &&
+    user.value?.kind !== 'sys' &&
+    !$Auth?.impersonation,
+)
 
 const pageTitle = computed(() => {
   return isEdit.value ? t('system.users.editor.title.edit') : t('system.users.editor.title.create')
@@ -599,6 +621,53 @@ function confirmRevokeSessions(event) {
     },
     accept: () => {
       handleRevokeSessions()
+    },
+  })
+}
+
+// Called from the confirm's accept click, so the new tab still counts as opened
+// by the user.
+async function handleImpersonate() {
+  try {
+    await $Auth.openImpersonation(
+      () =>
+        $SystemAPI
+          .authImpersonate({ userID: user.value.userID })
+          .then(({ jwt, expiresIn, impersonatorID, user }) => ({
+            jwt,
+            expiresIn,
+            impersonatorID,
+            user,
+          })),
+      new URL(router.resolve('/').href, window.location.origin).href,
+    )
+  } catch (e) {
+    console.error('Failed to impersonate user:', e)
+    $toast.toastErrorHandler(t('notification.user.impersonate.error'))(e)
+  }
+}
+
+function confirmImpersonate(event) {
+  confirm.require({
+    target: event.currentTarget,
+    message: t('system.users.editor.info.impersonateConfirm', {
+      user: user.value.name || user.value.email || user.value.handle,
+    }),
+    header: t('system.users.editor.info.impersonate'),
+    icon: 'pi pi-user',
+    rejectProps: {
+      label: t('general.label.cancel'),
+      severity: 'secondary',
+      text: true,
+      size: 'small',
+    },
+    acceptProps: {
+      label: t('system.users.editor.info.impersonate'),
+      severity: 'help',
+      size: 'small',
+    },
+    accept: () => {
+      handleImpersonate()
     },
   })
 }
