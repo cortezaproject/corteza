@@ -13,6 +13,7 @@ import { mkdirSync, existsSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { pruneShots, shotName } from './shots.mjs'
+import { appliedDisplay, forceTheme, size, theme } from '../agent/display.mjs'
 
 const input = JSON.parse(process.argv[2] || '{}')
 const root = input.root
@@ -47,6 +48,7 @@ const out = {
   failedRequests: [],
   steps: [],
   screenshot: null,
+  display: null,
 }
 
 // Assigned once the page's event collectors exist. Declared out here so the
@@ -151,7 +153,12 @@ try {
 
 try {
   const hasState = existsSync(statePath)
-  const context = await browser.newContext(hasState ? { storageState: statePath } : {})
+  const wantTheme = theme(input.theme)
+  const context = await browser.newContext({
+    viewport: size(input.width, input.height),
+    ...(hasState ? { storageState: statePath } : {}),
+  })
+  await forceTheme(context, wantTheme)
   const page = await context.newPage()
 
   // Collected for the whole run: a console error explains a click that
@@ -230,6 +237,11 @@ try {
   // asked for. Reporting only console errors made that look like a pass, so a
   // caller could "verify" a page it never opened.
   out.landedPath = new URL(page.url()).pathname
+  out.display = await appliedDisplay(page).catch(() => null)
+  if (wantTheme && out.display && out.display.theme !== wantTheme)
+    out.consoleErrors.push(
+      `(driver) asked for the ${wantTheme} theme, the page rendered ${out.display.theme}`,
+    )
 
   for (const step of input.steps || []) {
     const target = page.locator(step.selector).first()

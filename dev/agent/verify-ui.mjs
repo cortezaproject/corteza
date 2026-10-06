@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Render-verify webapp paths in a real (headless) browser.
 //
-// Usage: node dev/agent/verify-ui.mjs [--out DIR] PATH [PATH...]
+// Usage: node dev/agent/verify-ui.mjs [--out DIR] [--width N] [--height N]
+//                                     [--theme light|dark] PATH [PATH...]
 //   node dev/agent/verify-ui.mjs '/compose/namespace/agent-sandbox/pages/123'
 //
 // Logs in as agent@local.dev (password from .state/ui-password, created by
@@ -24,6 +25,7 @@ import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createRequire } from 'node:module'
 import { stack } from './stack.mjs'
+import { appliedDisplay, displayArgs, forceTheme } from './display.mjs'
 
 const AGENT_DIR = dirname(fileURLToPath(import.meta.url))
 const REPO_DIR = resolve(AGENT_DIR, '..', '..')
@@ -49,7 +51,7 @@ const require = createRequire(
 )
 const { chromium } = require(join(pnpmDir, pwDir, 'node_modules', 'playwright-core'))
 
-const args = process.argv.slice(2)
+const { viewport, theme, rest: args } = displayArgs(process.argv.slice(2))
 const SESSION = process.env.CLAUDE_CODE_SESSION_ID || 'unknown'
 let outDir = join(AGENT_DIR, '.state', 'sessions', SESSION, basename(REPO_DIR), 'ui')
 const paths = []
@@ -58,7 +60,9 @@ for (let i = 0; i < args.length; i++) {
   else paths.push(args[i])
 }
 if (!paths.length) {
-  console.error('usage: verify-ui.mjs [--out DIR] PATH [PATH...]')
+  console.error(
+    'usage: verify-ui.mjs [--out DIR] [--width N] [--height N] [--theme light|dark] PATH [PATH...]',
+  )
   process.exit(1)
 }
 mkdirSync(outDir, { recursive: true })
@@ -67,7 +71,8 @@ const email = 'agent@local.dev'
 const password = readFileSync(join(AGENT_DIR, '.state', 'ui-password'), 'utf8').trim()
 
 const browser = await chromium.launch({ headless: true })
-const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
+const page = await browser.newPage({ viewport })
+await forceTheme(page, theme)
 
 const problems = []
 page.on('pageerror', e => problems.push(`pageerror: ${e.message}`))
@@ -345,9 +350,9 @@ const fitViewport = async () => {
     }
     return Math.ceil(document.documentElement.scrollHeight)
   })
-  const height = Math.min(Math.max(needed, 900), 5000)
-  if (height > 900) {
-    await page.setViewportSize({ width: 1440, height })
+  const height = Math.min(Math.max(needed, viewport.height), 5000)
+  if (height > viewport.height) {
+    await page.setViewportSize({ width: viewport.width, height })
     await page.waitForTimeout(400) // gridstack relayouts on resize
   }
   return height
@@ -359,7 +364,7 @@ for (const p of paths) {
   // request and renders an empty shell. Both survive exactly one retry.
   for (let attempt = 0; attempt < 2; attempt++) {
     problems.length = 0
-    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.setViewportSize(viewport)
     await page
       .goto(WEBAPP + p, { waitUntil: 'networkidle', timeout: 30000 })
       .catch(e => problems.push(`nav: ${e.message}`))
@@ -386,10 +391,16 @@ for (const p of paths) {
   }
 
   await settleCanvases()
+  const shown = await appliedDisplay(page).catch(() => null)
+  if (shown && theme && shown.theme !== theme)
+    problems.push(`asked for the ${theme} theme, the page rendered ${shown.theme}`)
   const report = await page.evaluate(PAGE_REPORT).catch(() => null)
   const flow = await page.evaluate(FLOW_REPORT).catch(() => null)
   const height = await fitViewport()
-  const shot = join(outDir, p.replace(/[^a-z0-9-]+/gi, '_').replace(/^_+|_+$/g, '') + '.png')
+  // Size and theme are in the name, so one path checked several ways keeps every shot.
+  const variant = `${viewport.width}x${viewport.height}` + (theme ? `-${theme}` : '')
+  const slug = p.replace(/[^a-z0-9-]+/gi, '_').replace(/^_+|_+$/g, '')
+  const shot = join(outDir, `${slug}-${variant}.png`)
   await page.screenshot({ path: shot, fullPage: true })
 
   // Findings are defects the DOM can prove; they are reported loudly but do
@@ -448,7 +459,9 @@ for (const p of paths) {
 
   const status = problems.length ? 'FAIL' : findings.length ? 'WARN' : 'OK'
   if (problems.length) failed = true
-  console.log(`${status}  ${p}`)
+  console.log(
+    `${status}  ${p}` + (shown ? `  (${shown.width}×${shown.height}, ${shown.theme})` : ''),
+  )
   problems.forEach(x => console.log(`      ${x}`))
   findings.forEach(x => console.log(`      ${x}`))
   notes.forEach(x => console.log(`      note: ${x}`))

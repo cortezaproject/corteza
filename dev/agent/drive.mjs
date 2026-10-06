@@ -16,6 +16,9 @@
 //   })
 //
 // Run it: node dev/agent/drive.mjs my-checks.mjs [--only NAME] [--headed]
+//                                 [--width N] [--height N] [--theme light|dark]
+// Size and theme apply to every check; a check overrides them with
+// drive(name, body, { viewport: { width, height }, theme: 'dark' }).
 // The runner calls run() once the suite is loaded; a suite never calls it.
 //
 // What you get for free, because each cost a wrong answer once:
@@ -31,6 +34,14 @@ import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createRequire } from 'node:module'
 import { stack } from './stack.mjs'
+import {
+  DEFAULT_VIEWPORT,
+  appliedDisplay,
+  displayArgs,
+  forceTheme,
+  size,
+  theme as themeOf,
+} from './display.mjs'
 
 const AGENT_DIR = dirname(fileURLToPath(import.meta.url))
 const REPO_DIR = resolve(AGENT_DIR, '..', '..')
@@ -102,6 +113,9 @@ const results = []
 
 /** Register a check. Body receives a driven page. */
 export function drive(name, body, opts = {}) {
+  // Checked at registration, so a typo fails the suite before a browser starts.
+  if (opts.viewport) opts.viewport = size(opts.viewport.width, opts.viewport.height)
+  if (opts.theme) opts.theme = themeOf(opts.theme)
   cases.push({ name, body, opts })
 }
 
@@ -443,7 +457,12 @@ function report(r) {
 // to keep a suite that runs itself from being run a second time.
 let hasRun = false
 
-export async function run({ only = null, headed = false } = {}) {
+export async function run({
+  only = null,
+  headed = false,
+  viewport = DEFAULT_VIEWPORT,
+  theme = null,
+} = {}) {
   hasRun = true
   const picked = only ? cases.filter(c => c.name.toLowerCase().includes(only.toLowerCase())) : cases
 
@@ -486,11 +505,13 @@ export async function run({ only = null, headed = false } = {}) {
     // A context per check: no state bleeds between them, and a check that
     // needs a virgin history (a deep link with nothing to go Back to) gets one
     // without saying so.
+    const wantTheme = c.opts.theme || theme
     const context = await browser.newContext({
-      viewport: { width: 1440, height: 900 },
+      viewport: c.opts.viewport || viewport,
       ...(existsSync(STORAGE) && !c.opts.freshLogin ? { storageState: STORAGE } : {}),
     })
 
+    await forceTheme(context, wantTheme)
     const page = await context.newPage()
 
     const state = { dialog: null, problems: [], neverMounted: false }
@@ -526,6 +547,16 @@ export async function run({ only = null, headed = false } = {}) {
 
     const result = current
     result.churn = looksLikeEnvironmentChurn(state)
+
+    if (wantTheme && page.url().startsWith(WEBAPP)) {
+      const shown = await appliedDisplay(page).catch(() => null)
+      if (shown && shown.theme !== wantTheme)
+        result.checks.push({
+          name: `renders in the ${wantTheme} theme`,
+          ok: false,
+          detail: `the page rendered ${shown.theme}`,
+        })
+    }
 
     if (!c.opts.allowProblems && state.problems.length) {
       result.checks.push({
@@ -599,12 +630,21 @@ export async function run({ only = null, headed = false } = {}) {
 // module back, and awaiting it mid-evaluation deadlocks the two against each
 // other. Letting this module finish first makes the suite's import resolve.
 if (process.argv[1] && resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url))) {
-  const args = process.argv.slice(2)
-  const file = args.find(a => !a.startsWith('--'))
+  let display
+  try {
+    display = displayArgs(process.argv.slice(2))
+  } catch (e) {
+    console.error(e.message)
+    process.exit(1)
+  }
+  const args = display.rest
   const only = args.includes('--only') ? args[args.indexOf('--only') + 1] : null
+  const file = args.find((a, i) => !a.startsWith('--') && args[i - 1] !== '--only')
 
   if (!file) {
-    console.error('usage: drive.mjs SUITE.mjs [--only NAME] [--headed]')
+    console.error(
+      'usage: drive.mjs SUITE.mjs [--only NAME] [--headed] [--width N] [--height N] [--theme light|dark]',
+    )
     process.exit(1)
   }
 
@@ -622,7 +662,12 @@ if (process.argv[1] && resolve(process.argv[1]) === resolve(fileURLToPath(import
             '\nDrop the run() call from the suite: the runner is what runs it.',
         )
       } else {
-        await run({ only, headed: args.includes('--headed') })
+        await run({
+          only,
+          headed: args.includes('--headed'),
+          viewport: display.viewport,
+          theme: display.theme,
+        })
       }
     } catch (e) {
       console.error(e)

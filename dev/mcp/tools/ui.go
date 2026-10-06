@@ -38,9 +38,18 @@ type uiResult struct {
 
 	Steps      []uiStep `json:"steps,omitempty"`
 	Screenshot string   `json:"screenshot,omitempty"`
-	Error      string   `json:"error,omitempty"`
-	Hint       string   `json:"hint,omitempty"`
-	Note       string   `json:"note,omitempty"`
+
+	// The window size and theme the page rendered with, read from the page.
+	Display *uiDisplay `json:"display,omitempty"`
+	Error   string     `json:"error,omitempty"`
+	Hint    string     `json:"hint,omitempty"`
+	Note    string     `json:"note,omitempty"`
+}
+
+type uiDisplay struct {
+	Width  int    `json:"width"`
+	Height int    `json:"height"`
+	Theme  string `json:"theme"`
 }
 
 type uiStep struct {
@@ -73,6 +82,15 @@ func registerUIVerify(reg *mcpkit.Registry, root string) {
 					`[{"action":"click","selector":"button:has-text('Add')"}]. `+
 					"action is 'click' or 'fill'; fill takes a value. Selectors are playwright selectors, so "+
 					"text matching works. The run stops at the first step that fails and reports why.")),
+			mcp.WithNumber("width", mcp.Description(
+				"Browser window width in pixels, 200-8000. Defaults to 1440; layout faults that only "+
+					"appear on narrower screens need this set.")),
+			mcp.WithNumber("height", mcp.Description(
+				"Browser window height in pixels, 200-8000. Defaults to 900.")),
+			mcp.WithString("theme", mcp.Description(
+				"'light' or 'dark'. Renders the app in that theme for this call only; the agent user's "+
+					"stored theme is not changed. Omitted, the page uses the user's own. The result's "+
+					"display field reports the size and theme the page actually rendered with.")),
 			mcp.WithBoolean("screenshot", mcp.Description(
 				"Capture a screenshot. On by default; the path is returned and can be read with the Read tool.")),
 			mcpkit.InGroup(mcpkit.GroupDevelopment),
@@ -89,6 +107,13 @@ func registerUIVerify(reg *mcpkit.Registry, root string) {
 				"root":    root,
 				"path":    toolkit.Str(args, "path"),
 				"baseURL": webappURL(root),
+			}
+
+			// Passed as given; the driver validates them and reports a bad one.
+			for _, key := range []string{"width", "height", "theme"} {
+				if v, ok := args[key]; ok && v != nil {
+					payload[key] = v
+				}
 			}
 
 			if v, present := toolkit.OptBool(args, "screenshot"); present {
