@@ -68,7 +68,7 @@ test.describe.serial('impersonating a user', () => {
     await open.click()
 
     const dialog = page.getByRole('alertdialog')
-    await expect(dialog).toContainText(`Open a new tab acting as ${NAME}?`)
+    await expect(dialog).toContainText(`Open a new tab as ${NAME}?`)
 
     const [tab] = await Promise.all([
       context.waitForEvent('page'),
