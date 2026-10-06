@@ -124,8 +124,25 @@ export function getTheme(theme: Theme) {
         },
       },
     },
-    components: {},
+    // A warning message keeps its pale amber surface and amber icon, with its
+    // text in the ordinary text colour so it stays readable.
+    components: {
+      message: {
+        colorScheme: {
+          light: { warn: { color: '{text.color}' } },
+          dark: { warn: { color: '{text.color}' } },
+        },
+      },
+    },
     css: () => `
+      .p-message-warn:not(.p-message-simple) .p-message-icon {
+        color: var(--p-yellow-600);
+      }
+
+      .dark .p-message-warn:not(.p-message-simple) .p-message-icon {
+        color: var(--p-yellow-400);
+      }
+
       :root {
         --topbar-height: 3.5rem;
         --topbar-bg: ${variables['topbar-bg']};
