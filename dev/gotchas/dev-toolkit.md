@@ -240,6 +240,12 @@ The app sets `html.dark` at boot from the signed-in user's `theme`, carried in t
 
 **How to apply:** use `--theme` (verify-ui, drive) or `theme` (`dev_ui_verify`), which rewrite only the XHR responses through `dev/agent/display.mjs`; never change the shared agent user's stored theme for a check.
 
+### A stubbed failure reads as churn unless the runner knows it
+
+`drive.mjs` retries a check whose console says `Network Error` or that logged an HTTP 5xx, because both normally mean a dev server restarting. A check that aborts or fails a request on purpose produces exactly those, so a hand-rolled `page.raw.route` that does it is retried and then failed. API errors also travel as HTTP 200 with `{"error":{"message"}}`, which a `status: 500` stub does not imitate.
+
+**How to apply:** stub through `page.stub` (`dev/agent/stub.mjs`), which tells the runner; use `error: '…'` for the API's own refusal and `status`/`abort` for transport failures; read the app's reaction with `page.consoleErrors()`.
+
 ### A PrimeVue button icon is a `<span>`
 
 `<Button icon="pi pi-cog" />` renders `<span class="p-button-icon pi pi-cog">`, so `button:has(i.pi-cog)` matches nothing and raises no error. Bare `<i class="pi …">` appears only in hand-written markup.
