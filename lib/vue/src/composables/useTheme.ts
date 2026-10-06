@@ -124,23 +124,58 @@ export function getTheme(theme: Theme) {
         },
       },
     },
-    // A warning message keeps its pale amber surface and amber icon, with its
-    // text in the ordinary text colour so it stays readable.
+    // An info, success, warning or error message keeps its pale tinted surface
+    // and tinted icon, with its text in the ordinary text colour so it stays
+    // readable.
     components: {
       message: {
         colorScheme: {
-          light: { warn: { color: '{text.color}' } },
-          dark: { warn: { color: '{text.color}' } },
+          light: {
+            info: { color: '{text.color}' },
+            success: { color: '{text.color}' },
+            warn: { color: '{text.color}' },
+            error: { color: '{text.color}' },
+          },
+          dark: {
+            info: { color: '{text.color}' },
+            success: { color: '{text.color}' },
+            warn: { color: '{text.color}' },
+            error: { color: '{text.color}' },
+          },
         },
       },
     },
     css: () => `
+      .p-message-info:not(.p-message-simple) .p-message-icon {
+        color: var(--p-blue-600);
+      }
+
+      .dark .p-message-info:not(.p-message-simple) .p-message-icon {
+        color: var(--p-blue-400);
+      }
+
+      .p-message-success:not(.p-message-simple) .p-message-icon {
+        color: var(--p-green-600);
+      }
+
+      .dark .p-message-success:not(.p-message-simple) .p-message-icon {
+        color: var(--p-green-400);
+      }
+
       .p-message-warn:not(.p-message-simple) .p-message-icon {
         color: var(--p-yellow-600);
       }
 
       .dark .p-message-warn:not(.p-message-simple) .p-message-icon {
         color: var(--p-yellow-400);
+      }
+
+      .p-message-error:not(.p-message-simple) .p-message-icon {
+        color: var(--p-red-600);
+      }
+
+      .dark .p-message-error:not(.p-message-simple) .p-message-icon {
+        color: var(--p-red-400);
       }
 
       :root {
