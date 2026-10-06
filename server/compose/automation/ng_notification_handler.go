@@ -4,6 +4,7 @@ import (
 	"context"
 
 	atypes "github.com/crusttech/human/server/automation/types"
+	"github.com/crusttech/human/server/compose/types"
 	"github.com/crusttech/human/server/pkg/expr"
 	"go.uber.org/zap"
 )
@@ -182,6 +183,10 @@ func (h ngNotificationHandler) SendRecord() atypes.ConstructFunction {
 				}
 			)
 
+			if err = recordArgAsID(in); err != nil {
+				return
+			}
+
 			if err = in.Decode(args); err != nil {
 				return
 			}
@@ -224,4 +229,25 @@ func (h ngNotificationHandler) SendRecord() atypes.ConstructFunction {
 			return out, h.h.sendRecord(ctx, args)
 		},
 	}
+}
+
+// recordArgAsID replaces a whole record given as the record argument with its
+// ID, the form the notification handler takes.
+func recordArgAsID(in *expr.Vars) error {
+	v, err := expr.Select(in, "record")
+	if err != nil {
+		return nil
+	}
+
+	r, ok := v.Get().(*types.Record)
+	if !ok || r == nil {
+		return nil
+	}
+
+	id, err := expr.NewID(r.ID)
+	if err != nil {
+		return err
+	}
+
+	return in.Set("record", id)
 }
