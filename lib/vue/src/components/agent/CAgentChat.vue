@@ -242,14 +242,19 @@ const visibleAgents = computed(() => {
 
 async function fetchAvailableAgents() {
   try {
-    const res = await $SystemAPI.agentList({ limit: 0 })
-    const allAgents = res.set || []
-
     if (usingAllowlist.value) {
-      // Block mode — the allowlist decides.
-      localAgents.value = allAgents
+      // Block mode — the allowlist decides, each agent read by its ID: listing
+      // every agent takes a search permission an end-user who may use these
+      // ones does not hold.
+      const read = await Promise.allSettled(
+        props.allowedAgentIDs.map((agentID: string) => $SystemAPI.agentRead({ agentID })),
+      )
+      localAgents.value = read.flatMap(r => (r.status === 'fulfilled' && r.value ? [r.value] : []))
       return
     }
+
+    const res = await $SystemAPI.agentList({ limit: 0 })
+    const allAgents = res.set || []
 
     // Sidebar mode — apply sidebarRoles gating before publishing to the store.
     const userRoles = $Auth?.user?.roles || []

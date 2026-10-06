@@ -26,7 +26,7 @@ function mountChat(agentExec: ReturnType<typeof vi.fn>) {
 
   const api = {
     agentExec,
-    agentList: async () => ({ set: [{ agentID: '1', meta: { short: 'A' } }] }),
+    agentRead: async ({ agentID }: { agentID: string }) => ({ agentID, meta: { short: 'A' } }),
     aiConversationList: async () => ({ set: [] }),
   }
 
