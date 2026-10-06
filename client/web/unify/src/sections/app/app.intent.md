@@ -178,6 +178,10 @@ added there first.
   catalog to the members `bridge.js` defines.
 - `components/CustomAppSnippets.vue` — that Insert menu, shared by the
   application editor and the block configurator.
+- `components/CustomAppPreview.vue` — the editors' Preview: the page as the
+  editor holds it, saved or not, in a near-full-screen dialog over a fresh
+  frame, against live data, which the dialog says. The declaration goes in by
+  name and the frame resolves it.
 
 ## When changing this
 

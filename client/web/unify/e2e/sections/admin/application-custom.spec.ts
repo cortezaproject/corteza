@@ -154,6 +154,32 @@ test.describe.serial('custom application in the editor', () => {
     }
   })
 
+  test('the editor previews the page as written, before it is saved', async ({ page }) => {
+    test.skip(!applicationID, 'the application was not created')
+    await page.goto(`/admin/system/applications/${applicationID}`)
+
+    const editor = page.locator('#customSource .cm-content')
+    await editor.waitFor({ timeout: 20000 })
+    const mark = `preview-${Date.now()}`
+    await editor.click()
+    await page.keyboard.press('Control+End')
+    await page.keyboard.type(`<p id="draft">${mark}</p>`)
+    await page.locator('[data-test-id="custom-app-preview"]').click()
+
+    await expect(
+      page
+        .locator('[data-test-id="custom-app-preview-dialog"]')
+        .frameLocator('iframe[srcdoc]')
+        .first()
+        .frameLocator('iframe[sandbox^="allow-scripts"]')
+        .first()
+        .locator('#draft'),
+    ).toHaveText(mark, { timeout: 20000 })
+
+    const stored = await api(page, 'applicationSourceRead', { applicationID })
+    expect(stored.source).not.toContain(mark)
+  })
+
   test('the editor refuses a page the sandbox could not run', async ({ page }) => {
     test.skip(!applicationID, 'the application was not created')
     await page.goto(`/admin/system/applications/${applicationID}`)
@@ -207,16 +233,21 @@ test.describe.serial('custom application in the editor', () => {
   test('open the app from the editor', async ({ page }) => {
     test.skip(!applicationID, 'the application was not created')
     await page.goto(`/admin/system/applications/${applicationID}`)
-    await page.locator('[data-test-id="button-open-custom-app"]').click()
-    await expect(page).toHaveURL(new RegExp(`/app/${applicationID}$`))
+    // The stored app opens in a tab of its own; the editor stays.
+    const [opened] = await Promise.all([
+      page.context().waitForEvent('page'),
+      page.locator('[data-test-id="button-open-custom-app"]').click(),
+    ])
+    await expect(opened).toHaveURL(new RegExp(`/app/${applicationID}$`))
+    await expect(page).toHaveURL(new RegExp(`/admin/system/applications/${applicationID}$`))
     await expect(
-      page
+      opened
         .frameLocator('iframe[srcdoc]')
         .first()
         .frameLocator('iframe[sandbox^="allow-scripts"]')
         .first()
         .locator('#hello'),
-    ).toHaveText('hello from the stored page')
+    ).toHaveText('hello from the stored page', { timeout: 20000 })
   })
 
   test('switched off, it previews for whoever may change its page', async ({ page }) => {

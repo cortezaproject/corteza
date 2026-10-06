@@ -33,7 +33,7 @@ how it presents in the unified shell (display name, URL, listed flag, logo).
   (`'custom'`, its own HTML page). A custom app's URL is shown locked at
   `app/<applicationID>` — the server stores exactly that on every update, and
   creating one saves twice, since only the second save has an ID to put in it.
-- Custom app panel (custom kind, edit only): open the app; what its page
+- Custom app panel (custom kind, edit only): open the stored app in a new tab; what its page
   declares — namespace, the modules it reads, changes and deletes from, the automations it
   may run, the chatbots it may open, and the origins it may load from — set
   with `sections/app/components/CustomAppDeclaration.vue`, the same fields a
@@ -43,8 +43,8 @@ how it presents in the unified shell (display name, URL, listed flag, logo).
   pickers hold IDs, so a page carried to another instance is read back by what
   it declared rather than by IDs that mean nothing there. A module dropped from
   the read list is dropped from the writable one with it. Whoever holds `source.manage` edits the page here, in
-  `CCodeEditor` with the bridge's suggestions and the Insert example menu
-  (`sections/app/hints.js`). The form's one Save stores the application first and
+  `CCodeEditor` with the bridge's suggestions, the Insert example menu
+  (`sections/app/hints.js`) and a Preview of the unsaved page. The form's one Save stores the application first and
   then the page, when it or the declaration changed — so an application just
   switched to a custom app gets its page in the same save — through the same
   endpoint and the same refusals as `system_application_source_set`; a refused

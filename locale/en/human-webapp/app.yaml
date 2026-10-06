@@ -31,6 +31,10 @@ state:
   preview: This app is switched off. You see it as a preview because you may change its page; nobody else can open it until it is switched on.
   refused: You do not have permission to open this application, or it is not an application this shell can display.
 title: Application
+preview:
+  open: Preview
+  title: Preview
+  live: Runs the page as it is in the editor, against live data. Anything it changes is changed for real.
 source:
   label: HTML document
   description: One whole HTML document with inline script, run in a sandbox. It reaches Human through window.human.

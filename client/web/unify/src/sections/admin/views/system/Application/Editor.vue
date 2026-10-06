@@ -149,7 +149,7 @@
               severity="secondary"
               size="small"
               data-test-id="button-open-custom-app"
-              @click="router.push(`/${customUrl}`)"
+              @click="openApp"
             />
             <span v-if="!application.enabled" class="text-sm text-muted-color">
               {{ $t('system.applications.editor.custom.previewNote') }}
@@ -176,19 +176,26 @@
             :description="$t('app.source.description')"
           >
             <template #actions>
-              <CustomAppSnippets
-                v-if="canEditSource"
-                :modules="declaration.modules"
-                @insert="sourceEditor?.insert($event)"
-              />
-              <Button
-                :label="$t('system.applications.editor.custom.copy')"
-                icon="pi pi-copy"
-                severity="secondary"
-                variant="text"
-                size="small"
-                @click="copySource"
-              />
+              <div class="ml-auto flex flex-wrap items-center justify-end gap-1">
+                <CustomAppSnippets
+                  v-if="canEditSource"
+                  :modules="declaration.modules"
+                  @insert="sourceEditor?.insert($event)"
+                />
+                <CustomAppPreview
+                  :source="draftSource"
+                  :source-meta="declaration"
+                  :name="application.unify?.name || application.name || ''"
+                />
+                <Button
+                  :label="$t('system.applications.editor.custom.copy')"
+                  icon="pi pi-copy"
+                  severity="secondary"
+                  variant="text"
+                  size="small"
+                  @click="copySource"
+                />
+              </div>
             </template>
             <CCodeEditor
               id="customSource"
@@ -253,6 +260,7 @@ import {
 import { appIconMap } from '@/utils/appIcons'
 import CustomAppDeclaration from '@/sections/app/components/CustomAppDeclaration.vue'
 import CustomAppSnippets from '@/sections/app/components/CustomAppSnippets.vue'
+import CustomAppPreview from '@/sections/app/components/CustomAppPreview.vue'
 import { bridgeAssist } from '@/sections/app/hints'
 
 const { CCodeEditor, CFileDropZone, CInputDelete, CInputToggleCard, CViewContainer } = components
@@ -406,6 +414,11 @@ async function saveSource() {
     automations: declaration.value.automations || [],
     chatbots: declaration.value.chatbots || [],
   })
+}
+
+// The stored app, in a tab of its own, so the editor stays as it is.
+function openApp() {
+  window.open(router.resolve(`/${customUrl.value}`).href, '_blank', 'noopener')
 }
 
 function copySource() {
