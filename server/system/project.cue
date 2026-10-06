@@ -63,6 +63,9 @@ _projectDefs: {
 				// entry uses its default. Held on the chain root and written only
 				// by the role endpoints.
 				{name: "Roles", goType: "map[ProjectMemberRole]ProjectRoleMatrix", json: "roles,omitempty"},
+				// When each role's matrix was last changed or reset. Held on the
+				// chain root and written only by the role endpoints.
+				{name: "RolesChangedAt", goType: "map[ProjectMemberRole]time.Time", json: "rolesChangedAt,omitempty"},
 	]}
 
 	ProjectResourceManagement: {name: "ProjectResourceManagement", fields: [

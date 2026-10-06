@@ -5,6 +5,7 @@ import (
 	"strconv"
 	"sync"
 	"testing"
+	"time"
 
 	a "github.com/crusttech/human/server/pkg/auth"
 	"github.com/crusttech/human/server/store"
@@ -279,6 +280,7 @@ func TestProjectUpdateKeepsRoleMatrices(t *testing.T) {
 	upd.Config.Roles = map[types.ProjectMemberRole]types.ProjectRoleMatrix{
 		types.ProjectMemberRoleBuilder: {"comply": {types.ProjectCapabilityGrant}},
 	}
+	upd.Config.RolesChangedAt = map[types.ProjectMemberRole]time.Time{types.ProjectMemberRoleBuilder: {}}
 	_, err = svc.Update(ctx, upd)
 	require.NoError(t, err)
 
@@ -286,4 +288,45 @@ func TestProjectUpdateKeepsRoleMatrices(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "renamed", stored.Meta.Short)
 	require.Equal(t, map[types.ProjectMemberRole]types.ProjectRoleMatrix{types.ProjectMemberRoleBuilder: custom}, stored.Config.Roles)
+	require.Equal(t, current.Config.RolesChangedAt, stored.Config.RolesChangedAt, "when a matrix changed is the server's to write")
+}
+
+// TL;DR: a role's updatedAt is when someone was last given or taken it, or
+// its matrix last changed; an untouched role and the implicit one have none.
+func TestProjectRoleUpdatedAt(t *testing.T) {
+	svc, s := newTestProjectRevisionService(t)
+	ctx := context.Background()
+	root, rev := seedRoleChain(t, svc, s, "project-roles-updated")
+
+	updatedAt := func(r types.ProjectMemberRole) *time.Time {
+		set, err := svc.ListRoles(ctx, rev.ID)
+		require.NoError(t, err)
+		return roleByName(t, set, r).UpdatedAt
+	}
+
+	require.Nil(t, updatedAt(types.ProjectMemberRoleGovernanceOwner), "an untouched role")
+
+	user := nextID()
+	m, err := svc.AddMember(ctx, &types.ProjectMember{ProjectID: rev.ID, UserID: user, Role: types.ProjectMemberRoleGovernanceOwner})
+	require.NoError(t, err)
+	added := updatedAt(types.ProjectMemberRoleGovernanceOwner)
+	require.NotNil(t, added, "giving the role")
+	require.WithinDuration(t, m.CreatedAt, *added, time.Second)
+
+	require.NoError(t, svc.RemoveMember(ctx, rev.ID, user, types.ProjectMemberRoleGovernanceOwner))
+	removed := updatedAt(types.ProjectMemberRoleGovernanceOwner)
+	require.NotNil(t, removed, "taking the role keeps a time")
+	require.False(t, removed.Before(*added))
+
+	require.Nil(t, updatedAt(types.ProjectMemberRoleExecutiveAuthority))
+	_, err = svc.UpdateRole(ctx, root.ID, types.ProjectMemberRoleExecutiveAuthority, types.ProjectRoleMatrix{"build": {types.ProjectCapabilityRead}})
+	require.NoError(t, err)
+	changed := updatedAt(types.ProjectMemberRoleExecutiveAuthority)
+	require.NotNil(t, changed, "changing the matrix")
+
+	_, err = svc.ResetRole(ctx, rev.ID, types.ProjectMemberRoleExecutiveAuthority)
+	require.NoError(t, err)
+	require.False(t, updatedAt(types.ProjectMemberRoleExecutiveAuthority).Before(*changed), "resetting it")
+
+	require.Nil(t, updatedAt(types.ProjectMemberRoleOrganisationOwner), "the implicit role")
 }

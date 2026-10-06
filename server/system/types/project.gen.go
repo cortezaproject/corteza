@@ -50,6 +50,7 @@ type (
 		ResourceManagement          ProjectResourceManagement               `json:"resourceManagement,omitempty"`
 		RestoreNamespaceOnUnarchive bool                                    `json:"restoreNamespaceOnUnarchive,omitempty"`
 		Roles                       map[ProjectMemberRole]ProjectRoleMatrix `json:"roles,omitempty"`
+		RolesChangedAt              map[ProjectMemberRole]time.Time         `json:"rolesChangedAt,omitempty"`
 	}
 
 	ProjectResourceManagement struct {
@@ -249,6 +250,13 @@ func (r ProjectConfig) Clone() *ProjectConfig {
 		}
 	}
 
+	if r.RolesChangedAt != nil {
+		dup.RolesChangedAt = make(map[ProjectMemberRole]time.Time, len(r.RolesChangedAt))
+		for k, v := range r.RolesChangedAt {
+			dup.RolesChangedAt[k] = v
+		}
+	}
+
 	return &dup
 }
 
@@ -276,6 +284,10 @@ func (r ProjectConfig) Diff(cmp *ProjectConfig) []*revisions.Change {
 
 	if !reflect.DeepEqual(r.Roles, cmp.Roles) {
 		out = append(out, &revisions.Change{Key: "roles", Old: []any{cmp.Roles}, New: []any{r.Roles}})
+	}
+
+	if !reflect.DeepEqual(r.RolesChangedAt, cmp.RolesChangedAt) {
+		out = append(out, &revisions.Change{Key: "rolesChangedAt", Old: []any{cmp.RolesChangedAt}, New: []any{r.RolesChangedAt}})
 	}
 
 	return out

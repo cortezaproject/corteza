@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/crusttech/human/server/pkg/filter"
 )
@@ -40,6 +41,9 @@ type (
 		Customised   bool              `json:"customised"`
 		Implicit     bool              `json:"implicit"`
 		UserIDs      []string          `json:"userIDs"`
+		// When the role last changed on the project: a holder added or removed,
+		// or its matrix changed. Empty for the implicit role and an untouched one.
+		UpdatedAt *time.Time `json:"updatedAt,omitempty"`
 	}
 
 	ProjectRoleSet []*ProjectRole

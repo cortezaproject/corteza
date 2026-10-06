@@ -941,7 +941,8 @@
   "connections": "*ProjectPermittedConnection"
 },
   "restoreNamespaceOnUnarchive": "bool",
-  "roles": "map[ProjectMemberRole]ProjectRoleMatrix"
+  "roles": "map[ProjectMemberRole]ProjectRoleMatrix",
+  "rolesChangedAt": "map[ProjectMemberRole]time.Time"
 },
   "meta": {
   "short": "string",

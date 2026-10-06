@@ -180,6 +180,7 @@ func (svc *project) onCreate(ctx context.Context, new *types.Project) error {
 	new.Config.RestoreNamespaceOnUnarchive = false
 	// Role matrices are written by the role endpoints alone.
 	new.Config.Roles = nil
+	new.Config.RolesChangedAt = nil
 
 	if new.Handle == "" {
 		h, err := mintProjectHandle(ctx, svc.store, new.Meta.Short)
@@ -357,6 +358,7 @@ func (svc *project) beforeUpdate(ctx context.Context, upd, res *types.Project) e
 
 	// Role matrices are written by the role endpoints alone.
 	upd.Config.Roles = res.Config.Roles
+	upd.Config.RolesChangedAt = res.Config.RolesChangedAt
 
 	return nil
 }

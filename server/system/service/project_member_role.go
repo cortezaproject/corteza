@@ -4,9 +4,11 @@ import (
 	"context"
 	"strconv"
 	"strings"
+	"time"
 
 	a "github.com/crusttech/human/server/pkg/auth"
 	"github.com/crusttech/human/server/pkg/errors"
+	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/system/types"
 )
@@ -63,7 +65,7 @@ func (svc *project) onUpdateRole(ctx context.Context, aProps *projectActionProps
 		roles[role] = norm
 	}
 
-	if err = svc.storeRoleMatrices(ctx, root, roles); err != nil {
+	if err = svc.storeRoleMatrices(ctx, root, role, roles); err != nil {
 		return nil, err
 	}
 
@@ -92,7 +94,7 @@ func (svc *project) onResetRole(ctx context.Context, aProps *projectActionProps,
 			}
 		}
 
-		if err = svc.storeRoleMatrices(ctx, root, roles); err != nil {
+		if err = svc.storeRoleMatrices(ctx, root, role, roles); err != nil {
 			return nil, err
 		}
 	}
@@ -120,13 +122,23 @@ func (svc *project) loadRoleProject(ctx context.Context, aProps *projectActionPr
 	return p, root, nil
 }
 
-func (svc *project) storeRoleMatrices(ctx context.Context, root *types.Project, roles map[types.ProjectMemberRole]types.ProjectRoleMatrix) error {
+// storeRoleMatrices saves root's matrices after changed's was changed or
+// reset, and when that happened.
+func (svc *project) storeRoleMatrices(ctx context.Context, root *types.Project, changed types.ProjectMemberRole, roles map[types.ProjectMemberRole]types.ProjectRoleMatrix) error {
 	if len(roles) == 0 {
 		roles = nil
 	}
 
+	at := *now()
+	stamps := make(map[types.ProjectMemberRole]time.Time, len(root.Config.RolesChangedAt)+1)
+	for r, t := range root.Config.RolesChangedAt {
+		stamps[r] = t
+	}
+	stamps[changed] = at
+
 	root.Config.Roles = roles
-	root.UpdatedAt = now()
+	root.Config.RolesChangedAt = stamps
+	root.UpdatedAt = &at
 	root.UpdatedBy = a.GetIdentityFromContext(ctx).Identity()
 
 	return store.UpdateProject(ctx, svc.store, root)
@@ -140,16 +152,30 @@ func (svc *project) projectRole(ctx context.Context, root *types.Project, role t
 	return set[0], nil
 }
 
-// projectRoles describes the given roles on root, holders included.
+// projectRoles describes the given roles on root, holders included, with when
+// each last changed: someone given or taken the role, or its matrix changed.
 func (svc *project) projectRoles(ctx context.Context, root *types.Project, roles ...types.ProjectMemberRole) (types.ProjectRoleSet, error) {
-	rows, _, err := store.SearchProjectMembers(ctx, svc.store, types.ProjectMemberFilter{ProjectID: root.ID})
+	rows, _, err := store.SearchProjectMembers(ctx, svc.store, types.ProjectMemberFilter{ProjectID: root.ID, Deleted: filter.StateInclusive})
 	if err != nil {
 		return nil, err
 	}
 
 	holders := make(map[types.ProjectMemberRole][]string)
+	changed := make(map[types.ProjectMemberRole]time.Time)
+	later := func(r types.ProjectMemberRole, t *time.Time) {
+		if t != nil && t.After(changed[r]) {
+			changed[r] = *t
+		}
+	}
 	for _, m := range rows {
-		holders[m.Role] = append(holders[m.Role], strconv.FormatUint(m.UserID, 10))
+		later(m.Role, &m.CreatedAt)
+		later(m.Role, m.DeletedAt)
+		if m.DeletedAt == nil {
+			holders[m.Role] = append(holders[m.Role], strconv.FormatUint(m.UserID, 10))
+		}
+	}
+	for r, t := range root.Config.RolesChangedAt {
+		later(r, &t)
 	}
 
 	out := make(types.ProjectRoleSet, 0, len(roles))
@@ -170,6 +196,10 @@ func (svc *project) projectRoles(ctx context.Context, root *types.Project, roles
 
 		if item.UserIDs == nil {
 			item.UserIDs = []string{}
+		}
+
+		if t, ok := changed[r]; ok && !r.Implicit() {
+			item.UpdatedAt = &t
 		}
 
 		out = append(out, item)
