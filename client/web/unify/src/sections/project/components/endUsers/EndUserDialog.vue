@@ -41,13 +41,15 @@
               {{ form.user.email }}
             </span>
           </div>
-          <PeopleSearch
-            v-else
-            :placeholder="$t(`${BASE}.searchUsers`)"
-            :exclude="exclude"
-            test-id="eu-dialog-search"
-            @add="form.user = $event"
-          />
+          <div v-else data-test-id="eu-dialog-search">
+            <CInputUser
+              :placeholder="$t(`${BASE}.searchUsers`)"
+              clear-on-select
+              :exclude-users="exclude"
+              size="small"
+              @select="u => (form.user = pickedPerson(u))"
+            />
+          </div>
         </FormField>
 
         <template v-else>
@@ -178,19 +180,21 @@
 </template>
 
 <script setup>
-import { hue } from '@planetcrust/human-vue'
+import { components, hue } from '@planetcrust/human-vue'
 import { computed, reactive, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { addFormReady, isEmail, roleChanges } from '../../config/endUsers'
 import ScopeSegment from '../ScopeSegment.vue'
 import HolderPill from '../roles/HolderPill.vue'
-import PeopleSearch from '../roles/PeopleSearch.vue'
+import { pickedPerson } from '../roles/people'
 import FormField from '../shared/FormField.vue'
 
 // Adds a person to a version's end-user roles, an existing platform user or
 // a new one, or edits the roles of one who holds some. An acceptance of the
 // current privacy notice version given outside the app can be recorded on
 // their behalf, with a note on how it was given.
+const { CInputUser } = components
+
 const props = defineProps({
   visible: { type: Boolean, default: false },
   // The end-user being edited; none when adding.

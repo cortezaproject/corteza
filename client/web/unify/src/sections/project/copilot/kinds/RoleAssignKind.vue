@@ -75,6 +75,7 @@ import { components, hue } from '@planetcrust/human-vue'
 import { roleLook } from '../../config/projectRoles'
 import { useConsoleStore } from '../../stores/console'
 import HolderPill from '../../components/roles/HolderPill.vue'
+import { pickedPerson } from '../../components/roles/people'
 
 // Step kind `roleAssign`: one card per role with its holders, each removable,
 // and the user picker to add more. One person may hold several roles.
@@ -95,9 +96,9 @@ const PURPLE = [hue('purple').bg, hue('purple').text].join(' ')
 const userName = id => store.userById(id)?.name || id
 
 const add = (role, user) => {
-  if (!user?.userID) return
-  const id = String(user.userID)
-  store.rememberUsers([{ id, name: user.name || user.email || id, email: user.email || '' }])
-  emit('add', role, id)
+  const person = pickedPerson(user)
+  if (!person) return
+  store.rememberUsers([person])
+  emit('add', role, person.id)
 }
 </script>

@@ -11,7 +11,16 @@ import { execFileSync } from 'node:child_process'
 import { mkdirSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { check, drive } from '../../drive.mjs'
-import { api, deleteAfter, gone, holds, still, throwawayProject, tid } from './_shared.mjs'
+import {
+  api,
+  deleteAfter,
+  gone,
+  holds,
+  pickUser,
+  still,
+  throwawayProject,
+  tid,
+} from './_shared.mjs'
 
 const SHOTS = fileURLToPath(new URL('../../.state/console-checks/eu', import.meta.url))
 mkdirSync(SHOTS, { recursive: true })
@@ -131,9 +140,7 @@ drive('an existing user is added to a role', async page => {
     ) && !(await count(page, '#eu-privacy')),
   )
 
-  await page.raw.locator(tid('eu-dialog-search')).fill(KB.name)
-  await page.raw.locator(tid(`eu-dialog-search-add-${KB.id}`)).waitFor({ timeout: 10000 })
-  await page.raw.locator(tid(`eu-dialog-search-add-${KB.id}`)).click()
+  await pickUser(page, tid('eu-dialog-search'), KB.name)
   await page.raw.locator(tid('eu-dialog-picked')).waitFor({ timeout: 10000 })
   await pickRoles(page, [S.endUser])
   await shot(page, '01-add-existing')
@@ -339,9 +346,7 @@ drive('on the published version a user is added and the draft has them too', asy
 
   await page.click(tid('eu-new'), { until: tid('eu-dialog-search') })
   await still(page)
-  await page.raw.locator(tid('eu-dialog-search')).fill(TU.name)
-  await page.raw.locator(tid(`eu-dialog-search-add-${TU.id}`)).waitFor({ timeout: 10000 })
-  await page.raw.locator(tid(`eu-dialog-search-add-${TU.id}`)).click()
+  await pickUser(page, tid('eu-dialog-search'), TU.name)
   await pickRoles(page, [S.endUser])
   await page.click(tid('eu-dialog-submit'), { settle: 0 })
   await dialogGone(page)

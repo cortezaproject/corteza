@@ -468,7 +468,7 @@ drive('removing the holder and restoring the defaults resets the role', async pa
     (await text(
       page,
       `${tid('copilot-review-row-holders-builder')} ${tid('copilot-review-value')}`,
-    )) === 'Nobody holds this role yet — it is required',
+    )) === 'Members required',
     await text(page, tid('copilot-review-row-holders-builder')),
   )
   await applied(page)

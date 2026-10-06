@@ -19,22 +19,25 @@
     <p v-else class="text-sm text-muted-color" :data-test-id="`${testId}-nobody`">
       {{ $t(`${BASE}.nobodyLong`) }}
     </p>
-    <PeopleSearch
-      v-if="manageable"
-      :placeholder="$t(`${BASE}.search`)"
-      :exclude="role.userIDs"
-      :test-id="`${testId}-search`"
-      @add="$emit('add', $event)"
-    />
+    <div v-if="manageable" :data-test-id="`${testId}-search`">
+      <CInputUser
+        :placeholder="$t(`${BASE}.search`)"
+        clear-on-select
+        :exclude-users="role.userIDs"
+        size="small"
+        @select="add"
+      />
+    </div>
   </div>
 </template>
 
 <script setup>
+import { components } from '@planetcrust/human-vue'
 import HolderPill from '../roles/HolderPill.vue'
-import PeopleSearch from '../roles/PeopleSearch.vue'
+import { pickedPerson } from '../roles/people'
 
 // The people who hold an end-user role. When manageable, each can be removed
-// and more found and added.
+// and more found with the user picker and added.
 defineProps({
   role: { type: Object, required: true },
   manageable: { type: Boolean, default: false },
@@ -44,7 +47,14 @@ defineProps({
   testId: { type: String, required: true },
 })
 
-defineEmits(['add', 'remove'])
+const emit = defineEmits(['add', 'remove'])
+
+const { CInputUser } = components
+
+const add = user => {
+  const person = pickedPerson(user)
+  if (person) emit('add', person)
+}
 
 const BASE = 'project.console.endUserRoles'
 </script>

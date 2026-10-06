@@ -536,10 +536,7 @@ console:
       section: '{section} has its own rule: {caps}'
     people:
       search: 'Search people to add to {role}…'
-      noMatch: Nobody in the organisation matches that search.
-      add: Add
       remove: Remove {name} from {role}
-      searchFailed: People could not be searched
     panel:
       matrix: What this role may do
       save: Save changes
@@ -660,7 +657,7 @@ console:
         may: '{role} · may'
         none: None
         noAccess: No access
-        nobodyRequired: Nobody holds this role yet — it is required
+        nobodyRequired: Members required
       apply:
         add: Add {name} as {role}
         remove: Remove {name} from {role}

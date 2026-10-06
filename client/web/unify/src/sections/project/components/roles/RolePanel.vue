@@ -154,6 +154,7 @@ import { useConsoleStore } from '../../stores/console'
 import { relativeTime } from '../../utils/time'
 import StatusPill from '../StatusPill.vue'
 import HolderPill from './HolderPill.vue'
+import { pickedPerson } from './people'
 
 // One project role in a dialog drawn like the co-pilot: who holds it, added
 // and removed here when the caller may manage members, and its matrix per
@@ -240,10 +241,10 @@ const removeLabel = id =>
   t('project.console.roles.people.remove', { name: userName(id), role: roleName(props.role.role) })
 
 const add = user => {
-  if (!user?.userID) return
-  const id = String(user.userID)
-  store.rememberUsers([{ id, name: user.name || user.email || id, email: user.email || '' }])
-  if (!holders.value.includes(id)) holders.value = [...holders.value, id]
+  const person = pickedPerson(user)
+  if (!person) return
+  store.rememberUsers([person])
+  if (!holders.value.includes(person.id)) holders.value = [...holders.value, person.id]
 }
 
 const remove = id => (holders.value = holders.value.filter(h => h !== id))

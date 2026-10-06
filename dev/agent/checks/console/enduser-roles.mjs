@@ -11,7 +11,7 @@ import { execFileSync } from 'node:child_process'
 import { mkdirSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { check, drive } from '../../drive.mjs'
-import { api, gone, holds, still, throwawayProject, tid } from './_shared.mjs'
+import { api, gone, holds, pickUser, still, throwawayProject, tid } from './_shared.mjs'
 
 const SHOTS = fileURLToPath(new URL('../../.state/console-checks/eur', import.meta.url))
 mkdirSync(SHOTS, { recursive: true })
@@ -194,7 +194,7 @@ drive('edit opens clean and saves a new name and description', async page => {
   check('the handle is kept', saved.handle === `proj_${S.projectID}_field_agent`, saved.handle)
 })
 
-drive('two holders added through the search fill the count and the footer', async page => {
+drive('two holders added through the user picker fill the count and the footer', async page => {
   await page.open(url(), { until: tid(`eur-card-${S.field}`) })
   check('no holder list until asked', (await count(page, tid('eur-card-holders'))) === 0)
   check(
@@ -206,10 +206,7 @@ drive('two holders added through the search fill the count and the footer', asyn
   check('nobody yet', (await text(page, tid('eur-card-nobody'))) === 'Nobody holds this role yet.')
 
   for (const person of PEOPLE) {
-    await page.raw.locator(tid('eur-card-search')).fill(person.name)
-    const add = tid(`eur-card-search-add-${person.id}`)
-    await page.raw.locator(add).waitFor({ timeout: 10000 })
-    await page.raw.locator(add).click()
+    await pickUser(page, tid('eur-card-search'), person.name)
     await page.raw.locator(tid(`eur-holder-${person.id}`)).waitFor({ timeout: 10000 })
   }
 
