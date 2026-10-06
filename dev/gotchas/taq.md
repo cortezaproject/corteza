@@ -87,3 +87,10 @@ In `server/*/automation/expr_types.yaml`, a field whose exprType is another expr
 Starting a drag is a DOM event on the handle, so z-index, overlap and `pointer-events` decide edge versus node drag. Ending one is geometric: `getClosestHandle` in `@vue-flow/core` scans `handleBounds` within `connectionRadius` (default 20) and finds a target even when it is fully covered; `isValidHandle` prefers a handle under the pointer (`elementFromPoint`) and otherwise takes the closest one's DOM node.
 
 **How to apply:** to fix "hard to start a connection", raise the handle above the node and pad its hit area (a `::before` with negative `inset`). Do not gate `pointer-events` to free an occluded target; nothing blocks it.
+
+## `strftime`'s `%b` is milliseconds
+
+`gvalfnc.StrfTime` registers `%b` as milliseconds (`strftime.WithMilliseconds('b')`), so `strftime(d, "%d %b %Y")` gives `28 000 2026`. There is also no `string()` function: a number concatenated into a string has no cast to call.
+
+**How to apply:** use `%B` for the month name, or `%d.%m.%Y`; build messages from string fields and dates rather than numbers.
+
