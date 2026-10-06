@@ -709,8 +709,13 @@ func (svc *chatbotSession) SubmitMessage(ctx context.Context, cb *types.Chatbot,
 		return ChatbotSessionErrAgentNotConfigured()
 	}
 
-	if conv, err := store.LookupAiConversationByID(svcCtx, svc.store, convID); err == nil && conv != nil && conv.AgentID == 0 {
-		conv.AgentID = agent.ID
+	// The service user opens the conversation before any scenario runs; it is
+	// held by the account the agent answers as, which reads and continues it.
+	if conv, err := store.LookupAiConversationByID(svcCtx, svc.store, convID); err == nil && conv != nil && (conv.AgentID == 0 || conv.CreatedBy != scenario.RunAs) {
+		if conv.AgentID == 0 {
+			conv.AgentID = agent.ID
+		}
+		conv.CreatedBy = scenario.RunAs
 		_ = store.UpdateAiConversation(svcCtx, svc.store, conv)
 	}
 

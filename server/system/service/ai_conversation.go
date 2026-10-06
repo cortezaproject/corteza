@@ -3,6 +3,8 @@ package service
 import (
 	"context"
 
+	a "github.com/crusttech/human/server/pkg/auth"
+	"github.com/crusttech/human/server/pkg/errors"
 	"github.com/crusttech/human/server/pkg/id"
 	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/system/types"
@@ -16,12 +18,22 @@ func AiConversation() *aiConversation {
 	}
 }
 
+// startedBy reports whether the person acting started the conversation. A
+// conversation is its starter's: they read, continue and delete it whatever
+// their roles say about conversations in general.
+func startedBy(ctx context.Context, conv *types.AiConversation) bool {
+	me := a.GetIdentityFromContext(ctx).Identity()
+	return conv != nil && me != 0 && conv.CreatedBy == me
+}
+
 func (svc *aiConversation) onLookup(ctx context.Context, ID uint64, aProps *aiConversationActionProps) (conv *types.AiConversation, err error) {
-	if !svc.ac.CanReadAiConversation(ctx, &types.AiConversation{ID: ID}) {
+	conv, err = store.LookupAiConversationByID(ctx, svc.store, ID)
+	if err != nil && !errors.IsNotFound(err) {
+		return nil, err
+	}
+	if !startedBy(ctx, conv) && !svc.ac.CanReadAiConversation(ctx, &types.AiConversation{ID: ID}) {
 		return nil, AiConversationErrNotAllowedToRead(aProps)
 	}
-
-	conv, err = store.LookupAiConversationByID(ctx, svc.store, ID)
 	if err != nil {
 		return nil, err
 	}
@@ -35,6 +47,9 @@ func (svc *aiConversation) onLookup(ctx context.Context, ID uint64, aProps *aiCo
 func (svc *aiConversation) onCreate(ctx context.Context, new *types.AiConversation) (err error) {
 	new.ID = id.Next()
 	new.CreatedAt = *now()
+	if new.CreatedBy == 0 {
+		new.CreatedBy = a.GetIdentityFromContext(ctx).Identity()
+	}
 
 	// A conversation is always held with an agent, so inherit that agent's owning
 	// project; the payload never carries it. A missing agent is not fatal here —
@@ -53,7 +68,7 @@ func (svc *aiConversation) onCreate(ctx context.Context, new *types.AiConversati
 }
 
 func (svc *aiConversation) onUpdate(ctx context.Context, s store.Storer, upd, conv *types.AiConversation, aProps *aiConversationActionProps, _ func() error, _ func() error) error {
-	if !svc.ac.CanUpdateAiConversation(ctx, upd) {
+	if !startedBy(ctx, conv) && !svc.ac.CanUpdateAiConversation(ctx, upd) {
 		return AiConversationErrNotAllowedToUpdate(aProps)
 	}
 
@@ -71,7 +86,7 @@ func (svc *aiConversation) onUpdate(ctx context.Context, s store.Storer, upd, co
 }
 
 func (svc *aiConversation) onDelete(ctx context.Context, s store.Storer, conv *types.AiConversation, aProps *aiConversationActionProps) error {
-	if !svc.ac.CanDeleteAiConversation(ctx, conv) {
+	if !startedBy(ctx, conv) && !svc.ac.CanDeleteAiConversation(ctx, conv) {
 		return AiConversationErrNotAllowedToDelete(aProps)
 	}
 
@@ -85,7 +100,7 @@ func (svc *aiConversation) onDelete(ctx context.Context, s store.Storer, conv *t
 }
 
 func (svc *aiConversation) onUndelete(ctx context.Context, s store.Storer, conv *types.AiConversation, aProps *aiConversationActionProps) error {
-	if !svc.ac.CanDeleteAiConversation(ctx, conv) {
+	if !startedBy(ctx, conv) && !svc.ac.CanDeleteAiConversation(ctx, conv) {
 		return AiConversationErrNotAllowedToDelete(aProps)
 	}
 
@@ -99,11 +114,25 @@ func (svc *aiConversation) onUndelete(ctx context.Context, s store.Storer, conv 
 }
 
 func (svc *aiConversation) onSearch(ctx context.Context, filter types.AiConversationFilter, aProps *aiConversationActionProps) (set types.AiConversationSet, f types.AiConversationFilter, err error) {
+	// Without the permission to search conversations, a person lists the ones
+	// they started.
 	if !svc.ac.CanSearchAiConversations(ctx) {
-		return nil, filter, AiConversationErrNotAllowedToSearch(aProps)
+		me := a.GetIdentityFromContext(ctx).Identity()
+		if me == 0 {
+			return nil, filter, AiConversationErrNotAllowedToSearch(aProps)
+		}
+		check := filter.Check
+		filter.Check = func(c *types.AiConversation) (bool, error) {
+			if c.CreatedBy != me {
+				return false, nil
+			}
+			if check != nil {
+				return check(c)
+			}
+			return true, nil
+		}
 	}
 
 	set, f, err = store.SearchAiConversations(ctx, svc.store, filter)
 	return set, f, err
 }
-
