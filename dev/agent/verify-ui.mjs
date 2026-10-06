@@ -2,7 +2,14 @@
 // Render-verify webapp paths in a real (headless) browser.
 //
 // Usage: node dev/agent/verify-ui.mjs [--out DIR] [--width N] [--height N]
-//                                     [--theme light|dark] PATH [PATH...]
+//                                     [--theme light|dark] [--baseline | --compare]
+//                                     [--mask SELECTOR]... PATH [PATH...]
+//
+// --baseline saves each shot as this session's baseline for that path, size and
+// theme; --compare diffs against it and names the regions that changed, so run
+// --baseline before an edit and --compare after. --mask hides what changes on
+// its own (a clock, a relative date) in both runs; animations are stopped in
+// both whenever any of the three is given.
 //   node dev/agent/verify-ui.mjs '/compose/namespace/agent-sandbox/pages/123'
 //
 // Logs in as agent@local.dev (password from .state/ui-password, created by
@@ -20,12 +27,20 @@
 // layout faults on its own, and a screenshot is only worth opening when the
 // report flags something or the check is about visual design.
 
-import { readFileSync, readdirSync, mkdirSync } from 'node:fs'
+import {
+  readFileSync,
+  readdirSync,
+  mkdirSync,
+  copyFileSync,
+  existsSync,
+  writeFileSync,
+} from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createRequire } from 'node:module'
 import { stack } from './stack.mjs'
 import { appliedDisplay, displayArgs, forceTheme } from './display.mjs'
+import { STILL_CSS, describeRegions, diffShots } from './shotdiff.mjs'
 
 const AGENT_DIR = dirname(fileURLToPath(import.meta.url))
 const REPO_DIR = resolve(AGENT_DIR, '..', '..')
@@ -53,15 +68,27 @@ const { chromium } = require(join(pnpmDir, pwDir, 'node_modules', 'playwright-co
 
 const { viewport, theme, rest: args } = displayArgs(process.argv.slice(2))
 const SESSION = process.env.CLAUDE_CODE_SESSION_ID || 'unknown'
-let outDir = join(AGENT_DIR, '.state', 'sessions', SESSION, basename(REPO_DIR), 'ui')
+const sessionDir = join(AGENT_DIR, '.state', 'sessions', SESSION, basename(REPO_DIR))
+let outDir = join(sessionDir, 'ui')
+const baselineDir = join(sessionDir, 'baseline')
 const paths = []
+const masks = []
+let mode = null
 for (let i = 0; i < args.length; i++) {
   if (args[i] === '--out') outDir = args[++i]
-  else paths.push(args[i])
+  else if (args[i] === '--mask') masks.push(args[++i])
+  else if (args[i] === '--baseline' || args[i] === '--compare') {
+    if (mode && mode !== args[i].slice(2)) {
+      console.error('--baseline and --compare are two runs: one before the change, one after')
+      process.exit(1)
+    }
+    mode = args[i].slice(2)
+  } else paths.push(args[i])
 }
 if (!paths.length) {
   console.error(
-    'usage: verify-ui.mjs [--out DIR] [--width N] [--height N] [--theme light|dark] PATH [PATH...]',
+    'usage: verify-ui.mjs [--out DIR] [--width N] [--height N] [--theme light|dark] ' +
+      '[--baseline | --compare] [--mask SELECTOR]... PATH [PATH...]',
   )
   process.exit(1)
 }
@@ -396,12 +423,35 @@ for (const p of paths) {
     problems.push(`asked for the ${theme} theme, the page rendered ${shown.theme}`)
   const report = await page.evaluate(PAGE_REPORT).catch(() => null)
   const flow = await page.evaluate(FLOW_REPORT).catch(() => null)
+  if (mode || masks.length) {
+    const hide = masks.map(m => `${m} { visibility: hidden !important; }`).join('\n')
+    await page.addStyleTag({ content: `${STILL_CSS}\n${hide}` }).catch(() => {})
+    await page.waitForTimeout(200)
+  }
   const height = await fitViewport()
   // Size and theme are in the name, so one path checked several ways keeps every shot.
   const variant = `${viewport.width}x${viewport.height}` + (theme ? `-${theme}` : '')
   const slug = p.replace(/[^a-z0-9-]+/gi, '_').replace(/^_+|_+$/g, '')
   const shot = join(outDir, `${slug}-${variant}.png`)
   await page.screenshot({ path: shot, fullPage: true })
+
+  let comparison = null
+  const baseline = join(baselineDir, `${slug}-${variant}.png`)
+  if (mode === 'baseline') {
+    mkdirSync(baselineDir, { recursive: true })
+    copyFileSync(shot, baseline)
+  } else if (mode === 'compare') {
+    if (!existsSync(baseline)) comparison = { missing: true }
+    else {
+      comparison = await diffShots(browser, readFileSync(baseline), readFileSync(shot))
+      comparison.where = await describeRegions(page, comparison.regions.slice(0, 5)).catch(() => [])
+      comparison.image &&
+        writeFileSync(
+          (comparison.imagePath = shot.replace(/\.png$/, '.diff.png')),
+          comparison.image,
+        )
+    }
+  }
 
   // Findings are defects the DOM can prove; they are reported loudly but do
   // not fail the run, which stays reserved for page/HTTP errors.
@@ -485,6 +535,29 @@ for (const p of paths) {
           (findings.length ? '' : ', none clipped or empty') +
           `; captured ${height}px`,
       )
+    }
+  }
+  if (mode === 'baseline') console.log(`      baseline saved: ${baseline}`)
+  if (comparison?.missing)
+    console.log(`      compare: no baseline for this path, size and theme — run --baseline first`)
+  else if (comparison) {
+    const { before, after, changed, total, regions } = comparison
+    const share = ((100 * changed) / total).toFixed(2)
+    if (!regions.length) console.log(`      compare: identical to the baseline`)
+    else {
+      console.log(
+        `      compare: ${share}% of pixels changed, ${regions.length} region${regions.length === 1 ? '' : 's'}` +
+          (before.height !== after.height
+            ? `; page height ${before.height} → ${after.height}px`
+            : ''),
+      )
+      regions
+        .slice(0, 5)
+        .forEach((r, i) =>
+          console.log(`        [${r.x},${r.y} ${r.w}×${r.h}] ${comparison.where[i] || ''}`),
+        )
+      if (regions.length > 5) console.log(`        … ${regions.length - 5} smaller regions`)
+      console.log(`      diff image: ${comparison.imagePath}`)
     }
   }
   console.log(`      screenshot: ${shot}`)
