@@ -63,15 +63,22 @@ test.describe.serial('impersonating a user', () => {
     await page.goto(`/admin/system/users/${userID}`)
     await expect(page.locator('input[name="email"]')).toBeVisible({ timeout: 30000 })
 
-    await page.getByTestId('user-impersonate').click()
+    const open = page.getByTestId('user-impersonate')
+    await expect(open).toHaveText('Impersonate')
+    await open.click()
+
+    const dialog = page.getByRole('alertdialog')
+    await expect(dialog).toContainText(`Open a new tab acting as ${NAME}?`)
+
     const [tab] = await Promise.all([
       context.waitForEvent('page'),
-      page.getByRole('button', { name: 'Impersonate' }).last().click(),
+      dialog.getByRole('button', { name: 'Impersonate', exact: true }).click(),
     ])
 
     const banner = tab.getByTestId('impersonation-banner')
     await expect(banner).toBeVisible({ timeout: 30000 })
     await expect(banner).toContainText(`You are acting as ${NAME}`)
+    await expect(tab.getByTestId('impersonation-end')).toHaveText('End impersonation')
 
     // the token is never in the URL
     expect(tab.url()).not.toMatch(/jwt|token/i)

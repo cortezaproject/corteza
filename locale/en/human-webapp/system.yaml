@@ -1295,8 +1295,6 @@ user-groups:
       deletedAt: Deleted at
       handle: Handle
       id: ID
-      impersonate: Impersonate
-      impersonateConfirm: 'Open a new tab acting as {user}? You will see and do exactly what they can. Everything you do there is recorded as {user}, with you named as the person really acting. Changing their password, sign-in methods, multi-factor authentication or sessions is not allowed, and the session ends after one hour.'
       invalid-handle-characters: Should be at least 2 characters long. Can contain only letters, numbers, underscores and dots. Must end with letter or number
       meta:
         description: Description
@@ -1413,6 +1411,8 @@ users:
       email: Email
       handle: Handle
       id: ID
+      impersonate: Impersonate
+      impersonateConfirm: 'Open a new tab acting as {user}? You will see and do exactly what they can. Everything you do there is recorded as {user}, with you named as the person really acting. Changing their password, sign-in methods, multi-factor authentication or sessions is not allowed, and the session ends after one hour.'
       invalid-handle-characters: Should be at least 2 characters long. Can contain only letters, numbers, underscores and dots. Must end with letter or number
       name: Full name
       placeholder-handle: handle (a - z, 0 - 9, underscore, dash)
