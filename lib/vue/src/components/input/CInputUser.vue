@@ -230,8 +230,10 @@ function onFilter(event) {
   }, 300)
 }
 
+// The overlay can report itself shown after the person has already typed, so
+// it fetches for what the search holds rather than for an empty one.
 function onShow() {
-  fetchUsers()
+  fetchUsers(currentQuery.value)
 }
 
 function goToPage(next) {
