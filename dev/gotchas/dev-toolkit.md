@@ -385,3 +385,9 @@ It reads the test results, and every test passed, so a run whose summary says `E
 Staging a chosen subset of a file's `-U0` hunks with `git apply --cached --unidiff-zero` put a pure insertion under the wrong YAML key — no error, and the commit read fine in `--stat`. Interactive `git add -p` is not available here.
 
 **How to apply:** build the staged content yourself — take the index copy (`git show :FILE`), apply the chosen `-U0` hunks by their old-side line numbers, write it with `git hash-object -w --stdin` and `git update-index --cacheinfo` — then check the staged file (`git show :FILE`) before committing.
+
+### Testing as an end-user over the API
+
+`dev/agent/token.sh` mints only the agent's token. `POST /api/system/auth/impersonate {"userID":"<id>"}` with that token returns `response.jwt` for any user, under the same RBAC the person gets, which is how an end-user role's matrix is checked without a browser. Send `Accept: application/json`: without it an RBAC refusal comes back as `200` with a plain-text stack, not JSON.
+
+**How to apply:** impersonate per persona, call the compose record endpoints, and end each with `POST /api/system/auth/impersonate/end`.
