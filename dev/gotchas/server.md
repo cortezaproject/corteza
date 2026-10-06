@@ -203,7 +203,6 @@ Every component's generated `Grant` calls `rbac.EnforceRuleGuard` before the gra
 
 **How to apply:** a new project-owned RBAC kind needs an owner lookup in `ruleResourceOwner`, or project roles can never be granted on it.
 
-
 ### A rule read with no resource returns nothing
 
 `GET /<component>/permissions/{roleID}/rules` filters the role's rules by exact resource string; called without `resource`, it filters by the component's generic wildcard resources, so a rule on `record/<ns>/<module>/*` is not returned and the answer is `[]`. A context role cannot be traced on a wildcard resource either (the trace answers inherit, "unknown context").
@@ -215,6 +214,18 @@ Every component's generated `Grant` calls `rbac.EnforceRuleGuard` before the gra
 A role with `meta.context.expr` has no members: the condition runs on every check of a matching resource type, for every signed-in user. `memberOf` (the user's role IDs, as strings) lets a condition require a role. Project roles accept only the owner-role condition (`system/service/role_owner.go`); global roles take any.
 
 **How to apply:** never write a project context role by hand; Build › Permissions' "Own" makes it.
+
+### Tokens from TokenIssuer.Issue cannot be refreshed
+
+`auth.TokenIssuer.Issue` generates and stores a refresh token, but the store in `app/boot_auth.go` leaves the row's `Data` empty, and the OAuth2 refresh path (`tokenStore.GetByRefresh`) rebuilds the token only from `Data`. A refresh with it returns `invalid_grant`. Only tokens minted through the OAuth2 flow itself refresh.
+
+**How to apply:** a token you issue directly (impersonation, tests) lives for its expiration and no longer; do not hand its refresh token to a client.
+
+### /auth/oauth2/info returns the JWT's claims, not the profile
+
+The info endpoint encodes the token's claims as they are: `sub`, `roles`, `act`, and no name, email or language. The webapp's profile comes from the OAuth2 token response, which carries those fields. A tab holding a token that never went through that response (an impersonated one) has a user with only an ID.
+
+**How to apply:** carry the profile alongside such a token; the impersonated tab stores it with the token in session storage.
 
 ## REST API
 
@@ -329,3 +340,9 @@ On this WSL2 setup the wall clock runs fast and host time sync steps it back rou
 `xss.RichText` runs bluemonday and then `html.UnescapeString`, and a record value goes through it on write and again on every read. Each pass peels one level of entity encoding, so `&lt;img onerror&gt;` and its double and triple encodings all come back stripped, while the same payload encoded five times comes back from record read and list as a live `<img onerror>`.
 
 **How to apply:** probe a sanitiser with the payload encoded once, twice and up to six times, and read it back through every path a viewer uses (read, list, the webapp), not only the write response.
+
+### tests/system error assertions need a JSON Accept header
+
+The REST error path renders plain text unless the request asks for JSON, so `helpers.AssertError` on a request without `Accept: application/json` fails with "could not decode body: invalid character 'E'", whatever the error was. `apiInit()` does not set it.
+
+**How to apply:** set the header on the request (or in a local `apiAs` intercept) before asserting an error.
