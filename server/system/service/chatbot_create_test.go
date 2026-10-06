@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/zap"
 
+	a "github.com/crusttech/human/server/pkg/auth"
 	"github.com/crusttech/human/server/pkg/objstore/plain"
 	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/system/types"
@@ -131,4 +132,35 @@ func TestChatbotWrites_Guards(t *testing.T) {
 			require.NotEqual(t, fmt.Sprint(c.ID), a.Meta.Labels["chatbotID"])
 		}
 	})
+}
+
+// TL;DR: a chatbot records who created, last changed and deleted it, and an
+// update keeps its creator.
+func TestChatbotWrites_Authorship(t *testing.T) {
+	ctx, s := newScenarioTestStore(t)
+	svc := &chatbot{store: s, ac: permissiveChatbotAccess{}}
+	draft := seedAgentProject(t, s, types.ProjectStatusDraft)
+
+	creator := &types.User{ID: nextID()}
+	editor := &types.User{ID: nextID()}
+
+	res, err := svc.Create(a.SetIdentityToContext(ctx, creator), &types.Chatbot{ProjectID: draft.ID, Name: "Bot"})
+	require.NoError(t, err)
+	require.Equal(t, creator.ID, res.CreatedBy)
+
+	res, err = svc.Update(a.SetIdentityToContext(ctx, editor), &types.Chatbot{ID: res.ID, Name: "Renamed"})
+	require.NoError(t, err)
+	require.Equal(t, creator.ID, res.CreatedBy, "the creator is kept")
+	require.Equal(t, editor.ID, res.UpdatedBy)
+
+	require.NoError(t, svc.DeleteByID(a.SetIdentityToContext(ctx, editor), res.ID))
+	got, err := store.LookupChatbotByID(ctx, s, res.ID)
+	require.NoError(t, err)
+	require.Equal(t, editor.ID, got.DeletedBy)
+
+	require.NoError(t, svc.UndeleteByID(ctx, res.ID))
+	got, err = store.LookupChatbotByID(ctx, s, res.ID)
+	require.NoError(t, err)
+	require.Zero(t, got.DeletedBy)
+	require.Equal(t, creator.ID, got.CreatedBy)
 }

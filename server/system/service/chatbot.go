@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"strconv"
 
+	a "github.com/crusttech/human/server/pkg/auth"
 	"github.com/crusttech/human/server/pkg/handle"
 	"github.com/crusttech/human/server/pkg/label"
 	"github.com/crusttech/human/server/pkg/projectref"
@@ -61,6 +62,7 @@ func (svc *chatbot) onCreate(ctx context.Context, new *types.Chatbot) (err error
 
 	new.ID = nextID()
 	new.CreatedAt = *now()
+	new.CreatedBy = a.GetIdentityFromContext(ctx).Identity()
 
 	if err = prepareChatbotOnCreate(ctx, svc.store, new); err != nil {
 		return
@@ -85,8 +87,11 @@ func (svc *chatbot) onUpdate(ctx context.Context, s store.Storer, upd, c *types.
 	aProps.setChatbot(c)
 
 	upd.UpdatedAt = now()
+	upd.UpdatedBy = a.GetIdentityFromContext(ctx).Identity()
 	upd.CreatedAt = c.CreatedAt
+	upd.CreatedBy = c.CreatedBy
 	upd.DeletedAt = c.DeletedAt
+	upd.DeletedBy = c.DeletedBy
 	// ProjectID is set at create and isn't part of the update payload; preserve
 	// the existing owning project so an update never unlinks the chatbot from it
 	// (otherwise it would vanish from the project-scoped resource graph).
@@ -142,6 +147,7 @@ func (svc *chatbot) onDelete(ctx context.Context, s store.Storer, c *types.Chatb
 	}
 
 	c.DeletedAt = now()
+	c.DeletedBy = a.GetIdentityFromContext(ctx).Identity()
 	if err := store.UpdateChatbot(ctx, s, c); err != nil {
 		return err
 	}
@@ -179,6 +185,7 @@ func (svc *chatbot) onUndelete(ctx context.Context, s store.Storer, c *types.Cha
 	}
 
 	c.DeletedAt = nil
+	c.DeletedBy = 0
 	return store.UpdateChatbot(ctx, s, c)
 }
 
