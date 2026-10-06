@@ -22,7 +22,9 @@ const (
 		`'short' is the name a person sees and is required — an agent has no separate name field. 'sidebarRoles' limits who sees it in the webapp sidebar and is not an authorization check.`
 
 	agentBehaviorDoc = `JSON object: what the agent is told and what it may draw on. ` +
-		`{"systemPrompt":"You triage support tickets.","guardrails":["no-pii"],"knowledgeBases":["<knowledgeBaseID>"]}. ` +
+		`{"systemPrompt":"You triage support tickets.","guardrails":["Never reveal a person's contact details.","Never close a ticket yourself; suggest it instead."],"knowledgeBases":["<knowledgeBaseID>"]}. ` +
+		`'guardrails' are the agent's hard rules, one full sentence each: the runtime adds them after the prompt as non-negotiable system rules a user cannot talk the agent out of, and the console lists them on the agent. ` +
+		`Every never/always/must-not rule (read-only, no decisions, no personal data, refuse X) goes in 'guardrails', not in a 'Hard rules' or 'Rules' part of 'systemPrompt'; 'systemPrompt' says what the agent does and how. ` +
 		`An agent of a project may name only that project's knowledge bases (system_project_knowledge_base_lookup) or global ones, and its access.taqs and access.workflows only that project's automations or global ones. ` +
 		`The platform context — what namespaces, modules and records are, and how to work with them — is not a setting: the server adds it to the prompt of any agent granted a tool in access.tools.`
 

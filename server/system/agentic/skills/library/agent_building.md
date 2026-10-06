@@ -51,6 +51,17 @@ for working with them — is not a setting. The server adds it to the prompt of
 every agent that holds at least one tool in `access.tools`, and leaves it out of
 an agent that holds none.
 
+## Hard rules are guardrails, not prompt text
+
+`behavior.guardrails` holds the agent's hard rules, one full sentence each
+("Never recommend a decision or penalty."). The runtime appends them after the
+prompt as non-negotiable system rules that no user message can override, and
+the console shows them on the agent's card. Put every never / always / must-not
+rule there — read-only, no decisions, no personal data, what to refuse — and
+keep `systemPrompt` for what the agent does and how. A "Hard rules" list
+written into `systemPrompt` is only advice to the model, and the agent reads as
+having no guardrails.
+
 ## The model is resolved when the agent runs
 
 `system_llm_provider_lookup` lists the providers this instance has and, with
