@@ -1,0 +1,45 @@
+export interface AvatarPerson {
+  id: string
+  name: string
+  // What the avatar's tooltip says; the name when empty.
+  tooltip?: string
+}
+
+export interface AvatarStack<P extends AvatarPerson> {
+  shown: (P & { initials: string })[]
+  more: number
+}
+
+// The words of a name, split at spaces and punctuation ("test.bar@x" reads
+// as test, bar, x).
+const nameWords = (name: string) =>
+  String(name || '')
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean)
+
+// Ways to shorten a name to two letters, the usual one first.
+const initialsOptions = (name: string) => {
+  const w = nameWords(name)
+  if (!w.length) return ['?']
+  const [first, second] = w
+  const last = w[w.length - 1]
+  return [
+    second ? first[0] + second[0] : first.slice(0, 2),
+    first[0] + last[0],
+    first.slice(0, 2),
+    ...(second ? [first[0] + second.slice(0, 2)] : []),
+  ].map(x => x.toUpperCase())
+}
+
+// The first `max` people as avatars, each with initials no other shown avatar
+// has where the names allow it, and how many more there are.
+export function avatarStack<P extends AvatarPerson>(people: P[], max = 3): AvatarStack<P> {
+  const used = new Set<string>()
+  const shown = (people || []).slice(0, max).map(p => {
+    const options = initialsOptions(p.name)
+    const initials = options.find(o => !used.has(o)) || options[0]
+    used.add(initials)
+    return { ...p, initials }
+  })
+  return { shown, more: Math.max((people || []).length - max, 0) }
+}
