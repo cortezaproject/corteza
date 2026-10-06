@@ -4,3 +4,4 @@ errors:
   generic: Something went wrong on the server, so the request couldn't be completed. Try again, and contact your administrator if it keeps happening.
   invalidReceipientFormat: The recipient {{recipient}} isn't an address an email can be sent to.
   noRecipients: An email needs at least one recipient.
+  notAllowedToSend: You are not allowed to send email notifications.

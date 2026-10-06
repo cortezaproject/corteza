@@ -1,13 +1,20 @@
 errors:
+  declarationNotResolved: The namespace and modules this app declares could not be resolved, so the page was not stored.
   generic: Something went wrong on the server, so the request couldn't be completed. Try again, and contact your administrator if it keeps happening.
   invalidID: invalid ID
   notAllowedToCreate: not allowed to create applications
   notAllowedToDelete: not allowed to delete this application
   notAllowedToManageFlag: not allowed to manage flags for applications
   notAllowedToManageFlagGlobal: not allowed to manage global flags for applications
+  notAllowedToManageSource: You are not allowed to change this application's page.
   notAllowedToRead: not allowed to read this application
   notAllowedToSearch: not allowed to search or list applications
   notAllowedToUndelete: not allowed to undelete this application
   notAllowedToUpdate: not allowed to update this application
+  notCustom: This application is not a custom app, so it has no page to store. Make it a custom app and save it first.
   notFound: application not found
+  sourceTooLarge: The page is larger than the size limit.
   staleData: Someone else, or a workflow, changed this application after you opened it. Refresh to see the latest version.
+  undeclaredWrite: A module the app may change must also be one it reads. Add it to the modules it reads.
+  unknownModule: A module this app declares does not exist in its namespace, or you may not read it.
+  unknownNamespace: The namespace this app declares does not exist, or you may not read it.
