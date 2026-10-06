@@ -1,0 +1,232 @@
+{
+  "suites": [
+    {
+      "title": "auth.setup.ts",
+      "file": "auth.setup.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "authenticate",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "setup",
+              "projectName": "setup",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 6260,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-10-06T17:59:37.576Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "17e3fe6f4d9d8bd79c6b-60f085b113a677673906",
+          "file": "auth.setup.ts",
+          "line": 6,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "sections/shell/zz-devtool-probe.spec.ts",
+      "file": "sections/shell/zz-devtool-probe.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "devtool probe",
+          "file": "sections/shell/zz-devtool-probe.spec.ts",
+          "line": 3,
+          "column": 6,
+          "specs": [
+            {
+              "title": "passes",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 6068,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-10-06T17:59:44.547Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "584e2b9c0fa050926695-468a1ad9ee206ffa3693",
+              "file": "sections/shell/zz-devtool-probe.spec.ts",
+              "line": 4,
+              "column": 3
+            },
+            {
+              "title": "fails on purpose",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "failed",
+                      "duration": 6102,
+                      "error": {
+                        "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByText('this text is not on the page')\nExpected: visible\nTimeout: 2000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" with timeout 2000ms\u001b[22m\n\u001b[2m  - waiting for getByText('this text is not on the page')\u001b[22m\n\u001b[2m    - waiting for navigation to finish...\u001b[22m\n\u001b[2m    - navigated to \"http://localhost:5176/auth/callback?code=NMFKZDI1ZGMTOTUWZC0ZNMNLLWJLZGMTYMIZYMVLOTCZMZJH&state=d71jneijrba\"\u001b[22m\n\u001b[2m    - waiting for\" http://localhost:5176/admin/system/users\" navigation to finish...\u001b[22m\n\u001b[2m    - navigated to \"http://localhost:5176/admin/system/users\"\u001b[22m\n",
+                        "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByText('this text is not on the page')\nExpected: visible\nTimeout: 2000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" with timeout 2000ms\u001b[22m\n\u001b[2m  - waiting for getByText('this text is not on the page')\u001b[22m\n\u001b[2m    - waiting for navigation to finish...\u001b[22m\n\u001b[2m    - navigated to \"http://localhost:5176/auth/callback?code=NMFKZDI1ZGMTOTUWZC0ZNMNLLWJLZGMTYMIZYMVLOTCZMZJH&state=d71jneijrba\"\u001b[22m\n\u001b[2m    - waiting for\" http://localhost:5176/admin/system/users\" navigation to finish...\u001b[22m\n\u001b[2m    - navigated to \"http://localhost:5176/admin/system/users\"\u001b[22m\n\n    at /ROOT/client/web/unify/e2e/sections/shell/zz-devtool-probe.spec.ts:11:66",
+                        "location": {
+                          "file": "/ROOT/client/web/unify/e2e/sections/shell/zz-devtool-probe.spec.ts",
+                          "column": 66,
+                          "line": 11
+                        },
+                        "snippet": "   9 |   test('fails on purpose', async ({ page }) => {\n  10 |     await page.goto('/admin/system/users')\n> 11 |     await expect(page.getByText('this text is not on the page')).toBeVisible({ timeout: 2000 })\n     |                                                                  ^\n  12 |   })\n  13 |\n  14 |   test.skip('skipped', async () => {})"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "/ROOT/client/web/unify/e2e/sections/shell/zz-devtool-probe.spec.ts",
+                            "column": 66,
+                            "line": 11
+                          },
+                          "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByText('this text is not on the page')\nExpected: visible\nTimeout: 2000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" with timeout 2000ms\u001b[22m\n\u001b[2m  - waiting for getByText('this text is not on the page')\u001b[22m\n\u001b[2m    - waiting for navigation to finish...\u001b[22m\n\u001b[2m    - navigated to \"http://localhost:5176/auth/callback?code=NMFKZDI1ZGMTOTUWZC0ZNMNLLWJLZGMTYMIZYMVLOTCZMZJH&state=d71jneijrba\"\u001b[22m\n\u001b[2m    - waiting for\" http://localhost:5176/admin/system/users\" navigation to finish...\u001b[22m\n\u001b[2m    - navigated to \"http://localhost:5176/admin/system/users\"\u001b[22m\n\n\n   9 |   test('fails on purpose', async ({ page }) => {\n  10 |     await page.goto('/admin/system/users')\n> 11 |     await expect(page.getByText('this text is not on the page')).toBeVisible({ timeout: 2000 })\n     |                                                                  ^\n  12 |   })\n  13 |\n  14 |   test.skip('skipped', async () => {})\n    at /ROOT/client/web/unify/e2e/sections/shell/zz-devtool-probe.spec.ts:11:66"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-10-06T17:59:50.730Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/ROOT/client/web/unify/e2e/.results/sections-shell-zz-devtool--e4c32-tool-probe-fails-on-purpose-chromium/test-failed-1.png"
+                        },
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/ROOT/client/web/unify/e2e/.results/sections-shell-zz-devtool--e4c32-tool-probe-fails-on-purpose-chromium/error-context.md"
+                        },
+                        {
+                          "name": "trace",
+                          "contentType": "application/zip",
+                          "path": "/ROOT/client/web/unify/e2e/.results/sections-shell-zz-devtool--e4c32-tool-probe-fails-on-purpose-chromium/trace.zip"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "/ROOT/client/web/unify/e2e/sections/shell/zz-devtool-probe.spec.ts",
+                        "column": 66,
+                        "line": 11
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "584e2b9c0fa050926695-372ffadd883302880337",
+              "file": "sections/shell/zz-devtool-probe.spec.ts",
+              "line": 9,
+              "column": 3
+            },
+            {
+              "title": "skipped",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "location": {
+                        "file": "/ROOT/client/web/unify/e2e/sections/shell/zz-devtool-probe.spec.ts",
+                        "line": 14,
+                        "column": 8
+                      }
+                    }
+                  ],
+                  "expectedStatus": "skipped",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": -1,
+                      "parallelIndex": -1,
+                      "status": "skipped",
+                      "duration": 0,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-10-06T17:59:57.076Z",
+                      "annotations": [
+                        {
+                          "type": "skip",
+                          "location": {
+                            "file": "/ROOT/client/web/unify/e2e/sections/shell/zz-devtool-probe.spec.ts",
+                            "line": 14,
+                            "column": 8
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "skipped"
+                }
+              ],
+              "id": "584e2b9c0fa050926695-909a1be0c7dd8322877e",
+              "file": "sections/shell/zz-devtool-probe.spec.ts",
+              "line": 14,
+              "column": 8
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-10-06T17:59:37.022Z",
+    "duration": 20099.978,
+    "expected": 2,
+    "skipped": 1,
+    "unexpected": 1,
+    "flaky": 0
+  }
+}

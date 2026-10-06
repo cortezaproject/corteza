@@ -37,6 +37,7 @@ func Register(reg *mcpkit.Registry, root string) {
 	registerServerLogs(reg, root)
 	registerFixtureCleanup(reg, root)
 	registerUIVerify(reg, root)
+	registerE2ERun(reg, root)
 }
 
 // runner executes one command in the repository and returns its trimmed stdout.
