@@ -170,44 +170,26 @@
           <Message v-else-if="!source && !canEditSource" severity="info" :closable="false">
             {{ $t('system.applications.editor.custom.empty') }}
           </Message>
-          <div v-else class="flex flex-col gap-2">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <label
-                for="customSource"
-                class="font-medium text-muted-color text-sm uppercase tracking-wide"
-              >
-                {{
-                  canEditSource
-                    ? $t('system.applications.editor.custom.edit')
-                    : $t('system.applications.editor.custom.source')
-                }}
-              </label>
-              <div class="flex items-center gap-1">
-                <CustomAppSnippets
-                  v-if="canEditSource"
-                  :modules="declaration.modules"
-                  @insert="sourceEditor?.insert($event)"
-                />
-                <Button
-                  :label="$t('system.applications.editor.custom.copy')"
-                  icon="pi pi-copy"
-                  severity="secondary"
-                  variant="text"
-                  size="small"
-                  @click="copySource"
-                />
-                <Button
-                  v-if="canEditSource"
-                  :label="$t('system.applications.editor.custom.savePage')"
-                  icon="pi pi-save"
-                  size="small"
-                  :loading="savingSource"
-                  :disabled="draftSource === source && !declarationChanged"
-                  data-test-id="button-save-page"
-                  @click="handleSaveSource"
-                />
-              </div>
-            </div>
+          <CFormGroup
+            v-else
+            :label="$t('app.source.label')"
+            :description="$t('app.source.description')"
+          >
+            <template #actions>
+              <CustomAppSnippets
+                v-if="canEditSource"
+                :modules="declaration.modules"
+                @insert="sourceEditor?.insert($event)"
+              />
+              <Button
+                :label="$t('system.applications.editor.custom.copy')"
+                icon="pi pi-copy"
+                severity="secondary"
+                variant="text"
+                size="small"
+                @click="copySource"
+              />
+            </template>
             <CCodeEditor
               id="customSource"
               ref="sourceEditor"
@@ -217,7 +199,7 @@
               :read-only="!canEditSource"
               :assist="assist"
             />
-          </div>
+          </CFormGroup>
         </div>
       </Panel>
 
@@ -245,7 +227,7 @@
         @click="handleRestore"
       />
       <Button
-        v-if="canEdit"
+        v-if="canEdit || canSaveSource"
         type="submit"
         :label="$t('general.label.save')"
         icon="pi pi-save"
@@ -292,6 +274,7 @@ const application = ref(null)
 const { capture, markSaved } = useDraftGuard({
   draft: application,
   busy: () => saving.value || deleting.value,
+  extra: () => ({ source: draftSource.value, declaration: declaration.value }),
 })
 
 // Logo upload
@@ -347,10 +330,13 @@ const source = ref('')
 // find, so the note under the editor says so.
 const draftSource = ref('')
 const sourceEditor = ref(null)
-const savingSource = ref(false)
 const sourceProblem = ref('')
 
 const canEditSource = computed(() => !!application.value?.canManageSourceOnApplication)
+// Save stores the page too, once the application is a custom app, and only
+// when the page or what it declares changed.
+const canSaveSource = computed(() => isEdit.value && isCustom.value && canEditSource.value)
+const sourceChanged = computed(() => draftSource.value !== source.value || declarationChanged.value)
 
 // What the app may reach, by name, as the declaration pickers hold it.
 const declaration = ref({})
@@ -408,30 +394,18 @@ async function loadSource() {
 // The page goes through the endpoint the MCP tool uses, so the same rules
 // refuse the same documents however they arrive. The declaration is sent back
 // as it stands: leaving it out would empty what the app may read.
-async function handleSaveSource() {
-  savingSource.value = true
-  try {
-    await $SystemAPI.applicationSourceSet({
-      applicationID: application.value.applicationID,
-      source: draftSource.value,
-      namespace: declaration.value.namespace || '',
-      modules: declaration.value.modules || [],
-      writes: declaration.value.writes || [],
-      deletes: declaration.value.deletes || [],
-      origins: declaration.value.origins || [],
-      automations: declaration.value.automations || [],
-      chatbots: declaration.value.chatbots || [],
-    })
-    application.value = new system.Application(
-      await applicationsStore.findByID(application.value.applicationID),
-    )
-    await loadSource()
-    $toast.toastSuccess(t('system.applications.editor.custom.saved'))
-  } catch (e) {
-    $toast.toastErrorHandler(t('system.applications.editor.custom.saveError'))(e)
-  } finally {
-    savingSource.value = false
-  }
+async function saveSource() {
+  await $SystemAPI.applicationSourceSet({
+    applicationID: application.value.applicationID,
+    source: draftSource.value,
+    namespace: declaration.value.namespace || '',
+    modules: declaration.value.modules || [],
+    writes: declaration.value.writes || [],
+    deletes: declaration.value.deletes || [],
+    origins: declaration.value.origins || [],
+    automations: declaration.value.automations || [],
+    chatbots: declaration.value.chatbots || [],
+  })
 }
 
 function copySource() {
@@ -481,8 +455,8 @@ async function loadApplication() {
   try {
     const raw = await applicationsStore.findByID(applicationID)
     application.value = new system.Application(raw)
-    capture()
     await loadSource()
+    capture()
   } catch (e) {
     $toast.toastErrorHandler(t('notification.application.fetch.error'))(e)
     router.push({ name: 'system.applications' })
@@ -514,10 +488,24 @@ async function handleSubmit({ valid }) {
 
     if (isEdit.value) {
       payload.applicationID = application.value.applicationID
-      const raw = await applicationsStore.update(payload)
-      application.value = new system.Application(raw)
-      capture()
+      // The application first: a page is refused until it is a custom app.
+      if (canEdit.value) {
+        application.value = new system.Application(await applicationsStore.update(payload))
+      }
+      if (canSaveSource.value && sourceChanged.value) {
+        try {
+          await saveSource()
+        } catch (e) {
+          // What was typed stays in the editor to be fixed and saved again.
+          $toast.toastErrorHandler(t('system.applications.editor.custom.saveError'))(e)
+          return
+        }
+        application.value = new system.Application(
+          await applicationsStore.findByID(application.value.applicationID),
+        )
+      }
       await loadSource()
+      capture()
       $toast.toastSuccess(t('notification.application.update.success'))
     } else {
       let created = await applicationsStore.create(payload)

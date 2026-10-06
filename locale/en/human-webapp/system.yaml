@@ -252,10 +252,7 @@ applications:
     custom:
       copied: Source copied to the clipboard
       copy: Copy source
-      edit: The page
       saveError: The page could not be saved
-      savePage: Save page
-      saved: Page saved
       empty: This custom app has no page yet. Write one here, or have an assistant connected over MCP write it.
       modules: Modules the app may read
       modulesDescription: Records of any other module are refused, whatever the page asks for.
@@ -266,7 +263,6 @@ applications:
       open: Open the app
       previewNote: The app is switched off, so only people who may change its page see it, as a preview.
       size: Size of the page
-      source: The page, as stored
       title: Custom app
       unreadable: 'The page could not be read: {reason}'
       updated: Page last replaced

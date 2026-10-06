@@ -321,8 +321,6 @@ custom:
   applicationLabel: Custom application
   applicationDesc: The block shows this application's page, and only to people allowed to open the application.
   pickApplication: Pick a custom application
-  sourceLabel: HTML document
-  sourceDesc: One whole HTML document with inline script, run in the same sandbox as a custom application. It reads and writes records through the window.human bridge.
   noSource: This block has no HTML document yet
   paramsLabel: Parameters
   paramsDesc: Settings for this block, which the page reads with human.context().params, so one page can serve several blocks, each with its own settings. A value is read as JSON where it can be (a number, true or false, a list) and as text otherwise.

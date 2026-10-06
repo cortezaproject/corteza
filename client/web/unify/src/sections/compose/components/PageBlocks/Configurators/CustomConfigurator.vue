@@ -36,8 +36,8 @@
       </div>
 
       <CFormGroup
-        :label="$t('block.custom.sourceLabel')"
-        :description="$t('block.custom.sourceDesc')"
+        :label="$t('app.source.label')"
+        :description="$t('app.source.description')"
         required
       >
         <template #actions>

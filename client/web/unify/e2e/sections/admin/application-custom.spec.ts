@@ -26,6 +26,9 @@ async function api(page: Page, fn: string, args: Record<string, unknown>) {
 // The shell renders the route under its loading overlay and only then decides
 // whether the application is switched off, so a view seen before the page has
 // settled is one the disabled screen may still replace.
+// The page is saved with the application, by the editor's own Save.
+const saveButton = (page: Page) => page.getByRole('button', { name: 'Save', exact: true })
+
 async function shellSettled(page: Page) {
   await page.waitForLoadState('networkidle')
   await expect(page.getByText('Application Disabled')).toHaveCount(0)
@@ -101,7 +104,6 @@ test.describe.serial('custom application in the editor', () => {
 
     const editor = page.locator('#customSource .cm-content')
     await editor.waitFor({ timeout: 20000 })
-    await expect(page.locator('[data-test-id="button-save-page"]')).toBeDisabled()
 
     // A mark of its own, so a page left behind by an earlier run cannot pass
     // this test for it.
@@ -109,7 +111,7 @@ test.describe.serial('custom application in the editor', () => {
     await editor.click()
     await page.keyboard.press('Control+End')
     await page.keyboard.type(`<p id="added">${mark}</p>`)
-    await page.locator('[data-test-id="button-save-page"]').click()
+    await saveButton(page).click()
 
     await expect
       .poll(async () => (await api(page, 'applicationSourceRead', { applicationID })).source)
@@ -118,6 +120,38 @@ test.describe.serial('custom application in the editor', () => {
     // the page's own meta keeps up with what was saved
     const after = await api(page, 'applicationSourceRead', { applicationID })
     expect(after.sourceMeta.size).toBe(after.source.length)
+  })
+
+  test('an application made a custom app gets its page in the same save', async ({ page }) => {
+    await page.goto('/')
+    const made = await api(page, 'applicationCreate', {
+      name: `${NAME}-switched`,
+      enabled: false,
+      unify: { name: `${NAME}-switched`, listed: false },
+    })
+    try {
+      await page.goto(`/admin/system/applications/${made.applicationID}`)
+      await page.locator('#unifyKind').getByText('Custom app').click()
+
+      const editor = page.locator('#customSource .cm-content')
+      await editor.waitFor({ timeout: 20000 })
+      const mark = `switched-${Date.now()}`
+      await editor.click()
+      await page.keyboard.type(`<p>${mark}</p>`)
+      await saveButton(page).click()
+
+      await expect
+        .poll(async () => {
+          const read = await api(page, 'applicationSourceRead', {
+            applicationID: made.applicationID,
+          }).catch(() => ({ source: '' }))
+          return read.source
+        })
+        .toContain(mark)
+      await expect(page.getByText(/errors\./)).toHaveCount(0)
+    } finally {
+      await api(page, 'applicationDelete', { applicationID: made.applicationID })
+    }
   })
 
   test('the editor refuses a page the sandbox could not run', async ({ page }) => {
@@ -129,7 +163,7 @@ test.describe.serial('custom application in the editor', () => {
     await editor.click()
     await page.keyboard.press('Control+End')
     await page.keyboard.type('<a href="https://example.com/">leave</a>')
-    await page.locator('[data-test-id="button-save-page"]').click()
+    await saveButton(page).click()
 
     await expect(page.getByText(/could not be saved|leaves the page/)).toBeVisible()
     const after = await api(page, 'applicationSourceRead', { applicationID })
@@ -156,7 +190,7 @@ test.describe.serial('custom application in the editor', () => {
     if (await module.count()) await module.click()
     await page.keyboard.press('Escape')
 
-    await page.locator('[data-test-id="button-save-page"]').click()
+    await saveButton(page).click()
 
     await expect
       .poll(

@@ -44,9 +44,12 @@ how it presents in the unified shell (display name, URL, listed flag, logo).
   it declared rather than by IDs that mean nothing there. A module dropped from
   the read list is dropped from the writable one with it. Whoever holds `source.manage` edits the page here, in
   `CCodeEditor` with the bridge's suggestions and the Insert example menu
-  (`sections/app/hints.js`), and saves it through the same endpoint and the same refusals
-  as `system_application_source_set` — a page the sandbox could not run is
-  refused wherever it is written. The declaration travels back untouched:
+  (`sections/app/hints.js`). The form's one Save stores the application first and
+  then the page, when it or the declaration changed — so an application just
+  switched to a custom app gets its page in the same save — through the same
+  endpoint and the same refusals as `system_application_source_set`; a refused
+  page stays in the editor. A page the sandbox could not run is refused
+  wherever it is written. Unsaved page edits count toward the leave warning. The declaration travels back untouched:
   sending the page alone would empty what the app may read.
 
 ## Routes

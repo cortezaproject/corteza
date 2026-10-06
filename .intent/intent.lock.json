@@ -52,9 +52,9 @@
       "t": "2026-07-24"
     },
     "client/web/unify/e2e/sections/admin/application-custom.spec.ts": {
-      "h": "b400dc616b97",
+      "h": "154398bd8050",
       "doc": "client/web/unify/e2e/e2e.intent.md",
-      "t": "2026-09-28"
+      "t": "2026-10-06"
     },
     "client/web/unify/e2e/sections/admin/corredor-admin-slots.spec.ts": {
       "h": "e4aec6b04acd",
@@ -442,7 +442,7 @@
       "t": "2026-08-13"
     },
     "client/web/unify/src/sections/admin/views/system/Application/Editor.vue": {
-      "h": "1c26b31ec2aa",
+      "h": "6f78814b69de",
       "doc": "client/web/unify/src/sections/admin/views/system/Application/Editor.intent.md",
       "t": "2026-10-06"
     },
@@ -1182,7 +1182,7 @@
       "t": "2026-07-27"
     },
     "client/web/unify/src/sections/compose/components/PageBlocks/Configurators/CustomConfigurator.vue": {
-      "h": "2f53aaea5eac",
+      "h": "b9c2a7589f20",
       "doc": "client/web/unify/src/sections/compose/components/PageBlocks/PageBlocks.intent.md",
       "t": "2026-10-06"
     },
