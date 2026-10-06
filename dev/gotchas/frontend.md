@@ -220,6 +220,12 @@ Each `locale/en/human-webapp/<name>.yaml` mounts under `<name>`, so its content 
 
 **How to apply:** grep the locale for the feature, grep the code for the key, and resolve the full path with a YAML parser.
 
+### An e2e role-name match passes on a raw i18n key
+
+Playwright's `getByRole(…, { name })` matches a case-insensitive substring, so `name: 'Impersonate'` matches a button labelled `system.users.editor.info.impersonate`. A key inserted under the wrong parent (the same leaf block exists under `users`, `user-groups` and more in `system.yaml`) then ships with a green spec.
+
+**How to apply:** assert a new label exactly (`toHaveText('Impersonate')`, or `exact: true`), and resolve where an inserted key landed with a YAML parser before relying on it.
+
 ## Webapp structure
 
 ### Section migration hidden issues
