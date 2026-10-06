@@ -14,9 +14,8 @@
       <Button
         :label="$t('navigation.impersonation.end')"
         icon="pi pi-sign-out"
-        severity="warn"
+        severity="secondary"
         size="small"
-        outlined
         data-testid="impersonation-end"
         @click="$Auth.logout()"
       />
