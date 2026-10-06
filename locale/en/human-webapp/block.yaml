@@ -319,11 +319,11 @@ custom:
   modeApp: A custom application
   modeInline: Written into this block
   applicationLabel: Custom application
-  applicationDesc: The block shows this application's page, and only to people allowed to open the application.
+  applicationDesc: Shown only to people who may open the application.
   pickApplication: Pick a custom application
   noSource: This block has no HTML document yet
   paramsLabel: Parameters
-  paramsDesc: Settings for this block, which the page reads with human.context().params, so one page can serve several blocks, each with its own settings. A value is read as JSON where it can be (a number, true or false, a list) and as text otherwise.
+  paramsDesc: Read by the page as human.context().params. Values are JSON where they parse, text otherwise.
   paramName: Name
   paramValue: Value
   noParams: No parameters — the page reads an empty object

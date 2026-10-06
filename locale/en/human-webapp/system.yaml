@@ -253,21 +253,21 @@ applications:
       copied: Source copied to the clipboard
       copy: Copy source
       saveError: The page could not be saved
-      empty: This custom app has no page yet. Write one here, or have an assistant connected over MCP write it.
+      empty: No page yet. Write one here, or have an assistant write it over MCP.
       modules: Modules the app may read
-      modulesDescription: Records of any other module are refused, whatever the page asks for.
+      modulesDescription: Every other module is refused.
       namespace: Namespace the app reads from
-      namespaceDescription: The app reaches nothing outside this namespace.
+      namespaceDescription: Nothing outside it can be reached.
       readOnly: None — this app only reads
       none: None
       open: Open the app
-      previewNote: The app is switched off, so only people who may change its page see it, as a preview.
+      previewNote: Switched off — only people who may change its page can preview it.
       size: Size of the page
       title: Custom app
       unreadable: 'The page could not be read: {reason}'
       updated: Page last replaced
       writes: Modules the app may change
-      writesDescription: Each of these must also be one it reads. Every change runs as the person using the app, under their own permissions, and they are asked before the first one.
+      writesDescription: Each must also be read. Changes run as the viewer, who is asked first.
     unify:
       config:
         description: Application configuration (JSON)
@@ -276,7 +276,7 @@ applications:
       homeDescription: Opens this application instead of the application list when someone signs in or selects Home, unless they picked their own home page. Only one application can be the home page; turning it on here turns it off on the one that had it.
       kind:
         custom: Custom app (its own HTML page)
-        description: A custom app shows its own HTML page inside Human, in a sandbox; anything else opens a section of Human or a link.
+        description: A custom app shows its own HTML page; anything else opens a section of Human or a link.
         label: What this application opens
         section: A section of Human or a link
       listed: Listed
@@ -292,7 +292,7 @@ applications:
       pinned: Pinned
       title: App selector
       url:
-        customDescription: A custom app always opens at its own address in Human, so this is set for you.
+        customDescription: Set for you — a custom app opens at its own address.
         customPlaceholder: Set when the application is first saved
         description: Application URL
         label: URL
