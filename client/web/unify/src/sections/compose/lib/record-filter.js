@@ -60,21 +60,27 @@ const asTimeOnly = value => moment(value, ['HH:mm:ss', 'HH:mm'], true)
 
 // Generate record list sql query string based on filter object input
 
-export function getRecordListFilterSql(filter) {
+// pathOperators(name) lists the operators a reference path (account.industry)
+// may be compared with; a path term with any other operator is left out.
+export function getRecordListFilterSql(filter, pathOperators = noPathOperators) {
   let query = ''
 
   let existsPreviousElement = false
 
   filter.forEach(f => {
     if (f.name && f.operator) {
-      const fieldFilter = getFieldFilter(f.name, f.kind, f.value, f.operator)
+      const fieldFilter = compose.isFieldPath(f.name)
+        ? pathOperators(f.name).includes(f.operator)
+          ? getPathFilter(f.name, f.kind, f.value, f.operator)
+          : undefined
+        : getFieldFilter(f.name, f.kind, f.value, f.operator)
 
       if (fieldFilter) {
         if (existsPreviousElement) {
           query += ` ${f.condition} `
         }
 
-        query += getFieldFilter(f.name, f.kind, f.value, f.operator)
+        query += fieldFilter
         existsPreviousElement = true
       }
     }
@@ -284,6 +290,34 @@ export function getFieldFilter(name, kind, query = '', operator = '=') {
   }
 }
 
+const noPathOperators = () => []
+
+// Kinds a reference path can be compared with LIKE through
+const likePathKinds = ['String', 'Url', 'Email']
+
+// A term on a reference path (account.industry = 'Tech'). The server resolves
+// only `<path> = '<literal>'` and `<path> LIKE '<literal>'`, so anything else —
+// another operator, an empty value, a value the kind cannot hold — yields no term.
+export function getPathFilter(name, kind, value, operator = '=') {
+  if (!compose.isFieldPath(name)) return undefined
+  if (Array.isArray(value)) value = value[0]
+  if (value === undefined || value === null || value === '') return undefined
+
+  if (operator === 'LIKE') {
+    if (!likePathKinds.includes(kind)) return undefined
+    const pattern = escapeQlString(value, true).replace(/\*/g, '%')
+    return `(${name} LIKE '%${pattern}%')`
+  }
+
+  if (operator !== '=') return undefined
+
+  if (['Number', 'Record', 'User'].includes(kind) && isNaN(Number.parseFloat(value))) {
+    return undefined
+  }
+
+  return `(${name} = '${escapeQlString(value)}')`
+}
+
 // Helper to determine if and value for given bool query
 // == is intentional
 const toBoolean = v => {
@@ -328,6 +362,7 @@ export function queryToFilter(
   prefilter = '',
   fields = [],
   recordListFilter = [],
+  pathOperators = noPathOperators,
 ) {
   searchQuery = (searchQuery || '').trim()
 
@@ -337,6 +372,7 @@ export function queryToFilter(
       .filter(
         f =>
           f.isQueryable !== false &&
+          !compose.isFieldPath(f.name) &&
           !nonQueryableFieldNames.includes(f.name) &&
           !nonQueryableFieldKinds.includes(f.kind),
       )
@@ -351,7 +387,7 @@ export function queryToFilter(
   // Groups connected by AND have higher precedence, so we wrap consecutive ANDs
   const groups = recordListFilter
     .map(({ filter = [], groupCondition }) => ({
-      sql: getRecordListFilterSql(filter),
+      sql: getRecordListFilterSql(filter, pathOperators),
       condition: groupCondition || 'OR',
     }))
     .filter(({ sql }) => sql)

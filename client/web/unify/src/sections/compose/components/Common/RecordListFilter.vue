@@ -271,6 +271,9 @@ const props = defineProps({
   module: { type: Object, required: true },
   namespace: { type: Object, required: true },
   modelValue: { type: Array, default: () => [] },
+  // Lookup columns (account.industry) offered beside the module's fields, each
+  // with the operators the server resolves on it
+  pathFields: { type: Array, default: () => [] },
   allowPresetSave: { type: Boolean, default: false },
   presets: { type: Array, default: () => [] },
 })
@@ -324,7 +327,20 @@ const filterableFields = computed(() => {
       label: t(`field.system.${f.name}`, f.label || f.name),
     }))
 
-  return [...regular, ...system]
+  // Single-valued here: a path is compared with one value, never IN
+  const paths = props.pathFields
+    .filter(f => f.filterOperators?.length)
+    .map(f => ({
+      name: f.name,
+      label: f.label,
+      kind: f.kind,
+      options: f.options,
+      isMulti: false,
+      isPath: true,
+      filterOperators: f.filterOperators,
+    }))
+
+  return [...regular, ...system, ...paths]
 })
 
 function getField(name) {
@@ -406,6 +422,16 @@ function getOperators(kind, field) {
     { value: IS_EMPTY, text: t('block.recordList.filter.operators.isEmpty') },
     { value: IS_NOT_EMPTY, text: t('block.recordList.filter.operators.isNotEmpty') },
   ]
+
+  // A path takes only what the server resolves on it: never a negation, a
+  // range or an emptiness test
+  if (field?.isPath) {
+    const pathOps = {
+      '=': { value: '=', text: t('block.recordList.filter.operators.equal') },
+      LIKE: { value: 'LIKE', text: t('block.recordList.filter.operators.like') },
+    }
+    return field.filterOperators.map(op => pathOps[op]).filter(Boolean)
+  }
 
   if (field?.multi || field?.isMulti) return [...containsOps, ...empty]
 

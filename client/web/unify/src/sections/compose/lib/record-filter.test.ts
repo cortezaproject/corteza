@@ -6,6 +6,7 @@ import {
   interpolateDisplayString,
   usesRecordVariables,
   getFieldFilter,
+  getPathFilter,
   getRecordListFilterSql,
   queryToFilter,
   recordListFilterStorageKey,
@@ -503,6 +504,94 @@ describe('lib/record-filter', () => {
       expect(interpolateDisplayString('', { record, user })).toBe('')
       expect(interpolateDisplayString(undefined, { record, user })).toBeUndefined()
       expect(interpolateDisplayString('Open leads', { record, user })).toBe('Open leads')
+    })
+  })
+
+  describe('reference paths', () => {
+    const ops: Record<string, string[]> = {
+      'account.name': ['=', 'LIKE'],
+      'account.industry': ['='],
+      'owner.email': ['='],
+    }
+    const pathOperators = (name: string) => ops[name] || []
+
+    it('emits an equals term the server resolves', () => {
+      expect(getPathFilter('account.industry', 'Select', 'Tech', '=')).toBe(
+        "(account.industry = 'Tech')",
+      )
+      expect(getPathFilter('owner.email', 'Email', "o'neil@x.io", '=')).toBe(
+        "(owner.email = 'o\\'neil@x.io')",
+      )
+      expect(getPathFilter('account.parent', 'Record', '123', '=')).toBe("(account.parent = '123')")
+    })
+
+    it('emits LIKE on text kinds only', () => {
+      expect(getPathFilter('account.name', 'String', 'ec', 'LIKE')).toBe(
+        "(account.name LIKE '%ec%')",
+      )
+      expect(getPathFilter('account.industry', 'Select', 'ec', 'LIKE')).toBeUndefined()
+    })
+
+    it('never emits a term the server refuses on a path', () => {
+      for (const op of [
+        '!=',
+        '<',
+        '>',
+        'NOT LIKE',
+        'IN',
+        'NOT IN',
+        'BETWEEN',
+        'IS EMPTY',
+        'IS NOT EMPTY',
+      ]) {
+        expect(getPathFilter('account.name', 'String', 'x', op), op).toBeUndefined()
+      }
+      expect(getPathFilter('account.name', 'String', '', '=')).toBeUndefined()
+      expect(getPathFilter('account.name', 'String', undefined, '=')).toBeUndefined()
+      expect(getPathFilter('account.parent', 'Record', 'abc', '=')).toBeUndefined()
+    })
+
+    it('builds path terms only with an operator the path allows', () => {
+      const sql = getRecordListFilterSql(
+        [
+          { name: 'account.industry', kind: 'Select', operator: '=', value: 'Tech' },
+          { name: 'account.name', kind: 'String', operator: 'LIKE', value: 'ec', condition: 'AND' },
+          { name: 'owner.email', kind: 'Email', operator: 'LIKE', value: 'a', condition: 'AND' },
+          {
+            name: 'account.industry',
+            kind: 'Select',
+            operator: '!=',
+            value: 'x',
+            condition: 'AND',
+          },
+        ],
+        pathOperators,
+      )
+      expect(sql).toBe("((account.industry = 'Tech') AND (account.name LIKE '%ec%'))")
+      expect(sql).not.toContain('IS NULL')
+      expect(sql).not.toContain('owner.email')
+    })
+
+    it('leaves path terms out when no operators are known for them', () => {
+      expect(
+        getRecordListFilterSql([
+          { name: 'account.industry', kind: 'Select', operator: '=', value: 'Tech' },
+        ]),
+      ).toBe('')
+    })
+
+    it('keeps path columns out of the quick search', () => {
+      const q = queryToFilter(
+        'ac',
+        '',
+        [
+          { name: 'name', kind: 'String' },
+          { name: 'account.name', kind: 'String' },
+        ],
+        [group([{ ...field('account.industry', 'Tech', { kind: 'Select' }), condition: '' }])],
+        pathOperators,
+      )
+      expect(q).toBe("((account.industry = 'Tech')) AND ((name LIKE '%ac%'))")
     })
   })
 })

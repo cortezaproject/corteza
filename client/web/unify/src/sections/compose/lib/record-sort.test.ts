@@ -33,6 +33,22 @@ describe('sortExpression', () => {
   })
 })
 
+describe('sortExpression on reference paths', () => {
+  it('leaves a path column out of the sorted columns', () => {
+    expect(
+      sortExpression([
+        { field: 'account.industry', order: 1 },
+        { field: 'name', order: -1 },
+      ]),
+    ).toBe('name DESC')
+  })
+
+  it('leaves a path out of the presort and keeps the rest of it as written', () => {
+    expect(sortExpression(null, 'account.industry DESC, name')).toBe('name')
+    expect(sortExpression(null, 'name,  other DESC')).toBe('name,  other DESC')
+  })
+})
+
 describe('parseSortExpression', () => {
   it('reads each key with its direction, ascending unless DESC', () => {
     expect(parseSortExpression('color_count, color ASC, market_value DESC')).toEqual([

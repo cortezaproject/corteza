@@ -42,8 +42,11 @@
           <small class="text-muted-color">
             {{ $t('block.recordList.moduleFieldsFootnote') }}
           </small>
+          <small class="text-muted-color">
+            {{ $t('block.recordList.lookupColumn.footnote') }}
+          </small>
           <CFieldPicker
-            :all-fields="allModuleFields"
+            :all-fields="columnFieldOptions"
             :model-value="selectedFieldNames"
             :available-label="$t('field.selector.available')"
             :selected-label="$t('field.selector.selected')"
@@ -542,6 +545,7 @@ import { useModuleStore } from '@planetcrust/human-vue'
 import RecordListFilter from '@/sections/compose/components/Common/RecordListFilter.vue'
 import { useExpressionScope } from '@/sections/compose/composables/useExpressionScope'
 import { parseSortExpression } from '@/sections/compose/lib/record-sort'
+import { pathPickerFields } from '@/sections/compose/lib/record-paths'
 
 const { t } = useI18n()
 
@@ -772,6 +776,12 @@ const allModuleFields = computed(() => {
   }))
   return [...regular, ...system]
 })
+
+// The column choices: the module's fields, then the lookup columns
+const columnFieldOptions = computed(() => [
+  ...allModuleFields.value,
+  ...pathPickerFields(recordListModule.value, id => moduleStore.getByID(id), t),
+])
 
 const queryableFields = computed(() => {
   if (!allModuleFields.value) return []

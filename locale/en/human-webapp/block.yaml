@@ -1037,6 +1037,15 @@ recordList:
   inlineValueFilter:
     enabled: Enable inline value filtering
   label: Record list
+  lookupColumn:
+    footnote: Besides the module's own fields, you can show a field of a linked record (shown as
+      "Account › Industry") or the name, email or handle of a linked user (shown as "Owner › Email").
+      These lookup columns can be filtered on but not sorted, and at most 20 of them are shown.
+    label: '{source} › {target}'
+    userProperty:
+      email: Email
+      handle: Handle
+      name: Name
   moduleFieldsFootnote: If no fields are selected, the default fields will be shown
   moduleFootnote: Modules without a {0} can only be used in a record list as an inline editor
   modulePlaceholder: Select a module

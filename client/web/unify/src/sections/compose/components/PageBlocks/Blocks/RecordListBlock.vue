@@ -98,6 +98,7 @@
           v-if="showFilterButton"
           :module="recordListModule"
           :namespace="namespace"
+          :path-fields="filterablePathColumns"
           :model-value="recordListFilter"
           :allow-preset-save="!!options.customFilterPresets"
           :presets="allPresets"
@@ -414,7 +415,7 @@
           v-for="col in columns"
           :key="col.name"
           :field="col.name"
-          :sortable="columnsSortable"
+          :sortable="columnsSortable && !col.isPath"
           :pt="{ ...hiddenSortBadgePt, headerCell: { 'data-field': col.name } }"
         >
           <!-- The header slot renders in place of PrimeVue's built-in title span,
@@ -477,7 +478,16 @@
               </small>
             </div>
             <div v-else class="group flex items-start gap-1 min-w-0">
-              <CFieldViewer :field="col" :record="data" :namespace="namespace" />
+              <div v-if="col.isPath" class="flex flex-col gap-1 min-w-0">
+                <CFieldViewer
+                  v-for="(cell, ci) in pathCells(expanded, data, col)"
+                  :key="ci"
+                  :field="cell.field"
+                  :record="cell.record"
+                  :namespace="namespace"
+                />
+              </div>
+              <CFieldViewer v-else :field="col" :record="data" :namespace="namespace" />
               <div
                 v-if="showInlineActions(col, data)"
                 class="flex items-center opacity-0 group-hover:opacity-100 transition-opacity shrink-0"
@@ -628,7 +638,7 @@
       @hide="cancelFieldPicker"
     >
       <CFieldPicker
-        :all-fields="allModuleFields"
+        :all-fields="columnPickerFields"
         :model-value="localFieldNames"
         list-class="max-h-[32rem]"
         :available-label="$t('field.selector.available')"
@@ -673,7 +683,7 @@
 
 <script setup>
 import axios from 'axios'
-import { computed, inject, nextTick, onBeforeUnmount, reactive, ref, watch } from 'vue'
+import { computed, inject, nextTick, onBeforeUnmount, reactive, ref, shallowRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { compose, validator } from '@planetcrust/human-js'
@@ -719,6 +729,14 @@ import {
   recordListPresetsStorageKey,
 } from '../../../lib/record-filter'
 import { parseSortExpression, sortExpression } from '../../../lib/record-sort'
+import {
+  listColumns,
+  pathCells,
+  pathFilterOperators,
+  pathLabel,
+  pathLabelTargets,
+  pathPickerFields,
+} from '../../../lib/record-paths'
 
 const props = defineProps({
   block: {
@@ -761,6 +779,10 @@ const $recordRoutes = inject('$recordRoutes', null)
 const loading = ref(false)
 const { masked, sortingColumn, sortStarted } = useTableBusy(loading)
 const records = ref([])
+// Values reached through the path columns, per record of the current page:
+// { recordID: { 'account.industry': ['Tech'] } }. Kept apart from the records
+// so nothing of it is ever saved.
+const expanded = shallowRef({})
 const totalRecords = ref(0)
 const searchInput = ref('')
 const searchQuery = ref('')
@@ -883,6 +905,16 @@ const allModuleFields = computed(() => {
   return [...regular, ...system]
 })
 
+function findModule(moduleID) {
+  return moduleStore.getByID(moduleID)
+}
+
+// The Configure Fields choices: the module's fields, then the lookup columns
+const columnPickerFields = computed(() => [
+  ...allModuleFields.value,
+  ...pathPickerFields(recordListModule.value, findModule, t),
+])
+
 const columnsSortable = computed(() => !options.value.hideSorting && !options.value.editable)
 // Anything other than the presort is worth a way back to it
 const sortResettable = computed(
@@ -939,7 +971,21 @@ const columns = computed(() => {
     return (recordListModule.value.fields || []).slice(0, 5)
   }
 
-  return recordListModule.value.filterFields(activeNames)
+  return listColumns(recordListModule.value, activeNames, findModule, t)
+})
+
+const pathColumns = computed(() => columns.value.filter(c => c.isPath))
+const filterablePathColumns = computed(() => pathColumns.value.filter(c => c.isFilterable))
+
+// The expand parameter for the shown path columns
+const expandPaths = computed(() => pathColumns.value.map(c => c.name).join(','))
+
+// A path column shown after the page was fetched has nothing to draw until
+// the page is fetched with it; not over unsaved inline edits, which a refetch
+// would replace
+watch(expandPaths, (paths, before) => {
+  if (!paths || paths === before || Object.keys(dirtyRecords).length) return
+  fetchRecords()
 })
 
 const tableRef = ref(null)
@@ -1108,6 +1154,7 @@ function rowClass(data) {
 }
 
 function isInlineEditField(col) {
+  if (col.isPath) return false
   const editFields = options.value.editFields || []
   if (!editFields.length) return true
   return editFields.some(f => (f.name ?? f) === col.name)
@@ -1116,6 +1163,7 @@ function isInlineEditField(col) {
 function shouldShowEditor(data, col) {
   // A deleted record is read-only until restored
   if (data.deletedAt) return false
+  if (col.isPath) return false
   if (options.value.editable && isInlineEditField(col)) {
     return !data.recordID || data.recordID === '0' || data.canUpdateRecord !== false
   }
@@ -1575,7 +1623,13 @@ const currentQuery = computed(() => {
     .map(g => ({ ...g, filter: convertRecordListFilter(g.filter || []) }))
     .filter(g => g.filter?.length)
 
-  return queryToFilter(searchQuery.value || '', evaluatedPrefilter, searchFields, filterGroups)
+  return queryToFilter(
+    searchQuery.value || '',
+    evaluatedPrefilter,
+    searchFields,
+    filterGroups,
+    pathFilterOperators(recordListModule.value, findModule),
+  )
 })
 
 // What a bulk action works on: the selected rows by ID, or everything the list's
@@ -1609,8 +1663,9 @@ async function loadNavigationIDs() {
 
 // Linked records and users in the shown columns, fetched before the rows are
 // swapped in so a page draws once, with labels, rather than as IDs first
-async function resolveLabels(set) {
+async function resolveLabels(set, exp) {
   const waits = columns.value.map(field => {
+    if (field.isPath) return null
     const ids = set.flatMap(r => {
       const v = field.isSystem ? r[field.name] : r.values?.[field.name]
       return (Array.isArray(v) ? v : [v]).filter(Boolean)
@@ -1628,6 +1683,19 @@ async function resolveLabels(set) {
     return null
   })
 
+  // Path columns whose target is itself a reference show labels too
+  const targets = pathLabelTargets(exp, columns.value)
+  for (const { moduleID, recordIDs } of targets.records) {
+    waits.push(
+      recordStore.resolveRecordLabels({
+        namespaceID: props.namespace.namespaceID,
+        moduleID,
+        recordIDs,
+      }),
+    )
+  }
+  if (targets.users.length) waits.push(resolveUsers(targets.users))
+
   await Promise.allSettled(waits)
 }
 
@@ -1643,6 +1711,7 @@ async function fetchRecords(resetCursor = false) {
     )
     abortPendingRequest()
     records.value = []
+    expanded.value = {}
     totalRecords.value = 0
     nextPageCursor.value = null
     pageCursors.value = []
@@ -1688,6 +1757,7 @@ async function fetchRecords(resetCursor = false) {
       // incTotal is only supported on the first page (no cursor); sending it with a
       // cursor causes a server error. Keep the total from the first page on subsequent pages.
       incTotal: !pageCursor,
+      ...(expandPaths.value ? { expand: expandPaths.value } : {}),
     })
 
     cancelPendingRequest = cancel
@@ -1697,10 +1767,12 @@ async function fetchRecords(resetCursor = false) {
     const mod = recordListModule.value
     const set = (result.set || []).map(r => new compose.Record(mod, r))
 
-    await resolveLabels(set)
+    const exp = result.expanded || {}
+    await resolveLabels(set, exp)
     if (seq !== fetchSeq) return
 
     records.value = set
+    expanded.value = exp
     if (result.filter?.total !== undefined) {
       totalRecords.value = result.filter.total
     } else if (!pageCursor) {
@@ -1715,6 +1787,7 @@ async function fetchRecords(resetCursor = false) {
       console.error('Failed to fetch records for RecordList block:', error)
       $toast?.toastDanger(error?.message || t('notification.record.loadFailed'))
       records.value = []
+      expanded.value = {}
       totalRecords.value = 0
       loading.value = false
     }
@@ -2117,7 +2190,7 @@ watch(
 const showFilterButton = computed(() => {
   if (options.value.hideFiltering) return false
   if (!recordListModule.value) return false
-  return filterableFields.value.length > 0
+  return filterableFields.value.length > 0 || filterablePathColumns.value.length > 0
 })
 
 const filterableFields = computed(() => {
@@ -2166,6 +2239,7 @@ const groupedActiveFilters = computed(() => {
 // "Status = Open". System labels are translated the same way the builder does.
 function getField(name) {
   if (!recordListModule.value) return null
+  if (compose.isFieldPath(name)) return resolvePath(name)?.target || null
 
   return (
     recordListModule.value.fields.find(f => f.name === name) ||
@@ -2179,7 +2253,16 @@ function getField(name) {
 // and isSystem, which are exactly what the viewer needs to render the value.
 // The system-field label is translated here instead, as the builder does for its
 // own picker.
+function resolvePath(name) {
+  return compose.resolveFieldPath(recordListModule.value, name, findModule)
+}
+
 function getFieldLabel(f) {
+  if (compose.isFieldPath(f.name)) {
+    const path = resolvePath(f.name)
+    return path ? pathLabel(path, t) : f.label || f.name
+  }
+
   const field = getField(f.name)
   if (!field) return f.label || f.name
 
@@ -2192,6 +2275,10 @@ function getFieldLabel(f) {
 
 function getFilterMockRecord(f, val) {
   const base = getField(f.name)
+
+  // A path's value is drawn through the target field, which reads it by its own name
+  if (compose.isFieldPath(f.name)) return { values: { [base?.name]: val } }
+
   let value = val
   if (base?.isMulti && !Array.isArray(value)) {
     value = value != null && value !== '' ? [value] : []
@@ -2274,6 +2361,7 @@ function showInlineActions(col, data) {
 function showCopyFieldButton(data, col) {
   if (!options.value.inlineRecordCopyEnabled) return false
   if (!data) return false
+  if (col.isPath) return false
   if (col.canReadRecordValue === false) return false
   if (shouldShowEditor(data, col)) return false
   const val = data.values?.[col.name]
@@ -2318,6 +2406,7 @@ async function copyFieldValue(record, col) {
 function showInlineFilter(col) {
   if (options.value.hideFiltering) return false
   if (!options.value.inlineValueFiltering) return false
+  if (col.isPath) return false
   return col.isFilterable !== false
 }
 
