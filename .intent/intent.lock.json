@@ -226,6 +226,11 @@
       "doc": "client/web/unify/src/sections/admin/components/components.intent.md",
       "t": "2026-08-13"
     },
+    "client/web/unify/src/sections/admin/components/Dashboard/chartTheme.js": {
+      "h": "a2b530eb0a67",
+      "doc": "client/web/unify/src/sections/admin/components/components.intent.md",
+      "t": "2026-10-07"
+    },
     "client/web/unify/src/sections/admin/components/Permissions/CPermissionGrid.cells.test.js": {
       "h": "b8d701ccd4fd",
       "doc": "client/web/unify/src/sections/admin/components/components.intent.md",
@@ -4941,6 +4946,11 @@
       "doc": "lib/vue/src/composables/composables.intent.md",
       "t": "2026-07-23"
     },
+    "lib/vue/src/composables/useIsDark.test.ts": {
+      "h": "0b95840cef59",
+      "doc": "lib/vue/src/composables/composables.intent.md",
+      "t": "2026-10-07"
+    },
     "lib/vue/src/composables/useMinDuration.test.ts": {
       "h": "da55fa299186",
       "doc": "lib/vue/src/composables/composables.intent.md",
@@ -4992,9 +5002,9 @@
       "t": "2026-07-23"
     },
     "lib/vue/src/composables/useTheme.ts": {
-      "h": "ad2fca64ea2a",
+      "h": "6774caec45c0",
       "doc": "lib/vue/src/composables/composables.intent.md",
-      "t": "2026-10-01"
+      "t": "2026-10-07"
     },
     "lib/vue/src/composables/useUnsavedGuard.test.ts": {
       "h": "c0ad8da139bc",
@@ -5092,7 +5102,7 @@
       "t": "2026-08-13"
     },
     "lib/vue/src/index.ts": {
-      "h": "ffe37a1b5ec0",
+      "h": "2a7eca5bd2eb",
       "doc": "lib/vue/vue.intent.md",
       "t": "2026-10-07"
     },

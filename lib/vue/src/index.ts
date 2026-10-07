@@ -70,6 +70,7 @@ export {
   getTheme,
   getThemeVariables,
   setThemes,
+  useIsDark,
   useTheme,
 } from './composables/useTheme'
 export { brandLogoUrl, useBrandLogo, useOsColorScheme } from './composables/useBrandLogo'

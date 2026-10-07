@@ -1,6 +1,6 @@
 import { definePreset, palette, usePreset } from '@primeuix/themes'
 import Aura from '@primeuix/themes/aura'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 
 export type Theme = 'light' | 'dark'
 
@@ -85,6 +85,11 @@ const defaultVariables: {
 }
 
 let themes: Record<string, any> = {}
+
+/** Whether the app is in its dark theme: `currentTheme`, as a boolean. */
+export function useIsDark() {
+  return computed(() => currentTheme.value === 'dark')
+}
 
 export function setThemes(tt: Record<string, any>) {
   themes = tt

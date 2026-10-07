@@ -1,4 +1,4 @@
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+export { useIsDark } from '@planetcrust/human-vue'
 
 // Chart colours. Series colours are fixed hexes that clear the dataviz
 // validator's bands on both the light (#ffffff) and dark (#18181b) card
@@ -58,21 +58,4 @@ export function chromeColors(dark) {
     grid: cssVar('--p-content-border-color', dark ? '#3f3f46' : '#e4e4e7'),
     surface: cssVar('--p-content-background', dark ? '#18181b' : '#ffffff'),
   }
-}
-
-// Tracks the shell's dark-mode class so charts re-theme without a reload.
-export function useIsDark() {
-  const isDark = ref(document.documentElement.classList.contains('dark'))
-  let observer
-
-  onMounted(() => {
-    observer = new MutationObserver(() => {
-      isDark.value = document.documentElement.classList.contains('dark')
-    })
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
-  })
-
-  onBeforeUnmount(() => observer?.disconnect())
-
-  return isDark
 }
