@@ -111,7 +111,7 @@ func (svc *role) Create(ctx context.Context, new *types.Role) (res *types.Role, 
 		if err = svc.validate(ctx, new); err != nil {
 			return err
 		}
-		if !svc.ac.CanCreateRole(ctx) {
+		if !svc.ac.CanCreateRole(ctx) && !svc.ac.CanBuildInProject(ctx, new.ProjectID) {
 			return RoleErrNotAllowedToCreate()
 		}
 

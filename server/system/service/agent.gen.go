@@ -20,6 +20,7 @@ import (
 
 type agentAccessController interface {
 	CanCreateAgent(context.Context) bool
+	CanBuildInProject(context.Context, uint64) bool
 	CanSearchAgents(context.Context) bool
 	CanReadAgent(context.Context, *types.Agent) bool
 	CanUpdateAgent(context.Context, *types.Agent) bool
@@ -83,7 +84,7 @@ func (svc *agent) Create(ctx context.Context, new *types.Agent) (res *types.Agen
 		if err = svc.checkScope(ctx, scope.CapWrite); err != nil {
 			return err
 		}
-		if !svc.ac.CanCreateAgent(ctx) {
+		if !svc.ac.CanCreateAgent(ctx) && !svc.ac.CanBuildInProject(ctx, new.ProjectID) {
 			return AgentErrNotAllowedToCreate()
 		}
 		res = new

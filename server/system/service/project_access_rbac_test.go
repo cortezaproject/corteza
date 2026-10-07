@@ -78,6 +78,8 @@ func TestProjectMemberRolesAsProvisioned(t *testing.T) {
 		rbac.AllowRule(memberRoleID, composeTypes.NamespaceRbacResource(0), "read"),
 		rbac.AllowRule(builderRoleID, composeTypes.NamespaceRbacResource(0), "module.create"),
 		rbac.AllowRule(memberRoleID, types.ApplicationRbacResource(0), "access"),
+		rbac.AllowRule(builderRoleID, types.ProjectRbacResource(0), "build"),
+		rbac.AllowRule(builderRoleID, types.AgentRbacResource(0), "update"),
 	))
 
 	can := func(user uint64, op string, res rbac.Resource) bool {
@@ -109,6 +111,13 @@ func TestProjectMemberRolesAsProvisioned(t *testing.T) {
 	require.True(t, can(approver, "access", customApp), "a project's custom app to its members")
 	require.False(t, can(approver, "access", otherApp), "no other application")
 	require.False(t, can(stranger, "access", projectsApp), "and the project section not to anybody else")
+
+	agent := &types.Agent{ID: 6, ProjectID: projectID}
+	require.True(t, can(builder, "build", ours), "a builder builds in the draft")
+	require.True(t, can(builder, "update", agent), "and changes what it holds")
+	require.False(t, can(approver, "build", ours), "an approver does not build")
+	require.False(t, can(approver, "update", agent))
+	require.False(t, can(builder, "build", theirs), "nor does a builder in somebody else's project")
 }
 
 // Every resource type the provisioned roles name exposes the member lists; one

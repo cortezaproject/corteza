@@ -106,6 +106,9 @@ role: {
 	}
 
 	service: {
+		// Builders of a project create it in their draft (build on the project).
+		projectBuild: true
+
 		// project-state lock: a project role is written only on a draft project
 		guard: true
 

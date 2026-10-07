@@ -39,3 +39,5 @@ func TestClaimHomeTakesTheGlobalFlagPermission(t *testing.T) {
 	require.ErrorIs(t, svc.claimHome(ctx, app.ID, true, false), ApplicationErrNotAllowedToManageFlagGlobal())
 	require.NoError(t, svc.claimHome(ctx, app.ID, true, true))
 }
+
+func (noGlobalFlag) CanBuildInProject(context.Context, uint64) bool { return true }

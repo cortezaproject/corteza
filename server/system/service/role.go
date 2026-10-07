@@ -37,6 +37,7 @@ type (
 	}
 
 	roleAccessController interface {
+		CanBuildInProject(context.Context, uint64) bool
 		CanGrant(context.Context) bool
 
 		CanSearchRoles(context.Context) bool

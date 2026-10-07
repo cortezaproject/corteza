@@ -14,6 +14,16 @@ func (svc accessControl) CanImpersonateUser(ctx context.Context, u *sysTypes.Use
 	return svc.can(ctx, "impersonate", u)
 }
 
+// CanBuildInProject checks whether the current user may build in the project:
+// build on it, which the contextual project-builder role holds for a
+// project's builders. A resource in no project (0) is never built this way.
+func (svc accessControl) CanBuildInProject(ctx context.Context, projectID uint64) bool {
+	if projectID == 0 {
+		return false
+	}
+	return svc.can(ctx, "build", &sysTypes.Project{ID: projectID})
+}
+
 // EffectiveFor answers the caller's effective permissions on one resource,
 // addressed by its RBAC resource string.
 //

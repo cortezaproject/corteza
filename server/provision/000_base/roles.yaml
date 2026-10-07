@@ -127,10 +127,19 @@ roles:
       description: |-
         Automatically assigned to the members of a project whose project role
         may edit its Build stage, on that project's namespace: they build its
-        modules, pages and charts.
+        modules, pages and charts, and its agents, chatbots, knowledge bases,
+        automations, custom apps and end-user roles.
       context:
         expr: has(resource.projectBuilders, userID)
         resourceType:
+          - corteza::system:project
+          - corteza::system:agent
+          - corteza::system:chatbot
+          - corteza::system:knowledge-base
+          - corteza::system:role
+          - corteza::system:application
+          - corteza::automation:workflow
+          - corteza::automation:ng-automation
           - corteza::compose:namespace
           - corteza::compose:module
           - corteza::compose:chart

@@ -60,3 +60,5 @@ func TestNgAutomation_ExecOnDemandNeedsReadAndExecute(t *testing.T) {
 		})
 	}
 }
+
+func (ngAutomationExecAccess) CanBuildInProject(context.Context, uint64) bool { return true }

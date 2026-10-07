@@ -191,6 +191,9 @@ application: {
 	}
 
 	service: {
+		// Builders of a project create it in their draft (build on the project).
+		projectBuild: true
+
 
 		undelete: true
 

@@ -44,6 +44,11 @@ package schema
 	// resources name it differently (compose chart uses "changed").
 	updateProp: #ident | *"update"
 
+	// projectBuild: Create also admits whoever holds build on the new
+	// resource's project (corteza::system:project/<ProjectID>), in place of the
+	// component-wide create. For kinds a project draft is built of.
+	projectBuild: bool | *false
+
 	// Standard CRUD toggles. Off => hand-write that op in the companion file.
 	lookup:   bool | *true
 	search:   bool | *true

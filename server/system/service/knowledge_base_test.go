@@ -89,3 +89,5 @@ func TestKnowledgeBase_ProjectScoped(t *testing.T) {
 		require.Equal(t, "Renamed", res.Title)
 	})
 }
+
+func (permissiveKnowledgeBaseAccess) CanBuildInProject(context.Context, uint64) bool { return true }

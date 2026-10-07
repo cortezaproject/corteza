@@ -302,6 +302,7 @@ Every operation is denied unless a role is granted it.
 | `members.manage` | Manage project members |
 | `revise` | Create a revision of a project |
 | `publish` | Publish a project revision |
+| `build` | Build in a project draft |
 
 ## Project Ai System
 

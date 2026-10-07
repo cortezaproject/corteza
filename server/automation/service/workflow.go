@@ -57,6 +57,7 @@ type (
 	}
 
 	workflowAccessController interface {
+		CanBuildInProject(context.Context, uint64) bool
 		CanSearchWorkflows(context.Context) bool
 		CanCreateWorkflow(context.Context) bool
 		CanReadWorkflow(context.Context, *types.Workflow) bool
@@ -156,7 +157,7 @@ func (svc *workflow) Create(ctx context.Context, new *types.Workflow) (wf *types
 	)
 
 	err = store.Tx(ctx, svc.store, func(ctx context.Context, s store.Storer) (err error) {
-		if !svc.ac.CanCreateWorkflow(ctx) {
+		if !svc.ac.CanCreateWorkflow(ctx) && !svc.ac.CanBuildInProject(ctx, new.ProjectID) {
 			return WorkflowErrNotAllowedToCreate()
 		}
 

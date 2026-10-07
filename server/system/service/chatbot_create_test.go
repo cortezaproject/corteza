@@ -164,3 +164,5 @@ func TestChatbotWrites_Authorship(t *testing.T) {
 	require.Zero(t, got.DeletedBy)
 	require.Equal(t, creator.ID, got.CreatedBy)
 }
+
+func (permissiveChatbotAccess) CanBuildInProject(context.Context, uint64) bool { return true }

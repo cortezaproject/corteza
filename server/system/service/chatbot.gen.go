@@ -20,6 +20,7 @@ import (
 
 type chatbotAccessController interface {
 	CanCreateChatbot(context.Context) bool
+	CanBuildInProject(context.Context, uint64) bool
 	CanSearchChatbots(context.Context) bool
 	CanReadChatbot(context.Context, *types.Chatbot) bool
 	CanUpdateChatbot(context.Context, *types.Chatbot) bool
@@ -83,7 +84,7 @@ func (svc *chatbot) Create(ctx context.Context, new *types.Chatbot) (res *types.
 		if err = svc.checkScope(ctx, scope.CapWrite); err != nil {
 			return err
 		}
-		if !svc.ac.CanCreateChatbot(ctx) {
+		if !svc.ac.CanCreateChatbot(ctx) && !svc.ac.CanBuildInProject(ctx, new.ProjectID) {
 			return ChatbotErrNotAllowedToCreate()
 		}
 		res = new

@@ -114,7 +114,7 @@ func (svc *application) onLink(ctx context.Context, aProps *applicationActionPro
 		return nil, err
 	}
 
-	if !svc.ac.CanUpdateProject(ctx, p) {
+	if !svc.ac.CanUpdateProject(ctx, p) && !svc.ac.CanBuildInProject(ctx, p.ID) {
 		return nil, ProjectErrNotAllowedToUpdate()
 	}
 

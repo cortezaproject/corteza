@@ -15,3 +15,18 @@ allow:
       - read
     corteza::automation:ng-automation/*:
       - read
+
+  # Members whose project role may edit the Build stage build their draft's
+  # automations, and run them to try them out (as themselves).
+  project-builder:
+    corteza::automation:workflow/*:
+      - update
+      - delete
+      - undelete
+      - execute
+      - triggers.manage
+    corteza::automation:ng-automation/*:
+      - update
+      - delete
+      - undelete
+      - execute

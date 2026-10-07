@@ -88,3 +88,5 @@ func TestSetSourceStoresWhenTheViewerIsAsked(t *testing.T) {
 	require.Equal(t, "always", stored.SourceMeta.AskDeletes)
 	require.Equal(t, "once", stored.SourceMeta.AskAutomations)
 }
+
+func (allowAll) CanBuildInProject(context.Context, uint64) bool { return true }

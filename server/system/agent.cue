@@ -191,6 +191,9 @@ agent: {
 	}
 
 	service: {
+		// Builders of a project create it in their draft (build on the project).
+		projectBuild: true
+
 		// project-state lock: block writes unless the owning project is a draft
 		guard: true
 

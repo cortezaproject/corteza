@@ -469,3 +469,5 @@ func TestWorkflowHandleToID_PrefersOwnProject(t *testing.T) {
 	require.Zero(t, h.wf.handleToID(0, "sub"), "a global caller does not reach a project's workflow")
 	require.Equal(t, wg.ID, h.wf.handleToID(a.ID, "global_sub"))
 }
+
+func (permissiveWorkflowAccess) CanBuildInProject(context.Context, uint64) bool { return true }

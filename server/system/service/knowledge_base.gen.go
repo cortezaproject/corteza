@@ -19,6 +19,7 @@ import (
 
 type knowledgeBaseAccessController interface {
 	CanCreateKnowledgeBase(context.Context) bool
+	CanBuildInProject(context.Context, uint64) bool
 	CanSearchKnowledgeBases(context.Context) bool
 	CanReadKnowledgeBase(context.Context, *types.KnowledgeBase) bool
 	CanUpdateKnowledgeBase(context.Context, *types.KnowledgeBase) bool
@@ -95,7 +96,7 @@ func (svc *knowledgeBase) Create(ctx context.Context, new *types.KnowledgeBase) 
 		if err = svc.checkScope(ctx, scope.CapWrite); err != nil {
 			return err
 		}
-		if !svc.ac.CanCreateKnowledgeBase(ctx) {
+		if !svc.ac.CanCreateKnowledgeBase(ctx) && !svc.ac.CanBuildInProject(ctx, new.ProjectID) {
 			return KnowledgeBaseErrNotAllowedToCreate()
 		}
 

@@ -70,7 +70,7 @@ func (svc *application) Create(ctx context.Context, new *types.Application) (res
 		if err = svc.checkScope(ctx, scope.CapWrite); err != nil {
 			return err
 		}
-		if !svc.ac.CanCreateApplication(ctx) {
+		if !svc.ac.CanCreateApplication(ctx) && !svc.ac.CanBuildInProject(ctx, new.ProjectID) {
 			return ApplicationErrNotAllowedToCreate()
 		}
 

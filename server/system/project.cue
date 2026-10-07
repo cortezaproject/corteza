@@ -303,6 +303,10 @@ project: {
 			// so any authenticated caller could publish any project.
 			revise: description:  "Create a revision of a project"
 			publish: description: "Publish a project revision"
+			// Creating what a draft is built of — agents, chatbots, knowledge
+			// bases, automations, custom apps, end-user roles — in that
+			// project, in place of the component-wide create.
+			build: description: "Build in a project draft"
 		}
 	}
 

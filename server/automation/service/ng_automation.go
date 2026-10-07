@@ -38,6 +38,7 @@ type (
 	}
 
 	ngAutomationAccessController interface {
+		CanBuildInProject(context.Context, uint64) bool
 		CanCreateNgAutomation(context.Context) bool
 		CanSearchNgAutomations(context.Context) bool
 		CanReadNgAutomation(context.Context, *types.NgAutomation) bool
@@ -170,7 +171,7 @@ func (svc *ngAutomation) Create(ctx context.Context, new *types.NgAutomation) (a
 	)
 
 	err = store.Tx(ctx, svc.store, func(ctx context.Context, s store.Storer) (err error) {
-		if !svc.ac.CanCreateNgAutomation(ctx) {
+		if !svc.ac.CanCreateNgAutomation(ctx) && !svc.ac.CanBuildInProject(ctx, new.ProjectID) {
 			return NgAutomationErrNotAllowedToCreate()
 		}
 

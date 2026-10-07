@@ -22,6 +22,7 @@ func Test_baseMarkerMissing(t *testing.T) {
 	roles := types.RoleSet{
 		{ID: adminID, Handle: "admin"},
 		{ID: memberID, Handle: "project-member"},
+		{ID: memberID + 1, Handle: "project-builder"},
 		// The kind of role a deployment or an earlier probe leaves lying about.
 		{ID: probeID, Handle: "some-ad-hoc-role"},
 	}

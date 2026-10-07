@@ -420,3 +420,5 @@ func TestProjectCreate_SeedsTheEndUserRole(t *testing.T) {
 	require.Equal(t, fmt.Sprintf("proj_%d_end_user", rev.ID), copied[0].Handle)
 	require.Len(t, roles(p.ID), 1, "the parent keeps its one role")
 }
+
+func (permissiveRoleAccess) CanBuildInProject(context.Context, uint64) bool { return true }

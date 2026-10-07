@@ -23,6 +23,7 @@ type (
 	}
 
 	applicationAccessController interface {
+		CanBuildInProject(context.Context, uint64) bool
 		CanCreateApplication(context.Context) bool
 		CanSearchApplications(context.Context) bool
 		CanSelfApplicationFlag(context.Context) bool
@@ -140,7 +141,7 @@ func (svc *application) beforeCreate(ctx context.Context, new *types.Application
 			return err
 		}
 
-		if !svc.ac.CanUpdateProject(ctx, p) {
+		if !svc.ac.CanUpdateProject(ctx, p) && !svc.ac.CanBuildInProject(ctx, p.ID) {
 			return ProjectErrNotAllowedToUpdate()
 		}
 	}

@@ -373,3 +373,5 @@ func TestNgAutomationSyncProject(t *testing.T) {
 	require.NoError(t, h.svc.SyncProject(h.ctx, 0), "project 0 is not every project")
 	require.False(t, h.registered(other))
 }
+
+func (permissiveNgAutomationAccess) CanBuildInProject(context.Context, uint64) bool { return true }

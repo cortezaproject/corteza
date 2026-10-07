@@ -40,6 +40,9 @@ import (
 type {{ .ident }}AccessController interface {
 {{- if .create }}
 	{{ .ac.create }}(context.Context) bool
+{{- if .projectBuild }}
+	CanBuildInProject(context.Context, uint64) bool
+{{- end }}
 {{- end }}
 {{- if .search }}
 	{{ .ac.search }}(context.Context) bool
@@ -228,7 +231,7 @@ func (svc *{{ .ident }}) Create(ctx context.Context, new *{{ .goType }}) (res *{
 
 {{- if has "create" .customBodyOps }}
 {{- if not (has "create" .customAccessOps) }}
-		if !svc.ac.{{ .ac.create }}(ctx) {
+		if !svc.ac.{{ .ac.create }}(ctx){{ if .projectBuild }} && !svc.ac.CanBuildInProject(ctx, new.ProjectID){{ end }} {
 			return {{ .expIdent }}ErrNotAllowedToCreate()
 		}
 {{- end }}
@@ -241,7 +244,7 @@ func (svc *{{ .ident }}) Create(ctx context.Context, new *{{ .goType }}) (res *{
 		}
 
 {{- end }}
-		if !svc.ac.{{ .ac.create }}(ctx) {
+		if !svc.ac.{{ .ac.create }}(ctx){{ if .projectBuild }} && !svc.ac.CanBuildInProject(ctx, new.ProjectID){{ end }} {
 			return {{ .expIdent }}ErrNotAllowedToCreate()
 		}
 {{- if .hooks.beforeCreate }}

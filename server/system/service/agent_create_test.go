@@ -183,3 +183,5 @@ func TestAgentRefInProject(t *testing.T) {
 		"access.workflows[2]: workflow 1 belongs to project 8")
 	require.NoError(t, agentRefInProject(&types.Agent{}, "access.taqs", 0, "TAQ", 1, 8))
 }
+
+func (permissiveAgentAccess) CanBuildInProject(context.Context, uint64) bool { return true }

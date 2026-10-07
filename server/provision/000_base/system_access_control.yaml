@@ -81,6 +81,31 @@ allow:
     corteza::system:role/*:
       - read
 
+  # Members whose project role may edit the Build stage build their draft:
+  # build on the project creates what it is built of in place of the
+  # component-wide create, and the rest is changed per resource. A published
+  # version refuses every build write on its own (project.errors.locked).
+  project-builder:
+    corteza::system:project/*:
+      - build
+    corteza::system:agent/*:
+      - update
+      - delete
+    corteza::system:chatbot/*:
+      - update
+      - delete
+    corteza::system:knowledge-base/*:
+      - update
+      - delete
+    corteza::system:role/*:
+      - update
+      - delete
+      - members.manage
+    corteza::system:application/*:
+      - update
+      - delete
+      - source.manage
+
   admin:
     corteza::system/:
       - grant

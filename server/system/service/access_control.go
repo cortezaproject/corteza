@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	"github.com/crusttech/human/server/pkg/rbac"
+	"github.com/crusttech/human/server/system/types"
 )
 
 // EffectiveFor answers the caller's effective permissions on one resource,
@@ -26,4 +27,14 @@ func (svc accessControl) EffectiveFor(ctx context.Context, resource string) (ee 
 	}
 
 	return svc.Effective(ctx, res), nil
+}
+
+// CanBuildInProject checks whether the current user may build in the project:
+// build on it, which the contextual project-builder role holds for a
+// project's builders. A resource in no project (0) is never built this way.
+func (svc accessControl) CanBuildInProject(ctx context.Context, projectID uint64) bool {
+	if projectID == 0 {
+		return false
+	}
+	return svc.can(ctx, "build", &types.Project{ID: projectID})
 }
