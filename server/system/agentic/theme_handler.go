@@ -47,7 +47,7 @@ func (h *themeHandler) lookup(ctx context.Context, req mcp.CallToolRequest) (*mc
 		return nil, err
 	}
 
-	themes, err := loadThemes(ctx)
+	themes, err := servedThemes()
 	if err != nil {
 		return nil, err
 	}
@@ -175,6 +175,25 @@ func (h *themeHandler) update(ctx context.Context, req mcp.CallToolRequest) (*mc
 		"colors":  updated,
 		"note":    "Applies to every user of this instance on their next page load.",
 	})
+}
+
+// servedThemes reads the palette as every page is served it (the current
+// settings), which every user reads; reading the stored setting needs settings
+// read, and someone building a custom app needs the colours without it.
+var servedThemes = func() ([]map[string]any, error) {
+	var tt []struct{ sysTypes.Theme }
+	if sysService.CurrentSettings != nil {
+		tt = sysService.CurrentSettings.UI.Studio.Themes
+	}
+	if len(tt) == 0 {
+		return nil, fmt.Errorf("%s is not set on this instance, so there is no palette to read or change", themeSetting)
+	}
+
+	out := make([]map[string]any, 0, len(tt))
+	for _, t := range tt {
+		out = append(out, map[string]any{"id": t.ID, "values": t.Values})
+	}
+	return out, nil
 }
 
 // loadThemes reads the setting as free-form maps.
