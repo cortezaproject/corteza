@@ -41,3 +41,52 @@ func TestCheckChartModules_SkipsWhatItCannotJudge(t *testing.T) {
 	require.NoError(t, checkChartModules(t.Context(), 1, []*cmpTypes.ChartConfigReport{nil}))
 	require.NoError(t, checkChartModules(t.Context(), 1, []*cmpTypes.ChartConfigReport{{ModuleID: 0}}))
 }
+
+// checkChartFields refuses what the chart builder's pickers never offer: a
+// field the module lacks, a date bucket on a field that is not a date, and an
+// aggregate over a field that is not a number.
+func TestCheckChartFields(t *testing.T) {
+	mod := &cmpTypes.Module{Handle: "ticket", Fields: cmpTypes.ModuleFieldSet{
+		{Name: "title", Kind: "String"},
+		{Name: "status", Kind: "Select"},
+		{Name: "opened_at", Kind: "DateTime"},
+		{Name: "cost", Kind: "Number"},
+	}}
+	report := func(dim, modifier, metric string) *cmpTypes.ChartConfigReport {
+		m := map[string]any{"field": metric, "type": "bar"}
+		if metric != "count" {
+			m["aggregate"] = "SUM"
+		}
+		return &cmpTypes.ChartConfigReport{
+			ModuleID:   1,
+			Metrics:    []map[string]any{m},
+			Dimensions: []map[string]any{{"field": dim, "modifier": modifier}},
+		}
+	}
+
+	for _, ok := range []*cmpTypes.ChartConfigReport{
+		report("status", chartNoGrouping, "count"),
+		report("opened_at", "MONTH", "cost"),
+		report("createdAt", "YEAR", "count"),
+		report("ownedBy", chartNoGrouping, "cost"),
+	} {
+		require.NoError(t, checkChartFields(mod, 1, ok))
+	}
+
+	for name, c := range map[string]struct {
+		r    *cmpTypes.ChartConfigReport
+		want string
+	}{
+		"unknown dimension":  {report("statsu", chartNoGrouping, "count"), `no field "statsu"`},
+		"bucketed select":    {report("status", "MONTH", "count"), `"status" is a Select field`},
+		"unknown metric":     {report("status", chartNoGrouping, "cots"), `no field "cots"`},
+		"sum over text":      {report("status", chartNoGrouping, "title"), `"title" is a String field`},
+		"system field total": {report("status", chartNoGrouping, "revision"), `no field "revision"`},
+	} {
+		t.Run(name, func(t *testing.T) {
+			err := checkChartFields(mod, 1, c.r)
+			require.Error(t, err)
+			require.Contains(t, err.Error(), c.want)
+		})
+	}
+}

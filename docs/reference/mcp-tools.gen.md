@@ -63,7 +63,7 @@ Namespaces, modules, records, pages, page layouts and charts.
 
 <Badge type="warning" text="Writes" /> Listed under `/api/mcp/configuring`.
 
-Create a chart in a namespace. The config names the module it reports on and the fields it groups and measures by, so call compose_module_lookup first for their names and kinds; a chart over a field that does not exist stores cleanly and draws nothing. After creating, place it on a page with a Chart block: {"kind":"Chart","options":{"chartID":"&lt;created ID>"}} via compose_page_create or compose_page_update.
+Create a chart in a namespace. The config names the module it reports on and the fields it groups and measures by, so call compose_module_lookup first for their names and kinds: a field the module lacks, a date bucket on a field that is not a DateTime, and an aggregate over a field that is not a Number are refused. After creating, place it on a page with a Chart block: {"kind":"Chart","options":{"chartID":"&lt;created ID>"}} via compose_page_create or compose_page_update.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -1172,7 +1172,7 @@ Update an application. Scoped to a project: links what it creates to the project
 
 <Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
 
-Create a chart in a namespace. Scoped to a project: resolves the project's namespace and links what it creates to the project. The config names the module it reports on and the fields it groups and measures by, so call system_project_module_lookup first for their names and kinds; a chart over a field that does not exist stores cleanly and draws nothing. After creating, place it on a page with a Chart block: {"kind":"Chart","options":{"chartID":"&lt;created ID>"}} via system_project_page_create or system_project_page_update.
+Create a chart in a namespace. Scoped to a project: resolves the project's namespace and links what it creates to the project. The config names the module it reports on and the fields it groups and measures by, so call system_project_module_lookup first for their names and kinds: a field the module lacks, a date bucket on a field that is not a DateTime, and an aggregate over a field that is not a Number are refused. After creating, place it on a page with a Chart block: {"kind":"Chart","options":{"chartID":"&lt;created ID>"}} via system_project_page_create or system_project_page_update.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |

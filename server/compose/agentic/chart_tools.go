@@ -59,8 +59,9 @@ func (h *chartHandler) register() {
 		mcp.NewTool("compose_chart_create",
 			mcp.WithDescription(
 				"Create a chart in a namespace. The config names the module it reports on and the fields it "+
-					"groups and measures by, so call compose_module_lookup first for their names and kinds; a "+
-					"chart over a field that does not exist stores cleanly and draws nothing. After creating, "+
+					"groups and measures by, so call compose_module_lookup first for their names and kinds: a "+
+					"field the module lacks, a date bucket on a field that is not a DateTime, and an aggregate "+
+					"over a field that is not a Number are refused. After creating, "+
 					"place it on a page with a Chart block: {\"kind\":\"Chart\",\"options\":{\"chartID\":\"<created ID>\"}} "+
 					"via compose_page_create or compose_page_update.",
 			),

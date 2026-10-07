@@ -508,6 +508,96 @@ func checkChartModules(ctx context.Context, namespaceID uint64, reports []*cmpTy
 		if err = checkSelectValues(mod, fmt.Sprintf("report %d", i+1), r.Filter); err != nil {
 			return err
 		}
+
+		if err = checkChartFields(mod, i+1, r); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+// chartSystemFields are the record attributes a dimension may group by besides
+// the module's own fields, with their kinds — the webapp's systemFields
+// (lib/js/src/compose/types/module.ts).
+var chartSystemFields = map[string]string{
+	"recordID":  "String",
+	"ownedBy":   "User",
+	"createdBy": "User",
+	"createdAt": "DateTime",
+	"updatedBy": "User",
+	"updatedAt": "DateTime",
+	"revision":  "Number",
+	"deletedBy": "User",
+	"deletedAt": "DateTime",
+}
+
+// checkChartFields holds a report's dimensions and metrics to the module they
+// read, the way the chart builder's pickers do: a dimension names a module or
+// system field and buckets by date only on a DateTime, and a measured metric
+// names a Number field. A name the module lacks stores cleanly and draws an
+// empty frame; a sum over text draws zeros.
+func checkChartFields(mod *cmpTypes.Module, report int, r *cmpTypes.ChartConfigReport) error {
+	kindOf := func(name string) (string, bool) {
+		if f := mod.Fields.FindByName(name); f != nil {
+			return f.Kind, true
+		}
+		k, ok := chartSystemFields[name]
+		return k, ok
+	}
+
+	names := func(keep func(kind string) bool) string {
+		var out []string
+		for _, f := range mod.Fields {
+			if keep(f.Kind) {
+				out = append(out, f.Name)
+			}
+		}
+		if len(out) == 0 {
+			return "none"
+		}
+		return strings.Join(out, ", ")
+	}
+
+	for j, d := range r.Dimensions {
+		where := fmt.Sprintf("report %d, dimension %d", report, j+1)
+		field, _ := d["field"].(string)
+		kind, ok := kindOf(field)
+		if !ok {
+			return fmt.Errorf(
+				"%s: module %q has no field %q — its fields are %s",
+				where, mod.Handle, field, names(func(string) bool { return true }),
+			)
+		}
+
+		if modifier, _ := d["modifier"].(string); modifier != "" && modifier != chartNoGrouping && kind != "DateTime" {
+			return fmt.Errorf(
+				"%s: modifier %q buckets a date, and %q is a %s field — use %q, or a DateTime field (%s, or createdAt / updatedAt)",
+				where, modifier, field, kind, chartNoGrouping, names(func(k string) bool { return k == "DateTime" }),
+			)
+		}
+	}
+
+	for j, m := range r.Metrics {
+		field, _ := m["field"].(string)
+		if strings.EqualFold(field, "count") {
+			continue
+		}
+
+		where := fmt.Sprintf("report %d, metric %d", report, j+1)
+		f := mod.Fields.FindByName(field)
+		if f == nil {
+			return fmt.Errorf(
+				`%s: module %q has no field %q — a metric is "count" or one of its Number fields: %s`,
+				where, mod.Handle, field, names(func(k string) bool { return k == "Number" }),
+			)
+		}
+		if f.Kind != "Number" {
+			return fmt.Errorf(
+				`%s: %q is a %s field, and an aggregate needs a Number field — one of %s, or "count" to count records`,
+				where, field, f.Kind, names(func(k string) bool { return k == "Number" }),
+			)
+		}
 	}
 
 	return nil
