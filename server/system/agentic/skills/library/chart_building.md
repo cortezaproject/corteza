@@ -54,7 +54,7 @@ series, two dimensions at once — write a custom chart: the same `reports`, plu
 a raw ECharts option.
 
 ```
-{"reports":[{"moduleID":"<numeric ID>","filter":"","dimensions":[{"field":"region"},{"field":"createdAt","modifier":"MONTH"}],"metrics":[{"field":"amount","aggregate":"SUM"}]}],"custom":{"option":{"xAxis":{"type":"category"},"yAxis":{"type":"category"},"visualMap":{"min":0,"max":50000},"series":[{"type":"heatmap","data":{"$report":0,"as":"rows","columns":["dimension_1","dimension_0","sum_amount"]}}]}}}
+{"reports":[{"moduleID":"<numeric ID>","filter":"","dimensions":[{"field":"createdAt","modifier":"MONTH"},{"field":"region"}],"metrics":[{"field":"amount","aggregate":"SUM"}]}],"custom":{"option":{"xAxis":{"type":"category"},"yAxis":{"type":"category"},"visualMap":{"min":0,"max":50000},"series":[{"type":"heatmap","data":{"$report":0,"as":"rows","columns":["dimension_0","dimension_1","sum_amount"]}}]}}}
 ```
 
 - **Metric `type` is not needed**, and a report may have any number of
@@ -74,6 +74,11 @@ a raw ECharts option.
   Feed those `data` through the `rows` shaper in the order they read —
   `[x, y, value]`, `[date, value]`, `[value]` — or the chart draws `-` and the
   wrong number without any error.
+- **Category order is row order.** A category axis with no `data` lists its
+  values in the order the rows first show them, and rows come sorted by
+  `dimension_0`, then `dimension_1`. With two dimensions only the first is in
+  order on its axis, so make the one whose order matters — a date bucket —
+  `dimension_0`; months put second land on their axis out of order.
 - **No JavaScript.** The option is JSON; formatters are ECharts string
   templates. Over report rows name a column with `{@column}`, as in
   `"{b}: {@sum_amount}"`: `{c}` prints the whole row (`[object Object]`) and
