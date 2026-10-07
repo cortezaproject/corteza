@@ -403,3 +403,9 @@ The commit tool runs prettier on the files it commits, and prettier pads the tab
 `dev/agent/checks/console/run.mjs` spawns one `drive.mjs` per suite and retries a failed one, so `console-shell` alone can take twenty minutes. Wrapping it in `timeout` kills the runner but not the `drive.mjs` it spawned: the child is reparented to init and keeps driving the shared webapp, where it overlaps the next run and fails it as "the app failed to load".
 
 **How to apply:** give the runner no `timeout` shorter than twice the suite's last duration; after killing one, `pgrep -af drive.mjs` and stop the orphan (its parent is `/init`) before running again.
+
+### Two sessions in one worktree share its token and its files
+
+`dev/agent/.state/token` belongs to the checkout, not the session. When two sessions run suites in the same worktree, one re-mints the token while the other's `api.sh` is reading it, and a suite fails at setup with `cat: …/.state/token: No such file or directory` or a refused GET right after a successful POST. The same sessions also edit, stage and commit the same files: a peer's `dev_commit_create` can leave its staged hunks in a file you are changing.
+
+**How to apply:** treat a setup failure naming the token as a re-run, not a result. Before editing a file, check `git diff --cached` for hunks that are not yours; if a peer has staged work there, wait for its commit and build on top rather than editing through it.
