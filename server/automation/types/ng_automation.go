@@ -97,6 +97,7 @@ const (
 	IssueCodeTriggerDuplicateID  = "trigger.duplicateID"
 	IssueCodeTriggerEmptyID      = "trigger.emptyID"
 	IssueCodeTriggerMultiPaths   = "trigger.multiplePaths"
+	IssueCodeTriggerUnknown      = "trigger.unknown"
 	IssueCodeFunctionUnknown     = "function.unknown"
 	IssueCodePathEmpty           = "path.empty"
 	IssueCodePathSelfLoop        = "path.selfLoop"

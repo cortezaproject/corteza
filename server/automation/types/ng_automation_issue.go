@@ -265,6 +265,12 @@ func issueMessage(code string, details []*NgAutomationIssueDetail) string {
 		}
 		return "step could not be prepared for execution"
 
+	case IssueCodeTriggerUnknown:
+		if ref := missingRef(d); ref != "" {
+			return fmt.Sprintf("unknown trigger %q", ref)
+		}
+		return "unknown trigger"
+
 	case IssueCodeFunctionUnknown:
 		if ref := missingRef(d); ref != "" {
 			return fmt.Sprintf("unknown function %q", ref)

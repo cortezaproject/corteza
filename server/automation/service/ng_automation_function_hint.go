@@ -132,3 +132,39 @@ func min3(a, b, c int) int {
 	}
 	return a
 }
+
+// unknownTriggers reports each trigger whose resourceType/eventType pair the
+// construct library does not hold: it stores, registers and never fires, so a
+// TAQ carrying one is not runnable. Without a library there is nothing to
+// judge against.
+func unknownTriggers(known []types.ConstructTrigger, tt types.NgAutomationTriggerSet) (issues types.NgAutomationIssueSet) {
+	if len(known) == 0 {
+		return nil
+	}
+
+	pairs := make(map[[2]string]bool, len(known))
+	events := map[string][]types.ConstructFunction{}
+	for _, k := range known {
+		pairs[[2]string{k.ResourceType, k.EventType}] = true
+		// The event names of one resource type, in the shape nearestFunctionRefs reads.
+		events[k.ResourceType] = append(events[k.ResourceType], types.ConstructFunction{Ref: k.EventType})
+	}
+
+	for i, t := range tt {
+		if t == nil || pairs[[2]string{t.ResourceType, t.EventType}] {
+			continue
+		}
+
+		iss := issue(types.IssueCodeTriggerUnknown, types.NgAutomationSeverityError,
+			types.NewDetailMissingReference("trigger", t.ResourceType+"/"+t.EventType, t.ID, "", i))
+		if near := nearestFunctionRefs(events[t.ResourceType], t.EventType); len(near) > 0 {
+			for j, n := range near {
+				near[j] = fmt.Sprintf("%q", n)
+			}
+			iss.Message += fmt.Sprintf(" — did you mean eventType %s?", strings.Join(near, " or "))
+		}
+		iss.Message += " automation_taq_construct_lookup lists every resourceType/eventType pair."
+		issues = append(issues, iss)
+	}
+	return issues
+}

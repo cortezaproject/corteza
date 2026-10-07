@@ -29,6 +29,7 @@ func ConvertNgAutomation(ctx context.Context, svc *ngAutomation, a *automationTy
 
 	triggerIdx, triggerPathCount, triggerIssues := indexTriggers(a.Triggers)
 	issues = append(issues, triggerIssues...)
+	issues = append(issues, unknownTriggers(ConstructLibrary().Triggers(), a.Triggers)...)
 
 	stepIdx, stepIssues := indexSteps(a.Steps, triggerIdx)
 	issues = append(issues, stepIssues...)
