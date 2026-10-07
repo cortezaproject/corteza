@@ -150,10 +150,7 @@ console:
     shown: '{shown} of {total} shown'
     none: Nothing matches these filters.
     created: Created {when}
-    createdBy: Created {when} by {who}
     updated: Updated {when} by {who}
-    lastUpdated: Last updated {when} by {who}
-    unsaved: Not saved yet. It is added to the register as soon as it has a title, and every change after that is saved as you go.
   policies:
     new: New policy
     search: Search policies…
@@ -180,7 +177,6 @@ console:
     titlePlaceholder: e.g. Human Oversight Policy
     bodyPlaceholder: 'Write the policy. Number the clauses (1. Scope, 2. Use, …) so revisions can be cited.'
     pdfNote: This policy is a signed PDF recorded as evidence. Uploading or replacing the file is not available in the console yet.
-    record: Record
     history: Revision history
     noHistory: No revisions recorded yet.
     fields:

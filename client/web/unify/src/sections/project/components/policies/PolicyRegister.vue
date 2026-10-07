@@ -303,42 +303,6 @@
       </div>
 
       <aside class="flex flex-col gap-4">
-        <section class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-1">
-          <div class="text-base font-semibold text-color mb-1">
-            {{ $t('project.console.policies.record') }}
-          </div>
-          <div v-if="draft.createdAt" class="text-sm text-muted-color">
-            {{
-              $t('project.console.register.createdBy', {
-                when: when(draft.createdAt),
-                who: userName(draft.createdBy),
-              })
-            }}
-          </div>
-          <div v-if="draft.updatedAt" class="text-sm text-muted-color">
-            {{
-              $t('project.console.register.lastUpdated', {
-                when: when(draft.updatedAt),
-                who: userName(draft.updatedBy),
-              })
-            }}
-          </div>
-          <div v-if="!draft.id" class="text-sm text-muted-color">
-            {{ $t('project.console.register.unsaved') }}
-          </div>
-          <div v-if="editable && draft.id" class="pt-3">
-            <Button
-              :label="$t('project.console.policies.delete')"
-              icon="pi pi-trash"
-              size="small"
-              severity="danger"
-              variant="outlined"
-              data-test-id="record-delete"
-              @click="remove"
-            />
-          </div>
-        </section>
-
         <section class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-3">
           <div class="text-base font-semibold text-color">
             {{ $t('project.console.policies.history') }}
@@ -364,6 +328,17 @@
               </div>
             </li>
           </ol>
+          <div v-if="editable && draft.id" class="pt-3">
+            <Button
+              :label="$t('project.console.policies.delete')"
+              icon="pi pi-trash"
+              size="small"
+              severity="danger"
+              variant="outlined"
+              data-test-id="record-delete"
+              @click="remove"
+            />
+          </div>
         </section>
       </aside>
     </div>
