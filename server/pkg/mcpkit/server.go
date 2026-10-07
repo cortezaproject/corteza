@@ -26,7 +26,7 @@ const mcpBasePath = "/api/mcp"
 const serverInstructions = "Every tool is listed and callable, but the listing summarises each to one " +
 	"line: " + toolLoadName + " returns a named tool's full documentation and " + toolSearchName +
 	" finds one by what you want to do. " +
-	"Before the first use of a tool you do not already know, call system_skill_lookup with its name — " +
+	"Before the first use of a tool you do not already know, call system_skill_lookup with {\"tool\": \"<its name>\"} — " +
 	"where this server offers skills, it returns the working rules a description cannot hold. " +
 	"Each tool carries a risk of read, write or destructive, and a session may be capped at one of " +
 	"them: a call above the cap is refused until the client reconnects without it."

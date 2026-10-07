@@ -1178,7 +1178,7 @@ Read Human's own guidance on how to use its tools — the rules a tool's paramet
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `skill` | string |  | Name of one skill to read whole, e.g. "page_layout". Omit to list them. |
+| `skill` | string |  | Name of one skill to read whole, e.g. "page_layout". A tool name here is read as 'tool'. Omit both to list the skills. |
 | `tool` | string |  | Tool name, e.g. "compose_page_update". Returns every skill that applies to that tool, each with its full text. A tool with no skill returns an empty list, which is not an error. |
 
 ### `system_theme_lookup` {#system_theme_lookup}

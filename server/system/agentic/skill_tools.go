@@ -25,7 +25,7 @@ func (h *skillHandler) register() {
 					"human_tool_load instead — the two are complementary, and a skill spans the several "+
 					"tools a job actually takes.",
 			),
-			mcp.WithString("skill", mcp.Description("Name of one skill to read whole, e.g. \"page_layout\". Omit to list them.")),
+			mcp.WithString("skill", mcp.Description("Name of one skill to read whole, e.g. \"page_layout\". A tool name here is read as 'tool'. Omit both to list the skills.")),
 			mcp.WithString("tool", mcp.Description("Tool name, e.g. \"compose_page_update\". Returns every skill that applies to that tool, each with its full text. A tool with no skill returns an empty list, which is not an error.")),
 			// Both groups on purpose: this documents the tool surface rather
 			// than belonging to one half of it, and a usage-scoped session needs

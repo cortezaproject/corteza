@@ -78,18 +78,15 @@ func (h *skillHandler) lookup(ctx context.Context, req mcp.CallToolRequest) (*mc
 				return toolkit.JSONResult(whole(s))
 			}
 		}
-		return nil, fmt.Errorf("no such skill %q — call this tool with no arguments to list them", name)
+		// A tool name passed as 'skill' is read as 'tool'.
+		if len(h.lib.ForTool(name)) > 0 || h.isTool(name) {
+			return h.forTool(name)
+		}
+		return nil, fmt.Errorf("no such skill or tool %q — call this tool with no arguments to list the skills", name)
 	}
 
-	// Skills for one tool come back whole: the caller is about to make that
-	// call, so a name and a summary would only cost it a second round trip.
 	if tool := strings.TrimSpace(toolkit.Str(args, "tool")); tool != "" {
-		hits := h.lib.ForTool(tool)
-		out := make([]skillItem, 0, len(hits))
-		for _, s := range hits {
-			out = append(out, whole(s))
-		}
-		return toolkit.JSONResult(map[string]any{"tool": tool, "skills": out})
+		return h.forTool(tool)
 	}
 
 	all := h.lib.All()
@@ -99,6 +96,28 @@ func (h *skillHandler) lookup(ctx context.Context, req mcp.CallToolRequest) (*mc
 	}
 
 	return toolkit.JSONResult(map[string]any{"skills": out})
+}
+
+// forTool returns every skill one tool triggers, whole: the caller is about to
+// make that call, so a name and a summary would only cost it a second round
+// trip.
+func (h *skillHandler) forTool(tool string) (*mcp.CallToolResult, error) {
+	hits := h.lib.ForTool(tool)
+	out := make([]skillItem, 0, len(hits))
+	for _, s := range hits {
+		out = append(out, whole(s))
+	}
+	return toolkit.JSONResult(map[string]any{"tool": tool, "skills": out})
+}
+
+// toolChecker is a registrar that can say whether a tool is registered.
+type toolChecker interface {
+	HasTool(name string) bool
+}
+
+func (h *skillHandler) isTool(name string) bool {
+	tc, ok := h.reg.(toolChecker)
+	return ok && tc.HasTool(name)
 }
 
 func whole(s *skills.Skill) skillItem {

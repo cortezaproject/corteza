@@ -118,3 +118,37 @@ func TestSkillHandlerAnnouncesSkills(t *testing.T) {
 
 	require.NotPanics(t, func() { SkillHandler(&stubRegistrar{}, lib) })
 }
+
+// A tool name sent as 'skill' answers as 'tool' would.
+func TestSkillLookupTakesAToolNameAsSkill(t *testing.T) {
+	out := callSkillLookup(t, map[string]any{"skill": "compose_chart_create"})
+
+	require.Equal(t, "compose_chart_create", out["tool"])
+	list, ok := out["skills"].([]any)
+	require.True(t, ok)
+	require.NotEmpty(t, list)
+	require.Equal(t, "chart_building", list[0].(map[string]any)["name"])
+}
+
+type knownToolRegistrar struct {
+	stubRegistrar
+	known string
+}
+
+func (k *knownToolRegistrar) HasTool(name string) bool { return name == k.known }
+
+// A registered tool no skill names answers with an empty list, not an error.
+func TestSkillLookupTakesAToolWithoutSkills(t *testing.T) {
+	lib, err := skills.LoadLibrary()
+	require.NoError(t, err)
+
+	h := &skillHandler{reg: &knownToolRegistrar{known: "demo_tool_lookup"}, lib: lib}
+	req := mcp.CallToolRequest{}
+	req.Params.Arguments = map[string]any{"skill": "demo_tool_lookup"}
+
+	res, err := h.lookup(context.Background(), req)
+	require.NoError(t, err)
+	text, ok := mcp.AsTextContent(res.Content[0])
+	require.True(t, ok)
+	require.JSONEq(t, `{"tool":"demo_tool_lookup","skills":[]}`, text.Text)
+}
