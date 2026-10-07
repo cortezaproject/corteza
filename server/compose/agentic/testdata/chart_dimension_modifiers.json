@@ -1,0 +1,12 @@
+{
+  "_comment": "How a chart dimension's modifier becomes the reporter's group expression. Shared by server/compose/agentic (sample rows in chart tool replies) and lib/js/src/compose/types/chart/util.ts (dimensionFunctions.convert); both must produce exactly these for the field \"close_date\".",
+  "field": "close_date",
+  "expressions": {
+    "(no grouping / buckets)": "close_date",
+    "DATE": "DATE(close_date)",
+    "WEEK": "WEEK(close_date)",
+    "MONTH": "DATE_FORMAT(close_date, '%Y-%m-01')",
+    "QUARTER": "QUARTER(close_date)",
+    "YEAR": "DATE_FORMAT(close_date, '%Y-01-01')"
+  }
+}

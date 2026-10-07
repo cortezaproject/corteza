@@ -18,6 +18,7 @@ tests:
   - lib/js/src/compose/types/chart/config-contract.test.ts
   - lib/js/src/compose/types/chart/empty-dimension.test.ts
   - lib/js/src/compose/types/chart/custom.test.ts
+  - lib/js/src/compose/types/chart/dimension-modifiers.test.ts
   - lib/js/src/compose/types/page-block/schema-contract.test.ts
   - lib/js/src/compose/types/page-block/validate.test.ts
   - lib/js/src/compose/types/page-block/button.test.ts

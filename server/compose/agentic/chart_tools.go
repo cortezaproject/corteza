@@ -23,7 +23,9 @@ moduleID is the numeric ID from compose_module_lookup; a handle here leaves the 
 
 "colorScheme" is optional and takes a "<family>.<Name>" key from the webapp's tables — brewer, office or tableau, e.g. "tableau.Tableau10". Omit it for the default palette. The number in a name is its swatch count and is part of the name, so guessing it is the usual way to get this wrong: "tableau.ClassicOrangeBlue13" exists, "tableau.ClassicOrangeBlue7" does not. An unknown name is refused here, with the near matches, because the webapp resolves it to no palette at all and the chart then draws its legend with no visible series.
 
-Custom chart — for a shape the types above cannot draw (heatmap, sankey, treemap, sunburst, stacked or mixed series, two dimensions): add "custom":{"option":{…}}, a raw ECharts option as plain JSON. Metric "type" is then not needed, and a report may have any number of dimensions. Report i's rows become dataset i, with columns dimension_0..dimension_{n-1} (dimension_0 even with no dimensions), count, then each other metric's alias (alias, else lower(<aggregate>_<field>), e.g. sum_amount). A series reads report 0 unless it sets "datasetIndex", and binds columns with "encode": {"type":"bar","encode":{"x":"dimension_0","y":"sum_amount"}}. For a series that wants data rather than a dataset, put a shaper object where the data goes: {"$report":0,"as":"rows"|"nodes"|"links"|"tree", …} — the chart_building skill has each one. Formatters are ECharts string templates ("{b}: {c}"); there is no JavaScript. A column the report does not have is refused with the columns it does have, and a created or updated custom chart returns them as "columns". Preview the rows with compose_record_report: the same fields as its "dimensions", each metric as "SUM(amount) AS sum_amount".`
+Custom chart — for a shape the types above cannot draw (heatmap, sankey, treemap, sunburst, stacked or mixed series, two dimensions): add "custom":{"option":{…}}, a raw ECharts option as plain JSON. Metric "type" is then not needed, and a report may have any number of dimensions. Report i's rows become dataset i, with columns dimension_0..dimension_{n-1} (dimension_0 even with no dimensions), count, then each other metric's alias (alias, else lower(<aggregate>_<field>), e.g. sum_amount). A series reads report 0 unless it sets "datasetIndex", and binds columns with "encode": {"type":"bar","encode":{"x":"dimension_0","y":"sum_amount"}}. For a series that wants data rather than a dataset, put a shaper object where the data goes: {"$report":0,"as":"rows"|"nodes"|"links"|"tree", …} — the chart_building skill has each one. Formatters are ECharts string templates; there is no JavaScript. Over report rows name a column with {@column}, e.g. "{b}: {@sum_amount}": {c} prints the whole row ("[object Object]") and suits only data a shaper supplied.
+Rows hold what the chart shows, not stored values: a Select dimension holds its option text, a Bool its trueLabel/falseLabel (else "Yes"/"No"), a Record the record's label; a missing value reads "(empty)". User and other dimensions stay raw. Date buckets read DATE "2026-01-07", WEEK the week number, MONTH "2026-01-01" (first of the month), QUARTER 1 to 4, YEAR "2026-01-01"; WEEK and QUARTER carry no year. A dataset filter transform compares against these values.
+Maps cannot draw: Human ships no map data (GeoJSON), so "geo", a "map" series and coordinateSystem "geo" are refused, as is a key a shaper does not take. A column the report does not have is refused with the columns it does have. A created, updated or looked-up custom chart returns "columns" and "sample": each report's first 5 rows exactly as the chart sees them, with "total" rows — read it before writing a filter or encode against real values.`
 
 // Callers ask for a report or a dashboard; Human calls the thing a chart.
 var chartKeywords = hmcp.WithKeywords("report", "dashboard", "graph", "analytics", "visualisation")
@@ -66,6 +68,7 @@ func (h *chartHandler) register() {
 			mcp.WithString("name", mcp.Required(), mcp.Description("Chart name")),
 			mcp.WithString("handle", mcp.Description("URL-friendly identifier. Use snake_case (lowercase letters, digits, underscores); a hyphen is the subtraction operator wherever an identifier is parsed.")),
 			mcp.WithString("config", mcp.Required(), mcp.Description(chartConfigDoc)),
+			mcp.WithString("description", mcp.Description("A note stored with the chart as meta.description: what it shows and any caveat a reader should know, e.g. \"Open deals only; amounts in EUR\".")),
 			hmcp.InGroup(hmcp.GroupConfiguring),
 			chartKeywords,
 			hmcp.WithRisk(hmcp.RiskWrite),
@@ -87,6 +90,7 @@ func (h *chartHandler) register() {
 			mcp.WithString("chart", mcp.Required(), mcp.Description("Chart name, handle, or ID (as string to prevent precision loss)")),
 			mcp.WithString("name", mcp.Description("New name")),
 			mcp.WithString("handle", mcp.Description("New handle")),
+			mcp.WithString("description", mcp.Description("New note, stored with the chart as meta.description: what it shows and any caveat a reader should know. An empty string clears it.")),
 			mcp.WithString("config", mcp.Description(chartConfigDoc)),
 			hmcp.InGroup(hmcp.GroupConfiguring),
 			chartKeywords,

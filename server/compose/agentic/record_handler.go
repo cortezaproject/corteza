@@ -289,12 +289,17 @@ func (h *recordHandler) report(ctx context.Context, req mcp.CallToolRequest) (*m
 		return nil, err
 	}
 
+	if err = reportStringArgs(args); err != nil {
+		return nil, err
+	}
+
 	metrics := toolkit.Str(args, "metrics")
 	dimensions, err := reportDimensions(args)
 	if err != nil {
 		return nil, err
 	}
 	dims := cmpService.SplitReportDimensions(dimensions)
+	dimensions = strings.Join(chartBucketDimensions(dims), ", ")
 
 	var mod *cmpTypes.Module
 	if cmpService.DefaultModule != nil {
@@ -350,6 +355,34 @@ func (h *recordHandler) report(ctx context.Context, req mcp.CallToolRequest) (*m
 		result = hmcp.WithViewData(result, reportViewOf(mod, first, metrics))
 	}
 	return result, err
+}
+
+// reportStringArgs refuses a list argument sent as anything but a string; read
+// as a string it would be empty, and the report would quietly be one "*" row.
+func reportStringArgs(args map[string]any) error {
+	examples := map[string]string{
+		"metrics":    `"SUM(amount) AS total, AVG(amount) AS avg_amount"`,
+		"dimensions": `"region, MONTH(close_date)"`,
+		"dimension":  `"region"`,
+	}
+	for _, key := range []string{"metrics", "dimensions", "dimension"} {
+		raw, ok := args[key]
+		if !ok || raw == nil {
+			continue
+		}
+		if _, ok := raw.(string); ok {
+			continue
+		}
+		kind := "value"
+		switch raw.(type) {
+		case []any:
+			kind = "array"
+		case map[string]any:
+			kind = "object"
+		}
+		return fmt.Errorf("'%s' must be a comma-separated string, e.g. %s, not a JSON %s", key, examples[key], kind)
+	}
+	return nil
 }
 
 // reportDimensions reads what to group a report by: 'dimensions', or its

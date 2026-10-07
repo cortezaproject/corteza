@@ -121,6 +121,9 @@ func (h *chartHandler) create(ctx context.Context, req mcp.CallToolRequest) (*mc
 		Handle:      toolkit.Str(args, "handle"),
 		Config:      cfg,
 	}
+	if d := toolkit.Str(args, "description"); d != "" {
+		c.Meta = &cmpTypes.ChartMeta{Description: d}
+	}
 
 	c, err = cmpService.DefaultChart.Create(ctx, c)
 	if err != nil {
@@ -166,6 +169,19 @@ func (h *chartHandler) update(ctx context.Context, req mcp.CallToolRequest) (*mc
 			return nil, fmt.Errorf("handle must be a string")
 		}
 		c.Handle = v
+	}
+
+	if raw, ok := args["description"]; ok && raw != nil {
+		v, ok := raw.(string)
+		if !ok {
+			return nil, fmt.Errorf("description must be a string")
+		}
+		meta := cmpTypes.ChartMeta{}
+		if c.Meta != nil {
+			meta = *c.Meta
+		}
+		meta.Description = v
+		c.Meta = &meta
 	}
 
 	// Config deliberately replaces wholesale rather than merging: a report set
@@ -246,7 +262,7 @@ func (h *chartHandler) undelete(ctx context.Context, req mcp.CallToolRequest) (*
 
 // chartResult is the chart with its webapp link and, for a custom chart, the
 // columns each report's rows carry — what the option's encode and shapers bind
-// to.
+// to — and a sample of those rows as the chart sees them.
 func chartResult(ctx context.Context, c *cmpTypes.Chart) (*mcp.CallToolResult, error) {
 	extra := map[string]any{}
 	for k, v := range chartLinks(ctx, c) {
@@ -261,6 +277,7 @@ func chartResult(ctx context.Context, c *cmpTypes.Chart) (*mcp.CallToolResult, e
 			columns[i] = customChartColumns(r)
 		}
 		extra["columns"] = columns
+		extra["sample"] = chartSamples(ctx, c)
 	}
 
 	return toolkit.JSONResultWithAny(c, extra)

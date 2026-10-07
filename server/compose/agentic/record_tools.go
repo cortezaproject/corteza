@@ -103,9 +103,10 @@ func (h *recordHandler) register() {
 					"reference: \"card.rarity\" is not a field and the call fails. To group by something held on a "+
 					"referenced record, aggregate that module instead, or denormalise the field. "+
 					"Omit for one row covering every record. "+
-					"Date fields can be bucketed with DATE(field) or DATE_FORMAT(field, '%Y-%m-01'); a chart's "+
-					"modifiers (QUARTER, YEAR) are not available here — group by the raw field and combine the rows "+
-					"yourself if you need coarser buckets.")),
+					"A date field is bucketed the way a chart's modifiers bucket it: DATE(field) gives \"2026-01-07\", "+
+					"WEEK(field) the week number, MONTH(field) \"2026-01-01\" (the first of the month), QUARTER(field) "+
+					"1 to 4 and YEAR(field) \"2026-01-01\". WEEK and QUARTER carry no year; add YEAR(field) as a "+
+					"second dimension when the records span years.")),
 			mcp.WithString("dimension", mcp.Description(
 				"Alias of 'dimensions', taking the same value. Pass one or the other; both is an error.")),
 			mcp.WithString("filter", mcp.Description("Filter expression narrowing which records are aggregated, e.g. \"rarity = 'Mythic'\". Same syntax as compose_record_lookup's filter.")),

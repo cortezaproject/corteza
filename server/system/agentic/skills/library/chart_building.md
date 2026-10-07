@@ -75,7 +75,20 @@ a raw ECharts option.
   `[x, y, value]`, `[date, value]`, `[value]` — or the chart draws `-` and the
   wrong number without any error.
 - **No JavaScript.** The option is JSON; formatters are ECharts string
-  templates such as `"{b}: {c}"`.
+  templates. Over report rows name a column with `{@column}`, as in
+  `"{b}: {@sum_amount}"`: `{c}` prints the whole row (`[object Object]`) and
+  suits only data a shaper supplied.
+- **Rows hold what the chart shows.** A Select dimension holds its option
+  text, a Bool its `trueLabel`/`falseLabel` (else `Yes`/`No`), a Record the
+  record's label; a missing value reads `(empty)`. User and other dimensions
+  stay raw. A dataset `filter` transform compares against these, not stored
+  values.
+- **Date buckets.** DATE reads `2026-01-07`, WEEK the week number, MONTH
+  `2026-01-01` (the first of the month), QUARTER 1 to 4, YEAR `2026-01-01`.
+  WEEK and QUARTER carry no year.
+- **No maps.** Human ships no map data (GeoJSON), so `geo`, a `map` series and
+  `coordinateSystem: "geo"` are refused; draw regions as bars, a treemap or a
+  heatmap.
 
 Series that take `data` rather than a dataset get it from a shaper — an object
 put where the data goes, replaced by the report's rows when the chart draws:
@@ -91,11 +104,14 @@ put where the data goes, replaced by the report's rows when the chart draws:
 - `{"$report":0,"as":"tree","levels":["dimension_0","dimension_1"],"value":"sum_amount"}`
   — nested `{name, children}` for a treemap or sunburst's `data`.
 
+A shaper key other than `$report`, `as` and that shaper's own is refused.
+
 The chart is checked before it is stored: a column a report does not have is
-refused with the columns it does have, and a created or updated custom chart
-returns them as `columns`. To see the rows themselves, run
-`compose_record_report` on the module with the same fields as `dimensions` and
-each metric as `SUM(amount) AS sum_amount`.
+refused with the columns it does have. A created, updated or looked-up custom
+chart returns `columns` and `sample` — each report's first 5 rows exactly as
+the chart sees them, labels and buckets included, with `total` rows. Read the
+sample before writing a filter or an `encode` against real values. A report
+whose filter reads `${…}` from the page has no sample, only a `note`.
 
 ## Putting it on a page
 
