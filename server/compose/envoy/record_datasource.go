@@ -14,6 +14,7 @@ import (
 	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/crusttech/human/server/store"
 	systemTypes "github.com/crusttech/human/server/system/types"
+	"github.com/modern-go/reflect2"
 	"github.com/spf13/cast"
 )
 
@@ -55,6 +56,23 @@ type (
 		// User ref resolution
 		store      store.Storer
 		userFields map[string]bool
+
+		// Read access of the user the export runs for; nil exports everything
+		ac       recordReadAccess
+		mod      *types.Module
+		readable map[string]bool
+	}
+
+	recordReadAccess interface {
+		CanReadRecord(context.Context, *types.Record) bool
+		CanReadRecordValueOnModuleField(context.Context, *types.ModuleField) bool
+	}
+
+	// rowScanner fills a raw row and the record it is, so read access can be
+	// decided on the record
+	rowScanner struct {
+		row datasource.RawRecord
+		rec *types.Record
 	}
 
 	refModWrap struct {
@@ -70,11 +88,29 @@ const (
 	bufferPullChunkSize = int(100)
 )
 
-func mkIteratorProvider(ctx context.Context, s store.Storer, dl dal.FullService, iter dal.Iterator, mod *types.Module, resolveRefs bool) (out *iteratorProvider, err error) {
+func mkIteratorProvider(ctx context.Context, ac recordReadAccess, s store.Storer, dl dal.FullService, iter dal.Iterator, mod *types.Module, resolveRefs bool) (out *iteratorProvider, err error) {
 	out = &iteratorProvider{
 		iter:        iter,
 		dal:         dl,
 		resolveRefs: resolveRefs,
+		mod:         mod,
+	}
+
+	if !reflect2.IsNil(ac) {
+		out.ac = ac
+		out.readable = make(map[string]bool, len(mod.Fields))
+		for _, f := range mod.Fields {
+			// a field loaded with its module may lack the namespace its
+			// permission is granted under
+			aux := *f
+			if aux.NamespaceID == 0 {
+				aux.NamespaceID = mod.NamespaceID
+			}
+			if aux.ModuleID == 0 {
+				aux.ModuleID = mod.ID
+			}
+			out.readable[f.Name] = ac.CanReadRecordValueOnModuleField(ctx, &aux)
+		}
 	}
 
 	refMods := make(map[string]refModWrap)
@@ -232,22 +268,65 @@ func (ip *iteratorProvider) Next(ctx context.Context, out datasource.RawRecord) 
 }
 
 func (ip *iteratorProvider) next(ctx context.Context, out datasource.RawRecord) (more bool, err error) {
-	rowCache := make(datasource.RawRecord)
+	for {
+		if !ip.iter.Next(ctx) {
+			return false, ip.iter.Err()
+		}
 
-	if !ip.iter.Next(ctx) {
-		return false, ip.iter.Err()
+		rowCache, ok, err := ip.scanReadable(ctx)
+		if err != nil {
+			return false, err
+		}
+		if !ok {
+			continue
+		}
+
+		for k, v := range rowCache {
+			out[k] = v
+		}
+
+		return true, nil
+	}
+}
+
+// scanReadable scans the current row; ok is false for a record the user can
+// not read, and the values of fields the user can not read are left out
+func (ip *iteratorProvider) scanReadable(ctx context.Context) (row datasource.RawRecord, ok bool, err error) {
+	row = make(datasource.RawRecord)
+
+	if ip.ac == nil {
+		return row, true, ip.iter.Scan(row)
 	}
 
-	err = ip.iter.Scan(rowCache)
-	if err != nil {
+	rec := &types.Record{
+		ModuleID:    ip.mod.ID,
+		NamespaceID: ip.mod.NamespaceID,
+		Values:      make(types.RecordValueSet, 0, len(ip.mod.Fields)),
+	}
+	rec.SetModule(ip.mod)
+
+	if err = ip.iter.Scan(rowScanner{row: row, rec: rec}); err != nil {
 		return
 	}
 
-	for k, v := range rowCache {
-		out[k] = v
+	if !ip.ac.CanReadRecord(ctx, rec) {
+		return nil, false, nil
 	}
 
-	return true, nil
+	for name, readable := range ip.readable {
+		if !readable {
+			delete(row, name)
+		}
+	}
+
+	return row, true, nil
+}
+
+func (rs rowScanner) SetValue(name string, pos uint, value any) error {
+	if err := rs.row.SetValue(name, pos, value); err != nil {
+		return err
+	}
+	return rs.rec.SetValue(name, pos, value)
 }
 
 func (ip *iteratorProvider) nextResolved(ctx context.Context, out datasource.RawRecord) (more bool, err error) {
@@ -262,7 +341,6 @@ func (ip *iteratorProvider) nextResolved(ctx context.Context, out datasource.Raw
 		ip.buffIndex = 0
 
 		for i := 0; i < bufferPullChunkSize; i++ {
-			rowCache := make(datasource.RawRecord)
 			if !ip.iter.Next(ctx) {
 				ip.done = true
 
@@ -274,9 +352,13 @@ func (ip *iteratorProvider) nextResolved(ctx context.Context, out datasource.Raw
 				break
 			}
 
-			err = ip.iter.Scan(rowCache)
+			rowCache, ok, err := ip.scanReadable(ctx)
 			if err != nil {
-				return
+				return false, err
+			}
+			if !ok {
+				i--
+				continue
 			}
 
 			ip.rows = append(ip.rows, rowCache)

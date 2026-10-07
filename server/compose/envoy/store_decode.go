@@ -6,11 +6,13 @@ import (
 	"sort"
 
 	"github.com/crusttech/human/server/compose/dalutils"
+	"github.com/crusttech/human/server/compose/service"
 	"github.com/crusttech/human/server/compose/types"
 	"github.com/crusttech/human/server/pkg/dal"
 	"github.com/crusttech/human/server/pkg/envoyx"
 	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/crusttech/human/server/pkg/id"
+	"github.com/crusttech/human/server/pkg/rbac"
 	"github.com/crusttech/human/server/pkg/resourceref"
 	"github.com/crusttech/human/server/store"
 	"github.com/spf13/cast"
@@ -346,7 +348,13 @@ func (d StoreDecoder) decodeRecordDatasource(ctx context.Context, s store.Storer
 		},
 	}
 
-	rds.Provider, err = mkIteratorProvider(ctx, s, dl, iter, module, cast.ToBool(p.Params["resolveRefs"]))
+	// Exported for the user the request runs as, with their read access
+	var ac recordReadAccess
+	if rbac.Global() != nil {
+		ac = service.AccessControl(s)
+	}
+
+	rds.Provider, err = mkIteratorProvider(ctx, ac, s, dl, iter, module, cast.ToBool(p.Params["resolveRefs"]))
 	if err != nil {
 		return
 	}

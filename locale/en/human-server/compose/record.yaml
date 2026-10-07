@@ -18,12 +18,14 @@ errors:
   notAllowedToChangeFieldValue: not allowed to change value of field {field}
   notAllowedToCreate: not allowed to create records
   notAllowedToDelete: not allowed to delete this record
+  notAllowedToFilterByField: Not allowed to filter by field {{field}}, because you do not have permission to read its values.
   notAllowedToListRecords: not allowed to list records
   notAllowedToRead: not allowed to read this record
   notAllowedToReadModule: not allowed to read module
   notAllowedToReadNamespace: not allowed to read this namespace
   notAllowedToSearch: not allowed to search or list records
   notAllowedToSearchRevisions: You don't have permission to view this record's revisions.
+  notAllowedToSortByField: Not allowed to sort by field {{field}}, because you do not have permission to read its values.
   notAllowedToUndelete: not allowed to undelete this record
   notAllowedToUpdate: not allowed to update this record
   notFound: record not found

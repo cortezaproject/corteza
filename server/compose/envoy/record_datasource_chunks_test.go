@@ -39,7 +39,7 @@ func resolvedRows(t *testing.T, n int) (out []datasource.RawRecord) {
 	iter, err := dal.InMemoryBufferWith(ctx, vv...)
 	req.NoError(err)
 
-	ip, err := mkIteratorProvider(ctx, nil, nil, iter, mod, true)
+	ip, err := mkIteratorProvider(ctx, nil, nil, nil, iter, mod, true)
 	req.NoError(err)
 
 	for {

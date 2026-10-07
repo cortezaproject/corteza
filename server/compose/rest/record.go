@@ -736,7 +736,7 @@ func (ctrl *Record) Export(ctx context.Context, r *request.RecordExport) (interf
 		return nil, err
 	}
 
-	if rf.Query, err = ctrl.record.ResolveRefPaths(ctx, r.NamespaceID, r.ModuleID, rf.Query); err != nil {
+	if rf.Query, err = ctrl.record.PrepareQuery(ctx, r.NamespaceID, r.ModuleID, rf.Query); err != nil {
 		return nil, err
 	}
 

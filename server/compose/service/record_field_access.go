@@ -1,0 +1,88 @@
+package service
+
+import (
+	"context"
+	"strings"
+
+	"github.com/crusttech/human/server/compose/types"
+	"github.com/crusttech/human/server/pkg/errors"
+	"github.com/crusttech/human/server/pkg/filter"
+	"github.com/crusttech/human/server/pkg/ql"
+)
+
+// queryField finds the module field a query or sort identifier names. The DAL
+// resolves identifiers case-insensitively, so this does too; a reference path
+// (account.industry) names its first segment.
+func queryField(m *types.Module, ident string) *types.ModuleField {
+	if i := strings.Index(ident, "."); i > 0 {
+		ident = ident[:i]
+	}
+
+	for _, f := range m.Fields {
+		if strings.EqualFold(f.Name, ident) {
+			return f
+		}
+	}
+
+	return nil
+}
+
+// checkQueryFieldAccess refuses a filter that names a field the caller can not
+// read; comparing against a hidden value would reveal it through the records
+// that match. System fields are not module fields and always pass.
+func (svc record) checkQueryFieldAccess(ctx context.Context, m *types.Module, query string) error {
+	if strings.TrimSpace(query) == "" {
+		return nil
+	}
+
+	node, err := ql.NewParser().Parse(query)
+	if err != nil {
+		// the DAL parses with the same parser and refuses it there
+		return nil
+	}
+
+	for _, sym := range node.CollectSymbols() {
+		if f := queryField(m, sym); f != nil && !svc.ac.CanReadRecordValueOnModuleField(ctx, f) {
+			return RecordErrNotAllowedToFilterByField(&recordActionProps{field: f.Name}).Apply(errors.Meta("field", f.Name))
+		}
+	}
+
+	return nil
+}
+
+// checkSortFieldAccess refuses sorting by a field the caller can not read; the
+// order of the records would reveal its values.
+func (svc record) checkSortFieldAccess(ctx context.Context, m *types.Module, sort filter.SortExprSet) error {
+	for _, s := range sort {
+		if f := queryField(m, s.Column); f != nil && !svc.ac.CanReadRecordValueOnModuleField(ctx, f) {
+			return RecordErrNotAllowedToSortByField(&recordActionProps{field: f.Name}).Apply(errors.Meta("field", f.Name))
+		}
+	}
+
+	return nil
+}
+
+// prepareQuery checks a caller's filter and sort against field read access and
+// resolves the reference paths in the filter
+func (svc record) prepareQuery(ctx context.Context, m *types.Module, query string, sort filter.SortExprSet) (string, error) {
+	if err := svc.checkQueryFieldAccess(ctx, m, query); err != nil {
+		return "", err
+	}
+
+	if err := svc.checkSortFieldAccess(ctx, m, sort); err != nil {
+		return "", err
+	}
+
+	return svc.resolveRefPaths(ctx, m, query)
+}
+
+// PrepareQuery is prepareQuery for a caller that queries the DAL directly,
+// such as export
+func (svc record) PrepareQuery(ctx context.Context, namespaceID, moduleID uint64, query string) (string, error) {
+	m, err := loadModuleWithFields(ctx, svc.store, namespaceID, moduleID)
+	if err != nil {
+		return "", err
+	}
+
+	return svc.prepareQuery(ctx, m, query, nil)
+}

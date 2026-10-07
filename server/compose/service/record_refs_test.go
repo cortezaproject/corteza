@@ -344,17 +344,17 @@ func TestRecordRefPathIterator(t *testing.T) {
 	req.Equal([]uint64{x.c1.ID, x.c3.ID}, seen)
 }
 
-func TestRecordResolveRefPaths(t *testing.T) {
+func TestRecordPrepareQuery(t *testing.T) {
 	var (
 		x   = newRefFixture(t)
 		req = require.New(t)
 	)
 
-	got, err := x.svc.ResolveRefPaths(x.ctx, x.ns.ID, x.contacts.ID, "account.industry = 'Retail'")
+	got, err := x.svc.PrepareQuery(x.ctx, x.ns.ID, x.contacts.ID, "account.industry = 'Retail'")
 	req.NoError(err)
 	req.Equal(fmt.Sprintf("(account IN ('%d'))", x.a2.ID), got)
 
-	got, err = x.svc.ResolveRefPaths(x.ctx, x.ns.ID, x.contacts.ID, "name = 'Ann'")
+	got, err = x.svc.PrepareQuery(x.ctx, x.ns.ID, x.contacts.ID, "name = 'Ann'")
 	req.NoError(err)
 	req.Equal("name = 'Ann'", got)
 }
