@@ -53,7 +53,7 @@ type (
 
 		// Dimensions GET parameter
 		//
-		// Dimensions (eg: 'DATE(foo), status')
+		// Dimensions (eg: 'DATE(foo), status'); none reports one row for the whole set
 		Dimensions string
 
 		// Filter GET parameter

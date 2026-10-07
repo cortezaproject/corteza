@@ -2276,8 +2276,8 @@ paths:
             type: string
         - name: dimensions
           in: query
-          required: true
-          description: "Dimensions (eg: 'DATE(foo), status')"
+          required: false
+          description: "Dimensions (eg: 'DATE(foo), status'); none reports one row for the whole set"
           schema:
             type: string
         - name: filter

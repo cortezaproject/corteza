@@ -1128,8 +1128,8 @@ endpoints:
               title: "Metrics (eg: 'SUM(money), MAX(calls)')"
             - type: string
               name: dimensions
-              required: true
-              title: "Dimensions (eg: 'DATE(foo), status')"
+              required: false
+              title: "Dimensions (eg: 'DATE(foo), status'); none reports one row for the whole set"
             - type: string
               name: filter
               required: false
