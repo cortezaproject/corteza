@@ -69,7 +69,7 @@ var systemUserFields = map[string]bool{"ownedBy": true, "createdBy": true, "upda
 // The reference must be a Record or User field (or a system user field) the
 // caller can read; a Record target must be a field of the referenced module
 // the caller can read.
-func (svc record) parseRefPath(ctx context.Context, m *types.Module, raw string, userTargets map[string]bool) (*refPath, error) {
+func (svc record) parseRefPath(ctx context.Context, m *types.Module, raw string, userTargets map[string]bool, mods map[uint64]*types.Module) (*refPath, error) {
 	name, target, ok := strings.Cut(raw, ".")
 	if !ok || name == "" || target == "" || strings.Contains(target, ".") {
 		return nil, errors.InvalidData("%q is not a reference path; expected <field>.<field>", raw)
@@ -101,9 +101,13 @@ func (svc record) parseRefPath(ctx context.Context, m *types.Module, raw string,
 			return nil, errors.InvalidData("%q: field %q references no module", raw, name)
 		}
 
-		rm, err := loadModuleWithFields(ctx, svc.store, m.NamespaceID, p.refModuleID)
-		if err != nil {
-			return nil, err
+		rm := mods[p.refModuleID]
+		if rm == nil {
+			var err error
+			if rm, err = loadModuleWithFields(ctx, svc.store, m.NamespaceID, p.refModuleID); err != nil {
+				return nil, err
+			}
+			mods[p.refModuleID] = rm
 		}
 
 		if p.targetField = rm.Fields.FindByName(target); p.targetField == nil {
@@ -134,6 +138,7 @@ func (svc record) resolveRefPaths(ctx context.Context, m *types.Module, expr str
 	var (
 		out  strings.Builder
 		last int
+		mods = map[uint64]*types.Module{}
 	)
 
 	for _, loc := range refPathTerm.FindAllStringSubmatchIndex(expr, -1) {
@@ -152,7 +157,7 @@ func (svc record) resolveRefPaths(ctx context.Context, m *types.Module, expr str
 			continue
 		}
 
-		p, err := svc.parseRefPath(ctx, m, field+"."+target, userRefFilterTargets)
+		p, err := svc.parseRefPath(ctx, m, field+"."+target, userRefFilterTargets, mods)
 		if err != nil {
 			return "", err
 		}
@@ -362,9 +367,12 @@ func (svc record) Expand(ctx context.Context, namespaceID, moduleID uint64, rr t
 		return nil, err
 	}
 
-	pp := make([]*refPath, 0, len(paths))
+	var (
+		pp   = make([]*refPath, 0, len(paths))
+		mods = map[uint64]*types.Module{}
+	)
 	for _, raw := range paths {
-		p, err := svc.parseRefPath(ctx, m, raw, userRefTargets)
+		p, err := svc.parseRefPath(ctx, m, raw, userRefTargets, mods)
 		if err != nil {
 			return nil, err
 		}
