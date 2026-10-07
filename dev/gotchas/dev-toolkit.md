@@ -405,3 +405,9 @@ The commit tool runs prettier on the files it commits, and prettier pads the tab
 `dev/agent/.state/token` belongs to the checkout, not the session. When two sessions run suites in the same worktree, one re-mints the token while the other's `api.sh` is reading it, and a suite fails at setup with `cat: …/.state/token: No such file or directory` or a refused GET right after a successful POST. The same sessions also edit, stage and commit the same files: a peer's `dev_commit_create` can leave its staged hunks in a file you are changing.
 
 **How to apply:** treat a setup failure naming the token as a re-run, not a result. Before editing a file, check `git diff --cached` for hunks that are not yours; if a peer has staged work there, wait for its commit and build on top rather than editing through it.
+
+### Parallel `dev-bin` invocations collide on IDs
+
+Every `dev-bin` command boots the app against the checkout's database, and `token.sh` falls back to `dev-bin auth jwt` when the client-credentials mint fails. Processes on one host share a sonyflake machine ID, so two started in the same tick generate the same IDs: of six `auth jwt` runs started together, three exit with `auth_oa2tokens not unique: another one already uses this auth_oa2tokens_pkey`, and the audit log reports `actionlog not unique` beside them.
+
+**How to apply:** mint tokens and run `dev-bin` commands one at a time. A refused insert naming a `_pkey` right after a parallel batch is this, not a defect in the code under test; set `SONYFLAKE_MACHINE_ID` per process if a script must run them concurrently.
