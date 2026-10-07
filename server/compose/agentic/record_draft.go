@@ -61,7 +61,7 @@ func (h *recordHandler) draft(ctx context.Context, req mcp.CallToolRequest) (*mc
 		return nil, err
 	}
 	if recID > 0 {
-		rec, _, err := cmpService.DefaultRecord.FindByID(ctx, nsID, modID, recID)
+		rec, err := findRecordInModule(ctx, nsID, modID, recID)
 		if err != nil {
 			return nil, toolkit.Errf("record draft", err)
 		}

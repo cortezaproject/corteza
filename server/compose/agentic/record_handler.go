@@ -19,6 +19,33 @@ import (
 	"github.com/mark3labs/mcp-go/server"
 )
 
+// findRecordByID is the record service's read, swapped out in tests.
+var findRecordByID = func(ctx context.Context, nsID, modID, recID uint64) (*cmpTypes.Record, error) {
+	rec, _, err := cmpService.DefaultRecord.FindByID(ctx, nsID, modID, recID)
+	return rec, err
+}
+
+// findRecordInModule reads a record by ID and refuses one of another module.
+// The service finds a record by ID whatever module is named, and reads it
+// through that module's fields: an update written back from it would drop
+// every field the named module lacks (the REST read guards the same way).
+func findRecordInModule(ctx context.Context, nsID, modID, recID uint64) (*cmpTypes.Record, error) {
+	rec, err := findRecordByID(ctx, nsID, modID, recID)
+	if err != nil {
+		return nil, err
+	}
+	if rec.ModuleID != modID {
+		owner := strconv.FormatUint(rec.ModuleID, 10)
+		if cmpService.DefaultModule != nil {
+			if m, merr := cmpService.DefaultModule.FindByID(ctx, nsID, rec.ModuleID); merr == nil && m.Handle != "" {
+				owner = strconv.Quote(m.Handle)
+			}
+		}
+		return nil, fmt.Errorf("record %d is not in this module: it is a record of module %s — name that module", recID, owner)
+	}
+	return rec, nil
+}
+
 // withValueIssues folds the per-field detail the record service returns beside
 // its error into the message. The set is a separate return value, so discarding
 // it leaves the caller with "invalid record value input" — a message naming
@@ -194,7 +221,7 @@ func (h *recordHandler) lookup(ctx context.Context, req mcp.CallToolRequest) (*m
 	if recID, err := toolkit.ID(args, "recordID"); err != nil {
 		return nil, err
 	} else if recID > 0 {
-		rec, _, err := cmpService.DefaultRecord.FindByID(ctx, nsID, modID, recID)
+		rec, err := findRecordInModule(ctx, nsID, modID, recID)
 		if err != nil {
 			return nil, toolkit.Errf("record lookup", err)
 		}
@@ -660,7 +687,7 @@ func (h *recordHandler) update(ctx context.Context, req mcp.CallToolRequest) (*m
 		return nil, err
 	}
 
-	cur, _, err := cmpService.DefaultRecord.FindByID(ctx, nsID, modID, recID)
+	cur, err := findRecordInModule(ctx, nsID, modID, recID)
 	if err != nil {
 		return nil, toolkit.Errf("record lookup for update", err)
 	}
@@ -690,6 +717,9 @@ func (h *recordHandler) del(ctx context.Context, req mcp.CallToolRequest) (*mcp.
 		return nil, err
 	}
 
+	if _, err = findRecordInModule(ctx, nsID, modID, recID); err != nil {
+		return nil, toolkit.Errf("record delete", err)
+	}
 	if err = cmpService.DefaultRecord.DeleteByID(ctx, nsID, modID, recID); err != nil {
 		return nil, toolkit.Errf("record delete", err)
 	}
