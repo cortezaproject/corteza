@@ -68,7 +68,10 @@ test in isolation.
   `customChartErrorText`, a code as the author reads it (the translated
   `chart.edit.custom.error.<code>`, else the validator's own message); and
   `parseCustomOption`. Every starter passes the validator and draws its rows,
-  which the spec checks against real echarts.
+  which the spec checks against real echarts. The heatmap and gauge starters
+  feed `data` through the `rows` shaper, since echarts reads their value by
+  column position and ignores `encode` for it; the spec checks they draw the
+  value column.
 - `chart-color-schemes.js` — the instance's own chart palettes, as against the
   tables lib/js compiles in. Owns the one setting they live in
   (`COLOR_SCHEMES_SETTING` = `ui.charts.colorSchemes`) and `readColorSchemes`,

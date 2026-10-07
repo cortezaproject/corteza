@@ -80,6 +80,29 @@ describe('custom chart starters', () => {
     })
   }
 
+  // echarts takes a heatmap's value from its third column and a gauge's from its
+  // first, so a starter binding them through encode draws the wrong column.
+  it.each([
+    ['heatmap', 2],
+    ['gauge', 0],
+  ])('%s reads the value column where echarts looks for it', async (id, position) => {
+    await registerAllEchartsModules()
+
+    const starter = customChartStarters.find(s => s.id === id)
+    const r = report(['region', 'stage'].slice(0, Math.max(starter.dimensions, 1)))
+    const option = starter.build(compose.customChartColumns(r))
+    const chart = new compose.CustomChart({ config: { reports: [r], custom: { option } } })
+
+    const ec = init(null, null, { renderer: 'svg', ssr: true, width: 400, height: 300 })
+    ec.setOption(chart.makeOptions({ rows: [rows] }))
+    const data = ec.getModel().getSeriesByIndex(0).getData()
+    const read = []
+    for (let i = 0; i < data.count(); i++) read.push(data.get(data.dimensions[position], i))
+    ec.dispose()
+
+    expect(read).toEqual(rows.map(r => r.sum_amount))
+  })
+
   it('a new custom chart starts valid but for its module', () => {
     const config = newCustomConfig()
     expect(compose.validateCustomChart(config)).toEqual([])

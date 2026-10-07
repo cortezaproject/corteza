@@ -150,7 +150,7 @@ describe('the custom chart editor', () => {
     expect(confirmRequire).not.toHaveBeenCalled()
     expect(wrapper.props('chart').config.custom.option.series[0]).toMatchObject({
       type: 'heatmap',
-      encode: { x: 'dimension_1', y: 'dimension_0', value: 'sum_amount' },
+      data: { $report: 0, as: 'rows', columns: ['dimension_1', 'dimension_0', 'sum_amount'] },
     })
   })
 

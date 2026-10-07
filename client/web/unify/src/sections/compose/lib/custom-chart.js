@@ -78,11 +78,12 @@ export const customChartStarters = [
         grid: { bottom: 80 },
         series: [
           {
+            // A heatmap reads x, y and value by position, not through encode.
             type: 'heatmap',
-            encode: {
-              x: dimensions[1] || dimensions[0],
-              y: dimensions[0],
-              value: values[0],
+            data: {
+              $report: 0,
+              as: 'rows',
+              columns: [dimensions[1] || dimensions[0], dimensions[0], values[0]],
             },
           },
         ],
@@ -136,7 +137,8 @@ export const customChartStarters = [
           {
             type: 'gauge',
             detail: { formatter: '{value}' },
-            encode: { value: values[0] },
+            // A gauge reads its first column as the value, whatever encode says.
+            data: { $report: 0, as: 'rows', columns: [values[0]] },
           },
         ],
       }

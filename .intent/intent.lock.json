@@ -882,7 +882,7 @@
       "t": "2026-10-07"
     },
     "client/web/unify/src/sections/compose/components/Chart/Report/CustomChart.test.js": {
-      "h": "737bbd1d5723",
+      "h": "9bea565e6f15",
       "doc": "client/web/unify/src/sections/compose/components/Chart/Chart.intent.md",
       "t": "2026-10-07"
     },
@@ -1412,12 +1412,12 @@
       "t": "2026-10-07"
     },
     "client/web/unify/src/sections/compose/lib/custom-chart.js": {
-      "h": "09d391551222",
+      "h": "1beb236c56fe",
       "doc": "client/web/unify/src/sections/compose/lib/lib.intent.md",
       "t": "2026-10-07"
     },
     "client/web/unify/src/sections/compose/lib/custom-chart.test.js": {
-      "h": "cac0628864b5",
+      "h": "6c4aca1a4fbe",
       "doc": "client/web/unify/src/sections/compose/lib/lib.intent.md",
       "t": "2026-10-07"
     },

@@ -54,7 +54,7 @@ series, two dimensions at once — write a custom chart: the same `reports`, plu
 a raw ECharts option.
 
 ```
-{"reports":[{"moduleID":"<numeric ID>","filter":"","dimensions":[{"field":"region"},{"field":"createdAt","modifier":"MONTH"}],"metrics":[{"field":"amount","aggregate":"SUM"}]}],"custom":{"option":{"xAxis":{"type":"category"},"yAxis":{"type":"category"},"visualMap":{"min":0,"max":50000},"series":[{"type":"heatmap","encode":{"x":"dimension_1","y":"dimension_0","value":"sum_amount"}}]}}}
+{"reports":[{"moduleID":"<numeric ID>","filter":"","dimensions":[{"field":"region"},{"field":"createdAt","modifier":"MONTH"}],"metrics":[{"field":"amount","aggregate":"SUM"}]}],"custom":{"option":{"xAxis":{"type":"category"},"yAxis":{"type":"category"},"visualMap":{"min":0,"max":50000},"series":[{"type":"heatmap","data":{"$report":0,"as":"rows","columns":["dimension_1","dimension_0","sum_amount"]}}]}}}
 ```
 
 - **Metric `type` is not needed**, and a report may have any number of
@@ -68,6 +68,12 @@ a raw ECharts option.
   maps its channels to columns (`"x"`, `"y"`, `"value"`, `"itemName"`,
   `"tooltip"`). Datasets the option declares itself come after the reports, so
   a sort or filter transform takes `"fromDatasetIndex": 0`.
+- **Some series read by position, not `encode`.** A heatmap (cartesian or
+  calendar) takes its value from its third column, a gauge from its first, and
+  a `visualMap` colours by the last column unless its `"dimension"` names one.
+  Feed those `data` through the `rows` shaper in the order they read —
+  `[x, y, value]`, `[date, value]`, `[value]` — or the chart draws `-` and the
+  wrong number without any error.
 - **No JavaScript.** The option is JSON; formatters are ECharts string
   templates such as `"{b}: {c}"`.
 
