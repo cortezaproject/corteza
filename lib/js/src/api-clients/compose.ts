@@ -2415,6 +2415,7 @@ export default class Compose {
       incPageNavigation,
       pageCursor,
       sort,
+      expand,
     } = (a as KV) || {}
     if (!namespaceID) {
       throw Error('field namespaceID is empty')
@@ -2441,6 +2442,7 @@ export default class Compose {
       incPageNavigation,
       pageCursor,
       sort,
+      expand,
     }
 
     return this.api()

@@ -121,6 +121,7 @@ type (
 		Report(ctx context.Context, namespaceID, moduleID uint64, metrics, dimensions, f string, deleted filter.State) (any, error)
 		Search(ctx context.Context, filter types.RecordFilter) (set types.RecordSet, f types.RecordFilter, err error)
 		FindN(ctx context.Context, filter types.RecordFilter) (set types.RecordSet, stats map[string]types.RecordSummary, f types.RecordFilter, err error)
+		Expand(ctx context.Context, namespaceID, moduleID uint64, rr types.RecordSet, paths []string) (RecordExpansion, error)
 		SearchSensitive(ctx context.Context) (set []types.SensitiveRecordSet, err error)
 		SearchRevisions(ctx context.Context, namespaceID, moduleID, recordID uint64, sorting filter.Sorting) (dal.Iterator, error)
 		RecordExport(context.Context, types.RecordFilter) error
@@ -384,6 +385,10 @@ func (svc record) Report(ctx context.Context, namespaceID, moduleID uint64, metr
 			return RecordErrNotAllowedToSearch()
 		}
 
+		if f, err = svc.resolveRefPaths(ctx, m, f); err != nil {
+			return err
+		}
+
 		// values are aggregated, fields that can not be read must not be part of the report
 		if err = svc.validateReportFieldPermissions(ctx, m, metrics, dimensions, f); err != nil {
 			return err
@@ -433,11 +438,17 @@ func (svc record) Search(ctx context.Context, filter types.RecordFilter) (set ty
 			return RecordErrNotAllowedToSearch()
 		}
 
+		query := filter.Query
+		if filter.Query, err = svc.resolveRefPaths(ctx, m, filter.Query); err != nil {
+			return err
+		}
+
 		filter.Check = ComposeRecordFilterChecker(ctx, svc.ac, m)
 
 		if set, f, err = dalutils.ComposeRecordsList(ctx, svc.dal, m, filter); err != nil {
 			return err
 		}
+		f.Query = query
 
 		_ = set.Walk(func(r *types.Record) error {
 			r.SetModule(m)
@@ -468,11 +479,17 @@ func (svc record) FindN(ctx context.Context, filter types.RecordFilter) (set typ
 			return RecordErrNotAllowedToSearch()
 		}
 
+		query := filter.Query
+		if filter.Query, err = svc.resolveRefPaths(ctx, m, filter.Query); err != nil {
+			return err
+		}
+
 		filter.Check = ComposeRecordFilterChecker(ctx, svc.ac, m)
 
 		if set, stats, f, err = dalutils.ComposeRecordsListN(ctx, svc.dal, m, filter); err != nil {
 			return err
 		}
+		f.Query = query
 
 		_ = set.Walk(func(r *types.Record) error {
 			r.SetModule(m)

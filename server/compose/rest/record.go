@@ -58,6 +58,7 @@ type (
 		Filter    *types.RecordFilter            `json:"filter,omitempty"`
 		Summaries map[string]types.RecordSummary `json:"summaries,omitempty"`
 		Set       []*recordPayload               `json:"set"`
+		Expanded  service.RecordExpansion        `json:"expanded,omitempty"`
 	}
 
 	Record struct {
@@ -156,8 +157,33 @@ func (ctrl *Record) List(ctx context.Context, r *request.RecordList) (interface{
 	}
 
 	rr, smr, filter, err := ctrl.record.FindN(ctx, f)
+	if err != nil {
+		return nil, err
+	}
 
-	return ctrl.makeFilterPayloadN(ctx, m, rr, smr, &filter, err)
+	var exp service.RecordExpansion
+	if paths := splitExpandPaths(r.Expand); len(paths) > 0 {
+		if exp, err = ctrl.record.Expand(ctx, r.NamespaceID, r.ModuleID, rr, paths); err != nil {
+			return nil, err
+		}
+	}
+
+	out, err := ctrl.makeFilterPayloadN(ctx, m, rr, smr, &filter, nil)
+	if err != nil {
+		return nil, err
+	}
+
+	out.Expanded = exp
+	return out, nil
+}
+
+func splitExpandPaths(raw string) (out []string) {
+	for _, p := range strings.Split(raw, ",") {
+		if p = strings.TrimSpace(p); p != "" {
+			out = append(out, p)
+		}
+	}
+	return
 }
 
 func (ctrl *Record) Read(ctx context.Context, r *request.RecordRead) (interface{}, error) {

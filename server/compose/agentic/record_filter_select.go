@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 
+	cmpService "github.com/crusttech/human/server/compose/service"
 	cmpTypes "github.com/crusttech/human/server/compose/types"
 )
 
@@ -14,7 +15,7 @@ import (
 // quoted literal.
 //
 // The leading class keeps a dotted path out: in `card.name = 'Bolt'` the field
-// half is preceded by a '.', which resolveRefPaths owns and this must not
+// half is preceded by a '.', which the record service resolves as a reference path and this must not
 // judge. Only exact comparisons are matched — a LIKE literal is a pattern and
 // is not meant to be one of the declared values.
 var selectTerm = regexp.MustCompile(`(^|[^A-Za-z0-9_.])([A-Za-z_][A-Za-z0-9_]*)\s*(=|!=|<>)\s*'((?:[^'\\]|\\.)*)'`)
@@ -40,11 +41,11 @@ func checkSelectValues(mod *cmpTypes.Module, subject, expr string) error {
 		return nil
 	}
 
-	quoted := literalRanges(expr)
+	quoted := cmpService.LiteralRanges(expr)
 
 	for _, loc := range selectTerm.FindAllStringSubmatchIndex(expr, -1) {
 		// A term starting inside a string literal is part of that literal.
-		if inRanges(quoted, loc[4]) {
+		if cmpService.InRanges(quoted, loc[4]) {
 			continue
 		}
 

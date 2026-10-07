@@ -52,7 +52,7 @@ func Test_checkSelectValues(t *testing.T) {
 		{"LIKE is a pattern, not a value", "stage LIKE '%Offer%'", ""},
 		{"a non-Select field is not judged", "title = 'Offer'", ""},
 		{"a Select with no declared options is not judged", "freeform = 'anything'", ""},
-		{"a dotted reference path is left to resolveRefPaths", "candidate.stage = 'Offer'", ""},
+		{"a dotted reference path is left to the record service", "candidate.stage = 'Offer'", ""},
 		{"a term inside a literal is not a term", "title = 'stage = ''Offer'''", ""},
 		{"the check reaches into a conjunction", "is_active = true AND stage = 'Offer'", `"Offer" is not a value`},
 		{"a good term beside a bad one still fails", "stage = 'offer' OR stage = 'Rejected'", `"Rejected" is not a value`},

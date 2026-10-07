@@ -127,6 +127,11 @@ type (
 		//
 		// Sort items
 		Sort string
+
+		// Expand GET parameter
+		//
+		// Comma-separated reference paths to expand, e.g. account.industry,ownedBy.email
+		Expand string
 	}
 
 	RecordImportInit struct {
@@ -695,6 +700,7 @@ func (r RecordList) Auditable() map[string]interface{} {
 		"incPageNavigation": r.IncPageNavigation,
 		"pageCursor":        r.PageCursor,
 		"sort":              r.Sort,
+		"expand":            r.Expand,
 	}
 }
 
@@ -756,6 +762,11 @@ func (r RecordList) GetPageCursor() string {
 // Auditable returns all auditable/loggable parameters
 func (r RecordList) GetSort() string {
 	return r.Sort
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r RecordList) GetExpand() string {
+	return r.Expand
 }
 
 // Fill processes request and fills internal variables
@@ -831,6 +842,12 @@ func (r *RecordList) Fill(req *http.Request) (err error) {
 		}
 		if val, ok := tmp["sort"]; ok && len(val) > 0 {
 			r.Sort, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+		if val, ok := tmp["expand"]; ok && len(val) > 0 {
+			r.Expand, err = val[0], nil
 			if err != nil {
 				return err
 			}

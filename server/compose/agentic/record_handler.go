@@ -177,6 +177,9 @@ func (h *recordHandler) lookup(ctx context.Context, req mcp.CallToolRequest) (*m
 		} else if refs := refLabels(ctx, mod, cmpTypes.RecordSet{rec}); refs != nil {
 			extra["refs"] = refs
 		}
+		if err = addExpansion(ctx, args, nsID, modID, cmpTypes.RecordSet{rec}, extra); err != nil {
+			return nil, err
+		}
 		res, err := toolkit.JSONResultWithAny(rec, extra)
 		return withRecordView(ctx, res, mod, cmpTypes.RecordSet{rec}), err
 	}
@@ -186,7 +189,7 @@ func (h *recordHandler) lookup(ctx context.Context, req mcp.CallToolRequest) (*m
 	// recordID to write that with. Both bracketed and parenthesised attempts
 	// come back as parser noise, so the batch is a parameter instead.
 	if ids := parseIDList(toolkit.Str(args, "recordIDs")); len(ids) > 0 {
-		return h.lookupByIDs(ctx, nsID, modID, ids)
+		return h.lookupByIDs(ctx, args, nsID, modID, ids)
 	}
 
 	// One module load for the four things that need it: the Select check, the
@@ -195,9 +198,6 @@ func (h *recordHandler) lookup(ctx context.Context, req mcp.CallToolRequest) (*m
 
 	query := toolkit.Str(args, "filter")
 	if err = checkSelectValues(mod, "record list", query); err != nil {
-		return nil, err
-	}
-	if query, err = resolveRefPaths(ctx, mod, query); err != nil {
 		return nil, err
 	}
 
@@ -237,9 +237,39 @@ func (h *recordHandler) lookup(ctx context.Context, req mcp.CallToolRequest) (*m
 	if refs := refLabels(ctx, mod, set); refs != nil {
 		res["refs"] = refs
 	}
+	if err = addExpansion(ctx, args, nsID, modID, set, res); err != nil {
+		return nil, err
+	}
 
 	result, err := toolkit.JSONResult(res)
 	return withRecordView(ctx, result, mod, set), err
+}
+
+// addExpansion puts the values behind the requested reference paths into res
+// as "expanded": record ID -> path -> values
+func addExpansion(ctx context.Context, args map[string]any, nsID, modID uint64, set cmpTypes.RecordSet, res map[string]any) error {
+	paths := splitExpandPaths(toolkit.Str(args, "expand"))
+	if len(paths) == 0 {
+		return nil
+	}
+
+	exp, err := cmpService.DefaultRecord.Expand(ctx, nsID, modID, set, paths)
+	if err != nil {
+		return toolkit.Errf("record expand", err)
+	}
+	if len(exp) > 0 {
+		res["expanded"] = exp
+	}
+	return nil
+}
+
+func splitExpandPaths(raw string) (out []string) {
+	for _, p := range strings.Split(raw, ",") {
+		if p = strings.TrimSpace(p); p != "" {
+			out = append(out, p)
+		}
+	}
+	return
 }
 
 // report aggregates server-side.
@@ -277,9 +307,6 @@ func (h *recordHandler) report(ctx context.Context, req mcp.CallToolRequest) (*m
 
 	query := toolkit.Str(args, "filter")
 	if err = checkSelectValues(mod, "record report", query); err != nil {
-		return nil, err
-	}
-	if query, err = resolveRefPaths(ctx, mod, query); err != nil {
 		return nil, err
 	}
 
@@ -432,7 +459,7 @@ func fieldNameError(ctx context.Context, subject string, nsID, modID uint64, err
 	}
 
 	return fmt.Errorf(
-		"%s failed: %w. A filter names fields on this module only — a dotted path through a Record reference is not one. Available: %s. To filter by a referenced record's field, look that record up first and filter on the reference field by its ID",
+		"%s failed: %w. A filter names fields on this module, or a path through a Record or User reference such as account.name. Available: %s",
 		subject, err, names,
 	)
 }
@@ -833,7 +860,7 @@ func parseIDList(raw string) map[uint64]struct{} {
 
 // lookupByIDs answers a batch the way the list path answers a page, so a caller
 // reads one shape either way.
-func (h *recordHandler) lookupByIDs(ctx context.Context, nsID, modID uint64, ids map[uint64]struct{}) (*mcp.CallToolResult, error) {
+func (h *recordHandler) lookupByIDs(ctx context.Context, args map[string]any, nsID, modID uint64, ids map[uint64]struct{}) (*mcp.CallToolResult, error) {
 	set := findRecordsByID(ctx, nsID, modID, ids)
 
 	res := map[string]any{"records": set}
@@ -846,6 +873,9 @@ func (h *recordHandler) lookupByIDs(ctx context.Context, nsID, modID uint64, ids
 		mod = nil
 	} else if refs := refLabels(ctx, mod, set); refs != nil {
 		res["refs"] = refs
+	}
+	if err = addExpansion(ctx, args, nsID, modID, set, res); err != nil {
+		return nil, err
 	}
 
 	out, err := toolkit.JSONResult(res)

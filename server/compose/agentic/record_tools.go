@@ -34,9 +34,10 @@ func (h *recordHandler) register() {
 			mcp.WithString("filter", mcp.Description(
 				"Filter expression when no recordID is given, e.g. \"name = 'John'\" or \"status = 'open'\". "+
 					"Field names, comparisons, AND/OR — not SQL: there are no subqueries and no joins. "+
-					"A Record field holds the target's ID, so filter it by ID (\"card = '510764704641581057'\") "+
-					"after looking the target up; a path like \"card.name = 'Bolt'\" is resolved for you only for "+
-					"'=' and LIKE, and any other operator on a path is an error. "+
+					"A Record field holds the target's ID: filter it by ID (\"card = '510764704641581057'\"), or "+
+					"through a path like \"card.name = 'Bolt'\", resolved for you for '=' and LIKE when it matches "+
+					"at most 200 targets. A User field (or ownedBy, createdBy, updatedBy) takes \"ownedBy.email = "+
+					"'a@b.c'\" or .handle, '=' only. Any other operator on a path is an error. "+
 					"A Select field is compared by the value it stores, never by the label shown in its place "+
 					"(\"stage = 'offer'\", not \"stage = 'Offer'\") — the wrong one is refused, with the legal "+
 					"values listed. "+
@@ -48,6 +49,11 @@ func (h *recordHandler) register() {
 					"Record reference. Ordering happens in the database, so use it with 'limit' to ask for a "+
 					"top-N directly instead of paging the whole module and ordering the rows yourself. "+
 					"A 'pageCursor' carries the sort that produced it: pass the same expression or none.")),
+			mcp.WithString("expand", mcp.Description(
+				"Comma-separated reference paths whose values to return alongside the records, e.g. "+
+					"\"account.industry,ownedBy.email\". A Record field reaches any field of the module it "+
+					"references; a User field (or ownedBy, createdBy, updatedBy) reaches name, email or handle. "+
+					"The response carries 'expanded': record ID -> path -> values. One level deep, at most 20 paths.")),
 			mcp.WithString("limit", mcp.Description("Maximum records to return, default 50, capped at 200.")),
 			mcp.WithString("pageCursor", mcp.Description("Cursor from a previous response, to fetch the next page.")),
 			hmcp.InGroup(hmcp.GroupUsage),
