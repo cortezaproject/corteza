@@ -130,6 +130,12 @@ It stages the named files and commits the index, so anything staged earlier, suc
 
 **How to apply:** check `git status` for staged entries before a docs or tooling commit, and name staged deletions in the commit they belong to.
 
+### Server error translations need the value in the error's meta
+
+`pkg/locale` replaces `{{name}}` in a server error translation only with a value carried as error meta (`pkg/errors/json.go` Translate), and the errors generated from `*_actions.yaml` carry none — the placeholder shows literally. Attach the value with `.Apply(errors.Meta("name", v))` where the error is returned. `make codegen-legacy` (which regenerates `*_actions.gen.go`) also re-indents `server/docs/*.yaml`; restore that file when the API did not change. A permissions PATCH with one invalid operation is refused whole, so print its response.
+
+**How to apply:** check a new server error's message through the API, not only its Go text.
+
 ## Worktrees and git
 
 ### Recovering a half-finished `land` or `rm`

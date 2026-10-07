@@ -121,3 +121,9 @@ The Go request parser accepts an absent parameter whatever `required` says, so a
 Values live as JSON arrays even for single fields (`{"color":["Blue"]}`), so setting `isMulti: true` reads old rows without migration. On a multi-value field, `field = 'X'` and sorting use the first value only, and report grouping expands values, so a doughnut double-counts rows with several. A stored field's name and kind are locked by field ID while the module has records (`renamedOrRetypedField` in `server/compose/service/module.go`); to retype, back up values, save the module without the field, save again with a new field of the same name (ID 0), rewrite every record.
 
 Select `selectType: multiple` is one MultiSelect (a set); `each` is one dropdown per value (repeats, ordered). `displayType: badge` with option `style` colours `#RRGGBBAA`; `multiDelimiter` `'\n'` stacks badges. Don't combine `isUniqueMultiValue` with `multiple`: selected options vanish from the list and cannot be unticked.
+
+### Record queries are checked against field read access
+
+`Search`, `FindN`, the automation record iterator and export refuse a filter or sort that names a field the caller cannot read (`server/compose/service/record_field_access.go`), matching the name case-insensitively because the DAL resolves identifiers that way (`strings.EqualFold`, `pkg/dal/model.go`). A block prefilter or presort on such a field therefore errors for users who cannot read it. Export also leaves out unreadable values and records; fields loaded with an envoy module may carry no namespace ID, and the permission check needs it set first (`compose/envoy/record_datasource.go`).
+
+**How to apply:** a test of a query restriction must try the upper-case spelling; an exact-name check passes `SALARY > 1`.
