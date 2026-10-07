@@ -44,6 +44,7 @@ type (
 		PageLayout(ctx context.Context, namespaceID uint64, pageID uint64, id uint64) (locale.ResourceTranslationSet, error)
 
 		Upsert(context.Context, locale.ResourceTranslationSet) error
+		UpsertOwn(context.Context, locale.ResourceTranslationSet) error
 		Locale() locale.Resource
 	}
 )
@@ -60,6 +61,17 @@ func ResourceTranslationsManager(ls locale.Resource) *resourceTranslationsManage
 }
 
 func (svc resourceTranslationsManager) Upsert(ctx context.Context, rr locale.ResourceTranslationSet) (err error) {
+	return svc.upsert(ctx, rr, true)
+}
+
+// UpsertOwn writes the translations a resource's own write carries: the caller
+// was allowed that write, so writing its labels in their language takes nothing
+// more.
+func (svc resourceTranslationsManager) UpsertOwn(ctx context.Context, rr locale.ResourceTranslationSet) (err error) {
+	return svc.upsert(ctx, rr, false)
+}
+
+func (svc resourceTranslationsManager) upsert(ctx context.Context, rr locale.ResourceTranslationSet, check bool) (err error) {
 	// User is allowed to manage resource translations when:
 	//  - managed resource translation strings are all for default language
 	//  or
@@ -67,7 +79,7 @@ func (svc resourceTranslationsManager) Upsert(ctx context.Context, rr locale.Res
 	err = store.Tx(ctx, svc.store, func(ctx context.Context, s store.Storer) (err error) {
 		// without a default language every translation is foreign
 		def := svc.Locale().Default()
-		if def == nil || rr.ContainsForeign(def.Tag) {
+		if check && (def == nil || rr.ContainsForeign(def.Tag)) {
 			if !svc.ac.CanManageResourceTranslations(ctx) {
 				return ErrNotAllowedToManageResourceTranslations
 			}
@@ -336,14 +348,11 @@ func updateTranslations(ctx context.Context, ac localeAccessControl, lsvc Resour
 			// unsupported language
 			return errors.InvalidData("unsupported language")
 		}
-
-		if !ac.CanManageResourceTranslations(ctx) {
-			return errors.Unauthorized("not allowed to manage resource translations")
-		}
 	}
 
+	// Called after the resource's own write was allowed: its labels go with it.
 	locale.ResourceTranslationSet(tt).SetLanguage(contentLang)
-	if err := lsvc.Upsert(ctx, tt); err != nil {
+	if err := lsvc.UpsertOwn(ctx, tt); err != nil {
 		return err
 	}
 
