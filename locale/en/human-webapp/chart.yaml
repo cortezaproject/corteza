@@ -65,11 +65,9 @@ edit:
     description: Animate the chart as it first draws and whenever its data changes.
     label: Animation
   custom:
-    columns:
-      footnote: 'Use these names in the option: in a series'' "encode", or in a shaper. The option reads this report as "datasetIndex": {dataset}.'
-      label: Columns this report returns
     dimension:
       add: Add dimension
+      column: 'The chart option reads this dimension as the "{column}" column: name it in a series'' "encode" or in a shaper.'
       none: 'No dimensions: the report adds up every matching record into a single row, whose dimension_0 column holds "*".'
       remove: Remove this dimension
     error:

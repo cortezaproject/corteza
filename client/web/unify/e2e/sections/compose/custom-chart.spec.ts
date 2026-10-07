@@ -112,9 +112,9 @@ test.describe.serial('custom chart', () => {
     await report.locator('[data-testid="custom-report-add-dimension"]').click()
     await report.locator('[data-testid="custom-report-dimension-field"]').click()
     await page.getByRole('option', { name: /Stage/ }).click()
-    await expect(report.locator('[data-testid="custom-report-columns"]')).toContainText(
-      'dimension_0',
-    )
+    await expect(
+      report.locator('[data-testid="custom-report-dimension-column-0"]'),
+    ).toHaveAttribute('aria-label', /"dimension_0"/)
 
     // The new chart already holds the bar starter, so this one asks nothing.
     await page.locator('[data-testid="custom-chart-starter-barLine"]').click()

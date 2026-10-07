@@ -1,5 +1,5 @@
 <template>
-  <Panel toggleable class="bg-emphasis" :data-testid="`custom-report-${index}`">
+  <Panel toggleable class="bg-surface" :data-testid="`custom-report-${index}`">
     <template #header="{ id, class: titleClass }">
       <span :id="id" :class="titleClass">
         {{ $t('chart.edit.custom.report.title', { number: index + 1, dataset: index }) }}
@@ -105,14 +105,20 @@
           </p>
 
           <div
+            v-if="dimensions.length"
+            class="hidden lg:grid lg:grid-cols-12 gap-2 text-sm text-muted-color"
+            aria-hidden="true"
+          >
+            <span class="lg:col-span-6">{{ $t('chart.edit.dimension.fieldLabel') }}</span>
+            <span class="lg:col-span-4">{{ $t('chart.edit.dimension.function.label') }}</span>
+          </div>
+
+          <div
             v-for="(d, i) in dimensions"
             :key="i"
             class="grid grid-cols-1 lg:grid-cols-12 gap-2 items-start"
             :data-testid="`custom-report-dimension-${i}`"
           >
-            <div class="lg:col-span-1 pt-2 text-sm text-muted-color whitespace-normal break-words">
-              {{ `dimension_${i}` }}
-            </div>
             <Select
               v-model="d.field"
               :options="dimensionFields"
@@ -136,16 +142,27 @@
               :aria-label="$t('chart.edit.dimension.function.label')"
               class="w-full lg:col-span-4"
             />
-            <Button
-              icon="pi pi-trash"
-              text
-              rounded
-              severity="danger"
-              size="small"
-              class="lg:col-span-1"
-              :aria-label="$t('chart.edit.custom.dimension.remove')"
-              @click="dimensions.splice(i, 1)"
-            />
+            <div class="flex items-center gap-1 lg:col-span-2">
+              <Button
+                icon="pi pi-info-circle"
+                text
+                rounded
+                severity="secondary"
+                size="small"
+                :aria-label="dimensionColumnHint(i)"
+                v-tooltip.top="dimensionColumnHint(i)"
+                :data-testid="`custom-report-dimension-column-${i}`"
+              />
+              <Button
+                icon="pi pi-trash"
+                text
+                rounded
+                severity="danger"
+                size="small"
+                :aria-label="$t('chart.edit.custom.dimension.remove')"
+                @click="dimensions.splice(i, 1)"
+              />
+            </div>
           </div>
         </div>
 
@@ -162,6 +179,16 @@
               size="small"
               @click="addMetric"
             />
+          </div>
+
+          <div
+            v-if="metrics.length"
+            class="hidden lg:grid lg:grid-cols-12 gap-2 text-sm text-muted-color"
+            aria-hidden="true"
+          >
+            <span class="lg:col-span-4">{{ $t('chart.edit.metric.fieldLabel') }}</span>
+            <span class="lg:col-span-3">{{ $t('chart.edit.metric.function.label') }}</span>
+            <span class="lg:col-span-4">{{ $t('chart.edit.custom.metric.alias') }}</span>
           </div>
 
           <div
@@ -218,25 +245,6 @@
           <small class="text-muted-color">{{ $t('chart.edit.custom.metric.aliasFootnote') }}</small>
         </div>
       </template>
-
-      <!-- The columns this report's rows carry, which the option refers to -->
-      <div class="flex flex-col gap-2" data-testid="custom-report-columns">
-        <span class="font-medium text-muted-color text-sm uppercase tracking-wide">
-          {{ $t('chart.edit.custom.columns.label') }}
-        </span>
-        <div class="flex flex-wrap gap-1">
-          <Tag
-            v-for="c in columns"
-            :key="c"
-            :value="c"
-            severity="secondary"
-            class="font-mono whitespace-normal break-words"
-          />
-        </div>
-        <small class="text-muted-color">
-          {{ $t('chart.edit.custom.columns.footnote', { dataset: index }) }}
-        </small>
-      </div>
     </div>
   </Panel>
 </template>
@@ -300,8 +308,6 @@ const module = computed(() => props.modules.find(m => m.moduleID === props.repor
 const dimensions = computed(() => props.report.dimensions || [])
 const metrics = computed(() => props.report.metrics || [])
 
-const columns = computed(() => compose.customChartColumns(props.report))
-
 const metricFields = computed(() => {
   if (!module.value) return []
   return [
@@ -354,6 +360,11 @@ function addDimension() {
 function addMetric() {
   props.report.metrics ??= []
   props.report.metrics.push({ field: undefined })
+}
+
+// What the option calls a dimension's column.
+function dimensionColumnHint(i) {
+  return t('chart.edit.custom.dimension.column', { column: `dimension_${i}` })
 }
 
 // The column a metric is read under when it has no alias of its own.

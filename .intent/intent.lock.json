@@ -97,7 +97,7 @@
       "t": "2026-10-06"
     },
     "client/web/unify/e2e/sections/compose/custom-chart.spec.ts": {
-      "h": "746c1311a03f",
+      "h": "e9082452080e",
       "doc": "client/web/unify/e2e/e2e.intent.md",
       "t": "2026-10-07"
     },
@@ -902,7 +902,7 @@
       "t": "2026-10-07"
     },
     "client/web/unify/src/sections/compose/components/Chart/Report/CustomReport.vue": {
-      "h": "fec24d1f2a81",
+      "h": "b75f72b6cf32",
       "doc": "client/web/unify/src/sections/compose/components/Chart/Chart.intent.md",
       "t": "2026-10-07"
     },
