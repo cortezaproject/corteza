@@ -70,12 +70,12 @@ const ACTIONS: Action[] = [
   {
     key: 'bold',
     icon: faBold,
-    edit: (s, a, b) => wrapSelection(s, a, b, '**', t('markdown.toolbar.boldText')),
+    edit: (s, a, b) => wrapSelection(s, a, b, '**'),
   },
   {
     key: 'italic',
     icon: faItalic,
-    edit: (s, a, b) => wrapSelection(s, a, b, '_', t('markdown.toolbar.italicText')),
+    edit: (s, a, b) => wrapSelection(s, a, b, '_'),
   },
   {
     key: 'bulletList',

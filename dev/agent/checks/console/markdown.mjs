@@ -103,6 +103,20 @@ drive('a policy body shows formatted in Preview', async page => {
   await page.raw.locator(tid('markdown-toolbar-bold')).click()
   await page.raw.waitForTimeout(300)
   check('Bold again takes it off', (await box.inputValue()).startsWith('## Scope'))
+
+  // With nothing selected, Bold turns bold on: what is typed next is bold.
+  await box.evaluate(el => {
+    el.focus()
+    el.setSelectionRange(el.value.length, el.value.length)
+  })
+  await page.raw.locator(tid('markdown-toolbar-bold')).click()
+  await page.raw.waitForTimeout(300)
+  await box.pressSequentially('typed bold')
+  check(
+    'with no selection, what is typed after Bold is bold',
+    (await box.inputValue()).endsWith('**typed bold**'),
+    (await box.inputValue()).slice(-20),
+  )
 })
 
 drive('sensitive data and risk cards show their description formatted', async page => {

@@ -5,20 +5,24 @@ const pick = (text: string, start: number, end: number) => text.slice(start, end
 
 describe('wrapSelection', () => {
   it('wraps the selection and keeps it selected', () => {
-    const e = wrapSelection('make this bold', 5, 9, '**', 'bold text')
+    const e = wrapSelection('make this bold', 5, 9, '**')
     expect(e.text).toBe('make **this** bold')
     expect(pick(e.text, e.start, e.end)).toBe('this')
   })
 
-  it('inserts and selects a placeholder when nothing is selected', () => {
-    const e = wrapSelection('ab', 1, 1, '_', 'italic text')
-    expect(e.text).toBe('a_italic text_b')
-    expect(pick(e.text, e.start, e.end)).toBe('italic text')
+  // Like turning bold on in a word processor: what is typed next is bold.
+  it('turns the style on at the cursor when nothing is selected, and off again', () => {
+    const on = wrapSelection('ab', 1, 1, '_')
+    expect(on.text).toBe('a__b')
+    expect([on.start, on.end]).toEqual([2, 2])
+    const off = wrapSelection(on.text, on.start, on.end, '_')
+    expect(off.text).toBe('ab')
+    expect([off.start, off.end]).toEqual([1, 1])
   })
 
   it('unwraps a selection that is already wrapped, from inside or including the markers', () => {
-    expect(wrapSelection('make **this** bold', 7, 11, '**', 'x').text).toBe('make this bold')
-    const e = wrapSelection('make **this** bold', 5, 13, '**', 'x')
+    expect(wrapSelection('make **this** bold', 7, 11, '**').text).toBe('make this bold')
+    const e = wrapSelection('make **this** bold', 5, 13, '**')
     expect(e.text).toBe('make this bold')
     expect(pick(e.text, e.start, e.end)).toBe('this')
   })

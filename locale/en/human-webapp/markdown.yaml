@@ -7,9 +7,7 @@ toolbar:
   label: Formatting
   heading: Heading
   bold: Bold
-  boldText: bold text
   italic: Italic
-  italicText: italic text
   bulletList: Bulleted list
   numberedList: Numbered list
   quote: Quote

@@ -5,14 +5,15 @@
 export type MarkdownEdit = { text: string; start: number; end: number }
 
 // wrapSelection puts marker on both sides of the selection, or takes it off
-// when the selection is already wrapped; with nothing selected it inserts
-// placeholder between the markers and selects it.
+// when the selection is already wrapped. With nothing selected it turns the
+// style on where the cursor is — the markers with the cursor between them, so
+// what is typed next takes the style — and, used again before anything is
+// typed, off.
 export function wrapSelection(
   text: string,
   start: number,
   end: number,
   marker: string,
-  placeholder: string,
 ): MarkdownEdit {
   const before = text.slice(0, start)
   const picked = text.slice(start, end)
@@ -27,11 +28,10 @@ export function wrapSelection(
     return { text: before + inner + after, start, end: start + inner.length }
   }
 
-  const inner = picked || placeholder
   return {
-    text: before + marker + inner + marker + after,
+    text: before + marker + picked + marker + after,
     start: start + m,
-    end: start + m + inner.length,
+    end: start + m + picked.length,
   }
 }
 
