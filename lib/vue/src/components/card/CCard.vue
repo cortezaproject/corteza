@@ -82,8 +82,8 @@
         >
           <slot name="actions" />
         </div>
-        <i v-else-if="clickable" class="pi pi-chevron-right text-xs" data-card-part="chevron" />
       </slot>
+      <i v-if="clickable" class="pi pi-chevron-right text-xs shrink-0" data-card-part="chevron" />
     </div>
   </CardRoot>
 </template>
@@ -98,7 +98,8 @@ import { hue as hueOf } from '../../utils/hues'
 // button role instead, since a button cannot hold other controls; the actions'
 // own clicks and keys do not reach the card. A `buttons` slot is a
 // right-aligned row of controls above the footer and makes it a div the same
-// way.
+// way. A clickable card ends its footer with a chevron, after the actions and
+// after a footer of its own.
 defineOptions({ name: 'CCard' })
 
 export type CardTile = 'solid' | 'soft'

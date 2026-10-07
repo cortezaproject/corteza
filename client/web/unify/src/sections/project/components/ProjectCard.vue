@@ -46,6 +46,10 @@
       >
         {{ $t('project.console.card.updated', { when: relativeTime(changedAt, locale) }) }}
       </span>
+      <i
+        class="pi pi-chevron-right text-xs text-muted-color shrink-0"
+        data-test-id="project-card-chevron"
+      />
     </div>
   </div>
 </template>

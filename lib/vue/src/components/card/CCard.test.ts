@@ -51,13 +51,16 @@ describe('CCard', () => {
     expect(part(w, 'footer').text()).toBe('Slot metaActive')
   })
 
-  it('lets the footer slot replace the whole footer line', () => {
+  // Every clickable card says so the same way, whatever its footer holds.
+  it('lets the footer slot replace the footer line, still ending in the chevron', () => {
     const w = mount(CCard, {
       props: { meta: 'not shown', clickable: true },
       slots: { footer: () => h('div', { 'data-test-id': 'holders' }, 'Kai Tan') },
     })
     expect(part(w, 'footer').text()).toBe('Kai Tan')
-    expect(part(w, 'chevron').exists()).toBe(false)
+    expect(part(w, 'footer').element.lastElementChild?.getAttribute('data-card-part')).toBe(
+      'chevron',
+    )
   })
 
   it('wraps the title, body and meta rather than cutting them', () => {
@@ -137,13 +140,14 @@ describe('CCard', () => {
         attachTo: document.body,
       })
 
-    it('is a focusable div with the button role, and the actions replace the chevron', () => {
+    it('is a focusable div with the button role, ending its footer with the chevron after the actions', () => {
       const w = mountWithActions()
       expect(w.element.tagName).toBe('DIV')
       expect(w.attributes('role')).toBe('button')
       expect(w.attributes('tabindex')).toBe('0')
       expect(part(w, 'actions').find('[data-test-id="edit"]').exists()).toBe(true)
-      expect(part(w, 'chevron').exists()).toBe(false)
+      const footer = part(w, 'footer').element
+      expect(footer.lastElementChild?.getAttribute('data-card-part')).toBe('chevron')
       w.unmount()
     })
 
