@@ -2,6 +2,7 @@ package rest
 
 import (
 	"context"
+	"strconv"
 
 	"github.com/crusttech/human/server/automation/rest/request"
 	"github.com/crusttech/human/server/automation/service"
@@ -57,7 +58,36 @@ func (ctrl Trigger) makeFilter(ctx context.Context, r *request.TriggerList) (typ
 		return f, err
 	}
 
-	return f, nil
+	f.WorkflowID, err = readableWorkflowIDs(ctx, f.WorkflowID)
+	return f, err
+}
+
+// readableWorkflowIDs narrows a trigger search to the workflows the caller may
+// read: a trigger is part of its workflow, and has no read of its own. The
+// workflow search filters each workflow by read, so its result is the list.
+func readableWorkflowIDs(ctx context.Context, asked []string) ([]string, error) {
+	set, _, err := service.DefaultWorkflow.Search(ctx, types.WorkflowFilter{
+		Deleted:  filter.StateInclusive,
+		Disabled: filter.StateInclusive,
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	want := make(map[string]bool, len(asked))
+	for _, id := range asked {
+		want[id] = true
+	}
+
+	// No workflow readable still has to narrow the search, to none.
+	out := []string{"0"}
+	for _, wf := range set {
+		id := strconv.FormatUint(wf.ID, 10)
+		if len(asked) == 0 || want[id] {
+			out = append(out, id)
+		}
+	}
+	return out, nil
 }
 
 // beforeCreate fills the complex/hook-managed fields onto the resource

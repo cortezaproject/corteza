@@ -42,6 +42,7 @@ type (
 
 	triggerAccessController interface {
 		CanSearchTriggers(context.Context) bool
+		CanReadWorkflow(context.Context, *types.Workflow) bool
 		CanManageTriggersOnWorkflow(context.Context, *types.Workflow) bool
 		CanExecuteWorkflow(context.Context, *types.Workflow) bool
 	}
@@ -151,6 +152,17 @@ func (svc *trigger) FindByID(ctx context.Context, triggerID uint64) (res *types.
 
 		if res, err = loadTrigger(ctx, s, triggerID); err != nil {
 			return err
+		}
+
+		// A trigger is part of its workflow and has no read of its own: the
+		// search permission lists triggers, the workflow's read shows one.
+		wf, err := loadWorkflow(ctx, s, res.WorkflowID)
+		if err != nil {
+			return err
+		}
+		if !svc.ac.CanReadWorkflow(ctx, wf) {
+			res = nil
+			return TriggerErrNotAllowedToRead()
 		}
 
 		if err = label.Load(ctx, svc.store, res); err != nil {
