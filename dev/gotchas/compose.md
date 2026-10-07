@@ -104,6 +104,18 @@ echarts throws `Sankey is a DAG, the original data has cycle!` as an uncaught pa
 
 **How to apply:** check a sankey against data with blanks in both columns, through `verify-ui.mjs`, which reports the page error.
 
+## A chart that draws marks may still draw the wrong column
+
+A heatmap (cartesian or calendar) takes its value from its third data column and a gauge from its first, ignoring `encode` for it; a `visualMap` colours by the last column unless `dimension` names one. Bound through `encode` over report rows they render cells, labels `-` and the wrong number, with no error, and an SSR check that counts paths passes them.
+
+**How to apply:** check what a series reads, not that it drew: `chart.getModel().getSeriesByIndex(0).getData()` and `data.get(data.dimensions[i], row)`; feed position-reading series through the `rows` shaper.
+
+## A required flag in `rest.yaml` is enforced only by the generated JS client
+
+The Go request parser accepts an absent parameter whatever `required` says, so an API call or MCP tool works while the webapp throws `field <name> is empty` from `lib/js/src/api-clients/`. The record report's `dimensions` was one, and a dimensionless chart failed only in the browser.
+
+**How to apply:** when the server handles a parameter's absence, mark it `required: false` and regenerate (`make -C server codegen-legacy`, then `pnpm codegen` in lib/js; prettier the regenerated `server/docs/*.yaml`).
+
 ## Multi-value flips, retyping and select display
 
 Values live as JSON arrays even for single fields (`{"color":["Blue"]}`), so setting `isMulti: true` reads old rows without migration. On a multi-value field, `field = 'X'` and sorting use the first value only, and report grouping expands values, so a doughnut double-counts rows with several. A stored field's name and kind are locked by field ID while the module has records (`renamedOrRetypedField` in `server/compose/service/module.go`); to retype, back up values, save the module without the field, save again with a new field of the same name (ID 0), rewrite every record.
