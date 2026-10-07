@@ -80,6 +80,11 @@ allow:
     # A project's end-user roles; a role outside a project names no members.
     corteza::system:role/*:
       - read
+    # The people who work on, or use, a project its members work on.
+    corteza::system:user/*:
+      - read
+      - name.unmask
+      - email.unmask
 
   # Members whose project role may edit the Build stage build their draft:
   # build on the project creates what it is built of in place of the

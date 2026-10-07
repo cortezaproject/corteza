@@ -94,7 +94,7 @@ var baseMarkers = []baseMarker{
 	{"chatbot session permissions", "admin", "corteza::system:chatbot-session/*", "read"},
 	{"page layout permissions", "admin", "corteza::compose:page/*/*", "page-layout.create"},
 	// A project's members reached it only when somebody also made them admin.
-	{"project member access", "project-builder", "corteza::system:project/*", "build"},
+	{"project member access", "project-member", "corteza::system:user/*", "name.unmask"},
 }
 
 // baseMarkerMissing reports whether the base config should be re-imported,

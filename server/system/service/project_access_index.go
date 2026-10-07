@@ -2,6 +2,8 @@ package service
 
 import (
 	"context"
+	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -10,10 +12,11 @@ import (
 	"github.com/crusttech/human/server/system/types"
 )
 
-// projectAccessIndex answers projectaccess.Lookup: who works on a project, read
-// on every RBAC check of a project's resource, so it is cached per chain root.
-// Membership writes drop their root's entry; the TTL bounds what a write made
-// past the service (an import, another process) can leave stale.
+// projectAccessIndex answers the pkg/projectaccess lookups — who works on a
+// project, who works on some project, who works with a user — which RBAC asks
+// on every check of a project's resource. Every answer comes from one snapshot
+// of the memberships, read in a handful of queries and kept for a TTL;
+// membership and matrix writes drop it at once.
 type projectAccessIndex struct {
 	s   store.Storer
 	ttl time.Duration
@@ -21,13 +24,16 @@ type projectAccessIndex struct {
 	mu    sync.Mutex
 	roots map[uint64]uint64 // version → chain root; a version's root never changes
 	nss   map[uint64]uint64 // namespace → its project version, which does not change
-	byID  map[uint64]projectAccessEntry
-	all   projectAccessEntry // everybody who is a member of some project
+	snap  *projectAccessSnapshot
 }
 
-type projectAccessEntry struct {
-	access projectaccess.Access
-	at     time.Time
+// projectAccessSnapshot is every live chain's people, by chain root.
+type projectAccessSnapshot struct {
+	at       time.Time
+	members  map[uint64][]uint64        // root → members
+	builders map[uint64][]uint64        // root → members allowed to edit the build stage
+	workOn   map[uint64]map[uint64]bool // user → roots they are a member or an end-user of
+	all      []uint64                   // everybody who is a member of some project
 }
 
 func newProjectAccessIndex(s store.Storer) *projectAccessIndex {
@@ -36,77 +42,52 @@ func newProjectAccessIndex(s store.Storer) *projectAccessIndex {
 		ttl:   time.Minute,
 		roots: make(map[uint64]uint64),
 		nss:   make(map[uint64]uint64),
-		byID:  make(map[uint64]projectAccessEntry),
 	}
 }
 
-// lookup is the projectaccess.Lookup. A failed read answers no members: the
+// lookup is the projectaccess.Lookup. A failed read answers nobody: the
 // contextual roles then grant nothing, which is the safe side.
 func (x *projectAccessIndex) lookup(projectID uint64) projectaccess.Access {
-	ctx := context.Background()
-
-	root, ok := x.root(ctx, projectID)
+	root, ok := x.root(context.Background(), projectID)
 	if !ok {
 		return projectaccess.Access{}
 	}
 
-	x.mu.Lock()
-	e, hit := x.byID[root]
-	x.mu.Unlock()
-	if hit && time.Since(e.at) < x.ttl {
-		return e.access
-	}
-
-	a, err := x.load(ctx, root)
-	if err != nil {
+	snap := x.snapshot()
+	if snap == nil {
 		return projectaccess.Access{}
 	}
-
-	x.mu.Lock()
-	x.byID[root] = projectAccessEntry{access: a, at: time.Now()}
-	x.mu.Unlock()
-	return a
+	return projectaccess.Access{Members: snap.members[root], Builders: snap.builders[root]}
 }
 
-// anyMembers is the projectaccess any-members lookup: every user who is a
-// member of some live project.
+// anyMembers is the projectaccess any-members lookup.
 func (x *projectAccessIndex) anyMembers() []uint64 {
-	x.mu.Lock()
-	e := x.all
-	x.mu.Unlock()
-	if e.access.Members != nil && time.Since(e.at) < x.ttl {
-		return e.access.Members
+	if snap := x.snapshot(); snap != nil {
+		return snap.all
 	}
+	return []uint64{}
+}
 
-	rows, _, err := store.SearchProjectMembers(context.Background(), x.s, types.ProjectMemberFilter{})
-	if err != nil {
+// coWorkers is the projectaccess co-workers lookup: the members of every
+// project the user is a member of, or holds one of its end-user roles in.
+func (x *projectAccessIndex) coWorkers(userID uint64) []uint64 {
+	snap := x.snapshot()
+	if snap == nil {
 		return []uint64{}
 	}
 
 	var (
 		out  = []uint64{}
 		seen = map[uint64]bool{}
-		live = map[uint64]bool{}
 	)
-	for _, m := range rows {
-		if seen[m.UserID] {
-			continue
-		}
-		alive, known := live[m.ProjectID]
-		if !known {
-			p, err := store.LookupProjectByID(context.Background(), x.s, m.ProjectID)
-			alive = err == nil && p.DeletedAt == nil
-			live[m.ProjectID] = alive
-		}
-		if alive {
-			seen[m.UserID] = true
-			out = append(out, m.UserID)
+	for root := range snap.workOn[userID] {
+		for _, m := range snap.members[root] {
+			if !seen[m] {
+				seen[m] = true
+				out = append(out, m)
+			}
 		}
 	}
-
-	x.mu.Lock()
-	x.all = projectAccessEntry{access: projectaccess.Access{Members: out}, at: time.Now()}
-	x.mu.Unlock()
 	return out
 }
 
@@ -135,6 +116,10 @@ func (x *projectAccessIndex) namespaceProject(namespaceID uint64) uint64 {
 }
 
 func (x *projectAccessIndex) root(ctx context.Context, projectID uint64) (uint64, bool) {
+	if projectID == 0 {
+		return 0, false
+	}
+
 	x.mu.Lock()
 	root, ok := x.roots[projectID]
 	x.mu.Unlock()
@@ -154,60 +139,140 @@ func (x *projectAccessIndex) root(ctx context.Context, projectID uint64) (uint64
 	return root, true
 }
 
-// load reads the chain's live members; a builder holds a role whose matrix
-// allows edit on the build stage, the root's customised matrix if it has one.
-func (x *projectAccessIndex) load(ctx context.Context, rootID uint64) (projectaccess.Access, error) {
-	root, err := store.LookupProjectByID(ctx, x.s, rootID)
-	if err != nil {
-		return projectaccess.Access{}, err
-	}
-	if root.DeletedAt != nil {
-		return projectaccess.Access{}, nil
+// snapshot answers the current snapshot, reading a new one when there is none
+// or it is older than the TTL; nil when it cannot be read.
+func (x *projectAccessIndex) snapshot() *projectAccessSnapshot {
+	x.mu.Lock()
+	snap := x.snap
+	x.mu.Unlock()
+	if snap != nil && time.Since(snap.at) < x.ttl {
+		return snap
 	}
 
-	rows, _, err := store.SearchProjectMembers(ctx, x.s, types.ProjectMemberFilter{ProjectID: rootID})
+	snap, err := x.load(context.Background())
 	if err != nil {
-		return projectaccess.Access{}, err
+		return nil
+	}
+
+	x.mu.Lock()
+	x.snap = snap
+	x.mu.Unlock()
+	return snap
+}
+
+// load reads every live chain's members — a builder being one whose role's
+// matrix (the root's customised one when it has one) allows edit on the build
+// stage — and who holds each project's end-user roles.
+func (x *projectAccessIndex) load(ctx context.Context) (*projectAccessSnapshot, error) {
+	snap := &projectAccessSnapshot{
+		at:       time.Now(),
+		members:  map[uint64][]uint64{},
+		builders: map[uint64][]uint64{},
+		workOn:   map[uint64]map[uint64]bool{},
+		all:      []uint64{},
+	}
+
+	rows, _, err := store.SearchProjectMembers(ctx, x.s, types.ProjectMemberFilter{})
+	if err != nil {
+		return nil, err
 	}
 
 	var (
-		out     = projectaccess.Access{Members: []uint64{}, Builders: []uint64{}}
-		member  = map[uint64]bool{}
-		builder = map[uint64]bool{}
+		roots   = map[uint64]*types.Project{} // nil: deleted or unreadable
+		member  = map[[2]uint64]bool{}
+		builder = map[[2]uint64]bool{}
+		anyone  = map[uint64]bool{}
 	)
+
 	for _, m := range rows {
-		if !member[m.UserID] {
-			member[m.UserID] = true
-			out.Members = append(out.Members, m.UserID)
+		root, known := roots[m.ProjectID]
+		if !known {
+			if p, err := store.LookupProjectByID(ctx, x.s, m.ProjectID); err == nil && p.DeletedAt == nil {
+				root = p
+			}
+			roots[m.ProjectID] = root
 		}
+		if root == nil {
+			continue
+		}
+
+		k := [2]uint64{root.ID, m.UserID}
+		if !member[k] {
+			member[k] = true
+			snap.members[root.ID] = append(snap.members[root.ID], m.UserID)
+			snap.work(m.UserID, root.ID)
+		}
+
 		matrix, _ := root.Config.RoleMatrix(m.Role)
-		if !builder[m.UserID] && matrix.Allows(types.ProjectStageBuild, types.ProjectCapabilityEdit) {
-			builder[m.UserID] = true
-			out.Builders = append(out.Builders, m.UserID)
+		if !builder[k] && matrix.Allows(types.ProjectStageBuild, types.ProjectCapabilityEdit) {
+			builder[k] = true
+			snap.builders[root.ID] = append(snap.builders[root.ID], m.UserID)
+		}
+
+		if !anyone[m.UserID] {
+			anyone[m.UserID] = true
+			snap.all = append(snap.all, m.UserID)
 		}
 	}
-	return out, nil
+
+	// End-users hold the project's end-user roles.
+	roles, _, err := store.SearchRoles(ctx, x.s, types.RoleFilter{})
+	if err != nil {
+		return nil, err
+	}
+	for _, r := range roles {
+		if r.ProjectID == 0 || r.DeletedAt != nil {
+			continue
+		}
+		root, ok := x.root(ctx, r.ProjectID)
+		if !ok {
+			continue
+		}
+		held, _, err := store.SearchRoleMembers(ctx, x.s, types.RoleMemberFilter{RoleID: r.ID})
+		if err != nil {
+			return nil, err
+		}
+		for _, rm := range held {
+			if userID, ok := userOfMember(rm.Resource); ok {
+				snap.work(userID, root)
+			}
+		}
+	}
+
+	return snap, nil
 }
 
-// forget drops the cached access of the chain the project belongs to.
-func (x *projectAccessIndex) forget(projectID uint64) {
+func (snap *projectAccessSnapshot) work(userID, root uint64) {
+	if snap.workOn[userID] == nil {
+		snap.workOn[userID] = map[uint64]bool{}
+	}
+	snap.workOn[userID][root] = true
+}
+
+// userOfMember reads the user a role member row names.
+func userOfMember(resource string) (uint64, bool) {
+	const prefix = "corteza::system:user/"
+	if !strings.HasPrefix(resource, prefix) {
+		return 0, false
+	}
+	id, err := strconv.ParseUint(resource[len(prefix):], 10, 64)
+	return id, err == nil && id != 0
+}
+
+// forget drops the snapshot, so the next check reads the memberships again.
+func (x *projectAccessIndex) forget() {
 	if x == nil {
 		return
 	}
-	root, ok := x.root(context.Background(), projectID)
 	x.mu.Lock()
-	defer x.mu.Unlock()
-	x.all = projectAccessEntry{}
-	delete(x.byID, projectID)
-	if ok {
-		delete(x.byID, root)
-	}
+	x.snap = nil
+	x.mu.Unlock()
 }
 
 // defaultProjectAccess is the index the project service keeps current.
 var defaultProjectAccess *projectAccessIndex
 
-// forgetProjectAccess drops a chain's cached access after a membership write.
-func forgetProjectAccess(projectID uint64) {
-	defaultProjectAccess.forget(projectID)
+// forgetProjectAccess drops the cached memberships after a membership write.
+func forgetProjectAccess(uint64) {
+	defaultProjectAccess.forget()
 }

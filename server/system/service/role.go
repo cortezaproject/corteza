@@ -333,6 +333,9 @@ func (svc *role) memberMirrors(ctx context.Context, r *types.Role) (types.RoleSe
 // setMember adds (held) or removes the member resource on every role in rr;
 // a row already in the wanted state is left as it is.
 func setMember(ctx context.Context, s store.Storer, rr types.RoleSet, resource string, held bool) error {
+	// Who holds a project's end-user role is who works with its members.
+	defer forgetProjectAccess(0)
+
 	return store.Tx(ctx, s, func(ctx context.Context, s store.Storer) error {
 		for _, r := range rr {
 			m := &types.RoleMember{RoleID: r.ID, Resource: resource}

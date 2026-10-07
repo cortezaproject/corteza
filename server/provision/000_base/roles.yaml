@@ -95,6 +95,7 @@ roles:
         expr: has(resource.projectMembers, userID)
         resourceType:
           - corteza::system:application
+          - corteza::system:user
           - corteza::system:project
           - corteza::system:project-policy
           - corteza::system:project-sensitive-data

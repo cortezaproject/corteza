@@ -44,10 +44,23 @@ func TestProjectAccessIndex(t *testing.T) {
 	require.NoError(t, store.UpdateProjectMember(ctx, s, m))
 
 	require.Contains(t, x.lookup(rev.ID).Members, uint64(approver), "cached until forgotten")
-	x.forget(rev.ID)
+	x.forget()
 	require.NotContains(t, x.lookup(rev.ID).Members, uint64(approver))
 
 	x.ttl = time.Nanosecond
 	require.NoError(t, store.CreateProjectMember(ctx, s, &types.ProjectMember{ID: nextID(), ProjectID: root.ID, UserID: approver, Role: types.ProjectMemberRoleBuilder, CreatedAt: *now()}))
 	require.Contains(t, x.lookup(root.ID).Builders, uint64(approver), "an expired entry is read again")
+
+	// An end-user of the project works with its members, and they with them.
+	const endUser = 21
+	role := &types.Role{ID: nextID(), ProjectID: rev.ID, Handle: "proj_acc_end_user", Name: "End user", CreatedAt: *now()}
+	require.NoError(t, store.CreateRole(ctx, s, role))
+	require.NoError(t, store.CreateRoleMember(ctx, s, &types.RoleMember{RoleID: role.ID, Resource: "corteza::system:user/21"}))
+	x.forget()
+
+	require.ElementsMatch(t, []uint64{builder, approver}, x.coWorkers(endUser), "an end-user's co-workers are the project's members")
+	require.Contains(t, x.coWorkers(builder), uint64(builder), "a member works with the members")
+	require.Empty(t, x.coWorkers(999), "somebody in no project works with nobody")
+	require.Subset(t, x.anyMembers(), []uint64{builder, approver}, "members of some project")
+	require.NotContains(t, x.anyMembers(), uint64(endUser), "end-users not among them")
 }

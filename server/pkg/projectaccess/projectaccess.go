@@ -31,7 +31,33 @@ var (
 	lookup     atomic.Pointer[Lookup]
 	nsProjects atomic.Pointer[func(namespaceID uint64) uint64]
 	anyMembers atomic.Pointer[func() []uint64]
+	coWorkers  atomic.Pointer[func(userID uint64) []uint64]
 )
+
+// SetCoWorkers registers how a user's co-workers are found: everybody who works
+// on a project that user is a member or an end-user of.
+func SetCoWorkers(fn func(userID uint64) []uint64) {
+	if fn == nil {
+		coWorkers.Store(nil)
+		return
+	}
+	coWorkers.Store(&fn)
+}
+
+// DictOfUser adds the user's co-workers as the members a user resource opens
+// to, and nobody as its builders: who works on a project reads the people
+// working on it and using it.
+func DictOfUser(userID uint64, d map[string]interface{}) map[string]interface{} {
+	members := []uint64{}
+	if fn := coWorkers.Load(); fn != nil && userID != 0 {
+		if mm := (*fn)(userID); mm != nil {
+			members = mm
+		}
+	}
+	d["projectMembers"] = members
+	d["projectBuilders"] = []uint64{}
+	return d
+}
 
 // SetAnyMembers registers how everybody who is a member of some project is
 // found, for the one resource that belongs to no project and opens them all:

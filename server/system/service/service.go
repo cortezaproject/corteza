@@ -319,6 +319,7 @@ func Initialize(ctx context.Context, log *zap.Logger, s store.Storer, ws websock
 	projectaccess.SetLookup(defaultProjectAccess.lookup)
 	projectaccess.SetNamespaceLookup(defaultProjectAccess.namespaceProject)
 	projectaccess.SetAnyMembers(defaultProjectAccess.anyMembers)
+	projectaccess.SetCoWorkers(defaultProjectAccess.coWorkers)
 	DefaultProjectGraph = ProjectGraph(DefaultStore)
 	DefaultProjectAiSystem = ProjectAiSystem()
 	DefaultProjectFriaScenario = ProjectFriaScenario()

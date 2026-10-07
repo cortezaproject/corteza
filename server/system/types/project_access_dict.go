@@ -64,3 +64,9 @@ func (r KnowledgeBase) Dict() map[string]interface{} {
 func (r Role) Dict() map[string]interface{} {
 	return projectaccess.Dict(r.ProjectID, map[string]interface{}{"ID": r.ID})
 }
+
+// Dict exposes a user's co-workers: whoever works on a project the user is a
+// member or end-user of reads them.
+func (u User) Dict() map[string]interface{} {
+	return projectaccess.DictOfUser(u.ID, map[string]interface{}{"ID": u.ID})
+}
