@@ -32,6 +32,8 @@ func TestLibraryShape(t *testing.T) {
 			require.Contains(t, s.Body, "\n## ", "a skill has sections; one paragraph is a tool description, not a skill")
 			require.GreaterOrEqual(t, len(s.Body), 600, "a skill carries working rules; under 600 characters it is a hint")
 			require.NotContains(t, s.Body, "TODO")
+			require.NotRegexp(t, `[a-z0-9]\*[a-z_]`, s.Body,
+				"an asterisk inside a name is prettier pairing a prose underscore with a `name_*` glob — put the underscored words in code spans")
 			for _, tr := range s.Triggers {
 				require.Regexp(t, `^[a-z][a-z0-9]*(_[a-z0-9]+)+$`, tr, "triggers are tool names")
 			}
