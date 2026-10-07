@@ -177,6 +177,52 @@ func ValidateAgentNamespaces(ctx context.Context, s store.ComposeNamespaces, a *
 	return nil
 }
 
+// ValidateAgentModules refuses an access entry naming a module that is not in
+// the entry's namespace. The runtime matches the namespace first and the module
+// within it, so such a module grants nothing and the entry reads as if it did.
+func ValidateAgentModules(ctx context.Context, s store.ComposeModules, a *types.Agent) error {
+	if s == nil {
+		return nil
+	}
+
+	check := func(path string, i int, al types.AgentAccessAllow) error {
+		if al.NamespaceID == 0 {
+			return nil
+		}
+		for _, modID := range al.ModuleIDs {
+			mod, err := store.LookupComposeModuleByID(ctx, s, modID)
+			if pkgErrors.IsNotFound(err) {
+				return fmt.Errorf("%s[%d]: module %d does not exist", path, i, modID)
+			}
+			if err != nil {
+				return err
+			}
+			if mod.NamespaceID != al.NamespaceID {
+				return fmt.Errorf(
+					"%s[%d]: module %d (%q) is in namespace %d, not %d — an entry's modules are its namespace's",
+					path, i, modID, mod.Handle, mod.NamespaceID, al.NamespaceID,
+				)
+			}
+		}
+		return nil
+	}
+
+	for i, al := range a.Access.Allow {
+		if err := check("access.allow", i, al); err != nil {
+			return err
+		}
+	}
+	for t, tool := range a.Access.Tools {
+		for i, al := range tool.Allow {
+			if err := check(fmt.Sprintf("access.tools[%d].allow", t), i, al); err != nil {
+				return err
+			}
+		}
+	}
+
+	return nil
+}
+
 // ValidateAgentTools refuses a tool grant naming a tool the registry does not
 // know, or a group grant that is malformed or covers nothing.
 func ValidateAgentTools(reg any, a *types.Agent) error {

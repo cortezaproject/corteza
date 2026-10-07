@@ -49,3 +49,31 @@ func TestProjectResourcesRefuseAnotherProjectsReferences(t *testing.T) {
 		require.NoError(t, validateChatbotScenarioProject(ctx, s, c), "a global chatbot is not checked")
 	})
 }
+
+// An access entry's modules are its namespace's: the runtime matches the
+// namespace first, so a module from elsewhere would grant nothing.
+func TestAgentAccessModulesBelongToTheirNamespace(t *testing.T) {
+	ctx, s := newScenarioTestStore(t)
+
+	nsA := &composeTypes.Namespace{ID: nextID(), Slug: "mods_a", Name: "A", CreatedAt: *now()}
+	nsB := &composeTypes.Namespace{ID: nextID(), Slug: "mods_b", Name: "B", CreatedAt: *now()}
+	require.NoError(t, store.CreateComposeNamespace(ctx, s, nsA, nsB))
+	modA := &composeTypes.Module{ID: nextID(), NamespaceID: nsA.ID, Handle: "ticket", Name: "Ticket", CreatedAt: *now()}
+	modB := &composeTypes.Module{ID: nextID(), NamespaceID: nsB.ID, Handle: "case", Name: "Case", CreatedAt: *now()}
+	require.NoError(t, store.CreateComposeModule(ctx, s, modA, modB))
+
+	allow := func(ns uint64, mods ...uint64) types.AgentAccessAllow {
+		return types.AgentAccessAllow{NamespaceID: ns, ModuleIDs: mods}
+	}
+
+	a := &types.Agent{Access: types.AgentAccess{Allow: []types.AgentAccessAllow{allow(nsA.ID, modA.ID)}}}
+	require.NoError(t, ValidateAgentModules(ctx, s, a))
+
+	a.Access.Allow = []types.AgentAccessAllow{allow(nsA.ID, modB.ID)}
+	require.ErrorContains(t, ValidateAgentModules(ctx, s, a), `access.allow[0]: module`)
+	require.ErrorContains(t, ValidateAgentModules(ctx, s, a), `("case") is in namespace`)
+
+	a.Access.Allow = nil
+	a.Access.Tools = []types.AgentAccessTool{{Name: "compose_record_lookup", Allow: []types.AgentAccessAllow{allow(nsA.ID, 424242)}}}
+	require.ErrorContains(t, ValidateAgentModules(ctx, s, a), "access.tools[0].allow[0]: module 424242 does not exist")
+}
