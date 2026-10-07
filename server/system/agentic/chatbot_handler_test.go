@@ -55,3 +55,15 @@ func TestApplyChatbotSectionsCanClearAllowedOrigins(t *testing.T) {
 	require.NoError(t, applyChatbotSections(c, map[string]any{}))
 	require.Len(t, c.AllowedOrigins, 1, "an unmentioned list must survive")
 }
+
+// Scenarios naming agents by ID, or not decodable at all, are left for
+// applyChatbotSections exactly as sent.
+func TestResolveScenarioAgentsLeavesIDsAlone(t *testing.T) {
+	args := map[string]any{"scenarios": `[{"id":"qa","type":"conversation","agentID":"123"}]`}
+	require.NoError(t, resolveScenarioAgents(t.Context(), args))
+	require.Equal(t, `[{"id":"qa","type":"conversation","agentID":"123"}]`, args["scenarios"])
+
+	args = map[string]any{"scenarios": `not json`}
+	require.NoError(t, resolveScenarioAgents(t.Context(), args))
+	require.Equal(t, `not json`, args["scenarios"])
+}

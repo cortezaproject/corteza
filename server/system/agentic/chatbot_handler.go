@@ -2,6 +2,7 @@ package agentic
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"strconv"
 	"strings"
@@ -169,6 +170,9 @@ func (h *chatbotHandler) create(ctx context.Context, req mcp.CallToolRequest) (*
 		SessionTTL: toolkit.Str(args, "sessionTTL"),
 	}
 
+	if err = resolveScenarioAgents(ctx, args); err != nil {
+		return nil, err
+	}
 	if err = applyChatbotSections(c, args); err != nil {
 		return nil, err
 	}
@@ -211,6 +215,9 @@ func (h *chatbotHandler) update(ctx context.Context, req mcp.CallToolRequest) (*
 		c.SessionTTL = v
 	}
 
+	if err = resolveScenarioAgents(ctx, args); err != nil {
+		return nil, err
+	}
 	if err = applyChatbotSections(c, args); err != nil {
 		return nil, err
 	}
@@ -286,6 +293,53 @@ func (h *chatbotHandler) regenerateKey(ctx context.Context, req mcp.CallToolRequ
 	}
 
 	return toolkit.JSONResultWith(c, chatbotLinks(c))
+}
+
+// resolveScenarioAgents turns a scenario's agentID given as a handle into the
+// agent's ID, the way every other agent argument is resolved; the scenario
+// type itself decodes the field as a number only.
+func resolveScenarioAgents(ctx context.Context, args map[string]any) error {
+	raw, ok := args["scenarios"]
+	if !ok || raw == nil {
+		return nil
+	}
+
+	var buf []byte
+	switch v := raw.(type) {
+	case string:
+		buf = []byte(v)
+	default:
+		buf, _ = json.Marshal(v)
+	}
+
+	var scenarios []map[string]any
+	if json.Unmarshal(buf, &scenarios) != nil {
+		// Not a list of objects: applyChatbotSections reports it.
+		return nil
+	}
+
+	changed := false
+	for i, sc := range scenarios {
+		ref, _ := sc["agentID"].(string)
+		if ref == "" {
+			continue
+		}
+		if _, err := strconv.ParseUint(ref, 10, 64); err == nil {
+			continue
+		}
+		a, err := findAgent(ctx, ref)
+		if err != nil {
+			return fmt.Errorf("scenarios[%d].agentID: %w", i, err)
+		}
+		sc["agentID"] = strconv.FormatUint(a.ID, 10)
+		changed = true
+	}
+
+	if changed {
+		out, _ := json.Marshal(scenarios)
+		args["scenarios"] = string(out)
+	}
+	return nil
 }
 
 // applyChatbotSections replaces each configuration section the caller sent and
