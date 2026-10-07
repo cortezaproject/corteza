@@ -20,5 +20,7 @@ errors:
   sourceTooLarge: The page is larger than the size limit.
   staleData: Someone else, or a workflow, changed this application after you opened it. Refresh to see the latest version.
   undeclaredWrite: A module the app may change must also be one it reads. Add it to the modules it reads.
+  unknownAutomation: An automation this app declares is not a workflow or TAQ of the app's project.
+  unknownChatbot: A chatbot this app declares is not a chatbot of the app's project.
   unknownModule: A module this app declares does not exist in its namespace, or you may not read it.
   unknownNamespace: The namespace this app declares does not exist, or you may not read it.

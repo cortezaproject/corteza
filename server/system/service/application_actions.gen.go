@@ -914,6 +914,70 @@ func ApplicationErrUnknownModule(mm ...*applicationActionProps) *errors.Error {
 	return e
 }
 
+// ApplicationErrUnknownAutomation returns "system:application.unknownAutomation" as *errors.Error
+//
+// This function is auto-generated.
+func ApplicationErrUnknownAutomation(mm ...*applicationActionProps) *errors.Error {
+	var p = &applicationActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("an automation this app declares is not a workflow or TAQ of the app's project", nil),
+
+		errors.Meta("type", "unknownAutomation"),
+		errors.Meta("resource", "system:application"),
+
+		errors.Meta(applicationPropsMetaKey{}, p),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "application.errors.unknownAutomation"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ApplicationErrUnknownChatbot returns "system:application.unknownChatbot" as *errors.Error
+//
+// This function is auto-generated.
+func ApplicationErrUnknownChatbot(mm ...*applicationActionProps) *errors.Error {
+	var p = &applicationActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("a chatbot this app declares is not a chatbot of the app's project", nil),
+
+		errors.Meta("type", "unknownChatbot"),
+		errors.Meta("resource", "system:application"),
+
+		errors.Meta(applicationPropsMetaKey{}, p),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "application.errors.unknownChatbot"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
 // ApplicationErrUndeclaredWrite returns "system:application.undeclaredWrite" as *errors.Error
 //
 // This function is auto-generated.

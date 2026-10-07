@@ -112,6 +112,14 @@ errors:
     message: 'a module this app declares does not exist in that namespace, or you may not read it'
     severity: warning
 
+  - error: unknownAutomation
+    message: "an automation this app declares is not a workflow or TAQ of the app's project"
+    severity: warning
+
+  - error: unknownChatbot
+    message: "a chatbot this app declares is not a chatbot of the app's project"
+    severity: warning
+
   - error: undeclaredWrite
     message: 'a module the app may change must also be one it may read; add it to modules'
     severity: warning
@@ -129,7 +137,7 @@ errors:
     severity: warning
 
   - error: namespaceOutsideProject
-    message: 'the namespace this app declares is not its project version''s own'
+    message: "the namespace this app declares is not its project version's own"
     severity: warning
 
   - error: notLinkable

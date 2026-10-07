@@ -10,6 +10,10 @@ import (
 	"context"
 	"strconv"
 
+	autoTypes "github.com/crusttech/human/server/automation/types"
+	"github.com/crusttech/human/server/pkg/filter"
+	"github.com/crusttech/human/server/store"
+
 	cmpService "github.com/crusttech/human/server/compose/service"
 	cmpTypes "github.com/crusttech/human/server/compose/types"
 	sysService "github.com/crusttech/human/server/system/service"
@@ -46,6 +50,55 @@ func Resolve(ctx context.Context, meta *types.ApplicationSourceMeta) error {
 			return sysService.ApplicationErrUnknownModule()
 		}
 		meta.ModuleIDs[handle] = strconv.FormatUint(mod.ID, 10)
+	}
+
+	return checkRunnables(ctx, ns.ProjectID, meta)
+}
+
+// checkRunnables refuses an automation or chatbot the declaration names that
+// is not one of the namespace's project — outside any project, one outside a
+// project. A handle is unique within a project only, and the bridge runs the
+// one in the app's own project; a name that matches nothing there would fail
+// in front of a viewer.
+func checkRunnables(ctx context.Context, projectID uint64, meta *types.ApplicationSourceMeta) error {
+	s := sysService.DefaultStore
+	if s == nil {
+		return nil
+	}
+
+	for _, handle := range meta.Automations {
+		taqs, _, err := store.SearchAutomationNgAutomations(ctx, s, autoTypes.NgAutomationFilter{Handle: handle, Disabled: filter.StateInclusive})
+		if err != nil {
+			return err
+		}
+		wfs, _, err := store.SearchAutomationWorkflows(ctx, s, autoTypes.WorkflowFilter{Handle: handle, Disabled: filter.StateInclusive})
+		if err != nil {
+			return err
+		}
+		found := false
+		for _, t := range taqs {
+			found = found || t.ProjectID == projectID
+		}
+		for _, w := range wfs {
+			found = found || w.ProjectID == projectID
+		}
+		if !found {
+			return sysService.ApplicationErrUnknownAutomation()
+		}
+	}
+
+	for _, handle := range meta.Chatbots {
+		bots, _, err := store.SearchChatbots(ctx, s, types.ChatbotFilter{Handle: handle})
+		if err != nil {
+			return err
+		}
+		found := false
+		for _, b := range bots {
+			found = found || b.ProjectID == projectID
+		}
+		if !found {
+			return sysService.ApplicationErrUnknownChatbot()
+		}
 	}
 
 	return nil
