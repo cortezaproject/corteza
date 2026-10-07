@@ -272,48 +272,53 @@ func userLabel(u *sysTypes.User) string {
 	return ""
 }
 
-// dimensionRefs resolves the group keys of a report grouped by a reference.
+// dimensionRefs resolves the group keys of a report grouped by references.
 //
 // A breakdown by a Record field comes back keyed by the target's bare ID —
 // "dimension_0": "510764704641581057" — and reading five of those as names cost
 // five more calls, one per row. The dictionary is the same one a record lookup
-// returns, so a caller reads both the same way.
-func dimensionRefs(ctx context.Context, mod *cmpTypes.Module, dimension string, rows any) map[string]string {
-	if mod == nil || dimension == "" {
+// returns, so a caller reads both the same way. dims are the report's
+// dimensions in order; dimension_<i> holds the groups of dims[i], and every
+// Record or User dimension lands in the one dictionary, since IDs do not
+// collide.
+func dimensionRefs(ctx context.Context, mod *cmpTypes.Module, dims []string, rows any) map[string]string {
+	if mod == nil || len(dims) == 0 {
 		return nil
 	}
 
-	f := mod.Fields.FindByName(dimension)
-	if f == nil {
-		return nil
-	}
-
-	ids := map[uint64]struct{}{}
-	for _, raw := range dimensionValues(rows) {
-		if id, err := strconv.ParseUint(raw, 10, 64); err == nil && id > 0 {
-			ids[id] = struct{}{}
-		}
-	}
-	if len(ids) == 0 {
-		return nil
-	}
-
+	decoded := reportRows(rows)
 	out := map[string]string{}
-	switch f.Kind {
-	case "Record":
-		refMod, err := strconv.ParseUint(f.Options.String("moduleID"), 10, 64)
-		if err != nil || refMod == 0 {
-			return nil
+
+	for i, dim := range dims {
+		f := mod.Fields.FindByName(dim)
+		if f == nil {
+			continue
 		}
-		addRecordLabels(ctx, out, mod.NamespaceID, refMod, &refTarget{
-			ids:              ids,
-			labelField:       f.Options.String("labelField"),
-			recordLabelField: f.Options.String("recordLabelField"),
-		})
-	case "User":
-		addUserLabels(ctx, out, ids)
-	default:
-		return nil
+
+		ids := map[uint64]struct{}{}
+		for _, raw := range dimensionValues(decoded, "dimension_"+strconv.Itoa(i)) {
+			if id, err := strconv.ParseUint(raw, 10, 64); err == nil && id > 0 {
+				ids[id] = struct{}{}
+			}
+		}
+		if len(ids) == 0 {
+			continue
+		}
+
+		switch f.Kind {
+		case "Record":
+			refMod, err := strconv.ParseUint(f.Options.String("moduleID"), 10, 64)
+			if err != nil || refMod == 0 {
+				continue
+			}
+			addRecordLabels(ctx, out, mod.NamespaceID, refMod, &refTarget{
+				ids:              ids,
+				labelField:       f.Options.String("labelField"),
+				recordLabelField: f.Options.String("recordLabelField"),
+			})
+		case "User":
+			addUserLabels(ctx, out, ids)
+		}
 	}
 
 	if len(out) == 0 {
@@ -322,12 +327,11 @@ func dimensionRefs(ctx context.Context, mod *cmpTypes.Module, dimension string, 
 	return out
 }
 
-// dimensionValues pulls dimension_0 out of report rows.
+// reportRows reads report rows back through their JSON form.
 //
 // The report is typed as `any` by the service and its row type is unexported,
-// so the rows are read back through their JSON form — the same form they are
-// about to be returned in.
-func dimensionValues(rows any) []string {
+// so the rows are read through the same form they are about to be returned in.
+func reportRows(rows any) []map[string]any {
 	enc, err := json.Marshal(rows)
 	if err != nil {
 		return nil
@@ -337,10 +341,14 @@ func dimensionValues(rows any) []string {
 	if err = json.Unmarshal(enc, &decoded); err != nil {
 		return nil
 	}
+	return decoded
+}
 
-	out := make([]string, 0, len(decoded))
-	for _, row := range decoded {
-		if v, ok := row["dimension_0"]; ok {
+// dimensionValues pulls the non-empty string values of key out of report rows.
+func dimensionValues(rows []map[string]any, key string) []string {
+	out := make([]string, 0, len(rows))
+	for _, row := range rows {
+		if v, ok := row[key]; ok {
 			if s, ok := v.(string); ok && s != "" {
 				out = append(out, s)
 			}

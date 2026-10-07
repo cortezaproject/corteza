@@ -62,19 +62,21 @@ func (h *recordHandler) register() {
 	h.reg.RegisterTool(
 		mcp.NewTool("compose_record_report",
 			mcp.WithDescription(
-				"Aggregate records server-side: sums, averages, extremes and counts, optionally grouped by a field. "+
+				"Aggregate records server-side: sums, averages, extremes and counts, optionally grouped by one or more fields. "+
 					"Use this for ANY question that is answered by a number over more than a handful of records — "+
 					"a total, an average, a count, a breakdown. Reading the records with compose_record_lookup and "+
 					"adding them up yourself is a wrong answer waiting to happen, and it silently drops everything "+
 					"past the page you were given. "+
 					"Returns {\"rows\": [...], \"units\": {...}}: one row per group, each with the metrics you asked "+
-					"for plus 'count', the number of records in that group. With no 'dimension' you get a single "+
-					"row for the whole set, where dimension_0 is \"*\". "+
+					"for plus 'count', the number of records in that group. Each row carries its group as dimension_0, "+
+					"dimension_1, … — one key per entry in 'dimensions', in the order given. With no 'dimensions' you "+
+					"get a single row for the whole set, where dimension_0 is \"*\". "+
 					"'units' gives the prefix or suffix the module puts on each aggregated field — use it when "+
 					"stating the figure, and do not supply a currency or unit it does not name. "+
-					"Grouping by a Record or User field returns 'refs', a dictionary of each group's ID to its "+
-					"name — read the labels from there rather than looking the groups up one by one. "+
-					"Do NOT list the dimension field in 'metrics': it comes back as dimension_0 on every row.",
+					"Grouping by a Record or User field returns 'refs', one dictionary of each group's ID to its "+
+					"name covering every such dimension — read the labels from there rather than looking the groups "+
+					"up one by one. "+
+					"Do NOT list a dimension field in 'metrics': it comes back as its dimension_N on every row.",
 			),
 			mcp.WithString("namespace", mcp.Required(), mcp.Description("Namespace name, handle, slug, or ID (as string to prevent precision loss)")),
 			mcp.WithString("module", mcp.Required(), mcp.Description("Module name, handle, or ID (as string to prevent precision loss)")),
@@ -84,16 +86,22 @@ func (h *recordHandler) register() {
 					"expression itself is the key. 'count' is always returned and needs no metric.")),
 			mcp.WithString("sort", mcp.Description(
 				"Order the groups by one result key, e.g. \"total DESC\" — the alias you gave a metric, or 'count', "+
-					"or 'dimension_0' for the group itself. Use it with 'limit' to ask for a top-N directly instead "+
-					"of ranking the groups yourself.")),
+					"or any 'dimension_N' for a group key. Without it the rows come ordered by every dimension in turn. "+
+					"Use it with 'limit' to ask for a top-N directly instead of ranking the groups yourself.")),
 			mcp.WithString("limit", mcp.Description("Keep only the first N groups after sorting. Every group is still aggregated; this trims the answer.")),
-			mcp.WithString("dimension", mcp.Description(
-				"A single field name ON THIS MODULE to group by, e.g. \"rarity\" — not a dotted path through a "+
-					"Record reference: \"card.rarity\" is not a field and the call fails. To group by something held "+
-					"on a referenced record, aggregate that module instead, or denormalise the field. "+
+			mcp.WithString("dimensions", mcp.Description(
+				"Comma-separated fields ON THIS MODULE to group by, e.g. \"rarity\" or \"region, stage\" — one "+
+					"row per combination, keyed dimension_0, dimension_1, … in this order. Only top-level commas "+
+					"separate dimensions: a comma inside parentheses or a quoted literal belongs to its expression, so "+
+					"\"region, DATE_FORMAT(created_at, '%Y-%m-01')\" is two. Not a dotted path through a Record "+
+					"reference: \"card.rarity\" is not a field and the call fails. To group by something held on a "+
+					"referenced record, aggregate that module instead, or denormalise the field. "+
 					"Omit for one row covering every record. "+
-					"Date fields can be bucketed with DATE(field), and a chart's modifiers (QUARTER, YEAR) are not "+
-					"available here — group by the raw field and combine the rows yourself if you need coarser buckets.")),
+					"Date fields can be bucketed with DATE(field) or DATE_FORMAT(field, '%Y-%m-01'); a chart's "+
+					"modifiers (QUARTER, YEAR) are not available here — group by the raw field and combine the rows "+
+					"yourself if you need coarser buckets.")),
+			mcp.WithString("dimension", mcp.Description(
+				"Alias of 'dimensions', taking the same value. Pass one or the other; both is an error.")),
 			mcp.WithString("filter", mcp.Description("Filter expression narrowing which records are aggregated, e.g. \"rarity = 'Mythic'\". Same syntax as compose_record_lookup's filter.")),
 			hmcp.InGroup(hmcp.GroupUsage),
 			recordKeywords,

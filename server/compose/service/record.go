@@ -2643,8 +2643,8 @@ func loadRecordScoped(ctx context.Context, s store.Storer, namespaceID, moduleID
 }
 
 func recordReportToDalPipeline(m *types.Module, metrics, dimensions, f string, deleted filter.State) (pp dal.Pipeline, _ *dal.Aggregate, err error) {
-	// Map dimension to the aggregate group
-	// @note we only ever used a single dimension so this is ok
+	// Each dimension is one group key, dimension_<i>, and the rows are ordered
+	// by every key in turn.
 	//
 	// No dimension is not a grouping by nothing — it is one row for the whole
 	// set, which is what a plain "what does this add up to" asks for. Building
@@ -2652,28 +2652,40 @@ func recordReportToDalPipeline(m *types.Module, metrics, dimensions, f string, d
 	// query failed, so the simplest aggregate there is was the one that could
 	// not be run.
 	var (
-		dim []dal.AggregateAttr
-		oo  filter.SortExprSet
+		parts = SplitReportDimensions(dimensions)
+		dim   = make([]dal.AggregateAttr, 0, len(parts))
+		oo    = make(filter.SortExprSet, 0, len(parts))
 	)
 
-	auxDim := dal.AggregateAttr{
-		Identifier: "dimension_0",
-		RawExpr:    dimensions,
-		Key:        true,
-	}
-
-	if dimensions == "" {
+	if len(parts) == 0 {
 		// The DAL requires a group, so an ungrouped report groups by a constant
 		// instead: one bucket holding everything, which is the same answer.
-		auxDim.RawExpr = "'*'"
-		auxDim.Type = &dal.TypeText{}
-	} else if ff := m.Fields.FindByName(dimensions); ff != nil {
-		auxDim.MultiValue = ff.Multi
-		auxDim.Label = ff.Label
+		dim = append(dim, dal.AggregateAttr{
+			Identifier: "dimension_0",
+			RawExpr:    "'*'",
+			Type:       &dal.TypeText{},
+			Key:        true,
+		})
 	}
 
-	dim = []dal.AggregateAttr{auxDim}
-	oo = filter.SortExprSet{{Column: auxDim.Identifier}}
+	for i, part := range parts {
+		auxDim := dal.AggregateAttr{
+			Identifier: fmt.Sprintf("dimension_%d", i),
+			RawExpr:    part,
+			Key:        true,
+		}
+
+		if ff := m.Fields.FindByName(part); ff != nil {
+			auxDim.MultiValue = ff.Multi
+			auxDim.Label = ff.Label
+		}
+
+		dim = append(dim, auxDim)
+	}
+
+	for _, d := range dim {
+		oo = append(oo, &filter.SortExpr{Column: d.Identifier})
+	}
 
 	// Map metrics to the aggregate attrs
 	// - count is always present
@@ -2730,6 +2742,56 @@ func recordReportToDalPipeline(m *types.Module, metrics, dimensions, f string, d
 	}
 
 	return pp, agg, pp.LinkSteps()
+}
+
+// SplitReportDimensions splits a report's dimensions at its top-level commas.
+//
+// A comma inside parentheses or inside a quoted literal belongs to its
+// expression: "region, DATE_FORMAT(createdAt, '%Y-%m-01')" is two dimensions.
+// Inside a literal a backslash escapes the next character, as in the query
+// language. Parts are trimmed and empty ones dropped, so a blank string has no
+// dimensions.
+func SplitReportDimensions(dimensions string) (out []string) {
+	var (
+		depth int
+		start int
+		quote rune
+		esc   bool
+	)
+
+	add := func(part string) {
+		if part = strings.TrimSpace(part); part != "" {
+			out = append(out, part)
+		}
+	}
+
+	for i, r := range dimensions {
+		switch {
+		case esc:
+			esc = false
+		case quote != 0:
+			switch r {
+			case '\\':
+				esc = true
+			case quote:
+				quote = 0
+			}
+		case r == '\'' || r == '"':
+			quote = r
+		case r == '(':
+			depth++
+		case r == ')':
+			if depth > 0 {
+				depth--
+			}
+		case r == ',' && depth == 0:
+			add(dimensions[start:i])
+			start = i + 1
+		}
+	}
+
+	add(dimensions[start:])
+	return
 }
 
 // recordReportCorrectTypes assures the types are casted to what Compose charts expect

@@ -260,7 +260,11 @@ func (h *recordHandler) report(ctx context.Context, req mcp.CallToolRequest) (*m
 	}
 
 	metrics := toolkit.Str(args, "metrics")
-	dimension := toolkit.Str(args, "dimension")
+	dimensions, err := reportDimensions(args)
+	if err != nil {
+		return nil, err
+	}
+	dims := cmpService.SplitReportDimensions(dimensions)
 
 	var mod *cmpTypes.Module
 	if cmpService.DefaultModule != nil {
@@ -284,7 +288,7 @@ func (h *recordHandler) report(ctx context.Context, req mcp.CallToolRequest) (*m
 		nsID,
 		modID,
 		metrics,
-		dimension,
+		dimensions,
 		query,
 		filter.StateExcluded,
 	)
@@ -304,16 +308,38 @@ func (h *recordHandler) report(ctx context.Context, req mcp.CallToolRequest) (*m
 		if units := metricUnits(mod, metrics); len(units) > 0 {
 			res["units"] = units
 		}
-		if refs := dimensionRefs(ctx, mod, dimension, out); refs != nil {
+		if refs := dimensionRefs(ctx, mod, dims, out); refs != nil {
 			res["refs"] = refs
 		}
 	}
 
 	result, err := toolkit.JSONResult(res)
 	if mod != nil {
-		result = hmcp.WithViewData(result, reportViewOf(mod, dimension, metrics))
+		// The report page charts dimension_0 only, so it is the one it labels.
+		first := ""
+		if len(dims) > 0 {
+			first = dims[0]
+		}
+		result = hmcp.WithViewData(result, reportViewOf(mod, first, metrics))
 	}
 	return result, err
+}
+
+// reportDimensions reads what to group a report by: 'dimensions', or its
+// singular alias 'dimension'. Naming both is refused rather than guessing which
+// one was meant.
+func reportDimensions(args map[string]any) (string, error) {
+	plural := strings.TrimSpace(toolkit.Str(args, "dimensions"))
+	singular := strings.TrimSpace(toolkit.Str(args, "dimension"))
+
+	if plural != "" && singular != "" {
+		return "", toolkit.Errf("record report",
+			fmt.Errorf("pass either 'dimensions' or 'dimension', not both — 'dimension' is an alias of 'dimensions'"))
+	}
+	if plural != "" {
+		return plural, nil
+	}
+	return singular, nil
 }
 
 // reportError names the fields that do exist when the caller asked for one that
@@ -716,7 +742,7 @@ func validateMetrics(metrics string, mod *cmpTypes.Module) error {
 		// a GROUP BY query. Say so when the field cannot be aggregated at all.
 		if f := fieldOf(mod, expr); f != nil && !aggregatableKind(f.Kind) {
 			return fmt.Errorf(
-				"%q is a %s field and cannot be aggregated: pass it as 'dimension' to group by it, and keep 'metrics' to numeric aggregates",
+				"%q is a %s field and cannot be aggregated: pass it in 'dimensions' to group by it, and keep 'metrics' to numeric aggregates",
 				expr, f.Kind,
 			)
 		}
