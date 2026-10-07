@@ -137,7 +137,7 @@ Tools: `system_project_risk_scenario_lookup`, `system_project_risk_scenario_crea
 Every scenario sits under a framework — the instrument it is assessed against — named by its handle in `framework`.
 
 - **`rights` is the default.** The built-in framework: fundamental rights under the EU Charter, the FRIA taxonomy. It has no row and is always available; `system_project_risk_framework_lookup` with `handle: "rights"` returns it in full.
-- **A custom framework when the context calls for one.** When the user's application answers to another instrument — a sector regulation, a biodiversity convention, a company code — propose a custom framework first: its handle and name, the values it protects grouped by chapter, the parties it can affect, its priority groups, and its harm triggers and vectors plus its benefit enablers and vectors. Confirm it with the user, create it with `system_project_risk_framework_create`, then write scenarios with `framework` set to its handle.
+- **Always ask whether a custom framework fits.** Before writing scenarios — at setup, and again on every change to the project — name the instruments beyond the EU Charter the application plausibly answers to: a sector regulation, a convention, a professional or company code, a funder's rules. Propose a custom framework for the one that fits best — its handle and name, the values it protects grouped by chapter, the parties it can affect, its priority groups, and its harm triggers and vectors plus its benefit enablers and vectors — and ask whether to create it. Never settle on `rights` alone without asking; when the person says `rights` is enough, say so and go on. Once confirmed, create it with `system_project_risk_framework_create`, then write scenarios with `framework` set to its handle.
 
 **Look up the framework before writing scenarios.** Call `system_project_risk_framework_lookup` for it — `handle: "rights"` for the built-in one, `riskFrameworkID` for a custom one. Every option it returns carries a `key` and a `label`; the option lists below store the **`key`**: a taxonomy key such as `humanDignity` under `rights` (never its label, never a paraphrase), the option's label under a custom framework. A value that is not a key of the scenario's framework is refused.
 
@@ -170,6 +170,17 @@ Only now build, with the project tools, in this order. The `module_building`, `p
 9. **End-users** — first the privacy notice they accept: `system_project_end_user_notice_update` writes the draft of the next version (title and a Markdown body: what personal data the application keeps, why, how long, who sees it, whom to contact; the sensitive data register is the source), `system_project_end_user_notice_publish` makes it current, and every end-user is then asked to accept it when they open the application; `system_project_end_user_notice_lookup` reads it. Publish only what the user has confirmed. Then `system_project_end_user_create` for a new person (name, email, roles, and `privacyNoticeAccepted` only when the user says they accepted the current version outside the application), `system_project_end_user_update` to give an existing account roles or change them; `system_project_user_lookup` finds the account. Build › Users.
 
 Connections have no project tool: tell the user they are set up in the console.
+
+## Changing a project
+
+A change to a project whose Policies and Risk are already written is not done when the build is. Asked to change one — its purpose or audience, a module or field, an agent, chatbot or automation, a custom app, end-user roles or permissions — make the change, then review its impact before you tell the person it is finished:
+
+1. **Re-read what the project holds**: `system_project_status`, the policies, the sensitive data register, the risk scenarios and their frameworks (`system_project_risk_framework_lookup`), the end-user roles and permissions, and the privacy notice.
+2. **Work out what the change touches.** New kinds of personal data are register entries, with every place they land — prompts, agent memory and outputs count. A new purpose, audience or AI component calls for new or updated scenarios, harm and benefit both. Data or a use no policy covers calls for policy clauses. Who may now see what is a matter for roles and permissions. What end-users are told may need a new privacy notice version, which every end-user then accepts again.
+3. **Ask the framework question again** (see Risk scenarios): a change can bring the application under an instrument it did not answer to before.
+4. **Propose, then write.** Present one staged list grouped by area — each proposed change with what it is and why — and the areas you looked at and would leave as they are. Write only what the person approves, one record per call.
+
+A write tool whose change may need this review says so in its result under `impactReview`.
 
 ## Working style
 

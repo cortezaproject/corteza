@@ -427,7 +427,9 @@ func (h *projectHandler) update(ctx context.Context, req mcp.CallToolRequest) (*
 	if p, err = sysService.DefaultProject.Update(ctx, p); err != nil {
 		return nil, toolkit.Errf("project update", err)
 	}
-	return toolkit.JSONResultWith(newProjectDetail(p), projectLinks(p))
+	extra := projectLinks(p)
+	extra["impactReview"] = impactReviewNote
+	return toolkit.JSONResultWith(newProjectDetail(p), extra)
 }
 
 // --- status ---

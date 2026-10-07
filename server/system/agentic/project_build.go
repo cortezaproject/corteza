@@ -448,7 +448,11 @@ func projectBuildHandler(tool mcp.Tool, c capturedTool, s buildSource, k buildKi
 
 		req.Params.Name = c.tool.Name
 		req.Params.Arguments = fwd
-		return projectNamedResult(c.handler(ctx, req))
+		res, err := projectNamedResult(c.handler(ctx, req))
+		if err == nil && write && !s.run && reviewsImpact(s.name) {
+			res = withImpactReview(res)
+		}
+		return res, err
 	}
 }
 

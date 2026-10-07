@@ -31,3 +31,23 @@ func TestBuildingStartsAProjectUnlessAskedOtherwise(t *testing.T) {
 	assert.Contains(t, desc, "system_project_create")
 	assert.Contains(t, desc, "explicitly asks for a namespace outside a project")
 }
+
+// TL;DR: changing a project ends in an impact review, and scenarios never
+// settle on the fundamental-rights framework without asking about another.
+// Example: asked to extend a project, Claude added harm and benefit scenarios
+// under fundamental rights and never asked whether the change brought the
+// application under another instrument that called for its own framework.
+func TestChangingAProjectReviewsItsImpact(t *testing.T) {
+	var body string
+	for _, s := range skillLibrary(t).All() {
+		if s.Name == "project_setup" {
+			body = s.Body
+		}
+	}
+	require.NotEmpty(t, body)
+	assert.Contains(t, body, "## Changing a project")
+	assert.Contains(t, body, "Write only what the person approves")
+	assert.Contains(t, body, "Always ask whether a custom framework fits")
+	assert.Contains(t, body, "Never settle on `rights` alone without asking")
+	assert.Contains(t, body, "again on every change")
+}
