@@ -1,5 +1,6 @@
 // Long texts written in Markdown show formatted, on a throwaway draft project
-// filled through the project tools: a policy's body in its record (Preview),
+// filled through the project tools: a policy's body in its editor, written
+// formatted and kept as Markdown,
 // a sensitive data entry's and a risk scenario's description on their cards,
 // and an end-user role's description on its card. HTML that would run is
 // removed everywhere.
@@ -69,53 +70,53 @@ drive(
   },
 )
 
-drive('a policy body shows formatted in Preview', async page => {
+drive('a policy body is edited formatted and kept as Markdown', async page => {
   await page.open(`/projects/${S.projectID}/context/policies?record=${S.policyID}`, {
     until: tid('policy-body'),
   })
-  check('Write is the starting mode', await page.raw.locator(tid('policy-body')).isVisible())
-  await page.click(tid('policy-body-mode-preview'), { until: tid('policy-body-preview') })
-  const got = await rendered(page, tid('policy-body-preview'), ['h2', 'strong', 'li'])
+  const body = page.raw.locator(tid('policy-body'))
+  const got = await rendered(page, tid('policy-body'), ['h2', 'strong', 'li'])
   check(
-    'heading, bold and list',
-    got.h2 === 1 && got.strong === 1 && got.li === 2 && !got.onerror && !got.ran,
+    'the editor shows the heading, bold and list, not their Markdown',
+    got.h2 === 1 &&
+      got.strong === 1 &&
+      got.li === 2 &&
+      !got.onerror &&
+      !got.ran &&
+      !(await body.innerText()).includes('**'),
     JSON.stringify(got),
   )
-  await page.click(tid('policy-body-mode-write'), { until: tid('policy-body') })
-  check(
-    'back in Write the text is the Markdown as written',
-    (await page.raw.locator(tid('policy-body')).inputValue()).startsWith('## Scope'),
-  )
 
-  // The toolbar writes the Markdown a person would type, around the selection.
-  const box = page.raw.locator(tid('policy-body'))
-  await box.evaluate(el => {
-    el.focus()
-    el.setSelectionRange(3, 8) // "Scope" in "## Scope"
-  })
+  // Bold with nothing selected turns bold on for what is typed next. The
+  // editor takes a click's caret a moment after the click, so the caret is
+  // waited for at the end before typing.
+  await body.click()
+  await page.raw.keyboard.press('Control+End')
+  await page.raw.waitForFunction(sel => {
+    const { state } = document.querySelector(sel).editor
+    return state.selection.from === state.doc.content.size - 1
+  }, tid('policy-body'))
+  await page.raw.keyboard.press('Enter')
   await page.raw.locator(tid('markdown-toolbar-bold')).click()
-  await page.raw.waitForTimeout(300)
+  await page.raw.keyboard.type('typed bold')
   check(
-    'Bold wraps the selection in **',
-    (await box.inputValue()).startsWith('## **Scope**'),
-    (await box.inputValue()).slice(0, 20),
+    'the bold button shows bold is on',
+    (await page.raw.locator(tid('markdown-toolbar-bold')).getAttribute('aria-pressed')) === 'true',
   )
-  await page.raw.locator(tid('markdown-toolbar-bold')).click()
-  await page.raw.waitForTimeout(300)
-  check('Bold again takes it off', (await box.inputValue()).startsWith('## Scope'))
-
-  // With nothing selected, Bold turns bold on: what is typed next is bold.
-  await box.evaluate(el => {
-    el.focus()
-    el.setSelectionRange(el.value.length, el.value.length)
-  })
-  await page.raw.locator(tid('markdown-toolbar-bold')).click()
-  await page.raw.waitForTimeout(300)
-  await box.pressSequentially('typed bold')
+  await body.blur()
+  let stored = ''
+  for (let i = 0; i < 20 && !stored.includes('**typed bold**'); i++) {
+    await page.raw.waitForTimeout(500)
+    stored =
+      mcp('system_project_policy_lookup', { projectID: S.projectID, policyID: S.policyID }).body ||
+      ''
+  }
   check(
-    'with no selection, what is typed after Bold is bold',
-    (await box.inputValue()).endsWith('**typed bold**'),
-    (await box.inputValue()).slice(-20),
+    'it is stored as Markdown',
+    stored.includes('**typed bold**') &&
+      stored.includes('## Scope') &&
+      stored.includes('- Log every export'),
+    stored.slice(0, 160),
   )
 })
 

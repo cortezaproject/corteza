@@ -444,6 +444,14 @@ const writes = async (page, act, path, what = 'a write') => {
   await saved(page)
 }
 const blur = (page, sel) => page.raw.locator(sel).blur()
+// Types into a formatted text field the way a person does, so a line starting
+// "1. " becomes a numbered list rather than literal text.
+const typeInto = async (page, sel, text) => {
+  await page.raw.locator(sel).click()
+  await page.raw.keyboard.press('Control+A')
+  await page.raw.keyboard.press('Delete')
+  await page.raw.keyboard.type(text)
+}
 // Waits until autosave has nothing in flight and reads Saved.
 const settled = async page => {
   await saved(page)
@@ -505,7 +513,8 @@ drive('a policy autosaves on blur, and only Save version adds a revision', async
   await page.click('[data-test-id="policy-new"]', { until: '[data-test-id="policy-title"]' })
   check('record opens as ?record=new', recordId(page) === 'new')
   check('no save button', (await count(page, '[data-test-id="record-save"]')) === 0)
-  await page.fill(
+  await typeInto(
+    page,
     '[data-test-id="policy-body"]',
     '1. Scope\nEvery automated decision is reviewable.',
   )
@@ -543,9 +552,10 @@ drive('a policy autosaves on blur, and only Save version adds a revision', async
     `/policies/${id}`,
     'the owner change',
   )
-  await page.fill(
+  await typeInto(
+    page,
     '[data-test-id="policy-body"]',
-    '1. Scope\nEvery automated decision is reviewable.\n2. Review\nA reviewer confirms each rejection.',
+    '1. Scope\nEvery automated decision is reviewable.\nReview\nA reviewer confirms each rejection.',
   )
   await writes(
     page,
@@ -563,7 +573,7 @@ drive('a policy autosaves on blur, and only Save version adds a revision', async
   )
   check(
     'body persisted',
-    (await page.raw.locator('[data-test-id="policy-body"]').inputValue()).includes('2. Review'),
+    (await page.raw.locator('[data-test-id="policy-body"]').innerText()).includes('Review'),
   )
   check('owner persisted', !(await page.text('[data-test-id="policy-owner"]')).includes('No owner'))
   check(
@@ -1202,7 +1212,7 @@ drive(
     )
     check(
       'description persisted',
-      (await page.raw.locator('[data-test-id="risk-description"]').inputValue()).startsWith(
+      (await page.raw.locator('[data-test-id="risk-description"]').innerText()).startsWith(
         'Survey gaps',
       ),
     )
@@ -1211,7 +1221,7 @@ drive(
     })
     check(
       'an edit pending when the record was left was written',
-      (await page.raw.locator('[data-test-id="risk-description"]').inputValue()) ===
+      (await page.raw.locator('[data-test-id="risk-description"]').innerText()).trim() ===
         'Weekly imagery catches clearance early.',
     )
   },

@@ -172,7 +172,7 @@ drive('edit opens clean and saves a new name and description', async page => {
   )
   check(
     'and the saved description',
-    (await page.raw.locator(tid('eur-dialog-description')).inputValue()) ===
+    (await page.raw.locator(tid('eur-dialog-description')).innerText()).trim() ===
       'Visits customers on site',
   )
   await page.raw.locator(tid('eur-dialog-name')).fill('Field technician')

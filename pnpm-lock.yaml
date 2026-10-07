@@ -581,6 +581,9 @@ importers:
       '@tiptap/extension-text-style':
         specifier: ^3.31.3
         version: 3.31.3(@tiptap/core@3.31.3(@tiptap/pm@3.31.3))
+      '@tiptap/markdown':
+        specifier: 3.31.3
+        version: 3.31.3(@tiptap/core@3.31.3(@tiptap/pm@3.31.3))(@tiptap/pm@3.31.3)
       '@tiptap/starter-kit':
         specifier: ^3.31.3
         version: 3.31.3
@@ -3294,6 +3297,15 @@ packages:
     resolution:
       {
         integrity: sha512-8sJNPGGUe8f3aDojcOW5cfVL7I5NrBbE0UWxG08qoi9Tea6qWbvQJsCR9tsrOapr/DaLr3kpbGZ9s1gEEfcNcA==,
+      }
+    peerDependencies:
+      '@tiptap/core': 3.31.3
+      '@tiptap/pm': 3.31.3
+
+  '@tiptap/markdown@3.31.3':
+    resolution:
+      {
+        integrity: sha512-rBbYSxasseUoaBo15C8Yoaqafo7mJJzxwAwV9Z1OpLBvOroW9nQ0EbOdqaSYRw3/d9pP71B/3LNSzKyfyy+dpQ==,
       }
     peerDependencies:
       '@tiptap/core': 3.31.3
@@ -7011,6 +7023,14 @@ packages:
         integrity: sha512-MqIQVVkz+uGEHi3TsHx/czcxxCbRIL7sv5K5DnYw/tI+apY54IbPefV/cmgxp6LoJSEx/TqcHdLs/298afG5QQ==,
       }
     engines: { node: '>=6' }
+
+  marked@17.0.6:
+    resolution:
+      {
+        integrity: sha512-gB0gkNafnonOw0obSTEGZTT86IuhILt2Wfx0mWH/1Au83kybTayroZ/V6nS25mN7u8ASy+5fMhgB3XPNrOZdmA==,
+      }
+    engines: { node: '>= 20' }
+    hasBin: true
 
   math-intrinsics@1.1.0:
     resolution:
@@ -11312,6 +11332,12 @@ snapshots:
       '@tiptap/core': 3.31.3(@tiptap/pm@3.31.3)
       '@tiptap/pm': 3.31.3
 
+  '@tiptap/markdown@3.31.3(@tiptap/core@3.31.3(@tiptap/pm@3.31.3))(@tiptap/pm@3.31.3)':
+    dependencies:
+      '@tiptap/core': 3.31.3(@tiptap/pm@3.31.3)
+      '@tiptap/pm': 3.31.3
+      marked: 17.0.6
+
   '@tiptap/pm@3.31.3':
     dependencies:
       prosemirror-changeset: 2.4.3
@@ -13755,6 +13781,8 @@ snapshots:
       uc.micro: 2.1.0
 
   markdown-title@1.0.2: {}
+
+  marked@17.0.6: {}
 
   math-intrinsics@1.1.0: {}
 
