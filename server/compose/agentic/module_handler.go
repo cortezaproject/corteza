@@ -567,6 +567,14 @@ func moduleSummary(m *cmpTypes.Module) map[string]any {
 		if len(f.Options) > 0 {
 			out["options"] = f.Options
 		}
+		// The value a new record starts with, in the shape a write sends it.
+		if len(f.DefaultValue) > 0 {
+			dv := make([]map[string]string, 0, len(f.DefaultValue))
+			for _, v := range f.DefaultValue {
+				dv = append(dv, map[string]string{"value": v.Value})
+			}
+			out["defaultValue"] = dv
+		}
 		// A derived field cannot be written to, and a caller that does not know
 		// that writes a value the next save overwrites.
 		if f.Expressions.ValueExpr != "" {

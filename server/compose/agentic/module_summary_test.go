@@ -20,7 +20,8 @@ func TestModuleSummary(t *testing.T) {
 			{Name: "quantity", Kind: "Number", Label: "Quantity", Required: true},
 			{Name: "notes", Kind: "String", Label: "notes"},
 			{Name: "rarity", Kind: "Select", Label: "Rarity",
-				Options: cmpTypes.ModuleFieldOptions{"options": []any{"Rare"}}},
+				Options:      cmpTypes.ModuleFieldOptions{"options": []any{"Rare"}},
+				DefaultValue: cmpTypes.RecordValueSet{{Value: "Rare"}}},
 			{Name: "line_value", Kind: "Number", Label: "Total",
 				Expressions: cmpTypes.ModuleFieldExpr{ValueExpr: "quantity * unit_value"}},
 		},
@@ -39,6 +40,13 @@ func TestModuleSummary(t *testing.T) {
 		require.Equal(t, "Number", byName["quantity"]["kind"])
 		require.Equal(t, true, byName["quantity"]["required"])
 		require.Contains(t, byName["rarity"], "options")
+	})
+
+	// Example: a builder set Priority's default to "medium" and, reading the
+	// module back, could not tell whether it had been stored.
+	t.Run("says what a new record starts with", func(t *testing.T) {
+		require.Equal(t, []map[string]string{{"value": "Rare"}}, byName["rarity"]["defaultValue"])
+		require.NotContains(t, byName["quantity"], "defaultValue")
 	})
 
 	// A derived field cannot be written to; a caller that does not know writes a
