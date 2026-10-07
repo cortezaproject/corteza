@@ -962,6 +962,40 @@ func NamespaceErrNotAllowedToCreate(mm ...*namespaceActionProps) *errors.Error {
 	return e
 }
 
+// NamespaceErrGovernedOnly returns "compose:namespace.governedOnly" as *errors.Error
+//
+// This function is auto-generated.
+func NamespaceErrGovernedOnly(mm ...*namespaceActionProps) *errors.Error {
+	var p = &namespaceActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("this instance only allows governed projects; create a project in the Projects console instead", nil),
+
+		errors.Meta("type", "governedOnly"),
+		errors.Meta("resource", "compose:namespace"),
+
+		// action log entry; no formatting, it will be applied inside recordAction fn.
+		errors.Meta(namespaceLogMetaKey{}, "could not create a namespace outside a project; the instance only allows governed projects"),
+		errors.Meta(namespacePropsMetaKey{}, p),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
+		errors.Meta(locale.ErrorMetaKey{}, "namespace.errors.governedOnly"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
 // NamespaceErrNotAllowedToUpdate returns "compose:namespace.notAllowedToUpdate" as *errors.Error
 //
 // This function is auto-generated.

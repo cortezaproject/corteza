@@ -207,6 +207,13 @@ type (
 				} `kv:"record-toolbar,final" json:"record-toolbar"`
 			} `kv:"ui" json:"ui"`
 
+			// Namespace related settings
+			Namespace struct {
+				// Only governed projects: a namespace exists only as a
+				// project's, and none is created, cloned or imported on its own.
+				GovernedOnly bool `kv:"governed-only" json:"governedOnly"`
+			} `kv:"namespace" json:"namespace"`
+
 			// Record related settings
 			Record struct {
 				// @todo implementation

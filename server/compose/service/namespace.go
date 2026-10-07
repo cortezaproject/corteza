@@ -21,9 +21,22 @@ import (
 	"github.com/crusttech/human/server/pkg/locale"
 	"github.com/crusttech/human/server/pkg/rbac"
 	"github.com/crusttech/human/server/store"
+	systemService "github.com/crusttech/human/server/system/service"
 	systemTypes "github.com/crusttech/human/server/system/types"
 	"github.com/gabriel-vasile/mimetype"
 )
+
+// governedOnly reports whether the instance only allows governed projects.
+// While it does, no namespace is created, cloned or imported on its own: a
+// project makes its namespace, and branches a version's, without passing here.
+var governedOnly = func() bool { return systemService.CurrentSettings.Compose.Namespace.GovernedOnly }
+
+func refuseUngoverned() error {
+	if governedOnly() {
+		return NamespaceErrGovernedOnly()
+	}
+	return nil
+}
 
 type (
 	namespaceServices struct {
@@ -131,6 +144,10 @@ func (svc *namespace) onCreate(ctx context.Context, new *types.Namespace) error 
 	// NOTE: must NOT call svc.Create here — the generated Create wrapper invokes
 	// onCreate, so delegating back to Create is unbounded recursion. This holds
 	// the actual create logic (mirrors module's createModule).
+	if err := refuseUngoverned(); err != nil {
+		return err
+	}
+
 	return store.Tx(ctx, svc.store, func(ctx context.Context, s store.Storer) (err error) {
 		if !handle.IsValid(new.Slug) {
 			return NamespaceErrInvalidHandle()
@@ -319,6 +336,9 @@ func (svc namespace) FindByAny(ctx context.Context, identifier interface{}) (r *
 }
 
 func (svc namespace) Clone(ctx context.Context, namespaceID uint64, dup *types.Namespace, decoder func() (envoyx.NodeSet, error)) (ns *types.Namespace, err error) {
+	if err = refuseUngoverned(); err != nil {
+		return nil, err
+	}
 	ns, _, err = svc.clone(ctx, namespaceID, dup, decoder)
 	return
 }
@@ -393,6 +413,10 @@ func (svc namespace) clone(ctx context.Context, namespaceID uint64, dup *types.N
 }
 
 func (svc namespace) ImportInit(ctx context.Context, f multipart.File, size int64) (namespaceImportSession, error) {
+	if err := refuseUngoverned(); err != nil {
+		return namespaceImportSession{}, err
+	}
+
 	var (
 		aProps  = &namespaceActionProps{}
 		err     error
@@ -489,6 +513,10 @@ func (svc namespace) ImportInit(ctx context.Context, f multipart.File, size int6
 }
 
 func (svc namespace) ImportRun(ctx context.Context, sessionID uint64, dup *types.Namespace) (ns *types.Namespace, err error) {
+	if err = refuseUngoverned(); err != nil {
+		return nil, err
+	}
+
 	var (
 		aProps = &namespaceActionProps{namespace: dup}
 	)
