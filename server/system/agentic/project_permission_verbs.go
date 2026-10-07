@@ -61,6 +61,7 @@ type (
 var permRes = struct {
 	application, namespace, agent, chatbot, taq, workflow func(id string) string
 	module, records, fields, page, layouts                func(ns, id string) string
+	charts                                                func(ns string) string
 	field                                                 func(ns, m, f string) string
 	composeComponent, systemComponent                     string
 }{
@@ -75,6 +76,7 @@ var permRes = struct {
 	fields:           func(ns, m string) string { return fmt.Sprintf("corteza::compose:module-field/%s/%s/*", ns, m) },
 	page:             func(ns, p string) string { return fmt.Sprintf("corteza::compose:page/%s/%s", ns, p) },
 	layouts:          func(ns, p string) string { return fmt.Sprintf("corteza::compose:page-layout/%s/%s/*", ns, p) },
+	charts:           func(ns string) string { return fmt.Sprintf("corteza::compose:chart/%s/*", ns) },
 	field:            func(ns, m, f string) string { return fmt.Sprintf("corteza::compose:module-field/%s/%s/%s", ns, m, f) },
 	composeComponent: "corteza::compose/",
 	systemComponent:  "corteza::system/",
@@ -104,6 +106,9 @@ func appVerbs(ns, entryAppID string) permVerbs {
 		pop(permRes.namespace(ns), "pages.search"),
 		pop(permRes.namespace(ns), "modules.search"),
 		pop(permRes.namespace(ns), "charts.search"),
+		// Every chart of the namespace: a chart is a definition, and what it
+		// draws is still the records each module row lets the role see.
+		pop(permRes.charts(ns), "read"),
 	)
 	return verbsOf([]string{"open"}, map[string]permVerb{"open": {Ops: ops}})
 }

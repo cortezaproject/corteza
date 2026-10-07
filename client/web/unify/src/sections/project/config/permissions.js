@@ -38,6 +38,7 @@ export const RES = {
   field: (ns, m, f) => `corteza::compose:module-field/${ns}/${m}/${f}`,
   page: (ns, p) => `corteza::compose:page/${ns}/${p}`,
   layouts: (ns, p) => `corteza::compose:page-layout/${ns}/${p}/*`,
+  charts: ns => `corteza::compose:chart/${ns}/*`,
   agent: id => `corteza::system:agent/${id}`,
   chatbot: id => `corteza::system:chatbot/${id}`,
   taq: id => `corteza::automation:ng-automation/${id}`,
@@ -90,6 +91,9 @@ export const appVerbs = (ns, applicationID) => ({
       op(RES.namespace(ns), 'pages.search'),
       op(RES.namespace(ns), 'modules.search'),
       op(RES.namespace(ns), 'charts.search'),
+      // Every chart of the namespace: what one draws is still the records
+      // each module row lets the role see.
+      op(RES.charts(ns), 'read'),
     ],
   },
 })

@@ -77,6 +77,7 @@ describe('the operations each capability folds', () => {
       'corteza::compose:namespace/10 pages.search',
       'corteza::compose:namespace/10 modules.search',
       'corteza::compose:namespace/10 charts.search',
+      'corteza::compose:chart/10/* read',
     ])
   })
 
@@ -351,6 +352,7 @@ describe('toggling', () => {
       'corteza::compose:namespace/10',
       'corteza::compose:namespace/10',
       'corteza::compose:namespace/10',
+      'corteza::compose:chart/10/*',
     ])
   })
 })

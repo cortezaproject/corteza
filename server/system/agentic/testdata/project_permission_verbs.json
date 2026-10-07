@@ -46,6 +46,10 @@
           {
             "resource": "corteza::compose:namespace/1",
             "op": "charts.search"
+          },
+          {
+            "resource": "corteza::compose:chart/1/*",
+            "op": "read"
           }
         ]
       }
@@ -72,6 +76,10 @@
           {
             "resource": "corteza::compose:namespace/1",
             "op": "charts.search"
+          },
+          {
+            "resource": "corteza::compose:chart/1/*",
+            "op": "read"
           }
         ]
       }
@@ -594,6 +602,11 @@
         {
           "resource": "corteza::compose:namespace/1",
           "operation": "charts.search",
+          "access": "allow"
+        },
+        {
+          "resource": "corteza::compose:chart/1/*",
+          "operation": "read",
           "access": "allow"
         }
       ]
