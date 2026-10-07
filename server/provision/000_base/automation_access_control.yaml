@@ -1,0 +1,17 @@
+allow:
+  # Automation lists, filtered per item by read (triggers by their workflow's):
+  # on their own they reveal nothing, and a project's members need them to see
+  # the project's automations.
+  authenticated:
+    corteza::automation/:
+      - workflows.search
+      - ng-automations.search
+      - triggers.search
+
+  # A project's members read its automations; the project-member role applies
+  # only on resources of a project the user is a member of.
+  project-member:
+    corteza::automation:workflow/*:
+      - read
+    corteza::automation:ng-automation/*:
+      - read

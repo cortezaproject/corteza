@@ -35,6 +35,9 @@ allow:
       - project-tasks.search
       - project-reviews.search
       - project-backlog-items.search
+      - agents.search
+      - chatbots.search
+      - knowledge-bases.search
 
   # A project's members read it and everything it holds; the project-member
   # role applies only on resources of a project the user is a member of.
@@ -67,6 +70,15 @@ allow:
     corteza::system:project-review/*:
       - read
     corteza::system:project-backlog-item/*:
+      - read
+    corteza::system:agent/*:
+      - read
+    corteza::system:chatbot/*:
+      - read
+    corteza::system:knowledge-base/*:
+      - read
+    # A project's end-user roles; a role outside a project names no members.
+    corteza::system:role/*:
       - read
 
   admin:

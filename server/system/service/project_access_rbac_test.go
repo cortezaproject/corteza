@@ -5,6 +5,7 @@ import (
 	"os"
 	"testing"
 
+	automationTypes "github.com/crusttech/human/server/automation/types"
 	composeTypes "github.com/crusttech/human/server/compose/types"
 	pkgAuth "github.com/crusttech/human/server/pkg/auth"
 	"github.com/crusttech/human/server/pkg/expr"
@@ -134,6 +135,8 @@ func TestProjectMemberRoleTypesExposeMembers(t *testing.T) {
 		&types.ProjectPrivacy{}, &types.ProjectTask{}, &types.ProjectReview{}, &types.ProjectBacklogItem{},
 		&composeTypes.Namespace{}, &composeTypes.Module{}, &composeTypes.ModuleField{}, &composeTypes.Record{},
 		&composeTypes.Chart{}, &composeTypes.Page{}, &composeTypes.PageLayout{},
+		&types.Agent{}, &types.Chatbot{}, &types.KnowledgeBase{}, &types.Role{},
+		&automationTypes.Workflow{}, &automationTypes.NgAutomation{},
 	} {
 		kinds[rbac.ResourceType(r.RbacResource())] = r
 	}

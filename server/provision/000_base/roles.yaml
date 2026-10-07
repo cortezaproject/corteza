@@ -107,6 +107,12 @@ roles:
           - corteza::system:project-task
           - corteza::system:project-review
           - corteza::system:project-backlog-item
+          - corteza::system:agent
+          - corteza::system:chatbot
+          - corteza::system:knowledge-base
+          - corteza::system:role
+          - corteza::automation:workflow
+          - corteza::automation:ng-automation
           - corteza::compose:namespace
           - corteza::compose:module
           - corteza::compose:module-field

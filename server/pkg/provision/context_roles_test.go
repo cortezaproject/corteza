@@ -68,6 +68,28 @@ func Test_fillContextRoleTypes(t *testing.T) {
 	}
 }
 
+// A code-owned role's list follows the code: it gains the declared types it
+// lacks and keeps the ones a deployment added.
+func Test_fillContextRoleTypes_codeOwned(t *testing.T) {
+	const (
+		project = "corteza::system:project"
+		agent   = "corteza::system:agent"
+		extra   = "corteza::system:user"
+	)
+
+	r := &types.Role{
+		Handle: "project-member",
+		Meta:   &types.RoleMeta{Context: &types.RoleContext{Expr: "has(resource.projectMembers, userID)", Resource: []string{project, extra}}},
+	}
+	out := fillContextRoleTypes(map[string][]string{"project-member": {project, agent}}, map[string]*types.Role{"project-member": r})
+
+	require.Len(t, out, 1)
+	require.Equal(t, []string{project, extra, agent}, r.Meta.Context.Resource)
+
+	again := fillContextRoleTypes(map[string][]string{"project-member": {project, agent}}, map[string]*types.Role{"project-member": r})
+	require.Empty(t, again, "nothing left to add changes nothing")
+}
+
 // The repair reads the same file provisioning imports, so a role renamed or a
 // context dropped there silently narrows what it can fix.
 func Test_declaredContextRoles(t *testing.T) {

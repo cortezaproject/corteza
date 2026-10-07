@@ -48,3 +48,19 @@ func (r ProjectReview) Dict() map[string]interface{} {
 func (r ProjectBacklogItem) Dict() map[string]interface{} {
 	return projectaccess.Dict(r.ProjectID, map[string]interface{}{"ID": r.ID})
 }
+
+func (r Agent) Dict() map[string]interface{} {
+	return projectaccess.Dict(r.ProjectID, map[string]interface{}{"ID": r.ID})
+}
+
+func (r Chatbot) Dict() map[string]interface{} {
+	return projectaccess.Dict(r.ProjectID, map[string]interface{}{"ID": r.ID})
+}
+
+func (r KnowledgeBase) Dict() map[string]interface{} {
+	return projectaccess.Dict(r.ProjectID, map[string]interface{}{"ID": r.ID})
+}
+
+func (r Role) Dict() map[string]interface{} {
+	return projectaccess.Dict(r.ProjectID, map[string]interface{}{"ID": r.ID})
+}
