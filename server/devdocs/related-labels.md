@@ -421,6 +421,22 @@ sets stable").
 
 ---
 
+## Beside this study: reference paths (built)
+
+Lookup columns and path filters are a separate feature from `refs` labels and
+do not replace them:
+
+- **Filter** — `account.industry = 'Tech'` (or LIKE) and `ownedBy.email = '…'`
+  are rewritten by the record service (`server/compose/service/record_refs.go`)
+  into a disjunction over the matching target IDs, for every caller of
+  `Search`, `FindN` and `Report`. 200 matches at most, one level deep.
+- **Expand** — `expand=account.industry,ownedBy.email` on the record list
+  returns the **raw values** behind each path (not labels; the webapp formats
+  them with the target field's viewer) as `response.expanded`, beside `set`, so
+  a record's shape never changes (ruling 4's reason). One search per referenced
+  module and one user lookup per page, through the services.
+- Sorting by a path is not offered; ruling 3 stands.
+
 ## Plan
 
 Step 0 left the webapp's per-ID label reads only for a batch that fails; deleted

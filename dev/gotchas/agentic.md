@@ -45,7 +45,7 @@ An agent carries no `invocation` object (user/system switches, service account, 
 - `compose_record_update` patches onto the stored record (a named field is replaced whole); `replace: true` writes the full set. REST replaces, so naming three fields clears the rest.
 - The report takes `sort` and `limit`, applied to computed groups in the handler; an absent `limit` returns every group.
 - Metrics are validated before the DAL; `units` covers every field in the expression.
-- A reference path in a filter (`card.name = 'Bolt'`) resolves to an ID OR-chain, for `=` and LIKE only, capped at 200 matches.
+- A reference path in a filter (`card.name = 'Bolt'`, `ownedBy.email = 'a@b.c'`) is resolved by the record service, not the tool — see `dev/gotchas/compose.md`. `expand` on `compose_record_lookup` returns path values as `expanded` (record ID → path → values), beside `records`.
 
 ## Input guard deliberately skips bare role delimiters
 
