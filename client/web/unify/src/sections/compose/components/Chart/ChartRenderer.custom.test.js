@@ -7,7 +7,7 @@ import { mount, flushPromises } from '@vue/test-utils'
 // landed on.
 
 vi.mock('vue-i18n', () => ({
-  useI18n: () => ({ t: k => k }),
+  useI18n: () => ({ t: (k, p) => (p?.error ? `${k}: ${p.error}` : k) }),
 }))
 
 const registered = vi.fn(() => Promise.resolve())
@@ -34,7 +34,7 @@ vi.mock('@planetcrust/human-vue', async () => {
       CChart: {
         name: 'CChart',
         props: ['chart', 'replace'],
-        emits: ['click'],
+        emits: ['click', 'error'],
         template: '<div />',
       },
     },
@@ -132,6 +132,25 @@ describe('ChartRenderer with a custom chart', () => {
 
     expect(wrapper.text()).toContain('"stage" is not a column')
     expect(wrapper.findComponent({ name: 'CChart' }).exists()).toBe(false)
+  })
+
+  it('shows what echarts threw while drawing in place of the chart, until a redraw', async () => {
+    const c = chart(barOption)
+    const { wrapper } = render(c)
+    await flushPromises()
+
+    wrapper
+      .findComponent({ name: 'CChart' })
+      .vm.$emit('error', new TypeError("Cannot read properties of undefined (reading 'regions')"))
+    await flushPromises()
+
+    expect(wrapper.text()).toContain(
+      "chart.notification.drawFailed: Cannot read properties of undefined (reading 'regions')",
+    )
+
+    await wrapper.setProps({ chart: { ...c } })
+    await flushPromises()
+    expect(wrapper.text()).not.toContain('drawFailed')
   })
 
   it('redraws an edited option from the rows it already has', async () => {

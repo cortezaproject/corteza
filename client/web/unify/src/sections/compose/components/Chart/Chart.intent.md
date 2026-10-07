@@ -62,7 +62,9 @@ object and its reporter params stay the same, so editing only the option redraws
 without a request. A click drills into report 1's first dimension, by the row it
 landed on when the series reads one, and emits that dimension's expression as
 `dimension`. Category-axis label wrapping leaves an axis whose formatter the
-option wrote alone. It draws in echarts' dark theme while the app is dark
+option wrote alone. What echarts throws while drawing an option (`CChart`'s `error`) shows in
+place of the chart as `chart.notification.drawFailed` with echarts' message,
+until the next draw. It draws in echarts' dark theme while the app is dark
 (`useIsDark`, which follows `currentTheme`), and redraws from the rows it has
 when the theme toggles.
 

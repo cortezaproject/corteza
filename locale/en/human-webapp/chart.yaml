@@ -355,6 +355,7 @@ newLabel: 'Create a new chart:'
 notification:
   deleteFailed: Could not delete this chart
   deleted: Chart deleted
+  drawFailed: 'This chart could not be drawn. ECharts stopped with this error: {error}'
   loadFailed: Could not load chart
   saveFailed: Could not save this chart
   saved: Chart saved

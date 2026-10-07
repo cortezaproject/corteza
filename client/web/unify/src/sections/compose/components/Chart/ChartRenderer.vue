@@ -12,6 +12,7 @@
       class="absolute inset-0 p-1"
       @click="handleChartClick"
       @rendered="scheduleFitLabels"
+      @error="onDrawError"
     />
 
     <div v-if="processing && !renderer" class="absolute inset-0 flex items-center justify-center">
@@ -332,6 +333,14 @@ async function typedChartOptions(chart, report) {
   return chart.makeOptions(data)
 }
 
+// An option echarts throws on while drawing shows echarts' message where the
+// chart would be.
+function onDrawError(e) {
+  const message = e instanceof Error ? e.message : String(e)
+  error.value = t('chart.notification.drawFailed', { error: message })
+  processing.value = false
+}
+
 function handleChartClick(e) {
   if (isCustom.value) {
     emit('drill-down', customDrillDown(e))
@@ -376,7 +385,8 @@ function scheduleFitLabels() {
 function fitLabels() {
   const el = chartRef.value?.$el
   const instance = el && getInstanceByDom(el)
-  if (!instance || instance.isDisposed()) return
+  // A fresh instance swapped in after a failed draw holds no option yet.
+  if (!instance || instance.isDisposed() || !instance.getModel()) return
 
   const patch = { ...fitCategoryAxes(instance), ...fitRadars(instance) }
   if (Object.keys(patch).length) instance.setOption(patch)

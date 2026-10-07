@@ -7,6 +7,7 @@ depends-on: []
 touched-by: []
 tests:
   - lib/vue/src/components/chart/registerAll.test.ts
+  - lib/vue/src/components/chart/CChart.test.ts
 ---
 
 # chart/
@@ -21,6 +22,13 @@ renderer, registered chart types, and theme handling.
 - `CChart.vue` — vue-echarts `<v-chart>` wrapper; `chart` prop is a raw
   ECharts option object passed through untouched. `replace` makes every update
   a rebuild (`notMerge`) for an option whose components come and go wholesale.
+  It runs vue-echarts in `manual-update` mode and calls `setOption` itself, on
+  mount and on every (deep) change of `chart`, so that what echarts throws is
+  caught: echarts draws inside `setOption`, and an option it cannot draw (a map
+  series whose map is not registered) throws there. The error is emitted as
+  `error` and the instance is swapped for a fresh one, since an instance whose
+  `setOption` threw stays mid-process and refuses every later option and
+  resize; the next option draws on the fresh instance.
 - `registerAll.ts` — `registerAllEchartsModules()`: registers every series
   type, component and feature echarts ships, once (the promise is kept; a
   failed load is retried on the next call). It dynamic-imports
@@ -47,6 +55,11 @@ renderer, registered chart types, and theme handling.
   the update after it lands mid-process. Swapping a 13-colour scheme for a
   10-colour one was enough.
 - Autoresizes to its container; the instance is disposed on unmount.
+- An option echarts throws on never escapes as an uncaught error: `CChart`
+  emits it as `error` and draws nothing for it. Left to vue-echarts, the first
+  draw throws inside a `nextTick` (an unhandled rejection) and an update inside
+  its option watcher. A consumer that shows nothing for `error` shows an empty
+  chart.
 
 ## When changing this
 
