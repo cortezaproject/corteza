@@ -14,8 +14,9 @@ import (
 // given "use" on an agent.
 type startOnlyAccess struct{}
 
-func (startOnlyAccess) CanCreateAiConversation(context.Context) bool  { return true }
-func (startOnlyAccess) CanSearchAiConversations(context.Context) bool { return false }
+func (startOnlyAccess) CanCreateAiConversation(context.Context) bool   { return true }
+func (startOnlyAccess) CanBuildInProject(context.Context, uint64) bool { return false }
+func (startOnlyAccess) CanSearchAiConversations(context.Context) bool  { return false }
 func (startOnlyAccess) CanReadAiConversation(context.Context, *types.AiConversation) bool {
 	return false
 }
@@ -71,4 +72,31 @@ func TestAiConversation_StarterHoldsIt(t *testing.T) {
 		require.Len(t, mine, 1)
 		require.Equal(t, conv.ID, mine[0].ID)
 	})
+}
+
+// builderAccess builds in project 1 and may not start conversations otherwise.
+type builderAccess struct{ startOnlyAccess }
+
+func (builderAccess) CanCreateAiConversation(context.Context) bool { return false }
+func (builderAccess) CanBuildInProject(_ context.Context, projectID uint64) bool {
+	return projectID == 1
+}
+
+// TL;DR: a project's builders run its agents without the conversation permission.
+// Example: a builder created an agent and system_project_agent_exec refused it
+// with "not allowed to create AI conversations", so the agent went untested.
+func TestAiConversation_BuildersRunTheirProjectsAgents(t *testing.T) {
+	ctx, s := newScenarioTestStore(t)
+	svc := &aiConversation{store: s, ac: builderAccess{}}
+	ctx = a.SetIdentityToContext(ctx, a.Authenticated(101))
+
+	conv, err := svc.Create(ctx, &types.AiConversation{AgentID: 7, ProjectID: 1})
+	require.NoError(t, err)
+	require.Equal(t, uint64(1), conv.ProjectID)
+
+	_, err = svc.Create(ctx, &types.AiConversation{AgentID: 8, ProjectID: 2})
+	require.Error(t, err, "another project's agent")
+
+	_, err = svc.Create(ctx, &types.AiConversation{AgentID: 9})
+	require.Error(t, err, "an agent in no project")
 }

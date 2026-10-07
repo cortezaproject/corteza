@@ -94,6 +94,9 @@ ai_conversation: {
 		extraServices:       false
 		genAccessController: true
 
+		// Builders of a project run its agents (build on the project).
+		projectBuild: true
+
 		undelete: true
 
 		customBodyOps: ["lookup", "search", "create", "update", "delete", "undelete"]

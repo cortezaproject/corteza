@@ -18,6 +18,7 @@ import (
 
 type aiConversationAccessController interface {
 	CanCreateAiConversation(context.Context) bool
+	CanBuildInProject(context.Context, uint64) bool
 	CanSearchAiConversations(context.Context) bool
 	CanReadAiConversation(context.Context, *types.AiConversation) bool
 	CanUpdateAiConversation(context.Context, *types.AiConversation) bool
@@ -78,7 +79,7 @@ func (svc *aiConversation) Create(ctx context.Context, new *types.AiConversation
 		if err = svc.checkScope(ctx, scope.CapWrite); err != nil {
 			return err
 		}
-		if !svc.ac.CanCreateAiConversation(ctx) {
+		if !svc.ac.CanCreateAiConversation(ctx) && !svc.ac.CanBuildInProject(ctx, new.ProjectID) {
 			return AiConversationErrNotAllowedToCreate()
 		}
 		res = new

@@ -56,7 +56,7 @@ func (r *runtime) Run(ctx context.Context, req *AgentRequest) (*AgentResponse, e
 	}
 
 	// 3. Load/Create Conversation
-	conversation, err := r.resolveConversation(ctx, req.ConversationID, agent.ID)
+	conversation, err := r.resolveConversation(ctx, req.ConversationID, agent)
 	if err != nil {
 		return nil, err
 	}
@@ -707,7 +707,7 @@ func validateAgent(agent *types.Agent) error {
 	return nil
 }
 
-func (r *runtime) resolveConversation(ctx context.Context, conversationID, agentID uint64) (*types.AiConversation, error) {
+func (r *runtime) resolveConversation(ctx context.Context, conversationID uint64, agent *types.Agent) (*types.AiConversation, error) {
 	if conversationID != 0 {
 		conv, err := r.conversationStore.FindByID(ctx, conversationID)
 		if err != nil {
@@ -719,8 +719,9 @@ func (r *runtime) resolveConversation(ctx context.Context, conversationID, agent
 	}
 
 	conv, err := r.conversationStore.Create(ctx, &types.AiConversation{
-		AgentID:  agentID,
-		Messages: types.AiConversationMessages{},
+		AgentID:   agent.ID,
+		ProjectID: agent.ProjectID,
+		Messages:  types.AiConversationMessages{},
 	})
 	if err != nil {
 		return nil, fmt.Errorf("failed to create conversation: %w", err)
