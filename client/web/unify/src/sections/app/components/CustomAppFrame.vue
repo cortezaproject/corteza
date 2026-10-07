@@ -114,6 +114,8 @@ const frameHeight = ref('100%')
 const sourceMeta = ref({})
 const namespaceID = ref('')
 const moduleIDs = ref({})
+// Each declared module's name, keyed by handle: what a consent prompt calls it.
+const moduleNames = ref({})
 // Each declared module's fields, keyed by module ID: they type the values and
 // say which of them are user or record references.
 const moduleFields = ref({})
@@ -210,6 +212,9 @@ async function refs(records) {
   return userLabels([...ids])
 }
 
+// Declared module handles as a viewer reads them, by name where it is known.
+const moduleList = (handles = []) => handles.map(h => moduleNames.value[h] || h).join(', ')
+
 // One of Human's own confirm dialogs, resolving to the viewer's answer;
 // dismissing it is a refusal. One at a time, in the order asked, so a second
 // question never replaces one still open.
@@ -243,7 +248,7 @@ const askToChangeRecords = consentGate(
       header: t('app.consent.header'),
       message: t('app.consent.message', {
         name: props.name,
-        modules: (sourceMeta.value.writes || []).join(', '),
+        modules: moduleList(sourceMeta.value.writes),
       }),
       icon: 'pi pi-pencil',
       acceptProps: { label: t('app.consent.accept') },
@@ -271,7 +276,7 @@ const askToDelete = consentGate(
       header: t('app.consent.deleteHeader'),
       message: t('app.consent.deleteMessage', {
         name: props.name,
-        modules: (sourceMeta.value.deletes || []).join(', '),
+        modules: moduleList(sourceMeta.value.deletes),
       }),
       icon: 'pi pi-trash',
       acceptProps: { label: t('app.consent.deleteAccept'), severity: 'danger' },
@@ -563,6 +568,7 @@ async function resolveDeclared(meta) {
     if (!module) continue
 
     moduleIDs.value[handle] = module.moduleID
+    moduleNames.value[handle] = module.name || handle
     moduleFields.value[module.moduleID] = module.fields || []
   }
 }
@@ -674,6 +680,7 @@ async function build() {
   askToDelete.reset()
   namespaceID.value = ''
   moduleIDs.value = {}
+  moduleNames.value = {}
   moduleFields.value = {}
   version.value = bridgeVersion(props.source)
 
