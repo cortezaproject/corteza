@@ -9,6 +9,7 @@ import (
 
 	"github.com/crusttech/human/server/compose/types"
 	"github.com/crusttech/human/server/pkg/auth"
+	"github.com/crusttech/human/server/pkg/eventbus"
 	"github.com/crusttech/human/server/pkg/rbac"
 	sysTypes "github.com/crusttech/human/server/system/types"
 	"github.com/stretchr/testify/assert"
@@ -321,4 +322,39 @@ func TestRecordExpand(t *testing.T) {
 	x.deny(x.industry.RbacResource(), "record.value.read")
 	_, err = x.svc.Expand(x.ctx, x.ns.ID, x.contacts.ID, rr, paths)
 	req.ErrorContains(err, "not allowed to read")
+}
+
+func TestRecordRefPathIterator(t *testing.T) {
+	var (
+		x    = newRefFixture(t)
+		req  = require.New(t)
+		seen []uint64
+	)
+
+	err := x.svc.Iterator(x.ctx, types.RecordFilter{
+		NamespaceID: x.ns.ID,
+		ModuleID:    x.contacts.ID,
+		Query:       "account.industry = 'Tech'",
+	}, func(_ context.Context, ev eventbus.Event) error {
+		seen = append(seen, ev.(interface{ Record() *types.Record }).Record().ID)
+		return nil
+	}, "")
+	req.NoError(err)
+	sort.Slice(seen, func(i, j int) bool { return seen[i] < seen[j] })
+	req.Equal([]uint64{x.c1.ID, x.c3.ID}, seen)
+}
+
+func TestRecordResolveRefPaths(t *testing.T) {
+	var (
+		x   = newRefFixture(t)
+		req = require.New(t)
+	)
+
+	got, err := x.svc.ResolveRefPaths(x.ctx, x.ns.ID, x.contacts.ID, "account.industry = 'Retail'")
+	req.NoError(err)
+	req.Equal(fmt.Sprintf("(account IN ('%d'))", x.a2.ID), got)
+
+	got, err = x.svc.ResolveRefPaths(x.ctx, x.ns.ID, x.contacts.ID, "name = 'Ann'")
+	req.NoError(err)
+	req.Equal("name = 'Ann'", got)
 }

@@ -736,6 +736,10 @@ func (ctrl *Record) Export(ctx context.Context, r *request.RecordExport) (interf
 		return nil, err
 	}
 
+	if rf.Query, err = ctrl.record.ResolveRefPaths(ctx, r.NamespaceID, r.ModuleID, rf.Query); err != nil {
+		return nil, err
+	}
+
 	if len(r.Fields) == 1 {
 		r.Fields = strings.Split(r.Fields[0], ",")
 	}

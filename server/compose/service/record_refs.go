@@ -191,6 +191,21 @@ func (svc record) resolveRefPaths(ctx context.Context, m *types.Module, expr str
 	return rewritten, nil
 }
 
+// ResolveRefPaths rewrites the reference paths in a filter on a module for a
+// caller that queries the DAL directly, such as export
+func (svc record) ResolveRefPaths(ctx context.Context, namespaceID, moduleID uint64, query string) (string, error) {
+	if !strings.Contains(query, ".") {
+		return query, nil
+	}
+
+	m, err := loadModuleWithFields(ctx, svc.store, namespaceID, moduleID)
+	if err != nil {
+		return "", err
+	}
+
+	return svc.resolveRefPaths(ctx, m, query)
+}
+
 // isRefSource reports whether name is a field a path can start from
 func isRefSource(m *types.Module, name string) bool {
 	if systemUserFields[name] {

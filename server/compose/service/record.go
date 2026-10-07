@@ -122,6 +122,7 @@ type (
 		Search(ctx context.Context, filter types.RecordFilter) (set types.RecordSet, f types.RecordFilter, err error)
 		FindN(ctx context.Context, filter types.RecordFilter) (set types.RecordSet, stats map[string]types.RecordSummary, f types.RecordFilter, err error)
 		Expand(ctx context.Context, namespaceID, moduleID uint64, rr types.RecordSet, paths []string) (RecordExpansion, error)
+		ResolveRefPaths(ctx context.Context, namespaceID, moduleID uint64, query string) (string, error)
 		SearchSensitive(ctx context.Context) (set []types.SensitiveRecordSet, err error)
 		SearchRevisions(ctx context.Context, namespaceID, moduleID, recordID uint64, sorting filter.Sorting) (dal.Iterator, error)
 		RecordExport(context.Context, types.RecordFilter) error
@@ -2195,6 +2196,10 @@ func (svc record) Iterator(ctx context.Context, f types.RecordFilter, fn eventbu
 	err = func() error {
 		ns, m, err = loadModuleCombo(ctx, svc.store, f.NamespaceID, f.ModuleID)
 		if err != nil {
+			return err
+		}
+
+		if f.Query, err = svc.resolveRefPaths(ctx, m, f.Query); err != nil {
 			return err
 		}
 
