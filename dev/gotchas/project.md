@@ -123,7 +123,7 @@ Status: decided. Implemented: copying role members on branch (`cloneRoleMembers`
 - The Projects registry application (`unify.url` `project/`) lists everybody who is a member of some project, so the section opens to them; a project's custom apps list its members; every other application lists nobody.
 - Component-level gates (`projects.search` and the other project list gates) cannot be met by a contextual role; they are granted to `authenticated`, and the lists filter each item by read. Agents, chatbots, automations, roles, users and resource-translation writes are still component-gated and admin-only.
 - Every member reads all of the project's records and field values, the live version's included; a field hidden in the end-user permission matrix is hidden from end-user roles, not from members. Records are left out of `project-builder`: they stay writable on the live version.
-- A base re-import adds a provisioned role's new rules but does not rewrite an existing role's `meta`: a changed expression or resource-type list reaches new installs only, and an existing install needs the role updated (`PUT /system/roles/<id>`).
+- A base re-import adds a provisioned role's new rules but keeps the stored role row. Every boot `contextRoleTypes` (`pkg/provision/context_roles.go`) adds the declared resource types `project-member` and `project-builder` lack; a changed expression or description still reaches new installs only (`PUT /system/roles/<id>` on an existing one).
 
 ## Projects webapp: server versus client state
 
