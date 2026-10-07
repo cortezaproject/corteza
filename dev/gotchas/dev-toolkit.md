@@ -397,3 +397,9 @@ Staging a chosen subset of a file's `-U0` hunks with `git apply --cached --unidi
 The commit tool runs prettier on the files it commits, and prettier pads the tables of `server/system/agentic/mcp/TOOLS.md`. The committed file then differs from what `TestToolsMatrix` generates, and the test fails at that commit even though `-update` was run before it.
 
 **How to apply:** commit a regenerated reference (`TOOLS.md`, `mcp-tools.gen.md`) with `skipFormat: true`, or in its own commit with it, and re-run the test against the commit.
+
+### A killed console runner leaves its browser suite running
+
+`dev/agent/checks/console/run.mjs` spawns one `drive.mjs` per suite and retries a failed one, so `console-shell` alone can take twenty minutes. Wrapping it in `timeout` kills the runner but not the `drive.mjs` it spawned: the child is reparented to init and keeps driving the shared webapp, where it overlaps the next run and fails it as "the app failed to load".
+
+**How to apply:** give the runner no `timeout` shorter than twice the suite's last duration; after killing one, `pgrep -af drive.mjs` and stop the orphan (its parent is `/init`) before running again.
