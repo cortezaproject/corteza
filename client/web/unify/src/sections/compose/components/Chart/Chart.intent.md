@@ -62,6 +62,9 @@ without a request. A click drills into report 1's first dimension, by the row it
 landed on when the series reads one, and emits that dimension's expression as
 `dimension`. Category-axis label wrapping leaves an axis whose formatter the
 option wrote alone.
+It draws in echarts' dark theme while the app is dark
+(`useIsDark`, which follows `currentTheme`), and redraws from the rows it has
+when the theme toggles.
 
 ## When changing this
 

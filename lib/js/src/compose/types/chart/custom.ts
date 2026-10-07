@@ -356,6 +356,36 @@ export function buildCustomOption(
   return merged
 }
 
+// Series whose cells are framed in the surface colour; echarts frames them white.
+const surfaceFramedSeries = ['heatmap', 'pie', 'sunburst', 'treemap']
+
+const asList = (v: unknown): Array<any> => (Array.isArray(v) ? v : isPlainObject(v) ? [v] : [])
+
+/**
+ * The app's surface and border colours where echarts hard-codes its own — white
+ * or black in either theme: the frame around heatmap, pie, sunburst and treemap
+ * cells, and a calendar's empty days, borders and month lines. Each is set only
+ * where the option left it unset.
+ */
+export function withThemeSurfaces(option: any, surface?: string, border?: string): any {
+  if (!surface) return option
+
+  for (const s of asList(option.series)) {
+    if (surfaceFramedSeries.includes(s?.type)) {
+      _.defaultsDeep(s, { itemStyle: { borderColor: surface } })
+    }
+  }
+
+  for (const c of asList(option.calendar)) {
+    _.defaultsDeep(c, {
+      itemStyle: { color: surface, borderColor: border || surface },
+      splitLine: { lineStyle: { color: border || surface } },
+    })
+  }
+
+  return option
+}
+
 /**
  * CustomChart is a chart whose ECharts option the author writes: its reports
  * supply rows (any number of dimensions each) and the option says how to draw
@@ -457,13 +487,16 @@ export default class CustomChart extends BaseChart {
 
   /**
    * `data.rows` are fetchReports' rows (labels already resolved by the caller);
-   * `themeVariables` and `customColorSchemes` give the defaults the option sits on.
+   * `themeVariables` and `customColorSchemes` give the defaults the option sits on,
+   * and `darkMode` asks for echarts' dark theme over a transparent background.
    */
   makeOptions(data: any = {}): any {
     const { colorScheme, noAnimation = false, toolbox } = this.config
-    const { rows = [], themeVariables = {}, customColorSchemes } = data
+    const { rows = [], themeVariables = {}, customColorSchemes, darkMode = false } = data
 
     const defaults: { [_: string]: any } = {
+      darkMode,
+      backgroundColor: 'transparent',
       animation: !noAnimation,
       color: getColorschemeColors(colorScheme, customColorSchemes),
       textStyle: {
@@ -477,7 +510,8 @@ export default class CustomChart extends BaseChart {
       defaults.toolbox = { feature: { saveAsImage: { name: this.name } } }
     }
 
-    return buildCustomOption(this.custom.option, rows, defaults)
+    const option = buildCustomOption(this.custom.option, rows, defaults)
+    return withThemeSurfaces(option, themeVariables.white, themeVariables.light)
   }
 
   get custom(): CustomChartConfig {

@@ -29,7 +29,7 @@ import { computed, ref, watch, inject, onBeforeUnmount } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { getInstanceByDom } from 'echarts/core'
 import { compose } from '@planetcrust/human-js'
-import { components, registerAllEchartsModules } from '@planetcrust/human-vue'
+import { components, registerAllEchartsModules, useIsDark } from '@planetcrust/human-vue'
 import { chartConstructor, isCustomChart, wrapLabel } from '../../lib/charts'
 import { readColorSchemes } from '../../lib/chart-color-schemes'
 import { customChartErrorText } from '../../lib/custom-chart'
@@ -76,6 +76,13 @@ const animatedFor = ref(undefined)
 // A custom chart's option is the author's: echarts rebuilds it on each update
 // rather than merging, and a click reads the row it landed on.
 const isCustom = computed(() => isCustomChart(props.chart))
+
+// A custom chart draws in echarts' dark theme while the shell is dark, and
+// redraws when it toggles.
+const isDark = useIsDark()
+watch(isDark, () => {
+  if (isCustom.value) updateChart()
+})
 
 // A Record field holds record IDs, so a chart grouped by one labelled its
 // legend with raw IDs. Record lists resolve the same references through the
@@ -211,6 +218,7 @@ async function customChartOptions(chart) {
     rows: labelled,
     themeVariables: getThemeVariables(),
     customColorSchemes: readColorSchemes($Settings),
+    darkMode: isDark.value,
   })
 }
 

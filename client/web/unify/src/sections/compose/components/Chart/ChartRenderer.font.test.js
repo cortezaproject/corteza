@@ -11,13 +11,15 @@ vi.mock('vue-i18n', () => ({
   useI18n: () => ({ t: k => k }),
 }))
 
-vi.mock('@planetcrust/human-vue', () => ({
+vi.mock('@planetcrust/human-vue', async () => ({
+  useIsDark: (await import('vue')).ref.bind(null, false),
   useModuleStore: () => ({ getByID: () => undefined }),
   useRecordStore: () => ({ getByID: () => undefined, resolveRecordLabels: vi.fn() }),
   components: { CChart: { name: 'CChart', props: ['chart'], template: '<div />' } },
 }))
 
 vi.mock('../../lib/charts', () => ({
+  isCustomChart: () => false,
   chartConstructor: () => ({
     isValid: () => true,
     fetchReports: () => Promise.resolve({ labels: [], datasets: [] }),

@@ -62,7 +62,12 @@ evaluated anywhere — its option is data, never code. Its metrics carry no type
 and need none. A plain `Chart` made from a custom config gives a report without
 dimensions the generic default dimension; `CustomChart` drops every dimension
 without a field, and keeps `config.custom` as a deep copy, so merging again
-replaces the option's arrays rather than merging them by index.
+replaces the option's arrays rather than merging them by index. `makeOptions` draws over a
+transparent background, with `darkMode` set when the caller asks for echarts'
+dark theme, and `withThemeSurfaces` fills the colours echarts hard-codes white or
+black — the frame around heatmap, pie, sunburst and treemap cells, a calendar's
+days, borders and month lines — from the theme's surface and border colours,
+wherever the option left them unset.
 
 ## When changing this
 

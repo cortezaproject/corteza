@@ -20,19 +20,26 @@ const module = {
   ],
 }
 
-vi.mock('@planetcrust/human-vue', () => ({
-  useModuleStore: () => ({ getByID: id => (id === '201' ? module : undefined) }),
-  useRecordStore: () => ({ getByID: () => undefined, resolveRecordLabels: vi.fn() }),
-  registerAllEchartsModules: () => registered(),
-  components: {
-    CChart: {
-      name: 'CChart',
-      props: ['chart', 'replace'],
-      emits: ['click'],
-      template: '<div />',
+// The shell's dark flag, flipped by the dark-mode test.
+const dark = vi.hoisted(() => ({ ref: undefined }))
+
+vi.mock('@planetcrust/human-vue', async () => {
+  dark.ref = (await import('vue')).ref(false)
+  return {
+    useIsDark: () => dark.ref,
+    useModuleStore: () => ({ getByID: id => (id === '201' ? module : undefined) }),
+    useRecordStore: () => ({ getByID: () => undefined, resolveRecordLabels: vi.fn() }),
+    registerAllEchartsModules: () => registered(),
+    components: {
+      CChart: {
+        name: 'CChart',
+        props: ['chart', 'replace'],
+        emits: ['click'],
+        template: '<div />',
+      },
     },
-  },
-}))
+  }
+})
 
 import ChartRenderer from './ChartRenderer.vue'
 
@@ -93,6 +100,27 @@ describe('ChartRenderer with a custom chart', () => {
       { dimension_0: 'chart.undefined', dimension_1: 'Unpaid', count: 1 },
     ])
     expect(option.series).toEqual(barOption.series)
+  })
+
+  it('draws in the dark theme while the shell is dark, and redraws when it toggles', async () => {
+    const { wrapper, reporter } = render(chart(barOption))
+    await flushPromises()
+
+    const cchart = () => wrapper.findComponent({ name: 'CChart' })
+    expect(cchart().props('chart')).toMatchObject({
+      darkMode: false,
+      backgroundColor: 'transparent',
+    })
+
+    dark.ref.value = true
+    await flushPromises()
+
+    expect(cchart().props('chart').darkMode).toBe(true)
+    // The rows it already has are drawn again; nothing is asked of the server.
+    expect(reporter).toHaveBeenCalledTimes(1)
+
+    dark.ref.value = false
+    await flushPromises()
   })
 
   it('shows a validator error in place of the chart', async () => {

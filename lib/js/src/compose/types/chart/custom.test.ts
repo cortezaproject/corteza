@@ -303,4 +303,33 @@ describe('CustomChart', () => {
     expect(out.color).to.be.an('array').that.is.not.empty
     expect(out.series).to.deep.equal(config.custom.option.series)
   })
+
+  it('draws dark over a transparent ground and frames cells in the theme surface colour', () => {
+    const option = {
+      calendar: { range: '2026' },
+      series: [
+        { type: 'heatmap', coordinateSystem: 'calendar' },
+        { type: 'pie', itemStyle: { borderColor: '#f00' } },
+        { type: 'bar' },
+      ],
+    }
+    const c = new CustomChart({ config: { reports: [{}], custom: { option } } })
+    const themeVariables = { white: '#18181b', light: '#3f3f46' }
+
+    const dark = c.makeOptions({ rows: [[]], themeVariables, darkMode: true })
+    expect(dark).to.include({ darkMode: true, backgroundColor: 'transparent' })
+    expect(dark.series[0].itemStyle.borderColor).to.equal('#18181b')
+    expect(dark.series[1].itemStyle.borderColor).to.equal('#f00')
+    expect(dark.series[2].itemStyle).to.equal(undefined)
+    expect(dark.calendar.itemStyle).to.deep.equal({ color: '#18181b', borderColor: '#3f3f46' })
+    expect(dark.calendar.splitLine.lineStyle.color).to.equal('#3f3f46')
+
+    const light = c.makeOptions({
+      rows: [[]],
+      themeVariables: { white: '#ffffff', light: '#e5e7eb' },
+    })
+    expect(light.darkMode).to.equal(false)
+    expect(light.series[0].itemStyle.borderColor).to.equal('#ffffff')
+    expect(light.calendar.itemStyle).to.deep.equal({ color: '#ffffff', borderColor: '#e5e7eb' })
+  })
 })
