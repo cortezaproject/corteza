@@ -116,6 +116,15 @@ Status: decided. Implemented: copying role members on branch (`cloneRoleMembers`
 - Branding, upload limits and record and chart UI become per-project resources or properties, not a settings table. Branding reaches the project's pages only.
 - In-project pickers show the project's own resources, with global ones behind a toggle. Global resources are managed in admin only.
 
+## Member access
+
+- Members reach a project through two provisioned contextual roles, `project-member` (`has(resource.projectMembers, userID)`) and `project-builder` (`has(resource.projectBuilders, userID)`). The lists come from `Dict()` via `pkg/projectaccess`, whose lookups the system service registers (`project_access_index.go`, cached per chain root, dropped on member and matrix writes, one-minute TTL). A builder is a member whose role's matrix allows edit on the build stage.
+- A resource type joins only with a `Dict()` carrying both lists — `TestProjectMemberRoleTypesExposeMembers` reads the types from `roles.yaml`. A `Dict()` without the keys makes the expression fail, which denies and logs a warning on every check.
+- The Projects registry application (`unify.url` `project/`) lists everybody who is a member of some project, so the section opens to them; a project's custom apps list its members; every other application lists nobody.
+- Component-level gates (`projects.search` and the other project list gates) cannot be met by a contextual role; they are granted to `authenticated`, and the lists filter each item by read. Agents, chatbots, automations, roles, users and resource-translation writes are still component-gated and admin-only.
+- Records are left out of `project-builder`: they stay writable on the live version.
+- A base re-import adds a provisioned role's new rules but does not rewrite an existing role's `meta`: a changed expression or resource-type list reaches new installs only, and an existing install needs the role updated (`PUT /system/roles/<id>`).
+
 ## Projects webapp: server versus client state
 
 - The server owns project CRUD, members, approval, AI systems, the resource graph and `ProjectConfig`. Governance step state has no server endpoint: it is session-local (`governanceByProject`, `stores/projects.js`) and lost on reload.
