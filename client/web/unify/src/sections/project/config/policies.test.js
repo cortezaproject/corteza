@@ -3,14 +3,15 @@ import {
   blankPolicy,
   bumpVersion,
   clausesOf,
+  POLICY_STATUSES,
   policyContent,
   policyFromApi,
   policyKindIcon,
   policyMatches,
   policyPayload,
   policySnapshot,
+  policyStatusFor,
   policyVersion,
-  policyVersionOptions,
   wordExcerpt,
 } from './policies'
 
@@ -99,22 +100,6 @@ describe('policies', () => {
     )
   })
 
-  // The version segment offers only versions some policy applies to, in
-  // version order, with the state the chain holds for each.
-  it('offers each version some policy applies to, once, in order', () => {
-    const policies = ['v10', 'v2', '', 'v2', 'v1'].map(appVersion => ({ appVersion }))
-    const versions = [
-      { label: 'v2', state: 'draft' },
-      { label: 'v1', state: 'active' },
-    ]
-    expect(policyVersionOptions(policies, versions)).toEqual([
-      { label: 'v1', state: 'active' },
-      { label: 'v2', state: 'draft' },
-      { label: 'v10', state: '' },
-    ])
-    expect(policyVersionOptions([])).toEqual([])
-  })
-
   it('creates a new policy at 0.1 with one entry and no updatedAt', () => {
     const body = policyPayload(policyVersion(blankPolicy('v2'), { by: '1', at: 'T', note: 'n' }))
     expect(body).not.toHaveProperty('updatedAt')
@@ -128,14 +113,12 @@ describe('policyMatches', () => {
 
   it('passes everything with no filter or search', () => {
     expect(policyMatches(p)).toBe(true)
-    expect(policyMatches(p, { version: '', kind: '' }, '  ')).toBe(true)
+    expect(policyMatches(p, { kind: '' }, '  ')).toBe(true)
   })
 
-  it('filters by project version and format', () => {
-    expect(policyMatches(p, { version: 'v2' })).toBe(true)
-    expect(policyMatches(p, { version: 'v1' })).toBe(false)
+  it('filters by format', () => {
     expect(policyMatches(p, { kind: 'pdf' })).toBe(false)
-    expect(policyMatches({ ...p, kind: 'pdf' }, { version: 'v2', kind: 'pdf' })).toBe(true)
+    expect(policyMatches({ ...p, kind: 'pdf' }, { kind: 'pdf' })).toBe(true)
   })
 
   it('searches the title, the body and the file name', () => {
@@ -160,5 +143,19 @@ describe('policy excerpt', () => {
     expect(wordExcerpt('Annual leave is approved by the line manager', 20)).toBe('Annual leave is…')
     expect(wordExcerpt('Supercalifragilistic word', 10)).toBe('Supercalif…')
     expect(wordExcerpt('', 10)).toBe('')
+  })
+})
+
+describe('policyStatusFor', () => {
+  it('reads the status off the version', () => {
+    expect(policyStatusFor('draft')).toBe('draft')
+    expect(policyStatusFor('active')).toBe('active')
+    expect(policyStatusFor('archive')).toBe('archived')
+  })
+
+  it('is always a known status, a draft when the version is unknown', () => {
+    expect(policyStatusFor(undefined)).toBe('draft')
+    for (const v of ['draft', 'active', 'archive', 'x'])
+      expect(POLICY_STATUSES).toContain(policyStatusFor(v))
   })
 })

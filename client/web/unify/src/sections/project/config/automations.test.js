@@ -299,7 +299,7 @@ describe('workflows', () => {
     expect(W.kind.replace('{start}', 'on a schedule')).toBe('Workflow · on a schedule')
     expect(Object.keys(W.excerpt).sort()).toEqual(['manual', 'none', 'subWorkflow', 'unattended'])
     expect(A.subWorkflow).toBe('Sub-workflow')
-    expect(W.deleteConfirm).toContain('restored later from the workflow list')
+    expect(W.deleteConfirm).toBeUndefined()
     expect(locale.console.subs.automations).toEqual({
       taq: 'TAQ automations',
       workflow: 'Workflow automations',

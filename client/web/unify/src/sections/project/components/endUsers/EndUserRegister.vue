@@ -17,30 +17,33 @@
       :can-manage="canManage"
     />
 
-    <div
-      v-if="(canManage || filterable) && !loading && !failed"
-      class="flex flex-wrap items-center gap-2"
+    <RegisterToolbar
+      v-if="!loading && !failed && roles.length && people.length"
+      v-model:filter="filter"
+      v-model:query="query"
+      :filters="filters"
+      :search-placeholder="$t(`${BASE}.search`)"
+      :shown="$t('project.console.register.shown', { shown: shown.length, total: people.length })"
+      test-id="eu"
     >
+      <template v-if="canManage" #actions>
+        <Button
+          :label="$t(`${BASE}.new`)"
+          icon="pi pi-plus"
+          size="small"
+          data-test-id="eu-new"
+          @click="openAdd"
+        />
+      </template>
+    </RegisterToolbar>
+
+    <div v-else-if="canManage && !loading && !failed && roles.length">
       <Button
-        v-if="canManage"
         :label="$t(`${BASE}.new`)"
         icon="pi pi-plus"
         size="small"
         data-test-id="eu-new"
         @click="openAdd"
-      />
-      <Button
-        v-if="filterable"
-        :label="$t(`${BASE}.needsToAccept`, { count: pendingCount })"
-        icon="pi pi-filter"
-        size="small"
-        :severity="pendingOnly ? undefined : 'secondary'"
-        :outlined="!pendingOnly"
-        :aria-pressed="pendingOnly"
-        class="ml-auto"
-        data-test-id="eu-filter-pending"
-        :data-active="pendingOnly"
-        @click="pendingOnly = !pendingOnly"
       />
     </div>
 
@@ -58,29 +61,41 @@
       {{ $t(`${BASE}.empty`) }}
     </CEmptyState>
 
-    <CEmptyState v-else-if="!shown.length" data-test-id="eu-all-accepted">
-      {{ $t(`${BASE}.allAccepted`) }}
+    <CEmptyState v-else-if="!shown.length" data-test-id="eu-none">
+      {{ $t('project.console.register.none') }}
     </CEmptyState>
 
     <div
       v-else-if="view === 'list'"
       class="bg-surface border border-surface rounded-xl overflow-hidden"
     >
-      <DataTable :value="shown" data-key="id" data-test-id="eu-table">
+      <DataTable
+        :value="shown"
+        data-key="id"
+        :row-hover="canManage"
+        :row-class="() => (canManage ? 'cursor-pointer' : '')"
+        data-test-id="eu-table"
+        @row-click="canManage && openEdit($event.data)"
+      >
         <Column :header="$t(`${BASE}.columns.user`)">
           <template #body="{ data: u }">
-            <div class="min-w-0" :data-test-id="`eu-row-${u.id}`">
-              <div
-                class="text-sm font-semibold text-color whitespace-normal break-words"
-                data-test-id="eu-row-name"
-              >
-                {{ u.name }}
-              </div>
-              <div
-                class="text-xs text-muted-color whitespace-normal break-words"
-                data-test-id="eu-row-email"
-              >
-                {{ u.email }}
+            <div class="flex items-center gap-3 min-w-0" :data-test-id="`eu-row-${u.id}`">
+              <span class="w-8 h-8 rounded-lg grid place-items-center shrink-0" :class="TILE">
+                <i class="pi pi-user" />
+              </span>
+              <div class="min-w-0">
+                <div
+                  class="text-sm font-semibold text-color whitespace-normal break-words"
+                  data-test-id="eu-row-name"
+                >
+                  {{ u.name }}
+                </div>
+                <div
+                  class="text-xs text-muted-color whitespace-normal break-words"
+                  data-test-id="eu-row-email"
+                >
+                  {{ u.email }}
+                </div>
               </div>
             </div>
           </template>
@@ -117,43 +132,19 @@
             </div>
           </template>
         </Column>
-        <Column>
+        <Column v-if="people.some(canActAs)" :header="$t('system.users.editor.info.impersonate')">
           <template #body="{ data: u }">
-            <div v-if="canManage || canActAs(u)" class="flex items-center justify-end gap-1">
-              <Button
-                v-if="canActAs(u)"
-                v-tooltip.bottom="$t('system.users.editor.info.impersonate')"
-                icon="pi pi-user"
-                severity="secondary"
-                text
-                size="small"
-                :aria-label="$t('system.users.editor.info.impersonate')"
-                data-test-id="eu-row-act-as"
-                @click.stop="actAs($event, u)"
-              />
-              <template v-if="canManage">
-                <Button
-                  v-tooltip.bottom="$t(`${BASE}.edit`)"
-                  icon="pi pi-pencil"
-                  severity="secondary"
-                  text
-                  size="small"
-                  :aria-label="$t(`${BASE}.edit`)"
-                  data-test-id="eu-row-edit"
-                  @click.stop="openEdit(u)"
-                />
-                <Button
-                  v-tooltip.bottom="$t(`${BASE}.remove`)"
-                  icon="pi pi-user-minus"
-                  severity="danger"
-                  text
-                  size="small"
-                  :aria-label="$t(`${BASE}.remove`)"
-                  data-test-id="eu-row-remove"
-                  @click.stop="remove(u)"
-                />
-              </template>
-            </div>
+            <Button
+              v-if="canActAs(u)"
+              v-tooltip.bottom="$t('system.users.editor.info.impersonate')"
+              icon="pi pi-user"
+              severity="secondary"
+              text
+              size="small"
+              :aria-label="$t('system.users.editor.info.impersonate')"
+              data-test-id="eu-row-act-as"
+              @click.stop="actAs($event, u)"
+            />
           </template>
         </Column>
       </DataTable>
@@ -165,7 +156,9 @@
         :key="u.id"
         icon="pi pi-user"
         hue="emerald"
+        :clickable="canManage"
         :data-test-id="`eu-card-${u.id}`"
+        @click="canManage && openEdit(u)"
       >
         <template #title>
           <span class="font-bold" data-test-id="eu-card-name">{{ u.name }}</span>
@@ -222,28 +215,6 @@
             data-test-id="eu-card-act-as"
             @click.stop="actAs($event, u)"
           />
-          <template v-if="canManage">
-            <Button
-              v-tooltip.bottom="$t(`${BASE}.edit`)"
-              icon="pi pi-pencil"
-              severity="secondary"
-              text
-              size="small"
-              :aria-label="$t(`${BASE}.edit`)"
-              data-test-id="eu-card-edit"
-              @click.stop="openEdit(u)"
-            />
-            <Button
-              v-tooltip.bottom="$t(`${BASE}.remove`)"
-              icon="pi pi-user-minus"
-              severity="danger"
-              text
-              size="small"
-              :aria-label="$t(`${BASE}.remove`)"
-              data-test-id="eu-card-remove"
-              @click.stop="remove(u)"
-            />
-          </template>
         </template>
       </CCard>
     </CCardGrid>
@@ -257,7 +228,9 @@
       :exclude="people.map(u => u.id)"
       :can-create-users="canCreateUsers"
       :saving="dialog.saving"
+      removable
       @submit="submit"
+      @remove="remove"
     />
   </div>
 </template>
@@ -268,17 +241,20 @@ import { components, hue, useConfirmDelete, useRBACStore } from '@planetcrust/hu
 import { computed, inject, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { endUsersOf, needsToAccept } from '../../config/endUsers'
+import { statusFilter, textMatches } from '../../config/registerFilters'
 import { useConsoleStore } from '../../stores/console'
 import { useImpersonate } from '@/utils/impersonate'
 import { formatDay } from '../../utils/time'
+import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import SectionLead from '../shared/SectionLead.vue'
 import EndUserDialog from './EndUserDialog.vue'
 import PrivacyNoticePanel from './PrivacyNoticePanel.vue'
 
 // Build › End-users: the project's privacy notice, then the people who hold
 // one of the version's end-user roles, each with the roles they hold and the
-// notice version they accepted, as cards or a list, narrowed to those who
-// still have to accept the current version on request. Who holds a role and
+// notice version they accepted, as cards or a list, searchable and narrowed
+// by whether they accepted the current version. One opens in the end-user
+// dialog, where their roles are changed and they are removed. Who holds a role and
 // the notice are shared by every version, so both are managed on any version
 // by whoever may manage the roles' members.
 const props = defineProps({
@@ -292,6 +268,7 @@ defineOptions({ inheritAttrs: false })
 const BASE = 'project.console.endUsers'
 const GREEN = hue('green').text
 const AMBER = hue('amber').text
+const TILE = hue('emerald').solid
 
 const { CCard, CCardGrid, CEmptyState, CPill } = components
 const { t, locale } = useI18n()
@@ -316,11 +293,33 @@ const people = computed(() =>
   endUsersOf(roles.value, id => store.userById(id), store.privacyStatusFor(props.project)),
 )
 
-const pendingOnly = ref(false)
-const pendingCount = computed(() => people.value.filter(needsToAccept).length)
-const filterable = computed(() => !!notice.value.current && people.value.length > 0)
+const query = ref('')
+const filter = ref({ status: '' })
+
+const privacyState = u => (needsToAccept(u) ? 'pending' : u.privacy?.state || 'none')
+
+// Narrowing by notice acceptance, offered once a notice is published.
+const filters = computed(() =>
+  notice.value.current
+    ? [
+        statusFilter({
+          label: t(`${BASE}.columns.privacy`),
+          all: t('project.console.register.allStatuses'),
+          items: people.value,
+          statusOf: privacyState,
+          labelOf: key => t(`${BASE}.privacyStates.${key}`),
+          order: ['pending', 'accepted', 'none'],
+        }),
+      ]
+    : [],
+)
+
 const shown = computed(() =>
-  pendingOnly.value && filterable.value ? people.value.filter(needsToAccept) : people.value,
+  people.value.filter(
+    u =>
+      (!filter.value.status || privacyState(u) === filter.value.status) &&
+      textMatches(query.value, u.name, u.email, ...(u.roles || []).map(r => r.name)),
+  ),
 )
 
 const countsLabel = computed(() => {
@@ -453,6 +452,7 @@ const remove = u =>
     onConfirm: async () => {
       try {
         await store.setEndUserRoles(props.project, u.id, unmanaged(u))
+        dialog.visible = false
       } catch (err) {
         $toast?.toastErrorHandler(t(`${BASE}.removeFailed`))(err)
       }

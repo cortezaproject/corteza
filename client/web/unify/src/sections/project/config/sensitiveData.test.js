@@ -7,6 +7,8 @@ import {
   sensitiveDataFromApi,
   sensitiveDataMatches,
   sensitiveDataPayload,
+  SD_STATUSES,
+  sdTransitions,
   withValue,
 } from './sensitiveData'
 
@@ -112,5 +114,26 @@ describe('icons', () => {
     expect(locationKindIcon('prompt')).toBe('pi pi-comment')
     expect(locationKindIcon('Prompt', k => (k === 'prompt' ? 'Prompt' : ''))).toBe('pi pi-comment')
     expect(locationKindIcon('Spreadsheet')).toBe('pi pi-map-marker')
+  })
+})
+
+describe('sdTransitions', () => {
+  it('moves forward one step from each status, the step first', () => {
+    expect(sdTransitions('draft').map(t => t.to)).toEqual(['under-review'])
+    expect(sdTransitions('under-review').map(t => t.to)).toEqual(['active', 'draft'])
+    expect(sdTransitions('active').map(t => t.to)).toEqual(['retired', 'draft'])
+    expect(sdTransitions('retired').map(t => t.to)).toEqual(['draft'])
+  })
+
+  it('only ever moves to a known status, never to the one it is in', () => {
+    for (const s of SD_STATUSES)
+      for (const t of sdTransitions(s)) {
+        expect(SD_STATUSES).toContain(t.to)
+        expect(t.to).not.toBe(s)
+      }
+  })
+
+  it('treats an unknown status as a draft', () => {
+    expect(sdTransitions('')).toEqual(sdTransitions('draft'))
   })
 })

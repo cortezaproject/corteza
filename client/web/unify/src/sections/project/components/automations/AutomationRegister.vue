@@ -19,28 +19,38 @@
       {{ $t(`${BASE}.appOff`, { app: editorAppName }) }}
     </p>
 
-    <div v-if="!loading && !failed" class="flex items-center gap-2" data-test-id="au-toolbar">
-      <Button
-        v-if="editable && editorOpen"
-        :label="$t(own('new'))"
-        icon="pi pi-plus"
-        size="small"
-        data-test-id="au-new"
-        @click="openNew"
-      />
-      <Button
-        v-tooltip.bottom="$t(own('refresh'))"
-        class="ml-auto"
-        icon="pi pi-refresh"
-        severity="secondary"
-        text
-        size="small"
-        :loading="refreshing"
-        :aria-label="$t(own('refresh'))"
-        data-test-id="au-refresh"
-        @click="refresh"
-      />
-    </div>
+    <RegisterToolbar
+      v-if="!loading && !failed"
+      v-model:filter="filter"
+      v-model:query="query"
+      :filters="filters"
+      :search-placeholder="$t(`${BASE}.search`)"
+      :shown="$t('project.console.register.shown', { shown: rows.length, total: items.length })"
+      test-id="au"
+    >
+      <template v-if="editable && editorOpen" #actions>
+        <Button
+          :label="$t(own('new'))"
+          icon="pi pi-plus"
+          size="small"
+          data-test-id="au-new"
+          @click="openNew"
+        />
+      </template>
+      <template #tools>
+        <Button
+          v-tooltip.bottom="$t(own('refresh'))"
+          icon="pi pi-refresh"
+          severity="secondary"
+          outlined
+          size="small"
+          :loading="refreshing"
+          :aria-label="$t(own('refresh'))"
+          data-test-id="au-refresh"
+          @click="refresh"
+        />
+      </template>
+    </RegisterToolbar>
 
     <CCardGrid :card-width="CARD_WIDTH" v-if="loading" loading />
 
@@ -48,10 +58,8 @@
       {{ $t(own('loadFailed')) }}
     </CEmptyState>
 
-    <CEmptyState v-else-if="!items.length" data-test-id="au-empty">
-      <div class="flex flex-col items-center gap-3">
-        <span>{{ $t(own('empty')) }}</span>
-      </div>
+    <CEmptyState v-else-if="!rows.length" data-test-id="au-empty">
+      {{ items.length ? $t('project.console.register.none') : $t(own('empty')) }}
     </CEmptyState>
 
     <div
@@ -114,20 +122,6 @@
             </span>
           </template>
         </Column>
-        <Column v-if="editable">
-          <template #body="{ data: a }">
-            <Button
-              v-tooltip.bottom="$t(own('delete'))"
-              icon="pi pi-trash"
-              severity="danger"
-              text
-              size="small"
-              :aria-label="$t(own('delete'))"
-              :data-test-id="`au-row-delete-${a.id}`"
-              @click.stop="remove(a)"
-            />
-          </template>
-        </Column>
       </DataTable>
     </div>
 
@@ -157,7 +151,6 @@
           <CPill v-if="a.facts.subWorkflow" variant="outline" data-test-id="au-card-sub">
             {{ $t(`${BASE}.subWorkflow`) }}
           </CPill>
-          <CPill variant="outline" data-test-id="au-card-version">{{ versionChip }}</CPill>
         </template>
         <template #meta>
           <span data-test-id="au-card-meta">{{ runsAsOf(a.facts) }}</span>
@@ -174,17 +167,6 @@
             data-test-id="au-card-open"
             @click="openEditor(a)"
           />
-          <Button
-            v-if="editable"
-            v-tooltip.bottom="$t(own('delete'))"
-            icon="pi pi-trash"
-            severity="danger"
-            text
-            size="small"
-            :aria-label="$t(own('delete'))"
-            data-test-id="au-card-delete"
-            @click="remove(a)"
-          />
         </template>
       </CCard>
     </CCardGrid>
@@ -194,7 +176,7 @@
 <script setup>
 import { CARD_WIDTH } from '../../config/projects'
 import { NoID } from '@planetcrust/human-js'
-import { components, hue, useApplicationsStore, useConfirmDelete } from '@planetcrust/human-vue'
+import { components, hue, useApplicationsStore } from '@planetcrust/human-vue'
 import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
@@ -205,14 +187,16 @@ import {
   sortWorkflows,
   workflowFacts,
 } from '../../config/automations'
-import { toVersion, useConsoleStore } from '../../stores/console'
+import { statusFilter, textMatches } from '../../config/registerFilters'
+import { useConsoleStore } from '../../stores/console'
+import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import SectionLead from '../shared/SectionLead.vue'
 
 // Build › Automations: the TAQs (sub-item `taq`) or the workflows (`workflow`)
 // of the shown version as cards or a list, each with what starts it, whether
 // it is enabled and who it runs as. One opens in its editor in a new tab; New
-// opens the editor on a new one of this project. On the draft, one can be
-// deleted. The list is read again when the window regains focus.
+// opens the editor on a new one of this project; deleting is the editor's.
+// The list is read again when the window regains focus.
 const props = defineProps({
   project: { type: Object, required: true },
   editable: { type: Boolean, default: false },
@@ -229,13 +213,12 @@ const { CCard, CCardGrid, CEmptyState, CPill } = components
 const { t } = useI18n()
 const router = useRouter()
 const store = useConsoleStore()
-const { confirmDelete } = useConfirmDelete()
 const $AutomationAPI = inject('$AutomationAPI')
 const $ComposeAPI = inject('$ComposeAPI')
 const $toast = inject('$toast', null)
 
 // Per kind: where its own wording lives, its icon, how its rows are read,
-// worded, opened and deleted.
+// worded and opened.
 const ADAPTERS = {
   taq: {
     keys: BASE,
@@ -248,7 +231,6 @@ const ADAPTERS = {
     facts: (a, { modules }) => automationFacts(a, modules),
     newRoute: projectID => ({ name: 'taq.builder', query: { projectID } }),
     editRoute: id => ({ name: 'taq.builder-edit', params: { id } }),
-    remove: id => $AutomationAPI.ngAutomationDelete({ automationID: id }),
   },
   workflow: {
     keys: `${BASE}.workflows`,
@@ -264,7 +246,6 @@ const ADAPTERS = {
     facts: (w, { triggers, modules }) => workflowFacts(w, triggers, modules),
     newRoute: projectID => ({ name: 'workflow.create', query: { projectID } }),
     editRoute: workflowID => ({ name: 'workflow.edit', params: { workflowID } }),
-    remove: workflowID => $AutomationAPI.workflowDelete({ workflowID }),
   },
 }
 
@@ -287,25 +268,40 @@ const hasNamespace = computed(() => !!namespaceID.value && namespaceID.value !==
 
 const leadText = computed(() => (kind.value === 'taq' ? props.lead : t(own('lead'))))
 
-const rows = computed(() =>
+const all = computed(() =>
   items.value.map(x => ({
     id: String(x[adapter.value.idKey]),
     facts: adapter.value.facts(x, { triggers: triggers.value, modules: modules.value }),
   })),
 )
 
-const versionChip = computed(() => {
-  const v = toVersion(props.project)
-  const state =
-    v.state === 'active'
-      ? t('project.console.version.current')
-      : t(`project.console.version.${v.state}`)
-  return `${v.label} · ${state}`
-})
+const query = ref('')
+const filter = ref({ status: '' })
+
+const statusKey = facts => (facts.enabled ? 'enabled' : 'disabled')
+
+const filters = computed(() => [
+  statusFilter({
+    label: t(`${BASE}.columns.status`),
+    all: t('project.console.register.allStatuses'),
+    items: all.value,
+    statusOf: r => statusKey(r.facts),
+    labelOf: key => t(`${BASE}.status.${key}`),
+    order: ['enabled', 'disabled'],
+  }),
+])
+
+const rows = computed(() =>
+  all.value.filter(
+    r =>
+      (!filter.value.status || statusKey(r.facts) === filter.value.status) &&
+      textMatches(query.value, nameOf(r.facts), excerptOf(r.facts)),
+  ),
+)
 
 const countsLabel = computed(() => {
   const n = items.value.length
-  const enabled = rows.value.filter(r => r.facts.enabled).length
+  const enabled = all.value.filter(r => r.facts.enabled).length
   return [t(own('count'), { count: n }, n), t(`${BASE}.enabledCount`, { count: enabled })].join(
     ' · ',
   )
@@ -427,21 +423,4 @@ const openTab = to => window.open(router.resolve(to).href, '_blank')
 const openNew = () => editorOpen.value && openTab(adapter.value.newRoute(projectID.value))
 
 const openEditor = a => editorOpen.value && openTab(adapter.value.editRoute(a.id))
-
-const remove = a => {
-  const { idKey, remove: del } = adapter.value
-  confirmDelete({
-    header: t(own('deleteHeader')),
-    message: t(own('deleteConfirm'), { name: nameOf(a.facts) }),
-    acceptProps: { 'data-test-id': 'au-delete-confirm' },
-    onConfirm: async () => {
-      try {
-        await del(a.id)
-        items.value = items.value.filter(x => String(x[idKey]) !== a.id)
-      } catch (err) {
-        $toast?.toastErrorHandler(t(own('deleteFailed')))(err)
-      }
-    },
-  })
-}
 </script>

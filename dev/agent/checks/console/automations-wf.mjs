@@ -162,12 +162,8 @@ drive('Workflow automations is the second sub-item and starts empty', async page
   }
   check('no note while the workflow app is on', (await count(page, tid('au-app-off'))) === 0)
   check(
-    'New workflow in the empty state',
+    'New workflow in the toolbar while empty',
     (await text(page, `${tid('au-toolbar')} ${tid('au-new')}`)) === 'New workflow',
-  )
-  check(
-    'no New workflow in the toolbar while empty',
-    (await count(page, `${tid('au-toolbar')} ${tid('au-new')}`)) === 0,
   )
   check('counts', (await text(page, tid('au-counts'))) === 'No workflows · 0 enabled')
   check(
@@ -262,15 +258,11 @@ drive('each card states what starts it, its state, its tag and who it runs as', 
       const got = await text(page, inCard(id, part))
       check(`${parts.name}: ${part}`, got === value, got)
     }
+    check(`${parts.name}: no version chip`, (await count(page, inCard(id, 'version'))) === 0)
     check(
-      `${parts.name}: version chip`,
-      (await text(page, inCard(id, 'version'))) === 'v1 · Draft',
-      await text(page, inCard(id, 'version')),
-    )
-    check(
-      `${parts.name}: ${WF_ON ? 'open and delete' : 'delete, and no open while the app is off'}`,
+      `${parts.name}: ${WF_ON ? 'open and no delete' : 'no open while the app is off, and no delete'}`,
       (await count(page, inCard(id, 'open'))) === (WF_ON ? 1 : 0) &&
-        (await count(page, inCard(id, 'delete'))) === 1,
+        (await count(page, inCard(id, 'delete'))) === 0,
     )
   }
   check(
@@ -312,36 +304,16 @@ drive('a card and its open icon open the workflow editor, in a new tab', async p
   )
 })
 
-drive('delete asks first, says it can be restored, and soft-deletes the workflow', async page => {
+drive('a card carries no delete; one deleted in the editor leaves the list', async page => {
   await page.open(url(), { until: tid('au-grid') })
-  await page.click(inCard(S.sub, 'delete'), { until: tid('au-delete-confirm') })
-  await still(page)
-  const dialog = (await text(page, '.p-confirmdialog')).replace(/\s+/g, ' ')
-  check('asks about this workflow', dialog.includes('Delete this workflow?'), dialog)
-  check(
-    'names it and says it can be restored',
-    dialog.includes(
-      '“Format a name” will be removed from this project, and nothing starts it any more. It is not erased: it can be restored later from the workflow list, under its Deleted filter.',
-    ),
-    dialog,
-  )
-  check('does not claim it cannot be undone', !dialog.includes('cannot be undone'))
-  await shot(page, '02-delete')
-  await page.click(tid('au-delete-confirm'), { settle: 0 })
-  await gone(page, tid(`au-card-${S.sub}`))
+  check('no card delete', (await count(page, '[data-test-id="au-card-delete"]')) === 0)
+  api('DELETE', `/automation/workflows/${S.sub}`)
+  await page.open(url(), { until: tid('au-grid') })
   check(
     'the card is gone',
     (await count(page, tid(`au-card-${S.sub}`))) === 0 &&
       (await text(page, tid('au-counts'))) === '2 workflows · 1 enabled',
     await text(page, tid('au-counts')),
-  )
-  check(
-    'soft-deleted: the deleted list holds it',
-    listWorkflows('&disabled=1&deleted=2').some(w => String(w.workflowID) === S.sub),
-  )
-  check(
-    'and the project list leaves it out',
-    !listWorkflows('&disabled=1').some(w => String(w.workflowID) === S.sub),
   )
 })
 
@@ -378,7 +350,7 @@ drive('the list view shows a row per workflow', async page => {
     (await count(page, '[data-test-id^="au-row-sub-"]')) === 1 &&
       (await text(page, tid(`au-row-sub-${S.sub}`))) === 'Sub-workflow',
   )
-  check('a delete per row', (await count(page, '[data-test-id^="au-row-delete-"]')) === 3)
+  check('no row delete', (await count(page, '[data-test-id^="au-row-delete-"]')) === 0)
   await still(page)
   await shot(page, '03-list')
   await page.click(tid('view-cards'), { until: tid('au-grid') })
@@ -423,11 +395,6 @@ drive('a published version lists its workflows with no New and no delete', async
   check(
     WF_ON ? 'still opens' : 'no open while the workflow app is off',
     (await count(page, '[data-test-id="au-card-open"]')) === (WF_ON ? 3 : 0),
-  )
-  check(
-    'version chip reads Current',
-    (await text(page, inCard(S.record, 'version'))) === 'v1 · Current',
-    await text(page, inCard(S.record, 'version')),
   )
   if (WF_ON) {
     const edit = new RegExp(`/workflow/${S.record}/edit`)

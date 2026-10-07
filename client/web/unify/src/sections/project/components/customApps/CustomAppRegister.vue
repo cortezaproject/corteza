@@ -10,14 +10,30 @@
       </span>
     </SectionLead>
 
-    <div
-      v-if="editable && !loading && !failed"
-      class="flex items-center gap-2"
-      data-test-id="ca-toolbar"
+    <RegisterToolbar
+      v-if="!loading && !failed && apps.length"
+      v-model:filter="filter"
+      v-model:query="query"
+      :filters="filters"
+      :search-placeholder="$t(`${BASE}.search`)"
+      :shown="$t('project.console.register.shown', { shown: rows.length, total: apps.length })"
+      test-id="ca"
     >
+      <template v-if="editable" #actions>
+        <Button
+          :label="$t(`${BASE}.link`)"
+          icon="pi pi-plus"
+          size="small"
+          data-test-id="ca-link"
+          @click="openLink"
+        />
+      </template>
+    </RegisterToolbar>
+
+    <div v-else-if="editable && !loading && !failed" data-test-id="ca-toolbar">
       <Button
         :label="$t(`${BASE}.link`)"
-        icon="pi pi-link"
+        icon="pi pi-plus"
         size="small"
         data-test-id="ca-link"
         @click="openLink"
@@ -38,6 +54,10 @@
           {{ $t(`${BASE}.empty.link`) }}
         </span>
       </div>
+    </CEmptyState>
+
+    <CEmptyState v-else-if="!rows.length" data-test-id="ca-none">
+      {{ $t('project.console.register.none') }}
     </CEmptyState>
 
     <CCardGrid :card-width="CARD_WIDTH" v-else data-test-id="ca-grid">
@@ -189,8 +209,10 @@ import {
   linkableApps,
   sortCustomApps,
 } from '../../config/customApps'
+import { statusFilter, textMatches } from '../../config/registerFilters'
 import { useConsoleStore } from '../../stores/console'
 import { relativeTime } from '../../utils/time'
+import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import SectionLead from '../shared/SectionLead.vue'
 
 // Build › Custom web app: the custom applications of the shown version as
@@ -231,11 +253,35 @@ const picked = ref('')
 const projectID = computed(() => String(props.project.projectID))
 const namespaceID = computed(() => String(props.project?.config?.namespaceID || ''))
 
-const rows = computed(() =>
+const all = computed(() =>
   sortCustomApps(apps.value).map(a => ({
     applicationID: String(a.applicationID),
     facts: customAppFacts(a, modules.value),
   })),
+)
+
+const query = ref('')
+const filter = ref({ status: '' })
+
+const statusKey = facts => (facts.enabled ? 'enabled' : 'disabled')
+
+const filters = computed(() => [
+  statusFilter({
+    label: t(`${BASE}.statusLabel`),
+    all: t('project.console.register.allStatuses'),
+    items: all.value,
+    statusOf: r => statusKey(r.facts),
+    labelOf: key => t(`${BASE}.status.${key}`),
+    order: ['enabled', 'disabled'],
+  }),
+])
+
+const rows = computed(() =>
+  all.value.filter(
+    r =>
+      (!filter.value.status || statusKey(r.facts) === filter.value.status) &&
+      textMatches(query.value, r.facts.name, ...r.facts.modules.map(m => m.name)),
+  ),
 )
 
 const updatedOf = facts =>

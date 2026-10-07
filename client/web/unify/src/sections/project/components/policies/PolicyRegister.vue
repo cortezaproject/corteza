@@ -65,9 +65,9 @@
           </template>
         </Column>
         <Column :header="$t('project.console.policies.fields.status')">
-          <template #body="{ data: p }">
-            <StatusPill :tone="STATUS_TONE[p.status]">
-              {{ $t(`project.console.policies.statuses.${p.status}`) }}
+          <template #body>
+            <StatusPill :tone="STATUS_TONE[status]">
+              {{ $t(`project.console.policies.statuses.${status}`) }}
             </StatusPill>
           </template>
         </Column>
@@ -76,13 +76,6 @@
             <StatusPill :tone="kindTone(p)" :icon="policyKindIcon(p.kind)">
               {{ $t(`project.console.policies.kinds.${p.kind}`) }}
             </StatusPill>
-          </template>
-        </Column>
-        <Column :header="$t('project.console.policies.columns.version')">
-          <template #body="{ data: p }">
-            <span class="text-sm text-color whitespace-nowrap">
-              {{ p.appVersion ? versionName(p.appVersion) : '—' }}
-            </span>
           </template>
         </Column>
         <Column :header="$t('project.console.policies.columns.updated')">
@@ -107,8 +100,8 @@
         @click="open(p.id)"
       >
         <template #aside>
-          <StatusPill :tone="STATUS_TONE[p.status]">
-            {{ $t(`project.console.policies.statuses.${p.status}`) }}
+          <StatusPill :tone="STATUS_TONE[status]">
+            {{ $t(`project.console.policies.statuses.${status}`) }}
           </StatusPill>
         </template>
         <div
@@ -123,7 +116,6 @@
           <StatusPill :tone="kindTone(p)" :icon="policyKindIcon(p.kind)">
             {{ $t(`project.console.policies.kinds.${p.kind}`) }}
           </StatusPill>
-          <StatusPill v-if="p.appVersion">{{ versionName(p.appVersion) }}</StatusPill>
         </template>
       </CCard>
     </CCardGrid>
@@ -137,20 +129,26 @@
   >
     <RecordHeader
       :title="draft.title || $t('project.console.policies.untitled')"
+      :subtitle="categoryLine(draft)"
+      :icon="policyKindIcon(draft.kind)"
+      :tint="kindHue(draft)"
       :back-label="$t('project.console.policies.back')"
+      :delete-label="$t('project.console.policies.delete')"
+      :deletable="!!draft.id"
       :editable="editable"
       :status="saveStatus"
       :saved-at="savedAt"
       :error="saveError"
       @back="close"
       @retry="autosave.retry"
+      @delete="remove"
     >
       <template #tags>
         <StatusPill :tone="kindTone(draft)" :icon="policyKindIcon(draft.kind)">
           {{ $t(`project.console.policies.kinds.${draft.kind}`) }}
         </StatusPill>
-        <StatusPill :tone="STATUS_TONE[draft.status]">
-          {{ $t(`project.console.policies.statuses.${draft.status}`) }}
+        <StatusPill :tone="STATUS_TONE[status]" data-test-id="policy-status">
+          {{ $t(`project.console.policies.statuses.${status}`) }}
         </StatusPill>
       </template>
       <template v-if="draft.id" #actions>
@@ -201,7 +199,6 @@
           :label="$t('project.console.policies.saveVersion.button')"
           icon="pi pi-bookmark"
           size="small"
-          severity="contrast"
           :disabled="!draft.title.trim()"
           data-test-id="policy-save-version"
           @click="openVersion"
@@ -209,7 +206,7 @@
       </template>
     </RecordHeader>
 
-    <div class="grid gap-4 p-5 items-start xl:grid-cols-3">
+    <div class="grid gap-4 p-5 items-start xl:grid-cols-3 max-w-6xl">
       <div class="xl:col-span-2 flex flex-col gap-4">
         <section class="bg-surface border border-surface rounded-xl p-4 grid gap-4 md:grid-cols-2">
           <FormField id="policy-title" :label="$t('project.console.policies.fields.title')">
@@ -230,30 +227,6 @@
               option-value="value"
               :disabled="!editable"
               data-test-id="policy-category-select"
-              @update:model-value="autosave.commit"
-            />
-          </FormField>
-          <FormField id="policy-status" :label="$t('project.console.policies.fields.status')">
-            <Select
-              v-model="draft.status"
-              input-id="policy-status"
-              :options="statusChoices"
-              option-label="label"
-              option-value="value"
-              :disabled="!editable"
-              data-test-id="policy-status"
-              @update:model-value="autosave.commit"
-            />
-          </FormField>
-          <FormField id="policy-version" :label="$t('project.console.policies.fields.appVersion')">
-            <Select
-              v-model="draft.appVersion"
-              input-id="policy-version"
-              :options="versionChoices"
-              option-label="label"
-              option-value="value"
-              :disabled="!editable"
-              data-test-id="policy-app-version"
               @update:model-value="autosave.commit"
             />
           </FormField>
@@ -328,17 +301,6 @@
               </div>
             </li>
           </ol>
-          <div v-if="editable && draft.id" class="pt-3">
-            <Button
-              :label="$t('project.console.policies.delete')"
-              icon="pi pi-trash"
-              size="small"
-              severity="danger"
-              variant="outlined"
-              data-test-id="record-delete"
-              @click="remove"
-            />
-          </div>
         </section>
       </aside>
     </div>
@@ -365,18 +327,17 @@ import {
   POLICY_CATEGORIES,
   POLICY_KINDS,
   policyKindIcon,
-  POLICY_STATUSES,
+  policyStatusFor,
   policyContent,
   policyFromApi,
   policyMatches,
   policyPayload,
   policySnapshot,
   policyVersion,
-  policyVersionOptions,
   wordExcerpt,
 } from '../../config/policies'
 import { toVersion, useConsoleStore } from '../../stores/console'
-import { formatDate } from '../../utils/time'
+import { formatDate, relativeTime } from '../../utils/time'
 import FormField from '../shared/FormField.vue'
 import OwnerSelect from '../shared/OwnerSelect.vue'
 import RecordHeader from '../shared/RecordHeader.vue'
@@ -425,7 +386,7 @@ onMounted(() =>
 // --- list ---------------------------------------------------------------------
 
 const query = ref('')
-const filter = ref({ version: '', kind: '' })
+const filter = ref({ kind: '' })
 
 const versions = computed(() => store.versionsFor(props.project))
 
@@ -437,9 +398,11 @@ const shown = computed(() =>
 
 const countsLabel = computed(() => {
   const total = items.value.length
-  const active = items.value.filter(p => p.status === 'active').length
-  return `${t('project.console.policies.count', { count: total }, total)} · ${t('project.console.policies.activeCount', { count: active })}`
+  return t('project.console.policies.count', { count: total }, total)
 })
+
+// Every policy of a version shares the version's status.
+const status = computed(() => policyStatusFor(toVersion(props.project).state))
 
 const versionState = state => (state ? t(`project.console.policies.versionStates.${state}`) : '')
 
@@ -450,15 +413,6 @@ const versionName = label => {
 }
 
 const filters = computed(() => [
-  {
-    key: 'version',
-    label: t('project.console.policies.columns.version'),
-    all: t('project.console.policies.allVersions'),
-    options: policyVersionOptions(items.value, versions.value).map(o => ({
-      value: o.label,
-      label: versionName(o.label),
-    })),
-  },
   {
     key: 'kind',
     label: t('project.console.policies.columns.format'),
@@ -496,7 +450,7 @@ const userName = id => store.userById(id)?.name || ownerName(id) || '—'
 
 const updatedLine = p =>
   t('project.console.register.updated', {
-    when: when(p.updatedAt || p.createdAt),
+    when: relativeTime(p.updatedAt || p.createdAt, locale.value),
     who: userName(p.updatedBy),
   })
 
@@ -508,18 +462,6 @@ const categoryChoices = computed(() =>
     label: t(`project.console.policies.categories.${value}`),
   })),
 )
-
-const statusChoices = computed(() =>
-  POLICY_STATUSES.map(value => ({ value, label: t(`project.console.policies.statuses.${value}`) })),
-)
-
-const versionChoices = computed(() => {
-  const list = versions.value.map(v => ({ value: v.label, label: versionName(v.label) }))
-  if (draft.value?.appVersion && !list.some(v => v.value === draft.value.appVersion)) {
-    list.push({ value: draft.value.appVersion, label: draft.value.appVersion })
-  }
-  return list
-})
 
 const draft = ref(null)
 const original = computed(() =>

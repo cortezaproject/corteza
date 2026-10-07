@@ -10,28 +10,34 @@
       </span>
     </SectionLead>
 
-    <div
-      v-if="editable && !loading && !failed"
-      class="flex items-center gap-2"
-      data-test-id="ag-toolbar"
+    <RegisterToolbar
+      v-if="!loading && !failed"
+      v-model:filter="filter"
+      v-model:query="query"
+      :filters="filters"
+      :search-placeholder="$t('project.console.agents.search')"
+      :shown="$t('project.console.register.shown', { shown: rows.length, total: agents.length })"
+      test-id="ag"
     >
-      <Button
-        :label="$t('project.console.agents.new')"
-        icon="pi pi-plus"
-        size="small"
-        :loading="creating"
-        data-test-id="ag-new"
-        @click="createAgent"
-      />
-      <span class="contents" data-test-id="ag-copilot">
-        <CopilotLauncher
-          :flow="FLOW"
-          :project="project"
-          :editable="editable"
-          :intro="!agents.length"
+      <template v-if="editable" #actions>
+        <Button
+          :label="$t('project.console.agents.new')"
+          icon="pi pi-plus"
+          size="small"
+          :loading="creating"
+          data-test-id="ag-new"
+          @click="createAgent"
         />
-      </span>
-    </div>
+        <span class="contents" data-test-id="ag-copilot">
+          <CopilotLauncher
+            :flow="FLOW"
+            :project="project"
+            :editable="editable"
+            :intro="!agents.length"
+          />
+        </span>
+      </template>
+    </RegisterToolbar>
 
     <CopilotBanner :flow="FLOW" :project="project" />
 
@@ -41,10 +47,8 @@
       {{ $t('project.console.agents.loadFailed') }}
     </CEmptyState>
 
-    <CEmptyState v-else-if="!agents.length" data-test-id="ag-empty">
-      <div class="flex flex-col items-center gap-3">
-        <span>{{ $t('project.console.agents.empty') }}</span>
-      </div>
+    <CEmptyState v-else-if="!rows.length" data-test-id="ag-empty">
+      {{ agents.length ? $t('project.console.register.none') : $t('project.console.agents.empty') }}
     </CEmptyState>
 
     <div
@@ -146,7 +150,6 @@
           >
             {{ invocableOf(a.facts) }}
           </CPill>
-          <CPill variant="outline" data-test-id="ag-card-version">{{ versionChip }}</CPill>
         </template>
         <template #footer>
           <span class="flex-1 min-w-0 whitespace-normal break-words" data-test-id="ag-card-meta">
@@ -179,8 +182,9 @@ import {
 } from '../../config/agents'
 import CopilotBanner from '../../copilot/CopilotBanner.vue'
 import CopilotLauncher from '../../copilot/CopilotLauncher.vue'
-import { toVersion } from '../../stores/console'
+import { statusFilter, textMatches } from '../../config/registerFilters'
 import { useCopilotStore } from '../../stores/copilot'
+import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import SectionLead from '../shared/SectionLead.vue'
 
 // Build › Agents: the agents of the shown version as cards or a list, each
@@ -214,25 +218,38 @@ const creating = ref(false)
 
 const projectID = computed(() => String(props.project.projectID))
 
-const rows = computed(() =>
+const all = computed(() =>
   agents.value.map(a => ({
     agentID: String(a.agentID),
     facts: agentFacts(a, providers.value),
   })),
 )
 
-const versionChip = computed(() => {
-  const v = toVersion(props.project)
-  const state =
-    v.state === 'active'
-      ? t('project.console.version.current')
-      : t(`project.console.version.${v.state}`)
-  return `${v.label} · ${state}`
-})
+const query = ref('')
+const filter = ref({ status: '' })
+
+const filters = computed(() => [
+  statusFilter({
+    label: t('project.console.agents.columns.status'),
+    all: t('project.console.register.allStatuses'),
+    items: all.value,
+    statusOf: r => agentState(r.facts).key,
+    labelOf: key => t(`project.console.agents.status.${key === 'needs' ? 'notInvocableYet' : key}`),
+    order: ['active', 'needs', 'inactive'],
+  }),
+])
+
+const rows = computed(() =>
+  all.value.filter(
+    r =>
+      (!filter.value.status || agentState(r.facts).key === filter.value.status) &&
+      textMatches(query.value, r.facts.name, r.facts.description),
+  ),
+)
 
 const countsLabel = computed(() => {
   const n = agents.value.length
-  const active = rows.value.filter(r => r.facts.active).length
+  const active = all.value.filter(r => r.facts.active).length
   return [
     t('project.console.agents.count', { count: n }, n),
     t('project.console.agents.activeCount', { count: active }),

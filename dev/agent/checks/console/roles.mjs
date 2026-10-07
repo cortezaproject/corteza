@@ -120,10 +120,8 @@ drive('v4: roles render as a card grid, each a Standard role', async page => {
   const legend = await page.raw.locator(tid('roles-legend')).boundingBox()
   const counts = await page.raw.locator(tid('roles-counts')).boundingBox()
   check(
-    'legend and counts share one row',
-    !!legend &&
-      !!counts &&
-      Math.abs(legend.y + legend.height / 2 - (counts.y + counts.height / 2)) < 8,
+    'the counts sit with the lead, above the legend',
+    !!legend && !!counts && counts.y + counts.height <= legend.y,
   )
   const box = await grid.boundingBox()
   check('legend row sits above the grid', !!legend && !!box && legend.y + legend.height <= box.y)

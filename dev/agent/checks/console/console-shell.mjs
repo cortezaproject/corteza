@@ -582,12 +582,13 @@ drive('a policy autosaves on blur, and only Save version adds a revision', async
       (await page.text('[data-test-id="policy-history"] li')).includes('Rev 0.1'),
   )
 
-  await page.click('[data-test-id="policy-status"]', { until: '.p-select-option' })
-  await writes(
-    page,
-    () => page.click('.p-select-option', { hasText: 'Active' }),
-    `/policies/${id}`,
-    'the status change',
+  check(
+    'no status or version input',
+    (await count(page, '#policy-status, [data-test-id="policy-app-version"]')) === 0,
+  )
+  check(
+    'status reads Draft, from the draft version',
+    (await page.text('[data-test-id="policy-status"]')).trim() === 'Draft',
   )
   await page.fill('[data-test-id="policy-title"]', 'Human Oversight Policy (EU)')
   await writes(
@@ -598,10 +599,6 @@ drive('a policy autosaves on blur, and only Save version adds a revision', async
   )
   await settled(page)
   await page.open(`${url}?record=${id}`, { until: '[data-test-id="policy-history"]' })
-  check(
-    'status change persisted',
-    (await page.text('[data-test-id="policy-status"]')).includes('Active'),
-  )
   check(
     'title edit persisted',
     (await page.raw.locator('[data-test-id="policy-title"]').inputValue()) ===
@@ -645,20 +642,23 @@ drive('a policy autosaves on blur, and only Save version adds a revision', async
 
   await page.click('[data-test-id="record-back"]', { until: `[data-test-id="policy-card-${id}"]` })
   check(
-    'card reads Active',
-    (await page.text(`[data-test-id="policy-card-${id}"]`)).includes('Active'),
+    'card reads Draft',
+    (await page.text(`[data-test-id="policy-card-${id}"]`)).includes('Draft'),
   )
   check(
-    'card carries the version pill',
-    (await page.text(`[data-test-id="policy-card-${id}"]`)).includes('v1 · Draft'),
+    'card carries no version pill',
+    !(await page.text(`[data-test-id="policy-card-${id}"]`)).includes('v1 · Draft'),
   )
+  await openFilters(page, 'policy')
   check(
-    'version filter offers v1 · Draft',
-    (await filterOptions(page, 'policy', 'version')).includes('v1 · Draft'),
+    'the filter offers format only',
+    (await count(page, '[data-test-id="policy-filter-version"]')) === 0 &&
+      (await count(page, '[data-test-id="policy-filter-kind"]')) === 1,
   )
+  await closeFilters(page, 'policy')
   check(
-    'header counts policies and active ones',
-    /\d+ polic(y|ies) · \d+ active/.test(await page.text('[data-test-id="policy-counts"]')),
+    'header counts policies',
+    /^\d+ polic(y|ies)$/.test((await page.text('[data-test-id="policy-counts"]')).trim()),
   )
   check(
     'no category chips or status select',
@@ -667,25 +667,19 @@ drive('a policy autosaves on blur, and only Save version adds a revision', async
       '[data-test-id="policy-category"], [data-test-id="policy-status-filter"]',
     )) === 0,
   )
-  await pickFilter(page, 'policy', 'version', 'v1 · Draft')
-  check('version filter keeps it', (await count(page, `[data-test-id="policy-card-${id}"]`)) === 1)
-  check(
-    'version chip names it',
-    (await page.text('[data-test-id="policy-chip-version"]')).includes('v1 · Draft'),
-  )
   await pickFilter(page, 'policy', 'kind', 'PDF')
   check('pdf filter hides it', (await count(page, `[data-test-id="policy-card-${id}"]`)) === 0)
   await removeChip(page, 'policy', 'kind')
   check(
     'removing the format chip shows it again',
     (await count(page, `[data-test-id="policy-card-${id}"]`)) === 1 &&
-      (await chips(page, 'policy')) === 1,
+      (await chips(page, 'policy')) === 0,
   )
   await pickFilter(page, 'policy', 'kind', 'PDF')
-  check('version and format, two chips', (await chips(page, 'policy')) === 2)
+  check('one format chip', (await chips(page, 'policy')) === 1)
   await page.click('[data-test-id="policy-reset"]')
   check(
-    'Reset clears both',
+    'Reset clears it',
     (await chips(page, 'policy')) === 0 &&
       (await count(page, `[data-test-id="policy-card-${id}"]`)) === 1,
   )

@@ -16,28 +16,32 @@
       </span>
     </SectionLead>
 
-    <div
-      v-if="editable && !loading && !failed"
-      class="flex items-center gap-2"
-      data-test-id="dl-toolbar"
+    <RegisterToolbar
+      v-if="!loading && !failed"
+      v-model:query="query"
+      :search-placeholder="$t('project.console.dataLayer.search')"
+      :shown="$t('project.console.register.shown', { shown: shown.length, total: modules.length })"
+      test-id="dl"
     >
-      <Button
-        :label="$t('project.console.dataLayer.new')"
-        icon="pi pi-plus"
-        size="small"
-        :loading="creating"
-        data-test-id="dl-new"
-        @click="createModule"
-      />
-      <span class="contents" data-test-id="dl-copilot">
-        <CopilotLauncher
-          :flow="FLOW"
-          :project="project"
-          :editable="editable"
-          :intro="!modules.length"
+      <template v-if="editable" #actions>
+        <Button
+          :label="$t('project.console.dataLayer.new')"
+          icon="pi pi-plus"
+          size="small"
+          :loading="creating"
+          data-test-id="dl-new"
+          @click="createModule"
         />
-      </span>
-    </div>
+        <span class="contents" data-test-id="dl-copilot">
+          <CopilotLauncher
+            :flow="FLOW"
+            :project="project"
+            :editable="editable"
+            :intro="!modules.length"
+          />
+        </span>
+      </template>
+    </RegisterToolbar>
 
     <CopilotBanner :flow="FLOW" :project="project" />
 
@@ -47,10 +51,10 @@
       {{ $t('project.console.dataLayer.loadFailed') }}
     </CEmptyState>
 
-    <CEmptyState v-else-if="!modules.length" data-test-id="dl-empty">
-      <div class="flex flex-col items-center gap-3">
-        <span>{{ $t('project.console.dataLayer.empty') }}</span>
-      </div>
+    <CEmptyState v-else-if="!shown.length" data-test-id="dl-empty">
+      {{
+        modules.length ? $t('project.console.register.none') : $t('project.console.dataLayer.empty')
+      }}
     </CEmptyState>
 
     <div
@@ -58,7 +62,7 @@
       class="bg-surface border border-surface rounded-xl overflow-hidden"
     >
       <DataTable
-        :value="modules"
+        :value="shown"
         data-key="moduleID"
         row-hover
         :row-class="() => 'cursor-pointer'"
@@ -104,7 +108,7 @@
 
     <CCardGrid :card-width="CARD_WIDTH" v-else data-test-id="dl-grid">
       <CCard
-        v-for="m in modules"
+        v-for="m in shown"
         :key="m.moduleID"
         icon="pi pi-database"
         hue="indigo"
@@ -115,9 +119,6 @@
       >
         <template #title>
           <span data-test-id="dl-card-name">{{ m.name }}</span>
-        </template>
-        <template #aside>
-          <StatusPill data-test-id="dl-card-count">{{ fieldCountOf(m) }}</StatusPill>
         </template>
         <span data-test-id="dl-card-excerpt">
           {{ fieldExcerpt(m) || $t('project.console.dataLayer.noFields') }}
@@ -133,15 +134,7 @@
           </CPill>
         </template>
         <template #meta>
-          <span data-test-id="dl-card-footer">
-            {{
-              $t(
-                'project.console.dataLayer.relationsTo',
-                { count: relationCount(m) },
-                relationCount(m),
-              )
-            }}
-          </span>
+          <span data-test-id="dl-card-count">{{ fieldCountOf(m) }}</span>
         </template>
       </CCard>
     </CCardGrid>
@@ -172,6 +165,7 @@ import { components, hue } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useOpenRecord } from '../../composables/useOpenRecord'
+import { textMatches } from '../../config/registerFilters'
 import {
   fieldExcerpt,
   kindCount,
@@ -184,8 +178,8 @@ import {
 import CopilotBanner from '../../copilot/CopilotBanner.vue'
 import CopilotLauncher from '../../copilot/CopilotLauncher.vue'
 import { useCopilotStore } from '../../stores/copilot'
+import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import SectionLead from '../shared/SectionLead.vue'
-import StatusPill from '../StatusPill.vue'
 import ModuleRecord from './ModuleRecord.vue'
 
 // Build › Data Layer: the modules of the shown version's namespace as cards
@@ -217,6 +211,11 @@ const namespaceID = computed(() => String(props.project.config?.namespaceID || '
 const hasNamespace = computed(() => !!namespaceID.value && namespaceID.value !== NoID)
 
 const modules = ref([])
+const query = ref('')
+
+const shown = computed(() =>
+  modules.value.filter(m => textMatches(query.value, m.name, fieldExcerpt(m, Infinity))),
+)
 const loading = ref(true)
 const failed = ref(false)
 const creating = ref(false)

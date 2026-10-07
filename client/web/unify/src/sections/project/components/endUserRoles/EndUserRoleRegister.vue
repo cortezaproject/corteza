@@ -10,19 +10,23 @@
       </span>
     </SectionLead>
 
-    <div
-      v-if="editable && !loading && !failed"
-      class="flex items-center gap-2"
-      data-test-id="eur-toolbar"
+    <RegisterToolbar
+      v-if="!loading && !failed"
+      v-model:query="query"
+      :search-placeholder="$t(`${BASE}.registerSearch`)"
+      :shown="$t('project.console.register.shown', { shown: shown.length, total: roles.length })"
+      test-id="eur"
     >
-      <Button
-        :label="$t(`${BASE}.new`)"
-        icon="pi pi-plus"
-        size="small"
-        data-test-id="eur-new"
-        @click="openNew"
-      />
-    </div>
+      <template v-if="editable" #actions>
+        <Button
+          :label="$t(`${BASE}.new`)"
+          icon="pi pi-plus"
+          size="small"
+          data-test-id="eur-new"
+          @click="openNew"
+        />
+      </template>
+    </RegisterToolbar>
 
     <CCardGrid :card-width="CARD_WIDTH" v-if="loading" loading />
 
@@ -30,10 +34,8 @@
       {{ $t(`${BASE}.loadFailed`) }}
     </CEmptyState>
 
-    <CEmptyState v-else-if="!roles.length" data-test-id="eur-empty">
-      <div class="flex flex-col items-center gap-3">
-        <span>{{ $t(`${BASE}.empty`) }}</span>
-      </div>
+    <CEmptyState v-else-if="!shown.length" data-test-id="eur-empty">
+      {{ roles.length ? $t('project.console.register.none') : $t(`${BASE}.empty`) }}
     </CEmptyState>
 
     <div
@@ -41,10 +43,12 @@
       class="bg-surface border border-surface rounded-xl overflow-hidden"
     >
       <DataTable
-        :value="roles"
+        :value="shown"
         data-key="roleID"
-        :expanded-rows="expandedRows"
+        row-hover
+        :row-class="() => 'cursor-pointer'"
         data-test-id="eur-table"
+        @row-click="openRole($event.data)"
       >
         <Column :header="$t(`${BASE}.columns.role`)">
           <template #body="{ data: r }">
@@ -74,9 +78,9 @@
         </Column>
         <Column :header="$t(`${BASE}.columns.members`)">
           <template #body="{ data: r }">
-            <CPill :tone="r.userIDs.length ? 'green' : 'neutral'" data-test-id="eur-row-count">
+            <span class="text-sm text-color whitespace-nowrap" data-test-id="eur-row-count">
               {{ countOf(r) }}
-            </CPill>
+            </span>
           </template>
         </Column>
         <Column :header="$t(`${BASE}.columns.holders`)">
@@ -89,66 +93,18 @@
             </span>
           </template>
         </Column>
-        <Column>
-          <template #body="{ data: r }">
-            <div class="flex items-center justify-end gap-1">
-              <Button
-                v-if="canEdit(r)"
-                v-tooltip.bottom="$t(`${BASE}.edit`)"
-                icon="pi pi-pencil"
-                severity="secondary"
-                text
-                size="small"
-                :aria-label="$t(`${BASE}.edit`)"
-                data-test-id="eur-row-edit"
-                @click.stop="openEdit(r)"
-              />
-              <Button
-                v-if="canDelete(r)"
-                v-tooltip.bottom="$t(`${BASE}.delete`)"
-                icon="pi pi-trash"
-                severity="danger"
-                text
-                size="small"
-                :aria-label="$t(`${BASE}.delete`)"
-                data-test-id="eur-row-delete"
-                @click.stop="remove(r)"
-              />
-              <Button
-                v-tooltip.bottom="toggleLabel(r)"
-                :icon="openID === r.roleID ? 'pi pi-chevron-up' : 'pi pi-chevron-down'"
-                severity="secondary"
-                outlined
-                size="small"
-                :aria-label="toggleLabel(r)"
-                :aria-expanded="openID === r.roleID ? 'true' : 'false'"
-                data-test-id="eur-row-toggle"
-                @click.stop="toggle(r)"
-              />
-            </div>
-          </template>
-        </Column>
-        <template #expansion="{ data: r }">
-          <EndUserRoleHolders
-            :role="r"
-            :manageable="canManage(r)"
-            :name-of="userName"
-            :busy="busyFor(r)"
-            test-id="eur-row"
-            @add="addHolder(r, $event)"
-            @remove="removeHolder(r, $event)"
-          />
-        </template>
       </DataTable>
     </div>
 
     <CCardGrid :card-width="CARD_WIDTH" v-else data-test-id="eur-grid">
       <CCard
-        v-for="r in roles"
+        v-for="r in shown"
         :key="r.roleID"
         :icon="ICON"
         hue="purple"
+        clickable
         :data-test-id="`eur-card-${r.roleID}`"
+        @click="openRole(r)"
       >
         <template #title>
           <span data-test-id="eur-card-name">{{ r.name }}</span>
@@ -156,65 +112,23 @@
         <template #subtitle>
           <span data-test-id="eur-card-kind">{{ $t(`${BASE}.kind`) }}</span>
         </template>
-        <template #aside>
-          <CPill :tone="r.userIDs.length ? 'green' : 'neutral'" data-test-id="eur-card-count">
-            {{ countOf(r) }}
-          </CPill>
-        </template>
         <MarkdownText
           v-if="r.description"
           :source="r.description"
           data-test-id="eur-card-description"
         />
         <span v-else data-test-id="eur-card-description">{{ descriptionOf(r) }}</span>
-        <template v-if="openID === r.roleID" #chips>
-          <EndUserRoleHolders
-            :role="r"
-            :manageable="canManage(r)"
-            :name-of="userName"
-            :busy="busyFor(r)"
-            test-id="eur-card"
-            @add="addHolder(r, $event)"
-            @remove="removeHolder(r, $event)"
-          />
+        <template #chips>
+          <CPill
+            variant="outline"
+            :tone="r.userIDs.length ? 'green' : 'plain'"
+            data-test-id="eur-card-count"
+          >
+            {{ countOf(r) }}
+          </CPill>
         </template>
-        <template #footer>
-          <span class="flex-1 min-w-0 whitespace-normal break-words" data-test-id="eur-card-meta">
-            {{ heldByOf(r) }}
-          </span>
-          <Button
-            v-if="canEdit(r)"
-            v-tooltip.bottom="$t(`${BASE}.edit`)"
-            icon="pi pi-pencil"
-            severity="secondary"
-            text
-            size="small"
-            :aria-label="$t(`${BASE}.edit`)"
-            data-test-id="eur-card-edit"
-            @click.stop="openEdit(r)"
-          />
-          <Button
-            v-if="canDelete(r)"
-            v-tooltip.bottom="$t(`${BASE}.delete`)"
-            icon="pi pi-trash"
-            severity="danger"
-            text
-            size="small"
-            :aria-label="$t(`${BASE}.delete`)"
-            data-test-id="eur-card-delete"
-            @click.stop="remove(r)"
-          />
-          <Button
-            v-tooltip.bottom="toggleLabel(r)"
-            :icon="openID === r.roleID ? 'pi pi-chevron-up' : 'pi pi-chevron-down'"
-            severity="secondary"
-            outlined
-            size="small"
-            :aria-label="toggleLabel(r)"
-            :aria-expanded="openID === r.roleID ? 'true' : 'false'"
-            data-test-id="eur-card-toggle"
-            @click.stop="toggle(r)"
-          />
+        <template #meta>
+          <span data-test-id="eur-card-meta">{{ heldByOf(r) }}</span>
         </template>
       </CCard>
     </CCardGrid>
@@ -231,6 +145,7 @@
           <InputText
             id="eur-name"
             v-model="dialog.name"
+            :disabled="!dialogWritable"
             autofocus
             data-test-id="eur-dialog-name"
             @keydown.enter="submit"
@@ -244,21 +159,44 @@
           <MarkdownTextarea
             id="eur-description"
             v-model="dialog.description"
+            :disabled="!dialogWritable"
             rows="3"
             auto-resize
             data-test-id="eur-dialog-description"
           />
         </FormField>
+        <FormField v-if="dialogRole" id="eur-holders" :label="$t(`${BASE}.dialog.holders`)">
+          <EndUserRoleHolders
+            :role="dialogRole"
+            :manageable="canManage(dialogRole)"
+            :name-of="userName"
+            :busy="busyFor(dialogRole)"
+            test-id="eur-dialog"
+            @add="addHolder(dialogRole, $event)"
+            @remove="removeHolder(dialogRole, $event)"
+          />
+        </FormField>
       </div>
       <template #footer>
         <Button
-          :label="$t(`${BASE}.dialog.cancel`)"
+          v-if="dialogRole && canDelete(dialogRole)"
+          :label="$t(`${BASE}.delete`)"
+          icon="pi pi-trash"
+          severity="danger"
+          variant="text"
+          class="mr-auto"
+          data-test-id="eur-dialog-delete"
+          @click="remove(dialogRole)"
+        />
+        <Button
+          :label="$t(`${BASE}.dialog.${dialogWritable ? 'cancel' : 'close'}`)"
           severity="secondary"
           variant="text"
           data-test-id="eur-dialog-cancel"
           @click="dialog.visible = false"
         />
         <Button
+          v-if="dialogWritable"
           :label="$t(`${BASE}.dialog.${dialog.roleID ? 'save' : 'create'}`)"
           :disabled="!dialog.name.trim()"
           :loading="dialog.saving"
@@ -278,16 +216,18 @@ import { components, hue, useConfirmDelete } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { heldBy, holderCount, nextEndUserRoleNumber } from '../../config/endUserRoles'
+import { textMatches } from '../../config/registerFilters'
 import { useConsoleStore } from '../../stores/console'
 import FormField from '../shared/FormField.vue'
+import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import SectionLead from '../shared/SectionLead.vue'
 import EndUserRoleHolders from './EndUserRoleHolders.vue'
 
 // Build › End-user roles: the access roles of the shown version and the
-// people who hold each, as cards or a list. A role's holders show under it
-// on demand. On the draft, roles are made, renamed, described and deleted
-// here. Who holds a role is shared by every version, so people are added and
-// removed on any version.
+// people who hold each, as cards or a list. A role opens in a dialog with its
+// name, description and holders. On the draft, roles are made, renamed,
+// described and deleted there. Who holds a role is shared by every version,
+// so people are added and removed on any version.
 const props = defineProps({
   project: { type: Object, required: true },
   editable: { type: Boolean, default: false },
@@ -309,13 +249,13 @@ const { confirmDelete } = useConfirmDelete()
 
 const loading = ref(true)
 const failed = ref(false)
-const openID = ref('')
 const busy = ref({})
+const query = ref('')
 
 const roles = computed(() => store.endUserRolesFor(props.project))
 
-const expandedRows = computed(() =>
-  openID.value && roles.value.some(r => r.roleID === openID.value) ? { [openID.value]: true } : {},
+const shown = computed(() =>
+  roles.value.filter(r => textMatches(query.value, r.name, r.description)),
 )
 
 const countsLabel = computed(() => {
@@ -340,12 +280,6 @@ const heldByOf = r => {
 const canEdit = r => props.editable && r.canUpdate
 const canDelete = r => props.editable && r.canDelete
 const canManage = r => r.canManageMembers
-
-const toggleLabel = r => t(`${BASE}.${openID.value === r.roleID ? 'hide' : 'show'}`)
-
-const toggle = r => {
-  openID.value = openID.value === r.roleID ? '' : r.roleID
-}
 
 const load = async () => {
   loading.value = true
@@ -377,7 +311,15 @@ const openNew = () => {
   })
 }
 
-const openEdit = r =>
+// The role the dialog shows, as the store holds it now; none while creating.
+const dialogRole = computed(() => roles.value.find(r => r.roleID === dialog.roleID) || null)
+
+// Whether the dialog's name and description can be changed.
+const dialogWritable = computed(() =>
+  dialogRole.value ? canEdit(dialogRole.value) : props.editable,
+)
+
+const openRole = r =>
   Object.assign(dialog, {
     visible: true,
     roleID: r.roleID,
@@ -413,7 +355,7 @@ const remove = r =>
     onConfirm: async () => {
       try {
         await store.deleteEndUserRole(props.project, r)
-        if (openID.value === r.roleID) openID.value = ''
+        if (dialog.roleID === r.roleID) dialog.visible = false
       } catch (err) {
         $toast?.toastErrorHandler(t(`${BASE}.deleteFailed`))(err)
       }

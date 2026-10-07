@@ -21,6 +21,7 @@
             @click="panel.toggle($event)"
           />
         </div>
+        <slot name="tools" />
         <CInputSearch
           :model-value="query"
           :placeholder="searchPlaceholder"
@@ -110,7 +111,7 @@ import IconLabel from './IconLabel.vue'
 import IconSelect from './IconSelect.vue'
 
 // A register's toolbar in the list idiom: create actions on the left; the
-// Filter popover and the search on the right; the set filters as removable
+// Filter popover, any `tools` (a refresh) and the search on the right; the set filters as removable
 // chips underneath, with Reset and the shown count. `filters` are specs as
 // config/registerFilters.js describes; an option shows its `icon` and
 // `count` when it has them.

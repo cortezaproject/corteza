@@ -27,3 +27,30 @@ export const clearKeys = (specs, filter, keys) => ({
   ...filter,
   ...blankFilter(specs.filter(s => keys.includes(s.key))),
 })
+
+// Whether any of `parts` holds the query, ignoring case; a blank query matches.
+export const textMatches = (query, ...parts) => {
+  const q = String(query || '')
+    .trim()
+    .toLowerCase()
+  return !q || parts.filter(Boolean).join(' ').toLowerCase().includes(q)
+}
+
+// A single-choice status filter over the statuses `items` hold, each option
+// labelled by `labelOf` and counted; statuses in `order` come first.
+export const statusFilter = ({ label, all, items, statusOf, labelOf, order = [] }) => {
+  const counts = {}
+  for (const item of items) {
+    const s = statusOf(item)
+    counts[s] = (counts[s] || 0) + 1
+  }
+  const rank = s => (order.includes(s) ? order.indexOf(s) : order.length)
+  return {
+    key: 'status',
+    label,
+    all,
+    options: Object.keys(counts)
+      .sort((a, b) => rank(a) - rank(b))
+      .map(value => ({ value, label: labelOf(value), count: counts[value] })),
+  }
+}

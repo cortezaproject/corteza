@@ -28,6 +28,23 @@ export const SD_LEVELS = ['public', 'internal', 'confidential', 'restricted']
 
 export const SD_STATUSES = ['draft', 'under-review', 'active', 'retired']
 
+// What an entry's status can move to from each status, the forward step first.
+const SD_TRANSITIONS = {
+  draft: [{ to: 'under-review', action: 'sendForReview', primary: true }],
+  'under-review': [
+    { to: 'active', action: 'markActive', primary: true },
+    { to: 'draft', action: 'backToDraft' },
+  ],
+  active: [
+    { to: 'retired', action: 'retire' },
+    { to: 'draft', action: 'backToDraft' },
+  ],
+  retired: [{ to: 'draft', action: 'reopen' }],
+}
+
+// The status changes offered on an entry; an unknown status starts as a draft.
+export const sdTransitions = status => SD_TRANSITIONS[status] || SD_TRANSITIONS.draft
+
 export const LOCATION_KINDS = [
   { key: 'database-field', icon: 'pi pi-database' },
   { key: 'uploaded-file', icon: 'pi pi-file' },

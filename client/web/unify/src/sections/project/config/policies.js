@@ -13,6 +13,12 @@ export const POLICY_CATEGORIES = [
 
 export const POLICY_STATUSES = ['draft', 'active', 'archived']
 
+// A policy's status is its version's: draft while the version is a draft,
+// active once it is live, archived with it.
+const STATUS_OF_VERSION = { draft: 'draft', active: 'active', archive: 'archived' }
+
+export const policyStatusFor = versionState => STATUS_OF_VERSION[versionState] || 'draft'
+
 export const POLICY_KINDS = ['text', 'pdf']
 
 // Icon of each policy format, for its tile, its pill and the format filter.
@@ -71,20 +77,8 @@ export const policyFromApi = raw => {
   }
 }
 
-// The version filter's options: every project version some policy applies
-// to, in version order, each with its state in `versions` ('' when the chain
-// does not hold it).
-export const policyVersionOptions = (policies, versions = []) => {
-  const number = label => parseInt(String(label).replace(/^v/i, ''), 10) || 0
-  return [...new Set(policies.map(p => p.appVersion).filter(Boolean))]
-    .sort((a, b) => number(a) - number(b) || a.localeCompare(b))
-    .map(label => ({ label, state: versions.find(v => v.label === label)?.state || '' }))
-}
-
-// Whether a policy passes the register's version and format filters and its
-// search.
-export const policyMatches = (p, { version = '', kind = '' } = {}, query = '') => {
-  if (version && p.appVersion !== version) return false
+// Whether a policy passes the register's format filter and its search.
+export const policyMatches = (p, { kind = '' } = {}, query = '') => {
   if (kind && p.kind !== kind) return false
   const q = query.trim().toLowerCase()
   return !q || `${p.title} ${p.body} ${p.fileName}`.toLowerCase().includes(q)

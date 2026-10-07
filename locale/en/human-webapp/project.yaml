@@ -155,14 +155,11 @@ console:
     new: New policy
     search: Search policies…
     allKinds: All formats
-    allVersions: All versions
     columns:
       policy: Policy
       format: Format
-      version: Project version
       updated: Last change
     count: 'No policies | 1 policy | {count} policies'
-    activeCount: '{count} active'
     versionStates:
       active: Active
       draft: Draft
@@ -183,7 +180,6 @@ console:
       title: Policy title
       category: Category
       status: Status
-      appVersion: Applies to project version
       owner: Policy owner
       body: Policy content
     categories:
@@ -211,6 +207,12 @@ console:
       confirm: Save
       cancel: Cancel
   sensitiveData:
+    statusActions:
+      sendForReview: Send for review
+      markActive: Mark active
+      backToDraft: Back to draft
+      retire: Retire
+      reopen: Reopen as draft
     new: New entry
     search: Search the register…
     allCategories: All categories
@@ -220,7 +222,7 @@ console:
       locations: Where it appears
     noSubject: No data subject
     empty: The register is empty. Add one entry per kind of sensitive data this project touches.
-    back: The register
+    back: All entries
     untitled: Unnamed data
     delete: Delete entry
     deleteConfirm: Delete “{name}” from the register?
@@ -330,8 +332,6 @@ console:
       manual: Manual on request
   risk:
     search: Search scenarios…
-    shown: '{shown} of {total} scenarios'
-    open: Open scenario
     columns:
       scenario: Scenario
       kind: Kind
@@ -506,6 +506,7 @@ console:
         short: e.g. UK GDPR
   # Setup › Project roles and members.
   roles:
+    search: Search roles…
     roleCount: 'No roles | 1 role | {count} roles'
     memberCount: '0 members | 1 member | {count} members'
     caps:
@@ -2633,6 +2634,7 @@ console:
               note: With it off, the tabs run down the side. Side tabs suit a longer list of panels; tabs across the top suit two to four.
           summary: 'One tab: {tabs} | {count} tabs: {tabs}'
   agents:
+    search: Search agents…
     new: New agent
     agent: Agent
     newName: Agent {n}
@@ -2650,6 +2652,7 @@ console:
     tools: tools granted
     noTools: no tool grants
     status:
+      notInvocableYet: Active · not invocable yet
       active: Active
       inactive: Inactive
       needs: Active · needs {what}
@@ -2668,6 +2671,7 @@ console:
       guardrails: Guardrails
       tools: Tools
   chatbots:
+    search: Search chatbots…
     new: New chatbot
     newName: Chatbot {n}
     count: 'No chatbots | 1 chatbot | {count} chatbots'
@@ -2704,6 +2708,8 @@ console:
       reach: Reach
   # Build › Custom web app: the custom apps a project version holds.
   customApps:
+    statusLabel: Status
+    search: Search custom apps…
     count: 'No custom apps | 1 custom app | {count} custom apps'
     kind: Custom web app
     link: Link an app
@@ -2736,6 +2742,7 @@ console:
       confirm: Link app
   # Build › End-user roles: the project's own access roles and who holds each.
   endUserRoles:
+    registerSearch: Search roles…
     new: New role
     newName: Role {n}
     count: 'No roles | 1 role | {count} roles'
@@ -2748,12 +2755,9 @@ console:
     heldByOne: 'Held by {a}'
     heldByTwo: 'Held by {a} and {b}'
     heldByMore: 'Held by {a}, {b} and {count} more'
-    show: Show who holds it
-    hide: Hide who holds it
     holders: People who hold {role}
     search: Search people to add…
     remove: Remove {name} from {role}
-    edit: Edit role
     delete: Delete role
     empty: This version has no end-user roles yet.
     loadFailed: The end-user roles of this project version could not be loaded
@@ -2765,6 +2769,8 @@ console:
     deleteHeader: Delete role
     deleteConfirm: 'Delete the role “{name}” from this version? A deleted role can be restored from Global Admin › Roles.'
     dialog:
+      close: Close
+      holders: Who holds it
       newTitle: New end-user role
       editTitle: Edit end-user role
       name: Name
@@ -2868,12 +2874,15 @@ console:
     loadFailed: The permissions of this project version could not be loaded
     saveFailed: The permission could not be saved
   endUsers:
+    privacyStates:
+      pending: Needs to accept the current notice
+      accepted: Accepted the current notice
+      none: Never accepted a notice
+    search: Search end-users…
     new: New user
     count: 'No end-users | 1 end-user | {count} end-users'
     acceptedCount: 'nobody has accepted the current notice (v{number}) | 1 accepted the current notice (v{number}) | {count} accepted the current notice (v{number})'
     noNotice: no privacy notice published
-    needsToAccept: Needs to accept the current notice ({count})
-    allAccepted: Everyone here has accepted the current privacy notice. Turn off “Needs to accept” to see everyone.
     privacyAccepted: Accepted v{number} on {date}
     privacyPending: Hasn't accepted the current notice (v{number})
     privacyNoNotice: No privacy notice published yet
@@ -2886,7 +2895,6 @@ console:
     addFailed: The user could not be added to the project
     saveFailed: The user's roles or privacy notice acceptance could not be saved
     removeFailed: The user could not be removed from the project's end-user roles
-    edit: Edit roles, or record their privacy notice acceptance
     remove: Remove from the project
     removeHeader: Remove user from the project
     removeConfirm: 'Remove “{name}” from every end-user role of this project? They keep their platform account and can be added again later.'
@@ -2955,6 +2963,7 @@ console:
         cancel: Cancel
         save: Save draft
   automations:
+    search: Search automations…
     new: New automation
     appName: The TAQ automation app
     backToProject: Back to {project}
@@ -2964,12 +2973,8 @@ console:
     empty: No automations yet.
     untitled: Untitled automation
     loadFailed: The automations of this project version could not be loaded
-    deleteFailed: The automation could not be deleted
     refresh: Reload the automations, to show what was changed in the automation builder
     openEditor: Opens in the automation builder, in a new tab
-    delete: Delete this automation
-    deleteHeader: Delete this automation?
-    deleteConfirm: '“{name}” and its triggers and steps will be removed from this project. It is not erased: it can be restored later from the TAQ list, under its Deleted filter.'
     kind: Automation · {start}
     status:
       enabled: Enabled
@@ -3022,12 +3027,8 @@ console:
       empty: No workflows yet.
       untitled: Untitled workflow
       loadFailed: The workflows of this project version could not be loaded
-      deleteFailed: The workflow could not be deleted
       refresh: Reload the workflows, to show what was changed in the workflow editor
       openEditor: Opens in the workflow editor, in a new tab
-      delete: Delete this workflow
-      deleteHeader: Delete this workflow?
-      deleteConfirm: '“{name}” will be removed from this project, and nothing starts it any more. It is not erased: it can be restored later from the workflow list, under its Deleted filter.'
       kind: Workflow · {start}
       excerpt:
         unattended: Runs unattended when its trigger fires. Open it in the workflow editor to see the trigger, the steps and what each one does.
@@ -3100,6 +3101,7 @@ console:
     RecordRevisions: Change history
     Tabs: Tabs
   dataLayer:
+    search: Search modules…
     new: New module
     module: Module
     moduleName: Module name
@@ -3110,7 +3112,6 @@ console:
     fieldCount: 'No fields | 1 field | {count} fields'
     kindCount: 'No field types | 1 field type | {count} field types'
     relations: 'No relations | 1 relation | {count} relations'
-    relationsTo: 'No relations to other modules | 1 relation to another module | {count} relations to other modules'
     noFields: No fields yet — nothing can be stored against this module.
     noFieldsShort: No fields yet
     empty: No modules yet.

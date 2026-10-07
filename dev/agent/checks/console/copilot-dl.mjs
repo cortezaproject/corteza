@@ -614,5 +614,8 @@ drive('a read-only version offers no Co-pilot', async page => {
   })
   check('read-only note', (await count(page, tid('read-only-note'))) === 1)
   check('no Co-pilot button', (await count(page, tid('copilot-open'))) === 0)
-  check('no toolbar', (await count(page, tid('dl-toolbar'))) === 0)
+  check(
+    'the toolbar keeps only the search',
+    (await count(page, `${tid('dl-toolbar-actions')} button`)) === 0,
+  )
 })

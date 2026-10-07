@@ -1,6 +1,6 @@
 // Build › End-user roles, end to end on a throwaway draft project made
-// through the API: the default End user role, New role, edit, holders added
-// and removed, the holder list shown and hidden, list view and delete. The
+// through the API: the default End user role, New role, the role dialog with
+// its edit, holders added and removed and delete, and list view. The
 // published pass shows the same project as published by rewriting its reads:
 // roles are read only there, holders still change. The REST pass publishes it
 // for real by setting its status in this checkout's database, and puts it
@@ -96,7 +96,7 @@ drive('a new project starts with the End user role', async page => {
       "People who use this project's application.",
   )
   check('count reads 0 members', (await text(page, inCard(S.endUser, 'count'))) === '0 members')
-  check('the count pill is grey', (await tone(page, inCard(S.endUser, 'count'))) === 'neutral')
+  check('the count chip is plain', (await tone(page, inCard(S.endUser, 'count'))) === 'plain')
   check(
     'nobody holds it',
     (await text(page, inCard(S.endUser, 'meta'))) === 'Nobody holds this role yet',
@@ -158,9 +158,28 @@ drive('New role offers Role 1 and creates the role the dialog names', async page
   check('counts line', (await text(page, tid('eur-counts'))) === '2 roles · nobody holds one')
 })
 
+// Opens role `id`'s dialog from its card.
+const openRole = (page, id) => page.click(inCard(id, 'name'), { until: tid('eur-dialog-name') })
+
+// Closes the dialog without saving.
+const closeDialog = async page => {
+  await page.click(tid('eur-dialog-cancel'), { settle: 0 })
+  await dialogGone(page)
+}
+
+drive('a card opens its role, and carries no edit, delete or expand control', async page => {
+  await page.open(url(), { until: tid(`eur-card-${S.field}`) })
+  for (const part of ['edit', 'delete', 'toggle'])
+    check(`no card ${part}`, (await count(page, `[data-test-id="eur-card-${part}"]`)) === 0)
+  check('no holder list on the card', (await count(page, tid('eur-card-holders'))) === 0)
+  await openRole(page, S.field)
+  check('the dialog lists who holds it', (await count(page, tid('eur-dialog-holders'))) === 1)
+  await closeDialog(page)
+})
+
 drive('edit opens clean and saves a new name and description', async page => {
   await page.open(url(), { until: tid(`eur-card-${S.field}`) })
-  await page.click(inCard(S.field, 'edit'), { until: tid('eur-dialog-name') })
+  await openRole(page, S.field)
   await still(page)
   check(
     'titled Edit end-user role',
@@ -194,24 +213,22 @@ drive('edit opens clean and saves a new name and description', async page => {
   check('the handle is kept', saved.handle === `proj_${S.projectID}_field_agent`, saved.handle)
 })
 
-drive('two holders added through the user picker fill the count and the footer', async page => {
+drive('two holders added in the dialog fill the count and the footer', async page => {
   await page.open(url(), { until: tid(`eur-card-${S.field}`) })
-  check('no holder list until asked', (await count(page, tid('eur-card-holders'))) === 0)
+  await openRole(page, S.field)
   check(
-    'the chevron offers to show who holds it',
-    (await page.raw.locator(inCard(S.field, 'toggle')).getAttribute('aria-label')) ===
-      'Show who holds it',
+    'nobody yet',
+    (await text(page, tid('eur-dialog-nobody'))) === 'Nobody holds this role yet.',
   )
-  await page.click(inCard(S.field, 'toggle'), { until: tid('eur-card-holders') })
-  check('nobody yet', (await text(page, tid('eur-card-nobody'))) === 'Nobody holds this role yet.')
 
   for (const person of PEOPLE) {
-    await pickUser(page, tid('eur-card-search'), person.name)
+    await pickUser(page, tid('eur-dialog-search'), person.name)
     await page.raw.locator(tid(`eur-holder-${person.id}`)).waitFor({ timeout: 10000 })
   }
+  await closeDialog(page)
 
   check('count reads 2 members', await textIs(page, inCard(S.field, 'count'), '2 members'))
-  check('the count pill is green', (await tone(page, inCard(S.field, 'count'))) === 'green')
+  check('the count chip is green', (await tone(page, inCard(S.field, 'count'))) === 'green')
   const meta = await text(page, inCard(S.field, 'meta'))
   check(
     'held by both, by name',
@@ -229,43 +246,13 @@ drive('two holders added through the user picker fill the count and the footer',
   await shot(page, '02-holders')
 })
 
-drive('the holder list hides, shows, and only one is open at a time', async page => {
-  await page.open(url(), { until: tid(`eur-card-${S.field}`) })
-  await page.click(inCard(S.field, 'toggle'), { until: tid('eur-card-holders') })
-  check(
-    'open, the chevron offers to hide it',
-    (await page.raw.locator(inCard(S.field, 'toggle')).getAttribute('aria-label')) ===
-      'Hide who holds it',
-  )
-  check(
-    'aria-expanded true',
-    (await page.raw.locator(inCard(S.field, 'toggle')).getAttribute('aria-expanded')) === 'true',
-  )
-  check(
-    'both holders listed',
-    (await count(page, `${tid(`eur-card-${S.field}`)} [data-test-id^="eur-holder-"]`)) >= 2,
-  )
-  await page.click(inCard(S.field, 'toggle'), { settle: 0 })
-  await gone(page, tid('eur-card-holders'))
-  check('hidden again', (await count(page, tid('eur-card-holders'))) === 0)
-
-  await page.click(inCard(S.field, 'toggle'), { until: tid('eur-card-holders') })
-  await page.click(inCard(S.endUser, 'toggle'), {
-    until: `${tid(`eur-card-${S.endUser}`)} ${tid('eur-card-holders')}`,
-  })
-  check('one list open', (await count(page, tid('eur-card-holders'))) === 1)
-  check(
-    'the other card closed',
-    (await count(page, `${tid(`eur-card-${S.field}`)} ${tid('eur-card-holders')}`)) === 0,
-  )
-})
-
 drive('removing a holder updates the count, the footer and the server', async page => {
   await page.open(url(), { until: tid(`eur-card-${S.field}`) })
-  await page.click(inCard(S.field, 'toggle'), { until: tid('eur-card-holders') })
+  await openRole(page, S.field)
   const [gone1, kept] = PEOPLE
   await page.click(tid(`eur-holder-remove-${gone1.id}`), { settle: 0 })
   await gone(page, tid(`eur-holder-${gone1.id}`))
+  await closeDialog(page)
   check('count reads 1 member', await textIs(page, inCard(S.field, 'count'), '1 member'))
   check(
     'held by the one left',
@@ -278,7 +265,7 @@ drive('removing a holder updates the count, the footer and the server', async pa
   )
 })
 
-drive('the list view shows the same roles and opens holders in a row', async page => {
+drive('the list view shows the same roles and a row opens the role', async page => {
   await page.open(url(), { until: tid('eur-grid') })
   await page.click(tid('view-list'), { until: tid('eur-table') })
   check(
@@ -293,22 +280,26 @@ drive('the list view shows the same roles and opens holders in a row', async pag
     (await text(page, `${row} ${tid('eur-row-meta')}`)) === `Held by ${PEOPLE[1].name}`,
   )
   check(
-    'row edit and delete on the draft',
-    (await count(page, `${row} ${tid('eur-row-edit')}, ${row} ${tid('eur-row-delete')}`)) === 2,
+    'no row edit, delete or expand',
+    (await count(
+      page,
+      `${tid('eur-row-edit')}, ${tid('eur-row-delete')}, ${tid('eur-row-toggle')}`,
+    )) === 0,
   )
-  await page.click(`${row} ${tid('eur-row-toggle')}`, { until: tid('eur-row-holders') })
+  await page.click(`${row} ${tid('eur-row-name')}`, { until: tid('eur-dialog-name') })
   check(
-    'holders open in the row',
-    (await count(page, `${tid('eur-row-holders')} ${tid(`eur-holder-${PEOPLE[1].id}`)}`)) === 1,
+    'the row opens the role with its holders',
+    (await count(page, `${tid('eur-dialog-holders')} ${tid(`eur-holder-${PEOPLE[1].id}`)}`)) === 1,
   )
-  check('with the search on the draft', (await count(page, tid('eur-row-search'))) === 1)
   await shot(page, '03-list')
+  await closeDialog(page)
   await page.click(tid('view-cards'), { until: tid('eur-grid') })
 })
 
 drive('delete asks first, says it can be restored, and soft-deletes', async page => {
   await page.open(url(), { until: tid(`eur-card-${S.field}`) })
-  await page.click(inCard(S.field, 'delete'), { until: tid('eur-delete-confirm') })
+  await openRole(page, S.field)
+  await page.click(tid('eur-dialog-delete'), { until: tid('eur-delete-confirm') })
   const dialog = await text(page, '.p-confirmdialog')
   check(
     'names the role and where it can be restored',
@@ -319,6 +310,8 @@ drive('delete asks first, says it can be restored, and soft-deletes', async page
   await page.click(tid('eur-delete-confirm'), { settle: 0 })
   await gone(page, tid(`eur-card-${S.field}`))
   check('the card left', (await count(page, tid(`eur-card-${S.field}`))) === 0)
+  await dialogGone(page)
+  check('the dialog closed', (await count(page, tid('eur-dialog-name'))) === 0)
   const role = api('GET', `/system/roles/${S.field}`)
   check('deleted, not removed: the row reads back with deletedAt', !!role.deletedAt)
   check('the list skips it', !rolesOf(S.projectID).some(r => String(r.roleID) === S.field))
@@ -344,23 +337,19 @@ drive('a published version locks its roles and keeps holders open', async page =
   await page.open(url(), { until: tid('eur-grid') })
   check('read-only note', (await count(page, tid('read-only-note'))) === 1)
   check('no New role', (await count(page, tid('eur-new'))) === 0)
-  check('no edit', (await count(page, tid('eur-card-edit'))) === 0)
-  check('no delete', (await count(page, tid('eur-card-delete'))) === 0)
   check('count reads 1 member', (await text(page, inCard(S.endUser, 'count'))) === '1 member')
-  await page.click(inCard(S.endUser, 'toggle'), { until: tid('eur-card-holders') })
+  await openRole(page, S.endUser)
+  check('the name is locked', await page.raw.locator(tid('eur-dialog-name')).isDisabled())
+  check('no Save', (await count(page, tid('eur-dialog-submit'))) === 0)
+  check('no Delete', (await count(page, tid('eur-dialog-delete'))) === 0)
   check('holders listed', (await count(page, tid(`eur-holder-${PEOPLE[1].id}`))) === 1)
   check(
     'holders can be removed',
     (await count(page, tid(`eur-holder-remove-${PEOPLE[1].id}`))) === 1,
   )
-  check('and added', (await count(page, tid('eur-card-search'))) === 1)
+  check('and added', (await count(page, tid('eur-dialog-search'))) === 1)
   await shot(page, '04-readonly')
-  await page.click(tid('view-list'), { until: tid('eur-table') })
-  check(
-    'no row edit or delete',
-    (await count(page, `${tid('eur-row-edit')}, ${tid('eur-row-delete')}`)) === 0,
-  )
-  await page.click(tid('view-cards'), { until: tid('eur-grid') })
+  await closeDialog(page)
 })
 
 // A REST write's refusal, read from the error the API answers with.

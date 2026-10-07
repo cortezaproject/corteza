@@ -180,9 +180,8 @@ drive('an empty Chatbots page; New chatbot makes a disabled, unreachable Chatbot
   )
   check('No handoff', (await text(page, inCard(id, 'handoff'))) === 'No handoff')
   check(
-    'version chip',
-    (await text(page, inCard(id, 'version'))) === 'v1 · Draft',
-    await text(page, inCard(id, 'version')),
+    'no version chip: the topbar names the version',
+    (await count(page, inCard(id, 'version'))) === 0,
   )
   check(
     'meta',
@@ -918,5 +917,8 @@ drive('a read-only version offers no New chatbot and no Co-pilot', async page =>
   check('read-only note', (await count(page, tid('read-only-note'))) === 1)
   check('no Co-pilot button', (await count(page, tid('copilot-open'))) === 0)
   check('no New chatbot', (await count(page, tid('cb-new'))) === 0)
-  check('no toolbar', (await count(page, tid('cb-toolbar'))) === 0)
+  check(
+    'the toolbar keeps only the search',
+    (await count(page, `${tid('cb-toolbar-actions')} button`)) === 0,
+  )
 })

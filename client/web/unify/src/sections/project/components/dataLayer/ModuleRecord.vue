@@ -60,7 +60,7 @@
       </template>
     </RecordHeader>
 
-    <div class="p-5 flex flex-col gap-4">
+    <div class="p-5 flex flex-col gap-4 max-w-6xl">
       <CopilotBanner flow="3.1" :project="project" />
       <section
         class="bg-surface border border-surface rounded-xl overflow-hidden"

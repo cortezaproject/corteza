@@ -230,7 +230,7 @@ drive('a new platform user is created with the privacy notice accepted', async p
 
 drive('edit opens clean and saves roles and the privacy notice', async page => {
   await page.open(url(), { until: tid(`eu-card-${KB.id}`) })
-  await page.click(inCard(KB.id, 'edit'), { until: tid('eu-dialog-roles') })
+  await page.click(inCard(KB.id, 'name'), { until: tid('eu-dialog-roles') })
   await still(page)
   check(
     'titled Edit end-user',
@@ -272,7 +272,7 @@ drive('edit opens clean and saves roles and the privacy notice', async page => {
     ),
   )
 
-  await page.click(inCard(KB.id, 'edit'), { until: tid('eu-dialog-roles') })
+  await page.click(inCard(KB.id, 'name'), { until: tid('eu-dialog-roles') })
   await still(page)
   check(
     'reopened, it says they accepted and nothing is left to record',
@@ -295,16 +295,18 @@ drive('the list view shows the same people', async page => {
     (await text(page, `${row} ${tid('eu-row-privacy')}`)).startsWith('Accepted v1 on'),
   )
   check(
-    'row edit and remove',
-    (await count(page, `${row} ${tid('eu-row-edit')}, ${row} ${tid('eu-row-remove')}`)) === 2,
+    'no row edit or remove: the row opens the user',
+    (await count(page, `${row} ${tid('eu-row-edit')}, ${row} ${tid('eu-row-remove')}`)) === 0,
   )
   await shot(page, '04-list')
   await page.click(tid('view-cards'), { until: tid('eu-grid') })
 })
 
-drive('remove asks first and takes every role away', async page => {
+drive("remove, from the user's dialog, asks first and takes every role away", async page => {
   await page.open(url(), { until: tid(`eu-card-${S.newUser}`) })
-  await page.click(inCard(S.newUser, 'remove'), { until: tid('eu-remove-confirm') })
+  check('no remove on the card', (await count(page, inCard(S.newUser, 'remove'))) === 0)
+  await page.click(inCard(S.newUser, 'name'), { until: tid('eu-dialog-remove') })
+  await page.click(tid('eu-dialog-remove'), { until: tid('eu-remove-confirm') })
   const dialog = await text(page, '.p-confirmdialog')
   check(
     'names the user and what is kept',
@@ -315,6 +317,8 @@ drive('remove asks first and takes every role away', async page => {
   await page.click(tid('eu-remove-confirm'), { settle: 0 })
   await gone(page, tid(`eu-card-${S.newUser}`))
   check('the card left', (await count(page, tid(`eu-card-${S.newUser}`))) === 0)
+  await gone(page, tid('eu-dialog-roles'))
+  check('the dialog closed', (await count(page, tid('eu-dialog-roles'))) === 0)
   check(
     'no role holds them',
     !holdersOf(S.field).includes(S.newUser) && !holdersOf(S.endUser).includes(S.newUser),
@@ -342,7 +346,10 @@ drive('on the published version a user is added and the draft has them too', asy
     (await count(page, tid('read-only-note'))) === 0,
   )
   check('New user is still offered', (await count(page, tid('eu-new'))) === 1)
-  check('edit is offered', (await count(page, tid('eu-card-edit'))) >= 1)
+  await page.click(inCard(KB.id, 'name'), { until: tid('eu-dialog-roles') })
+  check('a card opens the user to edit', (await count(page, tid('eu-dialog-submit'))) === 1)
+  await page.click(tid('eu-dialog-cancel'), { settle: 0 })
+  await gone(page, tid('eu-dialog-roles'))
 
   await page.click(tid('eu-new'), { until: tid('eu-dialog-search') })
   await still(page)
@@ -371,12 +378,12 @@ drive('on the published version a user is added and the draft has them too', asy
   await page.open(`/projects/${S.projectID}/build/roles`, {
     until: tid(`eur-card-${S.endUser}`),
   })
-  await page.click(`${tid(`eur-card-${S.endUser}`)} ${tid('eur-card-toggle')}`, {
-    until: tid('eur-card-holders'),
+  await page.click(`${tid(`eur-card-${S.endUser}`)} ${tid('eur-card-name')}`, {
+    until: tid('eur-dialog-holders'),
   })
   check(
     'End-user roles offers the search on the live version',
-    (await count(page, tid('eur-card-search'))) === 1,
+    (await count(page, tid('eur-dialog-search'))) === 1,
   )
   check('and removing a holder', (await count(page, tid(`eur-holder-remove-${TU.id}`))) === 1)
   await page.click(tid(`eur-holder-remove-${TU.id}`), { settle: 0 })

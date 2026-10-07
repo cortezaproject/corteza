@@ -100,10 +100,7 @@ drive('New module adds "Module 1" with a Name field and stays on the list', asyn
     'No relations',
     (await text(page, `${card} ${tid('dl-card-relations')}`)) === 'No relations',
   )
-  check(
-    'footer',
-    (await text(page, `${card} ${tid('dl-card-footer')}`)) === 'No relations to other modules',
-  )
+  check('no relations footer', (await count(page, `${card} ${tid('dl-card-footer')}`)) === 0)
   check('still on the list', !new URL(page.raw.url()).searchParams.get('record'))
   check(
     'New module sits in the toolbar now',
@@ -231,10 +228,6 @@ drive('a Relation field points at another module and counts as a relation', asyn
   check(
     'card relations pill',
     (await text(page, `${card} ${tid('dl-card-relations')}`)) === '1 relation',
-  )
-  check(
-    'card footer',
-    (await text(page, `${card} ${tid('dl-card-footer')}`)) === '1 relation to another module',
   )
   check(
     'card field types',

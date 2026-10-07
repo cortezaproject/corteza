@@ -1,6 +1,16 @@
 <template>
   <div class="p-5 flex flex-col gap-4" data-test-id="role-register">
     <SectionLead :text="$t('project.console.leads.members', { project: project.name })">
+      <span
+        v-if="!loading && !failed"
+        class="text-xs text-muted-color whitespace-nowrap"
+        data-test-id="roles-counts"
+      >
+        {{ countsLabel }}
+      </span>
+    </SectionLead>
+
+    <div class="flex items-center gap-2" data-test-id="roles-toolbar">
       <CopilotLauncher
         :flow="FLOW"
         :project="project"
@@ -8,7 +18,7 @@
         :intro="!loading && !failed"
         :intro-scope="String(store.rootOf(project))"
       />
-    </SectionLead>
+    </div>
 
     <CopilotBanner :flow="FLOW" :project="project" />
 
@@ -36,9 +46,6 @@
               {{ capName(cap) }}
             </span>
           </div>
-          <span class="text-xs text-muted-color whitespace-nowrap" data-test-id="roles-counts">
-            {{ countsLabel }}
-          </span>
         </div>
         <p class="text-xs text-muted-color">{{ $t('project.console.roles.enforcement') }}</p>
       </div>

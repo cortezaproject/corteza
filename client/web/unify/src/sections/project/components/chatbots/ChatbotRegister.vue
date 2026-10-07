@@ -10,28 +10,34 @@
       </span>
     </SectionLead>
 
-    <div
-      v-if="editable && !loading && !failed"
-      class="flex items-center gap-2"
-      data-test-id="cb-toolbar"
+    <RegisterToolbar
+      v-if="!loading && !failed"
+      v-model:filter="filter"
+      v-model:query="query"
+      :filters="filters"
+      :search-placeholder="$t('project.console.chatbots.search')"
+      :shown="$t('project.console.register.shown', { shown: rows.length, total: chatbots.length })"
+      test-id="cb"
     >
-      <Button
-        :label="$t('project.console.chatbots.new')"
-        icon="pi pi-plus"
-        size="small"
-        :loading="creating"
-        data-test-id="cb-new"
-        @click="createChatbot"
-      />
-      <span class="contents" data-test-id="cb-copilot">
-        <CopilotLauncher
-          :flow="FLOW"
-          :project="project"
-          :editable="editable"
-          :intro="!chatbots.length"
+      <template v-if="editable" #actions>
+        <Button
+          :label="$t('project.console.chatbots.new')"
+          icon="pi pi-plus"
+          size="small"
+          :loading="creating"
+          data-test-id="cb-new"
+          @click="createChatbot"
         />
-      </span>
-    </div>
+        <span class="contents" data-test-id="cb-copilot">
+          <CopilotLauncher
+            :flow="FLOW"
+            :project="project"
+            :editable="editable"
+            :intro="!chatbots.length"
+          />
+        </span>
+      </template>
+    </RegisterToolbar>
 
     <CopilotBanner :flow="FLOW" :project="project" />
 
@@ -41,10 +47,10 @@
       {{ $t('project.console.chatbots.loadFailed') }}
     </CEmptyState>
 
-    <CEmptyState v-else-if="!chatbots.length" data-test-id="cb-empty">
-      <div class="flex flex-col items-center gap-3">
-        <span>{{ $t('project.console.chatbots.empty') }}</span>
-      </div>
+    <CEmptyState v-else-if="!rows.length" data-test-id="cb-empty">
+      {{
+        chatbots.length ? $t('project.console.register.none') : $t('project.console.chatbots.empty')
+      }}
     </CEmptyState>
 
     <div
@@ -139,7 +145,6 @@
           >
             {{ handoffOf(c.facts) }}
           </CPill>
-          <CPill variant="outline" data-test-id="cb-card-version">{{ versionChip }}</CPill>
         </template>
         <template #footer>
           <span
@@ -175,8 +180,9 @@ import {
 } from '../../config/chatbots'
 import CopilotBanner from '../../copilot/CopilotBanner.vue'
 import CopilotLauncher from '../../copilot/CopilotLauncher.vue'
-import { toVersion } from '../../stores/console'
+import { statusFilter, textMatches } from '../../config/registerFilters'
 import { useCopilotStore } from '../../stores/copilot'
+import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import SectionLead from '../shared/SectionLead.vue'
 
 // Build › Chatbots: the chatbots of the shown version as cards or a list,
@@ -212,25 +218,40 @@ const creating = ref(false)
 
 const projectID = computed(() => String(props.project.projectID))
 
-const rows = computed(() =>
+const all = computed(() =>
   chatbots.value.map(c => ({
     chatbotID: String(c.chatbotID),
     facts: chatbotFacts(c, agents.value),
   })),
 )
 
-const versionChip = computed(() => {
-  const v = toVersion(props.project)
-  const state =
-    v.state === 'active'
-      ? t('project.console.version.current')
-      : t(`project.console.version.${v.state}`)
-  return `${v.label} · ${state}`
-})
+const query = ref('')
+const filter = ref({ status: '' })
+
+const statusKey = facts => (facts.enabled ? 'enabled' : 'disabled')
+
+const filters = computed(() => [
+  statusFilter({
+    label: t(`${BASE}.columns.status`),
+    all: t('project.console.register.allStatuses'),
+    items: all.value,
+    statusOf: r => statusKey(r.facts),
+    labelOf: key => t(`${BASE}.status.${key}`),
+    order: ['enabled', 'disabled'],
+  }),
+])
+
+const rows = computed(() =>
+  all.value.filter(
+    r =>
+      (!filter.value.status || statusKey(r.facts) === filter.value.status) &&
+      textMatches(query.value, r.facts.name, r.facts.journey),
+  ),
+)
 
 const countsLabel = computed(() => {
   const n = chatbots.value.length
-  const enabled = rows.value.filter(r => r.facts.enabled).length
+  const enabled = all.value.filter(r => r.facts.enabled).length
   return [t(`${BASE}.count`, { count: n }, n), t(`${BASE}.enabledCount`, { count: enabled })].join(
     ' · ',
   )

@@ -179,6 +179,20 @@ async function publishInConsole(page, body, { fresh }) {
   await gone(page, tid('pn-draft'))
 }
 
+const OPTION = '.p-select-option, .p-multiselect-option'
+
+// The options of a register's status filter, as their text reads.
+const filterOptions = async (page, prefix) => {
+  await page.click(tid(`${prefix}-filter`), { until: tid(`${prefix}-filter-status`) })
+  await page.click(tid(`${prefix}-filter-status`), { until: OPTION })
+  const got = (await page.raw.locator(OPTION).allInnerTexts()).map(t =>
+    t.replace(/\s+/g, ' ').trim(),
+  )
+  await page.raw.keyboard.press('Escape')
+  await page.raw.keyboard.press('Escape')
+  return got
+}
+
 drive('a draft project with records, a page and an end-user allowed into it', async () => {
   const project = api('POST', '/system/projects', {
     status: 'draft',
@@ -288,7 +302,7 @@ drive('the admin writes and publishes v1 from Build › End-users', async page =
   )
   check(
     'no filter while nothing is published',
-    (await page.raw.locator(tid('eu-filter-pending')).count()) === 0,
+    (await page.raw.locator(tid('eu-filter')).count()) === 0,
   )
 
   await publishInConsole(page, NOTICE.v1, { fresh: true })
@@ -313,8 +327,8 @@ drive('the admin writes and publishes v1 from Build › End-users', async page =
     await textIs(page, inCard(S.userID, 'privacy-text'), "Hasn't accepted the current notice (v1)"),
   )
   check(
-    'the filter counts them',
-    (await text(page, tid('eu-filter-pending'))) === 'Needs to accept the current notice (1)',
+    'the filter offers who still has to accept',
+    (await filterOptions(page, 'eu')).includes('Needs to accept the current notice 1'),
   )
   await shot(page, '01-published-v1')
 })
@@ -390,7 +404,7 @@ drive(
   },
 )
 
-drive('the admin sees the acceptance and the filter empties', async page => {
+drive('the admin sees the acceptance and the filter drops Needs to accept', async page => {
   await page.open(usersURL(), { until: tid(`eu-card-${S.userID}`) })
   check(
     'Accepted v1 on the day',
@@ -409,10 +423,12 @@ drive('the admin sees the acceptance and the filter empties', async page => {
     'the panel counts it',
     (await text(page, tid('pn-current-accepted'))) === '1 of 1 end-user accepted it',
   )
-  await page.click(tid('eu-filter-pending'), { until: tid('eu-all-accepted') })
+  const options = await filterOptions(page, 'eu')
   check(
-    'needs to accept lists nobody',
-    (await page.raw.locator(tid(`eu-card-${S.userID}`)).count()) === 0,
+    'the filter no longer offers Needs to accept: nobody does',
+    !options.some(o => o.startsWith('Needs to accept')) &&
+      options.includes('Accepted the current notice 1'),
+    options.join(' | '),
   )
   await shot(page, '04-accepted-v1')
 })
@@ -473,7 +489,7 @@ drive('an acceptance of v3 recorded on their behalf lets them straight in', asyn
     'the end-user has to accept v3',
     await textIs(page, inCard(S.userID, 'privacy-text'), "Hasn't accepted the current notice (v3)"),
   )
-  await page.click(inCard(S.userID, 'edit'), { until: tid('eu-dialog-privacy-box') })
+  await page.click(inCard(S.userID, 'name'), { until: tid('eu-dialog-privacy-box') })
   await still(page)
   check(
     'the dialog offers to record it on their behalf, for v3',
@@ -521,7 +537,7 @@ drive('an acceptance of v3 recorded on their behalf lets them straight in', asyn
     ),
     await text(page, inCard(S.userID, 'privacy-detail')),
   )
-  await page.click(inCard(S.userID, 'edit'), { until: tid('eu-dialog-privacy-accepted') })
+  await page.click(inCard(S.userID, 'name'), { until: tid('eu-dialog-privacy-accepted') })
   check(
     'reopened, the dialog states the acceptance instead of offering it',
     (await page.raw.locator('#eu-privacy').count()) === 0,

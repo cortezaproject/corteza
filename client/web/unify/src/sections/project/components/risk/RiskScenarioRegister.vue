@@ -72,7 +72,9 @@
       v-model:query="query"
       :filters="filters"
       :search-placeholder="$t('project.console.risk.search')"
-      :shown="$t('project.console.risk.shown', { shown: shown.length, total: inFramework.length })"
+      :shown="
+        $t('project.console.register.shown', { shown: shown.length, total: inFramework.length })
+      "
       test-id="risk"
     >
       <template v-if="editable" #actions>
@@ -180,7 +182,7 @@
         :title="s.title || $t('project.console.risk.untitled')"
         :icon="scenarioKindIcon(s.kind)"
         :hue="scenarioKindHue(s.kind)"
-        :meta="$t('project.console.risk.open')"
+        :meta="updatedLine(s)"
         clickable
         :data-test-id="`risk-card-${s.id}`"
         @click="open(s.id)"
@@ -226,6 +228,8 @@
     <RecordHeader
       :title="draft.title || $t('project.console.risk.untitled')"
       :subtitle="`${$t(`project.console.risk.kinds.${draft.kind}`)} · ${framework.name}`"
+      :icon="scenarioKindIcon(draft.kind)"
+      :tint="scenarioKindHue(draft.kind)"
       :back-label="$t('project.console.risk.back')"
       :delete-label="$t('project.console.risk.delete')"
       :editable="editable"
@@ -244,7 +248,7 @@
       </template>
     </RecordHeader>
 
-    <div class="flex flex-col gap-4 p-5 max-w-5xl">
+    <div class="flex flex-col gap-4 p-5 max-w-6xl">
       <section class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-4">
         <PartHeading
           :n="1"
@@ -434,6 +438,7 @@ import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 import { components, hue, useConfirmDelete } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, reactive, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { relativeTime } from '../../utils/time'
 import { useRoute, useRouter } from 'vue-router'
 import { useOpenRecord } from '../../composables/useOpenRecord'
 import { useRecordAutosave } from '../../composables/useRecordAutosave'
@@ -483,7 +488,7 @@ const props = defineProps({
 })
 
 const { CCard, CCardGrid, CEmptyState } = components
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const $toast = inject('$toast', null)
@@ -700,6 +705,12 @@ const chapter = ref('')
 const original = computed(() =>
   openId.value && openId.value !== 'new' ? scenarios.byId(openId.value) : null,
 )
+
+// "Updated 2 hours ago", or nothing for one never saved.
+const updatedLine = s =>
+  s.updatedAt
+    ? t('project.console.card.updated', { when: relativeTime(s.updatedAt, locale.value) })
+    : ''
 
 const clone = v => JSON.parse(JSON.stringify(v))
 

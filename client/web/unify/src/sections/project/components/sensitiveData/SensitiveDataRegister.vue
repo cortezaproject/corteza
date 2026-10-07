@@ -47,10 +47,7 @@
         <Column :header="$t('project.console.sensitiveData.columns.entry')">
           <template #body="{ data: e }">
             <div class="flex items-center gap-3 min-w-0" :data-test-id="`sdr-row-${e.id}`">
-              <span
-                class="w-8 h-8 rounded-lg grid place-items-center shrink-0"
-                :class="categoryTile"
-              >
+              <span class="w-8 h-8 rounded-lg grid place-items-center shrink-0" :class="rowTile">
                 <i :class="categoryIcon(e.category)" />
               </span>
               <div class="min-w-0">
@@ -105,7 +102,6 @@
         :subtitle="label('categories', e.category)"
         :icon="categoryIcon(e.category)"
         hue="teal"
-        tile="soft"
         :meta="footLine(e)"
         clickable
         :data-test-id="`sdr-card-${e.id}`"
@@ -153,7 +149,6 @@
       :icon="categoryIcon(draft.category)"
       tint="teal"
       :back-label="$t('project.console.sensitiveData.back')"
-      compact-back
       :delete-label="$t('project.console.sensitiveData.delete')"
       :editable="editable"
       :deletable="!!draft.id"
@@ -168,9 +163,21 @@
         <StatusPill v-if="draft.level" :tone="LEVEL_TONE[draft.level]">
           {{ label('levels', draft.level) }}
         </StatusPill>
-        <StatusPill :tone="STATUS_TONE[draft.status]">
+        <StatusPill :tone="STATUS_TONE[draft.status]" data-test-id="sdr-status">
           {{ label('statuses', draft.status) }}
         </StatusPill>
+      </template>
+      <template v-if="draft.id" #actions>
+        <Button
+          v-for="step in sdTransitions(draft.status)"
+          :key="step.to"
+          :label="$t(`project.console.sensitiveData.statusActions.${step.action}`)"
+          size="small"
+          :severity="step.primary ? undefined : 'secondary'"
+          :variant="step.primary ? undefined : 'text'"
+          :data-test-id="`sdr-status-${step.to}`"
+          @click="setStatus(step.to)"
+        />
       </template>
     </RecordHeader>
 
@@ -262,18 +269,6 @@
               :placeholder="$t('project.console.sensitiveData.placeholders.purpose')"
               :disabled="!editable"
               data-test-id="sdr-purpose"
-            />
-          </FormField>
-          <FormField id="sdr-status" :label="$t('project.console.sensitiveData.fields.status')">
-            <Select
-              v-model="draft.status"
-              input-id="sdr-status"
-              :options="choices('statuses', SD_STATUSES, draft.status)"
-              option-label="label"
-              option-value="value"
-              :disabled="!editable"
-              data-test-id="sdr-status"
-              @update:model-value="autosave.commit"
             />
           </FormField>
           <FormField id="sdr-owner" :label="$t('project.console.sensitiveData.fields.owner')">
@@ -497,6 +492,7 @@ import {
   SD_CATEGORIES,
   SD_LEVELS,
   SD_STATUSES,
+  sdTransitions,
   sensitiveDataFromApi,
   sensitiveDataMatches,
   sensitiveDataPayload,
@@ -542,7 +538,7 @@ const explainer = computed(() =>
   })),
 )
 
-const categoryTile = `${hue('teal').bg} ${hue('teal').text}`
+const rowTile = hue('teal').solid
 const locationTile = `${hue('blue').bg} ${hue('blue').text}`
 const TAG_GROUPS = ['roles', 'controls', 'recipients', 'countries']
 const LOCATION_KIND_KEYS = LOCATION_KINDS.map(k => k.key)
@@ -675,6 +671,12 @@ watch(
   },
   { immediate: true },
 )
+
+// Moves the entry's status one step, saved straight away.
+const setStatus = to => {
+  draft.value.status = to
+  autosave.commit()
+}
 
 const markReviewed = () => {
   draft.value.reviewedAt = new Date().toISOString()

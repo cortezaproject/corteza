@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { blankFilter, clearKeys, filterChips } from './registerFilters'
+import { blankFilter, clearKeys, filterChips, statusFilter, textMatches } from './registerFilters'
 
 const specs = [
   {
@@ -42,5 +42,48 @@ describe('register filters', () => {
     const filter = { kind: 'pdf', severity: ['harm-high'] }
     expect(clearKeys(specs, filter, ['severity'])).toEqual({ kind: 'pdf', severity: [] })
     expect(clearKeys(specs, filter, ['kind', 'severity'])).toEqual(blankFilter(specs))
+  })
+})
+
+describe('textMatches', () => {
+  it('matches any part, ignoring case and blanks', () => {
+    expect(textMatches('grant', 'Grants help', '')).toBe(true)
+    expect(textMatches('  HELP ', null, 'grants help')).toBe(true)
+    expect(textMatches('review', 'Grants help', 'Answers questions')).toBe(false)
+  })
+
+  it('matches everything on a blank query', () => {
+    expect(textMatches('', 'anything')).toBe(true)
+    expect(textMatches('   ')).toBe(true)
+  })
+})
+
+describe('statusFilter', () => {
+  const items = [{ s: 'inactive' }, { s: 'active' }, { s: 'active' }]
+  const spec = statusFilter({
+    label: 'Status',
+    all: 'All statuses',
+    items,
+    statusOf: i => i.s,
+    labelOf: s => s.toUpperCase(),
+    order: ['active', 'inactive'],
+  })
+
+  it('offers each held status once, counted, in the given order', () => {
+    expect(spec).toEqual({
+      key: 'status',
+      label: 'Status',
+      all: 'All statuses',
+      options: [
+        { value: 'active', label: 'ACTIVE', count: 2 },
+        { value: 'inactive', label: 'INACTIVE', count: 1 },
+      ],
+    })
+  })
+
+  it('offers nothing for an empty register', () => {
+    expect(
+      statusFilter({ label: '', all: '', items: [], statusOf: i => i, labelOf: s => s }).options,
+    ).toEqual([])
   })
 })

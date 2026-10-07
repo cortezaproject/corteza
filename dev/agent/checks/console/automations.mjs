@@ -215,15 +215,11 @@ drive('each card states what starts it, its state and who it runs as', async pag
       const got = await text(page, inCard(id, part))
       check(`${parts.name}: ${part}`, got === value, got)
     }
+    check(`${parts.name}: no version chip`, (await count(page, inCard(id, 'version'))) === 0)
     check(
-      `${parts.name}: version chip`,
-      (await text(page, inCard(id, 'version'))) === 'v1 · Draft',
-      await text(page, inCard(id, 'version')),
-    )
-    check(
-      `${parts.name}: open and delete`,
+      `${parts.name}: open and no delete`,
       (await count(page, inCard(id, 'open'))) === 1 &&
-        (await count(page, inCard(id, 'delete'))) === 1,
+        (await count(page, inCard(id, 'delete'))) === 0,
     )
   }
   const tones = await page.raw.evaluate(
@@ -251,34 +247,16 @@ drive('a card and its open icon open the TAQ in the builder, in a new tab', asyn
   )
 })
 
-drive('delete asks first, says it can be restored, and soft-deletes the TAQ', async page => {
+drive('a card carries no delete; one deleted in the builder leaves the list', async page => {
   await page.open(url(), { until: tid('au-grid') })
-  await page.click(inCard(S.manual, 'delete'), { until: tid('au-delete-confirm') })
-  await still(page)
-  const dialog = (await text(page, '.p-confirmdialog')).replace(/\s+/g, ' ')
-  check('asks about this automation', dialog.includes('Delete this automation?'), dialog)
-  check(
-    'names it and says it can be restored',
-    dialog.includes(
-      '“Weekly report” and its triggers and steps will be removed from this project. It is not erased: it can be restored later from the TAQ list, under its Deleted filter.',
-    ),
-    dialog,
-  )
-  check('does not claim it cannot be undone', !dialog.includes('cannot be undone'))
-  await shot(page, '02-delete')
-  await page.click(tid('au-delete-confirm'), { settle: 0 })
-  await gone(page, tid(`au-card-${S.manual}`))
+  check('no card delete', (await count(page, '[data-test-id="au-card-delete"]')) === 0)
+  api('DELETE', `/automation/ng-automation/${S.manual}`)
+  await page.open(url(), { until: tid('au-grid') })
   check(
     'the card is gone',
     (await count(page, tid(`au-card-${S.manual}`))) === 0 &&
       (await text(page, tid('au-counts'))) === '2 automations · 1 enabled',
     await text(page, tid('au-counts')),
-  )
-  const stored = api('GET', `/automation/ng-automation/${S.manual}`)
-  check('soft-deleted: it still reads, with deletedAt', !!stored.deletedAt, stored.deletedAt)
-  check(
-    'and the project list leaves it out',
-    !listTAQs('&disabled=1').some(a => String(a.automationID) === S.manual),
   )
 })
 
@@ -310,7 +288,7 @@ drive('the list view shows a row per TAQ', async page => {
       row.includes('Runs as the person or event that starts it'),
     row,
   )
-  check('a delete per row', (await count(page, '[data-test-id^="au-row-delete-"]')) === 3)
+  check('no row delete', (await count(page, '[data-test-id^="au-row-delete-"]')) === 0)
   await still(page)
   await shot(page, '03-list')
   await page.click(tid('view-cards'), { until: tid('au-grid') })
@@ -337,11 +315,6 @@ drive('a published version lists its TAQs with no New and no delete', async page
   check('no New automation', (await count(page, tid('au-new'))) === 0)
   check('no delete', (await count(page, '[data-test-id="au-card-delete"]')) === 0)
   check('still opens', (await count(page, '[data-test-id="au-card-open"]')) === 3)
-  check(
-    'version chip reads Current',
-    (await text(page, inCard(S.record, 'version'))) === 'v1 · Current',
-    await text(page, inCard(S.record, 'version')),
-  )
   await page.click(tid('view-list'), { until: tid('au-table') })
   check('no row delete', (await count(page, '[data-test-id^="au-row-delete-"]')) === 0)
   await page.click(tid('view-cards'), { until: tid('au-grid') })

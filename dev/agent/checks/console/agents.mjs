@@ -86,9 +86,8 @@ drive('an empty Agents page; New agent makes an inactive, not invocable Agent 1'
   check('Inactive', (await text(page, inCard(id, 'status'))) === 'Inactive')
   check('Not invocable', (await text(page, inCard(id, 'invocable'))) === 'Not invocable')
   check(
-    'version chip',
-    (await text(page, inCard(id, 'version'))) === 'v1 · Draft',
-    await text(page, inCard(id, 'version')),
+    'no version chip: the topbar names the version',
+    (await count(page, inCard(id, 'version'))) === 0,
   )
   check(
     'meta',
@@ -98,7 +97,7 @@ drive('an empty Agents page; New agent makes an inactive, not invocable Agent 1'
   check('no description', (await text(page, inCard(id, 'description'))) === 'No description yet.')
   check(
     'toolbar now holds New agent then Co-pilot',
-    (await page.raw.locator(`${tid('ag-toolbar')} > *`).count()) === 2,
+    (await page.raw.locator(`${tid('ag-toolbar-actions')} > div > *`).count()) === 2,
   )
   await page.raw.locator(inCard(id, 'invocable')).hover()
   await page.raw
@@ -725,5 +724,8 @@ drive('a read-only version offers no New agent and no Co-pilot', async page => {
   check('read-only note', (await count(page, tid('read-only-note'))) === 1)
   check('no Co-pilot button', (await count(page, tid('copilot-open'))) === 0)
   check('no New agent', (await count(page, tid('ag-new'))) === 0)
-  check('no toolbar', (await count(page, tid('ag-toolbar'))) === 0)
+  check(
+    'the toolbar keeps only the search',
+    (await count(page, `${tid('ag-toolbar-actions')} button`)) === 0,
+  )
 })

@@ -162,6 +162,16 @@
 
     <template #footer>
       <Button
+        v-if="editing && removable"
+        :label="$t(`${BASE}.remove`)"
+        icon="pi pi-user-minus"
+        severity="danger"
+        variant="text"
+        class="mr-auto"
+        data-test-id="eu-dialog-remove"
+        @click="$emit('remove', user)"
+      />
+      <Button
         :label="$t(`${BASE}.cancel`)"
         severity="secondary"
         variant="text"
@@ -190,13 +200,15 @@ import { pickedPerson } from '../roles/people'
 import FormField from '../shared/FormField.vue'
 
 // Adds a person to a version's end-user roles, an existing platform user or
-// a new one, or edits the roles of one who holds some. An acceptance of the
+// a new one, or edits the roles of one who holds some, or removes them. An acceptance of the
 // current privacy notice version given outside the app can be recorded on
 // their behalf, with a note on how it was given.
 const { CInputUser } = components
 
 const props = defineProps({
   visible: { type: Boolean, default: false },
+  // Whether the end-user being edited may be removed from the project.
+  removable: { type: Boolean, default: false },
   // The end-user being edited; none when adding.
   user: { type: Object, default: null },
   roles: { type: Array, default: () => [] },
@@ -210,7 +222,7 @@ const props = defineProps({
   describeAcceptance: { type: Function, default: () => '' },
 })
 
-const emit = defineEmits(['update:visible', 'submit'])
+const emit = defineEmits(['update:visible', 'submit', 'remove'])
 
 const BASE = 'project.console.endUsers.dialog'
 const GREEN = hue('green').text
