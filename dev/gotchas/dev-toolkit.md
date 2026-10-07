@@ -136,6 +136,12 @@ It stages the named files and commits the index, so anything staged earlier, suc
 
 **How to apply:** check a new server error's message through the API, not only its Go text.
 
+### The commit tool's formatter re-indents the generated OpenAPI docs
+
+`dev_commit_create` (and `dev_format_run`) skip `*.gen.*` files but run prettier on `server/docs/*.yaml`, which `make codegen` writes with 4-space indentation and single-quoted keys; the reformatted file fails `TestOpenAPIDocsAreCurrent` in `server/pkg/codegen`.
+
+**How to apply:** commit a regenerated `server/docs/*.yaml` with `skipFormat: true`, and run `go test ./pkg/codegen/` after any change that touches it.
+
 ## Worktrees and git
 
 ### Recovering a half-finished `land` or `rm`
