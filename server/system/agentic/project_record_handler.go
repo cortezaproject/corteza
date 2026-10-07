@@ -324,7 +324,7 @@ func setOptions(args map[string]any, key string, dst *[]sysTypes.ProjectRiskFram
 	for _, o := range *dst {
 		icons[o.Label] = o.Icon
 	}
-	if err := setList(args, key, dst); err != nil {
+	if err := setLabelList(args, key, dst); err != nil {
 		return err
 	}
 	for i := range *dst {
@@ -1466,7 +1466,7 @@ func applyRiskFrameworkArgs(fw *sysTypes.ProjectRiskFramework, args map[string]a
 	if err = setNameList(args, "parties", &fw.Meta.Parties); err != nil {
 		return
 	}
-	if err = setList(args, "groups", &fw.Meta.Groups); err != nil {
+	if err = setLabelList(args, "groups", &fw.Meta.Groups); err != nil {
 		return
 	}
 	if err = setOptions(args, "triggersHarm", &fw.Meta.TriggersHarm); err != nil {
@@ -1637,6 +1637,31 @@ func setList[T any](args map[string]any, key string, dst *[]T) error {
 	present, err := decodeJSONArg(args, key, "a JSON array", &out)
 	if err != nil || !present {
 		return err
+	}
+	*dst = out
+	return nil
+}
+
+// setLabelList is setList for a list of labelled objects that also takes a
+// plain string as the label alone, the way the name lists do.
+func setLabelList[T any](args map[string]any, key string, dst *[]T) error {
+	var raw []json.RawMessage
+	present, err := decodeJSONArg(args, key, "a JSON array", &raw)
+	if err != nil || !present {
+		return err
+	}
+
+	out := make([]T, 0, len(raw))
+	for i, r := range raw {
+		var label string
+		if json.Unmarshal(r, &label) == nil {
+			r, _ = json.Marshal(map[string]string{"label": label})
+		}
+		var item T
+		if err = json.Unmarshal(r, &item); err != nil {
+			return fmt.Errorf(`%s[%d] must be a label or a {"label":…} object: %w`, key, i, err)
+		}
+		out = append(out, item)
 	}
 	*dst = out
 	return nil

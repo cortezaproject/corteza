@@ -698,3 +698,16 @@ func TestFrameworkUpdateKeepsOptionsScenariosHold(t *testing.T) {
 		assert.Len(t, fakes.frameworks.updated, 1)
 	})
 }
+
+// Option and group lists take a plain string as a label, as party lists do.
+func TestFrameworkLabelListsTakeStrings(t *testing.T) {
+	var opts []sysTypes.ProjectRiskFrameworkOption
+	require.NoError(t, setOptions(map[string]any{"triggersHarm": `["Land clearing",{"label":"Runoff","blurb":"b"}]`}, "triggersHarm", &opts))
+	assert.Equal(t, []sysTypes.ProjectRiskFrameworkOption{{Label: "Land clearing"}, {Label: "Runoff", Blurb: "b"}}, opts)
+
+	var groups []sysTypes.ProjectRiskFrameworkGroup
+	require.NoError(t, setLabelList(map[string]any{"groups": `["Contractors"]`}, "groups", &groups))
+	assert.Equal(t, []sysTypes.ProjectRiskFrameworkGroup{{Label: "Contractors"}}, groups)
+
+	require.ErrorContains(t, setLabelList(map[string]any{"groups": `[3]`}, "groups", &groups), `groups[0] must be a label`)
+}
