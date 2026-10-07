@@ -81,12 +81,30 @@ func TestProvisionBaseAccessControl(t *testing.T) {
 		require.Equal(t, "allow", access(held), "expected an allow for %v", held)
 	}
 
-	// Nothing else is granted to everyone: the baseline is login and the menu.
+	// Nothing else is granted to everyone: the baseline is login, the menu, and
+	// the list gates whose lists filter each item by read — on their own they
+	// reveal nothing, and a project's members need them (the project-member
+	// role cannot satisfy a component-level check).
+	baseline := []ruleKey{
+		{"authenticated", "corteza::system:auth-client/*", "authorize"},
+		{"authenticated", "corteza::system/", "applications.search"},
+		{"authenticated", "corteza::system/", "application.flag.self"},
+	}
+	for _, op := range []string{
+		"projects.search", "project-policys.search", "project-sensitive-datas.search",
+		"project-risk-frameworks.search", "project-fria-scenarios.search", "project-ai-systems.search",
+		"project-incidents.search", "project-features.search", "project-privacys.search",
+		"project-tasks.search", "project-reviews.search", "project-backlog-items.search",
+		"agents.search", "chatbots.search", "knowledge-bases.search",
+	} {
+		baseline = append(baseline, ruleKey{"authenticated", "corteza::system/", op})
+	}
+
 	var authenticatedAllows []ruleKey
 	for k, v := range got {
 		if k.role == "authenticated" && v == rbac.Allow {
 			authenticatedAllows = append(authenticatedAllows, k)
 		}
 	}
-	require.Len(t, authenticatedAllows, 3, "authenticated baseline grew: %v", authenticatedAllows)
+	require.ElementsMatch(t, baseline, authenticatedAllows, "the authenticated baseline changed")
 }
