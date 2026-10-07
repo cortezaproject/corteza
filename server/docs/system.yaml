@@ -3196,6 +3196,90 @@ paths:
                         application/json:
                             schema:
                                 type: object
+    /system/configured-connections/{connectionID}/refresh-discovery:
+        post:
+            operationId: configuredConnection.refreshDiscovery
+            summary: Refresh discovered resources (e.g. Google spreadsheets and tabs)
+            tags:
+                - Configured Connections
+            parameters:
+                - name: connectionID
+                  in: path
+                  required: true
+                  description: Connection ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/configured-connections/{connectionID}/sheet-columns:
+        get:
+            operationId: configuredConnection.sheetColumns
+            summary: Get the column headers of a Google Sheet tab
+            tags:
+                - Configured Connections
+            parameters:
+                - name: connectionID
+                  in: path
+                  required: true
+                  description: Connection ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: spreadsheetId
+                  in: query
+                  required: true
+                  description: Spreadsheet ID
+                  schema:
+                    type: string
+                - name: tab
+                  in: query
+                  required: false
+                  description: Sheet tab name
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/configured-connections/{connectionID}/sheet-tabs:
+        get:
+            operationId: configuredConnection.sheetTabs
+            summary: Get the worksheets of a Google spreadsheet
+            tags:
+                - Configured Connections
+            parameters:
+                - name: connectionID
+                  in: path
+                  required: true
+                  description: Connection ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: spreadsheetId
+                  in: query
+                  required: true
+                  description: Spreadsheet ID
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
     /system/connections/:
         get:
             operationId: connection.list
@@ -3538,6 +3622,28 @@ paths:
                         application/json:
                             schema:
                                 type: object
+    /system/connections/{connectionID}/resync:
+        post:
+            operationId: connection.resync
+            summary: Re-import a catalog connection's definition and refresh its functions
+            tags:
+                - Connections
+            parameters:
+                - name: connectionID
+                  in: path
+                  required: true
+                  description: Connection ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
     /system/connections/{connectionID}/undelete:
         post:
             operationId: connection.undelete
@@ -3606,6 +3712,19 @@ paths:
                                     description: Catalog ID
                             required:
                                 - catalogID
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/connections/oauth-apps:
+        get:
+            operationId: connection.listOAuthApps
+            summary: List OAuth provider blueprints from the catalog
+            tags:
+                - Connections
             responses:
                 "200":
                     description: The result under "response", or the failure under "error".

@@ -547,14 +547,23 @@
   "required": "bool",
   "default": "string",
   "options": "string"
-}
+},
+  "authHeader": "string"
 },
   "protocol": "string",
   "contentType": "string",
   "headers": "map[string]ConnectionTemplate",
   "auth": {
   "method": "string",
-  "params": "map[string]ConnectionTemplate"
+  "params": "map[string]ConnectionTemplate",
+  "oauthApp": "string",
+  "scopes": "string"
+},
+  "authOptions": {
+  "method": "string",
+  "params": "map[string]ConnectionTemplate",
+  "oauthApp": "string",
+  "scopes": "string"
 },
   "probe": {
   "path": {
@@ -567,7 +576,8 @@
   "required": "bool",
   "default": "string",
   "options": "string"
-}
+},
+  "authHeader": "string"
 },
   "expectedStatus": "int"
 },
@@ -595,6 +605,7 @@
 },
   "catalogID": "string",
   "installedCount": "int",
+  "updateAvailable": "bool",
   "createdAt": "time.Time",
   "updatedAt": "time.Time",
   "deletedAt": "time.Time",
@@ -614,6 +625,7 @@
   "namespaceID": "uint64",
   "dalConnectionID": "uint64",
   "credentialID": "uint64",
+  "authMethod": "string",
   "params": {
   "scope": "string",
   "name": "string",
@@ -1413,7 +1425,10 @@
   "reports": "*ChartConfigReport",
   "colorScheme": "string",
   "noAnimation": "bool",
-  "toolbox": "map[string]interface{}"
+  "toolbox": "map[string]interface{}",
+  "custom": {
+  "option": "map[string]interface{}"
+}
 },
   "createdAt": "time.Time",
   "updatedAt": "time.Time",

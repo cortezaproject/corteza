@@ -370,7 +370,12 @@
       "project publishPrivacyNotice": "projectPublishPrivacyNotice",
       "project privacyNoticeSelf": "projectPrivacyNoticeSelf",
       "project acceptPrivacyNotice": "projectAcceptPrivacyNotice",
-      "auth impersonateEnd": "authImpersonateEnd"
+      "auth impersonateEnd": "authImpersonateEnd",
+      "connection resync": "connectionResync",
+      "connection listOAuthApps": "connectionListOAuthApps",
+      "configuredConnection refreshDiscovery": "configuredConnectionRefreshDiscovery",
+      "configuredConnection sheetColumns": "configuredConnectionSheetColumns",
+      "configuredConnection sheetTabs": "configuredConnectionSheetTabs"
     },
     "compose": {
       "namespace list": "findNamespaces",
