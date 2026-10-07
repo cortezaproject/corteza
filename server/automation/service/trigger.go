@@ -155,12 +155,13 @@ func (svc *trigger) FindByID(ctx context.Context, triggerID uint64) (res *types.
 		}
 
 		// A trigger is part of its workflow and has no read of its own: the
-		// search permission lists triggers, the workflow's read shows one.
+		// search permission lists triggers, reading the workflow or managing
+		// its triggers shows one.
 		wf, err := loadWorkflow(ctx, s, res.WorkflowID)
 		if err != nil {
 			return err
 		}
-		if !svc.ac.CanReadWorkflow(ctx, wf) {
+		if !svc.ac.CanReadWorkflow(ctx, wf) && !svc.ac.CanManageTriggersOnWorkflow(ctx, wf) {
 			res = nil
 			return TriggerErrNotAllowedToRead()
 		}
@@ -789,4 +790,26 @@ func validateWorkflowTriggers(wf *types.Workflow, tt ...*types.Trigger) (wis typ
 	}
 
 	return
+}
+
+// VisibleWorkflowIDs are the workflows whose triggers the caller may see: the
+// ones they may read, or whose triggers they may manage — the rule FindByID
+// keeps for one trigger.
+func (svc *trigger) VisibleWorkflowIDs(ctx context.Context) ([]uint64, error) {
+	set, _, err := store.SearchAutomationWorkflows(ctx, svc.store, types.WorkflowFilter{
+		Deleted:  filter.StateInclusive,
+		Disabled: filter.StateInclusive,
+		Check: func(wf *types.Workflow) (bool, error) {
+			return svc.ac.CanReadWorkflow(ctx, wf) || svc.ac.CanManageTriggersOnWorkflow(ctx, wf), nil
+		},
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	out := make([]uint64, 0, len(set))
+	for _, wf := range set {
+		out = append(out, wf.ID)
+	}
+	return out, nil
 }

@@ -11,17 +11,20 @@ import (
 	"go.uber.org/zap"
 )
 
-type triggerReadAC struct{ readable map[uint64]bool }
+type triggerReadAC struct{ readable, manageable map[uint64]bool }
 
 func (triggerReadAC) CanSearchTriggers(context.Context) bool { return true }
 func (a triggerReadAC) CanReadWorkflow(_ context.Context, wf *types.Workflow) bool {
 	return a.readable[wf.ID]
 }
-func (triggerReadAC) CanManageTriggersOnWorkflow(context.Context, *types.Workflow) bool { return true }
-func (triggerReadAC) CanExecuteWorkflow(context.Context, *types.Workflow) bool          { return true }
+func (a triggerReadAC) CanManageTriggersOnWorkflow(_ context.Context, wf *types.Workflow) bool {
+	return a.manageable[wf.ID]
+}
+func (triggerReadAC) CanExecuteWorkflow(context.Context, *types.Workflow) bool { return true }
 
-// A trigger is shown to whoever may read its workflow: being allowed to list
-// triggers does not open every trigger by ID.
+// A trigger is shown to whoever may read its workflow or manage its triggers:
+// being allowed to list triggers does not open every trigger by ID, and the
+// list holds only the triggers of such workflows.
 func TestTriggerFindByIDNeedsTheWorkflowsRead(t *testing.T) {
 	ctx := context.Background()
 	s, err := sqlite.ConnectInMemory(ctx)
@@ -36,9 +39,25 @@ func TestTriggerFindByIDNeedsTheWorkflowsRead(t *testing.T) {
 	onClosed := &types.Trigger{ID: 9104, WorkflowID: closed.ID, EventType: "onManual", ResourceType: "system", CreatedAt: *now()}
 	require.NoError(t, store.CreateAutomationTrigger(ctx, s, onOpen, onClosed))
 
-	svc := &trigger{store: s, ac: triggerReadAC{readable: map[uint64]bool{open.ID: true}}}
+	managed := &types.Workflow{ID: 9105, Handle: "managed_wf", CreatedAt: *now()}
+	require.NoError(t, store.CreateAutomationWorkflow(ctx, s, managed))
+	onManaged := &types.Trigger{ID: 9106, WorkflowID: managed.ID, EventType: "onManual", ResourceType: "system", CreatedAt: *now()}
+	require.NoError(t, store.CreateAutomationTrigger(ctx, s, onManaged))
 
-	got, err := svc.FindByID(ctx, onOpen.ID)
+	svc := &trigger{store: s, ac: triggerReadAC{
+		readable:   map[uint64]bool{open.ID: true},
+		manageable: map[uint64]bool{managed.ID: true},
+	}}
+
+	visible, err := svc.VisibleWorkflowIDs(ctx)
+	require.NoError(t, err)
+	require.ElementsMatch(t, []uint64{open.ID, managed.ID}, visible)
+
+	got, err := svc.FindByID(ctx, onManaged.ID)
+	require.NoError(t, err)
+	require.Equal(t, onManaged.ID, got.ID)
+
+	got, err = svc.FindByID(ctx, onOpen.ID)
 	require.NoError(t, err)
 	require.Equal(t, onOpen.ID, got.ID)
 

@@ -74,6 +74,17 @@ func TestTriggerRead(t *testing.T) {
 
 	helpers.AllowMe(h, types.ComponentRbacResource(), "triggers.search")
 
+	// A trigger is shown to whoever may read its workflow.
+	h.apiInit().
+		Get(fmt.Sprintf("/triggers/%d", tg.ID)).
+		Header("Accept", "application/json").
+		Expect(t).
+		Status(http.StatusOK).
+		Assert(helpers.AssertError("trigger.errors.notAllowedToRead")).
+		End()
+
+	helpers.AllowMe(h, types.WorkflowRbacResource(0), "read")
+
 	h.apiInit().
 		Get(fmt.Sprintf("/triggers/%d", tg.ID)).
 		Header("Accept", "application/json").
@@ -90,10 +101,23 @@ func TestTriggerList(t *testing.T) {
 	h.clearTriggers()
 
 	helpers.AllowMe(h, types.ComponentRbacResource(), "triggers.search")
+	helpers.AllowMe(h, types.ComponentRbacResource(), "workflows.search")
 
 	wf := h.repoMakeWorkflow()
 	h.repoMakeTrigger(wf)
 	h.repoMakeTrigger(wf)
+
+	// The list holds the triggers of the workflows the caller may read.
+	h.apiInit().
+		Get("/triggers/").
+		Header("Accept", "application/json").
+		Expect(t).
+		Status(http.StatusOK).
+		Assert(helpers.AssertNoErrors).
+		Assert(jsonpath.Len(`$.response.set`, 0)).
+		End()
+
+	helpers.AllowMe(h, types.WorkflowRbacResource(0), "read")
 
 	h.apiInit().
 		Get("/triggers/").

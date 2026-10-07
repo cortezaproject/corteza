@@ -19,6 +19,7 @@ type (
 			Update(ctx context.Context, upd *types.Trigger) (*types.Trigger, error)
 			DeleteByID(ctx context.Context, triggerID uint64) error
 			UndeleteByID(ctx context.Context, triggerID uint64) error
+			VisibleWorkflowIDs(ctx context.Context) ([]uint64, error)
 		}
 	}
 
@@ -58,18 +59,14 @@ func (ctrl Trigger) makeFilter(ctx context.Context, r *request.TriggerList) (typ
 		return f, err
 	}
 
-	f.WorkflowID, err = readableWorkflowIDs(ctx, f.WorkflowID)
+	f.WorkflowID, err = ctrl.visibleWorkflowIDs(ctx, f.WorkflowID)
 	return f, err
 }
 
-// readableWorkflowIDs narrows a trigger search to the workflows the caller may
-// read: a trigger is part of its workflow, and has no read of its own. The
-// workflow search filters each workflow by read, so its result is the list.
-func readableWorkflowIDs(ctx context.Context, asked []string) ([]string, error) {
-	set, _, err := service.DefaultWorkflow.Search(ctx, types.WorkflowFilter{
-		Deleted:  filter.StateInclusive,
-		Disabled: filter.StateInclusive,
-	})
+// visibleWorkflowIDs narrows a trigger search to the workflows whose triggers
+// the caller may see; a trigger has no read of its own.
+func (ctrl Trigger) visibleWorkflowIDs(ctx context.Context, asked []string) ([]string, error) {
+	ids, err := ctrl.trigger.VisibleWorkflowIDs(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -79,12 +76,12 @@ func readableWorkflowIDs(ctx context.Context, asked []string) ([]string, error) 
 		want[id] = true
 	}
 
-	// No workflow readable still has to narrow the search, to none.
+	// None visible still has to narrow the search, to none.
 	out := []string{"0"}
-	for _, wf := range set {
-		id := strconv.FormatUint(wf.ID, 10)
-		if len(asked) == 0 || want[id] {
-			out = append(out, id)
+	for _, id := range ids {
+		s := strconv.FormatUint(id, 10)
+		if len(asked) == 0 || want[s] {
+			out = append(out, s)
 		}
 	}
 	return out, nil
