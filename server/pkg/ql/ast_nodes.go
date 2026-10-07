@@ -94,6 +94,19 @@ func (nn parserNodeSet) ToAST() *ast.ASTNode {
 	}
 }
 
+func (nn valueList) ToAST() *ast.ASTNode {
+	auxArgs := make(ast.ASTNodeSet, 0, len(nn))
+
+	for _, n := range nn {
+		auxArgs = append(auxArgs, n.ToAST())
+	}
+
+	return &ast.ASTNode{
+		Ref:  "list",
+		Args: auxArgs,
+	}
+}
+
 func (nn parserNodes) ToAST() *ast.ASTNode {
 	auxArgs := make(ast.ASTNodeSet, 0, len(nn))
 
