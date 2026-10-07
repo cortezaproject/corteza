@@ -355,3 +355,9 @@ macOS ships bash 3.2 as `/bin/bash`, where `"${arr[@]}"` on an empty array is an
 `dev/agent/.state` is a symlink to the primary's, so a suite saved there and importing `../drive.mjs` loads the primary's copy, and the runner reports "No checks registered". `check` is `check(name, ok, detail)`: the condition second, or a truthy name passes every check. `page` wraps only a few helpers; Playwright's own methods (`waitForTimeout`, `locator`, `getByRole`, `on`) are on `page.raw`.
 
 **How to apply:** keep a suite in the scratchpad and import the worktree's `dev/agent/drive.mjs` by absolute path; add one negative control so a check that cannot fail shows up.
+
+### `dev_test_run` passes a vitest run that ended in unhandled errors
+
+It reads the test results, and every test passed, so a run whose summary says `Errors  2 errors` — a mock missing an export a component reached after the assertions — reports `passed: true`. Two renderer specs carried such errors unnoticed.
+
+**How to apply:** before calling a webapp suite green, run `npx vitest run` in the package and check the summary has no `Errors` line.
