@@ -86,6 +86,8 @@ Tools: `system_project_member_lookup`, `system_project_member_add`, `system_proj
 
 A project has five assignable roles — `project-owner`, `builder`, `governance-owner`, `executive-authority`, `data-protection-officer` — and the implicit `organisation-owner` (the organisation's super-admins). Each role has a capability matrix: read, edit, request (ask for approval) and grant (approve) per stage or section. Ask who holds each role; never assign a person a role the user has not named for them.
 
+Membership is also what lets a person in. Every member opens the project in the console and reads all of it — its policies, register, risk, AI systems, work items and its namespace's modules, pages, charts and records — so a member named as approver can approve without being an administrator. A member whose role's matrix allows edit on Build also builds the draft's modules, pages and charts. Agents, chatbots, automations, end-user roles and users are still reached only by an administrator; when a member needs those, say so rather than promising them.
+
 **Confirm every matrix change with the human before making it.** `system_project_member_role_update` replaces a role's whole matrix for everyone holding it, and `grant` is the power to approve a version for publishing. Show the current matrix (`system_project_member_role_lookup`), the cells you would change, and wait for a yes. The same goes for `system_project_member_role_reset`, which can widen a role back to its default.
 
 ## The setup interview
