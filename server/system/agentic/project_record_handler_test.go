@@ -665,3 +665,36 @@ func TestProjectRecordDeletedIsGone(t *testing.T) {
 		})
 	}
 }
+
+// A framework update may not take away an option a scenario still holds: the
+// scenario would keep a value nothing can label.
+func TestFrameworkUpdateKeepsOptionsScenariosHold(t *testing.T) {
+	setup := func(t *testing.T) recordFakes {
+		fakes := withRecordFakes(t)
+		fw := fakes.frameworks.rows[41]
+		fw.Meta.Parties = []string{"Field technicians"}
+		key := func() string { d := newRiskFrameworkDetail(fw); return d.Parties[0].Key }()
+		sc := fakes.scenarios.rows[31]
+		sc.Meta.Framework, sc.Meta.ImpactedParties = "cbd", []string{key}
+		return fakes
+	}
+
+	t.Run("renaming the option a scenario holds is refused, naming it", func(t *testing.T) {
+		fakes := setup(t)
+		_, err := projectTools(t).call(t, "system_project_risk_framework_update", map[string]any{
+			"projectID": pid(draftProjectID), "riskFrameworkID": pid(41), "parties": `["Technicians"]`,
+		})
+		require.Error(t, err)
+		assert.Contains(t, err.Error(), `"Wrongful denial" (31) impactedParties`)
+		assert.Zero(t, fakes.writes())
+	})
+
+	t.Run("an update keeping it goes through", func(t *testing.T) {
+		fakes := setup(t)
+		_, err := projectTools(t).call(t, "system_project_risk_framework_update", map[string]any{
+			"projectID": pid(draftProjectID), "riskFrameworkID": pid(41), "parties": `["Field technicians","Site occupants"]`,
+		})
+		require.NoError(t, err)
+		assert.Len(t, fakes.frameworks.updated, 1)
+	})
+}

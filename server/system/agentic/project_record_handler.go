@@ -1338,8 +1338,12 @@ func (h *projectHandler) riskFrameworkUpdate(ctx context.Context, req mcp.CallTo
 	if err != nil {
 		return nil, err
 	}
+	old := fw
 	fw = fw.Clone()
 	if err = applyRiskFrameworkArgs(fw, args); err != nil {
+		return nil, err
+	}
+	if err = frameworkOptionsInUse(ctx, projectID, old, fw); err != nil {
 		return nil, err
 	}
 
@@ -1373,6 +1377,49 @@ func (h *projectHandler) riskFrameworkDelete(ctx context.Context, req mcp.CallTo
 		return nil, toolkit.Errf("risk framework delete", err)
 	}
 	return toolkit.TextResult("risk framework %d (%q) deleted from project %d", fw.ID, fw.Handle, projectID), nil
+}
+
+// frameworkOptionsInUse refuses a framework update that takes away an option a
+// scenario holds — a renamed or removed party, value, group, trigger or vector —
+// and names each scenario and value. A value that was no option before the
+// update is not this update's doing, and does not block it.
+func frameworkOptionsInUse(ctx context.Context, projectID uint64, old, fw *sysTypes.ProjectRiskFramework) error {
+	set, _, err := riskScenarioService().Search(ctx, sysTypes.ProjectFriaScenarioFilter{
+		ProjectID: projectID, Paging: filter.Paging{Limit: statusScanLimit},
+	})
+	if err != nil {
+		return toolkit.Errf("risk scenario search", err)
+	}
+
+	before, after := newRiskFrameworkDetail(old), newRiskFrameworkDetail(fw)
+	var orphans []string
+	for _, sc := range set {
+		if !strings.EqualFold(sc.Meta.Framework, old.Handle) {
+			continue
+		}
+		for _, f := range scenarioOptionFields {
+			source := f.harm
+			if scenarioKind(sc) == "benefit" {
+				source = f.benefit
+			}
+			had, has := before.optionKeys(source), after.optionKeys(source)
+			for _, v := range scenarioOptionList(sc, f.field) {
+				_, was := had[optionSlug(v)]
+				if _, is := has[optionSlug(v)]; was && !is {
+					orphans = append(orphans, fmt.Sprintf("%q (%d) %s %q", sc.Title, sc.ID, f.field, v))
+				}
+			}
+		}
+	}
+
+	if len(orphans) == 0 {
+		return nil
+	}
+	return toolkit.WithCode(fmt.Errorf(
+		"risk framework update failed: it drops options risk scenarios still hold: %s; change those scenarios "+
+			"with system_project_risk_scenario_update first, or keep the options",
+		strings.Join(orphans, ", "),
+	), toolkit.CodeConflict, "update the scenarios to the new options, then retry")
 }
 
 // frameworkInUse names the scenarios that keep a framework from being deleted.

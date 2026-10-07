@@ -448,7 +448,8 @@ func (h *projectHandler) registerRiskFrameworkTools() {
 		mcp.NewTool("system_project_risk_framework_update",
 			mcp.WithDescription(
 				"Change a custom risk framework of a draft project."+mergeNote+" The handle cannot change while "+
-					"scenarios name it."+draftRuleNote,
+					"scenarios name it, and a list sent cannot drop or rename an option a scenario holds — the "+
+					"refusal names each scenario and value to change first."+draftRuleNote,
 			),
 			mcp.WithString("projectID", mcp.Required(), mcp.Description(projectIDArgDoc)),
 			mcp.WithString("riskFrameworkID", mcp.Required(), mcp.Description("Risk framework ID as a string.")),

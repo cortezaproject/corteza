@@ -2101,7 +2101,7 @@ Look up the risk frameworks a project's scenarios are assessed against: the buil
 
 <Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
 
-Change a custom risk framework of a draft project. Only the arguments you send change; every other field, list included, keeps its stored value. The handle cannot change while scenarios name it. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and Claude writes only to that draft.
+Change a custom risk framework of a draft project. Only the arguments you send change; every other field, list included, keeps its stored value. The handle cannot change while scenarios name it, and a list sent cannot drop or rename an option a scenario holds — the refusal names each scenario and value to change first. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and Claude writes only to that draft.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |

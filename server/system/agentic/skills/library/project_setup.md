@@ -153,7 +153,7 @@ Scenarios derive from the purpose and the policies. Both kinds exist: `harm` —
 - **vulnerableGroups** — keys from the framework's `groups`, whatever the framework.
 - **severity** — `low`, `medium`, `high` or `critical`.
 
-A framework cannot be deleted while a scenario names it, and its handle cannot change while one does.
+A framework cannot be deleted while a scenario names it, its handle cannot change while one does, and an update cannot drop or rename an option a scenario holds — change the scenarios first.
 
 ### 5. Build
 
