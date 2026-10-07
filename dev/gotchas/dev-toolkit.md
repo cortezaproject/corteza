@@ -362,12 +362,6 @@ macOS ships bash 3.2 as `/bin/bash`, where `"${arr[@]}"` on an empty array is an
 
 **How to apply:** expand an array that can be empty as `${arr[@]+"${arr[@]}"}`. Check a script with `docker run --rm -v "$PWD":/w -w /w bash:3.2 bash <script>`.
 
-### `backlog.sh add --help` files an item called `--help`
-
-`add` takes its first argument as the item's text, flags included. The usage is the comment at the top of `dev/agent/backlog.sh`.
-
-**How to apply:** read the header for usage; drop a stray item with `backlog.sh drop ID`.
-
 ### A `drive.mjs` suite must import the worktree's own `drive.mjs`
 
 `dev/agent/.state` is a symlink to the primary's, so a suite saved there and importing `../drive.mjs` loads the primary's copy, and the runner reports "No checks registered". `check` is `check(name, ok, detail)`: the condition second, or a truthy name passes every check. `page` wraps only a few helpers; Playwright's own methods (`waitForTimeout`, `locator`, `getByRole`, `on`) are on `page.raw`.
