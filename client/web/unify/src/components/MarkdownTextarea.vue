@@ -8,50 +8,34 @@
     />
 
     <template v-else>
-      <div
-        class="flex items-center justify-end gap-1"
-        role="group"
-        :aria-label="$t('markdown.mode')"
-      >
-        <button
-          v-for="m in MODES"
-          :key="m"
-          type="button"
-          class="px-2 py-0.5 rounded text-xs"
-          :class="
-            mode === m
-              ? 'bg-emphasis font-semibold text-color'
-              : 'text-muted-color hover:text-color'
-          "
-          :aria-pressed="mode === m ? 'true' : 'false'"
-          :data-test-id="`${baseTestId}-mode-${m}`"
-          @click="mode = m"
-        >
-          {{ $t(`markdown.${m}`) }}
-        </button>
-      </div>
+      <div class="flex flex-wrap gap-3">
+        <div class="flex-1 basis-72 min-w-0 flex flex-col gap-1.5">
+          <span class="text-sm font-semibold text-muted-color">{{ $t('markdown.write') }}</span>
+          <Textarea
+            v-bind="$attrs"
+            :model-value="modelValue"
+            :rows="rows"
+            :placeholder="placeholder"
+            auto-resize
+            class="w-full"
+            @update:model-value="$emit('update:modelValue', $event)"
+          />
+        </div>
 
-      <Textarea
-        v-show="mode === 'write'"
-        v-bind="$attrs"
-        :model-value="modelValue"
-        :rows="rows"
-        :placeholder="placeholder"
-        auto-resize
-        @update:model-value="$emit('update:modelValue', $event)"
-      />
-
-      <div
-        v-if="mode === 'preview'"
-        class="rounded-lg border border-surface p-3 min-h-16"
-        :data-test-id="previewTestId"
-      >
-        <MarkdownText
-          v-if="modelValue"
-          :source="modelValue"
-          class="text-sm text-color leading-relaxed"
-        />
-        <span v-else class="text-sm text-muted-color">{{ $t('markdown.empty') }}</span>
+        <div class="flex-1 basis-72 min-w-0 flex flex-col gap-1.5">
+          <span class="text-sm font-semibold text-muted-color">{{ $t('markdown.preview') }}</span>
+          <div
+            class="flex-1 rounded-lg border border-surface p-3 min-h-16"
+            :data-test-id="previewTestId"
+          >
+            <MarkdownText
+              v-if="modelValue"
+              :source="modelValue"
+              class="text-sm text-color leading-relaxed"
+            />
+            <span v-else class="text-sm text-muted-color">{{ $t('markdown.empty') }}</span>
+          </div>
+        </div>
       </div>
 
       <span class="text-xs text-muted-color">{{ $t('markdown.hint') }}</span>
@@ -60,12 +44,13 @@
 </template>
 
 <script setup>
-import { computed, ref, useAttrs } from 'vue'
+import { computed, useAttrs } from 'vue'
 import MarkdownText from './MarkdownText.vue'
 
-// A long text written in Markdown: a text box with a Write and a Preview
-// mode while it can be edited, the rendered text when it cannot. Attributes
-// go to the text box.
+// A long text written in Markdown: while it can be edited, the text box with
+// its rendered preview beside it, kept up as it is typed and under it where
+// there is no room; the rendered text when it cannot. Attributes go to the
+// text box.
 defineOptions({ inheritAttrs: false })
 
 defineProps({
@@ -77,10 +62,7 @@ defineProps({
 
 defineEmits(['update:modelValue'])
 
-const MODES = ['write', 'preview']
-
 const attrs = useAttrs()
-const mode = ref('write')
 
 const baseTestId = computed(() => attrs['data-test-id'] || 'markdown')
 const previewTestId = computed(() => `${baseTestId.value}-preview`)

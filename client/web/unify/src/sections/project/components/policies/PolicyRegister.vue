@@ -298,9 +298,6 @@
               :disabled="!editable"
               data-test-id="policy-body"
             />
-            <div class="text-xs text-muted-color">
-              {{ $t('project.console.policies.clauseCount', { count: clauseCount }, clauseCount) }}
-            </div>
           </template>
         </section>
       </div>
@@ -390,7 +387,6 @@ import { useRecords } from '../../composables/useRecords'
 import {
   blankPolicy,
   bumpVersion,
-  clausesOf,
   POLICY_CATEGORIES,
   POLICY_KINDS,
   policyKindIcon,
@@ -554,8 +550,6 @@ const draft = ref(null)
 const original = computed(() =>
   openId.value && openId.value !== 'new' ? records.byId(openId.value) : null,
 )
-
-const clauseCount = computed(() => clausesOf(draft.value?.body).length)
 
 const entry = note => ({ by: store.currentUserID, at: new Date().toISOString(), note })
 
