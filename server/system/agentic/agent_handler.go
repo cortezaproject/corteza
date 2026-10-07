@@ -3,6 +3,7 @@ package agentic
 import (
 	"context"
 	"fmt"
+	"github.com/crusttech/human/server/store"
 	"strconv"
 	"strings"
 
@@ -152,7 +153,7 @@ func (h *agentHandler) create(ctx context.Context, req mcp.CallToolRequest) (*mc
 		return nil, toolkit.Errf("agent creation", err)
 	}
 
-	return toolkit.JSONResultWith(a, withNote(agentLinks(a), seeded))
+	return toolkit.JSONResultWith(a, withNote(agentLinks(a), joinNotes(seeded, agentModelNote(ctx, a))))
 }
 
 // seedNamespaceAccess confines a new agent to the namespace it is for.
@@ -229,7 +230,7 @@ func (h *agentHandler) update(ctx context.Context, req mcp.CallToolRequest) (*mc
 		return nil, toolkit.Errf("agent update", err)
 	}
 
-	return toolkit.JSONResultWith(a, agentLinks(a))
+	return toolkit.JSONResultWith(a, withNote(agentLinks(a), agentModelNote(ctx, a)))
 }
 
 func (h *agentHandler) del(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
@@ -374,4 +375,47 @@ func (h *agentHandler) exec(ctx context.Context, req mcp.CallToolRequest) (*mcp.
 	}
 
 	return toolkit.JSONResult(res)
+}
+
+// agentModelNote says when the agent cannot run as stored: it names no model
+// and the provider it would run on names no default either. The run fails then,
+// and only then, so it is said where the agent is written.
+func agentModelNote(ctx context.Context, a *sysTypes.Agent) string {
+	if a == nil || a.Execution.Model.Model != "" || sysService.DefaultStore == nil {
+		return ""
+	}
+
+	var provider *sysTypes.LlmProvider
+	if id := a.Execution.Model.LLMProviderID; id != 0 {
+		p, err := store.LookupLlmProviderByID(ctx, sysService.DefaultStore, id)
+		if err != nil {
+			return ""
+		}
+		provider = p
+	} else {
+		set, _, err := store.SearchLlmProviders(ctx, sysService.DefaultStore, sysTypes.LlmProviderFilter{Status: "active"})
+		if err != nil || len(set) != 1 {
+			return ""
+		}
+		provider = set[0]
+	}
+
+	if provider.Config.Model != "" {
+		return ""
+	}
+	return fmt.Sprintf(
+		"This agent cannot run yet: it names no model, and LLM provider %d (%s) has no default model. Set execution.model.model to a model that provider offers.",
+		provider.ID, provider.Provider,
+	)
+}
+
+// joinNotes puts several notes into one, skipping the empty ones.
+func joinNotes(nn ...string) string {
+	var out []string
+	for _, n := range nn {
+		if n != "" {
+			out = append(out, n)
+		}
+	}
+	return strings.Join(out, " ")
 }

@@ -80,8 +80,9 @@ func (h *agentHandler) register() {
 					"A new agent is 'active' unless you say otherwise, and with no tools in 'access' it "+
 					"answers from its prompt alone, reaching nothing — grant it something in the same "+
 					"call. Name a provider and a model in 'execution.model' — system_llm_provider_lookup lists "+
-					"both — unless this instance has exactly one LLM provider, which is resolved at run "+
-					"time and leaves 'execution.model' empty until then. "+
+					"both. With exactly one LLM provider the provider may be left out, resolved at run "+
+					"time; the model may be left out only when that provider has a default one, and the "+
+					"result's note says when the agent cannot run as stored. "+
 					"To let people talk to it in a widget, create a chatbot with a conversation scenario "+
 					"pointing at this agent — system_chatbot_create.",
 			),

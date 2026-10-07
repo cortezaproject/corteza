@@ -1,0 +1,41 @@
+package agentic
+
+import (
+	"context"
+	"testing"
+
+	"github.com/crusttech/human/server/store"
+	"github.com/crusttech/human/server/store/adapters/rdbms/drivers/sqlite"
+	sysService "github.com/crusttech/human/server/system/service"
+	sysTypes "github.com/crusttech/human/server/system/types"
+	"github.com/stretchr/testify/require"
+	"go.uber.org/zap"
+)
+
+// An agent that names no model, on a provider with no default one, is said to
+// be unable to run where it is written; a model on either side settles it.
+func TestAgentModelNote(t *testing.T) {
+	ctx := context.Background()
+	s, err := sqlite.ConnectInMemory(ctx)
+	require.NoError(t, err)
+	require.NoError(t, store.Upgrade(ctx, zap.NewNop(), s))
+
+	prev := sysService.DefaultStore
+	sysService.DefaultStore = s
+	t.Cleanup(func() { sysService.DefaultStore = prev })
+
+	bare := &sysTypes.LlmProvider{ID: 61, Provider: "mistral", Status: "active"}
+	require.NoError(t, store.CreateLlmProvider(ctx, s, bare))
+
+	agent := &sysTypes.Agent{}
+	require.Contains(t, agentModelNote(ctx, agent), "cannot run yet")
+	require.Contains(t, agentModelNote(ctx, agent), "LLM provider 61 (mistral)")
+
+	agent.Execution.Model.Model = "mistral-small-latest"
+	require.Empty(t, agentModelNote(ctx, agent), "a model on the agent settles it")
+
+	agent.Execution.Model.Model = ""
+	bare.Config.Model = "mistral-small-latest"
+	require.NoError(t, store.UpdateLlmProvider(ctx, s, bare))
+	require.Empty(t, agentModelNote(ctx, agent), "and so does a default on the provider")
+}
