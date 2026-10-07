@@ -92,6 +92,18 @@ vue-echarts 8 treats every top-level array that shrank as a component list, so a
 
 **How to apply:** keep that explicit list when touching `CChart`; add a new component array to it rather than dropping it.
 
+## A setOption from a `rendered` handler is refused
+
+echarts can emit `rendered` from inside its own `setOption` (a `notMerge` rebuild flushes there), and a second `setOption` in that handler is refused with `setOption should not be called during main process`, silently dropping the patch. `ChartRenderer`'s label fitting runs on a microtask (`scheduleFitLabels`) for this.
+
+**How to apply:** defer any `setOption` made in response to `rendered`; a "before" screenshot taken on code without the deferral shows charts as if no patch were applied.
+
+## A sankey refuses a cycle, and blank labels make one
+
+echarts throws `Sankey is a DAG, the original data has cycle!` as an uncaught page error, and the block draws nothing. In a custom chart two blank dimension columns both label as the translated "empty" value, so one row becomes a self-loop; the `links` shaper drops those, but two columns sharing real values can still close a cycle.
+
+**How to apply:** check a sankey against data with blanks in both columns, through `verify-ui.mjs`, which reports the page error.
+
 ## Multi-value flips, retyping and select display
 
 Values live as JSON arrays even for single fields (`{"color":["Blue"]}`), so setting `isMulti: true` reads old rows without migration. On a multi-value field, `field = 'X'` and sorting use the first value only, and report grouping expands values, so a doughnut double-counts rows with several. A stored field's name and kind are locked by field ID while the module has records (`renamedOrRetypedField` in `server/compose/service/module.go`); to retype, back up values, save the module without the field, save again with a new field of the same name (ID 0), rewrite every record.
