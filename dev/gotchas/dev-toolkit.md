@@ -367,3 +367,9 @@ macOS ships bash 3.2 as `/bin/bash`, where `"${arr[@]}"` on an empty array is an
 It reads the test results, and every test passed, so a run whose summary says `Errors  2 errors` — a mock missing an export a component reached after the assertions — reports `passed: true`. Two renderer specs carried such errors unnoticed.
 
 **How to apply:** before calling a webapp suite green, run `npx vitest run` in the package and check the summary has no `Errors` line.
+
+### Splitting a file's hunks across commits: `git apply --cached --unidiff-zero` misplaces insertions
+
+Staging a chosen subset of a file's `-U0` hunks with `git apply --cached --unidiff-zero` put a pure insertion under the wrong YAML key — no error, and the commit read fine in `--stat`. Interactive `git add -p` is not available here.
+
+**How to apply:** build the staged content yourself — take the index copy (`git show :FILE`), apply the chosen `-U0` hunks by their old-side line numbers, write it with `git hash-object -w --stdin` and `git update-index --cacheinfo` — then check the staged file (`git show :FILE`) before committing.
