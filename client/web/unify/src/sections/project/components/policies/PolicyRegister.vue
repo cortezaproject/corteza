@@ -206,7 +206,7 @@
       </template>
     </RecordHeader>
 
-    <div class="grid gap-4 p-5 items-start xl:grid-cols-3 max-w-6xl">
+    <div class="grid gap-4 p-5 items-start xl:grid-cols-3">
       <div class="xl:col-span-2 flex flex-col gap-4">
         <section class="bg-surface border border-surface rounded-xl p-4 grid gap-4 md:grid-cols-2">
           <FormField id="policy-title" :label="$t('project.console.policies.fields.title')">
