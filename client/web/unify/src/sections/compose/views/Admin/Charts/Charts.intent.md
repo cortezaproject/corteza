@@ -7,20 +7,23 @@ depends-on:
   - lib/vue/src/stores/useChartStore.js
   - client/web/unify/src/sections/compose/lib/charts.js
   - client/web/unify/src/sections/compose/lib/chart-color-schemes.js
+  - client/web/unify/src/sections/compose/lib/custom-chart.js
   - client/web/unify/src/sections/compose/components/Chart
 touched-by:
   - client/web/unify/src/sections/compose/routes.js
 tests:
   - client/web/unify/src/sections/compose/views/Admin/Charts/Edit.colorScheme.test.js
+  - client/web/unify/e2e/sections/compose/custom-chart.spec.ts
 ---
 
 # Charts admin
 
 ## Intention
 
-Manage a namespace's charts: list them, create one of four chart categories
-(generic, funnel, gauge, radar), and edit its report definition with an
-immediate visual preview.
+Manage a namespace's charts: list them, create one of five chart categories
+(generic, funnel, gauge, radar, custom), and edit its report definition with an
+immediate visual preview. A custom chart is the one whose ECharts option the
+author writes as JSON over reports with any number of dimensions.
 
 ## Data touched
 
@@ -44,6 +47,8 @@ immediate visual preview.
 
 - Chart category is fixed at creation (query param → subclass); the editor
   picks its report sub-editor by instance type, so constructing with the wrong
-  class silently degrades to the generic editor.
+  class silently degrades to the generic editor. A saved chart is custom when
+  its `config.custom` is an object, so a server that drops that key hands the
+  chart back as a generic one.
 - Export is client-side JSON (`{ type: 'chart', list: [...] }`) — keep the shape
   importable.

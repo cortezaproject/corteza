@@ -96,6 +96,11 @@
       "doc": "client/web/unify/e2e/e2e.intent.md",
       "t": "2026-10-06"
     },
+    "client/web/unify/e2e/sections/compose/custom-chart.spec.ts": {
+      "h": "746c1311a03f",
+      "doc": "client/web/unify/e2e/e2e.intent.md",
+      "t": "2026-10-07"
+    },
     "client/web/unify/e2e/sections/compose/translations.spec.ts": {
       "h": "8370f8e92ecd",
       "doc": "client/web/unify/e2e/e2e.intent.md",
@@ -866,10 +871,30 @@
       "doc": "client/web/unify/src/sections/compose/components/Chart/Chart.intent.md",
       "t": "2026-08-26"
     },
-    "client/web/unify/src/sections/compose/components/Chart/ChartRenderer.vue": {
-      "h": "084ce6bbf915",
+    "client/web/unify/src/sections/compose/components/Chart/ChartRenderer.custom.test.js": {
+      "h": "cc51f54e80f2",
       "doc": "client/web/unify/src/sections/compose/components/Chart/Chart.intent.md",
-      "t": "2026-08-26"
+      "t": "2026-10-07"
+    },
+    "client/web/unify/src/sections/compose/components/Chart/ChartRenderer.vue": {
+      "h": "e315a081fb31",
+      "doc": "client/web/unify/src/sections/compose/components/Chart/Chart.intent.md",
+      "t": "2026-10-07"
+    },
+    "client/web/unify/src/sections/compose/components/Chart/Report/CustomChart.test.js": {
+      "h": "737bbd1d5723",
+      "doc": "client/web/unify/src/sections/compose/components/Chart/Chart.intent.md",
+      "t": "2026-10-07"
+    },
+    "client/web/unify/src/sections/compose/components/Chart/Report/CustomChart.vue": {
+      "h": "7c13e14e6887",
+      "doc": "client/web/unify/src/sections/compose/components/Chart/Chart.intent.md",
+      "t": "2026-10-07"
+    },
+    "client/web/unify/src/sections/compose/components/Chart/Report/CustomReport.vue": {
+      "h": "fec24d1f2a81",
+      "doc": "client/web/unify/src/sections/compose/components/Chart/Chart.intent.md",
+      "t": "2026-10-07"
     },
     "client/web/unify/src/sections/compose/components/Chart/Report/FunnelChart.vue": {
       "h": "4c1dd920bc61",
@@ -887,9 +912,9 @@
       "t": "2026-08-13"
     },
     "client/web/unify/src/sections/compose/components/Chart/Report/index.js": {
-      "h": "b36c3ce53b4e",
+      "h": "cf0c4ea0789d",
       "doc": "client/web/unify/src/sections/compose/components/Chart/Chart.intent.md",
-      "t": "2026-07-23"
+      "t": "2026-10-07"
     },
     "client/web/unify/src/sections/compose/components/Chart/Report/RadarChart.vue": {
       "h": "29a53330ce6c",
@@ -1037,9 +1062,9 @@
       "t": "2026-08-13"
     },
     "client/web/unify/src/sections/compose/components/PageBlocks/Blocks/ChartBlock.vue": {
-      "h": "97cbe144b2cf",
+      "h": "77b1eba4a8ee",
       "doc": "client/web/unify/src/sections/compose/components/PageBlocks/PageBlocks.intent.md",
-      "t": "2026-08-18"
+      "t": "2026-10-07"
     },
     "client/web/unify/src/sections/compose/components/PageBlocks/Blocks/ChatbotInboxBlock.vue": {
       "h": "0201cfeb7c86",
@@ -1382,9 +1407,19 @@
       "t": "2026-08-26"
     },
     "client/web/unify/src/sections/compose/lib/charts.js": {
-      "h": "cca127aebe3b",
+      "h": "b263a8d11e58",
       "doc": "client/web/unify/src/sections/compose/lib/lib.intent.md",
-      "t": "2026-07-23"
+      "t": "2026-10-07"
+    },
+    "client/web/unify/src/sections/compose/lib/custom-chart.js": {
+      "h": "09d391551222",
+      "doc": "client/web/unify/src/sections/compose/lib/lib.intent.md",
+      "t": "2026-10-07"
+    },
+    "client/web/unify/src/sections/compose/lib/custom-chart.test.js": {
+      "h": "cac0628864b5",
+      "doc": "client/web/unify/src/sections/compose/lib/lib.intent.md",
+      "t": "2026-10-07"
     },
     "client/web/unify/src/sections/compose/lib/record-filter.js": {
       "h": "5905db9e48da",
@@ -1477,19 +1512,19 @@
       "t": "2026-08-25"
     },
     "client/web/unify/src/sections/compose/views/Admin/Charts/Edit.colorScheme.test.js": {
-      "h": "61a913d79e56",
+      "h": "00300c0294e7",
       "doc": "client/web/unify/src/sections/compose/views/Admin/Charts/Charts.intent.md",
-      "t": "2026-10-01"
+      "t": "2026-10-07"
     },
     "client/web/unify/src/sections/compose/views/Admin/Charts/Edit.vue": {
-      "h": "6bb90060887e",
+      "h": "46a3af2f2dda",
       "doc": "client/web/unify/src/sections/compose/views/Admin/Charts/Edit.intent.md",
-      "t": "2026-10-01"
+      "t": "2026-10-07"
     },
     "client/web/unify/src/sections/compose/views/Admin/Charts/List.vue": {
-      "h": "a3b57ac77796",
+      "h": "489936e11c35",
       "doc": "client/web/unify/src/sections/compose/views/Admin/Charts/List.intent.md",
-      "t": "2026-10-01"
+      "t": "2026-10-07"
     },
     "client/web/unify/src/sections/compose/views/Admin/Modules/Edit.field-lock.test.js": {
       "h": "ca7c23defb38",
@@ -3186,6 +3221,16 @@
       "doc": "lib/js/src/compose/compose.intent.md",
       "t": "2026-08-13"
     },
+    "lib/js/src/compose/types/chart/custom.test.ts": {
+      "h": "3be1566bd57f",
+      "doc": "lib/js/src/compose/compose.intent.md",
+      "t": "2026-10-07"
+    },
+    "lib/js/src/compose/types/chart/custom.ts": {
+      "h": "b869123c7781",
+      "doc": "lib/js/src/compose/compose.intent.md",
+      "t": "2026-10-07"
+    },
     "lib/js/src/compose/types/chart/empty-dimension.test.ts": {
       "h": "9a08dae7bc00",
       "doc": "lib/js/src/compose/compose.intent.md",
@@ -3202,9 +3247,9 @@
       "t": "2026-08-13"
     },
     "lib/js/src/compose/types/chart/index.ts": {
-      "h": "b1f6bf3beff1",
+      "h": "d414c84c9245",
       "doc": "lib/js/src/compose/compose.intent.md",
-      "t": "2026-07-23"
+      "t": "2026-10-07"
     },
     "lib/js/src/compose/types/chart/radar.ts": {
       "h": "b036382218c6",
@@ -3212,9 +3257,9 @@
       "t": "2026-07-23"
     },
     "lib/js/src/compose/types/chart/util.ts": {
-      "h": "7b6c4565b08e",
+      "h": "d4a6efc0634b",
       "doc": "lib/js/src/compose/compose.intent.md",
-      "t": "2026-08-13"
+      "t": "2026-10-07"
     },
     "lib/js/src/compose/types/module-field/base.test.ts": {
       "h": "3f59d503b454",
@@ -3997,14 +4042,29 @@
       "t": "2026-07-23"
     },
     "lib/vue/src/components/chart/CChart.vue": {
-      "h": "f84d1036f183",
+      "h": "5f8eb0af3ad8",
       "doc": "lib/vue/src/components/chart/chart.intent.md",
-      "t": "2026-08-26"
+      "t": "2026-10-07"
+    },
+    "lib/vue/src/components/chart/echartsModules.ts": {
+      "h": "7e1a3d9dd782",
+      "doc": "lib/vue/src/components/chart/chart.intent.md",
+      "t": "2026-10-07"
     },
     "lib/vue/src/components/chart/index.ts": {
-      "h": "831042eb51ea",
+      "h": "5fd6743326bc",
       "doc": "lib/vue/src/components/chart/chart.intent.md",
-      "t": "2026-07-23"
+      "t": "2026-10-07"
+    },
+    "lib/vue/src/components/chart/registerAll.test.ts": {
+      "h": "e56ff1704f46",
+      "doc": "lib/vue/src/components/chart/chart.intent.md",
+      "t": "2026-10-07"
+    },
+    "lib/vue/src/components/chart/registerAll.ts": {
+      "h": "51a8bd678ff5",
+      "doc": "lib/vue/src/components/chart/chart.intent.md",
+      "t": "2026-10-07"
     },
     "lib/vue/src/components/chatbot/CChatbotInbox.vue": {
       "h": "32427f992c2e",
@@ -5032,9 +5092,9 @@
       "t": "2026-08-13"
     },
     "lib/vue/src/index.ts": {
-      "h": "f28d62598af3",
+      "h": "ffe37a1b5ec0",
       "doc": "lib/vue/vue.intent.md",
-      "t": "2026-10-01"
+      "t": "2026-10-07"
     },
     "lib/vue/src/libs/url.ts": {
       "h": "2ce73c48a4fa",

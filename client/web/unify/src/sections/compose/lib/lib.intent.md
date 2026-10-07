@@ -13,6 +13,7 @@ tests:
   - client/web/unify/src/sections/compose/lib/record-sort.test.ts
   - client/web/unify/src/sections/compose/lib/chart-color-schemes.test.js
   - client/web/unify/src/sections/compose/lib/script-events.test.js
+  - client/web/unify/src/sections/compose/lib/custom-chart.test.js
 ---
 
 # Compose lib helpers
@@ -53,8 +54,21 @@ test in isolation.
   `[{ field, order }]` shape (order `1`/`-1`, ascending unless `DESC`); the
   record list and its configurator both read a presort through it.
 - `record-sort.test.ts` — vitest spec for the above.
-- `charts.js` — `chartConstructor(c)`: inspects report metric types to pick
-  the concrete chart class (Funnel/Gauge/Radar, else base `compose.Chart`).
+- `charts.js` — `chartConstructor(c)`: picks the concrete chart class. A
+  `config.custom` object (`isCustomChart`) makes `compose.CustomChart` and is
+  checked first, since a custom report's metrics may still carry a type;
+  otherwise report metric types decide (Funnel/Gauge/Radar, else base
+  `compose.Chart`).
+- `custom-chart.js` — what the custom chart editor needs beyond lib/js:
+  `customChartStarters`, the starter options (bar and line, pie, heatmap,
+  sankey, treemap, gauge), each built from report 1's actual columns and
+  naming how many dimensions it needs; `newCustomConfig`/`newCustomReport`, the
+  shape a new chart and an added report start from; `customChartIssues`, every
+  reason a custom chart cannot save, in the validator's `{ code, path }` shape;
+  `customChartErrorText`, a code as the author reads it (the translated
+  `chart.edit.custom.error.<code>`, else the validator's own message); and
+  `parseCustomOption`. Every starter passes the validator and draws its rows,
+  which the spec checks against real echarts.
 - `chart-color-schemes.js` — the instance's own chart palettes, as against the
   tables lib/js compiles in. Owns the one setting they live in
   (`COLOR_SCHEMES_SETTING` = `ui.charts.colorSchemes`) and `readColorSchemes`,

@@ -81,7 +81,7 @@
       modal
       :style="{ width: '600px' }"
     >
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 p-2">
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-4 p-2">
         <div
           v-for="ct in chartTypes"
           :key="ct.category"
@@ -135,6 +135,7 @@ const chartTypes = [
   { category: 'funnel', label: t('block.chart.addFunnel'), icon: 'pi pi-sort-amount-down' },
   { category: 'gauge', label: t('block.chart.addGauge'), icon: 'pi pi-gauge' },
   { category: 'radar', label: t('block.chart.addRadar'), icon: 'pi pi-chart-scatter' },
+  { category: 'custom', label: t('block.chart.addCustom'), icon: 'pi pi-code' },
 ]
 
 // Column definitions

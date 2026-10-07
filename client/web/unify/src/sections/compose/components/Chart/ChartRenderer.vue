@@ -8,9 +8,10 @@
       v-if="renderer"
       ref="chartRef"
       :chart="renderer"
+      :replace="isCustom"
       class="absolute inset-0 p-1"
       @click="handleChartClick"
-      @rendered="fitLabels"
+      @rendered="scheduleFitLabels"
     />
 
     <div v-if="processing && !renderer" class="absolute inset-0 flex items-center justify-center">
@@ -24,12 +25,14 @@
 </template>
 
 <script setup>
-import { ref, watch, inject, onBeforeUnmount } from 'vue'
+import { computed, ref, watch, inject, onBeforeUnmount } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { getInstanceByDom } from 'echarts/core'
-import { components } from '@planetcrust/human-vue'
-import { chartConstructor, wrapLabel } from '../../lib/charts'
+import { compose } from '@planetcrust/human-js'
+import { components, registerAllEchartsModules } from '@planetcrust/human-vue'
+import { chartConstructor, isCustomChart, wrapLabel } from '../../lib/charts'
 import { readColorSchemes } from '../../lib/chart-color-schemes'
+import { customChartErrorText } from '../../lib/custom-chart'
 import { useModuleStore, useRecordStore } from '@planetcrust/human-vue'
 
 const { CChart } = components
@@ -69,6 +72,10 @@ const valueMap = ref(new Map())
 // opening a different one animates it in rather than inheriting the last one's
 // spent animation.
 const animatedFor = ref(undefined)
+
+// A custom chart's option is the author's: echarts rebuilds it on each update
+// rather than merging, and a click reads the row it landed on.
+const isCustom = computed(() => isCustomChart(props.chart))
 
 // A Record field holds record IDs, so a chart grouped by one labelled its
 // legend with raw IDs. Record lists resolve the same references through the
@@ -119,6 +126,94 @@ function readRecordValue(recordID, labelField) {
   return Array.isArray(value) ? value[0] : value
 }
 
+// Bool, Select and Record dimension values read as their labels; the map keeps
+// each label's raw value for drill-down.
+async function dimensionLabels(values, fieldObj) {
+  if (fieldObj.kind === 'Bool') {
+    const { trueLabel, falseLabel } = fieldObj.options || {}
+    return values.map(value => {
+      const label =
+        value === '1' ? trueLabel || t('general.label.yes') : falseLabel || t('general.label.no')
+      valueMap.value.set(label, value)
+      return label
+    })
+  }
+
+  if (fieldObj.kind === 'Select') {
+    return values.map(value => {
+      const found = (fieldObj.options?.options || []).find(o => o.value === value)
+      const text = found?.text
+      const label = text || value
+      valueMap.value.set(label, value)
+      return label
+    })
+  }
+
+  if (fieldObj.kind === 'Record') {
+    return resolveRecordLabels(values, fieldObj)
+  }
+
+  return values
+}
+
+// A custom chart's rows with every dimension column labelled the way a typed
+// chart labels its one dimension; a missing value reads as the translated
+// "empty" label.
+async function labelCustomRows(rows, report = {}) {
+  const module = moduleStore.getByID(report.moduleID)
+  const fields = module
+    ? [...module.fields, ...(module.systemFields ? module.systemFields() : [])]
+    : []
+  const out = rows.map(r => ({ ...r }))
+
+  for (const [i, { field } = {}] of (report.dimensions || []).entries()) {
+    const column = `dimension_${i}`
+    const fieldObj = fields.find(({ name }) => name === field)
+    const missing = v => v === undefined || v === null || v === ''
+
+    const present = out.filter(r => !missing(r[column]))
+    const labels = fieldObj
+      ? await dimensionLabels(
+          present.map(r => r[column]),
+          fieldObj,
+        )
+      : present.map(r => r[column])
+
+    present.forEach((r, j) => (r[column] = labels[j]))
+    out.forEach(r => {
+      if (missing(r[column])) r[column] = t('chart.undefined')
+    })
+  }
+
+  return out
+}
+
+// The rows a custom chart last fetched, kept while the chart object and what
+// its reports ask for stay the same, so editing only the option redraws
+// without asking the server again.
+let customRows
+
+async function customChartOptions(chart) {
+  await registerAllEchartsModules()
+
+  const reports = chart.config.reports || []
+  const key = JSON.stringify(reports.map(r => chart.formatReporterParams(r)))
+
+  if (customRows?.chart !== props.chart || customRows.key !== key) {
+    const rows = await chart.fetchReports({ reporter: props.reporter })
+    customRows = { chart: props.chart, key, rows }
+  }
+
+  const { rows } = customRows
+  const labelled = await Promise.all(rows.map((rr, i) => labelCustomRows(rr, reports[i])))
+
+  return chart.makeOptions({
+    rows: labelled,
+    themeVariables: getThemeVariables(),
+    customColorSchemes: readColorSchemes($Settings),
+  })
+}
+
 async function updateChart() {
   error.value = undefined
 
@@ -134,75 +229,17 @@ async function updateChart() {
   const chart = chartConstructor(props.chart)
 
   try {
-    chart.isValid()
-
-    const data = await chart.fetchReports({ reporter: props.reporter })
-
-    const module = moduleStore.getByID(report.moduleID)
-
-    if (module) {
-      const fields = [...module.fields, ...(module.systemFields ? module.systemFields() : [])]
-
-      if (data.labels && Array.isArray(data.labels)) {
-        const [dimension = {}] = report.dimensions
-        let { field } = dimension
-
-        const fieldObj = fields.find(({ name }) => name === field)
-
-        if (fieldObj) {
-          if (fieldObj.kind === 'Bool') {
-            const { trueLabel, falseLabel } = fieldObj.options || {}
-            data.labels = data.labels.map(value => {
-              const label =
-                value === '1'
-                  ? trueLabel || t('general.label.yes')
-                  : falseLabel || t('general.label.no')
-              valueMap.value.set(label, value)
-              return label
-            })
-          } else if (fieldObj.kind === 'Select') {
-            data.labels = data.labels.map(value => {
-              const found = (fieldObj.options?.options || []).find(o => o.value === value)
-              const text = found?.text
-              const label = text || value
-              valueMap.value.set(label, value)
-              return label
-            })
-          } else if (fieldObj.kind === 'Record') {
-            data.labels = await resolveRecordLabels(data.labels, fieldObj)
-          }
-        }
-      }
-
-      // Map dataset labels to field labels
-      data.datasets = (data.datasets || []).map(dataset => {
-        if (!dataset) dataset = {}
-        const { label } = dataset
-
-        if (label === 'count') {
-          dataset.label = t('chart.general.label.count')
-        } else {
-          const matchedField = fields.find(({ name }) => name === label)
-          dataset.label = matchedField?.label || label
-        }
-
-        return dataset
-      })
-
-      // Replace 'undefined' labels
-      if (data.labels) {
-        data.labels = data.labels.map(l => (l === 'undefined' ? t('chart.undefined') : l))
-      }
+    if (chart instanceof compose.CustomChart) {
+      const [problem] = compose.validateCustomChart(chart.config)
+      if (problem) throw new Error(customChartErrorText(t, problem))
     }
 
-    // Add theme variables for chart styling
-    data.themeVariables = getThemeVariables()
+    chart.isValid()
 
-    // The built-in palettes are compiled in; the ones an admin defines live in
-    // settings, and a chart naming one resolves to no palette without them.
-    data.customColorSchemes = readColorSchemes($Settings)
-
-    const options = chart.makeOptions(data)
+    const options =
+      chart instanceof compose.CustomChart
+        ? await customChartOptions(chart)
+        : await typedChartOptions(chart, report)
 
     // The configured animation belongs to the chart arriving, not to every
     // refetch after it: an editor that replays the grow-in on each keystroke,
@@ -234,9 +271,90 @@ async function updateChart() {
   }, 300)
 }
 
+async function typedChartOptions(chart, report) {
+  const data = await chart.fetchReports({ reporter: props.reporter })
+
+  const module = moduleStore.getByID(report.moduleID)
+
+  if (module) {
+    const fields = [...module.fields, ...(module.systemFields ? module.systemFields() : [])]
+
+    if (data.labels && Array.isArray(data.labels)) {
+      const [dimension = {}] = report.dimensions
+      let { field } = dimension
+
+      const fieldObj = fields.find(({ name }) => name === field)
+
+      if (fieldObj) {
+        data.labels = await dimensionLabels(data.labels, fieldObj)
+      }
+    }
+
+    // Map dataset labels to field labels
+    data.datasets = (data.datasets || []).map(dataset => {
+      if (!dataset) dataset = {}
+      const { label } = dataset
+
+      if (label === 'count') {
+        dataset.label = t('chart.general.label.count')
+      } else {
+        const matchedField = fields.find(({ name }) => name === label)
+        dataset.label = matchedField?.label || label
+      }
+
+      return dataset
+    })
+
+    // Replace 'undefined' labels
+    if (data.labels) {
+      data.labels = data.labels.map(l => (l === 'undefined' ? t('chart.undefined') : l))
+    }
+  }
+
+  // Add theme variables for chart styling
+  data.themeVariables = getThemeVariables()
+
+  // The built-in palettes are compiled in; the ones an admin defines live in
+  // settings, and a chart naming one resolves to no palette without them.
+  data.customColorSchemes = readColorSchemes($Settings)
+
+  return chart.makeOptions(data)
+}
+
 function handleChartClick(e) {
+  if (isCustom.value) {
+    emit('drill-down', customDrillDown(e))
+    return
+  }
+
   const trueName = valueMap.value.get(e.name) ?? e.name
   emit('drill-down', { ...e, trueName })
+}
+
+// A click on a custom chart drills into report 0's first dimension, by the row
+// it landed on when the series reads one, else by the item's name. `dimension`
+// is the expression to filter by ('' for a report without dimensions).
+function customDrillDown(e) {
+  const row =
+    e.data && typeof e.data === 'object' && !Array.isArray(e.data) && 'dimension_0' in e.data
+      ? e.data
+      : undefined
+  const name = row ? row.dimension_0 : e.name
+  const [dimension] = props.chart.config?.reports?.[0]?.dimensions || []
+
+  return {
+    ...e,
+    name,
+    trueName: valueMap.value.get(name) ?? name,
+    dimension: dimension?.field ? compose.chartUtil.dimensionFunctions.convert(dimension) : '',
+  }
+}
+
+// echarts can report a render from inside its own setOption (a rebuild with
+// notMerge flushes there), where a second setOption is refused; the fit waits
+// for that one to finish.
+function scheduleFitLabels() {
+  queueMicrotask(fitLabels)
 }
 
 // Labels that no longer fit where echarts put them. A category label wraps
@@ -262,7 +380,13 @@ function fitCategoryAxes(instance) {
 
     instance.getModel().eachComponent(mainType, (axisModel, i) => {
       const axisPatch = {}
-      if (axisModel.axis.type === 'category' && !+axisModel.get(['axisLabel', 'rotate'])) {
+      // A formatter template the option wrote itself is the author's to keep.
+      const authored = typeof axisModel.get(['axisLabel', 'formatter']) === 'string'
+      if (
+        axisModel.axis.type === 'category' &&
+        !authored &&
+        !+axisModel.get(['axisLabel', 'rotate'])
+      ) {
         const width =
           mainType === 'xAxis'
             ? Math.floor(axisModel.axis.getBandWidth()) - 8
@@ -345,6 +469,7 @@ function getThemeVariables() {
 }
 
 function setDefaultValues() {
+  customRows = undefined
   processing.value = false
   renderer.value = undefined
   valueMap.value.clear()
@@ -364,6 +489,7 @@ watch(
 watch(
   () => props.record?.recordID,
   () => {
+    customRows = undefined
     updateChart()
   },
 )

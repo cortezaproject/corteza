@@ -38,6 +38,7 @@ vi.mock('@planetcrust/human-js', () => {
       GaugeChart: class extends Chart {},
       FunnelChart: class extends Chart {},
       RadarChart: class extends Chart {},
+      CustomChart: class extends Chart {},
     },
     shared: { colorschemes: { tableau: { Tableau10: ['#a', '#b'] } } },
   }
@@ -103,6 +104,7 @@ vi.mock('../../../components/Chart/Report/index.js', () => ({
   FunnelChart: { name: 'FunnelChart', template: '<div />' },
   GaugeChart: { name: 'GaugeChart', template: '<div />' },
   RadarChart: { name: 'RadarChart', template: '<div />' },
+  CustomChart: { name: 'CustomChart', template: '<div />' },
 }))
 
 import Edit from './Edit.vue'

@@ -1,0 +1,511 @@
+import _ from 'lodash-es'
+import { getColorschemeColors } from '../../../shared'
+import { BaseChart, PartialChart } from './base'
+import {
+  ChartConfig,
+  Dimension,
+  Metric,
+  Report,
+  chartFontSize,
+  dimensionFunctions,
+  makeAlias,
+} from './util'
+
+/**
+ * A problem the custom chart validator found. `path` is the dot-joined location
+ * in the option (or in `reports` for an alias), numeric for array indices; the
+ * root is "". `params` carries what a translated message needs.
+ */
+export interface CustomChartError {
+  code: string
+  path: string
+  message: string
+  params?: { [_: string]: any }
+}
+
+export type CustomChartConfig = NonNullable<ChartConfig['custom']>
+
+export type CustomRow = { [_: string]: any }
+
+/** The largest option, serialized, a custom chart may store. */
+export const customOptionMaxBytes = 64 * 1024
+
+export const customShaperKinds = ['rows', 'nodes', 'links', 'tree']
+
+const aliasPattern = /^[A-Za-z_][A-Za-z0-9_]*$/
+
+const isPlainObject = (v: unknown): v is { [_: string]: any } =>
+  !!v && typeof v === 'object' && !Array.isArray(v)
+
+const isBlank = (v: unknown) => v === undefined || v === null || v === ''
+
+const joinPath = (base: string, key: string | number) => (base ? `${base}.${key}` : `${key}`)
+
+const metricHasColumn = (m: Partial<Metric>) => !!m.field && m.field !== 'count'
+
+/**
+ * The columns every row of a report carries, in order: one `dimension_<i>` per
+ * dimension (`dimension_0` even with none, holding "*"), then `count`, then each
+ * other metric under its alias.
+ */
+export function customChartColumns(report: Report = {}): Array<string> {
+  const dimensions = report.dimensions || []
+  const columns: Array<string> = []
+
+  for (let i = 0; i < Math.max(dimensions.length, 1); i++) {
+    columns.push(`dimension_${i}`)
+  }
+
+  columns.push('count')
+
+  for (const m of report.metrics || []) {
+    if (metricHasColumn(m)) columns.push(makeAlias(m))
+  }
+
+  return columns
+}
+
+/**
+ * Checks a custom chart's reports and option against the columns the reports
+ * expose. The same rules, codes and paths as the server's validator; the shared
+ * fixture server/compose/agentic/testdata/custom_chart_cases.json holds both to it.
+ */
+export function validateCustomChart(config: ChartConfig = {}): Array<CustomChartError> {
+  const errors: Array<CustomChartError> = []
+  const reports = config.reports || []
+  const columns = reports.map(customChartColumns)
+
+  reports.forEach((r, i) => {
+    ;(r?.metrics || []).forEach((m, j) => {
+      if (!isBlank(m.alias) && !aliasPattern.test(String(m.alias))) {
+        errors.push({
+          code: 'invalid_alias',
+          path: `reports.${i}.metrics.${j}.alias`,
+          message: `Alias "${m.alias}" may hold only letters, digits and underscores, and may not start with a digit.`,
+          params: { alias: m.alias, report: i, metric: j },
+        })
+      }
+    })
+  })
+
+  const option = config.custom?.option
+
+  if (!isPlainObject(option)) {
+    errors.push({
+      code: 'option_not_object',
+      path: '',
+      message: 'The chart option must be a JSON object.',
+    })
+    return errors
+  }
+
+  const size = new TextEncoder().encode(JSON.stringify(option)).length
+  if (size > customOptionMaxBytes) {
+    errors.push({
+      code: 'option_too_large',
+      path: '',
+      message: `The chart option is ${size} bytes; at most ${customOptionMaxBytes} are allowed.`,
+      params: { size, max: customOptionMaxBytes },
+    })
+    return errors
+  }
+
+  const unknownColumn = (path: string, column: unknown, report: number) => {
+    const available = columns[report] || []
+    errors.push({
+      code: 'unknown_column',
+      path,
+      message: `"${column}" is not a column of report ${report}. Its columns are: ${available.join(', ')}.`,
+      params: { column: String(column), report, columns: available.join(', ') },
+    })
+  }
+
+  const checkColumn = (path: string, column: unknown, report: number) => {
+    if (typeof column !== 'string' || !(columns[report] || []).includes(column)) {
+      unknownColumn(path, column, report)
+    }
+  }
+
+  // Series and the datasets they read
+  const userDatasets = Array.isArray(option.dataset)
+    ? option.dataset.length
+    : isPlainObject(option.dataset)
+      ? 1
+      : 0
+  const datasetCount = reports.length + userDatasets
+
+  const { series } = option
+  const seriesList: Array<[string, unknown]> = Array.isArray(series)
+    ? series.map((s, k) => [`series.${k}`, s])
+    : isPlainObject(series) && Object.keys(series).length
+      ? [['series', series]]
+      : []
+
+  if (!seriesList.length) {
+    errors.push({
+      code: 'missing_series',
+      path: 'series',
+      message: 'The chart option needs at least one series.',
+    })
+  }
+
+  for (const [path, s] of seriesList) {
+    if (!isPlainObject(s)) continue
+
+    const index = s.datasetIndex ?? 0
+    if (!Number.isInteger(index) || index < 0 || index >= datasetCount) {
+      errors.push({
+        code: 'report_out_of_range',
+        path: `${path}.datasetIndex`,
+        message: `Dataset ${index} does not exist: the chart has ${reports.length} report(s) and ${userDatasets} dataset(s) of its own.`,
+        params: { index: String(index), reports: reports.length },
+      })
+      continue
+    }
+
+    // A series reading a dataset of the option's own, or carrying its own data,
+    // names columns this validator cannot know.
+    if (index >= reports.length || !isBlank(s.datasetId) || s.data !== undefined) continue
+    if (!isPlainObject(s.encode)) continue
+
+    for (const [key, value] of Object.entries(s.encode)) {
+      const encodePath = `${path}.encode.${key}`
+      if (typeof value === 'string') {
+        checkColumn(encodePath, value, index)
+      } else if (Array.isArray(value)) {
+        value.forEach((v, i) => {
+          if (typeof v === 'string') checkColumn(`${encodePath}.${i}`, v, index)
+        })
+      }
+    }
+  }
+
+  // Shapers, wherever they sit in the option
+  const checkShaper = (path: string, shaper: { [_: string]: any }) => {
+    const report = shaper.$report
+    if (!Number.isInteger(report) || report < 0 || report >= reports.length) {
+      errors.push({
+        code: 'report_out_of_range',
+        path: `${path}.$report`,
+        message: `Report ${report} does not exist: the chart has ${reports.length} report(s).`,
+        params: { index: String(report), reports: reports.length },
+      })
+      return
+    }
+
+    if (!customShaperKinds.includes(shaper.as)) {
+      errors.push({
+        code: 'unknown_shaper',
+        path: `${path}.as`,
+        message: `"${shaper.as}" is not a shape; use one of: ${customShaperKinds.join(', ')}.`,
+        params: { as: String(shaper.as), kinds: customShaperKinds.join(', ') },
+      })
+      return
+    }
+
+    const missing = (param: string) =>
+      errors.push({
+        code: 'shaper_param_missing',
+        path: `${path}.${param}`,
+        message: `The "${shaper.as}" shape needs "${param}".`,
+        params: { as: shaper.as, param },
+      })
+
+    const columnList = (param: string) => {
+      const list = shaper[param]
+      if (!Array.isArray(list) || !list.length) return missing(param)
+      list.forEach((c, i) => checkColumn(`${path}.${param}.${i}`, c, report))
+    }
+
+    const column = (param: string) => {
+      if (typeof shaper[param] !== 'string' || isBlank(shaper[param])) return missing(param)
+      checkColumn(`${path}.${param}`, shaper[param], report)
+    }
+
+    switch (shaper.as) {
+      case 'rows':
+      case 'nodes':
+        columnList('columns')
+        break
+      case 'links':
+        column('source')
+        column('target')
+        column('value')
+        break
+      case 'tree':
+        columnList('levels')
+        column('value')
+        break
+    }
+  }
+
+  const walk = (node: unknown, path: string) => {
+    if (Array.isArray(node)) {
+      node.forEach((v, i) => walk(v, joinPath(path, i)))
+    } else if (isPlainObject(node)) {
+      if ('$report' in node) {
+        checkShaper(path, node)
+        return
+      }
+      for (const [k, v] of Object.entries(node)) walk(v, joinPath(path, k))
+    }
+  }
+
+  walk(option, '')
+
+  return errors
+}
+
+const toNumber = (v: unknown) => {
+  if (typeof v === 'string' && v.trim() !== '' && !isNaN(Number(v))) return Number(v)
+  return v
+}
+
+function shape(shaper: { [_: string]: any }, rowsPerReport: Array<Array<CustomRow>>): unknown {
+  const rows = rowsPerReport[shaper.$report]
+  if (!Array.isArray(rows)) return []
+
+  const { columns = [], levels = [] } = shaper
+
+  switch (shaper.as) {
+    case 'rows':
+      return rows.map(r => columns.map((c: string) => r[c]))
+
+    case 'nodes': {
+      const seen = new Set<string>()
+      for (const r of rows) {
+        for (const c of columns) seen.add(String(r[c]))
+      }
+      return [...seen].map(name => ({ name }))
+    }
+
+    // A link from a node to itself is dropped: a sankey refuses the cycle, and
+    // two blank columns both label as the same "empty" node.
+    case 'links':
+      return rows
+        .map(r => ({
+          source: String(r[shaper.source]),
+          target: String(r[shaper.target]),
+          value: toNumber(r[shaper.value]),
+        }))
+        .filter(l => l.source !== l.target)
+
+    case 'tree': {
+      const root: Array<any> = []
+      for (const r of rows) {
+        let siblings = root
+        levels.forEach((level: string, i: number) => {
+          const name = String(r[level])
+          const leaf = i === levels.length - 1
+          let node = siblings.find(n => n.name === name)
+          if (!node) {
+            node = leaf ? { name, value: 0 } : { name, children: [] }
+            siblings.push(node)
+          }
+          if (leaf) {
+            node.value =
+              (Number(toNumber(node.value)) || 0) + (Number(toNumber(r[shaper.value])) || 0)
+          } else {
+            node.children ??= []
+            siblings = node.children
+          }
+        })
+      }
+      return root
+    }
+  }
+
+  return []
+}
+
+/**
+ * Replaces every `{ "$report": i, "as": … }` object in the option with the data
+ * it describes, computed from report i's rows. The option handed in is not
+ * changed; a shaper that names no report or no known shape becomes an empty list.
+ */
+export function resolveShapers(option: unknown, rowsPerReport: Array<Array<CustomRow>>): any {
+  if (Array.isArray(option)) return option.map(v => resolveShapers(v, rowsPerReport))
+  if (!isPlainObject(option)) return option
+  if ('$report' in option) return shape(option, rowsPerReport)
+
+  return Object.fromEntries(
+    Object.entries(option).map(([k, v]) => [k, resolveShapers(v, rowsPerReport)]),
+  )
+}
+
+/**
+ * The option echarts draws: report i's rows as `dataset[i]`, the option's own
+ * datasets after them, shapers resolved, and `defaults` underneath — the user's
+ * option wins every key it sets, and an array it sets replaces the default's.
+ */
+export function buildCustomOption(
+  option: unknown,
+  rowsPerReport: Array<Array<CustomRow>>,
+  defaults: { [_: string]: any } = {},
+): any {
+  const resolved = isPlainObject(option) ? resolveShapers(option, rowsPerReport) : {}
+  const { dataset, ...rest } = resolved
+
+  const merged = _.mergeWith(_.cloneDeep(defaults), rest, (_dst: unknown, src: unknown) =>
+    Array.isArray(src) ? src : undefined,
+  )
+
+  const own = Array.isArray(dataset) ? dataset : isPlainObject(dataset) ? [dataset] : []
+  merged.dataset = [...rowsPerReport.map(rows => ({ source: rows || [] })), ...own]
+
+  return merged
+}
+
+/**
+ * CustomChart is a chart whose ECharts option the author writes: its reports
+ * supply rows (any number of dimensions each) and the option says how to draw
+ * them. The option is data — nothing in it is ever evaluated.
+ */
+export default class CustomChart extends BaseChart {
+  merge(c: PartialChart) {
+    super.merge(c)
+
+    const custom = c.config?.custom
+    if (isPlainObject(custom)) {
+      this.config.custom = _.cloneDeep(custom)
+    }
+    if (!isPlainObject(this.config.custom)) {
+      this.config.custom = { option: {} }
+    }
+
+    // A report with no dimensions picks up the generic default one when a
+    // plain Chart is made from it first; a dimension without a field groups by
+    // nothing and is not one.
+    this.config.reports?.forEach(r => {
+      r.dimensions = (r.dimensions || []).filter(d => !!d?.field)
+    })
+  }
+
+  isValid() {
+    if (!this.config.reports || !this.config.reports.length) {
+      throw new Error('notification.chart.invalidConfig.missingReports')
+    }
+
+    this.config.reports.forEach(({ moduleID, dimensions, metrics }) => {
+      if (!moduleID) {
+        throw new Error('notification.chart.invalidConfig.missingModuleID')
+      }
+
+      dimensions?.forEach(this.dimCheck)
+      metrics?.forEach(this.mtrCheck)
+    })
+
+    const [first] = validateCustomChart(this.config)
+    if (first) throw new Error(first.message)
+
+    return true
+  }
+
+  dimCheck({ field }: Dimension) {
+    if (!field) {
+      throw new Error('notification.chart.invalidConfig.missingDimensionsField')
+    }
+  }
+
+  // The metric type picks a typed chart's series; a custom chart has none.
+  mtrCheck({ field, aggregate }: Metric) {
+    if (!field) {
+      throw new Error('notification.chart.invalidConfig.missingMetricsField')
+    }
+    if (field !== 'count' && !aggregate) {
+      throw new Error('notification.chart.invalidConfig.missingMetricsAggregate')
+    }
+  }
+
+  /**
+   * Every dimension goes to the reporter, joined with ", ", and every metric but
+   * count under its alias. Called unbound, like the base class's.
+   */
+  formatReporterParams({ moduleID, metrics, dimensions, filter }: Report) {
+    return {
+      moduleID,
+      filter,
+      metrics: (metrics || [])
+        .filter(metricHasColumn)
+        .map((m: Metric) => `${m.aggregate}(${m.field}) AS ${makeAlias(m)}`)
+        .join(','),
+      dimensions: (dimensions || [])
+        .filter(d => !!d.field)
+        .map((d: Dimension) => dimensionFunctions.convert(d))
+        .join(', '),
+    }
+  }
+
+  /**
+   * The raw rows of every report, in report order.
+   */
+  async fetchReports({
+    reporter,
+  }: {
+    reporter(p: any): Promise<any>
+  }): Promise<Array<Array<CustomRow>>> {
+    const reports = this.config.reports || []
+
+    return Promise.all(
+      reports.map(r =>
+        reporter(this.formatReporterParams(r)).then((rows: unknown) =>
+          Array.isArray(rows) ? rows : [],
+        ),
+      ),
+    )
+  }
+
+  /**
+   * `data.rows` are fetchReports' rows (labels already resolved by the caller);
+   * `themeVariables` and `customColorSchemes` give the defaults the option sits on.
+   */
+  makeOptions(data: any = {}): any {
+    const { colorScheme, noAnimation = false, toolbox } = this.config
+    const { rows = [], themeVariables = {}, customColorSchemes } = data
+
+    const defaults: { [_: string]: any } = {
+      animation: !noAnimation,
+      color: getColorschemeColors(colorScheme, customColorSchemes),
+      textStyle: {
+        fontFamily: themeVariables['font-regular'],
+        fontSize: chartFontSize,
+        color: themeVariables.black,
+      },
+    }
+
+    if (toolbox?.saveAsImage) {
+      defaults.toolbox = { feature: { saveAsImage: { name: this.name } } }
+    }
+
+    return buildCustomOption(this.custom.option, rows, defaults)
+  }
+
+  get custom(): CustomChartConfig {
+    return this.config.custom || {}
+  }
+
+  defMetric(): Metric {
+    return {} as Metric
+  }
+
+  defReport(): Report {
+    return {
+      moduleID: undefined,
+      filter: '',
+      dimensions: [],
+      metrics: [],
+    }
+  }
+
+  defConfig(): ChartConfig {
+    return {
+      colorScheme: '',
+      reports: [this.defReport()],
+      noAnimation: false,
+      toolbox: {
+        saveAsImage: false,
+        timeline: '',
+      },
+    }
+  }
+}

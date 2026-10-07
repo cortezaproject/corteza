@@ -289,7 +289,7 @@ const drillDownModalVisible = ref(false)
 const drillDownTargetBlock = ref(null)
 const drillDownModalTitle = ref('')
 
-function drillDown({ trueName, value }) {
+function drillDown({ trueName, value, dimension }) {
   const drillDownOpts = props.block.options?.drillDown || {}
 
   if (!drillDownOpts.enabled) {
@@ -304,7 +304,10 @@ function drillDown({ trueName, value }) {
     drillDownValue = yAxis.horizontal ? value[1] : value[0]
   }
 
-  const { moduleID, dimensions, filter } = reportRequest.value || {}
+  const { moduleID, filter } = reportRequest.value || {}
+  // A custom chart names the one dimension a click drills into; its report
+  // request may carry several.
+  const dimensions = dimension ?? reportRequest.value?.dimensions
 
   // Construct filter
   const dimensionFilter = dimensions ? `(${dimensions} = '${drillDownValue}')` : ''

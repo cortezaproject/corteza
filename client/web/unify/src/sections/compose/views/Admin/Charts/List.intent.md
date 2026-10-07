@@ -21,7 +21,7 @@ choosing its category; manage export, permissions, and deletion from the list.
 ## UX capabilities
 
 - Paginated, searchable, sortable table (name/handle/changedAt) scoped to the namespace; rows open the editor only when the chart is updatable or deletable. `changedAt` is the shared last column and sorts by COALESCE(deletedAt, updatedAt, createdAt).
-- Create opens a category picker dialog (generic, funnel, gauge, radar) and forwards the choice as `?category` to the create route.
+- Create opens a category picker dialog (generic, funnel, gauge, radar, custom) and forwards the choice as `?category` to the create route.
 - Export as JSON: per-chart from the row menu or all listed charts, gated by namespace `canExportCharts`; wildcard permissions button gated by `compose/` `grant`.
 - Row menu: permissions (per-chart `canGrant`), export, delete (confirm + store delete + list refetch).
 
@@ -31,5 +31,5 @@ choosing its category; manage export, permissions, and deletion from the list.
 
 ## When changing this
 
-- The category values must match the subclass switch in `Edit.vue` (`funnel`/`gauge`/`radar`, empty = generic).
+- The category values must match the subclass switch in `Edit.vue` (`funnel`/`gauge`/`radar`/`custom`, empty = generic).
 - Permission resource includes the namespace: `corteza::compose:chart/<namespaceID>/<chartID>`.

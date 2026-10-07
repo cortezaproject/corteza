@@ -137,6 +137,8 @@ export interface ChartConfig {
   colorScheme?: string
   noAnimation?: boolean
   toolbox?: ChartToolbox
+  // Present only on a custom chart: the ECharts option its author wrote.
+  custom?: { option?: unknown }
 }
 
 export const aggregateFunctions = [

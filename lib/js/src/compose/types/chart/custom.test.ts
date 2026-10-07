@@ -1,0 +1,306 @@
+import { expect } from 'chai'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+
+import Chart from './chart'
+import CustomChart, {
+  buildCustomOption,
+  customChartColumns,
+  resolveShapers,
+  validateCustomChart,
+} from './custom'
+
+/**
+ * The fixture is shared with the server's validator
+ * (server/compose/agentic): both sides must find the same columns and the same
+ * set of {code, path} errors for every case.
+ */
+const FIXTURE_PATH = resolve(
+  __dirname,
+  '../../../../../../server/compose/agentic/testdata/custom_chart_cases.json',
+)
+
+interface Case {
+  name: string
+  reports: Array<any>
+  option: unknown
+  columns: Array<Array<string>>
+  errors: Array<{ code: string; path: string }>
+}
+
+const { cases }: { cases: Array<Case> } = JSON.parse(readFileSync(FIXTURE_PATH, 'utf8'))
+
+const asSet = (ee: Array<{ code: string; path: string }>) =>
+  ee.map(({ code, path }) => `${code} @ ${path}`).sort()
+
+describe('custom chart validation matches the shared fixture', () => {
+  for (const c of cases) {
+    it(c.name, () => {
+      expect(c.reports.map(customChartColumns)).to.deep.equal(c.columns)
+
+      const errors = validateCustomChart({ reports: c.reports, custom: { option: c.option } })
+      expect(asSet(errors)).to.deep.equal(asSet(c.errors))
+    })
+  }
+
+  it('names the available columns in an unknown_column message', () => {
+    const [e] = validateCustomChart({
+      reports: [{ dimensions: [{ field: 'a', conditions: {} }], metrics: [] }],
+      custom: { option: { series: [{ type: 'bar', encode: { x: 'nope' } }] } },
+    })
+    expect(e.code).to.equal('unknown_column')
+    expect(e.message).to.contain('dimension_0, count')
+  })
+
+  it('flags an option over 64 KiB', () => {
+    const big = { series: [{ type: 'bar', name: 'x'.repeat(70 * 1024) }] }
+    const errors = validateCustomChart({ reports: [], custom: { option: big } })
+    expect(asSet(errors)).to.deep.equal(['option_too_large @ '])
+  })
+})
+
+const rows = [
+  { dimension_0: 'EU', dimension_1: 'Jan', count: '2', sum_amount: 10 },
+  { dimension_0: 'EU', dimension_1: 'Feb', count: '3', sum_amount: 5 },
+  { dimension_0: 'US', dimension_1: 'Jan', count: '1', sum_amount: 7 },
+]
+
+describe('custom chart shapers', () => {
+  it('rows picks the named columns per row', () => {
+    const out = resolveShapers(
+      { data: { $report: 0, as: 'rows', columns: ['dimension_1', 'sum_amount'] } },
+      [rows],
+    )
+    expect(out.data).to.deep.equal([
+      ['Jan', 10],
+      ['Feb', 5],
+      ['Jan', 7],
+    ])
+  })
+
+  it('nodes lists each value once, first seen first', () => {
+    const out = resolveShapers(
+      { data: { $report: 0, as: 'nodes', columns: ['dimension_0', 'dimension_1'] } },
+      [rows],
+    )
+    expect(out.data).to.deep.equal([
+      { name: 'EU' },
+      { name: 'Jan' },
+      { name: 'Feb' },
+      { name: 'US' },
+    ])
+  })
+
+  it('links reads source, target and a numeric value', () => {
+    const out = resolveShapers(
+      {
+        links: {
+          $report: 0,
+          as: 'links',
+          source: 'dimension_0',
+          target: 'dimension_1',
+          value: 'count',
+        },
+      },
+      [rows],
+    )
+    expect(out.links).to.deep.equal([
+      { source: 'EU', target: 'Jan', value: 2 },
+      { source: 'EU', target: 'Feb', value: 3 },
+      { source: 'US', target: 'Jan', value: 1 },
+    ])
+  })
+
+  it('links drops a link from a node to itself', () => {
+    const out = resolveShapers(
+      {
+        links: {
+          $report: 0,
+          as: 'links',
+          source: 'dimension_0',
+          target: 'dimension_1',
+          value: 'count',
+        },
+      },
+      [
+        [
+          { dimension_0: 'Empty', dimension_1: 'Empty', count: 1 },
+          { dimension_0: 'Ann', dimension_1: 'High', count: 2 },
+        ],
+      ],
+    )
+    expect(out.links).to.deep.equal([{ source: 'Ann', target: 'High', value: 2 }])
+  })
+
+  it('tree nests by level and sums the leaves', () => {
+    const out = resolveShapers(
+      {
+        data: { $report: 0, as: 'tree', levels: ['dimension_0', 'dimension_1'], value: 'count' },
+      },
+      [[...rows, { dimension_0: 'EU', dimension_1: 'Jan', count: '4' }]],
+    )
+    expect(out.data).to.deep.equal([
+      {
+        name: 'EU',
+        children: [
+          { name: 'Jan', value: 6 },
+          { name: 'Feb', value: 3 },
+        ],
+      },
+      { name: 'US', children: [{ name: 'Jan', value: 1 }] },
+    ])
+  })
+
+  it('reads the report a shaper names and leaves the option untouched', () => {
+    const option = { series: [{ data: { $report: 1, as: 'rows', columns: ['count'] } }] }
+    const out = resolveShapers(option, [rows, [{ count: 9 }]])
+    expect(out.series[0].data).to.deep.equal([[9]])
+    expect(option.series[0].data).to.have.property('$report', 1)
+  })
+
+  it('a shaper naming no report becomes an empty list', () => {
+    const out = resolveShapers({ data: { $report: 5, as: 'rows', columns: ['count'] } }, [rows])
+    expect(out.data).to.deep.equal([])
+  })
+})
+
+describe('buildCustomOption', () => {
+  it('puts the reports first in dataset and the option’s own datasets after', () => {
+    const own = { transform: { type: 'sort' }, fromDatasetIndex: 0 }
+    const out = buildCustomOption({ dataset: own, series: [] }, [rows, []])
+    expect(out.dataset).to.deep.equal([{ source: rows }, { source: [] }, own])
+  })
+
+  it('keeps an array of own datasets in order after the reports', () => {
+    const own = [{ source: [[1]] }, { source: [[2]] }]
+    const out = buildCustomOption({ dataset: own, series: [] }, [rows])
+    expect(out.dataset).to.deep.equal([{ source: rows }, ...own])
+  })
+
+  it('lays the defaults under the option: the option wins every key it sets', () => {
+    const defaults = {
+      color: ['#111', '#222', '#333'],
+      textStyle: { fontFamily: 'Inter', fontSize: 13, color: '#000' },
+      animation: true,
+    }
+    const out = buildCustomOption(
+      { color: ['#f00'], textStyle: { color: '#fff' }, series: [{ type: 'bar' }] },
+      [rows],
+      defaults,
+    )
+    expect(out.color).to.deep.equal(['#f00'])
+    expect(out.textStyle).to.deep.equal({ fontFamily: 'Inter', fontSize: 13, color: '#fff' })
+    expect(out.animation).to.equal(true)
+    expect(defaults.color).to.have.length(3)
+  })
+})
+
+describe('CustomChart', () => {
+  const config = {
+    reports: [
+      {
+        moduleID: '1',
+        filter: '',
+        dimensions: [
+          { field: 'region', modifier: '(no grouping / buckets)' },
+          { field: 'createdAt', modifier: 'MONTH' },
+        ],
+        metrics: [{ field: 'count' }, { field: 'amount', aggregate: 'SUM', alias: 'total' }],
+      },
+    ],
+    custom: {
+      option: {
+        series: [
+          { type: 'bar', encode: { x: 'dimension_0', y: 'total' } },
+          { type: 'line', encode: { x: 'dimension_0', y: 'count' } },
+        ],
+      },
+    },
+  }
+
+  it('sends every dimension and every aliased metric to the reporter', () => {
+    const c = new CustomChart({ config } as any)
+    expect(c.formatReporterParams(c.config.reports![0])).to.deep.equal({
+      moduleID: '1',
+      filter: '',
+      metrics: 'SUM(amount) AS total',
+      dimensions: "region, DATE_FORMAT(createdAt, '%Y-%m-01')",
+    })
+  })
+
+  it('sends no dimension for a report without one', () => {
+    const c = new CustomChart({
+      config: { reports: [{ moduleID: '1', dimensions: [], metrics: [{ field: 'count' }] }] },
+    } as any)
+    expect(c.formatReporterParams(c.config.reports![0]).dimensions).to.equal('')
+  })
+
+  it('returns each report’s raw rows, unprocessed', async () => {
+    const c = new CustomChart({ config } as any)
+    const sent: Array<any> = []
+    const out = await c.fetchReports({
+      reporter: (p: any) => {
+        sent.push(p)
+        return Promise.resolve(rows)
+      },
+    })
+    expect(out).to.deep.equal([rows])
+    expect(sent).to.have.length(1)
+  })
+
+  it('never runs a metric fx', async () => {
+    const c = new CustomChart({
+      config: {
+        ...config,
+        reports: [{ ...config.reports[0], metrics: [{ field: 'count', fx: 'throw new Error()' }] }],
+      },
+    } as any)
+    const [out] = await c.fetchReports({ reporter: () => Promise.resolve([{ count: 1 }]) })
+    expect(out).to.deep.equal([{ count: 1 }])
+  })
+
+  it('survives being made from a plain Chart, losing the default dimension', () => {
+    const plain = new Chart({
+      config: { ...config, reports: [{ ...config.reports[0], dimensions: [] }] },
+    } as any)
+    expect(plain.config.reports![0].dimensions).to.have.length(1)
+
+    const c = new CustomChart(plain)
+    expect(c.config.reports![0].dimensions).to.deep.equal([])
+    expect(c.config.custom).to.deep.equal(config.custom)
+  })
+
+  it('replaces arrays in the option when merged again, never merging them by index', () => {
+    const c = new CustomChart({ config } as any)
+    c.merge({
+      config: {
+        ...c.config,
+        custom: { option: { series: [{ type: 'pie', encode: { value: 'count' } }] } },
+      },
+    })
+    expect(c.config.custom).to.deep.equal({
+      option: { series: [{ type: 'pie', encode: { value: 'count' } }] },
+    })
+
+    const copy = new CustomChart(c)
+    expect(copy.config.custom).to.deep.equal(c.config.custom)
+    expect(copy.config.custom).to.not.equal(c.config.custom)
+  })
+
+  it('validates with the shared rules', () => {
+    const c = new CustomChart({
+      config: { ...config, custom: { option: { series: [{ encode: { x: 'region' } }] } } },
+    } as any)
+    expect(() => c.isValid()).to.throw('"region" is not a column of report 0')
+    expect(() => new CustomChart({ config } as any).isValid()).to.not.throw()
+  })
+
+  it('builds the option over its theme defaults', () => {
+    const c = new CustomChart({ config: { ...config, colorScheme: '' } } as any)
+    const out = c.makeOptions({ rows: [rows], themeVariables: { black: '#123' } })
+    expect(out.dataset).to.deep.equal([{ source: rows }])
+    expect(out.textStyle.color).to.equal('#123')
+    expect(out.color).to.be.an('array').that.is.not.empty
+    expect(out.series).to.deep.equal(config.custom.option.series)
+  })
+})

@@ -6,12 +6,16 @@ owner: fe
 depends-on:
   - client/web/unify/src/sections/compose/lib/charts.js
   - client/web/unify/src/sections/compose/lib/chart-color-schemes.js
+  - client/web/unify/src/sections/compose/lib/custom-chart.js
   - client/web/unify/src/sections/compose/components/Common/InterpolationFootnote.vue
+  - lib/vue/src/components/chart/registerAll.ts
 touched-by:
   - client/web/unify/src/sections/compose/components/PageBlocks/Blocks/ChartBlock.vue
   - client/web/unify/src/sections/compose/views/Admin/Charts/Edit.vue
 tests:
   - client/web/unify/src/sections/compose/components/Chart/ChartRenderer.colorScheme.test.js
+  - client/web/unify/src/sections/compose/components/Chart/ChartRenderer.custom.test.js
+  - client/web/unify/src/sections/compose/components/Chart/Report/CustomChart.test.js
 ---
 
 # Chart components
@@ -39,13 +43,35 @@ defined resolves to none.
 - ChartRenderer.vue — props `chart` (model) + `reporter` (+ optional `record` for prefilter vars); renders via CChart, emits `updated` and `drill-down` on datapoint click; exposes `updateChart()` for a consumer whose change is outside the chart (a colour scheme edited in place), since the deep watcher on `chart` has nothing to fire on then
 - Report/ReportEdit.vue — builder editor for one report: source module, preset/custom filters (renders Common's `InterpolationFootnote` with `dependsOnPlacement`, since a chart is namespace-level and may end up placed on a record or non-record page), and the per-chart-type option editor
 - Report/GenericChart.vue, FunnelChart.vue, GaugeChart.vue, RadarChart.vue — per-chart-type metric/dimension config editors, exported through Report/index.js and dispatched by chart type
+- Report/CustomChart.vue — the custom chart's editor: any number of reports (one Report/CustomReport.vue each), the raw ECharts option as JSON in `CCodeEditor`, starter templates written against report 1's columns, and every problem `customChartIssues` finds listed beside the option. It writes the option only when the text parses and shares the parse error through the injected `customOptionError`, so the chart always holds the last option that parsed and the editor view can refuse to save. It writes nothing on open; a starter replacing an option the author wrote asks first
+- Report/CustomReport.vue — one custom report: module, filter, any number of dimensions (field + modifier), metrics (field + function + optional alias, no type, no post-processing), and the columns its rows carry (`compose.customChartColumns`), which are the names the option uses
+
+## Custom charts in the renderer
+
+A chart is custom when `config.custom` is an object (`lib/charts`'
+`isCustomChart`). The renderer registers every echarts module first
+(`registerAllEchartsModules`, its own lazy chunk), shows the first validator
+error in place of the chart, and otherwise draws `CustomChart.makeOptions` over
+the reports' raw rows. Every `dimension_<i>` column of every report is labelled
+the way a typed chart's one dimension is (Bool, Select and Record labels, a
+missing value as the translated "empty" label), keeping each label's raw value
+for drill-down. Its option is handed to `CChart` with `replace`, so an edit that
+drops a component drops it from the chart. The rows are kept while the chart
+object and its reporter params stay the same, so editing only the option redraws
+without a request. A click drills into report 1's first dimension, by the row it
+landed on when the series reads one, and emits that dimension's expression as
+`dimension`. Category-axis label wrapping leaves an axis whose formatter the
+option wrote alone.
 
 ## When changing this
 
 The renderer/`reporter` split is the contract: keep data fetching outside this
 folder. Drill-down emits must keep working from both the block and magnified
-views. A new chart type touches lib/charts (model), a Report/ editor, and the
-Report/index.js export.
+views. A new chart type touches lib/js (the model class and its export),
+lib/charts (`chartConstructor`), a Report/ editor and the Report/index.js
+export, the editor view's subclass dispatch and the type picker. A custom chart
+is the one type whose reports send every dimension and come back as raw rows;
+typed charts keep reading only `dimensions[0]` as processed labels and datasets.
 
 Everything the option builders need beyond the report data is assembled here —
 theme variables and custom colour schemes — and each has to survive settings

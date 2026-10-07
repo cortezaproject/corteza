@@ -64,6 +64,75 @@ edit:
   animation:
     description: Animate the chart as it first draws and whenever its data changes.
     label: Animation
+  custom:
+    columns:
+      footnote: 'Use these names in the option: in a series'' "encode", or in a shaper. The option reads this report as "datasetIndex": {dataset}.'
+      label: Columns this report returns
+    dimension:
+      add: Add dimension
+      none: 'No dimensions: the report adds up every matching record into a single row, whose dimension_0 column holds "*".'
+      remove: Remove this dimension
+    error:
+      invalid_alias: 'The alias "{alias}" can hold only letters, digits and underscores, and cannot start with a digit.'
+      invalid_json: 'The chart option is not valid JSON: {error}'
+      missing_dimension_field: Report {report} has a dimension without a field (dimension {dimension}). Pick a field for it or remove it.
+      missing_metric_aggregate: Metric {metric} of report {report} needs a function (total, average, minimum or maximum).
+      missing_metric_field: Metric {metric} of report {report} has no field. Pick a field for it or remove it.
+      missing_module: Report {report} has no module to read records from. Pick a module.
+      missing_series: 'The chart option needs a "series" with at least one entry: the series are what the chart draws.'
+      option_not_object: The chart option has to be a JSON object, not a list or a single value.
+      option_too_large: The chart option is {size} bytes long; it can be at most {max} bytes.
+      report_out_of_range: 'There is no dataset {index}: this chart has {reports} report(s), read as datasets 0 and up, followed by the datasets the option defines itself.'
+      shaper_param_missing: 'This "{as}" shaper needs "{param}".'
+      unknown_column: '"{column}" is not a column of the report read as dataset {report}. The columns it has are: {columns}.'
+      unknown_shaper: '"{as}" is not a shape this chart knows. Use one of: {kinds}.'
+    help:
+      datasets: 'Every report''s rows are already in the option''s "dataset": report 1 is "datasetIndex": 0, report 2 is "datasetIndex": 1, and so on. Datasets the option defines itself come after the reports, so a "transform" can read a report with "fromDatasetIndex".'
+      label: How the option reads the reports
+      noScript: The option is data only and no JavaScript runs. For labels and tooltips, use the string templates ECharts supports.
+      shapers: "Some chart types, such as sankey, graph, tree, treemap and sunburst, take their data in a shape a dataset cannot give. Put a shaper where the data goes, and it is replaced by that report's rows in that shape:"
+    metric:
+      alias: Column name (alias)
+      aliasFootnote: The number of records is always the "count" column. Every other metric is a column named after its alias, or after its function and field when it has none. An alias can hold only letters, digits and underscores.
+    option:
+      description: Write the ECharts option this chart draws, as JSON. A series picks the columns it shows with "encode". The preview redraws as you type.
+      fixBeforeSaving: The chart cannot be saved yet. Fix the problems listed below the chart option first.
+      label: ECharts option (JSON)
+      title: Chart option
+      valid: The option is valid, and every column it names is one the reports return.
+    report:
+      add: Add report
+      remove: Remove this report
+      title: Report {number} (dataset {dataset})
+    reports:
+      description: Each report reads records from one module, groups them by its dimensions and adds them up with its metrics. The chart option draws from the rows the reports return.
+      title: Reports
+    starter:
+      barLine:
+        description: A bar for the first metric and a line for each further metric, along the first dimension of report 1.
+        label: Bar and line
+      footnote: A template replaces the whole option and is written against the columns report 1 returns now.
+      gauge:
+        description: A dial showing the first metric of report 1. Works best with no dimensions, so the report returns one row.
+        label: Gauge
+      heatmap:
+        description: Colours the first metric across the first two dimensions of report 1.
+        label: Heatmap
+      label: Start from a template
+      needsDimensions: It needs report 1 to have {count} dimensions.
+      pie:
+        description: One slice of the first metric for each value of the first dimension of report 1.
+        label: Pie
+      replace:
+        accept: Replace the option
+        header: Replace the chart option?
+        message: The template replaces everything in the chart option now, including your changes to it.
+      sankey:
+        description: Flows from the first dimension of report 1 to its second, as wide as the first metric.
+        label: Sankey
+      treemap:
+        description: Nested rectangles, one level for each dimension of report 1, as large as the first metric.
+        label: Treemap
   dimension:
     calculateLabelCount: Calculate how many labels can be shown
     defaultValueFootnote: Use this value for missing dimension values

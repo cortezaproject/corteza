@@ -9,10 +9,12 @@ depends-on:
   - client/web/unify/src/sections/compose/components/Chart/Report
   - client/web/unify/src/sections/compose/lib/charts.js
   - client/web/unify/src/sections/compose/lib/chart-color-schemes.js
+  - client/web/unify/src/sections/compose/lib/custom-chart.js
 touched-by:
   - client/web/unify/src/sections/compose/routes.js
 tests:
   - client/web/unify/src/sections/compose/views/Admin/Charts/Edit.colorScheme.test.js
+  - client/web/unify/e2e/sections/compose/custom-chart.spec.ts
 ---
 
 # Chart Edit view
@@ -26,7 +28,9 @@ data.
 
 ## UX capabilities
 
-- Report sub-editor chosen by chart class (generic/funnel/gauge/radar); the draft report is provided to it via `reportDraft`.
+- Report sub-editor chosen by chart class (custom/funnel/gauge/radar, else generic); the draft report is provided to it via `reportDraft`. The custom editor edits every report itself and ignores it.
+- A new custom chart (`?category=custom`) starts with one report holding a count metric and no dimensions, and the bar starter as its option (`newCustomConfig`), so picking a module is all it needs to draw.
+- A custom chart saves only while `customChartIssues` finds nothing: an option text that does not parse (the editor reports it through the provided `customOptionError`), a report without a module, a dimension or metric left incomplete, or any validator error. The resolver puts the refusal on the editor's `customOption` field; the problems themselves are listed beside the option. Save-as-copy reads the same verdict.
 - Live preview renders through `ChartRenderer` with `$ComposeAPI.recordReport` as reporter; manual refresh disabled until every report has a module.
 - Description is free text on `meta.description`, kept off `config` so the
   chart's blurb and its rendering definition stay separable.

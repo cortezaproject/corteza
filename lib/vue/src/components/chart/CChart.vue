@@ -56,6 +56,12 @@ const props = defineProps({
     type: Object,
     required: true,
   },
+  // Rebuild from each new option instead of merging into the last one, for an
+  // option whose components come and go wholesale (a custom chart's).
+  replace: {
+    type: Boolean,
+    default: false,
+  },
 })
 
 const chartRef = ref(null)
@@ -65,7 +71,9 @@ const chartRef = ref(null)
 // list of components — and echarts refuses it, then reports the update after it
 // as arriving mid-process. Naming the component arrays here keeps the replace a
 // rebuilt option needs and keeps the palette out of it.
-const updateOptions = { replaceMerge: ['series', 'xAxis', 'yAxis'] }
+const updateOptions = computed(() =>
+  props.replace ? { notMerge: true } : { replaceMerge: ['series', 'xAxis', 'yAxis'] },
+)
 
 const theme = computed(() => {
   const { darkMode } = props.chart || {}

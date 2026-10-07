@@ -326,6 +326,7 @@ import { useRouter, useRoute } from 'vue-router'
 import { compose, shared } from '@planetcrust/human-js'
 import { components, useHistoryBack, useDraftGuard, useRBACStore } from '@planetcrust/human-vue'
 import { chartConstructor } from '../../../lib/charts'
+import { customChartIssues, newCustomConfig } from '../../../lib/custom-chart'
 import {
   COLOR_SCHEMES_SETTING,
   colorSchemeOptions,
@@ -448,9 +449,21 @@ const editReport = computed({
 
 provide('reportDraft', editReport)
 
+// The custom chart editor's verdict on its option text, which the chart itself
+// cannot hold while the text does not parse.
+const customOptionError = ref(undefined)
+provide('customOptionError', customOptionError)
+
+const customIssues = computed(() =>
+  chart.value instanceof compose.CustomChart
+    ? customChartIssues(chart.value.config, customOptionError.value)
+    : [],
+)
+
 const reportEditor = computed(() => {
   if (!chart.value) return undefined
 
+  if (chart.value instanceof compose.CustomChart) return markRaw(Reports.CustomChart)
   if (chart.value instanceof compose.FunnelChart) return markRaw(Reports.FunnelChart)
   if (chart.value instanceof compose.GaugeChart) return markRaw(Reports.GaugeChart)
   if (chart.value instanceof compose.RadarChart) return markRaw(Reports.RadarChart)
@@ -478,6 +491,12 @@ function chartErrors({ name, handle, moduleID }) {
   // then renders empty wherever it is placed.
   if (!moduleID) {
     errors.moduleID = [{ message: t('general.label.required') }]
+  }
+
+  // A custom chart lists its own problems beside the option; the form only
+  // has to refuse to save while there are any.
+  if (customIssues.value.length) {
+    errors.customOption = [{ message: t('chart.edit.custom.option.fixBeforeSaving') }]
   }
 
   return errors
@@ -545,7 +564,12 @@ async function fetchChart() {
       case 'radar':
         c = new compose.RadarChart(c)
         break
+      case 'custom':
+        c = new compose.CustomChart({ namespaceID, config: newCustomConfig() })
+        break
     }
+
+    customOptionError.value = undefined
 
     chart.value = c
     capture()
@@ -556,6 +580,7 @@ async function fetchChart() {
 
     try {
       const raw = await chartStore.findByID({ namespaceID, chartID: cID, force: true })
+      customOptionError.value = undefined
       chart.value = chartConstructor(raw)
       capture()
       editReportIndex.value = 0

@@ -1,0 +1,246 @@
+import { compose } from '@planetcrust/human-js'
+
+/**
+ * What a starter reads off report 0's columns: its dimension columns, and the
+ * value columns — every metric alias, or `count` when there is none.
+ * @param {Array<string>} columns
+ */
+export function columnRoles(columns = []) {
+  const dimensions = columns.filter(c => c.startsWith('dimension_'))
+  const metrics = columns.filter(c => !c.startsWith('dimension_') && c !== 'count')
+  const values = metrics.length ? metrics : ['count']
+
+  return { dimensions, values }
+}
+
+/**
+ * The starter options a custom chart can begin from, each written against the
+ * columns of report 0. `dimensions` is how many dimensions a starter needs to
+ * draw anything meaningful.
+ */
+export const customChartStarters = [
+  {
+    id: 'barLine',
+    icon: 'pi pi-chart-bar',
+    dimensions: 1,
+    build: columns => {
+      const { dimensions, values } = columnRoles(columns)
+      return {
+        tooltip: { trigger: 'axis' },
+        legend: {},
+        xAxis: { type: 'category' },
+        yAxis: { type: 'value' },
+        series: values.map((v, i) => ({
+          type: i === 0 ? 'bar' : 'line',
+          name: v,
+          encode: { x: dimensions[0], y: v },
+        })),
+      }
+    },
+  },
+  {
+    id: 'pie',
+    icon: 'pi pi-chart-pie',
+    dimensions: 1,
+    build: columns => {
+      const { dimensions, values } = columnRoles(columns)
+      return {
+        tooltip: { trigger: 'item' },
+        legend: {},
+        series: [
+          {
+            type: 'pie',
+            radius: ['40%', '70%'],
+            encode: { itemName: dimensions[0], value: values[0] },
+          },
+        ],
+      }
+    },
+  },
+  {
+    id: 'heatmap',
+    icon: 'pi pi-th-large',
+    dimensions: 2,
+    build: columns => {
+      const { dimensions, values } = columnRoles(columns)
+      return {
+        tooltip: {},
+        xAxis: { type: 'category' },
+        yAxis: { type: 'category' },
+        visualMap: {
+          min: 0,
+          max: 100,
+          calculable: true,
+          orient: 'horizontal',
+          left: 'center',
+          bottom: 0,
+        },
+        grid: { bottom: 80 },
+        series: [
+          {
+            type: 'heatmap',
+            encode: {
+              x: dimensions[1] || dimensions[0],
+              y: dimensions[0],
+              value: values[0],
+            },
+          },
+        ],
+      }
+    },
+  },
+  {
+    id: 'sankey',
+    icon: 'pi pi-share-alt',
+    dimensions: 2,
+    build: columns => {
+      const { dimensions, values } = columnRoles(columns)
+      const [source, target = source] = dimensions
+      return {
+        tooltip: {},
+        series: [
+          {
+            type: 'sankey',
+            data: { $report: 0, as: 'nodes', columns: [source, target] },
+            links: { $report: 0, as: 'links', source, target, value: values[0] },
+          },
+        ],
+      }
+    },
+  },
+  {
+    id: 'treemap',
+    icon: 'pi pi-objects-column',
+    dimensions: 1,
+    build: columns => {
+      const { dimensions, values } = columnRoles(columns)
+      return {
+        tooltip: {},
+        series: [
+          {
+            type: 'treemap',
+            data: { $report: 0, as: 'tree', levels: dimensions, value: values[0] },
+          },
+        ],
+      }
+    },
+  },
+  {
+    id: 'gauge',
+    icon: 'pi pi-gauge',
+    dimensions: 0,
+    build: columns => {
+      const { values } = columnRoles(columns)
+      return {
+        series: [
+          {
+            type: 'gauge',
+            detail: { formatter: '{value}' },
+            encode: { value: values[0] },
+          },
+        ],
+      }
+    },
+  },
+]
+
+/**
+ * The report a new custom chart starts with: no module yet, one count metric
+ * and no dimensions.
+ */
+export function newCustomReport() {
+  return { moduleID: undefined, filter: '', dimensions: [], metrics: [{ field: 'count' }] }
+}
+
+/**
+ * A new custom chart's config: one report and the bar starter over it.
+ */
+export function newCustomConfig() {
+  const report = newCustomReport()
+  const starter = customChartStarters.find(({ id }) => id === 'barLine')
+
+  return {
+    reports: [report],
+    custom: { option: starter.build(compose.customChartColumns(report)) },
+  }
+}
+
+/**
+ * A validator error as the author reads it.
+ * @param {(key: string, params?: object) => string} t
+ * @param {{ code: string, path: string, message: string, params?: object }} error
+ */
+export function customChartErrorText(t, { code, path, message, params = {} }) {
+  const key = `chart.edit.custom.error.${code}`
+  const text = t(key, { ...params, path })
+  return text === key ? message : text
+}
+
+/**
+ * Parses the option editor's text. An error carries the parser's message.
+ * @param {string} text
+ * @returns {{ option?: unknown, error?: string }}
+ */
+export function parseCustomOption(text) {
+  try {
+    return { option: JSON.parse(text) }
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : String(e) }
+  }
+}
+
+/**
+ * Everything that keeps a custom chart from saving: an option that does not
+ * parse, a report missing what the reporter needs, and every validator error.
+ * Same shape as the validator's errors; while the text does not parse the
+ * option's own checks wait, since they would describe the last version that did.
+ * @param {object} config
+ * @param {string} [jsonError] What the parser said about the editor's text
+ */
+export function customChartIssues(config = {}, jsonError) {
+  const issues = []
+
+  ;(config.reports || []).forEach((r = {}, i) => {
+    const report = i + 1
+
+    if (!r.moduleID) {
+      issues.push({ code: 'missing_module', path: `reports.${i}.moduleID`, params: { report } })
+    }
+
+    ;(r.dimensions || []).forEach((d, j) => {
+      if (!d?.field) {
+        issues.push({
+          code: 'missing_dimension_field',
+          path: `reports.${i}.dimensions.${j}.field`,
+          params: { report, dimension: j + 1 },
+        })
+      }
+    })
+    ;(r.metrics || []).forEach((m, j) => {
+      if (!m?.field) {
+        issues.push({
+          code: 'missing_metric_field',
+          path: `reports.${i}.metrics.${j}.field`,
+          params: { report, metric: j + 1 },
+        })
+      } else if (m.field !== 'count' && !m.aggregate) {
+        issues.push({
+          code: 'missing_metric_aggregate',
+          path: `reports.${i}.metrics.${j}.aggregate`,
+          params: { report, metric: j + 1 },
+        })
+      }
+    })
+  })
+
+  if (jsonError) {
+    issues.push({ code: 'invalid_json', path: '', params: { error: jsonError } })
+    return issues.map(withMessage)
+  }
+
+  return [...issues.map(withMessage), ...compose.validateCustomChart(config)]
+}
+
+function withMessage(issue) {
+  return { message: issue.code, ...issue }
+}

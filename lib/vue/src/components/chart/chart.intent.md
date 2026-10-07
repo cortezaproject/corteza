@@ -5,7 +5,8 @@ backfilled: true
 owner: fe
 depends-on: []
 touched-by: []
-tests: []
+tests:
+  - lib/vue/src/components/chart/registerAll.test.ts
 ---
 
 # chart/
@@ -18,13 +19,21 @@ renderer, registered chart types, and theme handling.
 ## Map
 
 - `CChart.vue` — vue-echarts `<v-chart>` wrapper; `chart` prop is a raw
-  ECharts option object passed through untouched.
+  ECharts option object passed through untouched. `replace` makes every update
+  a rebuild (`notMerge`) for an option whose components come and go wholesale.
+- `registerAll.ts` — `registerAllEchartsModules()`: registers every series
+  type, component and feature echarts ships, once (the promise is kept; a
+  failed load is retried on the next call). It dynamic-imports
+  `echartsModules.ts`, so all of them load as one lazy chunk only when an
+  option the app did not write (a custom chart's) is about to be drawn.
 
 ## Contracts consumers rely on
 
 - Tree-shaken ECharts: only registered types render (bar, line, pie, scatter,
   radar, funnel, gauge + title/tooltip/legend/grid/dataset/toolbox/dataZoom).
-  A new chart kind means registering its module here first.
+  A new built-in chart kind means registering its module here first; anything
+  else waits on `registerAllEchartsModules`, whose chunk the eager bundle must
+  never pull in — `CChart` imports named modules only, never a whole barrel.
 - Theme is chosen from `chart.darkMode` on the option object — callers embed
   the flag rather than passing a separate prop.
 - The option reaches echarts untouched, but the **update** is not left to
