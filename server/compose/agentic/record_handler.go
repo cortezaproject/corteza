@@ -43,6 +43,37 @@ func withValueIssues(err error, dd *cmpTypes.RecordValueErrorSet) error {
 	return fmt.Errorf("%w (%s)", err, strings.Join(valueIssueLines(dd), "; "))
 }
 
+// withSelectHints names, for a refused write, each Select value the module
+// does not declare and the value meant. The service reports only "Invalid
+// field value", and the usual cause is a label sent where the value belongs.
+func withSelectHints(ctx context.Context, nsID, modID uint64, values cmpTypes.RecordValueSet, err error) error {
+	mod, lerr := cmpService.DefaultModule.FindByID(ctx, nsID, modID)
+	if lerr != nil {
+		return err
+	}
+
+	var hints []string
+	seen := map[string]bool{}
+	for _, v := range values {
+		f := mod.Fields.FindByName(v.Name)
+		if f == nil || f.Kind != "Select" || v.Value == "" || seen[v.Name+"\x00"+v.Value] {
+			continue
+		}
+		seen[v.Name+"\x00"+v.Value] = true
+
+		opts := selectOptionTexts(f)
+		if _, ok := opts[v.Value]; ok || len(opts) == 0 {
+			continue
+		}
+		hints = append(hints, selectWriteMessage(v.Name, v.Value, opts))
+	}
+
+	if len(hints) == 0 {
+		return err
+	}
+	return fmt.Errorf("%w. %s", err, strings.Join(hints, ". "))
+}
+
 // valueIssueLines renders one record value issue per line, field first.
 //
 // Identical lines are collapsed. Duplicate detection reports once per matching
@@ -598,7 +629,7 @@ func (h *recordHandler) create(ctx context.Context, req mcp.CallToolRequest) (*m
 
 	rec, dd, err := cmpService.DefaultRecord.Create(ctx, rec)
 	if err != nil {
-		return nil, toolkit.Errf("record creation", withValueIssues(err, dd))
+		return nil, toolkit.Errf("record creation", withSelectHints(ctx, nsID, modID, values, withValueIssues(err, dd)))
 	}
 	return toolkit.JSONResultWith(rec, withNote(recordLinks(ctx, rec), duplicateWarningNote(dd)))
 }
@@ -638,7 +669,7 @@ func (h *recordHandler) update(ctx context.Context, req mcp.CallToolRequest) (*m
 
 	rec, dd, err := cmpService.DefaultRecord.Update(ctx, rec)
 	if err != nil {
-		return nil, toolkit.Errf("record update", withValueIssues(err, dd))
+		return nil, toolkit.Errf("record update", withSelectHints(ctx, nsID, modID, values, withValueIssues(err, dd)))
 	}
 	return toolkit.JSONResultWith(rec, withNote(recordLinks(ctx, rec), duplicateWarningNote(dd)))
 }

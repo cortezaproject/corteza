@@ -159,6 +159,30 @@ func selectValueMessage(field, literal string, opts map[string]string) string {
 	return b.String()
 }
 
+// selectWriteMessage is selectValueMessage for a value being written.
+func selectWriteMessage(field, value string, opts map[string]string) string {
+	values := make([]string, 0, len(opts))
+	for v := range opts {
+		values = append(values, v)
+	}
+	sort.Strings(values)
+
+	var b strings.Builder
+	fmt.Fprintf(&b, "%q is not a value of the Select field %q", value, field)
+
+	near, wasLabel := nearestSelectValue(value, opts)
+	switch {
+	case near != "" && wasLabel:
+		fmt.Fprintf(&b, "; send %q, the value shown as %q", near, opts[near])
+	case near != "":
+		fmt.Fprintf(&b, "; did you mean %q", near)
+	}
+
+	fmt.Fprintf(&b, " — a Select stores the value, never the label a person sees. Values: %s", strings.Join(values, ", "))
+
+	return b.String()
+}
+
 // nearestSelectValue finds the option the caller most likely meant, and says
 // whether they reached it through the label — which is the mistake worth
 // naming, since the label is what every screen shows.

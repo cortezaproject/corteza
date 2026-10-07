@@ -146,3 +146,15 @@ func Test_selectOptionTexts_shapes(t *testing.T) {
 		require.Nil(t, selectOptionTexts(&cmpTypes.ModuleField{Kind: "Select"}))
 	})
 }
+
+// A write that sends a Select's label is told the value it meant.
+func TestSelectWriteMessage(t *testing.T) {
+	opts := map[string]string{"assigned": "Assigned", "in_progress": "In progress", "new": "New"}
+
+	msg := selectWriteMessage("status", "In progress", opts)
+	require.Contains(t, msg, `"In progress" is not a value of the Select field "status"`)
+	require.Contains(t, msg, `send "in_progress", the value shown as "In progress"`)
+	require.Contains(t, msg, "Values: assigned, in_progress, new")
+
+	require.NotContains(t, selectWriteMessage("status", "zzz", opts), "send ")
+}
