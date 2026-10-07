@@ -84,6 +84,8 @@ edit:
       shaper_param_missing: 'This "{as}" shaper needs "{param}".'
       unknown_column: '"{column}" is not a column of the report read as dataset {report}. The columns it has are: {columns}.'
       unknown_shaper: '"{as}" is not a shape this chart knows. Use one of: {kinds}.'
+      unknown_shaper_param: 'This "{as}" shaper does not read "{param}", so it would be ignored. Remove it; a "{as}" shaper reads only "$report", "as" and: {params}.'
+      unsupported_map: 'Maps cannot be drawn: no map data is installed, so a "geo" component, a "map" series and a series on "geo" coordinates have nothing to draw on. Remove it, or show the same data in another chart type, such as a bar chart.'
     help:
       datasets: 'Every report''s rows are already in the option''s "dataset": report 1 is "datasetIndex": 0, report 2 is "datasetIndex": 1, and so on. Datasets the option defines itself come after the reports, so a "transform" can read a report with "fromDatasetIndex".'
       label: How the option reads the reports

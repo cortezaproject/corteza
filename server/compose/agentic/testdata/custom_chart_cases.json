@@ -641,6 +641,119 @@
       },
       "columns": [["dimension_0", "count"]],
       "errors": []
+    },
+    {
+      "name": "unknown keys on a shaper",
+      "reports": [
+        {
+          "dimensions": [
+            {
+              "field": "month"
+            }
+          ],
+          "metrics": [
+            {
+              "field": "amount",
+              "aggregate": "SUM"
+            }
+          ]
+        }
+      ],
+      "option": {
+        "series": [
+          {
+            "type": "bar",
+            "data": {
+              "$report": 0,
+              "as": "rows",
+              "columns": ["dimension_0", "sum_amount"],
+              "cumulative": true
+            }
+          },
+          {
+            "type": "sankey",
+            "data": {
+              "$report": 0,
+              "as": "nodes",
+              "columns": ["dimension_0"]
+            },
+            "links": {
+              "$report": 0,
+              "as": "links",
+              "source": "dimension_0",
+              "target": "dimension_0",
+              "value": "count",
+              "width": "sum_amount"
+            }
+          }
+        ]
+      },
+      "columns": [["dimension_0", "count", "sum_amount"]],
+      "errors": [
+        {
+          "code": "unknown_shaper_param",
+          "path": "series.0.data.cumulative"
+        },
+        {
+          "code": "unknown_shaper_param",
+          "path": "series.1.links.width"
+        }
+      ]
+    },
+    {
+      "name": "maps need map data Human does not ship",
+      "reports": [
+        {
+          "dimensions": [
+            {
+              "field": "country"
+            }
+          ],
+          "metrics": [
+            {
+              "field": "count"
+            }
+          ]
+        }
+      ],
+      "option": {
+        "geo": {
+          "map": "world"
+        },
+        "series": [
+          {
+            "type": "map",
+            "map": "world",
+            "data": {
+              "$report": 0,
+              "as": "rows",
+              "columns": ["dimension_0", "count"]
+            }
+          },
+          {
+            "type": "scatter",
+            "coordinateSystem": "geo",
+            "encode": {
+              "value": "count"
+            }
+          }
+        ]
+      },
+      "columns": [["dimension_0", "count"]],
+      "errors": [
+        {
+          "code": "unsupported_map",
+          "path": "geo"
+        },
+        {
+          "code": "unsupported_map",
+          "path": "series.0"
+        },
+        {
+          "code": "unsupported_map",
+          "path": "series.1.coordinateSystem"
+        }
+      ]
     }
   ]
 }

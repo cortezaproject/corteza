@@ -24,7 +24,18 @@ const customChartOptionLimit = 64 * 1024
 var (
 	customChartAliasPattern = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
 	customChartShapers      = []string{"rows", "nodes", "links", "tree"}
+
+	// The keys each shaper reads besides $report and as.
+	customChartShaperParams = map[string][]string{
+		"rows":  {"columns"},
+		"nodes": {"columns"},
+		"links": {"source", "target", "value"},
+		"tree":  {"levels", "value"},
+	}
 )
+
+const customChartNoMapData = "Human ships no map data (GeoJSON), so a map or a geo coordinate system draws nothing; " +
+	"use a bar, treemap or heatmap over the region column instead"
 
 type customChartError struct {
 	Code    string `json:"code"`
@@ -111,6 +122,10 @@ func validateCustomChart(reports []*cmpTypes.ChartConfigReport, option any) []cu
 		return v.errs
 	}
 
+	if _, ok := opt["geo"]; ok {
+		v.add("unsupported_map", "geo", customChartNoMapData)
+	}
+
 	v.userDatasets = 0
 	switch ds := opt["dataset"].(type) {
 	case map[string]any:
@@ -161,6 +176,13 @@ func (v *customChartValidator) missingSeries() {
 // series checks where a series reads its data from and the columns its encode
 // names.
 func (v *customChartValidator) series(path string, s map[string]any) {
+	if t, _ := s["type"].(string); t == "map" {
+		v.add("unsupported_map", path, customChartNoMapData)
+	}
+	if cs, _ := s["coordinateSystem"].(string); cs == "geo" {
+		v.add("unsupported_map", path+".coordinateSystem", customChartNoMapData)
+	}
+
 	idx := 0
 	if raw, ok := s["datasetIndex"]; ok {
 		n, isInt := customChartInt(raw)
@@ -240,6 +262,15 @@ func (v *customChartValidator) shaper(path string, s map[string]any) {
 		v.add("unknown_shaper", customChartPath(path, "as"),
 			"as %q is not one of %s", s["as"], strings.Join(customChartShapers, ", "))
 		return
+	}
+
+	params := customChartShaperParams[as]
+	for _, k := range customChartKeys(s) {
+		if k == "$report" || k == "as" || slices.Contains(params, k) {
+			continue
+		}
+		v.add("unknown_shaper_param", customChartPath(path, k),
+			"%q is not a parameter of the %q shaper and would be ignored; it takes %s", k, as, strings.Join(params, ", "))
 	}
 
 	list := func(key string) {

@@ -32,6 +32,14 @@ export const customOptionMaxBytes = 64 * 1024
 
 export const customShaperKinds = ['rows', 'nodes', 'links', 'tree']
 
+/** The keys each shape reads, besides `$report` and `as`. */
+export const customShaperParams: { [kind: string]: Array<string> } = {
+  rows: ['columns'],
+  nodes: ['columns'],
+  links: ['source', 'target', 'value'],
+  tree: ['levels', 'value'],
+}
+
 const aliasPattern = /^[A-Za-z_][A-Za-z0-9_]*$/
 
 const isPlainObject = (v: unknown): v is { [_: string]: any } =>
@@ -149,8 +157,23 @@ export function validateCustomChart(config: ChartConfig = {}): Array<CustomChart
     })
   }
 
+  // Map data is not shipped: a geo component, a map series or a series drawn
+  // on geo coordinates has nothing to draw on.
+  const unsupportedMap = (path: string) =>
+    errors.push({
+      code: 'unsupported_map',
+      path,
+      message:
+        'Maps are not available: no map data is installed, so geo components, map series and geo coordinates cannot be drawn.',
+    })
+
+  if (option.geo !== undefined) unsupportedMap('geo')
+
   for (const [path, s] of seriesList) {
     if (!isPlainObject(s)) continue
+
+    if (s.type === 'map') unsupportedMap(path)
+    if (s.coordinateSystem === 'geo') unsupportedMap(`${path}.coordinateSystem`)
 
     const index = s.datasetIndex ?? 0
     if (!Number.isInteger(index) || index < 0 || index >= datasetCount) {
@@ -201,6 +224,17 @@ export function validateCustomChart(config: ChartConfig = {}): Array<CustomChart
         params: { as: String(shaper.as), kinds: customShaperKinds.join(', ') },
       })
       return
+    }
+
+    const params = customShaperParams[shaper.as]
+    for (const key of Object.keys(shaper)) {
+      if (key === '$report' || key === 'as' || params.includes(key)) continue
+      errors.push({
+        code: 'unknown_shaper_param',
+        path: `${path}.${key}`,
+        message: `The "${shaper.as}" shape does not read "${key}"; it reads: ${params.join(', ')}.`,
+        params: { as: shaper.as, param: key, params: params.join(', ') },
+      })
     }
 
     const missing = (param: string) =>
