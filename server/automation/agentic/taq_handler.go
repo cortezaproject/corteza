@@ -196,6 +196,7 @@ func (h *taqHandler) create(ctx context.Context, req mcp.CallToolRequest) (*mcp.
 	if _, err = toolkit.JSONArg(args, "triggers", "triggers", &newTaq.Triggers); err != nil {
 		return nil, taqTriggersErr(err)
 	}
+	enableUnsaidTriggers(args["triggers"], newTaq.Triggers)
 	if _, err = toolkit.JSONArg(args, "steps", "steps", &newTaq.Steps); err != nil {
 		return nil, err
 	}
@@ -282,6 +283,7 @@ func (h *taqHandler) update(ctx context.Context, req mcp.CallToolRequest) (*mcp.
 	if _, err = toolkit.JSONArg(args, "triggers", "triggers", &upd.Triggers); err != nil {
 		return nil, taqTriggersErr(err)
 	}
+	enableUnsaidTriggers(args["triggers"], upd.Triggers)
 	if _, err = toolkit.JSONArg(args, "steps", "steps", &upd.Steps); err != nil {
 		return nil, err
 	}
@@ -769,4 +771,30 @@ func taqTriggersErr(err error) error {
 		), toolkit.CodeInvalidArgument, "")
 	}
 	return err
+}
+
+// enableUnsaidTriggers turns on every trigger the caller sent without an
+// "enabled": a trigger is armed with its TAQ unless it says otherwise. Decoded
+// alone, a missing flag is false, and the TAQ then stores as runnable and never
+// fires.
+func enableUnsaidTriggers(raw any, tt autoTypes.NgAutomationTriggerSet) {
+	var buf []byte
+	switch v := raw.(type) {
+	case nil:
+		return
+	case string:
+		buf = []byte(v)
+	default:
+		buf, _ = json.Marshal(v)
+	}
+
+	var sent []map[string]json.RawMessage
+	if json.Unmarshal(buf, &sent) != nil || len(sent) != len(tt) {
+		return
+	}
+	for i, t := range sent {
+		if _, said := t["enabled"]; !said && tt[i] != nil {
+			tt[i].Enabled = true
+		}
+	}
 }
