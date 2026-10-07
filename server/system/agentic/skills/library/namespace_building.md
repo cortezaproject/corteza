@@ -15,6 +15,12 @@ A namespace is the container one app is built in: its modules, records, pages
 and charts. Every tool that takes `namespace` accepts the name, the slug or the
 ID as a string.
 
+A new application is a governed project, not a namespace of its own: start it
+with `system_project_create` (the `project_setup` skill), which makes its
+namespace. `compose_namespace_create` is for a namespace the person explicitly
+asked to have outside a project, without governance; an instance that only
+allows governed projects refuses it, and the refusal says to create a project.
+
 ## Resolving one
 
 Before creating a module or a page, know which namespace it goes in. Call

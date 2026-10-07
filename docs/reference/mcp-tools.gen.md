@@ -195,7 +195,7 @@ Update an existing module's name, handle, fields, or configuration. Arguments yo
 
 <Badge type="warning" text="Writes" /> Listed under `/api/mcp/configuring`.
 
-Create a namespace: the top-level container an app is built in, holding its modules, records, pages and charts. Call compose_namespace_lookup first — a slug must be unique, and the app you are asked to build may already exist. The slug is what filters and expressions refer to, so pick it as an identifier, not a label. A namespace starts enabled unless told otherwise; create its modules next (compose_module_create), then its pages.
+Create a namespace: the top-level container an app is built in, holding its modules, records, pages and charts. Something built for someone is a governed project by default: start it with system_project_create (read the project_setup skill), which makes its namespace. Create one here only when the person explicitly asks for a namespace outside a project, without governance; an instance that only allows governed projects refuses it. Call compose_namespace_lookup first — a slug must be unique, and the app you are asked to build may already exist. The slug is what filters and expressions refer to, so pick it as an identifier, not a label. A namespace starts enabled unless told otherwise; create its modules next (compose_module_create), then its pages.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -1407,6 +1407,24 @@ Set which of a version's end-user roles a person holds, or record on their behal
 | `privacyNoticeAccepted` | boolean |  | true records on their behalf that they accepted the current privacy notice version, for an acceptance given outside the app (an existing one keeps its date and method); false withdraws their acceptance of the current version. Refused while no notice is published. Omit to leave it. |
 | `privacyNoticeNote` | string |  | With privacyNoticeAccepted true: how the acceptance was given, for example "signed paper copy". Shown beside the acceptance. |
 | `roles` | string |  | JSON array of the version's end-user roles, each an ID (as a string), a handle or a name: ["Agent","Supervisor"]. system_project_role_lookup lists them; a role of another project, or a global one, is refused. Omit to keep the roles as they are. |
+
+### `system_project_governance_lookup` {#system_project_governance_lookup}
+
+<Badge type="tip" text="Reads" /> Listed under `/api/mcp/project`.
+
+Read whether this instance only allows governed projects (Global Admin › Compose settings). While it is on, a namespace exists only as a project's: compose_namespace_create, cloning a namespace and importing one are refused for everyone, and anything built is built as a project (system_project_create). Namespaces that already exist without a project are left as they are. Reading it takes the permission to read settings.
+
+No parameters.
+
+### `system_project_governance_update` {#system_project_governance_update}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
+
+Turn 'only allow governed projects' on or off for the whole instance (Global Admin › Compose settings). While it is on, a namespace exists only as a project's: compose_namespace_create, cloning a namespace and importing one are refused for everyone, and anything built is built as a project (system_project_create). Namespaces that already exist without a project are left as they are. It applies to every user at once, so confirm with the person before changing it. Changing it takes the permission to manage settings.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `governedOnly` | boolean | Yes | true allows only governed projects; false allows standalone namespaces again. |
 
 ### `system_project_knowledge_base_create` {#system_project_knowledge_base_create}
 

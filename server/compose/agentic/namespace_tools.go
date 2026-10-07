@@ -35,7 +35,11 @@ func (h *namespaceHandler) register() {
 		mcp.NewTool("compose_namespace_create",
 			mcp.WithDescription(
 				"Create a namespace: the top-level container an app is built in, holding its modules, "+
-					"records, pages and charts. Call compose_namespace_lookup first — a slug must be unique, "+
+					"records, pages and charts. Something built for someone is a governed project by default: "+
+					"start it with system_project_create (read the project_setup skill), which makes its namespace. "+
+					"Create one here only when the person explicitly asks for a namespace outside a project, "+
+					"without governance; an instance that only allows governed projects refuses it. "+
+					"Call compose_namespace_lookup first — a slug must be unique, "+
 					"and the app you are asked to build may already exist. The slug is what filters and "+
 					"expressions refer to, so pick it as an identifier, not a label. A namespace starts "+
 					"enabled unless told otherwise; create its modules next (compose_module_create), then "+

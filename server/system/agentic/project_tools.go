@@ -109,6 +109,7 @@ func (h *projectHandler) register() {
 	)
 
 	h.registerRecords()
+	h.registerGovernance()
 	h.registerMembers()
 	h.registerKnowledgeBases()
 	h.registerEndUsers()

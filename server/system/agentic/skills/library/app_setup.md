@@ -12,11 +12,21 @@ triggers:
 
 # Application Setup Order
 
+## A project first
+
+Something built for someone is a governed project by default: start with
+`system_project_create` and the `project_setup` skill, which makes its
+namespace, and build inside it with the `system_project_<kind>_*` tools. The
+order below holds there too. Build in a standalone namespace only when the
+person explicitly asks for one outside a project, without governance, and say
+once what that leaves out: no policies, risk register, roles or versions. An
+instance that only allows governed projects refuses a standalone namespace.
+
 ## Full setup
 
 When building an application from scratch, complete each step fully before moving to the next:
 
-1. Resolve or create the namespace (`namespace_building`).
+1. Resolve the namespace, or create one when building standalone (`namespace_building`).
 2. Create all modules, Record fields last so the module they point at exists (`module_building`).
 3. Create charts, which name a module by its numeric ID (`chart_building`).
 4. Create pages: a list and a record page per module (`page_record_list`, `page_record`), then dashboards that place the charts (`page_building`, `page_layout`).

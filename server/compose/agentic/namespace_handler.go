@@ -8,6 +8,7 @@ import (
 	cmpService "github.com/crusttech/human/server/compose/service"
 	cmpTypes "github.com/crusttech/human/server/compose/types"
 	a "github.com/crusttech/human/server/pkg/auth"
+	"github.com/crusttech/human/server/pkg/errors"
 	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/crusttech/human/server/pkg/mcpkit/toolkit"
 	sysTypes "github.com/crusttech/human/server/system/types"
@@ -135,6 +136,10 @@ func (h *namespaceHandler) create(ctx context.Context, req mcp.CallToolRequest) 
 		Enabled:        parseBoolArg(args["enabled"], true),
 		CreatedByAgent: a.GetAgentIDFromContext(ctx),
 	})
+	if errors.Is(err, cmpService.NamespaceErrGovernedOnly()) {
+		return nil, toolkit.WithCode(err, toolkit.CodeForbidden,
+			"build it as a project instead: system_project_create, after reading the project_setup skill")
+	}
 	if err != nil {
 		return nil, toolkit.Errf("namespace creation", err)
 	}
