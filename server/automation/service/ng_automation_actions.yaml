@@ -12,131 +12,137 @@ defaultActionSeverity: notice
 # default severity for errors
 defaultErrorSeverity: error
 
-
 props:
   - name: ngAutomation
-    type: "*types.NgAutomation"
-    fields: [ handle, ID ]
+    type: '*types.NgAutomation'
+    fields: [handle, ID]
   - name: new
-    type: "*types.NgAutomation"
-    fields: [ handle, ID ]
+    type: '*types.NgAutomation'
+    fields: [handle, ID]
   - name: update
-    type: "*types.NgAutomation"
-    fields: [ handle, ID ]
+    type: '*types.NgAutomation'
+    fields: [handle, ID]
   - name: trigger
-    type: "*types.Trigger"
-    fields: [ eventType, resourceType, ID, stepID,  ]
+    type: '*types.Trigger'
+    fields: [eventType, resourceType, ID, stepID]
   - name: filter
-    type: "*types.NgAutomationFilter"
-
+    type: '*types.NgAutomationFilter'
 
 actions:
   - action: search
-    log: "searched for matching ngAutomations"
+    log: 'searched for matching ngAutomations'
     severity: info
 
   - action: lookup
-    log: "looked-up for a {{ngAutomation}}"
+    log: 'looked-up for a {{ngAutomation}}'
     severity: info
 
   - action: create
-    log: "created {{ngAutomation}}"
+    log: 'created {{ngAutomation}}'
 
   - action: update
-    log: "updated {{ngAutomation}}"
+    log: 'updated {{ngAutomation}}'
 
   - action: delete
-    log: "deleted {{ngAutomation}}"
+    log: 'deleted {{ngAutomation}}'
 
   - action: undelete
-    log: "undeleted {{ngAutomation}}"
+    log: 'undeleted {{ngAutomation}}'
 
   - action: execute
     # NOTE: only explicitly triggered ngAutomation execution is logged
-    log: "{{ngAutomation}} executed"
+    log: '{{ngAutomation}} executed'
 
   - action: exec
-    log: "{{ngAutomation}} execution started"
+    log: '{{ngAutomation}} execution started'
 
   - action: execAndWait
-    log: "{{ngAutomation}} executed synchronously"
+    log: '{{ngAutomation}} executed synchronously'
 
   - action: getExecutions
-    log: "retrieved executions for {{ngAutomation}}"
+    log: 'retrieved executions for {{ngAutomation}}'
     severity: info
 
   - action: getExecutionTrace
-    log: "retrieved execution trace"
+    log: 'retrieved execution trace'
     severity: info
 
   - action: getAllExecutions
-    log: "retrieved all executions"
+    log: 'retrieved all executions'
     severity: info
 
   - action: load
-    log: "loaded automations"
+    log: 'loaded automations'
     severity: info
 
 errors:
   - error: notFound
-    message: "ngAutomation not found"
+    message: 'ngAutomation not found'
 
   - error: invalidID
-    message: "invalid ID"
+    message: 'invalid ID'
 
   - error: disabled
-    message: "disabled ngAutomation or trigger"
+    message: 'disabled ngAutomation or trigger'
 
   - error: invalidHandle
-    message: "invalid handle"
+    message: 'invalid handle'
 
   - error: missingName
-    message: "missing name"
+    message: 'missing name'
 
   - error: staleData
     message: "ngAutomation was modified by someone else or by a ngAutomation after you've opened it. Please refresh to see the latest updated version"
     severity: warning
 
   - error: notAllowedToRead
-    message: "not allowed to read this ngAutomation"
-    log: "failed to read {{ngAutomation.handle}}; insufficient permissions"
+    message: 'not allowed to read this ngAutomation'
+    log: 'failed to read {{ngAutomation.handle}}; insufficient permissions'
 
   - error: notAllowedToSearch
-    message: "not allowed to search or list ngAutomations"
-    log: "failed to search or list ngAutomation; insufficient permissions"
+    message: 'not allowed to search or list ngAutomations'
+    log: 'failed to search or list ngAutomation; insufficient permissions'
 
   - error: notAllowedToCreate
-    message: "not allowed to create ngAutomations"
-    log: "failed to create ngAutomation; insufficient permissions"
+    message: 'not allowed to create ngAutomations'
+    log: 'failed to create ngAutomation; insufficient permissions'
 
   - error: notAllowedToUpdate
-    message: "not allowed to update this ngAutomation"
-    log: "failed to update {{ngAutomation}}; insufficient permissions"
+    message: 'not allowed to update this ngAutomation'
+    log: 'failed to update {{ngAutomation}}; insufficient permissions'
 
   - error: notAllowedToDelete
-    message: "not allowed to delete this ngAutomation"
-    log: "failed to delete {{ngAutomation}}; insufficient permissions"
+    message: 'not allowed to delete this ngAutomation'
+    log: 'failed to delete {{ngAutomation}}; insufficient permissions'
 
   - error: notAllowedToUndelete
-    message: "not allowed to undelete this ngAutomation"
-    log: "failed to undelete {{ngAutomation}}; insufficient permissions"
+    message: 'not allowed to undelete this ngAutomation'
+    log: 'failed to undelete {{ngAutomation}}; insufficient permissions'
 
   - error: notAllowedToExecute
-    message: "not allowed to execute this ngAutomation"
-    log: "failed to execute {{ngAutomation}}; insufficient permissions"
+    message: 'not allowed to execute this ngAutomation'
+    log: 'failed to execute {{ngAutomation}}; insufficient permissions'
 
   - error: unknownNgAutomationStep
-    message: "unknown ngAutomation step"
-    log: "failed to execute {{ngAutomation}}; unknown ngAutomation step"
+    message: 'unknown ngAutomation step'
+    log: 'failed to execute {{ngAutomation}}; unknown ngAutomation step'
 
   - error: handleNotUnique
-    message: "ngAutomation handle not unique"
-    log: "duplicate handle used for ngAutomation ({{ngAutomation}})"
+    message: 'ngAutomation handle not unique'
+    log: 'duplicate handle used for ngAutomation ({{ngAutomation}})'
+
+  - error: notAllowedToSetRunAs
+    message: 'not allowed to run this TAQ as the selected user'
+    log: 'failed to set run-as user on {{ngAutomation}}; insufficient permissions'
+
+  - error: notAllowedToChangeOwner
+    message: 'not allowed to change owner of this TAQ'
+    log: 'failed to change owner of {{ngAutomation}}; insufficient permissions'
 
   - error: notAllowedToExecuteCorredorStep
-    message: "not allowed to run corredorExec function, corredor is disabled"
-    log: "failed to execute {{ngAutomation}} with corredorExec function step; corredor is disabled"
+    message: 'not allowed to run corredorExec function, corredor is disabled'
+    log: 'failed to execute {{ngAutomation}} with corredorExec function step; corredor is disabled'
 
   - error: maximumCallStackSizeExceeded
-    message: "maximum call stack size exceeded"
-    log: "maximum call stack size exceeded"
+    message: 'maximum call stack size exceeded'
+    log: 'maximum call stack size exceeded'

@@ -1085,6 +1085,74 @@ func NgAutomationErrHandleNotUnique(mm ...*ngAutomationActionProps) *errors.Erro
 	return e
 }
 
+// NgAutomationErrNotAllowedToSetRunAs returns "automation:ng-automation.notAllowedToSetRunAs" as *errors.Error
+//
+// This function is auto-generated.
+func NgAutomationErrNotAllowedToSetRunAs(mm ...*ngAutomationActionProps) *errors.Error {
+	var p = &ngAutomationActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("not allowed to run this TAQ as the selected user", nil),
+
+		errors.Meta("type", "notAllowedToSetRunAs"),
+		errors.Meta("resource", "automation:ng-automation"),
+
+		// action log entry; no formatting, it will be applied inside recordAction fn.
+		errors.Meta(ngAutomationLogMetaKey{}, "failed to set run-as user on {{ngAutomation}}; insufficient permissions"),
+		errors.Meta(ngAutomationPropsMetaKey{}, p),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "automation"),
+		errors.Meta(locale.ErrorMetaKey{}, "ng-automation.errors.notAllowedToSetRunAs"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// NgAutomationErrNotAllowedToChangeOwner returns "automation:ng-automation.notAllowedToChangeOwner" as *errors.Error
+//
+// This function is auto-generated.
+func NgAutomationErrNotAllowedToChangeOwner(mm ...*ngAutomationActionProps) *errors.Error {
+	var p = &ngAutomationActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("not allowed to change owner of this TAQ", nil),
+
+		errors.Meta("type", "notAllowedToChangeOwner"),
+		errors.Meta("resource", "automation:ng-automation"),
+
+		// action log entry; no formatting, it will be applied inside recordAction fn.
+		errors.Meta(ngAutomationLogMetaKey{}, "failed to change owner of {{ngAutomation}}; insufficient permissions"),
+		errors.Meta(ngAutomationPropsMetaKey{}, p),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "automation"),
+		errors.Meta(locale.ErrorMetaKey{}, "ng-automation.errors.notAllowedToChangeOwner"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
 // NgAutomationErrNotAllowedToExecuteCorredorStep returns "automation:ng-automation.notAllowedToExecuteCorredorStep" as *errors.Error
 //
 // This function is auto-generated.

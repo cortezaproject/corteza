@@ -45,6 +45,10 @@ func (permissiveNgAutomationAccess) CanExecuteNgAutomation(context.Context, *typ
 	return true
 }
 func (permissiveNgAutomationAccess) Grant(context.Context, ...*rbac.Rule) error { return nil }
+func (permissiveNgAutomationAccess) CanImpersonateUser(context.Context, *systemTypes.User) bool {
+	return true
+}
+func (permissiveNgAutomationAccess) CanGrant(context.Context) bool { return true }
 
 // fakeTAQBus is an eventbus that keeps the handlers registered on it.
 type fakeTAQBus struct {

@@ -6,12 +6,14 @@ errors:
   invalidID: The TAQ ID is missing or isn't valid.
   maximumCallStackSizeExceeded: This TAQ called itself too many times and was stopped. Check for TAQs that call each other in a loop.
   missingName: The TAQ needs a name.
+  notAllowedToChangeOwner: You don't have permission to change who owns this TAQ.
   notAllowedToCreate: You don't have permission to create TAQs.
   notAllowedToDelete: You don't have permission to delete this TAQ.
   notAllowedToExecute: You don't have permission to run this TAQ.
   notAllowedToExecuteCorredorStep: This TAQ has a Corredor step, but Corredor is turned off on this server.
   notAllowedToRead: You don't have permission to view this TAQ.
   notAllowedToSearch: You don't have permission to search or list TAQs.
+  notAllowedToSetRunAs: You don't have permission to make this TAQ run as the selected user, or to change it while it runs as someone else.
   notAllowedToUndelete: You don't have permission to restore this TAQ.
   notAllowedToUpdate: You don't have permission to change this TAQ.
   notFound: This TAQ doesn't exist or has been deleted.

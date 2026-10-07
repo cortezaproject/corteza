@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"fmt"
+	sysTypes "github.com/crusttech/human/server/system/types"
 	"reflect"
 	"sync"
 
@@ -43,6 +44,8 @@ type (
 		CanUpdateNgAutomation(context.Context, *types.NgAutomation) bool
 		CanDeleteNgAutomation(context.Context, *types.NgAutomation) bool
 		CanUndeleteNgAutomation(context.Context, *types.NgAutomation) bool
+		CanImpersonateUser(context.Context, *sysTypes.User) bool
+		CanGrant(context.Context) bool
 
 		Grant(ctx context.Context, rr ...*rbac.Rule) error
 
@@ -171,6 +174,10 @@ func (svc *ngAutomation) Create(ctx context.Context, new *types.NgAutomation) (a
 			return NgAutomationErrNotAllowedToCreate()
 		}
 
+		if !svc.canRunAs(ctx, new.RunAs) {
+			return NgAutomationErrNotAllowedToSetRunAs()
+		}
+
 		if err = svc.guard(ctx, new); err != nil {
 			return err
 		}
@@ -219,7 +226,6 @@ func (svc *ngAutomation) Create(ctx context.Context, new *types.NgAutomation) (a
 			Steps:    new.Steps,
 			Paths:    new.Paths,
 
-			// @todo need to check against access control if current user can modify security descriptor
 			RunAs:     new.RunAs,
 			OwnedBy:   cUser,
 			CreatedAt: *now(),
@@ -683,13 +689,21 @@ func (svc ngAutomation) handleUpdate(upd *types.NgAutomation) ngAutomationUpdate
 		}
 
 		if res.RunAs != upd.RunAs {
-			// @todo need to check against access control if current user can modify security descriptor
 			changes |= ngAutomationChanged | ngAutomationDefChanged
 			res.RunAs = upd.RunAs
 		}
 
-		if res.OwnedBy != upd.OwnedBy {
-			// @todo need to check against access control if current user can modify owner
+		// Making the TAQ run as another user, or changing what it does while
+		// it does, acts with that user's rights.
+		if changes&ngAutomationDefChanged > 0 && !svc.canRunAs(ctx, res.RunAs) {
+			return changes, NgAutomationErrNotAllowedToSetRunAs()
+		}
+
+		if upd.OwnedBy != 0 && res.OwnedBy != upd.OwnedBy {
+			// The owner gets permissions through contextual roles.
+			if !svc.ac.CanGrant(ctx) {
+				return changes, NgAutomationErrNotAllowedToChangeOwner()
+			}
 			changes |= ngAutomationChanged
 			res.OwnedBy = upd.OwnedBy
 		}
@@ -1068,4 +1082,14 @@ func validateAgenticInput(schema types.NgAutomationTriggerSchema, input *expr.Va
 		}
 	}
 	return nil
+}
+
+// canRunAs reports whether the caller may make a TAQ run as runAs: as the
+// invoker (0) or themselves always, as anybody else only with the right to
+// impersonate them — the rule workflows keep.
+func (svc *ngAutomation) canRunAs(ctx context.Context, runAs uint64) bool {
+	if runAs == 0 || runAs == intAuth.GetIdentityFromContext(ctx).Identity() {
+		return true
+	}
+	return svc.ac.CanImpersonateUser(ctx, &sysTypes.User{ID: runAs})
 }
