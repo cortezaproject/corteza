@@ -370,7 +370,7 @@ func policyInProject(ctx context.Context, projectID, id uint64) (*sysTypes.Proje
 	if err != nil {
 		return nil, toolkit.Errf("policy lookup", err)
 	}
-	return p, sameProject("policy", id, p.ProjectID, projectID)
+	return p, liveInProject("policy", id, p.ProjectID, projectID, p.DeletedAt)
 }
 
 // applyPolicyArgs lays the arguments the caller sent over p.
@@ -605,7 +605,7 @@ func sensitiveDataInProject(ctx context.Context, projectID, id uint64) (*sysType
 	if err != nil {
 		return nil, toolkit.Errf("sensitive data lookup", err)
 	}
-	return d, sameProject("sensitive data entry", id, d.ProjectID, projectID)
+	return d, liveInProject("sensitive data entry", id, d.ProjectID, projectID, d.DeletedAt)
 }
 
 func applySensitiveDataArgs(d *sysTypes.ProjectSensitiveData, args map[string]any) (err error) {
@@ -1398,7 +1398,7 @@ func riskFrameworkInProject(ctx context.Context, projectID, id uint64) (*sysType
 	if err != nil {
 		return nil, toolkit.Errf("risk framework lookup", err)
 	}
-	return fw, sameProject("risk framework", id, fw.ProjectID, projectID)
+	return fw, liveInProject("risk framework", id, fw.ProjectID, projectID, fw.DeletedAt)
 }
 
 func applyRiskFrameworkArgs(fw *sysTypes.ProjectRiskFramework, args map[string]any) (err error) {
@@ -1461,6 +1461,18 @@ func sameProject(noun string, id, got, want uint64) error {
 		return nil
 	}
 	return fmt.Errorf("%s %d belongs to project %d, not project %d", noun, id, got, want)
+}
+
+// liveInProject is sameProject for a soft-deleted kind: the store still finds a
+// deleted row by ID, and a deleted one is gone to every tool.
+func liveInProject(noun string, id, got, want uint64, deletedAt *time.Time) error {
+	if err := sameProject(noun, id, got, want); err != nil {
+		return err
+	}
+	if deletedAt != nil {
+		return fmt.Errorf("%s %d was deleted", noun, id)
+	}
+	return nil
 }
 
 func paging(args map[string]any) (filter.Paging, error) {

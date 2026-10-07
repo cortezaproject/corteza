@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"testing"
+	"time"
 
 	hmcp "github.com/crusttech/human/server/pkg/mcpkit"
 	sysService "github.com/crusttech/human/server/system/service"
@@ -634,4 +635,33 @@ func TestProjectRecordsReadLabelsAndCase(t *testing.T) {
 		assert.Equal(t, []string{"rightToLife", "humanDignity"}, got.Meta.Rights)
 		assert.Equal(t, []string{"childrenMinors"}, got.Meta.VulnerableGroups)
 	})
+}
+
+// A delete is soft and the store still finds the row by ID, so every tool that
+// reads, changes or deletes one entry must treat a deleted entry as gone.
+func TestProjectRecordDeletedIsGone(t *testing.T) {
+	now := time.Now()
+	for name, c := range map[string]struct {
+		tool, idArg string
+		id          uint64
+		mark        func(recordFakes)
+		want        string
+	}{
+		"policy lookup":         {"system_project_policy_lookup", "policyID", 11, func(f recordFakes) { f.policies.rows[11].DeletedAt = &now }, "policy 11 was deleted"},
+		"policy update":         {"system_project_policy_update", "policyID", 11, func(f recordFakes) { f.policies.rows[11].DeletedAt = &now }, "policy 11 was deleted"},
+		"policy delete":         {"system_project_policy_delete", "policyID", 11, func(f recordFakes) { f.policies.rows[11].DeletedAt = &now }, "policy 11 was deleted"},
+		"sensitive data update": {"system_project_sensitive_data_update", "sensitiveDataID", 21, func(f recordFakes) { f.data.rows[21].DeletedAt = &now }, "sensitive data entry 21 was deleted"},
+		"risk framework update": {"system_project_risk_framework_update", "riskFrameworkID", 41, func(f recordFakes) { f.frameworks.rows[41].DeletedAt = &now }, "risk framework 41 was deleted"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			fakes := withRecordFakes(t)
+			c.mark(fakes)
+			_, err := projectTools(t).call(t, c.tool, map[string]any{
+				"projectID": pid(draftProjectID), c.idArg: pid(c.id), "title": "zombie", "name": "zombie",
+			})
+			require.Error(t, err)
+			assert.Equal(t, c.want, err.Error())
+			assert.Zero(t, fakes.writes())
+		})
+	}
 }
