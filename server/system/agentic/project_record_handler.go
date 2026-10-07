@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	pkgErrors "github.com/crusttech/human/server/pkg/errors"
 	"slices"
 	"strconv"
 	"strings"
@@ -368,7 +369,7 @@ func setLocations(args map[string]any, dst *[]sysTypes.ProjectSensitiveDataLocat
 func policyInProject(ctx context.Context, projectID, id uint64) (*sysTypes.ProjectPolicy, error) {
 	p, err := policyService().FindByID(ctx, id)
 	if err != nil {
-		return nil, toolkit.Errf("policy lookup", err)
+		return nil, lookupErr("policy", id, projectID, "policy lookup", err)
 	}
 	return p, liveInProject("policy", id, p.ProjectID, projectID, p.DeletedAt)
 }
@@ -603,7 +604,7 @@ func (h *projectHandler) sensitiveDataDelete(ctx context.Context, req mcp.CallTo
 func sensitiveDataInProject(ctx context.Context, projectID, id uint64) (*sysTypes.ProjectSensitiveData, error) {
 	d, err := sensitiveDataService().FindByID(ctx, id)
 	if err != nil {
-		return nil, toolkit.Errf("sensitive data lookup", err)
+		return nil, lookupErr("sensitive data entry", id, projectID, "sensitive data lookup", err)
 	}
 	return d, liveInProject("sensitive data entry", id, d.ProjectID, projectID, d.DeletedAt)
 }
@@ -866,7 +867,7 @@ func (h *projectHandler) riskScenarioDelete(ctx context.Context, req mcp.CallToo
 func riskScenarioInProject(ctx context.Context, projectID, id uint64) (*sysTypes.ProjectFriaScenario, error) {
 	s, err := riskScenarioService().FindByID(ctx, id)
 	if err != nil {
-		return nil, toolkit.Errf("risk scenario lookup", err)
+		return nil, lookupErr("risk scenario", id, projectID, "risk scenario lookup", err)
 	}
 	return s, sameProject("risk scenario", id, s.ProjectID, projectID)
 }
@@ -1443,7 +1444,7 @@ func frameworkInUse(ctx context.Context, projectID uint64, fw *sysTypes.ProjectR
 func riskFrameworkInProject(ctx context.Context, projectID, id uint64) (*sysTypes.ProjectRiskFramework, error) {
 	fw, err := riskFrameworkService().FindByID(ctx, id)
 	if err != nil {
-		return nil, toolkit.Errf("risk framework lookup", err)
+		return nil, lookupErr("risk framework", id, projectID, "risk framework lookup", err)
 	}
 	return fw, liveInProject("risk framework", id, fw.ProjectID, projectID, fw.DeletedAt)
 }
@@ -1508,6 +1509,33 @@ func sameProject(noun string, id, got, want uint64) error {
 		return nil
 	}
 	return fmt.Errorf("%s %d belongs to project %d, not project %d", noun, id, got, want)
+}
+
+// lookupErr says a register entry that is not there does not exist. The
+// generated services wrap the store's not-found as an invalid ID, which reads
+// as a malformed argument.
+func lookupErr(noun string, id, projectID uint64, action string, err error) error {
+	for e := err; e != nil; e = errors.Unwrap(e) {
+		if pkgErrors.IsNotFound(e) || isNotFoundType(e) {
+			return toolkit.WithCode(
+				fmt.Errorf("%s %d does not exist", noun, id),
+				toolkit.CodeNotFound,
+				fmt.Sprintf("list the project's entries with its lookup tool and projectID %d", projectID),
+			)
+		}
+	}
+	return toolkit.Errf(action, err)
+}
+
+// isNotFoundType reads the generated services' own not-found error, which
+// carries its meaning in its "type" meta rather than its kind.
+func isNotFoundType(err error) bool {
+	pe, ok := err.(*pkgErrors.Error)
+	if !ok {
+		return false
+	}
+	v, _ := pe.MetaValue("type")
+	return v == "notFound"
 }
 
 // liveInProject is sameProject for a soft-deleted kind: the store still finds a

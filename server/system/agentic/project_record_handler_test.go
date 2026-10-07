@@ -3,7 +3,6 @@ package agentic
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"testing"
 	"time"
 
@@ -87,7 +86,7 @@ func (f *fakeRecords[T, S, F]) FindByID(_ context.Context, id uint64) (*T, error
 	if r, ok := f.rows[id]; ok {
 		return r, nil
 	}
-	return nil, errors.New("not found")
+	return nil, sysService.ProjectPolicyErrInvalidID().Wrap(sysService.ProjectPolicyErrNotFound())
 }
 
 func (f *fakeRecords[T, S, F]) Search(_ context.Context, flt F) (S, F, error) {
@@ -710,4 +709,14 @@ func TestFrameworkLabelListsTakeStrings(t *testing.T) {
 	assert.Equal(t, []sysTypes.ProjectRiskFrameworkGroup{{Label: "Contractors"}}, groups)
 
 	require.ErrorContains(t, setLabelList(map[string]any{"groups": `[3]`}, "groups", &groups), `groups[0] must be a label`)
+}
+
+// An entry that is not there is reported as not existing, not as a malformed ID.
+func TestProjectRecordMissingIsNotFound(t *testing.T) {
+	withRecordFakes(t)
+	_, err := projectTools(t).call(t, "system_project_policy_delete", map[string]any{
+		"projectID": pid(draftProjectID), "policyID": pid(123),
+	})
+	require.Error(t, err)
+	assert.Equal(t, "policy 123 does not exist", err.Error())
 }
