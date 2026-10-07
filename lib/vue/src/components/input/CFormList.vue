@@ -72,6 +72,7 @@
               severity="danger"
               text
               size="small"
+              :aria-label="removeLabel || undefined"
               @click="remove(index)"
             />
           </div>
@@ -107,6 +108,8 @@ const props = defineProps({
   disabled: { type: Boolean, default: false },
   // When set, removing a row asks for confirmation with this message
   confirmRemove: { type: String, default: '' },
+  // The plain remove button's accessible name, which an icon-only button otherwise lacks
+  removeLabel: { type: String, default: '' },
   // Makes the list its own scroll region with the column headers pinned to its
   // top. The caller supplies the height (`flex-1 min-h-0`, a max-height, …);
   // without one the list is as tall as its rows and nothing ever scrolls.

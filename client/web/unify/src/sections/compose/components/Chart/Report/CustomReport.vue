@@ -100,70 +100,55 @@
             />
           </div>
 
-          <p v-if="!dimensions.length" class="text-sm text-muted-color">
-            {{ $t('chart.edit.custom.dimension.none') }}
-          </p>
-
-          <div
-            v-if="dimensions.length"
-            class="hidden lg:grid lg:grid-cols-12 gap-2 text-sm text-muted-color"
-            aria-hidden="true"
+          <CFormList
+            :model-value="dimensions"
+            :columns="dimensionColumns"
+            :empty-message="$t('chart.edit.custom.dimension.none')"
+            :remove-label="$t('chart.edit.custom.dimension.remove')"
+            fit-width
           >
-            <span class="lg:col-span-6">{{ $t('chart.edit.dimension.fieldLabel') }}</span>
-            <span class="lg:col-span-4">{{ $t('chart.edit.dimension.function.label') }}</span>
-          </div>
-
-          <div
-            v-for="(d, i) in dimensions"
-            :key="i"
-            class="grid grid-cols-1 lg:grid-cols-12 gap-2 items-start"
-            :data-testid="`custom-report-dimension-${i}`"
-          >
-            <Select
-              v-model="d.field"
-              :options="dimensionFields"
-              option-label="text"
-              option-value="value"
-              :placeholder="$t('chart.edit.dimension.fieldPlaceholder')"
-              :aria-label="$t('chart.edit.dimension.fieldLabel')"
-              :pt="{ overlay: { class: 'max-w-lg' } }"
-              class="w-full lg:col-span-6"
-              filter
-              data-testid="custom-report-dimension-field"
-              @change="e => onDimFieldChange(e.value, d)"
-            />
-            <Select
-              v-model="d.modifier"
-              :options="dimensionModifiers"
-              option-label="text"
-              option-value="value"
-              :disabled="!d.field || !isTemporalField(d.field)"
-              :placeholder="$t('chart.edit.dimension.function.placeholder')"
-              :aria-label="$t('chart.edit.dimension.function.label')"
-              class="w-full lg:col-span-4"
-            />
-            <div class="flex items-center gap-1 lg:col-span-2">
-              <Button
-                icon="pi pi-info-circle"
-                text
-                rounded
-                severity="secondary"
-                size="small"
-                :aria-label="dimensionColumnHint(i)"
-                v-tooltip.top="dimensionColumnHint(i)"
-                :data-testid="`custom-report-dimension-column-${i}`"
-              />
-              <Button
-                icon="pi pi-trash"
-                text
-                rounded
-                severity="danger"
-                size="small"
-                :aria-label="$t('chart.edit.custom.dimension.remove')"
-                @click="dimensions.splice(i, 1)"
-              />
-            </div>
-          </div>
+            <template #row="{ item: d, index: i }">
+              <div class="contents" :data-testid="`custom-report-dimension-${i}`">
+                <Select
+                  v-model="d.field"
+                  :options="dimensionFields"
+                  option-label="text"
+                  option-value="value"
+                  :placeholder="$t('chart.edit.dimension.fieldPlaceholder')"
+                  :aria-label="$t('chart.edit.dimension.fieldLabel')"
+                  :pt="{ overlay: { class: 'max-w-lg' } }"
+                  size="small"
+                  class="w-full min-w-0"
+                  filter
+                  data-testid="custom-report-dimension-field"
+                  @change="e => onDimFieldChange(e.value, d)"
+                />
+                <Select
+                  v-model="d.modifier"
+                  :options="dimensionModifiers"
+                  option-label="text"
+                  option-value="value"
+                  :disabled="!d.field || !isTemporalField(d.field)"
+                  :placeholder="$t('chart.edit.dimension.function.placeholder')"
+                  :aria-label="$t('chart.edit.dimension.function.label')"
+                  size="small"
+                  class="w-full min-w-0"
+                />
+                <div class="flex justify-center">
+                  <Button
+                    icon="pi pi-info-circle"
+                    text
+                    rounded
+                    severity="secondary"
+                    size="small"
+                    :aria-label="dimensionColumnHint(i)"
+                    v-tooltip.top="dimensionColumnHint(i)"
+                    :data-testid="`custom-report-dimension-column-${i}`"
+                  />
+                </div>
+              </div>
+            </template>
+          </CFormList>
         </div>
 
         <!-- Metrics: count is always a column; each other metric is one under its alias -->
@@ -181,67 +166,54 @@
             />
           </div>
 
-          <div
-            v-if="metrics.length"
-            class="hidden lg:grid lg:grid-cols-12 gap-2 text-sm text-muted-color"
-            aria-hidden="true"
+          <CFormList
+            :model-value="metrics"
+            :columns="metricColumns"
+            :min-items="1"
+            :empty-message="$t('chart.edit.custom.metric.none')"
+            :remove-label="$t('chart.edit.custom.metric.remove')"
+            fit-width
           >
-            <span class="lg:col-span-4">{{ $t('chart.edit.metric.fieldLabel') }}</span>
-            <span class="lg:col-span-3">{{ $t('chart.edit.metric.function.label') }}</span>
-            <span class="lg:col-span-4">{{ $t('chart.edit.custom.metric.alias') }}</span>
-          </div>
-
-          <div
-            v-for="(m, i) in metrics"
-            :key="i"
-            class="grid grid-cols-1 lg:grid-cols-12 gap-2 items-start"
-          >
-            <Select
-              v-model="m.field"
-              :options="metricFields"
-              option-label="text"
-              option-value="value"
-              :placeholder="$t('chart.edit.metric.fieldPlaceholder')"
-              :aria-label="$t('chart.edit.metric.fieldLabel')"
-              :pt="{ overlay: { class: 'max-w-lg' } }"
-              class="w-full lg:col-span-4"
-              filter
-              @change="e => onMetricFieldChange(e.value, m)"
-            />
-            <Select
-              v-model="m.aggregate"
-              :options="metricAggregates"
-              option-label="text"
-              option-value="value"
-              :disabled="!m.field || m.field === 'count'"
-              :placeholder="$t('chart.edit.metric.function.placeholder')"
-              :aria-label="$t('chart.edit.metric.function.label')"
-              class="w-full lg:col-span-3"
-            />
-            <div class="flex flex-col gap-1 lg:col-span-4">
-              <InputText
-                v-model="m.alias"
-                :disabled="!m.field || m.field === 'count'"
-                :placeholder="aliasPlaceholder(m)"
-                :aria-label="$t('chart.edit.custom.metric.alias')"
-                class="w-full"
+            <template #row="{ item: m, index: i }">
+              <Select
+                v-model="m.field"
+                :options="metricFields"
+                option-label="text"
+                option-value="value"
+                :placeholder="$t('chart.edit.metric.fieldPlaceholder')"
+                :aria-label="$t('chart.edit.metric.fieldLabel')"
+                :pt="{ overlay: { class: 'max-w-lg' } }"
+                size="small"
+                class="w-full min-w-0"
+                filter
+                @change="e => onMetricFieldChange(e.value, m)"
               />
-              <small v-if="aliasIssue(i)" class="text-red-500 whitespace-normal break-words">
-                {{ aliasIssue(i) }}
-              </small>
-            </div>
-            <Button
-              v-if="metrics.length > 1"
-              icon="pi pi-trash"
-              text
-              rounded
-              severity="danger"
-              size="small"
-              class="lg:col-span-1"
-              :aria-label="$t('general.label.remove')"
-              @click="metrics.splice(i, 1)"
-            />
-          </div>
+              <Select
+                v-model="m.aggregate"
+                :options="metricAggregates"
+                option-label="text"
+                option-value="value"
+                :disabled="!m.field || m.field === 'count'"
+                :placeholder="$t('chart.edit.metric.function.placeholder')"
+                :aria-label="$t('chart.edit.metric.function.label')"
+                size="small"
+                class="w-full min-w-0"
+              />
+              <div class="flex flex-col gap-1 min-w-0">
+                <InputText
+                  v-model="m.alias"
+                  :disabled="!m.field || m.field === 'count'"
+                  :placeholder="aliasPlaceholder(m)"
+                  :aria-label="$t('chart.edit.custom.metric.alias')"
+                  size="small"
+                  class="w-full"
+                />
+                <small v-if="aliasIssue(i)" class="text-red-500 whitespace-normal break-words">
+                  {{ aliasIssue(i) }}
+                </small>
+              </div>
+            </template>
+          </CFormList>
           <small class="text-muted-color">{{ $t('chart.edit.custom.metric.aliasFootnote') }}</small>
         </div>
       </template>
@@ -361,6 +333,18 @@ function addMetric() {
   props.report.metrics ??= []
   props.report.metrics.push({ field: undefined })
 }
+
+const dimensionColumns = computed(() => [
+  { label: t('chart.edit.dimension.fieldLabel'), width: 'minmax(12rem, 3fr)' },
+  { label: t('chart.edit.dimension.function.label'), width: 'minmax(9rem, 2fr)' },
+  { width: '2.5rem' },
+])
+
+const metricColumns = computed(() => [
+  { label: t('chart.edit.metric.fieldLabel'), width: 'minmax(12rem, 3fr)' },
+  { label: t('chart.edit.metric.function.label'), width: 'minmax(9rem, 2fr)' },
+  { label: t('chart.edit.custom.metric.alias'), width: 'minmax(10rem, 3fr)' },
+])
 
 // What the option calls a dimension's column.
 function dimensionColumnHint(i) {

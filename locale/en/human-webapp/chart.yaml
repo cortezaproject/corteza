@@ -94,6 +94,8 @@ edit:
     metric:
       alias: Column name (alias)
       aliasFootnote: The number of records is always the "count" column. Every other metric is a column named after its alias, or after its function and field when it has none. An alias can hold only letters, digits and underscores.
+      none: 'No metrics: every row still has its "count" column, the number of records in its group. Add a metric for a total, an average, a minimum or a maximum of a number field.'
+      remove: Remove this metric
     option:
       description: Write the ECharts option this chart draws, as JSON. A series picks the columns it shows with "encode". The preview redraws as you type.
       fixBeforeSaving: The chart cannot be saved yet. Fix the problems listed below the chart option first.

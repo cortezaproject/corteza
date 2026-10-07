@@ -73,6 +73,8 @@ path.
 - `CFormList` and `CFormItemList` carry their own controls — a remove button and
   a drag handle — so an editor cannot make them read-only by disabling its own
   fields. Both take `disabled`: rows still render, reordering and remove go.
+  `CFormList`'s remove button is icon-only; `removeLabel` gives it its
+  accessible name.
 - `CFormList` sizes its grid to its content and scrolls sideways under it. That
   is wrong for a row of inputs, whose content width is the browser's default
   `<input>` size rather than anything a caller chose: such a list is wider than
