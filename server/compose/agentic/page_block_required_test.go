@@ -3,6 +3,8 @@ package agentic
 import (
 	"testing"
 
+	"github.com/mark3labs/mcp-go/mcp"
+
 	cmpTypes "github.com/crusttech/human/server/compose/types"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -93,4 +95,19 @@ func TestCustomBlockNeedsAnApplicationOrASource(t *testing.T) {
 	assert.Equal(t, []string{"source"}, missingBlockOptions(block(map[string]any{"applicationID": "0"})))
 	assert.Empty(t, missingBlockOptions(block(map[string]any{"applicationID": "123"})))
 	assert.Empty(t, missingBlockOptions(block(map[string]any{"source": "<p>hi</p>"})))
+}
+
+// A Custom block's required "source" has a stand-in, and the schema says so:
+// a caller reading the required list alone writes the page inline when an
+// application is already deployed.
+func TestBlockSchemaNamesTheCustomStandIn(t *testing.T) {
+	for kind := range requiredBlockNotes {
+		require.Contains(t, requiredBlockOptions, kind, "a note qualifies a required list")
+	}
+
+	res, err := (&pageHandler{}).blockSchema(t.Context(), toolReq(map[string]any{"kind": "Custom"}))
+	require.NoError(t, err)
+	body := res.Content[0].(mcp.TextContent).Text
+	require.Contains(t, body, `"required":["source"]`)
+	require.Contains(t, body, `"requiredNote":"\"applicationID\" stands in for \"source\"`)
 }

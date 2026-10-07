@@ -607,6 +607,9 @@ func (h *pageHandler) blockSchema(_ context.Context, req mcp.CallToolRequest) (*
 	if req := requiredBlockOptions[kind]; len(req) > 0 {
 		res["required"] = req
 	}
+	if note := requiredBlockNotes[kind]; note != "" {
+		res["requiredNote"] = note
+	}
 
 	return toolkit.JSONResult(res)
 }

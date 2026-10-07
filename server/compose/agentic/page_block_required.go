@@ -50,6 +50,12 @@ var requiredBlockOptions = map[string][]string{
 	"Tabs":            {"tabs"},
 }
 
+// requiredBlockNotes says, per kind, what the required list cannot: an option
+// that stands in for a required one.
+var requiredBlockNotes = map[string]string{
+	"Custom": `"applicationID" stands in for "source": a deployed custom application (kind custom), whose declaration the block reads — send one or the other`,
+}
+
 // blockReadinessNote names the blocks that will render empty, or "" when every
 // block is configured.
 //
