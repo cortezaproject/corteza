@@ -19,7 +19,7 @@ var permissionKinds = []string{"app", "module", "field", "page", "agent", "chatb
 
 var permissionVerbNames = []string{"view", "create", "edit", "delete", "use", "answer", "run", "open"}
 
-const permissionKindDoc = "app — signing in to the application and opening the project's namespace (verb open; every role needs it before anything else shows); " +
+const permissionKindDoc = "app — signing in to the application and opening the project's namespace, its charts included (what a chart draws still follows each module's view) (verb open; every role needs it before anything else shows); " +
 	"module — the records of one module (view, create, edit, delete; view, edit and delete take a scope: every record, or only the records the user owns); " +
 	"field — one field of a module's records (view, edit), named with module too; page — one page (view); agent (use); chatbot (answer: handle its conversations); " +
 	"taq and workflow (run); application — a custom app of the version (open)."
