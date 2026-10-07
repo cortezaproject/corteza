@@ -69,37 +69,40 @@ drive(
   },
 )
 
-drive('a policy body is written beside its live preview', async page => {
+drive('a policy body shows formatted in Preview', async page => {
   await page.open(`/projects/${S.projectID}/context/policies?record=${S.policyID}`, {
     until: tid('policy-body'),
   })
-  check(
-    'the text and its preview show together',
-    (await page.raw.locator(tid('policy-body')).isVisible()) &&
-      (await page.raw.locator(tid('policy-body-preview')).isVisible()),
-  )
+  check('Write is the starting mode', await page.raw.locator(tid('policy-body')).isVisible())
+  await page.click(tid('policy-body-mode-preview'), { until: tid('policy-body-preview') })
   const got = await rendered(page, tid('policy-body-preview'), ['h2', 'strong', 'li'])
   check(
     'heading, bold and list',
     got.h2 === 1 && got.strong === 1 && got.li === 2 && !got.onerror && !got.ran,
     JSON.stringify(got),
   )
+  await page.click(tid('policy-body-mode-write'), { until: tid('policy-body') })
   check(
-    'the text box holds the Markdown as written',
+    'back in Write the text is the Markdown as written',
     (await page.raw.locator(tid('policy-body')).inputValue()).startsWith('## Scope'),
   )
-  await page.raw.locator(tid('policy-body')).press('End')
-  await page.raw.locator(tid('policy-body')).pressSequentially('\n\n### Added live')
-  await page.raw
-    .locator(`${tid('policy-body-preview')} h3`, { hasText: 'Added live' })
-    .waitFor({ timeout: 5000 })
-    .catch(() => {})
+
+  // The toolbar writes the Markdown a person would type, around the selection.
+  const box = page.raw.locator(tid('policy-body'))
+  await box.evaluate(el => {
+    el.focus()
+    el.setSelectionRange(3, 8) // "Scope" in "## Scope"
+  })
+  await page.raw.locator(tid('markdown-toolbar-bold')).click()
+  await page.raw.waitForTimeout(300)
   check(
-    'the preview follows the typing',
-    (await page.raw
-      .locator(`${tid('policy-body-preview')} h3`, { hasText: 'Added live' })
-      .count()) === 1,
+    'Bold wraps the selection in **',
+    (await box.inputValue()).startsWith('## **Scope**'),
+    (await box.inputValue()).slice(0, 20),
   )
+  await page.raw.locator(tid('markdown-toolbar-bold')).click()
+  await page.raw.waitForTimeout(300)
+  check('Bold again takes it off', (await box.inputValue()).startsWith('## Scope'))
 })
 
 drive('sensitive data and risk cards show their description formatted', async page => {

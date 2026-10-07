@@ -1,4 +1,17 @@
+mode: How to show the text
 write: Write
 preview: Preview
 empty: Nothing written yet.
 hint: 'Markdown: # for a heading, - for a list item, **bold**, [a link](https://…). Leave a blank line between paragraphs.'
+toolbar:
+  label: Formatting
+  heading: Heading
+  bold: Bold
+  boldText: bold text
+  italic: Italic
+  italicText: italic text
+  bulletList: Bulleted list
+  numberedList: Numbered list
+  quote: Quote
+  link: Link
+  linkText: link text
