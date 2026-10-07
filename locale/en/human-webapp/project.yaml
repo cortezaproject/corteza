@@ -179,7 +179,6 @@ console:
     noContent: No content yet.
     titlePlaceholder: e.g. Human Oversight Policy
     bodyPlaceholder: 'Write the policy. Number the clauses (1. Scope, 2. Use, …) so revisions can be cited.'
-    clauseCount: 'No numbered clauses yet | 1 numbered clause | {count} numbered clauses'
     pdfNote: This policy is a signed PDF recorded as evidence. Uploading or replacing the file is not available in the console yet.
     record: Record
     history: Revision history
