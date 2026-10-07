@@ -63,4 +63,8 @@ func TestProjectAccessIndex(t *testing.T) {
 	require.Empty(t, x.coWorkers(999), "somebody in no project works with nobody")
 	require.Subset(t, x.anyMembers(), []uint64{builder, approver}, "members of some project")
 	require.NotContains(t, x.anyMembers(), uint64(endUser), "end-users not among them")
+
+	require.True(t, x.buildsAnywhere(builder), "a builder builds somewhere")
+	require.False(t, x.buildsAnywhere(endUser), "an end-user builds nowhere")
+	require.False(t, x.buildsAnywhere(gone), "a removed builder builds nowhere")
 }

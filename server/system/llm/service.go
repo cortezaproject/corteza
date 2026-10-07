@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/crusttech/human/server/pkg/errors"
 	"github.com/crusttech/human/server/pkg/id"
 	"github.com/crusttech/human/server/store"
 	rt "github.com/crusttech/human/server/system/agentic/runtime"
@@ -23,6 +24,7 @@ type (
 	llmProviderAccessController interface {
 		CanCreateLlmProvider(ctx context.Context) bool
 		CanSearchLlmProviders(ctx context.Context) bool
+		CanBuildInSomeProject(ctx context.Context) bool
 		CanReadLlmProvider(ctx context.Context, p *sysTypes.LlmProvider) bool
 		CanUpdateLlmProvider(ctx context.Context, p *sysTypes.LlmProvider) bool
 		CanDeleteLlmProvider(ctx context.Context, p *sysTypes.LlmProvider) bool
@@ -35,7 +37,7 @@ func New(s store.Storer, ac llmProviderAccessController, anthropicAPIVersion str
 
 func (svc *Service) Create(ctx context.Context, p *sysTypes.LlmProvider, apiKey string) (*sysTypes.LlmProvider, error) {
 	if !svc.ac.CanCreateLlmProvider(ctx) {
-		return nil, fmt.Errorf("not allowed to create LLM providers")
+		return nil, errors.Unauthorized("not allowed to create LLM providers")
 	}
 
 	p.ID = id.Next()
@@ -98,7 +100,7 @@ func (svc *Service) Update(ctx context.Context, upd *sysTypes.LlmProvider, apiKe
 	}
 
 	if !svc.ac.CanUpdateLlmProvider(ctx, existing) {
-		return nil, fmt.Errorf("not allowed to update LLM provider")
+		return nil, errors.Unauthorized("not allowed to update LLM provider")
 	}
 
 	existing.Handle = upd.Handle
@@ -171,7 +173,7 @@ func (svc *Service) Delete(ctx context.Context, providerID uint64, deletedBy uin
 	}
 
 	if !svc.ac.CanDeleteLlmProvider(ctx, existing) {
-		return fmt.Errorf("not allowed to delete LLM provider")
+		return errors.Unauthorized("not allowed to delete LLM provider")
 	}
 
 	now := time.Now().Round(time.Second)
@@ -182,8 +184,9 @@ func (svc *Service) Delete(ctx context.Context, providerID uint64, deletedBy uin
 }
 
 func (svc *Service) Search(ctx context.Context, f sysTypes.LlmProviderFilter) (sysTypes.LlmProviderSet, sysTypes.LlmProviderFilter, error) {
-	if !svc.ac.CanSearchLlmProviders(ctx) {
-		return nil, f, fmt.Errorf("not allowed to search LLM providers")
+	// A project's builders pick their agents' models, so they list providers too.
+	if !svc.ac.CanSearchLlmProviders(ctx) && !svc.ac.CanBuildInSomeProject(ctx) {
+		return nil, f, errors.Unauthorized("not allowed to search LLM providers")
 	}
 
 	return store.SearchLlmProviders(ctx, svc.store, f)

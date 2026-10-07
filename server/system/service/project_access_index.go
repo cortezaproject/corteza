@@ -34,6 +34,7 @@ type projectAccessSnapshot struct {
 	builders map[uint64][]uint64        // root → members allowed to edit the build stage
 	workOn   map[uint64]map[uint64]bool // user → roots they are a member or an end-user of
 	all      []uint64                   // everybody who is a member of some project
+	building map[uint64]bool            // everybody who builds in some project
 }
 
 func newProjectAccessIndex(s store.Storer) *projectAccessIndex {
@@ -66,6 +67,15 @@ func (x *projectAccessIndex) anyMembers() []uint64 {
 		return snap.all
 	}
 	return []uint64{}
+}
+
+// buildsAnywhere answers whether the user builds in some live project.
+func (x *projectAccessIndex) buildsAnywhere(userID uint64) bool {
+	if x == nil || userID == 0 {
+		return false
+	}
+	snap := x.snapshot()
+	return snap != nil && snap.building[userID]
 }
 
 // coWorkers is the projectaccess co-workers lookup: the members of every
@@ -170,6 +180,7 @@ func (x *projectAccessIndex) load(ctx context.Context) (*projectAccessSnapshot, 
 		builders: map[uint64][]uint64{},
 		workOn:   map[uint64]map[uint64]bool{},
 		all:      []uint64{},
+		building: map[uint64]bool{},
 	}
 
 	rows, _, err := store.SearchProjectMembers(ctx, x.s, types.ProjectMemberFilter{})
@@ -207,6 +218,7 @@ func (x *projectAccessIndex) load(ctx context.Context) (*projectAccessSnapshot, 
 		if !builder[k] && matrix.Allows(types.ProjectStageBuild, types.ProjectCapabilityEdit) {
 			builder[k] = true
 			snap.builders[root.ID] = append(snap.builders[root.ID], m.UserID)
+			snap.building[m.UserID] = true
 		}
 
 		if !anyone[m.UserID] {

@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 
+	a "github.com/crusttech/human/server/pkg/auth"
 	"github.com/crusttech/human/server/pkg/rbac"
 	"github.com/crusttech/human/server/system/types"
 )
@@ -47,4 +48,11 @@ func (svc accessControl) CanReadInProject(ctx context.Context, projectID uint64)
 		return false
 	}
 	return svc.can(ctx, "read", &types.Project{ID: projectID})
+}
+
+// CanBuildInSomeProject checks whether the current user builds in any project:
+// a member whose role's matrix allows edit on Build. Picking a model for an
+// agent is part of building one, so such a member lists the LLM providers.
+func (svc accessControl) CanBuildInSomeProject(ctx context.Context) bool {
+	return defaultProjectAccess.buildsAnywhere(a.GetIdentityFromContext(ctx).Identity())
 }
