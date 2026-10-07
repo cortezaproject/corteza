@@ -49,6 +49,11 @@ package schema
 	// component-wide create. For kinds a project draft is built of.
 	projectBuild: bool | *false
 
+	// projectSearch: a Search whose filter names a project also admits whoever
+	// reads that project, in place of the component-wide search. Each result is
+	// still checked on its own.
+	projectSearch: bool | *false
+
 	// Standard CRUD toggles. Off => hand-write that op in the companion file.
 	lookup:   bool | *true
 	search:   bool | *true

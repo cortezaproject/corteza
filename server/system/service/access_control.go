@@ -38,3 +38,13 @@ func (svc accessControl) CanBuildInProject(ctx context.Context, projectID uint64
 	}
 	return svc.can(ctx, "build", &types.Project{ID: projectID})
 }
+
+// CanReadInProject checks whether the current user reads the project, which
+// the contextual project-member role holds for its members. A resource in no
+// project (0) is never read this way.
+func (svc accessControl) CanReadInProject(ctx context.Context, projectID uint64) bool {
+	if projectID == 0 {
+		return false
+	}
+	return svc.can(ctx, "read", &types.Project{ID: projectID})
+}

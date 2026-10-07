@@ -62,7 +62,7 @@ func (svc *role) Search(ctx context.Context, filter types.RoleFilter) (set types
 		if err = svc.beforeSearch(ctx, &filter); err != nil {
 			return err
 		}
-		if !svc.ac.CanSearchRoles(ctx) {
+		if !svc.ac.CanSearchRoles(ctx) && !svc.ac.CanReadInProject(ctx, filter.ProjectID) {
 			return RoleErrNotAllowedToSearch()
 		}
 

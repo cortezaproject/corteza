@@ -268,7 +268,8 @@ _ServiceResource: {
 		undeleteParentParamsTyped: _opParentParamsTyped.undelete
 		undeleteParentParams:      _opParentParams.undelete
 
-		projectBuild: res.service.projectBuild
+		projectBuild:  res.service.projectBuild
+		projectSearch: res.service.projectSearch
 
 		// per-op custom handler overrides
 		customAccessOps: res.service.customAccessOps

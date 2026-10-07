@@ -46,6 +46,9 @@ type {{ .ident }}AccessController interface {
 {{- end }}
 {{- if .search }}
 	{{ .ac.search }}(context.Context) bool
+{{- if .projectSearch }}
+	CanReadInProject(context.Context, uint64) bool
+{{- end }}
 {{- end }}
 {{- if or .lookup (and .search .checkFn) }}
 	{{ .ac.read }}(context.Context, *{{ .goType }}) bool
@@ -169,7 +172,7 @@ func (svc *{{ .ident }}) Search(ctx context.Context, filter {{ .goFilterType }})
 		}
 
 {{- end }}
-		if !svc.ac.{{ .ac.search }}(ctx) {
+		if !svc.ac.{{ .ac.search }}(ctx){{ if .projectSearch }} && !svc.ac.CanReadInProject(ctx, filter.ProjectID){{ end }} {
 			return {{ .expIdent }}ErrNotAllowedToSearch()
 		}
 {{- if .labels }}

@@ -41,6 +41,7 @@ type (
 		CanGrant(context.Context) bool
 
 		CanSearchRoles(context.Context) bool
+		CanReadInProject(context.Context, uint64) bool
 		CanCreateRole(context.Context) bool
 		CanReadRole(context.Context, *types.Role) bool
 		CanUpdateRole(context.Context, *types.Role) bool

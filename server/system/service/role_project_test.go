@@ -422,3 +422,36 @@ func TestProjectCreate_SeedsTheEndUserRole(t *testing.T) {
 }
 
 func (permissiveRoleAccess) CanBuildInProject(context.Context, uint64) bool { return true }
+func (permissiveRoleAccess) CanReadInProject(context.Context, uint64) bool  { return true }
+
+// memberRoleAccess is a project member without the component-wide role search:
+// they read project 1's roles and nothing else.
+type memberRoleAccess struct{ permissiveRoleAccess }
+
+func (memberRoleAccess) CanSearchRoles(context.Context) bool { return false }
+func (memberRoleAccess) CanReadInProject(_ context.Context, projectID uint64) bool {
+	return projectID == 1
+}
+func (memberRoleAccess) CanReadRole(_ context.Context, r *types.Role) bool { return r.ProjectID == 1 }
+
+// TL;DR: a project's members list its end-user roles without role search.
+// Example: a builder's project status read "endUserRoles: not allowed to search
+// or list roles", so the builder said end-user roles needed an administrator.
+func TestRole_ProjectMembersListTheirRoles(t *testing.T) {
+	ctx, s, svc := newProjectRoleTestService(t)
+	svc.ac = memberRoleAccess{}
+
+	mine := seedRoleIn(t, s, 1)
+	seedRoleIn(t, s, 2)
+
+	got, _, err := svc.Find(ctx, types.RoleFilter{ProjectID: 1})
+	require.NoError(t, err)
+	require.Len(t, got, 1)
+	require.Equal(t, mine.ID, got[0].ID)
+
+	_, _, err = svc.Find(ctx, types.RoleFilter{ProjectID: 2})
+	require.Error(t, err, "another project's roles stay closed")
+
+	_, _, err = svc.Find(ctx, types.RoleFilter{})
+	require.Error(t, err, "a search naming no project still needs role search")
+}

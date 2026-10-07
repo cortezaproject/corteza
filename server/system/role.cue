@@ -109,6 +109,9 @@ role: {
 		// Builders of a project create it in their draft (build on the project).
 		projectBuild: true
 
+		// Members of a project list its end-user roles.
+		projectSearch: true
+
 		// project-state lock: a project role is written only on a draft project
 		guard: true
 
