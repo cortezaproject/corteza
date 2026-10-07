@@ -66,7 +66,8 @@ func TestIDDisjunction(t *testing.T) {
 
 	assert.Equal(t, "card = '0'", idDisjunction(single, nil))
 	assert.Equal(t, "cards = '0'", idDisjunction(multi, nil))
-	assert.Equal(t, "(card = '7' OR card = '8')", idDisjunction(single, []uint64{7, 8}))
+	assert.Equal(t, "(card IN ('7'))", idDisjunction(single, []uint64{7}))
+	assert.Equal(t, "(card IN ('7', '8'))", idDisjunction(single, []uint64{7, 8}))
 	assert.Equal(t, "('7' IN cards OR '8' IN cards)", idDisjunction(multi, []uint64{7, 8}))
 }
 

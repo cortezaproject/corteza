@@ -256,9 +256,9 @@ func lookupRefUserIDs(ctx context.Context, p *refPath, op, literal string) ([]ui
 	return ids, nil
 }
 
-// idDisjunction is the rewritten term: equality per ID on a single-value
-// field, membership per ID on a multi-value one (where '=' compares only the
-// first value). With no IDs it still selects nothing.
+// idDisjunction is the rewritten term: one IN list on a single-value field,
+// membership per ID on a multi-value one (where IN against a list compares
+// only the first value). With no IDs it still selects nothing.
 func idDisjunction(f *types.ModuleField, ids []uint64) string {
 	if len(ids) == 0 {
 		return fmt.Sprintf("%s = '0'", f.Name)
@@ -269,10 +269,14 @@ func idDisjunction(f *types.ModuleField, ids []uint64) string {
 		if f.Multi {
 			parts = append(parts, fmt.Sprintf("'%d' IN %s", id, f.Name))
 		} else {
-			parts = append(parts, fmt.Sprintf("%s = '%d'", f.Name, id))
+			parts = append(parts, fmt.Sprintf("'%d'", id))
 		}
 	}
-	return "(" + strings.Join(parts, " OR ") + ")"
+
+	if f.Multi {
+		return "(" + strings.Join(parts, " OR ") + ")"
+	}
+	return fmt.Sprintf("(%s IN (%s))", f.Name, strings.Join(parts, ", "))
 }
 
 // LiteralRanges reports where the single-quoted strings are; the query
