@@ -193,7 +193,7 @@ const source = computed({
 })
 
 // The modules the page may read and change, by handle, in this page's
-// namespace.
+// namespace, and when the viewer is asked before it does.
 const declaration = computed({
   get: () => ({
     modules: block.value.options?.modules || [],
@@ -202,8 +202,14 @@ const declaration = computed({
     origins: block.value.options?.origins || [],
     automations: block.value.options?.automations || [],
     chatbots: block.value.options?.chatbots || [],
+    askWrites: block.value.options?.askWrites || '',
+    askDeletes: block.value.options?.askDeletes || '',
+    askAutomations: block.value.options?.askAutomations || '',
   }),
   set: d => {
+    updateOptions('askWrites', d.askWrites || '')
+    updateOptions('askDeletes', d.askDeletes || '')
+    updateOptions('askAutomations', d.askAutomations || '')
     updateOptions('chatbots', d.chatbots || [])
     updateOptions('automations', d.automations || [])
     updateOptions('origins', d.origins || [])

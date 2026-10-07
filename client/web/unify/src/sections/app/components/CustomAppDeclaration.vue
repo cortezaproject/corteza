@@ -43,6 +43,16 @@
       :placeholder="$t('system.applications.editor.custom.readOnly')"
       :disabled="disabled || !moduleIDs.length"
     />
+    <Select
+      v-model="ask.askWrites"
+      data-test-id="custom-writes-ask"
+      :options="askOptions"
+      option-label="label"
+      option-value="value"
+      class="w-full mt-2"
+      :aria-label="$t('app.declaration.ask')"
+      :disabled="disabled || !writeIDs.length"
+    />
   </CFormGroup>
 
   <CFormGroup
@@ -60,6 +70,16 @@
       class="w-full"
       :placeholder="$t('app.declaration.noDeletes')"
       :disabled="disabled || !moduleIDs.length"
+    />
+    <Select
+      v-model="ask.askDeletes"
+      data-test-id="custom-deletes-ask"
+      :options="askOptions"
+      option-label="label"
+      option-value="value"
+      class="w-full mt-2"
+      :aria-label="$t('app.declaration.ask')"
+      :disabled="disabled || !deleteIDs.length"
     />
   </CFormGroup>
 
@@ -80,6 +100,16 @@
       :loading="loadingAutomations"
       :placeholder="$t('app.declaration.noAutomations')"
       :disabled="disabled"
+    />
+    <Select
+      v-model="ask.askAutomations"
+      data-test-id="custom-automations-ask"
+      :options="askOptions"
+      option-label="label"
+      option-value="value"
+      class="w-full mt-2"
+      :aria-label="$t('app.declaration.ask')"
+      :disabled="disabled || !automations.length"
     />
   </CFormGroup>
 
@@ -141,7 +171,7 @@
 
 <script setup>
 // What a custom page may reach — a namespace, the modules it reads and those it
-// may change — set with the namespace and module pickers. The pickers hold
+// may change, and when the viewer is asked before it does — set with the namespace and module pickers. The pickers hold
 // IDs; the value is names (the namespace's slug, module handles), because a
 // page carried to another instance is read back by what it declared.
 //
@@ -149,6 +179,7 @@
 // both declare the same way. Renders its fields as siblings for the parent's
 // own layout.
 import { computed, inject, onMounted, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { components } from '@planetcrust/human-vue'
 
 const { CInputModule, CInputNamespace } = components
@@ -171,6 +202,8 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['update:modelValue'])
+
+const { t } = useI18n()
 
 const $ComposeAPI = inject('$ComposeAPI')
 const $AutomationAPI = inject('$AutomationAPI', null)
@@ -260,6 +293,18 @@ onMounted(() => {
   loadChatbots()
 })
 
+// When the viewer is asked before each kind of call; "once" is stored as
+// nothing, which is what a page declared before the setting existed holds.
+const ask = ref({ askWrites: 'once', askDeletes: 'once', askAutomations: 'once' })
+const ASK_KEYS = Object.keys(ask.value)
+const askOptions = computed(() =>
+  ['once', 'always', 'never'].map(value => ({
+    value,
+    label: t(`app.declaration.askMode.${value}`),
+  })),
+)
+const stored = value => (value === 'once' ? '' : value || '')
+
 const handleOf = id => modules.value.find(m => m.moduleID === id)?.handle || ''
 
 const writeOptions = computed(() =>
@@ -277,6 +322,7 @@ function current() {
     automations: automations.value,
     chatbots: chatbots.value,
     origins: origins.value.map(o => o.trim()).filter(Boolean),
+    ...Object.fromEntries(ASK_KEYS.map(k => [k, stored(ask.value[k])])),
   }
 }
 
@@ -287,7 +333,8 @@ const same = (a = {}, b = {}) =>
   (a.deletes || []).join() === (b.deletes || []).join() &&
   (a.origins || []).join() === (b.origins || []).join() &&
   (a.automations || []).join() === (b.automations || []).join() &&
-  (a.chatbots || []).join() === (b.chatbots || []).join()
+  (a.chatbots || []).join() === (b.chatbots || []).join() &&
+  ASK_KEYS.every(k => stored(a[k]) === stored(b[k]))
 
 // Filling the pickers from the value moves them too; nothing is emitted until
 // that is done, so an editor opens clean.
@@ -324,6 +371,7 @@ watch(deleteIDs, publish)
 watch(origins, publish, { deep: true })
 watch(automations, publish)
 watch(chatbots, publish)
+watch(ask, publish, { deep: true })
 
 async function onNamespaceChange(id) {
   moduleIDs.value = []
@@ -353,6 +401,7 @@ async function fill(meta = {}) {
     origins.value = [...(meta.origins || [])]
     automations.value = [...(meta.automations || [])]
     chatbots.value = [...(meta.chatbots || [])]
+    ask.value = Object.fromEntries(ASK_KEYS.map(k => [k, meta[k] || 'once']))
 
     if (!props.namespace && !meta.namespace) return
 

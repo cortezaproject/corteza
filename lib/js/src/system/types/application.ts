@@ -34,6 +34,13 @@ interface SourceMeta {
   namespace?: string
   modules?: string[]
   writes?: string[]
+  deletes?: string[]
+  automations?: string[]
+  // When the viewer is asked before each: 'once' per open page (empty),
+  // 'always', or 'never'.
+  askWrites?: string
+  askDeletes?: string
+  askAutomations?: string
   updatedAt?: string
   updatedBy?: string
 }

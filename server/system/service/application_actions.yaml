@@ -116,6 +116,10 @@ errors:
     message: 'a module the app may change must also be one it may read; add it to modules'
     severity: warning
 
+  - error: invalidAsk
+    message: 'when the viewer is asked must be once, always or never'
+    severity: warning
+
   - error: notCustom
     message: 'this application is not a custom application'
     severity: warning

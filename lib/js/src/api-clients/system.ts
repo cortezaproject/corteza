@@ -3714,6 +3714,9 @@ export default class System {
       origins,
       automations,
       chatbots,
+      askWrites,
+      askDeletes,
+      askAutomations,
     } = (a as KV) || {}
     if (!applicationID) {
       throw Error('field applicationID is empty')
@@ -3737,6 +3740,9 @@ export default class System {
       origins,
       automations,
       chatbots,
+      askWrites,
+      askDeletes,
+      askAutomations,
     }
     return this.api()
       .request(cfg)

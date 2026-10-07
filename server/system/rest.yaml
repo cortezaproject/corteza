@@ -1672,6 +1672,18 @@ endpoints:
               type: '[]string'
               required: false
               title: Handles of the chatbots the app may open
+            - name: askWrites
+              type: string
+              required: false
+              title: When the viewer is asked before the app changes records — once (per open page, the default), always (every call) or never
+            - name: askDeletes
+              type: string
+              required: false
+              title: When the viewer is asked before the app deletes records — once, always or never
+            - name: askAutomations
+              type: string
+              required: false
+              title: When the viewer is asked before the app runs automations — once, always or never
 
       - name: link
         method: POST

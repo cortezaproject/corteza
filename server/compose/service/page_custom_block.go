@@ -54,6 +54,12 @@ func checkCustomBlocks(ctx context.Context, s store.ComposeModules, namespaceID 
 			}
 		}
 
+		for _, key := range []string{"askWrites", "askDeletes", "askAutomations"} {
+			if !slices.Contains(systemService.ApplicationAskModes, cast.ToString(b.Options[key])) {
+				return fail(fmt.Errorf("%s must be once, always or never", key))
+			}
+		}
+
 		moduleIDs := make(map[string]string, len(modules))
 		for _, handle := range modules {
 			mod, err := store.LookupComposeModuleByNamespaceIDHandle(ctx, s, namespaceID, handle)

@@ -235,6 +235,21 @@ type (
 		//
 		// Handles of the chatbots the app may open
 		Chatbots []string
+
+		// AskWrites POST parameter
+		//
+		// When the viewer is asked before the app changes records — once (per open page, the default), always (every call) or never
+		AskWrites string
+
+		// AskDeletes POST parameter
+		//
+		// When the viewer is asked before the app deletes records — once, always or never
+		AskDeletes string
+
+		// AskAutomations POST parameter
+		//
+		// When the viewer is asked before the app runs automations — once, always or never
+		AskAutomations string
 	}
 
 	ApplicationLink struct {
@@ -1004,15 +1019,18 @@ func NewApplicationSourceSet() *ApplicationSourceSet {
 // Auditable returns all auditable/loggable parameters
 func (r ApplicationSourceSet) Auditable() map[string]interface{} {
 	return map[string]interface{}{
-		"applicationID": r.ApplicationID,
-		"source":        r.Source,
-		"namespace":     r.Namespace,
-		"modules":       r.Modules,
-		"writes":        r.Writes,
-		"deletes":       r.Deletes,
-		"origins":       r.Origins,
-		"automations":   r.Automations,
-		"chatbots":      r.Chatbots,
+		"applicationID":  r.ApplicationID,
+		"source":         r.Source,
+		"namespace":      r.Namespace,
+		"modules":        r.Modules,
+		"writes":         r.Writes,
+		"deletes":        r.Deletes,
+		"origins":        r.Origins,
+		"automations":    r.Automations,
+		"chatbots":       r.Chatbots,
+		"askWrites":      r.AskWrites,
+		"askDeletes":     r.AskDeletes,
+		"askAutomations": r.AskAutomations,
 	}
 }
 
@@ -1061,6 +1079,21 @@ func (r ApplicationSourceSet) GetChatbots() []string {
 	return r.Chatbots
 }
 
+// Auditable returns all auditable/loggable parameters
+func (r ApplicationSourceSet) GetAskWrites() string {
+	return r.AskWrites
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ApplicationSourceSet) GetAskDeletes() string {
+	return r.AskDeletes
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ApplicationSourceSet) GetAskAutomations() string {
+	return r.AskAutomations
+}
+
 // Fill processes request and fills internal variables
 func (r *ApplicationSourceSet) Fill(req *http.Request) (err error) {
 
@@ -1096,6 +1129,26 @@ func (r *ApplicationSourceSet) Fill(req *http.Request) (err error) {
 				}
 			}
 
+			if val, ok := req.MultipartForm.Value["askWrites"]; ok && len(val) > 0 {
+				r.AskWrites, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["askDeletes"]; ok && len(val) > 0 {
+				r.AskDeletes, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["askAutomations"]; ok && len(val) > 0 {
+				r.AskAutomations, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
 		}
 	}
 
@@ -1161,6 +1214,27 @@ func (r *ApplicationSourceSet) Fill(req *http.Request) (err error) {
 		//        return err
 		//    }
 		//}
+
+		if val, ok := req.Form["askWrites"]; ok && len(val) > 0 {
+			r.AskWrites, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["askDeletes"]; ok && len(val) > 0 {
+			r.AskDeletes, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["askAutomations"]; ok && len(val) > 0 {
+			r.AskAutomations, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
 	}
 
 	{

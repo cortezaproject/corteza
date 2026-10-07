@@ -200,6 +200,12 @@ type (
 		Automations []string `json:"automations"`
 		// Handles of the chatbots the page may open.
 		Chatbots []string `json:"chatbots"`
+		// When the viewer is asked before the page changes records, deletes
+		// them or runs automations: "once" per open page (the default),
+		// "always" before every call, or "never".
+		AskWrites      string `json:"askWrites"`
+		AskDeletes     string `json:"askDeletes"`
+		AskAutomations string `json:"askAutomations"`
 		// Settings of the author's own, handed to the page as
 		// human.context().params, so one page serves several blocks.
 		Params        map[string]any `json:"params"`

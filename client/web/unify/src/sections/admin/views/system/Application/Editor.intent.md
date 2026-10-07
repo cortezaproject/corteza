@@ -35,7 +35,8 @@ how it presents in the unified shell (display name, URL, listed flag, logo).
   creating one saves twice, since only the second save has an ID to put in it.
 - Custom app panel (custom kind, edit only): open the stored app in a new tab; what its page
   declares — namespace, the modules it reads, changes and deletes from, the automations it
-  may run, the chatbots it may open, and the origins it may load from — set
+  may run, when the viewer is asked before each of those three, the chatbots
+  it may open, and the origins it may load from — set
   with `sections/app/components/CustomAppDeclaration.vue`, the same fields a
   Custom page block uses; the page's size and when it was last replaced; the
   page itself.

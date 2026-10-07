@@ -289,12 +289,14 @@ test.describe.serial('custom page block', () => {
           inline({ source: '<script>fetch("/api")</script>' }),
           inline({ writes: ['e2e_other'] }),
           inline({ modules: ['missing'] }),
+          inline({ askWrites: 'sometimes' }),
         ],
       },
     )
     expect(refused[0]).toContain("connect-src 'none'")
     expect(refused[1]).toContain('may change module "e2e_other" but does not read it')
     expect(refused[2]).toContain('there is no module "missing"')
+    expect(refused[3]).toContain('askWrites must be once, always or never')
   })
 
   test('modules tells a multi-value field apart', async ({ page }) => {
@@ -313,6 +315,53 @@ test.describe.serial('custom page block', () => {
     await page.getByRole('button', { name: 'Allow this app to make changes' }).click()
     await page.getByRole('button', { name: 'Allow this app to delete records' }).click()
     await expect(block.locator('#log')).toContainText('deleted ', { timeout: 15000 })
+  })
+
+  // A page holding the ACTIONS block, asking the viewer as `ask` says.
+  async function actionsPage(page: Page, ask: Record<string, string>) {
+    await page.goto('/')
+    const pageID = await withApp(
+      page,
+      async ({ $ComposeAPI: compose }, { namespaceID, block, handle }) =>
+        (
+          await compose.pageCreate({
+            namespaceID,
+            title: handle,
+            handle,
+            visible: true,
+            blocks: [block],
+          })
+        ).pageID,
+      {
+        namespaceID,
+        handle: `actions_${Object.values(ask).join('_')}`,
+        block: inline({ source: ACTIONS, writes: ['e2e_task'], deletes: ['e2e_task'], ...ask }),
+      },
+    )
+    await page.goto(`/compose/namespace/${SLUG}/pages/${pageID}`)
+    return frame(page, 0)
+  }
+
+  test('a block declared never to ask changes and deletes without a dialog', async ({ page }) => {
+    const block = await actionsPage(page, { askWrites: 'never', askDeletes: 'never' })
+    await block.locator('#delete').click({ timeout: 20000 })
+    await expect(block.locator('#log')).toContainText('deleted ', { timeout: 15000 })
+    await expect(page.getByRole('alertdialog')).toHaveCount(0)
+  })
+
+  test('a block told always to ask asks before every change', async ({ page }) => {
+    const block = await actionsPage(page, { askWrites: 'always', askDeletes: 'never' })
+    const allow = page.getByRole('button', { name: 'Allow this app to make changes' })
+
+    await block.locator('#delete').click({ timeout: 20000 })
+    await allow.click()
+    await expect(block.locator('#log')).toContainText('deleted ', { timeout: 15000 })
+    const first = await block.locator('#log').innerText()
+
+    await block.locator('#delete').click()
+    await allow.click()
+    await expect(block.locator('#log')).not.toHaveText(first, { timeout: 15000 })
+    await expect(block.locator('#log')).toContainText('deleted ')
   })
 
   test('a block hears another block change data', async ({ page }) => {

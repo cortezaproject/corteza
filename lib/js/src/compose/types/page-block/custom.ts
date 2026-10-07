@@ -17,6 +17,11 @@ interface Options {
   origins: Array<string>
   automations: Array<string>
   chatbots: Array<string>
+  // When the viewer is asked before the page changes records, deletes them
+  // or runs automations: 'once' per open page (empty), 'always', or 'never'.
+  askWrites: string
+  askDeletes: string
+  askAutomations: string
   params: Record<string, unknown>
   magnifyOption: string
 }
@@ -31,6 +36,9 @@ const defaults: Readonly<Options> = Object.freeze({
   origins: [],
   automations: [],
   chatbots: [],
+  askWrites: '',
+  askDeletes: '',
+  askAutomations: '',
   params: {},
   magnifyOption: '',
 })
@@ -62,7 +70,17 @@ export class PageBlockCustom extends PageBlock {
   applyOptions(o?: Partial<Options>): void {
     if (!o) return
 
-    Apply(this.options, o, String, 'applicationID', 'source', 'magnifyOption')
+    Apply(
+      this.options,
+      o,
+      String,
+      'applicationID',
+      'source',
+      'magnifyOption',
+      'askWrites',
+      'askDeletes',
+      'askAutomations',
+    )
     if (o.modules !== undefined) this.options.modules = strings(o.modules)
     if (o.moduleIDs !== undefined) {
       this.options.moduleIDs =

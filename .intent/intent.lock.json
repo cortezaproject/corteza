@@ -52,9 +52,9 @@
       "t": "2026-07-24"
     },
     "client/web/unify/e2e/sections/admin/application-custom.spec.ts": {
-      "h": "41f00b894c69",
+      "h": "d93523a824cf",
       "doc": "client/web/unify/e2e/e2e.intent.md",
-      "t": "2026-10-06"
+      "t": "2026-10-07"
     },
     "client/web/unify/e2e/sections/admin/corredor-admin-slots.spec.ts": {
       "h": "e4aec6b04acd",
@@ -92,9 +92,9 @@
       "t": "2026-09-22"
     },
     "client/web/unify/e2e/sections/compose/custom-block.spec.ts": {
-      "h": "b8532833371a",
+      "h": "d4734bffb59a",
       "doc": "client/web/unify/e2e/e2e.intent.md",
-      "t": "2026-10-06"
+      "t": "2026-10-07"
     },
     "client/web/unify/e2e/sections/compose/custom-chart.spec.ts": {
       "h": "e9082452080e",
@@ -452,9 +452,9 @@
       "t": "2026-08-13"
     },
     "client/web/unify/src/sections/admin/views/system/Application/Editor.vue": {
-      "h": "b0ae0e78d5dd",
+      "h": "5c519a20c777",
       "doc": "client/web/unify/src/sections/admin/views/system/Application/Editor.intent.md",
-      "t": "2026-10-06"
+      "t": "2026-10-07"
     },
     "client/web/unify/src/sections/admin/views/system/Application/List.vue": {
       "h": "f311fd02e2f5",
@@ -692,19 +692,19 @@
       "t": "2026-10-05"
     },
     "client/web/unify/src/sections/app/bridge.test.js": {
-      "h": "df36b139e2c1",
+      "h": "c22703797ccc",
       "doc": "client/web/unify/src/sections/app/app.intent.md",
-      "t": "2026-10-06"
+      "t": "2026-10-07"
     },
     "client/web/unify/src/sections/app/components/CustomAppDeclaration.vue": {
-      "h": "3c3f7006c8a6",
+      "h": "0cd2567433ed",
       "doc": "client/web/unify/src/sections/app/app.intent.md",
-      "t": "2026-10-05"
+      "t": "2026-10-07"
     },
     "client/web/unify/src/sections/app/components/CustomAppFrame.vue": {
-      "h": "953281166108",
+      "h": "46d2a1f126da",
       "doc": "client/web/unify/src/sections/app/app.intent.md",
-      "t": "2026-10-05"
+      "t": "2026-10-07"
     },
     "client/web/unify/src/sections/app/components/CustomAppPreview.vue": {
       "h": "edebfdaa808f",
@@ -727,9 +727,9 @@
       "t": "2026-10-06"
     },
     "client/web/unify/src/sections/app/host.js": {
-      "h": "7ff6669e1330",
+      "h": "73bf15f6fe1a",
       "doc": "client/web/unify/src/sections/app/host.intent.md",
-      "t": "2026-10-06"
+      "t": "2026-10-07"
     },
     "client/web/unify/src/sections/app/index.js": {
       "h": "51ca56861a3f",
@@ -1102,9 +1102,9 @@
       "t": "2026-08-18"
     },
     "client/web/unify/src/sections/compose/components/PageBlocks/Blocks/CustomBlock.vue": {
-      "h": "4b0ba394a1fa",
+      "h": "75bcf13e12ce",
       "doc": "client/web/unify/src/sections/compose/components/PageBlocks/PageBlocks.intent.md",
-      "t": "2026-10-05"
+      "t": "2026-10-07"
     },
     "client/web/unify/src/sections/compose/components/PageBlocks/Blocks/FileBlock.vue": {
       "h": "64b7352e67ee",
@@ -1222,9 +1222,9 @@
       "t": "2026-07-27"
     },
     "client/web/unify/src/sections/compose/components/PageBlocks/Configurators/CustomConfigurator.vue": {
-      "h": "06ab95826fe9",
+      "h": "d122eecee712",
       "doc": "client/web/unify/src/sections/compose/components/PageBlocks/PageBlocks.intent.md",
-      "t": "2026-10-06"
+      "t": "2026-10-07"
     },
     "client/web/unify/src/sections/compose/components/PageBlocks/Configurators/FileConfigurator.vue": {
       "h": "e621f888f2c7",
@@ -3447,9 +3447,9 @@
       "t": "2026-07-23"
     },
     "lib/js/src/compose/types/page-block/custom.ts": {
-      "h": "80ff5c773c19",
+      "h": "6efa1720f122",
       "doc": "lib/js/src/compose/compose.intent.md",
-      "t": "2026-10-05"
+      "t": "2026-10-07"
     },
     "lib/js/src/compose/types/page-block/file.ts": {
       "h": "888109d2f661",
@@ -3817,9 +3817,9 @@
       "t": "2026-09-23"
     },
     "lib/js/src/system/types/application.ts": {
-      "h": "f7a563db351d",
+      "h": "2583368782e3",
       "doc": "lib/js/src/system/system.intent.md",
-      "t": "2026-09-23"
+      "t": "2026-10-07"
     },
     "lib/js/src/system/types/authClient.ts": {
       "h": "8edca48cfb88",

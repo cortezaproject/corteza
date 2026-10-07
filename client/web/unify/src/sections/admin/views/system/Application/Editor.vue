@@ -362,7 +362,8 @@ const declarationChanged = computed(() => {
     (d.deletes || []).join() !== (meta.deletes || []).join() ||
     (d.origins || []).join() !== (meta.origins || []).join() ||
     (d.automations || []).join() !== (meta.automations || []).join() ||
-    (d.chatbots || []).join() !== (meta.chatbots || []).join()
+    (d.chatbots || []).join() !== (meta.chatbots || []).join() ||
+    ['askWrites', 'askDeletes', 'askAutomations'].some(k => (d[k] || '') !== (meta[k] || ''))
   )
 })
 const sourceMeta = computed(() => application.value?.sourceMeta || { size: 0 })
@@ -413,6 +414,9 @@ async function saveSource() {
     origins: declaration.value.origins || [],
     automations: declaration.value.automations || [],
     chatbots: declaration.value.chatbots || [],
+    askWrites: declaration.value.askWrites || '',
+    askDeletes: declaration.value.askDeletes || '',
+    askAutomations: declaration.value.askAutomations || '',
   })
 }
 

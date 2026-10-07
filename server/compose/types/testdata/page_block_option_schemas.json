@@ -105,6 +105,9 @@
     "origins": [],
     "automations": [],
     "chatbots": [],
+    "askWrites": "",
+    "askDeletes": "",
+    "askAutomations": "",
     "params": {},
     "magnifyOption": ""
   },

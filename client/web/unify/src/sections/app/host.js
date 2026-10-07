@@ -315,6 +315,30 @@ function shortText(value, what, optional = false) {
 
 // Whether the app may delete records of a module: declared in `deletes`, and
 // so one it reads.
+// When the viewer is asked before an app changes records, deletes them or
+// runs automations. `mode` reads the declared setting and `ask` draws the
+// question, resolving to the answer: "never" agrees without asking, "always"
+// asks before every call, and "once" — the default — asks on the first call
+// and keeps that answer, a refusal included, until `reset`.
+export function consentGate(mode, ask) {
+  let answer = null
+  const gate = () => {
+    switch (mode()) {
+      case 'never':
+        return Promise.resolve(true)
+      case 'always':
+        return ask()
+      default:
+        answer ??= ask()
+        return answer
+    }
+  }
+  gate.reset = () => {
+    answer = null
+  }
+  return gate
+}
+
 export function allowDelete(meta, module) {
   if (!(meta?.deletes || []).includes(module)) {
     return `module "${module}" is not one this app may delete records from`
@@ -611,8 +635,8 @@ function writableModuleIDFor(ctx, module) {
   return moduleIDFor(ctx, module)
 }
 
-// The viewer is asked, in Human, before this app's first change; the app can
-// neither draw that question nor answer it.
+// The viewer is asked, in Human, before this app changes records, as its
+// declaration says; the app can neither draw that question nor answer it.
 async function agreed(ctx, module) {
   if (!ctx.consent) return
   if (!(await ctx.consent(module))) {

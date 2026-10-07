@@ -42,6 +42,12 @@ _applicationDefs: {
 				{ name: "Automations", goType: "[]string", json: "automations,omitempty" },
 				// Handles of the chatbots the page may open.
 				{ name: "Chatbots", goType: "[]string", json: "chatbots,omitempty" },
+				// When the viewer is asked before the app changes records, deletes
+				// them or runs automations: once per open page (empty), before
+				// every call, or never.
+				{ name: "AskWrites", type: "string", json: "askWrites,omitempty" },
+				{ name: "AskDeletes", type: "string", json: "askDeletes,omitempty" },
+				{ name: "AskAutomations", type: "string", json: "askAutomations,omitempty" },
 				// The declaration resolved when the page was stored, so the app
 				// view needs no search to find what it names.
 				{ name: "NamespaceID", type: "uint64", json: "namespaceID,string,omitempty" },

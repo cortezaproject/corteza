@@ -456,6 +456,15 @@
           },
           "type": "array"
         },
+        "askWrites": {
+          "type": "string"
+        },
+        "askDeletes": {
+          "type": "string"
+        },
+        "askAutomations": {
+          "type": "string"
+        },
         "params": {
           "type": "object"
         },

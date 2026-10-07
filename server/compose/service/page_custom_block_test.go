@@ -52,6 +52,10 @@ func TestCheckCustomBlocks(t *testing.T) {
 
 	require.ErrorContains(t, check(custom(map[string]any{"source": `<script src="https://cdn.jsdelivr.net/npm/x.js"></script>`})), "allowed origins")
 	require.ErrorContains(t, check(custom(map[string]any{"source": "<p>hi</p>", "origins": []any{"http://evil.test"}})), "not https")
+
+	// When the viewer is asked takes the three modes, or nothing.
+	require.NoError(t, check(custom(map[string]any{"source": "<p>hi</p>", "askWrites": "never", "askDeletes": "always", "askAutomations": ""})))
+	require.ErrorContains(t, check(custom(map[string]any{"source": "<p>hi</p>", "askDeletes": "rarely"})), "askDeletes must be once, always or never")
 }
 
 func TestCheckCustomBlocksResolvesWhatItDeclares(t *testing.T) {

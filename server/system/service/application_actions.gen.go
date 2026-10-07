@@ -946,6 +946,38 @@ func ApplicationErrUndeclaredWrite(mm ...*applicationActionProps) *errors.Error 
 	return e
 }
 
+// ApplicationErrInvalidAsk returns "system:application.invalidAsk" as *errors.Error
+//
+// This function is auto-generated.
+func ApplicationErrInvalidAsk(mm ...*applicationActionProps) *errors.Error {
+	var p = &applicationActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("when the viewer is asked must be once, always or never", nil),
+
+		errors.Meta("type", "invalidAsk"),
+		errors.Meta("resource", "system:application"),
+
+		errors.Meta(applicationPropsMetaKey{}, p),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "application.errors.invalidAsk"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
 // ApplicationErrNotCustom returns "system:application.notCustom" as *errors.Error
 //
 // This function is auto-generated.

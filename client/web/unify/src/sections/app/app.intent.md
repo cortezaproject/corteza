@@ -155,13 +155,14 @@ added there first.
   the frame; the disabled / refused / empty / error states.
 - `components/CustomAppFrame.vue` — the two frames and the host end of the
   bridge for one page: resolves what it declares, builds the documents, answers
-  calls, asks consent, mounts chatbots. Used by the app view and the Custom
-  block.
+  calls, asks consent as the declaration says, mounts chatbots. Used by the
+  app view and the Custom block.
 - `components/CustomAppDeclaration.vue` — the declaration fields, shared by
   the application editor and the block configurator; holds IDs in its pickers
-  and gives names back.
+  and gives names back, and when the viewer is asked, `once` stored as nothing.
 - `host.js` — the host script serialised into the outer frame: port handshake,
-  operation dispatch, allowlist, value reshaping. Pure functions, unit-tested.
+  operation dispatch, allowlist, value reshaping, the consent gate. Pure
+  functions, unit-tested.
 - `bridge.js` — the in-page bridge prefixed to the app source. The same text
   the MCP skill hands an app's author, so a page written to the skill needs
   nothing added; it is idempotent (`window.human = window.human || …`, sample

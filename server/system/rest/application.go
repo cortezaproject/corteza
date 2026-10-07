@@ -202,6 +202,10 @@ func (ctrl *Application) SourceSet(ctx context.Context, r *request.ApplicationSo
 		Origins:     r.Origins,
 		Automations: r.Automations,
 		Chatbots:    r.Chatbots,
+
+		AskWrites:      r.AskWrites,
+		AskDeletes:     r.AskDeletes,
+		AskAutomations: r.AskAutomations,
 	}
 
 	if err = customapp.Resolve(ctx, meta); err != nil {

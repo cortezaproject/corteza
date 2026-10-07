@@ -2,6 +2,7 @@ import { createContext, runInContext } from 'node:vm'
 import { describe, expect, it, vi } from 'vitest'
 import { BRIDGE_SCRIPT } from './bridge'
 import {
+  consentGate,
   cspInner,
   automationInput,
   navigationTarget,
@@ -920,6 +921,60 @@ describe('automations', () => {
       'did not allow',
     )
     expect(ctx.runAutomation).not.toHaveBeenCalled()
+  })
+})
+
+describe('when the viewer is asked', () => {
+  const gate = (mode, answer = true) => {
+    const ask = vi.fn().mockResolvedValue(answer)
+    let current = mode
+    const g = consentGate(() => current, ask)
+    return { g, ask, set: m => (current = m) }
+  }
+
+  it('asks once per open page by default, and keeps a refusal', async () => {
+    for (const mode of [undefined, '', 'once']) {
+      const { g, ask } = gate(mode)
+      expect(await Promise.all([g(), g()])).toEqual([true, true])
+      expect(await g()).toBe(true)
+      expect(ask).toHaveBeenCalledTimes(1)
+    }
+
+    const { g, ask } = gate('once', false)
+    expect(await g()).toBe(false)
+    expect(await g()).toBe(false)
+    expect(ask).toHaveBeenCalledTimes(1)
+  })
+
+  it('asks again once the page is built again', async () => {
+    const { g, ask } = gate('once')
+    await g()
+    g.reset()
+    await g()
+    expect(ask).toHaveBeenCalledTimes(2)
+  })
+
+  it('asks before every call when told to always ask', async () => {
+    const { g, ask } = gate('always')
+    await g()
+    await g()
+    await g()
+    expect(ask).toHaveBeenCalledTimes(3)
+  })
+
+  it('agrees without asking when told never to ask', async () => {
+    const { g, ask } = gate('never')
+    expect(await g()).toBe(true)
+    expect(await g()).toBe(true)
+    expect(ask).not.toHaveBeenCalled()
+  })
+
+  it('follows the declaration as it stands at each call', async () => {
+    const { g, ask, set } = gate('never')
+    await g()
+    set('always')
+    await g()
+    expect(ask).toHaveBeenCalledTimes(1)
   })
 })
 

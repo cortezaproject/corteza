@@ -134,6 +134,9 @@ function fromBlock() {
     origins: o.origins || [],
     automations: o.automations || [],
     chatbots: o.chatbots || [],
+    askWrites: o.askWrites || '',
+    askDeletes: o.askDeletes || '',
+    askAutomations: o.askAutomations || '',
   }
   source.value = o.source
 }

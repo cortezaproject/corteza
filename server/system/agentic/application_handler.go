@@ -310,6 +310,9 @@ func (h *applicationHandler) sourceSet(ctx context.Context, req mcp.CallToolRequ
 		meta.Origins = app.SourceMeta.Origins
 		meta.Automations = app.SourceMeta.Automations
 		meta.Chatbots = app.SourceMeta.Chatbots
+		meta.AskWrites = app.SourceMeta.AskWrites
+		meta.AskDeletes = app.SourceMeta.AskDeletes
+		meta.AskAutomations = app.SourceMeta.AskAutomations
 	}
 	if v, ok := toolkit.OptStr(args, "namespace"); ok {
 		meta.Namespace = v
@@ -345,6 +348,12 @@ func (h *applicationHandler) sourceSet(ctx context.Context, req mcp.CallToolRequ
 	if raw, ok := args["chatbots"]; ok && raw != nil {
 		if meta.Chatbots, err = applicationStringList(raw); err != nil {
 			return nil, fmt.Errorf(`invalid chatbots: must be a JSON array of chatbot handles, e.g. ["support"]: %w`, err)
+		}
+	}
+
+	for key, ask := range map[string]*string{"ask_writes": &meta.AskWrites, "ask_deletes": &meta.AskDeletes, "ask_automations": &meta.AskAutomations} {
+		if v, ok := toolkit.OptStr(args, key); ok {
+			*ask = v
 		}
 	}
 

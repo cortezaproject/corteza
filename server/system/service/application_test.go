@@ -68,3 +68,23 @@ func TestSetSourceRefusesAnUnresolvedDeclaration(t *testing.T) {
 	})
 	require.NoError(t, err)
 }
+
+// When the viewer is asked is stored as declared, and nothing but the three
+// modes (or nothing, which is "once") is taken.
+func TestSetSourceStoresWhenTheViewerIsAsked(t *testing.T) {
+	svc, app := newTestApplication(t)
+	ctx := context.Background()
+
+	for _, bad := range []*types.ApplicationSourceMeta{{AskWrites: "sometimes"}, {AskDeletes: "Never"}, {AskAutomations: "no"}} {
+		require.ErrorIs(t, svc.onSetSource(ctx, &applicationActionProps{}, app, "<p>x</p>", bad), ApplicationErrInvalidAsk())
+	}
+
+	require.NoError(t, svc.onSetSource(ctx, &applicationActionProps{}, app, "<p>x</p>", &types.ApplicationSourceMeta{
+		AskWrites: "never", AskDeletes: "always", AskAutomations: "once",
+	}))
+	stored, err := store.LookupApplicationByID(ctx, svc.store, app.ID)
+	require.NoError(t, err)
+	require.Equal(t, "never", stored.SourceMeta.AskWrites)
+	require.Equal(t, "always", stored.SourceMeta.AskDeletes)
+	require.Equal(t, "once", stored.SourceMeta.AskAutomations)
+}

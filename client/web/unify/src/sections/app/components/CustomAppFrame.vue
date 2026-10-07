@@ -63,7 +63,14 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { mountChatbot } from 'human-webapp-chatbot-widget/mount'
 import { BRIDGE_SCRIPT } from '../bridge'
-import { bridgeVersion, buildOuterDocument, cspInner, dispatch, hostScriptSource } from '../host'
+import {
+  bridgeVersion,
+  buildOuterDocument,
+  consentGate,
+  cspInner,
+  dispatch,
+  hostScriptSource,
+} from '../host'
 
 const props = defineProps({
   source: { type: String, required: true },
@@ -203,63 +210,73 @@ async function refs(records) {
   return userLabels([...ids])
 }
 
-// What the viewer has been asked about this app, for as long as it is open.
-// An app may not ask again after a refusal, and is asked once after an answer.
-let consented = null
+// One of Human's own confirm dialogs, resolving to the viewer's answer;
+// dismissing it is a refusal. One at a time, in the order asked, so a second
+// question never replaces one still open.
+let asked = Promise.resolve()
 
-function askToChangeRecords() {
-  if (consented !== null) return Promise.resolve(consented)
+function confirmed(options) {
+  const answer = asked.then(
+    () =>
+      new Promise(resolve => {
+        confirm.require({
+          ...options,
+          rejectProps: { label: t('app.consent.reject'), severity: 'secondary', text: true },
+          accept: () => resolve(true),
+          reject: () => resolve(false),
+          onHide: () => resolve(false),
+        })
+      }),
+  )
+  asked = answer
+  return answer
+}
 
-  return new Promise(resolve => {
-    const answer = value => {
-      consented = value
-      resolve(value)
-    }
-
-    confirm.require({
+// What the viewer is asked before the app changes records, runs what it
+// declared, or deletes, each on its own — a viewer who lets an app edit
+// records has agreed neither to it starting workflows nor to it removing
+// records — and each as often as the declaration says.
+const askToChangeRecords = consentGate(
+  () => sourceMeta.value.askWrites,
+  () =>
+    confirmed({
       header: t('app.consent.header'),
       message: t('app.consent.message', {
         name: props.name,
         modules: (sourceMeta.value.writes || []).join(', '),
       }),
       icon: 'pi pi-pencil',
-      rejectProps: { label: t('app.consent.reject'), severity: 'secondary', text: true },
       acceptProps: { label: t('app.consent.accept') },
-      accept: () => answer(true),
-      reject: () => answer(false),
-      onHide: () => answer(consented === true),
-    })
-  })
-}
+    }),
+)
 
-// The same, for running what the app declared; asked on its own, because a
-// viewer who lets an app edit records has not agreed to it starting workflows.
-let consentedToRun = null
-
-function askToRun() {
-  if (consentedToRun !== null) return Promise.resolve(consentedToRun)
-
-  return new Promise(resolve => {
-    const answer = value => {
-      consentedToRun = value
-      resolve(value)
-    }
-
-    confirm.require({
+const askToRun = consentGate(
+  () => sourceMeta.value.askAutomations,
+  () =>
+    confirmed({
       header: t('app.consent.runHeader'),
       message: t('app.consent.runMessage', {
         name: props.name,
         automations: (sourceMeta.value.automations || []).join(', '),
       }),
       icon: 'pi pi-bolt',
-      rejectProps: { label: t('app.consent.reject'), severity: 'secondary', text: true },
       acceptProps: { label: t('app.consent.runAccept') },
-      accept: () => answer(true),
-      reject: () => answer(false),
-      onHide: () => answer(consentedToRun === true),
-    })
-  })
-}
+    }),
+)
+
+const askToDelete = consentGate(
+  () => sourceMeta.value.askDeletes,
+  () =>
+    confirmed({
+      header: t('app.consent.deleteHeader'),
+      message: t('app.consent.deleteMessage', {
+        name: props.name,
+        modules: (sourceMeta.value.deletes || []).join(', '),
+      }),
+      icon: 'pi pi-trash',
+      acceptProps: { label: t('app.consent.deleteAccept'), severity: 'danger' },
+    }),
+)
 
 // Runs a declared workflow or TAQ by handle, as the viewer, through the same
 // endpoints a page's automation button uses. The record the app is shown on
@@ -376,35 +393,6 @@ const TOASTS = {
   success: (m, title) => $toast?.toastSuccess?.(m, title || props.name || undefined),
   warn: (m, title) => $toast?.toastWarning?.(m, title || props.name || undefined),
   error: (m, title) => $toast?.toastDanger?.(m, title || props.name || undefined),
-}
-
-// Asked before the app's first delete, apart from changes: a viewer who let
-// it edit records has not agreed to it removing them.
-let consentedToDelete = null
-
-function askToDelete() {
-  if (consentedToDelete !== null) return Promise.resolve(consentedToDelete)
-
-  return new Promise(resolve => {
-    const answerDelete = value => {
-      consentedToDelete = value
-      resolve(value)
-    }
-
-    confirm.require({
-      header: t('app.consent.deleteHeader'),
-      message: t('app.consent.deleteMessage', {
-        name: props.name,
-        modules: (sourceMeta.value.deletes || []).join(', '),
-      }),
-      icon: 'pi pi-trash',
-      rejectProps: { label: t('app.consent.reject'), severity: 'secondary', text: true },
-      acceptProps: { label: t('app.consent.deleteAccept'), severity: 'danger' },
-      accept: () => answerDelete(true),
-      reject: () => answerDelete(false),
-      onHide: () => answerDelete(consentedToDelete === true),
-    })
-  })
 }
 
 // Stores a file for a record's File field, as the viewer, the way the
@@ -681,9 +669,9 @@ async function build() {
   outerDocument.value = ''
   frameHeight.value = '100%'
   sourceMeta.value = props.sourceMeta || {}
-  consented = null
-  consentedToRun = null
-  consentedToDelete = null
+  askToChangeRecords.reset()
+  askToRun.reset()
+  askToDelete.reset()
   namespaceID.value = ''
   moduleIDs.value = {}
   moduleFields.value = {}

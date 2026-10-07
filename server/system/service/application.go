@@ -42,6 +42,11 @@ const ApplicationKindCustom = "custom"
 // ApplicationSourceMaxSize caps the HTML a custom application may hold.
 const ApplicationSourceMaxSize = 256 * 1024
 
+// ApplicationAskModes are when a custom page's viewer is asked before it
+// changes records, deletes them or runs automations: once per open page (empty
+// or "once"), before every call ("always"), or never.
+var ApplicationAskModes = []string{"", "once", "always", "never"}
+
 // Application is a default application service initializer
 func Application(s store.Storer, ac applicationAccessController, al actionlog.Recorder, eb eventDispatcher) *application {
 	return &application{
@@ -251,6 +256,12 @@ func (svc *application) onSetSource(ctx context.Context, aProps *applicationActi
 
 	if err = CheckApplicationSource(source, meta.Origins); err != nil {
 		return err
+	}
+
+	for _, ask := range []string{meta.AskWrites, meta.AskDeletes, meta.AskAutomations} {
+		if !slices.Contains(ApplicationAskModes, ask) {
+			return ApplicationErrInvalidAsk()
+		}
 	}
 
 	for _, w := range append(slices.Clone(meta.Writes), meta.Deletes...) {

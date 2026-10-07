@@ -9,6 +9,7 @@ errors:
   notAllowedToManageFlag: not allowed to manage flags for applications
   notAllowedToManageFlagGlobal: not allowed to manage global flags for applications
   notAllowedToManageSource: You are not allowed to change this application's page.
+  invalidAsk: When the viewer is asked must be once (per open page), always (before every call) or never.
   notAllowedToRead: not allowed to read this application
   notAllowedToSearch: not allowed to search or list applications
   notAllowedToUndelete: not allowed to undelete this application

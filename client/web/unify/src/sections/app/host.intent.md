@@ -95,10 +95,9 @@ createdAt, updatedAt}` — `values` is a plain object keyed by field name,
   there; the app gets that label and nothing else from the target.
 - A change (`records.create`, `records.update`) needs three things, and the
   order is the permission story: the module is in `sourceMeta.writes` (a subset
-  of `modules`, declared when the page was deployed); the viewer agreed, once
-  per app while it is open, through a Human dialog the app cannot draw or
-  answer; and the viewer's own permissions allow it, since every call runs as
-  them. A value names a field the module has, and is written the way the
+  of `modules`, declared when the page was deployed); the viewer agreed, as
+  `askWrites` says, through a Human dialog the app cannot draw or answer; and
+  the viewer's own permissions allow it, since every call runs as them. A value names a field the module has, and is written the way the
   webapp's own editors write it (`true` as `'1'`, `false` as empty).
 - `records.update` changes exactly the one record it names and only the fields
   it lists; it refuses to run without a `recordID`, because the endpoint under
@@ -143,17 +142,24 @@ createdAt, updatedAt}` — `values` is a plain object keyed by field name,
 - `files.*` reach a file only through a File field of a record of a declared
   module, read as the viewer; `files.read` hands it as a `data:` URL the shell
   fetched by the attachment's signed address, at most 5 MB.
-- `automation.run` follows the writes' story: declared; agreed once per open
-  page in a Human dialog of its own; run as the viewer through the endpoints a
+- `automation.run` follows the writes' story: declared; agreed as
+  `askAutomations` says, in a Human dialog of its own; run as the viewer through the endpoints a
   page's automation button uses. Input is flat strings, numbers and booleans;
   on a record page the record goes along.
 - `chatbot.open` mounts the declared chatbot's own widget in the shell
   (`mountChatbot`), under its settings: enabled, this site's origin allowed,
   and readable by the viewer. It goes when the page does.
 - `records.delete` follows the writes' story with a list and a consent of its
-  own: the module is in `deletes` (within `modules`); the viewer agreed, once
-  per open page, in a Human dialog apart from the one for changes; and the
+  own: the module is in `deletes` (within `modules`); the viewer agreed, as
+  `askDeletes` says, in a Human dialog apart from the one for changes; and the
   viewer's permissions allow it. It soft-deletes the one record named.
+- When the viewer is asked is declared per kind of call — `askWrites`,
+  `askDeletes`, `askAutomations` — on the application's `sourceMeta` or the
+  Custom block's options: `once` (or nothing) asks on the first call and keeps
+  the answer, a refusal included, until the page is built again; `always` asks
+  before every call; `never` asks nothing and leaves the declaration and the
+  viewer's permissions as the whole gate. The server takes nothing else. Dialogs
+  are shown one at a time, in the order asked; dismissing one refuses.
 - `files.upload` is a change: a module in `writes`, a File field, the change
   consent, as the viewer. The shell stores the file (at most 10 MB, decoded
   from a `data:` URL) and the field then names it — beside what a multi-value

@@ -10,11 +10,16 @@ consent:
   runHeader: This app wants to run automations
   runMessage: '{name} wants to run {automations}. They run as you, with your own permissions, and may change data the app itself cannot reach. Nothing runs until you allow it.'
 declaration:
+  ask: When the viewer is asked
+  askMode:
+    once: Ask the viewer once each time the page is opened
+    always: Ask the viewer before every single call
+    never: Never ask the viewer; the declaration is enough
   deletes: Modules it may delete from
-  deletesDescription: Each must also be read. Deletes run as the viewer, who is asked first.
+  deletesDescription: Each must also be read. Deletes run as the viewer, who is asked first as set below.
   noDeletes: None — this page deletes nothing
   automations: Automations it may run
-  automationsDescription: Workflows and TAQs with a handle and a manual trigger. They run as the viewer, who is asked first.
+  automationsDescription: Workflows and TAQs with a handle and a manual trigger. They run as the viewer, who is asked first as set below.
   noOrigins: None — the page loads from cdnjs only
   origin: Origin
   chatbots: Chatbots it may open

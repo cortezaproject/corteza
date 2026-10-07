@@ -267,7 +267,7 @@ applications:
       unreadable: 'The page could not be read: {reason}'
       updated: Page last replaced
       writes: Modules the app may change
-      writesDescription: Each must also be read. Changes run as the viewer, who is asked first.
+      writesDescription: Each must also be read. Changes run as the viewer, who is asked first as set below.
     unify:
       config:
         description: Application configuration (JSON)

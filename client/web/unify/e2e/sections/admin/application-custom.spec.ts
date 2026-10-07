@@ -230,6 +230,46 @@ test.describe.serial('custom application in the editor', () => {
     expect(meta.namespaceID).toBeTruthy()
   })
 
+  test('when the viewer is asked before a change is set in the editor', async ({ page }) => {
+    test.skip(!applicationID, 'the application was not created')
+    await page.goto(`/admin/system/applications/${applicationID}`)
+    await page.locator('#customSource .cm-content').waitFor({ timeout: 20000 })
+
+    const ask = page.locator('[data-test-id="custom-writes-ask"]')
+    // Nothing may be changed yet, so there is nothing to ask about.
+    await page.locator('[data-test-id="custom-writes"]').click()
+    const module = page.getByRole('option').first()
+    test.skip(!(await module.count()), 'no module was declared to change')
+    await module.click()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('option')).toHaveCount(0)
+
+    await ask.click()
+    await page.getByRole('option', { name: /Never ask the viewer/ }).click()
+    await saveButton(page).click()
+
+    await expect
+      .poll(
+        async () =>
+          (await api(page, 'applicationSourceRead', { applicationID })).sourceMeta?.askWrites,
+      )
+      .toBe('never')
+
+    // Opened again, the editor shows the setting and opens clean: leaving it
+    // raises no unsaved-changes prompt.
+    await page.reload()
+    await page.locator('#customSource .cm-content').waitFor({ timeout: 20000 })
+    await expect(ask).toContainText('Never ask the viewer')
+    const prompts: string[] = []
+    page.on('dialog', d => {
+      prompts.push(d.message())
+      d.dismiss()
+    })
+    await page.getByRole('button', { name: 'Back' }).click()
+    await expect(page).toHaveURL(/\/admin\/system\/applications(\?|$)/)
+    expect(prompts).toEqual([])
+  })
+
   test('open the app from the editor', async ({ page }) => {
     test.skip(!applicationID, 'the application was not created')
     await page.goto(`/admin/system/applications/${applicationID}`)

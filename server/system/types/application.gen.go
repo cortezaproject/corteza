@@ -54,19 +54,22 @@ type (
 	}
 
 	ApplicationSourceMeta struct {
-		Hash        string            `json:"hash,omitempty"`
-		Size        int               `json:"size"`
-		Namespace   string            `json:"namespace,omitempty"`
-		Modules     []string          `json:"modules,omitempty"`
-		Writes      []string          `json:"writes,omitempty"`
-		Deletes     []string          `json:"deletes,omitempty"`
-		Origins     []string          `json:"origins,omitempty"`
-		Automations []string          `json:"automations,omitempty"`
-		Chatbots    []string          `json:"chatbots,omitempty"`
-		NamespaceID uint64            `json:"namespaceID,string,omitempty"`
-		ModuleIDs   map[string]string `json:"moduleIDs,omitempty"`
-		UpdatedAt   *time.Time        `json:"updatedAt,omitempty"`
-		UpdatedBy   uint64            `json:"updatedBy,string,omitempty"`
+		Hash           string            `json:"hash,omitempty"`
+		Size           int               `json:"size"`
+		Namespace      string            `json:"namespace,omitempty"`
+		Modules        []string          `json:"modules,omitempty"`
+		Writes         []string          `json:"writes,omitempty"`
+		Deletes        []string          `json:"deletes,omitempty"`
+		Origins        []string          `json:"origins,omitempty"`
+		Automations    []string          `json:"automations,omitempty"`
+		Chatbots       []string          `json:"chatbots,omitempty"`
+		AskWrites      string            `json:"askWrites,omitempty"`
+		AskDeletes     string            `json:"askDeletes,omitempty"`
+		AskAutomations string            `json:"askAutomations,omitempty"`
+		NamespaceID    uint64            `json:"namespaceID,string,omitempty"`
+		ModuleIDs      map[string]string `json:"moduleIDs,omitempty"`
+		UpdatedAt      *time.Time        `json:"updatedAt,omitempty"`
+		UpdatedBy      uint64            `json:"updatedBy,string,omitempty"`
 	}
 )
 
@@ -350,6 +353,18 @@ func (r ApplicationSourceMeta) Diff(cmp *ApplicationSourceMeta) []*revisions.Cha
 
 	if !reflect.DeepEqual(r.Chatbots, cmp.Chatbots) {
 		out = append(out, &revisions.Change{Key: "chatbots", Old: []any{cmp.Chatbots}, New: []any{r.Chatbots}})
+	}
+
+	if r.AskWrites != cmp.AskWrites {
+		out = append(out, &revisions.Change{Key: "askWrites", Old: []any{cmp.AskWrites}, New: []any{r.AskWrites}})
+	}
+
+	if r.AskDeletes != cmp.AskDeletes {
+		out = append(out, &revisions.Change{Key: "askDeletes", Old: []any{cmp.AskDeletes}, New: []any{r.AskDeletes}})
+	}
+
+	if r.AskAutomations != cmp.AskAutomations {
+		out = append(out, &revisions.Change{Key: "askAutomations", Old: []any{cmp.AskAutomations}, New: []any{r.AskAutomations}})
 	}
 
 	if r.NamespaceID != cmp.NamespaceID {
