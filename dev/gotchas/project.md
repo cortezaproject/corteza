@@ -122,7 +122,7 @@ Status: decided. Implemented: copying role members on branch (`cloneRoleMembers`
 - A resource type joins only with a `Dict()` carrying both lists — `TestProjectMemberRoleTypesExposeMembers` reads the types from `roles.yaml`. A `Dict()` without the keys makes the expression fail, which denies and logs a warning on every check.
 - The Projects registry application (`unify.url` `project/`) lists everybody who is a member of some project, so the section opens to them; a project's custom apps list its members; every other application lists nobody.
 - Component-level gates (`projects.search` and the other project list gates) cannot be met by a contextual role; they are granted to `authenticated`, and the lists filter each item by read. Agents, chatbots, automations, roles, users and resource-translation writes are still component-gated and admin-only.
-- Records are left out of `project-builder`: they stay writable on the live version.
+- Every member reads all of the project's records and field values, the live version's included; a field hidden in the end-user permission matrix is hidden from end-user roles, not from members. Records are left out of `project-builder`: they stay writable on the live version.
 - A base re-import adds a provisioned role's new rules but does not rewrite an existing role's `meta`: a changed expression or resource-type list reaches new installs only, and an existing install needs the role updated (`PUT /system/roles/<id>`).
 
 ## Projects webapp: server versus client state
