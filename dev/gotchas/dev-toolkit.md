@@ -124,6 +124,12 @@ Each call writes a uniquely named screenshot under `dev/mcp/.state/shots/` (`dev
 
 **How to apply:** for anything longer, or a mouse drag, drive playwright directly: resolve `@playwright/test` through `client/web/unify/package.json`, reuse the session file as `storageState`, write screenshots to scratch. An SVG `<pattern>`/`<defs>` node is never visible; wait with `{ state: 'attached' }`.
 
+### `dev_commit_create` also commits whatever is already staged
+
+It stages the named files and commits the index, so anything staged earlier, such as a `git rm`, rides along with an unrelated commit even though it is not in `files`.
+
+**How to apply:** check `git status` for staged entries before a docs or tooling commit, and name staged deletions in the commit they belong to.
+
 ## Worktrees and git
 
 ### Recovering a half-finished `land` or `rm`
@@ -343,3 +349,9 @@ macOS ships bash 3.2 as `/bin/bash`, where `"${arr[@]}"` on an empty array is an
 `add` takes its first argument as the item's text, flags included. The usage is the comment at the top of `dev/agent/backlog.sh`.
 
 **How to apply:** read the header for usage; drop a stray item with `backlog.sh drop ID`.
+
+### A `drive.mjs` suite must import the worktree's own `drive.mjs`
+
+`dev/agent/.state` is a symlink to the primary's, so a suite saved there and importing `../drive.mjs` loads the primary's copy, and the runner reports "No checks registered". `check` is `check(name, ok, detail)`: the condition second, or a truthy name passes every check. `page` wraps only a few helpers; Playwright's own methods (`waitForTimeout`, `locator`, `getByRole`, `on`) are on `page.raw`.
+
+**How to apply:** keep a suite in the scratchpad and import the worktree's `dev/agent/drive.mjs` by absolute path; add one negative control so a check that cannot fail shows up.
