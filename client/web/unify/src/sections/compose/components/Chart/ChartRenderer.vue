@@ -176,7 +176,10 @@ async function labelCustomRows(rows, report = {}) {
   for (const [i, { field } = {}] of (report.dimensions || []).entries()) {
     const column = `dimension_${i}`
     const fieldObj = fields.find(({ name }) => name === field)
-    const missing = v => v === undefined || v === null || v === ''
+    // A false Bool is stored empty; it reads as the field's false label, as on
+    // a typed chart, rather than as a missing value.
+    const missing = v =>
+      fieldObj?.kind !== 'Bool' && (v === undefined || v === null || v === '')
 
     const present = out.filter(r => !missing(r[column]))
     const labels = fieldObj

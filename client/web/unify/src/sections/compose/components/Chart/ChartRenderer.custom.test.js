@@ -45,7 +45,8 @@ import ChartRenderer from './ChartRenderer.vue'
 
 const rows = [
   { dimension_0: 'won', dimension_1: '1', count: 2 },
-  { dimension_0: null, dimension_1: '0', count: 1 },
+  // A false Bool comes back empty.
+  { dimension_0: null, dimension_1: '', count: 1 },
 ]
 
 const chart = option => ({

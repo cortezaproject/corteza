@@ -53,8 +53,9 @@ A chart is custom when `config.custom` is an object (`lib/charts`'
 (`registerAllEchartsModules`, its own lazy chunk), shows the first validator
 error in place of the chart, and otherwise draws `CustomChart.makeOptions` over
 the reports' raw rows. Every `dimension_<i>` column of every report is labelled
-the way a typed chart's one dimension is (Bool, Select and Record labels, a
-missing value as the translated "empty" label), keeping each label's raw value
+the way a typed chart's one dimension is (Bool, Select and Record labels — a
+false Bool, stored empty, as its false label — and a missing value as the
+translated "empty" label), keeping each label's raw value
 for drill-down. Its option is handed to `CChart` with `replace`, so an edit that
 drops a component drops it from the chart. The rows are kept while the chart
 object and its reporter params stay the same, so editing only the option redraws
