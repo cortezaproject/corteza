@@ -210,8 +210,9 @@ func retargetTAQNamespaceSlug(ctx context.Context, s store.Storer, projectID uin
 // repointPageReferences points the draft's pages and page layouts at the
 // draft's copies of what the revision clone copies outside the namespace: TAQs
 // and workflows (Automation buttons, record-list selection buttons), agents (AgentChat),
-// chatbots (ChatbotInbox) and project roles (block, filter-preset, summary and
-// layout visibility). Compose references between pages, layouts, charts and
+// chatbots (ChatbotInbox), custom applications (Custom), and project roles (block,
+// filter-preset, summary and layout visibility); and a Custom block's resolved
+// module IDs, which the namespace clone does not know. Compose references between pages, layouts, charts and
 // modules are repointed by the namespace clone itself. A reference with no copy
 // names something outside the project and is left as it is.
 func (svc *project) repointPageReferences(ctx context.Context, s store.Storer, c *projectClone) error {
@@ -319,6 +320,16 @@ func (c *projectClone) repointBlock(b *composeTypes.PageBlock) (changed bool) {
 
 	case "ChatbotInbox":
 		setList(b.Options, "chatbotIDs", resourceref.KindChatbot)
+
+	case "Custom":
+		set(b.Options, "applicationID", resourceref.KindApplication)
+		// The modules an inline source declared, resolved by handle when the
+		// page was saved: left alone they name the parent's modules.
+		if ids, ok := b.Options["moduleIDs"].(map[string]interface{}); ok {
+			for handle := range ids {
+				set(ids, handle, resourceref.KindComposeModule)
+			}
+		}
 	}
 
 	if vis, ok := b.Meta["visibility"].(map[string]interface{}); ok {
