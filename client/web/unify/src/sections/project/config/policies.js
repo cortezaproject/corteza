@@ -11,17 +11,7 @@ export const POLICY_CATEGORIES = [
   'procurement',
 ]
 
-export const POLICY_STATUSES = ['draft', 'active', 'archived']
-
-// A policy's status is its version's: draft while the version is a draft,
-// active once it is live, archived with it.
-const STATUS_OF_VERSION = { draft: 'draft', active: 'active', archive: 'archived' }
-
-export const policyStatusFor = versionState => STATUS_OF_VERSION[versionState] || 'draft'
-
-export const POLICY_KINDS = ['text', 'pdf']
-
-// Icon of each policy format, for its tile, its pill and the format filter.
+// Icon of each policy format, for its tile.
 export const POLICY_KIND_ICON = { text: 'pi pi-file', pdf: 'pi pi-file-pdf' }
 
 export const policyKindIcon = kind => POLICY_KIND_ICON[kind] || POLICY_KIND_ICON.text
@@ -77,9 +67,8 @@ export const policyFromApi = raw => {
   }
 }
 
-// Whether a policy passes the register's format filter and its search.
-export const policyMatches = (p, { kind = '' } = {}, query = '') => {
-  if (kind && p.kind !== kind) return false
+// Whether a policy passes the register's search.
+export const policyMatches = (p, query = '') => {
   const q = query.trim().toLowerCase()
   return !q || `${p.title} ${p.body} ${p.fileName}`.toLowerCase().includes(q)
 }

@@ -3,14 +3,12 @@ import {
   blankPolicy,
   bumpVersion,
   clausesOf,
-  POLICY_STATUSES,
   policyContent,
   policyFromApi,
   policyKindIcon,
   policyMatches,
   policyPayload,
   policySnapshot,
-  policyStatusFor,
   policyVersion,
   wordExcerpt,
 } from './policies'
@@ -111,20 +109,15 @@ describe('policies', () => {
 describe('policyMatches', () => {
   const p = { ...blankPolicy('v2'), title: 'Oversight', body: '1. Scope', kind: 'text' }
 
-  it('passes everything with no filter or search', () => {
+  it('passes everything with no search', () => {
     expect(policyMatches(p)).toBe(true)
-    expect(policyMatches(p, { kind: '' }, '  ')).toBe(true)
-  })
-
-  it('filters by format', () => {
-    expect(policyMatches(p, { kind: 'pdf' })).toBe(false)
-    expect(policyMatches({ ...p, kind: 'pdf' }, { kind: 'pdf' })).toBe(true)
+    expect(policyMatches(p, '  ')).toBe(true)
   })
 
   it('searches the title, the body and the file name', () => {
-    expect(policyMatches(p, {}, 'SCOPE')).toBe(true)
-    expect(policyMatches({ ...p, fileName: 'signed.pdf' }, {}, 'signed')).toBe(true)
-    expect(policyMatches(p, {}, 'retention')).toBe(false)
+    expect(policyMatches(p, 'SCOPE')).toBe(true)
+    expect(policyMatches({ ...p, fileName: 'signed.pdf' }, 'signed')).toBe(true)
+    expect(policyMatches(p, 'retention')).toBe(false)
   })
 })
 
@@ -143,19 +136,5 @@ describe('policy excerpt', () => {
     expect(wordExcerpt('Annual leave is approved by the line manager', 20)).toBe('Annual leave is…')
     expect(wordExcerpt('Supercalifragilistic word', 10)).toBe('Supercalif…')
     expect(wordExcerpt('', 10)).toBe('')
-  })
-})
-
-describe('policyStatusFor', () => {
-  it('reads the status off the version', () => {
-    expect(policyStatusFor('draft')).toBe('draft')
-    expect(policyStatusFor('active')).toBe('active')
-    expect(policyStatusFor('archive')).toBe('archived')
-  })
-
-  it('is always a known status, a draft when the version is unknown', () => {
-    expect(policyStatusFor(undefined)).toBe('draft')
-    for (const v of ['draft', 'active', 'archive', 'x'])
-      expect(POLICY_STATUSES).toContain(policyStatusFor(v))
   })
 })

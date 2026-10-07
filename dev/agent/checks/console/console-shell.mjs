@@ -587,8 +587,9 @@ drive('a policy autosaves on blur, and only Save version adds a revision', async
     (await count(page, '#policy-status, [data-test-id="policy-app-version"]')) === 0,
   )
   check(
-    'status reads Draft, from the draft version',
-    (await page.text('[data-test-id="policy-status"]')).trim() === 'Draft',
+    'the header names no format or status',
+    (await count(page, '[data-test-id="policy-status"]')) === 0 &&
+      !/\b(Text|Draft)\b/.test(await page.text('[data-test-id="policy-record"] > :first-child')),
   )
   await page.fill('[data-test-id="policy-title"]', 'Human Oversight Policy (EU)')
   await writes(
@@ -642,20 +643,10 @@ drive('a policy autosaves on blur, and only Save version adds a revision', async
 
   await page.click('[data-test-id="record-back"]', { until: `[data-test-id="policy-card-${id}"]` })
   check(
-    'card reads Draft',
-    (await page.text(`[data-test-id="policy-card-${id}"]`)).includes('Draft'),
+    'card names no format, status or version',
+    !/\b(Text|Draft)\b/.test(await page.text(`[data-test-id="policy-card-${id}"]`)),
   )
-  check(
-    'card carries no version pill',
-    !(await page.text(`[data-test-id="policy-card-${id}"]`)).includes('v1 · Draft'),
-  )
-  await openFilters(page, 'policy')
-  check(
-    'the filter offers format only',
-    (await count(page, '[data-test-id="policy-filter-version"]')) === 0 &&
-      (await count(page, '[data-test-id="policy-filter-kind"]')) === 1,
-  )
-  await closeFilters(page, 'policy')
+  check('policies offer no filter', (await count(page, '[data-test-id="policy-filter"]')) === 0)
   check(
     'header counts policies',
     /^\d+ polic(y|ies)$/.test((await page.text('[data-test-id="policy-counts"]')).trim()),
@@ -666,22 +657,6 @@ drive('a policy autosaves on blur, and only Save version adds a revision', async
       page,
       '[data-test-id="policy-category"], [data-test-id="policy-status-filter"]',
     )) === 0,
-  )
-  await pickFilter(page, 'policy', 'kind', 'PDF')
-  check('pdf filter hides it', (await count(page, `[data-test-id="policy-card-${id}"]`)) === 0)
-  await removeChip(page, 'policy', 'kind')
-  check(
-    'removing the format chip shows it again',
-    (await count(page, `[data-test-id="policy-card-${id}"]`)) === 1 &&
-      (await chips(page, 'policy')) === 0,
-  )
-  await pickFilter(page, 'policy', 'kind', 'PDF')
-  check('one format chip', (await chips(page, 'policy')) === 1)
-  await page.click('[data-test-id="policy-reset"]')
-  check(
-    'Reset clears it',
-    (await chips(page, 'policy')) === 0 &&
-      (await count(page, `[data-test-id="policy-card-${id}"]`)) === 1,
   )
 })
 
@@ -910,7 +885,7 @@ for (const [section, prefix] of [
 }
 
 const REGISTERS = [
-  ['policies', 'policy', ['policy-new'], ['kind']], // the draft's policies name no version
+  ['policies', 'policy', ['policy-new'], []], // policies have the search only
   ['sensitiveData', 'sdr', ['sdr-new'], ['category', 'level']],
   ['riskScenarios', 'risk', ['risk-add'], ['kind', 'severity']],
 ]
@@ -940,8 +915,9 @@ for (const [section, prefix, create, [first, second]] of REGISTERS) {
           ),
         )
       check(
-        'right group is Filter then search',
-        JSON.stringify(tools) === JSON.stringify([`${prefix}-filter`, `${prefix}-search`]),
+        'right group is Filter, if any, then search',
+        JSON.stringify(tools) ===
+          JSON.stringify([...(first ? [`${prefix}-filter`] : []), `${prefix}-search`]),
         tools.join(','),
       )
       const box = sel => page.raw.locator(sel).first().boundingBox()
@@ -975,42 +951,43 @@ for (const [section, prefix, create, [first, second]] of REGISTERS) {
     },
   )
 
-  drive(
-    `${section}: a popover filter shows a chip, the chip clears it, Reset clears all`,
-    async page => {
-      await page.open(`${P}/${DRAFT}/context/${section}`, {
-        until: `[data-test-id="${prefix}-grid"]`,
-      })
-      const all = (await page.text(`[data-test-id="${prefix}-shown"]`)).trim()
-      check(
-        'no chips or Reset to start',
-        (await chips(page, prefix)) === 0 &&
-          (await count(page, `[data-test-id="${prefix}-reset"]`)) === 0,
-      )
-      await pickFilter(page, prefix, first)
-      check(
-        'the filter shows a chip',
-        (await chips(page, prefix)) === 1 &&
-          (await visible(page, `[data-test-id="${prefix}-chip-${first}"]`)),
-      )
-      await removeChip(page, prefix, first)
-      check(
-        'removing the chip clears the filter',
-        (await chips(page, prefix)) === 0 &&
-          (await page.text(`[data-test-id="${prefix}-shown"]`)).trim() === all,
-      )
-      await pickFilter(page, prefix, first)
-      if (second) await pickFilter(page, prefix, second)
-      check('a chip per filter', (await chips(page, prefix)) === (second ? 2 : 1))
-      await page.click(`[data-test-id="${prefix}-reset"]`)
-      check(
-        'Reset clears all',
-        (await chips(page, prefix)) === 0 &&
-          (await page.text(`[data-test-id="${prefix}-shown"]`)).trim() === all,
-        await page.text(`[data-test-id="${prefix}-shown"]`),
-      )
-    },
-  )
+  if (first)
+    drive(
+      `${section}: a popover filter shows a chip, the chip clears it, Reset clears all`,
+      async page => {
+        await page.open(`${P}/${DRAFT}/context/${section}`, {
+          until: `[data-test-id="${prefix}-grid"]`,
+        })
+        const all = (await page.text(`[data-test-id="${prefix}-shown"]`)).trim()
+        check(
+          'no chips or Reset to start',
+          (await chips(page, prefix)) === 0 &&
+            (await count(page, `[data-test-id="${prefix}-reset"]`)) === 0,
+        )
+        await pickFilter(page, prefix, first)
+        check(
+          'the filter shows a chip',
+          (await chips(page, prefix)) === 1 &&
+            (await visible(page, `[data-test-id="${prefix}-chip-${first}"]`)),
+        )
+        await removeChip(page, prefix, first)
+        check(
+          'removing the chip clears the filter',
+          (await chips(page, prefix)) === 0 &&
+            (await page.text(`[data-test-id="${prefix}-shown"]`)).trim() === all,
+        )
+        await pickFilter(page, prefix, first)
+        if (second) await pickFilter(page, prefix, second)
+        check('a chip per filter', (await chips(page, prefix)) === (second ? 2 : 1))
+        await page.click(`[data-test-id="${prefix}-reset"]`)
+        check(
+          'Reset clears all',
+          (await chips(page, prefix)) === 0 &&
+            (await page.text(`[data-test-id="${prefix}-shown"]`)).trim() === all,
+          await page.text(`[data-test-id="${prefix}-shown"]`),
+        )
+      },
+    )
 }
 
 const FW = 'biodiversity-framework'

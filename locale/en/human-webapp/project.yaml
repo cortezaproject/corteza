@@ -154,10 +154,8 @@ console:
   policies:
     new: New policy
     search: Search policies…
-    allKinds: All formats
     columns:
       policy: Policy
-      format: Format
       updated: Last change
     count: 'No policies | 1 policy | {count} policies'
     versionStates:
@@ -179,7 +177,6 @@ console:
     fields:
       title: Policy title
       category: Category
-      status: Status
       owner: Policy owner
       body: Policy content
     categories:
@@ -189,13 +186,6 @@ console:
       assessments: Assessments
       security: Security
       procurement: Procurement
-    statuses:
-      draft: Draft
-      active: Active
-      archived: Archived
-    kinds:
-      text: Text
-      pdf: PDF
     changes:
       created: Created
     saveVersion:

@@ -7,9 +7,7 @@
     </SectionLead>
 
     <RegisterToolbar
-      v-model:filter="filter"
       v-model:query="query"
-      :filters="filters"
       :search-placeholder="$t('project.console.policies.search')"
       :shown="$t('project.console.register.shown', { shown: shown.length, total: items.length })"
       test-id="policy"
@@ -64,20 +62,6 @@
             </div>
           </template>
         </Column>
-        <Column :header="$t('project.console.policies.fields.status')">
-          <template #body>
-            <StatusPill :tone="STATUS_TONE[status]">
-              {{ $t(`project.console.policies.statuses.${status}`) }}
-            </StatusPill>
-          </template>
-        </Column>
-        <Column :header="$t('project.console.policies.columns.format')">
-          <template #body="{ data: p }">
-            <StatusPill :tone="kindTone(p)" :icon="policyKindIcon(p.kind)">
-              {{ $t(`project.console.policies.kinds.${p.kind}`) }}
-            </StatusPill>
-          </template>
-        </Column>
         <Column :header="$t('project.console.policies.columns.updated')">
           <template #body="{ data: p }">
             <span class="text-xs text-muted-color">{{ updatedLine(p) }}</span>
@@ -99,11 +83,6 @@
         :data-test-id="`policy-card-${p.id}`"
         @click="open(p.id)"
       >
-        <template #aside>
-          <StatusPill :tone="STATUS_TONE[status]">
-            {{ $t(`project.console.policies.statuses.${status}`) }}
-          </StatusPill>
-        </template>
         <div
           v-if="p.kind !== 'pdf' && p.body"
           class="policy-excerpt"
@@ -112,11 +91,6 @@
           <MarkdownText :source="p.body" />
         </div>
         <template v-else>{{ excerpt(p) }}</template>
-        <template #chips>
-          <StatusPill :tone="kindTone(p)" :icon="policyKindIcon(p.kind)">
-            {{ $t(`project.console.policies.kinds.${p.kind}`) }}
-          </StatusPill>
-        </template>
       </CCard>
     </CCardGrid>
   </div>
@@ -143,14 +117,6 @@
       @retry="autosave.retry"
       @delete="remove"
     >
-      <template #tags>
-        <StatusPill :tone="kindTone(draft)" :icon="policyKindIcon(draft.kind)">
-          {{ $t(`project.console.policies.kinds.${draft.kind}`) }}
-        </StatusPill>
-        <StatusPill :tone="STATUS_TONE[status]" data-test-id="policy-status">
-          {{ $t(`project.console.policies.statuses.${status}`) }}
-        </StatusPill>
-      </template>
       <template v-if="draft.id" #actions>
         <form
           v-if="versioning"
@@ -325,9 +291,7 @@ import {
   blankPolicy,
   bumpVersion,
   POLICY_CATEGORIES,
-  POLICY_KINDS,
   policyKindIcon,
-  policyStatusFor,
   policyContent,
   policyFromApi,
   policyMatches,
@@ -346,7 +310,7 @@ import SectionLead from '../shared/SectionLead.vue'
 import StatusPill from '../StatusPill.vue'
 
 // Policies and Risk › Policies: the project's written policies as cards or
-// a list, filtered by the project version they apply to and their format; one opens
+// a list, searched by title and text; one opens
 // as a record with its fields, body and revision history. Edits save as they
 // are made; a revision entry is written on creation and by Save version.
 const props = defineProps({
@@ -363,8 +327,6 @@ const $toast = inject('$toast', null)
 const { confirmDelete } = useConfirmDelete()
 const store = useConsoleStore()
 const { openId, open, replace, close } = useOpenRecord()
-
-const STATUS_TONE = { draft: 'draft', active: 'live', archived: 'archive' }
 
 const records = useRecords(toRef(props, 'project'), {
   list: 'projectPolicyList',
@@ -386,13 +348,12 @@ onMounted(() =>
 // --- list ---------------------------------------------------------------------
 
 const query = ref('')
-const filter = ref({ kind: '' })
 
 const versions = computed(() => store.versionsFor(props.project))
 
 const shown = computed(() =>
   items.value
-    .filter(p => policyMatches(p, filter.value, query.value))
+    .filter(p => policyMatches(p, query.value))
     .sort((a, b) => new Date(b.updatedAt || b.createdAt) - new Date(a.updatedAt || a.createdAt)),
 )
 
@@ -400,9 +361,6 @@ const countsLabel = computed(() => {
   const total = items.value.length
   return t('project.console.policies.count', { count: total }, total)
 })
-
-// Every policy of a version shares the version's status.
-const status = computed(() => policyStatusFor(toVersion(props.project).state))
 
 const versionState = state => (state ? t(`project.console.policies.versionStates.${state}`) : '')
 
@@ -412,22 +370,8 @@ const versionName = label => {
   return state ? `${label} · ${versionState(state)}` : label
 }
 
-const filters = computed(() => [
-  {
-    key: 'kind',
-    label: t('project.console.policies.columns.format'),
-    all: t('project.console.policies.allKinds'),
-    options: POLICY_KINDS.map(value => ({
-      value,
-      label: t(`project.console.policies.kinds.${value}`),
-      icon: policyKindIcon(value),
-    })),
-  },
-])
-
 const kindHue = p => (p.kind === 'pdf' ? 'red' : 'blue')
 const kindTile = p => hue(kindHue(p)).solid
-const kindTone = p => (p.kind === 'pdf' ? 'high' : 'draft')
 
 const categoryLine = p =>
   [
