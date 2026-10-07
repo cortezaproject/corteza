@@ -209,8 +209,8 @@
       </template>
     </RecordHeader>
 
-    <div class="grid gap-4 p-5 items-start xl:grid-cols-5">
-      <div class="xl:col-span-3 flex flex-col gap-4">
+    <div class="grid gap-4 p-5 items-start xl:grid-cols-3">
+      <div class="xl:col-span-2 flex flex-col gap-4">
         <section class="bg-surface border border-surface rounded-xl p-4 grid gap-4 md:grid-cols-2">
           <FormField id="policy-title" :label="$t('project.console.policies.fields.title')">
             <InputText
@@ -302,7 +302,7 @@
         </section>
       </div>
 
-      <aside class="xl:col-span-2 flex flex-col gap-4">
+      <aside class="flex flex-col gap-4">
         <section class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-1">
           <div class="text-base font-semibold text-color mb-1">
             {{ $t('project.console.policies.record') }}
