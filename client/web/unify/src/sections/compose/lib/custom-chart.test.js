@@ -67,7 +67,7 @@ describe('custom chart starters', () => {
     it(`${starter.id} validates against report 0 and draws its rows`, async () => {
       await registerAllEchartsModules()
 
-      const r = report(['region', 'stage'].slice(0, Math.max(starter.dimensions, 1)))
+      const r = report(['region', 'stage'].slice(0, starter.dimensions))
       const option = starter.build(compose.customChartColumns(r))
 
       expect(compose.validateCustomChart({ reports: [r], custom: { option } })).toEqual([])
@@ -89,7 +89,7 @@ describe('custom chart starters', () => {
     await registerAllEchartsModules()
 
     const starter = customChartStarters.find(s => s.id === id)
-    const r = report(['region', 'stage'].slice(0, Math.max(starter.dimensions, 1)))
+    const r = report(['region', 'stage'].slice(0, starter.dimensions))
     const option = starter.build(compose.customChartColumns(r))
     const chart = new compose.CustomChart({ config: { reports: [r], custom: { option } } })
 
@@ -101,6 +101,25 @@ describe('custom chart starters', () => {
     ec.dispose()
 
     expect(read).toEqual(rows.map(r => r.sum_amount))
+  })
+
+  // echarts' default range is 0 to 100; a starter leaves it out so the chart
+  // takes the range of the values it draws.
+  it('ranges the heatmap legend and the gauge over the data', async () => {
+    await registerAllEchartsModules()
+
+    const draw = (id, dims) => {
+      const option = customChartStarters
+        .find(s => s.id === id)
+        .build(compose.customChartColumns(report(dims)))
+      const chart = new compose.CustomChart({
+        config: { reports: [report(dims)], custom: { option } },
+      })
+      return chart.makeOptions({ rows: [rows] })
+    }
+
+    expect(draw('heatmap', ['region', 'stage']).visualMap).toMatchObject({ min: 4, max: 10 })
+    expect(draw('gauge', []).series[0].max).toBe(10)
   })
 
   it('a new custom chart starts valid but for its module', () => {

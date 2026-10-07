@@ -16,13 +16,15 @@ export function columnRoles(columns = []) {
 /**
  * The starter options a custom chart can begin from, each written against the
  * columns of report 0. `dimensions` is how many dimensions a starter needs to
- * draw anything meaningful.
+ * draw anything meaningful, and `maxDimensions` how many it can show before
+ * rows start drawing over each other.
  */
 export const customChartStarters = [
   {
     id: 'barLine',
     icon: 'pi pi-chart-bar',
     dimensions: 1,
+    maxDimensions: 1,
     build: columns => {
       const { dimensions, values } = columnRoles(columns)
       return {
@@ -42,6 +44,7 @@ export const customChartStarters = [
     id: 'pie',
     icon: 'pi pi-chart-pie',
     dimensions: 1,
+    maxDimensions: 1,
     build: columns => {
       const { dimensions, values } = columnRoles(columns)
       return {
@@ -61,25 +64,26 @@ export const customChartStarters = [
     id: 'heatmap',
     icon: 'pi pi-th-large',
     dimensions: 2,
+    maxDimensions: 2,
     build: columns => {
       const { dimensions, values } = columnRoles(columns)
       return {
         tooltip: {},
         xAxis: { type: 'category' },
         yAxis: { type: 'category' },
+        // No min or max: the chart takes the range of the values it colours.
         visualMap: {
-          min: 0,
-          max: 100,
           calculable: true,
-          orient: 'horizontal',
-          left: 'center',
-          bottom: 0,
+          orient: 'vertical',
+          right: 0,
+          top: 'middle',
         },
-        grid: { bottom: 80 },
+        grid: { right: 120, bottom: 40 },
         series: [
           {
             // A heatmap reads x, y and value by position, not through encode.
             type: 'heatmap',
+            label: { show: true },
             data: {
               $report: 0,
               as: 'rows',
@@ -94,6 +98,7 @@ export const customChartStarters = [
     id: 'sankey',
     icon: 'pi pi-share-alt',
     dimensions: 2,
+    maxDimensions: 2,
     build: columns => {
       const { dimensions, values } = columnRoles(columns)
       const [source, target = source] = dimensions
@@ -130,13 +135,24 @@ export const customChartStarters = [
     id: 'gauge',
     icon: 'pi pi-gauge',
     dimensions: 0,
+    maxDimensions: 0,
     build: columns => {
       const { values } = columnRoles(columns)
       return {
         series: [
           {
+            // No max: the chart rounds one up from the value.
             type: 'gauge',
-            detail: { formatter: '{value}' },
+            startAngle: 210,
+            endAngle: -30,
+            progress: { show: true, width: 16, roundCap: true },
+            axisLine: { lineStyle: { width: 16 } },
+            pointer: { show: false },
+            axisTick: { show: false },
+            splitLine: { show: false },
+            axisLabel: { show: false },
+            title: { show: false },
+            detail: { formatter: '{value}', offsetCenter: [0, 0], fontSize: 28 },
             // A gauge reads its first column as the value, whatever encode says.
             data: { $report: 0, as: 'rows', columns: [values[0]] },
           },

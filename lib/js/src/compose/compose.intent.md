@@ -68,7 +68,9 @@ transparent background, with `darkMode` set when the caller asks for echarts'
 dark theme, and `withThemeSurfaces` fills the colours echarts hard-codes white or
 black — the frame around heatmap, pie, sunburst and treemap cells, a calendar's
 days, borders and month lines — from the theme's surface and border colours,
-wherever the option left them unset.
+wherever the option left them unset. `withDataRanges` then gives a visual map
+without `min`/`max` the range of the column it colours, and a gauge without
+`max` one rounded up from its value, where echarts would assume 0 to 100.
 
 ## When changing this
 

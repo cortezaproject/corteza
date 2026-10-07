@@ -877,7 +877,7 @@
       "t": "2026-10-07"
     },
     "client/web/unify/src/sections/compose/components/Chart/ChartRenderer.custom.test.js": {
-      "h": "7e02f0bbfd83",
+      "h": "620cdcde93cf",
       "doc": "client/web/unify/src/sections/compose/components/Chart/Chart.intent.md",
       "t": "2026-10-07"
     },
@@ -887,22 +887,22 @@
       "t": "2026-10-07"
     },
     "client/web/unify/src/sections/compose/components/Chart/ChartRenderer.vue": {
-      "h": "31729e479aec",
+      "h": "0c3dfce29351",
       "doc": "client/web/unify/src/sections/compose/components/Chart/Chart.intent.md",
       "t": "2026-10-07"
     },
     "client/web/unify/src/sections/compose/components/Chart/Report/CustomChart.test.js": {
-      "h": "9bea565e6f15",
+      "h": "8e85caaec491",
       "doc": "client/web/unify/src/sections/compose/components/Chart/Chart.intent.md",
       "t": "2026-10-07"
     },
     "client/web/unify/src/sections/compose/components/Chart/Report/CustomChart.vue": {
-      "h": "7c13e14e6887",
+      "h": "fa1b419f4908",
       "doc": "client/web/unify/src/sections/compose/components/Chart/Chart.intent.md",
       "t": "2026-10-07"
     },
     "client/web/unify/src/sections/compose/components/Chart/Report/CustomReport.vue": {
-      "h": "b75f72b6cf32",
+      "h": "981a33f356e8",
       "doc": "client/web/unify/src/sections/compose/components/Chart/Chart.intent.md",
       "t": "2026-10-07"
     },
@@ -1422,12 +1422,12 @@
       "t": "2026-10-07"
     },
     "client/web/unify/src/sections/compose/lib/custom-chart.js": {
-      "h": "1beb236c56fe",
+      "h": "504b8b09e997",
       "doc": "client/web/unify/src/sections/compose/lib/lib.intent.md",
       "t": "2026-10-07"
     },
     "client/web/unify/src/sections/compose/lib/custom-chart.test.js": {
-      "h": "6c4aca1a4fbe",
+      "h": "8aee5d60af1c",
       "doc": "client/web/unify/src/sections/compose/lib/lib.intent.md",
       "t": "2026-10-07"
     },
@@ -3232,12 +3232,17 @@
       "t": "2026-08-13"
     },
     "lib/js/src/compose/types/chart/custom.test.ts": {
-      "h": "ddac577e11d7",
+      "h": "3cc67d78fe58",
       "doc": "lib/js/src/compose/compose.intent.md",
       "t": "2026-10-07"
     },
     "lib/js/src/compose/types/chart/custom.ts": {
-      "h": "d6c393ad1aa8",
+      "h": "5e224e9601c6",
+      "doc": "lib/js/src/compose/compose.intent.md",
+      "t": "2026-10-07"
+    },
+    "lib/js/src/compose/types/chart/dimension-modifiers.test.ts": {
+      "h": "19c0a364b8ff",
       "doc": "lib/js/src/compose/compose.intent.md",
       "t": "2026-10-07"
     },
@@ -4051,8 +4056,13 @@
       "doc": "lib/vue/src/components/components.intent.md",
       "t": "2026-07-23"
     },
+    "lib/vue/src/components/chart/CChart.test.ts": {
+      "h": "b45d7d7ab9f0",
+      "doc": "lib/vue/src/components/chart/chart.intent.md",
+      "t": "2026-10-07"
+    },
     "lib/vue/src/components/chart/CChart.vue": {
-      "h": "5f8eb0af3ad8",
+      "h": "40aa1e6708c5",
       "doc": "lib/vue/src/components/chart/chart.intent.md",
       "t": "2026-10-07"
     },
@@ -4397,9 +4407,9 @@
       "t": "2026-08-25"
     },
     "lib/vue/src/components/input/CFormList.vue": {
-      "h": "78b21dae9b18",
+      "h": "4646e4249b1e",
       "doc": "lib/vue/src/components/input/input.intent.md",
-      "t": "2026-09-15"
+      "t": "2026-10-07"
     },
     "lib/vue/src/components/input/CFormLists.disabled.test.ts": {
       "h": "098da2091505",

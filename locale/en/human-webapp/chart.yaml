@@ -122,6 +122,8 @@ edit:
         label: Heatmap
       label: Start from a template
       needsDimensions: It needs report 1 to have {count} dimensions.
+      atMostDimensions: It draws one item per row, so report 1 can have at most {count} dimensions; with more, items draw over each other.
+      noDimensions: A gauge shows a single number, so report 1 must have no dimensions; with dimensions it would draw one value per row on top of each other.
       pie:
         description: One slice of the first metric for each value of the first dimension of report 1.
         label: Pie

@@ -8,6 +8,7 @@ import CustomChart, {
   customChartColumns,
   resolveShapers,
   validateCustomChart,
+  withDataRanges,
 } from './custom'
 
 /**
@@ -331,5 +332,58 @@ describe('CustomChart', () => {
     expect(light.darkMode).to.equal(false)
     expect(light.series[0].itemStyle.borderColor).to.equal('#ffffff')
     expect(light.calendar.itemStyle).to.deep.equal({ color: '#ffffff', borderColor: '#e5e7eb' })
+  })
+})
+
+describe('withDataRanges', () => {
+  it('ranges a visual map over the column it colours, in array or dataset data', () => {
+    const heat = withDataRanges({
+      visualMap: {},
+      series: [
+        {
+          type: 'heatmap',
+          data: [
+            ['a', 'x', 3],
+            ['b', 'x', 35],
+          ],
+        },
+      ],
+    })
+    expect(heat.visualMap).to.include({ min: 3, max: 35 })
+
+    const bubbles = withDataRanges({
+      dataset: [
+        {
+          source: [
+            { count: 1, revenue: 500 },
+            { count: 2, revenue: 2500 },
+          ],
+        },
+      ],
+      visualMap: { dimension: 'revenue' },
+      series: [{ type: 'scatter', encode: { x: 'count', y: 'revenue' } }],
+    })
+    expect(bubbles.visualMap).to.include({ min: 500, max: 2500 })
+  })
+
+  it('leaves a range the option set, and a piecewise map with its own pieces', () => {
+    const out = withDataRanges({
+      visualMap: [{ min: 0, max: 100 }, { pieces: [{ lt: 5 }] }],
+      series: [{ type: 'heatmap', data: [['a', 'x', 300]] }],
+    })
+    expect(out.visualMap[0]).to.include({ min: 0, max: 100 })
+    expect(out.visualMap[1]).not.to.have.property('max')
+  })
+
+  it("rounds a gauge's max up from its value, unless the option set one", () => {
+    expect(
+      withDataRanges({ series: [{ type: 'gauge', data: [[8031500]] }] }).series[0].max,
+    ).to.equal(10000000)
+    expect(withDataRanges({ series: [{ type: 'gauge', data: [[180]] }] }).series[0].max).to.equal(
+      200,
+    )
+    expect(
+      withDataRanges({ series: [{ type: 'gauge', max: 4000000, data: [[180]] }] }).series[0].max,
+    ).to.equal(4000000)
   })
 })

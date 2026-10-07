@@ -62,7 +62,9 @@ test in isolation.
 - `custom-chart.js` — what the custom chart editor needs beyond lib/js:
   `customChartStarters`, the starter options (bar and line, pie, heatmap,
   sankey, treemap, gauge), each built from report 1's actual columns and
-  naming how many dimensions it needs; `newCustomConfig`/`newCustomReport`, the
+  naming how many dimensions it needs and, as `maxDimensions`, how many it can
+  show before rows draw over each other (the editor disables a starter outside
+  that span and says why); the heatmap and gauge leave their ranges to the data; `newCustomConfig`/`newCustomReport`, the
   shape a new chart and an added report start from; `customChartIssues`, every
   reason a custom chart cannot save, in the validator's `{ code, path }` shape;
   `customChartErrorText`, a code as the author reads it (the translated

@@ -395,6 +395,77 @@ const surfaceFramedSeries = ['heatmap', 'pie', 'sunburst', 'treemap']
 
 const asList = (v: unknown): Array<any> => (Array.isArray(v) ? v : isPlainObject(v) ? [v] : [])
 
+// The smallest of 1, 2, 2.5 and 5 times a power of ten that holds n.
+function niceCeil(n: number): number {
+  if (n <= 0) return 1
+  const step = 10 ** Math.floor(Math.log10(n))
+  return ([1, 2, 2.5, 5, 10].find(f => f * step >= n) || 10) * step
+}
+
+// The numbers a series draws for one column: `column` is an index into array
+// data, or a dataset column name; undefined means the series' value column.
+function seriesNumbers(option: any, series: any, column?: number | string): Array<number> {
+  let values: Array<unknown> = []
+
+  if (Array.isArray(series?.data)) {
+    values = series.data.map((d: any) => {
+      const v = isPlainObject(d) ? d.value : d
+      if (!Array.isArray(v)) return typeof column === 'string' ? undefined : v
+      return v[typeof column === 'number' ? column : v.length - 1]
+    })
+  } else {
+    const rows = asList(option.dataset)[series?.datasetIndex ?? 0]?.source
+    if (Array.isArray(rows) && rows.length && isPlainObject(rows[0])) {
+      const keys = Object.keys(rows[0])
+      const name =
+        typeof column === 'string'
+          ? column
+          : typeof column === 'number'
+            ? keys[column]
+            : (series?.encode?.value ?? keys[keys.length - 1])
+      values = rows.map((r: any) => r[name])
+    }
+  }
+
+  return values.map(Number).filter(n => typeof n === 'number' && Number.isFinite(n))
+}
+
+/**
+ * Ranges the option left out, taken from the data: a visual map's `min` and
+ * `max` from the column it colours, and a gauge's `max` rounded up from its
+ * largest value. echarts' own defaults are 0 to 100 for both, which colours or
+ * pins everything outside them.
+ */
+export function withDataRanges(option: any): any {
+  const series = asList(option.series)
+
+  for (const vm of asList(option.visualMap)) {
+    if (vm.pieces || vm.categories || (vm.min !== undefined && vm.max !== undefined)) continue
+
+    const targets =
+      vm.seriesIndex === undefined
+        ? series
+        : asList(vm.seriesIndex)
+            .map((i: number) => series[i])
+            .filter(Boolean)
+    const numbers = targets.flatMap((s: any) => seriesNumbers(option, s, vm.dimension))
+    if (!numbers.length) continue
+
+    const lo = Math.min(...numbers)
+    const hi = Math.max(...numbers)
+    if (vm.min === undefined) vm.min = lo === hi ? Math.min(0, lo) : lo
+    if (vm.max === undefined) vm.max = hi
+  }
+
+  for (const s of series) {
+    if (s?.type !== 'gauge' || s.max !== undefined) continue
+    const numbers = seriesNumbers(option, s)
+    if (numbers.length) s.max = niceCeil(Math.max(...numbers))
+  }
+
+  return option
+}
+
 /**
  * The app's surface and border colours where echarts hard-codes its own — white
  * or black in either theme: the frame around heatmap, pie, sunburst and treemap
@@ -545,7 +616,7 @@ export default class CustomChart extends BaseChart {
     }
 
     const option = buildCustomOption(this.custom.option, rows, defaults)
-    return withThemeSurfaces(option, themeVariables.white, themeVariables.light)
+    return withDataRanges(withThemeSurfaces(option, themeVariables.white, themeVariables.light))
   }
 
   get custom(): CustomChartConfig {

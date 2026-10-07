@@ -159,5 +159,7 @@ describe('the custom chart editor', () => {
 
     expect(wrapper.find('[data-testid="custom-chart-starter-sankey"]').element.disabled).toBe(true)
     expect(wrapper.find('[data-testid="custom-chart-starter-pie"]').element.disabled).toBe(false)
+    // A gauge shows one number: with a dimension, its values would stack.
+    expect(wrapper.find('[data-testid="custom-chart-starter-gauge"]').element.disabled).toBe(true)
   })
 })

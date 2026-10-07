@@ -45,7 +45,7 @@
               :key="s.id"
               :label="$t(`chart.edit.custom.starter.${s.id}.label`)"
               :icon="s.icon"
-              :disabled="reportDimensions < s.dimensions"
+              :disabled="!!starterMisfit(s)"
               v-tooltip.bottom="starterTooltip(s)"
               severity="secondary"
               outlined
@@ -183,10 +183,25 @@ function issueText(issue) {
   return customChartErrorText(t, issue)
 }
 
+// Why a starter does not fit report 1's dimensions, or '' when it does.
+function starterMisfit(s) {
+  const n = reportDimensions.value
+  if (n < s.dimensions) {
+    return t('chart.edit.custom.starter.needsDimensions', { count: s.dimensions })
+  }
+  if (s.maxDimensions === 0 && n > 0) {
+    return t('chart.edit.custom.starter.noDimensions')
+  }
+  if (s.maxDimensions !== undefined && n > s.maxDimensions) {
+    return t('chart.edit.custom.starter.atMostDimensions', { count: s.maxDimensions })
+  }
+  return ''
+}
+
 function starterTooltip(s) {
   const description = t(`chart.edit.custom.starter.${s.id}.description`)
-  if (reportDimensions.value >= s.dimensions) return description
-  return `${description} ${t('chart.edit.custom.starter.needsDimensions', { count: s.dimensions })}`
+  const misfit = starterMisfit(s)
+  return misfit ? `${description} ${misfit}` : description
 }
 
 function insertStarter(s) {
