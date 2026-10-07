@@ -150,6 +150,11 @@ func (wrap *composeChartConfig) UnmarshalYAML(n *yaml.Node) error {
 				return y7s.NodeErr(v, "could not decode color scheme: %w", err)
 			}
 
+		case "custom":
+			if wrap.config.Custom, err = decodeChartCustom(v); err != nil {
+				return y7s.NodeErr(v, "could not decode custom chart: %w", err)
+			}
+
 		}
 
 		return nil
@@ -178,4 +183,15 @@ func (wrap *composeChartConfigReport) UnmarshalYAML(n *yaml.Node) error {
 
 		return nil
 	})
+}
+
+// decodeChartCustom reads config.custom, the ECharts option of a custom chart.
+func decodeChartCustom(n *yaml.Node) (*types.ChartConfigCustom, error) {
+	aux := struct {
+		Option map[string]any `yaml:"option"`
+	}{}
+	if err := n.Decode(&aux); err != nil {
+		return nil, err
+	}
+	return &types.ChartConfigCustom{Option: aux.Option}, nil
 }

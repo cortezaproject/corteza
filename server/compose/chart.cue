@@ -13,6 +13,10 @@ _chartDefs: {
 				{name: "ColorScheme", type: "string", json:                 "colorScheme,omitempty"},
 				{name: "NoAnimation", type: "bool", json:                   "noAnimation,omitempty"},
 				{name: "Toolbox", goType:   "map[string]interface{}", json: "toolbox,omitempty"},
+				{name: "Custom", goType:    "*ChartConfigCustom", json:     "custom,omitempty"},
+	]}
+	ChartConfigCustom: {name: "ChartConfigCustom", fields: [
+		{name: "Option", goType: "map[string]interface{}", json: "option,omitempty"},
 	]}
 	ChartConfigReport: {name: "ChartConfigReport", fields: [
 					{name: "ReportID", type:     "uint64", json:                   "reportID,string,omitempty"},

@@ -41,6 +41,11 @@ type (
 		ColorScheme string                 `json:"colorScheme,omitempty"`
 		NoAnimation bool                   `json:"noAnimation,omitempty"`
 		Toolbox     map[string]interface{} `json:"toolbox,omitempty"`
+		Custom      *ChartConfigCustom     `json:"custom,omitempty"`
+	}
+
+	ChartConfigCustom struct {
+		Option map[string]interface{} `json:"option,omitempty"`
 	}
 )
 
@@ -166,6 +171,10 @@ func (r ChartConfig) Clone() *ChartConfig {
 		}
 	}
 
+	if r.Custom != nil {
+		dup.Custom = r.Custom.Clone()
+	}
+
 	return &dup
 }
 
@@ -190,11 +199,47 @@ func (r ChartConfig) Diff(cmp *ChartConfig) []*revisions.Change {
 		out = append(out, &revisions.Change{Key: "toolbox", Old: []any{cmp.Toolbox}, New: []any{r.Toolbox}})
 	}
 
+	if (r.Custom == nil) != (cmp.Custom == nil) {
+		out = append(out, &revisions.Change{Key: "custom", Old: []any{cmp.Custom}, New: []any{r.Custom}})
+	} else if r.Custom != nil {
+		for _, c := range r.Custom.Diff(cmp.Custom) {
+			c.Key = "custom." + c.Key
+			out = append(out, c)
+		}
+	}
+
 	return out
 }
 
 func (r *ChartConfig) Scan(src any) error          { return sql.ParseJSON(src, r) }
 func (r ChartConfig) Value() (driver.Value, error) { return json.Marshal(r) }
+
+func (r ChartConfigCustom) Clone() *ChartConfigCustom {
+	dup := r
+	if r.Option != nil {
+		dup.Option = make(map[string]interface{}, len(r.Option))
+		for k, v := range r.Option {
+			dup.Option[k] = v
+		}
+	}
+
+	return &dup
+}
+
+func (r ChartConfigCustom) Diff(cmp *ChartConfigCustom) []*revisions.Change {
+	out := make([]*revisions.Change, 0)
+	if cmp == nil {
+		cmp = &ChartConfigCustom{}
+	}
+	if !reflect.DeepEqual(r.Option, cmp.Option) {
+		out = append(out, &revisions.Change{Key: "option", Old: []any{cmp.Option}, New: []any{r.Option}})
+	}
+
+	return out
+}
+
+func (r *ChartConfigCustom) Scan(src any) error          { return sql.ParseJSON(src, r) }
+func (r ChartConfigCustom) Value() (driver.Value, error) { return json.Marshal(r) }
 
 func ParseChartMeta(ss []string) (p ChartMeta, err error) {
 	if len(ss) == 0 {

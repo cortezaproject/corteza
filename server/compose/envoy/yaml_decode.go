@@ -18,6 +18,17 @@ func (d *auxYamlDoc) unmarshalYAML(k string, n *yaml.Node) (out envoyx.NodeSet, 
 
 func (d *auxYamlDoc) unmarshalChartConfigNode(r *types.Chart, n *yaml.Node) (refs map[string]envoyx.Ref, idents envoyx.Identifiers, err error) {
 	err = y7s.EachMap(n, func(k, v *yaml.Node) error {
+		if k.Value == "custom" {
+			aux := struct {
+				Option map[string]any `yaml:"option"`
+			}{}
+			if err := v.Decode(&aux); err != nil {
+				return y7s.NodeErr(v, "could not decode custom chart: %w", err)
+			}
+			r.Config.Custom = &types.ChartConfigCustom{Option: aux.Option}
+			return nil
+		}
+
 		if k.Value != "reports" {
 			return nil
 		}

@@ -42,9 +42,15 @@ func (e YamlEncoder) encodeChartConfigC(ctx context.Context, p envoyx.EncodePara
 		}
 	}
 
+	var custom any
+	if cfg.Custom != nil {
+		custom = map[string]any{"option": cfg.Custom.Option}
+	}
+
 	return y7s.MakeMap(
 		"reports", reports,
 		"colorScheme", cfg.ColorScheme,
+		"custom", custom,
 	)
 }
 

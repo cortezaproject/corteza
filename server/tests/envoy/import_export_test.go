@@ -226,6 +226,17 @@ func assertFullState(ctx context.Context, t *testing.T, s store.Storer, req *req
 			req.Equal(mod1.ID, ch1.Config.Reports[0].ModuleID)
 			req.Equal(mod2.ID, ch1.Config.Reports[1].ModuleID)
 
+			req.NotNil(ch1.Config.Custom, "config.custom")
+			req.Equal(map[string]any{
+				"xAxis": map[string]any{"type": "category"},
+				"yAxis": map[string]any{},
+				"series": []any{map[string]any{
+					"type":         "bar",
+					"datasetIndex": float64(1),
+					"encode":       map[string]any{"x": "dimension_0", "y": []any{"count"}},
+				}},
+			}, ch1.Config.Custom.Option)
+
 			// Pages
 			pages, _, err := store.SearchComposePages(ctx, s, types.PageFilter{
 				NamespaceID: ns.ID,

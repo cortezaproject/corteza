@@ -36,6 +36,14 @@ namespace:
               module: test_ns_1_mod_1
             - filter: true
               module: test_ns_1_mod_2
+          custom:
+            option:
+              xAxis: { type: category }
+              yAxis: {}
+              series:
+                - type: bar
+                  datasetIndex: 1
+                  encode: { x: dimension_0, y: [count] }
 
     pages:
       test_ns_1_page_1:

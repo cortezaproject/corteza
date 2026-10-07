@@ -18,6 +18,18 @@
         },
         "toolbox": {
           "type": "object"
+        },
+        "custom": {
+          "$ref": "#/$defs/ChartConfigCustom"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object"
+    },
+    "ChartConfigCustom": {
+      "properties": {
+        "option": {
+          "type": "object"
         }
       },
       "additionalProperties": false,

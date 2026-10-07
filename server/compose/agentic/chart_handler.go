@@ -53,7 +53,7 @@ func (h *chartHandler) lookup(ctx context.Context, req mcp.CallToolRequest) (*mc
 		if err != nil {
 			return nil, err
 		}
-		return toolkit.JSONResultWith(c, chartLinks(ctx, c))
+		return chartResult(ctx, c)
 	}
 
 	f := cmpTypes.ChartFilter{NamespaceID: nsID}
@@ -127,7 +127,7 @@ func (h *chartHandler) create(ctx context.Context, req mcp.CallToolRequest) (*mc
 		return nil, toolkit.Errf("chart creation", err)
 	}
 
-	return toolkit.JSONResultWith(c, chartLinks(ctx, c))
+	return chartResult(ctx, c)
 }
 
 func (h *chartHandler) update(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
@@ -187,7 +187,7 @@ func (h *chartHandler) update(ctx context.Context, req mcp.CallToolRequest) (*mc
 		return nil, toolkit.Errf("chart update", err)
 	}
 
-	return toolkit.JSONResultWith(c, chartLinks(ctx, c))
+	return chartResult(ctx, c)
 }
 
 func (h *chartHandler) del(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
@@ -244,6 +244,28 @@ func (h *chartHandler) undelete(ctx context.Context, req mcp.CallToolRequest) (*
 	return toolkit.TextResult("chart %d restored", chartID), nil
 }
 
+// chartResult is the chart with its webapp link and, for a custom chart, the
+// columns each report's rows carry — what the option's encode and shapers bind
+// to.
+func chartResult(ctx context.Context, c *cmpTypes.Chart) (*mcp.CallToolResult, error) {
+	extra := map[string]any{}
+	for k, v := range chartLinks(ctx, c) {
+		if v != "" {
+			extra[k] = v
+		}
+	}
+
+	if c != nil && c.Config.Custom != nil {
+		columns := make([][]string, len(c.Config.Reports))
+		for i, r := range c.Config.Reports {
+			columns[i] = customChartColumns(r)
+		}
+		extra["columns"] = columns
+	}
+
+	return toolkit.JSONResultWithAny(c, extra)
+}
+
 // findChartByAny resolves a chart reference (numeric ID, handle, or name)
 // within a namespace.
 func findChartByAny(ctx context.Context, namespaceID uint64, ref string) (*cmpTypes.Chart, error) {
@@ -291,8 +313,13 @@ func parseChartConfig(raw any) (cmpTypes.ChartConfig, error) {
 		}
 	}
 
-	var cfg cmpTypes.ChartConfig
-	if err := json.Unmarshal(data, &cfg); err != nil {
+	// custom is read raw beside the typed config, so an option that is not an
+	// object is reported by the custom checks rather than as a decode error.
+	var aux struct {
+		cmpTypes.ChartConfig
+		Custom json.RawMessage `json:"custom"`
+	}
+	if err := json.Unmarshal(data, &aux); err != nil {
 		// moduleID decodes as a quoted uint64, so a module handle fails here
 		// rather than in the checks below, and does it in encoding/json's words.
 		if strings.Contains(err.Error(), "invalid use of ,string struct tag") {
@@ -301,6 +328,12 @@ func parseChartConfig(raw any) (cmpTypes.ChartConfig, error) {
 			)
 		}
 		return cmpTypes.ChartConfig{}, fmt.Errorf("config must be a JSON object: %w", err)
+	}
+	cfg := aux.ChartConfig
+
+	custom, option, err := parseChartCustom(aux.Custom)
+	if err != nil {
+		return cmpTypes.ChartConfig{}, err
 	}
 
 	if len(cfg.Reports) == 0 {
@@ -311,11 +344,39 @@ func parseChartConfig(raw any) (cmpTypes.ChartConfig, error) {
 		return cmpTypes.ChartConfig{}, err
 	}
 
-	if err := checkChartReports(cfg.Reports); err != nil {
+	if err := checkChartReportsOf(cfg.Reports, custom); err != nil {
 		return cmpTypes.ChartConfig{}, err
 	}
 
+	if custom {
+		if errs := validateCustomChart(cfg.Reports, option); len(errs) > 0 {
+			return cmpTypes.ChartConfig{}, formatCustomChartErrors(errs)
+		}
+		cfg.Custom = &cmpTypes.ChartConfigCustom{Option: option.(map[string]any)}
+	}
+
 	return cfg, nil
+}
+
+// parseChartCustom reads config.custom: whether the chart is custom, and its
+// option decoded as plain JSON (left to validateCustomChart to judge).
+func parseChartCustom(raw json.RawMessage) (custom bool, option any, err error) {
+	if len(raw) == 0 || string(raw) == "null" {
+		return false, nil, nil
+	}
+
+	var c map[string]json.RawMessage
+	if err = json.Unmarshal(raw, &c); err != nil {
+		return false, nil, fmt.Errorf(`config.custom must be an object holding the ECharts option, {"option":{…}}: %w`, err)
+	}
+
+	if opt, ok := c["option"]; ok {
+		if err = json.Unmarshal(opt, &option); err != nil {
+			return false, nil, fmt.Errorf("config.custom.option: %w", err)
+		}
+	}
+
+	return true, option, nil
 }
 
 // What the webapp's chart renderer accepts, mirrored from
@@ -344,6 +405,13 @@ var (
 // "Metrics aggregate not defined" is what a metric without an aggregate looks
 // like once it is too late.
 func checkChartReports(reports []*cmpTypes.ChartConfigReport) error {
+	return checkChartReportsOf(reports, false)
+}
+
+// checkChartReportsOf is checkChartReports for a typed or a custom chart. A
+// custom chart's option does the drawing, so its metrics carry no type and no
+// gauge rules apply.
+func checkChartReportsOf(reports []*cmpTypes.ChartConfigReport, custom bool) error {
 	for i, r := range reports {
 		if r == nil {
 			return fmt.Errorf("report %d is empty", i+1)
@@ -364,6 +432,12 @@ func checkChartReports(reports []*cmpTypes.ChartConfigReport) error {
 
 		gauge := false
 		for j, m := range r.Metrics {
+			if custom {
+				if err := checkChartMetricField(i+1, j+1, m); err != nil {
+					return err
+				}
+				continue
+			}
 			isGauge, err := checkChartMetric(i+1, j+1, m)
 			if err != nil {
 				return err
@@ -425,37 +499,11 @@ func checkChartModules(ctx context.Context, namespaceID uint64, reports []*cmpTy
 // checkChartMetric validates one metric in place and reports whether it is a
 // gauge, which changes what its dimensions must carry.
 func checkChartMetric(report, idx int, m map[string]any) (bool, error) {
+	if err := checkChartMetricField(report, idx, m); err != nil {
+		return false, err
+	}
+
 	where := fmt.Sprintf("report %d, metric %d", report, idx)
-
-	field, _ := m["field"].(string)
-	if field == "" {
-		return false, fmt.Errorf(
-			`%s: "field" is required — "count" to count records, or the name of a numeric module field to aggregate`,
-			where,
-		)
-	}
-
-	// "count" is the one field the renderer computes itself; everything else is
-	// a column it has to reduce, and it has no default for how.
-	if !strings.EqualFold(field, "count") {
-		aggregate, _ := m["aggregate"].(string)
-		if aggregate == "" {
-			return false, fmt.Errorf(
-				`%s (field %q): "aggregate" is required for any field other than "count" — one of %s. `+
-					`Without it the chart renders as "Metrics aggregate not defined"`,
-				where, field, strings.Join(chartAggregates, ", "),
-			)
-		}
-
-		normalized := strings.ToUpper(strings.TrimSpace(aggregate))
-		if !slices.Contains(chartAggregates, normalized) {
-			return false, fmt.Errorf(
-				`%s (field %q): aggregate %q is not one of %s`,
-				where, field, aggregate, strings.Join(chartAggregates, ", "),
-			)
-		}
-		m["aggregate"] = normalized
-	}
 
 	kind, _ := m["type"].(string)
 	if kind == "" {
@@ -472,6 +520,43 @@ func checkChartMetric(report, idx int, m map[string]any) (bool, error) {
 	m["type"] = normalized
 
 	return normalized == "gauge", nil
+}
+
+// checkChartMetricField validates a metric's field and aggregate in place.
+func checkChartMetricField(report, idx int, m map[string]any) error {
+	where := fmt.Sprintf("report %d, metric %d", report, idx)
+
+	field, _ := m["field"].(string)
+	if field == "" {
+		return fmt.Errorf(
+			`%s: "field" is required — "count" to count records, or the name of a numeric module field to aggregate`,
+			where,
+		)
+	}
+
+	// "count" is the one field the renderer computes itself; everything else is
+	// a column it has to reduce, and it has no default for how.
+	if !strings.EqualFold(field, "count") {
+		aggregate, _ := m["aggregate"].(string)
+		if aggregate == "" {
+			return fmt.Errorf(
+				`%s (field %q): "aggregate" is required for any field other than "count" — one of %s. `+
+					`Without it the chart renders as "Metrics aggregate not defined"`,
+				where, field, strings.Join(chartAggregates, ", "),
+			)
+		}
+
+		normalized := strings.ToUpper(strings.TrimSpace(aggregate))
+		if !slices.Contains(chartAggregates, normalized) {
+			return fmt.Errorf(
+				`%s (field %q): aggregate %q is not one of %s`,
+				where, field, aggregate, strings.Join(chartAggregates, ", "),
+			)
+		}
+		m["aggregate"] = normalized
+	}
+
+	return nil
 }
 
 // checkChartDimension validates one dimension in place. A dimension is what the

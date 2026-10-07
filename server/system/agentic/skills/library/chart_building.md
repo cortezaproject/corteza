@@ -1,6 +1,6 @@
 ---
 name: chart_building
-description: Making a Compose chart and putting it on a page — what a report needs before it draws anything, and the two omissions that render an empty frame.
+description: Making a Compose chart and putting it on a page — what a report needs before it draws anything, the two omissions that render an empty frame, and custom ECharts charts for the shapes the metric types cannot draw.
 triggers:
   - compose_chart_create
   - compose_chart_update
@@ -45,6 +45,51 @@ and its metrics.
 `tableau.ClassicOrangeBlue13` exists and `…Blue7` does not. An unknown name is
 refused with the near matches rather than stored, because the webapp would
 resolve it to no palette and draw a legend with no visible series.
+
+## Custom charts
+
+The metric types draw one series per metric over one dimension. When the ask
+needs more — a heatmap, a sankey, a treemap or sunburst, stacked or mixed
+series, two dimensions at once — write a custom chart: the same `reports`, plus
+a raw ECharts option.
+
+```
+{"reports":[{"moduleID":"<numeric ID>","filter":"","dimensions":[{"field":"region"},{"field":"createdAt","modifier":"MONTH"}],"metrics":[{"field":"amount","aggregate":"SUM"}]}],"custom":{"option":{"xAxis":{"type":"category"},"yAxis":{"type":"category"},"visualMap":{"min":0,"max":50000},"series":[{"type":"heatmap","encode":{"x":"dimension_1","y":"dimension_0","value":"sum_amount"}}]}}}
+```
+
+- **Metric `type` is not needed**, and a report may have any number of
+  dimensions. Field, aggregate and module rules still apply.
+- **Columns.** Report _i_'s rows are `dataset[i]`, and each row has, in order:
+  `dimension_0` … `dimension_{n-1}` (one per dimension; `dimension_0` holds
+  `*` when there are none), `count`, then each other metric's alias — its
+  `alias`, else lower-case `<aggregate>_<field>` (`sum_amount`). An `alias`
+  must be a plain identifier.
+- **Binding.** A series reads report 0 unless it sets `datasetIndex`; `encode`
+  maps its channels to columns (`"x"`, `"y"`, `"value"`, `"itemName"`,
+  `"tooltip"`). Datasets the option declares itself come after the reports, so
+  a sort or filter transform takes `"fromDatasetIndex": 0`.
+- **No JavaScript.** The option is JSON; formatters are ECharts string
+  templates such as `"{b}: {c}"`.
+
+Series that take `data` rather than a dataset get it from a shaper — an object
+put where the data goes, replaced by the report's rows when the chart draws:
+
+- `{"$report":0,"as":"rows","columns":["dimension_0","count"]}` — arrays of
+  those columns, e.g. a themeRiver's `data`.
+- `{"$report":0,"as":"nodes","columns":["dimension_0","dimension_1"]}` — one
+  `{name}` per distinct value: a sankey's `data`.
+- `{"$report":0,"as":"links","source":"dimension_0","target":"dimension_1","value":"count"}`
+  — the sankey's `links`, beside the nodes above. A link from a node to itself is
+  dropped; a sankey still refuses any other cycle, so its two columns should not
+  share values.
+- `{"$report":0,"as":"tree","levels":["dimension_0","dimension_1"],"value":"sum_amount"}`
+  — nested `{name, children}` for a treemap or sunburst's `data`.
+
+The chart is checked before it is stored: a column a report does not have is
+refused with the columns it does have, and a created or updated custom chart
+returns them as `columns`. To see the rows themselves, run
+`compose_record_report` on the module with the same fields as `dimensions` and
+each metric as `SUM(amount) AS sum_amount`.
 
 ## Putting it on a page
 

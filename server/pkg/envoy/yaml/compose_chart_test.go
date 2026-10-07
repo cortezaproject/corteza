@@ -3,6 +3,7 @@ package yaml
 import (
 	"testing"
 
+	"github.com/crusttech/human/server/compose/types"
 	"github.com/crusttech/human/server/pkg/rbac"
 	"github.com/stretchr/testify/require"
 	"gopkg.in/yaml.v3"
@@ -65,4 +66,30 @@ func TestComposeChart_UnmarshalYAML(t *testing.T) {
 		req.Equal(b.res.Operation, "delete")
 		req.Equal(b.res.Access, rbac.Deny)
 	})
+}
+
+func TestComposeChartConfig_CustomRoundTrip(t *testing.T) {
+	req := require.New(t)
+
+	option := map[string]any{
+		"xAxis": map[string]any{"type": "category"},
+		"yAxis": map[string]any{},
+		"series": []any{
+			map[string]any{"type": "bar", "datasetIndex": 0, "encode": map[string]any{"x": "dimension_0", "y": []any{"count", "sum_amount"}}},
+		},
+	}
+
+	in := &composeChartConfig{config: types.ChartConfig{
+		ColorScheme: "tableau.Tableau10",
+		Custom:      &types.ChartConfigCustom{Option: option},
+	}}
+
+	out, err := yaml.Marshal(in)
+	req.NoError(err)
+
+	back := &composeChartConfig{refReportModules: map[int]string{}}
+	req.NoError(yaml.Unmarshal(out, back))
+	req.NotNil(back.config.Custom, "config.custom was dropped:\n%s", out)
+	req.Equal(option, back.config.Custom.Option)
+	req.Equal("tableau.Tableau10", back.config.ColorScheme)
 }

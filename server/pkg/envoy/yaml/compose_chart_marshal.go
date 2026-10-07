@@ -107,6 +107,7 @@ func (c *composeChartConfig) MarshalYAML() (interface{}, error) {
 	nn, err := makeMap(
 		"reports", c.reports,
 		"colorScheme", c.config.ColorScheme,
+		"custom", chartCustomYAML(c.config.Custom),
 	)
 	if err != nil {
 		return nil, err
@@ -128,4 +129,12 @@ func (c *composeChartConfigReport) MarshalYAML() (interface{}, error) {
 	}
 
 	return nn, nil
+}
+
+// chartCustomYAML is a custom chart's config.custom, nil for a typed chart.
+func chartCustomYAML(c *composeTypes.ChartConfigCustom) any {
+	if c == nil {
+		return nil
+	}
+	return map[string]any{"option": c.Option}
 }

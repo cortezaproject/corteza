@@ -1,0 +1,646 @@
+{
+  "_comment": "Shared by server/compose/agentic (Go) and lib/js/src/compose/types/chart/custom (TS). Each case gives a chart's reports and its custom ECharts option; `columns` is what each report's rows carry, and `errors` is every {code, path} the validator returns, compared as a set (Go maps keep no key order). Both sides must agree on all of it.",
+  "cases": [
+    {
+      "name": "dataset bar over one dimension",
+      "reports": [
+        {
+          "dimensions": [
+            {
+              "field": "stage",
+              "modifier": "(no grouping / buckets)"
+            }
+          ],
+          "metrics": [
+            {
+              "field": "count"
+            },
+            {
+              "field": "amount",
+              "aggregate": "SUM"
+            }
+          ]
+        }
+      ],
+      "option": {
+        "xAxis": {
+          "type": "category"
+        },
+        "yAxis": {},
+        "series": [
+          {
+            "type": "bar",
+            "encode": {
+              "x": "dimension_0",
+              "y": "sum_amount"
+            }
+          }
+        ]
+      },
+      "columns": [["dimension_0", "count", "sum_amount"]],
+      "errors": []
+    },
+    {
+      "name": "two dimensions and an aliased metric",
+      "reports": [
+        {
+          "dimensions": [
+            {
+              "field": "region",
+              "modifier": "(no grouping / buckets)"
+            },
+            {
+              "field": "createdAt",
+              "modifier": "MONTH"
+            }
+          ],
+          "metrics": [
+            {
+              "field": "amount",
+              "aggregate": "AVG",
+              "alias": "avg_deal"
+            }
+          ]
+        }
+      ],
+      "option": {
+        "xAxis": {
+          "type": "category"
+        },
+        "yAxis": {
+          "type": "category"
+        },
+        "visualMap": {
+          "min": 0,
+          "max": 100
+        },
+        "series": [
+          {
+            "type": "heatmap",
+            "encode": {
+              "x": "dimension_1",
+              "y": "dimension_0",
+              "value": "avg_deal",
+              "tooltip": ["dimension_0", "avg_deal"]
+            }
+          }
+        ]
+      },
+      "columns": [["dimension_0", "dimension_1", "count", "avg_deal"]],
+      "errors": []
+    },
+    {
+      "name": "no dimensions still yields dimension_0",
+      "reports": [
+        {
+          "dimensions": [],
+          "metrics": [
+            {
+              "field": "count"
+            }
+          ]
+        }
+      ],
+      "option": {
+        "series": [
+          {
+            "type": "gauge",
+            "encode": {
+              "value": "count"
+            }
+          }
+        ]
+      },
+      "columns": [["dimension_0", "count"]],
+      "errors": []
+    },
+    {
+      "name": "every shaper with valid columns",
+      "reports": [
+        {
+          "dimensions": [
+            {
+              "field": "source",
+              "modifier": "(no grouping / buckets)"
+            },
+            {
+              "field": "target",
+              "modifier": "(no grouping / buckets)"
+            }
+          ],
+          "metrics": [
+            {
+              "field": "count"
+            }
+          ]
+        }
+      ],
+      "option": {
+        "series": [
+          {
+            "type": "sankey",
+            "data": {
+              "$report": 0,
+              "as": "nodes",
+              "columns": ["dimension_0", "dimension_1"]
+            },
+            "links": {
+              "$report": 0,
+              "as": "links",
+              "source": "dimension_0",
+              "target": "dimension_1",
+              "value": "count"
+            }
+          },
+          {
+            "type": "treemap",
+            "data": {
+              "$report": 0,
+              "as": "tree",
+              "levels": ["dimension_0", "dimension_1"],
+              "value": "count"
+            }
+          },
+          {
+            "type": "themeRiver",
+            "data": {
+              "$report": 0,
+              "as": "rows",
+              "columns": ["dimension_0", "count", "dimension_1"]
+            }
+          }
+        ],
+        "singleAxis": {
+          "type": "category"
+        }
+      },
+      "columns": [["dimension_0", "dimension_1", "count"]],
+      "errors": []
+    },
+    {
+      "name": "second report addressed by datasetIndex",
+      "reports": [
+        {
+          "dimensions": [
+            {
+              "field": "stage"
+            }
+          ],
+          "metrics": [
+            {
+              "field": "count"
+            }
+          ]
+        },
+        {
+          "dimensions": [
+            {
+              "field": "owner"
+            }
+          ],
+          "metrics": [
+            {
+              "field": "amount",
+              "aggregate": "MAX"
+            }
+          ]
+        }
+      ],
+      "option": {
+        "xAxis": {
+          "type": "category"
+        },
+        "yAxis": {},
+        "series": [
+          {
+            "type": "bar",
+            "encode": {
+              "x": "dimension_0",
+              "y": "count"
+            }
+          },
+          {
+            "type": "line",
+            "datasetIndex": 1,
+            "encode": {
+              "x": "dimension_0",
+              "y": "count"
+            }
+          }
+        ]
+      },
+      "columns": [
+        ["dimension_0", "count"],
+        ["dimension_0", "count", "max_amount"]
+      ],
+      "errors": []
+    },
+    {
+      "name": "user dataset after the reports is not checked",
+      "reports": [
+        {
+          "dimensions": [
+            {
+              "field": "stage"
+            }
+          ],
+          "metrics": [
+            {
+              "field": "count"
+            }
+          ]
+        }
+      ],
+      "option": {
+        "dataset": [
+          {
+            "transform": {
+              "type": "sort",
+              "config": {
+                "dimension": "count",
+                "order": "desc"
+              }
+            },
+            "fromDatasetIndex": 0
+          }
+        ],
+        "xAxis": {
+          "type": "category"
+        },
+        "yAxis": {},
+        "series": [
+          {
+            "type": "bar",
+            "datasetIndex": 1,
+            "encode": {
+              "x": "anything",
+              "y": "count"
+            }
+          }
+        ]
+      },
+      "columns": [["dimension_0", "count"]],
+      "errors": []
+    },
+    {
+      "name": "unknown columns in encode",
+      "reports": [
+        {
+          "dimensions": [
+            {
+              "field": "stage"
+            }
+          ],
+          "metrics": [
+            {
+              "field": "amount",
+              "aggregate": "SUM"
+            }
+          ]
+        }
+      ],
+      "option": {
+        "xAxis": {
+          "type": "category"
+        },
+        "yAxis": {},
+        "series": [
+          {
+            "type": "bar",
+            "encode": {
+              "x": "stage",
+              "y": "sum_amount",
+              "tooltip": ["count", "amount"]
+            }
+          }
+        ]
+      },
+      "columns": [["dimension_0", "count", "sum_amount"]],
+      "errors": [
+        {
+          "code": "unknown_column",
+          "path": "series.0.encode.x"
+        },
+        {
+          "code": "unknown_column",
+          "path": "series.0.encode.tooltip.1"
+        }
+      ]
+    },
+    {
+      "name": "datasetIndex past the reports and a user dataset is a missing report",
+      "reports": [
+        {
+          "dimensions": [
+            {
+              "field": "stage"
+            }
+          ],
+          "metrics": [
+            {
+              "field": "count"
+            }
+          ]
+        }
+      ],
+      "option": {
+        "series": [
+          {
+            "type": "pie",
+            "datasetIndex": 1,
+            "encode": {
+              "itemName": "dimension_0",
+              "value": "count"
+            }
+          }
+        ]
+      },
+      "columns": [["dimension_0", "count"]],
+      "errors": [
+        {
+          "code": "report_out_of_range",
+          "path": "series.0.datasetIndex"
+        }
+      ]
+    },
+    {
+      "name": "broken shapers",
+      "reports": [
+        {
+          "dimensions": [
+            {
+              "field": "a"
+            },
+            {
+              "field": "b"
+            }
+          ],
+          "metrics": [
+            {
+              "field": "count"
+            }
+          ]
+        }
+      ],
+      "option": {
+        "series": [
+          {
+            "type": "sankey",
+            "data": {
+              "$report": 2,
+              "as": "nodes",
+              "columns": ["dimension_0"]
+            },
+            "links": {
+              "$report": 0,
+              "as": "links",
+              "source": "dimension_0",
+              "value": "count"
+            }
+          },
+          {
+            "type": "treemap",
+            "data": {
+              "$report": 0,
+              "as": "pyramid",
+              "levels": ["dimension_0"]
+            }
+          },
+          {
+            "type": "sunburst",
+            "data": {
+              "$report": 0,
+              "as": "tree",
+              "levels": ["dimension_0", "dimension_9"],
+              "value": "count"
+            }
+          }
+        ]
+      },
+      "columns": [["dimension_0", "dimension_1", "count"]],
+      "errors": [
+        {
+          "code": "report_out_of_range",
+          "path": "series.0.data.$report"
+        },
+        {
+          "code": "shaper_param_missing",
+          "path": "series.0.links.target"
+        },
+        {
+          "code": "unknown_shaper",
+          "path": "series.1.data.as"
+        },
+        {
+          "code": "unknown_column",
+          "path": "series.2.data.levels.1"
+        }
+      ]
+    },
+    {
+      "name": "invalid metric alias",
+      "reports": [
+        {
+          "dimensions": [
+            {
+              "field": "stage"
+            }
+          ],
+          "metrics": [
+            {
+              "field": "amount",
+              "aggregate": "SUM",
+              "alias": "my total"
+            }
+          ]
+        }
+      ],
+      "option": {
+        "series": [
+          {
+            "type": "bar",
+            "encode": {
+              "x": "dimension_0",
+              "y": "count"
+            }
+          }
+        ]
+      },
+      "columns": [["dimension_0", "count", "my total"]],
+      "errors": [
+        {
+          "code": "invalid_alias",
+          "path": "reports.0.metrics.0.alias"
+        }
+      ]
+    },
+    {
+      "name": "option without series",
+      "reports": [
+        {
+          "dimensions": [
+            {
+              "field": "stage"
+            }
+          ],
+          "metrics": [
+            {
+              "field": "count"
+            }
+          ]
+        }
+      ],
+      "option": {
+        "title": {
+          "text": "Nothing to draw"
+        }
+      },
+      "columns": [["dimension_0", "count"]],
+      "errors": [
+        {
+          "code": "missing_series",
+          "path": "series"
+        }
+      ]
+    },
+    {
+      "name": "option that is not an object",
+      "reports": [
+        {
+          "dimensions": [
+            {
+              "field": "stage"
+            }
+          ],
+          "metrics": [
+            {
+              "field": "count"
+            }
+          ]
+        }
+      ],
+      "option": [
+        {
+          "type": "bar"
+        }
+      ],
+      "columns": [["dimension_0", "count"]],
+      "errors": [
+        {
+          "code": "option_not_object",
+          "path": ""
+        }
+      ]
+    },
+    {
+      "name": "an empty series object is no series",
+      "reports": [
+        {
+          "dimensions": [
+            {
+              "field": "stage"
+            }
+          ],
+          "metrics": [
+            {
+              "field": "count"
+            }
+          ]
+        }
+      ],
+      "option": {
+        "series": {}
+      },
+      "columns": [["dimension_0", "count"]],
+      "errors": [
+        {
+          "code": "missing_series",
+          "path": "series"
+        }
+      ]
+    },
+    {
+      "name": "non-string shaper columns",
+      "reports": [
+        {
+          "dimensions": [
+            {
+              "field": "a"
+            },
+            {
+              "field": "b"
+            }
+          ],
+          "metrics": [
+            {
+              "field": "count"
+            }
+          ]
+        }
+      ],
+      "option": {
+        "series": [
+          {
+            "type": "sankey",
+            "data": {
+              "$report": 0,
+              "as": "nodes",
+              "columns": ["dimension_0", 1]
+            },
+            "links": {
+              "$report": 0,
+              "as": "links",
+              "source": "dimension_0",
+              "target": "dimension_1",
+              "value": 3
+            }
+          }
+        ]
+      },
+      "columns": [["dimension_0", "dimension_1", "count"]],
+      "errors": [
+        {
+          "code": "unknown_column",
+          "path": "series.0.data.columns.1"
+        },
+        {
+          "code": "shaper_param_missing",
+          "path": "series.0.links.value"
+        }
+      ]
+    },
+    {
+      "name": "a metric without a field has no column",
+      "reports": [
+        {
+          "dimensions": [
+            {
+              "field": "stage"
+            }
+          ],
+          "metrics": [
+            {
+              "field": "count"
+            },
+            {
+              "aggregate": "SUM"
+            }
+          ]
+        }
+      ],
+      "option": {
+        "series": [
+          {
+            "type": "bar",
+            "encode": {
+              "x": "dimension_0",
+              "y": "count"
+            }
+          }
+        ]
+      },
+      "columns": [["dimension_0", "count"]],
+      "errors": []
+    }
+  ]
+}
