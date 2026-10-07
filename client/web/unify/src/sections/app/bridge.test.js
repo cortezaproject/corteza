@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { BRIDGE_SCRIPT } from './bridge'
 import {
   consentGate,
+  inOwnProject,
   cspInner,
   automationInput,
   navigationTarget,
@@ -1231,5 +1232,28 @@ describe('record IDs', () => {
       moduleID: '2',
       recordID: '9',
     })
+  })
+})
+
+describe('inOwnProject', () => {
+  const taqs = [
+    { handle: 'make_audit', projectID: '11', id: 'a' },
+    { handle: 'make_audit', projectID: '22', id: 'b' },
+    { handle: 'make_audit', projectID: '0', id: 'global' },
+  ]
+
+  it('picks what a handle names in the app’s own project', () => {
+    expect(inOwnProject(taqs, 'make_audit', '22').id).toBe('b')
+    expect(inOwnProject(taqs, 'make_audit', '11').id).toBe('a')
+  })
+
+  it('keeps an app outside any project to what is outside one', () => {
+    expect(inOwnProject(taqs, 'make_audit', '0').id).toBe('global')
+    expect(inOwnProject(taqs, 'make_audit', undefined).id).toBe('global')
+  })
+
+  it('finds nothing in another project', () => {
+    expect(inOwnProject(taqs, 'make_audit', '33')).toBeUndefined()
+    expect(inOwnProject(null, 'make_audit', '11')).toBeUndefined()
   })
 })

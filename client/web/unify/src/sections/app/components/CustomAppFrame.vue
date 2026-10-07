@@ -70,6 +70,7 @@ import {
   cspInner,
   dispatch,
   hostScriptSource,
+  inOwnProject,
 } from '../host'
 
 const props = defineProps({
@@ -113,6 +114,9 @@ const frameHeight = ref('100%')
 // endpoints take.
 const sourceMeta = ref({})
 const namespaceID = ref('')
+// The project the declared namespace belongs to, '0' for a standalone one: an
+// automation or chatbot handle is unique within a project, not across them.
+const namespaceProjectID = ref('0')
 const moduleIDs = ref({})
 // Each declared module's name, keyed by handle: what a consent prompt calls it.
 const moduleNames = ref({})
@@ -303,7 +307,7 @@ async function runAutomation(handle, input) {
     .ngAutomationList({ query: handle, limit: 50 })
     .catch(() => ({}))
   const taqs = Array.isArray(listed) ? listed : listed?.set || []
-  const taq = taqs.find(a => a.handle === handle)
+  const taq = inOwnProject(taqs, handle, namespaceProjectID.value)
   if (taq) {
     await $AutomationAPI.ngAutomationExec({ automationID: taq.automationID, input, wait: true })
     return { ok: true }
@@ -312,7 +316,7 @@ async function runAutomation(handle, input) {
   const { set: workflows = [] } = await $AutomationAPI
     .workflowList({ query: handle, limit: 50 })
     .catch(() => ({}))
-  const workflow = workflows.find(w => w.handle === handle)
+  const workflow = inOwnProject(workflows, handle, namespaceProjectID.value)
   if (!workflow) throw new Error(`there is no automation "${handle}" this viewer can run`)
 
   const { set: triggers = [] } = await $AutomationAPI
@@ -340,8 +344,8 @@ async function openChatbot(handle) {
     return
   }
 
-  const { set = [] } = await $SystemAPI.chatbotList({ handle, limit: 1 }).catch(() => ({}))
-  const chatbot = set.find(c => c.handle === handle)
+  const { set = [] } = await $SystemAPI.chatbotList({ handle, limit: 50 }).catch(() => ({}))
+  const chatbot = inOwnProject(set, handle, namespaceProjectID.value)
   if (!chatbot?.widgetKey) throw new Error(`there is no chatbot "${handle}" this viewer can open`)
   if (!chatbot.enabled) throw new Error(`chatbot "${handle}" is switched off`)
 
@@ -581,7 +585,10 @@ async function namespaceIDFor(meta) {
     const stored = await $ComposeAPI
       .namespaceRead({ namespaceID: meta.namespaceID })
       .catch(() => null)
-    if (stored) return stored.namespaceID
+    if (stored) {
+      namespaceProjectID.value = String(stored.projectID || '0')
+      return stored.namespaceID
+    }
   }
   return namespaceIDBySlug(meta.namespace)
 }
@@ -599,6 +606,7 @@ async function moduleFor(handle, storedID) {
 
 async function namespaceIDBySlug(slug) {
   const { set = [] } = await $ComposeAPI.namespaceList({ slug, limit: 1 }).catch(() => ({}))
+  namespaceProjectID.value = String(set[0]?.projectID || '0')
   return set[0]?.namespaceID || ''
 }
 
@@ -679,6 +687,7 @@ async function build() {
   askToRun.reset()
   askToDelete.reset()
   namespaceID.value = ''
+  namespaceProjectID.value = '0'
   moduleIDs.value = {}
   moduleNames.value = {}
   moduleFields.value = {}

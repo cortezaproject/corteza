@@ -958,3 +958,11 @@ async function runOperation(op, args = {}, ctx) {
       throw new Error(`operation "${op}" is not available to an app`)
   }
 }
+
+// The one a handle names in the app's own project, among everything it names:
+// an automation or chatbot handle is unique within a project, not across them,
+// and an app outside any project ('0') reaches only what is outside one too.
+export const inOwnProject = (list, handle, projectID) =>
+  (list || []).find(
+    x => x?.handle === handle && String(x.projectID || '0') === String(projectID || '0'),
+  )
