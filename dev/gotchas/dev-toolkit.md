@@ -391,3 +391,9 @@ Staging a chosen subset of a file's `-U0` hunks with `git apply --cached --unidi
 `dev/agent/token.sh` mints only the agent's token. `POST /api/system/auth/impersonate {"userID":"<id>"}` with that token returns `response.jwt` for any user, under the same RBAC the person gets, which is how an end-user role's matrix is checked without a browser. Send `Accept: application/json`: without it an RBAC refusal comes back as `200` with a plain-text stack, not JSON.
 
 **How to apply:** impersonate per persona, call the compose record endpoints, and end each with `POST /api/system/auth/impersonate/end`.
+
+### `dev_commit_create` formats generated Markdown
+
+The commit tool runs prettier on the files it commits, and prettier pads the tables of `server/system/agentic/mcp/TOOLS.md`. The committed file then differs from what `TestToolsMatrix` generates, and the test fails at that commit even though `-update` was run before it.
+
+**How to apply:** commit a regenerated reference (`TOOLS.md`, `mcp-tools.gen.md`) with `skipFormat: true`, or in its own commit with it, and re-run the test against the commit.
