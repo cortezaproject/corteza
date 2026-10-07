@@ -7,20 +7,11 @@
       >
         <i :class="projectIcon(project)" />
       </span>
-      <span class="flex flex-col items-start gap-0.5 min-w-0">
-        <span
-          class="max-w-60 whitespace-normal break-words text-lg font-semibold leading-tight text-color"
-        >
-          {{ project.name }}
-        </span>
-        <StatusPill
-          v-if="version"
-          :tone="VERSION_TONE[version.state]"
-          :icon="VERSION_ICON[version.state]"
-          data-test-id="topbar-version"
-        >
-          {{ version.label }} · {{ versionState }}
-        </StatusPill>
+      <span
+        class="max-w-2xl whitespace-normal break-words text-lg font-semibold leading-tight text-color"
+        data-test-id="topbar-project-name"
+      >
+        {{ project.name }}
       </span>
       <TopbarActions
         class="ml-2"
@@ -145,7 +136,6 @@ import ScopeSegment from '../components/ScopeSegment.vue'
 import SectionPlaceholder from '../components/SectionPlaceholder.vue'
 import SectionNav from '../components/SectionNav.vue'
 import StageBar from '../components/StageBar.vue'
-import StatusPill from '../components/StatusPill.vue'
 import TopbarActions from '../components/TopbarActions.vue'
 import ViewMenu from '../components/ViewMenu.vue'
 import CopilotModal from '../copilot/CopilotModal.vue'
@@ -158,8 +148,6 @@ import {
   operationsVersion,
   toVersion,
   useConsoleStore,
-  VERSION_ICON,
-  VERSION_TONE,
   workingVersion,
 } from '../stores/console'
 

@@ -1,7 +1,16 @@
 import { check, drive, expectPath } from '../../drive.mjs'
 import { fileURLToPath } from 'node:url'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { deleteAfter, gone, liveProject, mcp, saved, still, throwawayProject } from './_shared.mjs'
+import {
+  deleteAfter,
+  draftRevision,
+  gone,
+  liveProject,
+  mcp,
+  saved,
+  still,
+  throwawayProject,
+} from './_shared.mjs'
 
 const P = '/projects'
 const SP = fileURLToPath(new URL('../../.state/console-checks', import.meta.url))
@@ -249,8 +258,9 @@ drive('the topbar holds exactly Operations, Versions and View', async page => {
     ids.join(','),
   )
   check(
-    'button reads Versions',
-    (await page.text('[data-test-id="version-picker"]')).trim() === 'Versions',
+    'version button names the open version',
+    /^v\d+ · Draft$/.test((await page.text('[data-test-id="version-picker"]')).trim()),
+    await page.text('[data-test-id="version-picker"]'),
   )
   check('button reads View', (await page.text('[data-test-id="topbar-view"]')).trim() === 'View')
   check(
@@ -330,6 +340,48 @@ drive('an active project lands on Operations with no stage bar', async page => {
     until: '[data-test-id="section-overview"]',
   })
   expectPath(page, `${P}/${ACTIVE}/operations/overview`)
+})
+
+// A live v1 with a v2 draft branched off it, under a long name.
+const CHAIN_NAME = `Neighbourhood library access and lending programme ${Date.now().toString(36)}`
+const CHAIN_LIVE = liveProject(CHAIN_NAME).projectID
+const CHAIN_DRAFT = draftRevision(CHAIN_LIVE)
+
+drive('the topbar names the open version, and Operations opens the live one', async page => {
+  await page.open(`${P}/${CHAIN_DRAFT}/setup/members`, { until: '[data-test-id="stage-bar"]' })
+  const lines = await page.raw.locator('[data-test-id="topbar-project-name"]').evaluate(el => {
+    const lh = parseFloat(getComputedStyle(el).lineHeight)
+    return Math.round(el.getBoundingClientRect().height / lh)
+  })
+  check('a long name sits on one line', lines === 1, `${lines} lines`)
+  check(
+    'the version is named only in its button',
+    (await count(page, '[data-test-id="topbar-version"]')) === 1 &&
+      (await count(page, '[data-test-id="version-picker"] [data-test-id="topbar-version"]')) === 1,
+  )
+  check(
+    'button names the draft',
+    (await page.text('[data-test-id="topbar-version"]')).trim() === 'v2 · Draft',
+    await page.text('[data-test-id="topbar-version"]'),
+  )
+  await page.click('[data-test-id="topbar-operations"]', {
+    until: '[data-test-id="section-overview"]',
+  })
+  expectPath(page, `${P}/${CHAIN_LIVE}/operations/overview`)
+  check(
+    'button names the live version',
+    (await page.text('[data-test-id="topbar-version"]')).trim() === 'v1 · Current',
+    await page.text('[data-test-id="topbar-version"]'),
+  )
+  await page.click('[data-test-id="version-picker"]', { until: '[data-test-id="stage-bar"]' })
+  expectPath(page, `${P}/${CHAIN_DRAFT}/setup/members`)
+  await page.click('[data-test-id="version-picker"]', { until: '[data-test-id="version-v1"]' })
+  await page.click('[data-test-id="version-v1"]', { until: '[data-test-id="read-only-note"]' })
+  expectPath(page, `${P}/${CHAIN_LIVE}/setup/members`)
+  check(
+    'picking v1 renames the button',
+    (await page.text('[data-test-id="topbar-version"]')).trim() === 'v1 · Current',
+  )
 })
 
 drive('a draft-only project lands on Setup, and Operations opens the draft', async page => {

@@ -56,6 +56,13 @@ export function liveProject(name) {
   return p
 }
 
+/** A draft revision branched off a live project, deleted after the suite. */
+export function draftRevision(projectID) {
+  const { projectID: id } = api('POST', `/system/projects/${projectID}/revision`)
+  made.push(String(id))
+  return String(id)
+}
+
 /** Deletes a project the suite made some other way (through the UI) after the suite. */
 export const deleteAfter = projectID => made.push(String(projectID))
 

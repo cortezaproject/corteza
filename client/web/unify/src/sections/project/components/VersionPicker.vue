@@ -3,12 +3,19 @@
     size="small"
     :severity="active ? undefined : 'secondary'"
     :variant="active ? undefined : 'outlined'"
-    icon-pos="right"
-    icon="pi pi-chevron-down"
-    :label="$t('project.console.topbar.versions')"
+    :aria-label="ariaLabel"
     data-test-id="version-picker"
     @click="onClick"
-  />
+  >
+    <template v-if="current">
+      <i :class="VERSION_ICON[current.state]" class="text-xs" />
+      <span class="whitespace-nowrap" data-test-id="topbar-version">
+        {{ current.label }} · {{ stateLabel(current.state) }}
+      </span>
+    </template>
+    <span v-else>{{ $t('project.console.topbar.versions') }}</span>
+    <i v-if="active" class="pi pi-chevron-down text-xs" />
+  </Button>
 
   <Popover ref="popover">
     <div class="flex flex-col min-w-60">
@@ -38,14 +45,14 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { VERSION_ICON, VERSION_TONE } from '../stores/console'
 import StatusPill from './StatusPill.vue'
 
-// The Versions button. Outside versions mode a click enters it; inside, it
-// opens the list of every version with its state, the live one reading
-// "Current". Picking one emits it.
+// The Versions button, labelled with the open version and its state. Outside
+// versions mode a click enters it; inside, it opens the list of every version
+// with its state, the live one reading "Current". Picking one emits it.
 const props = defineProps({
   versions: { type: Array, required: true },
   current: { type: Object, default: null },
@@ -59,6 +66,15 @@ const popover = ref(null)
 
 const stateLabel = state =>
   state === 'active' ? t('project.console.version.current') : t(`project.console.version.${state}`)
+
+const ariaLabel = computed(() =>
+  props.current
+    ? t('project.console.topbar.versionsOpen', {
+        version: props.current.label,
+        state: stateLabel(props.current.state),
+      })
+    : t('project.console.topbar.versions'),
+)
 
 const onClick = event => (props.active ? popover.value?.toggle(event) : emit('enter'))
 
