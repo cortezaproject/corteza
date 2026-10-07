@@ -126,20 +126,10 @@ func (svc *project) CreateRevision(ctx context.Context, projectID uint64) (rev *
 	// ID right after cloning -- see the comment below.
 	revID := nextID()
 
-	// The label compounds for exactly the reason the handle did -- it is built
-	// from the namespace being branched from, and that one already carries a
-	// suffix -- so a third revision went live named "My app (revision 1)
-	// (revision 2) (revision 3)". Only this code ever writes that suffix, so
-	// cutting at the first one recovers the name the project is known by, and
-	// heals a chain that already compounded.
-	baseName := oldNs.Name
-	if i := strings.Index(baseName, " (revision "); i >= 0 {
-		baseName = baseName[:i]
-	}
-
+	// The draft's namespace is the project's name with its revision number.
 	dup := &composeTypes.Namespace{
 		TenantID: oldNs.TenantID,
-		Name:     baseName + " (revision " + strconv.Itoa(newRevision) + ")",
+		Name:     namespaceBaseName(oldNs.Name) + " (revision " + strconv.Itoa(newRevision) + ")",
 		Slug:     revSlug,
 	}
 	clonedNs, clonedIDs, err := svc.services.nsSvc.CloneFromStoreWithIDs(ctx, parent.Config.NamespaceID, dup)
@@ -626,6 +616,7 @@ func (svc *project) Publish(ctx context.Context, projectID uint64, req types.Pub
 		// instead handed each publish the PREVIOUS publish's suffixed slug, and
 		// the URL a customer had bookmarked moved on every release.
 		newNs.Slug = root.Handle
+		newNs.Name = namespaceBaseName(newNs.Name)
 		newNs.Enabled = true
 		if e := store.UpdateComposeNamespace(ctx, s, newNs); e != nil {
 			return e
@@ -1250,4 +1241,15 @@ func buildSuggestedMappingFromFields(
 	}
 
 	return mm
+}
+
+// namespaceBaseName is a namespace's name without the " (revision N)" a branch
+// gives its draft: what the project is known by, and what its live version is
+// called. Only branching writes that suffix, so cutting at the first one also
+// heals a name that compounded.
+func namespaceBaseName(name string) string {
+	if i := strings.Index(name, " (revision "); i >= 0 {
+		return name[:i]
+	}
+	return name
 }

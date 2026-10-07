@@ -218,6 +218,11 @@ func TestPublishKeepsTheChainRootsIdentity(t *testing.T) {
 		require.Equal(t, root.Handle+"-rev"+strconv.Itoa(n), draft.Handle,
 			"a revision handle is the ROOT's handle plus one suffix, however deep the chain is")
 
+		draftNs, derr := store.LookupComposeNamespaceByID(ctx, s, draft.Config.NamespaceID)
+		require.NoError(t, derr)
+		require.Equal(t, "namespace (revision "+strconv.Itoa(n)+")", draftNs.Name,
+			"a draft carries one revision suffix, not one per branch ever taken")
+
 		// Nothing publishes unapproved any more; this test is about identity,
 		// so it walks the cycle rather than restating it.
 		approveDraft(t, svc, s, draft)
@@ -230,8 +235,8 @@ func TestPublishKeepsTheChainRootsIdentity(t *testing.T) {
 		require.Equal(t, root.Handle, liveNs.Slug,
 			"the published app answers at the root's slug, so its URL never moves")
 		require.True(t, liveNs.Enabled, "the revision going live has to be in service")
-		require.Equal(t, "namespace (revision "+strconv.Itoa(n)+")", liveNs.Name,
-			"the label carries one revision suffix, not one per branch ever taken")
+		require.Equal(t, "namespace", liveNs.Name,
+			"the live version is called what the project is called; only a draft carries its revision")
 	}
 
 	require.Equal(t, 3, head.Revision)
