@@ -130,7 +130,7 @@ calendar:
   viewLabel: Calendar
 chart:
   add: New Chart
-  addCustom: Custom chart (write the ECharts option yourself)
+  addCustom: Custom chart
   addFunnel: Funnel chart
   addGauge: Gauge chart
   addGeneric: Generic chart
