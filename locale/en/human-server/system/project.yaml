@@ -32,3 +32,9 @@ errors:
   invalidProjectRoleContext: A project role can only carry the condition Build › Permissions writes for "only their own records" — the person owns the record and holds a role of the same project version. Any other condition would give the role's permissions to people who hold none of the project's roles, so it is refused.
   ruleOutsideProject: A project role's permissions can only name this project version's own modules, pages, agents, chatbots and automations, or resources every project shares. A permission on another project's resources, or on every resource of a kind, is refused.
   staleData: Someone else changed this project after you opened it. Refresh to see the latest version.
+  privacyNoticeTitleMissing: Give the privacy notice a title.
+  privacyNoticeNoDraft: There is no draft version of the privacy notice to publish. Edit the notice first.
+  privacyNoticeBodyMissing: The draft version of the privacy notice has no text to publish.
+  privacyNoticeNone: This project has no published privacy notice to accept.
+  privacyNoticeNotCurrent: Only the current version of the privacy notice can be accepted. A newer version has been published.
+  privacyNoticeNotEndUser: Only an end-user of this project accepts its privacy notice.

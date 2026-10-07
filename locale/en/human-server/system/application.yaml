@@ -2,6 +2,8 @@ errors:
   declarationNotResolved: The namespace and modules this app declares could not be resolved, so the page was not stored.
   generic: Something went wrong on the server, so the request couldn't be completed. Try again, and contact your administrator if it keeps happening.
   invalidID: invalid ID
+  linkedElsewhere: This application already belongs to another project. Unlink it from that project first.
+  namespaceOutsideProject: The namespace this app declares is not its project version's own namespace.
   notAllowedToCreate: not allowed to create applications
   notAllowedToDelete: not allowed to delete this application
   notAllowedToManageFlag: not allowed to manage flags for applications
@@ -13,6 +15,7 @@ errors:
   notAllowedToUpdate: not allowed to update this application
   notCustom: This application is not a custom app, so it has no page to store. Make it a custom app and save it first.
   notFound: application not found
+  notLinkable: Only a custom application can belong to a project.
   sourceTooLarge: The page is larger than the size limit.
   staleData: Someone else, or a workflow, changed this application after you opened it. Refresh to see the latest version.
   undeclaredWrite: A module the app may change must also be one it reads. Add it to the modules it reads.
