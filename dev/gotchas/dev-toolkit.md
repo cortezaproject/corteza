@@ -120,6 +120,8 @@ The checkout tools (`dev_format_run`, `dev_test_run`, `dev_e2e_run`, `dev_commit
 
 `target` takes one path after the workspace. Two or more (`lib/vue src/a src/b`) fail with `produced no report` and run nothing; call it once per path, or run `npx vitest run <paths…>` in the package.
 
+The path is joined to the workspace with `/`: `client/web/unify src/sections/app` (a space between them) also fails with `produced no report`, as does `lib/js src/…` for mocha.
+
 ### `dev_ui_verify` is for one-shot checks
 
 Each call writes a uniquely named screenshot under `dev/mcp/.state/shots/` (`dev/mcp/shots.mjs`, pid plus timestamp) and reuses one storage state per origin, `dev/mcp/.state/ui-session-<origin>.json`. Its `steps` grammar is `click` and `fill` only, and it returns no input values or DOM state.
