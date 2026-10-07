@@ -28,7 +28,7 @@ Rulings and non-obvious behaviour of projects: lifecycle, revisions and branch c
 1. Work items stay chain-wide. They are never per-revision.
 2. Members are chain-wide (keyed by `RootProjectID()`). Roles are per revision, copied on branch with their RBAC rules rewritten onto the clone's resource ids.
 3. A copied role's handle is `proj_<newRevisionID>_<suffix>` (`projectRoleHandle`). `diffSources` compares project roles by suffix, so the plan reports no role churn.
-4. Chain identity belongs to the root: the live namespace slug is always the root's handle, and revision handles carry `-revN` without compounding.
+4. Chain identity belongs to the root: the live namespace slug is always the root's handle and its name the project's name; a draft's handle carries `-revN` and its namespace name ` (revision N)`, neither compounding.
 5. Migration stays outside the flip transaction. Retries are made safe by idempotent import, not by locking the revision.
 6. Archiving disables the project's namespace. Unarchiving re-enables it only if archiving was what disabled it (`Config.RestoreNamespaceOnUnarchive`), so a draft's namespace stays off. Both write an action-log entry.
 7. Record ids change on migration. Record revisions and attachments are not carried.
