@@ -346,3 +346,7 @@ On this WSL2 setup the wall clock runs fast and host time sync steps it back rou
 The REST error path renders plain text unless the request asks for JSON, so `helpers.AssertError` on a request without `Accept: application/json` fails with "could not decode body: invalid character 'E'", whatever the error was. `apiInit()` does not set it.
 
 **How to apply:** set the header on the request (or in a local `apiAs` intercept) before asserting an error.
+
+### Provisioning changes are pinned in system/envoy
+
+`TestProvisionBaseAccessControl` (`server/system/envoy/provision_baseline_test.go`) reads `provision/000_base` and pins what every authenticated user is granted, entry by entry, along with the denies that keep users, roles and applications private. A grant added to `authenticated` fails it until the test's baseline names it, so a provisioning change is verified with `go test ./system/envoy/` beside the packages it touches.
