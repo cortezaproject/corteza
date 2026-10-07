@@ -17,8 +17,13 @@ settings:
           description: 'MIME types, separated with ",". Example: "text/plain,text/csv"'
           whitelist: File type whitelist
       title: Basic
+    governance:
+      governed-only:
+        description: While this is on, a namespace is made only by creating a project in the Projects console, so everything built here is governed. Creating, cloning and importing a namespace on its own is refused for everyone, AI agents included. Namespaces that already exist without a project are left as they are.
+        label: Only allow governed projects
     group:
       general: General
+      governance: Governance
       record-toolbar: Record Toolbar
       ui: UI
     label:

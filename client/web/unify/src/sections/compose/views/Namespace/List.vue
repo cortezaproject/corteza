@@ -18,13 +18,23 @@
         <template #content>
           <div class="flex-1 min-w-0 flex items-center gap-2">
             <CRouterLinkButton
-              v-if="canCreate"
-              :to="{ name: 'namespace.create' }"
-              :label="$t('namespace.manage.toolbar.buttons.create')"
+              v-if="governedOnly && canCreateProject"
+              :to="{ name: 'project.list' }"
+              :label="$t('namespace.manage.toolbar.buttons.new-project')"
               icon="pi pi-plus"
               size="small"
+              data-test-id="namespace-new-project"
             />
-            <NamespaceImporter v-if="canCreate" @imported="onImported" @failed="onFailed" />
+            <template v-else-if="!governedOnly">
+              <CRouterLinkButton
+                v-if="canCreate"
+                :to="{ name: 'namespace.create' }"
+                :label="$t('namespace.manage.toolbar.buttons.create')"
+                icon="pi pi-plus"
+                size="small"
+              />
+              <NamespaceImporter v-if="canCreate" @imported="onImported" @failed="onFailed" />
+            </template>
             <CPermissionsButton
               v-if="canGrant"
               v-tooltip.bottom="$t('general.label.permissions')"
@@ -167,13 +177,23 @@
       <template #header>
         <div class="flex items-center gap-2">
           <CRouterLinkButton
-            v-if="canCreate"
-            :to="{ name: 'namespace.create' }"
-            :label="$t('namespace.manage.toolbar.buttons.create')"
+            v-if="governedOnly && canCreateProject"
+            :to="{ name: 'project.list' }"
+            :label="$t('namespace.manage.toolbar.buttons.new-project')"
             icon="pi pi-plus"
             size="small"
+            data-test-id="namespace-new-project"
           />
-          <NamespaceImporter v-if="canCreate" @imported="onImported" @failed="onFailed" />
+          <template v-else-if="!governedOnly">
+            <CRouterLinkButton
+              v-if="canCreate"
+              :to="{ name: 'namespace.create' }"
+              :label="$t('namespace.manage.toolbar.buttons.create')"
+              icon="pi pi-plus"
+              size="small"
+            />
+            <NamespaceImporter v-if="canCreate" @imported="onImported" @failed="onFailed" />
+          </template>
           <CPermissionsButton
             v-if="canGrant"
             v-tooltip.bottom="$t('general.label.permissions')"
@@ -264,6 +284,12 @@ const rbac = useRBACStore()
 
 const canGrant = computed(() => rbac.can('compose/', 'grant'))
 const canCreate = computed(() => rbac.can('compose/', 'namespace.create'))
+
+// While the instance only allows governed projects, a namespace is made by
+// creating a project: New leads to the console for whoever may create one.
+const $Settings = inject('$Settings')
+const governedOnly = computed(() => !!$Settings?.get('compose.namespace.governedOnly', false))
+const canCreateProject = computed(() => rbac.can('system/', 'project.create'))
 
 const viewMode = ref('cards')
 const viewModeOptions = computed(() => [

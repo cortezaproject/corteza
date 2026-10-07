@@ -90,7 +90,7 @@ async function mountEditor() {
       provide: {
         $toast: { toastSuccess: vi.fn(), toastDanger: vi.fn(), toastWarning: vi.fn() },
         $ComposeAPI: { baseURL: '', accessTokenFn: () => '' },
-        $Settings: { attachment: () => '' },
+        $Settings: { attachment: () => '', get: (_, d) => d },
       },
     },
   })

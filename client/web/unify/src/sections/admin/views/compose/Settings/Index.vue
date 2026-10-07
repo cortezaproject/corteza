@@ -9,6 +9,22 @@
 
   <div v-else class="flex flex-col h-full">
     <CViewContainer scroll>
+      <!-- Governance -->
+      <Panel
+        :header="$t('compose.settings.editor.group.governance')"
+        toggleable
+        :collapsed="false"
+        class="shadow"
+        data-test-id="compose-settings-governance"
+      >
+        <CInputSwitch
+          v-model="settings['compose.namespace.governed-only']"
+          :label="$t('compose.settings.editor.governance.governed-only.label')"
+          :description="$t('compose.settings.editor.governance.governed-only.description')"
+          data-test-id="compose-settings-governed-only"
+        />
+      </Panel>
+
       <!-- Basic / Attachments -->
       <Panel
         :header="$t('compose.settings.editor.group.general')"

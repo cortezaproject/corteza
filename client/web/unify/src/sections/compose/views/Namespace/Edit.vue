@@ -182,7 +182,7 @@
         @confirm="handleDelete"
       />
       <Button
-        v-if="isEdit"
+        v-if="isEdit && !governedOnly"
         :label="$t('namespace.clone')"
         icon="pi pi-copy"
         severity="secondary"
@@ -258,6 +258,10 @@ const logoPreviewUrl = computed(() => {
 
 // Computed
 const isEdit = computed(() => !!route.params.slug)
+
+// An instance that only allows governed projects refuses a clone.
+const $Settings = inject('$Settings')
+const governedOnly = computed(() => !!$Settings?.get('compose.namespace.governedOnly', false))
 
 const pageTitle = computed(() => {
   return isEdit.value ? t('namespace.edit') : t('namespace.create')
