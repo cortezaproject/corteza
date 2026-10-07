@@ -266,6 +266,7 @@ func (svc *project) onCreate(ctx context.Context, new *types.Project) error {
 		if err := store.CreateProjectMember(ctx, svc.store, creator); err != nil {
 			return err
 		}
+		forgetProjectAccess(new.ID)
 	}
 
 	return nil
@@ -367,6 +368,7 @@ func (svc *project) onDelete(ctx context.Context, s store.Storer, p *types.Proje
 	if !svc.ac.CanDeleteProject(ctx, p) {
 		return ProjectErrNotAllowedToDelete()
 	}
+	defer forgetProjectAccess(p.ID)
 
 	// The whole chain goes, with everything its versions own.
 	at := now()
@@ -410,6 +412,7 @@ func (svc *project) onUndelete(ctx context.Context, s store.Storer, p *types.Pro
 	if !svc.ac.CanDeleteProject(ctx, p) {
 		return ProjectErrNotAllowedToDelete()
 	}
+	defer forgetProjectAccess(p.ID)
 
 	// The chain comes back with what was deleted with it, and nothing that
 	// was deleted before.
@@ -627,6 +630,7 @@ func (svc *project) onAddMember(ctx context.Context, aProps *projectActionProps,
 	if err = store.CreateProjectMember(ctx, svc.store, m); err != nil {
 		return
 	}
+	forgetProjectAccess(m.ProjectID)
 
 	return m, nil
 }
@@ -672,6 +676,7 @@ func (svc *project) onRemoveMember(ctx context.Context, aProps *projectActionPro
 			return err
 		}
 	}
+	forgetProjectAccess(p.RootProjectID())
 
 	return nil
 }

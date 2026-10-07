@@ -3,6 +3,7 @@ package types
 import (
 	"database/sql/driver"
 	"encoding/json"
+	"github.com/crusttech/human/server/pkg/projectaccess"
 	"slices"
 	"sort"
 	"strconv"
@@ -214,7 +215,7 @@ func IsValidModuleFieldKind(kind string) bool {
 
 // Dict exposes module field attributes for RBAC contextual role evaluation.
 func (f ModuleField) Dict() map[string]interface{} {
-	return map[string]interface{}{
+	return projectaccess.Dict(projectaccess.InNamespace(f.ProjectID, f.NamespaceID), map[string]interface{}{
 		"ID":             f.ID,
 		"fieldID":        f.ID,
 		"moduleID":       f.ModuleID,
@@ -225,7 +226,7 @@ func (f ModuleField) Dict() map[string]interface{} {
 		"createdByAgent": f.CreatedByAgent,
 		"updatedAt":      f.UpdatedAt,
 		"deletedAt":      f.DeletedAt,
-	}
+	})
 }
 
 func (f *ModuleField) SelectOptions() (out []string) {

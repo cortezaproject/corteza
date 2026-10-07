@@ -138,6 +138,7 @@ func (svc *project) storeRoleMatrices(ctx context.Context, root *types.Project, 
 
 	root.Config.Roles = roles
 	root.Config.RolesChangedAt = stamps
+	forgetProjectAccess(root.ID)
 	root.UpdatedAt = &at
 	root.UpdatedBy = a.GetIdentityFromContext(ctx).Identity()
 

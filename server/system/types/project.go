@@ -3,6 +3,7 @@ package types
 import (
 	"github.com/crusttech/human/server/pkg/filter"
 	labelTypes "github.com/crusttech/human/server/pkg/label/types"
+	"github.com/crusttech/human/server/pkg/projectaccess"
 )
 
 type (
@@ -41,4 +42,14 @@ func (r Project) RootProjectID() uint64 {
 		return r.ProjectID
 	}
 	return r.ID
+}
+
+// Dict exposes who works on the project to the contextual project-member and
+// project-builder roles (pkg/projectaccess).
+func (r Project) Dict() map[string]interface{} {
+	return projectaccess.Dict(r.ID, map[string]interface{}{
+		"ID":     r.ID,
+		"handle": r.Handle,
+		"status": r.Status,
+	})
 }

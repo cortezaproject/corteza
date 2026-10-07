@@ -20,6 +20,55 @@ allow:
       # is never consulted.
       - application.flag.self
 
+      # Project lists, filtered per item by read: on their own they reveal
+      # nothing, and a project's members (the project-member role) need them
+      # to find the project they work on.
+      - projects.search
+      - project-policys.search
+      - project-sensitive-datas.search
+      - project-risk-frameworks.search
+      - project-fria-scenarios.search
+      - project-ai-systems.search
+      - project-incidents.search
+      - project-features.search
+      - project-privacys.search
+      - project-tasks.search
+      - project-reviews.search
+      - project-backlog-items.search
+
+  # A project's members read it and everything it holds; the project-member
+  # role applies only on resources of a project the user is a member of.
+  project-member:
+    # The Projects application to a member of some project, and a project's
+    # custom apps to its members.
+    corteza::system:application/*:
+      - read
+      - access
+    corteza::system:project/*:
+      - read
+    corteza::system:project-policy/*:
+      - read
+    corteza::system:project-sensitive-data/*:
+      - read
+    corteza::system:project-risk-framework/*:
+      - read
+    corteza::system:project-fria-scenario/*:
+      - read
+    corteza::system:project-ai-system/*:
+      - read
+    corteza::system:project-incident/*:
+      - read
+    corteza::system:project-feature/*:
+      - read
+    corteza::system:project-privacy/*:
+      - read
+    corteza::system:project-task/*:
+      - read
+    corteza::system:project-review/*:
+      - read
+    corteza::system:project-backlog-item/*:
+      - read
+
   admin:
     corteza::system/:
       - grant

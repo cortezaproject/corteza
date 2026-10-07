@@ -3,6 +3,7 @@ package types
 import (
 	"github.com/crusttech/human/server/pkg/filter"
 	labelTypes "github.com/crusttech/human/server/pkg/label/types"
+	"github.com/crusttech/human/server/pkg/projectaccess"
 )
 
 type (
@@ -54,8 +55,17 @@ func (a Application) Dict() map[string]interface{} {
 		dict["kind"] = a.Unify.Kind
 	}
 
-	return dict
+	// The project section's own application opens to whoever works on some
+	// project; a project's custom app to that project's members.
+	if a.Unify != nil && a.Unify.Url == ProjectsApplicationURL {
+		return projectaccess.DictOfAll(dict)
+	}
+	return projectaccess.Dict(a.ProjectID, dict)
 }
+
+// ProjectsApplicationURL is the unify URL of the registry application that
+// governs the webapp's project section.
+const ProjectsApplicationURL = "project/"
 
 // // // These will get generated later on
 

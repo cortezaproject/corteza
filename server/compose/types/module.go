@@ -3,6 +3,7 @@ package types
 import (
 	"database/sql/driver"
 	"encoding/json"
+	"github.com/crusttech/human/server/pkg/projectaccess"
 	"time"
 
 	"github.com/crusttech/human/server/pkg/sql"
@@ -150,7 +151,7 @@ func (m Module) Clone() *Module {
 
 // Dict exposes module attributes for RBAC contextual role evaluation.
 func (m Module) Dict() map[string]interface{} {
-	return map[string]interface{}{
+	return projectaccess.Dict(projectaccess.InNamespace(m.ProjectID, m.NamespaceID), map[string]interface{}{
 		"ID":             m.ID,
 		"moduleID":       m.ID,
 		"namespaceID":    m.NamespaceID,
@@ -160,7 +161,7 @@ func (m Module) Dict() map[string]interface{} {
 		"createdByAgent": m.CreatedByAgent,
 		"updatedAt":      m.UpdatedAt,
 		"deletedAt":      m.DeletedAt,
-	}
+	})
 }
 
 func (m Module) HasIssues() bool {

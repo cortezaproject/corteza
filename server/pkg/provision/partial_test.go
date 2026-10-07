@@ -14,12 +14,14 @@ import (
 // nobody else, which is exactly the failure the markers exist to prevent.
 func Test_baseMarkerMissing(t *testing.T) {
 	const (
-		adminID = 10
-		probeID = 20
+		adminID  = 10
+		probeID  = 20
+		memberID = 30
 	)
 
 	roles := types.RoleSet{
 		{ID: adminID, Handle: "admin"},
+		{ID: memberID, Handle: "project-member"},
 		// The kind of role a deployment or an earlier probe leaves lying about.
 		{ID: probeID, Handle: "some-ad-hoc-role"},
 	}
@@ -31,7 +33,7 @@ func Test_baseMarkerMissing(t *testing.T) {
 	// Everything the markers ask for, granted to the role they name.
 	complete := rbac.RuleSet{}
 	for _, m := range baseMarkers {
-		complete = append(complete, allow(adminID, m.resource, m.operation))
+		complete = append(complete, allow(roles.FindByHandle(m.role).ID, m.resource, m.operation))
 	}
 
 	t.Run("an install holding every marker is left alone", func(t *testing.T) {
@@ -62,7 +64,7 @@ func Test_baseMarkerMissing(t *testing.T) {
 		denied := rbac.RuleSet{}
 		for _, m := range baseMarkers {
 			denied = append(denied, &rbac.Rule{
-				RoleID: adminID, Resource: m.resource, Operation: m.operation, Access: rbac.Deny,
+				RoleID: roles.FindByHandle(m.role).ID, Resource: m.resource, Operation: m.operation, Access: rbac.Deny,
 			})
 		}
 		require.True(t, baseMarkerMissing(roles, denied, zap.NewNop()))

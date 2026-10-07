@@ -1,6 +1,7 @@
 package types
 
 import (
+	"github.com/crusttech/human/server/pkg/projectaccess"
 	"strconv"
 	"strings"
 
@@ -283,4 +284,17 @@ func (c *ChartConfig) GenerateIDs(nextID func() uint64) {
 		}
 	}
 
+}
+
+// Dict exposes chart attributes for RBAC contextual role evaluation.
+func (c Chart) Dict() map[string]interface{} {
+	return projectaccess.Dict(projectaccess.InNamespace(c.ProjectID, c.NamespaceID), map[string]interface{}{
+		"ID":          c.ID,
+		"chartID":     c.ID,
+		"namespaceID": c.NamespaceID,
+		"handle":      c.Handle,
+		"createdAt":   c.CreatedAt,
+		"updatedAt":   c.UpdatedAt,
+		"deletedAt":   c.DeletedAt,
+	})
 }

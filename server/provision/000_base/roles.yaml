@@ -82,6 +82,55 @@ roles:
           - corteza::compose:page
           - corteza::compose:page-layout
 
+  project-member:
+    name: Project member
+    meta:
+      description: |-
+        Automatically assigned to the members of a project (Setup › Members),
+        whatever their project role, on that project's resources: it opens the
+        project and lets them read it, and opens the Projects application to
+        whoever is a member of some project. What each member may change is
+        their project role's capability matrix.
+      context:
+        expr: has(resource.projectMembers, userID)
+        resourceType:
+          - corteza::system:application
+          - corteza::system:project
+          - corteza::system:project-policy
+          - corteza::system:project-sensitive-data
+          - corteza::system:project-risk-framework
+          - corteza::system:project-fria-scenario
+          - corteza::system:project-ai-system
+          - corteza::system:project-incident
+          - corteza::system:project-feature
+          - corteza::system:project-privacy
+          - corteza::system:project-task
+          - corteza::system:project-review
+          - corteza::system:project-backlog-item
+          - corteza::compose:namespace
+          - corteza::compose:module
+          - corteza::compose:module-field
+          - corteza::compose:record
+          - corteza::compose:chart
+          - corteza::compose:page
+          - corteza::compose:page-layout
+
+  project-builder:
+    name: Project builder
+    meta:
+      description: |-
+        Automatically assigned to the members of a project whose project role
+        may edit its Build stage, on that project's namespace: they build its
+        modules, pages and charts.
+      context:
+        expr: has(resource.projectBuilders, userID)
+        resourceType:
+          - corteza::compose:namespace
+          - corteza::compose:module
+          - corteza::compose:chart
+          - corteza::compose:page
+          - corteza::compose:page-layout
+
   data-privacy-officer:
     name: Data Privacy Officer
     meta:

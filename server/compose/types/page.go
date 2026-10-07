@@ -2,6 +2,7 @@ package types
 
 import (
 	"encoding/json"
+	"github.com/crusttech/human/server/pkg/projectaccess"
 	"strconv"
 	"strings"
 
@@ -56,7 +57,7 @@ const (
 
 // Dict exposes page attributes for RBAC contextual role evaluation.
 func (p Page) Dict() map[string]interface{} {
-	return map[string]interface{}{
+	return projectaccess.Dict(projectaccess.InNamespace(p.ProjectID, p.NamespaceID), map[string]interface{}{
 		"ID":             p.ID,
 		"pageID":         p.ID,
 		"selfID":         p.SelfID,
@@ -67,7 +68,7 @@ func (p Page) Dict() map[string]interface{} {
 		"createdByAgent": p.CreatedByAgent,
 		"updatedAt":      p.UpdatedAt,
 		"deletedAt":      p.DeletedAt,
-	}
+	})
 }
 
 func (p *Page) decodeTranslations(tt locale.ResourceTranslationIndex) {

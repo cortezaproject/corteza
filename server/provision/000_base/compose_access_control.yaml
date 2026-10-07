@@ -66,6 +66,55 @@ allow:
       - update
       - delete
 
+  # A project's members read its namespace; the project-member role applies
+  # only on resources of a project the user is a member of.
+  project-member:
+    corteza::compose:namespace/*:
+      - read
+      - pages.search
+      - modules.search
+      - charts.search
+    corteza::compose:module/*/*:
+      - read
+      - records.search
+    corteza::compose:module-field/*/*/*:
+      - record.value.read
+    corteza::compose:record/*/*/*:
+      - read
+      - revisions.search
+    corteza::compose:chart/*/*:
+      - read
+    corteza::compose:page/*/*:
+      - read
+      - page-layouts.search
+    corteza::compose:page-layout/*/*/*:
+      - read
+
+  # Members whose project role may edit the Build stage build its namespace's
+  # structure. A published version's namespace refuses structure writes on its
+  # own (project.errors.locked), so this reaches drafts. Records are left out:
+  # they stay writable on the live version, and that is the application's data.
+  project-builder:
+    corteza::compose:namespace/*:
+      - update
+      - manage
+      - page.create
+      - module.create
+      - chart.create
+    corteza::compose:module/*/*:
+      - update
+      - delete
+    corteza::compose:chart/*/*:
+      - update
+      - delete
+    corteza::compose:page/*/*:
+      - update
+      - delete
+      - page-layout.create
+    corteza::compose:page-layout/*/*/*:
+      - update
+      - delete
+
   # Agents automatically retain full access to resources they created.
   # Membership is contextual (see the agent-creator role), so these grants
   # only apply to namespaces, modules and records whose createdByAgent

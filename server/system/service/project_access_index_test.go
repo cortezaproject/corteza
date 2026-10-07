@@ -1,0 +1,53 @@
+package service
+
+import (
+	"testing"
+	"time"
+
+	"github.com/crusttech/human/server/store"
+	"github.com/crusttech/human/server/system/types"
+	"github.com/stretchr/testify/require"
+)
+
+// Who works on a project is read off the chain root's member rows, for any
+// version of it: every member, and as builders those whose role's matrix
+// allows edit on the build stage. A removed member drops out once the cache
+// is forgotten.
+func TestProjectAccessIndex(t *testing.T) {
+	ctx, s := newScenarioTestStore(t)
+
+	root := &types.Project{ID: nextID(), Handle: "acc_root", Status: types.ProjectStatusActive, CreatedAt: *now()}
+	rev := &types.Project{ID: nextID(), ProjectID: root.ID, Handle: "acc_root-rev1", Status: types.ProjectStatusDraft, CreatedAt: *now()}
+	require.NoError(t, store.CreateProject(ctx, s, root, rev))
+
+	const builder, approver, gone = 11, 12, 13
+	for _, m := range []*types.ProjectMember{
+		{ID: nextID(), ProjectID: root.ID, UserID: builder, Role: types.ProjectMemberRoleBuilder, CreatedAt: *now()},
+		{ID: nextID(), ProjectID: root.ID, UserID: approver, Role: types.ProjectMemberRoleExecutiveAuthority, CreatedAt: *now()},
+		{ID: nextID(), ProjectID: root.ID, UserID: gone, Role: types.ProjectMemberRoleBuilder, CreatedAt: *now(), DeletedAt: now()},
+	} {
+		require.NoError(t, store.CreateProjectMember(ctx, s, m))
+	}
+
+	x := newProjectAccessIndex(s)
+	for _, id := range []uint64{root.ID, rev.ID} {
+		a := x.lookup(id)
+		require.ElementsMatch(t, []uint64{builder, approver}, a.Members, "every live member, on every version")
+		require.Equal(t, []uint64{builder}, a.Builders, "executive-authority reads and grants; it does not build")
+	}
+
+	require.Empty(t, x.lookup(nextID()).Members, "a project that does not exist has nobody")
+
+	m, err := store.LookupProjectMemberByProjectIDUserIDRole(ctx, s, root.ID, approver, types.ProjectMemberRoleExecutiveAuthority)
+	require.NoError(t, err)
+	m.DeletedAt = now()
+	require.NoError(t, store.UpdateProjectMember(ctx, s, m))
+
+	require.Contains(t, x.lookup(rev.ID).Members, uint64(approver), "cached until forgotten")
+	x.forget(rev.ID)
+	require.NotContains(t, x.lookup(rev.ID).Members, uint64(approver))
+
+	x.ttl = time.Nanosecond
+	require.NoError(t, store.CreateProjectMember(ctx, s, &types.ProjectMember{ID: nextID(), ProjectID: root.ID, UserID: approver, Role: types.ProjectMemberRoleBuilder, CreatedAt: *now()}))
+	require.Contains(t, x.lookup(root.ID).Builders, uint64(approver), "an expired entry is read again")
+}

@@ -1,0 +1,153 @@
+package service
+
+import (
+	"context"
+	"os"
+	"testing"
+
+	composeTypes "github.com/crusttech/human/server/compose/types"
+	pkgAuth "github.com/crusttech/human/server/pkg/auth"
+	"github.com/crusttech/human/server/pkg/expr"
+	"github.com/crusttech/human/server/pkg/projectaccess"
+	"github.com/crusttech/human/server/pkg/rbac"
+	"github.com/crusttech/human/server/system/types"
+	"github.com/stretchr/testify/require"
+	"go.uber.org/zap"
+	"gopkg.in/yaml.v3"
+)
+
+// The project-member and project-builder roles, as provisioned, let a
+// project's members in and keep everybody else out: the expressions and
+// resource types are read from provision/000_base/roles.yaml, so the YAML and
+// the Dict keys pkg/projectaccess writes cannot drift apart unnoticed.
+func TestProjectMemberRolesAsProvisioned(t *testing.T) {
+	raw, err := os.ReadFile("../../provision/000_base/roles.yaml")
+	require.NoError(t, err)
+
+	var doc struct {
+		Roles map[string]struct {
+			Meta struct {
+				Context struct {
+					Expr         string   `yaml:"expr"`
+					ResourceType []string `yaml:"resourceType"`
+				} `yaml:"context"`
+			} `yaml:"meta"`
+		} `yaml:"roles"`
+	}
+	require.NoError(t, yaml.Unmarshal(raw, &doc))
+
+	const (
+		memberRoleID  = 101
+		builderRoleID = 102
+		projectID     = 500
+		builder       = 7
+		approver      = 8
+		stranger      = 9
+	)
+
+	ctx := context.Background()
+	contextRole := func(id uint64, handle string) *rbac.Role {
+		c := doc.Roles[handle].Meta.Context
+		require.NotEmpty(t, c.Expr, handle)
+		ev, err := expr.NewParser().Parse(c.Expr)
+		require.NoError(t, err, handle)
+		return rbac.MakeContextRole(id, handle, func(scope map[string]interface{}) bool {
+			vars, err := expr.NewVars(scope)
+			require.NoError(t, err)
+			ok, err := ev.Test(ctx, vars)
+			require.NoError(t, err, "a role expression that fails denies; it must evaluate")
+			return ok
+		}, c.ResourceType...)
+	}
+
+	projectaccess.SetLookup(func(id uint64) projectaccess.Access {
+		if id != projectID {
+			return projectaccess.Access{}
+		}
+		return projectaccess.Access{Members: []uint64{builder, approver}, Builders: []uint64{builder}}
+	})
+	projectaccess.SetAnyMembers(func() []uint64 { return []uint64{builder, approver} })
+	t.Cleanup(func() { projectaccess.SetLookup(nil); projectaccess.SetAnyMembers(nil) })
+
+	svc := rbac.NewService(zap.NewNop(), nil)
+	svc.UpdateRoles(contextRole(memberRoleID, "project-member"), contextRole(builderRoleID, "project-builder"))
+	require.NoError(t, svc.Grant(ctx,
+		rbac.AllowRule(memberRoleID, types.ProjectRbacResource(0), "read"),
+		rbac.AllowRule(memberRoleID, types.ProjectPolicyRbacResource(0), "read"),
+		rbac.AllowRule(memberRoleID, composeTypes.NamespaceRbacResource(0), "read"),
+		rbac.AllowRule(builderRoleID, composeTypes.NamespaceRbacResource(0), "module.create"),
+		rbac.AllowRule(memberRoleID, types.ApplicationRbacResource(0), "access"),
+	))
+
+	can := func(user uint64, op string, res rbac.Resource) bool {
+		return svc.Can(rbac.ContextToSession(pkgAuth.SetIdentityToContext(ctx, pkgAuth.Authenticated(user))), op, res)
+	}
+
+	ours := &types.Project{ID: projectID}
+	theirs := &types.Project{ID: projectID + 1}
+	policy := &types.ProjectPolicy{ID: 1, ProjectID: projectID}
+	ns := &composeTypes.Namespace{ID: 2, ProjectID: projectID}
+
+	for _, u := range []uint64{builder, approver} {
+		require.True(t, can(u, "read", ours), "a member reads the project")
+		require.True(t, can(u, "read", policy), "and what it holds")
+		require.True(t, can(u, "read", ns), "and its namespace")
+		require.False(t, can(u, "read", theirs), "but not another project")
+	}
+
+	require.True(t, can(builder, "module.create", ns), "a builder builds")
+	require.False(t, can(approver, "module.create", ns), "an approver does not")
+
+	require.False(t, can(stranger, "read", ours), "nobody else gets in")
+	require.False(t, can(stranger, "read", ns))
+
+	projectsApp := &types.Application{ID: 3, Unify: &types.ApplicationUnify{Url: types.ProjectsApplicationURL}}
+	customApp := &types.Application{ID: 4, ProjectID: projectID, Unify: &types.ApplicationUnify{Kind: "custom"}}
+	otherApp := &types.Application{ID: 5, Unify: &types.ApplicationUnify{Url: "agentic/"}}
+	require.True(t, can(approver, "access", projectsApp), "the project section opens to a member of some project")
+	require.True(t, can(approver, "access", customApp), "a project's custom app to its members")
+	require.False(t, can(approver, "access", otherApp), "no other application")
+	require.False(t, can(stranger, "access", projectsApp), "and the project section not to anybody else")
+}
+
+// Every resource type the provisioned roles name exposes the member lists; one
+// that does not would leave its rules unreachable without a word.
+func TestProjectMemberRoleTypesExposeMembers(t *testing.T) {
+	raw, err := os.ReadFile("../../provision/000_base/roles.yaml")
+	require.NoError(t, err)
+
+	var doc struct {
+		Roles map[string]struct {
+			Meta struct {
+				Context struct {
+					ResourceType []string `yaml:"resourceType"`
+				} `yaml:"context"`
+			} `yaml:"meta"`
+		} `yaml:"roles"`
+	}
+	require.NoError(t, yaml.Unmarshal(raw, &doc))
+
+	kinds := map[string]rbac.Resource{}
+	for _, r := range []rbac.Resource{
+		&types.Application{}, &types.Project{}, &types.ProjectPolicy{}, &types.ProjectSensitiveData{}, &types.ProjectRiskFramework{},
+		&types.ProjectFriaScenario{}, &types.ProjectAiSystem{}, &types.ProjectIncident{}, &types.ProjectFeature{},
+		&types.ProjectPrivacy{}, &types.ProjectTask{}, &types.ProjectReview{}, &types.ProjectBacklogItem{},
+		&composeTypes.Namespace{}, &composeTypes.Module{}, &composeTypes.ModuleField{}, &composeTypes.Record{},
+		&composeTypes.Chart{}, &composeTypes.Page{}, &composeTypes.PageLayout{},
+	} {
+		kinds[rbac.ResourceType(r.RbacResource())] = r
+	}
+
+	for _, handle := range []string{"project-member", "project-builder"} {
+		listed := doc.Roles[handle].Meta.Context.ResourceType
+		require.NotEmpty(t, listed, handle)
+		for _, rt := range listed {
+			r, ok := kinds[rt]
+			require.True(t, ok, "%s names %s, which this test does not know", handle, rt)
+			d, ok := r.(interface{ Dict() map[string]interface{} })
+			require.True(t, ok, "%s has no Dict(), so %s never applies to it", rt, handle)
+			require.Contains(t, d.Dict(), "projectMembers", rt)
+			require.Contains(t, d.Dict(), "projectBuilders", rt)
+		}
+	}
+}

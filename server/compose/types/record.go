@@ -3,6 +3,7 @@ package types
 import (
 	"encoding/json"
 	"fmt"
+	"github.com/crusttech/human/server/pkg/projectaccess"
 	"strconv"
 	"time"
 
@@ -389,7 +390,7 @@ func (r Record) Dict() map[string]interface{} {
 		dict["values"] = r.Values.Dict(r.module.Fields)
 	}
 
-	return dict
+	return projectaccess.Dict(projectaccess.InNamespace(r.ProjectID, r.NamespaceID), dict)
 }
 
 // UnmarshalJSON for custom record deserialization

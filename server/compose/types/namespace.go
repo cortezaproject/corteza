@@ -3,6 +3,7 @@ package types
 import (
 	"github.com/crusttech/human/server/pkg/filter"
 	labelTypes "github.com/crusttech/human/server/pkg/label/types"
+	"github.com/crusttech/human/server/pkg/projectaccess"
 )
 
 type (
@@ -40,7 +41,7 @@ type (
 
 // Dict exposes namespace attributes for RBAC contextual role evaluation.
 func (n Namespace) Dict() map[string]interface{} {
-	return map[string]interface{}{
+	return projectaccess.Dict(n.ProjectID, map[string]interface{}{
 		"ID":             n.ID,
 		"namespaceID":    n.ID,
 		"slug":           n.Slug,
@@ -50,7 +51,7 @@ func (n Namespace) Dict() map[string]interface{} {
 		"createdByAgent": n.CreatedByAgent,
 		"updatedAt":      n.UpdatedAt,
 		"deletedAt":      n.DeletedAt,
-	}
+	})
 }
 
 // FindByHandle finds namespace by it's handle/slug
