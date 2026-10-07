@@ -46,6 +46,13 @@ Unsure, say which you think it is and why, in one line, and build that.
 
 ## Before writing
 
+The tools below are named for a standalone namespace. For a project's app —
+and a new build is a project — use each one's project form with `projectID`:
+`system_project_status` to find the draft, then `system_project_module_lookup`,
+`system_project_module_create`, `system_project_record_lookup` and
+`system_project_record_create`. A `compose_*` tool aimed at a project's
+namespace builds outside it.
+
 0. Find out whether the data is there at all: `compose_namespace_lookup`, then
    `compose_module_lookup` for the namespace the app is about. A page is
    written against a module that exists, so if the namespace or the modules
