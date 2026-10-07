@@ -259,6 +259,7 @@ func (ip *iteratorProvider) nextResolved(ctx context.Context, out datasource.Raw
 
 		// pull chunk
 		ip.rows = make([]datasource.RawRecord, 0)
+		ip.buffIndex = 0
 
 		for i := 0; i < bufferPullChunkSize; i++ {
 			rowCache := make(datasource.RawRecord)
@@ -291,6 +292,10 @@ func (ip *iteratorProvider) nextResolved(ctx context.Context, out datasource.Raw
 		if err != nil {
 			return
 		}
+	}
+
+	if ip.buffIndex >= len(ip.rows) {
+		return false, nil
 	}
 
 	rowCache := ip.rows[ip.buffIndex]
