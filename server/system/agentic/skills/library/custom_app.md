@@ -275,6 +275,11 @@ createdAt, updatedAt}`. `values` is an object keyed by field name, multi-value
   as "Not set" rather than dropping them. `metrics` is only for a sum or an
   average, and each one must say so: `'SUM(amount) AS total'`.
 
+- A multi-value field reports one row per value: a record counts in each of
+  its values' rows, and a record holding none has no row, `null` or otherwise.
+  Count those with `filter: '<field> IS NULL'`, and never add the rows up as a
+  record total.
+
 - A report grouped by a Record or User field comes back keyed by bare IDs, with
   `refs` naming them — show the name, never the ID.
 - `human.modules()` answers `[{handle, moduleID, writable, fields}]`, each field

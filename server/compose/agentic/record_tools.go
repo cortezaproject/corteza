@@ -77,6 +77,9 @@ func (h *recordHandler) register() {
 					"for plus 'count', the number of records in that group. Each row carries its group as dimension_0, "+
 					"dimension_1, … — one key per entry in 'dimensions', in the order given. With no 'dimensions' you "+
 					"get a single row for the whole set, where dimension_0 is \"*\". "+
+					"A record with no value in a dimension field lands in a group whose dimension_N is null, except "+
+					"for a multi-value field: there each value is its own group, a record counts once in each of its "+
+					"values' groups, and records holding none get no row — count those with the filter \"<field> IS NULL\". "+
 					"'units' gives the prefix or suffix the module puts on each aggregated field — use it when "+
 					"stating the figure, and do not supply a currency or unit it does not name. "+
 					"Grouping by a Record or User field returns 'refs', one dictionary of each group's ID to its "+
