@@ -352,16 +352,30 @@ test.describe.serial('custom app gotchas', () => {
   // hex values its author copied in and never follows the instance.
   test('the theme arrives under the names the API uses', async ({ page }) => {
     const probe = await runProbe(page, apps.v2)
-    const colors = probe.theme.ok!.colors
-    for (const name of [
-      'primary',
-      'secondary',
-      'success',
-      'warning',
-      'danger',
-      'body-bg',
-      'sidebar-bg',
-    ]) {
+    const { dark, colors } = probe.theme.ok!
+
+    // The instance's saved palette for the mode the app runs in, as the
+    // settings hold it: every colour in it reaches the app under its own name.
+    const saved: Record<string, string> = await page.evaluate(
+      mode => {
+        const app = (document.querySelector('#app') as any).__vue_app__
+        const themes = app.config.globalProperties.$Settings.get('ui.studio.themes') || []
+        const entry = (Array.isArray(themes) ? themes : []).find((t: any) => t.id === mode)
+        try {
+          return entry?.values ? JSON.parse(entry.values) : {}
+        } catch {
+          return {}
+        }
+      },
+      dark ? 'dark' : 'light',
+    )
+
+    const hex = (v: string) => (v.startsWith('#') ? v : `#${v}`).toLowerCase()
+    for (const [name, value] of Object.entries(saved)) {
+      expect(colors[name]?.toLowerCase(), name).toBe(hex(value))
+    }
+    // An instance with nothing saved still hands over the default palette.
+    for (const name of ['primary', 'body-bg', 'sidebar-bg']) {
       expect(colors[name], name).toMatch(/^#|^rgb/)
     }
   })
