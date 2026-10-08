@@ -41,7 +41,10 @@ export function echartsOptionDocs(anchor = '') {
  * columns of report 0. `dimensions` is how many dimensions a starter needs to
  * draw anything meaningful, and `maxDimensions` how many it can show before
  * rows start drawing over each other. `family` groups it in the picker, and
- * `docs` is its page of the ECharts option reference.
+ * `docs` is its page of the ECharts option reference. `build` takes the
+ * columns and `label`, which puts a column in words where echarts cannot do it
+ * by itself (an axis name, a radar indicator); a series is left unnamed, so
+ * the chart names it by its column's label when it draws.
  */
 export const customChartStarters = [
   {
@@ -60,7 +63,6 @@ export const customChartStarters = [
         yAxis: { type: 'value' },
         series: values.map((v, i) => ({
           type: i === 0 ? 'bar' : 'line',
-          name: v,
           encode: { x: dimensions[0], y: v },
         })),
       }
@@ -128,7 +130,6 @@ export const customChartStarters = [
         series: [
           {
             type: 'bar',
-            name: values[0],
             datasetId: 'sorted',
             encode: { y: dimensions[0], x: values[0] },
             label: { show: true, position: 'right' },
@@ -167,19 +168,20 @@ export const customChartStarters = [
     icon: 'pi pi-wave-pulse',
     dimensions: 1,
     maxDimensions: 1,
-    build: columns => {
+    build: (columns, label = c => c) => {
       const { dimensions, values } = columnRoles(columns)
       const [bar, line = values[0] === 'count' ? undefined : 'count'] = values
       return {
         tooltip: { trigger: 'axis' },
         legend: {},
         xAxis: { type: 'category' },
-        yAxis: [{ type: 'value', name: bar }, ...(line ? [{ type: 'value', name: line }] : [])],
+        yAxis: [
+          { type: 'value', name: label(bar) },
+          ...(line ? [{ type: 'value', name: label(line) }] : []),
+        ],
         series: [
-          { type: 'bar', name: bar, encode: { x: dimensions[0], y: bar } },
-          ...(line
-            ? [{ type: 'line', name: line, yAxisIndex: 1, encode: { x: dimensions[0], y: line } }]
-            : []),
+          { type: 'bar', encode: { x: dimensions[0], y: bar } },
+          ...(line ? [{ type: 'line', yAxisIndex: 1, encode: { x: dimensions[0], y: line } }] : []),
         ],
       }
     },
@@ -190,13 +192,13 @@ export const customChartStarters = [
     docs: 'series-scatter',
     icon: 'pi pi-chart-scatter',
     dimensions: 1,
-    build: columns => {
+    build: (columns, label = c => c) => {
       const { dimensions, values } = columnRoles(columns)
       const [x, y = values[0] === 'count' ? values[0] : 'count'] = values
       return {
         tooltip: {},
-        xAxis: { type: 'value', name: x, scale: true },
-        yAxis: { type: 'value', name: y, scale: true },
+        xAxis: { type: 'value', name: label(x), scale: true },
+        yAxis: { type: 'value', name: label(y), scale: true },
         series: [
           {
             type: 'scatter',
@@ -304,13 +306,13 @@ export const customChartStarters = [
     icon: 'pi pi-bullseye',
     dimensions: 1,
     maxDimensions: 1,
-    build: columns => {
+    build: (columns, label = c => c) => {
       const { dimensions, values } = columnRoles(columns)
       const axes = values.includes('count') ? values : [...values, 'count']
       return {
         tooltip: {},
         legend: { bottom: 0 },
-        radar: { radius: '62%', indicator: axes.map(name => ({ name })) },
+        radar: { radius: '62%', indicator: axes.map(c => ({ name: label(c) })) },
         series: [
           {
             type: 'radar',
@@ -583,6 +585,33 @@ export function starterMisfit(t, starter, count, short = false) {
     return t(key('atMostDimensions', 'atMost'), { count: starter.maxDimensions })
   }
   return ''
+}
+
+/**
+ * A module's fields and system fields, each system field under its translated
+ * label: what `customChartColumnLabels` names columns from. None without a module.
+ * @param {(key: string, params?: object) => string} t
+ * @param {object} [module]
+ */
+export function customChartFields(t, module) {
+  if (!module) return []
+  const system = module.systemFields ? module.systemFields() : []
+  return [...module.fields, ...system.map(sf => ({ ...sf, label: t(`field.system.${sf.name}`) }))]
+}
+
+/**
+ * A report's columns in words, by column name: `customChartColumnLabels` as an
+ * object, the `label` a starter's `build` takes and the labels a drawn chart
+ * gives its dataset columns.
+ * @param {(key: string, params?: object) => string} t
+ * @param {object} report
+ * @param {Array<{ name: string, label?: string }>} fields
+ * @returns {{ [column: string]: string }}
+ */
+export function customChartColumnLabelMap(t, report = {}, fields = []) {
+  return Object.fromEntries(
+    customChartColumnLabels(t, report, fields).map(({ column, label }) => [column, label]),
+  )
 }
 
 /**

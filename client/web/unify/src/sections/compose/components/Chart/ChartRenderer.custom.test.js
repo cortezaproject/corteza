@@ -100,7 +100,24 @@ describe('ChartRenderer with a custom chart', () => {
       { dimension_0: 'Closed won', dimension_1: 'Paid', count: 2 },
       { dimension_0: 'chart.undefined', dimension_1: 'Unpaid', count: 1 },
     ])
-    expect(option.series).toEqual(barOption.series)
+    expect(option.series).toEqual([
+      { type: 'bar', encode: { x: 'dimension_0', y: 'count', seriesName: 'count' } },
+    ])
+  })
+
+  it('names every column in words, for tooltips and the series it leaves unnamed', async () => {
+    const c = chart(barOption)
+    c.config.reports[0].metrics.push({ field: 'paid', aggregate: 'MAX' })
+    const { wrapper } = render(c)
+    await flushPromises()
+
+    const option = wrapper.findComponent({ name: 'CChart' }).props('chart')
+    expect(option.dataset[0].dimensions).toEqual([
+      { name: 'dimension_0', displayName: 'stage' },
+      { name: 'dimension_1', displayName: 'paid' },
+      { name: 'count', displayName: 'chart.edit.custom.columns.count' },
+      { name: 'max_paid', displayName: 'chart.edit.custom.columns.metric' },
+    ])
   })
 
   it('draws in the dark theme while the shell is dark, and redraws when it toggles', async () => {

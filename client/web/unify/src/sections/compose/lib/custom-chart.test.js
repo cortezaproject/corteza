@@ -350,6 +350,47 @@ describe('customChartColumnLabels', () => {
   })
 })
 
+describe('starter labels', () => {
+  for (const starter of customChartStarters) {
+    it(`${starter.id} names nothing after a column, only after its label`, async () => {
+      await registerAllEchartsModules()
+
+      const r = report(['region', 'stage'].slice(0, Math.max(starter.dimensions, 1)))
+      const columns = compose.customChartColumns(r)
+      const label = c => `Label of ${c}`
+      const option = starter.build(columns, label)
+
+      // An axis name or radar indicator is the label, never the column; a
+      // shaper's own `name` names the column it reads.
+      const names = []
+      const walk = v => {
+        if (Array.isArray(v)) return v.forEach(walk)
+        if (!v || typeof v !== 'object' || '$report' in v) return
+        if (typeof v.name === 'string') names.push(v.name)
+        Object.values(v).forEach(walk)
+      }
+      walk(option)
+      for (const n of names) expect(columns).not.toContain(n)
+
+      const chart = new compose.CustomChart({ config: { reports: [r], custom: { option } } })
+      const ec = init(null, null, { renderer: 'svg', ssr: true, width: 400, height: 300 })
+      ec.setOption(
+        chart.makeOptions({
+          rows: [rowsFor(starter.id)],
+          columnLabels: [Object.fromEntries(columns.map(c => [c, label(c)]))],
+        }),
+      )
+
+      // A series drawn from the report dataset is named by its value column's label.
+      const drawn = ec.getOption().series
+      ec.getModel().eachSeries((s, i) => {
+        if (drawn[i].data === undefined) expect(s.name).toMatch(/^Label of /)
+      })
+      ec.dispose()
+    })
+  }
+})
+
 describe("a new report's defaults", () => {
   it('touches only a report still as it was added', () => {
     expect(isUntouchedReport(newCustomReport())).toBe(true)

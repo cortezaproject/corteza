@@ -497,13 +497,16 @@ export function resolveShapers(option: unknown, rowsPerReport: Array<Array<Custo
  * option wins every key it sets, and an array it sets replaces the default's.
  * `columnsPerReport` names report i's dataset dimensions, so a dimension index
  * (a visual map's) counts the columns in their documented order rather than in
- * the order the server wrote a row's keys.
+ * the order the server wrote a row's keys. `labelsPerReport` gives a column its
+ * `displayName`, which echarts shows for it in tooltips and as the name of a
+ * series the option leaves unnamed.
  */
 export function buildCustomOption(
   option: unknown,
   rowsPerReport: Array<Array<CustomRow>>,
   defaults: { [_: string]: any } = {},
   columnsPerReport: Array<Array<string>> = [],
+  labelsPerReport: Array<{ [column: string]: string }> = [],
 ): any {
   const resolved = isPlainObject(option) ? resolveShapers(option, rowsPerReport) : {}
   const { dataset, ...rest } = resolved
@@ -516,7 +519,12 @@ export function buildCustomOption(
   merged.dataset = [
     ...rowsPerReport.map((rows, i) =>
       columnsPerReport[i]
-        ? { dimensions: columnsPerReport[i], source: rows || [] }
+        ? {
+            dimensions: columnsPerReport[i].map(name =>
+              labelsPerReport[i]?.[name] ? { name, displayName: labelsPerReport[i][name] } : name,
+            ),
+            source: rows || [],
+          }
         : { source: rows || [] },
     ),
     ...own,
@@ -529,6 +537,12 @@ export function buildCustomOption(
 const surfaceFramedSeries = ['heatmap', 'pie', 'sunburst', 'treemap']
 
 const asList = (v: unknown): Array<any> => (Array.isArray(v) ? v : isPlainObject(v) ? [v] : [])
+
+// A dataset's column names, from its `dimensions` (names or `{ name }`) or its first row.
+const datasetKeys = (dataset: any, row: CustomRow): Array<string> =>
+  Array.isArray(dataset.dimensions)
+    ? dataset.dimensions.map((d: any) => (isPlainObject(d) ? d.name : d))
+    : Object.keys(row)
 
 // The smallest of 1, 2, 2.5 and 5 times a power of ten that holds n.
 function niceCeil(n: number): number {
@@ -552,7 +566,7 @@ function seriesNumbers(option: any, series: any, column?: number | string): Arra
     const dataset = asList(option.dataset)[series?.datasetIndex ?? 0]
     const rows = dataset?.source
     if (Array.isArray(rows) && rows.length && isPlainObject(rows[0])) {
-      const keys = Array.isArray(dataset.dimensions) ? dataset.dimensions : Object.keys(rows[0])
+      const keys = datasetKeys(dataset, rows[0])
       const name =
         typeof column === 'string'
           ? column
@@ -582,7 +596,7 @@ function seriesDates(option: any, series: any): Array<string> {
     const dataset = asList(option.dataset)[series?.datasetIndex ?? 0]
     const rows = dataset?.source
     if (Array.isArray(rows) && rows.length && isPlainObject(rows[0])) {
-      const keys = Array.isArray(dataset.dimensions) ? dataset.dimensions : Object.keys(rows[0])
+      const keys = datasetKeys(dataset, rows[0])
       const name = asList(series?.encode?.time)[0] ?? keys[0]
       values = rows.map((r: any) => r[name])
     }
@@ -721,6 +735,27 @@ function labelValue(params: any, keys: Array<string>): unknown {
 }
 
 const unset = (o: any, key: string) => isPlainObject(o) && o[key] === undefined
+
+/**
+ * Names each series the option leaves unnamed after the column holding its
+ * value, by pointing its `encode.seriesName` there: echarts then names it by
+ * that column's `displayName` in the legend and tooltip, where it otherwise
+ * draws a blank. Only a series reading one of the `reportCount` reports' datasets
+ * (by index, or by id through a transform of one) is named. The option handed
+ * in is changed and returned.
+ */
+export function withSeriesNames(option: any, reportCount: number): any {
+  for (const s of asList(option.series)) {
+    if (!isPlainObject(s) || !isBlank(s.name) || s.data !== undefined) continue
+    if (!isPlainObject(s.encode) || s.encode.seriesName !== undefined) continue
+    if (isBlank(s.datasetId) && (s.datasetIndex ?? 0) >= reportCount) continue
+
+    const key = valueKeys(option, s).find(k => !isBlank(s.encode[k]))
+    if (key) s.encode.seriesName = s.encode[key]
+  }
+
+  return option
+}
 
 /**
  * Numbers as people read them wherever echarts would print them raw and the
@@ -870,13 +905,20 @@ export default class CustomChart extends BaseChart {
   }
 
   /**
-   * `data.rows` are fetchReports' rows (labels already resolved by the caller);
+   * `data.rows` are fetchReports' rows (labels already resolved by the caller)
+   * and `data.columnLabels` each report's column names in words, by column;
    * `themeVariables` and `customColorSchemes` give the defaults the option sits on,
    * and `darkMode` asks for echarts' dark theme over a transparent background.
    */
   makeOptions(data: any = {}): any {
     const { colorScheme, noAnimation = false, toolbox } = this.config
-    const { rows = [], themeVariables = {}, customColorSchemes, darkMode = false } = data
+    const {
+      rows = [],
+      columnLabels = [],
+      themeVariables = {},
+      customColorSchemes,
+      darkMode = false,
+    } = data
 
     const defaults: { [_: string]: any } = {
       darkMode,
@@ -895,9 +937,12 @@ export default class CustomChart extends BaseChart {
     }
 
     const columns = (this.config.reports || []).map(customChartColumns)
-    const option = buildCustomOption(this.custom.option, rows, defaults, columns)
+    const option = buildCustomOption(this.custom.option, rows, defaults, columns, columnLabels)
     return withNumberFormat(
-      withDataRanges(withThemeSurfaces(option, themeVariables.white, themeVariables.light)),
+      withSeriesNames(
+        withDataRanges(withThemeSurfaces(option, themeVariables.white, themeVariables.light)),
+        columns.length,
+      ),
     )
   }
 

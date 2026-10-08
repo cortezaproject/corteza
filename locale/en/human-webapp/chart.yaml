@@ -103,6 +103,7 @@ edit:
       formatting: 'Numbers print grouped, such as 1,234.57, wherever the option sets no "formatter". To write your own label, use the ECharts text templates: {''{''}b{''}''} is the name, and {''{''}{''@''}amount{''}''} is the value of the "amount" column.'
       intro: 'The chart option is a description of the chart in JSON, the format ECharts reads. You rarely need to write it from nothing: start from a template, then change what you need while the preview redraws as you type.'
       label: How to write the chart option
+      names: 'A series without a "name" is called by what its column holds, such as "Total of Amount" or "Number of records", in the legend and the tooltip. Everything else people read, such as an axis name or a title, is text you write: use words there, not column names such as "sum_amount".'
       noScript: The option is data only, so it can never run code. Anything an ECharts example does with a JavaScript function needs a text template here instead.
       shaper:
         boxplot: The lowest value, the quartiles and the highest value of each group, for a box plot.

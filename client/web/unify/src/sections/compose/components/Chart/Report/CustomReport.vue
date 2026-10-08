@@ -348,6 +348,7 @@ import { useExpressionScope } from '@/sections/compose/composables/useExpression
 import {
   customChartColumnLabels,
   customChartErrorText,
+  customChartFields,
   isUntouchedReport,
 } from '../../../lib/custom-chart'
 
@@ -515,12 +516,7 @@ const reportRows = computed(() => chartRows.value?.[props.index] || [])
 const sampleRows = computed(() => reportRows.value.slice(0, 5))
 
 const columnLabels = computed(() =>
-  customChartColumnLabels(t, props.report, [
-    ...(module.value?.fields || []),
-    ...(module.value?.systemFields
-      ? module.value.systemFields().map(sf => ({ ...sf, label: t(`field.system.${sf.name}`) }))
-      : []),
-  ]),
+  customChartColumnLabels(t, props.report, customChartFields(t, module.value)),
 )
 
 // Dimension values as the rows hold them; counts and metrics as the chart prints them.

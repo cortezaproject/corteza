@@ -135,6 +135,7 @@
                 </template>
               </dl>
 
+              <p>{{ $t('chart.edit.custom.help.names') }}</p>
               <p>{{ $t('chart.edit.custom.help.formatting') }}</p>
               <p>{{ $t('chart.edit.custom.help.noScript') }}</p>
             </div>
@@ -154,7 +155,9 @@ import { components } from '@planetcrust/human-vue'
 import CustomReport from './CustomReport.vue'
 import CustomStarterPicker from './CustomStarterPicker.vue'
 import {
+  customChartColumnLabelMap,
   customChartErrorText,
+  customChartFields,
   customChartIssues,
   customChartStarters,
   echartsOptionDocs,
@@ -218,14 +221,27 @@ const reports = computed(() => props.chart.config.reports || [])
 
 const reportDimensions = computed(() => (reports.value[0]?.dimensions || []).length)
 
-// An option still as its starter wrote it follows report 1's columns, so
-// picking a module on a new chart redraws the template over what it returns.
+// Report 1's columns in words, by column name: what a starter names an axis or
+// a radar indicator with.
+const reportLabels = computed(() => {
+  const report = reports.value[0] || {}
+  const module = props.modules.find(m => m.moduleID === report.moduleID)
+  return customChartColumnLabelMap(t, report, customChartFields(t, module))
+})
+
+// A starter's option over report 1's columns and their labels.
+const buildStarter = s =>
+  s.build(compose.customChartColumns(reports.value[0] || {}), c => reportLabels.value[c] || c)
+
+// An option still as its starter wrote it follows report 1's columns and their
+// labels, so picking a module on a new chart redraws the template over what it
+// returns.
 watch(
-  () => JSON.stringify(compose.customChartColumns(reports.value[0] || {})),
+  () => JSON.stringify(reportLabels.value),
   () => {
     if (!lastStarter || text.value !== starterText) return
     if (starterMisfit(t, lastStarter, reportDimensions.value)) return
-    const next = stringify(lastStarter.build(compose.customChartColumns(reports.value[0] || {})))
+    const next = stringify(buildStarter(lastStarter))
     text.value = next
     starterText = next
   },
@@ -279,7 +295,7 @@ function issueText(issue) {
 }
 
 function insertStarter(s) {
-  const next = stringify(s.build(compose.customChartColumns(reports.value[0] || {})))
+  const next = stringify(buildStarter(s))
   const apply = () => {
     text.value = next
     starterText = next

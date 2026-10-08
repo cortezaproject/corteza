@@ -857,9 +857,9 @@
       "t": "2026-10-07"
     },
     "client/web/unify/src/sections/compose/components/Chart/ChartRenderer.custom.test.js": {
-      "h": "620cdcde93cf",
+      "h": "97680daf88b9",
       "doc": "client/web/unify/src/sections/compose/components/Chart/Chart.intent.md",
-      "t": "2026-10-07"
+      "t": "2026-10-08"
     },
     "client/web/unify/src/sections/compose/components/Chart/ChartRenderer.font.test.js": {
       "h": "89e601310176",
@@ -867,7 +867,7 @@
       "t": "2026-10-07"
     },
     "client/web/unify/src/sections/compose/components/Chart/ChartRenderer.vue": {
-      "h": "ae86404a216e",
+      "h": "50d1d8e4756b",
       "doc": "client/web/unify/src/sections/compose/components/Chart/Chart.intent.md",
       "t": "2026-10-08"
     },
@@ -877,12 +877,12 @@
       "t": "2026-10-08"
     },
     "client/web/unify/src/sections/compose/components/Chart/Report/CustomChart.vue": {
-      "h": "32714a73e7ba",
+      "h": "a84ecdb8b1ac",
       "doc": "client/web/unify/src/sections/compose/components/Chart/Chart.intent.md",
       "t": "2026-10-08"
     },
     "client/web/unify/src/sections/compose/components/Chart/Report/CustomReport.vue": {
-      "h": "bdd17237f1a2",
+      "h": "97458cc75397",
       "doc": "client/web/unify/src/sections/compose/components/Chart/Chart.intent.md",
       "t": "2026-10-08"
     },
@@ -1417,12 +1417,12 @@
       "t": "2026-10-08"
     },
     "client/web/unify/src/sections/compose/lib/custom-chart.js": {
-      "h": "4fe198dfedc0",
+      "h": "23af6447d55f",
       "doc": "client/web/unify/src/sections/compose/lib/lib.intent.md",
       "t": "2026-10-08"
     },
     "client/web/unify/src/sections/compose/lib/custom-chart.test.js": {
-      "h": "aad140e5c6d9",
+      "h": "7c28fd252e1b",
       "doc": "client/web/unify/src/sections/compose/lib/lib.intent.md",
       "t": "2026-10-08"
     },
@@ -2457,12 +2457,12 @@
       "t": "2026-08-13"
     },
     "lib/js/src/compose/types/chart/custom.test.ts": {
-      "h": "67969cf07fb4",
+      "h": "a25b93a7d4c4",
       "doc": "lib/js/src/compose/compose.intent.md",
       "t": "2026-10-08"
     },
     "lib/js/src/compose/types/chart/custom.ts": {
-      "h": "7ad977827073",
+      "h": "e1f2afc88c81",
       "doc": "lib/js/src/compose/compose.intent.md",
       "t": "2026-10-08"
     },

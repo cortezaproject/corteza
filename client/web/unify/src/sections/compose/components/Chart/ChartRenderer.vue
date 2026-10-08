@@ -33,7 +33,12 @@ import { compose } from '@planetcrust/human-js'
 import { components, registerAllEchartsModules, useIsDark } from '@planetcrust/human-vue'
 import { chartConstructor, isCustomChart, wrapLabel } from '../../lib/charts'
 import { readColorSchemes } from '../../lib/chart-color-schemes'
-import { customChartErrorText, orderRowsBySelectOptions } from '../../lib/custom-chart'
+import {
+  customChartColumnLabelMap,
+  customChartErrorText,
+  customChartFields,
+  orderRowsBySelectOptions,
+} from '../../lib/custom-chart'
 import { useModuleStore, useRecordStore } from '@planetcrust/human-vue'
 
 const { CChart } = components
@@ -220,6 +225,9 @@ async function customChartOptions(chart) {
 
   return chart.makeOptions({
     rows: labelled,
+    columnLabels: reports.map(r =>
+      customChartColumnLabelMap(t, r, customChartFields(t, moduleStore.getByID(r.moduleID))),
+    ),
     themeVariables: getThemeVariables(),
     customColorSchemes: readColorSchemes($Settings),
     darkMode: isDark.value,

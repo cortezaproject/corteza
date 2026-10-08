@@ -10,6 +10,7 @@ import CustomChart, {
   validateCustomChart,
   withDataRanges,
   withNumberFormat,
+  withSeriesNames,
 } from './custom'
 
 /**
@@ -293,6 +294,21 @@ describe('buildCustomOption', () => {
     expect(out.dataset).to.deep.equal([{ source: rows }, ...own])
   })
 
+  it('gives a report column its label as displayName, and leaves the rest bare', () => {
+    const out = buildCustomOption(
+      {},
+      [[], []],
+      {},
+      [['dimension_0', 'count'], ['count']],
+      [{ dimension_0: 'Region', count: '' }],
+    )
+    expect(out.dataset[0].dimensions).to.deep.equal([
+      { name: 'dimension_0', displayName: 'Region' },
+      'count',
+    ])
+    expect(out.dataset[1].dimensions).to.deep.equal(['count'])
+  })
+
   it('lays the defaults under the option: the option wins every key it sets', () => {
     const defaults = {
       color: ['#111', '#222', '#333'],
@@ -419,7 +435,20 @@ describe('CustomChart', () => {
     ])
     expect(out.textStyle.color).to.equal('#123')
     expect(out.color).to.be.an('array').that.is.not.empty
-    expect(out.series).to.deep.equal(config.custom.option.series)
+    expect(out.series).to.deep.equal([
+      { type: 'bar', encode: { x: 'dimension_0', y: 'total', seriesName: 'total' } },
+      { type: 'line', encode: { x: 'dimension_0', y: 'count', seriesName: 'count' } },
+    ])
+    expect(config.custom.option.series[0].encode).to.not.have.property('seriesName')
+  })
+
+  it('labels the report columns it is given', () => {
+    const c = new CustomChart({ config } as any)
+    const out = c.makeOptions({ rows: [rows], columnLabels: [{ total: 'Total of Amount' }] })
+    expect(out.dataset[0].dimensions).to.deep.include({
+      name: 'total',
+      displayName: 'Total of Amount',
+    })
   })
 
   it('draws dark over a transparent ground and frames cells in the theme surface colour', () => {
@@ -449,6 +478,41 @@ describe('CustomChart', () => {
     expect(light.darkMode).to.equal(false)
     expect(light.series[0].itemStyle.borderColor).to.equal('#ffffff')
     expect(light.calendar.itemStyle).to.deep.equal({ color: '#ffffff', borderColor: '#e5e7eb' })
+  })
+})
+
+describe('withSeriesNames', () => {
+  it('names an unnamed series after its value column', () => {
+    const out = withSeriesNames(
+      {
+        xAxis: { type: 'value' },
+        yAxis: { type: 'category' },
+        series: [
+          { type: 'bar', encode: { y: 'dimension_0', x: 'total' } },
+          { type: 'bar', datasetId: 'sorted', encode: { y: 'dimension_0', x: 'count' } },
+        ],
+      },
+      1,
+    )
+    expect(out.series.map((s: any) => s.encode.seriesName)).to.deep.equal(['total', 'count'])
+
+    const pie = withSeriesNames(
+      { series: { type: 'pie', encode: { itemName: 'a', value: 'b' } } },
+      1,
+    )
+    expect(pie.series.encode.seriesName).to.equal('b')
+  })
+
+  it('leaves a named series, its own data, its own datasets and a set seriesName alone', () => {
+    const series = [
+      { type: 'bar', name: 'Revenue', encode: { x: 'dimension_0', y: 'total' } },
+      { type: 'bar', data: [1], encode: { x: 0, y: 1 } },
+      { type: 'bar', datasetIndex: 1, encode: { x: 'dimension_0', y: 'total' } },
+      { type: 'bar', encode: { x: 'dimension_0', y: 'total', seriesName: 'count' } },
+      { type: 'heatmap' },
+    ]
+    const out = withSeriesNames({ series: JSON.parse(JSON.stringify(series)) }, 1)
+    expect(out.series).to.deep.equal(series)
   })
 })
 
