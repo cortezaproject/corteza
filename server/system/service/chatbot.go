@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/base64"
+	"encoding/json"
 	"fmt"
 	"slices"
 	"strconv"
@@ -62,6 +63,10 @@ func (svc *chatbot) onCreate(ctx context.Context, new *types.Chatbot) (err error
 		return ChatbotErrInvalidHandle()
 	}
 
+	if err = svc.checkScenarioRunAs(ctx, new.Scenarios, nil); err != nil {
+		return
+	}
+
 	new.ID = nextID()
 	new.CreatedAt = *now()
 	new.CreatedBy = a.GetIdentityFromContext(ctx).Identity()
@@ -88,6 +93,10 @@ func (svc *chatbot) onUpdate(ctx context.Context, s store.Storer, upd, c *types.
 
 	aProps.setChatbot(c)
 
+	if err := svc.checkScenarioRunAs(ctx, upd.Scenarios, c.Scenarios); err != nil {
+		return err
+	}
+
 	upd.UpdatedAt = now()
 	upd.UpdatedBy = a.GetIdentityFromContext(ctx).Identity()
 	upd.CreatedAt = c.CreatedAt
@@ -111,6 +120,38 @@ func (svc *chatbot) onUpdate(ctx context.Context, s store.Storer, upd, c *types.
 	*c = *upd
 
 	return label.Update(ctx, s, upd)
+}
+
+// checkScenarioRunAs refuses a scenario the caller may not make run as its
+// runAs user: as nobody or themselves always, as anybody else only with the
+// right to impersonate them, the rule workflows and TAQs keep. Only scenarios
+// that differ from existing are checked, so an unchanged one keeps working
+// for an editor, and a changed one, its agent included, needs the right.
+func (svc *chatbot) checkScenarioRunAs(ctx context.Context, scenarios, existing types.ChatbotScenarios) error {
+	unchanged := make(map[string]string, len(existing))
+	for _, s := range existing {
+		if b, err := json.Marshal(s); err == nil {
+			unchanged[s.ID] = string(b)
+		}
+	}
+
+	caller := a.GetIdentityFromContext(ctx).Identity()
+	ac, _ := svc.ac.(interface {
+		CanImpersonateUser(context.Context, *types.User) bool
+	})
+
+	for _, s := range scenarios {
+		if s.RunAs == 0 || s.RunAs == caller {
+			continue
+		}
+		if b, err := json.Marshal(s); err == nil && unchanged[s.ID] == string(b) {
+			continue
+		}
+		if ac == nil || !ac.CanImpersonateUser(ctx, &types.User{ID: s.RunAs}) {
+			return ChatbotErrNotAllowedToSetRunAs()
+		}
+	}
+	return nil
 }
 
 func (svc *chatbot) onRegenerateWidgetKey(ctx context.Context, _ *chatbotActionProps, ID uint64) (c *types.Chatbot, err error) {

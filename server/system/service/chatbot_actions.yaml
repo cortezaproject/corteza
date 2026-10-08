@@ -81,6 +81,10 @@ errors:
     message: "not allowed to delete this chatbot"
     log: "failed to delete {{chatbot.handle}}; insufficient permissions"
 
+  - error: notAllowedToSetRunAs
+    message: "not allowed to make a scenario run as the selected user"
+    log: "failed to set run-as user on {{chatbot.handle}}; insufficient permissions"
+
   - error: conversationScenarioMissingAgent
     message: "conversation scenario is missing an agent"
     severity: warning

@@ -706,6 +706,40 @@ func ChatbotErrNotAllowedToDelete(mm ...*chatbotActionProps) *errors.Error {
 	return e
 }
 
+// ChatbotErrNotAllowedToSetRunAs returns "system:chatbot.notAllowedToSetRunAs" as *errors.Error
+//
+// This function is auto-generated.
+func ChatbotErrNotAllowedToSetRunAs(mm ...*chatbotActionProps) *errors.Error {
+	var p = &chatbotActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("not allowed to make a scenario run as the selected user", nil),
+
+		errors.Meta("type", "notAllowedToSetRunAs"),
+		errors.Meta("resource", "system:chatbot"),
+
+		// action log entry; no formatting, it will be applied inside recordAction fn.
+		errors.Meta(chatbotLogMetaKey{}, "failed to set run-as user on {{chatbot.handle}}; insufficient permissions"),
+		errors.Meta(chatbotPropsMetaKey{}, p),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "chatbot.errors.notAllowedToSetRunAs"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
 // ChatbotErrConversationScenarioMissingAgent returns "system:chatbot.conversationScenarioMissingAgent" as *errors.Error
 //
 // This function is auto-generated.
