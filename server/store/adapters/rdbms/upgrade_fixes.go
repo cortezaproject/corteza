@@ -91,6 +91,7 @@ var (
 		fix_2026_07_31_addApprovalOnProjects,
 		fix_2026_08_06_addCreatedByOnComposeNamespace,
 		fix_2026_08_14_addPrimaryLayoutToLayoutlessPages,
+		fix_2026_10_08_disableCortezaOnlyApplications,
 		fix_2026_08_24_addMetaOnApplications,
 		fix_2026_08_24_addMetaOnComposeCharts,
 		fix_2026_09_22_addSourceOnApplications,
@@ -390,6 +391,66 @@ func fix_2026_04_00_addChatbotColumnToAgents(ctx context.Context, s *Store) (err
 // Applications and charts describe themselves. Both are listed by name alone
 // today, so an admin picking between two similarly named ones has nothing to
 // go on. Existing rows get an empty meta object.
+// fix_2026_10_08_disableCortezaOnlyApplications disables the launcher entries
+// of Corteza webapps this webapp does not serve. It acts only on a database
+// Human has not booted on, one whose applications table still lacks the meta
+// column the next fix adds, so an entry an admin re-enables stays enabled.
+func fix_2026_10_08_disableCortezaOnlyApplications(ctx context.Context, s *Store) error {
+	tbl, err := s.DataDefiner.TableLookup(ctx, systemModel.Application.Ident)
+	if err != nil {
+		if errors.IsNotFound(err) {
+			return nil
+		}
+		return err
+	}
+	if tbl.ColumnByIdent("meta") != nil {
+		return nil
+	}
+
+	unserved := map[string]bool{"reporter": true, "privacy": true, "bridge/jitsi": true}
+
+	rows, err := s.DB.QueryContext(ctx, "SELECT id, enabled, unify FROM applications")
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+
+	var ids []uint64
+	for rows.Next() {
+		var (
+			id      uint64
+			enabled bool
+			raw     []byte
+			unify   struct {
+				URL string `json:"url"`
+			}
+		)
+		if err = rows.Scan(&id, &enabled, &raw); err != nil {
+			return err
+		}
+		if !enabled || len(raw) == 0 || json.Unmarshal(raw, &unify) != nil {
+			continue
+		}
+		if unserved[strings.Trim(unify.URL, "/")] {
+			ids = append(ids, id)
+		}
+	}
+	if err = rows.Err(); err != nil {
+		return err
+	}
+	rows.Close()
+
+	query := s.DB.Rebind("UPDATE applications SET enabled = ? WHERE id = ?")
+	for _, id := range ids {
+		s.log(ctx).Info("disabling a Corteza application this webapp does not serve", zap.Uint64("id", id))
+		if _, err = s.DB.ExecContext(ctx, query, false, id); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
 func fix_2026_08_24_addMetaOnApplications(ctx context.Context, s *Store) error {
 	return addColumn(ctx, s, systemModel.Application.Ident, systemModel.Application.Attributes.FindByIdent("Meta"))
 }
