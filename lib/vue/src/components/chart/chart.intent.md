@@ -33,7 +33,10 @@ renderer, registered chart types, and theme handling.
   type, component and feature echarts ships, once (the promise is kept; a
   failed load is retried on the next call). It dynamic-imports
   `echartsModules.ts`, so all of them load as one lazy chunk only when an
-  option the app did not write (a custom chart's) is about to be drawn.
+  option the app did not write (a custom chart's) is about to be drawn. The
+  chunk also installs the `@echarts-x` custom series — `barRange`,
+  `liquidFill`, `segmentedDoughnut`, `stage`, `violin`, `wordCloud` — which a
+  `"type": "custom"` series draws by naming one as its `renderItem`.
 
 ## Contracts consumers rely on
 

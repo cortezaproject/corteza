@@ -545,6 +545,24 @@ importers:
 
   lib/vue:
     dependencies:
+      '@echarts-x/custom-bar-range':
+        specifier: 1.2.1
+        version: 1.2.1(echarts@6.1.0)
+      '@echarts-x/custom-liquid-fill':
+        specifier: 1.0.2
+        version: 1.0.2(echarts@6.1.0)
+      '@echarts-x/custom-segmented-doughnut':
+        specifier: 1.1.1
+        version: 1.1.1(echarts@6.1.0)
+      '@echarts-x/custom-stage':
+        specifier: 1.1.1
+        version: 1.1.1(echarts@6.1.0)
+      '@echarts-x/custom-violin':
+        specifier: 1.1.1
+        version: 1.1.1(echarts@6.1.0)
+      '@echarts-x/custom-word-cloud':
+        specifier: 1.0.1
+        version: 1.0.1(echarts@6.1.0)
       '@fortawesome/fontawesome-svg-core':
         specifier: ^6.7.0
         version: 6.7.2
@@ -1180,6 +1198,54 @@ packages:
         optional: true
       search-insights:
         optional: true
+
+  '@echarts-x/custom-bar-range@1.2.1':
+    resolution:
+      {
+        integrity: sha512-2W/EwwgVoN0uKelTWSXz+Wm/eUoherQk38dUtaYTpVfLOIaxZVQzSHn3i/2YQtmVASd7aIqEHB8gSJj/oUxndg==,
+      }
+    peerDependencies:
+      echarts: ^6.0.0
+
+  '@echarts-x/custom-liquid-fill@1.0.2':
+    resolution:
+      {
+        integrity: sha512-sF6JMXhM117KhNhNtOnXT+UGSXghbvQ3B1gmvMWdSguybd6AMNeVXXNl4xccLD/v86M7YLgU34wZd4yYhjxALg==,
+      }
+    peerDependencies:
+      echarts: ^6.0.0
+
+  '@echarts-x/custom-segmented-doughnut@1.1.1':
+    resolution:
+      {
+        integrity: sha512-sByWCDvDBbEZCpbYPpaGaY5/ZlX4n55VeO5Iaq7FLNYon9GtFHk5av6mYbJV1iQjmabs4MG7yWzCm+NqNhKdgA==,
+      }
+    peerDependencies:
+      echarts: ^6.0.0
+
+  '@echarts-x/custom-stage@1.1.1':
+    resolution:
+      {
+        integrity: sha512-A7WjKqIiodrZzV3E3bofahdR0eVoR7FhmBt9NDnXhm9HGmLc136gGoAlsfZUGnXRL0uIbsuO6KL92o5h4n9Dyw==,
+      }
+    peerDependencies:
+      echarts: ^6.0.0
+
+  '@echarts-x/custom-violin@1.1.1':
+    resolution:
+      {
+        integrity: sha512-WwAZfUMUTtq/0RDJWm7JLWXVbVeLsObo4g/XmalixN4wEfRwqQZUxl2LiumVndkztqexWfXEjn472zcBa3oyBQ==,
+      }
+    peerDependencies:
+      echarts: ^6.0.0
+
+  '@echarts-x/custom-word-cloud@1.0.1':
+    resolution:
+      {
+        integrity: sha512-I/Vb3LCaj1ubBCF/V/mWse+OVevZpWx67FsC0QrnEEtAnnalPgEdc23gsvrIFntT9mXBXGI+anmCYtoXd9+UvQ==,
+      }
+    peerDependencies:
+      echarts: ^6.0.0
 
   '@emnapi/core@1.8.1':
     resolution:
@@ -10308,6 +10374,30 @@ snapshots:
       search-insights: 2.17.3
     transitivePeerDependencies:
       - '@algolia/client-search'
+
+  '@echarts-x/custom-bar-range@1.2.1(echarts@6.1.0)':
+    dependencies:
+      echarts: 6.1.0
+
+  '@echarts-x/custom-liquid-fill@1.0.2(echarts@6.1.0)':
+    dependencies:
+      echarts: 6.1.0
+
+  '@echarts-x/custom-segmented-doughnut@1.1.1(echarts@6.1.0)':
+    dependencies:
+      echarts: 6.1.0
+
+  '@echarts-x/custom-stage@1.1.1(echarts@6.1.0)':
+    dependencies:
+      echarts: 6.1.0
+
+  '@echarts-x/custom-violin@1.1.1(echarts@6.1.0)':
+    dependencies:
+      echarts: 6.1.0
+
+  '@echarts-x/custom-word-cloud@1.0.1(echarts@6.1.0)':
+    dependencies:
+      echarts: 6.1.0
 
   '@emnapi/core@1.8.1':
     dependencies:

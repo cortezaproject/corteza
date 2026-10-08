@@ -130,6 +130,16 @@ by Month` when bucketed), `count` as `Number of records`, a metric as
 - **No maps.** Human ships no map data (GeoJSON), so `geo`, a `map` series and
   `coordinateSystem: "geo"` are refused; draw regions as bars, a treemap or a
   heatmap.
+- **Six add-on series draw by name.** A `"type":"custom"` series with
+  `"renderItem"` set to one of these draws it, its look in `"itemPayload"`;
+  one without axes sets `"coordinateSystem":"none"`. Each reads its `data` by
+  position, from a `rows` shaper unless said otherwise:
+  `barRange` — `[x, low, high]` with `"encode":{"x":0,"y":[1,2]}`, e.g. a MIN
+  and a MAX per category; `violin` — `[x, value]`, one per record, grouped by x;
+  `stage` — `[start, end, stage]` on a time x axis and a category y axis;
+  `wordCloud` — `[word, weight]`; `liquidFill` — a level from 0 to 1, from a
+  `fraction` shaper; `segmentedDoughnut` — a value counted against
+  `"itemPayload":{"segmentCount":5}`.
 
 Series that take `data` rather than a dataset get it from a shaper — an object
 put where the data goes, replaced by the report's rows when the chart draws:

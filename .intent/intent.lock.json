@@ -3302,9 +3302,9 @@
       "t": "2026-10-07"
     },
     "lib/vue/src/components/chart/echartsModules.ts": {
-      "h": "7e1a3d9dd782",
+      "h": "28b852321826",
       "doc": "lib/vue/src/components/chart/chart.intent.md",
-      "t": "2026-10-07"
+      "t": "2026-10-08"
     },
     "lib/vue/src/components/chart/index.ts": {
       "h": "5fd6743326bc",
@@ -3312,9 +3312,9 @@
       "t": "2026-10-07"
     },
     "lib/vue/src/components/chart/registerAll.test.ts": {
-      "h": "e56ff1704f46",
+      "h": "2e0f400aa12b",
       "doc": "lib/vue/src/components/chart/chart.intent.md",
-      "t": "2026-10-07"
+      "t": "2026-10-08"
     },
     "lib/vue/src/components/chart/registerAll.ts": {
       "h": "51a8bd678ff5",
