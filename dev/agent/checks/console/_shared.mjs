@@ -16,7 +16,24 @@ export const tid = id => `[data-test-id="${id}"]`
 export function api(method, path, body) {
   const args = ['--json', method, path]
   if (body) args.push('-H', 'Content-Type: application/json', '-d', JSON.stringify(body))
-  const out = JSON.parse(execFileSync(API, args, { encoding: 'utf8' }))
+  // api.sh exits non-zero on a refusal it found in the body (an error, an
+  // automation issue); the body is what says why, so it goes in the error.
+  let raw
+  try {
+    raw = execFileSync(API, args, { encoding: 'utf8' })
+  } catch (err) {
+    const body = String(err.stdout || '').trim()
+    const why = (() => {
+      try {
+        const d = JSON.parse(body)
+        return JSON.stringify(d.error || d.response?.issues || d).slice(0, 600)
+      } catch {
+        return `${body} ${String(err.stderr || '').trim()}`.trim().slice(0, 600)
+      }
+    })()
+    throw new Error(`${method} ${path}: api.sh exited ${err.status} — ${why}`)
+  }
+  const out = JSON.parse(raw)
   if (out.error) throw new Error(`${method} ${path}: ${JSON.stringify(out.error)}`)
   return out.response
 }
