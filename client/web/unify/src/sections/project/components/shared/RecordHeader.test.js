@@ -71,4 +71,16 @@ describe('RecordHeader', () => {
         .exists(),
     ).toBe(false)
   })
+
+  it('retries through Save when it holds Save, and asks its caller otherwise', async () => {
+    const failed = { editable: true, status: 'error', error: new Error('no') }
+    const own = mountHeader({ ...failed, savable: true, dirty: true })
+    await own.find('[data-test-id="record-retry"]').trigger('click')
+    expect(own.emitted('save')).toHaveLength(1)
+    expect(own.emitted('retry')).toBeUndefined()
+    const theirs = mountHeader(failed)
+    await theirs.find('[data-test-id="record-retry"]').trigger('click')
+    expect(theirs.emitted('retry')).toHaveLength(1)
+    expect(theirs.emitted('save')).toBeUndefined()
+  })
 })

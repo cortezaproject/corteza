@@ -74,7 +74,7 @@
             variant="link"
             class="p-0"
             data-test-id="record-retry"
-            @click="$emit('save')"
+            @click="$emit(savable ? 'save' : 'retry')"
           />
         </span>
         <slot name="actions" />
@@ -114,8 +114,9 @@ import { useI18n } from 'vue-i18n'
 // tile (the section's when it names none), what is open with its description
 // or what it holds under it, its tags, and while the version is editable the
 // save status (saving, saved at, or failed with a retry), extra actions, Save
-// when `savable` (on while `dirty` and `canSave`) and delete. The `title`
-// slot stands in for the plain title.
+// when `savable` (on while `dirty` and `canSave`) and delete. Retry is a
+// `save` when the header holds Save, a `retry` for a caller with its own. The
+// `title` slot stands in for the plain title.
 const props = defineProps({
   title: { type: String, required: true },
   subtitle: { type: String, default: '' },
@@ -136,7 +137,7 @@ const props = defineProps({
   error: { type: [Error, Object], default: null },
 })
 
-defineEmits(['back', 'save', 'delete'])
+defineEmits(['back', 'save', 'retry', 'delete'])
 
 const { locale } = useI18n()
 const section = inject('projectPaneSection', null)
