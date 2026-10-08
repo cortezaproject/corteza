@@ -79,6 +79,15 @@ Two things about a worktree that catch people out: it checks out **HEAD**, so
 uncommitted work in the primary does not come with it, and its own `up` builds
 Go and installs node modules the first time, which is minutes, not seconds.
 
+### Declare it on the board
+
+`dev/agent/board.sh set --task "<outcome in one line>" --files <globs>` — the
+files you expect to change, before you have changed them. A peer's edit hook
+warns on those from now on, and the board shows the task next to your session.
+Read what the start hook printed: a peer already in your files, or an issue
+somebody raised, changes the plan before it is made. A bug from the pool gets
+`backlog.sh claim <id>`.
+
 ### Read the todo
 
 `dev/agent/backlog.sh list` — this checkout's own open items, nothing else. On

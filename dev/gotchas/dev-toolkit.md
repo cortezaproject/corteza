@@ -52,6 +52,14 @@ Its `steps` grammar is `click` and `fill` only and it returns no DOM state. For 
 
 ## Worktrees and git
 
+### Every session's cwd is the primary
+
+Sessions start in the primary and reach worktrees by path, so `cwd` (and
+`ListAgents`) cannot tell which worktree a session drives. The join is the
+registry's `session` or the last `board.sh set`, against `sessionId` in
+`~/.claude/sessions/<pid>.json` — Claude Code's internal file, so `board.py`
+is the one place that reads it.
+
 ### The shared primary moves under you
 
 A peer that names a file in its commit takes your uncommitted edits in it; a peer's `--amend` or `reset` can swallow your commit; the index is shared, so a bare `git commit` or `git revert --no-edit` commits whatever a peer staged. On the primary: commit with `git commit -- <paths>` (or `dev_commit_create` with `files`), re-check `git diff --quiet -- "$f"` just before, guard a rewrite with `[ "$(git rev-parse HEAD)" = "$EXPECT" ]`, and read `git reflog` if a commit goes missing. Report a swept change rather than rewriting the peer's commit. A worktree avoids the whole class.

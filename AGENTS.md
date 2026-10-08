@@ -19,10 +19,16 @@ in CI; `check --changed` is the scoped form.
   `bootstrap.sh` (idempotent). Reference: `dev/agent/README.md`.
 - **Restart only your own task's dev server.** The servers of the worktree
   your task works in are yours: `dev/agent/worktree.sh down <name>` then `up
-  <name>` when one is stale or misbehaving. Any other server (vite,
+<name>` when one is stale or misbehaving. Any other server (vite,
   `make watch`) — the primary's, another worktree's — may be another
   session's: never start, stop or restart it; say what is wrong and let the
   human relaunch it.
+- **Other sessions are on the board**: `dev/agent/board.sh` shows every
+  checkout, the session driving it, its task and where its files overlap yours;
+  hooks print it at session start and when it changes, and warn on an edit to
+  a peer's file. Declare your task with `board.sh set`, raise a machine-wide
+  problem with `board.sh issue`, message a peer with `SendMessage` (live) or
+  `board.sh send` (durable).
 - **Non-obvious behaviour by area lives in `dev/gotchas/`** (server, compose,
   TAQ, agentic, project, frontend, dev-toolkit, intent). Read the area file
   before working in it; add an entry when something cost a turn. `docs/` is the
