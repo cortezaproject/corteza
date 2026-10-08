@@ -70,6 +70,7 @@ The record report puts records with no dimension value in their own row with `di
 
 ### echarts traps
 
+- A series with an explicit `encode` and no `name` is named `series\u00000` (drawn blank), whatever `displayName` its dataset columns carry; echarts names it from a column only through `encode.seriesName`, which `withSeriesNames` fills. Over object rows (every report dataset) a multi-column tooltip prints values without column names, `displayName` or not.
 - A heatmap reads its value from the third data column and a gauge from the first, ignoring `encode`; check `chart.getModel().getSeriesByIndex(0).getData()`, not that marks drew.
 - A sankey with a cycle throws and draws nothing; two blank dimension columns label alike and make a self-loop.
 - A line coloured by a piecewise `visualMap` needs every piece bounded on both ends, or `getVisualGradient` throws.
