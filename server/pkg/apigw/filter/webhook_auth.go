@@ -121,6 +121,9 @@ func (h *webhookAuth) Merge(params []byte, cfg types.Config) (types.Handler, err
 	case "noop":
 		// explicit opt-out — always allowed
 
+	case "":
+		return nil, fmt.Errorf("webhookAuth: type is required")
+
 	default:
 		return nil, fmt.Errorf("webhookAuth: unknown type %q", h.params.Type)
 	}
