@@ -158,9 +158,9 @@ edit:
         title: Choose a template
       docs: ECharts reference
       fit:
-        atMost: 'Dimensions allowed: at most {count}'
-        needs: 'Dimensions needed: {count}'
-        none: 'Dimensions allowed: none'
+        atMost: 'Max. dimensions: {count}'
+        needs: 'Min. dimensions: {count}'
+        none: No dimensions
       family:
         compare: Compare values
         part: Parts of a whole

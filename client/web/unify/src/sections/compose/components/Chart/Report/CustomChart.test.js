@@ -73,6 +73,8 @@ function mountEditor(chart) {
         Tag: { props: ['value'], template: '<span class="tag">{{ value }}</span>' },
         // The picker dialog shows its tiles only while it is open.
         Dialog: { props: ['visible'], template: '<div v-if="visible"><slot /></div>' },
+        // jsdom has no canvas to draw a thumbnail on.
+        CustomStarterThumb: true,
       },
       directives: { tooltip: {} },
       mocks: { $t: k => k },

@@ -69,8 +69,8 @@
       />
     </template>
 
-    <div class="flex flex-col gap-4">
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+    <div class="flex flex-col gap-8">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-x-4 gap-y-6">
         <CFormGroup
           :name="index === 0 ? 'moduleID' : ''"
           :label="$t('chart.edit.module.label')"

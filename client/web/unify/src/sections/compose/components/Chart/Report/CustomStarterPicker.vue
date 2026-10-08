@@ -18,52 +18,46 @@
           {{ $t(`chart.edit.custom.starter.family.${family.id}`) }}
         </h3>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
           <div
             v-for="s in family.starters"
             :key="s.id"
-            class="flex flex-col gap-2 rounded-border border border-surface p-3"
-            :class="s.misfit ? 'opacity-70' : 'hover:border-primary'"
+            class="relative flex flex-col rounded-border border border-surface overflow-hidden"
+            :class="s.misfit ? '' : 'hover:border-primary'"
           >
             <button
               type="button"
-              class="flex items-start gap-3 text-left disabled:cursor-not-allowed"
+              class="flex flex-col gap-2 p-2 text-left disabled:cursor-not-allowed"
               :disabled="!!s.misfit"
+              v-tooltip.bottom="$t(`chart.edit.custom.starter.${s.id}.description`)"
               :data-testid="`custom-chart-starter-${s.id}`"
               @click="$emit('pick', s)"
             >
-              <i
-                :class="[s.icon, 'text-xl mt-0.5', s.misfit ? 'text-muted-color' : 'text-primary']"
-              />
-              <span class="flex flex-col gap-1 min-w-0">
-                <span class="font-medium whitespace-normal break-words">
-                  {{ $t(`chart.edit.custom.starter.${s.id}.label`) }}
-                </span>
-                <span class="text-sm text-muted-color whitespace-normal break-words">
-                  {{ $t(`chart.edit.custom.starter.${s.id}.description`) }}
-                </span>
+              <CustomStarterThumb :starter="s" :class="s.misfit ? 'opacity-40 grayscale' : ''" />
+              <span class="font-medium text-sm whitespace-normal break-words">
+                {{ $t(`chart.edit.custom.starter.${s.id}.label`) }}
               </span>
             </button>
 
-            <div class="flex flex-wrap items-center gap-2 mt-auto">
-              <Tag
-                v-if="s.misfit"
-                v-tooltip.bottom="s.why"
-                severity="warn"
-                class="whitespace-normal break-words text-left"
-                :value="s.misfit"
-              />
-              <a
-                :href="echartsOptionDocs(s.docs)"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="text-sm text-primary hover:underline ml-auto"
-                :data-testid="`custom-chart-starter-docs-${s.id}`"
-              >
-                {{ $t('chart.edit.custom.starter.docs') }}
-                <i class="pi pi-external-link text-xs" />
-              </a>
-            </div>
+            <Tag
+              v-if="s.misfit"
+              v-tooltip.bottom="s.why"
+              severity="warn"
+              class="mx-2 mb-2 self-start whitespace-normal break-words text-left text-xs"
+              :value="s.misfit"
+            />
+
+            <a
+              :href="echartsOptionDocs(s.docs)"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="absolute top-1.5 right-1.5 flex items-center justify-center w-6 h-6 rounded-border bg-surface-0 dark:bg-surface-900 text-muted-color hover:text-primary"
+              :aria-label="$t('chart.edit.custom.starter.docs')"
+              v-tooltip.top="$t('chart.edit.custom.starter.docs')"
+              :data-testid="`custom-chart-starter-docs-${s.id}`"
+            >
+              <i class="pi pi-external-link text-xs" />
+            </a>
           </div>
         </div>
       </section>
@@ -74,6 +68,7 @@
 <script setup>
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import CustomStarterThumb from './CustomStarterThumb.vue'
 import {
   customChartStarterFamilies,
   customChartStarters,

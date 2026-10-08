@@ -867,7 +867,7 @@
       "t": "2026-10-08"
     },
     "client/web/unify/src/sections/compose/components/Chart/Report/CustomChart.test.js": {
-      "h": "0bb0f1fe5a72",
+      "h": "ec7b5bbad31a",
       "doc": "client/web/unify/src/sections/compose/components/Chart/Chart.intent.md",
       "t": "2026-10-08"
     },
@@ -877,12 +877,17 @@
       "t": "2026-10-08"
     },
     "client/web/unify/src/sections/compose/components/Chart/Report/CustomReport.vue": {
-      "h": "8fbbe46b8169",
+      "h": "bdd17237f1a2",
       "doc": "client/web/unify/src/sections/compose/components/Chart/Chart.intent.md",
       "t": "2026-10-08"
     },
     "client/web/unify/src/sections/compose/components/Chart/Report/CustomStarterPicker.vue": {
-      "h": "c253d4946d37",
+      "h": "d11178541264",
+      "doc": "client/web/unify/src/sections/compose/components/Chart/Chart.intent.md",
+      "t": "2026-10-08"
+    },
+    "client/web/unify/src/sections/compose/components/Chart/Report/CustomStarterThumb.vue": {
+      "h": "55b632a8e15c",
       "doc": "client/web/unify/src/sections/compose/components/Chart/Chart.intent.md",
       "t": "2026-10-08"
     },
@@ -1407,12 +1412,12 @@
       "t": "2026-10-08"
     },
     "client/web/unify/src/sections/compose/lib/custom-chart.js": {
-      "h": "83465d35fce6",
+      "h": "59f00cd9f802",
       "doc": "client/web/unify/src/sections/compose/lib/lib.intent.md",
       "t": "2026-10-08"
     },
     "client/web/unify/src/sections/compose/lib/custom-chart.test.js": {
-      "h": "a8717c07b0f4",
+      "h": "b08ccc5db229",
       "doc": "client/web/unify/src/sections/compose/lib/lib.intent.md",
       "t": "2026-10-08"
     },

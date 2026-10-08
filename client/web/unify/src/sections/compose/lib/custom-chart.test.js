@@ -17,6 +17,8 @@ import {
   isUntouchedReport,
   newCustomReport,
   starterMisfit,
+  starterPreview,
+  thumbnailOption,
 } from './custom-chart'
 
 use([SVGRenderer])
@@ -354,4 +356,27 @@ describe("a new report's defaults", () => {
     expect(isUntouchedReport({ ...newCustomReport(), dimensions: [{ field: 'a' }] })).toBe(false)
     expect(isUntouchedReport({ metrics: [{ field: 'amount', aggregate: 'SUM' }] })).toBe(false)
   })
+})
+
+describe('template thumbnails', () => {
+  for (const starter of customChartStarters) {
+    it(`${starter.id} draws its made-up rows as a picture`, async () => {
+      await registerAllEchartsModules()
+
+      const { report, rows } = starterPreview(starter)
+      expect(starterMisfit(t => t, starter, (report.dimensions || []).length)).toBe('')
+
+      const option = starter.build(compose.customChartColumns(report))
+      expect(compose.validateCustomChart({ reports: [report], custom: { option } })).toEqual([])
+
+      const chart = new compose.CustomChart({ config: { reports: [report], custom: { option } } })
+      const picture = thumbnailOption(chart.makeOptions({ rows: [rows] }))
+      expect(picture.legend).toEqual({ show: false })
+      expect(picture.animation).toBe(false)
+
+      const drawn = drawnSeries(picture)
+      expect(drawn.length).toBeGreaterThan(0)
+      for (const [, count] of drawn) expect(count).toBeGreaterThan(0)
+    })
+  }
 })

@@ -441,6 +441,128 @@ export const customChartStarters = [
   },
 ]
 
+const previewIndex = ['North', 'South', 'East', 'West', 'Central']
+const previewSplit = ['Hardware', 'Software', 'Services']
+
+/**
+ * A made-up report and its rows for drawing a starter's thumbnail: as many
+ * dimensions as the starter shows best (two where it nests or splits, dates for
+ * the calendar) and two metrics, `sum_amount` and `sum_units`.
+ * @param {object} starter
+ * @returns {{ report: object, rows: Array<object> }}
+ */
+export function starterPreview(starter) {
+  const want = Math.min(Math.max(starter.dimensions, 1), starter.maxDimensions ?? 2)
+  const dims = starter.dimensions === 0 && starter.maxDimensions === 0 ? 0 : want
+  const report = {
+    moduleID: 'preview',
+    dimensions: Array.from({ length: dims }, (_, i) => ({ field: `d${i}` })),
+    metrics: [
+      { field: 'count' },
+      { field: 'amount', aggregate: 'SUM' },
+      { field: 'units', aggregate: 'SUM' },
+    ],
+  }
+
+  // Deterministic, uneven numbers, so bars and slices differ.
+  const value = i => 20 + ((i * 37) % 60)
+  const row = (i, cells) => ({
+    ...cells,
+    count: (value(i) % 9) + 1,
+    sum_amount: value(i),
+    sum_units: value(i + 3) / 2,
+  })
+
+  let rows
+  if (starter.id === 'calendar') {
+    rows = Array.from({ length: 120 }, (_, i) => {
+      const day = new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10)
+      return row(i * 7, { dimension_0: day })
+    })
+  } else if (dims === 0) {
+    rows = [row(4, { dimension_0: '*' })]
+  } else if (dims === 1) {
+    rows = previewIndex.map((v, i) => row(i, { dimension_0: v }))
+  } else {
+    rows = previewIndex
+      .slice(0, 4)
+      .flatMap((a, i) =>
+        previewSplit.map((b, j) => row(i * 3 + j, { dimension_0: a, dimension_1: b })),
+      )
+  }
+
+  return { report, rows }
+}
+
+const hideLabels = { show: false }
+
+/**
+ * An option cut down to a picture: no legend, tooltip, titles, visual map
+ * controls, axis text or data labels, no animation, and a tight grid.
+ * The option handed in is changed and returned.
+ * @param {object} option
+ */
+export function thumbnailOption(option) {
+  const list = v => (Array.isArray(v) ? v : v ? [v] : [])
+
+  option.animation = false
+  option.legend = { show: false }
+  option.tooltip = { show: false }
+  option.toolbox = { show: false }
+  delete option.title
+  delete option.dataZoom
+  for (const vm of list(option.visualMap)) vm.show = false
+  option.grid = { left: 4, right: 4, top: 6, bottom: 4, containLabel: false }
+
+  for (const key of ['xAxis', 'yAxis', 'radiusAxis', 'angleAxis', 'singleAxis']) {
+    for (const axis of list(option[key])) {
+      axis.axisLabel = hideLabels
+      axis.name = ''
+      axis.axisTick = hideLabels
+    }
+  }
+  for (const radar of list(option.radar)) {
+    radar.axisName = hideLabels
+    radar.radius = '75%'
+  }
+  for (const c of list(option.calendar)) {
+    Object.assign(c, {
+      left: 4,
+      right: 4,
+      top: 6,
+      bottom: 4,
+      cellSize: ['auto', 'auto'],
+      dayLabel: hideLabels,
+      monthLabel: hideLabels,
+      yearLabel: hideLabels,
+    })
+  }
+
+  for (const s of list(option.series)) {
+    if (!s || typeof s !== 'object') continue
+    s.label = { ...(s.label || {}), show: false }
+    s.labelLine = { show: false }
+    s.markPoint = undefined
+    s.markLine = undefined
+    if (s.type === 'treemap') {
+      Object.assign(s, { top: 0, bottom: 0, left: 0, right: 0, roam: false })
+      s.breadcrumb = { show: false }
+      s.upperLabel = hideLabels
+    }
+    if (s.type === 'gauge') {
+      s.detail = { ...(s.detail || {}), show: false }
+      s.title = hideLabels
+    }
+    if (s.type === 'sankey' || s.type === 'graph') s.left = s.right = 4
+    // Made-up rows come in no order; a picture of a funnel narrows.
+    if (s.type === 'funnel') {
+      Object.assign(s, { left: '10%', width: '80%', top: 6, bottom: 6, sort: 'descending' })
+    }
+  }
+
+  return option
+}
+
 /**
  * Why a starter does not fit report 1's dimension count, or '' when it does;
  * `short` gives the one-line form a template tile carries.
