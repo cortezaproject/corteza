@@ -11,7 +11,7 @@
     </SectionLead>
 
     <div class="flex items-center gap-2" data-test-id="roles-toolbar">
-      <CopilotLauncher
+      <CompanionLauncher
         :flow="FLOW"
         :project="project"
         :editable="editable"
@@ -20,7 +20,7 @@
       />
     </div>
 
-    <CopilotBanner :flow="FLOW" :project="project" />
+    <CompanionBanner :flow="FLOW" :project="project" />
 
     <CCardGrid :card-width="CARD_WIDTH" v-if="loading" loading :skeletons="6" />
 
@@ -166,16 +166,16 @@ import SectionLead from '../shared/SectionLead.vue'
 import StatusPill from '../StatusPill.vue'
 import RoleChip from './RoleChip.vue'
 import RolePanel from './RolePanel.vue'
-import CopilotBanner from '../../copilot/CopilotBanner.vue'
-import CopilotLauncher from '../../copilot/CopilotLauncher.vue'
-import { isRequiredRole, roleSet } from '../../copilot/flows/roles'
-import { useCopilotStore } from '../../stores/copilot'
+import CompanionBanner from '../../companion/CompanionBanner.vue'
+import CompanionLauncher from '../../companion/CompanionLauncher.vue'
+import { isRequiredRole, roleSet } from '../../companion/flows/roles'
+import { useCompanionStore } from '../../stores/companion'
 
 // Setup › Project roles and members: the six roles a person can hold on the
 // project chain, one read-only card each with what it may do per stage and
 // who holds it, a required role nobody holds marked. An optional role nobody
-// holds and the co-pilot's draft leaves out of the set is not shown. Holders
-// and capabilities change through the co-pilot.
+// holds and the companion's draft leaves out of the set is not shown. Holders
+// and capabilities change through the companion.
 const props = defineProps({
   project: { type: Object, required: true },
   editable: { type: Boolean, default: false },
@@ -200,14 +200,14 @@ const failed = ref(false)
 
 const WARN = hue('amber').text
 
-const copilot = useCopilotStore()
+const companion = useCompanionStore()
 
 const roles = computed(() => store.rolesFor(props.project))
 
 const panelRole = computed(() => roles.value.find(r => r.role === openRole.value) || null)
 
 const shownRoles = computed(() => {
-  const draft = copilot.draftFor(store.rootOf(props.project), FLOW)
+  const draft = companion.draftFor(store.rootOf(props.project), FLOW)
   if (!draft) return roles.value
   const set = roleSet(draft)
   return roles.value.filter(

@@ -12,9 +12,10 @@ import {
   step,
   still,
   throwawayProject,
+  companionAt,
 } from './_shared.mjs'
 
-// The third batch of page-block co-pilots (flows 6.10, 6.18, 6.21), end to
+// The third batch of page-block companions (flows 6.10, 6.18, 6.21), end to
 // end on a throwaway draft project made through the API. First with only a
 // number module and an empty page, where each kind is held at its dependency
 // step; then with a Deal module whose Select field has three values, deals
@@ -42,8 +43,8 @@ const state = () => safeState()
 const save = patch => writeFileSync(STATE, JSON.stringify({ ...safeState(), ...patch }))
 const url = (pageID = '') =>
   `/projects/${state().projectID}/build/pages${pageID ? `?page=${pageID}` : ''}`
-const title = page => text(page, tid('copilot-title'))
-const hint = page => text(page, tid('copilot-hint'))
+const title = page => text(page, tid('companion-title'))
+const hint = page => text(page, tid('companion-hint'))
 const shot = (page, name) => page.raw.screenshot({ path: `${SHOTS}/${name}.png` })
 
 const ns = () => state().namespaceID
@@ -66,20 +67,20 @@ const primaryOf = id =>
   (api('GET', `/compose/namespace/${ns()}/page-layout?limit=500`).set || []).find(
     l => String(l.pageID) === String(id) && l.handle === 'primary',
   )
-const field = key => tid(`copilot-field-${key}`)
-const select = key => `${field(key)} ${tid('copilot-field-select')}`
+const field = key => tid(`companion-field-${key}`)
+const select = key => `${field(key)} ${tid('companion-field-select')}`
 const fill = (page, key, value) =>
   page.raw
     .locator(`${field(key)} input`)
     .first()
     .fill(value)
-const sw = key => tid(`copilot-switch-${key}`)
+const sw = key => tid(`companion-switch-${key}`)
 const switchOn = async (page, key) =>
   (await page.raw.locator(sw(key)).getAttribute('data-state')) === 'on'
 const reviewValue = (page, key) =>
-  text(page, `${tid(`copilot-review-row-${key}`)} ${tid('copilot-review-value')}`)
+  text(page, `${tid(`companion-review-row-${key}`)} ${tid('companion-review-value')}`)
 const checkValue = (page, key) =>
-  text(page, `${tid(`copilot-check-${key}`)} ${tid('copilot-check-value')}`)
+  text(page, `${tid(`companion-check-${key}`)} ${tid('companion-check-value')}`)
 const shown = (page, sel) =>
   page.raw.evaluate(s => document.querySelector(s)?.textContent?.trim() || '', sel)
 
@@ -98,20 +99,20 @@ async function optionsOf(page, sel) {
   return opts
 }
 
-// Opens page `id` from its row in the page tree and the co-pilot of `kind`
+// Opens page `id` from its row in the page tree and the companion of `kind`
 // from its builder's palette.
 async function openBlock(page, id, kind) {
   await page.open(url(), { until: tid('pg-rows') })
   await page.click(`[data-test-id="page-tree-node"][data-key="${id}"] ${tid('page-tree-title')}`, {
     until: tid('pgb-palette'),
   })
-  await page.click(tid(`pgb-block-${kind}`), { until: tid('copilot-title') })
+  await page.click(tid(`pgb-block-${kind}`), { until: tid('companion-title') })
   await still(page)
 }
 
 async function close(page) {
-  await page.click(tid('copilot-close'), { settle: 0 })
-  await gone(page, tid('copilot'))
+  await page.click(tid('companion-close'), { settle: 0 })
+  await gone(page, tid('companion'))
 }
 
 // The blocks of page `id` placed on its primary layout: numeric IDs, each
@@ -217,7 +218,7 @@ drive('each kind is held at step 2 while what it needs is missing', async page =
     GATES.map(([k]) => k),
   )
   check(
-    'the three tiles open co-pilots',
+    'the three tiles open Companions',
     tiles.every(a => a === 'true'),
     JSON.stringify(tiles),
   )
@@ -326,16 +327,19 @@ drive(
     await openBlock(page, state().docs, 'File')
     check(
       'stage line',
-      (await text(page, tid('copilot-stage'))) === 'STAGE 6.10 · FILES',
-      await text(page, tid('copilot-stage')),
+      (await companionAt(page)) === 'STAGE 6.10 · FILES',
+      await text(page, tid('companion-stage')),
     )
     await next(page)
-    await page.raw.locator(`${tid('copilot-files')} input[type="file"]`).setInputFiles(FILES)
-    await holds(page, () => document.querySelectorAll('[data-test-id="copilot-file"]').length === 2)
+    await page.raw.locator(`${tid('companion-files')} input[type="file"]`).setInputFiles(FILES)
+    await holds(
+      page,
+      () => document.querySelectorAll('[data-test-id="companion-file"]').length === 2,
+    )
     const rows = await page.raw.evaluate(() =>
-      [...document.querySelectorAll('[data-test-id="copilot-file"]')].map(r => [
-        r.querySelector('[data-test-id="copilot-file-name"]').textContent.trim(),
-        r.querySelector('[data-test-id="copilot-file-note"]').textContent.trim(),
+      [...document.querySelectorAll('[data-test-id="companion-file"]')].map(r => [
+        r.querySelector('[data-test-id="companion-file-name"]').textContent.trim(),
+        r.querySelector('[data-test-id="companion-file-note"]').textContent.trim(),
         r.getAttribute('data-state'),
       ]),
     )
@@ -375,18 +379,18 @@ drive(
       uploads++
       return route.continue()
     })
-    await page.click(tid('copilot-apply'), { settle: 0 })
-    await holds(page, () => !!document.querySelector('[data-test-id="copilot-hint"]'))
+    await page.click(tid('companion-apply'), { settle: 0 })
+    await holds(page, () => !!document.querySelector('[data-test-id="companion-hint"]'))
     check(
-      'the failed upload is reported and the co-pilot stays open',
+      'the failed upload is reported and the Companion stays open',
       (await hint(page)).includes('site-rules.txt') &&
-        (await count(page, tid('copilot-title'))) === 1,
+        (await count(page, tid('companion-title'))) === 1,
       await hint(page),
     )
     check('no File block yet', !pageNow(state().docs).blocks.some(b => b.kind === 'File'))
     await step(page, 2)
     const states = await page.raw.evaluate(() =>
-      [...document.querySelectorAll('[data-test-id="copilot-file"]')].map(r =>
+      [...document.querySelectorAll('[data-test-id="companion-file"]')].map(r =>
         r.getAttribute('data-state'),
       ),
     )
@@ -486,19 +490,19 @@ drive(
     check(
       'step 3: no width picker; three columns of 16 side by side',
       (await count(page, field('w'))) === 0 &&
-        (await text(page, tid('copilot-fields-note'))) ===
+        (await text(page, tid('companion-fields-note'))) ===
           '3 columns side by side, 16 grid columns wide each.',
-      await text(page, tid('copilot-fields-note')),
+      await text(page, tid('companion-fields-note')),
     )
     await shot(page, '03-organizer-step3')
     await step(page, 4)
     check(
       'step 4: second line from Contact, order kept in Rank',
       (await switchOn(page, 'desc')) &&
-        (await shown(page, `${tid('copilot-switch-desc-input')} [data-pc-section="label"]`)) ===
+        (await shown(page, `${tid('companion-switch-desc-input')} [data-pc-section="label"]`)) ===
           'Contact' &&
         (await switchOn(page, 'drag')) &&
-        (await shown(page, `${tid('copilot-switch-drag-input')} [data-pc-section="label"]`)) ===
+        (await shown(page, `${tid('companion-switch-drag-input')} [data-pc-section="label"]`)) ===
           'Rank',
     )
     await step(page, 5)
@@ -514,11 +518,12 @@ drive(
       failed = true
       return route.abort()
     })
-    await page.click(tid('copilot-apply'), { settle: 0 })
-    await holds(page, () => !!document.querySelector('[data-test-id="copilot-hint"]'))
+    await page.click(tid('companion-apply'), { settle: 0 })
+    await holds(page, () => !!document.querySelector('[data-test-id="companion-hint"]'))
     check(
-      'the failure is reported and the co-pilot stays open',
-      (await hint(page)).includes('Stopped at') && (await count(page, tid('copilot-title'))) === 1,
+      'the failure is reported and the Companion stays open',
+      (await hint(page)).includes('Stopped at') &&
+        (await count(page, tid('companion-title'))) === 1,
       await hint(page),
     )
     await page.raw.unroute(POST_LAYOUT)

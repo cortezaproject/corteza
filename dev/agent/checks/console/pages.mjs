@@ -9,13 +9,14 @@ import {
   gone,
   holds,
   next,
-  openCopilot as open,
+  openCompanion as open,
   pick,
   step,
   throwawayProject,
+  companionAt,
 } from './_shared.mjs'
 
-// Build › Pages (the page tree, one page in the builder) and co-pilot flow 6.1, end
+// Build › Pages (the page tree, one page in the builder) and companion flow 6.1, end
 // to end on a throwaway draft project made through the API. Two
 // modules are made over the API (the first with a Select field), then 6.1 runs
 // once per landing choice; every apply is read back over the API and the
@@ -42,7 +43,7 @@ const save = patch => writeFileSync(STATE, JSON.stringify({ ...safeState(), ...p
 const url = (pageID = '') =>
   `/projects/${state().projectID}/build/pages${pageID ? `?page=${pageID}` : ''}`
 const queryPage = page => new URL(page.raw.url()).searchParams.get('page') || ''
-const title = page => text(page, tid('copilot-title'))
+const title = page => text(page, tid('companion-title'))
 const shot = (page, name) => page.raw.screenshot({ path: `${SHOTS}/${name}.png` })
 
 const ns = () => state().namespaceID
@@ -54,8 +55,8 @@ const top = pages => pages.filter(p => String(p.selfID) === '0').sort((a, b) => 
 // The page people land on: the first visible, top-level, non-record page by weight.
 const landingOf = pages => top(pages).find(p => p.visible && String(p.moduleID) === '0')
 
-const openCopilot = page => open(page, tid('pg-copilot'))
-const field = key => tid(`copilot-field-${key}`)
+const openCompanion = page => open(page, tid('pg-companion'))
+const field = key => tid(`companion-field-${key}`)
 // Until the page's text matches every one of `res` (regex sources); the
 // namespace runtime draws its blocks one fetch at a time.
 const bodyHas = (page, ...res) =>
@@ -72,12 +73,12 @@ const textIs = (page, sel, want) =>
     [sel, want],
   )
 const pickLanding = (page, label) =>
-  pick(page, `${field('landing')} ${tid('copilot-field-select')}`, label)
+  pick(page, `${field('landing')} ${tid('companion-field-select')}`, label)
 const reviewValue = (page, key) =>
-  text(page, `${tid(`copilot-review-row-${key}`)} ${tid('copilot-review-value')}`)
+  text(page, `${tid(`companion-review-row-${key}`)} ${tid('companion-review-value')}`)
 const treeNames = page =>
   page.raw.evaluate(() =>
-    [...document.querySelectorAll('[data-test-id="copilot-page-tree-name"]')].map(e =>
+    [...document.querySelectorAll('[data-test-id="companion-page-tree-name"]')].map(e =>
       e.textContent.trim(),
     ),
   )
@@ -253,8 +254,8 @@ drive('an empty Page tree; Pages has no sub-items', async page => {
     (await count(page, '[data-test-id^="section-sub-"]')) === 0,
   )
   check(
-    'Co-pilot offered in the toolbar',
-    (await count(page, `${tid('pg-toolbar')} ${tid('copilot-open')}`)) === 1,
+    'Companion offered in the toolbar',
+    (await count(page, `${tid('pg-toolbar')} ${tid('companion-open')}`)) === 1,
   )
   check(
     'New page in the toolbar while empty, none in the empty state',
@@ -290,7 +291,7 @@ drive('New page adds a hidden "Page 1"; Visible/Hidden flips it', async page => 
   )
   check('Hidden', (await rowTag(row)) === 'Hidden', await rowTag(row))
   check(
-    'toolbar now holds New page then Co-pilot',
+    'toolbar now holds New page then Companion',
     (await page.raw.locator(`${tid('pg-toolbar')} > *`).count()) === 2,
   )
   const stored = pagesNow().find(p => p.title === 'Page 1')
@@ -340,21 +341,21 @@ drive('New page adds a hidden "Page 1"; Visible/Hidden flips it', async page => 
   check('survives a reload', (await rowTag(rowByName(page, 'Page 1'))) === 'Hidden')
 })
 
-drive('the co-pilot, landing on a dashboard with a chart', async page => {
+drive('the Companion, landing on a dashboard with a chart', async page => {
   await page.raw.setViewportSize({ width: 1440, height: 900 })
   await page.open(url(), { until: tid('pg-rows') })
-  await openCopilot(page)
+  await openCompanion(page)
   check(
     'stage line',
-    (await text(page, tid('copilot-stage'))) === 'STAGE 6.1 · PAGES',
-    await text(page, tid('copilot-stage')),
+    (await companionAt(page)) === 'STAGE 6.1 · PAGES',
+    await text(page, tid('companion-stage')),
   )
   check(
     'five steps on the rail',
-    (await count(page, '[data-test-id^="copilot-step-"][data-state]')) === 5,
+    (await count(page, '[data-test-id^="companion-step-"][data-state]')) === 5,
   )
   check('step 1 title', (await title(page)) === 'What is it called, and what is it for?')
-  check('no canned areas', (await count(page, '[data-test-id^="copilot-card-"]')) === 0)
+  check('no canned areas', (await count(page, '[data-test-id^="companion-card-"]')) === 0)
   check(
     'name defaults to the project name',
     (await page.raw.locator(`${field('name')} input`).inputValue()) === NAME,
@@ -368,7 +369,7 @@ drive('the co-pilot, landing on a dashboard with a chart', async page => {
   await forceNext(page)
   check(
     'a name is required',
-    (await text(page, tid('copilot-hint'))) === 'Give the application a name first.' &&
+    (await text(page, tid('companion-hint'))) === 'Give the application a name first.' &&
       (await title(page)).startsWith('What is it called'),
   )
   await page.raw.locator(`${field('name')} input`).fill('School')
@@ -377,7 +378,7 @@ drive('the co-pilot, landing on a dashboard with a chart', async page => {
 
   check('step 2 title', (await title(page)) === 'What does it keep track of?')
   const cards = await page.raw.evaluate(() =>
-    [...document.querySelectorAll('[data-test-id^="copilot-card-"]')].map(e => [
+    [...document.querySelectorAll('[data-test-id^="companion-card-"]')].map(e => [
       e.querySelector('.font-semibold').textContent.trim(),
       e.getAttribute('data-state'),
       e.textContent.includes('Have it'),
@@ -392,16 +393,16 @@ drive('the co-pilot, landing on a dashboard with a chart', async page => {
       ]),
     JSON.stringify(cards),
   )
-  check('no add box', (await count(page, tid('copilot-add'))) === 0)
+  check('no add box', (await count(page, tid('companion-add'))) === 0)
   check(
     'the tree is drawn',
-    (await text(page, tid('copilot-page-tree-label'))) === 'PAGE TREE · SCHOOL',
-    await text(page, tid('copilot-page-tree-label')),
+    (await text(page, tid('companion-page-tree-label'))) === 'PAGE TREE · SCHOOL',
+    await text(page, tid('companion-page-tree-label')),
   )
   check(
     'tree chip',
-    (await text(page, tid('copilot-page-tree-chip'))) === '5 pages · 2 list and detail pairs',
-    await text(page, tid('copilot-page-tree-chip')),
+    (await text(page, tid('companion-page-tree-chip'))) === '5 pages · 2 list and detail pairs',
+    await text(page, tid('companion-page-tree-chip')),
   )
   check(
     'tree rows',
@@ -423,30 +424,36 @@ drive('the co-pilot, landing on a dashboard with a chart', async page => {
     'a pair per subject',
     (await text(
       page,
-      `${tid(`copilot-check-${state().assessment}`)} ${tid('copilot-check-value')}`,
+      `${tid(`companion-check-${state().assessment}`)} ${tid('companion-check-value')}`,
     )) === 'Assessment: a list of every record, and a screen for one record',
   )
-  await page.click(`${tid(`copilot-check-${state().student}`)} ${tid('copilot-check-toggle')}`, {
-    settle: 0,
-  })
+  await page.click(
+    `${tid(`companion-check-${state().student}`)} ${tid('companion-check-toggle')}`,
+    {
+      settle: 0,
+    },
+  )
   await textIs(
     page,
-    `${tid(`copilot-check-${state().student}`)} ${tid('copilot-check-value')}`,
+    `${tid(`companion-check-${state().student}`)} ${tid('companion-check-value')}`,
     'No screens',
   )
   check(
     'Student left without pages',
     (await text(
       page,
-      `${tid(`copilot-check-${state().student}`)} ${tid('copilot-check-value')}`,
+      `${tid(`companion-check-${state().student}`)} ${tid('companion-check-value')}`,
     )) === 'No screens',
   )
   check('tree drops Student', !(await treeNames(page)).includes('Student'))
-  await page.click(`${tid(`copilot-check-${state().student}`)} ${tid('copilot-check-toggle')}`, {
-    settle: 0,
-  })
+  await page.click(
+    `${tid(`companion-check-${state().student}`)} ${tid('companion-check-toggle')}`,
+    {
+      settle: 0,
+    },
+  )
   await holds(page, () =>
-    [...document.querySelectorAll('[data-test-id="copilot-page-tree-name"]')].some(
+    [...document.querySelectorAll('[data-test-id="companion-page-tree-name"]')].some(
       e => e.textContent.trim() === 'Student Details',
     ),
   )
@@ -460,7 +467,7 @@ drive('the co-pilot, landing on a dashboard with a chart', async page => {
     (await text(page, `${field('landing')} .p-select-label`)) === 'A dashboard page',
   )
   check('no How they move around', (await page.raw.getByText(/move around/i).count()) === 0)
-  await page.click(`${field('landing')} ${tid('copilot-field-select')}`, {
+  await page.click(`${field('landing')} ${tid('companion-field-select')}`, {
     until: '.p-select-option',
   })
   const options = await page.raw.locator('.p-select-option').allTextContents()
@@ -486,14 +493,14 @@ drive('the co-pilot, landing on a dashboard with a chart', async page => {
   )
   check('review: landing', (await reviewValue(page, 'landing')) === 'A dashboard page')
   check('no Moving around row', (await page.raw.getByText('Moving around').count()) === 0)
-  check('apply label', (await text(page, tid('copilot-apply'))) === 'Draw the map')
+  check('apply label', (await text(page, tid('companion-apply'))) === 'Draw the map')
   await shot(page, '14-review')
   await apply(page)
   check(
     'banner',
-    (await text(page, tid('copilot-banner-text'))) ===
+    (await text(page, tid('companion-banner-text'))) ===
       'Your map is drawn. Next: pick a screen and decide what people see on it.',
-    await text(page, tid('copilot-banner-text')),
+    await text(page, tid('companion-banner-text')),
   )
   check('the tree reloads', (await rowByName(page, 'School Dashboard').count()) === 1)
   await shot(page, '15-applied-tree')
@@ -670,7 +677,7 @@ drive('a tree row opens that page in the builder; back and forward follow', asyn
       (await count(page, tid('pgb-block-SocialFeed'))) === 0,
   )
   check(
-    'on a draft, every one of the 18 kinds has a co-pilot and is a button',
+    'on a draft, every one of the 18 kinds has a Companion and is a button',
     JSON.stringify(
       await page.raw.evaluate(() =>
         [...document.querySelectorAll('[data-test-id="pgb-palette"] button')].map(b =>
@@ -856,7 +863,7 @@ drive(
 drive('rerunning with the busiest list makes no page and lands on the first list', async page => {
   await page.raw.setViewportSize({ width: 1440, height: 900 })
   await page.open(url(), { until: tid('pg-rows') })
-  await openCopilot(page)
+  await openCompanion(page)
   check(
     'after a reload the name follows the project again',
     (await page.raw.locator(`${field('name')} input`).inputValue()) === NAME,
@@ -865,14 +872,14 @@ drive('rerunning with the busiest list makes no page and lands on the first list
   await step(page, 3)
   const tag = await text(
     page,
-    `${tid(`copilot-check-${state().assessment}`)} ${tid('copilot-check-tag')}`,
+    `${tid(`companion-check-${state().assessment}`)} ${tid('companion-check-tag')}`,
   )
   check('existing screens marked Exists', tag === 'Exists', tag)
   check(
     'no toggle when both exist',
     (await count(
       page,
-      `${tid(`copilot-check-${state().assessment}`)} ${tid('copilot-check-toggle')}`,
+      `${tid(`companion-check-${state().assessment}`)} ${tid('companion-check-toggle')}`,
     )) === 0,
   )
   await shot(page, '17-rerun-step3')
@@ -899,7 +906,7 @@ drive(
   async page => {
     await page.raw.setViewportSize({ width: 1440, height: 900 })
     await page.open(url(), { until: tid('pg-rows') })
-    await openCopilot(page)
+    await openCompanion(page)
     await page.raw.locator(`${field('name')} input`).fill('School')
     await step(page, 4)
     await pickLanding(page, 'A content page')
@@ -939,7 +946,7 @@ drive(
     await shot(page, '22-runtime-welcome')
     // A dashboard rerun finds the dashboard and the chart already there.
     await page.open(url(), { until: tid('pg-rows') })
-    await openCopilot(page)
+    await openCompanion(page)
     await page.raw.locator(`${field('name')} input`).fill('School')
     await step(page, 4)
     await pickLanding(page, 'A dashboard page')
@@ -1133,7 +1140,7 @@ drive('a published version shows the tree and the builder with no write controls
   check('read-only note', (await count(page, tid('read-only-note'))) === 1)
   check('no toolbar', (await count(page, tid('pg-toolbar'))) === 0)
   check('no New page', (await count(page, tid('pg-new'))) === 0)
-  check('no Co-pilot', (await count(page, tid('copilot-open'))) === 0)
+  check('no Companion', (await count(page, tid('companion-open'))) === 0)
   check(
     'no grips: pages are not dragged on a published version',
     (await count(page, '.page-grip')) === 0,
@@ -1156,7 +1163,7 @@ drive('a published version shows the tree and the builder with no write controls
   })
   check('builder still previews', (await count(page, '[data-test-id^="pgb-cell-"][data-kind]')) > 0)
   check(
-    'the palette opens no co-pilot',
+    'the palette opens no Companion',
     (await count(page, `${tid('pgb-palette')} button`)) === 0 &&
       (await count(page, `${tid('pgb-palette')} [data-test-id^="pgb-block-"]`)) === 18,
   )

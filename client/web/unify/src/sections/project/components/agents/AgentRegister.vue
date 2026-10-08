@@ -28,8 +28,8 @@
           data-test-id="ag-new"
           @click="createAgent"
         />
-        <span class="contents" data-test-id="ag-copilot">
-          <CopilotLauncher
+        <span class="contents" data-test-id="ag-companion">
+          <CompanionLauncher
             :flow="FLOW"
             :project="project"
             :editable="editable"
@@ -39,7 +39,7 @@
       </template>
     </RegisterToolbar>
 
-    <CopilotBanner :flow="FLOW" :project="project" />
+    <CompanionBanner :flow="FLOW" :project="project" />
 
     <CCardGrid :card-width="CARD_WIDTH" v-if="loading" loading />
 
@@ -180,18 +180,18 @@ import {
   nextAgentNumber,
   sortAgents,
 } from '../../config/agents'
-import CopilotBanner from '../../copilot/CopilotBanner.vue'
-import CopilotLauncher from '../../copilot/CopilotLauncher.vue'
+import CompanionBanner from '../../companion/CompanionBanner.vue'
+import CompanionLauncher from '../../companion/CompanionLauncher.vue'
 import { statusFilter, textMatches } from '../../config/registerFilters'
-import { useCopilotStore } from '../../stores/copilot'
+import { useCompanionStore } from '../../stores/companion'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import SectionLead from '../shared/SectionLead.vue'
 
 // Build › Agents: the agents of the shown version as cards or a list, each
 // with its status, whether it can be invoked, its guardrails and its tool
 // grants. One opens in the agent editor in a new tab. On the draft, New
-// agent adds an inactive "Agent N", and the co-pilot (flow 3.4) builds a
-// configured one; the list is read again after each co-pilot apply.
+// agent adds an inactive "Agent N", and the companion (flow 3.4) builds a
+// configured one; the list is read again after each companion apply.
 const props = defineProps({
   project: { type: Object, required: true },
   editable: { type: Boolean, default: false },
@@ -311,10 +311,10 @@ const load = async () => {
 
 onMounted(load)
 
-const copilot = useCopilotStore()
+const companion = useCompanionStore()
 
 watch(
-  () => copilot.applying,
+  () => companion.applying,
   (now, was) => {
     if (was && !now) load()
   },

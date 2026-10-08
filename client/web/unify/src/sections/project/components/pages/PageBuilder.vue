@@ -36,19 +36,19 @@
           </span>
         </div>
         <p class="text-xs text-muted-color" data-test-id="pgb-palette-note">
-          {{ $t(`${BASE}.${blocksOffered ? 'paletteNoteCopilot' : 'paletteNote'}`) }}
+          {{ $t(`${BASE}.${blocksOffered ? 'paletteNoteCompanion' : 'paletteNote'}`) }}
         </p>
         <div class="grid grid-cols-3 gap-2" data-test-id="pgb-palette">
           <template v-for="b in BLOCKS" :key="b.kind">
             <button
               v-if="actionable(b.kind)"
               v-tooltip.bottom="
-                $t(`${BASE}.addWithCopilot`, { kind: kindName(b.kind), page: page.title })
+                $t(`${BASE}.addWithCompanion`, { kind: kindName(b.kind), page: page.title })
               "
               type="button"
               class="relative flex flex-col items-center gap-2 px-2 py-3 rounded-lg border border-surface bg-surface hover:bg-emphasis transition-colors"
               :aria-label="
-                $t(`${BASE}.addWithCopilot`, { kind: kindName(b.kind), page: page.title })
+                $t(`${BASE}.addWithCompanion`, { kind: kindName(b.kind), page: page.title })
               "
               :data-test-id="`pgb-block-${b.kind}`"
               data-actionable="true"
@@ -56,7 +56,7 @@
             >
               <span
                 class="absolute top-1 right-1 w-5 h-5 rounded grid place-items-center"
-                :class="COPILOT_TILE"
+                :class="COMPANION_TILE"
               >
                 <i class="pi pi-sparkles text-xs" />
               </span>
@@ -97,15 +97,15 @@
             </span>
           </span>
           <button
-            v-if="pageCopilot"
+            v-if="pageCompanion"
             type="button"
             class="inline-flex items-center gap-2 h-9 px-3 rounded-lg ring-1 ring-inset text-sm font-semibold whitespace-nowrap"
-            :class="COPILOT_BUTTON"
-            data-test-id="pgb-copilot"
+            :class="COMPANION_BUTTON"
+            data-test-id="pgb-companion"
             @click="$emit('design', page)"
           >
             <i class="pi pi-objects-column text-xs" />
-            {{ $t(`${BASE}.pageCopilot`) }}
+            {{ $t(`${BASE}.pageCompanion`) }}
           </button>
           <Button
             v-if="viewHref"
@@ -143,7 +143,7 @@
         </header>
 
         <div class="flex-1 min-h-0 px-5 pb-5 flex flex-col gap-2">
-          <CopilotBanner v-if="bannerFlow" class="mb-2" :flow="bannerFlow" :project="project" />
+          <CompanionBanner v-if="bannerFlow" class="mb-2" :flow="bannerFlow" :project="project" />
           <div class="flex items-center gap-2.5">
             <span class="text-xs font-bold uppercase tracking-wider text-muted-color">
               {{ $t(`${BASE}.toScale`) }}
@@ -183,15 +183,15 @@ import { components, hue } from '@planetcrust/human-vue'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { BLOCKS, isRecordPage, rowsDeep } from '../../config/pages'
-import CopilotBanner from '../../copilot/CopilotBanner.vue'
-import { BLOCK_FLOWS, blockFlowFor } from '../../copilot/flows/blocks'
+import CompanionBanner from '../../companion/CompanionBanner.vue'
+import { BLOCK_FLOWS, blockFlowFor } from '../../companion/flows/blocks'
 import { useConsoleStore } from '../../stores/console'
-import { useCopilotStore } from '../../stores/copilot'
+import { useCompanionStore } from '../../stores/companion'
 import ScreenPreview from './ScreenPreview.vue'
 
 // Build › Pages, one page: what it is, drawn to scale from its primary
 // layout, with the blocks a screen can hold. On a draft, a kind with a
-// co-pilot opens it for this page, and the Page co-pilot designs the page
+// companion opens it for this page, and the Page companion designs the page
 // with several of them; the rest are put on it in Compose's page builder.
 // View page opens it in the namespace, for a page that is not a record page.
 const props = defineProps({
@@ -200,10 +200,10 @@ const props = defineProps({
   entry: { type: Object, default: null },
   loading: { type: Boolean, default: false },
   failed: { type: Boolean, default: false },
-  // Whether the block co-pilots are offered here.
+  // Whether the block companions are offered here.
   blocksOffered: { type: Boolean, default: false },
-  // Whether the page co-pilot (flow 6.2) is offered here.
-  pageCopilot: { type: Boolean, default: false },
+  // Whether the page companion (flow 6.2) is offered here.
+  pageCompanion: { type: Boolean, default: false },
   // The page in the namespace; empty when it cannot be viewed on its own.
   viewHref: { type: String, default: '' },
   // The page in Compose's page builder; empty when it may not be changed.
@@ -216,11 +216,11 @@ const BASE = 'project.console.pages.builder'
 
 const NOTE = [hue('purple').bg, hue('purple').ring].join(' ')
 const ACCENT = hue('purple').text
-const COPILOT_TILE = [hue('purple').bg, hue('purple').text].join(' ')
-const COPILOT_BUTTON = [hue('purple').bg, hue('purple').text, hue('purple').ring].join(' ')
+const COMPANION_TILE = [hue('purple').bg, hue('purple').text].join(' ')
+const COMPANION_BUTTON = [hue('purple').bg, hue('purple').text, hue('purple').ring].join(' ')
 
-// The co-pilots whose banner shows on a page: the page co-pilot and the
-// block co-pilots.
+// The companions whose banner shows on a page: the page companion and the
+// block companions.
 const PAGE_FLOWS = ['6.2', ...BLOCK_FLOWS.map(f => f.key)]
 
 const { CEmptyState } = components
@@ -237,15 +237,15 @@ const isRecord = computed(() => isRecordPage(page.value))
 
 const actionable = kind => props.blocksOffered && !!blockFlowFor(kind)
 
-const copilot = useCopilotStore()
+const companion = useCompanionStore()
 const consoleStore = useConsoleStore()
 
-// The page or block co-pilot whose banner is up for this project, if any.
+// The page or block companion whose banner is up for this project, if any.
 const bannerFlow = computed(() => {
-  const b = copilot.banner
+  const b = companion.banner
   return b &&
     PAGE_FLOWS.includes(b.key) &&
-    copilot.bannerFor(consoleStore.rootOf(props.project), b.key)
+    companion.bannerFor(consoleStore.rootOf(props.project), b.key)
     ? b.key
     : ''
 })

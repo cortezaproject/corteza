@@ -61,7 +61,7 @@
     </RecordHeader>
 
     <div class="p-5 flex flex-col gap-4 max-w-6xl">
-      <CopilotBanner flow="3.1" :project="project" />
+      <CompanionBanner flow="3.1" :project="project" />
       <section class="bg-surface border border-surface rounded-xl overflow-hidden">
         <RecordTabs v-model="tab" :tabs="tabs" test-id="dl" />
         <div v-if="tab === 'fields'" role="tabpanel" data-test-id="dl-fields">
@@ -134,7 +134,7 @@ import {
   withSelectValues,
 } from '../../config/dataLayer'
 import { toVersion, VERSION_ICON, VERSION_TONE } from '../../stores/console'
-import CopilotBanner from '../../copilot/CopilotBanner.vue'
+import CompanionBanner from '../../companion/CompanionBanner.vue'
 import RecordHeader from '../shared/RecordHeader.vue'
 import RecordTabs from '../shared/RecordTabs.vue'
 import StatusPill from '../StatusPill.vue'

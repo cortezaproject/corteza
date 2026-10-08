@@ -60,9 +60,9 @@ const SHOT_DIR = join(SCRATCH, 'drive')
 const STORAGE = join(SCRATCH, 'ui-storage.json')
 
 // The cached login, without what pages left in localStorage when it was
-// taken: the co-pilot intros a check preseeds as seen would otherwise reach
+// taken: the companion intros a check preseeds as seen would otherwise reach
 // every later context, the ones asking for the intros included.
-const PAGE_KEYS = ['project.copilot.introSeen']
+const PAGE_KEYS = ['project.companion.introSeen']
 const loginOnly = state => ({
   ...state,
   origins: (state.origins || []).map(o => ({
@@ -558,14 +558,14 @@ export async function run({
 
     await forceTheme(context, wantTheme)
 
-    // The project console opens a section's co-pilot by itself the first time
+    // The project console opens a section's companion by itself the first time
     // the section is empty; every check starts with those intros seen unless
-    // it asks for them (opts.copilotIntro).
-    if (!c.opts.copilotIntro) {
+    // it asks for them (opts.companionIntro).
+    if (!c.opts.companionIntro) {
       await context.addInitScript(() => {
         try {
           const seen = { 1.1: true, 3.1: true, 3.4: true, 3.5: true, 6.1: true }
-          localStorage.setItem('project.copilot.introSeen', JSON.stringify(seen))
+          localStorage.setItem('project.companion.introSeen', JSON.stringify(seen))
         } catch {
           // about:blank and foreign origins have no storage
         }

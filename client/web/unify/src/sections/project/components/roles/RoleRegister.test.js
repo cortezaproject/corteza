@@ -6,7 +6,7 @@ import {
 import { flushPromises } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ROLE_KEYS } from '../../config/projectRoles'
-import { useCopilotStore } from '../../stores/copilot'
+import { useCompanionStore } from '../../stores/companion'
 import RoleRegister from './RoleRegister.vue'
 
 const BUILDER = {
@@ -80,10 +80,10 @@ describe('RoleRegister', () => {
     expect(w.find('[data-test-id="role-updated-project-owner"]').exists()).toBe(false)
     expect(w.find('[data-test-id="role-implicit-organisation-owner"]').exists()).toBe(true)
     expect(w.findAll('[data-test-id^="role-edit-"]')).toHaveLength(0)
-    expect(w.find('[data-test-id="copilot-open"]').exists()).toBe(true)
+    expect(w.find('[data-test-id="companion-open"]').exists()).toBe(true)
   })
 
-  it('offers the co-pilot only to member managers on an editable version', async () => {
+  it('offers the companion only to member managers on an editable version', async () => {
     for (const [canManageMembers, editable] of [
       [false, true],
       [true, false],
@@ -91,17 +91,17 @@ describe('RoleRegister', () => {
       const w = mountRegister(api, project({ canManageMembers }), { editable })
       await flushPromises()
       expect(w.find('[data-test-id="roles-card"]').exists()).toBe(true)
-      expect(w.find('[data-test-id="copilot-open"]').exists()).toBe(false)
+      expect(w.find('[data-test-id="companion-open"]').exists()).toBe(false)
     }
   })
 
-  it('shows the banner a finished co-pilot left, until dismissed', async () => {
-    const copilot = useCopilotStore()
-    copilot.$patch({ banner: { key: '1.1', root: '10', message: 'Applied to this project.' } })
+  it('shows the banner a finished companion left, until dismissed', async () => {
+    const companion = useCompanionStore()
+    companion.$patch({ banner: { key: '1.1', root: '10', message: 'Applied to this project.' } })
     const w = mountRegister(api, project({ canManageMembers: true }), { editable: true })
     await flushPromises()
-    expect(w.find('[data-test-id="copilot-banner"]').text()).toContain('Applied to this project.')
-    await w.find('[data-test-id="copilot-banner-dismiss"]').trigger('click')
-    expect(w.find('[data-test-id="copilot-banner"]').exists()).toBe(false)
+    expect(w.find('[data-test-id="companion-banner"]').text()).toContain('Applied to this project.')
+    await w.find('[data-test-id="companion-banner-dismiss"]').trigger('click')
+    expect(w.find('[data-test-id="companion-banner"]').exists()).toBe(false)
   })
 })

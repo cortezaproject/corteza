@@ -28,8 +28,8 @@
           data-test-id="cb-new"
           @click="createChatbot"
         />
-        <span class="contents" data-test-id="cb-copilot">
-          <CopilotLauncher
+        <span class="contents" data-test-id="cb-companion">
+          <CompanionLauncher
             :flow="FLOW"
             :project="project"
             :editable="editable"
@@ -39,7 +39,7 @@
       </template>
     </RegisterToolbar>
 
-    <CopilotBanner :flow="FLOW" :project="project" />
+    <CompanionBanner :flow="FLOW" :project="project" />
 
     <CCardGrid :card-width="CARD_WIDTH" v-if="loading" loading />
 
@@ -178,10 +178,10 @@ import {
   nextChatbotNumber,
   sortChatbots,
 } from '../../config/chatbots'
-import CopilotBanner from '../../copilot/CopilotBanner.vue'
-import CopilotLauncher from '../../copilot/CopilotLauncher.vue'
+import CompanionBanner from '../../companion/CompanionBanner.vue'
+import CompanionLauncher from '../../companion/CompanionLauncher.vue'
 import { statusFilter, textMatches } from '../../config/registerFilters'
-import { useCopilotStore } from '../../stores/copilot'
+import { useCompanionStore } from '../../stores/companion'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import SectionLead from '../shared/SectionLead.vue'
 
@@ -189,8 +189,8 @@ import SectionLead from '../shared/SectionLead.vue'
 // each with its journey, whether it is enabled, whether it hands off to a
 // person, the agents it runs and whether a site's chat can reach it. One
 // opens in the chatbot editor in a new tab. On the draft, New chatbot adds
-// a disabled "Chatbot N", and the co-pilot (flow 3.5) builds a configured
-// one; the list is read again after each co-pilot apply.
+// a disabled "Chatbot N", and the companion (flow 3.5) builds a configured
+// one; the list is read again after each companion apply.
 const props = defineProps({
   project: { type: Object, required: true },
   editable: { type: Boolean, default: false },
@@ -308,10 +308,10 @@ const load = async () => {
 
 onMounted(load)
 
-const copilot = useCopilotStore()
+const companion = useCompanionStore()
 
 watch(
-  () => copilot.applying,
+  () => companion.applying,
   (now, was) => {
     if (was && !now) load()
   },

@@ -179,7 +179,7 @@ describe('roleLook', () => {
   })
 })
 
-// Example: the members co-pilot opened by itself on a project whose four
+// Example: the members companion opened by itself on a project whose four
 // members were already set, the first time each browser visited it.
 describe('untouched roster', () => {
   const caps = { setup: ['read'] }

@@ -18,7 +18,7 @@ beforeAll(() => {
 })
 
 // TL;DR: opening the picker never throws away what the person typed.
-// Example: in a co-pilot the overlay reported itself shown just after the
+// Example: in a companion the overlay reported itself shown just after the
 // search for "test_user" went out; its show fetch asked for everyone, cancelled
 // the search, and left the first page of fifteen under "test_user" — "No
 // results found" for someone who exists.

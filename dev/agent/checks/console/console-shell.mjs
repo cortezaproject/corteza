@@ -264,10 +264,10 @@ drive('the topbar holds exactly Operations, Versions and View', async page => {
   )
   check('button reads View', (await page.text('[data-test-id="topbar-view"]')).trim() === 'View')
   check(
-    'no co-pilot or upload in the topbar',
+    'no Companion or upload in the topbar',
     (await page.raw
       .locator('#topbar-title, #topbar-tools')
-      .getByText(/Co-pilot|Upload PDF/)
+      .getByText(/Companion|Upload PDF/)
       .count()) === 0,
   )
 })

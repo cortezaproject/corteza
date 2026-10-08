@@ -12,7 +12,7 @@
     :loading="loading"
     :failed="failed"
     :blocks-offered="blocksOffered"
-    :page-copilot="designOffered"
+    :page-companion="designOffered"
     :view-href="viewHref"
     :compose-href="composeHref"
     @back="showTree"
@@ -43,8 +43,8 @@
         data-test-id="pg-new"
         @click="createPage"
       />
-      <span class="contents" data-test-id="pg-copilot">
-        <CopilotLauncher
+      <span class="contents" data-test-id="pg-companion">
+        <CompanionLauncher
           :flow="FLOW"
           :project="project"
           :editable="editable"
@@ -53,7 +53,7 @@
       </span>
     </div>
 
-    <CopilotBanner :flow="FLOW" :project="project">
+    <CompanionBanner :flow="FLOW" :project="project">
       <Button
         v-if="designNext"
         :label="$t(`${BASE}.designPage`, { page: designNext.title })"
@@ -62,7 +62,7 @@
         data-test-id="pg-design-next"
         @click="design(designNext)"
       />
-    </CopilotBanner>
+    </CompanionBanner>
 
     <div v-if="loading" class="flex justify-center py-10">
       <ProgressSpinner />
@@ -113,13 +113,13 @@ import {
   parentPayload,
   visibilityPayload,
 } from '../../config/pages'
-import CopilotBanner from '../../copilot/CopilotBanner.vue'
-import CopilotLauncher from '../../copilot/CopilotLauncher.vue'
-import { flowByKey } from '../../copilot/flows'
-import { blockFlowFor } from '../../copilot/flows/blocks'
-import { designTarget } from '../../copilot/flows/pages'
+import CompanionBanner from '../../companion/CompanionBanner.vue'
+import CompanionLauncher from '../../companion/CompanionLauncher.vue'
+import { flowByKey } from '../../companion/flows'
+import { blockFlowFor } from '../../companion/flows/blocks'
+import { designTarget } from '../../companion/flows/pages'
 import { useConsoleStore } from '../../stores/console'
-import { useCopilotStore } from '../../stores/copilot'
+import { useCompanionStore } from '../../stores/companion'
 import SectionLead from '../shared/SectionLead.vue'
 import PageBuilder from './PageBuilder.vue'
 import PageTree from './PageTree.vue'
@@ -129,9 +129,9 @@ import PageTree from './PageTree.vue'
 // as Compose's page tree does; a row's actions open it in Compose's page
 // builder in a new tab. On the draft, New page adds a hidden "Page N", a
 // row's actions show or hide it, a page is dragged by its grip to another
-// place in the tree as in Compose, the co-pilot (flow 6.1) maps the
+// place in the tree as in Compose, the companion (flow 6.1) maps the
 // application's pages, and the builder's palette opens a block's own
-// co-pilot for the page shown. The Page co-pilot (flow 6.2) designs one page
+// companion for the page shown. The Page companion (flow 6.2) designs one page
 // from the builder's header, or from 6.1's banner on the page it led to;
 // everything is read again after each apply.
 const props = defineProps({
@@ -209,11 +209,11 @@ onMounted(() => {
   else loading.value = false
 })
 
-const copilot = useCopilotStore()
+const companion = useCompanionStore()
 const consoleStore = useConsoleStore()
 
 watch(
-  () => copilot.applying,
+  () => companion.applying,
   (now, was) => {
     if (was && !now && hasNamespace.value) load()
   },
@@ -322,7 +322,7 @@ const composeHref = computed(() =>
 
 const openFlow = async (key, extra = {}) => {
   try {
-    await copilot.open(key, consoleStore.rootOf(props.project), {
+    await companion.open(key, consoleStore.rootOf(props.project), {
       project: props.project,
       consoleStore,
       composeAPI: $ComposeAPI,
@@ -331,16 +331,16 @@ const openFlow = async (key, extra = {}) => {
       ...extra,
     })
   } catch (err) {
-    $toast?.toastErrorHandler(t('project.console.copilot.openFailed'))(err)
+    $toast?.toastErrorHandler(t('project.console.companion.openFailed'))(err)
   }
 }
 
-// Whether the palette's blocks open their co-pilots: any one is offered here.
+// Whether the palette's blocks open their companions: any one is offered here.
 const blocksOffered = computed(
   () => !!blockFlowFor('Content')?.available({ project: props.project, editable: props.editable }),
 )
 
-// A palette block: its co-pilot, for the page shown.
+// A palette block: its companion, for the page shown.
 const openBlock = (kind, page) => {
   const f = blockFlowFor(kind)
   if (f) return openFlow(f.key, { pageID: String(page.pageID) })
@@ -354,12 +354,12 @@ const designOffered = computed(
 // made; null while that page is not among the pages read.
 const designNext = computed(() => {
   if (!designOffered.value) return null
-  const b = copilot.bannerFor(consoleStore.rootOf(props.project), FLOW)
+  const b = companion.bannerFor(consoleStore.rootOf(props.project), FLOW)
   const id = b ? designTarget(b.applied) : ''
   return (id && pages.value.find(p => String(p.pageID) === id)) || null
 })
 
-// The page co-pilot on `page`, shown in the builder.
+// The page companion on `page`, shown in the builder.
 const design = async page => {
   const id = String(page.pageID)
   if (pageID.value !== id) await router.push({ query: { ...route.query, page: id } })

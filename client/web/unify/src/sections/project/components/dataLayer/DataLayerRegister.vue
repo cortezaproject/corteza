@@ -32,8 +32,8 @@
           data-test-id="dl-new"
           @click="createModule"
         />
-        <span class="contents" data-test-id="dl-copilot">
-          <CopilotLauncher
+        <span class="contents" data-test-id="dl-companion">
+          <CompanionLauncher
             :flow="FLOW"
             :project="project"
             :editable="editable"
@@ -43,7 +43,7 @@
       </template>
     </RegisterToolbar>
 
-    <CopilotBanner :flow="FLOW" :project="project" />
+    <CompanionBanner :flow="FLOW" :project="project" />
 
     <CCardGrid :card-width="CARD_WIDTH" v-if="loading" loading />
 
@@ -175,9 +175,9 @@ import {
   sortModules,
   userFields,
 } from '../../config/dataLayer'
-import CopilotBanner from '../../copilot/CopilotBanner.vue'
-import CopilotLauncher from '../../copilot/CopilotLauncher.vue'
-import { useCopilotStore } from '../../stores/copilot'
+import CompanionBanner from '../../companion/CompanionBanner.vue'
+import CompanionLauncher from '../../companion/CompanionLauncher.vue'
+import { useCompanionStore } from '../../stores/companion'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import SectionLead from '../shared/SectionLead.vue'
 import ModuleRecord from './ModuleRecord.vue'
@@ -185,9 +185,9 @@ import ModuleRecord from './ModuleRecord.vue'
 // Build › Data Layer: the modules of the shown version's namespace as cards
 // or a list, each with its field count, field kinds and relations. One
 // opens as a record of its fields. On the draft, New module adds "Module N"
-// with a single text field and keeps the list in view, and the co-pilot
+// with a single text field and keeps the list in view, and the companion
 // (flow 3.1) builds several modules at once; the list is read again after
-// each co-pilot apply.
+// each companion apply.
 const props = defineProps({
   project: { type: Object, required: true },
   editable: { type: Boolean, default: false },
@@ -261,14 +261,14 @@ onMounted(() => {
   else loading.value = false
 })
 
-const copilot = useCopilotStore()
+const companion = useCompanionStore()
 
-// Bumped once the list is read again after a co-pilot apply, so an open
-// module shows what the co-pilot saved.
+// Bumped once the list is read again after a companion apply, so an open
+// module shows what the companion saved.
 const generation = ref(0)
 
 watch(
-  () => copilot.applying,
+  () => companion.applying,
   async (now, was) => {
     if (!was || now || !hasNamespace.value) return
     await load()

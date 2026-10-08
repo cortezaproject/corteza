@@ -10,15 +10,16 @@ import {
   liveProject,
   moves,
   next,
-  openCopilot as open,
+  openCompanion as open,
   pick,
   step,
   still,
   throwawayProject,
   valueIs,
+  companionAt,
 } from './_shared.mjs'
 
-// Build › Agents and co-pilot flow 3.4, end to end on a throwaway draft
+// Build › Agents and companion flow 3.4, end to end on a throwaway draft
 // project made through the API; the read-only check runs on the active CRM
 // project (never written).
 const SP = fileURLToPath(new URL('../../.state/console-checks', import.meta.url))
@@ -42,7 +43,7 @@ const safeState = () => {
 const state = () => safeState()
 const save = patch => writeFileSync(STATE, JSON.stringify({ ...safeState(), ...patch }))
 const url = section => `/projects/${state().projectID}/build/${section || 'agents'}`
-const title = page => text(page, tid('copilot-title'))
+const title = page => text(page, tid('companion-title'))
 const shot = (page, name) => page.raw.screenshot({ path: `${SHOTS}/${name}.png` })
 
 const cardIds = page =>
@@ -68,8 +69,8 @@ drive('an empty Agents page; New agent makes an inactive, not invocable Agent 1'
   await page.open(url(), { until: tid('ag-empty') })
   check('empty text', (await text(page, tid('ag-empty'))).startsWith('No agents yet.'))
   check(
-    'Co-pilot offered in the toolbar',
-    (await count(page, `${tid('ag-toolbar')} ${tid('copilot-open')}`)) === 1,
+    'Companion offered in the toolbar',
+    (await count(page, `${tid('ag-toolbar')} ${tid('companion-open')}`)) === 1,
   )
   check(
     'New agent in the toolbar while empty, none in the empty state',
@@ -96,7 +97,7 @@ drive('an empty Agents page; New agent makes an inactive, not invocable Agent 1'
   )
   check('no description', (await text(page, inCard(id, 'description'))) === 'No description yet.')
   check(
-    'toolbar now holds New agent then Co-pilot',
+    'toolbar now holds New agent then Companion',
     (await page.raw.locator(`${tid('ag-toolbar-actions')} > div > *`).count()) === 2,
   )
   await page.raw.locator(inCard(id, 'invocable')).hover()
@@ -134,17 +135,17 @@ drive('an empty Agents page; New agent makes an inactive, not invocable Agent 1'
   await editor.close()
 })
 
-const openCopilot = page => open(page, tid('ag-copilot'))
-const field = key => tid(`copilot-field-${key}`)
+const openCompanion = page => open(page, tid('ag-companion'))
+const field = key => tid(`companion-field-${key}`)
 const input = key => `${field(key)} input, ${field(key)} textarea`
 const on = (id, state = 'on') => `${tid(id)}[data-state="${state}"]`
 // Until the field `key` shows an error holding `want`.
 const errorHas = (page, key, want) =>
   holds(page, ([sel, w]) => !!document.querySelector(sel)?.textContent.includes(w), [
-    `${field(key)} ${tid('copilot-field-error')}`,
+    `${field(key)} ${tid('companion-field-error')}`,
     want,
   ])
-// Until the co-pilot's input `key` reads `value`.
+// Until the companion's input `key` reads `value`.
 const inputIs = (page, key, value) => valueIs(page, `${field(key)} input`, value)
 const cardsUp = (page, n) =>
   holds(
@@ -169,8 +170,8 @@ const optionStates = async (page, select) => {
   return out
 }
 const reviewValue = (page, key) =>
-  text(page, `${tid(`copilot-review-row-${key}`)} ${tid('copilot-review-value')}`)
-const hint = page => text(page, tid('copilot-hint'))
+  text(page, `${tid(`companion-review-row-${key}`)} ${tid('companion-review-value')}`)
+const hint = page => text(page, tid('companion-hint'))
 
 drive('two modules and a TAQ to offer', async page => {
   await page.raw.setViewportSize({ width: 1440, height: 900 })
@@ -193,37 +194,41 @@ drive('two modules and a TAQ to offer', async page => {
 })
 
 drive(
-  'the co-pilot end to end: preset, identity, model, prompt, topics, access, review',
+  'the Companion end to end: preset, identity, model, prompt, topics, access, review',
   async page => {
     await page.raw.setViewportSize({ width: 1440, height: 900 })
     await page.open(url(), { until: tid('ag-grid') })
-    await openCopilot(page)
+    await openCompanion(page)
     check(
       'stage line',
-      (await text(page, tid('copilot-stage'))) === 'STAGE 3.4 · AGENTS',
-      await text(page, tid('copilot-stage')),
+      (await companionAt(page)) === 'STAGE 3.4 · AGENTS',
+      await text(page, tid('companion-stage')),
     )
     check(
       'seven steps on the rail',
-      (await count(page, '[data-test-id^="copilot-step-"][data-state]')) === 7,
+      (await count(page, '[data-test-id^="companion-step-"][data-state]')) === 7,
     )
-    check('no Invocation step', !(await text(page, tid('copilot'))).includes('Invocation'))
+    check('no Invocation step', !(await text(page, tid('companion'))).includes('Invocation'))
     check('step 1 title', (await title(page)) === 'What is this agent for?')
     check(
       'four presets, the first picked',
-      (await count(page, '[data-test-id^="copilot-preset-"]')) === 4 &&
-        (await page.raw.locator(tid('copilot-preset-answer')).getAttribute('data-state')) === 'on',
+      (await count(page, '[data-test-id^="companion-preset-"]')) === 4 &&
+        (await page.raw.locator(tid('companion-preset-answer')).getAttribute('data-state')) ===
+          'on',
     )
-    check('iteration tag', (await text(page, tid('copilot-preset-answer'))).includes('1 iteration'))
-    check('no idea chips', (await count(page, tid('copilot-prompt-chip'))) === 0)
+    check(
+      'iteration tag',
+      (await text(page, tid('companion-preset-answer'))).includes('1 iteration'),
+    )
+    check('no idea chips', (await count(page, tid('companion-prompt-chip'))) === 0)
     check('no Suggest more anywhere', (await page.raw.getByText(/Suggest more/).count()) === 0)
     await shot(page, '10-purpose')
 
     // A preset seeds the later steps.
-    await page.click(tid('copilot-preset-lookup'), { until: on('copilot-preset-lookup') })
+    await page.click(tid('companion-preset-lookup'), { until: on('companion-preset-lookup') })
     check(
       'Look things up picked',
-      (await page.raw.locator(tid('copilot-preset-lookup')).getAttribute('data-state')) === 'on',
+      (await page.raw.locator(tid('companion-preset-lookup')).getAttribute('data-state')) === 'on',
     )
     await step(page, 3)
     check(
@@ -237,10 +242,10 @@ drive(
     )
     check(
       'with no model yet, the rail will not jump past step 3',
-      (await page.raw.locator(tid('copilot-step-6')).getAttribute('aria-disabled')) === 'true',
+      (await page.raw.locator(tid('companion-step-6')).getAttribute('aria-disabled')) === 'true',
     )
     await step(page, 1)
-    await page.click(tid('copilot-preset-act'), { until: on('copilot-preset-act') })
+    await page.click(tid('companion-preset-act'), { until: on('companion-preset-act') })
     await step(page, 3)
     check(
       'Act seeded 10 iterations and 2m',
@@ -249,7 +254,7 @@ drive(
     )
     await step(page, 1)
     await page.raw
-      .locator(tid('copilot-prompt'))
+      .locator(tid('companion-prompt'))
       .fill('Answer questions about the students and their counselors')
 
     // Identity.
@@ -276,7 +281,7 @@ drive(
     await errorHas(page, 'handle', 'A handle starts with a letter')
     check(
       'an invalid handle errors',
-      (await text(page, `${field('handle')} ${tid('copilot-field-error')}`)).startsWith(
+      (await text(page, `${field('handle')} ${tid('companion-field-error')}`)).startsWith(
         'A handle starts with a letter',
       ),
     )
@@ -290,7 +295,7 @@ drive(
     await errorHas(page, 'handle', 'Another agent')
     check(
       'a taken handle errors',
-      (await text(page, `${field('handle')} ${tid('copilot-field-error')}`)) ===
+      (await text(page, `${field('handle')} ${tid('companion-field-error')}`)) ===
         'Another agent of this project already has this handle.',
     )
     await page.raw.locator(input('handle')).fill('student-helper')
@@ -298,9 +303,9 @@ drive(
     await forceNext(page)
     check('gate on the name', (await hint(page)) === 'Give the agent a name.')
     await page.raw.locator(input('name')).fill('Student Helper')
-    await page.raw.locator(`${tid('copilot-field-labels-tags-input')}`).fill('support')
+    await page.raw.locator(`${tid('companion-field-labels-tags-input')}`).fill('support')
     await page.raw.keyboard.press('Enter')
-    await valueIs(page, tid('copilot-field-labels-tags-input'), '')
+    await valueIs(page, tid('companion-field-labels-tags-input'), '')
     await still(page)
     await shot(page, '11-identity')
 
@@ -309,7 +314,7 @@ drive(
     check('step 3 title', (await title(page)) === 'Provider, model and ceilings')
     check(
       'blurb no longer names Foundation',
-      !(await text(page, tid('copilot-blurb'))).includes('Foundation'),
+      !(await text(page, tid('companion-blurb'))).includes('Foundation'),
     )
     const provider = await selectText(page, 'providerID')
     check('the sole active provider is picked', provider === 'Mistral', provider)
@@ -320,15 +325,15 @@ drive(
     )
     check(
       'the rail locks the steps past it',
-      (await page.raw.locator(tid('copilot-step-5')).getAttribute('aria-disabled')) === 'true',
+      (await page.raw.locator(tid('companion-step-5')).getAttribute('aria-disabled')) === 'true',
     )
-    await page.raw.locator(tid('copilot-step-5')).click({ force: true })
+    await page.raw.locator(tid('companion-step-5')).click({ force: true })
     check(
       'a locked rail step stays on step 3',
       (await title(page)) === 'Provider, model and ceilings',
       await title(page),
     )
-    await page.click(tid('copilot-field-model-select'), { until: '.p-select-option' })
+    await page.click(tid('companion-field-model-select'), { until: '.p-select-option' })
     const models = await page.raw.locator('.p-select-option').count()
     check('models come from the provider', models > 3, String(models))
     await page.raw
@@ -338,16 +343,16 @@ drive(
     await gone(page, '.p-select-overlay')
     check(
       'model picked',
-      (await text(page, `${tid('copilot-field-model-select')} .p-select-label`)) ===
+      (await text(page, `${tid('companion-field-model-select')} .p-select-label`)) ===
         'mistral-small-latest',
     )
-    await pick(page, `${field('outputTokens')} ${tid('copilot-field-select')}`, '1,000')
+    await pick(page, `${field('outputTokens')} ${tid('companion-field-select')}`, '1,000')
     await shot(page, '12-execution')
 
     // Behaviour.
     await next(page)
     check('step 4 title', (await title(page)) === 'The system prompt')
-    const prompt = await page.raw.locator(tid('copilot-draft-text')).inputValue()
+    const prompt = await page.raw.locator(tid('companion-draft-text')).inputValue()
     check(
       'prompt drafted from name, trigger and brief',
       prompt.startsWith('You are ‘Student Helper’, an agent inside this project.') &&
@@ -358,38 +363,42 @@ drive(
     check('no LIMITS block', !prompt.includes('LIMITS'))
     check(
       'meta counts guardrails',
-      (await text(page, tid('copilot-draft-meta'))).endsWith('· 3 guardrails'),
-      await text(page, tid('copilot-draft-meta')),
+      (await text(page, tid('companion-draft-meta'))).endsWith('· 3 guardrails'),
+      await text(page, tid('companion-draft-meta')),
     )
     check(
       'Act preset guardrails on',
       (await page.raw
-        .locator(tid('copilot-suggestion-irreversible'))
+        .locator(tid('companion-suggestion-irreversible'))
         .getAttribute('data-state')) === 'on',
     )
     await page.click(
-      `${tid('copilot-suggestion-irreversible')} ${tid('copilot-suggestion-toggle')}`,
-      { until: on('copilot-suggestion-irreversible', 'off') },
+      `${tid('companion-suggestion-irreversible')} ${tid('companion-suggestion-toggle')}`,
+      { until: on('companion-suggestion-irreversible', 'off') },
     )
-    await page.click(`${tid('copilot-suggestion-identify')} ${tid('copilot-suggestion-toggle')}`, {
-      until: on('copilot-suggestion-identify'),
-    })
+    await page.click(
+      `${tid('companion-suggestion-identify')} ${tid('companion-suggestion-toggle')}`,
+      {
+        until: on('companion-suggestion-identify'),
+      },
+    )
     check(
       'one removed, one added',
       (await page.raw
-        .locator(tid('copilot-suggestion-irreversible'))
+        .locator(tid('companion-suggestion-irreversible'))
         .getAttribute('data-state')) === 'off' &&
-        (await page.raw.locator(tid('copilot-suggestion-identify')).getAttribute('data-state')) ===
-          'on',
+        (await page.raw
+          .locator(tid('companion-suggestion-identify'))
+          .getAttribute('data-state')) === 'on',
     )
     check(
       'still 3 guardrails',
-      (await text(page, tid('copilot-draft-meta'))).endsWith('· 3 guardrails'),
+      (await text(page, tid('companion-draft-meta'))).endsWith('· 3 guardrails'),
     )
-    await page.raw.locator(tid('copilot-revise')).fill('Keep every answer to one paragraph.')
-    await page.click(tid('copilot-redraft'), { settle: 0 })
-    await valueIs(page, tid('copilot-revise'), '')
-    const redrafted = await page.raw.locator(tid('copilot-draft-text')).inputValue()
+    await page.raw.locator(tid('companion-revise')).fill('Keep every answer to one paragraph.')
+    await page.click(tid('companion-redraft'), { settle: 0 })
+    await valueIs(page, tid('companion-revise'), '')
+    const redrafted = await page.raw.locator(tid('companion-draft-text')).inputValue()
     check(
       'redraft folds the revision into the brief',
       redrafted.includes(
@@ -397,34 +406,40 @@ drive(
       ),
       redrafted,
     )
-    check('revise box cleared', (await page.raw.locator(tid('copilot-revise')).inputValue()) === '')
+    check(
+      'revise box cleared',
+      (await page.raw.locator(tid('companion-revise')).inputValue()) === '',
+    )
     await page.raw
-      .locator(tid('copilot-draft-text'))
+      .locator(tid('companion-draft-text'))
       .fill(`${redrafted}\nAlways name the record you used.`)
-    await page.raw.locator(tid('copilot-title')).scrollIntoViewIfNeeded()
+    await page.raw.locator(tid('companion-title')).scrollIntoViewIfNeeded()
     await still(page)
     await shot(page, '13-behaviour')
 
     // Knowledge.
     await next(page)
     check('step 5 title', (await title(page)) === 'What it knows')
-    check('one card per module', (await count(page, '[data-test-id^="copilot-card-"]')) === 2)
-    check('count 0 of 2', (await text(page, tid('copilot-cards-count'))) === '0 of 2')
-    check('no System context card', !(await text(page, tid('copilot'))).includes('System context'))
+    check('one card per module', (await count(page, '[data-test-id^="companion-card-"]')) === 2)
+    check('count 0 of 2', (await text(page, tid('companion-cards-count'))) === '0 of 2')
+    check(
+      'no System context card',
+      !(await text(page, tid('companion'))).includes('System context'),
+    )
     check(
       'platform context note',
-      (await text(page, tid('copilot-cards-note'))).includes(
+      (await text(page, tid('companion-cards-note'))).includes(
         'is added by @Human itself whenever the agent is granted tools',
       ),
     )
-    await page.raw.locator('[data-test-id^="copilot-card-"]').nth(0).click()
-    await page.raw.locator('[data-test-id^="copilot-card-"]').nth(1).click()
+    await page.raw.locator('[data-test-id^="companion-card-"]').nth(0).click()
+    await page.raw.locator('[data-test-id^="companion-card-"]').nth(1).click()
     await holds(
       page,
       sel => document.querySelector(sel)?.textContent.trim() === '2 of 2',
-      tid('copilot-cards-count'),
+      tid('companion-cards-count'),
     )
-    check('count 2 of 2', (await text(page, tid('copilot-cards-count'))) === '2 of 2')
+    check('count 2 of 2', (await text(page, tid('companion-cards-count'))) === '2 of 2')
     await shot(page, '14-knowledge')
 
     // Access.
@@ -432,7 +447,7 @@ drive(
     check('step 6 title', (await title(page)) === 'What it may reach')
     check(
       'workflows note',
-      (await text(page, tid('copilot-fields-note'))).startsWith(
+      (await text(page, tid('companion-fields-note'))).startsWith(
         'Workflows cannot be granted here yet',
       ),
     )
@@ -442,12 +457,12 @@ drive(
     )
     await pick(
       page,
-      `${field('tools')} ${tid('copilot-field-select')}`,
+      `${field('tools')} ${tid('companion-field-select')}`,
       'Read and write, no confirmation',
     )
     await pick(
       page,
-      `${field('worksIn')} ${tid('copilot-field-select')}`,
+      `${field('worksIn')} ${tid('companion-field-select')}`,
       'This project, read-only',
     )
     check(
@@ -461,7 +476,7 @@ drive(
         'It works in this project read-only, so its tools are capped at read-only.',
       ),
     )
-    const states = await optionStates(page, `${field('tools')} ${tid('copilot-field-select')}`)
+    const states = await optionStates(page, `${field('tools')} ${tid('companion-field-select')}`)
     check(
       'write levels disabled',
       states
@@ -470,7 +485,7 @@ drive(
         .join('|') === 'Read and write, with confirmation|Read and write, no confirmation',
       JSON.stringify(states),
     )
-    await pick(page, `${field('taq')} ${tid('copilot-field-select')}`, 'Nightly sweep')
+    await pick(page, `${field('taq')} ${tid('companion-field-select')}`, 'Nightly sweep')
     check('the TAQ is picked by hand', (await selectText(page, 'taq')) === 'Nightly sweep')
     await shot(page, '15-access')
 
@@ -514,15 +529,15 @@ drive(
         'Read-only — may look records up · this project, read-only · TAQ: Nightly sweep',
       await reviewValue(page, 'access'),
     )
-    check('apply button', (await text(page, tid('copilot-apply'))) === 'Create the agent')
+    check('apply button', (await text(page, tid('companion-apply'))) === 'Create the agent')
     await shot(page, '16-review')
-    await moves(page, tid('copilot-review-edit-3'), { nth: 0 })
+    await moves(page, tid('companion-review-edit-3'), { nth: 0 })
     check(
       'Edit on execution goes to step 3',
       (await title(page)) === 'Provider, model and ceilings',
     )
     await step(page, 7)
-    await moves(page, tid('copilot-review-edit-5'), { nth: 0 })
+    await moves(page, tid('companion-review-edit-5'), { nth: 0 })
     check('Edit on knowledge goes to step 5', (await title(page)) === 'What it knows')
     await step(page, 7)
 
@@ -544,8 +559,8 @@ drive(
         })
       return route.continue()
     })
-    await page.click(tid('copilot-apply'), { until: tid('copilot-hint') })
-    check('co-pilot stays open', (await count(page, tid('copilot-title'))) === 1)
+    await page.click(tid('companion-apply'), { until: tid('companion-hint') })
+    check('Companion stays open', (await count(page, tid('companion-title'))) === 1)
     const h = await hint(page)
     check(
       'hint names what went through',
@@ -561,7 +576,7 @@ drive(
     await page.raw.unroute(/\/system\/agents\/?(\?.*)?$/)
     check('the retry made no second knowledge base', kbPosts === 1, String(kbPosts))
     check('two agent creates in all', agentPosts === 2, String(agentPosts))
-    const banner = await text(page, tid('copilot-banner'))
+    const banner = await text(page, tid('companion-banner'))
     check(
       'banner',
       banner ===
@@ -668,8 +683,8 @@ drive(
 drive('a name already taken gets 2, and a handle that follows it moves with it', async page => {
   await page.raw.setViewportSize({ width: 1440, height: 900 })
   await page.open(url(), { until: tid('ag-grid') })
-  await openCopilot(page)
-  check('no banner on a fresh page', (await count(page, tid('copilot-banner'))) === 0)
+  await openCompanion(page)
+  check('no banner on a fresh page', (await count(page, tid('companion-banner'))) === 0)
   await step(page, 2)
   await page.raw.locator(input('name')).fill('Student Helper')
   await inputIs(page, 'handle', 'student-helper-2')
@@ -678,7 +693,7 @@ drive('a name already taken gets 2, and a handle that follows it moves with it',
     (await page.raw.locator(input('handle')).inputValue()) === 'student-helper-2',
   )
   await step(page, 3)
-  await page.click(tid('copilot-field-model-select'), { until: '.p-select-option' })
+  await page.click(tid('companion-field-model-select'), { until: '.p-select-option' })
   await page.raw
     .locator('.p-select-option', { hasText: /^mistral-small-latest$/ })
     .first()
@@ -692,7 +707,7 @@ drive('a name already taken gets 2, and a handle that follows it moves with it',
   )
   check('no topics', (await reviewValue(page, 'knowledge')) === 'No topics attached')
   await applied(page)
-  const banner = await text(page, tid('copilot-banner'))
+  const banner = await text(page, tid('companion-banner'))
   check(
     'banner names Student Helper 2',
     banner ===
@@ -717,12 +732,12 @@ drive('the list view', async page => {
   await page.click(tid('view-cards'), { until: tid('ag-grid') })
 })
 
-drive('a read-only version offers no New agent and no Co-pilot', async page => {
+drive('a read-only version offers no New agent and no Companion', async page => {
   await page.open(`/projects/${ACTIVE}/build/agents`, {
     until: `${tid('ag-grid')}, ${tid('ag-empty')}, ${tid('ag-failed')}`,
   })
   check('read-only note', (await count(page, tid('read-only-note'))) === 1)
-  check('no Co-pilot button', (await count(page, tid('copilot-open'))) === 0)
+  check('no Companion button', (await count(page, tid('companion-open'))) === 0)
   check('no New agent', (await count(page, tid('ag-new'))) === 0)
   check(
     'the toolbar keeps only the search',

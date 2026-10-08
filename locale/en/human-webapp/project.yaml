@@ -539,18 +539,19 @@ console:
       resetHint: Drop this section's own rule so it inherits {stage} again
       toggle: '{cap} in {area}'
       part: '{area}: {caps}'
-  # The co-pilot: a step-by-step flow that orders a section's decisions and
+  # The Companion: a step-by-step flow that orders a section's decisions and
   # explains them, then applies them to the project.
-  copilot:
-    title: Co-pilot
-    stage: 'Stage {n} · {section}'
-    steps: Steps of this co-pilot
+  companion:
+    title: Companion
+    heading: '{name} Companion'
+    stage: 'Stage {n}'
+    steps: Steps of this Companion
     depth:
       label: How the explanations are written
       plain: Plain
       technical: Technical
-    close: Close the co-pilot
-    railNote: Everything here is available on the {section} page. The co-pilot only orders the decisions and explains them.
+    close: Close the Companion
+    railNote: Everything here is available on the {section} page. The Companion only orders the decisions and explains them.
     continue: Continue
     back: Back
     stepCount: Step {n} of {total}
@@ -558,8 +559,8 @@ console:
     gate: Fill the required field first.
     edit: Edit
     dismiss: Dismiss
-    openFailed: The co-pilot could not be opened
-    applyFailed: The co-pilot could not apply every change
+    openFailed: The Companion could not be opened
+    applyFailed: The Companion could not apply every change
     applyPartial: 'Applied: {applied}. Stopped at: {failed} — {reason}. Nothing after it was tried, and your choices are kept.'
     applyNone: 'Nothing was applied. Stopped at: {failed} — {reason}. Your choices are kept.'
     applyUndone: 'Nothing was changed. {failed} was refused — {reason}. What had gone through before it was put back as it was, and your choices are kept.'
@@ -620,7 +621,7 @@ console:
           label: Personal data
           note: The project holds data about identifiable people.
           framework: GDPR Art. 37–39
-      roleSetNote: "{role} is held by the system's super administrators. It is not part of this set, and the co-pilot does not change it."
+      roleSetNote: "{role} is held by the system's super administrators. It is not part of this set, and the Companion does not change it."
       people:
         emptyRequired: Nobody in this role yet — a regulator asks for this one by name.
         empty: Nobody in this role yet.
@@ -675,7 +676,7 @@ console:
           title: What applying does
           plain: The roles appear on the Project roles and members page with their capability set shown against them. The people you named get the role on this project only.
           plainExtra: Standard roles already exist — nothing is duplicated.
-          technical: Applying adds and removes member rows, then saves each changed capability map, one call at a time. If a call fails, the co-pilot stops there, puts back each change made before it, and says why; nothing after it is tried. Roles outside the set, and roles you did not change, keep the people and capabilities they had.
+          technical: Applying adds and removes member rows, then saves each changed capability map, one call at a time. If a call fails, the Companion stops there, puts back each change made before it, and says why; nothing after it is tried. Roles outside the set, and roles you did not change, keep the people and capabilities they had.
     # Flow 3.1, Data Layer.
     dataLayer:
       applyLabel: Create the modules
@@ -699,7 +700,7 @@ console:
           label: Review
           subtitle: Create the modules
           title: Create the modules
-          blurb: Nothing is created until you confirm. Then the co-pilot creates each new module with the fields above; an existing module keeps its name and gains only the field edits you made here.
+          blurb: Nothing is created until you confirm. Then the Companion creates each new module with the fields above; an existing module keeps its name and gains only the field edits you made here.
       prompt:
         label: Your brief
         placeholder: e.g. Manage the students we advise, the assessments they take, and the interests each assessment reveals
@@ -761,7 +762,7 @@ console:
           title: Why a description beats a list of screens
           plain: A data layer describes what the system remembers, not what it displays. Saying what it manages gives you the nouns — and the nouns are the modules.
           plainExtra: Nothing here is final. Every module and field you name in the next steps can be renamed, retyped or removed later.
-          technical: The brief stays with this co-pilot draft and is shown again on the review step; it is not saved to the project. The project's purpose chip copies the project's description into it. Nothing is generated from the brief — the modules and fields are the ones you name.
+          technical: The brief stays with this Companion draft and is shown again on the review step; it is not saved to the project. The project's purpose chip copies the project's description into it. Nothing is generated from the brief — the modules and fields are the ones you name.
         modules:
           title: Why the module list comes before the fields
           plain: Fields only make sense once the things they belong to are settled. Naming the modules first also surfaces the relationships — a field that points at another module can only exist once both are on the list.
@@ -776,7 +777,7 @@ console:
           title: What creating does
           plain: Each new module appears in the data layer with the fields listed here, ready to be used by pages, automations and agents. Nothing is published — this is the draft version's data layer, not the live one.
           plainExtra: Anything you disagree with afterwards is an ordinary edit on the Data Layer page.
-          technical: Creates each new module, one call at a time; then saves the new modules whose relations point at other new modules with those modules' IDs; then reads each ticked existing module afresh and saves it with your type changes and new fields — existing fields are never removed here. If a call fails the co-pilot stops there and says what went through, and a retry does not create anything twice. The first new module, or else the first updated one, opens afterwards.
+          technical: Creates each new module, one call at a time; then saves the new modules whose relations point at other new modules with those modules' IDs; then reads each ticked existing module afresh and saves it with your type changes and new fields — existing fields are never removed here. If a call fails the Companion stops there and says what went through, and a retry does not create anything twice. The first new module, or else the first updated one, opens afterwards.
     # Flow 3.4, Agents.
     agents:
       applyLabel: Create the agent
@@ -904,7 +905,7 @@ console:
         providerRequired: Choose the LLM provider this agent runs on.
         modelRequired: Choose the model this agent runs.
         iterationCount: '{count} iteration | {count} iterations'
-        providersFailed: The LLM providers of this instance could not be read, so none can be offered. Close the co-pilot and open it again to retry.
+        providersFailed: The LLM providers of this instance could not be read, so none can be offered. Close the Companion and open it again to retry.
         noProviders: "No LLM provider is switched on for this {'@'}Human instance, so this agent has nothing to run on yet. An administrator adds and switches on providers in the admin area, under LLM providers."
         temperatures:
           deterministic: '{n} · deterministic'
@@ -942,7 +943,7 @@ console:
         noGuardrails: no guardrails
         textLabel: The system prompt
         note: "The guardrails are not written into the prompt above: {'@'}Human sends them after it, on every conversation, under a heading that tells the model they cannot be overridden."
-        suggestions: Guardrails the co-pilot suggests
+        suggestions: Guardrails the Companion suggests
         add: Add
         remove: Remove
         revise: Not quite right?
@@ -1020,7 +1021,7 @@ console:
         purpose:
           title: Why the purpose sets the ceilings
           plain: An agent that answers from what it knows needs one cycle; an agent that looks things up needs several, and each one costs a model call. Setting the purpose first means the iteration, token and timeout ceilings are chosen against a job rather than guessed.
-          plainExtra: The brief is also what the co-pilot writes the system prompt from — a sentence in your own words beats any preset.
+          plainExtra: The brief is also what the Companion writes the system prompt from — a sentence in your own words beats any preset.
           technical: The preset seeds the iteration ceiling, the temperature, the timeout, the tool grant, the starting guardrails and — for the two presets that act — the project's first TAQ. The brief is carried into the system prompt draft and becomes the agent's description unless you write another.
         identity:
           title: Why the description is not decoration
@@ -1051,7 +1052,7 @@ console:
           title: What creating does
           plain: The agent appears in Build › Agents with its prompt, guardrails, ceilings and grants intact. It belongs to this draft version of the project, like everything else built here.
           plainExtra: Everything here stays editable in the agent editor — this flow is about getting the shape and the limits right before anything can call it.
-          technical: Creates the knowledge base of the ticked modules first, if there are any, then the agent in this project version with everything above. If a call fails the co-pilot stops there and says what went through; a retry reuses the knowledge base already made instead of making a second one.
+          technical: Creates the knowledge base of the ticked modules first, if there are any, then the agent in this project version with everything above. If a call fails the Companion stops there and says what went through; a retry reuses the knowledge base already made instead of making a second one.
     # Flow 3.5, Chatbots.
     chatbots:
       applyLabel: Create the chatbot
@@ -1353,7 +1354,7 @@ console:
           title: What creating does
           plain: The chatbot appears in Build › Chatbots with its journey intact, as part of this draft version. A disabled chatbot refuses to load even with a valid key, and an enabled one loads only on the sites you allowed.
           plainExtra: Everything here stays editable in the chatbot editor — this flow is about getting the shape right first, not about locking it.
-          technical: Creates the chatbot in this project version with everything above, in one call. If the call fails the co-pilot stays open with your choices; a retry first looks for a chatbot the failed attempt may have made without answering, and brings it up to date rather than making a second.
+          technical: Creates the chatbot in this project version with everything above, in one call. If the call fails the Companion stays open with your choices; a retry first looks for a chatbot the failed attempt may have made without answering, and brings it up to date rather than making a second.
     # Flow 6.1, Page map.
     pages:
       applyLabel: Draw the map
@@ -1499,7 +1500,7 @@ console:
           technical: 'Creates, in order: each list page, its record page under it, the chart a dashboard draws when the first subject has a Select field, the landing page, then the reorder. Each step first looks for the page already there — by module, and by title — so a retry never makes a second.'
     # Flow 6.2, This page.
     thisPage:
-      label: This page
+      label: Page
       applyLabel: Draw the screen
       result: '{page} now has {count} new part on it: {parts}. | {page} now has {count} new parts on it: {parts}.'
       resultLeft: 'Not placed, because they were not set up: {kinds}.'
@@ -1517,9 +1518,9 @@ console:
           blurbRecord: This screen is about one {module} at a time, so everything here already knows which one. Pick by what it does for the people on it — the ones I would start with are marked.
         setup:
           label: Set each one up
-          subtitle: Its own co-pilot
+          subtitle: Its own Companion
           title: Set each one up
-          blurb: Every block type has its own co-pilot — what it reads, what it shows, how wide it sits. Open one, answer its questions, and it comes back here with the block placed on {page}.
+          blurb: Every block type has its own Companion — what it reads, what it shows, how wide it sits. Open one, answer its questions, and it comes back here with the block placed on {page}.
           blurbNone: Nothing is chosen yet. Go back a step and pick the block types this page needs.
         review:
           label: Review
@@ -1534,7 +1535,7 @@ console:
         about: about {module}
         partsSoFar: 'nothing on it so far | 1 part on it so far | {count} parts on it so far'
         hidden: Reached from elsewhere
-        none: This project version has no pages yet. Draw the page map with the co-pilot in Build › Pages first.
+        none: This project version has no pages yet. Draw the page map with the Companion in Build › Pages first.
         gate: Pick the page you are designing.
       types:
         startHere: I’d start here
@@ -1545,8 +1546,8 @@ console:
       setup:
         notSetUp: Not set up
         added: Added
-        addedNote: Set up with its co-pilot and placed on {page}.
-        opens: Opens the {kind} co-pilot — five steps, {w} columns wide to start with.
+        addedNote: Set up with its Companion and placed on {page}.
+        opens: Opens the {kind} Companion — five steps, {w} columns wide to start with.
         setUp: Set it up
         empty: Nothing is chosen yet.
       added:
@@ -1560,10 +1561,10 @@ console:
         page: Page
         about: About
         chosen: Block types chosen
-        added: Set up with its co-pilot
+        added: Set up with its Companion
         left: Not placed
         depth: Depth of the page
-        gate: Set up at least one of them first — a block only goes on the page through its own co-pilot.
+        gate: Set up at least one of them first — a block only goes on the page through its own Companion.
         values:
           nothing: Nothing
           noneYet: None yet
@@ -1575,22 +1576,22 @@ console:
           title: Why pages and layouts are separate things
           plain: This is the distinction that decides whether anything renders. Every page is created with a primary layout seeded from its blocks, so a fresh page needs nothing extra — but a block added later has to be placed on a layout to appear.
           plainExtra: On a page with several layouts each one can be a deliberately different subset, so the layout is named rather than guessed.
-          technical: A page holds its blocks — what each one is and what it shows. A page layout holds where they sit, as block IDs with a position on the 48-column grid, and the page draws only what its layout places. Each block co-pilot writes its block into the page, then places it on the page's primary layout.
+          technical: A page holds its blocks — what each one is and what it shows. A page layout holds where they sit, as block IDs with a position on the 48-column grid, and the page draws only what its layout places. Each block Companion writes its block into the page, then places it on the page's primary layout.
         types:
           title: Why the block set is decided per page kind
           plain: A list page and a detail page are not the same problem. The list is about finding a record among many; the detail page is about one record and everything attached to it. Blocks that make sense on one are noise on the other.
           plainExtra: Dashboards are the third case — no module of their own, everything aggregated.
           technical: A page with a module set on it is a record page, and its blocks read that module's open record. Any other page is a list page when its first block is a RecordList, else a page of its own. The suggestions follow from that, and so does whether a block takes its module from the page or from its own options.
         setup:
-          title: Why each block has its own co-pilot
+          title: Why each block has its own Companion
           plain: A block type is a decision about what the page does; its options are decisions about what it reads and shows. They are not the same size of question, so they are not the same flow — and a RecordList's questions have nothing in common with a Metric's.
           plainExtra: Nothing you leave unset goes on the page. A block with nothing set up is one the page builder refuses, so it waits until you set it up.
-          technical: Each block co-pilot writes a whole block — kind, title and options — into the page, then places it on the primary layout, setting up what it depends on first. This step only queues those co-pilots; it writes nothing of its own.
+          technical: Each block Companion writes a whole block — kind, title and options — into the page, then places it on the primary layout, setting up what it depends on first. This step only queues those Companions; it writes nothing of its own.
         review:
           title: What drawing does
-          plain: Every part you set up is already on the page, where the preview shows it. Drawing closes this co-pilot and shows you the page in the builder.
-          plainExtra: A block type you chose but did not set up is left off — open its co-pilot from the palette whenever you are ready.
-          technical: Each block co-pilot wrote and placed its block as it finished, so drawing sends nothing to the server; it reports what this run added and what it left off.
+          plain: Every part you set up is already on the page, where the preview shows it. Drawing closes this Companion and shows you the page in the builder.
+          plainExtra: A block type you chose but did not set up is left off — open its Companion from the palette whenever you are ready.
+          technical: Each block Companion wrote and placed its block as it finished, so drawing sends nothing to the server; it reports what this run added and what it left off.
     # Flows 6.3 to 6.21, one per page block kind.
     blocks:
       applyLabel: Put it on the page
@@ -1726,18 +1727,18 @@ console:
       why:
         purpose:
           title: Why the purpose comes before the options
-          plain: The same block kind serves several jobs, and the options that matter change with the job. Naming the job first means the co-pilot fills in the options that job needs instead of every option the block has.
+          plain: The same block kind serves several jobs, and the options that matter change with the job. Naming the job first means the Companion fills in the options that job needs instead of every option the block has.
           plainExtra: 'It also decides the footprint: a summary strip and a working table are the same kind of decision made at different sizes.'
-          technical: The jobs ticked here set the starting value of the options that follow — a read-only register starts with adding and importing switched off. Options the co-pilot does not ask about keep the platform's defaults.
+          technical: The jobs ticked here set the starting value of the options that follow — a read-only register starts with adding and importing switched off. Options the Companion does not ask about keep the platform's defaults.
         needs:
           title: Why a dependency check comes second
           plain: This is where blocks silently fail. A block can save cleanly and render an empty panel because the thing it points at does not exist. Nobody finds out until someone opens the page.
-          plainExtra: What the co-pilot can set up — a record page for a list's rows, revisions on a module, a chart counted by a Select field — it sets up with the block. Anything else has to exist first, and you are told where.
+          plainExtra: What the Companion can set up — a record page for a list's rows, revisions on a module, a chart counted by a Select field — it sets up with the block. Anything else has to exist first, and you are told where.
           technical: Each reference — a module and the fields it needs, the page's own module, a record page, an agent, a chatbot, a chart, an automation with a manual trigger, the blocks a set of tabs wraps — is read from the project before any option is written. What is set up with the block — a record page, a chart, the files uploaded to the page — is written first, in the same apply, so the block never lands pointing at something missing.
         details:
           title: Why required is not the same as working
           plain: The platform's own required check is a presence check. A metric over nothing and an address that is not an address both pass it, and both render broken.
-          plainExtra: So the co-pilot fills the options that make the block do something, and holds you on this step until they would.
+          plainExtra: So the Companion fills the options that make the block do something, and holds you on this step until they would.
           technical: "Required options are written first, then the rules the platform does not check: a field an option names is a field of the module, of a kind that can do the job; a calendar's or a map's module sits inside its feed; an operation other than a count names a number field; a progress bar's values are objects with a default rather than bare numbers; an address is a full http or https address. The result is checked with {'@'}Human's own block class before it can be added."
         behaviour:
           title: Why display settings are a separate decision
@@ -2157,7 +2158,7 @@ console:
           deps:
             modules:
               label: A module with a date field
-              why: Each record is placed on the calendar by a date field of its own. The co-pilot never makes a module or a field.
+              why: Each record is placed on the calendar by a date field of its own. The Companion never makes a module or a field.
               none: None of your modules has a date field
               gate: Add a date field to a module in Build › Data Layer first — the calendar places records by one.
           fields:
@@ -2318,7 +2319,7 @@ console:
           deps:
             modules:
               label: A module to keep the notes in
-              why: Each note is a record of a module with a text field for what it says. The co-pilot never makes one.
+              why: Each note is a record of a module with a text field for what it says. The Companion never makes one.
               none: None of your modules has a text field to keep a note in
               gate: Add a module with a text field in Build › Data Layer first — each note is kept as one of its records.
           fields:
@@ -2375,7 +2376,7 @@ console:
           deps:
             modules:
               label: A module with a location field
-              why: Each record is placed on the map by a Geometry field of its own. The co-pilot never makes a module or a field.
+              why: Each record is placed on the map by a Geometry field of its own. The Companion never makes a module or a field.
               none: None of your modules has a location field
               gate: Add a Geometry field to a module in Build › Data Layer first — the map places records by one.
           fields:
@@ -2536,7 +2537,7 @@ console:
           deps:
             modules:
               label: A module with a Select field
-              why: The columns are the values of a Select field, and the cards are the module's records. The co-pilot never makes a module or a field.
+              why: The columns are the values of a Select field, and the cards are the module's records. The Companion never makes a module or a field.
               none: None of your modules has a Select field with values
               gate: Add a Select field with values to a module in Build › Data Layer first — its values become the board's columns.
             detailPage:
@@ -3052,10 +3053,10 @@ console:
       palette: What you can put on a screen
       paletteCount: '{count} to choose from'
       paletteNote: Parts are put on a screen in the Compose page builder — open the page there to add one.
-      paletteNoteCopilot: A part marked with a sparkle opens its co-pilot for this page, which sets it up and puts it on the page. The others are added in the Compose page builder for now.
-      addWithCopilot: Set up the “{kind}” part on {page} with the co-pilot
+      paletteNoteCompanion: A part marked with a sparkle opens its Companion for this page, which sets it up and puts it on the page. The others are added in the Compose page builder for now.
+      addWithCompanion: Set up the “{kind}” part on {page} with the Companion
       openBuilder: Open in the Compose page builder
-      pageCopilot: Page co-pilot
+      pageCompanion: Page Companion
       toScale: The screen, to scale
       rowsDeep: '0 rows deep | 1 row deep | {count} rows deep'
       cols: '1 col | {count} cols'

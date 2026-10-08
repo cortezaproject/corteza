@@ -4,7 +4,7 @@ import { mkdirSync } from 'node:fs'
 import {
   applied,
   gone,
-  openCopilot as open,
+  openCompanion as open,
   pickerEmpty,
   pickUser,
   step,
@@ -38,21 +38,21 @@ const memberCount = async (page, role) =>
     : '0 members'
 const chip = async (page, role, stage) =>
   (await page.text(tid(`role-chip-${role}-${stage}`))).replace(/\s+/g, ' ')
-const cellIs = (cell, state) => `${tid(`copilot-cell-${cell}`)}[data-state="${state}"]`
+const cellIs = (cell, state) => `${tid(`companion-cell-${cell}`)}[data-state="${state}"]`
 const state = (page, area, cap) =>
-  page.raw.locator(tid(`copilot-cell-${area}-${cap}`)).getAttribute('data-state')
+  page.raw.locator(tid(`companion-cell-${area}-${cap}`)).getAttribute('data-state')
 
-// The co-pilot on the Builder's matrix (step 4) or its people (step 3).
-const openCopilot = async (page, n) => {
+// The companion on the Builder's matrix (step 4) or its people (step 3).
+const openCompanion = async (page, n) => {
   await open(page)
   await step(page, n)
   if (n === 4)
-    await page.click(tid('copilot-perm-tab-builder'), {
-      until: `${tid('copilot-perm-tab-builder')}[aria-selected="true"]`,
+    await page.click(tid('companion-perm-tab-builder'), {
+      until: `${tid('companion-perm-tab-builder')}[aria-selected="true"]`,
     })
 }
 
-// Applies from the review step and waits until the co-pilot has closed.
+// Applies from the review step and waits until the companion has closed.
 const apply = async page => {
   await step(page, 5)
   await applied(page)
@@ -88,7 +88,7 @@ drive('the page lists the six roles in order with their default chips', async pa
     'counts line reads roles · members',
     /6 roles · \d+ members?/.test(await page.text(tid('roles-counts'))),
   )
-  check('one Co-pilot button', (await count(page, tid('copilot-open'))) === 1)
+  check('one Companion button', (await count(page, tid('companion-open'))) === 1)
   await page.raw.screenshot({ path: `${SP}/roles-page.png`, fullPage: false })
 })
 
@@ -128,48 +128,53 @@ drive('v4: roles render as a card grid, each a Standard role', async page => {
   await page.raw.screenshot({ path: `${SP}/roles-grid.png`, fullPage: false })
 })
 
-drive('a holder is added and removed through the co-pilot', async page => {
-  await page.open(path(), { until: tid('copilot-open') })
+drive('a holder is added and removed through the Companion', async page => {
+  await page.open(path(), { until: tid('companion-open') })
   const before = await memberCount(page, 'builder')
-  await openCopilot(page, 3)
-  await pickUser(page, tid('copilot-search-builder'), 'test_user')
-  await page.raw.locator(tid(`copilot-holder-remove-builder-${USER}`)).waitFor()
+  await openCompanion(page, 3)
+  await pickUser(page, tid('companion-search-builder'), 'test_user')
+  await page.raw.locator(tid(`companion-holder-remove-builder-${USER}`)).waitFor()
   check(
-    'holder pill shows in the co-pilot',
-    (await count(page, tid(`copilot-holder-remove-builder-${USER}`))) === 1,
+    'holder pill shows in the Companion',
+    (await count(page, tid(`companion-holder-remove-builder-${USER}`))) === 1,
   )
-  check('the picker is empty again', await pickerEmpty(page, tid('copilot-search-builder')))
-  await page.raw.screenshot({ path: `${SP}/roles-copilot-people.png`, fullPage: false })
+  check('the picker is empty again', await pickerEmpty(page, tid('companion-search-builder')))
+  await page.raw.screenshot({ path: `${SP}/roles-companion-people.png`, fullPage: false })
   await apply(page)
   check('row count moved', (await memberCount(page, 'builder')) !== before, before)
 
-  await openCopilot(page, 3)
-  await page.click(tid(`copilot-holder-remove-builder-${USER}`), { settle: 0 })
-  await gone(page, tid(`copilot-holder-remove-builder-${USER}`))
-  check('holder pill gone', (await count(page, tid(`copilot-holder-remove-builder-${USER}`))) === 0)
+  await openCompanion(page, 3)
+  await page.click(tid(`companion-holder-remove-builder-${USER}`), { settle: 0 })
+  await gone(page, tid(`companion-holder-remove-builder-${USER}`))
+  check(
+    'holder pill gone',
+    (await count(page, tid(`companion-holder-remove-builder-${USER}`))) === 0,
+  )
   await apply(page)
   check('row count back', (await memberCount(page, 'builder')) === before)
 })
 
 drive('a matrix cell saves, survives a reload and marks the role customised', async page => {
-  await page.open(path(), { until: tid('copilot-open') })
-  await openCopilot(page, 4)
+  await page.open(path(), { until: tid('companion-open') })
+  await openCompanion(page, 4)
   check('cell off at first', (await state(page, 'build', 'grant')) === 'off')
-  await page.click(tid('copilot-cell-build-grant'), { until: cellIs('build-grant', 'own') })
+  await page.click(tid('companion-cell-build-grant'), { until: cellIs('build-grant', 'own') })
   check('cell on', (await state(page, 'build', 'grant')) === 'own')
   await apply(page)
-  check('co-pilot closed', (await count(page, tid('copilot'))) === 0)
+  check('Companion closed', (await count(page, tid('companion'))) === 0)
   await page.open(path(), { until: tid('role-chip-builder-build') })
   check('Build reads Full after reload', (await chip(page, 'builder', 'build')) === 'Build Full')
   check('Customised shows', (await count(page, tid('role-customised-builder'))) === 1)
 })
 
 drive('a section override shows +1 on its stage chip', async page => {
-  await page.open(path(), { until: tid('copilot-open') })
-  await openCopilot(page, 4)
-  await page.click(tid('copilot-expand-build'), { until: tid('copilot-cell-build.dataLayer-edit') })
+  await page.open(path(), { until: tid('companion-open') })
+  await openCompanion(page, 4)
+  await page.click(tid('companion-expand-build'), {
+    until: tid('companion-cell-build.dataLayer-edit'),
+  })
   check('section inherits first', (await state(page, 'build.dataLayer', 'edit')) === 'inherited')
-  await page.click(tid('copilot-cell-build.dataLayer-edit'), {
+  await page.click(tid('companion-cell-build.dataLayer-edit'), {
     until: cellIs('build.dataLayer-edit', 'off'),
   })
   check('toggled cell is off', (await state(page, 'build.dataLayer', 'edit')) === 'off')
@@ -179,13 +184,13 @@ drive('a section override shows +1 on its stage chip', async page => {
   )
   check(
     'stage note counts one own rule',
-    (await page.raw.locator(tid('copilot')).innerText()).includes(
+    (await page.raw.locator(tid('companion')).innerText()).includes(
       '11 sections · 1 with its own rule',
     ),
   )
   check(
     'Reset offered on the section',
-    (await count(page, tid('copilot-section-reset-build.dataLayer'))) === 1,
+    (await count(page, tid('companion-section-reset-build.dataLayer'))) === 1,
   )
   await page.raw.screenshot({ path: `${SP}/roles-matrix.png`, fullPage: false })
   await apply(page)
@@ -196,16 +201,16 @@ drive('a section override shows +1 on its stage chip', async page => {
 })
 
 drive('putting the defaults back restores the chips', async page => {
-  await page.open(path(), { until: tid('copilot-open') })
-  await openCopilot(page, 4)
-  await page.click(tid('copilot-expand-build'), {
-    until: tid('copilot-section-reset-build.dataLayer'),
+  await page.open(path(), { until: tid('companion-open') })
+  await openCompanion(page, 4)
+  await page.click(tid('companion-expand-build'), {
+    until: tid('companion-section-reset-build.dataLayer'),
   })
-  await page.click(tid('copilot-section-reset-build.dataLayer'), {
+  await page.click(tid('companion-section-reset-build.dataLayer'), {
     until: cellIs('build.dataLayer-read', 'inherited'),
   })
   check('section inherits again', (await state(page, 'build.dataLayer', 'read')) === 'inherited')
-  await page.click(tid('copilot-cell-build-grant'), { until: cellIs('build-grant', 'off') })
+  await page.click(tid('companion-cell-build-grant'), { until: cellIs('build-grant', 'off') })
   check('build grant off again', (await state(page, 'build', 'grant')) === 'off')
   await apply(page)
   await page.open(path(), { until: tid('role-chip-builder-build') })
@@ -222,11 +227,11 @@ drive('a role card opens its details; changes wait for Save and Cancel drops the
   check('the panel names the role', (await page.text(tid('role-panel'))).includes('Builder'))
   check(
     'the matrix is there',
-    (await count(page, `${tid('role-panel')} ${tid('copilot-matrix')}`)) === 1,
+    (await count(page, `${tid('role-panel')} ${tid('companion-matrix')}`)) === 1,
   )
   check('Save waits for a change', await page.raw.locator(tid('role-panel-save')).isDisabled())
 
-  await page.click(tid('copilot-cell-build-grant'), { until: cellIs('build-grant', 'own') })
+  await page.click(tid('companion-cell-build-grant'), { until: cellIs('build-grant', 'own') })
   await page.click(tid('role-panel-cancel'))
   await gone(page, tid('role-panel'))
   check('Cancel keeps the chip', (await chip(page, 'builder', 'build')) === 'Build R E RA')
@@ -236,7 +241,7 @@ drive('a role card opens its details; changes wait for Save and Cancel drops the
   await pickUser(page, tid('role-panel-add'), 'test_user')
   await page.raw.locator(tid(`role-panel-remove-${USER}`)).waitFor()
   check('the card waits for Save', (await memberCount(page, 'builder')) === before)
-  await page.click(tid('copilot-cell-build-grant'), { until: cellIs('build-grant', 'own') })
+  await page.click(tid('companion-cell-build-grant'), { until: cellIs('build-grant', 'own') })
   await page.click(tid('role-panel-save'))
   await gone(page, tid('role-panel'))
   check('saved: the card counts the holder', (await memberCount(page, 'builder')) !== before)
@@ -245,7 +250,7 @@ drive('a role card opens its details; changes wait for Save and Cancel drops the
   await openPanel()
   await page.click(tid(`role-panel-remove-${USER}`), { settle: 0 })
   await gone(page, tid(`role-panel-remove-${USER}`))
-  await page.click(tid('copilot-cell-build-grant'), { until: cellIs('build-grant', 'off') })
+  await page.click(tid('companion-cell-build-grant'), { until: cellIs('build-grant', 'off') })
   await page.click(tid('role-panel-save'))
   await gone(page, tid('role-panel'))
   check('back to the holders it had', (await memberCount(page, 'builder')) === before)

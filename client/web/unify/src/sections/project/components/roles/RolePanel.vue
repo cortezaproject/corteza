@@ -32,8 +32,8 @@
           {{ $t('project.console.roles.customised') }}
         </StatusPill>
         <Button
-          v-tooltip.bottom="$t('project.console.copilot.close')"
-          :aria-label="$t('project.console.copilot.close')"
+          v-tooltip.bottom="$t('project.console.companion.close')"
+          :aria-label="$t('project.console.companion.close')"
           icon="pi pi-times"
           severity="secondary"
           variant="text"
@@ -147,18 +147,18 @@ import {
   sameCapabilities,
   toggleCap,
 } from '../../config/projectRoles'
-import { flowByKey } from '../../copilot/flows'
-import { isRequiredRole, permNote, permRows } from '../../copilot/flows/roles'
-import PermMatrixKind from '../../copilot/kinds/PermMatrixKind.vue'
+import { flowByKey } from '../../companion/flows'
+import { isRequiredRole, permNote, permRows } from '../../companion/flows/roles'
+import PermMatrixKind from '../../companion/kinds/PermMatrixKind.vue'
 import { useConsoleStore } from '../../stores/console'
 import { relativeTime } from '../../utils/time'
 import StatusPill from '../StatusPill.vue'
 import HolderPill from './HolderPill.vue'
 import { pickedPerson } from './people'
 
-// One project role in a dialog drawn like the co-pilot: who holds it, added
+// One project role in a dialog drawn like the companion: who holds it, added
 // and removed here when the caller may manage members, and its matrix per
-// stage and section, changed here where the roles co-pilot would be offered
+// stage and section, changed here where the roles companion would be offered
 // and only shown elsewhere. Changes wait for Save; Cancel or closing drops
 // them.
 const props = defineProps({

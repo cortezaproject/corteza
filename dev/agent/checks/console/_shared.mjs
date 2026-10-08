@@ -154,23 +154,23 @@ export const saved = page =>
     .locator('[data-test-id="record-status"][data-status="saving"]')
     .waitFor({ state: 'detached', timeout: 10000 })
 
-// --- co-pilot ---------------------------------------------------------------
+// --- companion ---------------------------------------------------------------
 
 const currentStep = () =>
   document
-    .querySelector('[data-test-id^="copilot-step-"][data-state="current"]')
+    .querySelector('[data-test-id^="companion-step-"][data-state="current"]')
     ?.getAttribute('data-test-id')
 
-/** Clicks the co-pilot launcher in `scope` and waits out the dialog's entry. */
-export async function openCopilot(page, scope = '') {
-  await page.click(`${scope} ${tid('copilot-open')}`.trim(), { until: tid('copilot-title') })
+/** Clicks the companion launcher in `scope` and waits out the dialog's entry. */
+export async function openCompanion(page, scope = '') {
+  await page.click(`${scope} ${tid('companion-open')}`.trim(), { until: tid('companion-title') })
   await still(page)
 }
 
 /** Jumps the rail to step `n`. */
 export const step = (page, n) =>
-  page.click(tid(`copilot-step-${n}`), {
-    until: `${tid(`copilot-step-${n}`)}[data-state="current"]`,
+  page.click(tid(`companion-step-${n}`), {
+    until: `${tid(`companion-step-${n}`)}[data-state="current"]`,
   })
 
 /** Clicks `sel` and waits for the rail to move to another step. */
@@ -180,7 +180,7 @@ export async function moves(page, sel, opts = {}) {
   await page.raw.waitForFunction(
     f =>
       document
-        .querySelector('[data-test-id^="copilot-step-"][data-state="current"]')
+        .querySelector('[data-test-id^="companion-step-"][data-state="current"]')
         ?.getAttribute('data-test-id') !== f,
     from,
     { timeout: 10000 },
@@ -188,42 +188,42 @@ export async function moves(page, sel, opts = {}) {
 }
 
 /** Continue to the next step. */
-export const next = page => moves(page, tid('copilot-continue'))
+export const next = page => moves(page, tid('companion-continue'))
 
 /** Continue past the gate on purpose, and wait for the hint that refuses it. */
 export async function forceNext(page) {
   const before = await page.raw
-    .locator(tid('copilot-hint'))
+    .locator(tid('companion-hint'))
     .textContent({ timeout: 100 })
     .catch(() => null)
-  await page.raw.locator(tid('copilot-continue')).click({ force: true })
+  await page.raw.locator(tid('companion-continue')).click({ force: true })
   await holds(
     page,
     ([sel, b]) => {
       const e = document.querySelector(sel)
       return !!e && e.textContent !== b
     },
-    [tid('copilot-hint'), before],
+    [tid('companion-hint'), before],
   )
 }
 
-/** Closes the co-pilot by the button `id` and waits until the dialog has left. */
+/** Closes the companion by the button `id` and waits until the dialog has left. */
 export async function closeBy(page, id) {
   await page.click(tid(id), { settle: 0 })
   await page.raw
-    .locator(tid('copilot'))
+    .locator(tid('companion'))
     .waitFor({ state: 'detached', timeout: 10000 })
     .catch(() => {})
 }
 
 /** Applies from the review step: the dialog leaves and the banner is up. */
 export async function applied(page) {
-  await page.click(tid('copilot-apply'), { settle: 0 })
-  await page.raw.locator(tid('copilot-title')).waitFor({ state: 'detached', timeout: 20000 })
-  await page.raw.locator(tid('copilot-banner')).waitFor({ timeout: 10000 })
+  await page.click(tid('companion-apply'), { settle: 0 })
+  await page.raw.locator(tid('companion-title')).waitFor({ state: 'detached', timeout: 20000 })
+  await page.raw.locator(tid('companion-banner')).waitFor({ timeout: 10000 })
 }
 
-/** Adds `text` through the co-pilot's add row `id` (inside `scope`), which
+/** Adds `text` through the companion's add row `id` (inside `scope`), which
  *  clears its input once the row has taken it. */
 export async function addRow(page, id, text, scope = '') {
   const input = `${scope} ${tid(`${id}-input`)}`.trim()
@@ -268,4 +268,14 @@ export async function pick(page, sel, label) {
     .locator('.p-select-overlay')
     .waitFor({ state: 'detached', timeout: 5000 })
     .catch(() => {})
+}
+
+/** Which Companion is open, as "STAGE <key> · <NAME>": the stage line and
+ *  the heading without its "Companion", upper-cased as the stage line shows. */
+export const companionAt = async page => {
+  const stage = (await page.text(tid('companion-stage'))).toUpperCase()
+  const name = (await page.text(tid('companion-heading')))
+    .replace(/\s*Companion$/, '')
+    .toUpperCase()
+  return `${stage} · ${name}`
 }

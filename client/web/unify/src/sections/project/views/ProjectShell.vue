@@ -111,7 +111,7 @@
       </div>
     </div>
 
-    <CopilotModal :project="project" />
+    <CompanionModal :project="project" />
   </div>
 
   <CViewContainer v-else>
@@ -138,7 +138,7 @@ import SectionNav from '../components/SectionNav.vue'
 import StageBar from '../components/StageBar.vue'
 import TopbarActions from '../components/TopbarActions.vue'
 import ViewMenu from '../components/ViewMenu.vue'
-import CopilotModal from '../copilot/CopilotModal.vue'
+import CompanionModal from '../companion/CompanionModal.vue'
 import { useViewMode } from '../composables/useViewMode'
 import { sectionBody, sectionHasViews, sectionIsChainWide } from '../config/sectionBodies'
 import { projectIcon, projectTile } from '../config/projects'

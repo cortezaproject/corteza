@@ -8,14 +8,15 @@ import {
   gone,
   holds,
   next,
-  openCopilot,
+  openCompanion,
   pick,
   step,
   still,
   throwawayProject,
+  companionAt,
 } from './_shared.mjs'
 
-// The page-block co-pilots (flows 6.9, 6.12, 6.13, 6.15, 6.16, 6.17, 6.19),
+// The page-block companions (flows 6.9, 6.12, 6.13, 6.15, 6.16, 6.17, 6.19),
 // end to end on a throwaway draft project made through the API: two modules
 // (Student with number and URL fields, Course), 6.1 run for Student only,
 // then each block added through the Page builder's palette. Every apply is
@@ -41,7 +42,7 @@ const state = () => safeState()
 const save = patch => writeFileSync(STATE, JSON.stringify({ ...safeState(), ...patch }))
 const url = (pageID = '') =>
   `/projects/${state().projectID}/build/pages${pageID ? `?page=${pageID}` : ''}`
-const title = page => text(page, tid('copilot-title'))
+const title = page => text(page, tid('companion-title'))
 const shot = (page, name) => page.raw.screenshot({ path: `${SHOTS}/${name}.png` })
 
 const ns = () => state().namespaceID
@@ -63,18 +64,18 @@ const primaryOf = id =>
   (api('GET', `/compose/namespace/${ns()}/page-layout?limit=500`).set || []).find(
     l => String(l.pageID) === String(id) && l.handle === 'primary',
   )
-const field = key => tid(`copilot-field-${key}`)
+const field = key => tid(`companion-field-${key}`)
 const fill = (page, key, value, tag = 'input') =>
   page.raw
     .locator(`${field(key)} ${tag}`)
     .first()
     .fill(value)
-const sw = key => tid(`copilot-switch-${key}`)
+const sw = key => tid(`companion-switch-${key}`)
 const switchOn = async (page, key) =>
   (await page.raw.locator(sw(key)).getAttribute('data-state')) === 'on'
 const flip = async (page, key) => {
   const was = await switchOn(page, key)
-  await page.raw.locator(`${sw(key)} ${tid('copilot-switch-toggle')}`).click()
+  await page.raw.locator(`${sw(key)} ${tid('companion-switch-toggle')}`).click()
   await holds(
     page,
     ([s, w]) => document.querySelector(s)?.getAttribute('data-state') === (w ? 'off' : 'on'),
@@ -82,8 +83,8 @@ const flip = async (page, key) => {
   )
 }
 const reviewValue = (page, key) =>
-  text(page, `${tid(`copilot-review-row-${key}`)} ${tid('copilot-review-value')}`)
-const hint = page => text(page, tid('copilot-hint'))
+  text(page, `${tid(`companion-review-row-${key}`)} ${tid('companion-review-value')}`)
+const hint = page => text(page, tid('companion-hint'))
 const bodyHas = (page, ...res) =>
   holds(
     page,
@@ -92,7 +93,7 @@ const bodyHas = (page, ...res) =>
     20000,
   )
 
-// Opens page `id` from its row in the page tree and the co-pilot of `kind`
+// Opens page `id` from its row in the page tree and the companion of `kind`
 // from its builder's palette.
 async function openBlock(page, id, kind) {
   await page.open(url(), { until: tid('pg-rows') })
@@ -104,7 +105,7 @@ async function openBlock(page, id, kind) {
     new URL(page.raw.url()).searchParams.get('page') === String(id),
     page.raw.url(),
   )
-  await page.click(tid(`pgb-block-${kind}`), { until: tid('copilot-title') })
+  await page.click(tid(`pgb-block-${kind}`), { until: tid('companion-title') })
   await still(page)
 }
 
@@ -200,13 +201,13 @@ drive('a draft project with Student (number and URL fields) and Course', async (
 drive('6.1 maps Student only, landing on its list; New page adds Page 1', async page => {
   await page.raw.setViewportSize({ width: 1440, height: 900 })
   await page.open(url(), { until: tid('pg-empty') })
-  await openCopilot(page, tid('pg-copilot'))
+  await openCompanion(page, tid('pg-companion'))
   await step(page, 3)
-  await page.click(`${tid(`copilot-check-${state().course}`)} ${tid('copilot-check-toggle')}`, {
-    until: `${tid(`copilot-check-${state().course}`)}[data-state="off"]`,
+  await page.click(`${tid(`companion-check-${state().course}`)} ${tid('companion-check-toggle')}`, {
+    until: `${tid(`companion-check-${state().course}`)}[data-state="off"]`,
   })
   await step(page, 4)
-  await pick(page, `${field('landing')} ${tid('copilot-field-select')}`, 'The busiest list page')
+  await pick(page, `${field('landing')} ${tid('companion-field-select')}`, 'The busiest list page')
   await step(page, 5)
   await applied(page)
   await page.click(tid('pg-new'), { until: `${tid('pg-rows')} :text("Page 1")` })
@@ -227,12 +228,12 @@ drive('Content on the Student list: the steps, the gate, then on top of the list
   await openBlock(page, state().list, 'Content')
   check(
     'stage line names the block',
-    (await text(page, tid('copilot-stage'))) === 'STAGE 6.9 · TEXT',
-    await text(page, tid('copilot-stage')),
+    (await companionAt(page)) === 'STAGE 6.9 · TEXT',
+    await text(page, tid('companion-stage')),
   )
   check(
     'five steps on the rail',
-    (await count(page, '[data-test-id^="copilot-step-"][data-state]')) === 5,
+    (await count(page, '[data-test-id^="companion-step-"][data-state]')) === 5,
   )
   check(
     'step 1 asks about the page',
@@ -240,7 +241,7 @@ drive('Content on the Student list: the steps, the gate, then on top of the list
     await title(page),
   )
   const cards = await page.raw.evaluate(() =>
-    [...document.querySelectorAll('[data-test-id^="copilot-card-"]')].map(e => [
+    [...document.querySelectorAll('[data-test-id^="companion-card-"]')].map(e => [
       e.getAttribute('data-test-id'),
       e.getAttribute('data-state'),
     ]),
@@ -249,26 +250,28 @@ drive('Content on the Student list: the steps, the gate, then on top of the list
     'three intents, the first ticked',
     JSON.stringify(cards) ===
       JSON.stringify([
-        ['copilot-card-explain', 'on'],
-        ['copilot-card-rule', 'off'],
-        ['copilot-card-divide', 'off'],
+        ['companion-card-explain', 'on'],
+        ['companion-card-rule', 'off'],
+        ['companion-card-divide', 'off'],
       ]),
     JSON.stringify(cards),
   )
   check(
     'the page is drawn with the block lit',
-    (await text(page, tid('copilot-block-grid-label'))) === 'HOW THE CONTENT SITS ON STUDENT' &&
-      (await count(page, `${tid('copilot-block-grid')} [data-lit="true"][data-kind="Content"]`)) ===
-        1 &&
-      (await count(page, `${tid('copilot-block-grid')} [data-lit="false"]`)) === 1,
-    await text(page, tid('copilot-block-grid-label')),
+    (await text(page, tid('companion-block-grid-label'))) === 'HOW THE CONTENT SITS ON STUDENT' &&
+      (await count(
+        page,
+        `${tid('companion-block-grid')} [data-lit="true"][data-kind="Content"]`,
+      )) === 1 &&
+      (await count(page, `${tid('companion-block-grid')} [data-lit="false"]`)) === 1,
+    await text(page, tid('companion-block-grid-label')),
   )
   await shot(page, '01-content-step1')
   await next(page)
   check('step 2: nothing else needed', (await title(page)) === 'This one needs nothing else')
   check(
     'two rows, both fine',
-    (await count(page, '[data-test-id^="copilot-check-"][data-state="on"]')) === 2,
+    (await count(page, '[data-test-id^="companion-check-"][data-state="on"]')) === 2,
   )
   await shot(page, '02-content-step2')
   await next(page)
@@ -293,9 +296,9 @@ drive('Content on the Student list: the steps, the gate, then on top of the list
   check('review title', (await title(page)) === 'Ready to put it on the screen')
   check(
     'review: the page with it on, counted',
-    (await text(page, tid('copilot-block-grid-label'))) === 'STUDENT · WITH IT ON' &&
-      (await text(page, tid('copilot-block-grid-chip'))) === '2 parts · 50 rows deep',
-    `${await text(page, tid('copilot-block-grid-label'))} / ${await text(page, tid('copilot-block-grid-chip'))}`,
+    (await text(page, tid('companion-block-grid-label'))) === 'STUDENT · WITH IT ON' &&
+      (await text(page, tid('companion-block-grid-chip'))) === '2 parts · 50 rows deep',
+    `${await text(page, tid('companion-block-grid-label'))} / ${await text(page, tid('companion-block-grid-chip'))}`,
   )
   check(
     'review: what it is',
@@ -307,13 +310,13 @@ drive('Content on the Student list: the steps, the gate, then on top of the list
     (await reviewValue(page, 'setup')) === '“Read me first” · 2 lines',
     await reviewValue(page, 'setup'),
   )
-  check('apply label', (await text(page, tid('copilot-apply'))) === 'Put it on the page')
+  check('apply label', (await text(page, tid('companion-apply'))) === 'Put it on the page')
   await shot(page, '05-content-review')
   await applied(page)
   check(
     'banner',
-    (await text(page, tid('copilot-banner'))) === 'Content added to Student.',
-    await text(page, tid('copilot-banner')),
+    (await text(page, tid('companion-banner'))) === 'Content added to Student.',
+    await text(page, tid('companion-banner')),
   )
   const { block, xywh } = added(state().list, 'Content', 'Read me first')
   check(
@@ -343,7 +346,7 @@ drive('Content on the Student list: the steps, the gate, then on top of the list
 drive('IFrame on the Student list: a web address only, under every block', async page => {
   await page.raw.setViewportSize({ width: 1440, height: 900 })
   await openBlock(page, state().list, 'IFrame')
-  check('stage', (await text(page, tid('copilot-stage'))) === 'STAGE 6.12 · EMBEDDED WEB PAGE')
+  check('stage', (await companionAt(page)) === 'STAGE 6.12 · EMBEDDED WEB PAGE')
   await step(page, 3)
   await fill(page, 'src', 'example.org')
   await forceNext(page)
@@ -357,19 +360,19 @@ drive('IFrame on the Student list: a web address only, under every block', async
   await fill(page, 'title', 'Example site')
   check(
     'the framing note',
-    (await text(page, tid('copilot-fields-note'))).startsWith(
+    (await text(page, tid('companion-fields-note'))).startsWith(
       'The site you embed decides whether it may be shown',
     ),
   )
   await next(page)
   const keys = await page.raw.evaluate(() =>
-    [...document.querySelectorAll('[data-test-id^="copilot-switch-"][data-state]')].map(e =>
+    [...document.querySelectorAll('[data-test-id^="companion-switch-"][data-state]')].map(e =>
       e.getAttribute('data-test-id'),
     ),
   )
   check(
     'no address from the record on a list page',
-    JSON.stringify(keys) === JSON.stringify(['copilot-switch-refresh']),
+    JSON.stringify(keys) === JSON.stringify(['companion-switch-refresh']),
     JSON.stringify(keys),
   )
   await step(page, 5)
@@ -396,7 +399,7 @@ drive('Metric on the Student list: a count, then a sum of Score', async page => 
   await next(page)
   check(
     'step 2: the module is there',
-    (await text(page, `${tid('copilot-check-modules')} ${tid('copilot-check-value')}`)) ===
+    (await text(page, `${tid('companion-check-modules')} ${tid('companion-check-value')}`)) ===
       'Student — one of your modules',
   )
   await next(page)
@@ -429,8 +432,8 @@ drive('Metric on the Student list: a count, then a sum of Score', async page => 
 
   await openBlock(page, state().list, 'Metric')
   await step(page, 3)
-  await pick(page, `${field('moduleID')} ${tid('copilot-field-select')}`, 'Course')
-  await pick(page, `${field('op')} ${tid('copilot-field-select')}`, 'The total of a number field')
+  await pick(page, `${field('moduleID')} ${tid('companion-field-select')}`, 'Course')
+  await pick(page, `${field('op')} ${tid('companion-field-select')}`, 'The total of a number field')
   await forceNext(page)
   check(
     'a module with no number field is refused',
@@ -438,7 +441,7 @@ drive('Metric on the Student list: a count, then a sum of Score', async page => 
       'Course has no number field to work this out from. Count its records instead, or add a number field in Build › Data Layer.',
     await hint(page),
   )
-  await pick(page, `${field('moduleID')} ${tid('copilot-field-select')}`, 'Student')
+  await pick(page, `${field('moduleID')} ${tid('companion-field-select')}`, 'Student')
   check(
     'only number fields offered, Score picked',
     (await text(page, `${field('field')} .p-select-label`)) === 'Score',
@@ -476,7 +479,8 @@ drive('Progress on the Student list: a ceiling of 10, warning from 8', async pag
   await next(page)
   check(
     'the warning starts at 80% of the ceiling',
-    (await page.raw.locator(`${tid('copilot-switch-threshold-input')} input`).inputValue()) === '8',
+    (await page.raw.locator(`${tid('companion-switch-threshold-input')} input`).inputValue()) ===
+      '8',
   )
   await shot(page, '11-progress-step4')
   await step(page, 5)
@@ -499,8 +503,8 @@ drive('RecordList for Course on Page 1, with the Course record page made for it'
   await page.raw.setViewportSize({ width: 1440, height: 900 })
   await openBlock(page, state().page1, 'RecordList')
   await step(page, 3)
-  await pick(page, `${field('moduleID')} ${tid('copilot-field-select')}`, 'Course')
-  await pick(page, `${field('perPage')} ${tid('copilot-field-select')}`, '5 rows')
+  await pick(page, `${field('moduleID')} ${tid('companion-field-select')}`, 'Course')
+  await pick(page, `${field('perPage')} ${tid('companion-field-select')}`, '5 rows')
   check(
     'title follows the module',
     (await page.raw.locator(`${field('title')} input`).inputValue()) === 'All Course records',
@@ -508,9 +512,9 @@ drive('RecordList for Course on Page 1, with the Course record page made for it'
   await step(page, 2)
   check(
     'no record page for Course: set up with the block',
-    (await text(page, `${tid('copilot-check-detailPage')} ${tid('copilot-check-value')}`)) ===
+    (await text(page, `${tid('companion-check-detailPage')} ${tid('companion-check-value')}`)) ===
       'No record page for Course — its rows could be seen but not opened — will be set up with this block',
-    await text(page, `${tid('copilot-check-detailPage')} ${tid('copilot-check-value')}`),
+    await text(page, `${tid('companion-check-detailPage')} ${tid('companion-check-value')}`),
   )
   await shot(page, '12-recordlist-step2')
   await step(page, 5)
@@ -522,9 +526,9 @@ drive('RecordList for Course on Page 1, with the Course record page made for it'
   await applied(page)
   check(
     'banner names the page made',
-    (await text(page, tid('copilot-banner'))) ===
+    (await text(page, tid('companion-banner'))) ===
       'RecordList added to Page 1 — the “Course Details” page set up with it.',
-    await text(page, tid('copilot-banner')),
+    await text(page, tid('companion-banner')),
   )
   const { block, xywh } = added(state().page1, 'RecordList', 'All Course records')
   check(
@@ -556,15 +560,15 @@ drive('RecordList for Course on Page 1, with the Course record page made for it'
 
   await openBlock(page, state().page1, 'RecordList')
   await step(page, 3)
-  await pick(page, `${field('moduleID')} ${tid('copilot-field-select')}`, 'Course')
+  await pick(page, `${field('moduleID')} ${tid('companion-field-select')}`, 'Course')
   await step(page, 2)
   check(
     'reopened: the record page is now there',
-    (await text(page, `${tid('copilot-check-detailPage')} ${tid('copilot-check-value')}`)) ===
+    (await text(page, `${tid('companion-check-detailPage')} ${tid('companion-check-value')}`)) ===
       '“Course Details” opens its rows',
   )
-  await page.click(tid('copilot-close'), { settle: 0 })
-  await gone(page, tid('copilot'))
+  await page.click(tid('companion-close'), { settle: 0 })
+  await gone(page, tid('companion'))
   save({ courseList: block?.blockID, courseDetails: details[0]?.pageID })
 })
 
@@ -581,8 +585,8 @@ drive('Record and RecordRevisions only work on a record page', async page => {
       await hint(page),
     )
     if (kind === 'Record') await shot(page, '13-record-refused')
-    await page.click(tid('copilot-close'), { settle: 0 })
-    await gone(page, tid('copilot'))
+    await page.click(tid('companion-close'), { settle: 0 })
+    await gone(page, tid('companion'))
   }
 })
 
@@ -592,25 +596,25 @@ drive('Record on Student Details: a subset of Name and Score', async page => {
   await next(page)
   check(
     'step 2: the page module',
-    (await text(page, `${tid('copilot-check-pageModule')} ${tid('copilot-check-value')}`)) ===
+    (await text(page, `${tid('companion-check-pageModule')} ${tid('companion-check-value')}`)) ===
       'Student is set on Student Details',
   )
   await next(page)
   check(
     'warns that the page already has a Record block for Student',
-    (await page.raw.locator(tid('copilot-fields-note')).allInnerTexts()).some(n =>
+    (await page.raw.locator(tid('companion-fields-note')).allInnerTexts()).some(n =>
       n.startsWith('This page already has a Record block for Student.'),
     ),
-    JSON.stringify(await page.raw.locator(tid('copilot-fields-note')).allInnerTexts()),
+    JSON.stringify(await page.raw.locator(tid('companion-fields-note')).allInnerTexts()),
   )
   await fill(page, 'title', 'Key facts')
-  await pick(page, `${field('mode')} ${tid('copilot-field-select')}`, 'The fields picked here')
+  await pick(page, `${field('mode')} ${tid('companion-field-select')}`, 'The fields picked here')
   await forceNext(page)
   check(
     'a subset of nothing is refused',
     (await hint(page)) === 'Pick at least one field, or show them all.',
   )
-  await page.click(`${field('fields')} ${tid('copilot-field-multiselect')}`, {
+  await page.click(`${field('fields')} ${tid('companion-field-multiselect')}`, {
     until: '.p-multiselect-option',
   })
   for (const label of ['Name', 'Score'])
@@ -649,12 +653,12 @@ drive('RecordRevisions on Student Details switches revisions on for Student', as
   await next(page)
   check(
     'revisions are off: set up with the block',
-    (await text(page, `${tid('copilot-check-revisions')} ${tid('copilot-check-value')}`)) ===
+    (await text(page, `${tid('companion-check-revisions')} ${tid('companion-check-value')}`)) ===
       'Not switched on for Student — will be set up with this block',
   )
   await shot(page, '15-revisions-step2')
   await next(page)
-  await page.click(`${field('displayedFields')} ${tid('copilot-field-multiselect')}`, {
+  await page.click(`${field('displayedFields')} ${tid('companion-field-multiselect')}`, {
     until: '.p-multiselect-option',
   })
   await page.raw.locator('.p-multiselect-option', { hasText: 'Score' }).first().click()
@@ -664,9 +668,9 @@ drive('RecordRevisions on Student Details switches revisions on for Student', as
   await applied(page)
   check(
     'banner names revisions',
-    (await text(page, tid('copilot-banner'))) ===
+    (await text(page, tid('companion-banner'))) ===
       'RecordRevisions added to Student Details — record revisions on Student set up with it.',
-    await text(page, tid('copilot-banner')),
+    await text(page, tid('companion-banner')),
   )
   const { block, xywh } = added(state().detail, 'RecordRevisions', 'Changes to Student')
   check(
@@ -718,12 +722,12 @@ drive(
         failed = true
         return fail(route)
       })
-      await page.click(tid('copilot-apply'), { settle: 0 })
-      await holds(page, () => !!document.querySelector('[data-test-id="copilot-hint"]'))
+      await page.click(tid('companion-apply'), { settle: 0 })
+      await holds(page, () => !!document.querySelector('[data-test-id="companion-hint"]'))
       check(
-        `${titleText}: the failure is reported and the co-pilot stays open`,
+        `${titleText}: the failure is reported and the Companion stays open`,
         (await hint(page)).includes('Stopped at') &&
-          (await count(page, tid('copilot-title'))) === 1,
+          (await count(page, tid('companion-title'))) === 1,
         await hint(page),
       )
       await page.raw.unroute(pattern)
@@ -816,7 +820,7 @@ const publish = (node, projectID) => {
   Object.values(node).forEach(v => publish(v, projectID))
 }
 
-drive('a published version: no block opens a co-pilot', async page => {
+drive('a published version: no block opens a Companion', async page => {
   const { projectID } = state()
   await page.raw.setViewportSize({ width: 1440, height: 900 })
   await page.raw.route(/\/system\/projects/, async route => {
@@ -829,5 +833,5 @@ drive('a published version: no block opens a co-pilot', async page => {
   await page.open(url(state().list), { until: tid('pgb-palette') })
   check('no palette buttons', (await count(page, `${tid('pgb-palette')} button`)) === 0)
   await page.raw.locator(tid('pgb-block-Content')).click()
-  check('clicking a block opens nothing', (await count(page, tid('copilot'))) === 0)
+  check('clicking a block opens nothing', (await count(page, tid('companion'))) === 0)
 })

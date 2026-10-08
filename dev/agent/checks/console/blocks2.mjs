@@ -12,9 +12,10 @@ import {
   step,
   still,
   throwawayProject,
+  companionAt,
 } from './_shared.mjs'
 
-// The second batch of page-block co-pilots (flows 6.3 to 6.8, 6.11, 6.14),
+// The second batch of page-block companions (flows 6.3 to 6.8, 6.11, 6.14),
 // end to end on a throwaway draft project made through the API. First with
 // only a number module and one page, where every kind is held at its
 // dependency step; then with modules of every field kind the kinds read,
@@ -41,8 +42,8 @@ const state = () => safeState()
 const save = patch => writeFileSync(STATE, JSON.stringify({ ...safeState(), ...patch }))
 const url = (pageID = '') =>
   `/projects/${state().projectID}/build/pages${pageID ? `?page=${pageID}` : ''}`
-const title = page => text(page, tid('copilot-title'))
-const hint = page => text(page, tid('copilot-hint'))
+const title = page => text(page, tid('companion-title'))
+const hint = page => text(page, tid('companion-hint'))
 const shot = (page, name) => page.raw.screenshot({ path: `${SHOTS}/${name}.png` })
 
 const ns = () => state().namespaceID
@@ -62,19 +63,19 @@ const primaryOf = id =>
   (api('GET', `/compose/namespace/${ns()}/page-layout?limit=500`).set || []).find(
     l => String(l.pageID) === String(id) && l.handle === 'primary',
   )
-const field = key => tid(`copilot-field-${key}`)
-const select = key => `${field(key)} ${tid('copilot-field-select')}`
+const field = key => tid(`companion-field-${key}`)
+const select = key => `${field(key)} ${tid('companion-field-select')}`
 const fill = (page, key, value) =>
   page.raw
     .locator(`${field(key)} input`)
     .first()
     .fill(value)
-const sw = key => tid(`copilot-switch-${key}`)
+const sw = key => tid(`companion-switch-${key}`)
 const switchOn = async (page, key) =>
   (await page.raw.locator(sw(key)).getAttribute('data-state')) === 'on'
 const flip = async (page, key) => {
   const was = await switchOn(page, key)
-  await page.raw.locator(`${sw(key)} ${tid('copilot-switch-toggle')}`).click()
+  await page.raw.locator(`${sw(key)} ${tid('companion-switch-toggle')}`).click()
   await holds(
     page,
     ([s, w]) => document.querySelector(s)?.getAttribute('data-state') === (w ? 'off' : 'on'),
@@ -82,9 +83,9 @@ const flip = async (page, key) => {
   )
 }
 const reviewValue = (page, key) =>
-  text(page, `${tid(`copilot-review-row-${key}`)} ${tid('copilot-review-value')}`)
+  text(page, `${tid(`companion-review-row-${key}`)} ${tid('companion-review-value')}`)
 const checkValue = (page, key) =>
-  text(page, `${tid(`copilot-check-${key}`)} ${tid('copilot-check-value')}`)
+  text(page, `${tid(`companion-check-${key}`)} ${tid('companion-check-value')}`)
 const shown = (page, sel) =>
   page.raw.evaluate(s => document.querySelector(s)?.textContent?.trim() || '', sel)
 
@@ -103,20 +104,20 @@ async function optionsOf(page, sel) {
   return opts
 }
 
-// Opens page `id` from its row in the page tree and the co-pilot of `kind`
+// Opens page `id` from its row in the page tree and the companion of `kind`
 // from its builder's palette.
 async function openBlock(page, id, kind) {
   await page.open(url(), { until: tid('pg-rows') })
   await page.click(`[data-test-id="page-tree-node"][data-key="${id}"] ${tid('page-tree-title')}`, {
     until: tid('pgb-palette'),
   })
-  await page.click(tid(`pgb-block-${kind}`), { until: tid('copilot-title') })
+  await page.click(tid(`pgb-block-${kind}`), { until: tid('companion-title') })
   await still(page)
 }
 
 async function close(page) {
-  await page.click(tid('copilot-close'), { settle: 0 })
-  await gone(page, tid('copilot'))
+  await page.click(tid('companion-close'), { settle: 0 })
+  await gone(page, tid('companion'))
 }
 
 // The blocks of page `id` placed on its primary layout: numeric IDs, a real
@@ -169,7 +170,7 @@ const added = (id, kind, title) => {
 // Steps through a flow to its review on whatever the answers default to.
 async function toReview(page) {
   await step(page, 5)
-  check('the review opens ungated', (await count(page, tid('copilot-hint'))) === 0)
+  check('the review opens ungated', (await count(page, tid('companion-hint'))) === 0)
 }
 
 drive('a draft project with only a number module and one page', async () => {
@@ -236,7 +237,7 @@ drive('each kind is held at step 2 while what it needs is missing', async page =
     GATES.map(([k]) => k),
   )
   check(
-    'the eight tiles open co-pilots',
+    'the eight tiles open Companions',
     tiles.every(a => a === 'true'),
     JSON.stringify(tiles),
   )
@@ -420,8 +421,8 @@ drive('AgentChat on Overview binds the active agent', async page => {
   await openBlock(page, state().overview, 'AgentChat')
   check(
     'stage line',
-    (await text(page, tid('copilot-stage'))) === 'STAGE 6.3 · AGENT CHAT',
-    await text(page, tid('copilot-stage')),
+    (await companionAt(page)) === 'STAGE 6.3 · AGENT CHAT',
+    await text(page, tid('companion-stage')),
   )
   await next(page)
   check(
@@ -474,7 +475,7 @@ drive('Automation on Overview: a danger button that runs Close site', async page
   )
   check(
     'step 3: workflows are named as left out',
-    (await text(page, tid('copilot-fields-note'))).startsWith(
+    (await text(page, tid('companion-fields-note'))).startsWith(
       'Workflows do not belong to a project',
     ),
   )
@@ -735,11 +736,12 @@ drive(
       failed = true
       return route.abort()
     })
-    await page.click(tid('copilot-apply'), { settle: 0 })
-    await holds(page, () => !!document.querySelector('[data-test-id="copilot-hint"]'))
+    await page.click(tid('companion-apply'), { settle: 0 })
+    await holds(page, () => !!document.querySelector('[data-test-id="companion-hint"]'))
     check(
-      'the failure is reported and the co-pilot stays open',
-      (await hint(page)).includes('Stopped at') && (await count(page, tid('copilot-title'))) === 1,
+      'the failure is reported and the Companion stays open',
+      (await hint(page)).includes('Stopped at') &&
+        (await count(page, tid('companion-title'))) === 1,
       await hint(page),
     )
     await page.raw.unroute(POST_LAYOUT)
@@ -793,7 +795,7 @@ drive('Chart on Overview picks the chart made, its segments opening a window', a
   await next(page)
   check(
     'a note says segments open in a window',
-    (await text(page, tid('copilot-fields-note'))).startsWith(
+    (await text(page, tid('companion-fields-note'))).startsWith(
       "There is no list of the chart's records on this page",
     ),
   )
@@ -836,7 +838,7 @@ drive('Comment on Site Details: notes in Note, tied to the site, newest first', 
   check(
     'attachments on, kept in Files',
     (await switchOn(page, 'attach')) &&
-      (await shown(page, `${tid('copilot-switch-attach-input')} [data-pc-section="label"]`)) ===
+      (await shown(page, `${tid('companion-switch-attach-input')} [data-pc-section="label"]`)) ===
         'Files',
   )
   await flip(page, 'newest')
