@@ -135,7 +135,8 @@ drive('a module opens as a record and renames inline', async page => {
   check('count pill', (await text(page, tid('dl-record-count'))) === '1 field')
   check('relations pill', (await text(page, tid('dl-record-relations'))) === 'No relations')
   check('version chip', (await text(page, tid('dl-record-version'))) === 'v1 · Draft')
-  check('subtitle', (await text(page, tid('dl-record'))).includes('Module · 1 field'))
+  check('the section under the module', (await text(page, tid('record-subtitle'))) === 'Data Layer')
+  check('one header band', (await count(page, tid('pane-header'))) === 0)
   check('Name row shows Text', (await text(page, fieldRow('Name'))).includes('Text'))
 
   await page.click(tid('dl-module-name'), { until: tid('dl-module-name-input') })

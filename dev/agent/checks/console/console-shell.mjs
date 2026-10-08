@@ -5,6 +5,7 @@ import {
   deleteAfter,
   draftRevision,
   gone,
+  holds,
   liveProject,
   mcp,
   saved,
@@ -1003,6 +1004,12 @@ drive(
       (await page.text('[data-test-id="framework-tab-rights"]')).includes('Fundamental Rights'),
     )
     await page.click('[data-test-id="framework-new"]', { until: '[data-test-id="fw-name"]' })
+    check(
+      'a new framework opens in the pane',
+      new URL(page.raw.url()).searchParams.get('frameworkRecord') === 'new' &&
+        (await page.text('[data-test-id="record-title"]')).trim() === 'New scenario framework' &&
+        (await count(page, '[data-test-id="pane-header"]')) === 0,
+    )
     await page.fill('[data-test-id="fw-name"]', 'Biodiversity Framework')
     check(
       'handle follows the name',
@@ -1037,7 +1044,13 @@ drive(
     )
     await page.click('[data-test-id="fw-icon-sun"]')
     await page.click('[data-test-id="fw-color-emerald"]')
-    await page.click('[data-test-id="fw-save"]', { until: `[data-test-id="framework-tab-${FW}"]` })
+    await page.click('[data-test-id="fw-save"]')
+    await holds(page, fw => new URLSearchParams(location.search).get('frameworkRecord') === fw, FW)
+    check(
+      'saved, the pane moves onto it',
+      (await page.text('[data-test-id="record-title"]')).trim() === 'Biodiversity Framework',
+    )
+    await page.click('[data-test-id="fw-back"]', { until: `[data-test-id="framework-tab-${FW}"]` })
     check('new framework is selected', new URL(page.raw.url()).searchParams.get('framework') === FW)
     check(
       'the tab carries the chosen icon in its colour',
@@ -1224,7 +1237,7 @@ drive('the framework editor explains its line formats', async page => {
   await page.click('[data-test-id="framework-new"]', { until: '[data-test-id="fw-values"]' })
   check(
     'values hint keeps its pipes',
-    (await page.text('[data-test-id="framework-dialog"]')).includes(
+    (await page.text('[data-test-id="framework-record"]')).includes(
       'chapter | commitment | reference',
     ),
   )

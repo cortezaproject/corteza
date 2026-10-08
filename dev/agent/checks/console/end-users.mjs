@@ -74,13 +74,26 @@ const textIs = (page, sel, want) =>
     [sel, want],
   )
 
-const dialogGone = page => gone(page, tid('eu-dialog'))
+// Until an added person's own record replaces `new` in the pane, then back.
+const addedThenBack = async page => {
+  await holds(page, () => /^\d+$/.test(new URLSearchParams(location.search).get('record') || ''))
+  await page.click(tid('eu-back'), { until: tid('eu-register') })
+}
 
-// Picks the end-user roles in the open dialog's multi-select.
+// Until an edit's Save has landed, then back.
+const savedThenBack = async page => {
+  await page.raw.locator(`${tid('record-status')}[data-status="saved"]`).waitFor({ timeout: 10000 })
+  await page.click(tid('eu-back'), { until: tid('eu-register') })
+}
+
+// Back from the open person to the register, nothing changed.
+const back = page => page.click(tid('eu-back'), { until: tid('eu-register') })
+
+// Picks the end-user roles in the open person's multi-select.
 async function pickRoles(page, roleIDs) {
-  await page.click(tid('eu-dialog-roles'), { until: tid(`eu-dialog-role-${roleIDs[0]}`) })
-  for (const id of roleIDs) await page.raw.locator(tid(`eu-dialog-role-${id}`)).click()
-  await page.raw.locator(`${tid('eu-dialog')} .p-dialog-title`).click()
+  await page.click(tid('eu-record-roles'), { until: tid(`eu-record-role-${roleIDs[0]}`) })
+  for (const id of roleIDs) await page.raw.locator(tid(`eu-record-role-${id}`)).click()
+  await page.raw.locator(tid('record-title')).click()
   await still(page)
 }
 
@@ -120,34 +133,34 @@ drive('an empty project offers New user', async page => {
 
 drive('an existing user is added to a role', async page => {
   await page.open(url(), { until: tid('eu-new') })
-  await page.click(tid('eu-new'), { until: tid('eu-dialog-search') })
+  await page.click(tid('eu-new'), { until: tid('eu-record-search') })
   await still(page)
-  const dialog = await text(page, tid('eu-dialog'))
+  const pane = await text(page, tid('eu-record'))
   check(
     'titled and explained',
-    dialog.includes('Add a user to the project') &&
-      dialog.includes(
+    pane.includes('Add a user to the project') &&
+      pane.includes(
         'Add an existing platform user or create a brand-new one, then assign the end-user roles they should hold.',
       ),
-    dialog,
+    pane,
   )
   check(
     'Add is off until someone and a role are picked',
-    await page.raw.locator(tid('eu-dialog-submit')).isDisabled(),
+    await page.raw.locator(tid('eu-record-submit')).isDisabled(),
   )
   check(
     'with no notice published there is nothing to record',
-    (await text(page, tid('eu-dialog-privacy-none'))).startsWith(
+    (await text(page, tid('eu-record-privacy-none'))).startsWith(
       'No privacy notice is published yet.',
     ) && !(await count(page, '#eu-privacy')),
   )
 
-  await pickUser(page, tid('eu-dialog-search'), KB.name)
-  await page.raw.locator(tid('eu-dialog-picked')).waitFor({ timeout: 10000 })
+  await pickUser(page, tid('eu-record-search'), KB.name)
+  await page.raw.locator(tid('eu-record-picked')).waitFor({ timeout: 10000 })
   await pickRoles(page, [S.endUser])
   await shot(page, '01-add-existing')
-  await page.click(tid('eu-dialog-submit'), { settle: 0 })
-  await dialogGone(page)
+  await page.click(tid('eu-record-submit'), { settle: 0 })
+  await addedThenBack(page)
 
   await page.raw.locator(tid(`eu-card-${KB.id}`)).waitFor({ timeout: 10000 })
   check('the card names them', (await text(page, inCard(KB.id, 'name'))) === KB.name)
@@ -169,30 +182,30 @@ drive('a new platform user is created with the privacy notice accepted', async p
   })
   api('POST', `/system/projects/${S.projectID}/privacy-notice/publish`)
   await page.open(url(), { until: tid('eu-new') })
-  await page.click(tid('eu-new'), { until: tid('eu-dialog-tab-new') })
+  await page.click(tid('eu-new'), { until: tid('eu-record-tab-new') })
   await still(page)
-  await page.click(tid('eu-dialog-tab-new'), { until: tid('eu-dialog-name') })
-  await page.raw.locator(tid('eu-dialog-name')).fill(NEW.name)
-  await page.raw.locator(tid('eu-dialog-email')).fill('not-an-email')
+  await page.click(tid('eu-record-tab-new'), { until: tid('eu-record-name') })
+  await page.raw.locator(tid('eu-record-name')).fill(NEW.name)
+  await page.raw.locator(tid('eu-record-email')).fill('not-an-email')
   check(
     'a malformed email is named',
-    (await text(page, tid('eu-dialog'))).includes('Enter an email address such as'),
+    (await text(page, tid('eu-record'))).includes('Enter an email address such as'),
   )
-  await page.raw.locator(tid('eu-dialog-email')).fill(NEW.email)
+  await page.raw.locator(tid('eu-record-email')).fill(NEW.email)
   await pickRoles(page, [S.field])
   check(
     'recording on their behalf names the version',
-    (await text(page, tid('eu-dialog-privacy-hint'))).startsWith(
+    (await text(page, tid('eu-record-privacy-hint'))).startsWith(
       'Only for an acceptance of version 1 given outside the application',
     ),
   )
   await page.raw.locator('#eu-privacy').click()
   check('and is on', await page.raw.locator('#eu-privacy').isChecked())
-  await page.raw.locator(tid('eu-dialog-privacy-note')).fill('Signed paper copy')
+  await page.raw.locator(tid('eu-record-privacy-note')).fill('Signed paper copy')
   await still(page)
   await shot(page, '02-add-new')
-  await page.click(tid('eu-dialog-submit'), { settle: 0 })
-  await dialogGone(page)
+  await page.click(tid('eu-record-submit'), { settle: 0 })
+  await addedThenBack(page)
 
   const made = (api('GET', `/system/users/?email=${encodeURIComponent(NEW.email)}`).set || [])[0]
   S.newUser = String(made?.userID || '')
@@ -232,22 +245,23 @@ drive('a new platform user is created with the privacy notice accepted', async p
 
 drive('edit opens clean and saves roles and the privacy notice', async page => {
   await page.open(url(), { until: tid(`eu-card-${KB.id}`) })
-  await page.click(inCard(KB.id, 'name'), { until: tid('eu-dialog-roles') })
+  await page.click(inCard(KB.id, 'name'), { until: tid('eu-record-roles') })
   await still(page)
+  check('titled by the user', (await text(page, tid('record-title'))) === KB.name)
   check(
-    'titled Edit end-user',
-    (await text(page, `${tid('eu-dialog')} .p-dialog-title`)) === 'Edit end-user',
+    'the section under them',
+    (await text(page, tid('record-subtitle'))).startsWith('End-users · '),
   )
-  check('names the user', (await text(page, tid('eu-dialog-user'))).startsWith(KB.name))
+  check('the section header steps aside', (await count(page, tid('pane-header'))) === 0)
   check(
     'Save is off until something changes',
-    await page.raw.locator(tid('eu-dialog-submit')).isDisabled(),
+    await page.raw.locator(tid('eu-record-submit')).isDisabled(),
   )
-  check('the held role is picked', (await text(page, tid('eu-dialog-roles'))).includes('End user'))
+  check('the held role is picked', (await text(page, tid('eu-record-roles'))).includes('End user'))
   await pickRoles(page, [S.field])
   await page.raw.locator('#eu-privacy').click()
-  await page.click(tid('eu-dialog-submit'), { settle: 0 })
-  await dialogGone(page)
+  await page.click(tid('eu-record-submit'), { settle: 0 })
+  await savedThenBack(page)
 
   check(
     'both chips',
@@ -274,15 +288,14 @@ drive('edit opens clean and saves roles and the privacy notice', async page => {
     ),
   )
 
-  await page.click(inCard(KB.id, 'name'), { until: tid('eu-dialog-roles') })
+  await page.click(inCard(KB.id, 'name'), { until: tid('eu-record-roles') })
   await still(page)
   check(
     'reopened, it says they accepted and nothing is left to record',
-    (await text(page, tid('eu-dialog-privacy-accepted'))).startsWith('Accepted v1 on') &&
+    (await text(page, tid('eu-record-privacy-accepted'))).startsWith('Accepted v1 on') &&
       !(await count(page, '#eu-privacy')),
   )
-  await page.click(tid('eu-dialog-cancel'), { settle: 0 })
-  await dialogGone(page)
+  await back(page)
 })
 
 drive('the list view shows the same people', async page => {
@@ -304,11 +317,11 @@ drive('the list view shows the same people', async page => {
   await page.click(tid('view-cards'), { until: tid('eu-grid') })
 })
 
-drive("remove, from the user's dialog, asks first and takes every role away", async page => {
+drive('remove, from the open user, asks first and takes every role away', async page => {
   await page.open(url(), { until: tid(`eu-card-${S.newUser}`) })
   check('no remove on the card', (await count(page, inCard(S.newUser, 'remove'))) === 0)
-  await page.click(inCard(S.newUser, 'name'), { until: tid('eu-dialog-remove') })
-  await page.click(tid('eu-dialog-remove'), { until: tid('eu-remove-confirm') })
+  await page.click(inCard(S.newUser, 'name'), { until: tid('record-delete') })
+  await page.click(tid('record-delete'), { until: tid('eu-remove-confirm') })
   const dialog = await text(page, '.p-confirmdialog')
   check(
     'names the user and what is kept',
@@ -316,11 +329,10 @@ drive("remove, from the user's dialog, asks first and takes every role away", as
       dialog.includes('They keep their platform account'),
     dialog,
   )
-  await page.click(tid('eu-remove-confirm'), { settle: 0 })
+  await page.click(tid('eu-remove-confirm'), { until: tid('eu-register') })
   await gone(page, tid(`eu-card-${S.newUser}`))
+  check('back on the register', (await count(page, tid('eu-record-roles'))) === 0)
   check('the card left', (await count(page, tid(`eu-card-${S.newUser}`))) === 0)
-  await gone(page, tid('eu-dialog-roles'))
-  check('the dialog closed', (await count(page, tid('eu-dialog-roles'))) === 0)
   check(
     'no role holds them',
     !holdersOf(S.field).includes(S.newUser) && !holdersOf(S.endUser).includes(S.newUser),
@@ -348,17 +360,16 @@ drive('on the published version a user is added and the draft has them too', asy
     (await count(page, tid('read-only-note'))) === 0,
   )
   check('New user is still offered', (await count(page, tid('eu-new'))) === 1)
-  await page.click(inCard(KB.id, 'name'), { until: tid('eu-dialog-roles') })
-  check('a card opens the user to edit', (await count(page, tid('eu-dialog-submit'))) === 1)
-  await page.click(tid('eu-dialog-cancel'), { settle: 0 })
-  await gone(page, tid('eu-dialog-roles'))
+  await page.click(inCard(KB.id, 'name'), { until: tid('eu-record-roles') })
+  check('a card opens the user to edit', (await count(page, tid('eu-record-submit'))) === 1)
+  await back(page)
 
-  await page.click(tid('eu-new'), { until: tid('eu-dialog-search') })
+  await page.click(tid('eu-new'), { until: tid('eu-record-search') })
   await still(page)
-  await pickUser(page, tid('eu-dialog-search'), TU.name)
+  await pickUser(page, tid('eu-record-search'), TU.name)
   await pickRoles(page, [S.endUser])
-  await page.click(tid('eu-dialog-submit'), { settle: 0 })
-  await dialogGone(page)
+  await page.click(tid('eu-record-submit'), { settle: 0 })
+  await addedThenBack(page)
   await page.raw.locator(tid(`eu-card-${TU.id}`)).waitFor({ timeout: 10000 })
 
   check('the live role holds them', holdersOf(S.endUser).includes(TU.id))
@@ -381,11 +392,11 @@ drive('on the published version a user is added and the draft has them too', asy
     until: tid(`eur-card-${S.endUser}`),
   })
   await page.click(`${tid(`eur-card-${S.endUser}`)} ${tid('eur-card-name')}`, {
-    until: tid('eur-dialog-holders'),
+    until: tid('eur-record-holders'),
   })
   check(
     'End-user roles offers the search on the live version',
-    (await count(page, tid('eur-dialog-search'))) === 1,
+    (await count(page, tid('eur-record-search'))) === 1,
   )
   check('and removing a holder', (await count(page, tid(`eur-holder-remove-${TU.id}`))) === 1)
   await page.click(tid(`eur-holder-remove-${TU.id}`), { settle: 0 })

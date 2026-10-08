@@ -219,13 +219,19 @@ drive('putting the defaults back restores the chips', async page => {
   check('Customised gone', (await count(page, tid('role-customised-builder'))) === 0)
 })
 
-drive('a role card opens its details; changes wait for Save and Cancel drops them', async page => {
+drive('a role card opens in the pane; Save keeps changes, back asks first', async page => {
   await page.open(path(), { until: tid('role-row-builder') })
   const before = await memberCount(page, 'builder')
   const openPanel = () => page.click(tid('role-row-builder'), { until: tid('role-panel') })
+  const back = () => page.click(tid('role-panel-close'), { until: tid('role-register') })
+  const saved = () =>
+    page.raw.locator(`${tid('record-status')}[data-status="saved"]`).waitFor({ timeout: 10000 })
 
   await openPanel()
-  check('the panel names the role', (await page.text(tid('role-panel'))).includes('Builder'))
+  check('the role is in the URL', new URL(page.raw.url()).searchParams.get('record') === 'builder')
+  check('the register is gone', (await count(page, tid('role-register'))) === 0)
+  check('the header names the role', (await page.text(tid('record-title'))).trim() === 'Builder')
+  check('the section header steps aside', (await count(page, tid('pane-header'))) === 0)
   check(
     'the matrix is there',
     (await count(page, `${tid('role-panel')} ${tid('companion-matrix')}`)) === 1,
@@ -233,18 +239,19 @@ drive('a role card opens its details; changes wait for Save and Cancel drops the
   check('Save waits for a change', await page.raw.locator(tid('role-panel-save')).isDisabled())
 
   await page.click(tid('companion-cell-build-grant'), { until: cellIs('build-grant', 'own') })
-  await page.click(tid('role-panel-cancel'))
-  await gone(page, tid('role-panel'))
-  check('Cancel keeps the chip', (await chip(page, 'builder', 'build')) === 'Build R E RA')
+  await page.click(tid('role-panel-close'), { until: tid('record-discard-confirm') })
+  await page.click(tid('record-discard-confirm'), { until: tid('role-register') })
+  check('discarding keeps the chip', (await chip(page, 'builder', 'build')) === 'Build R E RA')
 
   await openPanel()
   check('reopened clean', (await state(page, 'build', 'grant')) === 'off')
   await pickUser(page, tid('role-panel-add'), USER_NAME)
   await page.raw.locator(tid(`role-panel-remove-${USER}`)).waitFor()
-  check('the card waits for Save', (await memberCount(page, 'builder')) === before)
   await page.click(tid('companion-cell-build-grant'), { until: cellIs('build-grant', 'own') })
   await page.click(tid('role-panel-save'))
-  await gone(page, tid('role-panel'))
+  await saved()
+  check('saved: still on the role', (await count(page, tid('role-panel'))) === 1)
+  await back()
   check('saved: the card counts the holder', (await memberCount(page, 'builder')) !== before)
   check('saved: Build chip gains GA', (await chip(page, 'builder', 'build')) === 'Build Full')
 
@@ -253,7 +260,8 @@ drive('a role card opens its details; changes wait for Save and Cancel drops the
   await gone(page, tid(`role-panel-remove-${USER}`))
   await page.click(tid('companion-cell-build-grant'), { until: cellIs('build-grant', 'off') })
   await page.click(tid('role-panel-save'))
-  await gone(page, tid('role-panel'))
+  await saved()
+  await back()
   check('back to the holders it had', (await memberCount(page, 'builder')) === before)
   check('and to R E RA', (await chip(page, 'builder', 'build')) === 'Build R E RA')
 })

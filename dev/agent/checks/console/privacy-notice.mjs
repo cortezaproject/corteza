@@ -490,27 +490,28 @@ drive('an acceptance of v3 recorded on their behalf lets them straight in', asyn
     'the end-user has to accept v3',
     await textIs(page, inCard(S.userID, 'privacy-text'), "Hasn't accepted the current notice (v3)"),
   )
-  await page.click(inCard(S.userID, 'name'), { until: tid('eu-dialog-privacy-box') })
+  await page.click(inCard(S.userID, 'name'), { until: tid('eu-record-privacy-box') })
   await still(page)
   check(
-    'the dialog offers to record it on their behalf, for v3',
-    (await text(page, tid('eu-dialog-privacy-box'))).includes(
+    'the end-user offers to record it on their behalf, for v3',
+    (await text(page, tid('eu-record-privacy-box'))).includes(
       'Record acceptance on their behalf',
     ) &&
-      (await text(page, tid('eu-dialog-privacy-hint'))).startsWith(
+      (await text(page, tid('eu-record-privacy-hint'))).startsWith(
         'Only for an acceptance of version 3 given outside the application',
       ),
   )
   check(
     'and opens clean',
     !(await page.raw.locator('#eu-privacy').isChecked()) &&
-      (await page.raw.locator(tid('eu-dialog-submit')).isDisabled()),
+      (await page.raw.locator(tid('eu-record-submit')).isDisabled()),
   )
   await page.raw.locator('#eu-privacy').click()
-  await page.raw.locator(tid('eu-dialog-privacy-note')).fill('signed paper copy')
+  await page.raw.locator(tid('eu-record-privacy-note')).fill('signed paper copy')
   await shot(page, '06-record-on-behalf')
-  await page.click(tid('eu-dialog-submit'), { settle: 0 })
-  await gone(page, tid('eu-dialog'))
+  await page.click(tid('eu-record-submit'), { settle: 0 })
+  await page.raw.locator(`${tid('record-status')}[data-status="saved"]`).waitFor({ timeout: 10000 })
+  await page.click(tid('eu-back'), { until: tid('eu-register') })
 
   const v3 = notice().current.projectPrivacyNoticeVersionID
   const rec = acceptances().find(
@@ -538,13 +539,12 @@ drive('an acceptance of v3 recorded on their behalf lets them straight in', asyn
     ),
     await text(page, inCard(S.userID, 'privacy-detail')),
   )
-  await page.click(inCard(S.userID, 'name'), { until: tid('eu-dialog-privacy-accepted') })
+  await page.click(inCard(S.userID, 'name'), { until: tid('eu-record-privacy-accepted') })
   check(
-    'reopened, the dialog states the acceptance instead of offering it',
+    'reopened, the end-user states the acceptance instead of offering it',
     (await page.raw.locator('#eu-privacy').count()) === 0,
   )
-  await page.click(tid('eu-dialog-cancel'), { settle: 0 })
-  await gone(page, tid('eu-dialog'))
+  await page.click(tid('eu-back'), { until: tid('eu-register') })
 
   const p = await openAsEndUser(page)
   check('the end-user goes straight to the app', !(await gated(p)) && (await recordsShown(p)))
