@@ -1111,7 +1111,7 @@ func TestModuleLabels(t *testing.T) {
 			payload,
 		)
 		req.NotZero(payload.ID)
-		req.Nil(payload.UpdatedAt, "updatedAt must not change after changing labels")
+		req.NotNil(payload.UpdatedAt, "a label update is an update")
 
 		req.Equal(payload.Labels["foo"].Val, "baz",
 			"labels must contain foo with value baz")
