@@ -284,6 +284,16 @@ const shaperHelp = [
     as: 'boxplot',
     example: '{ "$report": 0, "as": "boxplot", "group": "dimension_1", "value": "count" }',
   },
+  { as: 'values', example: '{ "$report": 0, "as": "values", "column": "dimension_0" }' },
+  {
+    as: 'frames',
+    example:
+      '{ "$report": 0, "as": "frames", "index": "dimension_0", "split": "dimension_1", "value": "count", "cumulative": true }',
+  },
+  {
+    as: 'fraction',
+    example: '{ "$report": 0, "as": "fraction", "value": "count", "max": 100 }',
+  },
 ]
 
 const helpOpen = ref(false)

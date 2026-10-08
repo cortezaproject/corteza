@@ -1123,6 +1123,196 @@
           "path": "series.0.data.columns"
         }
       ]
+    },
+    {
+      "name": "bar race: values on the axis and timeline, frames as the options",
+      "reports": [
+        {
+          "dimensions": [
+            {
+              "field": "month",
+              "modifier": "MONTH"
+            },
+            {
+              "field": "region",
+              "modifier": "(no grouping / buckets)"
+            }
+          ],
+          "metrics": [
+            {
+              "field": "amount",
+              "aggregate": "SUM"
+            }
+          ]
+        }
+      ],
+      "option": {
+        "timeline": {
+          "data": {
+            "$report": 0,
+            "as": "values",
+            "column": "dimension_0"
+          }
+        },
+        "yAxis": {
+          "type": "category",
+          "data": {
+            "$report": 0,
+            "as": "values",
+            "column": "dimension_1"
+          }
+        },
+        "xAxis": {},
+        "series": [
+          {
+            "type": "bar",
+            "realtimeSort": true
+          }
+        ],
+        "options": {
+          "$report": 0,
+          "as": "frames",
+          "index": "dimension_0",
+          "split": "dimension_1",
+          "value": "sum_amount",
+          "cumulative": true
+        }
+      },
+      "columns": [["dimension_0", "dimension_1", "count", "sum_amount"]],
+      "errors": []
+    },
+    {
+      "name": "frames with a cumulative that is not a boolean and values with no column",
+      "reports": [
+        {
+          "dimensions": [
+            {
+              "field": "month",
+              "modifier": "MONTH"
+            },
+            {
+              "field": "region",
+              "modifier": "(no grouping / buckets)"
+            }
+          ],
+          "metrics": [
+            {
+              "field": "amount",
+              "aggregate": "SUM"
+            }
+          ]
+        }
+      ],
+      "option": {
+        "timeline": {
+          "data": {
+            "$report": 0,
+            "as": "values"
+          }
+        },
+        "series": [
+          {
+            "type": "bar"
+          }
+        ],
+        "options": {
+          "$report": 0,
+          "as": "frames",
+          "index": "dimension_0",
+          "split": "dimension_1",
+          "value": "sum_amount",
+          "cumulative": "yes"
+        }
+      },
+      "columns": [["dimension_0", "dimension_1", "count", "sum_amount"]],
+      "errors": [
+        {
+          "code": "shaper_param_missing",
+          "path": "timeline.data.column"
+        },
+        {
+          "code": "invalid_shaper_param",
+          "path": "options.cumulative"
+        }
+      ]
+    },
+    {
+      "name": "fraction over a number max, a column max, and a max of zero",
+      "reports": [
+        {
+          "dimensions": [
+            {
+              "field": "month",
+              "modifier": "MONTH"
+            },
+            {
+              "field": "region",
+              "modifier": "(no grouping / buckets)"
+            }
+          ],
+          "metrics": [
+            {
+              "field": "amount",
+              "aggregate": "SUM"
+            }
+          ]
+        }
+      ],
+      "option": {
+        "series": [
+          {
+            "type": "custom",
+            "renderItem": "liquidFill",
+            "data": {
+              "$report": 0,
+              "as": "fraction",
+              "value": "sum_amount",
+              "max": 5
+            }
+          },
+          {
+            "type": "custom",
+            "renderItem": "liquidFill",
+            "data": {
+              "$report": 0,
+              "as": "fraction",
+              "value": "sum_amount",
+              "max": "count"
+            }
+          },
+          {
+            "type": "custom",
+            "renderItem": "liquidFill",
+            "data": {
+              "$report": 0,
+              "as": "fraction",
+              "value": "sum_amount",
+              "max": 0
+            }
+          },
+          {
+            "type": "custom",
+            "renderItem": "liquidFill",
+            "data": {
+              "$report": 0,
+              "as": "fraction",
+              "value": "sum_amount",
+              "max": "nope"
+            }
+          }
+        ]
+      },
+      "columns": [["dimension_0", "dimension_1", "count", "sum_amount"]],
+      "errors": [
+        {
+          "code": "invalid_shaper_param",
+          "path": "series.2.data.max"
+        },
+        {
+          "code": "unknown_column",
+          "path": "series.3.data.max"
+        }
+      ]
     }
   ]
 }

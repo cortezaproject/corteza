@@ -268,6 +268,49 @@ describe('custom chart shapers', () => {
     ])
   })
 
+  const race = [
+    { dimension_0: '2025', dimension_1: 'North', sum_amount: 5 },
+    { dimension_0: '2025', dimension_1: 'South', sum_amount: '3' },
+    { dimension_0: '2026', dimension_1: 'East', sum_amount: 4 },
+    { dimension_0: '2026', dimension_1: 'North', sum_amount: 1 },
+    { dimension_0: '2026', dimension_1: 'North', sum_amount: 2 },
+  ]
+
+  it('values lists a column’s distinct values, first seen first', () => {
+    const out = resolveShapers({ $report: 0, as: 'values', column: 'dimension_1' }, [race])
+    expect(out).to.deep.equal(['North', 'South', 'East'])
+  })
+
+  it('frames gives a titled frame per index value, aligned to the split’s values', () => {
+    const shaper = { $report: 0, as: 'frames', index: 'dimension_0', split: 'dimension_1' }
+    const out = resolveShapers({ ...shaper, value: 'sum_amount' }, [race])
+    expect(out).to.deep.equal([
+      { title: { text: '2025' }, series: [{ data: [5, 3, 0] }] },
+      { title: { text: '2026' }, series: [{ data: [3, 0, 4] }] },
+    ])
+
+    const running = resolveShapers({ ...shaper, value: 'sum_amount', cumulative: true }, [race])
+    expect(running.map((f: any) => f.series[0].data)).to.deep.equal([
+      [5, 3, 0],
+      [8, 3, 4],
+    ])
+  })
+
+  it('fraction divides each value by a number or by a column', () => {
+    const levels = [
+      { avg: 4, max: 8 },
+      { avg: '1', max: 0 },
+      { avg: 'n/a', max: 2 },
+    ]
+    const byNumber = resolveShapers({ $report: 0, as: 'fraction', value: 'avg', max: 5 }, [levels])
+    expect(byNumber).to.deep.equal([0.8, 0.2, 0])
+
+    const byColumn = resolveShapers({ $report: 0, as: 'fraction', value: 'avg', max: 'max' }, [
+      levels,
+    ])
+    expect(byColumn).to.deep.equal([0.5, 0, 0])
+  })
+
   it('reads the report a shaper names and leaves the option untouched', () => {
     const option = { series: [{ data: { $report: 1, as: 'rows', columns: ['count'] } }] }
     const out = resolveShapers(option, [rows, [{ count: 9 }]])

@@ -82,7 +82,7 @@ edit:
       none: 'No dimensions: the report adds up every matching record into a single row, whose dimension_0 column holds "*".'
       remove: Remove this dimension
     error:
-      invalid_shaper_param: 'The "{param}" of this "{as}" shaper has the wrong form: a "template" has to be an object, written between {''{''} and {''}''}.'
+      invalid_shaper_param: 'The "{param}" of this "{as}" shaper has the wrong form: a "template" has to be an object, written between {''{''} and {''}''}; "cumulative" has to be true or false; "max" has to be a number above zero or a column name.'
       invalid_alias: 'The alias "{alias}" can hold only letters, digits and underscores, and cannot start with a digit.'
       invalid_json: 'The chart option is not valid JSON: {error}'
       missing_dimension_field: Report {report} has a dimension without a field (dimension {dimension}). Pick a field for it or remove it.
@@ -107,6 +107,8 @@ edit:
       noScript: The option is data only, so it can never run code. Anything an ECharts example does with a JavaScript function needs a text template here instead.
       shaper:
         boxplot: The lowest value, the quartiles and the highest value of each group, for a box plot.
+        fraction: Each value divided by a maximum, a number or a column, as a level from 0 to 1 for a liquid fill.
+        frames: One frame per value of one column, each holding a value per value of another column, for a timeline that plays through them, such as a bar race.
         items: A named item per row, for a gauge, a radar or a pie with names.
         links: A link per row from one column to another, sized by a value, for a sankey or a graph.
         nodes: Every value of the columns once, as the points of a sankey or a graph.
@@ -114,6 +116,7 @@ edit:
         rows: The values of the chosen columns, row by row, for series that read their data by position.
         series: A whole series per value of one column, for stacked or grouped bars, lines and areas.
         tree: A tree with one level per column, for a treemap, a sunburst or a tree.
+        values: Every value of one column once, in the order the rows first hold it, for the categories of an axis or the steps of a timeline.
       shapers: "Some charts need their data in a particular shape. Put a shaper where the data goes, and the chart replaces it with that report's rows in that shape:"
       step:
         columns: Name the columns from "What the chart gets from this report" to choose what each series shows.

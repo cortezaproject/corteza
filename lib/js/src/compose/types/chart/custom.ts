@@ -39,6 +39,9 @@ export const customShaperKinds = [
   'series',
   'items',
   'boxplot',
+  'values',
+  'frames',
+  'fraction',
 ]
 
 /** The keys each shape reads, besides `$report` and `as`. */
@@ -51,6 +54,9 @@ export const customShaperParams: { [kind: string]: Array<string> } = {
   series: ['index', 'split', 'value', 'template'],
   items: ['name', 'value'],
   boxplot: ['group', 'value'],
+  values: ['column'],
+  frames: ['index', 'split', 'value', 'cumulative'],
+  fraction: ['value', 'max'],
 }
 
 const aliasPattern = /^[A-Za-z_][A-Za-z0-9_]*$/
@@ -311,6 +317,38 @@ export function validateCustomChart(config: ChartConfig = {}): Array<CustomChart
         column('group')
         column('value')
         break
+      case 'values':
+        column('column')
+        break
+      case 'frames':
+        column('index')
+        column('split')
+        column('value')
+        if (shaper.cumulative !== undefined && typeof shaper.cumulative !== 'boolean') {
+          errors.push({
+            code: 'invalid_shaper_param',
+            path: `${path}.cumulative`,
+            message: 'The "frames" shape\'s "cumulative" must be true or false.',
+            params: { as: shaper.as, param: 'cumulative' },
+          })
+        }
+        break
+      case 'fraction':
+        column('value')
+        if (typeof shaper.max === 'number') {
+          if (!(shaper.max > 0)) {
+            errors.push({
+              code: 'invalid_shaper_param',
+              path: `${path}.max`,
+              message:
+                'The "fraction" shape\'s "max" must be a number above zero, or a column name.',
+              params: { as: shaper.as, param: 'max' },
+            })
+          }
+        } else {
+          column('max')
+        }
+        break
     }
   }
 
@@ -457,6 +495,52 @@ function shape(shaper: { [_: string]: any }, rowsPerReport: Array<Array<CustomRo
         return [g, ...[0, 0.25, 0.5, 0.75, 1].map(q => quantile(sorted, q))]
       })
     }
+
+    // The column's distinct values, first seen first: a category axis's or a
+    // timeline's data.
+    case 'values':
+      return [...new Set(rows.map(r => String(r[shaper.column])))]
+
+    // One timeline frame per index value, first seen first: a title naming the
+    // frame and one series whose data is a value per split value, in the order
+    // `values` lists the split column, zero where the pair has no row — or the
+    // running total up to that frame when `cumulative`.
+    case 'frames': {
+      const frames: Array<unknown> = []
+      const splits: Array<string> = []
+      const cells = new Map<unknown, Map<string, number>>()
+      for (const r of rows) {
+        const key = r[shaper.index]
+        if (!cells.has(key)) {
+          frames.push(key)
+          cells.set(key, new Map())
+        }
+        const split = String(r[shaper.split])
+        if (!splits.includes(split)) splits.push(split)
+        const values = cells.get(key) as Map<string, number>
+        values.set(split, (values.get(split) || 0) + (Number(toNumber(r[shaper.value])) || 0))
+      }
+      const totals = new Map<string, number>()
+      return frames.map(frame => {
+        const values = cells.get(frame) as Map<string, number>
+        const data = splits.map(split => {
+          const v = values.get(split) || 0
+          if (shaper.cumulative !== true) return v
+          totals.set(split, (totals.get(split) || 0) + v)
+          return totals.get(split)
+        })
+        return { title: { text: String(frame) }, series: [{ data }] }
+      })
+    }
+
+    // Each row's value over `max`, a number or a column: a fill level from 0
+    // to 1 for a liquid fill.
+    case 'fraction':
+      return rows.map(r => {
+        const max = typeof shaper.max === 'number' ? shaper.max : Number(toNumber(r[shaper.max]))
+        const n = Number(toNumber(r[shaper.value]))
+        return Number.isFinite(n) && max > 0 ? n / max : 0
+      })
   }
 
   return []

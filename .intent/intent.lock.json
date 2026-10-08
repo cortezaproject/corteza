@@ -877,7 +877,7 @@
       "t": "2026-10-08"
     },
     "client/web/unify/src/sections/compose/components/Chart/Report/CustomChart.vue": {
-      "h": "a84ecdb8b1ac",
+      "h": "3ac1e3137829",
       "doc": "client/web/unify/src/sections/compose/components/Chart/Chart.intent.md",
       "t": "2026-10-08"
     },
@@ -2457,12 +2457,12 @@
       "t": "2026-08-13"
     },
     "lib/js/src/compose/types/chart/custom.test.ts": {
-      "h": "a25b93a7d4c4",
+      "h": "c8d85d782b24",
       "doc": "lib/js/src/compose/compose.intent.md",
       "t": "2026-10-08"
     },
     "lib/js/src/compose/types/chart/custom.ts": {
-      "h": "e1f2afc88c81",
+      "h": "2675f9ec34a7",
       "doc": "lib/js/src/compose/compose.intent.md",
       "t": "2026-10-08"
     },

@@ -23,18 +23,21 @@ const customChartOptionLimit = 64 * 1024
 
 var (
 	customChartAliasPattern = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
-	customChartShapers      = []string{"rows", "nodes", "links", "tree", "pivot", "series", "items", "boxplot"}
+	customChartShapers      = []string{"rows", "nodes", "links", "tree", "pivot", "series", "items", "boxplot", "values", "frames", "fraction"}
 
 	// The keys each shaper reads besides $report and as.
 	customChartShaperParams = map[string][]string{
-		"rows":    {"columns"},
-		"nodes":   {"columns"},
-		"links":   {"source", "target", "value"},
-		"tree":    {"levels", "value"},
-		"pivot":   {"index", "split", "value"},
-		"series":  {"index", "split", "value", "template"},
-		"items":   {"name", "value"},
-		"boxplot": {"group", "value"},
+		"rows":     {"columns"},
+		"nodes":    {"columns"},
+		"links":    {"source", "target", "value"},
+		"tree":     {"levels", "value"},
+		"pivot":    {"index", "split", "value"},
+		"series":   {"index", "split", "value", "template"},
+		"items":    {"name", "value"},
+		"boxplot":  {"group", "value"},
+		"values":   {"column"},
+		"frames":   {"index", "split", "value", "cumulative"},
+		"fraction": {"value", "max"},
 	}
 )
 
@@ -333,7 +336,46 @@ func (v *customChartValidator) shaper(path string, s map[string]any) {
 	case "boxplot":
 		single("group")
 		single("value")
+	case "values":
+		single("column")
+	case "frames":
+		single("index")
+		single("split")
+		single("value")
+		if c, ok := s["cumulative"]; ok {
+			if _, isBool := c.(bool); !isBool {
+				v.add("invalid_shaper_param", customChartPath(path, "cumulative"),
+					"a %q shaper's cumulative must be true or false", as)
+			}
+		}
+	case "fraction":
+		single("value")
+		switch m := s["max"].(type) {
+		case float64, int, int64, json.Number:
+			if n, _ := customChartFloat(m); !(n > 0) {
+				v.add("invalid_shaper_param", customChartPath(path, "max"),
+					"a %q shaper's max must be a number above zero, or a column name", as)
+			}
+		default:
+			single("max")
+		}
 	}
+}
+
+// customChartFloat reads a JSON number, decoded either way.
+func customChartFloat(raw any) (float64, bool) {
+	switch n := raw.(type) {
+	case float64:
+		return n, true
+	case int:
+		return float64(n), true
+	case int64:
+		return float64(n), true
+	case json.Number:
+		f, err := n.Float64()
+		return f, err == nil
+	}
+	return 0, false
 }
 
 func customChartPath(prefix, key string) string {

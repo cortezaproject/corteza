@@ -163,6 +163,18 @@ put where the data goes, replaced by the report's rows when the chart draws:
   boxplot's `data` with `"encode":{"x":0,"y":[1,2,3,4,5]}` on a category x
   axis. The rows need one per record, so group by a field each record holds
   alone (a name) as well as the grouping field.
+- `{"$report":0,"as":"values","column":"dimension_1"}` — the column's distinct
+  values, first seen first: a category axis's or a timeline's `data`.
+- `{"$report":0,"as":"frames","index":"dimension_0","split":"dimension_1","value":"sum_amount","cumulative":true}`
+  — one timeline frame per `index` value, `{"title":{"text":<index>},"series":[{"data":[…]}]}`,
+  the data a value per `split` value in the order `values` lists that column
+  (0 where the pair has no row; with `cumulative`, the running total). Put it
+  at the option's `options`, beside a `timeline` whose `data` is `values` over
+  the index, for a bar race: a category y axis whose `data` is `values` over
+  the split, `"inverse":true`, and a bar series with `"realtimeSort":true`.
+- `{"$report":0,"as":"fraction","value":"avg_satisfaction","max":5}` — each
+  row's value over `max`, a number above zero or a column: a liquid fill's
+  `data`, which draws a level from 0 to 1.
 
 **Series split by a second dimension take the `series` shaper.** echarts adds
 a stack up by row position, not by x value. One filtered dataset per series
