@@ -412,3 +412,32 @@ func Test_validator_requiredBoolAcceptsFalse(t *testing.T) {
 	r.Values = types.RecordValueSet{{Name: "flag", Value: "1", Updated: true}}
 	require.True(t, vldtr.Run(context.Background(), nil, m, r).IsValid())
 }
+
+// A validator comparing two date fields reads both through values.<field>,
+// which are typed alike; value is the raw string.
+// Example: "value < values.startDate" refused a same-day leave request, a
+// string compared against a time.
+func Test_validator_comparesDatesThroughValues(t *testing.T) {
+	var (
+		vldtr = validator{now: time.Now, localeSvc: makeLocaleService()}
+		start = &types.ModuleField{Name: "startDate", Kind: "DateTime", Options: types.ModuleFieldOptions{"onlyDate": true}}
+		end   = &types.ModuleField{Name: "endDate", Kind: "DateTime", Options: types.ModuleFieldOptions{"onlyDate": true}}
+		m     = &types.Module{Fields: types.ModuleFieldSet{start, end}}
+	)
+	end.Expressions.Validators = []types.ModuleFieldValidator{
+		{Test: "values.endDate < values.startDate", Error: "End date cannot be before the start date"},
+	}
+
+	for _, c := range []struct {
+		start, end string
+		valid      bool
+	}{
+		{"2026-11-16", "2026-11-16", true},
+		{"2026-11-16", "2026-11-20", true},
+		{"2026-11-16", "2026-11-15", false},
+	} {
+		r := &types.Record{}
+		r.Values = r.Values.Replace("startDate", c.start).Replace("endDate", c.end)
+		require.Equal(t, c.valid, vldtr.Run(context.Background(), nil, m, r).IsValid(), "%s → %s", c.start, c.end)
+	}
+}

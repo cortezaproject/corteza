@@ -49,6 +49,18 @@ Two consequences worth knowing:
 In scope: `value` (the value being saved, as a string), `oldValue`, and
 `values.<field>` for the record's other fields.
 
+`value` is the raw string, while `values.<field>` is typed: a DateTime is a
+time, a Number a number. Comparing one with the other compares a string with a
+time, which is wrong without an error — `value < values.startDate` refuses an
+end date equal to the start date. To compare two fields, read both through
+`values`, which holds the value being saved too:
+
+```
+{"test": "values.endDate < values.startDate", "error": "End date cannot be before the start date"}
+  start 2026-11-16, end 2026-11-16 → stored
+  start 2026-11-16, end 2026-11-15 → REFUSED
+```
+
 **`test` names the condition under which the value is REJECTED.** It is not a
 statement of what is allowed, even though it sits under `validators`, is called
 `test`, and is paired with an `error` describing the valid range.
