@@ -109,10 +109,12 @@ test.describe.serial('custom chart', () => {
     await report.locator('[data-testid="custom-report-module"]').click()
     await page.getByRole('option', { name: 'Deal' }).click()
 
-    // A report still as it was added takes its first dimension and metric from the module.
-    await expect(report.locator('[data-testid="custom-report-dimension-field"]')).toContainText(
-      'Stage',
-    )
+    // A report still as it was added gets an empty dimension row, marked as missing until picked.
+    const dimensionField = report.locator('[data-testid="custom-report-dimension-field"]')
+    await expect(dimensionField).toHaveClass(/p-invalid/)
+    await dimensionField.click()
+    await page.getByRole('option', { name: /Stage/ }).click()
+    await expect(dimensionField).not.toHaveClass(/p-invalid/)
     await expect(
       report.locator('[data-testid="custom-report-dimension-column-0"]'),
     ).toHaveAttribute('aria-label', /"dimension_0"/)
@@ -129,7 +131,6 @@ test.describe.serial('custom chart', () => {
     await expect(picker).toHaveCount(0)
     await expect(optionText(page)).toContainText('"type": "bar"')
     await expect(optionText(page)).toContainText('"x": "dimension_0"')
-    await expect(optionText(page)).toContainText('"y": "sum_amount"')
     await expect(page.locator('[data-testid="custom-chart-issues"]')).toHaveCount(0)
 
     // The report lists what the chart gets: its columns by name, and the rows the preview drew.

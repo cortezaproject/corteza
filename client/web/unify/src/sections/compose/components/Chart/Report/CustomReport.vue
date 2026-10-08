@@ -36,6 +36,7 @@
             option-label="name"
             option-value="moduleID"
             :placeholder="$t('chart.edit.module.placeholder')"
+            :invalid="missing('moduleID')"
             :pt="{ overlay: { class: 'max-w-lg' } }"
             class="w-full"
             filter
@@ -115,6 +116,7 @@
                   option-label="text"
                   option-value="value"
                   :placeholder="$t('chart.edit.dimension.fieldPlaceholder')"
+                  :invalid="missing(`dimensions.${i}.field`)"
                   :aria-label="$t('chart.edit.dimension.fieldLabel')"
                   :pt="{ overlay: { class: 'max-w-lg' } }"
                   size="small"
@@ -181,6 +183,7 @@
                 option-label="text"
                 option-value="value"
                 :placeholder="$t('chart.edit.metric.fieldPlaceholder')"
+                :invalid="missing(`metrics.${i}.field`)"
                 :aria-label="$t('chart.edit.metric.fieldLabel')"
                 :pt="{ overlay: { class: 'max-w-lg' } }"
                 size="small"
@@ -195,6 +198,7 @@
                 option-value="value"
                 :disabled="!m.field || m.field === 'count'"
                 :placeholder="$t('chart.edit.metric.function.placeholder')"
+                :invalid="missing(`metrics.${i}.aggregate`)"
                 :aria-label="$t('chart.edit.metric.function.label')"
                 size="small"
                 class="w-full min-w-0"
@@ -295,7 +299,6 @@ import { useExpressionScope } from '@/sections/compose/composables/useExpression
 import {
   customChartColumnLabels,
   customChartErrorText,
-  defaultReportFields,
   isUntouchedReport,
 } from '../../../lib/custom-chart'
 
@@ -348,18 +351,18 @@ const { scope } = useExpressionScope({ hasRecord: true })
 
 const module = computed(() => props.modules.find(m => m.moduleID === props.report.moduleID))
 
-// A report still as it was added takes a first dimension and metric from the
-// module it is given, so it returns something worth drawing straight away.
+// A report still as it was added gets an empty dimension row once it has a
+// module, for the author to pick the field it groups by.
 watch(
   () => props.report.moduleID,
   (moduleID, previous) => {
-    if (!moduleID || moduleID === previous || !module.value) return
-    if (!isUntouchedReport(props.report)) return
-    const { dimensions, metrics } = defaultReportFields(module.value.fields)
-    props.report.dimensions = dimensions
-    props.report.metrics = metrics
+    if (!moduleID || moduleID === previous) return
+    if (isUntouchedReport(props.report)) addDimension()
   },
 )
+
+// Whether the chart is missing something at this path, so its input shows it.
+const missing = path => props.issues.some(issue => issue.path === `reports.${props.index}.${path}`)
 
 const dimensions = computed(() => props.report.dimensions || [])
 const metrics = computed(() => props.report.metrics || [])

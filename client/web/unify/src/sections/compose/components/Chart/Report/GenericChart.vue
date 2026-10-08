@@ -95,7 +95,7 @@
       </Panel>
     </template>
 
-    <template #metric-options="{ metric, index }">
+    <template #metric-options="{ metric, index, missing }">
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-4">
         <CFormGroup :label="$t('chart.edit.metric.labelLabel')" :input-id="`metricLabel${index}`">
           <InputText :id="`metricLabel${index}`" v-model="metric.label" class="w-full" />
@@ -109,6 +109,7 @@
             option-label="text"
             option-value="value"
             :placeholder="$t('chart.edit.metric.output.placeholder')"
+            :invalid="!!missing?.type"
             class="w-full"
           />
         </CFormGroup>

@@ -14,7 +14,6 @@ import {
   parseCustomOption,
   customChartColumnLabels,
   customChartStarterFamilies,
-  defaultReportFields,
   isUntouchedReport,
   newCustomReport,
   starterMisfit,
@@ -350,34 +349,6 @@ describe('customChartColumnLabels', () => {
 })
 
 describe("a new report's defaults", () => {
-  it('groups by the best field to group by, and totals the first number', () => {
-    const fields = [
-      { name: 'note', kind: 'String', options: { multiLine: true } },
-      { name: 'title', kind: 'String' },
-      { name: 'created', kind: 'DateTime' },
-      { name: 'tags', kind: 'Select', isMulti: true },
-      { name: 'stage', kind: 'Select' },
-      { name: 'amount', kind: 'Number' },
-      { name: 'days', kind: 'Number' },
-    ]
-    expect(defaultReportFields(fields)).toEqual({
-      dimensions: [{ field: 'stage', modifier: '(no grouping / buckets)' }],
-      metrics: [{ field: 'amount', aggregate: 'SUM' }],
-    })
-    expect(defaultReportFields(fields.filter(f => f.name !== 'stage')).dimensions).toEqual([
-      { field: 'created', modifier: 'MONTH' },
-    ])
-  })
-
-  it('keeps the count, and no dimension, where the module has nothing for them', () => {
-    expect(
-      defaultReportFields([{ name: 'note', kind: 'String', options: { multiLine: true } }]),
-    ).toEqual({
-      dimensions: [],
-      metrics: [{ field: 'count' }],
-    })
-  })
-
   it('touches only a report still as it was added', () => {
     expect(isUntouchedReport(newCustomReport())).toBe(true)
     expect(isUntouchedReport({ ...newCustomReport(), dimensions: [{ field: 'a' }] })).toBe(false)

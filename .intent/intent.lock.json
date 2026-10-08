@@ -97,7 +97,7 @@
       "t": "2026-10-07"
     },
     "client/web/unify/e2e/sections/compose/custom-chart.spec.ts": {
-      "h": "990c6962fdef",
+      "h": "7a6b5f5f73f7",
       "doc": "client/web/unify/e2e/e2e.intent.md",
       "t": "2026-10-08"
     },
@@ -872,12 +872,12 @@
       "t": "2026-10-08"
     },
     "client/web/unify/src/sections/compose/components/Chart/Report/CustomChart.vue": {
-      "h": "679c8860cb85",
+      "h": "2ecc681aeecc",
       "doc": "client/web/unify/src/sections/compose/components/Chart/Chart.intent.md",
       "t": "2026-10-08"
     },
     "client/web/unify/src/sections/compose/components/Chart/Report/CustomReport.vue": {
-      "h": "de652c33a6ec",
+      "h": "3b16c6a77203",
       "doc": "client/web/unify/src/sections/compose/components/Chart/Chart.intent.md",
       "t": "2026-10-08"
     },
@@ -897,9 +897,9 @@
       "t": "2026-08-13"
     },
     "client/web/unify/src/sections/compose/components/Chart/Report/GenericChart.vue": {
-      "h": "53c8d3c4c0cc",
+      "h": "d00c9e787013",
       "doc": "client/web/unify/src/sections/compose/components/Chart/Chart.intent.md",
-      "t": "2026-08-13"
+      "t": "2026-10-08"
     },
     "client/web/unify/src/sections/compose/components/Chart/Report/index.js": {
       "h": "cf0c4ea0789d",
@@ -912,9 +912,9 @@
       "t": "2026-08-13"
     },
     "client/web/unify/src/sections/compose/components/Chart/Report/ReportEdit.vue": {
-      "h": "27d93f117a09",
+      "h": "3592b1ee9166",
       "doc": "client/web/unify/src/sections/compose/components/Chart/Chart.intent.md",
-      "t": "2026-07-27"
+      "t": "2026-10-08"
     },
     "client/web/unify/src/sections/compose/components/Common/RecordListFilter.vue": {
       "h": "a0697c36e877",
@@ -1397,17 +1397,22 @@
       "t": "2026-08-26"
     },
     "client/web/unify/src/sections/compose/lib/charts.js": {
-      "h": "b263a8d11e58",
+      "h": "26c26f159428",
       "doc": "client/web/unify/src/sections/compose/lib/lib.intent.md",
-      "t": "2026-10-07"
+      "t": "2026-10-08"
+    },
+    "client/web/unify/src/sections/compose/lib/charts.test.js": {
+      "h": "6baaa492f33f",
+      "doc": "client/web/unify/src/sections/compose/lib/lib.intent.md",
+      "t": "2026-10-08"
     },
     "client/web/unify/src/sections/compose/lib/custom-chart.js": {
-      "h": "7a3a9320e7c6",
+      "h": "83465d35fce6",
       "doc": "client/web/unify/src/sections/compose/lib/lib.intent.md",
       "t": "2026-10-08"
     },
     "client/web/unify/src/sections/compose/lib/custom-chart.test.js": {
-      "h": "7d125f82e21a",
+      "h": "a8717c07b0f4",
       "doc": "client/web/unify/src/sections/compose/lib/lib.intent.md",
       "t": "2026-10-08"
     },

@@ -62,6 +62,18 @@
           :label="$t('chart.edit.custom.option.label')"
           input-id="customOption"
         >
+          <template #actions>
+            <a
+              :href="echartsOptionDocs()"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="text-sm text-primary hover:underline"
+              data-testid="custom-chart-option-docs"
+            >
+              {{ $t('chart.edit.custom.option.docs') }}
+              <i class="pi pi-external-link text-xs" />
+            </a>
+          </template>
           <div data-testid="custom-chart-option">
             <CCodeEditor id="customOption" v-model="text" language="json" min-height="360px" />
           </div>

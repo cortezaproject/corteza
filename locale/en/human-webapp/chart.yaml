@@ -129,7 +129,8 @@ edit:
     option:
       description: This describes how the chart looks and which columns it shows. Start from a template, then adjust it; the preview redraws as you type.
       fixBeforeSaving: The chart cannot be saved yet. Fix the problems listed below the chart option first.
-      label: Chart option (ECharts JSON)
+      docs: ECharts option reference
+      label: Chart option
       title: Chart option
       valid: The option is valid, and every column it names is one the reports return.
     report:

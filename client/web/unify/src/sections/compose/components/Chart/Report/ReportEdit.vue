@@ -12,6 +12,7 @@
             option-label="name"
             option-value="moduleID"
             :placeholder="$t('chart.edit.module.placeholder')"
+            :invalid="missing.moduleID"
             class="w-full"
             filter
           />
@@ -70,6 +71,7 @@
                 option-label="text"
                 option-value="value"
                 :placeholder="$t('chart.edit.dimension.fieldPlaceholder')"
+                :invalid="!!missing.dimensions[i]?.field"
                 class="w-full"
                 filter
                 @change="e => onDimFieldChange(e.value, d)"
@@ -88,6 +90,7 @@
                 option-value="value"
                 :disabled="!d.field || !isTemporalField(d.field)"
                 :placeholder="$t('chart.edit.dimension.function.placeholder')"
+                :invalid="!!missing.dimensions[i]?.modifier"
                 class="w-full"
               />
             </CFormGroup>
@@ -188,6 +191,7 @@
                 option-label="text"
                 option-value="value"
                 :placeholder="$t('chart.edit.metric.fieldPlaceholder')"
+                :invalid="!!missing.metrics[i]?.field"
                 class="w-full"
                 filter
                 @change="e => onMetricFieldChange(e.value, m)"
@@ -206,12 +210,19 @@
                 option-value="value"
                 :disabled="!m.field || m.field === 'count'"
                 :placeholder="$t('chart.edit.metric.function.placeholder')"
+                :invalid="!!missing.metrics[i]?.aggregate"
                 class="w-full"
               />
             </CFormGroup>
           </div>
 
-          <slot name="metric-options" :metric="m" :report="report" :index="i" />
+          <slot
+            name="metric-options"
+            :metric="m"
+            :report="report"
+            :index="i"
+            :missing="missing.metrics[i] || {}"
+          />
         </Panel>
       </div>
     </Panel>
@@ -289,6 +300,7 @@ import { computed, inject, ref, toRaw } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { compose } from '@planetcrust/human-js'
 import { useExpressionScope } from '@/sections/compose/composables/useExpressionScope'
+import { missingChartInputs } from '../../../lib/charts'
 
 const { t } = useI18n()
 
@@ -316,6 +328,9 @@ const props = defineProps({
 })
 
 const report = inject('reportDraft')
+
+// The inputs the chart's own checks still need, so each shows as invalid.
+const missing = computed(() => missingChartInputs(props.chart, report.value || {}))
 
 // Translated options
 const metricAggregates = compose.chartUtil.aggregateFunctions.map(af => ({

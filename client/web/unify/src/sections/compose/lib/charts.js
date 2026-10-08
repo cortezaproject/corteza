@@ -59,3 +59,46 @@ export function wrapLabel(text, width, measure) {
 
   return lines.join('\n')
 }
+
+// The input a typed chart's own check names when it refuses a dimension or a metric.
+const dimensionInputs = {
+  missingDimensionsField: 'field',
+  missingDimensionsModifier: 'modifier',
+}
+const metricInputs = {
+  missingMetricsField: 'field',
+  missingMetricsAggregate: 'aggregate',
+  missingMetricsType: 'type',
+}
+
+/**
+ * Which inputs of a typed chart's report are still needed for it to draw, by
+ * the chart class's own `dimCheck` and `mtrCheck`: `{ moduleID, dimensions:
+ * [{ field?, modifier? }], metrics: [{ field?, aggregate?, type? }] }`, each
+ * true where that input is missing. A check names its first problem only, so
+ * the next one shows once that is filled.
+ * @param {object} chart A compose chart instance
+ * @param {object} report
+ */
+export function missingChartInputs(chart, report = {}) {
+  const which = (check, item, inputs) => {
+    try {
+      check.call(chart, item)
+      return {}
+    } catch (e) {
+      const input =
+        inputs[
+          String(e?.message || '')
+            .split('.')
+            .pop()
+        ]
+      return input ? { [input]: true } : {}
+    }
+  }
+
+  return {
+    moduleID: !report.moduleID,
+    dimensions: (report.dimensions || []).map(d => which(chart.dimCheck, d, dimensionInputs)),
+    metrics: (report.metrics || []).map(m => which(chart.mtrCheck, m, metricInputs)),
+  }
+}

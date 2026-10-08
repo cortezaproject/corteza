@@ -54,7 +54,7 @@ test in isolation.
   `[{ field, order }]` shape (order `1`/`-1`, ascending unless `DESC`); the
   record list and its configurator both read a presort through it.
 - `record-sort.test.ts` — vitest spec for the above.
-- `charts.js` — `chartConstructor(c)`: picks the concrete chart class. A
+- `charts.js` — `missingChartInputs(chart, report)`: which of a typed report's inputs the chart class's own `dimCheck`/`mtrCheck` still refuses, input by input, for the builder to mark. `chartConstructor(c)`: picks the concrete chart class. A
   `config.custom` object (`isCustomChart`) makes `compose.CustomChart` and is
   checked first, since a custom report's metrics may still carry a type;
   otherwise report metric types decide (Funnel/Gauge/Radar, else base
@@ -69,7 +69,7 @@ test in isolation.
   that span and says why); the heatmap, gauge and calendar leave their ranges to the data; series split by the second dimension come from the `series` shaper; `newCustomConfig`/`newCustomReport`, the
   shape a new chart and an added report start from; `customChartIssues`, every
   reason a custom chart cannot save, in the validator's `{ code, path }` shape;
-  `customChartStarterFamilies` (the picker's groups, in order; each starter names its `family` and `docs`, its ECharts reference anchor, which `echartsOptionDocs` turns into a link), `starterMisfit` (why a starter does not fit report 1's dimension count, long or as a one-line chip, '' when it fits), `isUntouchedReport` and `defaultReportFields` (a report still as `newCustomReport` made it, and the first dimension — Select, else Bool, a date by month, text or record, never a multi-value or long-text field — and metric — the total of the first Number field, else the count — it takes from its module), `customChartColumnLabels` (every column a report's rows carry, in order, with what it holds in words: a field and its bucket, the record count, a function of a field); `orderRowsBySelectOptions`, a report's raw rows with each Select dimension in its field's option order (values it does not offer last) and every other dimension in the order its values first came; `customChartErrorText`, a code as the author reads it (the translated
+  `customChartStarterFamilies` (the picker's groups, in order; each starter names its `family` and `docs`, its ECharts reference anchor, which `echartsOptionDocs` turns into a link), `starterMisfit` (why a starter does not fit report 1's dimension count, long or as a one-line chip, '' when it fits), `isUntouchedReport` (a report still as `newCustomReport` made it: no dimensions, only the count), `customChartColumnLabels` (every column a report's rows carry, in order, with what it holds in words: a field and its bucket, the record count, a function of a field); `orderRowsBySelectOptions`, a report's raw rows with each Select dimension in its field's option order (values it does not offer last) and every other dimension in the order its values first came; `customChartErrorText`, a code as the author reads it (the translated
   `chart.edit.custom.error.<code>`, else the validator's own message); and
   `parseCustomOption`. Every starter passes the validator and draws its rows,
   which the spec checks against real echarts. The heatmap and gauge starters

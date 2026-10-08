@@ -518,51 +518,15 @@ export function customChartColumnLabels(t, report = {}, fields = []) {
   })
 }
 
-// The field kinds a default dimension is taken from, best first, each with the
-// bucket it groups by.
-const defaultDimensionKinds = [
-  ['Select', '(no grouping / buckets)'],
-  ['Bool', '(no grouping / buckets)'],
-  ['DateTime', 'MONTH'],
-  ['String', '(no grouping / buckets)'],
-  ['Record', '(no grouping / buckets)'],
-]
-
 /**
  * Whether a report is still as `newCustomReport` made it: no dimensions and
- * only the count metric. Only such a report takes defaults from its module.
+ * only the count metric. Only such a report gets an empty dimension row once it
+ * has a module.
  * @param {object} report
  */
 export function isUntouchedReport(report = {}) {
   const metrics = report.metrics || []
   return !(report.dimensions || []).length && metrics.length === 1 && metrics[0]?.field === 'count'
-}
-
-/**
- * A first dimension and metric for a report over a module's fields: the first
- * Select field, else Bool, a date by month, text or record; and the total of
- * the first Number field, else the count. A rich-text, multi-line or multi-value
- * field is never a dimension.
- * @param {Array<{ name: string, kind: string, isMulti?: boolean, options?: object }>} fields
- */
-export function defaultReportFields(fields = []) {
-  const groupable = fields.filter(
-    ({ options = {}, isMulti }) => !isMulti && !options.useRichTextEditor && !options.multiLine,
-  )
-
-  let dimension
-  for (const [kind, modifier] of defaultDimensionKinds) {
-    const f = groupable.find(f => f.kind === kind)
-    if (f) {
-      dimension = { field: f.name, modifier }
-      break
-    }
-  }
-
-  const number = fields.find(f => f.kind === 'Number' && !f.isMulti)
-  const metric = number ? { field: number.name, aggregate: 'SUM' } : { field: 'count' }
-
-  return { dimensions: dimension ? [dimension] : [], metrics: [metric] }
 }
 
 /**
