@@ -1,5 +1,8 @@
 # Project Revisions, Deployment & Migrations
 
+The rest of how projects behave — status, branch copy, approval, FRIA,
+deletion, isolation and member access — is `projects.md`.
+
 ## Locked decisions
 
 | #   | Decision                                                        |
@@ -263,6 +266,6 @@ In `activateRevision` / publish handler:
 
 ## Open questions
 
-| #   | Question | Leaning                                                                                 |
+| # | Question | Leaning |
 | --- | -------- | --------------------------------------------------------------------------------------- | ------------ | --- |
-|     | OQ-2     | Workflow/trigger step args — module IDs always uint64 strings, or some encode opaquely? | Audit needed |     |
+| | OQ-2 | Workflow/trigger step args — module IDs always uint64 strings, or some encode opaquely? | Audit needed | |

@@ -1,152 +1,36 @@
-# Project section gotchas
+# Project gotchas
 
-Rulings and non-obvious behaviour of projects: lifecycle, revisions and branch copies, AI systems and FRIA, deletion and isolation.
+Traps in the project section. How projects behave, and the rulings behind it,
+is `server/devdocs/projects.md`.
 
-## Publish and the status model
+## `NamespaceFilter.ProjectID` never reaches SQL
 
-- The live state is `active`, not `published`. `published` is a valid, accessible `ProjectStatus` value that no server code sets.
-- Publishing a revision activates it and marks its parent `deprecated`. `archived`, `suspended` and `deprecated` projects are inaccessible (`project_resolver.go`); archiving lives on its own `archived_at` field, not on status.
-- `ParentRevisionID == 0` marks an original. Its first publish only flips draft to active: no migration, no namespace swap, and an empty deployment plan.
-- `RootProjectID()` falls back to the project's own ID.
-- The revision design doc is `server/devdocs/project-revisions.md`.
-- Never hand-revert codegen output. If `make codegen` produces an unrelated change, keep it.
+`ComposeNamespaceFilter` has no `rel_project` column filter, so a namespace search by `ProjectID` returns every namespace. Match `ProjectID` in Go. The other kinds' `ProjectID` filters do reach SQL.
 
-## Lifecycle behaviour
+## A migrated row can be rejected in `ValueError`
 
-- Lifecycle endpoints carry their own ops, `project.revise` and `project.publish`. The graph and the deployment plan are gated on read.
-- `PUT /projects/{id}` cannot change status. Create forces `draft`, and archiving goes through `/archive` and `/unarchive`.
-- One draft per chain. An archived draft still counts against the gate.
-- Publishing over a deleted parent revision is refused.
-- Publish fills every module the request leaves unmapped from the plan's suggested mappings (`resolveMappings`). `discardRecords: true` is the explicit opt-out.
-- Record migration runs as one `dml.Migration` across all mappings. Record links are remapped in a second pass through an old-to-new id map. Each migrated row is stamped with its source id, so a retry clears only migrated rows and hand-typed draft records survive. `ownedBy`, `createdBy`, `createdAt` and `updatedAt` are written straight to the DAL.
-- Value-level rejections land in `ValueError`, not `Error`. A run that only checks `Error` counts rejected rows as processed.
-- Work items (incidents, tasks, features, privacy, backlog, reviews) are chain-wide: reads and writes both resolve to the chain root through `rootProjectID` (`system/service/project.go`).
-- A compose resource belongs to its namespace's project. `rel_project` is inherited from the namespace and repointed when a revision is branched.
+Publish's record migration reports value-level rejections in `ValueError`, not `Error`; a run that checks only `Error` counts rejected rows as processed. Record IDs change on migration, and record revisions and attachments are not carried.
 
-## Lifecycle rulings
+## A record saved without `ownedBy` changes owner
 
-1. Work items stay chain-wide. They are never per-revision.
-2. Members are chain-wide (keyed by `RootProjectID()`). Roles are per revision, copied on branch with their RBAC rules rewritten onto the clone's resource ids.
-3. A copied role's handle is `proj_<newRevisionID>_<suffix>` (`projectRoleHandle`). `diffSources` compares project roles by suffix, so the plan reports no role churn.
-4. Chain identity belongs to the root: the live namespace slug is always the root's handle and its name the project's name; a draft's handle carries `-revN` and its namespace name ` (revision N)`, neither compounding.
-5. Migration stays outside the flip transaction. Retries are made safe by idempotent import, not by locking the revision.
-6. Archiving disables the project's namespace. Unarchiving re-enables it only if archiving was what disabled it (`Config.RestoreNamespaceOnUnarchive`), so a draft's namespace stays off. Both write an action-log entry.
-7. Record ids change on migration. Record revisions and attachments are not carried.
-8. The project list's status chip handles `active` and `deprecated`.
-9. Intent docs for the project section are reconciled only through `/intent-task`.
+`CalcRecordOwner` gives a record saved without `ownedBy` to whoever saves it. The webapp sends the owner and a bulk `PATCH` keeps it; any other writer must carry the stored owner, or an edit takes the record from an end-user who may see only their own.
 
-## Publish approval
+## `can*` flags do not know the status lock
 
-- Approval state lives on the revision row, owned by the server like status: `approval_status` (draft, submitted, approved, rejected), the plan fingerprint, and who submitted and decided it, with when. History comes from the action log.
-- `CanGrantApproval` decides, and the submitter can never approve their own request. Anything going live needs two people.
-- Approval stores a fingerprint of the deployment plan. Publish recomputes it and refuses on mismatch (`ProjectErrApprovalStale`), so no write hook has to expire approvals.
-- The first publish needs approval too.
-- Publish needs both an approved revision and `project.publish`.
-- A branch does not inherit its parent's approval.
-- Multi-approver quorums are out of scope. `ProjectReview` is a scheduled-review work item, not an approval record.
+The flags are RBAC-only, so they advertise deletes and edits that `project.errors.locked` then refuses on a non-draft project.
 
-## Branch copy
+## A resource type without both member lists denies everyone
 
-- `CreateRevision` clones the compose namespace (modules, pages, layouts, charts) through envoy. `project_revision_clone.go` copies the project-scoped system resources by hand, because envoy has no scope resolution or matchup outside compose.
-- Copy order is connections, workflows (with triggers), TAQs, knowledge bases, agents, chatbots, AI systems (with entries and FRIA scenarios), reviews, custom applications, roles. TAQs' agent refs are repointed after agents; workflows' step refs are remapped again after roles (agents, roles and exec-workflow targets are copied after them).
-- Every reference falls into one of three cases:
-  - Copied with the revision: remapped through `projectCloneIDs`. The compose clone's own ID map (`CloneFromStoreWithIDs`: modules, module fields, pages, page layouts, charts) is seeded first; modules are also matched by handle.
-  - Shared (knowledge bases, LLM providers, users, service accounts): left untouched.
-  - Owned by the parent with no copy (a module the namespace clone did not match): dropped and logged.
-- An agent access entry with an empty `ModuleIDs` covers every module in its namespace (`checkAllow`, `system/agentic/policy`). An entry whose modules all drop out must be removed whole.
-- A shallow struct copy of an agent shares slices with the live agent, so use `types.Agent.Clone()`.
-- A copied chatbot gets a fresh widget key, because a widget key is the public embed id.
-- A custom application (`applications.rel_project`, custom kind only) is copied disabled, never the home, with its source declaration moved onto the draft's namespace and module copies (a module with no copy is dropped). At publish `swapApplications` gives the incoming copies the live slug and, matched by name, the outgoing one's enabled state, weight and home, and disables the outgoing one. Global roles' grants on the outgoing app are not carried to the copy; project roles' are, through the ID map. Linking (`POST /system/application/{id}/project`) takes a custom app in no project whose declaration names a namespace of the chain, or none, onto a draft.
-- Pages, page layouts and charts are paired with their copies only through the clone's ID map (`namespace.envoyRun` reads each node's ID before and after the encode): console pages have no handle. A copied role's rules on them, and on module fields, are remapped through it.
-- The draft namespace is created disabled.
-- A TAQ copy's trigger constraints are remapped: namespace and module IDs through the ID map, the namespace slug to the draft's (and to the root's handle again at publish, `retargetTAQNamespaceSlug`). A trigger on a parent module with no copy is disabled. Page blocks' TAQ, agent, chatbot, custom application and project-role IDs (and layout visibility roles), and a Custom block's resolved `moduleIDs`, are repointed at the copies in `repointPageReferences`, after every kind is copied.
-- The envoy namespace clone repoints compose refs (block module/chart/page/layout IDs, chart report modules, Record field `moduleID`) only because `toEnvoyRefs` keys each ref by its `resourceref.Ref.Path`, which the resource's `SetValue` must understand. A ref with no `Path` is a dependency only and is copied verbatim.
-- Which TAQs fire is decided in `registerAutomation` (`automation/service/ng_automation.go`): never one whose project is deleted, deprecated, archived or shelved. CreateRevision, Publish, Archive, Unarchive, Delete and Undelete call `SyncProject` afterwards; boot applies the same rule.
-- Publish migrates records through the record service's `Bulk` on an `eventbus.WithoutAutomation` context (`dml.Migration.Run`): handlers registered with `eventbus.Automation()` (TAQs, workflow triggers, Corredor scripts) skip the migrated writes; other handlers (discovery activity) still see them.
-- A workflow copy keeps its handle and step IDs. Its triggers' ID constraints (`id`, `module.id`, `moduleID`, `namespace.id`, `namespaceID`, `configuredConnectionID`) follow the ID map, a namespace slug constraint becomes the draft's (and the root's handle again at publish, `retargetWorkflowNamespaceSlug`), and a `proj_<parent>_` role handle becomes the copy's. Which workflows fire is decided in `trigger.registerWorkflow`, by the same retired-revision rule as TAQs; `workflow.SyncProject` runs where `SyncProject` runs for TAQs.
-- A project's TAQs and workflows fire for an event carrying a compose namespace only when it is their revision's own (`config.namespaceID`), whatever their constraints say: `loadProjectScope` (`automation/service/guard.go`) adds an `eventbus.Filter` at registration. Events with no namespace (schedules, system) are not limited, and automations outside a project still match by handle in every namespace. The namespace slug rewrite at publish is still needed, because explicit constraints are ANDed on top.
+`project-member` and `project-builder` read `resource.projectMembers` / `resource.projectBuilders` from the type's `Dict()`. A type in `roles.yaml` whose `Dict()` lacks either key makes the expression fail, which denies and logs a warning on every check. `TestProjectMemberRoleTypesExposeMembers` reads the types from `roles.yaml`.
 
-## AI systems and FRIA
+## Copy agents with `Clone()`
 
-1. The regulated unit is the "AI system" (Art. 3(1)), never a "group". In Art. 27, "groups" means groups of persons, which is the `vulnerableGroups` taxonomy.
-2. Storage is `ProjectAiSystem` and its entries (`server/system/project_ai_system.cue`, `project_ai_system_entry.cue`). AI systems are per revision and copied on branch.
-3. An AI system is a Govern-tab entity, not a resource kind: it has no `kinds.js` entry, no graph node and no permission-matrix row.
-4. A FRIA scenario has exactly one AI system (`aiSystemID`, required).
-5. The three deployer questions sit at revision level. Intended purpose and risk class are per AI system.
-6. `risk_class` uses the Art. 6 tiers (prohibited, high, limited, minimal) and is a filterable column. Intended purpose lives in `ProjectAiSystemMeta`.
-7. `resource_ref` uses the RBAC ref format (`corteza::compose:module/<id>`).
-8. When a member resource is deleted, its entry stays, renders as a tombstone and triggers reassessment.
-9. Oversight roles (Art. 14) are entries in the same table, told apart by ref kind.
-10. Membership is edited in both a graph select mode and a checklist, over one shared state.
+A shallow struct copy of a `types.Agent` shares its slices with the live agent, so editing the copy edits the original.
 
-Not enforced yet:
+## `scopedTables()` is a hand-written list
 
-- `risk_class` is not validated.
-- The server does not require `aiSystemID` on a FRIA scenario. Only the FE refuses to save one without it (`friaScenarioSaveable`, `config/friaScenario.js`).
-- `prohibited` does not block publish.
-- The service merges only non-empty fields, so `riskClass` cannot be cleared.
-- `chart` is in `MEMBER_KINDS` (`config/resourceRefs.js`) with no `KIND_SOURCES` entry in `AiSystemEditor.vue`, so it always lists empty.
-- Governance step state is session-local (`governanceByProject` in `stores/projects.js`).
+`store/adapters/rdbms/upgrade_tenancy.go` must name every model that carries `rel_tenant` or `rel_project` scope columns; nothing derives it from the models.
 
-## Deletion and the status lock
+## Purging projects takes the dev fixtures
 
-1. A bound namespace cannot be deleted while it is bound. It goes only with its project. Standalone namespaces (`ProjectID` 0) delete normally.
-2. Only a draft project can be deleted. A non-draft project is archived instead, and archive is terminal for a published project.
-3. Deleting a project soft-deletes its sub-records and every built resource it owns. Each cascaded row gets the project's exact `DeletedAt`, and undelete clears only rows with that timestamp.
-4. Records, attachments, sessions, conversations and translations stay out of the cascade.
-5. The project-delete permission covers the whole cascade.
-6. `can*` flags stay RBAC-only. They can advertise a delete that the status lock then refuses.
-7. Compose create, update and delete on a non-draft project fail with `project.errors.locked`. Records stay writable.
-
-Rule 7 is implemented (`guardProjectWritable` / `guardNamespaceWritable`, `compose/service/guard.go`; create calls the guard by hand). Rules 1 to 5 are not implemented. `onDelete` (`system/service/project.go`) stamps only the project and its namespace, has no status check, and the generated `guard` returns nil. The delete confirmation in `project.yaml` still says "can't be undone", although the delete is soft.
-
-## Isolation rulings
-
-Status: decided. Implemented: copying role members on branch (`cloneRoleMembers`, `project_revision_clone.go`) and the default "End user" role seeded on root project create (`seedProjectRoles`, `system/service/project.go`; no RBAC rules). The role service mints a project role's handle as `proj_<projectID>_<suffix>` and refuses writes to it unless its project is a draft (`guard`, `system/service/role.go`). Its members are chain-wide: a member change on any version is made on the role with the same handle suffix in every live version of the chain (`memberMirrors`), and `guardMembers` lets it through on published versions. Privacy notice acceptances are one `project_privacy_notice` row per user on the chain root; `POST /projects/{id}/end-users` creates a platform user in the default sign-up group (`authClient.DefaultUserGroupID`). Handles are unique per project today (`unique_handle_per_project`, `system/agent.cue`).
-
-- RBAC is the single authority. Non-members get a 404 by default, but an explicit system rule can open parts of a project (to an auditor, say).
-- Project roles are contextual-style roles. They apply only to that project's resources and only to users assigned to them. Membership means holding at least one project role, and every project gets default roles that include "End user".
-- Only bypass roles (`pkg/rbac/ruleset_checks.go:25`) skip the gate. `admin` keeps its wildcard rules.
-- The gate checks the resource's own `rel_project`, not the URL, so background paths are covered too.
-- Ownership is a property (`rel_project`, where 0 means global), never part of a URL or RBAC path. A project uses its own resources and global ones, never another project's.
-- Handles are unique across a project and global, with no shadowing. Externally addressed names (API gateway endpoint, queue name, widget key) stay instance-unique.
-- Background runs carry the project of the thing being run. The run-as user must hold a role in that project. Cross-project triggers work when that identity's RBAC can read the target.
-- Revisions copy role members at branch time.
-- Project mail goes through an SMTP project connection only, with no system SMTP fallback. Login, identity providers and sessions stay global.
-- Branding, upload limits and record and chart UI become per-project resources or properties, not a settings table. Branding reaches the project's pages only.
-- In-project pickers show the project's own resources, with global ones behind a toggle. Global resources are managed in admin only.
-
-## Member access
-
-- Members reach a project through two provisioned contextual roles, `project-member` (`has(resource.projectMembers, userID)`) and `project-builder` (`has(resource.projectBuilders, userID)`). The lists come from `Dict()` via `pkg/projectaccess`, whose lookups the system service registers (`project_access_index.go`, cached per chain root, dropped on member and matrix writes, one-minute TTL). A builder is a member whose role's matrix allows edit on the build stage.
-- A resource type joins only with a `Dict()` carrying both lists — `TestProjectMemberRoleTypesExposeMembers` reads the types from `roles.yaml`. A `Dict()` without the keys makes the expression fail, which denies and logs a warning on every check.
-- The Projects registry application (`unify.url` `project/`) lists everybody who is a member of some project, so the section opens to them; a project's custom apps list its members; every other application lists nobody. A user lists their co-workers — the members of every project they are a member or end-user of — so members read the people they work with. The index answers all of this from one snapshot of memberships and project end-user role holders, dropped on member, matrix and role-member writes.
-- Component-level gates cannot be met by a contextual role. The list gates (`projects.search`, the project sub-kinds', `agents.search`, `chatbots.search`, `knowledge-bases.search`, `workflows.search`, `ng-automations.search`, `triggers.search`) go to `authenticated`, and each list filters per item by read — triggers by their workflow (`VisibleWorkflowIDs`). Creating goes through `build` on the project: a service generated with `projectBuild: true` (agent, chatbot, knowledge base, role, application), and workflows and TAQs by hand, admit it in place of the component create. A resource's own labels are written with its write (`UpsertOwn`), not behind `resource-translations.manage`. `users.search` and `roles.search` stay denied to `authenticated`; the console reads co-workers one by one, and a role search naming a project admits whoever reads it (`projectSearch: true`). A builder starts conversations with the project's agents (`projectBuild` on `ai_conversation`, the runtime stamping the agent's project) and lists LLM providers (`CanBuildInSomeProject`). `system_theme_lookup` reads the served palette (`CurrentSettings`), not the setting. A builder reads their workflows' runs through `sessions.manage` on the workflow: a session search naming only workflows the caller manages needs no `sessions.search`. Permissions (`grant`) and new end-user accounts (`user.create`) are still admin-only.
-- Every member reads all of the project's records and field values, the live version's included; a field hidden in the end-user permission matrix is hidden from end-user roles, not from members. Builders write a draft's records (sample data) and not the live version's: modules, fields and records list builders only while their version is a draft (`projectaccess.DictOfData`, the index's version status, dropped at publish and revise). A draft's records go live at publish beside the migrated live ones.
-- A base re-import adds a provisioned role's new rules but keeps the stored role row. Every boot `contextRoleTypes` (`pkg/provision/context_roles.go`) adds the declared resource types `project-member` and `project-builder` lack; a changed expression or description still reaches new installs only (`PUT /system/roles/<id>` on an existing one).
-
-## Projects webapp: server versus client state
-
-- The server owns project CRUD, members, approval, AI systems, the resource graph and `ProjectConfig`. Governance step state has no server endpoint: it is session-local (`governanceByProject`, `stores/projects.js`) and lost on reload.
-- Creating a project also creates its compose namespace (slug = handle, `config.namespaceID`) and makes the creator a developer member (`system/service/project.go`). A project created without a handle gets one minted from its name (`mintProjectHandle`, numbered when a project or namespace slug holds it), so its namespace has a slug an agent can name.
-- A project resource may reference its own project's resources and global ones, never another project's: `pkg/projectref.Check`, called by the module service (Record field targets), the agent service (knowledge bases, TAQs, workflows, `access.allow` namespaces), the chatbot service (scenario agents) and the TAQ, workflow and trigger services (constraint and step-argument IDs).
-- Wizard modules are real compose modules in the project namespace.
-- Resource-management values live in the same session-local governance step values. `ProjectConfig.ResourceManagement` exists on the server, but the resource-management step does not use it.
-- Sensitivity levels are real global `dalSensitivityLevel` resources. `ensureStandardLevels` (`stores/projects.js`) seeds the scheme from `config/sensitivity.js`, and each level needs a unique `level` int. Only fields carry sensitivity. Modules do not.
-- When the server's capabilities disagree with the FE's `roles.js` flags, the server wins.
-- `scopedTables()` (`store/adapters/rdbms/upgrade_tenancy.go`) is a handwritten list. It must name every model that carries `rel_tenant` or `rel_project` scope columns.
-- Codegen chain: `server/system/rest.yaml` feeds `make codegen-legacy`, `system/*.cue` feeds `make codegen`, and `lib/js` codegen produces the API clients.
-
-## Delete and restore
-
-- Deleting any version deletes the whole chain and everything each version owns, and restoring brings back only what was stamped with the same deletion second (`project_cascade.go`). Something deleted on its own earlier stays deleted.
-- `NamespaceFilter.ProjectID` never reaches SQL: `ComposeNamespaceFilter` has no `rel_project` column filter, so a search by it returns every namespace. Match `ProjectID` in Go. The other kinds' `ProjectID` filters do reach SQL.
-- Records and rules held by other roles on the project's resources are left in place, so a restore finds them; only a hard purge removes them.
-- The dev fixtures (`agent-sandbox`, `awkward`, `contacts_crm`) can end up linked to a project. Purging every project's data takes them too, and the Corredor fixture scripts then log `namespace does not exist` every minute; `dev/agent/seed.sh` brings them back.
-
-## End-user runtime
-
-- A compose record saved without `ownedBy` goes to whoever saves it (`CalcRecordOwner`). The webapp sends the owner and a bulk `PATCH` keeps it; any other writer must carry the stored owner, or an edit takes the record from an end-user who may see only their own.
-- Automations and agents run as the person who set them off. What an end-user needs beyond the permission matrix is granted elsewhere: `use` on an agent shares `ai-conversation.create` (a share stays on revoke, other agents may rely on it); a conversation's starter reads, continues and lists it without conversation permissions; a project's TAQ or workflow notifies the project's members and end-users on its own authority (`projectrun` on the run context).
-- A project record tool finds its project without the permission to read the project (`findRecordsProject`); every other project tool needs it.
-- App `open` carries `read` on every chart of the namespace (`compose:chart/<ns>/*`); without it a page an end-user may view draws "not allowed to read this chart" in each Chart block. What a chart draws still follows module and field view: a chart aggregating a hidden field reads "not allowed to read this record". A role granted app `open` before the chart op existed shows the row `partial` until it is ticked again.
+`agent-sandbox`, `awkward` and `contacts_crm` can end up linked to a project. Purging every project's data takes them too, and the Corredor fixture scripts then log `namespace does not exist` every minute; `dev/agent/seed.sh` brings them back.
