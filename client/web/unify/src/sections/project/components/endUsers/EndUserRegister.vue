@@ -1,5 +1,5 @@
 <template>
-  <div class="p-5 flex flex-col gap-4" data-test-id="eu-register">
+  <div v-if="!openId" class="p-5 flex flex-col gap-4" data-test-id="eu-register">
     <SectionLead :text="lead">
       <span
         v-if="!loading && !failed"
@@ -218,43 +218,54 @@
         </template>
       </CCard>
     </CCardGrid>
-
-    <EndUserDialog
-      v-model:visible="dialog.visible"
-      :user="dialog.user"
-      :notice="notice.current"
-      :describe-acceptance="privacyOf"
-      :roles="manageableRoles"
-      :exclude="people.map(u => u.id)"
-      :can-create-users="canCreateUsers"
-      :saving="dialog.saving"
-      removable
-      @submit="submit"
-      @remove="remove"
-    />
   </div>
+
+  <EndUserRecord
+    v-else-if="canManage && (openId === 'new' || openUser)"
+    :user="openUser"
+    :notice="notice.current"
+    :describe-acceptance="privacyOf"
+    :roles="manageableRoles"
+    :exclude="people.map(u => u.id)"
+    :can-create-users="canCreateUsers"
+    :saving="saving"
+    :saved-at="savedAt"
+    removable
+    @back="close"
+    @submit="submit"
+    @remove="remove"
+  />
+
+  <RecordMissing
+    v-else-if="!loading"
+    :back-label="$t(`${BASE}.back`)"
+    back-test-id="eu-back"
+    @back="close"
+  />
 </template>
 
 <script setup>
 import { CARD_WIDTH } from '../../config/projects'
 import { components, hue, useConfirmDelete, useRBACStore } from '@planetcrust/human-vue'
-import { computed, inject, onMounted, reactive, ref } from 'vue'
+import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { endUsersOf, needsToAccept } from '../../config/endUsers'
 import { statusFilter, textMatches } from '../../config/registerFilters'
+import { useOpenRecord } from '../../composables/useOpenRecord'
 import { useConsoleStore } from '../../stores/console'
 import { useImpersonate } from '@/utils/impersonate'
 import { formatDay } from '../../utils/time'
+import RecordMissing from '../shared/RecordMissing.vue'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import SectionLead from '../shared/SectionLead.vue'
-import EndUserDialog from './EndUserDialog.vue'
+import EndUserRecord from './EndUserRecord.vue'
 import PrivacyNoticePanel from './PrivacyNoticePanel.vue'
 
 // Build › End-users: the project's privacy notice, then the people who hold
 // one of the version's end-user roles, each with the roles they hold and the
 // notice version they accepted, as cards or a list, searchable and narrowed
-// by whether they accepted the current version. One opens in the end-user
-// dialog, where their roles are changed and they are removed. Who holds a role and
+// by whether they accepted the current version. One opens in the pane,
+// where their roles are changed and they are removed. Who holds a role and
 // the notice are shared by every version, so both are managed on any version
 // by whoever may manage the roles' members.
 const props = defineProps({
@@ -412,15 +423,26 @@ onMounted(load)
 const unmanaged = u =>
   (u.roles || []).map(r => r.roleID).filter(id => !manageableRoles.value.some(r => r.roleID === id))
 
-const dialog = reactive({ visible: false, user: null, saving: false })
+const { openId, open, replace, close } = useOpenRecord()
 
-const openAdd = () => Object.assign(dialog, { visible: true, user: null, saving: false })
+// The person open in the pane; none while adding.
+const openUser = computed(() =>
+  openId.value && openId.value !== 'new'
+    ? people.value.find(u => u.id === openId.value) || null
+    : null,
+)
 
-const openEdit = u => Object.assign(dialog, { visible: true, user: u, saving: false })
+const saving = ref(false)
+const savedAt = ref(null)
+watch(openId, () => (savedAt.value = null))
+
+const openAdd = () => open('new')
+
+const openEdit = u => open(u.id)
 
 const submit = async form => {
-  dialog.saving = true
-  const editing = !!dialog.user
+  saving.value = true
+  const editing = !!openUser.value
   try {
     let userID
     if (form.tab === 'new') {
@@ -436,11 +458,12 @@ const submit = async form => {
     if (form.privacyAccepted) {
       await store.recordPrivacyAcceptance(props.project, userID, form.privacyNote)
     }
-    dialog.visible = false
+    if (editing) savedAt.value = new Date()
+    else replace(userID)
   } catch (err) {
     $toast?.toastErrorHandler(t(`${BASE}.${editing ? 'saveFailed' : 'addFailed'}`))(err)
   } finally {
-    dialog.saving = false
+    saving.value = false
   }
 }
 
@@ -452,7 +475,7 @@ const remove = u =>
     onConfirm: async () => {
       try {
         await store.setEndUserRoles(props.project, u.id, unmanaged(u))
-        dialog.visible = false
+        close()
       } catch (err) {
         $toast?.toastErrorHandler(t(`${BASE}.removeFailed`))(err)
       }

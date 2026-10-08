@@ -1,5 +1,8 @@
 <template>
-  <div class="flex items-center gap-3 px-5 py-4 border-b border-surface bg-emphasis">
+  <div
+    class="flex items-center gap-3 px-5 py-4 border-b border-surface bg-emphasis"
+    data-test-id="pane-header"
+  >
     <span
       class="w-10 h-10 rounded-lg grid place-items-center shrink-0 text-lg"
       :class="hue(tint).solid"

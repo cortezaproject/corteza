@@ -72,7 +72,7 @@
         </div>
 
         <PaneHeader
-          v-if="section"
+          v-if="section && !itemOpen"
           :icon="section.icon"
           :tint="section.hue"
           :title="$t(section.labelKey)"
@@ -128,7 +128,7 @@
 
 <script setup>
 import { components } from '@planetcrust/human-vue'
-import { computed, ref, watch } from 'vue'
+import { computed, provide, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import PaneHeader from '../components/PaneHeader.vue'
@@ -140,7 +140,12 @@ import TopbarActions from '../components/TopbarActions.vue'
 import ViewMenu from '../components/ViewMenu.vue'
 import CompanionModal from '../companion/CompanionModal.vue'
 import { useViewMode } from '../composables/useViewMode'
-import { sectionBody, sectionHasViews, sectionIsChainWide } from '../config/sectionBodies'
+import {
+  itemIsOpen,
+  sectionBody,
+  sectionHasViews,
+  sectionIsChainWide,
+} from '../config/sectionBodies'
 import { projectIcon, projectTile } from '../config/projects'
 import { STAGES, stageByKey, subOf } from '../config/stages'
 import {
@@ -189,12 +194,24 @@ const versionState = computed(() =>
     ? t('project.console.version.current')
     : t(`project.console.version.${version.value?.state}`),
 )
-// Cards or list, per register; the toggle hides while a record is open.
+// An item open in the pane brings its own header band in place of the
+// section's, naming the section under the item; see RecordHeader.
+const itemOpen = computed(() => itemIsOpen(route.query))
+provide(
+  'projectPaneSection',
+  computed(() =>
+    section.value
+      ? { label: t(section.value.labelKey), icon: section.value.icon, hue: section.value.hue }
+      : null,
+  ),
+)
+
+// Cards or list, per register; the toggle hides while an item is open.
 const { mode: view, setMode: setView } = useViewMode(sectionKey)
 const chainWide = computed(() => sectionIsChainWide(stageKey.value, sectionKey.value))
 
 const showViews = computed(
-  () => sectionHasViews(stageKey.value, sectionKey.value) && !route.query.record,
+  () => sectionHasViews(stageKey.value, sectionKey.value) && !itemOpen.value,
 )
 const viewOptions = computed(() => [
   { key: 'cards', label: t('project.console.views.cards'), icon: 'pi pi-th-large' },

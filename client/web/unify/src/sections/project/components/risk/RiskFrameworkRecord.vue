@@ -1,17 +1,34 @@
 <template>
-  <Dialog
-    :visible="visible"
-    modal
-    :header="
-      framework?.id
-        ? $t('project.console.risk.framework.editTitle')
-        : $t('project.console.risk.framework.newTitle')
-    "
-    class="w-full max-w-4xl"
-    data-test-id="framework-dialog"
-    @update:visible="$emit('update:visible', $event)"
-  >
-    <div v-if="form" class="flex flex-col gap-5">
+  <div v-if="form" class="flex flex-col" data-test-id="framework-record">
+    <RecordHeader
+      :title="framework?.id ? framework.name : $t('project.console.risk.framework.newTitle')"
+      :subtitle="framework?.subtitle || ''"
+      :icon="frameworkIcon(framework)"
+      :tint="frameworkHue(framework) || 'gray'"
+      :back-label="$t('project.console.risk.framework.back')"
+      back-test-id="fw-back"
+      :delete-label="$t('project.console.risk.framework.delete')"
+      :editable="editable"
+      :deletable="!!framework?.id"
+      :status="savedAt && !dirty ? 'saved' : 'idle'"
+      :saved-at="savedAt"
+      :dirty="editable && dirty"
+      @back="$emit('back')"
+      @delete="$emit('delete', framework)"
+    >
+      <template #actions>
+        <Button
+          :label="$t('project.console.record.save')"
+          size="small"
+          :disabled="!valid || !dirty"
+          :loading="saving"
+          data-test-id="fw-save"
+          @click="$emit('save', frameworkFromForm(form))"
+        />
+      </template>
+    </RecordHeader>
+
+    <div class="flex flex-col gap-5 p-5 max-w-6xl">
       <p class="text-sm text-muted-color">{{ $t('project.console.risk.framework.lead') }}</p>
 
       <div class="grid gap-4 md:grid-cols-2">
@@ -100,34 +117,7 @@
         </div>
       </div>
     </div>
-
-    <template #footer>
-      <Button
-        v-if="editable && framework?.id"
-        :label="$t('project.console.risk.framework.delete')"
-        icon="pi pi-trash"
-        severity="danger"
-        variant="text"
-        class="mr-auto"
-        data-test-id="fw-delete"
-        @click="$emit('delete', framework)"
-      />
-      <Button
-        :label="$t('project.console.newProject.cancel')"
-        severity="secondary"
-        variant="text"
-        @click="$emit('update:visible', false)"
-      />
-      <Button
-        v-if="editable"
-        :label="$t('project.console.record.save')"
-        :disabled="!valid"
-        :loading="saving"
-        data-test-id="fw-save"
-        @click="$emit('save', frameworkFromForm(form))"
-      />
-    </template>
-  </Dialog>
+  </div>
 </template>
 
 <script setup>
@@ -136,6 +126,7 @@ import {
   blankFramework,
   FRAMEWORK_ICONS,
   frameworkFromForm,
+  frameworkHue,
   frameworkIcon,
   frameworkToForm,
   handleFrom,
@@ -144,18 +135,21 @@ import {
 import ColorPicker from '../shared/ColorPicker.vue'
 import FormField from '../shared/FormField.vue'
 import IconPicker from '../shared/IconPicker.vue'
+import RecordHeader from '../shared/RecordHeader.vue'
 
-// Editor for a custom risk framework: its identity, the icon and colour its
-// tab carries, and every list its scenarios pick from, each written as lines
-// of text.
+// A custom risk framework open in the Risk Scenarios pane, or one being made:
+// its identity, the icon and colour its tab carries, and every list its
+// scenarios pick from, each written as lines of text. Changes wait for Save;
+// going back asks before dropping them.
 const props = defineProps({
-  visible: { type: Boolean, default: false },
   framework: { type: Object, default: null },
   editable: { type: Boolean, default: false },
   saving: { type: Boolean, default: false },
+  // When the shown framework was last saved; none since opening.
+  savedAt: { type: Date, default: null },
 })
 
-defineEmits(['update:visible', 'save', 'delete'])
+defineEmits(['back', 'save', 'delete'])
 
 const GROUPS = [
   { key: 'commitments', fields: ['chapters', 'values'] },
@@ -169,15 +163,20 @@ const form = ref(null)
 const chosenIcon = computed(() => frameworkIcon(form.value))
 const handleTouched = ref(false)
 
+// The form as last loaded or saved, to tell an edit from what is stored.
+const loaded = ref('')
+
 watch(
-  () => [props.visible, props.framework],
+  () => [props.framework?.id, props.savedAt],
   () => {
-    if (!props.visible) return
     form.value = frameworkToForm(props.framework || blankFramework())
+    loaded.value = JSON.stringify(form.value)
     handleTouched.value = !!props.framework?.id
   },
   { immediate: true },
 )
+
+const dirty = computed(() => !!form.value && JSON.stringify(form.value) !== loaded.value)
 
 watch(
   () => form.value?.name,

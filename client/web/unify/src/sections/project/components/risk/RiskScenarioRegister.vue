@@ -1,5 +1,22 @@
 <template>
-  <div v-if="!openId" class="p-5 flex flex-col gap-4" data-test-id="risk-register">
+  <RiskFrameworkRecord
+    v-if="frameworkRecord && (frameworkRecord === 'new' || openFramework)"
+    :framework="openFramework"
+    :editable="editable"
+    :saving="frameworkSaving"
+    :saved-at="frameworkSavedAt"
+    @back="closeFramework"
+    @save="saveFramework"
+    @delete="removeFramework"
+  />
+  <RecordMissing
+    v-else-if="frameworkRecord"
+    :back-label="$t('project.console.risk.framework.back')"
+    back-test-id="fw-back"
+    @back="closeFramework"
+  />
+
+  <div v-else-if="!openId" class="p-5 flex flex-col gap-4" data-test-id="risk-register">
     <ExplainerSteps v-if="inContext" :parts="explainer" test-id="risk-explainer" />
 
     <div class="flex items-center gap-2 flex-wrap" data-test-id="framework-tabs">
@@ -208,15 +225,6 @@
         </template>
       </CCard>
     </CCardGrid>
-
-    <RiskFrameworkDialog
-      v-model:visible="frameworkDialog.visible"
-      :framework="frameworkDialog.framework"
-      :editable="editable"
-      :saving="frameworkDialog.saving"
-      @save="saveFramework"
-      @delete="removeFramework"
-    />
   </div>
 
   <div
@@ -426,9 +434,7 @@
     </div>
   </div>
 
-  <CEmptyState v-else-if="!loading" data-test-id="record-missing">
-    {{ $t('project.console.record.notFound') }}
-  </CEmptyState>
+  <RecordMissing v-else-if="!loading" :back-label="$t('project.console.risk.back')" @back="close" />
 </template>
 
 <script setup>
@@ -436,7 +442,7 @@ import { CARD_WIDTH } from '../../config/projects'
 import MarkdownText from '@/components/MarkdownText.vue'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 import { components, hue, useConfirmDelete } from '@planetcrust/human-vue'
-import { computed, inject, onMounted, reactive, ref, toRef, watch } from 'vue'
+import { computed, inject, onMounted, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { relativeTime } from '../../utils/time'
 import { useRoute, useRouter } from 'vue-router'
@@ -467,10 +473,11 @@ import FilterChips from '../shared/FilterChips.vue'
 import FormField from '../shared/FormField.vue'
 import PartHeading from '../shared/PartHeading.vue'
 import RecordHeader from '../shared/RecordHeader.vue'
+import RecordMissing from '../shared/RecordMissing.vue'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import StatusPill from '../StatusPill.vue'
 import OptionPicker from './OptionPicker.vue'
-import RiskFrameworkDialog from './RiskFrameworkDialog.vue'
+import RiskFrameworkRecord from './RiskFrameworkRecord.vue'
 
 // Risk Scenarios: the project's one register of harm and benefit scenarios,
 // shown under Policies and Risk and again under Govern. Scenarios are
@@ -576,22 +583,39 @@ const selectFramework = handle => {
   query.value = ''
 }
 
-const frameworkDialog = reactive({ visible: false, framework: null, saving: false })
+// The custom framework open in the pane, by handle, or `new` for a blank one.
+const frameworkRecord = computed(() => String(route.query.frameworkRecord || ''))
+const openFramework = computed(() =>
+  frameworkRecord.value && frameworkRecord.value !== 'new'
+    ? frameworks.items.value.find(f => f.handle === frameworkRecord.value) || null
+    : null,
+)
+const frameworkSaving = ref(false)
+const frameworkSavedAt = ref(null)
+watch(frameworkRecord, () => (frameworkSavedAt.value = null))
 
-const editFramework = f => {
-  Object.assign(frameworkDialog, { visible: true, framework: f, saving: false })
+const withFramework = handle => {
+  const { frameworkRecord: _fr, record: _r, kind: _k, ...rest } = route.query
+  return handle ? { ...rest, frameworkRecord: handle } : rest
 }
 
+const editFramework = f => router.push({ query: withFramework(f ? f.handle : 'new') })
+const closeFramework = () => router.push({ query: withFramework(null) })
+
 const saveFramework = async f => {
-  frameworkDialog.saving = true
+  frameworkSaving.value = true
   try {
     const saved = await frameworks.save(f)
-    frameworkDialog.visible = false
-    selectFramework(saved.handle)
+    if (frameworkRecord.value === 'new') {
+      const { framework: _f, ...rest } = withFramework(saved.handle)
+      router.replace({ query: { ...rest, framework: saved.handle } })
+    } else {
+      frameworkSavedAt.value = new Date()
+    }
   } catch (err) {
     $toast?.toastErrorHandler(t('project.console.record.saveFailed'))(err)
   } finally {
-    frameworkDialog.saving = false
+    frameworkSaving.value = false
   }
 }
 
@@ -601,8 +625,8 @@ const removeFramework = f =>
     onConfirm: async () => {
       try {
         await frameworks.destroy(f.id)
-        frameworkDialog.visible = false
-        selectFramework(RIGHTS)
+        const { framework: _f, ...rest } = withFramework(null)
+        router.push({ query: rest })
       } catch (err) {
         $toast?.toastErrorHandler(t('project.console.record.deleteFailed'))(err)
       }

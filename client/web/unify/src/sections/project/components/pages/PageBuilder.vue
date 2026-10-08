@@ -1,16 +1,11 @@
 <template>
   <div class="flex flex-col min-h-full" data-test-id="pgb">
-    <div class="flex items-center gap-2 px-4 py-2 border-b border-surface">
-      <Button
-        :label="$t(`${BASE}.allPages`)"
-        icon="pi pi-arrow-left"
-        size="small"
-        severity="secondary"
-        text
-        data-test-id="pgb-back"
-        @click="$emit('back')"
-      />
-    </div>
+    <RecordHeader
+      :title="loading ? '' : page.title || page.handle || $t(`${BASE}.untitled`)"
+      :back-label="$t(`${BASE}.allPages`)"
+      back-test-id="pgb-back"
+      @back="$emit('back')"
+    />
 
     <div v-if="loading" class="flex justify-center py-10"><ProgressSpinner /></div>
 
@@ -187,6 +182,7 @@ import CompanionBanner from '../../companion/CompanionBanner.vue'
 import { BLOCK_FLOWS, blockFlowFor } from '../../companion/flows/blocks'
 import { useConsoleStore } from '../../stores/console'
 import { useCompanionStore } from '../../stores/companion'
+import RecordHeader from '../shared/RecordHeader.vue'
 import ScreenPreview from './ScreenPreview.vue'
 
 // Build › Pages, one page: what it is, drawn to scale from its primary

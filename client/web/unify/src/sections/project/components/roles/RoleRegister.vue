@@ -1,5 +1,5 @@
 <template>
-  <div class="p-5 flex flex-col gap-4" data-test-id="role-register">
+  <div v-if="!openId" class="p-5 flex flex-col gap-4" data-test-id="role-register">
     <SectionLead :text="$t('project.console.leads.members', { project: project.name })">
       <span
         v-if="!loading && !failed"
@@ -58,7 +58,7 @@
           :icon="roleLook(r.role).icon"
           :hue="roleLook(r.role).hue"
           clickable
-          @click="openRole = r.role"
+          @click="open(r.role)"
           :data-test-id="`role-row-${r.role}`"
         >
           <template #subtitle>
@@ -139,15 +139,28 @@
         </CCard>
       </CCardGrid>
     </template>
-
-    <RolePanel :role="panelRole" :project="project" :editable="editable" @close="openRole = ''" />
   </div>
+
+  <RolePanel
+    v-else-if="panelRole"
+    :role="panelRole"
+    :project="project"
+    :editable="editable"
+    @close="close"
+  />
+  <RecordMissing
+    v-else-if="!loading"
+    :back-label="$t('project.console.roles.panel.back')"
+    back-test-id="role-panel-close"
+    @back="close"
+  />
 </template>
 
 <script setup>
 import { components, hue } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useOpenRecord } from '../../composables/useOpenRecord'
 import { useRoleText } from '../../composables/useRoleText'
 import {
   CAP_ABBR,
@@ -165,6 +178,7 @@ import { useConsoleStore } from '../../stores/console'
 import SectionLead from '../shared/SectionLead.vue'
 import StatusPill from '../StatusPill.vue'
 import RoleChip from './RoleChip.vue'
+import RecordMissing from '../shared/RecordMissing.vue'
 import RolePanel from './RolePanel.vue'
 import CompanionBanner from '../../companion/CompanionBanner.vue'
 import CompanionLauncher from '../../companion/CompanionLauncher.vue'
@@ -195,7 +209,7 @@ const { roleName, stageName, capName, chipFor, chipText, chipTooltip } = useRole
 const loading = ref(true)
 
 // The role shown in the side panel, by key, so it follows a reload.
-const openRole = ref('')
+const { openId, open, close } = useOpenRecord()
 const failed = ref(false)
 
 const WARN = hue('amber').text
@@ -204,7 +218,7 @@ const companion = useCompanionStore()
 
 const roles = computed(() => store.rolesFor(props.project))
 
-const panelRole = computed(() => roles.value.find(r => r.role === openRole.value) || null)
+const panelRole = computed(() => roles.value.find(r => r.role === openId.value) || null)
 
 const shownRoles = computed(() => {
   const draft = companion.draftFor(store.rootOf(props.project), FLOW)

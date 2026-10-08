@@ -4,6 +4,7 @@ import {
   mountWithContext,
 } from '@planetcrust/human-test-utils'
 import { flushPromises } from '@vue/test-utils'
+import ConfirmationService from 'primevue/confirmationservice'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ROLE_KEYS } from '../../config/projectRoles'
 import { useCompanionStore } from '../../stores/companion'
@@ -35,6 +36,7 @@ const mountRegister = (api, project, extra = {}) =>
     {
       props: { project, ...extra },
       global: {
+        plugins: [ConfirmationService],
         directives: { tooltip: {} },
       },
     },
@@ -103,5 +105,32 @@ describe('RoleRegister', () => {
     expect(w.find('[data-test-id="companion-banner"]').text()).toContain('Applied to this project.')
     await w.find('[data-test-id="companion-banner-dismiss"]').trigger('click')
     expect(w.find('[data-test-id="companion-banner"]').exists()).toBe(false)
+  })
+
+  it('opens a role in the pane in place of the register, by the URL, and back again', async () => {
+    const w = mountRegister(api, project({ canManageMembers: true }), { editable: true })
+    await flushPromises()
+    const router = w.vm.$router
+
+    await w.find('[data-test-id="role-row-builder"]').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.query.record).toBe('builder')
+    expect(w.find('[data-test-id="role-register"]').exists()).toBe(false)
+    expect(w.find('[data-test-id="role-panel"]').exists()).toBe(true)
+    expect(w.find('[data-test-id="record-title"]').text()).toBe('project.roles.fallback.label')
+    expect(w.find('[data-test-id="record-subtitle"]').text()).toBe('project.console.roles.standard')
+
+    await w.find('[data-test-id="role-panel-close"]').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.query.record).toBeUndefined()
+    expect(w.find('[data-test-id="role-register"]').exists()).toBe(true)
+  })
+
+  it('keeps the header and its way back for a role that is not there', async () => {
+    const w = mountRegister(api, project(), {})
+    await w.vm.$router.push({ query: { record: 'no-such-role' } })
+    await flushPromises()
+    expect(w.find('[data-test-id="record-missing"]').exists()).toBe(true)
+    expect(w.find('[data-test-id="role-panel-close"]').exists()).toBe(true)
   })
 })

@@ -464,9 +464,11 @@
     </div>
   </div>
 
-  <CEmptyState v-else-if="!loading" data-test-id="record-missing">
-    {{ $t('project.console.record.notFound') }}
-  </CEmptyState>
+  <RecordMissing
+    v-else-if="!loading"
+    :back-label="$t('project.console.sensitiveData.back')"
+    @back="close"
+  />
 </template>
 
 <script setup>
@@ -506,6 +508,7 @@ import IconSelect from '../shared/IconSelect.vue'
 import OwnerSelect from '../shared/OwnerSelect.vue'
 import PartHeading from '../shared/PartHeading.vue'
 import RecordHeader from '../shared/RecordHeader.vue'
+import RecordMissing from '../shared/RecordMissing.vue'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import TagInput from '../shared/TagInput.vue'
 import StatusPill from '../StatusPill.vue'

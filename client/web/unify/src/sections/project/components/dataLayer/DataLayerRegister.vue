@@ -151,14 +151,15 @@
     @back="close"
   />
 
-  <div v-else-if="!loading" class="p-5">
-    <CEmptyState data-test-id="record-missing">
-      {{ $t('project.console.record.notFound') }}
-    </CEmptyState>
-  </div>
+  <RecordMissing
+    v-else-if="!loading"
+    :back-label="$t('project.console.dataLayer.back')"
+    @back="close"
+  />
 </template>
 
 <script setup>
+import RecordMissing from '../shared/RecordMissing.vue'
 import { CARD_WIDTH } from '../../config/projects'
 import { compose, NoID } from '@planetcrust/human-js'
 import { components, hue } from '@planetcrust/human-vue'

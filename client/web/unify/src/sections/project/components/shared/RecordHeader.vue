@@ -1,33 +1,23 @@
 <template>
-  <div class="flex items-center gap-3 px-5 py-3 border-b border-surface flex-wrap">
+  <div
+    class="flex items-center gap-3 px-5 py-4 border-b border-surface bg-emphasis flex-wrap"
+    data-test-id="record-header"
+  >
     <Button
-      v-if="compactBack"
       v-tooltip.bottom="backLabel"
       :aria-label="backLabel"
       icon="pi pi-arrow-left"
-      size="small"
       severity="secondary"
       variant="text"
       rounded
       :data-test-id="backTestId"
-      @click="$emit('back')"
-    />
-    <Button
-      v-else
-      :label="backLabel"
-      icon="pi pi-arrow-left"
-      size="small"
-      severity="secondary"
-      variant="outlined"
-      :data-test-id="backTestId"
-      @click="$emit('back')"
+      @click="back"
     />
     <span
-      v-if="icon"
       class="w-10 h-10 rounded-lg grid place-items-center shrink-0 text-lg"
-      :class="hue(tint).solid"
+      :class="hue(tileTint).solid"
     >
-      <i :class="icon" />
+      <i :class="tileIcon" />
     </span>
     <div class="flex-1 min-w-0">
       <div
@@ -36,8 +26,12 @@
       >
         <slot name="title">{{ title }}</slot>
       </div>
-      <div v-if="subtitle" class="text-sm text-muted-color whitespace-normal break-words">
-        {{ subtitle }}
+      <div
+        v-if="subline"
+        class="text-sm text-muted-color whitespace-normal break-words"
+        data-test-id="record-subtitle"
+      >
+        {{ subline }}
       </div>
     </div>
     <slot name="tags" />
@@ -98,14 +92,17 @@
 
 <script setup>
 import { hue } from '@planetcrust/human-vue'
-import { computed } from 'vue'
+import { useConfirm } from 'primevue/useconfirm'
+import { computed, inject } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-// Top bar of an open register record: back to the list (a labelled button,
-// or an arrow when `compactBack`), an optional solid hue tile, what is open,
-// its tags, and while the version is editable the autosave status (saving,
-// saved at, or failed with a retry), extra actions and delete. The `title`
-// slot stands in for the plain title.
+// Header band of an item open in a project section pane, standing in for the
+// section's own: an arrow back to the section's overview, the item's solid hue
+// tile (the section's when it names none), what is open with the section
+// under it, its tags, and while the version is editable the autosave status
+// (saving, saved at, or failed with a retry), extra actions and delete. The
+// `title` slot stands in for the plain title. With `dirty`, back asks before
+// dropping unsaved changes.
 const props = defineProps({
   title: { type: String, required: true },
   subtitle: { type: String, default: '' },
@@ -113,7 +110,7 @@ const props = defineProps({
   tint: { type: String, default: 'gray' },
   backLabel: { type: String, required: true },
   backTestId: { type: String, default: 'record-back' },
-  compactBack: { type: Boolean, default: false },
+  dirty: { type: Boolean, default: false },
   deleteLabel: { type: String, default: '' },
   editable: { type: Boolean, default: false },
   deletable: { type: Boolean, default: false },
@@ -122,9 +119,37 @@ const props = defineProps({
   error: { type: [Error, Object], default: null },
 })
 
-defineEmits(['back', 'retry', 'delete'])
+const emit = defineEmits(['back', 'retry', 'delete'])
 
-const { locale } = useI18n()
+const { t, locale } = useI18n()
+const confirm = useConfirm()
+const section = inject('projectPaneSection', null)
+
+const tileIcon = computed(() => props.icon || section?.value?.icon || 'pi pi-circle')
+const tileTint = computed(() => (props.icon ? props.tint : section?.value?.hue || props.tint))
+
+// "Policies · Data protection": the section, then what the item adds.
+const subline = computed(() => [section?.value?.label, props.subtitle].filter(Boolean).join(' · '))
+
+const back = () => {
+  if (!props.dirty) return emit('back')
+  confirm.require({
+    header: t('project.console.record.discardHeader'),
+    message: t('project.console.record.discardMessage'),
+    icon: 'pi pi-exclamation-triangle',
+    rejectProps: {
+      label: t('project.console.record.keepEditing'),
+      severity: 'secondary',
+      variant: 'text',
+    },
+    acceptProps: {
+      label: t('project.console.record.discard'),
+      severity: 'danger',
+      'data-test-id': 'record-discard-confirm',
+    },
+    accept: () => emit('back'),
+  })
+}
 
 const savedTime = computed(
   () =>

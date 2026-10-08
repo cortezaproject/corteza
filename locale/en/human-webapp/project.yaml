@@ -138,9 +138,14 @@ console:
     savedAt: Saved {time}
     saveError: Couldn't save
     retry: Retry
+    discardHeader: Discard unsaved changes?
+    discardMessage: You have changes here that have not been saved. Going back to the overview drops them.
+    discard: Discard changes
+    keepEditing: Keep editing
     saveFailed: The record could not be saved
     deleteFailed: The record could not be deleted
     loadFailed: This register could not be loaded
+    notFoundTitle: Not found
     notFound: This record does not exist, or it has been deleted.
     noOwner: No owner
     removeTag: Remove {tag}
@@ -452,7 +457,7 @@ console:
       edit: Edit framework
       view: View framework
       newTitle: New scenario framework
-      editTitle: Edit scenario framework
+      back: All scenarios
       delete: Delete framework
       deleteConfirm: Delete the framework “{name}”? A framework that scenarios are written against cannot be deleted.
       lead: A framework is the structure harm and benefit scenarios are written against — the commitments to assess, the parties and priority groups affected, and the triggers and vectors that start and amplify a scenario.
@@ -527,7 +532,7 @@ console:
     panel:
       matrix: What this role may do
       save: Save changes
-      cancel: Cancel
+      back: All roles
       saveFailed: The changes to this role could not be saved
     matrix:
       area: Area
@@ -2769,17 +2774,15 @@ console:
     removeFailed: The person could not be removed from the role
     deleteHeader: Delete role
     deleteConfirm: 'Delete the role “{name}” from this version? A deleted role can be restored from Global Admin › Roles.'
-    dialog:
-      close: Close
+    back: All end-user roles
+    form:
       holders: Who holds it
       newTitle: New end-user role
-      editTitle: Edit end-user role
       name: Name
       description: Description
       descriptionHint: Who holds this role and what they use the application for.
       create: Create role
       save: Save
-      cancel: Cancel
     columns:
       role: Role
       members: Members
@@ -2904,10 +2907,10 @@ console:
       user: User
       roles: Roles
       privacy: Privacy notice
-    dialog:
+    back: All end-users
+    form:
       addTitle: Add a user to the project
       addSubtitle: Add an existing platform user or create a brand-new one, then assign the end-user roles they should hold.
-      editTitle: Edit end-user
       editSubtitle: Change the end-user roles this person holds, or record that they accepted the privacy notice outside the application.
       existing: Existing user
       new: New user
@@ -2928,7 +2931,6 @@ console:
       recordOnBehalfHint: Only for an acceptance of version {number} given outside the application, such as a signed paper copy. It is recorded as given on their behalf, by you. End-users otherwise accept the notice themselves when they open the application.
       recordNote: How they accepted (optional)
       recordNotePlaceholder: Signed paper copy
-      cancel: Cancel
       add: Add
       save: Save
     notice:
@@ -3057,6 +3059,7 @@ console:
       openInCompose: Open in the Compose page builder
     builder:
       allPages: All pages
+      untitled: Untitled page
       missing: This page is not in this project version's namespace. It may have been deleted — go back to all pages to pick another one.
       viewPage: View page
       viewNeedsRecord: A record page shows one record, so it opens from a row of its list rather than on its own.
@@ -3108,7 +3111,6 @@ console:
     moduleName: Module name
     rename: Rename this module
     back: All modules
-    subtitle: 'Module · no fields | Module · 1 field | Module · {count} fields'
     moduleCount: 'No modules | 1 module | {count} modules'
     fieldCount: 'No fields | 1 field | {count} fields'
     kindCount: 'No field types | 1 field type | {count} field types'

@@ -1,47 +1,55 @@
 <template>
-  <Dialog
-    :visible="visible"
-    modal
-    :header="$t(`${BASE}.${editing ? 'editTitle' : 'addTitle'}`)"
-    :style="{ width: '32rem' }"
-    data-test-id="eu-dialog"
-    @update:visible="$emit('update:visible', $event)"
-  >
-    <div class="flex flex-col gap-4">
+  <div class="flex flex-col" data-test-id="eu-record">
+    <RecordHeader
+      :title="editing ? user.name : $t(`${BASE}.addTitle`)"
+      :subtitle="editing ? user.email : ''"
+      icon="pi pi-user"
+      tint="emerald"
+      :back-label="$t('project.console.endUsers.back')"
+      back-test-id="eu-back"
+      :delete-label="$t('project.console.endUsers.remove')"
+      editable
+      :deletable="editing && removable"
+      :status="savedAt && !dirty ? 'saved' : 'idle'"
+      :saved-at="savedAt"
+      :dirty="dirty"
+      @back="$emit('back')"
+      @delete="$emit('remove', user)"
+    >
+      <template #actions>
+        <Button
+          :label="$t(`${BASE}.${editing ? 'save' : 'add'}`)"
+          size="small"
+          :disabled="!ready"
+          :loading="saving"
+          data-test-id="eu-record-submit"
+          @click="submit"
+        />
+      </template>
+    </RecordHeader>
+
+    <div class="p-5 flex flex-col gap-4 max-w-3xl">
       <p class="text-sm text-muted-color">
         {{ $t(`${BASE}.${editing ? 'editSubtitle' : 'addSubtitle'}`) }}
       </p>
 
-      <div
-        v-if="editing"
-        class="flex flex-col rounded-lg border border-surface px-3 py-2"
-        data-test-id="eu-dialog-user"
-      >
-        <span class="text-sm font-semibold text-color whitespace-normal break-words">
-          {{ user.name }}
-        </span>
-        <span class="text-xs text-muted-color whitespace-normal break-words">
-          {{ user.email }}
-        </span>
-      </div>
-
-      <template v-else>
-        <ScopeSegment v-model="form.tab" :options="tabs" test-id="eu-dialog-tab" />
+      <template v-if="!editing">
+        <ScopeSegment v-model="form.tab" :options="tabs" test-id="eu-record-tab" />
 
         <FormField v-if="form.tab === 'existing'" :label="required($t(`${BASE}.user`))">
-          <div v-if="form.user" class="flex items-center gap-2" data-test-id="eu-dialog-picked">
+          <div v-if="form.user" class="flex items-center gap-2" data-test-id="eu-record-picked">
             <HolderPill
               :name="form.user.name"
               removable
               :remove-label="$t(`${BASE}.clearUser`, { name: form.user.name })"
-              test-id="eu-dialog-picked-clear"
+              test-id="eu-record-picked-clear"
               @remove="form.user = null"
             />
             <span class="text-xs text-muted-color whitespace-normal break-words">
               {{ form.user.email }}
             </span>
           </div>
-          <div v-else data-test-id="eu-dialog-search">
+          <div v-else data-test-id="eu-record-search">
             <CInputUser
               :placeholder="$t(`${BASE}.searchUsers`)"
               clear-on-select
@@ -56,7 +64,7 @@
           <p
             v-if="!canCreateUsers"
             class="text-sm text-muted-color"
-            data-test-id="eu-dialog-no-create"
+            data-test-id="eu-record-no-create"
           >
             {{ $t(`${BASE}.cannotCreate`) }}
           </p>
@@ -66,7 +74,7 @@
                 id="eu-name"
                 v-model="form.name"
                 :placeholder="$t(`${BASE}.fullNamePlaceholder`)"
-                data-test-id="eu-dialog-name"
+                data-test-id="eu-record-name"
               />
             </FormField>
             <FormField
@@ -80,7 +88,7 @@
                 type="email"
                 :placeholder="$t(`${BASE}.emailPlaceholder`)"
                 :invalid="!!form.email.trim() && !emailOk"
-                data-test-id="eu-dialog-email"
+                data-test-id="eu-record-email"
               />
             </FormField>
           </template>
@@ -97,12 +105,12 @@
           display="chip"
           :placeholder="$t(`${BASE}.rolesPlaceholder`)"
           :pt="{ overlay: { class: 'max-w-lg' } }"
-          data-test-id="eu-dialog-roles"
+          data-test-id="eu-record-roles"
         >
           <template #option="{ option }">
             <span
               class="w-full min-w-0 whitespace-normal break-words"
-              :data-test-id="`eu-dialog-role-${option.roleID}`"
+              :data-test-id="`eu-record-role-${option.roleID}`"
             >
               {{ option.name }}
             </span>
@@ -112,13 +120,13 @@
 
       <div
         class="flex flex-col gap-3 rounded-lg border border-surface px-3 py-2.5"
-        data-test-id="eu-dialog-privacy-box"
+        data-test-id="eu-record-privacy-box"
       >
         <div class="block text-xs font-bold tracking-wide uppercase text-muted-color">
           {{ $t(`${BASE}.privacy`) }}
         </div>
 
-        <p v-if="!notice" class="text-sm text-muted-color" data-test-id="eu-dialog-privacy-none">
+        <p v-if="!notice" class="text-sm text-muted-color" data-test-id="eu-record-privacy-none">
           {{ $t(`${BASE}.privacyNoNotice`) }}
         </p>
 
@@ -126,7 +134,7 @@
           v-else-if="acceptedCurrent"
           class="text-sm flex items-center gap-1.5"
           :class="GREEN"
-          data-test-id="eu-dialog-privacy-accepted"
+          data-test-id="eu-record-privacy-accepted"
         >
           <i class="pi pi-check-circle text-xs" />
           {{ describeAcceptance(user) }}
@@ -138,14 +146,14 @@
               <label for="eu-privacy" class="block text-sm font-semibold text-color">
                 {{ $t(`${BASE}.recordOnBehalf`) }}
               </label>
-              <div class="text-xs text-muted-color mt-0.5" data-test-id="eu-dialog-privacy-hint">
+              <div class="text-xs text-muted-color mt-0.5" data-test-id="eu-record-privacy-hint">
                 {{ $t(`${BASE}.recordOnBehalfHint`, { number: notice.number }) }}
               </div>
             </div>
             <ToggleSwitch
               v-model="form.privacy"
               input-id="eu-privacy"
-              data-test-id="eu-dialog-privacy"
+              data-test-id="eu-record-privacy"
             />
           </div>
           <FormField v-if="form.privacy" id="eu-privacy-note" :label="$t(`${BASE}.recordNote`)">
@@ -153,40 +161,13 @@
               id="eu-privacy-note"
               v-model="form.note"
               :placeholder="$t(`${BASE}.recordNotePlaceholder`)"
-              data-test-id="eu-dialog-privacy-note"
+              data-test-id="eu-record-privacy-note"
             />
           </FormField>
         </template>
       </div>
     </div>
-
-    <template #footer>
-      <Button
-        v-if="editing && removable"
-        :label="$t(`${BASE}.remove`)"
-        icon="pi pi-user-minus"
-        severity="danger"
-        variant="text"
-        class="mr-auto"
-        data-test-id="eu-dialog-remove"
-        @click="$emit('remove', user)"
-      />
-      <Button
-        :label="$t(`${BASE}.cancel`)"
-        severity="secondary"
-        variant="text"
-        data-test-id="eu-dialog-cancel"
-        @click="$emit('update:visible', false)"
-      />
-      <Button
-        :label="$t(`${BASE}.${editing ? 'save' : 'add'}`)"
-        :disabled="!ready"
-        :loading="saving"
-        data-test-id="eu-dialog-submit"
-        @click="submit"
-      />
-    </template>
-  </Dialog>
+  </div>
 </template>
 
 <script setup>
@@ -198,15 +179,17 @@ import ScopeSegment from '../ScopeSegment.vue'
 import HolderPill from '../roles/HolderPill.vue'
 import { pickedPerson } from '../roles/people'
 import FormField from '../shared/FormField.vue'
+import RecordHeader from '../shared/RecordHeader.vue'
 
-// Adds a person to a version's end-user roles, an existing platform user or
-// a new one, or edits the roles of one who holds some, or removes them. An acceptance of the
+// One end-user open in the End-users pane, or a person being added: an
+// existing platform user or a new one is given the version's end-user roles,
+// or one who holds some has their roles changed or is removed. Changes wait
+// for Save; going back asks before dropping them. An acceptance of the
 // current privacy notice version given outside the app can be recorded on
 // their behalf, with a note on how it was given.
 const { CInputUser } = components
 
 const props = defineProps({
-  visible: { type: Boolean, default: false },
   // Whether the end-user being edited may be removed from the project.
   removable: { type: Boolean, default: false },
   // The end-user being edited; none when adding.
@@ -216,15 +199,17 @@ const props = defineProps({
   exclude: { type: Array, default: () => [] },
   canCreateUsers: { type: Boolean, default: false },
   saving: { type: Boolean, default: false },
+  // When the shown person's changes were last saved; none since opening.
+  savedAt: { type: Date, default: null },
   // The current privacy notice version; none while nothing is published.
   notice: { type: Object, default: null },
   // How the person's acceptance of the current version reads.
   describeAcceptance: { type: Function, default: () => '' },
 })
 
-const emit = defineEmits(['update:visible', 'submit', 'remove'])
+const emit = defineEmits(['back', 'submit', 'remove'])
 
-const BASE = 'project.console.endUsers.dialog'
+const BASE = 'project.console.endUsers.form'
 const GREEN = hue('green').text
 
 const { t } = useI18n()
@@ -250,11 +235,8 @@ const saved = () => ({
 const acceptedCurrent = computed(() => props.user?.privacy?.state === 'accepted')
 
 watch(
-  () => props.visible,
-  open => {
-    if (!open) return
-    Object.assign(form, { tab: 'existing', user: null, name: '', email: '', ...saved() })
-  },
+  () => props.user?.id,
+  () => Object.assign(form, { tab: 'existing', user: null, name: '', email: '', ...saved() }),
   { immediate: true },
 )
 
@@ -274,6 +256,19 @@ const changed = computed(() => {
   const { add, remove } = roleChanges(was.roleIDs, form.roleIDs)
   return add.length + remove.length > 0 || was.privacy !== form.privacy
 })
+
+// Whether going back would drop anything entered here.
+const dirty = computed(() =>
+  editing.value
+    ? changed.value
+    : !!(form.user || form.name.trim() || form.email.trim() || form.roleIDs.length || form.privacy),
+)
+
+// A save lands the person's roles in `user`; what was entered here follows.
+watch(
+  () => props.savedAt,
+  at => at && Object.assign(form, saved()),
+)
 
 const ready = computed(() => {
   if (editing.value) return form.roleIDs.length > 0 && changed.value

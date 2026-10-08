@@ -2,7 +2,6 @@
   <div class="flex flex-col" data-test-id="dl-record">
     <RecordHeader
       :title="draft.module.name"
-      :subtitle="$t('project.console.dataLayer.subtitle', { count: fields.length }, fields.length)"
       icon="pi pi-database"
       tint="indigo"
       :back-label="$t('project.console.dataLayer.back')"

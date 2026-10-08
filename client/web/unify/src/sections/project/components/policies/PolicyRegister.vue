@@ -272,9 +272,11 @@
     </div>
   </div>
 
-  <CEmptyState v-else-if="!loading" data-test-id="record-missing">
-    {{ $t('project.console.record.notFound') }}
-  </CEmptyState>
+  <RecordMissing
+    v-else-if="!loading"
+    :back-label="$t('project.console.policies.back')"
+    @back="close"
+  />
 </template>
 
 <script setup>
@@ -305,6 +307,7 @@ import { formatDate, relativeTime } from '../../utils/time'
 import FormField from '../shared/FormField.vue'
 import OwnerSelect from '../shared/OwnerSelect.vue'
 import RecordHeader from '../shared/RecordHeader.vue'
+import RecordMissing from '../shared/RecordMissing.vue'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import SectionLead from '../shared/SectionLead.vue'
 import StatusPill from '../StatusPill.vue'

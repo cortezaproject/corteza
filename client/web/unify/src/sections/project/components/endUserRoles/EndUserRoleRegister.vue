@@ -1,5 +1,5 @@
 <template>
-  <div class="p-5 flex flex-col gap-4" data-test-id="eur-register">
+  <div v-if="!openId" class="p-5 flex flex-col gap-4" data-test-id="eur-register">
     <SectionLead :text="lead">
       <span
         v-if="!loading && !failed"
@@ -132,80 +132,81 @@
         </template>
       </CCard>
     </CCardGrid>
+  </div>
 
-    <Dialog
-      v-model:visible="dialog.visible"
-      modal
-      :header="$t(`${BASE}.dialog.${dialog.roleID ? 'editTitle' : 'newTitle'}`)"
-      :style="{ width: '32rem' }"
-      data-test-id="eur-dialog"
+  <div v-else-if="openId === 'new' || formRole" class="flex flex-col" data-test-id="eur-record">
+    <RecordHeader
+      :title="formRole ? formRole.name : $t(`${BASE}.form.newTitle`)"
+      :icon="ICON"
+      tint="purple"
+      :back-label="$t(`${BASE}.back`)"
+      back-test-id="eur-back"
+      :delete-label="$t(`${BASE}.delete`)"
+      :editable="formWritable || (!!formRole && canDelete(formRole))"
+      :deletable="!!formRole && canDelete(formRole)"
+      :status="savedAt && !formDirty ? 'saved' : 'idle'"
+      :saved-at="savedAt"
+      :dirty="formDirty"
+      @back="close"
+      @delete="remove(formRole)"
     >
-      <div class="flex flex-col gap-4">
-        <FormField id="eur-name" :label="$t(`${BASE}.dialog.name`)">
-          <InputText
-            id="eur-name"
-            v-model="dialog.name"
-            :disabled="!dialogWritable"
-            autofocus
-            data-test-id="eur-dialog-name"
-            @keydown.enter="submit"
-          />
-        </FormField>
-        <FormField
-          id="eur-description"
-          :label="$t(`${BASE}.dialog.description`)"
-          :hint="$t(`${BASE}.dialog.descriptionHint`)"
-        >
-          <MarkdownTextarea
-            id="eur-description"
-            v-model="dialog.description"
-            :disabled="!dialogWritable"
-            rows="3"
-            auto-resize
-            data-test-id="eur-dialog-description"
-          />
-        </FormField>
-        <FormField v-if="dialogRole" id="eur-holders" :label="$t(`${BASE}.dialog.holders`)">
-          <EndUserRoleHolders
-            :role="dialogRole"
-            :manageable="canManage(dialogRole)"
-            :name-of="userName"
-            :busy="busyFor(dialogRole)"
-            test-id="eur-dialog"
-            @add="addHolder(dialogRole, $event)"
-            @remove="removeHolder(dialogRole, $event)"
-          />
-        </FormField>
-      </div>
-      <template #footer>
+      <template v-if="formWritable" #actions>
         <Button
-          v-if="dialogRole && canDelete(dialogRole)"
-          :label="$t(`${BASE}.delete`)"
-          icon="pi pi-trash"
-          severity="danger"
-          variant="text"
-          class="mr-auto"
-          data-test-id="eur-dialog-delete"
-          @click="remove(dialogRole)"
-        />
-        <Button
-          :label="$t(`${BASE}.dialog.${dialogWritable ? 'cancel' : 'close'}`)"
-          severity="secondary"
-          variant="text"
-          data-test-id="eur-dialog-cancel"
-          @click="dialog.visible = false"
-        />
-        <Button
-          v-if="dialogWritable"
-          :label="$t(`${BASE}.dialog.${dialog.roleID ? 'save' : 'create'}`)"
-          :disabled="!dialog.name.trim()"
-          :loading="dialog.saving"
-          data-test-id="eur-dialog-submit"
+          :label="$t(`${BASE}.form.${formRole ? 'save' : 'create'}`)"
+          size="small"
+          :disabled="!form.name.trim() || !formDirty"
+          :loading="form.saving"
+          data-test-id="eur-record-submit"
           @click="submit"
         />
       </template>
-    </Dialog>
+    </RecordHeader>
+
+    <div class="p-5 flex flex-col gap-4 max-w-3xl">
+      <FormField id="eur-name" :label="$t(`${BASE}.form.name`)">
+        <InputText
+          id="eur-name"
+          v-model="form.name"
+          :disabled="!formWritable"
+          autofocus
+          data-test-id="eur-record-name"
+          @keydown.enter="submit"
+        />
+      </FormField>
+      <FormField
+        id="eur-description"
+        :label="$t(`${BASE}.form.description`)"
+        :hint="$t(`${BASE}.form.descriptionHint`)"
+      >
+        <MarkdownTextarea
+          id="eur-description"
+          v-model="form.description"
+          :disabled="!formWritable"
+          rows="3"
+          auto-resize
+          data-test-id="eur-record-description"
+        />
+      </FormField>
+      <FormField v-if="formRole" id="eur-holders" :label="$t(`${BASE}.form.holders`)">
+        <EndUserRoleHolders
+          :role="formRole"
+          :manageable="canManage(formRole)"
+          :name-of="userName"
+          :busy="busyFor(formRole)"
+          test-id="eur-record"
+          @add="addHolder(formRole, $event)"
+          @remove="removeHolder(formRole, $event)"
+        />
+      </FormField>
+    </div>
   </div>
+
+  <RecordMissing
+    v-else-if="!loading"
+    :back-label="$t(`${BASE}.back`)"
+    back-test-id="eur-back"
+    @back="close"
+  />
 </template>
 
 <script setup>
@@ -213,20 +214,23 @@ import { CARD_WIDTH } from '../../config/projects'
 import MarkdownText from '@/components/MarkdownText.vue'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 import { components, hue, useConfirmDelete } from '@planetcrust/human-vue'
-import { computed, inject, onMounted, reactive, ref } from 'vue'
+import { computed, inject, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { heldBy, holderCount, nextEndUserRoleNumber } from '../../config/endUserRoles'
 import { textMatches } from '../../config/registerFilters'
+import { useOpenRecord } from '../../composables/useOpenRecord'
 import { useConsoleStore } from '../../stores/console'
 import FormField from '../shared/FormField.vue'
+import RecordHeader from '../shared/RecordHeader.vue'
+import RecordMissing from '../shared/RecordMissing.vue'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import SectionLead from '../shared/SectionLead.vue'
 import EndUserRoleHolders from './EndUserRoleHolders.vue'
 
 // Build › End-user roles: the access roles of the shown version and the
-// people who hold each, as cards or a list. A role opens in a dialog with its
+// people who hold each, as cards or a list. A role opens in the pane with its
 // name, description and holders. On the draft, roles are made, renamed,
-// described and deleted there. Who holds a role is shared by every version,
+// described and deleted there; name and description wait for Save. Who holds a role is shared by every version,
 // so people are added and removed on any version.
 const props = defineProps({
   project: { type: Object, required: true },
@@ -298,52 +302,65 @@ onMounted(load)
 
 // --- create and edit -------------------------------------------------------
 
-const dialog = reactive({ visible: false, roleID: '', name: '', description: '', saving: false })
+const { openId, open, replace, close } = useOpenRecord()
 
-const openNew = () => {
-  const nameOf = n => t(`${BASE}.newName`, { n })
-  Object.assign(dialog, {
-    visible: true,
-    roleID: '',
-    name: nameOf(nextEndUserRoleNumber(roles.value, nameOf)),
-    description: '',
-    saving: false,
-  })
-}
-
-// The role the dialog shows, as the store holds it now; none while creating.
-const dialogRole = computed(() => roles.value.find(r => r.roleID === dialog.roleID) || null)
-
-// Whether the dialog's name and description can be changed.
-const dialogWritable = computed(() =>
-  dialogRole.value ? canEdit(dialogRole.value) : props.editable,
+// The role open in the pane, as the store holds it now; none while creating.
+const formRole = computed(() =>
+  openId.value && openId.value !== 'new'
+    ? roles.value.find(r => r.roleID === openId.value) || null
+    : null,
 )
 
-const openRole = r =>
-  Object.assign(dialog, {
-    visible: true,
-    roleID: r.roleID,
-    name: r.name,
-    description: r.description,
-    saving: false,
-  })
+// Name and description as edited, kept until Save; going back drops them.
+const form = reactive({ name: '', description: '', saving: false })
+const savedAt = ref(null)
+
+const nameOfNew = n => t(`${BASE}.newName`, { n })
+
+watch(
+  [openId, () => formRole.value?.roleID],
+  () => {
+    savedAt.value = null
+    const r = formRole.value
+    Object.assign(form, {
+      name: r ? r.name : nameOfNew(nextEndUserRoleNumber(roles.value, nameOfNew)),
+      description: r ? r.description || '' : '',
+      saving: false,
+    })
+  },
+  { immediate: true },
+)
+
+// Whether the name and description can be changed.
+const formWritable = computed(() => (formRole.value ? canEdit(formRole.value) : props.editable))
+
+const formDirty = computed(() =>
+  formRole.value
+    ? form.name !== formRole.value.name || form.description !== (formRole.value.description || '')
+    : openId.value === 'new',
+)
+
+const openNew = () => open('new')
+
+const openRole = r => open(r.roleID)
 
 const submit = async () => {
-  if (!dialog.name.trim() || dialog.saving) return
-  dialog.saving = true
-  const values = { name: dialog.name, description: dialog.description }
+  if (!form.name.trim() || form.saving || !formDirty.value) return
+  form.saving = true
+  const values = { name: form.name, description: form.description }
+  const existing = formRole.value
   try {
-    if (dialog.roleID) {
-      const role = roles.value.find(r => r.roleID === dialog.roleID)
-      await store.updateEndUserRole(props.project, role, values)
+    if (existing) {
+      await store.updateEndUserRole(props.project, existing, values)
+      savedAt.value = new Date()
     } else {
-      await store.createEndUserRole(props.project, values)
+      const created = await store.createEndUserRole(props.project, values)
+      replace(created.roleID)
     }
-    dialog.visible = false
   } catch (err) {
-    $toast?.toastErrorHandler(t(`${BASE}.${dialog.roleID ? 'saveFailed' : 'createFailed'}`))(err)
+    $toast?.toastErrorHandler(t(`${BASE}.${existing ? 'saveFailed' : 'createFailed'}`))(err)
   } finally {
-    dialog.saving = false
+    form.saving = false
   }
 }
 
@@ -355,7 +372,7 @@ const remove = r =>
     onConfirm: async () => {
       try {
         await store.deleteEndUserRole(props.project, r)
-        if (dialog.roleID === r.roleID) dialog.visible = false
+        if (openId.value === r.roleID) close()
       } catch (err) {
         $toast?.toastErrorHandler(t(`${BASE}.deleteFailed`))(err)
       }
