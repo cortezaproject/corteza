@@ -1,0 +1,297 @@
+# Chart gallery fixture: sales, leads, a stock price and staff, shaped so
+# every custom chart type has data that suits it. ui.json holds one page per
+# chart family plus a Presets page with every editor starter over this data.
+#
+# Imported by dev/agent/seed.sh (local dev server only).
+namespace:
+  chart_gallery:
+    name: Chart gallery
+    enabled: true
+
+    modules:
+      sale:
+        name: Sale
+        fields:
+          day:
+            label: Day
+            kind: DateTime
+            options:
+              onlyDate: true
+          region:
+            label: Region
+            kind: Select
+            options:
+              options:
+                - value: north
+                  text: North
+                - value: south
+                  text: South
+                - value: east
+                  text: East
+                - value: west
+                  text: West
+                - value: central
+                  text: Central
+          channel:
+            label: Channel
+            kind: Select
+            options:
+              options:
+                - value: online
+                  text: Online
+                - value: retail
+                  text: Retail
+                - value: partner
+                  text: Partner
+                - value: direct
+                  text: Direct
+          category:
+            label: Category
+            kind: Select
+            options:
+              options:
+                - value: hardware
+                  text: Hardware
+                - value: software
+                  text: Software
+                - value: services
+                  text: Services
+                - value: training
+                  text: Training
+          product:
+            label: Product
+          units:
+            label: Units
+            kind: Number
+            options:
+              precision: 0
+          amount:
+            label: Amount
+            kind: Number
+            options:
+              precision: 2
+          margin:
+            label: Margin %
+            kind: Number
+            options:
+              precision: 1
+          satisfaction:
+            label: Satisfaction
+            kind: Number
+            options:
+              precision: 1
+        source:
+          - from: sales.csv
+            key: ID
+            map:
+              - column: ID
+                skip: true
+              - column: day
+                field: day
+              - column: region
+                field: region
+              - column: channel
+                field: channel
+              - column: category
+                field: category
+              - column: product
+                field: product
+              - column: units
+                field: units
+              - column: amount
+                field: amount
+              - column: margin
+                field: margin
+              - column: satisfaction
+                field: satisfaction
+      lead:
+        name: Lead
+        fields:
+          stage:
+            label: Stage
+            kind: Select
+            options:
+              options:
+                - value: visit
+                  text: Visit
+                - value: signup
+                  text: Signup
+                - value: trial
+                  text: Trial
+                - value: quote
+                  text: Quote
+                - value: won
+                  text: Won
+          source:
+            label: Source
+            kind: Select
+            options:
+              options:
+                - value: ads
+                  text: Ads
+                - value: organic
+                  text: Organic
+                - value: referral
+                  text: Referral
+                - value: events
+                  text: Events
+          region:
+            label: Region
+            kind: Select
+            options:
+              options:
+                - value: north
+                  text: North
+                - value: south
+                  text: South
+                - value: east
+                  text: East
+                - value: west
+                  text: West
+                - value: central
+                  text: Central
+        source:
+          - from: leads.csv
+            key: ID
+            map:
+              - column: ID
+                skip: true
+              - column: stage
+                field: stage
+              - column: source
+                field: source
+              - column: region
+                field: region
+      stock:
+        name: Stock price
+        fields:
+          day:
+            label: Day
+            kind: DateTime
+            options:
+              onlyDate: true
+          open:
+            label: Open
+            kind: Number
+            options:
+              precision: 2
+          close:
+            label: Close
+            kind: Number
+            options:
+              precision: 2
+          high:
+            label: High
+            kind: Number
+            options:
+              precision: 2
+          low:
+            label: Low
+            kind: Number
+            options:
+              precision: 2
+          volume:
+            label: Volume
+            kind: Number
+            options:
+              precision: 0
+        source:
+          - from: stock.csv
+            key: ID
+            map:
+              - column: ID
+                skip: true
+              - column: day
+                field: day
+              - column: open
+                field: open
+              - column: close
+                field: close
+              - column: high
+                field: high
+              - column: low
+                field: low
+              - column: volume
+                field: volume
+      employee:
+        name: Employee
+        fields:
+          name:
+            label: Name
+          department:
+            label: Department
+            kind: Select
+            options:
+              options:
+                - value: engineering
+                  text: Engineering
+                - value: sales
+                  text: Sales
+                - value: marketing
+                  text: Marketing
+                - value: support
+                  text: Support
+                - value: finance
+                  text: Finance
+                - value: operations
+                  text: Operations
+          level:
+            label: Level
+            kind: Select
+            options:
+              options:
+                - value: junior
+                  text: Junior
+                - value: mid
+                  text: Mid
+                - value: senior
+                  text: Senior
+                - value: lead
+                  text: Lead
+          age:
+            label: Age
+            kind: Number
+            options:
+              precision: 0
+          tenure:
+            label: Tenure (years)
+            kind: Number
+            options:
+              precision: 1
+          salary:
+            label: Salary
+            kind: Number
+            options:
+              precision: 0
+          performance:
+            label: Performance
+            kind: Number
+            options:
+              precision: 0
+          engagement:
+            label: Engagement
+            kind: Number
+            options:
+              precision: 0
+        source:
+          - from: employees.csv
+            key: ID
+            map:
+              - column: ID
+                skip: true
+              - column: name
+                field: name
+              - column: department
+                field: department
+              - column: level
+                field: level
+              - column: age
+                field: age
+              - column: tenure
+                field: tenure
+              - column: salary
+                field: salary
+              - column: performance
+                field: performance
+              - column: engagement
+                field: engagement
