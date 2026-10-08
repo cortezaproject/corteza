@@ -178,7 +178,7 @@ Restore a soft-deleted module, reversing compose_module_delete. A delete only se
 
 <Badge type="warning" text="Writes" /> Listed under `/api/mcp/configuring`.
 
-Update an existing module's name, handle, fields, or configuration. Arguments you omit are left unchanged. Fields are the exception to the usual replace-wholesale rule: they are MERGED by field name — fields you pass are added or updated, existing fields you do not mention are kept, and passing an empty array removes nothing. To drop fields, name them in 'removeFields'. 'config', by contrast, replaces the whole module config when provided.
+Update an existing module's name, handle, fields, or configuration. Arguments you omit are left unchanged. Fields are the exception to the usual replace-wholesale rule: they are MERGED by field name — fields you pass are added or updated, existing fields you do not mention are kept, and passing an empty array removes nothing. To drop fields, name them in 'removeFields'. A field you pass replaces the stored one, except its 'expressions': leave the key out and its sanitizers, validators and formatters are kept; send it and it replaces them. 'config', by contrast, replaces the whole module config when provided.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -1642,7 +1642,7 @@ Restore a soft-deleted module, reversing system_project_module_delete. Scoped to
 
 <Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
 
-Update an existing module's name, handle, fields, or configuration. Scoped to a project: resolves the project's namespace and links what it creates to the project. Arguments you omit are left unchanged. Fields are the exception to the usual replace-wholesale rule: they are MERGED by field name — fields you pass are added or updated, existing fields you do not mention are kept, and passing an empty array removes nothing. To drop fields, name them in 'removeFields'. 'config', by contrast, replaces the whole module config when provided.
+Update an existing module's name, handle, fields, or configuration. Scoped to a project: resolves the project's namespace and links what it creates to the project. Arguments you omit are left unchanged. Fields are the exception to the usual replace-wholesale rule: they are MERGED by field name — fields you pass are added or updated, existing fields you do not mention are kept, and passing an empty array removes nothing. To drop fields, name them in 'removeFields'. A field you pass replaces the stored one, except its 'expressions': leave the key out and its sanitizers, validators and formatters are kept; send it and it replaces them. 'config', by contrast, replaces the whole module config when provided.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |

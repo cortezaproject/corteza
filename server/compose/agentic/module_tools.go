@@ -152,6 +152,8 @@ func (h *moduleHandler) register() {
 					"Fields are the exception to the usual replace-wholesale rule: they are MERGED by field "+
 					"name — fields you pass are added or updated, existing fields you do not mention are kept, "+
 					"and passing an empty array removes nothing. To drop fields, name them in 'removeFields'. "+
+					"A field you pass replaces the stored one, except its 'expressions': leave the key out and "+
+					"its sanitizers, validators and formatters are kept; send it and it replaces them. "+
 					"'config', by contrast, replaces the whole module config when provided.",
 			),
 			mcp.WithString("namespace", mcp.Required(), mcp.Description("Namespace name, handle, slug, or ID (as string to prevent precision loss)")),

@@ -95,6 +95,37 @@ beside it under `formatted`.
 "sanitizers": ["trim(value)"], "formatters": ["toUpper(value)"]
 ```
 
+## The forms the console reads as presets
+
+Build › Data Layer shows a rule as a named preset when its expression is
+exactly one of these (`<f>` is the field's own name, `<other>` another
+field's). Anything else shows as a custom rule with its expression, which is
+fine, but writing the preset form lets a person read and edit the rule with
+one click.
+
+| Rule                         | Slot                 | Expression                            |
+| ---------------------------- | -------------------- | ------------------------------------- |
+| Trim spaces                  | sanitizer, formatter | `trim(value)`                         |
+| Uppercase / Lowercase        | sanitizer, formatter | `toUpper(value)` / `toLower(value)`   |
+| Locked once set              | validator            | `oldValue != "" && value != oldValue` |
+| More than 0                  | validator            | `values.<f> <= 0`                     |
+| Between min and max          | validator            | `values.<f> < 1 \|\| values.<f> > 5`  |
+| After another date           | validator            | `values.<f> <= values.<other>`        |
+| Only if a checkbox is ticked | validator            | `value != "" && !values.<other>`      |
+
+Required is the field's `isRequired`, not a validator. A validator runs only
+on a value that is saved, so `value == ""` never fires on a field left empty,
+and a "required if" rule cannot be written as a validator.
+
+On `compose_module_update`, a field sent without `expressions` keeps its
+stored ones; send `expressions` to replace them.
+
+The module summary lists each field's `sanitizers`, `validators` and
+`formatters`, and the module's `recordDeDup` rules: a strict rule with one
+constraint is how the console stores "must be unique" with a mode other than
+an exact match (`ignore-case`, `fuzzy-match`, `sounds-like`); an exact match
+is the field's `options.isUnique`.
+
 ## Check the write result
 
 `compose_module_create` and `compose_module_update` store the module even when an

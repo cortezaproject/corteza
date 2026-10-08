@@ -260,10 +260,14 @@ func (h *moduleHandler) update(ctx context.Context, req mcp.CallToolRequest) (*m
 		if err != nil {
 			return nil, fmt.Errorf("invalid fields: %w", err)
 		}
+		withExpr, err := fieldsCarrying(rawFields, "expressions")
+		if err != nil {
+			return nil, fmt.Errorf("invalid fields: %w", err)
+		}
 		if err = resolveOwnRecordTargets(ctx, mod, incoming); err != nil {
 			return nil, err
 		}
-		mod.Fields = mergeModuleFields(mod.Fields, incoming)
+		mod.Fields = mergeModuleFields(mod.Fields, incoming, withExpr)
 	}
 
 	if rawRemove, ok := args["removeFields"]; ok && rawRemove != nil {
@@ -430,7 +434,9 @@ func (h *moduleHandler) pruneModuleFromAgents(ctx context.Context, moduleID uint
 
 // mergeModuleFields merges incoming fields into existing ones by name.
 // Existing fields not present in incoming are kept. New fields are appended.
-func mergeModuleFields(existing, incoming cmpTypes.ModuleFieldSet) cmpTypes.ModuleFieldSet {
+// An existing field keeps its stored expressions unless its incoming entry is
+// one of withExpr, the names that carried an "expressions" key.
+func mergeModuleFields(existing, incoming cmpTypes.ModuleFieldSet, withExpr map[string]bool) cmpTypes.ModuleFieldSet {
 	result := make(cmpTypes.ModuleFieldSet, len(existing))
 	copy(result, existing)
 
@@ -443,6 +449,9 @@ func mergeModuleFields(existing, incoming cmpTypes.ModuleFieldSet) cmpTypes.Modu
 				in.ModuleID = ex.ModuleID
 				in.NamespaceID = ex.NamespaceID
 				in.CreatedAt = ex.CreatedAt
+				if !withExpr[in.Name] {
+					in.Expressions = ex.Expressions
+				}
 				*ex = *in
 				found = true
 				break
@@ -504,6 +513,38 @@ func parseModuleConfig(raw interface{}) (cmpTypes.ModuleConfig, error) {
 		return cmpTypes.ModuleConfig{}, fmt.Errorf("config must be a JSON object: %w", err)
 	}
 	return cfg, nil
+}
+
+// fieldsCarrying names the fields of a JSON string or array of fields whose
+// object has the key.
+func fieldsCarrying(raw interface{}, key string) (map[string]bool, error) {
+	var data []byte
+	switch v := raw.(type) {
+	case string:
+		data = []byte(v)
+	default:
+		var err error
+		if data, err = json.Marshal(v); err != nil {
+			return nil, fmt.Errorf("cannot encode fields: %w", err)
+		}
+	}
+
+	var objs []map[string]json.RawMessage
+	if err := json.Unmarshal(data, &objs); err != nil {
+		return nil, fmt.Errorf("fields must be a JSON array: %w", err)
+	}
+
+	out := make(map[string]bool, len(objs))
+	for _, o := range objs {
+		if _, ok := o[key]; !ok {
+			continue
+		}
+		var name string
+		if err := json.Unmarshal(o["name"], &name); err == nil {
+			out[name] = true
+		}
+	}
+	return out, nil
 }
 
 // parseModuleFields unmarshals a JSON string or array directly into ModuleFieldSet.
@@ -580,11 +621,26 @@ func moduleSummary(m *cmpTypes.Module) map[string]any {
 		if f.Expressions.ValueExpr != "" {
 			out["valueExpression"] = f.Expressions.ValueExpr
 		}
+		// What a save does to the value: cleaned, then refused when a test
+		// holds; and what a read shows of it.
+		if len(f.Expressions.Sanitizers) > 0 {
+			out["sanitizers"] = f.Expressions.Sanitizers
+		}
+		if len(f.Expressions.Validators) > 0 {
+			vv := make([]map[string]string, 0, len(f.Expressions.Validators))
+			for _, v := range f.Expressions.Validators {
+				vv = append(vv, map[string]string{"test": v.Test, "error": v.Error})
+			}
+			out["validators"] = vv
+		}
+		if len(f.Expressions.Formatters) > 0 {
+			out["formatters"] = f.Expressions.Formatters
+		}
 
 		fields = append(fields, out)
 	}
 
-	return map[string]any{
+	out := map[string]any{
 		"moduleID":    strconv.FormatUint(m.ID, 10),
 		"namespaceID": strconv.FormatUint(m.NamespaceID, 10),
 		"handle":      m.Handle,
@@ -593,4 +649,9 @@ func moduleSummary(m *cmpTypes.Module) map[string]any {
 		"detail":      "summary",
 		"note":        "Field storage detail (fieldID, timestamps, DAL config) is omitted; pass detail=\"full\" if you are editing the module rather than reading its data.",
 	}
+	// The rules that refuse a record repeating another one's values.
+	if rr := m.Config.RecordDeDup.Rules; len(rr) > 0 {
+		out["recordDeDup"] = map[string]any{"rules": rr}
+	}
+	return out
 }

@@ -24,12 +24,21 @@ func TestModuleSummary(t *testing.T) {
 				DefaultValue: cmpTypes.RecordValueSet{{Value: "Rare"}}},
 			{Name: "line_value", Kind: "Number", Label: "Total",
 				Expressions: cmpTypes.ModuleFieldExpr{ValueExpr: "quantity * unit_value"}},
+			{Name: "code", Kind: "String", Label: "Code",
+				Expressions: cmpTypes.ModuleFieldExpr{
+					Sanitizers: []string{"trim(value)"},
+					Validators: []cmpTypes.ModuleFieldValidator{{Test: `value == ""`, Error: "Code is required"}},
+					Formatters: []string{"toUpper(value)"},
+				}},
 		},
+		Config: cmpTypes.ModuleConfig{RecordDeDup: cmpTypes.ModuleConfigRecordDeDup{Rules: cmpTypes.DeDupRuleSet{
+			{Strict: true, ConstraintSet: cmpTypes.DeDupRuleConstraintSet{{Attribute: "code", Modifier: "ignore-case"}}},
+		}}},
 	}
 
 	out := moduleSummary(m)
 	fields := out["fields"].([]map[string]any)
-	require.Len(t, fields, 4)
+	require.Len(t, fields, 5)
 
 	byName := map[string]map[string]any{}
 	for _, f := range fields {
@@ -54,6 +63,22 @@ func TestModuleSummary(t *testing.T) {
 	t.Run("says which fields are derived", func(t *testing.T) {
 		require.Equal(t, "quantity * unit_value", byName["line_value"]["valueExpression"])
 		require.NotContains(t, byName["quantity"], "valueExpression")
+	})
+
+	// Example: an agent read a module back, saw no rules, and wrote a second
+	// copy of every validator the console had set.
+	t.Run("says what a save cleans, refuses and shows", func(t *testing.T) {
+		require.Equal(t, []string{"trim(value)"}, byName["code"]["sanitizers"])
+		require.Equal(t, []map[string]string{{"test": `value == ""`, "error": "Code is required"}}, byName["code"]["validators"])
+		require.Equal(t, []string{"toUpper(value)"}, byName["code"]["formatters"])
+		for _, k := range []string{"sanitizers", "validators", "formatters"} {
+			require.NotContains(t, byName["quantity"], k)
+		}
+	})
+
+	t.Run("says which values must not repeat", func(t *testing.T) {
+		require.Equal(t, map[string]any{"rules": m.Config.RecordDeDup.Rules}, out["recordDeDup"])
+		require.NotContains(t, moduleSummary(&cmpTypes.Module{}), "recordDeDup")
 	})
 
 	t.Run("drops the storage detail", func(t *testing.T) {
