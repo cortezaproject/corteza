@@ -1421,6 +1421,11 @@
       "doc": "client/web/unify/src/sections/compose/lib/lib.intent.md",
       "t": "2026-10-08"
     },
+    "client/web/unify/src/sections/compose/lib/custom-chart.skill.test.js": {
+      "h": "fe76a001ad14",
+      "doc": "client/web/unify/src/sections/compose/lib/lib.intent.md",
+      "t": "2026-10-08"
+    },
     "client/web/unify/src/sections/compose/lib/custom-chart.test.js": {
       "h": "b70894a120d4",
       "doc": "client/web/unify/src/sections/compose/lib/lib.intent.md",

@@ -14,6 +14,7 @@ tests:
   - client/web/unify/src/sections/compose/lib/chart-color-schemes.test.js
   - client/web/unify/src/sections/compose/lib/script-events.test.js
   - client/web/unify/src/sections/compose/lib/custom-chart.test.js
+  - client/web/unify/src/sections/compose/lib/custom-chart.skill.test.js
 ---
 
 # Compose lib helpers
@@ -81,7 +82,10 @@ test in isolation.
   reason a custom chart cannot save, in the validator's `{ code, path }` shape;
   `customChartStarterFamilies` (the picker's groups, in order; each starter names its `family` and `docs`, its ECharts reference anchor, which `echartsOptionDocs` turns into a link), `starterPreview` and `thumbnailOption` (made-up rows a starter draws its template picture from — dates, records, frames, words or a level where one row per value would not show it — with as many metrics as it reads values, and an option cut down to a picture: no legend, tooltip, labels or axis text, no animation, a timeline standing on its first frame), `starterMisfit` (why a starter does not fit report 1's dimension count or its number of value columns, long or as a one-line chip, '' when it fits), `isUntouchedReport` (a report still as `newCustomReport` made it: no dimensions, only the count), `customChartColumnLabels` (every column a report's rows carry, in order, with what it holds in words: a field and its bucket, the record count, a function of a field), `customChartColumnLabelMap` (the same by column name) and `customChartFields` (a module's fields and system fields, the system ones under their translated labels, which the labels are read from); `orderRowsBySelectOptions`, a report's raw rows with each Select dimension in its field's option order (values it does not offer last) and every other dimension in the order its values first came; `customChartErrorText`, a code as the author reads it (the translated
   `chart.edit.custom.error.<code>`, else the validator's own message); and
-  `parseCustomOption`. Every starter passes the validator and draws its rows,
+  `parseCustomOption`. The `chart_building` skill carries every starter, its
+  label, description and option over example columns, in a block generated
+  from `customChartStarters` and the en locale; the skill spec fails when the
+  two differ and rewrites the block with `HUMAN_UPDATE_DOCS=1`. Every starter passes the validator and draws its rows,
   which the spec checks against real echarts. The heatmap and gauge starters
   feed `data` through the `rows` shaper, since echarts reads their value by
   column position and ignores `encode` for it; the spec checks they draw the
