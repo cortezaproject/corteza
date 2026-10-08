@@ -33,7 +33,7 @@ import { compose } from '@planetcrust/human-js'
 import { components, registerAllEchartsModules, useIsDark } from '@planetcrust/human-vue'
 import { chartConstructor, isCustomChart, wrapLabel } from '../../lib/charts'
 import { readColorSchemes } from '../../lib/chart-color-schemes'
-import { customChartErrorText } from '../../lib/custom-chart'
+import { customChartErrorText, orderRowsBySelectOptions } from '../../lib/custom-chart'
 import { useModuleStore, useRecordStore } from '@planetcrust/human-vue'
 
 const { CChart } = components
@@ -172,15 +172,14 @@ async function labelCustomRows(rows, report = {}) {
   const fields = module
     ? [...module.fields, ...(module.systemFields ? module.systemFields() : [])]
     : []
-  const out = rows.map(r => ({ ...r }))
+  const out = orderRowsBySelectOptions(rows, report.dimensions, fields).map(r => ({ ...r }))
 
   for (const [i, { field } = {}] of (report.dimensions || []).entries()) {
     const column = `dimension_${i}`
     const fieldObj = fields.find(({ name }) => name === field)
     // A false Bool is stored empty; it reads as the field's false label, as on
     // a typed chart, rather than as a missing value.
-    const missing = v =>
-      fieldObj?.kind !== 'Bool' && (v === undefined || v === null || v === '')
+    const missing = v => fieldObj?.kind !== 'Bool' && (v === undefined || v === null || v === '')
 
     const present = out.filter(r => !missing(r[column]))
     const labels = fieldObj

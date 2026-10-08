@@ -52,7 +52,8 @@ A chart is custom when `config.custom` is an object (`lib/charts`'
 `isCustomChart`). The renderer registers every echarts module first
 (`registerAllEchartsModules`, its own lazy chunk), shows the first validator
 error in place of the chart, and otherwise draws `CustomChart.makeOptions` over
-the reports' raw rows. Every `dimension_<i>` column of every report is labelled
+the reports' raw rows. Rows are put in Select option order first
+(`orderRowsBySelectOptions`). Every `dimension_<i>` column of every report is labelled
 the way a typed chart's one dimension is (Bool, Select and Record labels — a
 false Bool, stored empty, as its false label — and a missing value as the
 translated "empty" label), keeping each label's raw value

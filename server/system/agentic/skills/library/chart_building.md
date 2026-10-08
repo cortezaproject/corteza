@@ -91,6 +91,17 @@ a raw ECharts option.
 - **Date buckets.** DATE reads `2026-01-07`, WEEK the week number, MONTH
   `2026-01-01` (the first of the month), QUARTER 1 to 4, YEAR `2026-01-01`.
   WEEK and QUARTER carry no year.
+- **Select dimensions keep their option order.** The chart draws rows in the
+  order the field lists its options (a stage reads Visit, Signup, Trial…), not
+  alphabetically as the sample lists them; a value the field no longer offers
+  comes last.
+- **Numbers print grouped.** Where the option sets no formatter, value labels,
+  mark points and lines, visual map ends, tooltips and a gauge's detail print
+  `1,234.57` — at most two decimals. A formatter string replaces that.
+- **Bound every piece of a line's visual map.** A piecewise `visualMap`
+  colouring a line with an open-ended piece (`{"lte":20000}` or
+  `{"gt":20000}` alone) stops echarts with an error instead of a chart; give
+  each piece both ends, e.g. `{"gt":20000,"lte":1000000000}`.
 - **No maps.** Human ships no map data (GeoJSON), so `geo`, a `map` series and
   `coordinateSystem: "geo"` are refused; draw regions as bars, a treemap or a
   heatmap.
@@ -113,19 +124,34 @@ put where the data goes, replaced by the report's rows when the chart draws:
   `value` (0 where that pair has no row). Put it in a dataset of the option's
   own, `"dataset":[{"source":{…}}]`, and read it with `"datasetIndex"` equal
   to the number of reports.
+- `{"$report":0,"as":"series","index":"dimension_0","split":"dimension_1","value":"sum_amount","template":{"type":"bar"}}`
+  — one series per `split` value, named by it, each the `template` plus `data`
+  of `[index, value]` pairs over every index value (0 where that pair has no
+  row). Put it where the series go, alone or inside the `series` list beside
+  others.
+- `{"$report":0,"as":"items","name":"dimension_0","value":"count"}` — one
+  `{name, value}` per row; `value` may be a list of columns for a series that
+  reads an array, a radar's `data` or a parallel's. Named items give the
+  legend and tooltip their names: ring gauges, radars.
+- `{"$report":0,"as":"boxplot","group":"dimension_1","value":"sum_salary"}` —
+  `[group, min, Q1, median, Q3, max]` per group over the rows' values: a
+  boxplot's `data` with `"encode":{"x":0,"y":[1,2,3,4,5]}` on a category x
+  axis. The rows need one per record, so group by a field each record holds
+  alone (a name) as well as the grouping field.
 
-**Stacked series need the pivot.** echarts adds a stack up by row position,
-not by x value. One filtered dataset per series gives each series different
-rows, so a month one series lacks takes another month's total as its base, and
-the chart draws wrong numbers with no error. Stack series over one pivot
-dataset instead, one series per split value, each encoding `"y"` as that
-value — the Select option text, as the rows hold it:
+**Series split by a second dimension take the `series` shaper.** echarts adds
+a stack up by row position, not by x value. One filtered dataset per series
+gives each series different rows, so a month one series lacks takes another
+month's total as its base, and the chart draws wrong numbers with no error.
+The `series` shaper fills every series over the same index values, in the
+same order, and names each by its label — nothing to type per value:
 
 ```
-"dataset":[{"source":{"$report":0,"as":"pivot","index":"dimension_0","split":"dimension_1","value":"sum_days"}}],
-"series":[{"type":"bar","stack":"days","datasetIndex":1,"name":"Annual leave","encode":{"x":"dimension_0","y":"Annual leave"}},
-          {"type":"bar","stack":"days","datasetIndex":1,"name":"Sick leave","encode":{"x":"dimension_0","y":"Sick leave"}}]
+"xAxis":{"type":"category"},"yAxis":{"type":"value"},"legend":{},
+"series":{"$report":0,"as":"series","index":"dimension_0","split":"dimension_1","value":"sum_days","template":{"type":"bar","stack":"days"}}
 ```
+
+For a horizontal bar the template sets `"encode":{"x":1,"y":0}`.
 
 A shaper key other than `$report`, `as` and that shaper's own is refused.
 

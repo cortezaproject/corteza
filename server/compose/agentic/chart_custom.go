@@ -23,15 +23,18 @@ const customChartOptionLimit = 64 * 1024
 
 var (
 	customChartAliasPattern = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
-	customChartShapers      = []string{"rows", "nodes", "links", "tree", "pivot"}
+	customChartShapers      = []string{"rows", "nodes", "links", "tree", "pivot", "series", "items", "boxplot"}
 
 	// The keys each shaper reads besides $report and as.
 	customChartShaperParams = map[string][]string{
-		"rows":  {"columns"},
-		"nodes": {"columns"},
-		"links": {"source", "target", "value"},
-		"tree":  {"levels", "value"},
-		"pivot": {"index", "split", "value"},
+		"rows":    {"columns"},
+		"nodes":   {"columns"},
+		"links":   {"source", "target", "value"},
+		"tree":    {"levels", "value"},
+		"pivot":   {"index", "split", "value"},
+		"series":  {"index", "split", "value", "template"},
+		"items":   {"name", "value"},
+		"boxplot": {"group", "value"},
 	}
 )
 
@@ -308,6 +311,27 @@ func (v *customChartValidator) shaper(path string, s map[string]any) {
 	case "pivot":
 		single("index")
 		single("split")
+		single("value")
+	case "series":
+		single("index")
+		single("split")
+		single("value")
+		if t, ok := s["template"]; ok {
+			if _, isObject := t.(map[string]any); !isObject {
+				v.add("invalid_shaper_param", customChartPath(path, "template"),
+					"a %q shaper's template must be an object, the series every split value gets", as)
+			}
+		}
+	case "items":
+		if _, isList := s["value"].([]any); isList {
+			single("name")
+			list("value")
+		} else {
+			single("name")
+			single("value")
+		}
+	case "boxplot":
+		single("group")
 		single("value")
 	}
 }

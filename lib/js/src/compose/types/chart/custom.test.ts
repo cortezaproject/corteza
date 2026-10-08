@@ -9,6 +9,7 @@ import CustomChart, {
   resolveShapers,
   validateCustomChart,
   withDataRanges,
+  withNumberFormat,
 } from './custom'
 
 /**
@@ -181,6 +182,91 @@ describe('custom chart shapers', () => {
     ])
   })
 
+  it('series gives every split value a named series over every index value', () => {
+    const leave = [
+      { dimension_0: 'Sep', dimension_1: 'Unpaid', sum_days: 3 },
+      { dimension_0: 'Oct', dimension_1: 'Annual', sum_days: 5 },
+      { dimension_0: 'Oct', dimension_1: 'Annual', sum_days: '2' },
+    ]
+    const template = { type: 'bar', stack: 'days', label: { show: true } }
+    const shaper = {
+      $report: 0,
+      as: 'series',
+      index: 'dimension_0',
+      split: 'dimension_1',
+      value: 'sum_days',
+      template,
+    }
+    const out = resolveShapers({ series: shaper }, [leave])
+    expect(out.series).to.deep.equal([
+      {
+        ...template,
+        name: 'Unpaid',
+        data: [
+          ['Sep', 3],
+          ['Oct', 0],
+        ],
+      },
+      {
+        ...template,
+        name: 'Annual',
+        data: [
+          ['Sep', 0],
+          ['Oct', 7],
+        ],
+      },
+    ])
+    expect(out.series[0].label).to.not.equal(out.series[1].label)
+  })
+
+  it('series inside a list adds its series to the list beside the others', () => {
+    const out = resolveShapers(
+      {
+        series: [
+          { type: 'line', name: 'Total' },
+          { $report: 0, as: 'series', index: 'dimension_0', split: 'dimension_1', value: 'count' },
+        ],
+      },
+      [rows],
+    )
+    expect(out.series.map((s: any) => s.name)).to.deep.equal(['Total', 'Jan', 'Feb'])
+  })
+
+  it('items names a value, or a list of values, per row', () => {
+    const one = resolveShapers({ $report: 0, as: 'items', name: 'dimension_0', value: 'count' }, [
+      rows,
+    ])
+    expect(one).to.deep.equal(rows.map(r => ({ name: r.dimension_0, value: Number(r.count) })))
+
+    const many = resolveShapers(
+      { $report: 0, as: 'items', name: 'dimension_1', value: ['count', 'sum_amount'] },
+      [rows],
+    )
+    expect(many[0]).to.deep.equal({
+      name: rows[0].dimension_1,
+      value: [Number(rows[0].count), rows[0].sum_amount],
+    })
+  })
+
+  it('boxplot gives min, quartiles and max per group, first seen first', () => {
+    const salaries = [
+      { dimension_1: 'Sales', salary: 10 },
+      { dimension_1: 'Ops', salary: 7 },
+      { dimension_1: 'Sales', salary: '40' },
+      { dimension_1: 'Sales', salary: 20 },
+      { dimension_1: 'Sales', salary: 30 },
+      { dimension_1: 'Sales', salary: 'n/a' },
+    ]
+    const out = resolveShapers(
+      { $report: 0, as: 'boxplot', group: 'dimension_1', value: 'salary' },
+      [salaries],
+    )
+    expect(out).to.deep.equal([
+      ['Sales', 10, 17.5, 25, 32.5, 40],
+      ['Ops', 7, 7, 7, 7, 7],
+    ])
+  })
+
   it('reads the report a shaper names and leaves the option untouched', () => {
     const option = { series: [{ data: { $report: 1, as: 'rows', columns: ['count'] } }] }
     const out = resolveShapers(option, [rows, [{ count: 9 }]])
@@ -328,7 +414,9 @@ describe('CustomChart', () => {
   it('builds the option over its theme defaults', () => {
     const c = new CustomChart({ config: { ...config, colorScheme: '' } } as any)
     const out = c.makeOptions({ rows: [rows], themeVariables: { black: '#123' } })
-    expect(out.dataset).to.deep.equal([{ source: rows }])
+    expect(out.dataset).to.deep.equal([
+      { dimensions: ['dimension_0', 'dimension_1', 'count', 'total'], source: rows },
+    ])
     expect(out.textStyle.color).to.equal('#123')
     expect(out.color).to.be.an('array').that.is.not.empty
     expect(out.series).to.deep.equal(config.custom.option.series)
@@ -361,6 +449,59 @@ describe('CustomChart', () => {
     expect(light.darkMode).to.equal(false)
     expect(light.series[0].itemStyle.borderColor).to.equal('#ffffff')
     expect(light.calendar.itemStyle).to.deep.equal({ color: '#ffffff', borderColor: '#e5e7eb' })
+  })
+})
+
+describe('withNumberFormat', () => {
+  it('groups the numbers echarts would print raw, with at most two decimals', () => {
+    const out = withNumberFormat({
+      tooltip: {},
+      visualMap: { min: 0, max: 10 },
+      series: [
+        { type: 'bar', label: { show: true }, markPoint: { data: [{ type: 'max' }] } },
+        { type: 'gauge' },
+      ],
+    })
+    const [bar, gauge] = out.series
+
+    expect(out.tooltip.valueFormatter(1234567.891)).to.equal('1,234,567.89')
+    expect(out.visualMap.formatter(1500)).to.equal('1,500')
+    expect(out.visualMap.formatter(1500, 2500.5)).to.equal('1,500 – 2,500.5')
+    expect(bar.label.formatter({ value: 98765.4321 })).to.equal('98,765.43')
+    expect(bar.markPoint.label.formatter({ value: 808396.65 })).to.equal('808,396.65')
+    expect(gauge.detail.formatter(3.816527777)).to.equal('3.82')
+  })
+
+  it('labels a dataset row with the column on the value axis', () => {
+    const horizontal = withNumberFormat({
+      xAxis: { type: 'value' },
+      yAxis: { type: 'category' },
+      series: [{ type: 'bar', label: { show: true } }],
+    })
+    const params = {
+      value: { dimension_0: 'Laptop', count: 3, amount: 586627.9 },
+      encode: { y: [0], x: [2] },
+      dimensionNames: ['dimension_0', 'count', 'amount'],
+    }
+    expect(horizontal.series[0].label.formatter(params)).to.equal('586,627.9')
+  })
+
+  it('leaves every formatter the option set, and a name-labelled series alone', () => {
+    const own = () => 'own'
+    const out = withNumberFormat({
+      tooltip: { formatter: '{b}' },
+      visualMap: { formatter: own },
+      series: [
+        { type: 'bar', label: { show: true, formatter: '{c}' } },
+        { type: 'pie', label: { show: true } },
+        { type: 'gauge', detail: { formatter: '{value} %' } },
+      ],
+    })
+    expect(out.tooltip.valueFormatter).to.equal(undefined)
+    expect(out.visualMap.formatter).to.equal(own)
+    expect(out.series[0].label.formatter).to.equal('{c}')
+    expect(out.series[1].label.formatter).to.equal(undefined)
+    expect(out.series[2].detail.formatter).to.equal('{value} %')
   })
 })
 

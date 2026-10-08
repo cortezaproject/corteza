@@ -10,6 +10,7 @@ import {
   customChartIssues,
   customChartStarters,
   newCustomConfig,
+  orderRowsBySelectOptions,
   parseCustomOption,
 } from './custom-chart'
 
@@ -176,5 +177,45 @@ describe('customChartIssues', () => {
     const config = newCustomConfig()
     config.reports[0].moduleID = '1'
     expect(customChartIssues(config)).toEqual([])
+  })
+})
+
+describe('orderRowsBySelectOptions', () => {
+  const stage = {
+    name: 'stage',
+    kind: 'Select',
+    options: { options: [{ value: 'visit' }, { value: 'signup' }, { value: 'won' }] },
+  }
+  const region = { name: 'region', kind: 'String' }
+
+  it('puts a Select dimension in option order, values it does not offer last', () => {
+    const rows = ['gone', 'won', 'signup', 'visit'].map(v => ({ dimension_0: v }))
+    const out = orderRowsBySelectOptions(rows, [{ field: 'stage' }], [stage])
+    expect(out.map(r => r.dimension_0)).toEqual(['visit', 'signup', 'won', 'gone'])
+  })
+
+  it('keeps another dimension grouped in the order it came in', () => {
+    const rows = [
+      { dimension_0: 'east', dimension_1: 'won' },
+      { dimension_0: 'east', dimension_1: 'visit' },
+      { dimension_0: 'north', dimension_1: 'signup' },
+      { dimension_0: 'north', dimension_1: 'visit' },
+    ]
+    const out = orderRowsBySelectOptions(
+      rows,
+      [{ field: 'region' }, { field: 'stage' }],
+      [region, stage],
+    )
+    expect(out.map(r => `${r.dimension_0} ${r.dimension_1}`)).toEqual([
+      'east visit',
+      'east won',
+      'north visit',
+      'north signup',
+    ])
+  })
+
+  it('returns rows without a Select dimension as they are', () => {
+    const rows = [{ dimension_0: 'b' }, { dimension_0: 'a' }]
+    expect(orderRowsBySelectOptions(rows, [{ field: 'region' }], [region])).toBe(rows)
   })
 })

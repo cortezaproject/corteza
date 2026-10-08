@@ -67,7 +67,7 @@ test in isolation.
   that span and says why); the heatmap and gauge leave their ranges to the data; `newCustomConfig`/`newCustomReport`, the
   shape a new chart and an added report start from; `customChartIssues`, every
   reason a custom chart cannot save, in the validator's `{ code, path }` shape;
-  `customChartErrorText`, a code as the author reads it (the translated
+  `orderRowsBySelectOptions`, a report's raw rows with each Select dimension in its field's option order (values it does not offer last) and every other dimension in the order its values first came; `customChartErrorText`, a code as the author reads it (the translated
   `chart.edit.custom.error.<code>`, else the validator's own message); and
   `parseCustomOption`. Every starter passes the validator and draws its rows,
   which the spec checks against real echarts. The heatmap and gauge starters

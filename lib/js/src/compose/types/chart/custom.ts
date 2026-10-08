@@ -30,7 +30,16 @@ export type CustomRow = { [_: string]: any }
 /** The largest option, serialized, a custom chart may store. */
 export const customOptionMaxBytes = 64 * 1024
 
-export const customShaperKinds = ['rows', 'nodes', 'links', 'tree', 'pivot']
+export const customShaperKinds = [
+  'rows',
+  'nodes',
+  'links',
+  'tree',
+  'pivot',
+  'series',
+  'items',
+  'boxplot',
+]
 
 /** The keys each shape reads, besides `$report` and `as`. */
 export const customShaperParams: { [kind: string]: Array<string> } = {
@@ -39,6 +48,9 @@ export const customShaperParams: { [kind: string]: Array<string> } = {
   links: ['source', 'target', 'value'],
   tree: ['levels', 'value'],
   pivot: ['index', 'split', 'value'],
+  series: ['index', 'split', 'value', 'template'],
+  items: ['name', 'value'],
+  boxplot: ['group', 'value'],
 }
 
 const aliasPattern = /^[A-Za-z_][A-Za-z0-9_]*$/
@@ -276,6 +288,29 @@ export function validateCustomChart(config: ChartConfig = {}): Array<CustomChart
         column('split')
         column('value')
         break
+      case 'series':
+        column('index')
+        column('split')
+        column('value')
+        if (shaper.template !== undefined && !isPlainObject(shaper.template)) {
+          errors.push({
+            code: 'invalid_shaper_param',
+            path: `${path}.template`,
+            message:
+              'The "series" shape\'s "template" must be an object: the series every split value gets.',
+            params: { as: shaper.as, param: 'template' },
+          })
+        }
+        break
+      case 'items':
+        column('name')
+        if (Array.isArray(shaper.value)) columnList('value')
+        else column('value')
+        break
+      case 'boxplot':
+        column('group')
+        column('value')
+        break
     }
   }
 
@@ -373,18 +408,81 @@ function shape(shaper: { [_: string]: any }, rowsPerReport: Array<Array<CustomRo
         return row
       })
     }
+
+    // One series per split value, named by it, each holding a [index, value]
+    // pair for every index value (zero where the pair has no row), so stacked
+    // series line up and the author never types a value the rows hold.
+    case 'series': {
+      const indexes: Array<unknown> = []
+      const splits = new Map<string, Map<unknown, number>>()
+      for (const r of rows) {
+        const key = r[shaper.index]
+        if (!indexes.includes(key)) indexes.push(key)
+        const split = String(r[shaper.split])
+        if (!splits.has(split)) splits.set(split, new Map())
+        const values = splits.get(split) as Map<unknown, number>
+        values.set(key, (values.get(key) || 0) + (Number(toNumber(r[shaper.value])) || 0))
+      }
+      const template = isPlainObject(shaper.template) ? shaper.template : {}
+      return [...splits].map(([name, values]) => ({
+        ..._.cloneDeep(template),
+        name,
+        data: indexes.map(i => [i, values.get(i) || 0]),
+      }))
+    }
+
+    // A named data item per row: `value` is one column, or a list of them for
+    // series that read an array (radar, parallel).
+    case 'items':
+      return rows.map(r => ({
+        name: String(r[shaper.name]),
+        value: Array.isArray(shaper.value)
+          ? shaper.value.map((c: string) => toNumber(r[c]))
+          : toNumber(r[shaper.value]),
+      }))
+
+    // Per group, first seen first: [group, min, Q1, median, Q3, max] over the
+    // group's values, for a boxplot encoding x on 0 and y on 1 to 5.
+    case 'boxplot': {
+      const groups = new Map<string, Array<number>>()
+      for (const r of rows) {
+        const n = Number(toNumber(r[shaper.value]))
+        if (!Number.isFinite(n)) continue
+        const g = String(r[shaper.group])
+        if (!groups.has(g)) groups.set(g, [])
+        ;(groups.get(g) as Array<number>).push(n)
+      }
+      return [...groups].map(([g, values]) => {
+        const sorted = values.sort((a, b) => a - b)
+        return [g, ...[0, 0.25, 0.5, 0.75, 1].map(q => quantile(sorted, q))]
+      })
+    }
   }
 
   return []
+}
+
+// The q-quantile of sorted numbers, interpolating linearly between ranks.
+function quantile(sorted: Array<number>, q: number): number {
+  const pos = (sorted.length - 1) * q
+  const lo = Math.floor(pos)
+  const hi = Math.ceil(pos)
+  return sorted[lo] + (sorted[hi] - sorted[lo]) * (pos - lo)
 }
 
 /**
  * Replaces every `{ "$report": i, "as": … }` object in the option with the data
  * it describes, computed from report i's rows. The option handed in is not
  * changed; a shaper that names no report or no known shape becomes an empty list.
+ * A `series` shaper inside a list adds its series to that list.
  */
 export function resolveShapers(option: unknown, rowsPerReport: Array<Array<CustomRow>>): any {
-  if (Array.isArray(option)) return option.map(v => resolveShapers(v, rowsPerReport))
+  if (Array.isArray(option)) {
+    return option.flatMap(v => {
+      const resolved = resolveShapers(v, rowsPerReport)
+      return isPlainObject(v) && v.as === 'series' && '$report' in v ? resolved : [resolved]
+    })
+  }
   if (!isPlainObject(option)) return option
   if ('$report' in option) return shape(option, rowsPerReport)
 
@@ -397,11 +495,15 @@ export function resolveShapers(option: unknown, rowsPerReport: Array<Array<Custo
  * The option echarts draws: report i's rows as `dataset[i]`, the option's own
  * datasets after them, shapers resolved, and `defaults` underneath — the user's
  * option wins every key it sets, and an array it sets replaces the default's.
+ * `columnsPerReport` names report i's dataset dimensions, so a dimension index
+ * (a visual map's) counts the columns in their documented order rather than in
+ * the order the server wrote a row's keys.
  */
 export function buildCustomOption(
   option: unknown,
   rowsPerReport: Array<Array<CustomRow>>,
   defaults: { [_: string]: any } = {},
+  columnsPerReport: Array<Array<string>> = [],
 ): any {
   const resolved = isPlainObject(option) ? resolveShapers(option, rowsPerReport) : {}
   const { dataset, ...rest } = resolved
@@ -411,7 +513,14 @@ export function buildCustomOption(
   )
 
   const own = Array.isArray(dataset) ? dataset : isPlainObject(dataset) ? [dataset] : []
-  merged.dataset = [...rowsPerReport.map(rows => ({ source: rows || [] })), ...own]
+  merged.dataset = [
+    ...rowsPerReport.map((rows, i) =>
+      columnsPerReport[i]
+        ? { dimensions: columnsPerReport[i], source: rows || [] }
+        : { source: rows || [] },
+    ),
+    ...own,
+  ]
 
   return merged
 }
@@ -440,9 +549,10 @@ function seriesNumbers(option: any, series: any, column?: number | string): Arra
       return v[typeof column === 'number' ? column : v.length - 1]
     })
   } else {
-    const rows = asList(option.dataset)[series?.datasetIndex ?? 0]?.source
+    const dataset = asList(option.dataset)[series?.datasetIndex ?? 0]
+    const rows = dataset?.source
     if (Array.isArray(rows) && rows.length && isPlainObject(rows[0])) {
-      const keys = Object.keys(rows[0])
+      const keys = Array.isArray(dataset.dimensions) ? dataset.dimensions : Object.keys(rows[0])
       const name =
         typeof column === 'string'
           ? column
@@ -512,6 +622,100 @@ export function withThemeSurfaces(option: any, surface?: string, border?: string
       itemStyle: { color: surface, borderColor: border || surface },
       splitLine: { lineStyle: { color: border || surface } },
     })
+  }
+
+  return option
+}
+
+const numberFormat = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 })
+
+/** A number grouped as echarts groups axis labels, with at most two decimals; anything else as it is. */
+export function formatCustomNumber(v: unknown): unknown {
+  const n = typeof v === 'string' && v.trim() !== '' ? Number(v) : v
+  return typeof n === 'number' && Number.isFinite(n) ? numberFormat.format(n) : v
+}
+
+// Series whose label shows the value by default; the rest label their name.
+const valueLabelledSeries = ['bar', 'line', 'scatter', 'effectScatter', 'pictorialBar', 'heatmap']
+
+// The encode keys that hold a series' value, most likely first: the value axis
+// of its cartesian or polar coordinates, else `value`.
+function valueKeys(option: any, s: any): Array<string> {
+  const axisType = (key: string, index: number, fallback: string) =>
+    asList(option[key])[index]?.type || fallback
+
+  if (s.coordinateSystem === 'polar') {
+    const radius = axisType('radiusAxis', s.radiusAxisIndex || 0, 'value')
+    return radius === 'value' ? ['radius', 'angle', 'value'] : ['angle', 'radius', 'value']
+  }
+  if (s.type === 'heatmap' || s.coordinateSystem === 'calendar') return ['value']
+
+  const x = axisType('xAxis', s.xAxisIndex || 0, 'category')
+  const y = axisType('yAxis', s.yAxisIndex || 0, 'value')
+  return x === 'value' && y !== 'value' ? ['x', 'value', 'y'] : ['y', 'value', 'x']
+}
+
+// The value a label shows: the data item itself when it is a number, else the
+// first of `keys` that encode maps to a number in the row.
+function labelValue(params: any, keys: Array<string>): unknown {
+  const v = params?.value
+  if (!Array.isArray(v) && !isPlainObject(v)) return v
+
+  for (const key of keys) {
+    for (const index of asList(params.encode?.[key])) {
+      const cell = Array.isArray(v) ? v[index] : v[params.dimensionNames?.[index]]
+      if (cell !== undefined && cell !== null && cell !== '' && Number.isFinite(Number(cell))) {
+        return cell
+      }
+    }
+  }
+
+  return params.name
+}
+
+const unset = (o: any, key: string) => isPlainObject(o) && o[key] === undefined
+
+/**
+ * Numbers as people read them wherever echarts would print them raw and the
+ * option left the text to it: value labels, mark points and lines, visual map
+ * ends, tooltips and a gauge's detail. A formatter the option sets wins.
+ */
+export function withNumberFormat(option: any): any {
+  const format = (v: unknown) => String(formatCustomNumber(v) ?? '')
+
+  for (const tooltip of asList(option.tooltip)) {
+    if (unset(tooltip, 'formatter') && unset(tooltip, 'valueFormatter')) {
+      tooltip.valueFormatter = (v: unknown) =>
+        Array.isArray(v) ? v.map(format).join(', ') : format(v)
+    }
+  }
+
+  for (const vm of asList(option.visualMap)) {
+    if (unset(vm, 'formatter')) {
+      vm.formatter = (a: unknown, b?: unknown) =>
+        b === undefined ? format(a) : `${format(a)} – ${format(b)}`
+    }
+  }
+
+  for (const s of asList(option.series)) {
+    if (!isPlainObject(s)) continue
+
+    if (valueLabelledSeries.includes(s.type) && unset(s.label, 'formatter')) {
+      const keys = valueKeys(option, s)
+      s.label.formatter = (p: any) => format(labelValue(p, keys))
+    }
+
+    for (const mark of ['markPoint', 'markLine']) {
+      const m = s[mark]
+      if (!isPlainObject(m)) continue
+      m.label ??= {}
+      if (unset(m.label, 'formatter')) m.label.formatter = (p: any) => format(p?.value)
+    }
+
+    if (s.type === 'gauge') {
+      s.detail ??= {}
+      if (unset(s.detail, 'formatter')) s.detail.formatter = format
+    }
   }
 
   return option
@@ -641,8 +845,11 @@ export default class CustomChart extends BaseChart {
       defaults.toolbox = { feature: { saveAsImage: { name: this.name } } }
     }
 
-    const option = buildCustomOption(this.custom.option, rows, defaults)
-    return withDataRanges(withThemeSurfaces(option, themeVariables.white, themeVariables.light))
+    const columns = (this.config.reports || []).map(customChartColumns)
+    const option = buildCustomOption(this.custom.option, rows, defaults, columns)
+    return withNumberFormat(
+      withDataRanges(withThemeSurfaces(option, themeVariables.white, themeVariables.light)),
+    )
   }
 
   get custom(): CustomChartConfig {

@@ -184,6 +184,46 @@ export function newCustomConfig() {
 }
 
 /**
+ * A report's raw rows with every Select dimension in the order its field lists
+ * the options, a value the field does not offer after them. Each other
+ * dimension keeps the order its values first appear in, so rows the reporter
+ * grouped stay grouped. Rows are not copied; the list is.
+ * @param {Array<object>} rows
+ * @param {Array<{ field?: string }>} dimensions
+ * @param {Array<{ name: string, kind: string, options?: object }>} fields
+ */
+export function orderRowsBySelectOptions(rows = [], dimensions = [], fields = []) {
+  const ranks = dimensions.map(({ field } = {}, i) => {
+    const column = `dimension_${i}`
+    const fieldObj = fields.find(({ name }) => name === field)
+    const options = fieldObj?.kind === 'Select' ? fieldObj.options?.options || [] : []
+    const order = new Map()
+
+    options.forEach((o, j) => order.set(String(typeof o === 'object' ? o?.value : o), j))
+    for (const r of rows) {
+      const v = String(r[column] ?? '')
+      if (!order.has(v)) order.set(v, order.size)
+    }
+
+    return r => order.get(String(r[column] ?? ''))
+  })
+
+  if (!dimensions.some(({ field } = {}) => fields.find(f => f.name === field)?.kind === 'Select')) {
+    return rows
+  }
+
+  return rows
+    .map((r, i) => ({ r, i, key: ranks.map(rank => rank(r)) }))
+    .sort((a, b) => {
+      for (let k = 0; k < a.key.length; k++) {
+        if (a.key[k] !== b.key[k]) return a.key[k] - b.key[k]
+      }
+      return a.i - b.i
+    })
+    .map(({ r }) => r)
+}
+
+/**
  * A validator error as the author reads it.
  * @param {(key: string, params?: object) => string} t
  * @param {{ code: string, path: string, message: string, params?: object }} error

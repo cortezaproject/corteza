@@ -870,6 +870,259 @@
           "path": "dataset.0.source.value"
         }
       ]
+    },
+    {
+      "name": "series shaper over two dimensions",
+      "reports": [
+        {
+          "dimensions": [
+            {
+              "field": "region",
+              "modifier": "(no grouping / buckets)"
+            },
+            {
+              "field": "stage",
+              "modifier": "(no grouping / buckets)"
+            }
+          ],
+          "metrics": [
+            {
+              "field": "amount",
+              "aggregate": "SUM"
+            }
+          ]
+        }
+      ],
+      "option": {
+        "xAxis": {
+          "type": "category"
+        },
+        "yAxis": {},
+        "series": {
+          "$report": 0,
+          "as": "series",
+          "index": "dimension_0",
+          "split": "dimension_1",
+          "value": "sum_amount",
+          "template": {
+            "type": "bar",
+            "stack": "t"
+          }
+        }
+      },
+      "columns": [["dimension_0", "dimension_1", "count", "sum_amount"]],
+      "errors": []
+    },
+    {
+      "name": "series shaper inside a list, with a template that is not an object and an unknown column",
+      "reports": [
+        {
+          "dimensions": [
+            {
+              "field": "region",
+              "modifier": "(no grouping / buckets)"
+            },
+            {
+              "field": "stage",
+              "modifier": "(no grouping / buckets)"
+            }
+          ],
+          "metrics": [
+            {
+              "field": "amount",
+              "aggregate": "SUM"
+            }
+          ]
+        }
+      ],
+      "option": {
+        "series": [
+          {
+            "type": "line",
+            "encode": {
+              "x": "dimension_0",
+              "y": "count"
+            }
+          },
+          {
+            "$report": 0,
+            "as": "series",
+            "index": "dimension_0",
+            "split": "stage",
+            "value": "sum_amount",
+            "template": "bar"
+          }
+        ]
+      },
+      "columns": [["dimension_0", "dimension_1", "count", "sum_amount"]],
+      "errors": [
+        {
+          "code": "unknown_column",
+          "path": "series.1.split"
+        },
+        {
+          "code": "invalid_shaper_param",
+          "path": "series.1.template"
+        }
+      ]
+    },
+    {
+      "name": "items with one value and with a list of values",
+      "reports": [
+        {
+          "dimensions": [
+            {
+              "field": "region",
+              "modifier": "(no grouping / buckets)"
+            },
+            {
+              "field": "stage",
+              "modifier": "(no grouping / buckets)"
+            }
+          ],
+          "metrics": [
+            {
+              "field": "amount",
+              "aggregate": "SUM"
+            }
+          ]
+        }
+      ],
+      "option": {
+        "radar": {
+          "indicator": [
+            {
+              "name": "a"
+            },
+            {
+              "name": "b"
+            }
+          ]
+        },
+        "series": [
+          {
+            "type": "radar",
+            "data": {
+              "$report": 0,
+              "as": "items",
+              "name": "dimension_0",
+              "value": ["count", "sum_amount"]
+            }
+          },
+          {
+            "type": "gauge",
+            "data": {
+              "$report": 0,
+              "as": "items",
+              "name": "dimension_1",
+              "value": "count"
+            }
+          }
+        ]
+      },
+      "columns": [["dimension_0", "dimension_1", "count", "sum_amount"]],
+      "errors": []
+    },
+    {
+      "name": "items without a name and a list naming an unknown column",
+      "reports": [
+        {
+          "dimensions": [
+            {
+              "field": "region",
+              "modifier": "(no grouping / buckets)"
+            },
+            {
+              "field": "stage",
+              "modifier": "(no grouping / buckets)"
+            }
+          ],
+          "metrics": [
+            {
+              "field": "amount",
+              "aggregate": "SUM"
+            }
+          ]
+        }
+      ],
+      "option": {
+        "series": [
+          {
+            "type": "radar",
+            "data": {
+              "$report": 0,
+              "as": "items",
+              "value": ["count", "total"]
+            }
+          }
+        ]
+      },
+      "columns": [["dimension_0", "dimension_1", "count", "sum_amount"]],
+      "errors": [
+        {
+          "code": "shaper_param_missing",
+          "path": "series.0.data.name"
+        },
+        {
+          "code": "unknown_column",
+          "path": "series.0.data.value.1"
+        }
+      ]
+    },
+    {
+      "name": "boxplot needs a group and takes no columns list",
+      "reports": [
+        {
+          "dimensions": [
+            {
+              "field": "region",
+              "modifier": "(no grouping / buckets)"
+            },
+            {
+              "field": "stage",
+              "modifier": "(no grouping / buckets)"
+            }
+          ],
+          "metrics": [
+            {
+              "field": "amount",
+              "aggregate": "SUM"
+            }
+          ]
+        }
+      ],
+      "option": {
+        "xAxis": {
+          "type": "category"
+        },
+        "yAxis": {},
+        "series": [
+          {
+            "type": "boxplot",
+            "encode": {
+              "x": 0,
+              "y": [1, 2, 3, 4, 5]
+            },
+            "data": {
+              "$report": 0,
+              "as": "boxplot",
+              "value": "sum_amount",
+              "columns": ["count"]
+            }
+          }
+        ]
+      },
+      "columns": [["dimension_0", "dimension_1", "count", "sum_amount"]],
+      "errors": [
+        {
+          "code": "shaper_param_missing",
+          "path": "series.0.data.group"
+        },
+        {
+          "code": "unknown_shaper_param",
+          "path": "series.0.data.columns"
+        }
+      ]
     }
   ]
 }
