@@ -24,15 +24,30 @@ const splitSeries = ([index, split], value, template) => ({
   template,
 })
 
+/** The families the template picker groups starters under, in its order. */
+export const customChartStarterFamilies = ['compare', 'trend', 'part', 'relation', 'single']
+
+/**
+ * A page of the ECharts option reference: `anchor` is its path there, such as
+ * "series-bar" or "series-bar.stack".
+ * @param {string} anchor
+ */
+export function echartsOptionDocs(anchor = '') {
+  return `https://echarts.apache.org/en/option.html${anchor ? `#${anchor}` : ''}`
+}
+
 /**
  * The starter options a custom chart can begin from, each written against the
  * columns of report 0. `dimensions` is how many dimensions a starter needs to
  * draw anything meaningful, and `maxDimensions` how many it can show before
- * rows start drawing over each other.
+ * rows start drawing over each other. `family` groups it in the picker, and
+ * `docs` is its page of the ECharts option reference.
  */
 export const customChartStarters = [
   {
     id: 'barLine',
+    family: 'compare',
+    docs: 'series-bar',
     icon: 'pi pi-chart-bar',
     dimensions: 1,
     maxDimensions: 1,
@@ -53,6 +68,8 @@ export const customChartStarters = [
   },
   {
     id: 'stackedBar',
+    family: 'compare',
+    docs: 'series-bar.stack',
     icon: 'pi pi-server',
     dimensions: 2,
     maxDimensions: 2,
@@ -69,7 +86,9 @@ export const customChartStarters = [
   },
   {
     id: 'groupedBar',
-    icon: 'pi pi-chart-bar',
+    family: 'compare',
+    docs: 'series-bar',
+    icon: 'pi pi-pause',
     dimensions: 2,
     maxDimensions: 2,
     build: columns => {
@@ -85,6 +104,8 @@ export const customChartStarters = [
   },
   {
     id: 'horizontalBar',
+    family: 'compare',
+    docs: 'series-bar',
     icon: 'pi pi-align-left',
     dimensions: 1,
     maxDimensions: 1,
@@ -118,6 +139,8 @@ export const customChartStarters = [
   },
   {
     id: 'stackedArea',
+    family: 'trend',
+    docs: 'series-line.areaStyle',
     icon: 'pi pi-chart-line',
     dimensions: 2,
     maxDimensions: 2,
@@ -139,6 +162,8 @@ export const customChartStarters = [
   },
   {
     id: 'dualAxis',
+    family: 'compare',
+    docs: 'yAxis',
     icon: 'pi pi-wave-pulse',
     dimensions: 1,
     maxDimensions: 1,
@@ -161,6 +186,8 @@ export const customChartStarters = [
   },
   {
     id: 'scatter',
+    family: 'relation',
+    docs: 'series-scatter',
     icon: 'pi pi-chart-scatter',
     dimensions: 1,
     build: columns => {
@@ -181,6 +208,8 @@ export const customChartStarters = [
   },
   {
     id: 'pie',
+    family: 'part',
+    docs: 'series-pie',
     icon: 'pi pi-chart-pie',
     dimensions: 1,
     maxDimensions: 1,
@@ -201,6 +230,8 @@ export const customChartStarters = [
   },
   {
     id: 'heatmap',
+    family: 'relation',
+    docs: 'series-heatmap',
     icon: 'pi pi-th-large',
     dimensions: 2,
     maxDimensions: 2,
@@ -235,6 +266,8 @@ export const customChartStarters = [
   },
   {
     id: 'funnel',
+    family: 'part',
+    docs: 'series-funnel',
     icon: 'pi pi-filter',
     dimensions: 1,
     maxDimensions: 1,
@@ -266,6 +299,8 @@ export const customChartStarters = [
   },
   {
     id: 'radar',
+    family: 'compare',
+    docs: 'series-radar',
     icon: 'pi pi-bullseye',
     dimensions: 1,
     maxDimensions: 1,
@@ -288,6 +323,8 @@ export const customChartStarters = [
   },
   {
     id: 'sunburst',
+    family: 'part',
+    docs: 'series-sunburst',
     icon: 'pi pi-sun',
     dimensions: 1,
     build: columns => {
@@ -307,6 +344,8 @@ export const customChartStarters = [
   },
   {
     id: 'calendar',
+    family: 'trend',
+    docs: 'calendar',
     icon: 'pi pi-calendar',
     dimensions: 1,
     maxDimensions: 1,
@@ -330,6 +369,8 @@ export const customChartStarters = [
   },
   {
     id: 'sankey',
+    family: 'relation',
+    docs: 'series-sankey',
     icon: 'pi pi-share-alt',
     dimensions: 2,
     maxDimensions: 2,
@@ -350,6 +391,8 @@ export const customChartStarters = [
   },
   {
     id: 'treemap',
+    family: 'part',
+    docs: 'series-treemap',
     icon: 'pi pi-objects-column',
     dimensions: 1,
     build: columns => {
@@ -367,6 +410,8 @@ export const customChartStarters = [
   },
   {
     id: 'gauge',
+    family: 'single',
+    docs: 'series-gauge',
     icon: 'pi pi-gauge',
     dimensions: 0,
     maxDimensions: 0,
@@ -395,6 +440,130 @@ export const customChartStarters = [
     },
   },
 ]
+
+/**
+ * Why a starter does not fit report 1's dimension count, or '' when it does;
+ * `short` gives the one-line form a template tile carries.
+ * @param {(key: string, params?: object) => string} t
+ * @param {object} starter
+ * @param {number} count
+ */
+export function starterMisfit(t, starter, count, short = false) {
+  const key = (long, brief) => `chart.edit.custom.starter.${short ? `fit.${brief}` : long}`
+  if (count < starter.dimensions) {
+    return t(key('needsDimensions', 'needs'), { count: starter.dimensions })
+  }
+  if (starter.maxDimensions === 0 && count > 0) {
+    return t(key('noDimensions', 'none'))
+  }
+  if (starter.maxDimensions !== undefined && count > starter.maxDimensions) {
+    return t(key('atMostDimensions', 'atMost'), { count: starter.maxDimensions })
+  }
+  return ''
+}
+
+/**
+ * Every column a report's rows carry, each with what it holds in words: a
+ * dimension's field (and its bucket), the record count, a metric's function and
+ * field. `fields` are the module's, system fields included.
+ * @param {(key: string, params?: object) => string} t
+ * @param {object} report
+ * @param {Array<{ name: string, label?: string }>} fields
+ * @returns {Array<{ column: string, label: string }>}
+ */
+export function customChartColumnLabels(t, report = {}, fields = []) {
+  const fieldLabel = name => {
+    const f = fields.find(f => f.name === name)
+    return f?.label || name
+  }
+  const bucket = modifier => {
+    const fn = compose.chartUtil.dimensionFunctions.find(d => d.value === modifier)
+    return fn && fn.value !== compose.chartUtil.dimensionFunctions[0]?.value
+      ? t(`chart.edit.dimension.function.${fn.text}`)
+      : ''
+  }
+  const aggregate = value => {
+    const fn = compose.chartUtil.aggregateFunctions.find(a => a.value === value)
+    return fn ? t(`chart.edit.metric.function.${fn.text}`) : value
+  }
+
+  const dimensions = (report.dimensions || []).filter(d => d?.field)
+  const metrics = (report.metrics || []).filter(m => m?.field && m.field !== 'count')
+
+  return compose.customChartColumns(report).map(column => {
+    const d = /^dimension_(\d+)$/.exec(column)
+    if (d) {
+      const dim = dimensions[Number(d[1])]
+      if (!dim) return { column, label: t('chart.edit.custom.columns.everything') }
+      const by = bucket(dim.modifier)
+      return {
+        column,
+        label: by
+          ? t('chart.edit.custom.columns.bucketed', { field: fieldLabel(dim.field), bucket: by })
+          : fieldLabel(dim.field),
+      }
+    }
+    if (column === 'count') return { column, label: t('chart.edit.custom.columns.count') }
+
+    const m = metrics.find(m => compose.customChartColumns({ metrics: [m] }).at(-1) === column)
+    return {
+      column,
+      label: m
+        ? t('chart.edit.custom.columns.metric', {
+            function: aggregate(m.aggregate),
+            field: fieldLabel(m.field),
+          })
+        : column,
+    }
+  })
+}
+
+// The field kinds a default dimension is taken from, best first, each with the
+// bucket it groups by.
+const defaultDimensionKinds = [
+  ['Select', '(no grouping / buckets)'],
+  ['Bool', '(no grouping / buckets)'],
+  ['DateTime', 'MONTH'],
+  ['String', '(no grouping / buckets)'],
+  ['Record', '(no grouping / buckets)'],
+]
+
+/**
+ * Whether a report is still as `newCustomReport` made it: no dimensions and
+ * only the count metric. Only such a report takes defaults from its module.
+ * @param {object} report
+ */
+export function isUntouchedReport(report = {}) {
+  const metrics = report.metrics || []
+  return !(report.dimensions || []).length && metrics.length === 1 && metrics[0]?.field === 'count'
+}
+
+/**
+ * A first dimension and metric for a report over a module's fields: the first
+ * Select field, else Bool, a date by month, text or record; and the total of
+ * the first Number field, else the count. A rich-text, multi-line or multi-value
+ * field is never a dimension.
+ * @param {Array<{ name: string, kind: string, isMulti?: boolean, options?: object }>} fields
+ */
+export function defaultReportFields(fields = []) {
+  const groupable = fields.filter(
+    ({ options = {}, isMulti }) => !isMulti && !options.useRichTextEditor && !options.multiLine,
+  )
+
+  let dimension
+  for (const [kind, modifier] of defaultDimensionKinds) {
+    const f = groupable.find(f => f.kind === kind)
+    if (f) {
+      dimension = { field: f.name, modifier }
+      break
+    }
+  }
+
+  const number = fields.find(f => f.kind === 'Number' && !f.isMulti)
+  const metric = number ? { field: number.name, aggregate: 'SUM' } : { field: 'count' }
+
+  return { dimensions: dimension ? [dimension] : [], metrics: [metric] }
+}
 
 /**
  * The report a new custom chart starts with: no module yet, one count metric

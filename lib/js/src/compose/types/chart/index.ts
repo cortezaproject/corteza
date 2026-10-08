@@ -8,6 +8,7 @@ export {
   buildCustomOption,
   customChartColumns,
   customOptionMaxBytes,
+  formatCustomNumber,
   customShaperKinds,
   resolveShapers,
   validateCustomChart,

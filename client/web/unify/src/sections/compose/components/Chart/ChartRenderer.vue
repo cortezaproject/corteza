@@ -54,7 +54,7 @@ const props = defineProps({
   },
 })
 
-const emit = defineEmits(['updated', 'drill-down'])
+const emit = defineEmits(['updated', 'drill-down', 'rows'])
 
 const { t } = useI18n()
 const moduleStore = useModuleStore()
@@ -216,6 +216,7 @@ async function customChartOptions(chart) {
 
   const { rows } = customRows
   const labelled = await Promise.all(rows.map((rr, i) => labelCustomRows(rr, reports[i])))
+  emit('rows', labelled)
 
   return chart.makeOptions({
     rows: labelled,

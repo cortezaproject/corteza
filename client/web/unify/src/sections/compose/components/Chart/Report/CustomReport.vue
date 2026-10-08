@@ -2,7 +2,7 @@
   <Panel toggleable class="bg-surface" :data-testid="`custom-report-${index}`">
     <template #header="{ id, class: titleClass }">
       <span :id="id" :class="titleClass">
-        {{ $t('chart.edit.custom.report.title', { number: index + 1, dataset: index }) }}
+        {{ $t('chart.edit.custom.report.title', { number: index + 1 }) }}
       </span>
     </template>
 
@@ -216,17 +216,88 @@
           </CFormList>
           <small class="text-muted-color">{{ $t('chart.edit.custom.metric.aliasFootnote') }}</small>
         </div>
+
+        <!-- What the option reads: every column, and the first rows the chart drew -->
+        <div class="flex flex-col gap-2" :data-testid="`custom-report-columns-${index}`">
+          <button
+            type="button"
+            class="flex items-center gap-2 self-start font-medium text-muted-color text-sm uppercase tracking-wide hover:text-color"
+            :aria-expanded="columnsOpen"
+            @click="columnsOpen = !columnsOpen"
+          >
+            <i
+              :class="columnsOpen ? 'pi pi-chevron-down' : 'pi pi-chevron-right'"
+              class="text-xs"
+            />
+            {{ $t('chart.edit.custom.columns.title') }}
+          </button>
+
+          <div v-show="columnsOpen">
+            <div class="flex flex-col gap-3">
+              <p class="text-sm text-muted-color">
+                {{ $t('chart.edit.custom.columns.description', { index }) }}
+              </p>
+
+              <div class="flex flex-wrap gap-2">
+                <button
+                  v-for="c in columnLabels"
+                  :key="c.column"
+                  type="button"
+                  class="flex items-center gap-2 rounded-border border border-surface px-2 py-1 text-sm hover:border-primary"
+                  v-tooltip.top="
+                    copied === c.column
+                      ? $t('chart.edit.custom.columns.copied')
+                      : $t('chart.edit.custom.columns.copy')
+                  "
+                  :data-testid="`custom-report-column-${c.column}`"
+                  @click="copyColumn(c.column)"
+                >
+                  <code class="font-mono">{{ c.column }}</code>
+                  <span class="text-muted-color whitespace-normal break-words">{{ c.label }}</span>
+                  <i :class="copied === c.column ? 'pi pi-check' : 'pi pi-copy'" class="text-xs" />
+                </button>
+              </div>
+
+              <DataTable
+                v-if="sampleRows.length"
+                :value="sampleRows"
+                size="small"
+                class="text-sm"
+                :data-testid="`custom-report-sample-${index}`"
+              >
+                <Column v-for="c in columnLabels" :key="c.column" :header="c.label">
+                  <template #body="{ data }">{{ formatCell(c.column, data[c.column]) }}</template>
+                </Column>
+              </DataTable>
+              <small class="text-muted-color">
+                {{
+                  sampleRows.length
+                    ? $t('chart.edit.custom.columns.sample', {
+                        shown: sampleRows.length,
+                        total: reportRows.length,
+                      })
+                    : $t('chart.edit.custom.columns.noSample')
+                }}
+              </small>
+            </div>
+          </div>
+        </div>
       </template>
     </div>
   </Panel>
 </template>
 
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, inject, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { compose } from '@planetcrust/human-js'
 import { useExpressionScope } from '@/sections/compose/composables/useExpressionScope'
-import { customChartErrorText } from '../../../lib/custom-chart'
+import {
+  customChartColumnLabels,
+  customChartErrorText,
+  defaultReportFields,
+  isUntouchedReport,
+} from '../../../lib/custom-chart'
 
 const { t } = useI18n()
 
@@ -276,6 +347,19 @@ const filterInput = ref(null)
 const { scope } = useExpressionScope({ hasRecord: true })
 
 const module = computed(() => props.modules.find(m => m.moduleID === props.report.moduleID))
+
+// A report still as it was added takes a first dimension and metric from the
+// module it is given, so it returns something worth drawing straight away.
+watch(
+  () => props.report.moduleID,
+  (moduleID, previous) => {
+    if (!moduleID || moduleID === previous || !module.value) return
+    if (!isUntouchedReport(props.report)) return
+    const { dimensions, metrics } = defaultReportFields(module.value.fields)
+    props.report.dimensions = dimensions
+    props.report.metrics = metrics
+  },
+)
 
 const dimensions = computed(() => props.report.dimensions || [])
 const metrics = computed(() => props.report.metrics || [])
@@ -345,6 +429,40 @@ const metricColumns = computed(() => [
   { label: t('chart.edit.metric.function.label'), width: 'minmax(9rem, 2fr)' },
   { label: t('chart.edit.custom.metric.alias'), width: 'minmax(10rem, 3fr)' },
 ])
+
+// The rows the preview last drew, per report, labelled as the chart sees them.
+const chartRows = inject('customChartRows', ref([]))
+const reportRows = computed(() => chartRows.value?.[props.index] || [])
+const sampleRows = computed(() => reportRows.value.slice(0, 5))
+
+const columnLabels = computed(() =>
+  customChartColumnLabels(t, props.report, [
+    ...(module.value?.fields || []),
+    ...(module.value?.systemFields
+      ? module.value.systemFields().map(sf => ({ ...sf, label: t(`field.system.${sf.name}`) }))
+      : []),
+  ]),
+)
+
+// Dimension values as the rows hold them; counts and metrics as the chart prints them.
+const formatCell = (column, v) =>
+  column.startsWith('dimension_') ? v : compose.formatCustomNumber(v)
+
+const columnsOpen = ref(true)
+
+// The column whose name was copied last, for the moment it says so.
+const copied = ref('')
+async function copyColumn(column) {
+  try {
+    await navigator.clipboard.writeText(column)
+    copied.value = column
+    setTimeout(() => {
+      if (copied.value === column) copied.value = ''
+    }, 1500)
+  } catch {
+    copied.value = ''
+  }
+}
 
 // What the option calls a dimension's column.
 function dimensionColumnHint(i) {

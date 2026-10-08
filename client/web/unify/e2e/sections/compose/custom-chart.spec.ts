@@ -109,18 +109,37 @@ test.describe.serial('custom chart', () => {
     await report.locator('[data-testid="custom-report-module"]').click()
     await page.getByRole('option', { name: 'Deal' }).click()
 
-    await report.locator('[data-testid="custom-report-add-dimension"]').click()
-    await report.locator('[data-testid="custom-report-dimension-field"]').click()
-    await page.getByRole('option', { name: /Stage/ }).click()
+    // A report still as it was added takes its first dimension and metric from the module.
+    await expect(report.locator('[data-testid="custom-report-dimension-field"]')).toContainText(
+      'Stage',
+    )
     await expect(
       report.locator('[data-testid="custom-report-dimension-column-0"]'),
     ).toHaveAttribute('aria-label', /"dimension_0"/)
 
     // The new chart already holds the bar starter, so this one asks nothing.
-    await page.locator('[data-testid="custom-chart-starter-barLine"]').click()
+    // Templates the report cannot feed say why rather than hiding.
+    await page.locator('[data-testid="custom-chart-starters-open"]').click()
+    const picker = page.locator('[data-testid="custom-chart-starter-dialog"]')
+    await expect(picker.locator('[data-testid="custom-chart-starter-sankey"]')).toBeDisabled()
+    await expect(
+      picker.locator('[data-testid="custom-chart-starter-docs-funnel"]'),
+    ).toHaveAttribute('href', 'https://echarts.apache.org/en/option.html#series-funnel')
+    await picker.locator('[data-testid="custom-chart-starter-barLine"]').click()
+    await expect(picker).toHaveCount(0)
     await expect(optionText(page)).toContainText('"type": "bar"')
     await expect(optionText(page)).toContainText('"x": "dimension_0"')
+    await expect(optionText(page)).toContainText('"y": "sum_amount"')
     await expect(page.locator('[data-testid="custom-chart-issues"]')).toHaveCount(0)
+
+    // The report lists what the chart gets: its columns by name, and the rows the preview drew.
+    const columns = report.locator('[data-testid="custom-report-columns-0"]')
+    await expect(columns.locator('[data-testid="custom-report-column-dimension_0"]')).toContainText(
+      'Stage',
+    )
+    await expect(columns.locator('[data-testid="custom-report-sample-0"]')).toContainText('won', {
+      timeout: 20000,
+    })
 
     await page.getByRole('button', { name: 'Save', exact: true }).first().click()
     await expect(page).toHaveURL(/admin\/charts\/\d+\/edit/)

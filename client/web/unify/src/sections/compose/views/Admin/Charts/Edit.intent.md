@@ -31,6 +31,7 @@ data.
 - Report sub-editor chosen by chart class (custom/funnel/gauge/radar, else generic); the draft report is provided to it via `reportDraft`. The custom editor edits every report itself and ignores it.
 - A new custom chart (`?category=custom`) starts with one report holding a count metric and no dimensions, and the bar starter as its option (`newCustomConfig`), so picking a module is all it needs to draw.
 - A custom chart saves only while `customChartIssues` finds nothing: an option text that does not parse (the editor reports it through the provided `customOptionError`), a report without a module, a dimension or metric left incomplete, or any validator error. The resolver puts the refusal on the editor's `customOption` field; the problems themselves are listed beside the option. Save-as-copy reads the same verdict.
+- The preview's `rows` event (a custom chart's labelled rows, per report) is kept and provided as `customChartRows`, so each report panel lists the rows the preview drew without asking the server again.
 - Live preview renders through `ChartRenderer` with `$ComposeAPI.recordReport` as reporter; manual refresh disabled until every report has a module.
 - Description is free text on `meta.description`, kept off `config` so the
   chart's blurb and its rendering definition stay separable.

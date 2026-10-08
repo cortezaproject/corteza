@@ -195,6 +195,7 @@
                     :chart="chart"
                     :reporter="reporter"
                     @updated="onUpdated"
+                    @rows="customChartRows = $event"
                   />
                 </div>
               </template>
@@ -453,6 +454,11 @@ provide('reportDraft', editReport)
 // cannot hold while the text does not parse.
 const customOptionError = ref(undefined)
 provide('customOptionError', customOptionError)
+
+// The rows the preview last drew for a custom chart, per report, which the
+// report panels list as their sample.
+const customChartRows = ref([])
+provide('customChartRows', customChartRows)
 
 const customIssues = computed(() =>
   chart.value instanceof compose.CustomChart

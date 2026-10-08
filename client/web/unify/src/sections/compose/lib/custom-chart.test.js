@@ -12,6 +12,12 @@ import {
   newCustomConfig,
   orderRowsBySelectOptions,
   parseCustomOption,
+  customChartColumnLabels,
+  customChartStarterFamilies,
+  defaultReportFields,
+  isUntouchedReport,
+  newCustomReport,
+  starterMisfit,
 } from './custom-chart'
 
 use([SVGRenderer])
@@ -281,5 +287,100 @@ describe('orderRowsBySelectOptions', () => {
   it('returns rows without a Select dimension as they are', () => {
     const rows = [{ dimension_0: 'b' }, { dimension_0: 'a' }]
     expect(orderRowsBySelectOptions(rows, [{ field: 'region' }], [region])).toBe(rows)
+  })
+})
+
+describe('the template picker', () => {
+  it('files every starter under a family the picker shows, with a reference page', () => {
+    for (const s of customChartStarters) {
+      expect(customChartStarterFamilies).toContain(s.family)
+      expect(s.docs).toMatch(/^[a-zA-Z.-]+$/)
+    }
+    for (const f of customChartStarterFamilies) {
+      expect(customChartStarters.some(s => s.family === f)).toBe(true)
+    }
+  })
+
+  it('says why a starter does not fit the dimension count', () => {
+    const t = (k, p) => `${k}:${p?.count ?? ''}`
+    const find = id => customChartStarters.find(s => s.id === id)
+    expect(starterMisfit(t, find('sankey'), 1)).toBe('chart.edit.custom.starter.needsDimensions:2')
+    expect(starterMisfit(t, find('pie'), 2)).toBe('chart.edit.custom.starter.atMostDimensions:1')
+    expect(starterMisfit(t, find('gauge'), 1)).toBe('chart.edit.custom.starter.noDimensions:')
+    expect(starterMisfit(t, find('treemap'), 3)).toBe('')
+  })
+})
+
+describe('customChartColumnLabels', () => {
+  const t = (k, p = {}) => `${k.split('.').pop()}(${Object.values(p).join(',')})`
+
+  it('names every column by what it holds, in the order the rows carry them', () => {
+    const report = {
+      dimensions: [
+        { field: 'region', modifier: '(no grouping / buckets)' },
+        { field: 'createdAt', modifier: 'MONTH' },
+      ],
+      metrics: [
+        { field: 'count' },
+        { field: 'amount', aggregate: 'SUM' },
+        { field: 'days', aggregate: 'AVG', alias: 'avgDays' },
+      ],
+    }
+    const fields = [
+      { name: 'region', label: 'Region' },
+      { name: 'createdAt', label: 'Created' },
+      { name: 'amount', label: 'Amount' },
+    ]
+
+    expect(customChartColumnLabels(t, report, fields)).toEqual([
+      { column: 'dimension_0', label: 'Region' },
+      { column: 'dimension_1', label: 'bucketed(Created,month())' },
+      { column: 'count', label: 'count()' },
+      { column: 'sum_amount', label: 'metric(sum(),Amount)' },
+      { column: 'avgDays', label: 'metric(avg(),days)' },
+    ])
+  })
+
+  it('names the one row of a report without dimensions', () => {
+    expect(customChartColumnLabels(t, { metrics: [{ field: 'count' }] })).toEqual([
+      { column: 'dimension_0', label: 'everything()' },
+      { column: 'count', label: 'count()' },
+    ])
+  })
+})
+
+describe("a new report's defaults", () => {
+  it('groups by the best field to group by, and totals the first number', () => {
+    const fields = [
+      { name: 'note', kind: 'String', options: { multiLine: true } },
+      { name: 'title', kind: 'String' },
+      { name: 'created', kind: 'DateTime' },
+      { name: 'tags', kind: 'Select', isMulti: true },
+      { name: 'stage', kind: 'Select' },
+      { name: 'amount', kind: 'Number' },
+      { name: 'days', kind: 'Number' },
+    ]
+    expect(defaultReportFields(fields)).toEqual({
+      dimensions: [{ field: 'stage', modifier: '(no grouping / buckets)' }],
+      metrics: [{ field: 'amount', aggregate: 'SUM' }],
+    })
+    expect(defaultReportFields(fields.filter(f => f.name !== 'stage')).dimensions).toEqual([
+      { field: 'created', modifier: 'MONTH' },
+    ])
+  })
+
+  it('keeps the count, and no dimension, where the module has nothing for them', () => {
+    expect(
+      defaultReportFields([{ name: 'note', kind: 'String', options: { multiLine: true } }]),
+    ).toEqual({
+      dimensions: [],
+      metrics: [{ field: 'count' }],
+    })
+  })
+
+  it('touches only a report still as it was added', () => {
+    expect(isUntouchedReport(newCustomReport())).toBe(true)
+    expect(isUntouchedReport({ ...newCustomReport(), dimensions: [{ field: 'a' }] })).toBe(false)
+    expect(isUntouchedReport({ metrics: [{ field: 'amount', aggregate: 'SUM' }] })).toBe(false)
   })
 })

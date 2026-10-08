@@ -22,6 +22,7 @@ vi.mock('primevue/useconfirm', () => ({
 
 import { compose } from '@planetcrust/human-js'
 import CustomChart from './CustomChart.vue'
+import { newCustomConfig } from '../../../lib/custom-chart'
 
 const ButtonStub = {
   name: 'Button',
@@ -69,6 +70,9 @@ function mountEditor(chart) {
         CustomReport: true,
         CFormGroup: { template: '<div><slot /></div>' },
         Message: { template: '<div class="message"><slot /></div>' },
+        Tag: { props: ['value'], template: '<span class="tag">{{ value }}</span>' },
+        // The picker dialog shows its tiles only while it is open.
+        Dialog: { props: ['visible'], template: '<div v-if="visible"><slot /></div>' },
       },
       directives: { tooltip: {} },
       mocks: { $t: k => k },
@@ -77,6 +81,9 @@ function mountEditor(chart) {
   })
   return { wrapper, error, chart: wrapper.props('chart') }
 }
+
+const openPicker = wrapper =>
+  wrapper.find('[data-testid="custom-chart-starters-open"]').trigger('click')
 
 describe('the custom chart editor', () => {
   beforeEach(() => confirmRequire.mockReset())
@@ -119,6 +126,7 @@ describe('the custom chart editor', () => {
   it('asks before a starter replaces an option the author wrote', async () => {
     const { wrapper, chart } = mountEditor(savedChart())
 
+    await openPicker(wrapper)
     await wrapper.find('[data-testid="custom-chart-starter-pie"]').trigger('click')
     expect(confirmRequire).toHaveBeenCalledOnce()
 
@@ -144,7 +152,11 @@ describe('the custom chart editor', () => {
     })
     const { wrapper } = mountEditor(chart)
 
+    await openPicker(wrapper)
     await wrapper.find('[data-testid="custom-chart-starter-sankey"]').trigger('click')
+    // Picking closes the picker.
+    expect(wrapper.find('[data-testid="custom-chart-starter-heatmap"]').exists()).toBe(false)
+    await openPicker(wrapper)
     await wrapper.find('[data-testid="custom-chart-starter-heatmap"]').trigger('click')
 
     expect(confirmRequire).not.toHaveBeenCalled()
@@ -154,12 +166,48 @@ describe('the custom chart editor', () => {
     })
   })
 
-  it('offers a starter only when report 1 has the dimensions it needs', () => {
+  it('rewrites an untouched template when report 1 gains columns, and leaves an edited one', async () => {
+    const chart = new compose.CustomChart({ config: newCustomConfig() })
+    const { wrapper } = mountEditor(chart)
+    const report = wrapper.props('chart').config.reports[0]
+
+    report.moduleID = 'M1'
+    report.dimensions = [{ field: 'stage', modifier: '(no grouping / buckets)' }]
+    report.metrics = [{ field: 'amount', aggregate: 'SUM' }]
+    await nextTick()
+    await nextTick()
+    expect(wrapper.props('chart').config.custom.option.series[0].encode).toEqual({
+      x: 'dimension_0',
+      y: 'sum_amount',
+    })
+
+    const code = wrapper.find('textarea.code')
+    await code.setValue('{ "series": [{ "type": "pie" }] }')
+    report.metrics = [{ field: 'days', aggregate: 'AVG' }]
+    await nextTick()
+    expect(code.element.value).toBe('{ "series": [{ "type": "pie" }] }')
+  })
+
+  it('offers a starter only when report 1 has the dimensions it needs, and says why', async () => {
     const { wrapper } = mountEditor(savedChart())
+    await openPicker(wrapper)
 
     expect(wrapper.find('[data-testid="custom-chart-starter-sankey"]').element.disabled).toBe(true)
     expect(wrapper.find('[data-testid="custom-chart-starter-pie"]').element.disabled).toBe(false)
     // A gauge shows one number: with a dimension, its values would stack.
     expect(wrapper.find('[data-testid="custom-chart-starter-gauge"]').element.disabled).toBe(true)
+    expect(wrapper.findAll('.tag').map(t => t.text())).toContain(
+      'chart.edit.custom.starter.fit.needs',
+    )
+  })
+
+  it('links every template to its page of the ECharts reference', async () => {
+    const { wrapper } = mountEditor(savedChart())
+    await openPicker(wrapper)
+
+    const href = id =>
+      wrapper.find(`[data-testid="custom-chart-starter-docs-${id}"]`).attributes('href')
+    expect(href('funnel')).toBe('https://echarts.apache.org/en/option.html#series-funnel')
+    expect(href('calendar')).toBe('https://echarts.apache.org/en/option.html#calendar')
   })
 })

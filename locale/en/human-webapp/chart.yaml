@@ -65,12 +65,24 @@ edit:
     description: Animate the chart as it first draws and whenever its data changes.
     label: Animation
   custom:
+    columns:
+      bucketed: '{field}, by {bucket}'
+      copied: Copied
+      copy: Copy this column name, to paste it into the chart option
+      count: Number of records
+      description: 'These are the columns of every row this report returns. Name them in the chart option to show them, for example in "encode" or in a shaper. The option reads this report as dataset {index} ("$report": {index}).'
+      everything: All records, as one row
+      metric: '{function} of {field}'
+      noSample: The rows appear here once the preview has drawn the chart.
+      sample: The first {shown} of {total} rows, as the chart receives them.
+      title: What the chart gets from this report
     dimension:
       add: Add dimension
       column: 'The chart option reads this dimension as the "{column}" column: name it in a series'' "encode" or in a shaper.'
       none: 'No dimensions: the report adds up every matching record into a single row, whose dimension_0 column holds "*".'
       remove: Remove this dimension
     error:
+      invalid_shaper_param: 'The "{param}" of this "{as}" shaper has the wrong form: a "template" has to be an object, written between {''{''} and {''}''}.'
       invalid_alias: 'The alias "{alias}" can hold only letters, digits and underscores, and cannot start with a digit.'
       invalid_json: 'The chart option is not valid JSON: {error}'
       missing_dimension_field: Report {report} has a dimension without a field (dimension {dimension}). Pick a field for it or remove it.
@@ -87,25 +99,43 @@ edit:
       unknown_shaper_param: 'This "{as}" shaper does not read "{param}", so it would be ignored. Remove it; a "{as}" shaper reads only "$report", "as" and: {params}.'
       unsupported_map: 'Maps cannot be drawn: no map data is installed, so a "geo" component, a "map" series and a series on "geo" coordinates have nothing to draw on. Remove it, or show the same data in another chart type, such as a bar chart.'
     help:
-      datasets: 'Every report''s rows are already in the option''s "dataset": report 1 is "datasetIndex": 0, report 2 is "datasetIndex": 1, and so on. Datasets the option defines itself come after the reports, so a "transform" can read a report with "fromDatasetIndex".'
-      label: How the option reads the reports
-      noScript: The option is data only and no JavaScript runs. For labels and tooltips, use the string templates ECharts supports.
-      shapers: "Some chart types, such as sankey, graph, tree, treemap and sunburst, take their data in a shape a dataset cannot give. Put a shaper where the data goes, and it is replaced by that report's rows in that shape:"
+      datasets: 'Every report''s rows are already waiting in the option as a "dataset": report 1 is dataset 0, report 2 is dataset 1, and so on. A series reads dataset 0 unless it says "datasetIndex". Datasets you add yourself come after the reports, for example a "transform" that sorts or filters a report.'
+      formatting: 'Numbers print grouped, such as 1,234.57, wherever the option sets no "formatter". To write your own label, use the ECharts text templates: {''{''}b{''}''} is the name, and {''{''}{''@''}amount{''}''} is the value of the "amount" column.'
+      intro: 'The chart option is a description of the chart in JSON, the format ECharts reads. You rarely need to write it from nothing: start from a template, then change what you need while the preview redraws as you type.'
+      label: How to write the chart option
+      link:
+        examples: The ECharts example gallery, for ideas
+        option: The full ECharts option reference
+      noScript: The option is data only, so it can never run code. Anything an ECharts example does with a JavaScript function needs a text template here instead.
+      shaper:
+        boxplot: The lowest value, the quartiles and the highest value of each group, for a box plot.
+        items: A named item per row, for a gauge, a radar or a pie with names.
+        links: A link per row from one column to another, sized by a value, for a sankey or a graph.
+        nodes: Every value of the columns once, as the points of a sankey or a graph.
+        pivot: A table with a row per value of one column and a column per value of another.
+        rows: The values of the chosen columns, row by row, for series that read their data by position.
+        series: A whole series per value of one column, for stacked or grouped bars, lines and areas.
+        tree: A tree with one level per column, for a treemap, a sunburst or a tree.
+      shapers: "Some charts need their data in a particular shape. Put a shaper where the data goes, and the chart replaces it with that report's rows in that shape:"
+      step:
+        columns: Name the columns from "What the chart gets from this report" to choose what each series shows.
+        reports: Each report above gives the chart a table of rows.
+        series: Each "series" in the option draws something, such as bars, a line or slices.
     metric:
       alias: Column name (alias)
       aliasFootnote: The number of records is always the "count" column. Every other metric is a column named after its alias, or after its function and field when it has none. An alias can hold only letters, digits and underscores.
       none: 'No metrics: every row still has its "count" column, the number of records in its group. Add a metric for a total, an average, a minimum or a maximum of a number field.'
       remove: Remove this metric
     option:
-      description: Write the ECharts option this chart draws, as JSON. A series picks the columns it shows with "encode". The preview redraws as you type.
+      description: This describes how the chart looks and which columns it shows. Start from a template, then adjust it; the preview redraws as you type.
       fixBeforeSaving: The chart cannot be saved yet. Fix the problems listed below the chart option first.
-      label: ECharts option (JSON)
+      label: Chart option (ECharts JSON)
       title: Chart option
       valid: The option is valid, and every column it names is one the reports return.
     report:
       add: Add report
       remove: Remove this report
-      title: Report {number} (dataset {dataset})
+      title: Report {number}
     reports:
       description: Each report reads records from one module, groups them by its dimensions and adds them up with its metrics. The chart option draws from the rows the reports return.
       title: Reports
@@ -119,7 +149,21 @@ edit:
       dualAxis:
         description: The first metric as bars on the left axis and the second (or the count) as a line on its own right axis, along the first dimension of report 1.
         label: Bar and line on two axes
-      footnote: A template replaces the whole option and is written against the columns report 1 returns now.
+      dialog:
+        description: Templates are written for the columns report 1 returns now, which has {count} dimension(s). The ones that need a different report say what they need.
+        title: Choose a template
+      docs: ECharts reference
+      fit:
+        atMost: 'Dimensions allowed: at most {count}'
+        needs: 'Dimensions needed: {count}'
+        none: 'Dimensions allowed: none'
+      family:
+        compare: Compare values
+        part: Parts of a whole
+        relation: Flows and relationships
+        single: One number
+        trend: Over time
+      footnote: A template replaces the whole chart option.
       funnel:
         description: One funnel stage per value of the first dimension of report 1, as wide as the first metric, in the order the rows come in.
         label: Funnel
@@ -136,6 +180,7 @@ edit:
         description: One horizontal bar per value of the first dimension of report 1, sorted with the largest first and labelled with its value.
         label: Horizontal bar, sorted
       label: Start from a template
+      open: Choose a template…
       needsDimensions: It needs report 1 to have {count} dimensions.
       atMostDimensions: It draws one item per row, so report 1 can have at most {count} dimensions; with more, items draw over each other.
       noDimensions: A gauge shows a single number, so report 1 must have no dimensions; with dimensions it would draw one value per row on top of each other.
