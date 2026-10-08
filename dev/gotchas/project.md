@@ -31,6 +31,10 @@ A shallow struct copy of a `types.Agent` shares its slices with the live agent, 
 
 `store/adapters/rdbms/upgrade_tenancy.go` must name every model that carries `rel_tenant` or `rel_project` scope columns; nothing derives it from the models.
 
+## A connector step's ref names the connector
+
+A connector step's function is `conn_{connectorID}_{operation}`: the ID is the global connector's, not a configured connection's. The configured connection the step calls is its `configurationID` argument (a webhook trigger's `configurationID` constraint), which branch copy repoints through `stepArgumentKinds`.
+
 ## Purging projects takes the dev fixtures
 
 `agent-sandbox`, `awkward` and `contacts_crm` can end up linked to a project. Purging every project's data takes them too, and the Corredor fixture scripts then log `namespace does not exist` every minute; `dev/agent/seed.sh` brings them back.

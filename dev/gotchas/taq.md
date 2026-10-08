@@ -20,6 +20,7 @@ Traps in TAQs (Trigger Action Queries) and workflows: triggers, expressions, the
 - **`manager: executable not found`** on a manual exec means the TAQ never registered (any validation issue); fix its steps.
 - **The exec ledger hears completion twice** (`runtime.go` and `runtime_manager.go`); a terminal-transition hook checks the previous status. `id.ID.String()` includes JSON quotes; use `strconv.FormatUint(v.Num(), 10)`.
 - **The scheduler's match window is one second**: `onInterval` requires the truncated tick to equal the cron's next occurrence, so the watch loop recomputes the delay each cycle; never loosen the matcher. A test of `OnInterval` spins until `Second() == 0`. The scheduler logs at Debug.
+- **The construct library hands out its own slices**: `constructRegistry.Functions()` / `Triggers()` return the registry's slices, so rewriting a returned function's `Segments` rewrites the library for every caller. Copy the slice and every nested slice you change (`ScopeSegments` does).
 - **Workflows**: a trigger is its own resource (POST `/automation/triggers/` separately) and its step field is `workflowStepID` — `stepID` is accepted and echoed back as `0`. `/automation/sessions/` lists unfinished sessions unless `completed=1`. A step or trigger without `meta.visual.id`/`xywh` does not render in the editor.
 
 ## Traces
