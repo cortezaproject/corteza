@@ -263,10 +263,10 @@ func (h *projectHandler) permissionChange(ctx context.Context, req mcp.CallToolR
 	}
 	for _, r := range plan {
 		if !projectPermissions.holds(ctx, r.Resource, r.Operation) {
-			return nil, fmt.Errorf(
+			return nil, toolkit.WithCode(fmt.Errorf(
 				"permission allow refused: you do not hold %q on %s yourself, and a permission can only be passed on by someone who holds it. Nothing was changed",
 				r.Operation, r.Resource,
-			)
+			), toolkit.CodeForbidden, "an administrator, or someone who holds the permission, sets it; no change to the arguments will")
 		}
 	}
 

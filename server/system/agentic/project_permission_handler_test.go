@@ -3,6 +3,7 @@ package agentic
 import (
 	"context"
 	"encoding/json"
+	"github.com/crusttech/human/server/pkg/mcpkit/toolkit"
 	"os"
 	"path/filepath"
 	"strings"
@@ -408,6 +409,9 @@ func TestProjectPermissionAllowAndRevoke(t *testing.T) {
 		f.held["!corteza::compose:record/77/2/*|read"] = true
 		_, err := reg.call(t, permTool(true), setArgs(draftProjectID, "Agent"))
 		require.ErrorContains(t, err, `you do not hold "read" on corteza::compose:record/77/2/*`)
+		var coded interface{ ToolErrorCode() string }
+		require.ErrorAs(t, err, &coded)
+		require.Equal(t, toolkit.CodeForbidden, coded.ToolErrorCode(), "a refusal over the caller's own rights is forbidden")
 		assert.Empty(t, f.written, "nothing is written when one rule is refused")
 	})
 
