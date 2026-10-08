@@ -7,9 +7,8 @@ The shared rules above apply in full. What follows is only what Claude Code adds
 - **Skills** carry the procedures: `/dev-task` (any piece of work that is not a
   one-liner), `/dev-change` (one change), `/intent-task` and `/intent-audit`
   (the intent system's opt-in), `/dev-api`, `/dev-seed`, `/sys-design`
-  (building whole systems in Human), `/corredor-script`, `/orchestrate`
-  (several independent issues in parallel lanes — invoking it is what
-  authorises spawning subagents; nothing else does).
+  (building whole systems in Human), `/corredor-script`. Each skill says when
+  it may hand work to subagents.
 - **Reporting**: `/dev-task` and `/dev-change` reply in the standard block —
   sections, confidence grade, open things asked as an interview. The format is
   `.claude/reporting.md`. Questions go through `AskUserQuestion`, priced.

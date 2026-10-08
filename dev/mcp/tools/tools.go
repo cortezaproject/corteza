@@ -126,10 +126,10 @@ func checkoutOption() mcp.ToolOption {
 	return mcp.WithString("worktree", mcp.Description(
 		"Which checkout to act on: a worktree's directory name, its branch, or an absolute path. Omit "+
 			"for the checkout this server was launched from, which is what a session working in the repo "+
-			"root wants. Name it when the work lives in a git worktree and the session does not — an "+
-			"orchestrated lane, or any task driving a branch checked out elsewhere: this server is one "+
+			"root wants. Name it when the work lives in a git worktree and the session does not — any "+
+			"task driving a branch checked out elsewhere: this server is one "+
 			"process per session with no working directory of its own, so without a name every call here "+
-			"acts on the launch checkout and a lane's commit lands on the wrong branch. Only checkouts of "+
+			"acts on the launch checkout and the task's commit lands on the wrong branch. Only checkouts of "+
 			"this same repository resolve."))
 }
 

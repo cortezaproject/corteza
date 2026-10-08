@@ -57,10 +57,10 @@ All in group `development`.
 The server is a stdio child launched once per client session from that session's
 working directory, and that directory is its root for the life of the process. A
 session working in the repo root wants exactly that. A session sitting in the
-primary checkout while its work lives in a git worktree — an orchestrated lane,
-or any task driving a branch checked out elsewhere — does not: with no answer
-per call, every tool here runs against the primary, so the lane's tests pass on
-the wrong tree and its commit lands on the wrong branch, both reporting success.
+primary checkout while its work lives in a git worktree — any task driving a
+branch checked out elsewhere — does not: with no answer per call, every tool
+here runs against the primary, so the task's tests pass on the wrong tree and
+its commit lands on the wrong branch, both reporting success.
 
 Every tool that acts on the repository therefore takes an optional `worktree`: a
 directory name, a branch, or an absolute path, resolved against `git worktree

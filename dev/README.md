@@ -249,14 +249,12 @@ tool, `human_tool_load` fetches its schema.
 | read/write real server data                  | `/dev-api`      |
 | need known test data, or a clean slate       | `/dev-seed`     |
 | build a system _inside_ Human (not its code) | `/sys-design`   |
-| several independent issues at once           | `/orchestrate`  |
 | code under a locked contract or WIP zone     | `/intent-task`  |
 | drift audit of an intent-covered area        | `/intent-audit` |
 
 Two rules about this list: the **intent system is opt-in** — never touch a
 `*.intent.md` or run intent tooling unless `/intent-task` or `/intent-audit` was
-invoked; and `/orchestrate` is the _only_ thing in this repo that authorises
-spawning subagents.
+invoked; and each skill says when it may hand work to subagents.
 
 `/dev-task` and `/dev-change` reply in the standard block — sections, confidence
 grade, open questions asked as an interview. The format is

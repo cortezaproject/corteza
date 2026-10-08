@@ -302,8 +302,7 @@ what triage and the end of a task read.
 
 **Everything else is `--global`.** A real defect found while looking at
 something else is filed, named in the report, and then out of the way. The
-pool is read when somebody asks for it — `list --global` — and at
-`/orchestrate` intake, which is asking for it.
+pool is read when somebody asks for it — `list --global`.
 
 The two tiers are one file, so nothing is lost by filing globally; it is only
 not put in front of the next turn.
