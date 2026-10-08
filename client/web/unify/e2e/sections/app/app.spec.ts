@@ -1,24 +1,74 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 
 // A custom application renders inside the two-frame sandbox at /app/:id
-// (contract: sections/app/app.intent.md). The stack is not seeded here: the
-// spec uses whichever custom application the app menu already offers and
-// skips when there is none.
+// (contract: sections/app/app.intent.md). The spec makes the two custom
+// applications it opens, listed in the app menu, and removes them after.
 
-async function firstCustomAppHref(page) {
-  await page.goto('/')
-  const tile = page.locator('a[href^="/app/"]').first()
-  // The app list arrives after the shell; give it the time a slow stack needs.
-  const offered = await tile
-    .waitFor({ timeout: 10000 })
-    .then(() => true)
-    .catch(() => false)
-  return offered ? tile.getAttribute('href') : null
+const BASE_URL = process.env.E2E_BASE_URL || 'http://localhost:5173'
+const STORAGE_STATE = 'e2e/.auth/state.json'
+const STAMP = Date.now()
+const SOURCE = (n: string) => `<title>${n}</title><p id="hello">hello from ${n}</p>`
+
+const apps: string[] = []
+
+async function system(page: Page, fn: string, args: Record<string, unknown>) {
+  await page.waitForFunction(() => (document.querySelector('#app') as any)?.__vue_app__)
+  return page.evaluate(
+    ({ fn, args }) =>
+      (document.querySelector('#app') as any).__vue_app__.config.globalProperties.$SystemAPI[fn](
+        args,
+      ),
+    { fn, args },
+  )
 }
 
+test.beforeAll(async ({ browser }) => {
+  const context = await browser.newContext({ baseURL: BASE_URL, storageState: STORAGE_STATE })
+  try {
+    const page = await context.newPage()
+    await page.goto('/')
+    for (const n of ['first', 'second']) {
+      const name = `e2e-app-${n}-${STAMP}`
+      const created = await system(page, 'applicationCreate', {
+        name,
+        enabled: true,
+        unify: { name, listed: true, url: '', kind: 'custom' },
+      })
+      // The menu opens an app by its URL; a custom one lives at app/<its ID>.
+      await system(page, 'applicationUpdate', {
+        applicationID: created.applicationID,
+        name,
+        enabled: true,
+        unify: { name, listed: true, url: `app/${created.applicationID}`, kind: 'custom' },
+      })
+      await system(page, 'applicationSourceSet', {
+        applicationID: created.applicationID,
+        source: SOURCE(name),
+      })
+      apps.push(created.applicationID)
+    }
+  } finally {
+    await context.close()
+  }
+})
+
+test.afterAll(async ({ browser }) => {
+  const context = await browser.newContext({ baseURL: BASE_URL, storageState: STORAGE_STATE })
+  try {
+    const page = await context.newPage()
+    await page.goto('/')
+    for (const applicationID of apps) {
+      await system(page, 'applicationDelete', { applicationID }).catch(() => {})
+    }
+  } finally {
+    await context.close()
+  }
+})
+
+const firstCustomAppHref = async () => `/app/${apps[0]}`
+
 test('a custom application renders inside the sandbox', async ({ page }) => {
-  const href = await firstCustomAppHref(page)
-  test.skip(!href, 'no custom application is offered to this user')
+  const href = await firstCustomAppHref()
 
   await page.goto(href!)
 
@@ -33,8 +83,7 @@ test('a custom application renders inside the sandbox', async ({ page }) => {
 })
 
 test('the app cannot reach the network', async ({ page }) => {
-  const href = await firstCustomAppHref(page)
-  test.skip(!href, 'no custom application is offered to this user')
+  const href = await firstCustomAppHref()
 
   const refusals: string[] = []
   page.on('console', m => {
@@ -61,21 +110,14 @@ test('an application that is not a custom one is refused', async ({ page }) => {
 
 test('going from one custom application straight to another shows the second', async ({ page }) => {
   await page.goto('/')
-  const tiles = page.locator('a[href^="/app/"]')
-  await tiles
-    .nth(1)
-    .waitFor({ timeout: 10000 })
-    .catch(() => {})
-  test.skip(
-    (await tiles.count()) < 2,
-    'fewer than two custom applications are offered to this user',
-  )
-
-  const second = await tiles.nth(1).getAttribute('href')
+  const [first, second] = apps.map(id => `/app/${id}`)
+  const tile = page.locator(`a[href="${first}"]`).first()
+  // The app list arrives after the shell; give it the time a slow stack needs.
+  await tile.waitFor({ timeout: 10000 })
 
   // The app menu is a router push from one app to the other: the view is not
   // remounted in between, so the second has to load under it.
-  await tiles.nth(0).click()
+  await tile.click()
   await expect(page.locator('iframe[srcdoc]')).toBeVisible()
   const firstTitle = await page.locator('#topbar-title').innerText()
 
