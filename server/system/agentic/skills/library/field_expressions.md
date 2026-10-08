@@ -85,9 +85,11 @@ allow, while displaying a message asserting the opposite.
 
 ## `sanitizers[]` and `formatters[]` — transforms, not tests
 
-Each sees only `value`, and its **result replaces the value**. A sanitizer runs
-before validation and what it produces is what gets stored; a formatter runs on
-the way out.
+Each sees only `value`. A sanitizer runs before validation and **its result
+replaces the value**: what it produces is what gets stored. A formatter changes
+only how the value is shown: the record keeps the stored value, which is what
+filters, exports and record tools see, and the record API returns the shown one
+beside it under `formatted`.
 
 ```
 "sanitizers": ["trim(value)"], "formatters": ["toUpper(value)"]

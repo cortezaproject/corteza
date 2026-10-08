@@ -10,6 +10,7 @@
 <script setup>
 import { sanitizeHtml } from '@planetcrust/human-js'
 import { computed } from 'vue'
+import { shownValues } from './shown'
 
 const props = defineProps({
   field: {
@@ -46,6 +47,13 @@ const value = computed(() => {
 })
 
 const formatted = computed(() => {
+  if (!props.field.isSystem && props.record?.formatted?.[props.field.name]) {
+    const delimiter = props.field.options?.multiDelimiter || ', '
+    return shownValues(props.record, props.field)
+      .map(v => v.text)
+      .join(delimiter)
+  }
+
   const v = value.value
   if (v === undefined || v === null) return ''
 

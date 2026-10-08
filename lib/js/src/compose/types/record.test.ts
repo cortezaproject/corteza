@@ -256,3 +256,66 @@ describe('record', () => {
     })
   })
 })
+
+// Example: a lowercase formatter rewrote the stored code; the formatted value
+// now rides beside the value and only the viewers show it.
+describe('record shown values', () => {
+  const mod = new Module({
+    namespaceID: '1',
+    moduleID: '2',
+    fields: [
+      { name: 'code', kind: 'String' },
+      { name: 'tags', kind: 'String', isMulti: true },
+      { name: 'plain', kind: 'String' },
+    ],
+  })
+  const stored = () =>
+    new Record(mod, {
+      recordID: '3',
+      values: [
+        { name: 'code', value: 'ES' },
+        { name: 'tags', value: 'a' },
+        { name: 'tags', value: 'b' },
+        { name: 'plain', value: 'x' },
+      ],
+      formatted: { code: ['es'], tags: ['A', 'B'] },
+    })
+
+  it('shows the formatted value and keeps the stored one', () => {
+    const r = stored()
+    expect(r.values.code).to.eq('ES')
+    expect(r.shownValue('code')).to.eq('es')
+    expect(r.shownValue('tags')).to.deep.eq(['A', 'B'])
+    expect(r.shownValue('plain')).to.eq('x')
+  })
+
+  it('shows an edited value as typed, since nothing formatted it yet', () => {
+    const r = stored()
+    r.values.code = 'FR'
+    expect(r.shownValue('code')).to.eq('FR')
+  })
+
+  it('keeps the formatted values through a copy', () => {
+    expect(new Record(mod, stored()).shownValue('code')).to.eq('es')
+  })
+})
+
+describe('record shown values through a clone', () => {
+  it('keeps them, and still drops them once the value is edited', () => {
+    const mod = new Module({
+      namespaceID: '1',
+      moduleID: '2',
+      fields: [{ name: 'code', kind: 'String' }],
+    })
+    const r = new Record(mod, {
+      recordID: '3',
+      values: [{ name: 'code', value: 'ES' }],
+      formatted: { code: ['es'] },
+    })
+    const c = r.clone()
+    expect(c.shownValue('code')).to.eq('es')
+    expect(JSON.stringify(c)).to.not.include('formatted')
+    c.values.code = 'FR'
+    expect(c.shownValue('code')).to.eq('FR')
+  })
+})

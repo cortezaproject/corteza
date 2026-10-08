@@ -13,6 +13,7 @@
 
 <script setup>
 import { computed } from 'vue'
+import { shownValues } from './shown'
 
 const props = defineProps({
   field: {
@@ -63,8 +64,15 @@ const resolvedValues = computed(() => {
   }
 
   const options = props.field.options?.options || []
+  const shown = shownValues(props.record, props.field)
 
-  return vals.map(val => resolveValue(val, options)).filter(item => item && item.text)
+  return vals
+    .map((val, i) => {
+      const item = resolveValue(val, options)
+      // A formatted value reads as formatted and keeps its option's colours.
+      return shown[i]?.formatted ? { ...item, text: shown[i].text } : item
+    })
+    .filter(item => item && item.text)
 })
 
 function resolveValue(val, options) {

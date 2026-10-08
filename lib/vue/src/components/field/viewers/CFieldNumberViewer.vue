@@ -36,6 +36,7 @@
 <script setup>
 import { computed } from 'vue'
 import ProgressBar from 'primevue/progressbar'
+import { shownValues } from './shown'
 
 const props = defineProps({
   field: {
@@ -82,6 +83,14 @@ const formattedNumber = computed(() => {
 
   const vals = props.field.isMulti ? v : [v]
   const delimiter = props.field.options?.multiDelimiter || ', '
+
+  // The field's formatters decide how it reads; precision and affixes do not
+  // apply on top of them.
+  if (!props.field.isSystem && props.record?.formatted?.[props.field.name]) {
+    return shownValues(props.record, props.field)
+      .map(s => s.text)
+      .join(delimiter)
+  }
 
   if (props.field.formatValue) {
     return vals.map(val => props.field.formatValue(val)).join(delimiter)

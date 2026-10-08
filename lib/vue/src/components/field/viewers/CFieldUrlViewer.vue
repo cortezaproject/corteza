@@ -2,18 +2,18 @@
   <div>
     <span v-for="(v, index) in formattedValues" :key="index" :class="{ block: isNewlineDelimiter }">
       <span v-if="field.options.outputPlain || disableClick">
-        {{ fixUrl(v) }}{{ index !== formattedValues.length - 1 ? delimiter : '' }}
+        {{ label(v) }}{{ index !== formattedValues.length - 1 ? delimiter : '' }}
       </span>
 
       <a
         v-else
-        :href="fixUrl(v)"
+        :href="fixUrl(v.raw)"
         target="_blank"
         rel="noopener noreferrer"
         class="text-primary font-medium hover:underline"
         @click.stop
       >
-        {{ fixUrl(v) }}{{ index !== formattedValues.length - 1 ? delimiter : '' }}
+        {{ label(v) }}{{ index !== formattedValues.length - 1 ? delimiter : '' }}
       </a>
     </span>
   </div>
@@ -21,6 +21,7 @@
 
 <script setup>
 import { computed } from 'vue'
+import { shownValues } from './shown'
 import { trimUrlFragment, trimUrlQuery, trimUrlPath, onlySecureUrl } from '../url'
 
 const props = defineProps({
@@ -57,13 +58,11 @@ const value = computed(() => {
   return props.record?.values?.[props.field.name]
 })
 
-const formattedValues = computed(() => {
-  const v = value.value
-  if (props.field.isMulti && Array.isArray(v)) {
-    return v.filter(val => val)
-  }
-  return [v].filter(val => val)
-})
+const formattedValues = computed(() => shownValues(props.record, props.field).filter(v => v.raw))
+
+// A formatted value is shown as the server formatted it; the link still goes
+// to the stored address.
+const label = v => (v.formatted ? v.text : fixUrl(v.raw))
 
 const delimiter = computed(() => props.field.options?.multiDelimiter || ', ')
 const isNewlineDelimiter = computed(() => delimiter.value === '\n')

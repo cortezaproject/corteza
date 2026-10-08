@@ -15,6 +15,7 @@ import (
 	composeEnvoy "github.com/crusttech/human/server/compose/envoy"
 	"github.com/crusttech/human/server/compose/rest/request"
 	"github.com/crusttech/human/server/compose/service"
+	"github.com/crusttech/human/server/compose/service/values"
 	"github.com/crusttech/human/server/compose/types"
 	"github.com/crusttech/human/server/pkg/api"
 	"github.com/crusttech/human/server/pkg/corredor"
@@ -43,6 +44,10 @@ type (
 
 		Records           types.RecordSet            `json:"records,omitempty"`
 		RecordValueErrors *types.RecordValueErrorSet `json:"valueErrors"`
+
+		// How the values of fields with formatters are shown, by field name;
+		// the values themselves stay as stored.
+		Formatted map[string][]string `json:"formatted,omitempty"`
 
 		CanManageOwnerOnRecord bool `json:"canManageOwnerOnRecord"`
 		CanUpdateRecord        bool `json:"canUpdateRecord"`
@@ -962,10 +967,16 @@ func (ctrl Record) makeBulkPayload(ctx context.Context, m *types.Module, dd *typ
 		return nil, err
 	}
 
+	var formatted map[string][]string
+	if m != nil {
+		formatted = values.Formatter().Display(m, rr[0].Values)
+	}
+
 	return &recordPayload{
 		Record:            rr[0],
 		Records:           rr[1:],
 		RecordValueErrors: dd,
+		Formatted:         formatted,
 
 		CanManageOwnerOnRecord: ctrl.ac.CanManageOwnerOnRecord(ctx, rr[0]),
 		CanUpdateRecord:        ctrl.ac.CanUpdateRecord(ctx, rr[0]),
@@ -1003,9 +1014,15 @@ func (ctrl Record) makePayload(ctx context.Context, m *types.Module, r *types.Re
 		return nil, err
 	}
 
+	var formatted map[string][]string
+	if m != nil {
+		formatted = values.Formatter().Display(m, r.Values)
+	}
+
 	return &recordPayload{
 		Record:            r,
 		RecordValueErrors: dd,
+		Formatted:         formatted,
 
 		CanGrant: ctrl.ac.CanGrant(ctx),
 

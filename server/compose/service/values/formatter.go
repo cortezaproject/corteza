@@ -21,51 +21,66 @@ func Formatter() *formatter {
 	return &formatter{}
 }
 
+// Run puts each value in the form its kind is stored in: a boolean as "1" or
+// "", a date and time in the internal layout. It never applies a field's
+// formatter expressions; those change only how a value is shown (Display).
 func (f formatter) Run(m *types.Module, vv types.RecordValueSet) types.RecordValueSet {
-	var (
-		exprParser = expr.Parser()
-
-		log = logger.Default().
-			With(logger.Uint64("module", m.ID))
-	)
-
 	for _, v := range vv {
 		fld := m.Fields.FindByName(v.Name)
 		if fld == nil {
-			// Unknown field,
-			// if it is not handled before,
-			// formatter does not care about it
 			continue
 		}
 
-		if !(fld.Expressions.DisableDefaultFormatters && len(fld.Expressions.Formatters) > 0) {
-			// Per field type validators
-			switch strings.ToLower(fld.Kind) {
-			case "bool":
-				v = f.fBool(v)
-			case "datetime":
-				v = f.fDatetime(v, fld)
-			}
-		}
-
-		if len(fld.Expressions.Formatters) > 0 {
-			for _, expr := range fld.Expressions.Formatters {
-				rval, err := exprParser.Evaluate(expr, map[string]interface{}{"value": v.Value})
-				if err != nil {
-					log.Error(
-						"failed to evaluate sanitizer expression",
-						zap.String("field", fld.Name),
-						zap.String("expr", expr),
-						zap.Error(err),
-					)
-					continue
-				}
-				v.Value = sanitize(fld, rval)
-			}
+		switch strings.ToLower(fld.Kind) {
+		case "bool":
+			f.fBool(v)
+		case "datetime":
+			f.fDatetime(v, fld)
 		}
 	}
 
 	return vv
+}
+
+// Display is how the values of fields with formatter expressions are shown:
+// field name to the values in place order, each passed through the field's
+// formatters in turn. The values themselves are left as stored. A formatter
+// that fails leaves the value as it was.
+func (f formatter) Display(m *types.Module, vv types.RecordValueSet) map[string][]string {
+	var (
+		exprParser = expr.Parser()
+		out        map[string][]string
+		log        = logger.Default().With(logger.Uint64("module", m.ID))
+	)
+
+	for _, v := range vv {
+		fld := m.Fields.FindByName(v.Name)
+		if fld == nil || len(fld.Expressions.Formatters) == 0 || v.IsDeleted() {
+			continue
+		}
+
+		shown := v.Value
+		for _, e := range fld.Expressions.Formatters {
+			rval, err := exprParser.Evaluate(e, map[string]interface{}{"value": shown})
+			if err != nil {
+				log.Error(
+					"failed to evaluate formatter expression",
+					zap.String("field", fld.Name),
+					zap.String("expr", e),
+					zap.Error(err),
+				)
+				continue
+			}
+			shown = sanitize(fld, rval)
+		}
+
+		if out == nil {
+			out = map[string][]string{}
+		}
+		out[v.Name] = append(out[v.Name], shown)
+	}
+
+	return out
 }
 
 // Boolean values are outputed as "1" (true) and "" (false)

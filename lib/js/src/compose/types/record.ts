@@ -6,6 +6,8 @@ import { Namespace } from './namespace'
 const fieldIndex = Symbol('fieldIndex')
 const propModule = Symbol('module')
 const cleanValues = Symbol('cleanValues')
+const propFormatted = Symbol('formatted')
+const propFormattedFrom = Symbol('formattedFrom')
 
 const reservedFieldNames = ['toJSON']
 
@@ -24,6 +26,7 @@ interface PartialRecord extends Partial<
   Omit<Record, 'values' | 'createdAt' | 'updatedAt' | 'deletedAt'>
 > {
   values?: RawValue[]
+  formatted?: Formatted
 
   createdAt?: string | number | Date
   updatedAt?: string | number | Date
@@ -32,6 +35,14 @@ interface PartialRecord extends Partial<
 
 export interface Values {
   [name: string]: string | string[] | undefined
+}
+
+/**
+ * How the server shows the values of fields with formatters, by field name,
+ * in place order; the values themselves stay as stored.
+ */
+export interface Formatted {
+  [name: string]: string[]
 }
 
 /**
@@ -88,6 +99,9 @@ export class Record {
   private [fieldIndex]: Map<string, FieldIndex>
   private [propModule]?: Module
   private [cleanValues]: Values = {}
+  private [propFormatted]: Formatted = {}
+  // Each formatted field's value as it was when the server formatted it.
+  private [propFormattedFrom]: { [name: string]: string } = {}
 
   constructor(recModVal1: RecordCtorCombo, recModVal2?: RecordCtorCombo) {
     if (recModVal1 instanceof Record) {
@@ -112,7 +126,10 @@ export class Record {
   }
 
   clone(): Record {
-    return new Record(this.module, JSON.parse(JSON.stringify(this)))
+    const copy = new Record(this.module, JSON.parse(JSON.stringify(this)))
+    copy[propFormatted] = { ...this[propFormatted] }
+    copy[propFormattedFrom] = { ...this[propFormattedFrom] }
+    return copy
   }
 
   /**
@@ -197,6 +214,13 @@ export class Record {
       this.valueErrors = r.valueErrors
     }
 
+    if (r.formatted !== undefined) {
+      this[propFormatted] = { ...(r.formatted || {}) }
+      this[propFormattedFrom] = Object.fromEntries(
+        Object.keys(this[propFormatted]).map(name => [name, JSON.stringify(this.values[name])]),
+      )
+    }
+
     if (IsOf(r, 'meta')) {
       this.meta = { ...r.meta }
     }
@@ -204,6 +228,23 @@ export class Record {
 
   public get cleanValues(): Values {
     return this[cleanValues]
+  }
+
+  /** Read-only, and left out of the record's JSON: it is never sent back. */
+  public get formatted(): Formatted {
+    return this[propFormatted]
+  }
+
+  /**
+   * The value of field `name` as it is shown: the server's formatted value
+   * while the value is the one it was formatted from, the value itself
+   * otherwise.
+   */
+  public shownValue(name: string): string | string[] | undefined {
+    const value = this.values[name]
+    const shown = this.formatted[name]
+    if (!shown || JSON.stringify(value) !== this[propFormattedFrom][name]) return value
+    return Array.isArray(value) ? [...shown] : shown[0]
   }
 
   public get module(): Module {

@@ -2,18 +2,18 @@
   <div>
     <span v-for="(v, index) in formattedValues" :key="index" :class="{ block: isNewlineDelimiter }">
       <span v-if="field.options.outputPlain || disableClick">
-        {{ v }}{{ index !== formattedValues.length - 1 ? delimiter : '' }}
+        {{ v.text }}{{ index !== formattedValues.length - 1 ? delimiter : '' }}
       </span>
 
       <a
         v-else
-        :href="'mailto:' + v"
+        :href="'mailto:' + v.raw"
         target="_blank"
         rel="noopener noreferrer"
         class="text-primary hover:underline"
         @click.stop
       >
-        {{ v }}{{ index !== formattedValues.length - 1 ? delimiter : '' }}
+        {{ v.text }}{{ index !== formattedValues.length - 1 ? delimiter : '' }}
       </a>
     </span>
   </div>
@@ -21,6 +21,7 @@
 
 <script setup>
 import { computed } from 'vue'
+import { shownValues } from './shown'
 
 const props = defineProps({
   field: {
@@ -56,13 +57,7 @@ const value = computed(() => {
   return props.record?.values?.[props.field.name]
 })
 
-const formattedValues = computed(() => {
-  const v = value.value
-  if (props.field.isMulti && Array.isArray(v)) {
-    return v.filter(val => val)
-  }
-  return [v].filter(val => val)
-})
+const formattedValues = computed(() => shownValues(props.record, props.field).filter(v => v.raw))
 
 const delimiter = computed(() => props.field.options?.multiDelimiter || ', ')
 
