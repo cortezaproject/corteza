@@ -116,6 +116,12 @@ func TestProjectMemberRolesAsProvisioned(t *testing.T) {
 	require.False(t, can(approver, "access", otherApp), "no other application")
 	require.False(t, can(stranger, "access", projectsApp), "and the project section not to anybody else")
 
+	for _, url := range []string{"/project", "/project/", "Project"} {
+		app := &types.Application{ID: 7, Unify: &types.ApplicationUnify{Url: url}}
+		require.True(t, can(approver, "access", app), "the project section by url %q, as the webapp reads it", url)
+	}
+	require.False(t, can(approver, "access", &types.Application{ID: 8, Unify: &types.ApplicationUnify{Url: "projects/"}}))
+
 	agent := &types.Agent{ID: 6, ProjectID: projectID}
 	require.True(t, can(builder, "build", ours), "a builder builds in the draft")
 	require.True(t, can(builder, "update", agent), "and changes what it holds")
