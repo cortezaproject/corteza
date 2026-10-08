@@ -113,7 +113,7 @@ func (app *HumanApp) mountHttpRoutes(r chi.Router) {
 				systemService.DefaultAiConversation,
 				app.Opt.Auth.Secret,
 				systemService.DefaultChatbotSession,
-			)
+			).WithSessionLimit(app.Opt.Agentic.WidgetSessionsPerMinute)
 			widgetCtrl.MountRoutes(r)
 			// MCP tool surface (/api/mcp). Both middlewares are needed and they
 			// do different jobs: HttpTokenValidator rejects a token minted for

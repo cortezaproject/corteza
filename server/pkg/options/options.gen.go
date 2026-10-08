@@ -292,9 +292,10 @@ type (
 	}
 
 	AgenticOpt struct {
-		McpServerName       string `env:"AGENTIC_MCP_SERVER_NAME"`
-		McpServerVersion    string `env:"AGENTIC_MCP_SERVER_VERSION"`
-		AnthropicApiVersion string `env:"AGENTIC_ANTHROPIC_API_VERSION"`
+		McpServerName           string `env:"AGENTIC_MCP_SERVER_NAME"`
+		McpServerVersion        string `env:"AGENTIC_MCP_SERVER_VERSION"`
+		WidgetSessionsPerMinute int    `env:"AGENTIC_WIDGET_SESSIONS_PER_MINUTE"`
+		AnthropicApiVersion     string `env:"AGENTIC_ANTHROPIC_API_VERSION"`
 	}
 )
 
@@ -1192,9 +1193,10 @@ func Observability() (o *ObservabilityOpt) {
 // This function is auto-generated
 func Agentic() (o *AgenticOpt) {
 	o = &AgenticOpt{
-		McpServerName:       "Human MCP",
-		McpServerVersion:    "v1",
-		AnthropicApiVersion: "2023-06-01",
+		McpServerName:           "Human MCP",
+		McpServerVersion:        "v1",
+		WidgetSessionsPerMinute: 10,
+		AnthropicApiVersion:     "2023-06-01",
 	}
 
 	// Custom defaults

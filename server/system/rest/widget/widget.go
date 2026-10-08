@@ -36,6 +36,8 @@ type Controller struct {
 	// Sessions whose first step is being started, so two streams opening
 	// at once start it once.
 	starting sync.Map
+
+	sessions *sessionLimiter
 }
 
 // AiConversationStore is satisfied by service.DefaultAiConversation. Kept for
@@ -76,6 +78,13 @@ func New(
 		serverSecret:  serverSecret,
 		sessionSvc:    sessionSvc,
 	}
+}
+
+// WithSessionLimit caps the sessions one client address opens on one chatbot
+// per minute; 0 sets no limit
+func (c *Controller) WithSessionLimit(perMinute int) *Controller {
+	c.sessions = newSessionLimiter(perMinute)
+	return c
 }
 
 // MountRoutes mounts the widget routes onto r at the /widget/v1 prefix.
@@ -189,6 +198,12 @@ func (c *Controller) createSession(w http.ResponseWriter, r *http.Request) {
 	cb := chatbotFromCtx(r.Context())
 	if cb == nil {
 		http.Error(w, "widget: no chatbot", http.StatusForbidden)
+		return
+	}
+
+	if !c.sessions.allow(cb.ID, clientAddress(r)) {
+		w.Header().Set("Retry-After", "60")
+		http.Error(w, "widget: too many new sessions from this address, try again in a minute", http.StatusTooManyRequests)
 		return
 	}
 

@@ -2102,3 +2102,13 @@ MCP server name reported to clients.
 
 MCP server version reported to clients.
 
+### `AGENTIC_WIDGET_SESSIONS_PER_MINUTE` {#AGENTIC_WIDGET_SESSIONS_PER_MINUTE}
+
+<div class="env-meta">
+
+**Type** `int` · **Default** `10`
+
+</div>
+
+How many chatbot widget sessions one client address may open on one chatbot per minute; a session above it is refused with HTTP 429. 0 sets no limit.
+
