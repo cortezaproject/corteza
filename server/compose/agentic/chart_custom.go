@@ -23,7 +23,7 @@ const customChartOptionLimit = 64 * 1024
 
 var (
 	customChartAliasPattern = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
-	customChartShapers      = []string{"rows", "nodes", "links", "tree"}
+	customChartShapers      = []string{"rows", "nodes", "links", "tree", "pivot"}
 
 	// The keys each shaper reads besides $report and as.
 	customChartShaperParams = map[string][]string{
@@ -31,6 +31,7 @@ var (
 		"nodes": {"columns"},
 		"links": {"source", "target", "value"},
 		"tree":  {"levels", "value"},
+		"pivot": {"index", "split", "value"},
 	}
 )
 
@@ -303,6 +304,10 @@ func (v *customChartValidator) shaper(path string, s map[string]any) {
 		single("value")
 	case "tree":
 		list("levels")
+		single("value")
+	case "pivot":
+		single("index")
+		single("split")
 		single("value")
 	}
 }

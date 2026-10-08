@@ -30,7 +30,7 @@ export type CustomRow = { [_: string]: any }
 /** The largest option, serialized, a custom chart may store. */
 export const customOptionMaxBytes = 64 * 1024
 
-export const customShaperKinds = ['rows', 'nodes', 'links', 'tree']
+export const customShaperKinds = ['rows', 'nodes', 'links', 'tree', 'pivot']
 
 /** The keys each shape reads, besides `$report` and `as`. */
 export const customShaperParams: { [kind: string]: Array<string> } = {
@@ -38,6 +38,7 @@ export const customShaperParams: { [kind: string]: Array<string> } = {
   nodes: ['columns'],
   links: ['source', 'target', 'value'],
   tree: ['levels', 'value'],
+  pivot: ['index', 'split', 'value'],
 }
 
 const aliasPattern = /^[A-Za-z_][A-Za-z0-9_]*$/
@@ -270,6 +271,11 @@ export function validateCustomChart(config: ChartConfig = {}): Array<CustomChart
         columnList('levels')
         column('value')
         break
+      case 'pivot':
+        column('index')
+        column('split')
+        column('value')
+        break
     }
   }
 
@@ -346,6 +352,26 @@ function shape(shaper: { [_: string]: any }, rowsPerReport: Array<Array<CustomRo
         })
       }
       return root
+    }
+
+    // One row per index value, one column per split value, zero where a pair
+    // has no row: series stacked over these rows line up by position, which is
+    // how echarts stacks.
+    case 'pivot': {
+      const splits: Array<string> = []
+      const byIndex = new Map<unknown, CustomRow>()
+      for (const r of rows) {
+        const split = String(r[shaper.split])
+        if (!splits.includes(split)) splits.push(split)
+        const key = r[shaper.index]
+        if (!byIndex.has(key)) byIndex.set(key, { [shaper.index]: key })
+        const row = byIndex.get(key) as CustomRow
+        row[split] = (Number(row[split]) || 0) + (Number(toNumber(r[shaper.value])) || 0)
+      }
+      return [...byIndex.values()].map(row => {
+        for (const split of splits) row[split] ??= 0
+        return row
+      })
     }
   }
 

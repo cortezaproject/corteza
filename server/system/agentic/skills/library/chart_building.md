@@ -108,6 +108,24 @@ put where the data goes, replaced by the report's rows when the chart draws:
   share values.
 - `{"$report":0,"as":"tree","levels":["dimension_0","dimension_1"],"value":"sum_amount"}`
   — nested `{name, children}` for a treemap or sunburst's `data`.
+- `{"$report":0,"as":"pivot","index":"dimension_0","split":"dimension_1","value":"sum_amount"}`
+  — one row per `index` value, with a column per `split` value holding its
+  `value` (0 where that pair has no row). Put it in a dataset of the option's
+  own, `"dataset":[{"source":{…}}]`, and read it with `"datasetIndex"` equal
+  to the number of reports.
+
+**Stacked series need the pivot.** echarts adds a stack up by row position,
+not by x value. One filtered dataset per series gives each series different
+rows, so a month one series lacks takes another month's total as its base, and
+the chart draws wrong numbers with no error. Stack series over one pivot
+dataset instead, one series per split value, each encoding `"y"` as that
+value — the Select option text, as the rows hold it:
+
+```
+"dataset":[{"source":{"$report":0,"as":"pivot","index":"dimension_0","split":"dimension_1","value":"sum_days"}}],
+"series":[{"type":"bar","stack":"days","datasetIndex":1,"name":"Annual leave","encode":{"x":"dimension_0","y":"Annual leave"}},
+          {"type":"bar","stack":"days","datasetIndex":1,"name":"Sick leave","encode":{"x":"dimension_0","y":"Sick leave"}}]
+```
 
 A shaper key other than `$report`, `as` and that shaper's own is refused.
 

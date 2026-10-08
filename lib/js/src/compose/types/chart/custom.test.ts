@@ -152,6 +152,35 @@ describe('custom chart shapers', () => {
     ])
   })
 
+  // Example: leave stacked by type drew September's 3 days on top of October's
+  // 12 — echarts stacks by row position, and one filtered dataset per series
+  // gives each series different rows.
+  it('pivot gives every split value a column on every index row', () => {
+    const leave = [
+      { dimension_0: '2026-09-01', dimension_1: 'Unpaid', sum_days: 3 },
+      { dimension_0: '2026-10-01', dimension_1: 'Annual', sum_days: 5 },
+      { dimension_0: '2026-10-01', dimension_1: 'Sick', sum_days: '2' },
+      { dimension_0: '2026-11-01', dimension_1: 'Annual', sum_days: 5 },
+    ]
+    const out = resolveShapers(
+      {
+        source: {
+          $report: 0,
+          as: 'pivot',
+          index: 'dimension_0',
+          split: 'dimension_1',
+          value: 'sum_days',
+        },
+      },
+      [leave],
+    )
+    expect(out.source).to.deep.equal([
+      { dimension_0: '2026-09-01', Unpaid: 3, Annual: 0, Sick: 0 },
+      { dimension_0: '2026-10-01', Unpaid: 0, Annual: 5, Sick: 2 },
+      { dimension_0: '2026-11-01', Unpaid: 0, Annual: 5, Sick: 0 },
+    ])
+  })
+
   it('reads the report a shaper names and leaves the option untouched', () => {
     const option = { series: [{ data: { $report: 1, as: 'rows', columns: ['count'] } }] }
     const out = resolveShapers(option, [rows, [{ count: 9 }]])

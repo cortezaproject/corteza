@@ -754,6 +754,122 @@
           "path": "series.1.coordinateSystem"
         }
       ]
+    },
+    {
+      "name": "a pivot dataset stacked by series",
+      "reports": [
+        {
+          "dimensions": [
+            {
+              "field": "startDate",
+              "modifier": "MONTH"
+            },
+            {
+              "field": "leaveType",
+              "modifier": "(no grouping / buckets)"
+            }
+          ],
+          "metrics": [
+            {
+              "field": "days",
+              "aggregate": "SUM"
+            }
+          ]
+        }
+      ],
+      "option": {
+        "dataset": [
+          {
+            "source": {
+              "$report": 0,
+              "as": "pivot",
+              "index": "dimension_0",
+              "split": "dimension_1",
+              "value": "sum_days"
+            }
+          }
+        ],
+        "xAxis": {
+          "type": "category"
+        },
+        "yAxis": {
+          "type": "value"
+        },
+        "series": [
+          {
+            "type": "bar",
+            "stack": "days",
+            "datasetIndex": 1,
+            "encode": {
+              "x": "dimension_0",
+              "y": "Annual leave"
+            }
+          },
+          {
+            "type": "bar",
+            "stack": "days",
+            "datasetIndex": 1,
+            "encode": {
+              "x": "dimension_0",
+              "y": "Sick leave"
+            }
+          }
+        ]
+      },
+      "columns": [["dimension_0", "dimension_1", "count", "sum_days"]],
+      "errors": []
+    },
+    {
+      "name": "a pivot needs index, split and value columns of its report",
+      "reports": [
+        {
+          "dimensions": [
+            {
+              "field": "startDate",
+              "modifier": "MONTH"
+            },
+            {
+              "field": "leaveType",
+              "modifier": "(no grouping / buckets)"
+            }
+          ],
+          "metrics": [
+            {
+              "field": "days",
+              "aggregate": "SUM"
+            }
+          ]
+        }
+      ],
+      "option": {
+        "dataset": [
+          {
+            "source": {
+              "$report": 0,
+              "as": "pivot",
+              "index": "month",
+              "split": "dimension_1"
+            }
+          }
+        ],
+        "series": [
+          {
+            "type": "bar",
+            "datasetIndex": 1
+          }
+        ]
+      },
+      "columns": [["dimension_0", "dimension_1", "count", "sum_days"]],
+      "errors": [
+        {
+          "code": "unknown_column",
+          "path": "dataset.0.source.index"
+        },
+        {
+          "code": "shaper_param_missing",
+          "path": "dataset.0.source.value"
+        }
+      ]
     }
   ]
 }
