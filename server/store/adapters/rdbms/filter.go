@@ -7,6 +7,7 @@ import (
 
 	"github.com/crusttech/human/server/pkg/dal"
 	"github.com/crusttech/human/server/store/adapters/rdbms/drivers"
+	"github.com/crusttech/human/server/store/adapters/rdbms/ql"
 
 	automationType "github.com/crusttech/human/server/automation/types"
 	composeType "github.com/crusttech/human/server/compose/types"
@@ -323,7 +324,9 @@ func DefaultFilters() (f *extendedFilters) {
 				Select("rel_role").
 				Where(goqu.C("rel_resource").In(f.Resource))
 
-			ee = append(ee, goqu.C("id").In(memberships))
+			// Not .In(): goqu wraps the subquery in a second pair of brackets,
+			// which SQLite reads as one value, the first row's.
+			ee = append(ee, goqu.L("? IN ?", goqu.C("id"), memberships))
 		}
 
 		return ee, f, nil
@@ -352,10 +355,13 @@ func DefaultFilters() (f *extendedFilters) {
 				id = goqu.Cast(goqu.C("id"), castType)
 			}
 
-			ee = append(ee, goqu.Func("concat",
-				goqu.L("'"+userResourcePrefix+"'"),
-				id,
-			).In(members))
+			// The dialect's own concatenation: SQLite has no concat(). A literal
+			// IN for the reason the role filter above gives.
+			resource, err := s.Dialect.ExprHandler(&ql.ASTNode{Ref: "concat"}, goqu.L("'"+userResourcePrefix+"'"), id)
+			if err != nil {
+				return nil, f, err
+			}
+			ee = append(ee, goqu.L("? IN ?", resource, members))
 		}
 
 		if f.UserGroupID > 0 {
