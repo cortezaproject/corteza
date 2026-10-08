@@ -131,3 +131,15 @@ The sidebar is a PrimeVue `Drawer` (`data-testid="app-sidebar"`) whose open stat
 ### Probes that stop testing
 
 A loop exercising one control against one resource hits domain rules after the first pass (a workflow trigger holds one outbound edge), and reads as a broken control; give each attempt fresh state and run the probe on unmodified code first. `verify-ui.mjs` reports a lone iframe-backed block as empty; read its screenshot. `--mask` hides paint, not size, so pass the same masks to `--baseline` and `--compare`. `performance.getEntriesByType('resource')` holds 250 entries and a cold vite page fills it; raise the buffer before asking whether a request was made.
+
+### Suites in two worktrees at once trade one token between two databases
+
+`.state/token` is one file for every checkout, but the token in it lives in the database of the server that minted it. Run suites in two worktrees at the same time and each `token.sh` finds the other's token refused by its own server, deletes it and mints its own, so the other side's next `api.sh` fails with `cat: …/.state/token: No such file or directory`, often in a suite's `after` cleanup, which leaves the throwaway project behind.
+
+**How to apply:** run browser suites in one checkout at a time, a baseline worktree included. A setup or cleanup failure naming the token while another checkout's suites run is this; re-run once the other has finished.
+
+### The end-user suites name a user the dev database may not have
+
+`checks/console/end-users.mjs` and `enduser-roles.mjs` hard-code `KB Approver` (`516123974453624833`), and `roles.mjs` picks `test_user`. Where the dev database has no such user, which a worktree inherits by cloning it, every step that adds a person through the user picker times out on `.p-select-option` and the steps after it fail with it, at HEAD as much as on a change.
+
+**How to apply:** before reading one of those failures as a regression, `api.sh GET /system/users/516123974453624833`; "user not found" means the step cannot pass in this database. Compare against a baseline taken in the same database, step by step.
