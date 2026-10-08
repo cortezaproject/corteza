@@ -81,6 +81,7 @@ func (h helper) createRoleMember(userID, roleID uint64) *types.RoleMember {
 
 func TestRoleRead(t *testing.T) {
 	h := newHelper(t)
+	helpers.AllowMe(h, types.RoleRbacResource(0), "read")
 
 	u := h.repoMakeRole()
 
