@@ -92,6 +92,20 @@ func TestCustomChartOptionTooLarge(t *testing.T) {
 	}
 }
 
+// A fraction's missing max says both forms it takes.
+func TestCustomChartFractionMaxMessage(t *testing.T) {
+	reports := []*cmpTypes.ChartConfigReport{{Metrics: []map[string]any{{"field": "count"}}}}
+	option := map[string]any{"series": []any{map[string]any{
+		"type": "custom",
+		"data": map[string]any{"$report": 0, "as": "fraction", "value": "count"},
+	}}}
+
+	errs := validateCustomChart(reports, option)
+	if len(errs) != 1 || errs[0].Code != "shaper_param_missing" || !strings.Contains(errs[0].Message, "a number above zero or a column name") {
+		t.Fatalf("a fraction without max gives %v, want one shaper_param_missing naming both forms", errs)
+	}
+}
+
 func TestParseChartConfigCustom(t *testing.T) {
 	const moduleID = `"481516234200001"`
 

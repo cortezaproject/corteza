@@ -357,7 +357,12 @@ func (v *customChartValidator) shaper(path string, s map[string]any) {
 					"a %q shaper's max must be a number above zero, or a column name", as)
 			}
 		default:
-			single("max")
+			if c, _ := s["max"].(string); c != "" {
+				v.column(idx, customChartPath(path, "max"), c)
+			} else {
+				v.add("shaper_param_missing", customChartPath(path, "max"),
+					"a %q shaper needs \"max\", a number above zero or a column name", as)
+			}
 		}
 	}
 }
