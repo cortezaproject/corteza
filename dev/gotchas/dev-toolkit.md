@@ -423,3 +423,9 @@ Every `dev-bin` command boots the app against the checkout's database, and `toke
 A worktree's server rebuilds and restarts on any `.go` write in that worktree. A model run (`claude -p` over its MCP) or an e2e spec against it fails mid-way: the next call answers "human server initializing", the ones after "MCP server is not connected", and the model reports the server as down.
 
 **How to apply:** make no Go edit in a worktree while a run uses its server; edit elsewhere or wait for the run to end.
+
+### `make docs-reference` stops at its first failing step
+
+The target runs three `HUMAN_UPDATE_DOCS=1` tests in turn (MCP tool reference, automation catalog, JSON schemas). `TestDocsCatalog` can fail on a cold first run and pass on the next, and when it fails make stops there, so `docs/public/schemas/*.json` is never regenerated and `TestSchemasAreCurrent` keeps failing for a type change such as a new struct field.
+
+**How to apply:** after changing a type the schemas describe, run `HUMAN_UPDATE_DOCS=1 go test ./tests/schemas/ -run TestSchemasAreCurrent -count=1` in `server/` directly, then `git status docs/` to see what moved.
