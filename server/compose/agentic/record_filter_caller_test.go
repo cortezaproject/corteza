@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/crusttech/human/server/pkg/auth"
+	"github.com/crusttech/human/server/pkg/ql"
 	"github.com/stretchr/testify/require"
 )
 
@@ -31,4 +32,21 @@ func TestCallerFilter(t *testing.T) {
 
 	_, err = callerFilter(context.Background(), "ownedBy = ${userID}")
 	require.Error(t, err, "nobody signed in")
+}
+
+// An email may hold a quote, as o'neil@example.com does; the filter it is put
+// into must still parse and compare against the whole address.
+func TestCallerFilterEscapesEmail(t *testing.T) {
+	defer func(orig func(context.Context, uint64) string) { callerEmail = orig }(callerEmail)
+	callerEmail = func(context.Context, uint64) string { return `o'neil\x"@example.com` }
+
+	ctx := auth.SetIdentityToContext(context.Background(), auth.Authenticated(517))
+	for _, q := range []string{"email = ${user.email}", "email = '${user.email}'"} {
+		got, err := callerFilter(ctx, q)
+		require.NoError(t, err, q)
+
+		node, err := ql.NewParser().Parse(got)
+		require.NoError(t, err, got)
+		require.Contains(t, node.String(), `o'neil\x"@example.com`, got)
+	}
 }

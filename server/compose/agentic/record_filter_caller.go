@@ -14,7 +14,23 @@ import (
 	sysService "github.com/crusttech/human/server/system/service"
 )
 
-var filterVariable = regexp.MustCompile(`\$\{([^}]*)\}`)
+var (
+	filterVariable = regexp.MustCompile(`\$\{([^}]*)\}`)
+
+	// literalEscaper escapes a value for a quoted filter literal
+	literalEscaper = strings.NewReplacer(`\`, `\\`, `'`, `\'`)
+
+	// callerEmail is the email of the user asking
+	callerEmail = func(ctx context.Context, userID uint64) string {
+		if sysService.DefaultStore == nil {
+			return ""
+		}
+		if u, err := store.LookupUserByID(ctx, sysService.DefaultStore, userID); err == nil {
+			return u.Email
+		}
+		return ""
+	}
+)
 
 // callerFilter puts the caller into a record filter: ${userID} becomes their
 // user ID and ${user.email} their email, as a chart's filter on a page does,
@@ -41,10 +57,8 @@ func callerFilter(ctx context.Context, query string) (string, error) {
 		case "userID":
 			value = strconv.FormatUint(userID, 10)
 		case "user.email":
-			if email == "" && userID != 0 && sysService.DefaultStore != nil {
-				if u, err := store.LookupUserByID(ctx, sysService.DefaultStore, userID); err == nil {
-					email = u.Email
-				}
+			if email == "" && userID != 0 {
+				email = callerEmail(ctx, userID)
 			}
 			value = email
 		default:
@@ -54,9 +68,9 @@ func callerFilter(ctx context.Context, query string) (string, error) {
 
 		out.WriteString(query[last:loc[0]])
 		if cmpService.InRanges(quoted, loc[0]) {
-			out.WriteString(value)
+			out.WriteString(literalEscaper.Replace(value))
 		} else {
-			out.WriteString("'" + strings.ReplaceAll(value, "'", "\\'") + "'")
+			out.WriteString("'" + literalEscaper.Replace(value) + "'")
 		}
 		last = loc[1]
 	}
