@@ -128,6 +128,12 @@ triggered it, which the **Run as** setting shows as **Default (invoker)**. Set
 user's permissions instead. Either way, a TAQ can never do more than the user
 it runs as is allowed to.
 
+A TAQ or workflow left on **Default (invoker)** runs with the permissions of
+whoever triggers it, including an administrator who changes a record it
+watches. Whoever may build automations in a namespace or project therefore
+decides what runs with other people's permissions: give that right only to
+people you would trust with them.
+
 ## Enabling and running
 
 A TAQ runs only while it is **Enabled**. A disabled TAQ does not fire on its
