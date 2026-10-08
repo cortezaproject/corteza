@@ -1411,17 +1411,6 @@ func fix_2024_09_05_addRelResourceRoleMembershipColumn(ctx context.Context, s *S
 	return
 }
 
-func fix_2024_09_05_addRelResourceColumn(ctx context.Context, s *Store) (err error) {
-	return addColumn(ctx, s,
-		"role_members",
-		&dal.Attribute{
-			Ident: "rel_resource",
-			Type:  &dal.TypeText{Nullable: true},
-			Store: &dal.CodecAlias{Ident: "rel_resource"},
-		},
-	)
-}
-
 func fix_2024_09_03_addFederationNodeSyncNodeIDIndex(ctx context.Context, s *Store) (err error) {
 	var (
 		tableName  = "federation_nodes_sync"
