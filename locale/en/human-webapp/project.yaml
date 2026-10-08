@@ -3133,6 +3133,100 @@ console:
       done: Done
       key: Stored as {name}
       edit: Edit the field {label}
+      default: 'Default: {value}'
+      boolYes: 'Yes'
+      boolNo: 'No'
+      calculated: Calculated
+      unique: Must be unique
+      uniqueMode: How values are compared for uniqueness
+      uniqueModes:
+        exact: Exact match
+        ignore-case: Ignore case
+        fuzzy-match: Near match
+        sounds-like: Sounds alike
+    tabs:
+      fields: Fields
+      sanitization: Sanitization
+      validation: Validation
+      formatting: Formatting
+    rules:
+      flow:
+        entered: Value entered
+        sanitize: Sanitize
+        validate: Validate
+        stored: Stored
+        format: Format
+        shown: Shown
+      addFor: Add for
+      add: Add rule
+      addCustom: Custom expression…
+      custom: Custom
+      edit: Edit this expression
+      delete: Delete this rule
+      save: Save rule
+      cancel: Cancel
+      sanitization:
+        verb: Clean
+        intro: Cleans each value before it is checked and stored. What a sanitizer produces is what gets saved, so it changes the data, not just how it looks.
+        empty: No sanitizers yet — values are stored exactly as they are entered.
+        exprPlaceholder: An expression over value, for example trim(value)
+        presets:
+          trim: Trim spaces
+          upper: Uppercase
+          lower: Lowercase
+        says:
+          trim: Remove spaces before and after the value
+          upper: Convert the value to uppercase
+          lower: Convert the value to lowercase
+          custom: Replace the value with what this expression gives
+      validation:
+        verb: Refuse when
+        intro: Checked on every save, after sanitization. Each rule states when a value is refused, and the person saving sees its message. A rule checks a value only when it is saved with one, so a rule cannot require a value; Required does that.
+        empty: No validation rules yet — any value of the field's type is accepted.
+        exprPlaceholder: True when the value is refused, for example value == "n/a"
+        errorPlaceholder: The message the person saving sees
+        requiredError: '{label} is required'
+        presets:
+          required: Required
+          locked: Locked once set
+          positive: More than 0
+          range: Between…
+          after: After…
+          onlyIf: Only if…
+        says:
+          required: it is empty
+          locked: it differs from the saved value, once one exists
+          positive: it is 0 or less
+          range: it is below {min} or above {max}
+          after: it is not after {other}
+          onlyIf: it is set while {other} is not ticked
+          custom: this expression is true
+        errors:
+          locked: '{label} cannot be changed once it is set'
+          positive: '{label} must be more than 0'
+          range: '{label} must be between {min} and {max}'
+          after: '{label} must be after {other}'
+          onlyIf: '{label} can only be set when {other} is ticked'
+        params:
+          min: Lowest allowed
+          max: Highest allowed
+          after: After the field
+          onlyIf: Only when this is ticked
+          noOther: Choose a field
+      formatting:
+        verb: Show
+        intro: Changes only how a value is shown. Formatting runs when a record is read, so the stored value, filters and exports keep what was saved.
+        empty: No formatters yet — values are shown as they are stored.
+        exprPlaceholder: An expression over value, for example toUpper(value)
+        presets:
+          upper: Uppercase
+          lower: Lowercase
+          trim: Trim spaces
+        says:
+          upper: in uppercase; the stored value keeps its case
+          lower: in lowercase; the stored value keeps its case
+          trim: without spaces before and after; stored as entered
+          custom: what this expression gives; the stored value is unchanged
     kinds:
       String: Text
       Number: Number

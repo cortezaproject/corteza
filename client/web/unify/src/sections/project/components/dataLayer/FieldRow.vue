@@ -138,7 +138,49 @@
     >
       {{ selectValues(field).join(', ') }}
     </span>
+    <CPill v-if="defaultText" data-test-id="dl-field-default">
+      {{ $t('project.console.dataLayer.field.default', { value: defaultText }) }}
+    </CPill>
+    <CPill
+      v-if="field.expressions?.value"
+      v-tooltip.bottom="field.expressions.value"
+      tone="blue"
+      icon="pi pi-calculator"
+      data-test-id="dl-field-calculated"
+    >
+      {{ $t('project.console.dataLayer.field.calculated') }}
+    </CPill>
     <span class="flex-1" />
+    <div class="flex items-center gap-2" data-test-id="dl-field-unique">
+      <Select
+        v-if="uniqueMode && editable"
+        :model-value="uniqueMode"
+        :options="uniqueOptions"
+        option-label="label"
+        option-value="value"
+        size="small"
+        :aria-label="$t('project.console.dataLayer.field.uniqueMode')"
+        data-test-id="dl-field-unique-mode"
+        @update:model-value="$emit('unique', $event)"
+      />
+      <span
+        v-else-if="uniqueMode"
+        class="text-xs text-muted-color"
+        data-test-id="dl-field-unique-mode"
+      >
+        {{ $t(`project.console.dataLayer.field.uniqueModes.${uniqueMode}`) }}
+      </span>
+      <label :for="`${uid}-unique`" class="text-xs font-semibold text-muted-color">
+        {{ $t('project.console.dataLayer.field.unique') }}
+      </label>
+      <ToggleSwitch
+        :model-value="!!uniqueMode"
+        :input-id="`${uid}-unique`"
+        :disabled="!editable"
+        data-test-id="dl-field-unique-toggle"
+        @update:model-value="$emit('unique', $event ? 'exact' : '')"
+      />
+    </div>
     <Button
       v-if="editable"
       v-tooltip.bottom="$t('project.console.dataLayer.field.edit', { label })"
@@ -165,14 +207,16 @@ import {
   selectValues,
   targetModuleID,
 } from '../../config/dataLayer'
-import { hue } from '@planetcrust/human-vue'
+import { components, hue } from '@planetcrust/human-vue'
+import { UNIQUE_MODES } from '../../config/dataLayerRules'
 import FormField from '../shared/FormField.vue'
 import IconSelect from '../shared/IconSelect.vue'
 import TagInput from '../shared/TagInput.vue'
 import KindChip from './KindChip.vue'
 
-// One field of a module: its label, kind chip and Multiple mark, and for a
-// relation the module it points at. While `open` (editable versions only)
+// One field of a module: its label, kind chip and Multiple mark, for a
+// relation the module it points at, its default value, whether it is
+// calculated, and how it must be unique. While `open` (editable versions only)
 // the row edits the label, kind, Multiple, target module or select options,
 // and offers delete. Every change is emitted; the module owns the field.
 const props = defineProps({
@@ -180,14 +224,44 @@ const props = defineProps({
   modules: { type: Array, default: () => [] },
   editable: { type: Boolean, default: false },
   open: { type: Boolean, default: false },
+  uniqueMode: { type: String, default: '' },
 })
 
-const emit = defineEmits(['open', 'close', 'label', 'kind', 'multi', 'target', 'options', 'delete'])
+const emit = defineEmits([
+  'open',
+  'close',
+  'label',
+  'kind',
+  'multi',
+  'target',
+  'options',
+  'delete',
+  'unique',
+])
+
+const { CPill } = components
 
 const { t } = useI18n()
 const uid = `dl-${useId()}`
 
 const label = computed(() => props.field.label || props.field.name)
+
+// What a new record starts with in this field, as people read it.
+const defaultText = computed(() => {
+  const values = (props.field.defaultValue || []).map(v => v.value).filter(v => v !== '')
+  if (!values.length) return ''
+  if (props.field.kind === 'Bool') {
+    return t(`project.console.dataLayer.field.${values[0] === '1' ? 'boolYes' : 'boolNo'}`)
+  }
+  return values.join(', ')
+})
+
+const uniqueOptions = computed(() =>
+  UNIQUE_MODES.map(value => ({
+    value,
+    label: t(`project.console.dataLayer.field.uniqueModes.${value}`),
+  })),
+)
 
 const kindOptions = computed(() =>
   FIELD_KINDS.map(value => ({ value, label: t(kindLabelKey(value)), icon: kindIcon(value) })),

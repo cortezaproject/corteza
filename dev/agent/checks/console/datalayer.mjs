@@ -1,7 +1,7 @@
 import { check, drive } from '../../drive.mjs'
 import { fileURLToPath } from 'node:url'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { holds, liveProject, saved, throwawayProject, valueIs } from './_shared.mjs'
+import { api, holds, liveProject, saved, throwawayProject, valueIs } from './_shared.mjs'
 
 // Build › Data Layer, end to end on a throwaway draft project made through the
 // API; read-only checks on the active CRM project (never written).
@@ -304,6 +304,246 @@ drive('everything survives a reload', async page => {
   await page.raw.screenshot({ path: `${SP}/dl-record.png` })
 })
 
+// The stored module, read straight from the API.
+const stored = () => {
+  const { projectID, first } = state()
+  const ns = api('GET', `/system/projects/${projectID}`).config.namespaceID
+  return { ns, module: api('GET', `/compose/namespace/${ns}/module/${first}`) }
+}
+const storedField = name => stored().module.fields.find(f => f.name === name)
+const writeStored = edit => {
+  const { ns, module } = stored()
+  edit(module)
+  api('POST', `/compose/namespace/${ns}/module/${module.moduleID}`, module)
+}
+const tabCount = (page, key) => text(page, tid(`dl-tab-${key}-count`))
+const openTab = (page, key) => page.click(tid(`dl-tab-${key}`), { until: tid(`dl-rules-${key}`) })
+const ruleCard = (name, i) => tid(`dl-rule-${name}-${i}`)
+const typeExpr = async (page, expr) => {
+  await page.raw.locator(`${tid('dl-rule-editor')} .cm-content`).click()
+  await page.raw.keyboard.type(expr)
+}
+
+drive('the record opens on Fields, with a count on every tab', async page => {
+  const { projectID, first } = state()
+  await page.open(url(projectID, first), { until: tid('dl-tab-fields') })
+  check(
+    'Fields is selected',
+    (await page.raw.getAttribute(tid('dl-tab-fields'), 'aria-selected')) === 'true',
+  )
+  check('Fields counts 4', (await tabCount(page, 'fields')) === '4')
+  for (const key of ['sanitization', 'validation', 'formatting']) {
+    check(`${key} counts 0`, (await tabCount(page, key)) === '0')
+  }
+  await openTab(page, 'sanitization')
+  const flow = await text(page, tid('dl-rules-flow'))
+  check('flow strip', flow === 'Value entered Sanitize Validate Stored', flow)
+  check('empty state', (await count(page, tid('dl-rules-empty'))) === 1)
+  check('fields list hidden', (await count(page, tid('dl-fields'))) === 0)
+})
+
+drive('a sanitizer preset is one click and stores its expression', async page => {
+  const { projectID, first } = state()
+  await page.open(url(projectID, first), { until: tid('dl-tab-sanitization') })
+  await openTab(page, 'sanitization')
+  check('Text field offers its presets', (await count(page, tid('dl-rules-add-trim'))) === 1)
+  await writes(page, () => page.click(tid('dl-rules-add-trim')), 'add Trim spaces')
+  const card = ruleCard('Name', 0)
+  check('card is the Trim preset', (await page.raw.getAttribute(card, 'data-preset')) === 'trim')
+  check(
+    'card says it',
+    (await text(page, `${card} ${tid('dl-rule-says')}`)) ===
+      'Remove spaces before and after the value',
+  )
+  check(
+    'card shows the expression',
+    (await text(page, `${card} ${tid('dl-rule-expr')}`)) === 'trim(value)',
+  )
+  check('tab counts 1', (await tabCount(page, 'sanitization')) === '1')
+  const f = storedField('Name')
+  check(
+    'stored',
+    JSON.stringify(f.expressions.sanitizers) === '["trim(value)"]',
+    JSON.stringify(f.expressions),
+  )
+  await pickOption(page, 'dl-rules-field', 'Score')
+  check('a Number field has no text presets', (await count(page, tid('dl-rules-add-trim'))) === 0)
+  check('but can take a custom one', (await count(page, tid('dl-rules-add-custom'))) === 1)
+})
+
+drive('validation takes Required, a parameter preset and a custom rule', async page => {
+  const { projectID, first } = state()
+  await page.open(url(projectID, first), { until: tid('dl-tab-validation') })
+  await openTab(page, 'validation')
+  check('intro', (await text(page, tid('dl-rules-validation'))).includes('Checked on every save'))
+
+  await writes(page, () => page.click(tid('dl-rules-add-required')), 'Required on Name')
+  check(
+    'Required card',
+    (await page.raw.getAttribute(ruleCard('Name', 'required'), 'data-preset')) === 'required',
+  )
+  check('Required offered no more', (await count(page, tid('dl-rules-add-required'))) === 0)
+  check('Required is the field flag', storedField('Name').isRequired === true)
+
+  await pickOption(page, 'dl-rules-field', 'Score')
+  await page.click(tid('dl-rules-add-range'), { until: tid('dl-rules-params') })
+  check('Add waits for both bounds', await page.raw.isDisabled(tid('dl-rules-param-add')))
+  await page.fill(`${tid('dl-rules-param-min')} input`, '1')
+  await page.fill(`${tid('dl-rules-param-max')} input`, '5')
+  await page.raw.keyboard.press('Tab')
+  await writes(page, () => page.click(tid('dl-rules-param-add')), 'add Between 1 and 5')
+  const range = storedField('Score').expressions.validators[0]
+  check(
+    'range stored as its rejection',
+    range.test === 'values.Score < 1 || values.Score > 5',
+    range.test,
+  )
+  check('range message', range.error === 'Score must be between 1 and 5', range.error)
+  check(
+    'card reads it back',
+    (await text(page, `${ruleCard('Score', 0)} ${tid('dl-rule-says')}`)) ===
+      'it is below 1 or above 5',
+  )
+
+  await pickOption(page, 'dl-rules-field', 'Level')
+  await page.click(tid('dl-rules-add-custom'), { until: tid('dl-rule-editor') })
+  check('a blank custom rule cannot be saved', await page.raw.isDisabled(tid('dl-rule-save')))
+  await typeExpr(page, 'value == "Mid"')
+  check('nor one without a message', await page.raw.isDisabled(tid('dl-rule-save')))
+  await page.fill(tid('dl-rule-error-input'), 'Mid is retired')
+  await writes(page, () => page.click(tid('dl-rule-save')), 'save custom validator')
+  const custom = storedField('Level').expressions.validators[0]
+  check(
+    'custom stored',
+    custom.test === 'value == "Mid"' && custom.error === 'Mid is retired',
+    JSON.stringify(custom),
+  )
+  check(
+    'custom card',
+    (await page.raw.getAttribute(ruleCard('Level', 0), 'data-preset')) === 'custom',
+  )
+  check('tab counts 3', (await tabCount(page, 'validation')) === '3')
+  await page.raw.screenshot({ path: `${SP}/dl-validation.png` })
+})
+
+drive('a rule written through the API shows as Custom and edits into a preset', async page => {
+  const { projectID, first } = state()
+  writeStored(m => {
+    m.fields.find(f => f.name === 'Name').expressions.sanitizers.push('toUpper(trim(value))')
+  })
+  await page.open(url(projectID, first), { until: tid('dl-tab-sanitization') })
+  check('counted', (await tabCount(page, 'sanitization')) === '2')
+  await openTab(page, 'sanitization')
+  const card = ruleCard('Name', 1)
+  check('shown as Custom', (await page.raw.getAttribute(card, 'data-preset')) === 'custom')
+  check(
+    'with its expression',
+    (await text(page, `${card} ${tid('dl-rule-expr')}`)) === 'toUpper(trim(value))',
+  )
+  await page.click(`${card} ${tid('dl-rule-edit')}`, { until: tid('dl-rule-editor') })
+  await page.raw.locator(`${tid('dl-rule-editor')} .cm-content`).click()
+  await page.raw.keyboard.press('ControlOrMeta+a')
+  await page.raw.keyboard.type('toLower(value)')
+  await writes(page, () => page.click(tid('dl-rule-save')), 'save edited sanitizer')
+  check('now the Lowercase preset', (await page.raw.getAttribute(card, 'data-preset')) === 'lower')
+  check(
+    'stored in place',
+    JSON.stringify(storedField('Name').expressions.sanitizers) ===
+      '["trim(value)","toLower(value)"]',
+  )
+})
+
+drive('a formatter is added and deleted', async page => {
+  const { projectID, first } = state()
+  await page.open(url(projectID, first), { until: tid('dl-tab-formatting') })
+  await openTab(page, 'formatting')
+  check('formatting flow', (await text(page, tid('dl-rules-flow'))) === 'Stored Format Shown')
+  await writes(page, () => page.click(tid('dl-rules-add-upper')), 'add Uppercase')
+  check(
+    'stored',
+    JSON.stringify(storedField('Name').expressions.formatters) === '["toUpper(value)"]',
+  )
+  const { ns, module } = stored()
+  const rec = api('POST', `/compose/namespace/${ns}/module/${module.moduleID}/record/`, {
+    values: [{ name: 'Name', value: '  Ana ' }],
+  })
+  check(
+    'a record keeps its sanitized value',
+    rec.values.find(v => v.name === 'Name')?.value === 'ana',
+    JSON.stringify(rec.values),
+  )
+  check(
+    'and is shown formatted beside it',
+    JSON.stringify(rec.formatted?.Name) === '["ANA"]',
+    JSON.stringify(rec.formatted),
+  )
+  api('DELETE', `/compose/namespace/${ns}/module/${module.moduleID}/record/${rec.recordID}`)
+  await writes(
+    page,
+    () => page.click(`${ruleCard('Name', 0)} ${tid('dl-rule-delete')}`),
+    'delete formatter',
+  )
+  check('gone from the tab', (await count(page, ruleCard('Name', 0))) === 0)
+  check('gone from the module', !(storedField('Name').expressions.formatters || []).length)
+})
+
+drive('Must be unique: Exact is the field flag, the other modes a strict rule', async page => {
+  const { projectID, first } = state()
+  await page.open(url(projectID, first), { until: fieldRow('Name') })
+  const row = fieldRow('Name')
+  await writes(page, () => page.click(`${row} ${tid('dl-field-unique-toggle')}`), 'unique on')
+  check('Exact stored as isUnique', storedField('Name').options.isUnique === true)
+  await writes(page, () => pickOption(page, 'dl-field-unique-mode', 'Ignore case'), 'Ignore case')
+  let { module } = stored()
+  const rules = module.config.recordDeDup?.rules || []
+  check('isUnique cleared', !module.fields.find(f => f.name === 'Name').options.isUnique)
+  check(
+    'one strict ignore-case rule on Name',
+    rules.length === 1 &&
+      rules[0].strict &&
+      rules[0].constraints[0].attribute === 'Name' &&
+      rules[0].constraints[0].modifier === 'ignore-case',
+    JSON.stringify(rules),
+  )
+  await page.open(url(projectID, first), { until: fieldRow('Name') })
+  check(
+    'mode survives a reload',
+    (await text(page, `${row} ${tid('dl-field-unique-mode')}`)).includes('Ignore case'),
+  )
+  await writes(page, () => page.click(`${row} ${tid('dl-field-unique-toggle')}`), 'unique off')
+  ;({ module } = stored())
+  check('rule removed', !(module.config.recordDeDup?.rules || []).length)
+  check('flag still off', !module.fields.find(f => f.name === 'Name').options.isUnique)
+})
+
+drive('a field shows its default value and whether it is calculated', async page => {
+  const { projectID, first } = state()
+  writeStored(m => {
+    m.fields.find(f => f.name === 'Level').defaultValue = [{ name: 'Level', value: 'Low' }]
+    ;(m.fields.find(f => f.name === 'Counsellor').expressions ||= {}).value = 'null'
+  })
+  await page.open(url(projectID, first), { until: fieldRow('Level') })
+  check(
+    'Default chip',
+    (await text(page, `${fieldRow('Level')} ${tid('dl-field-default')}`)) === 'Default: Low',
+  )
+  check(
+    'Calculated chip',
+    (await count(page, `${fieldRow('Counsellor')} ${tid('dl-field-calculated')}`)) === 1,
+  )
+  check(
+    'no chips where there is nothing to say',
+    (await count(
+      page,
+      `${fieldRow('Score')} ${tid('dl-field-default')}, ${fieldRow('Score')} ${tid('dl-field-calculated')}`,
+    )) === 0,
+  )
+  await page.raw.screenshot({ path: `${SP}/dl-fields-tab.png` })
+  writeStored(m => {
+    ;(m.fields.find(f => f.name === 'Counsellor').expressions ||= {}).value = ''
+  })
+})
+
 drive(
   'a refused save shows the error toast and puts the row back',
   async page => {
@@ -411,5 +651,16 @@ drive('a published version shows its modules with no write controls', async page
     (await text(page, tid('dl-record-version'))) === 'v1 · Current',
   )
   check('fields still listed', (await text(page, fieldRow('Score'))).includes('Score'))
+  check(
+    'unique toggles are disabled',
+    await page.raw.isDisabled(`${fieldRow('Name')} ${tid('dl-field-unique-toggle')} input`),
+  )
+  await page.click(tid('dl-tab-validation'), { until: tid('dl-rules-validation') })
+  check('rules are listed', (await count(page, ruleCard('Level', 0))) === 1)
+  check('no add bar', (await count(page, tid('dl-rules-add'))) === 0)
+  check(
+    'no rule delete or edit',
+    (await count(page, `${tid('dl-rule-delete')}, ${tid('dl-rule-edit')}`)) === 0,
+  )
   await page.raw.screenshot({ path: `${SP}/dl-record-readonly.png` })
 })

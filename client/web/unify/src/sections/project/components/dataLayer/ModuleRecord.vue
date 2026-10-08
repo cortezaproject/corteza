@@ -62,40 +62,50 @@
 
     <div class="p-5 flex flex-col gap-4 max-w-6xl">
       <CopilotBanner flow="3.1" :project="project" />
-      <section
-        class="bg-surface border border-surface rounded-xl overflow-hidden"
-        data-test-id="dl-fields"
-      >
-        <p v-if="!fields.length" class="px-4 py-3 text-sm text-muted-color">
-          {{ $t('project.console.dataLayer.noFields') }}
-        </p>
-        <FieldRow
-          v-for="f in fields"
-          :key="keyOf(f)"
-          class="first:border-t-0"
-          :field="f"
-          :modules="modules"
-          :editable="canEdit"
-          :open="canEdit && editing === keyOf(f)"
-          @open="editing = keyOf(f)"
-          @close="editing = ''"
-          @label="setLabel(f, $event)"
-          @kind="setKind(f, $event)"
-          @multi="setMulti(f, $event)"
-          @target="setTarget(f, $event)"
-          @options="setOptions(f, $event)"
-          @delete="removeField(f)"
-        />
-        <div v-if="canEdit" class="px-4 py-3 border-t border-surface">
-          <Button
-            :label="$t('project.console.dataLayer.addField')"
-            icon="pi pi-plus"
-            size="small"
-            severity="secondary"
-            data-test-id="dl-add-field"
-            @click="addField"
+      <section class="bg-surface border border-surface rounded-xl overflow-hidden">
+        <RecordTabs v-model="tab" :tabs="tabs" test-id="dl" />
+        <div v-if="tab === 'fields'" role="tabpanel" data-test-id="dl-fields">
+          <p v-if="!fields.length" class="px-4 py-3 text-sm text-muted-color">
+            {{ $t('project.console.dataLayer.noFields') }}
+          </p>
+          <FieldRow
+            v-for="f in fields"
+            :key="keyOf(f)"
+            class="first:border-t-0"
+            :field="f"
+            :modules="modules"
+            :editable="canEdit"
+            :open="canEdit && editing === keyOf(f)"
+            :unique-mode="uniqueMode(draft.module, f)"
+            @open="editing = keyOf(f)"
+            @close="editing = ''"
+            @label="setLabel(f, $event)"
+            @kind="setKind(f, $event)"
+            @multi="setMulti(f, $event)"
+            @target="setTarget(f, $event)"
+            @options="setOptions(f, $event)"
+            @unique="setUnique(f, $event)"
+            @delete="removeField(f)"
           />
+          <div v-if="canEdit" class="px-4 py-3 border-t border-surface">
+            <Button
+              :label="$t('project.console.dataLayer.addField')"
+              icon="pi pi-plus"
+              size="small"
+              severity="secondary"
+              data-test-id="dl-add-field"
+              @click="addField"
+            />
+          </div>
         </div>
+        <RuleTab
+          v-else
+          role="tabpanel"
+          :module="draft.module"
+          :tab="tab"
+          :editable="canEdit"
+          @change="save"
+        />
       </section>
     </div>
   </div>
@@ -108,6 +118,13 @@ import { computed, inject, nextTick, ref, toRaw, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRecordAutosave } from '../../composables/useRecordAutosave'
 import {
+  RULE_TABS,
+  renameInRules,
+  ruleCount,
+  setUniqueMode,
+  uniqueMode,
+} from '../../config/dataLayerRules'
+import {
   moduleSnapshot,
   newField,
   relabelledFieldName,
@@ -119,13 +136,16 @@ import {
 import { toVersion, VERSION_ICON, VERSION_TONE } from '../../stores/console'
 import CopilotBanner from '../../copilot/CopilotBanner.vue'
 import RecordHeader from '../shared/RecordHeader.vue'
+import RecordTabs from '../shared/RecordTabs.vue'
 import StatusPill from '../StatusPill.vue'
 import FieldRow from './FieldRow.vue'
+import RuleTab from './RuleTab.vue'
 
 // One module of the Data Layer: its name, field count, relations and the
-// version it belongs to, then its fields. On an editable version the name
-// and every field edit in place and each change saves the whole module; a
-// refused save puts the module back as it was last saved.
+// version it belongs to, then its fields and their sanitization, validation
+// and formatting rules, a tab each. On an editable version the name, every
+// field and every rule edit in place and each change saves the whole module;
+// a refused save puts the module back as it was last saved.
 const props = defineProps({
   module: { type: compose.Module, required: true },
   modules: { type: Array, default: () => [] },
@@ -157,6 +177,17 @@ const draft = ref(wrap(props.module))
 
 const fields = computed(() => userFields(draft.value.module))
 const relations = computed(() => relationCount(draft.value.module))
+
+const tab = ref('fields')
+
+const tabs = computed(() => [
+  { key: 'fields', label: t('project.console.dataLayer.tabs.fields'), count: fields.value.length },
+  ...RULE_TABS.map(key => ({
+    key,
+    label: t(`project.console.dataLayer.tabs.${key}`),
+    count: ruleCount(draft.value.module, key),
+  })),
+])
 
 // Saves the module, then gives fields that were new the IDs the server
 // assigned, so the next save updates them rather than adding them again.
@@ -224,6 +255,7 @@ watch(
   () => {
     draft.value = wrap(props.module)
     editing.value = ''
+    tab.value = 'fields'
     autosave.reset()
     readHasRecords()
   },
@@ -272,10 +304,12 @@ const indexOf = f => draft.value.module.fields.indexOf(f)
 // A new field takes its key from its first label while the module holds no
 // records.
 const setLabel = (f, label) => {
+  const was = f.name
   f.name = relabelledFieldName(f, label, draft.value.module, {
     hasRecords: hasRecords.value,
     defaultLabel: t('project.console.dataLayer.newField'),
   })
+  renameInRules(draft.value.module, was, f.name)
   f.label = label
   save()
 }
@@ -297,6 +331,11 @@ const setTarget = (f, moduleID) => {
   save()
 }
 
+const setUnique = (f, mode) => {
+  setUniqueMode(draft.value.module, f, mode)
+  save()
+}
+
 const setOptions = (f, values) => {
   f.options.options = withSelectValues(f, values)
   save()
@@ -309,6 +348,7 @@ const removeField = f =>
     onConfirm: () => {
       const at = indexOf(f)
       if (at < 0) return
+      setUniqueMode(draft.value.module, f, '')
       draft.value.module.fields.splice(at, 1)
       editing.value = ''
       save()

@@ -1,4 +1,5 @@
 import { compose, NoID } from '@planetcrust/human-js'
+import { dedupSnapshot, rulesSnapshot } from './dataLayerRules'
 
 // Build › Data Layer: the compose modules of a project revision's namespace
 // and their fields, as the console shows and edits them.
@@ -178,17 +179,22 @@ export const newModulePayload = ({ namespaceID, name, fieldLabel, modules }) => 
   return draft
 }
 
-// `field` remade as `kind`: same key, label, required flag and id; Multiple
-// kept only when the new kind allows it; the old kind's options dropped.
-export const withKind = (field, kind) =>
-  compose.ModuleFieldMaker({
+// `field` remade as `kind`: same key, label, required flag, rules, uniqueness
+// and id; Multiple kept only when the new kind allows it; the old kind's other
+// options dropped.
+export const withKind = (field, kind) => {
+  const next = compose.ModuleFieldMaker({
     fieldID: field.fieldID,
     name: field.name,
     label: field.label,
     kind,
     isRequired: field.isRequired,
     isMulti: allowsMulti(kind) && !!field.isMulti,
+    expressions: JSON.parse(JSON.stringify(field.expressions || {})),
   })
+  if (field.options?.isUnique) next.options.isUnique = true
+  return next
+}
 
 export const selectValues = field => (field?.options?.options || []).map(o => o.value)
 
@@ -198,7 +204,8 @@ export const withSelectValues = (field, values) => {
   return values.map(value => known.get(value) || field.createSelectOption({ value, text: value }))
 }
 
-// What a module save compares: its name and the fields as edited.
+// What a module save compares: its name, the fields as edited with their
+// rules, and its uniqueness rules.
 export const moduleSnapshot = module =>
   JSON.stringify({
     name: module.name,
@@ -209,7 +216,9 @@ export const moduleSnapshot = module =>
       isMulti: f.isMulti,
       moduleID: targetModuleID(f),
       options: f.kind === 'Select' ? selectValues(f) : undefined,
+      rules: rulesSnapshot(f),
     })),
+    dedup: dedupSnapshot(module),
   })
 
 // A field kind guessed from the name a person gives a field: dates and
