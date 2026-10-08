@@ -6,11 +6,13 @@ import {
   api,
   applied,
   closeBy,
+  companionAt,
   forceNext,
   gone,
   holds,
   liveProject,
   moves,
+  newThenBack,
   next,
   openCompanion as open,
   pick,
@@ -18,7 +20,6 @@ import {
   still,
   throwawayProject,
   valueIs,
-  companionAt,
 } from './_shared.mjs'
 
 // Companion flow 3.1 (Data Layer), end to end on a throwaway draft project made
@@ -126,7 +127,7 @@ drive(
       'New module in the toolbar, beside Companion',
       (await count(page, `${tid('dl-toolbar')} ${tid('dl-new')}`)) === 1,
     )
-    await page.click(`${tid('dl-toolbar')} ${tid('dl-new')}`, { until: tid('dl-grid') })
+    await newThenBack(page, `${tid('dl-toolbar')} ${tid('dl-new')}`, 'dl-back', tid('dl-grid'))
     const ids = await cardIds(page)
     check('one module', ids.length === 1, ids.join())
     save({ existing: ids[0] })
@@ -449,7 +450,10 @@ drive(
       .waitFor({ timeout: 10000 })
       .catch(() => {})
     check('lands on a module record', (await count(page, tid('dl-record'))) === 1)
-    check('it is Student', (await text(page, tid('dl-module-name'))) === 'Student')
+    check(
+      'it is Student',
+      (await page.raw.locator(tid('dl-module-name')).inputValue()) === 'Student',
+    )
     const banner = await text(page, tid('companion-banner'))
     check(
       'banner on the record view',
@@ -596,7 +600,7 @@ drive(
     await page.raw.unroute(/\/namespace\/\d+\/module\/$/)
     const banner = await text(page, tid('companion-banner'))
     check('banner after the retry', banner === '1 module created: Room · Session updated.', banner)
-    check('lands on Room', (await text(page, tid('dl-module-name'))) === 'Room')
+    check('lands on Room', (await page.raw.locator(tid('dl-module-name')).inputValue()) === 'Room')
     await page.open(url(), { until: tid('dl-grid') })
     const names = await cardNames(page)
     check(

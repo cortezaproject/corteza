@@ -182,7 +182,10 @@ drive('edit opens clean and saves a new name and description', async page => {
   await openRole(page, S.field)
   await still(page)
   check('titled by the role', (await text(page, tid('record-title'))) === 'Field agent')
-  check('the section under it', (await text(page, tid('record-subtitle'))) === 'End-user roles')
+  check(
+    'its description under it',
+    (await text(page, tid('record-subtitle'))) === 'Visits customers on site',
+  )
   check(
     'opens with the saved name',
     (await page.raw.locator(tid('eur-record-name')).inputValue()) === 'Field agent',

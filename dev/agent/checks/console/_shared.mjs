@@ -186,11 +186,17 @@ export const gone = (page, sel) =>
     .waitFor({ state: 'detached', timeout: 10000 })
     .catch(() => {})
 
-/** Until the open record's autosave has nothing in flight. */
-export const saved = page =>
-  page.raw
+/** Saves the open item when its header's Save is on, then waits until
+ *  nothing is in flight. */
+export async function saved(page) {
+  const save = page.raw.locator(
+    '[data-test-id="record-header"] [data-test-id="record-save"]:not([disabled])',
+  )
+  if (await save.count()) await save.click()
+  await page.raw
     .locator('[data-test-id="record-status"][data-status="saving"]')
     .waitFor({ state: 'detached', timeout: 10000 })
+}
 
 // --- companion ---------------------------------------------------------------
 
@@ -316,4 +322,38 @@ export const companionAt = async page => {
     .replace(/\s*Companion$/, '')
     .toUpperCase()
   return `${stage} · ${name}`
+}
+
+/** Makes an item through a register's New dialog: opens it from `newSel`,
+ *  fills what is given, presses Create and follows the tab it opens until
+ *  its address matches `pattern`. The dialog's prefilled name and the tab's
+ *  address come back. */
+export async function newInTab(page, newSel, dialog, { name, description } = {}, pattern = /./) {
+  const field = part => page.raw.locator(`[data-test-id="${dialog}-${part}"]`)
+  await page.click(newSel, { until: `[data-test-id="${dialog}-name"]` })
+  const defaultName = await field('name').inputValue()
+  if (name != null) await field('name').fill(name)
+  if (description != null) await field('description').fill(description)
+  const popup = page.raw.context().waitForEvent('page', { timeout: 8000 })
+  await field('create').click()
+  const tab = await popup
+  const seen = [tab.url()]
+  tab.on('framenavigated', f => f === tab.mainFrame() && seen.push(f.url()))
+  await tab.waitForURL(pattern, { timeout: 20000 }).catch(() => {})
+  seen.push(tab.url())
+  await tab.close()
+  // The tab passes through sign-in on its way, so the address it had when it
+  // matched is the one that counts.
+  const url = seen.find(u => pattern.test(u)) || seen[seen.length - 1]
+  await field('name')
+    .waitFor({ state: 'detached', timeout: 10000 })
+    .catch(() => {})
+  return { defaultName, url }
+}
+
+/** New module or New page from `newSel`: it opens in the pane, and back
+ *  returns to the overview (`until`). */
+export async function newThenBack(page, newSel, back, until) {
+  await page.click(newSel, { until: '[data-test-id="record-header"]' })
+  await page.click(`[data-test-id="${back}"]`, { until })
 }

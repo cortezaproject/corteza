@@ -6,7 +6,7 @@
 import { mkdirSync } from 'node:fs'
 import { checkDir } from './_state.mjs'
 import { check, drive } from '../../drive.mjs'
-import { api, gone, holds, still, throwawayProject, tid } from './_shared.mjs'
+import { api, gone, holds, newInTab, still, throwawayProject, tid } from './_shared.mjs'
 
 const SHOTS = checkDir('au')
 mkdirSync(SHOTS, { recursive: true })
@@ -121,15 +121,34 @@ drive('an empty Automations page shows TAQ automations, its first sub-item', asy
   check('counts', (await text(page, tid('au-counts'))) === 'No automations · 0 enabled')
   await shot(page, '00-empty')
 
-  const at = await opensTab(page, `${tid('au-toolbar')} ${tid('au-new')}`, /\/taq\/builder/)
-  const opened = new URL(at)
-  check(
-    'New automation opens the builder on this project, in a new tab',
-    opened.pathname.endsWith('/taq/builder') &&
-      opened.searchParams.get('projectID') === S.projectID,
-    at,
+  const made = await newInTab(
+    page,
+    `${tid('au-toolbar')} ${tid('au-new')}`,
+    'au-new-dialog',
+    { name: 'Notify owner', description: 'On every new order' },
+    /\/taq\/builder\/\d+/,
   )
-  check('opening the builder makes no TAQ', listTAQs('&disabled=1').length === 0)
+  check('the dialog offers TAQ 1', made.defaultName === 'TAQ 1', made.defaultName)
+  const taqs = listTAQs('&disabled=1')
+  check(
+    'Create makes a disabled, empty TAQ with the name and description',
+    taqs.length === 1 &&
+      taqs[0].enabled === false &&
+      taqs[0].meta?.short === 'Notify owner' &&
+      taqs[0].meta?.description === 'On every new order',
+    JSON.stringify(taqs.map(x => x.meta)),
+  )
+  check(
+    'and opens its builder in a new tab',
+    made.url.includes(`/taq/builder/${taqs[0]?.automationID}`),
+    made.url,
+  )
+  api('DELETE', `/automation/ng-automation/${taqs[0].automationID}`)
+  await page.raw.reload()
+  await page.raw
+    .locator(tid('au-empty'))
+    .waitFor({ timeout: 10000 })
+    .catch(() => {})
 })
 
 drive('TAQs made elsewhere show up when the window regains focus', async page => {

@@ -11,7 +11,7 @@
 import { mkdirSync } from 'node:fs'
 import { checkDir } from './_state.mjs'
 import { check, drive } from '../../drive.mjs'
-import { api, gone, holds, still, throwawayProject, tid } from './_shared.mjs'
+import { api, gone, holds, newInTab, still, throwawayProject, tid } from './_shared.mjs'
 
 const SHOTS = checkDir('au-wf')
 mkdirSync(SHOTS, { recursive: true })
@@ -168,19 +168,36 @@ drive('Workflow automations is the second sub-item and starts empty', async page
   check('counts', (await text(page, tid('au-counts'))) === 'No workflows · 0 enabled')
   check(
     'its own lead',
-    (await text(page, tid('au-register'))).includes('Flows of steps drawn in the workflow editor.'),
+    (await text(page, tid('section-lead'))).includes(
+      'Flows of steps drawn in the workflow editor.',
+    ),
   )
   await shot(page, '00-empty')
 
-  const at = await opensTab(page, `${tid('au-toolbar')} ${tid('au-new')}`, /\/workflow\/new/)
-  const opened = new URL(at)
-  check(
-    'New workflow opens the editor on this project, in a new tab',
-    opened.pathname.endsWith('/workflow/new') &&
-      opened.searchParams.get('projectID') === S.projectID,
-    at,
+  const made = await newInTab(
+    page,
+    `${tid('au-toolbar')} ${tid('au-new')}`,
+    'au-new-dialog',
+    { name: 'Onboard', description: 'Welcomes a new member' },
+    /\/workflow\/\d+\/edit/,
   )
-  check('opening the editor makes no workflow', listWorkflows('&disabled=1').length === 0)
+  check('the dialog offers Workflow 1', made.defaultName === 'Workflow 1', made.defaultName)
+  const wfs = listWorkflows('&disabled=1')
+  check(
+    'Create makes a disabled, empty workflow with the name and description',
+    wfs.length === 1 &&
+      wfs[0].enabled === false &&
+      wfs[0].meta?.name === 'Onboard' &&
+      wfs[0].meta?.description === 'Welcomes a new member',
+    JSON.stringify(wfs.map(x => x.meta)),
+  )
+  check(
+    'and opens its editor in a new tab',
+    made.url.includes(`/workflow/${wfs[0]?.workflowID}/edit`),
+    made.url,
+  )
+  api('DELETE', `/automation/workflows/${wfs[0].workflowID}`)
+  await page.raw.reload()
 })
 
 drive('workflows made elsewhere show up when the window regains focus', async page => {

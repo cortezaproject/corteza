@@ -5,11 +5,13 @@ import {
   addRow,
   api,
   applied,
+  companionAt,
   forceNext,
   gone,
   holds,
   liveProject,
   moves,
+  newInTab,
   next,
   openCompanion as open,
   pick,
@@ -17,7 +19,6 @@ import {
   still,
   throwawayProject,
   valueIs,
-  companionAt,
   suiteUser,
 } from './_shared.mjs'
 
@@ -163,7 +164,17 @@ drive('an empty Chatbots page; New chatbot makes a disabled, unreachable Chatbot
   )
   check('no dashed create card', (await count(page, '.border-dashed')) === 0)
   await shot(page, '00-empty')
-  await page.click(`${tid('cb-toolbar')} ${tid('cb-new')}`, { until: tid('cb-grid') })
+  const made = await newInTab(
+    page,
+    `${tid('cb-toolbar')} ${tid('cb-new')}`,
+    'cb-new-dialog',
+    {},
+    /\/chatbot\/\d+\/edit/,
+  )
+  check('the dialog offers Chatbot 1', made.defaultName === 'Chatbot 1', made.defaultName)
+  check('it asks for no description', (await count(page, tid('cb-new-dialog-description'))) === 0)
+  check('Create opens its editor in a new tab', /\/chatbot\/\d+\/edit/.test(made.url), made.url)
+  await page.raw.locator(tid('cb-grid')).waitFor({ timeout: 10000 })
   const ids = await cardIds(page)
   check('one card', ids.length === 1, ids.join())
   const id = ids[0]

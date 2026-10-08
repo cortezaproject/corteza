@@ -15,7 +15,7 @@ const roleIn = (projectID, suffix) =>
   )
 
 // The back arrow, wherever its section names it.
-const BACK = `${tid('record-header')} > button:first-child`
+const BACK = `${tid('record-header')} > div:first-child > button`
 
 drive('a project with one item for each pane', async () => {
   const { projectID, namespaceID } = throwawayProject('Pane header')
@@ -82,40 +82,61 @@ const titled = (page, title) =>
     title,
   )
 
-drive('every pane: one band naming the item, back in one place, reload and back', async page => {
-  const spots = new Set()
-  for (const [what, path, title, section] of S.panes) {
-    const url = `${P(S.projectID)}/${path}`
-    await page.open(url, { until: tid('record-header') })
-    check(
-      `${what}: titled by the item`,
-      await titled(page, title),
-      await text(page, tid('record-title')),
-    )
-    check(
-      `${what}: the section under it`,
-      (await text(page, tid('record-subtitle'))).startsWith(section),
-      await text(page, tid('record-subtitle')),
-    )
-    check(
-      `${what}: one header band`,
-      (await page.raw.locator(tid('pane-header')).count()) === 0 &&
-        (await page.raw.locator(tid('record-header')).count()) === 1,
-    )
-    spots.add(await backAt(page))
+drive(
+  'every pane: one band naming the item, back in one place, reload and back to a header with the section description and count',
+  async page => {
+    const spots = new Set()
+    for (const [what, path, title, section] of S.panes) {
+      const url = `${P(S.projectID)}/${path}`
+      await page.open(url, { until: tid('record-header') })
+      check(
+        `${what}: titled by the item`,
+        await titled(page, title),
+        await text(page, tid('record-title')),
+      )
+      const sub = (await page.raw.locator(tid('record-subtitle')).count())
+        ? await text(page, tid('record-subtitle'))
+        : ''
+      check(`${what}: the section is not repeated under it`, !sub.startsWith(section), sub)
+      check(
+        `${what}: one header band`,
+        (await page.raw.locator(tid('pane-header')).count()) === 0 &&
+          (await page.raw.locator(tid('record-header')).count()) === 1,
+      )
+      spots.add(await backAt(page))
 
-    await page.open(url, { until: tid('record-header') })
-    check(`${what}: a reload keeps it open`, await titled(page, title))
+      await page.open(url, { until: tid('record-header') })
+      check(`${what}: a reload keeps it open`, await titled(page, title))
 
-    await page.click(BACK, { until: tid('pane-header') })
+      await page.click(BACK, { until: tid('pane-header') })
+      check(
+        `${what}: back to the overview`,
+        (await page.raw.locator(tid('record-header')).count()) === 0,
+      )
+      await page.raw
+        .locator(`${tid('pane-header')} ${tid('section-lead')}`)
+        .waitFor({ timeout: 10000 })
+        .catch(() => {})
+      check(
+        `${what}: the overview header carries the section's description`,
+        (await text(page, `${tid('pane-header')} ${tid('section-lead')}`)).length > 20,
+      )
+      check(
+        `${what}: and its count on the right`,
+        (await text(page, tid('pane-count'))).length > 0,
+        await text(page, tid('pane-count')),
+      )
+      check(
+        `${what}: nothing of it left in the body`,
+        (await page.raw
+          .locator(`${tid('section-pane')} > div:last-child ${tid('section-lead')}`)
+          .count()) === 0,
+      )
+    }
     check(
-      `${what}: back to the overview`,
-      (await page.raw.locator(tid('record-header')).count()) === 0,
+      'the back arrow sits in the same place in all nine',
+      spots.size === 1,
+      [...spots].join(' | '),
     )
-  }
-  check(
-    'the back arrow sits in the same place in all nine',
-    spots.size === 1,
-    [...spots].join(' | '),
-  )
-})
+  },
+)

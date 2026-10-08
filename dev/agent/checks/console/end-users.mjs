@@ -248,10 +248,7 @@ drive('edit opens clean and saves roles and the privacy notice', async page => {
   await page.click(inCard(KB.id, 'name'), { until: tid('eu-record-roles') })
   await still(page)
   check('titled by the user', (await text(page, tid('record-title'))) === KB.name)
-  check(
-    'the section under them',
-    (await text(page, tid('record-subtitle'))).startsWith('End-users · '),
-  )
+  check('their email under them', (await text(page, tid('record-subtitle'))).includes('@'))
   check('the section header steps aside', (await count(page, tid('pane-header'))) === 0)
   check(
     'Save is off until something changes',

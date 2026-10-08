@@ -430,7 +430,8 @@ drive('a never-published new project opens Operations on its draft', async page 
 
 const recordId = page => new URL(page.raw.url()).searchParams.get('record')
 
-// Runs `act` and waits for the register write it sets off (create or update).
+// Runs `act`, presses the header's Save when it is on, and waits for the
+// register write that sets off (create or update).
 const writes = async (page, act, path, what = 'a write') => {
   let seen = true
   const resp = page.raw
@@ -440,6 +441,10 @@ const writes = async (page, act, path, what = 'a write') => {
     )
     .catch(() => (seen = false))
   await act()
+  const save = page.raw.locator(
+    '[data-test-id="record-header"] [data-test-id="record-save"]:not([disabled])',
+  )
+  if (await save.count()) await save.click()
   await resp
   if (!seen) check(`${what} reached the server`, false, path)
   await saved(page)
@@ -453,7 +458,7 @@ const typeInto = async (page, sel, text) => {
   await page.raw.keyboard.press('Delete')
   await page.raw.keyboard.type(text)
 }
-// Waits until autosave has nothing in flight and reads Saved.
+// Saves the open item when it has a change, and waits until it reads Saved.
 const settled = async page => {
   await saved(page)
   await page.raw
@@ -503,7 +508,7 @@ const chips = (page, prefix) => count(page, `[data-test-id^="${prefix}-chip-"]`)
 const removeChip = (page, prefix, key) =>
   page.click(`[data-test-id="${prefix}-chip-${key}"] .p-chip-remove-icon`)
 
-drive('a policy autosaves on blur, and only Save version adds a revision', async page => {
+drive('a policy saves on Save, and only Save version adds a revision', async page => {
   const { projectID } = state()
   const url = `${P}/${projectID}/context/policies`
   await page.open(url, { until: '[data-test-id="policy-empty"], [data-test-id="policy-grid"]' })
@@ -513,7 +518,10 @@ drive('a policy autosaves on blur, and only Save version adds a revision', async
   )
   await page.click('[data-test-id="policy-new"]', { until: '[data-test-id="policy-title"]' })
   check('record opens as ?record=new', recordId(page) === 'new')
-  check('no save button', (await count(page, '[data-test-id="record-save"]')) === 0)
+  check(
+    'Save waits for a change',
+    await page.raw.locator('[data-test-id="record-save"]').isDisabled(),
+  )
   await typeInto(
     page,
     '[data-test-id="policy-body"]',
@@ -523,8 +531,10 @@ drive('a policy autosaves on blur, and only Save version adds a revision', async
   // A write that is not made shows nothing to wait for; this is the window it had.
   await page.raw.waitForTimeout(800)
   check(
-    'nothing is written before it has a title',
-    recordId(page) === 'new' && (await count(page, '[data-test-id="record-status"]')) === 0,
+    'nothing can be saved before it has a title',
+    recordId(page) === 'new' &&
+      (await count(page, '[data-test-id="record-status"]')) === 0 &&
+      (await page.raw.locator('[data-test-id="record-save"]').isDisabled()),
   )
   await page.fill('[data-test-id="policy-title"]', 'Human Oversight Policy')
   await writes(
@@ -534,11 +544,7 @@ drive('a policy autosaves on blur, and only Save version adds a revision', async
     'the create',
   )
   const id = await newId(page)
-  check(
-    'the title blur creates it and puts its id in the url',
-    /^\d+$/.test(id || ''),
-    `record=${id}`,
-  )
+  check('Save creates it and puts its id in the url', /^\d+$/.test(id || ''), `record=${id}`)
   writeFileSync(STATE, JSON.stringify({ ...state(), policyID: id }))
   await settled(page)
   check(
@@ -568,7 +574,7 @@ drive('a policy autosaves on blur, and only Save version adds a revision', async
 
   await page.open(`${url}?record=${id}`, { until: '[data-test-id="policy-history"]' })
   check(
-    'title persisted without a save click',
+    'title persisted',
     (await page.raw.locator('[data-test-id="policy-title"]').inputValue()) ===
       'Human Oversight Policy',
   )
@@ -607,7 +613,7 @@ drive('a policy autosaves on blur, and only Save version adds a revision', async
       'Human Oversight Policy (EU)',
   )
   check(
-    'autosave added no revision',
+    'a plain save added no revision',
     (await count(page, '[data-test-id="policy-history"] li')) === 1,
   )
 
@@ -661,13 +667,16 @@ drive('a policy autosaves on blur, and only Save version adds a revision', async
   )
 })
 
-drive('a register entry with two locations autosaves and survives a reload', async page => {
+drive('a register entry with two locations saves and survives a reload', async page => {
   const { projectID } = state()
   const url = `${P}/${projectID}/context/sensitiveData`
   const path = `/projects/${projectID}/sensitive-data/`
   await page.open(url, { until: '[data-test-id="sdr-empty"], [data-test-id="sdr-grid"]' })
   await page.click('[data-test-id="sdr-new"]', { until: '[data-test-id="sdr-name"]' })
-  check('no save button', (await count(page, '[data-test-id="record-save"]')) === 0)
+  check(
+    'Save waits for a change',
+    await page.raw.locator('[data-test-id="record-save"]').isDisabled(),
+  )
   await page.fill('[data-test-id="sdr-name"]', 'Customer email address')
   await writes(page, () => blur(page, '[data-test-id="sdr-name"]'), path, 'the create')
   const id = await newId(page)
@@ -694,7 +703,7 @@ drive('a register entry with two locations autosaves and survives a reload', asy
   await settled(page)
   await page.open(`${url}?record=${id}`, { until: '[data-test-id="sdr-location-1"]' })
   check(
-    'name persisted without a save click',
+    'name persisted',
     (await page.raw.locator('[data-test-id="sdr-name"]').inputValue()) === 'Customer email address',
   )
   check(
@@ -802,7 +811,7 @@ drive("the category select shows each option's icon, in the record and the filte
 })
 
 drive(
-  'a refused autosave says so and saves on Retry',
+  'a refused save says so and saves on Retry',
   async page => {
     const { projectID, sensitiveDataID: id } = state()
     await page.open(`${P}/${projectID}/context/sensitiveData?record=${id}`, {
@@ -818,7 +827,7 @@ drive(
         : r.continue()
     await page.raw.route(`**/projects/${projectID}/sensitive-data/${id}`, refuse)
     await page.fill('[data-test-id="sdr-source"]', 'CRM import')
-    await blur(page, '[data-test-id="sdr-source"]')
+    await page.click('[data-test-id="record-save"]')
     await page.raw
       .locator('[data-test-id="record-status"][data-status="error"]')
       .waitFor({ timeout: 10000 })
@@ -1070,11 +1079,14 @@ drive(
     const path = `/projects/${projectID}/fria-scenarios/`
     await page.click('[data-test-id="risk-add"]', { until: '[data-test-id="risk-add-harm"]' })
     await page.click('[data-test-id="risk-add-harm"]', { until: '[data-test-id="risk-title"]' })
-    check('no save button', (await count(page, '[data-test-id="record-save"]')) === 0)
+    check(
+      'Save waits for a change',
+      await page.raw.locator('[data-test-id="record-save"]').isDisabled(),
+    )
     await page.fill('[data-test-id="risk-title"]', 'Under-mapped habitat scored low-risk')
     await writes(page, () => blur(page, '[data-test-id="risk-title"]'), path, 'the create')
     const harm = await newId(page)
-    check('the title blur creates the harm scenario', /^\d+$/.test(harm || ''), `record=${harm}`)
+    check('Save creates the harm scenario', /^\d+$/.test(harm || ''), `record=${harm}`)
     await page.fill(
       '[data-test-id="risk-description"]',
       'Survey gaps lead the model to clear land that holds rare habitat.',
@@ -1109,12 +1121,18 @@ drive(
     check('benefit scenario created', /^\d+$/.test(benefit || ''), `record=${benefit}`)
     await page.click('[data-test-id="risk-triggers-option"]', { hasText: 'Weekly detection' })
     await settled(page)
-    // Typed and left through browser history with focus still in the field:
-    // the route guard writes it on the way out.
     await page.raw
       .locator('[data-test-id="risk-description"]')
       .fill('Weekly imagery catches clearance early.')
-    await writes(page, () => page.raw.goBack(), `/fria-scenarios/${benefit}`, 'the flush on leave')
+    // Left through browser history unsaved: the pane asks first and stays.
+    const before = page.raw.url()
+    await page.raw.goBack()
+    await page.raw.locator('[data-test-id="record-discard-confirm"]').waitFor({ timeout: 10000 })
+    await page.raw.locator('.p-confirmdialog-reject-button').click()
+    check('keep editing stays on the scenario', recordId(page) === benefit, page.raw.url())
+    check('the URL did not move', page.raw.url() === before, page.raw.url())
+    await writes(page, async () => {}, `/fria-scenarios/${benefit}`, 'the description save')
+    await page.raw.goBack()
     writeFileSync(STATE, JSON.stringify({ ...state(), harmID: harm, benefitID: benefit }))
 
     await page.open(`${url}?framework=${FW}`, { until: `[data-test-id="risk-card-${benefit}"]` })

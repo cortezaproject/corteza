@@ -4,16 +4,17 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import {
   api,
   applied,
+  companionAt,
   forceNext,
   gone,
   holds,
+  newThenBack,
   next,
   openCompanion,
   pick,
   step,
   still,
   throwawayProject,
-  companionAt,
 } from './_shared.mjs'
 
 // The page-block companions (flows 6.9, 6.12, 6.13, 6.15, 6.16, 6.17, 6.19),
@@ -210,7 +211,7 @@ drive('6.1 maps Student only, landing on its list; New page adds Page 1', async 
   await pick(page, `${field('landing')} ${tid('companion-field-select')}`, 'The busiest list page')
   await step(page, 5)
   await applied(page)
-  await page.click(tid('pg-new'), { until: `${tid('pg-rows')} :text("Page 1")` })
+  await newThenBack(page, tid('pg-new'), 'pgb-back', `${tid('pg-rows')} :text("Page 1")`)
   const pages = pagesNow()
   const list = pages.find(p => p.title === 'Student')
   const detail = pages.find(p => String(p.moduleID) === state().student)

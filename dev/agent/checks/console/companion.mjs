@@ -66,7 +66,11 @@ drive(
     check('no Edit on any role', (await count(page, '[data-test-id^="role-edit-"]')) === 0)
     check('one Companion button', (await count(page, tid('companion-open'))) === 1)
     check(
-      'Companion sits in the toolbar under the lead',
+      'the lead sits in the header',
+      (await page.raw.locator(`${tid('pane-header')} ${tid('section-lead')}`).count()) === 1,
+    )
+    check(
+      'Companion sits in the toolbar',
       (await count(page, `${tid('roles-toolbar')} ${tid('companion-open')}`)) === 1,
     )
     check('no banner before any apply', (await count(page, tid('companion-banner'))) === 0)
