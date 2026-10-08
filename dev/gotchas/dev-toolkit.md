@@ -417,3 +417,9 @@ The commit tool runs prettier on the files it commits, and prettier pads the tab
 Every `dev-bin` command boots the app against the checkout's database, and `token.sh` falls back to `dev-bin auth jwt` when the client-credentials mint fails. Processes on one host share a sonyflake machine ID, so two started in the same tick generate the same IDs: of six `auth jwt` runs started together, three exit with `auth_oa2tokens not unique: another one already uses this auth_oa2tokens_pkey`, and the audit log reports `actionlog not unique` beside them.
 
 **How to apply:** mint tokens and run `dev-bin` commands one at a time. A refused insert naming a `_pkey` right after a parallel batch is this, not a defect in the code under test; set `SONYFLAKE_MACHINE_ID` per process if a script must run them concurrently.
+
+### A Go edit restarts the worktree's server under a running eval
+
+A worktree's server rebuilds and restarts on any `.go` write in that worktree. A model run (`claude -p` over its MCP) or an e2e spec against it fails mid-way: the next call answers "human server initializing", the ones after "MCP server is not connected", and the model reports the server as down.
+
+**How to apply:** make no Go edit in a worktree while a run uses its server; edit elsewhere or wait for the run to end.
