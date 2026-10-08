@@ -103,6 +103,10 @@ origin such as `https://www.example.com`. The origin a request comes from must
 match an entry exactly. An entry of `*` allows any origin; avoid it in
 production. A disabled chatbot refuses every request, whatever its origins.
 
+One address can open 10 new sessions a minute on a chatbot; further ones are
+refused until the minute is over. `AGENTIC_WIDGET_SESSIONS_PER_MINUTE` sets the
+number, and `0` removes the limit.
+
 ## Permissions
 
 Chatbots and their sessions have their own permissions, listed in the

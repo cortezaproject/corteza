@@ -1207,6 +1207,10 @@ origin such as `https://www.example.com`. The origin a request comes from must
 match an entry exactly. An entry of `*` allows any origin; avoid it in
 production. A disabled chatbot refuses every request, whatever its origins.
 
+One address can open 10 new sessions a minute on a chatbot; further ones are
+refused until the minute is over. `AGENTIC_WIDGET_SESSIONS_PER_MINUTE` sets the
+number, and `0` removes the limit.
+
 ## Permissions
 
 Chatbots and their sessions have their own permissions, listed in the
@@ -8773,6 +8777,12 @@ MCP server name reported to clients.
 **Type** `string` · **Default** `v1`
 
 MCP server version reported to clients.
+
+### `AGENTIC_WIDGET_SESSIONS_PER_MINUTE` {#AGENTIC\_WIDGET\_SESSIONS\_PER\_MINUTE}
+
+**Type** `int` · **Default** `10`
+
+How many chatbot widget sessions one client address may open on one chatbot per minute; a session above it is refused with HTTP 429. 0 sets no limit.
 
 ---
 
