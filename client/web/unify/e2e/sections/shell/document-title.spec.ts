@@ -80,7 +80,7 @@ test('the title follows navigation, leaving nothing stale behind', async ({ page
   expect(second).toBe(await heading(page))
 })
 
-test('the project dashboard titles the project, not the revision switcher', async ({ page }) => {
+test('the project dashboard tab title is the whole topbar heading', async ({ page }) => {
   // Tolerates a stack with no projects (e2e never seeds), but only after the
   // list has had a chance to load — an empty grid is also what a still-
   // fetching one looks like. The card is the first element its prefix matches;
@@ -94,11 +94,9 @@ test('the project dashboard titles the project, not the revision switcher', asyn
   await page.waitForURL(/\/projects\/\d+/)
   await headingArrives(page)
 
-  const [topbar, title] = [await heading(page), await tabHeading(page)]
-
-  // The switcher sits inside #topbar-title and carries data-title-exclude, so
-  // the topbar says more than the tab does.
-  expect(title).not.toBe(BASE_TITLE)
-  expect(topbar.startsWith(title)).toBe(true)
-  expect(topbar.length).toBeGreaterThan(title.length)
+  // The project's actions and version switcher sit inside #topbar-title and
+  // are not excluded, so the tab reads the project name followed by them.
+  const flat = (text: string) => text.replace(/\s+/g, ' ').trim()
+  expect(await tabHeading(page)).not.toBe(BASE_TITLE)
+  expect(flat(await tabHeading(page))).toBe(flat(await heading(page)))
 })
