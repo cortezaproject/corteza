@@ -118,6 +118,18 @@ A heatmap (cartesian or calendar) takes its value from its third data column and
 
 **How to apply:** check what a series reads, not that it drew: `chart.getModel().getSeriesByIndex(0).getData()` and `data.get(data.dimensions[i], row)`; feed position-reading series through the `rows` shaper.
 
+## A line's piecewise visual map needs every piece bounded
+
+echarts 6 throws `Cannot read properties of undefined (reading 'coord')` from `getVisualGradient` when a line series is coloured by a piecewise `visualMap` whose pieces are open-ended (`{lte: 20000}`, `{gt: 20000}`); the block shows the renderer's error in place of the chart. Raw echarts does it too, not only `CustomChart.makeOptions`. Bounded pieces (`{gte: 0, lte: 20000}`, `{gt: 20000, lte: 1e9}`) draw.
+
+**How to apply:** give both ends to every piece on a line's visual map. A chart's option is easiest to bisect under vitest with the SVG renderer (as `custom-chart.test.js` does); `console.log` is swallowed there, so write findings to a file.
+
+## A pivot's columns are labels, not stored values
+
+The webapp labels dimension columns before shapers run, so a `pivot` over a Select dimension names its columns `Hardware`, not `hardware`. A series encoding `y: "hardware"` names no column, and echarts falls back to the first value column without an error: every series draws the same numbers. The `series` shaper writes the series from the split values itself.
+
+**How to apply:** for series split by a dimension, use `{"as":"series"}`; to check an option drew what it meant, compare each series' `encode` names against `getOption().dataset[i].dimensions` in the browser.
+
 ## A required flag in `rest.yaml` is enforced only by the generated JS client
 
 The Go request parser accepts an absent parameter whatever `required` says, so an API call or MCP tool works while the webapp throws `field <name> is empty` from `lib/js/src/api-clients/`. The record report's `dimensions` was one, and a dimensionless chart failed only in the browser.
