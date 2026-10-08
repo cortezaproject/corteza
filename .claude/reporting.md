@@ -68,27 +68,24 @@ number.
   `on <branch>`. Never leave the human to guess whether the work has landed.
 - **Say when it is not serving.** A URL that answers nothing is worse than no
   URL: `http://localhost:5176 (down — 'worktree.sh up wt-alpha')`.
-- **The path is there to be diffed**, so give the real one:
-  `git -C <path> diff $(git -C <path> merge-base main HEAD)` shows a worktree's
-  own work, committed and uncommitted, however far main has moved since.
-  `git diff main...<branch>` shows nothing until it commits, and a plain
-  `diff main` reports main's newer commits as deletions.
+- **The path is there to be diffed**: `git -C <path> diff $(git -C <path> merge-base main HEAD)`
+  shows a worktree's own work however far main has moved.
 - Add the API URL only when the turn's own verification went through it.
 
 `dev/agent/worktree.sh list` has the ports; the URL is `http://localhost:<vite>`.
 
 ### What each section holds
 
-| Section       | Holds                                                           |
-| ------------- | --------------------------------------------------------------- |
-| 🎯 TASK       | What this turn was for, in the product's terms. One line.       |
-| 🔍 FOUND      | What the investigation **established**. Not what was searched.  |
-| 🔧 CHANGED    | Files touched, with `+n −n` on the heading. Nothing else.       |
-| ✅ VERIFIED   | What was **run** and what it said. Never "should work".         |
-| ⚠️ NOT DONE   | Skipped, deferred, failed, and declared non-goals. Plainly.     |
-| 📊 CONFIDENCE | The grade and the rubric line that produced it. See below.      |
-| ❓ OPEN       | Anything unresolved. Every entry becomes an interview question. |
-| ➡️ NEXT       | The one decision now due — asked, not narrated.                 |
+| Section       | Holds                                                                      |
+| ------------- | -------------------------------------------------------------------------- |
+| 🎯 TASK       | What this turn was for, in the product's terms. One line.                  |
+| 🔍 FOUND      | What the investigation **established**. Not what was searched.             |
+| 🔧 CHANGED    | Files touched, with `+n −n` on the heading. Nothing else.                  |
+| ✅ VERIFIED   | What was **run** and what it said. Never "should work".                    |
+| ⚠️ NOT DONE   | Skipped, deferred, failed, non-goals. Deferred work is queued (AGENTS.md). |
+| 📊 CONFIDENCE | The grade and the rubric line that produced it. See below.                 |
+| ❓ OPEN       | Anything unresolved. Every entry becomes an interview question.            |
+| ➡️ NEXT       | The one decision now due — asked, not narrated.                            |
 
 ## Length
 
@@ -101,28 +98,6 @@ that belongs in a file rather than the reply. Say which, and move on.
 The section headings do the explaining. A sentence introducing a section, a
 sentence summarising it afterwards, and a closing paragraph restating the block
 are all the wall of text growing back.
-
-## The queue
-
-**Anything in `⚠️ NOT DONE` that should outlive the turn goes to the backlog as
-you write it** — `dev/agent/backlog.sh add "…" --why … --files … --task …`.
-Deferring without queueing is how a thing gets forgotten, which is the whole
-reason the queue exists.
-
-Which tier is not a judgement call, it is a test:
-
-- **Local** — doing it would change a file this task is already changing, or it
-  follows directly from this change. This is the default, and it is the only
-  thing read back to you.
-- **`--global`** — everything else, including the second, real problem you found
-  while looking at something else. Filed, named here, and out of the way.
-
-Not everything: a declared non-goal is not a todo, and neither is something
-ruled against. Queue what someone would want done later.
-
-The local todo is read back at exactly one moment — `➡️ NEXT`, where the open
-items become interview options once the current task is fully finished. The
-global pool is read when the human asks for it and at no other time.
 
 ## Confidence
 

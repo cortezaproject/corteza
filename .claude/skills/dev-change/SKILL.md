@@ -20,12 +20,8 @@ equivalents (`git status`, `go test`, `gofmt`).
 
 ## How to report
 
-**The format is `.claude/reporting.md`** — read it before your first report and
-follow it verbatim: the status line, the eight sections in order, the five-bullet
-cap, the confidence rubric, and the rule that anything needed from the human is
-an `AskUserQuestion` rather than a sentence. It holds whether this skill was
-invoked directly or called by `/dev-task`. Options arrive priced — AGENTS.md
-§ Conventions, Questions.
+**The format is `.claude/reporting.md`**, whether this skill was invoked
+directly or called by `/dev-task`.
 
 Count the status line's steps out of 7: `dev-change · step 3/7 · baseline`.
 
@@ -36,12 +32,8 @@ What this skill adds to it:
   contract, and paraphrasing it into a bullet is how it stops being one.
 - **A change whose test was never broken to prove it asserts is Medium**, per
   step 6, however green the suite is.
-- **`⚠️ NOT DONE` holds the second problem** you found and did not fold in —
-  and it goes to `backlog.sh add --global` then, or it is forgotten.
-- **The footer names the checkout and its URL** — after a change, that is where
-  the human goes to look at it.
-- **A change that needs the server** belongs in its own worktree
-  (`dev/agent/worktree.sh new`), not in a checkout another session is editing.
+- **`⚠️ NOT DONE` holds the second problem** you found and did not fold in,
+  queued per AGENTS.md § Deferred work.
 
 ## 1. Orient
 
@@ -76,9 +68,7 @@ contract.
 If it is already failing, you need to know now: pre-existing breakage is not
 yours to debug, and you cannot tell it from your own once you have edited.
 
-Every suite step 5 will run, not only the unit tests — an e2e suite you baseline
-here costs one run; the same fact established after editing costs a revert and a
-second. AGENTS.md § Conventions, Tests.
+Every suite step 5 will run, e2e included (AGENTS.md § Conventions, Tests).
 
 ## 4. Make the change
 
@@ -89,11 +79,8 @@ truth and the app imports them one-way. Check upstream for an existing rule
 before writing one in `client/web/unify` — otherwise you ship a second copy that
 drifts from the first.
 
-Scope discipline: do what was asked. If you find a second, real problem, finish
-the first, then queue it — `dev/agent/backlog.sh add "…" --why … --files …
---global` — and name it in `⚠️ NOT DONE`. Do not fold it in silently, and do not
-leave it as a sentence in a report nobody re-reads. Only what would change a
-file this change is already touching stays off `--global`.
+Scope discipline: do what was asked. A second, real problem is finished after
+the first, or queued and named in `⚠️ NOT DONE` — never folded in silently.
 
 ## 5. Verify
 
@@ -146,4 +133,4 @@ in `⚠️ NOT DONE`, then do as they asked.
 It is the inner loop, not the whole procedure. It has no clarification rounds
 and no planning: it assumes you already know what to build. For work that needs
 deciding first, `/dev-task` wraps this with the question rounds and calls it at
-step 6. For a change on locked or WIP ground, use `/intent-task`.
+step 7. For a change on locked or WIP ground, use `/intent-task`.
