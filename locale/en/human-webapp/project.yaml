@@ -2959,6 +2959,7 @@ console:
       editDraft: Edit the draft
       history: History ({count})
       historyTitle: Privacy notice versions
+      versionCount: 'No versions | 1 version | {count} versions'
       publish: Publish notice version
       publishHeader: Publish version {number} of the privacy notice?
       publishConfirm: Version {number} becomes the current privacy notice. Every end-user who hasn't accepted it is asked to read and accept it the next time they open the application, and can't use the application until they do.
@@ -2972,7 +2973,6 @@ console:
         body: Text
         bodyHint: 'Markdown: # for a heading, - for a list item, **bold**, [a link](https://…). Leave a blank line between paragraphs. End-users see it formatted.'
         bodyPlaceholder: Say what personal data the application collects, why, how long it is kept, who it is shared with and whom to contact.
-        cancel: Cancel
         save: Save draft
   automations:
     search: Search automations…

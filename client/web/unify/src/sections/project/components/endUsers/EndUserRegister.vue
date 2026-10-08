@@ -1,5 +1,17 @@
 <template>
-  <div v-if="!openId" class="p-5 flex flex-col gap-4" data-test-id="eu-register">
+  <div v-if="noticeItem && loading" class="flex justify-center py-10">
+    <ProgressSpinner />
+  </div>
+  <PrivacyNoticeRecord
+    v-else-if="noticeItem"
+    :project="project"
+    :item="noticeItem"
+    :can-manage="canManage"
+    @close="closeNotice"
+    @open="openNotice"
+  />
+
+  <div v-else-if="!openId" class="p-5 flex flex-col gap-4" data-test-id="eu-register">
     <SectionLead :text="lead">
       <span
         v-if="!loading && !failed"
@@ -249,6 +261,7 @@ import { CARD_WIDTH } from '../../config/projects'
 import { components, hue, useConfirmDelete, useRBACStore } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRoute, useRouter } from 'vue-router'
 import { endUsersOf, needsToAccept } from '../../config/endUsers'
 import { statusFilter, textMatches } from '../../config/registerFilters'
 import { useOpenRecord } from '../../composables/useOpenRecord'
@@ -260,12 +273,14 @@ import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import SectionLead from '../shared/SectionLead.vue'
 import EndUserRecord from './EndUserRecord.vue'
 import PrivacyNoticePanel from './PrivacyNoticePanel.vue'
+import PrivacyNoticeRecord from './PrivacyNoticeRecord.vue'
 
 // Build › End-users: the project's privacy notice, then the people who hold
 // one of the version's end-user roles, each with the roles they hold and the
 // notice version they accepted, as cards or a list, searchable and narrowed
 // by whether they accepted the current version. One opens in the pane,
-// where their roles are changed and they are removed. Who holds a role and
+// where their roles are changed and they are removed; so does the privacy
+// notice's draft, history and versions. Who holds a role and
 // the notice are shared by every version, so both are managed on any version
 // by whoever may manage the roles' members.
 const props = defineProps({
@@ -424,6 +439,18 @@ const unmanaged = u =>
   (u.roles || []).map(r => r.roleID).filter(id => !manageableRoles.value.some(r => r.roleID === id))
 
 const { openId, open, replace, close } = useOpenRecord()
+
+// A view of the privacy notice open in the pane: `edit`, `history` or a
+// version's id.
+const route = useRoute()
+const router = useRouter()
+const noticeItem = computed(() => String(route.query.notice || ''))
+const withNotice = item => {
+  const { notice: _n, ...query } = route.query
+  return item ? { ...query, notice: item } : query
+}
+const openNotice = item => router.push({ query: withNotice(item) })
+const closeNotice = () => router.push({ query: withNotice(null) })
 
 // The person open in the pane; none while adding.
 const openUser = computed(() =>

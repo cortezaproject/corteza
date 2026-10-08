@@ -50,7 +50,7 @@
         size="small"
         class="ml-auto"
         data-test-id="pn-read"
-        @click="openVersion(notice.current)"
+        @click="openNotice(String(notice.current.id))"
       />
     </div>
 
@@ -88,7 +88,7 @@
         size="small"
         :severity="notice.current || notice.draft ? 'secondary' : undefined"
         data-test-id="pn-edit"
-        @click="editor.visible = true"
+        @click="openNotice('edit')"
       />
       <Button
         v-if="notice.versions.length"
@@ -98,90 +98,26 @@
         text
         size="small"
         data-test-id="pn-history"
-        @click="history = true"
+        @click="openNotice('history')"
       />
     </div>
-
-    <PrivacyNoticeEditor
-      v-model:visible="editor.visible"
-      :from="notice.draft || notice.current"
-      :number="nextNumber"
-      :saving="editor.saving"
-      @submit="save"
-    />
-
-    <Dialog
-      v-model:visible="reading.visible"
-      modal
-      :header="reading.version?.title"
-      :style="{ width: '44rem' }"
-      data-test-id="pn-read-dialog"
-    >
-      <div class="flex flex-col gap-3">
-        <div class="text-xs text-muted-color">{{ versionMeta(reading.version) }}</div>
-        <MarkdownText
-          :source="reading.version?.body"
-          class="rounded-lg bg-emphasis p-4 text-sm text-color leading-relaxed"
-          data-test-id="pn-read-body"
-        />
-      </div>
-    </Dialog>
-
-    <Dialog
-      v-model:visible="history"
-      modal
-      :header="$t(`${BASE}.historyTitle`)"
-      :style="{ width: '36rem' }"
-      data-test-id="pn-history-dialog"
-    >
-      <ul class="flex flex-col gap-2">
-        <li
-          v-for="v in notice.versions"
-          :key="v.id"
-          class="flex items-center gap-3 rounded-lg border border-surface px-3 py-2"
-          :data-test-id="`pn-history-v${v.number}`"
-        >
-          <CPill
-            :tone="v.publishedAt ? (v.id === notice.current?.id ? 'green' : 'gray') : 'amber'"
-            variant="outline"
-          >
-            v{{ v.number }}
-          </CPill>
-          <div class="flex-1 min-w-0">
-            <div class="text-sm font-medium text-color whitespace-normal break-words">
-              {{ v.title }}
-            </div>
-            <div class="text-xs text-muted-color whitespace-normal break-words">
-              {{ versionMeta(v) }}
-            </div>
-          </div>
-          <Button
-            :label="$t(`${BASE}.read`)"
-            severity="secondary"
-            text
-            size="small"
-            @click="openVersion(v)"
-          />
-        </li>
-      </ul>
-    </Dialog>
   </section>
 </template>
 
 <script setup>
 import { components, hue } from '@planetcrust/human-vue'
 import { useConfirm } from 'primevue/useconfirm'
-import { computed, inject, reactive, ref } from 'vue'
+import { computed, inject, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRoute, useRouter } from 'vue-router'
 import { useConsoleStore } from '../../stores/console'
 import { formatDay } from '../../utils/time'
-import MarkdownText from '@/components/MarkdownText.vue'
-import PrivacyNoticeEditor from './PrivacyNoticeEditor.vue'
 
 // Build › End-users › Privacy notice: the notice the project's end-users
-// accept before they use its application. The current version, the draft of
-// the next one with its Publish, editing and the history of versions. Shared
-// by every version of the project.
+// accept before they use its application. The current version and the draft
+// of the next one with its Publish; reading a version, editing the draft and
+// the history of versions open in the pane (`notice` in the query). Shared by
+// every version of the project.
 const props = defineProps({
   project: { type: Object, required: true },
   // The end-users, each with where they stand with the notice.
@@ -200,10 +136,6 @@ const store = useConsoleStore()
 
 const notice = computed(() => store.privacyNoticeFor(props.project))
 
-const nextNumber = computed(
-  () => notice.value.draft?.number || (notice.value.versions[0]?.number || 0) + 1,
-)
-
 const editLabel = computed(() => {
   if (notice.value.draft) return 'editDraft'
   return notice.value.current ? 'edit' : 'write'
@@ -219,38 +151,17 @@ const publishedLabel = v =>
       })
     : t(`${BASE}.published`, { date: formatDay(v.publishedAt, locale.value) })
 
-const versionMeta = v => {
-  if (!v) return ''
-  const label = v.publishedAt
-    ? publishedLabel(v)
-    : t(`${BASE}.draftMeta`, { date: formatDay(v.editedAt, locale.value) })
-  return `${t(`${BASE}.versionN`, { number: v.number })} · ${label}`
-}
-
 const acceptedLabel = computed(() => {
   const n = props.people.length
   const ok = props.people.filter(p => p.privacy?.state === 'accepted').length
   return t(`${BASE}.acceptedOf`, { ok, n }, n)
 })
 
-const reading = reactive({ visible: false, version: null })
-const openVersion = v => Object.assign(reading, { visible: true, version: v })
+const route = useRoute()
+const router = useRouter()
 
-const history = ref(false)
-
-const editor = reactive({ visible: false, saving: false })
-
-const save = async form => {
-  editor.saving = true
-  try {
-    await store.savePrivacyNoticeDraft(props.project, form)
-    editor.visible = false
-  } catch (err) {
-    $toast?.toastErrorHandler(t(`${BASE}.saveFailed`))(err)
-  } finally {
-    editor.saving = false
-  }
-}
+// Opens a notice view in the pane: `edit`, `history`, or a version's id.
+const openNotice = item => router.push({ query: { ...route.query, notice: item } })
 
 const publishing = ref(false)
 
