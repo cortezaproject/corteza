@@ -3,41 +3,31 @@
     <ProgressSpinner />
   </div>
 
-  <CEmptyState v-else-if="!app" data-test-id="record-missing">
-    {{ $t('project.console.record.notFound') }}
-  </CEmptyState>
+  <RecordMissing v-else-if="!app" :back-label="$t(`${BASE}.back`)" @back="$emit('close')" />
 
   <div v-else class="flex flex-col" data-test-id="ca-record">
     <RecordHeader
       :title="app.name || $t(`${BASE}.untitled`)"
-      :subtitle="$t(`${BASE}.kind`)"
+      :subtitle="app.meta.description?.trim() || $t(`${BASE}.kind`)"
       :icon="ICON"
       :tint="app.enabled ? 'teal' : 'gray'"
       :back-label="$t(`${BASE}.back`)"
       :delete-label="$t(`${BASE}.delete`)"
       :deletable="canDelete"
       :editable="canSave"
+      savable
+      :save-label="$t(`${BASE}.save`)"
+      save-test-id="ca-save"
+      :dirty="dirty"
       :status="status"
       :saved-at="savedAt"
       :error="saveError"
-      @back="back"
-      @retry="save"
+      @back="$emit('close')"
+      @save="save"
       @delete="remove"
-    >
-      <template #actions>
-        <Button
-          :label="$t(`${BASE}.save`)"
-          icon="pi pi-save"
-          size="small"
-          :disabled="!dirty"
-          :loading="status === 'saving'"
-          data-test-id="ca-save"
-          @click="save"
-        />
-      </template>
-    </RecordHeader>
+    />
 
-    <div class="p-5 flex flex-col gap-5">
+    <div class="p-5 flex flex-col gap-5 max-w-6xl" data-test-id="ca-body">
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <FormField id="ca-name" :label="$t(`${BASE}.name`)">
           <InputText id="ca-name" v-model="name" :disabled="!canUpdate" data-test-id="ca-name" />
@@ -80,17 +70,19 @@ import { system } from '@planetcrust/human-js'
 import { components, useConfirmDelete } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useConfirm } from 'primevue/useconfirm'
 import CustomAppBuilder from '@/sections/app/components/CustomAppBuilder.vue'
 import { useCustomAppSource } from '@/sections/app/customAppSource'
 import { customAppUpdatePayload } from '../../config/customApps'
 import FormField from '../shared/FormField.vue'
+import { useUnsavedGuard } from '../../composables/useUnsavedGuard'
 import RecordHeader from '../shared/RecordHeader.vue'
+import RecordMissing from '../shared/RecordMissing.vue'
 
 // One custom application of the shown version, open in Build › Custom web app:
 // its name, description and enabled state, and its page through the shared
 // builder, bound to the version's namespace. Save stores the application and
-// then the page when it or the declaration changed. Writable while the version
+// then the page when it or the declaration changed; leaving with unsaved
+// changes asks first. Writable while the version
 // is a draft and the viewer may change the app.
 const props = defineProps({
   project: { type: Object, required: true },
@@ -103,9 +95,8 @@ const emit = defineEmits(['close', 'saved', 'deleted'])
 const ICON = 'pi pi-window-maximize'
 const BASE = 'project.console.customApps.editor'
 
-const { CEmptyState, CInputToggleCard } = components
+const { CInputToggleCard } = components
 const { t } = useI18n()
-const confirm = useConfirm()
 const { confirmDelete } = useConfirmDelete()
 const $SystemAPI = inject('$SystemAPI')
 const $ComposeAPI = inject('$ComposeAPI')
@@ -150,6 +141,8 @@ const appChanged = computed(() => !!app.value && !isEqual(fields(), baseline.val
 const dirty = computed(() => appChanged.value || page.changed.value)
 
 const capture = () => (baseline.value = cloneDeep(fields()))
+
+useUnsavedGuard(dirty)
 
 // The version's namespace, which the page reads and nothing else.
 const loadNamespace = async () => {
@@ -204,17 +197,6 @@ const save = async () => {
     saveError.value = err
     $toast?.toastErrorHandler(t(`${BASE}.saveFailed`))(err)
   }
-}
-
-const back = () => {
-  if (!dirty.value) return emit('close')
-  confirm.require({
-    header: t('general.label.unsavedChanges'),
-    message: t('general.editor.unsavedChanges'),
-    acceptLabel: t(`${BASE}.leave`),
-    rejectLabel: t(`${BASE}.stay`),
-    accept: () => emit('close'),
-  })
 }
 
 const remove = () =>
