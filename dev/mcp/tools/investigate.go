@@ -81,7 +81,7 @@ func registerIntentGoverning(reg *mcpkit.Registry, root string) {
 				return nil, err
 			}
 
-			return toolkit.JSONResult(governingDocs(at, strings.Fields(raw)))
+			return toolkit.JSONResult(governingDocs(at, splitPaths(raw)))
 		},
 	)
 }
@@ -309,7 +309,7 @@ func registerIntentAffected(reg *mcpkit.Registry, root string) {
 				return nil, err
 			}
 
-			files := strings.Fields(toolkit.Str(args, "files"))
+			files := splitPaths(toolkit.Str(args, "files"))
 			if len(files) == 0 {
 				if files, err = changedFiles(ctx, at); err != nil {
 					return nil, err

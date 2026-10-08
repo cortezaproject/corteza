@@ -1,8 +1,10 @@
 package tools
 
 import (
+	"fmt"
 	"os"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 )
@@ -168,7 +170,7 @@ func addSeconds(t *testTimings, s float64) *testTimings {
 func splitWorkspace(target string) (dir, spec string) {
 	target = strings.Trim(target, "/")
 
-	for _, ws := range []string{"client/web/unify", "lib/vue", "lib/js"} {
+	for _, ws := range jsWorkspaces {
 		if target == ws {
 			return ws, ""
 		}
@@ -179,6 +181,29 @@ func splitWorkspace(target string) (dir, spec string) {
 
 	return target, ""
 }
+
+// normaliseTarget takes `target` as written: one path, or a JS workspace and
+// a spec separated by a space instead of a slash. Several paths are refused by
+// name rather than handed to a runner that answers "produced no report".
+func normaliseTarget(target string) (string, error) {
+	fields := strings.Fields(target)
+
+	switch {
+	case len(fields) == 0:
+		return "", fmt.Errorf("target is empty")
+	case len(fields) == 1:
+		return fields[0], nil
+	}
+
+	if ws := strings.Trim(fields[0], "/"); len(fields) == 2 && slices.Contains(jsWorkspaces, ws) {
+		return ws + "/" + strings.TrimPrefix(fields[1], "/"), nil
+	}
+
+	return "", fmt.Errorf("target takes one path (a workspace may be followed by one spec), got %d: %q — "+
+		"call dev_test_run once per path, or run `npx vitest run <paths…>` in the package", len(fields), target)
+}
+
+var jsWorkspaces = []string{"client/web/unify", "lib/vue", "lib/js"}
 
 // extractJSON finds the report object in output that also carries progress
 // chatter. vitest prints both to stdout, so taking the whole stream would fail

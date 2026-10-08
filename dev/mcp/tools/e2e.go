@@ -178,7 +178,7 @@ func reachable(ctx context.Context, url string) error {
 func e2eArgv(specs, grep string) []string {
 	argv := []string{"playwright", "test", "--reporter=json"}
 	if strings.TrimSpace(specs) != "all" {
-		for _, s := range strings.Fields(specs) {
+		for _, s := range splitPaths(specs) {
 			argv = append(argv, strings.TrimPrefix(s, "client/web/unify/"))
 		}
 	}

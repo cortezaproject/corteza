@@ -3,6 +3,7 @@ package tools
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -90,6 +91,9 @@ func registerTestRun(reg *mcpkit.Registry, root string) {
 
 			target, err := toolkit.ReqStr(args, "target")
 			if err != nil {
+				return nil, err
+			}
+			if target, err = normaliseTarget(target); err != nil {
 				return nil, err
 			}
 
@@ -592,7 +596,7 @@ func runVitest(ctx context.Context, root, target, run, related string) (testRepo
 
 	var stderr strings.Builder
 	cmd.Stderr = &stderr
-	stdout, _ := cmd.Output()
+	stdout, runErr := cmd.Output()
 
 	raw := extractJSON(string(stdout))
 	if raw == "" {
@@ -607,6 +611,7 @@ func runVitest(ctx context.Context, root, target, run, related string) (testRepo
 		NumTotalTestSuites int  `json:"numTotalTestSuites"`
 		NumTotalTests      int  `json:"numTotalTests"`
 		NumPendingTests    int  `json:"numPendingTests"`
+		NumPassedTests     int  `json:"numPassedTests"`
 		Success            bool `json:"success"`
 		TestResults        []struct {
 			Name             string `json:"name"`
@@ -666,7 +671,54 @@ func runVitest(ctx context.Context, root, target, run, related string) (testRepo
 			"re-run it directly in " + dir + " to see the output"
 	}
 
+	if note := vitestFilterMissed(run, report.NumPassedTests, len(out.Failures)); note != "" {
+		out.Passed = false
+		out.Note = note
+		return out, nil
+	}
+
+	if note := vitestExitedDirty(out.Passed, exitCode(runErr), dir); note != "" {
+		out.Passed = false
+		out.Note = note
+	}
+
 	return out, nil
+}
+
+// vitestFilterMissed catches a name filter that selected nothing: vitest
+// reports every test as skipped and calls the run a success.
+func vitestFilterMissed(run string, passed, failed int) string {
+	if run == "" || passed > 0 || failed > 0 {
+		return ""
+	}
+
+	return fmt.Sprintf("the name filter %q matched no test, so nothing ran. `run` is vitest's -t over "+
+		"describe/it names, not a path; put a spec path in `target` after the workspace.", run)
+}
+
+// vitestExitedDirty catches a run whose every test passed but whose process
+// exited non-zero: an unhandled error or rejection after the assertions. The
+// json reporter's `success` ignores those and prints nothing about them, so
+// the exit code is the only trace.
+func vitestExitedDirty(passed bool, code int, dir string) string {
+	if !passed || code == 0 {
+		return ""
+	}
+
+	return fmt.Sprintf("every test passed but vitest exited %d — an unhandled error or rejection outside "+
+		"any test (a mock missing an export, a promise nobody awaited). Run `npx vitest run` in %s and "+
+		"read the Errors section.", code, dir)
+}
+
+func exitCode(err error) int {
+	var exit *exec.ExitError
+	if errors.As(err, &exit) {
+		return exit.ExitCode()
+	}
+	if err != nil {
+		return -1
+	}
+	return 0
 }
 
 // goRelatedPkgs turns repo-relative source files into the ./dir packages go
@@ -675,7 +727,7 @@ func runVitest(ctx context.Context, root, target, run, related string) (testRepo
 func goRelatedPkgs(module, related string) []string {
 	var pkgs []string
 	seen := map[string]bool{}
-	for _, f := range strings.Fields(related) {
+	for _, f := range splitPaths(related) {
 		f = strings.TrimPrefix(f, "./")
 		rel, ok := strings.CutPrefix(f, module+"/")
 		if !ok {
@@ -699,7 +751,7 @@ func goRelatedPkgs(module, related string) []string {
 // non-zero, since the report says what was covered.
 func vitestRelatedArgv(root, related string) []string {
 	argv := []string{"vitest", "related"}
-	for _, f := range strings.Fields(related) {
+	for _, f := range splitPaths(related) {
 		if !path.IsAbs(f) {
 			f = root + "/" + strings.TrimPrefix(f, "./")
 		}

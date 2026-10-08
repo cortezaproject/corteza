@@ -13,6 +13,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"unicode"
 
 	"github.com/crusttech/human/server/pkg/mcpkit"
 	"github.com/crusttech/human/server/pkg/mcpkit/toolkit"
@@ -89,6 +90,15 @@ func runAllowFail(ctx context.Context, dir, name string, args ...string) (string
 // format encodes the index state in column one, so a leading space is data. A
 // TrimSpace here silently shifted every field of every status line by one and
 // reported unstaged files as staged.
+// splitPaths reads a path list written with spaces, newlines or commas between
+// the paths; a comma list read as one path would match nothing and answer as
+// a clean negative.
+func splitPaths(s string) []string {
+	return strings.FieldsFunc(s, func(r rune) bool {
+		return r == ',' || unicode.IsSpace(r)
+	})
+}
+
 func run(ctx context.Context, dir, name string, args ...string) (string, error) {
 	cmd := exec.CommandContext(ctx, name, args...)
 	cmd.Dir = dir

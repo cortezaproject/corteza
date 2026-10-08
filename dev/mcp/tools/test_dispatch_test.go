@@ -3,6 +3,7 @@ package tools
 import (
 	"context"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"testing"
 )
@@ -143,5 +144,41 @@ test('this one does not', () => assert.equal(1, 2))
 	}
 	if !green.Passed {
 		t.Fatalf("filtered run should pass, got %+v", green.Failures)
+	}
+}
+
+// TestVitestExitedDirty pins the run vitest's own report calls green: every
+// assertion passed, the process exited 1 on an unhandled rejection.
+func TestVitestExitedDirty(t *testing.T) {
+	if vitestExitedDirty(true, 1, "lib/vue") == "" {
+		t.Fatal("all tests passed with exit 1 must be reported, got no note")
+	}
+	if note := vitestExitedDirty(true, 0, "lib/vue"); note != "" {
+		t.Fatalf("a clean exit must not be flagged, got %q", note)
+	}
+	if note := vitestExitedDirty(false, 1, "lib/vue"); note != "" {
+		t.Fatalf("a run that already failed keeps its own note, got %q", note)
+	}
+}
+
+func TestExitCode(t *testing.T) {
+	err := exec.Command("sh", "-c", "exit 3").Run()
+	if got := exitCode(err); got != 3 {
+		t.Fatalf("exitCode = %d, want 3", got)
+	}
+	if got := exitCode(nil); got != 0 {
+		t.Fatalf("exitCode(nil) = %d, want 0", got)
+	}
+}
+
+func TestVitestFilterMissed(t *testing.T) {
+	if vitestFilterMissed("src/sections/app", 0, 0) == "" {
+		t.Fatal("a filter that ran nothing must be reported")
+	}
+	if note := vitestFilterMissed("hints", 3, 0); note != "" {
+		t.Fatalf("a filter that ran tests is fine, got %q", note)
+	}
+	if note := vitestFilterMissed("", 0, 0); note != "" {
+		t.Fatalf("no filter, no note, got %q", note)
 	}
 }

@@ -1,6 +1,9 @@
 package tools
 
-import "testing"
+import (
+	"slices"
+	"testing"
+)
 
 // One broken import takes every test in a file down with it, each carrying a
 // full copy of the same stack. The caller needs the error once and the names of
@@ -106,5 +109,34 @@ func TestCollapseFailuresKeepsOutputlessFailures(t *testing.T) {
 
 	if got := collapseFailures(in); len(got) != 2 {
 		t.Fatalf("outputless failures must stay separate, got %d", len(got))
+	}
+}
+
+func TestNormaliseTarget(t *testing.T) {
+	ok := map[string]string{
+		"lib/vue":                           "lib/vue",
+		"client/web/unify src/sections/app": "client/web/unify/src/sections/app",
+		"lib/js src/compose/a.test.ts":      "lib/js/src/compose/a.test.ts",
+		"  server/pkg/mcpkit ":              "server/pkg/mcpkit",
+	}
+	for in, want := range ok {
+		got, err := normaliseTarget(in)
+		if err != nil || got != want {
+			t.Errorf("normaliseTarget(%q) = %q, %v; want %q", in, got, err, want)
+		}
+	}
+
+	for _, in := range []string{"lib/vue src/a src/b", "server/pkg/a server/pkg/b", ""} {
+		if _, err := normaliseTarget(in); err == nil {
+			t.Errorf("normaliseTarget(%q) accepted several paths", in)
+		}
+	}
+}
+
+func TestSplitPaths(t *testing.T) {
+	got := splitPaths("a.go, b.go,c.go\nd.go  e.go")
+	want := []string{"a.go", "b.go", "c.go", "d.go", "e.go"}
+	if !slices.Equal(got, want) {
+		t.Fatalf("splitPaths = %q, want %q", got, want)
 	}
 }

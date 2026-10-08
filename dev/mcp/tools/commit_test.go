@@ -1,6 +1,8 @@
 package tools
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -161,5 +163,59 @@ func TestCheckIntentPairedStaysQuiet(t *testing.T) {
 
 	if got := checkIntentPaired(t.Context(), "/nonexistent", files); len(got) != 0 {
 		t.Errorf("expected no warning when the intent change is already in the commit, got %v", got)
+	}
+}
+
+// TestCommitNamedFilesLeavesOtherStagedWork pins the shared-checkout case: a
+// path staged before the call, here a deletion, is not swept into a commit
+// that named other files, and a deletion that is named still commits.
+func TestCommitNamedFilesLeavesOtherStagedWork(t *testing.T) {
+	root := t.TempDir()
+	git := gitRunner(root)
+	ctx := t.Context()
+
+	for _, args := range [][]string{
+		{"init", "-q"},
+		{"config", "user.email", "t@example.com"},
+		{"config", "user.name", "t"},
+	} {
+		if _, err := git(ctx, args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, f := range []string{"mine.txt", "peer.txt", "gone.txt"} {
+		mustWrite(t, filepath.Join(root, f), "v1\n")
+	}
+	if _, err := git(ctx, "add", "."); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := git(ctx, "commit", "-qm", "Start the fixture repository"); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := git(ctx, "rm", "-q", "peer.txt"); err != nil {
+		t.Fatal(err)
+	}
+	mustWrite(t, filepath.Join(root, "mine.txt"), "v2\n")
+	if err := os.Remove(filepath.Join(root, "gone.txt")); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := commit(ctx, root, commitInput{
+		Subject:    "Change my file and drop the other",
+		Files:      []string{"mine.txt", "gone.txt"},
+		SkipFormat: true,
+	}); err != nil {
+		t.Fatalf("commit: %v", err)
+	}
+
+	got, _ := git(ctx, "show", "--name-only", "--pretty=", "HEAD")
+	if want := "gone.txt\nmine.txt"; strings.TrimSpace(got) != want {
+		t.Fatalf("committed %q, want %q", got, want)
+	}
+
+	left, _ := git(ctx, "diff", "--cached", "--name-only")
+	if strings.TrimSpace(left) != "peer.txt" {
+		t.Fatalf("still staged = %q, want the peer's deletion untouched", left)
 	}
 }

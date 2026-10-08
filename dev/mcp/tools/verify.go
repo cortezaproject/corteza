@@ -3,6 +3,8 @@ package tools
 import (
 	"context"
 	"fmt"
+	"path"
+	"path/filepath"
 	"strings"
 
 	"github.com/crusttech/human/server/pkg/mcpkit"
@@ -59,7 +61,7 @@ func registerFormat(reg *mcpkit.Registry, root string) {
 				return nil, err
 			}
 
-			files := strings.Fields(toolkit.Str(args, "files"))
+			files := splitPaths(toolkit.Str(args, "files"))
 			if len(files) == 0 {
 				if files, err = changedFiles(ctx, at); err != nil {
 					return nil, err
@@ -82,17 +84,11 @@ func formatFiles(ctx context.Context, root string, files []string) formatReport 
 	var goFiles, jsFiles []string
 	for _, f := range files {
 		switch {
+		case neverFormat(f):
+			out.Skipped = append(out.Skipped, f)
 		case strings.HasSuffix(f, ".go"):
-			if strings.Contains(f, "/vendor/") || strings.HasSuffix(f, ".gen.go") {
-				out.Skipped = append(out.Skipped, f)
-				continue
-			}
 			goFiles = append(goFiles, f)
 		case hasAnySuffix(f, ".ts", ".js", ".vue", ".json", ".yaml", ".yml", ".md", ".css", ".scss"):
-			if strings.Contains(f, "/node_modules/") {
-				out.Skipped = append(out.Skipped, f)
-				continue
-			}
 			jsFiles = append(jsFiles, f)
 		default:
 			out.Skipped = append(out.Skipped, f)
@@ -281,6 +277,34 @@ func changedFiles(ctx context.Context, root string) ([]string, error) {
 	}
 
 	return out, nil
+}
+
+// neverFormat names the files a formatter must leave byte for byte: generated
+// output a test compares against its generator, lockfiles, and the YAML
+// prettier rewrites in meaning or quoting (rest.yaml flow maps, action
+// definitions, locale strings).
+func neverFormat(f string) bool {
+	f = filepath.ToSlash(f)
+	base := path.Base(f)
+
+	switch {
+	case strings.Contains(f, ".gen."),
+		strings.Contains(f, "/vendor/"),
+		strings.Contains(f, "/node_modules/"),
+		base == "pnpm-lock.yaml",
+		base == "TOOLS.md",
+		f == ".intent/intent.lock.json",
+		strings.HasPrefix(f, "server/docs/"),
+		strings.HasPrefix(f, "docs/public/schemas/"),
+		strings.HasPrefix(f, "docs/llms"),
+		strings.HasPrefix(f, "lib/js/src/api-clients/"),
+		strings.HasPrefix(f, "locale/"),
+		strings.HasPrefix(f, "server/") && base == "rest.yaml",
+		strings.HasPrefix(f, "server/") && strings.HasSuffix(base, "_actions.yaml"):
+		return true
+	}
+
+	return false
 }
 
 func hasAnySuffix(s string, suffixes ...string) bool {

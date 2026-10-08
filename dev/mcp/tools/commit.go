@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/crusttech/human/server/pkg/mcpkit"
@@ -98,7 +99,7 @@ func registerCommit(reg *mcpkit.Registry, root string) {
 			return commit(ctx, at, commitInput{
 				Subject:    subject,
 				Body:       toolkit.Str(args, "body"),
-				Files:      strings.Fields(toolkit.Str(args, "files")),
+				Files:      splitPaths(toolkit.Str(args, "files")),
 				SkipFormat: toolkit.Bool(args, "skipFormat"),
 			})
 		},
@@ -143,6 +144,25 @@ func commit(ctx context.Context, root string, in commitInput) (*mcp.CallToolResu
 	}
 
 	out.Files = nonEmptyLines(staged)
+
+	// Named files commit alone: anything staged before the call — a peer's
+	// hunks, an earlier `git rm` — stays staged and out of this commit.
+	commitArgs := []string{"commit", "-m", ""}
+	if len(in.Files) > 0 {
+		named, err := git(ctx, append([]string{"diff", "--cached", "--name-only", "--"}, in.Files...)...)
+		if err != nil {
+			return nil, err
+		}
+
+		if left := subtract(out.Files, nonEmptyLines(named)); len(left) > 0 {
+			out.Warnings = append(out.Warnings, "left staged and not committed, since files were named: "+
+				strings.Join(left, ", "))
+		}
+
+		out.Files = nonEmptyLines(named)
+		commitArgs = append(commitArgs, "--")
+		commitArgs = append(commitArgs, in.Files...)
+	}
 	if len(out.Files) == 0 {
 		out.Refusals = append(out.Refusals, "nothing is staged: pass files, or stage them first")
 		out.Note = "nothing was committed"
@@ -157,7 +177,8 @@ func commit(ctx context.Context, root string, in commitInput) (*mcp.CallToolResu
 		message += "\n\n" + in.Body
 	}
 
-	if _, err := git(ctx, "commit", "-m", message); err != nil {
+	commitArgs[2] = message
+	if _, err := git(ctx, commitArgs...); err != nil {
 		return nil, err
 	}
 
@@ -176,6 +197,16 @@ func commit(ctx context.Context, root string, in commitInput) (*mcp.CallToolResu
 	}
 
 	return toolkit.JSONResult(out)
+}
+
+func subtract(all, drop []string) []string {
+	var out []string
+	for _, f := range all {
+		if !slices.Contains(drop, f) {
+			out = append(out, f)
+		}
+	}
+	return out
 }
 
 // checkMessage returns the reasons this message may not be committed.
