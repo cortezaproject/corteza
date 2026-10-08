@@ -114,7 +114,7 @@ describe('Namespace View redirects', () => {
     await mountView()
 
     expect(router.push).not.toHaveBeenCalled()
-    expect(router.replace).toHaveBeenCalledWith({ name: 'root' })
+    expect(router.replace).toHaveBeenCalledWith({ name: 'namespace.list' })
   })
 
   it('replaces the refused URL when the namespace cannot be found', async () => {
@@ -123,7 +123,7 @@ describe('Namespace View redirects', () => {
     await mountView('nope')
 
     expect(router.push).not.toHaveBeenCalled()
-    expect(router.replace).toHaveBeenCalledWith({ name: 'root' })
+    expect(router.replace).toHaveBeenCalledWith({ name: 'namespace.list' })
   })
 
   it('lets an admin through to a disabled namespace on an admin route', async () => {

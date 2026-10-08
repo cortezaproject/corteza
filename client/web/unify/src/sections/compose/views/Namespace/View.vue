@@ -94,7 +94,7 @@ async function loadNamespace() {
       // and bounce again.
       if (!ns) {
         $toast.toastDanger(t('notification.namespace.loadFailed'))
-        router.replace({ name: 'root' })
+        router.replace({ name: 'namespace.list' })
         return
       }
 
@@ -107,7 +107,7 @@ async function loadNamespace() {
           return
         } else {
           $toast.toastWarning(t('notification.namespace.disabled'))
-          router.replace({ name: 'root' })
+          router.replace({ name: 'namespace.list' })
           return
         }
       }
