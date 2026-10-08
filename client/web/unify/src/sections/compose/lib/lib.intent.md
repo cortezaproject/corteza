@@ -63,15 +63,23 @@ test in isolation.
   `customChartStarters`, the starter options (bar and line, stacked bar,
   grouped bar, horizontal sorted bar, stacked area, bar and line on two axes,
   scatter, pie, heatmap, funnel, radar, sunburst, calendar heatmap, sankey,
-  treemap, gauge), each built from report 1's actual columns and their
+  treemap, gauge, radial bars, pictorial bar, bar race, theme river,
+  candlestick, stage timeline, nightingale rose, tree, word cloud, network
+  graph, chord diagram, bubble, parallel coordinates, box plot, violin, bar
+  range, liquid fill, segmented ring), each built from report 1's actual columns and their
   labels, which it writes only where echarts cannot name a column itself (an
   axis name, a radar indicator) and leaving every series unnamed, and
-  naming how many dimensions it needs and, as `maxDimensions`, how many it can
-  show before rows draw over each other (the editor disables a starter outside
-  that span and says why); the heatmap, gauge and calendar leave their ranges to the data; series split by the second dimension come from the `series` shaper; `newCustomConfig`/`newCustomReport`, the
+  naming how many dimensions it needs, as `maxDimensions` how many it can
+  show before rows draw over each other, and as `values` how many value
+  columns it reads when more than one (the editor disables a starter outside
+  those and says why); the bar race plays a timeline of `frames` over `values`
+  with running totals, the liquid fill reads a `fraction` of its second value
+  or of 100, and the add-on series (stage, word cloud, violin, bar range,
+  liquid fill, segmented ring) are `"type": "custom"` series naming their
+  `renderItem`; the heatmap, gauge and calendar leave their ranges to the data; series split by the second dimension come from the `series` shaper; `newCustomConfig`/`newCustomReport`, the
   shape a new chart and an added report start from; `customChartIssues`, every
   reason a custom chart cannot save, in the validator's `{ code, path }` shape;
-  `customChartStarterFamilies` (the picker's groups, in order; each starter names its `family` and `docs`, its ECharts reference anchor, which `echartsOptionDocs` turns into a link), `starterPreview` and `thumbnailOption` (made-up rows a starter draws its template picture from, and an option cut down to a picture: no legend, tooltip, labels or axis text, no animation), `starterMisfit` (why a starter does not fit report 1's dimension count, long or as a one-line chip, '' when it fits), `isUntouchedReport` (a report still as `newCustomReport` made it: no dimensions, only the count), `customChartColumnLabels` (every column a report's rows carry, in order, with what it holds in words: a field and its bucket, the record count, a function of a field), `customChartColumnLabelMap` (the same by column name) and `customChartFields` (a module's fields and system fields, the system ones under their translated labels, which the labels are read from); `orderRowsBySelectOptions`, a report's raw rows with each Select dimension in its field's option order (values it does not offer last) and every other dimension in the order its values first came; `customChartErrorText`, a code as the author reads it (the translated
+  `customChartStarterFamilies` (the picker's groups, in order; each starter names its `family` and `docs`, its ECharts reference anchor, which `echartsOptionDocs` turns into a link), `starterPreview` and `thumbnailOption` (made-up rows a starter draws its template picture from — dates, records, frames, words or a level where one row per value would not show it — with as many metrics as it reads values, and an option cut down to a picture: no legend, tooltip, labels or axis text, no animation, a timeline standing on its first frame), `starterMisfit` (why a starter does not fit report 1's dimension count or its number of value columns, long or as a one-line chip, '' when it fits), `isUntouchedReport` (a report still as `newCustomReport` made it: no dimensions, only the count), `customChartColumnLabels` (every column a report's rows carry, in order, with what it holds in words: a field and its bucket, the record count, a function of a field), `customChartColumnLabelMap` (the same by column name) and `customChartFields` (a module's fields and system fields, the system ones under their translated labels, which the labels are read from); `orderRowsBySelectOptions`, a report's raw rows with each Select dimension in its field's option order (values it does not offer last) and every other dimension in the order its values first came; `customChartErrorText`, a code as the author reads it (the translated
   `chart.edit.custom.error.<code>`, else the validator's own message); and
   `parseCustomOption`. Every starter passes the validator and draws its rows,
   which the spec checks against real echarts. The heatmap and gauge starters

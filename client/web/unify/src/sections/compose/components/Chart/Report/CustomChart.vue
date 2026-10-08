@@ -55,6 +55,7 @@
         <CustomStarterPicker
           v-model:visible="pickerVisible"
           :dimension-count="reportDimensions"
+          :value-count="reportValues"
           @pick="insertStarter"
         />
 
@@ -155,6 +156,7 @@ import { components } from '@planetcrust/human-vue'
 import CustomReport from './CustomReport.vue'
 import CustomStarterPicker from './CustomStarterPicker.vue'
 import {
+  columnRoles,
   customChartColumnLabelMap,
   customChartErrorText,
   customChartFields,
@@ -221,6 +223,11 @@ const reports = computed(() => props.chart.config.reports || [])
 
 const reportDimensions = computed(() => (reports.value[0]?.dimensions || []).length)
 
+// How many value columns report 1 gives a starter: its metrics, or count.
+const reportValues = computed(
+  () => columnRoles(compose.customChartColumns(reports.value[0] || {})).values.length,
+)
+
 // Report 1's columns in words, by column name: what a starter names an axis or
 // a radar indicator with.
 const reportLabels = computed(() => {
@@ -240,7 +247,7 @@ watch(
   () => JSON.stringify(reportLabels.value),
   () => {
     if (!lastStarter || text.value !== starterText) return
-    if (starterMisfit(t, lastStarter, reportDimensions.value)) return
+    if (starterMisfit(t, lastStarter, reportDimensions.value, false, reportValues.value)) return
     const next = stringify(buildStarter(lastStarter))
     text.value = next
     starterText = next

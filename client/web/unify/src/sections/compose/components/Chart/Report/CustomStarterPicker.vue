@@ -93,6 +93,11 @@ const props = defineProps({
     type: Number,
     default: 0,
   },
+  // How many value columns report 1 has: its metrics, or count without one.
+  valueCount: {
+    type: Number,
+    default: 1,
+  },
 })
 
 defineEmits(['update:visible', 'pick'])
@@ -105,8 +110,8 @@ const families = computed(() =>
       .filter(s => s.family === id)
       .map(s => ({
         ...s,
-        misfit: starterMisfit(t, s, props.dimensionCount, true),
-        why: starterMisfit(t, s, props.dimensionCount),
+        misfit: starterMisfit(t, s, props.dimensionCount, true, props.valueCount),
+        why: starterMisfit(t, s, props.dimensionCount, false, props.valueCount),
       }))
       .sort((a, b) => Number(!!a.misfit) - Number(!!b.misfit)),
   })),

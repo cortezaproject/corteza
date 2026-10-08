@@ -291,6 +291,47 @@ describe('orderRowsBySelectOptions', () => {
   })
 })
 
+describe('the newer starters', () => {
+  const drawPreview = async id => {
+    await registerAllEchartsModules()
+    const starter = customChartStarters.find(s => s.id === id)
+    const { report, rows } = starterPreview(starter)
+    const option = starter.build(compose.customChartColumns(report))
+    const chart = new compose.CustomChart({ config: { reports: [report], custom: { option } } })
+    return { option: chart.makeOptions({ rows: [rows] }), rows }
+  }
+
+  it('races the bars through a frame per value, each aligned to the axis names', async () => {
+    const { option } = await drawPreview('barRace')
+    expect(option.timeline.data).toEqual(['2022', '2023', '2024', '2025'])
+    expect(option.yAxis.data).toEqual(['North', 'South', 'East', 'West', 'Central'])
+    expect(option.options).toHaveLength(4)
+    expect(option.options[0].title.text).toBe('2022')
+    for (const frame of option.options) expect(frame.series[0].data).toHaveLength(5)
+
+    // Running totals only ever grow.
+    const [first, last] = [option.options[0], option.options[3]].map(f => f.series[0].data)
+    last.forEach((v, i) => expect(v).toBeGreaterThanOrEqual(first[i]))
+
+    expect(drawnSeries(option)).toEqual([['bar', 5]])
+  })
+
+  it('fills the liquid to the first value over the second', async () => {
+    const { option } = await drawPreview('liquidFill')
+    expect(option.series[0].data).toEqual([0.62])
+  })
+
+  it.each([
+    ['stage', 16],
+    ['violin', 72],
+    ['barRange', 5],
+    ['segmentedDoughnut', 1],
+  ])('draws %s as an add-on series over every row', async (id, count) => {
+    const { option } = await drawPreview(id)
+    expect(drawnSeries(option)).toEqual([['custom', count]])
+  })
+})
+
 describe('the template picker', () => {
   it('files every starter under a family the picker shows, with a reference page', () => {
     for (const s of customChartStarters) {
@@ -309,6 +350,11 @@ describe('the template picker', () => {
     expect(starterMisfit(t, find('pie'), 2)).toBe('chart.edit.custom.starter.atMostDimensions:1')
     expect(starterMisfit(t, find('gauge'), 1)).toBe('chart.edit.custom.starter.noDimensions:')
     expect(starterMisfit(t, find('treemap'), 3)).toBe('')
+    expect(starterMisfit(t, find('candlestick'), 1, false, 3)).toBe(
+      'chart.edit.custom.starter.needsValues:4',
+    )
+    expect(starterMisfit(t, find('candlestick'), 1, true, 4)).toBe('')
+    expect(starterMisfit(t, find('stage'), 2)).toBe('chart.edit.custom.starter.needsDimensions:3')
   })
 })
 
@@ -405,7 +451,10 @@ describe('template thumbnails', () => {
       await registerAllEchartsModules()
 
       const { report, rows } = starterPreview(starter)
-      expect(starterMisfit(t => t, starter, (report.dimensions || []).length)).toBe('')
+      const values = columnRoles(compose.customChartColumns(report)).values.length
+      expect(starterMisfit(t => t, starter, (report.dimensions || []).length, false, values)).toBe(
+        '',
+      )
 
       const option = starter.build(compose.customChartColumns(report))
       expect(compose.validateCustomChart({ reports: [report], custom: { option } })).toEqual([])

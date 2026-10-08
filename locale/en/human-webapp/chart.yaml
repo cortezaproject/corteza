@@ -159,10 +159,12 @@ edit:
         title: Choose a template
       docs: ECharts reference
       fit:
+        values: 'Min. values: {count}'
         atMost: 'Max. dimensions: {count}'
         needs: 'Min. dimensions: {count}'
         none: No dimensions
       family:
+        distribution: How values spread
         compare: Compare values
         part: Parts of a whole
         relation: Flows and relationships
@@ -188,7 +190,8 @@ edit:
       open: Choose a template…
       needsDimensions: It needs report 1 to have {count} dimension(s).
       atMostDimensions: It draws one item per row, so report 1 can have at most {count} dimension(s); with more, items draw over each other.
-      noDimensions: A gauge shows a single number, so report 1 must have no dimensions; with dimensions it would draw one value per row on top of each other.
+      noDimensions: This template shows a single number, so report 1 must have no dimensions; with dimensions it would draw one value per row on top of each other.
+      needsValues: 'It reads {count} values: give report 1 at least {count} metrics.'
       pie:
         description: One slice of the first metric for each value of the first dimension of report 1.
         label: Pie
@@ -217,6 +220,60 @@ edit:
       treemap:
         description: Nested rectangles, one level for each dimension of report 1, as large as the first metric.
         label: Treemap
+      polarBar:
+        description: 'One ring per value of the first dimension of report 1, as long as the first metric, with round ends.'
+        label: Radial bars
+      pictorialBar:
+        description: 'Columns of stacked blocks, one per value of the first dimension of report 1, cut off at the first metric.'
+        label: Pictorial bar
+      barRace:
+        description: 'Bars that grow and overtake each other as the chart plays through the first dimension of report 1, such as a month, with one bar per value of its second dimension. Each bar shows the running total of the first metric. The top 10 are shown.'
+        label: Bar race
+      themeRiver:
+        description: 'Flowing streams along time, one per value of the second dimension of report 1, as wide as the first metric. Needs the first dimension to be a date.'
+        label: Theme river
+      candlestick:
+        description: 'A candle per value of the first dimension of report 1, from four metrics in this order: opening, closing, lowest and highest value, such as a daily price. Scroll on the chart to zoom.'
+        label: Candlestick
+      stage:
+        description: 'Coloured bars along time, one row per stage, from three dimensions of report 1: a start date and time, an end date and time, and the stage, such as a machine state or a ticket status.'
+        label: Stage timeline
+      rose:
+        description: 'One wedge per value of the first dimension of report 1. All wedges share the same angle, and each reaches as far out as the first metric.'
+        label: Nightingale rose
+      tree:
+        description: 'A branching diagram with one level per dimension of report 1, from one root out to the leaves, each leaf holding the first metric.'
+        label: Tree
+      wordCloud:
+        description: 'Each value of the first dimension of report 1 as a word, as large as the first metric. Suits a field with short text, such as a tag or a product.'
+        label: Word cloud
+      graph:
+        description: 'Points for every value of the first two dimensions of report 1, linked where a row joins them, the link as thick as the first metric. The points pull apart by themselves; drag them or zoom with the wheel.'
+        label: Network graph
+      chord:
+        description: 'Every value of the first two dimensions of report 1 around a circle, joined by ribbons as wide as the first metric where a row links them.'
+        label: Chord diagram
+      bubble:
+        description: 'One bubble per row of report 1: the first metric across, the second up and the third as its size. Group by a field each record holds alone to get one bubble per record.'
+        label: Bubble
+      parallel:
+        description: 'One line per row of report 1, crossing an upright axis for each metric. Group by a field each record holds alone to get one line per record.'
+        label: Parallel coordinates
+      boxplot:
+        description: 'For each value of the second dimension of report 1, a box from the lower to the upper quartile of the first metric, with its median and its lowest and highest values. Make the first dimension a field each record holds alone, such as a name, so there is one row per record.'
+        label: Box plot
+      violin:
+        description: 'For each value of the second dimension of report 1, the shape of how the first metric spreads: wide where many rows have that value. Make the first dimension a field each record holds alone, such as a name, so there is one row per record.'
+        label: Violin
+      barRange:
+        description: 'A floating bar per value of the first dimension of report 1, from the first metric to the second, such as the lowest and the highest salary of each department.'
+        label: Bar range
+      liquidFill:
+        description: 'A glass of waving liquid, filled to the first metric of report 1 as a share of its second metric, or of 100 without one. Works with no dimensions, so the report returns one row.'
+        label: Liquid fill
+      segmentedDoughnut:
+        description: 'A ring of 5 segments, as many filled as the first metric of report 1, such as an average rating out of 5. Works with no dimensions, so the report returns one row.'
+        label: Segmented ring
   dimension:
     calculateLabelCount: Calculate how many labels can be shown
     defaultValueFootnote: Use this value for missing dimension values
