@@ -429,3 +429,9 @@ A worktree's server rebuilds and restarts on any `.go` write in that worktree. A
 The target runs three `HUMAN_UPDATE_DOCS=1` tests in turn (MCP tool reference, automation catalog, JSON schemas). `TestDocsCatalog` can fail on a cold first run and pass on the next, and when it fails make stops there, so `docs/public/schemas/*.json` is never regenerated and `TestSchemasAreCurrent` keeps failing for a type change such as a new struct field.
 
 **How to apply:** after changing a type the schemas describe, run `HUMAN_UPDATE_DOCS=1 go test ./tests/schemas/ -run TestSchemasAreCurrent -count=1` in `server/` directly, then `git status docs/` to see what moved.
+
+### A `claude -p` user run reads its working directory
+
+A Claude-as-user run started from the directory holding the other test users' tokens noticed `tok_manager` there and said so; a less careful model could have used it. The run is meant to have exactly one user's rights.
+
+**How to apply:** start every `claude -p` eval from an empty directory, with the `--mcp-config` file and any tokens outside it.
