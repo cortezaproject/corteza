@@ -118,6 +118,11 @@ type (
 	SelectItem struct {
 		Label string `json:"label,omitempty"`
 		Value string `json:"value,omitempty"`
+
+		// Scoped marks an option offered only to automations of ProjectID
+		// (0: to automations outside projects), as a configured connection is.
+		Scoped    bool   `json:"-"`
+		ProjectID uint64 `json:"-"`
 	}
 
 	SectionElementInputContext struct {

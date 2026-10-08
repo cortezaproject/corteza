@@ -12,70 +12,70 @@ import:
 
 props:
   - name: project
-    type: "*types.Project"
-    fields: [ handle, ID ]
+    type: '*types.Project'
+    fields: [handle, ID]
   - name: new
-    type: "*types.Project"
-    fields: [ handle, ID ]
+    type: '*types.Project'
+    fields: [handle, ID]
   - name: update
-    type: "*types.Project"
-    fields: [ handle, ID ]
+    type: '*types.Project'
+    fields: [handle, ID]
   - name: filter
-    type: "*types.ProjectFilter"
-    fields: [ ]
+    type: '*types.ProjectFilter'
+    fields: []
 
 actions:
   - action: search
-    log: "searched for projects"
+    log: 'searched for projects'
     severity: info
 
   - action: lookup
-    log: "looked-up for a {{project}}"
+    log: 'looked-up for a {{project}}'
     severity: info
 
   - action: create
-    log: "created {{project}}"
+    log: 'created {{project}}'
 
   - action: update
-    log: "updated {{project}}"
+    log: 'updated {{project}}'
 
   - action: delete
-    log: "deleted {{project}}"
+    log: 'deleted {{project}}'
 
   - action: undelete
-    log: "undeleted {{project}}"
+    log: 'undeleted {{project}}'
 
   - action: archive
-    log: "archived {{project}}"
+    log: 'archived {{project}}'
 
   - action: unarchive
-    log: "unarchived {{project}}"
+    log: 'unarchived {{project}}'
 
   # The publish approval cycle. There is no approval history table: these three
   # entries ARE the history, which is why they are logged at the default
   # (notice) severity rather than as info -- "who put this live, and who agreed
   # to it" has to survive in the audit trail.
   - action: requestApproval
-    log: "requested publish approval for {{project}}"
+    log: 'requested publish approval for {{project}}'
 
   - action: grantApproval
-    log: "granted publish approval for {{project}}"
+    log: 'granted publish approval for {{project}}'
 
   - action: rejectApproval
-    log: "rejected publish approval for {{project}}"
+    log: 'rejected publish approval for {{project}}'
 
   - action: searchMembers
-    log: "searched members of {{project}}"
+    log: 'searched members of {{project}}'
     severity: info
 
   - action: addMember
-    log: "added member to {{project}}"
+    log: 'added member to {{project}}'
 
   - action: removeMember
-    log: "removed member from {{project}}"
+    log: 'removed member from {{project}}'
 
   - action: listRoles
-    log: "listed roles of {{project}}"
+    log: 'listed roles of {{project}}'
     severity: info
 
   - action: updateRole
@@ -86,23 +86,23 @@ actions:
 
 errors:
   - error: notFound
-    message: "project not found"
+    message: 'project not found'
     severity: warning
 
   - error: invalidID
-    message: "invalid ID"
+    message: 'invalid ID'
     severity: warning
 
   - error: invalidHandle
-    message: "invalid handle"
+    message: 'invalid handle'
     severity: warning
 
   - error: handleNotUnique
-    message: "handle not unique"
+    message: 'handle not unique'
     severity: warning
 
   - error: invalidStatus
-    message: "invalid project status"
+    message: 'invalid project status'
     severity: warning
 
   - error: staleData
@@ -110,71 +110,71 @@ errors:
     severity: warning
 
   - error: notAllowedToCreate
-    message: "not allowed to create a project"
-    log: "failed to create a project; insufficient permissions"
+    message: 'not allowed to create a project'
+    log: 'failed to create a project; insufficient permissions'
 
   - error: notAllowedToRead
-    message: "not allowed to read this project"
-    log: "failed to read {{project.handle}}; insufficient permissions"
+    message: 'not allowed to read this project'
+    log: 'failed to read {{project.handle}}; insufficient permissions'
 
   - error: notAllowedToSearch
-    message: "not allowed to search or list projects"
-    log: "failed to search or list projects; insufficient permissions"
+    message: 'not allowed to search or list projects'
+    log: 'failed to search or list projects; insufficient permissions'
 
   - error: notAllowedToUpdate
-    message: "not allowed to update this project"
-    log: "failed to update {{project.handle}}; insufficient permissions"
+    message: 'not allowed to update this project'
+    log: 'failed to update {{project.handle}}; insufficient permissions'
 
   - error: notAllowedToDelete
-    message: "not allowed to delete this project"
-    log: "failed to delete {{project.handle}}; insufficient permissions"
+    message: 'not allowed to delete this project'
+    log: 'failed to delete {{project.handle}}; insufficient permissions'
 
   - error: notAllowedToManageMembers
-    message: "not allowed to manage members of this project"
-    log: "failed to manage members of {{project.handle}}; insufficient permissions"
+    message: 'not allowed to manage members of this project'
+    log: 'failed to manage members of {{project.handle}}; insufficient permissions'
 
   - error: notAllowedToRevise
-    message: "not allowed to create a revision of this project"
-    log: "failed to revise {{project.handle}}; insufficient permissions"
+    message: 'not allowed to create a revision of this project'
+    log: 'failed to revise {{project.handle}}; insufficient permissions'
 
   - error: notAllowedToPublish
-    message: "not allowed to publish this project"
-    log: "failed to publish {{project.handle}}; insufficient permissions"
+    message: 'not allowed to publish this project'
+    log: 'failed to publish {{project.handle}}; insufficient permissions'
 
   - error: notAllowedToRequestApproval
-    message: "not allowed to request publish approval for this project"
-    log: "failed to request publish approval for {{project.handle}}; insufficient permissions"
+    message: 'not allowed to request publish approval for this project'
+    log: 'failed to request publish approval for {{project.handle}}; insufficient permissions'
 
   - error: notAllowedToGrantApproval
-    message: "not allowed to decide publish approval for this project"
-    log: "failed to decide publish approval for {{project.handle}}; insufficient permissions"
+    message: 'not allowed to decide publish approval for this project'
+    log: 'failed to decide publish approval for {{project.handle}}; insufficient permissions'
 
   # Two people minimum for anything going live. Separate from the permission
   # errors above on purpose: the caller IS allowed to decide approvals here,
   # just not this one, and telling them "insufficient permissions" would send
   # them off to ask for a role they already have.
   - error: cannotApproveOwnRequest
-    message: "the person who submitted a revision for approval cannot decide it; a second reviewer has to"
+    message: 'the person who submitted a revision for approval cannot decide it; a second reviewer has to'
     severity: warning
 
   - error: approvalNotRequested
-    message: "this revision has not been submitted for approval"
+    message: 'this revision has not been submitted for approval'
     severity: warning
 
   - error: approvalAlreadyRequested
-    message: "this revision is already waiting for a decision"
+    message: 'this revision is already waiting for a decision'
     severity: warning
 
   - error: notApproved
-    message: "this revision has not been approved for publishing"
+    message: 'this revision has not been approved for publishing'
     severity: warning
 
   - error: approvalStale
-    message: "the revision changed after it was approved; submit it for approval again"
+    message: 'the revision changed after it was approved; submit it for approval again'
     severity: warning
 
   - error: invalidRole
-    message: "unknown project role"
+    message: 'unknown project role'
     severity: warning
 
   - error: implicitRole
@@ -182,19 +182,19 @@ errors:
     severity: warning
 
   - error: invalidRoleCapabilities
-    message: "invalid role capabilities: an area is a stage (setup, context, build, govern, manage, comply) or <stage>.<section>, and a capability is read, edit, request or grant"
+    message: 'invalid role capabilities: an area is a stage (setup, context, build, govern, manage, comply) or <stage>.<section>, and a capability is read, edit, request or grant'
     severity: warning
 
   - error: memberNotFound
-    message: "project member not found"
+    message: 'project member not found'
     severity: warning
 
   - error: endUserRolesMissing
-    message: "give the user at least one end-user role"
+    message: 'give the user at least one end-user role'
     severity: warning
 
   - error: endUserRoleNotInProject
-    message: "an end-user role given is not a role of this project version"
+    message: 'an end-user role given is not a role of this project version'
     severity: warning
 
   - error: noDefaultUserGroup
@@ -202,25 +202,37 @@ errors:
     severity: warning
 
   - error: privacyNoticeTitleMissing
-    message: "give the privacy notice a title"
+    message: 'give the privacy notice a title'
     severity: warning
 
   - error: privacyNoticeNoDraft
-    message: "there is no draft privacy notice version to publish; edit the notice first"
+    message: 'there is no draft privacy notice version to publish; edit the notice first'
     severity: warning
 
   - error: privacyNoticeBodyMissing
-    message: "the draft privacy notice version has no text to publish"
+    message: 'the draft privacy notice version has no text to publish'
     severity: warning
 
   - error: privacyNoticeNone
-    message: "the project has no published privacy notice to accept"
+    message: 'the project has no published privacy notice to accept'
     severity: warning
 
   - error: privacyNoticeNotCurrent
-    message: "only the current privacy notice version can be accepted; a newer version has been published"
+    message: 'only the current privacy notice version can be accepted; a newer version has been published'
     severity: warning
 
   - error: privacyNoticeNotEndUser
-    message: "only an end-user of the project accepts its privacy notice"
+    message: 'only an end-user of the project accepts its privacy notice'
+    severity: warning
+
+  - error: notAllowedToEditConnections
+    message: 'not allowed to change which connectors this project may use'
+    log: 'failed to change the permitted connectors of {{project.handle}}; insufficient permissions'
+
+  - error: connectorNotInstalled
+    message: 'that connector is not installed; an administrator installs it in Admin › Connections first'
+    severity: warning
+
+  - error: connectorInUse
+    message: 'the project still has connections of that connector; remove them in Build › Connections first'
     severity: warning

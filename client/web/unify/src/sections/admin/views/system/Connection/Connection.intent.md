@@ -31,10 +31,15 @@ which manages DAL/database connections.
 - `Configure.vue` — configured-instances page, catalog/active (sidecar).
 - `ConfiguredConnectionsPanel.vue` — non-route sub-component owning one
   connection's configured instances end to end (list, create/edit dialog,
-  connectivity check, enable, delete); embedded by Editor and Configure.
+  connectivity check, enable, delete); embedded by Editor and Configure, and
+  by the project console's Build › Connections. With a `projectID` it is that
+  project's: listed and saved with the project, a change told through
+  `changed` instead of a route, no permissions button. `readOnly` leaves
+  viewing and checking; `canCreate` false offers no new instance.
 
 ## When changing this
 
 - Connection source/status drives which screen applies: Editor and
   Configure redirect to each other — keep the pairing symmetric.
-- ConfiguredConnectionsPanel changes must work in both hosts.
+- ConfiguredConnectionsPanel changes must work in every host; with no
+  `projectID` it behaves as the admin screens have always had it.

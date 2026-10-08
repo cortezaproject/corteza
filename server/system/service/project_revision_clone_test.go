@@ -340,14 +340,16 @@ func TestCreateRevision_CopiesEveryProjectScopedKind(t *testing.T) {
 	orders := seedCloneModule(t, s, parent.ID, parentNs.ID, "orders", "Orders")
 
 	// A configured connection, with the labels beforeCreate stamps on it.
+	const connectorID = 42
 	conn := &types.ConfiguredConnection{
-		ID:        nextID(),
-		ProjectID: parent.ID,
-		Name:      "Warehouse",
-		Status:    "installed",
-		Config:    types.ConfiguredConnectionConfig{NamespaceID: parentNs.ID},
-		Labels:    map[string]labelTypes.LabelValue{"human/connection-id": {Val: "42"}},
-		CreatedAt: time.Now(),
+		ID:           nextID(),
+		ProjectID:    parent.ID,
+		ConnectionID: connectorID,
+		Name:         "Warehouse",
+		Status:       "installed",
+		Config:       types.ConfiguredConnectionConfig{NamespaceID: parentNs.ID},
+		Labels:       map[string]labelTypes.LabelValue{"human/connection-id": {Val: "42"}},
+		CreatedAt:    time.Now(),
 	}
 	require.NoError(t, store.CreateConfiguredConnection(ctx, s, conn))
 	require.NoError(t, label.Create(ctx, s, conn))
@@ -361,17 +363,20 @@ func TestCreateRevision_CopiesEveryProjectScopedKind(t *testing.T) {
 	}
 	require.NoError(t, store.CreateAgent(ctx, s, agent))
 
-	// A TAQ carrying all three reference shapes a step can hold: a connection
-	// encoded in the function name, a module named by a constant argument, and
-	// an agent — which is the reference the copy order cannot serve directly,
-	// since agents are copied after TAQs.
+	// A TAQ carrying all three reference shapes a step can hold: a configured
+	// connection a connector step calls, a module named by a constant argument,
+	// and an agent — which is the reference the copy order cannot serve
+	// directly, since agents are copied after TAQs. The connector in the step's
+	// ref is global and stays.
 	taq := &automationTypes.NgAutomation{
 		ID:        nextID(),
 		ProjectID: parent.ID,
 		Handle:    "kinds-taq",
 		Meta:      &automationTypes.NgAutomationMeta{Short: "kinds-taq"},
 		Steps: automationTypes.NgAutomationStepSet{
-			{ID: nextID(), Ref: fmt.Sprintf("conn_%d_list", conn.ID)},
+			{ID: nextID(), Ref: fmt.Sprintf("conn_%d_list", connectorID), Arguments: []*automationTypes.Expr{
+				{Target: "configurationID", Value: strconv.FormatUint(conn.ID, 10)},
+			}},
 			{ID: nextID(), Ref: "composeRecordsSearch", Arguments: []*automationTypes.Expr{
 				{Target: "module", Value: strconv.FormatUint(orders.ID, 10)},
 				{Target: "namespace", Value: strconv.FormatUint(parentNs.ID, 10)},
@@ -519,7 +524,8 @@ func TestCreateRevision_CopiesEveryProjectScopedKind(t *testing.T) {
 
 	draftAgent := loadCopiedAgent(t, s, rev.ID)
 
-	require.Equal(t, fmt.Sprintf("conn_%d_list", draftConn.ID), draftTAQ.Steps[0].Ref)
+	require.Equal(t, fmt.Sprintf("conn_%d_list", connectorID), draftTAQ.Steps[0].Ref)
+	require.Equal(t, strconv.FormatUint(draftConn.ID, 10), draftTAQ.Steps[0].Arguments[0].Value)
 	require.Equal(t, strconv.FormatUint(draftOrders.ID, 10), draftTAQ.Steps[1].Arguments[0].Value)
 	require.Equal(t, strconv.FormatUint(draftNs.ID, 10), draftTAQ.Steps[1].Arguments[1].Value)
 	require.Equal(t, strconv.FormatUint(draftAgent.ID, 10), draftTAQ.Steps[2].Arguments[0].Value)
@@ -528,7 +534,7 @@ func TestCreateRevision_CopiesEveryProjectScopedKind(t *testing.T) {
 	// of POINTERS, so a shallow copy would have rewritten these in place.
 	srcTAQ, err := store.LookupAutomationNgAutomationByID(ctx, s, taq.ID)
 	require.NoError(t, err)
-	require.Equal(t, fmt.Sprintf("conn_%d_list", conn.ID), srcTAQ.Steps[0].Ref)
+	require.Equal(t, strconv.FormatUint(conn.ID, 10), srcTAQ.Steps[0].Arguments[0].Value)
 	require.Equal(t, strconv.FormatUint(orders.ID, 10), srcTAQ.Steps[1].Arguments[0].Value)
 	require.Equal(t, strconv.FormatUint(agent.ID, 10), srcTAQ.Steps[2].Arguments[0].Value)
 

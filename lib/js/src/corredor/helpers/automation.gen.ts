@@ -230,13 +230,15 @@ export default class GeneratedAutomationHelper {
   }
 
   // List functions
-  constructLibraryFunctions(extra: AxiosRequestConfig = {}): Promise<KV> {
-    return this.AutomationAPI.constructLibraryFunctions(extra)
+  constructLibraryFunctions(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    return this.AutomationAPI.constructLibraryFunctions(args, extra)
   }
 
   // List triggers
-  constructLibraryTriggers(extra: AxiosRequestConfig = {}): Promise<KV> {
-    return this.AutomationAPI.constructLibraryTriggers(extra)
+  constructLibraryTriggers(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    return this.AutomationAPI.constructLibraryTriggers(args, extra)
   }
 
   // List automations

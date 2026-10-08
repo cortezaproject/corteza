@@ -15,8 +15,15 @@ vi.mock('vue-router', () => ({
 
 vi.mock('@planetcrust/human-vue', () => ({
   withMinDuration: (p: Promise<unknown>) => p,
-  useAutomationStore: () => ({ functions: [], triggers: [], updateInList: () => {} }),
+  useAutomationStore: () => store,
 }))
+
+const store = {
+  functions: [],
+  triggers: [],
+  updateInList: () => {},
+  ensureCatalog: vi.fn(async () => {}),
+}
 
 import { useFlowEditor } from './useFlowEditor'
 
@@ -93,6 +100,14 @@ describe('useFlowEditor project ownership', () => {
       automationID: '7',
       projectID: '100',
     })
+  })
+
+  it("loads the catalog of the TAQ's own project", async () => {
+    const { editor } = setup({ '100': 'draft' }, { projectID: '100' })
+
+    await editor.load('7')
+
+    expect(store.ensureCatalog).toHaveBeenLastCalledWith('100')
   })
 
   it.each(['active', 'deprecated'])('locks a TAQ of an %s project', async status => {

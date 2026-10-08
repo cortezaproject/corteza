@@ -156,7 +156,9 @@ func TestCreateRevision_WorkflowsFollowTheDraft(t *testing.T) {
 		&automationTypes.WorkflowStep{ID: 5, Kind: automationTypes.WorkflowStepKindFunction, Ref: "rolesAddMember", Arguments: []*automationTypes.Expr{
 			wfArg("role", idStr(role.ID)),
 		}},
-		&automationTypes.WorkflowStep{ID: 6, Kind: automationTypes.WorkflowStepKindFunction, Ref: fmt.Sprintf("conn_%d_fetch", conn.ID)},
+		&automationTypes.WorkflowStep{ID: 6, Kind: automationTypes.WorkflowStepKindFunction, Ref: "conn_77_fetch", Arguments: []*automationTypes.Expr{
+			wfArg("configurationID", idStr(conn.ID)),
+		}},
 	)
 	main.Labels = map[string]labelTypes.LabelValue{"tier": {Val: "gold"}}
 	require.NoError(t, label.Create(ctx, s, main))
@@ -212,7 +214,8 @@ func TestCreateRevision_WorkflowsFollowTheDraft(t *testing.T) {
 	require.Equal(t, idStr(cpSub.ID), stepArg(cp, 3, "workflow").Value, "an exec-workflow step runs the draft's copy")
 	require.Equal(t, idStr(draftAgent.ID), stepArg(cp, 4, "agentID").Value, "an agent copied after the workflow is repointed")
 	require.Equal(t, idStr(draftRole.ID), stepArg(cp, 5, "role").Value, "a role copied after the workflow is repointed")
-	require.Equal(t, fmt.Sprintf("conn_%d_fetch", draftConns[0].ID), cp.Steps[5].Ref)
+	require.Equal(t, "conn_77_fetch", cp.Steps[5].Ref, "the connector is global")
+	require.Equal(t, idStr(draftConns[0].ID), stepArg(cp, 6, "configurationID").Value, "a connector step calls the draft's configured connection")
 
 	require.NoError(t, label.Load(ctx, s, cp))
 	require.Equal(t, map[string]labelTypes.LabelValue{"tier": {Val: "gold"}}, cp.Labels)

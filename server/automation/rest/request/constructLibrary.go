@@ -34,9 +34,17 @@ var (
 type (
 	// Internal API interface
 	ConstructLibraryFunctions struct {
+		// ProjectID GET parameter
+		//
+		// Offer only the configured connections of this project; 0 offers the ones outside projects
+		ProjectID uint64 `json:",string"`
 	}
 
 	ConstructLibraryTriggers struct {
+		// ProjectID GET parameter
+		//
+		// Offer only the configured connections of this project; 0 offers the ones outside projects
+		ProjectID uint64 `json:",string"`
 	}
 )
 
@@ -47,11 +55,30 @@ func NewConstructLibraryFunctions() *ConstructLibraryFunctions {
 
 // Auditable returns all auditable/loggable parameters
 func (r ConstructLibraryFunctions) Auditable() map[string]interface{} {
-	return map[string]interface{}{}
+	return map[string]interface{}{
+		"projectID": r.ProjectID,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ConstructLibraryFunctions) GetProjectID() uint64 {
+	return r.ProjectID
 }
 
 // Fill processes request and fills internal variables
 func (r *ConstructLibraryFunctions) Fill(req *http.Request) (err error) {
+
+	{
+		// GET params
+		tmp := req.URL.Query()
+
+		if val, ok := tmp["projectID"]; ok && len(val) > 0 {
+			r.ProjectID, err = payload.ParseUint64(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+	}
 
 	return err
 }
@@ -63,11 +90,30 @@ func NewConstructLibraryTriggers() *ConstructLibraryTriggers {
 
 // Auditable returns all auditable/loggable parameters
 func (r ConstructLibraryTriggers) Auditable() map[string]interface{} {
-	return map[string]interface{}{}
+	return map[string]interface{}{
+		"projectID": r.ProjectID,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ConstructLibraryTriggers) GetProjectID() uint64 {
+	return r.ProjectID
 }
 
 // Fill processes request and fills internal variables
 func (r *ConstructLibraryTriggers) Fill(req *http.Request) (err error) {
+
+	{
+		// GET params
+		tmp := req.URL.Query()
+
+		if val, ok := tmp["projectID"]; ok && len(val) > 0 {
+			r.ProjectID, err = payload.ParseUint64(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+	}
 
 	return err
 }

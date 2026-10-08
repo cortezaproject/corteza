@@ -220,18 +220,13 @@ func cloneTriggerConstraints(cc automationTypes.TriggerConstraintSet) automation
 }
 
 // remapWorkflowSteps repoints a copied workflow's steps at whatever the ID map
-// holds so far: connection-generated function refs, and resource-typed
-// arguments given as a constant or as an expression that is only an ID. It
+// holds so far: resource-typed arguments given as a constant or as an
+// expression that is only an ID. It
 // reports whether anything changed.
 func (c *projectClone) remapWorkflowSteps(cp *automationTypes.Workflow) (changed bool) {
 	for _, step := range cp.Steps {
 		if step == nil {
 			continue
-		}
-
-		if ref := c.remapConnFunctionRef(step.Ref); ref != step.Ref {
-			step.Ref = ref
-			changed = true
 		}
 
 		kinds := automationTypes.WorkflowStepParamKinds(step)

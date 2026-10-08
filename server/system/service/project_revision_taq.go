@@ -37,6 +37,8 @@ const (
 	// An ID of a kind the constraint name does not settle.
 	taqConstraintAnyID
 	taqConstraintRoleHandle
+	// A connector webhook trigger's configured connection.
+	taqConstraintConfigurationID
 )
 
 // projectTAQs resolves the TAQ runtime the revision flow drives; nil when the
@@ -89,13 +91,16 @@ func classifyTAQConstraint(name, valueType string) taqConstraintTarget {
 		return taqConstraintModuleID
 	case "namespace.handle":
 		return taqConstraintNamespaceSlug
+	case "configurationID.id":
+		return taqConstraintConfigurationID
 	}
 
 	return taqConstraintOther
 }
 
 // remapTAQTriggers repoints a copied automation's trigger constraints at the
-// draft: namespace and module IDs through the clone's ID map, the parent
+// draft: namespace, module and configured connection IDs through the clone's
+// ID map, the parent
 // namespace's slug to the draft's. A trigger naming a parent module that has no
 // copy is disabled, so it can never fire on the parent's data.
 func (c *projectClone) remapTAQTriggers(ctx context.Context, s store.Storer, cp *automationTypes.NgAutomation) (dropped []droppedRef, err error) {
@@ -127,6 +132,8 @@ func (c *projectClone) remapTAQTriggers(ctx context.Context, s store.Storer, cp 
 					kind = resourceref.KindComposeNamespace
 				case taqConstraintModuleID:
 					kind = resourceref.KindComposeModule
+				case taqConstraintConfigurationID:
+					kind = resourceref.KindConfiguredConnection
 				default:
 					continue
 				}

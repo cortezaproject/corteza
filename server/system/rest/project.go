@@ -63,6 +63,9 @@ type (
 		UpdateRole(ctx context.Context, projectID uint64, role types.ProjectMemberRole, matrix types.ProjectRoleMatrix) (*types.ProjectRole, error)
 		ResetRole(ctx context.Context, projectID uint64, role types.ProjectMemberRole) (*types.ProjectRole, error)
 
+		ListConnections(ctx context.Context, projectID uint64) (types.ProjectConnectorSet, error)
+		SetConnections(ctx context.Context, projectID uint64, connectionIDs []string) (types.ProjectConnectorSet, error)
+
 		ListPrivacyNotices(ctx context.Context, projectID uint64) (types.ProjectPrivacyNoticeSet, error)
 		SetPrivacyNotice(ctx context.Context, projectID, userID uint64, accepted bool, note string) (*types.ProjectPrivacyNotice, error)
 		PrivacyNotice(ctx context.Context, projectID uint64) (*types.ProjectPrivacyNoticeState, error)
@@ -210,6 +213,20 @@ func (ctrl *Project) ListPrivacyNotices(ctx context.Context, r *request.ProjectL
 		set = types.ProjectPrivacyNoticeSet{}
 	}
 	return &projectPrivacyNoticeSetPayload{Set: set}, nil
+}
+
+func (ctrl *Project) ListConnections(ctx context.Context, r *request.ProjectListConnections) (interface{}, error) {
+	set, err := ctrl.svc.ListConnections(ctx, r.ProjectID)
+	return projectConnectorSetPayload{Set: set}, err
+}
+
+func (ctrl *Project) SetConnections(ctx context.Context, r *request.ProjectSetConnections) (interface{}, error) {
+	set, err := ctrl.svc.SetConnections(ctx, r.ProjectID, r.ConnectionIDs)
+	return projectConnectorSetPayload{Set: set}, err
+}
+
+type projectConnectorSetPayload struct {
+	Set types.ProjectConnectorSet `json:"set"`
 }
 
 func (ctrl *Project) SetPrivacyNotice(ctx context.Context, r *request.ProjectSetPrivacyNotice) (interface{}, error) {

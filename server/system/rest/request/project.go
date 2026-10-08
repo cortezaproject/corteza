@@ -270,6 +270,25 @@ type (
 		Role string
 	}
 
+	ProjectListConnections struct {
+		// ProjectID PATH parameter
+		//
+		// Project ID
+		ProjectID uint64 `json:",string"`
+	}
+
+	ProjectSetConnections struct {
+		// ProjectID PATH parameter
+		//
+		// Project ID
+		ProjectID uint64 `json:",string"`
+
+		// ConnectionIDs POST parameter
+		//
+		// IDs of the installed connectors the project may use
+		ConnectionIDs []string
+	}
+
 	ProjectListPrivacyNotices struct {
 		// ProjectID PATH parameter
 		//
@@ -1567,6 +1586,118 @@ func (r *ProjectResetRole) Fill(req *http.Request) (err error) {
 
 		val = chi.URLParam(req, "role")
 		r.Role, err = val, nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewProjectListConnections request
+func NewProjectListConnections() *ProjectListConnections {
+	return &ProjectListConnections{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectListConnections) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"projectID": r.ProjectID,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectListConnections) GetProjectID() uint64 {
+	return r.ProjectID
+}
+
+// Fill processes request and fills internal variables
+func (r *ProjectListConnections) Fill(req *http.Request) (err error) {
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "projectID")
+		r.ProjectID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewProjectSetConnections request
+func NewProjectSetConnections() *ProjectSetConnections {
+	return &ProjectSetConnections{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectSetConnections) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"projectID":     r.ProjectID,
+		"connectionIDs": r.ConnectionIDs,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectSetConnections) GetProjectID() uint64 {
+	return r.ProjectID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectSetConnections) GetConnectionIDs() []string {
+	return r.ConnectionIDs
+}
+
+// Fill processes request and fills internal variables
+func (r *ProjectSetConnections) Fill(req *http.Request) (err error) {
+
+	if strings.HasPrefix(strings.ToLower(req.Header.Get("content-type")), "application/json") {
+		err = json.NewDecoder(req.Body).Decode(r)
+
+		switch {
+		case err == io.EOF:
+			err = nil
+		case err != nil:
+			return fmt.Errorf("error parsing http request body: %w", err)
+		}
+	}
+
+	{
+		// Caching 32MB to memory, the rest to disk
+		if err = req.ParseMultipartForm(32 << 20); err != nil && err != http.ErrNotMultipart {
+			return err
+		} else if err == nil {
+			// Multipart params
+
+		}
+	}
+
+	{
+		if err = req.ParseForm(); err != nil {
+			return err
+		}
+
+		// POST params
+
+		//if val, ok := req.Form["connectionIDs[]"]; ok && len(val) > 0  {
+		//    r.ConnectionIDs, err = val, nil
+		//    if err != nil {
+		//        return err
+		//    }
+		//}
+	}
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "projectID")
+		r.ProjectID, err = payload.ParseUint64(val), nil
 		if err != nil {
 			return err
 		}

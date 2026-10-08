@@ -1738,6 +1738,104 @@ func ProjectErrPrivacyNoticeNotEndUser(mm ...*projectActionProps) *errors.Error 
 	return e
 }
 
+// ProjectErrNotAllowedToEditConnections returns "system:project.notAllowedToEditConnections" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectErrNotAllowedToEditConnections(mm ...*projectActionProps) *errors.Error {
+	var p = &projectActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("not allowed to change which connectors this project may use", nil),
+
+		errors.Meta("type", "notAllowedToEditConnections"),
+		errors.Meta("resource", "system:project"),
+
+		// action log entry; no formatting, it will be applied inside recordAction fn.
+		errors.Meta(projectLogMetaKey{}, "failed to change the permitted connectors of {{project.handle}}; insufficient permissions"),
+		errors.Meta(projectPropsMetaKey{}, p),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project.errors.notAllowedToEditConnections"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ProjectErrConnectorNotInstalled returns "system:project.connectorNotInstalled" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectErrConnectorNotInstalled(mm ...*projectActionProps) *errors.Error {
+	var p = &projectActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("that connector is not installed; an administrator installs it in Admin › Connections first", nil),
+
+		errors.Meta("type", "connectorNotInstalled"),
+		errors.Meta("resource", "system:project"),
+
+		errors.Meta(projectPropsMetaKey{}, p),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project.errors.connectorNotInstalled"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ProjectErrConnectorInUse returns "system:project.connectorInUse" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectErrConnectorInUse(mm ...*projectActionProps) *errors.Error {
+	var p = &projectActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("the project still has connections of that connector; remove them in Build › Connections first", nil),
+
+		errors.Meta("type", "connectorInUse"),
+		errors.Meta("resource", "system:project"),
+
+		errors.Meta(projectPropsMetaKey{}, p),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project.errors.connectorInUse"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
 // *********************************************************************************************************************
 // *********************************************************************************************************************
 

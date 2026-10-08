@@ -8,4 +8,8 @@ errors:
   notAllowedToInstall: You don't have permission to install connections.
   notAllowedToRead: You don't have permission to view this connection.
   notAllowedToSearch: You don't have permission to search connections.
+  notAllowedToUpdate: You don't have permission to change this connection.
   notFound: This connection doesn't exist or has been deleted.
+  notPermittedInProject: This project doesn't permit that connector. Permit it in Setup › Connections first.
+  otherProject: This connection belongs to another project. An automation can only use the connections of its own project.
+  projectNotFound: The project this connection is for doesn't exist or has been deleted.

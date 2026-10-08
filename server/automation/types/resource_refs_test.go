@@ -74,8 +74,10 @@ func TestNgAutomationResourceRefsSteps(t *testing.T) {
 				{Target: "module", Value: "1001"},
 				{Target: "namespace", Source: "ns"},
 			}},
-			// configured-connection function; connection ID lives in the ref
-			{Kind: "function", Ref: "conn_4001_sheetAppend", Arguments: []*Expr{
+			// connector function: the ref names the connector, configurationID
+			// the configured connection
+			{Kind: "function", Ref: "conn_9_sheetAppend", Arguments: []*Expr{
+				{Target: "configurationID", Value: "4001"},
 				{Target: "range", Value: "A1"},
 			}},
 			{Kind: "function", Ref: "agentPrompt", Arguments: []*Expr{
@@ -178,21 +180,25 @@ func TestNgAutomationStepResolution(t *testing.T) {
 			nil,
 		},
 		{
-			"connection function: ID from ref itself",
-			step("function", "conn_4001_sheetAppend", &Expr{Target: "range", Value: "A1"}),
+			"connector function: the configured connection from configurationID",
+			step("function", "conn_9_sheetAppend",
+				&Expr{Target: "configurationID", Value: "4001"},
+				&Expr{Target: "range", Value: "A1"}),
 			[]resourceref.Ref{
 				resourceref.Make(resourceref.KindConfiguredConnection, 4001, resourceref.ReasonStepConnection),
 			},
 		},
 		{
-			"malformed connection refs: nothing",
-			step("function", "conn_abc_op"),
+			"connector function: the connector ID in the ref is not a configured connection",
+			step("function", "conn_4001_sheetAppend", &Expr{Target: "range", Value: "A1"}),
 			nil,
 		},
 		{
-			"connection ref without operation: nothing",
-			step("function", "conn_4001"),
-			nil,
+			"connector function: configurationID from an expression",
+			step("function", "conn_9_sheetAppend", &Expr{Target: "configurationID", Expr: "cfg"}),
+			[]resourceref.Ref{
+				resourceref.MakeDynamic(resourceref.KindConfiguredConnection, resourceref.ReasonStepConnection),
+			},
 		},
 		{
 			"nil argument tolerated",

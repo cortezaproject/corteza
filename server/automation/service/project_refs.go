@@ -23,11 +23,19 @@ type automationRef struct {
 // refKindLabels are the resource kinds an automation names, as an error names
 // them.
 var refKindLabels = map[string]string{
-	resourceref.KindComposeNamespace:   "namespace",
-	resourceref.KindComposeModule:      "module",
-	resourceref.KindAgent:              "agent",
-	resourceref.KindAutomationWorkflow: "workflow",
-	resourceref.KindRole:               "role",
+	resourceref.KindComposeNamespace:     "namespace",
+	resourceref.KindComposeModule:        "module",
+	resourceref.KindAgent:                "agent",
+	resourceref.KindAutomationWorkflow:   "workflow",
+	resourceref.KindRole:                 "role",
+	resourceref.KindConfiguredConnection: "configured connection",
+}
+
+// ownOnlyKinds are the kinds a project automation may name only of its own
+// project, global ones included: a configured connection outside the project
+// carries someone else's credentials.
+var ownOnlyKinds = map[string]bool{
+	resourceref.KindConfiguredConnection: true,
 }
 
 // checkProjectRefs refuses an automation of a project naming a resource that
@@ -45,7 +53,12 @@ func checkProjectRefs(ctx context.Context, s store.Storer, projectID uint64, hol
 		if !found {
 			continue
 		}
-		if err = projectref.Check(projectID, owner, holder, r.where, refKindLabels[r.kind], r.id); err != nil {
+		if ownOnlyKinds[r.kind] {
+			err = projectref.CheckOwn(projectID, owner, holder, r.where, refKindLabels[r.kind], r.id)
+		} else {
+			err = projectref.Check(projectID, owner, holder, r.where, refKindLabels[r.kind], r.id)
+		}
+		if err != nil {
 			return err
 		}
 	}
@@ -86,6 +99,12 @@ func automationRefOwner(ctx context.Context, s store.Storer, kind string, id uin
 			return 0, false, ignoreNotFound(err)
 		}
 		return r.ProjectID, true, nil
+	case resourceref.KindConfiguredConnection:
+		cc, err := store.LookupConfiguredConnectionByID(ctx, s, id)
+		if err != nil {
+			return 0, false, ignoreNotFound(err)
+		}
+		return cc.ProjectID, true, nil
 	}
 	return 0, false, nil
 }
@@ -115,6 +134,8 @@ func taqProjectRefs(tt types.NgAutomationTriggerSet, ss types.NgAutomationStepSe
 					kind = resourceref.KindComposeNamespace
 				case "module.id":
 					kind = resourceref.KindComposeModule
+				case "configurationID.id":
+					kind = resourceref.KindConfiguredConnection
 				}
 				if id, err := strconv.ParseUint(v.Value, 10, 64); err == nil && kind != "" {
 					out = append(out, automationRef{
@@ -160,6 +181,8 @@ func triggerProjectRefs(t *types.Trigger) (out []automationRef) {
 			kind = resourceref.KindComposeNamespace
 		case "module.id", "moduleID":
 			kind = resourceref.KindComposeModule
+		case "configuredConnectionID":
+			kind = resourceref.KindConfiguredConnection
 		default:
 			continue
 		}

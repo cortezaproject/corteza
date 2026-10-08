@@ -23,6 +23,15 @@ paths:
             summary: List functions
             tags:
                 - Construct Registry
+            parameters:
+                - name: projectID
+                  in: query
+                  required: false
+                  description: Offer only the configured connections of this project; 0 offers the ones outside projects
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
             responses:
                 "200":
                     description: The result under "response", or the failure under "error".
@@ -36,6 +45,15 @@ paths:
             summary: List triggers
             tags:
                 - Construct Registry
+            parameters:
+                - name: projectID
+                  in: query
+                  required: false
+                  description: Offer only the configured connections of this project; 0 offers the ones outside projects
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
             responses:
                 "200":
                     description: The result under "response", or the failure under "error".

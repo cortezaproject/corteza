@@ -68,6 +68,15 @@ export const areaCaps = (capabilities, area) =>
     ? sectionCaps(capabilities, stageOfArea(area), area.split('.')[1])
     : { caps: sortCaps(capabilities?.[area]), own: true }
 
+// Whether the user holds `cap` on `area` through any of their roles; holding
+// Organisation Owner allows everything.
+export const userCan = (roles, userID, area, cap) =>
+  (roles || []).some(
+    r =>
+      (r.userIDs || []).map(String).includes(String(userID)) &&
+      (r.role === 'organisation-owner' || areaCaps(r.capabilities, area).caps.includes(cap)),
+  )
+
 // The chip of a stage on a role row: abbreviations in canonical order, Full
 // when all four, None when the stage grants nothing; the tone follows the
 // strongest capability and `overrides` counts sections with their own rule.

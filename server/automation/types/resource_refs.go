@@ -1,7 +1,6 @@
 package types
 
 import (
-	"strconv"
 	"strings"
 
 	"github.com/crusttech/human/server/pkg/resourceref"
@@ -111,17 +110,6 @@ func WorkflowStepParamKinds(s *WorkflowStep) map[string]string {
 // (expressions, scope variables) targeting resource-typed parameters produce
 // unresolved refs which consumers surface as warnings instead of edges.
 func stepResourceRefs(kind, ref string, args []*Expr) (out []resourceref.Ref) {
-	// connection-generated functions encode the configured connection in the
-	// ref itself: conn_{connectionID}_{operation} (see configured connection
-	// function registration in system/service/configured_connection.go)
-	if id := connFunctionRef(ref); id > 0 {
-		out = append(out, resourceref.Make(
-			resourceref.KindConfiguredConnection,
-			id,
-			resourceref.ReasonStepConnection,
-		))
-	}
-
 	paramKinds := stepArgumentKinds(ref)
 
 	// subworkflow exec carries the target in the "workflow" argument
@@ -144,15 +132,20 @@ func stepResourceRefs(kind, ref string, args []*Expr) (out []resourceref.Ref) {
 			continue
 		}
 
+		reason := resourceref.ReasonStepArgument
+		if k == resourceref.KindConfiguredConnection {
+			reason = resourceref.ReasonStepConnection
+		}
+
 		if a.Value != nil {
-			if r := resourceref.MakeIdent(k, cast.ToString(a.Value), resourceref.ReasonStepArgument); !r.IsEmpty() {
+			if r := resourceref.MakeIdent(k, cast.ToString(a.Value), reason); !r.IsEmpty() {
 				out = append(out, r)
 				continue
 			}
 		}
 
 		if a.Expr != "" || a.Source != "" {
-			out = append(out, resourceref.MakeDynamic(k, resourceref.ReasonStepArgument))
+			out = append(out, resourceref.MakeDynamic(k, reason))
 		}
 	}
 
@@ -185,6 +178,13 @@ func stepArgumentKinds(ref string) map[string]string {
 			"lookup":   resourceref.KindTemplate,
 			"template": resourceref.KindTemplate,
 		}
+
+	case strings.HasPrefix(ref, "conn_"):
+		// conn_{connectorID}_{operation}: the connector is global, the
+		// configured connection the step uses is its configurationID.
+		return map[string]string{
+			"configurationID": resourceref.KindConfiguredConnection,
+		}
 	}
 
 	switch ref {
@@ -212,23 +212,6 @@ func stepArgumentKinds(ref string) map[string]string {
 	}
 
 	return nil
-}
-
-// connFunctionRef extracts the configured connection ID from
-// connection-generated function refs (conn_{connectionID}_{operation})
-func connFunctionRef(ref string) uint64 {
-	rest, found := strings.CutPrefix(ref, "conn_")
-	if !found {
-		return 0
-	}
-
-	idStr, _, found := strings.Cut(rest, "_")
-	if !found {
-		return 0
-	}
-
-	id, _ := strconv.ParseUint(idStr, 10, 64)
-	return id
 }
 
 // isModuleConstraint matches trigger constraints which scope compose events to

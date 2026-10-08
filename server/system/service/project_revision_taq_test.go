@@ -132,6 +132,9 @@ func TestCreateRevision_TAQTriggersFollowTheDraft(t *testing.T) {
 	orders := seedCloneModule(t, s, parent.ID, parent.Config.NamespaceID, "orders", "Orders")
 	unnamed := seedCloneModule(t, s, parent.ID, parent.Config.NamespaceID, "", "Unnamed")
 
+	conn := &types.ConfiguredConnection{ID: nextID(), ProjectID: parent.ID, ConnectionID: 77, Name: "crm", Status: "active", CreatedAt: time.Now()}
+	require.NoError(t, store.CreateConfiguredConnection(ctx, s, conn))
+
 	src := seedTriggeredTAQ(t, s, parent.ID, "on_order",
 		&automationTypes.NgAutomationTrigger{
 			ID: 1, Enabled: true, ResourceType: "compose:record", EventType: "afterCreate",
@@ -153,6 +156,12 @@ func TestCreateRevision_TAQTriggersFollowTheDraft(t *testing.T) {
 				taqConstraint("module", "ID", idStr(unnamed.ID)),
 			},
 		},
+		&automationTypes.NgAutomationTrigger{
+			ID: 4, Enabled: true, ResourceType: "corteza::system:connection-webhook/77", EventType: "issueOpened",
+			Constraints: []automationTypes.NgTriggerConstraint{
+				taqConstraint("configurationID", "ID", idStr(conn.ID)),
+			},
+		},
 	)
 
 	draft, err := svc.CreateRevision(ctx, parent.ID)
@@ -166,7 +175,7 @@ func TestCreateRevision_TAQTriggersFollowTheDraft(t *testing.T) {
 	require.NotNil(t, draftOrders)
 
 	cp := loadProjectTAQ(t, s, draft.ID, "on_order")
-	require.Len(t, cp.Triggers, 3)
+	require.Len(t, cp.Triggers, 4)
 
 	byID := cp.Triggers[0].Constraints
 	require.Equal(t, idStr(draftNs.ID), byID[0].Values[0].Value, "the namespace ID constraint names the draft's namespace")
@@ -179,6 +188,12 @@ func TestCreateRevision_TAQTriggersFollowTheDraft(t *testing.T) {
 	require.Equal(t, "orders", byHandle[1].Values[0].Value, "a module handle survives the clone")
 
 	require.False(t, cp.Triggers[2].Enabled, "a trigger on a parent module with no copy must not fire on the parent's data")
+
+	draftConns, _, err := store.SearchConfiguredConnections(ctx, s, types.ConfiguredConnectionFilter{ProjectID: draft.ID})
+	require.NoError(t, err)
+	require.Len(t, draftConns, 1)
+	require.Equal(t, idStr(draftConns[0].ID), cp.Triggers[3].Constraints[0].Values[0].Value,
+		"a connector webhook trigger listens on the draft's configured connection")
 
 	orig := loadProjectTAQ(t, s, parent.ID, "on_order")
 	require.Equal(t, src.Triggers, orig.Triggers, "the parent's own triggers are left alone")

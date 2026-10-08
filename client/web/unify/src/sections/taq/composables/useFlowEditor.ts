@@ -164,10 +164,13 @@ export function useFlowEditor() {
     try {
       const response = await withMinDuration($AutomationAPI.ngAutomationRead({ automationID: id }))
       automation.value = new NgAutomation(response)
-      await loadProjectStatus(automation.value.projectID)
+      const store = useAutomationStore()
+      await Promise.all([
+        loadProjectStatus(automation.value.projectID),
+        store.ensureCatalog(automation.value.projectID),
+      ])
 
       // Convert to VueFlow format (catalog resolves icons inline)
-      const store = useAutomationStore()
       const state = automationToVueFlow(automation.value, {
         functions: store.functions,
         triggers: store.triggers,

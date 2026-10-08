@@ -5236,6 +5236,26 @@ endpoints:
           path:
             - { type: uint64, name: projectID, required: true, title: Project ID }
             - { type: string, name: role, required: true, title: Project role }
+      - name: listConnections
+        method: GET
+        title: List the installed connectors and whether each is permitted in the project
+        path: '/{projectID}/connections'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+      - name: setConnections
+        method: PUT
+        title: Set which installed connectors the project may use
+        path: '/{projectID}/connections'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+          post:
+            - {
+                type: '[]string',
+                name: connectionIDs,
+                title: IDs of the installed connectors the project may use,
+              }
       # End-users: the people holding the project's end-user roles. The
       # privacy notice, its versions and the acceptances of each are on the
       # chain root.

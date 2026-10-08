@@ -15,6 +15,7 @@ import {
   stageLines,
   stageSummary,
   toggleCap,
+  userCan,
 } from './projectRoles'
 
 const BUILDER = {
@@ -224,5 +225,33 @@ describe('untouched roster', () => {
     const rr = fresh()
     rr[2].capabilities = { setup: ['read', 'edit'] }
     expect(isUntouchedRoster(rr)).toBe(false)
+  })
+})
+
+describe('userCan', () => {
+  const roles = [
+    { role: 'organisation-owner', capabilities: {}, userIDs: ['1'] },
+    { role: 'project-owner', capabilities: { setup: ['read', 'edit'] }, userIDs: ['2'] },
+    {
+      role: 'builder',
+      capabilities: { ...BUILDER, 'setup.connections': [] },
+      userIDs: ['3', '2'],
+    },
+  ]
+
+  it('allows through any held role, a section inheriting its stage', () => {
+    expect(userCan(roles, '2', 'setup.connections', 'edit')).toBe(true)
+    expect(userCan(roles, '3', 'build.connections', 'edit')).toBe(true)
+  })
+
+  it("follows a section's own rule over its stage", () => {
+    expect(userCan(roles, '3', 'setup.connections', 'read')).toBe(false)
+    expect(userCan(roles, '3', 'setup.members', 'read')).toBe(true)
+  })
+
+  it('allows an Organisation Owner everything and a non-holder nothing', () => {
+    expect(userCan(roles, '1', 'setup.connections', 'edit')).toBe(true)
+    expect(userCan(roles, '9', 'setup', 'read')).toBe(false)
+    expect(userCan(undefined, '2', 'setup', 'read')).toBe(false)
   })
 })

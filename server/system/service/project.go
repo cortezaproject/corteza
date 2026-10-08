@@ -361,6 +361,9 @@ func (svc *project) beforeUpdate(ctx context.Context, upd, res *types.Project) e
 	upd.Config.Roles = res.Config.Roles
 	upd.Config.RolesChangedAt = res.Config.RolesChangedAt
 
+	// Permitted connectors are written by the connector endpoint alone.
+	upd.Config.ResourceManagement.Connections = res.Config.ResourceManagement.Connections
+
 	return nil
 }
 

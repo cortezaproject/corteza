@@ -34,7 +34,7 @@ func (svc *configuredConnection) Create(ctx context.Context, new *types.Configur
 		if err = svc.checkScope(ctx, scope.CapWrite); err != nil {
 			return err
 		}
-		if !svc.ac.CanCreateConfiguredConnection(ctx) {
+		if !svc.ac.CanCreateConfiguredConnection(ctx) && !svc.ac.CanBuildInProject(ctx, new.ProjectID) {
 			return ConfiguredConnectionErrNotAllowedToCreate()
 		}
 

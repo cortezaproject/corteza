@@ -35,22 +35,26 @@ trigger/action/query building UX; all state and persistence logic lives in
 ## Data touched
 
 `$AutomationAPI` `ngAutomationRead/Create/Update/Exec/ExecutionTrace` (through
-`useFlowEditor`); `useAutomationStore` catalog (`loadCatalog` triggered here —
-the shell does not preload it); `useRightSidebarStore` (`taq-config` panel key)
+`useFlowEditor`); `useAutomationStore` catalog of the TAQ's own project — the
+held catalogs are cleared on mount, so each visit reads afresh, and the shell
+does not preload one; `useRightSidebarStore` (`taq-config` panel key)
 so only one right panel is open shell-wide.
 
 ## Routes
 
 `taq.builder` at `/taq/builder` (new TAQ) and `taq.builder-edit` at
-`/taq/builder/:id`. Loading waits for `catalogReady`; `:id` is watched so
-sidebar navigation between TAQs reloads in place. Saving a new TAQ
+`/taq/builder/:id`. Loading an existing TAQ ensures its project's catalog
+(through `useFlowEditor.load`); a new TAQ ensures the catalog of its
+`?projectID`, or the one outside projects. `:id` is watched so sidebar
+navigation between TAQs reloads in place. Saving a new TAQ
 `router.replace`s to its id URL. The admin automation/Taq editor deep-links
 here in a new tab; back returns to `/taq`.
 
 ## When changing this
 
-- The catalog must be loaded before parsing a flow — icons, forms and
-  upstream results all resolve against it.
+- The catalog — the TAQ's project's — must be loaded before parsing a flow:
+  icons, forms, upstream results and the configured connections a step may
+  pick all resolve against it.
 - End nodes are real termination steps on save; that is what lets a reached
   End resolve from its own trace frame (`utils/trace-path.ts` owns the rule —
   the view only supplies its reactive state). They are non-selectable and must

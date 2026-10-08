@@ -29,10 +29,22 @@ func (ConstructLibrary) New() *ConstructLibrary {
 	return ctrl
 }
 
-func (ctrl *ConstructLibrary) Functions(_ context.Context, _ *request.ConstructLibraryFunctions) (interface{}, error) {
-	return cFunctionSetPayload{Set: ctrl.reg.Functions()}, nil
+// Functions are the library's functions, offering only the configured
+// connections of the project asked for.
+func (ctrl *ConstructLibrary) Functions(_ context.Context, r *request.ConstructLibraryFunctions) (interface{}, error) {
+	set := append([]types.ConstructFunction(nil), ctrl.reg.Functions()...)
+	for i := range set {
+		set[i].Segments = types.ScopeSegments(set[i].Segments, r.ProjectID)
+	}
+	return cFunctionSetPayload{Set: set}, nil
 }
 
-func (ctrl *ConstructLibrary) Triggers(_ context.Context, _ *request.ConstructLibraryTriggers) (interface{}, error) {
-	return cTriggerSetPayload{Set: ctrl.reg.Triggers()}, nil
+// Triggers are the library's triggers, offering only the configured
+// connections of the project asked for.
+func (ctrl *ConstructLibrary) Triggers(_ context.Context, r *request.ConstructLibraryTriggers) (interface{}, error) {
+	set := append([]types.ConstructTrigger(nil), ctrl.reg.Triggers()...)
+	for i := range set {
+		set[i].Segments = types.ScopeSegments(set[i].Segments, r.ProjectID)
+	}
+	return cTriggerSetPayload{Set: set}, nil
 }

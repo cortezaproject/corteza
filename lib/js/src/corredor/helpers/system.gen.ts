@@ -2221,6 +2221,20 @@ export default class GeneratedSystemHelper {
     return this.SystemAPI.projectResetRole(args, extra)
   }
 
+  // List the installed connectors and whether each is permitted in the project
+  async projectListConnections(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'projectID')
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    return this.SystemAPI.projectListConnections(args, extra)
+  }
+
+  // Set which installed connectors the project may use
+  async projectSetConnections(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'projectID')
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    return this.SystemAPI.projectSetConnections(args, extra)
+  }
+
   // List the privacy notice acceptances recorded on the project, every version's
   async projectListPrivacyNotices(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
     const args = argsOf(a, 'projectID')

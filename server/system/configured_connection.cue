@@ -122,6 +122,8 @@ configured_connection: {
 		// project-state lock: block writes unless the owning project is a draft
 		guard: true
 
+		projectBuild: true
+
 		customFunctions: [
 			{
 				name:   "Enable"

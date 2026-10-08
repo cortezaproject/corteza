@@ -535,10 +535,24 @@ endpoints:
         method: GET
         title: List functions
         path: '/functions'
+        parameters:
+          get:
+            - {
+                type: uint64,
+                name: projectID,
+                title: Offer only the configured connections of this project; 0 offers the ones outside projects,
+              }
       - name: triggers
         method: GET
         title: List triggers
         path: '/triggers'
+        parameters:
+          get:
+            - {
+                type: uint64,
+                name: projectID,
+                title: Offer only the configured connections of this project; 0 offers the ones outside projects,
+              }
 
   - title: NgAutomations
     path: '/ng-automation'

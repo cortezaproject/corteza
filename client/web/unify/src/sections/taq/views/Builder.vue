@@ -1095,12 +1095,9 @@ function onKeyDown(event) {
 }
 
 onMounted(() => {
-  // The unified shell does global setup only — the builder loads its own
-  // functions/triggers catalog. Always refresh: connector registrations change
-  // server-side (installs, catalog resync, re-imports), so a catalog cached from
-  // an earlier visit in this session goes stale and drops functions the graph
-  // still references.
-  store.loadCatalog()
+  // The builder reads its own catalog, the one of the TAQ's project, afresh
+  // on every visit: connector registrations change server-side.
+  store.clearCatalogs()
   window.addEventListener('keydown', onKeyDown)
 })
 
@@ -1108,12 +1105,10 @@ onUnmounted(() => {
   window.removeEventListener('keydown', onKeyDown)
 })
 
-// Watch route for changes (waits for catalog to be ready)
+// Watch route for changes; the catalog of the TAQ's project loads first.
 watch(
-  [() => route.params.id, () => store.catalogReady, () => route.query.projectID],
-  async ([id, ready, projectID], oldVals) => {
-    if (!ready) return
-
+  [() => route.params.id, () => route.query.projectID],
+  async ([id, projectID], oldVals) => {
     const oldId = oldVals?.[0]
     if (id !== oldId) {
       hasInitiallyFit = false
@@ -1132,6 +1127,7 @@ watch(
         }, 100)
       })
     } else {
+      await store.ensureCatalog(projectID)
       editor.reset({ projectID: projectID ? String(projectID) : undefined })
     }
   },

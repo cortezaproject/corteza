@@ -379,7 +379,9 @@
       "chartColorScheme list": "findChartColorSchemes",
       "chartColorScheme create": "createChartColorScheme",
       "chartColorScheme update": "updateChartColorScheme",
-      "chartColorScheme delete": "deleteChartColorScheme"
+      "chartColorScheme delete": "deleteChartColorScheme",
+      "project listConnections": "projectListConnections",
+      "project setConnections": "projectSetConnections"
     },
     "compose": {
       "namespace list": "findNamespaces",

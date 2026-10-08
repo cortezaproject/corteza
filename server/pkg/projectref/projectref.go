@@ -31,3 +31,19 @@ func Check(owner, target uint64, holder, where, kind string, id uint64) error {
 		errors.Meta("type", "foreignProjectReference"),
 	)
 }
+
+// CheckOwn refuses a reference from a resource of project owner to anything
+// but its own project's: another project's and global ones alike.
+func CheckOwn(owner, target uint64, holder, where, kind string, id uint64) error {
+	if owner == 0 || owner == target {
+		return nil
+	}
+	return errors.New(
+		errors.KindInvalidData,
+		fmt.Sprintf(
+			"%s: %s %d is not this %s's project's. A project %s uses only its own project's %ss",
+			where, kind, id, holder, holder, kind,
+		),
+		errors.Meta("type", "foreignProjectReference"),
+	)
+}

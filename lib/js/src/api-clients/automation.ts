@@ -1391,11 +1391,15 @@ export default class Automation {
   }
 
   // List functions
-  async constructLibraryFunctions(extra: AxiosRequestConfig = {}): Promise<KV> {
+  async constructLibraryFunctions(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID } = (a as KV) || {}
     const cfg: AxiosRequestConfig = {
       ...extra,
       method: 'get',
       url: this.constructLibraryFunctionsEndpoint(),
+    }
+    cfg.params = {
+      projectID,
     }
 
     return this.api()
@@ -1403,15 +1407,15 @@ export default class Automation {
       .then(result => stdResolve(result))
   }
 
-  constructLibraryFunctionsCancellable(extra: AxiosRequestConfig = {}): {
-    response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>
-    cancel: () => void
-  } {
+  constructLibraryFunctionsCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
     const cancelTokenSource = axios.CancelToken.source()
     const options = { ...extra, cancelToken: cancelTokenSource.token }
 
     return {
-      response: () => this.constructLibraryFunctions(options),
+      response: () => this.constructLibraryFunctions(a, options),
       cancel: () => {
         cancelTokenSource.cancel()
       },
@@ -1423,11 +1427,15 @@ export default class Automation {
   }
 
   // List triggers
-  async constructLibraryTriggers(extra: AxiosRequestConfig = {}): Promise<KV> {
+  async constructLibraryTriggers(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID } = (a as KV) || {}
     const cfg: AxiosRequestConfig = {
       ...extra,
       method: 'get',
       url: this.constructLibraryTriggersEndpoint(),
+    }
+    cfg.params = {
+      projectID,
     }
 
     return this.api()
@@ -1435,15 +1443,15 @@ export default class Automation {
       .then(result => stdResolve(result))
   }
 
-  constructLibraryTriggersCancellable(extra: AxiosRequestConfig = {}): {
-    response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>
-    cancel: () => void
-  } {
+  constructLibraryTriggersCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
     const cancelTokenSource = axios.CancelToken.source()
     const options = { ...extra, cancelToken: cancelTokenSource.token }
 
     return {
-      response: () => this.constructLibraryTriggers(options),
+      response: () => this.constructLibraryTriggers(a, options),
       cancel: () => {
         cancelTokenSource.cancel()
       },

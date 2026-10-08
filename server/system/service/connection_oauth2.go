@@ -69,6 +69,15 @@ func (svc *configuredConnection) resolveOAuth2(ctx context.Context, ccID uint64)
 		return
 	}
 
+	// Authorising links the caller's account to the connection, a write.
+	if !svc.ac.CanUpdateConfiguredConnection(ctx, cc) {
+		err = ConfiguredConnectionErrNotAllowedToUpdate()
+		return
+	}
+	if err = svc.guard(ctx, cc); err != nil {
+		return
+	}
+
 	var ok bool
 	if auth, ok = findOAuthOption(&cc.Connection); !ok {
 		err = errors.InvalidData("connection does not offer oauth2_authorization_code")

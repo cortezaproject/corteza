@@ -8400,6 +8400,61 @@ paths:
                         application/json:
                             schema:
                                 type: object
+    /system/projects/{projectID}/connections:
+        get:
+            operationId: project.listConnections
+            summary: List the installed connectors and whether each is permitted in the project
+            tags:
+                - Projects
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+        put:
+            operationId: project.setConnections
+            summary: Set which installed connectors the project may use
+            tags:
+                - Projects
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            requestBody:
+                required: false
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                connectionIDs:
+                                    type: array
+                                    items:
+                                        type: string
+                                    description: IDs of the installed connectors the project may use
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
     /system/projects/{projectID}/end-users:
         post:
             operationId: project.createEndUser

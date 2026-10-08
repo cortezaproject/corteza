@@ -28,13 +28,16 @@
     <template #header>
       <div class="flex gap-2">
         <Button
+          v-if="!readOnly && canCreate"
           :label="$t('system.configuredConnections.list.createLabel')"
           icon="pi pi-plus"
           size="small"
+          data-test-id="cc-create"
           @click="createConfiguredConnection"
         />
         <CPermissionsButton
           v-if="
+            !inProject &&
             canGrant &&
             connection?.connectionID &&
             (connection.source === 'catalog' ? connection.status === 'active' : true)
@@ -62,6 +65,7 @@
 
     <template #body-actions="{ data }">
       <Button
+        v-if="!readOnly"
         icon="pi pi-ellipsis-v"
         text
         severity="secondary"
@@ -232,6 +236,7 @@
       <div class="flex items-center gap-2 w-full">
         <div v-if="activeConfiguredConnection.configurationID" class="flex items-center gap-2">
           <CInputDelete
+            v-if="!readOnly"
             :label="$t('general.label.delete')"
             :message="$t('system.configuredConnections.list.deleteConfirm')"
             :header="
@@ -252,7 +257,7 @@
             @click="handleConfiguredConnectionCheck"
           />
 
-          <template v-if="activeConfiguredConnection.status === 'active'">
+          <template v-if="!readOnly && activeConfiguredConnection.status === 'active'">
             <Divider layout="vertical" />
             <Button
               :label="$t('system.configuredConnections.editor.refreshResources', 'Refresh')"
@@ -264,7 +269,7 @@
             />
           </template>
 
-          <template v-if="activeConfiguredConnection.status !== 'active'">
+          <template v-if="!readOnly && activeConfiguredConnection.status !== 'active'">
             <Divider layout="vertical" />
             <Button
               :label="$t('system.configuredConnections.editor.enable')"
@@ -286,7 +291,7 @@
             @click="configuredConnectionModal = false"
           />
           <Button
-            v-if="isOAuthMethod(selectedAuthMethod)"
+            v-if="!readOnly && isOAuthMethod(selectedAuthMethod)"
             :label="
               isOAuthConnected
                 ? $t('system.configuredConnections.editor.oauth.reconnect')
@@ -298,7 +303,7 @@
             @click="handleOAuthConnect"
           />
           <Button
-            v-else
+            v-else-if="!readOnly"
             :label="$t('general.label.save')"
             size="small"
             :loading="savingConfiguredConnection"
@@ -325,9 +330,22 @@ import {
 
 const { CInputDelete, CResourceList } = components
 
+// The configured connections of one connector. With a `projectID` they are
+// that project's: listed and saved with it, no permissions button, and a
+// change is told through `changed` instead of a route. `readOnly` leaves only
+// viewing and checking.
 const props = defineProps({
   connection: { type: Object, required: true },
+  projectID: { type: [String, Number], default: 0 },
+  readOnly: { type: Boolean, default: false },
+  // `canCreate` false keeps the existing connections editable and offers no new one.
+  canCreate: { type: Boolean, default: true },
 })
+
+const emit = defineEmits(['changed'])
+
+const inProject = computed(() => !!props.projectID && String(props.projectID) !== '0')
+const projectScope = () => (inProject.value ? { projectID: String(props.projectID) } : {})
 
 const router = useRouter()
 const { t } = useI18n()
@@ -515,6 +533,7 @@ const {
     return $SystemAPI.configuredConnectionListCancellable({
       ...params,
       connectionID: props.connection?.connectionID,
+      ...projectScope(),
     })
   },
   {
@@ -523,6 +542,12 @@ const {
     immediate: false,
   },
 )
+
+// Reads the list again; in a project the host hears of the change.
+function refreshList() {
+  filterConfiguredConnectionsList()
+  if (inProject.value) emit('changed')
+}
 
 function initParamValues(existingParams = []) {
   Object.keys(paramValues).forEach(k => delete paramValues[k])
@@ -603,7 +628,7 @@ async function handleConfiguredConnectionDelete(conn) {
   try {
     await $SystemAPI.configuredConnectionDelete({ connectionID: conn.configurationID })
     $toast.toastSuccess(t('notification.connection.delete.success'))
-    filterConfiguredConnectionsList()
+    refreshList()
   } catch (e) {
     toastError('notification.connection.delete.error', e)
   }
@@ -616,7 +641,7 @@ async function handleConfiguredConnectionDeleteFromModal() {
     })
     $toast.toastSuccess(t('notification.connection.delete.success'))
     configuredConnectionModal.value = false
-    filterConfiguredConnectionsList()
+    refreshList()
   } catch (e) {
     toastError('notification.connection.delete.error', e)
   }
@@ -714,7 +739,7 @@ async function handleConfiguredConnectionEnable() {
     if (enabled) {
       $toast.toastSuccess(t('notification.connection.update.success'))
       configuredConnectionModal.value = false
-      filterConfiguredConnectionsList()
+      refreshList()
     }
   } finally {
     enablingConfiguredConnection.value = false
@@ -738,6 +763,7 @@ async function ensureSavedForConnect() {
     name: cc.name,
     config,
     labels: cc.labels,
+    ...projectScope(),
   })
   cc.configurationID = saved?.configurationID
   cc.connectionID = saved?.connectionID
@@ -829,13 +855,15 @@ async function handleOAuthConnect() {
     // A fresh catalog configure imports the connector under a new connectionID;
     // route there so the list shows the new configured connection.
     const newConnectionID = activeConfiguredConnection.value?.connectionID
-    if (newConnectionID && newConnectionID !== props.connection.connectionID) {
+    if (inProject.value) {
+      refreshList()
+    } else if (newConnectionID && newConnectionID !== props.connection.connectionID) {
       router.push({
         name: 'system.connections.configure',
         params: { connectionID: newConnectionID },
       })
     } else {
-      filterConfiguredConnectionsList()
+      refreshList()
     }
   } catch (e) {
     toastError('notification.connection.update.error', e)
@@ -871,29 +899,33 @@ async function handleConfiguredConnectionSubmit({ valid }) {
         name: activeConfiguredConnection.value.name,
         config: activeConfiguredConnection.value.config,
         labels: activeConfiguredConnection.value.labels,
+        ...projectScope(),
       })
       $toast.toastSuccess(t('notification.connection.update.success'))
       await checkAndEnableConfiguredConnection(activeConfiguredConnection.value.configurationID)
       configuredConnectionModal.value = false
-      filterConfiguredConnectionsList()
+      refreshList()
     } else {
       const saved = await $SystemAPI.connectionConfigure({
         connectionID: props.connection.connectionID,
         name: activeConfiguredConnection.value.name,
         config: activeConfiguredConnection.value.config,
         labels: activeConfiguredConnection.value.labels,
+        ...projectScope(),
       })
       $toast.toastSuccess(t('notification.connection.create.success'))
       await checkAndEnableConfiguredConnection(saved?.configurationID)
       configuredConnectionModal.value = false
       const newConnectionID = saved?.connectionID
-      if (newConnectionID && newConnectionID !== props.connection.connectionID) {
+      if (inProject.value) {
+        refreshList()
+      } else if (newConnectionID && newConnectionID !== props.connection.connectionID) {
         router.push({
           name: 'system.connections.configure',
           params: { connectionID: newConnectionID },
         })
       } else {
-        filterConfiguredConnectionsList()
+        refreshList()
       }
     }
   } catch (e) {

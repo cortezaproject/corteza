@@ -13189,6 +13189,86 @@ export default class System {
     return `/projects/${projectID}/roles/${role}`
   }
 
+  // List the installed connectors and whether each is permitted in the project
+  async projectListConnections(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.projectListConnectionsEndpoint({
+        projectID,
+      }),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectListConnectionsCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectListConnections(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectListConnectionsEndpoint(a: KV): string {
+    const { projectID } = a || {}
+    return `/projects/${projectID}/connections`
+  }
+
+  // Set which installed connectors the project may use
+  async projectSetConnections(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID, connectionIDs } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'put',
+      url: this.projectSetConnectionsEndpoint({
+        projectID,
+      }),
+    }
+    cfg.data = {
+      connectionIDs,
+    }
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectSetConnectionsCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectSetConnections(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectSetConnectionsEndpoint(a: KV): string {
+    const { projectID } = a || {}
+    return `/projects/${projectID}/connections`
+  }
+
   // List the privacy notice acceptances recorded on the project, every version&#x27;s
   async projectListPrivacyNotices(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
     const { projectID } = (a as KV) || {}

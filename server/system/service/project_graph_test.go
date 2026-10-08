@@ -167,7 +167,8 @@ func TestProjectGraphNgAutomationResolution(t *testing.T) {
 			{Kind: "function", Ref: "composeRecordsCreate", Arguments: []*automationTypes.Expr{
 				{Target: "module", Value: "1002"},
 			}},
-			{Kind: "function", Ref: "conn_40_sheetAppend", Arguments: []*automationTypes.Expr{
+			{Kind: "function", Ref: "conn_7_sheetAppend", Arguments: []*automationTypes.Expr{
+				{Target: "configurationID", Value: "40"},
 				{Target: "range", Value: "A1"},
 			}},
 			{Kind: "function", Ref: "composeRecordsSearch", Arguments: []*automationTypes.Expr{
@@ -202,7 +203,7 @@ func TestProjectGraphNgAutomationResolution(t *testing.T) {
 		{SourceID: 500, TargetID: 1001, Reason: resourceref.ReasonTriggerModule},
 		// constant step argument resolved by ID
 		{SourceID: 500, TargetID: 1002, Reason: resourceref.ReasonStepArgument},
-		// connection function ref resolved to an external connection node
+		// connector step's configured connection resolved to an external connection node
 		{SourceID: 500, TargetID: 40, Reason: resourceref.ReasonStepConnection},
 	}, g.Edges)
 
@@ -231,10 +232,10 @@ func TestRoleRuleRefs(t *testing.T) {
 	rules := rbac.RuleSet{
 		{RoleID: 1, Resource: "corteza::compose:module/12/34", Operation: "read"},
 		{RoleID: 1, Resource: "corteza::compose:module/12/34", Operation: "update"}, // dup -> collapse
-		{RoleID: 1, Resource: "corteza::compose:module/*/*", Operation: "read"},      // whole kind -> wildcard
-		{RoleID: 1, Resource: "corteza::compose:page/*/55", Operation: "delete"},     // specific page, any namespace
-		{RoleID: 1, Resource: "corteza::system:user/*", Operation: "read"},           // non-graph -> skip
-		{RoleID: 1, Resource: "corteza::compose:record/12/34/7", Operation: "read"},  // non-graph -> skip
+		{RoleID: 1, Resource: "corteza::compose:module/*/*", Operation: "read"},     // whole kind -> wildcard
+		{RoleID: 1, Resource: "corteza::compose:page/*/55", Operation: "delete"},    // specific page, any namespace
+		{RoleID: 1, Resource: "corteza::system:user/*", Operation: "read"},          // non-graph -> skip
+		{RoleID: 1, Resource: "corteza::compose:record/12/34/7", Operation: "read"}, // non-graph -> skip
 	}
 
 	require.Equal(t, []resourceref.Ref{

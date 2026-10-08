@@ -10,6 +10,9 @@ const riskScenarios = defineAsyncComponent(
 const BODIES = {
   setup: {
     members: defineAsyncComponent(() => import('../components/roles/RoleRegister.vue')),
+    connections: defineAsyncComponent(
+      () => import('../components/connections/ConnectionPermits.vue'),
+    ),
   },
   context: {
     policies: defineAsyncComponent(() => import('../components/policies/PolicyRegister.vue')),
@@ -20,6 +23,9 @@ const BODIES = {
   },
   build: {
     dataLayer: defineAsyncComponent(() => import('../components/dataLayer/DataLayerRegister.vue')),
+    connections: defineAsyncComponent(
+      () => import('../components/connections/ConnectionCatalogue.vue'),
+    ),
     automations: defineAsyncComponent(
       () => import('../components/automations/AutomationRegister.vue'),
     ),

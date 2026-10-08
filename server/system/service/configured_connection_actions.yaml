@@ -89,3 +89,16 @@ errors:
   - error: notAllowedToDelete
     message: 'not allowed to delete this connection'
     log: 'failed to delete {{connection.name}}; insufficient permissions'
+
+  - error: notAllowedToUpdate
+    message: 'not allowed to update this connection'
+    log: 'failed to update {{connection.name}}; insufficient permissions'
+
+  - error: otherProject
+    message: 'this connection belongs to another project; an automation uses only the connections of its own project'
+
+  - error: notPermittedInProject
+    message: 'this connector is not permitted in the project; permit it in Setup › Connections first'
+
+  - error: projectNotFound
+    message: 'the project this connection is for does not exist'

@@ -167,7 +167,7 @@ func TestProjectMemberRoleTypesExposeMembers(t *testing.T) {
 		&types.ProjectPrivacy{}, &types.ProjectTask{}, &types.ProjectReview{}, &types.ProjectBacklogItem{},
 		&composeTypes.Namespace{}, &composeTypes.Module{}, &composeTypes.ModuleField{}, &composeTypes.Record{},
 		&composeTypes.Chart{}, &composeTypes.Page{}, &composeTypes.PageLayout{},
-		&types.Agent{}, &types.Chatbot{}, &types.KnowledgeBase{}, &types.Role{},
+		&types.Agent{}, &types.Chatbot{}, &types.KnowledgeBase{}, &types.ConfiguredConnection{}, &types.Role{},
 		&automationTypes.Workflow{}, &automationTypes.NgAutomation{},
 	} {
 		kinds[rbac.ResourceType(r.RbacResource())] = r

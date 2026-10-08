@@ -170,13 +170,15 @@ func (ctrl Connection) Configure(ctx context.Context, r *request.ConnectionConfi
 	// Two paths:
 	//   1. Explicit catalog ID + connectionID == 0 (frontend already chose to import)
 	//   2. Synthetic high-bit ID (frontend passed a catalog list entry's ID directly)
-	if connectionID == 0 && r.CatalogID != "" {
+	// A project's connection is made only from a connector already installed.
+	isProject := r.ProjectID != 0
+	if !isProject && connectionID == 0 && r.CatalogID != "" {
 		imported, err := ctrl.svc.Import(ctx, r.CatalogID)
 		if err != nil {
 			return nil, err
 		}
 		connectionID = imported.ID
-	} else if connectionID&(1<<63) != 0 {
+	} else if !isProject && connectionID&(1<<63) != 0 {
 		found, err := ctrl.svc.FindByID(ctx, connectionID)
 		if err != nil {
 			return nil, err

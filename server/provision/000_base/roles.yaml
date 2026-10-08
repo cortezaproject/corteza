@@ -111,6 +111,7 @@ roles:
           - corteza::system:agent
           - corteza::system:chatbot
           - corteza::system:knowledge-base
+          - corteza::system:configured-connection
           - corteza::system:role
           - corteza::automation:workflow
           - corteza::automation:ng-automation
@@ -138,6 +139,7 @@ roles:
           - corteza::system:agent
           - corteza::system:chatbot
           - corteza::system:knowledge-base
+          - corteza::system:configured-connection
           - corteza::system:role
           - corteza::system:application
           - corteza::automation:workflow

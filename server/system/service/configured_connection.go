@@ -35,16 +35,19 @@ import (
 // This file owns the struct, access-controller interface, constructor, the
 // beforeCreate hook the generated Create calls into, the non-fitting CRUD ops
 // (FindByID / Search inject the live connection definition into read results,
-// Update has no per-resource RBAC and a draft-status guard, DeleteByID is an
-// unsupported stub) and all custom methods (Enable, Check, RefreshDiscovery,
-// operation/webhook registration, Google discovery, ...).
+// Update edits a draft configuration only) and all custom methods (Enable,
+// Check, RefreshDiscovery, operation/webhook registration, Google discovery,
+// ...). A project's configured connections are written only while the project
+// is a draft (guard).
 
 type (
 	configuredConnectionAccessController interface {
 		CanSearchConfiguredConnections(ctx context.Context) bool
 
 		CanCreateConfiguredConnection(context.Context) bool
+		CanBuildInProject(context.Context, uint64) bool
 		CanReadConfiguredConnection(context.Context, *types.ConfiguredConnection) bool
+		CanUpdateConfiguredConnection(context.Context, *types.ConfiguredConnection) bool
 		CanDeleteConfiguredConnection(context.Context, *types.ConfiguredConnection) bool
 	}
 
@@ -122,9 +125,14 @@ func (svc *configuredConnection) FindByID(ctx context.Context, ID uint64) (res *
 // CRUD shape cannot express. It intentionally does NOT set new.ID / CreatedAt
 // (the generator owns those) and nothing in this body depends on new.ID.
 func (svc *configuredConnection) beforeCreate(ctx context.Context, new *types.ConfiguredConnection) (err error) {
-	// Fetch and snapshot the connection definition
+	// Fetch and snapshot the connection definition. A project's connection
+	// takes a connector the project permits, which stands in for reading it.
 	var conn *types.Connection
-	if conn, err = svc.services.connectionSvc.FindByID(ctx, new.ConnectionID); err != nil {
+	if new.ProjectID != 0 {
+		if conn, err = svc.projectConnector(ctx, new.ProjectID, new.ConnectionID); err != nil {
+			return err
+		}
+	} else if conn, err = svc.services.connectionSvc.FindByID(ctx, new.ConnectionID); err != nil {
 		return err
 	}
 
@@ -156,6 +164,14 @@ func (svc *configuredConnection) Update(ctx context.Context, upd *types.Configur
 		}
 
 		old = res.Clone()
+
+		if !svc.ac.CanUpdateConfiguredConnection(ctx, res) {
+			return ConfiguredConnectionErrNotAllowedToUpdate()
+		}
+
+		if err = svc.guard(ctx, res); err != nil {
+			return err
+		}
 
 		if res.Status != "draft" {
 			return ConfiguredConnectionErrCannotUpdateInstalled()
@@ -208,6 +224,10 @@ func (svc *configuredConnection) DeleteByID(ctx context.Context, ID uint64) (err
 			return ConfiguredConnectionErrNotAllowedToDelete()
 		}
 
+		if err = svc.guard(ctx, cc); err != nil {
+			return err
+		}
+
 		if err = store.DeleteConfiguredConnectionByID(ctx, svc.store, cc.ID); err != nil {
 			return err
 		}
@@ -235,13 +255,23 @@ func (svc *configuredConnection) onEnable(ctx context.Context, aProps *configure
 
 	aProps.setConnection(res)
 
+	if !svc.ac.CanUpdateConfiguredConnection(ctx, res) {
+		return res, ConfiguredConnectionErrNotAllowedToUpdate()
+	}
+
+	if err = svc.guard(ctx, res); err != nil {
+		return res, err
+	}
+
 	if res.Status != "draft" {
 		return res, errors.InvalidData("only draft connections can be enabled")
 	}
 
-	// Resolve templates and provision sub-systems
+	// Resolve templates and provision sub-systems. Enabling is the caller's
+	// write, checked above; the DAL connection and webhook routes it makes are
+	// the system's.
 	resolved := svc.resolveTemplates(&res.Connection, res.Config.Params)
-	rsp, err := svc.dispatch(ctx, resolved, res)
+	rsp, err := svc.dispatch(a.SetIdentityToContext(ctx, a.ServiceUser()), resolved, res)
 	if err != nil {
 		return res, err
 	}
@@ -298,6 +328,10 @@ func (svc *configuredConnection) Search(ctx context.Context, filter types.Config
 	err = func() error {
 		if !svc.ac.CanSearchConfiguredConnections(ctx) {
 			return ConfiguredConnectionErrNotAllowedToSearch()
+		}
+
+		filter.Check = func(cc *types.ConfiguredConnection) (bool, error) {
+			return svc.ac.CanReadConfiguredConnection(ctx, cc), nil
 		}
 
 		set, f, err = store.SearchConfiguredConnections(ctx, svc.store, filter)
@@ -518,6 +552,10 @@ func (svc *configuredConnection) onCheck(ctx context.Context, _ *configuredConne
 	cc, err := loadConfiguredConnection(ctx, svc.store, ID)
 	if err != nil {
 		return nil, err
+	}
+
+	if !svc.ac.CanReadConfiguredConnection(ctx, cc) {
+		return nil, ConfiguredConnectionErrNotAllowedToRead()
 	}
 
 	// temp: always use the live connection definition instead of the snapshot
@@ -923,8 +961,10 @@ func operationToFunction(conn types.Connection, ccs []types.ConfiguredConnection
 	configOptions := make([]atypes.SelectItem, len(ccs))
 	for i, cc := range ccs {
 		configOptions[i] = atypes.SelectItem{
-			Label: cc.Name,
-			Value: strconv.FormatUint(cc.ID, 10),
+			Label:     cc.Name,
+			Value:     strconv.FormatUint(cc.ID, 10),
+			Scoped:    true,
+			ProjectID: cc.ProjectID,
 		}
 	}
 	input[0].Input.Options = configOptions
@@ -1013,6 +1053,10 @@ func operationToFunction(conn types.Connection, ccs []types.ConfiguredConnection
 			}
 			if cc == nil {
 				return nil, fmt.Errorf("configured connection not found: %d", configID)
+			}
+
+			if err = runnableInProject(ctx, cc); err != nil {
+				return nil, err
 			}
 
 			// Re-resolve to get correct BaseURL for this cc
@@ -1656,8 +1700,10 @@ func (svc *configuredConnection) registerWebhookTriggers(cc types.ConfiguredConn
 	configOptions := make([]atypes.SelectItem, 0, len(ccs))
 	for _, c := range ccs {
 		configOptions = append(configOptions, atypes.SelectItem{
-			Label: c.Name,
-			Value: strconv.FormatUint(c.ID, 10),
+			Label:     c.Name,
+			Value:     strconv.FormatUint(c.ID, 10),
+			Scoped:    true,
+			ProjectID: c.ProjectID,
 		})
 	}
 
@@ -2241,6 +2287,10 @@ func (svc *configuredConnection) onRefreshDiscovery(ctx context.Context, _ *conf
 	cc, err := loadConfiguredConnection(ctx, svc.store, ID)
 	if err != nil {
 		return nil, err
+	}
+
+	if !svc.ac.CanUpdateConfiguredConnection(ctx, cc) {
+		return nil, ConfiguredConnectionErrNotAllowedToUpdate()
 	}
 
 	// Evict the cached credential so ensureGoogleCredential re-reads all params

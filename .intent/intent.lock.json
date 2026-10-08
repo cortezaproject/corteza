@@ -116,6 +116,11 @@
       "doc": "client/web/unify/e2e/e2e.intent.md",
       "t": "2026-07-24"
     },
+    "client/web/unify/e2e/sections/project/connections.spec.ts": {
+      "h": "bf915c604f93",
+      "doc": "client/web/unify/e2e/e2e.intent.md",
+      "t": "2026-10-08"
+    },
     "client/web/unify/e2e/sections/shell/document-title.spec.ts": {
       "h": "79902432a334",
       "doc": "client/web/unify/e2e/e2e.intent.md",
@@ -462,9 +467,9 @@
       "t": "2026-10-01"
     },
     "client/web/unify/src/sections/admin/views/system/Connection/ConfiguredConnectionsPanel.vue": {
-      "h": "5770d427e0e6",
+      "h": "b3624c53e858",
       "doc": "client/web/unify/src/sections/admin/views/system/Connection/Connection.intent.md",
-      "t": "2026-07-23"
+      "t": "2026-10-08"
     },
     "client/web/unify/src/sections/admin/views/system/Connection/Editor.vue": {
       "h": "411135dd67d7",
@@ -1961,10 +1966,15 @@
       "doc": "client/web/unify/src/sections/taq/components/flow/flow.intent.md",
       "t": "2026-07-23"
     },
-    "client/web/unify/src/sections/taq/composables/useFlowEditor.ts": {
-      "h": "53aa20f36a09",
+    "client/web/unify/src/sections/taq/composables/useFlowEditor.project.test.ts": {
+      "h": "c3e7ebd3df9d",
       "doc": "client/web/unify/src/sections/taq/composables/composables.intent.md",
-      "t": "2026-08-18"
+      "t": "2026-10-08"
+    },
+    "client/web/unify/src/sections/taq/composables/useFlowEditor.ts": {
+      "h": "e9c401068499",
+      "doc": "client/web/unify/src/sections/taq/composables/composables.intent.md",
+      "t": "2026-10-08"
     },
     "client/web/unify/src/sections/taq/composables/useSegmentForm.placeholder.test.ts": {
       "h": "bd0a3fda46e9",
@@ -2017,9 +2027,9 @@
       "t": "2026-08-18"
     },
     "client/web/unify/src/sections/taq/views/Builder.vue": {
-      "h": "d6238e7346c1",
+      "h": "c4492e07b870",
       "doc": "client/web/unify/src/sections/taq/views/Builder.intent.md",
-      "t": "2026-08-18"
+      "t": "2026-10-08"
     },
     "client/web/unify/src/sections/taq/views/List.vue": {
       "h": "59e27dce9976",
@@ -4446,10 +4456,15 @@
       "doc": "lib/vue/src/stores/useApplicationsStore.intent.md",
       "t": "2026-07-23"
     },
+    "lib/vue/src/stores/useAutomationStore.catalog.test.ts": {
+      "h": "01649840b370",
+      "doc": "lib/vue/src/stores/stores.intent.md",
+      "t": "2026-10-08"
+    },
     "lib/vue/src/stores/useAutomationStore.js": {
-      "h": "9654b9bcd25b",
+      "h": "70cc1ff0e0e1",
       "doc": "lib/vue/src/stores/useAutomationStore.intent.md",
-      "t": "2026-07-23"
+      "t": "2026-10-08"
     },
     "lib/vue/src/stores/useChartStore.js": {
       "h": "53de292baa82",

@@ -1,0 +1,35 @@
+// Connectors as a project sees them (`projectListConnections`): each
+// installed connector with whether the project permits it, how many
+// configured connections the project has of it, and whether a permitted one
+// is no longer installed.
+
+export const connectorID = entry => String(entry?.connection?.connectionID || '')
+
+export const connectorName = entry =>
+  entry?.connection?.meta?.short || entry?.connection?.handle || connectorID(entry)
+
+// One line under the name: the description, else the tags.
+export const connectorMetaLine = entry => {
+  const meta = entry?.connection?.meta || {}
+  return meta.description || (meta.tags || []).join(' · ')
+}
+
+export const sortConnectors = list =>
+  [...(list || [])].sort((a, b) =>
+    connectorName(a).localeCompare(connectorName(b), undefined, { sensitivity: 'base' }),
+  )
+
+export const permittedConnectors = list => sortConnectors((list || []).filter(e => e.permitted))
+
+// The permit list after ticking or unticking `id`. A permit whose connector is
+// no longer installed stays until it is unticked.
+export const togglePermit = (list, id, on) => {
+  const ids = (list || []).filter(e => e.permitted).map(connectorID)
+  const next = on ? [...ids, String(id)] : ids.filter(x => x !== String(id))
+  return [...new Set(next)]
+}
+
+export const permitCounts = list => ({
+  permitted: (list || []).filter(e => e.permitted).length,
+  total: (list || []).length,
+})

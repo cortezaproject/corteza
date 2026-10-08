@@ -57,6 +57,10 @@ func (r Chatbot) Dict() map[string]interface{} {
 	return projectaccess.Dict(r.ProjectID, map[string]interface{}{"ID": r.ID})
 }
 
+func (r ConfiguredConnection) Dict() map[string]interface{} {
+	return projectaccess.Dict(r.ProjectID, map[string]interface{}{"ID": r.ID})
+}
+
 func (r KnowledgeBase) Dict() map[string]interface{} {
 	return projectaccess.Dict(r.ProjectID, map[string]interface{}{"ID": r.ID})
 }

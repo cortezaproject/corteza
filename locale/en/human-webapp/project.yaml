@@ -3273,6 +3273,41 @@ console:
       User: User
       Url: URL
       Geometry: Location
+  # Setup › Connections (the connectors a project may use) and Build › Connections
+  # (the project's own configured connections of them).
+  connections:
+    permits:
+      title: Permitted TAQ connections
+      blurb: Tick the pre-built systems this project may connect to from a TAQ automation. The Connections step in Build can only choose from what is ticked here, so leave out anything nobody has agreed to yet.
+      count: '{permitted} of {total} permitted'
+      permitted: Permitted
+      notPermitted: Not permitted
+      noDescription: No description given for this connector.
+      missing: An administrator has uninstalled this connector, so nothing in this project can use it. It stays on this list until you untick it.
+      inUse: 'This project has {count} configured connection of it. Remove it in Build › Connections before taking this connector off the list. | This project has {count} configured connections of it. Remove them in Build › Connections before taking this connector off the list.'
+      readOnly: Only a project role allowed to edit Setup › Connections can change which connectors this project may use.
+      none: No connector is installed on this instance yet. An administrator installs connectors in Admin › Connections, and they are listed here once installed.
+      loadFailed: The connectors this project may use could not be loaded
+      saveFailed: The list of connectors this project may use could not be saved
+    catalogue:
+      count: 'No connector permitted | 1 connector permitted | {count} connectors permitted'
+      configured: 'No connection set up yet | 1 connection set up | {count} connections set up'
+      setUp: Set up
+      add: Add connection
+      view: View connections
+      noDescription: No description given for this connector.
+      missingTag: Uninstalled
+      missing: An administrator has uninstalled this connector. No new connection can be set up and the existing ones cannot be used until it is installed again; ask an administrator, or remove its connections here and take it off the list in Setup › Connections.
+      readOnly: Only a project role allowed to edit Build › Connections can set up, change or delete this project's connections.
+      loadFailed: The connectors this project may use could not be loaded
+      empty:
+        title: This project may not connect to any external system yet.
+        body: The systems a project may connect to are ticked in Setup › Connections. Tick the ones this project needs there, then come back here to set each one up with its credentials.
+        link: Open Setup › Connections
+      dialog:
+        title: '{name} connections'
+        lead: The connections set up here belong to this project version. Its TAQ automations can choose them in their steps and triggers; automations outside the project cannot.
+        close: Close
   sections:
     members: Project roles and members
     gates: Approval Gates

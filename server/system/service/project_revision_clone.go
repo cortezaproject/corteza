@@ -411,10 +411,11 @@ func (svc *project) cloneProjectResources(ctx context.Context, s store.Storer, p
 
 // cloneProjectConnections copies the parent's configured connections.
 //
-// Copied first because everything downstream can name one: a TAQ step invokes a
-// connection's generated function as conn_{configurationID}_{operation}, so a
-// draft whose TAQs still carried the parent's configuration IDs would call the
-// LIVE connection -- with the live credentials, against the live system.
+// Copied first because everything downstream can name one: a TAQ or workflow
+// step calls a connector's generated function (conn_{connectorID}_{operation})
+// with a configurationID argument, so a draft whose steps still carried the
+// parent's configuration IDs would call the LIVE connection -- with the live
+// credentials, against the live system.
 func (svc *project) cloneProjectConnections(ctx context.Context, s store.Storer, c *projectClone) (err error) {
 	cc, _, err := store.SearchConfiguredConnections(ctx, s, types.ConfiguredConnectionFilter{
 		ProjectID: c.parent.ID,
@@ -549,15 +550,10 @@ func cloneTAQSteps(ss automationTypes.NgAutomationStepSet) automationTypes.NgAut
 
 // remapTAQSteps repoints one copied automation's steps at the draft.
 //
-// Two kinds of reference live in a step:
-//
-//   - The step's own ref, for connection-generated functions: the configured
-//     connection is encoded IN the function name as conn_{id}_{operation} (see
-//     stepResourceRefs in automation/types/resource_refs.go), so the id has to
-//     be rewritten inside the string.
-//   - Constant arguments bound to a resource-typed parameter -- the module a
-//     composeRecords step writes to, the namespace it works in, the agent it
-//     invokes. Left alone, a draft TAQ writes to the LIVE module.
+// Constant arguments bound to a resource-typed parameter are rewritten -- the
+// module a composeRecords step writes to, the namespace it works in, the agent
+// it invokes, the configured connection a connector step calls. Left alone, a
+// draft TAQ writes to the LIVE module.
 //
 // Trigger constraints are remapped separately, by remapTAQTriggers.
 func (c *projectClone) remapTAQSteps(cp *automationTypes.NgAutomation) {
@@ -565,8 +561,6 @@ func (c *projectClone) remapTAQSteps(cp *automationTypes.NgAutomation) {
 		if step == nil {
 			continue
 		}
-
-		step.Ref = c.remapConnFunctionRef(step.Ref)
 
 		kinds := automationTypes.NgAutomationStepParamKinds(step)
 		if len(kinds) == 0 {
@@ -599,32 +593,6 @@ func (c *projectClone) remapTAQSteps(cp *automationTypes.NgAutomation) {
 			}
 		}
 	}
-}
-
-// remapConnFunctionRef rewrites the configured-connection ID embedded in a
-// connection-generated function reference (conn_{id}_{operation}).
-func (c *projectClone) remapConnFunctionRef(ref string) string {
-	rest, found := strings.CutPrefix(ref, "conn_")
-	if !found {
-		return ref
-	}
-
-	idStr, op, found := strings.Cut(rest, "_")
-	if !found {
-		return ref
-	}
-
-	id, err := strconv.ParseUint(idStr, 10, 64)
-	if err != nil {
-		return ref
-	}
-
-	mapped, ok := c.ids.get(resourceref.KindConfiguredConnection, id)
-	if !ok {
-		return ref
-	}
-
-	return fmt.Sprintf("conn_%d_%s", mapped, op)
 }
 
 // repointTAQAgentRefs closes the TAQ/agent reference cycle: TAQ copies are

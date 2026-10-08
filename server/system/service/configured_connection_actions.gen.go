@@ -744,6 +744,136 @@ func ConfiguredConnectionErrNotAllowedToDelete(mm ...*configuredConnectionAction
 	return e
 }
 
+// ConfiguredConnectionErrNotAllowedToUpdate returns "system:configured-connection.notAllowedToUpdate" as *errors.Error
+//
+// This function is auto-generated.
+func ConfiguredConnectionErrNotAllowedToUpdate(mm ...*configuredConnectionActionProps) *errors.Error {
+	var p = &configuredConnectionActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("not allowed to update this connection", nil),
+
+		errors.Meta("type", "notAllowedToUpdate"),
+		errors.Meta("resource", "system:configured-connection"),
+
+		// action log entry; no formatting, it will be applied inside recordAction fn.
+		errors.Meta(configuredConnectionLogMetaKey{}, "failed to update {{connection.name}}; insufficient permissions"),
+		errors.Meta(configuredConnectionPropsMetaKey{}, p),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "configured-connection.errors.notAllowedToUpdate"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ConfiguredConnectionErrOtherProject returns "system:configured-connection.otherProject" as *errors.Error
+//
+// This function is auto-generated.
+func ConfiguredConnectionErrOtherProject(mm ...*configuredConnectionActionProps) *errors.Error {
+	var p = &configuredConnectionActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("this connection belongs to another project; an automation uses only the connections of its own project", nil),
+
+		errors.Meta("type", "otherProject"),
+		errors.Meta("resource", "system:configured-connection"),
+
+		errors.Meta(configuredConnectionPropsMetaKey{}, p),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "configured-connection.errors.otherProject"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ConfiguredConnectionErrNotPermittedInProject returns "system:configured-connection.notPermittedInProject" as *errors.Error
+//
+// This function is auto-generated.
+func ConfiguredConnectionErrNotPermittedInProject(mm ...*configuredConnectionActionProps) *errors.Error {
+	var p = &configuredConnectionActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("this connector is not permitted in the project; permit it in Setup › Connections first", nil),
+
+		errors.Meta("type", "notPermittedInProject"),
+		errors.Meta("resource", "system:configured-connection"),
+
+		errors.Meta(configuredConnectionPropsMetaKey{}, p),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "configured-connection.errors.notPermittedInProject"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ConfiguredConnectionErrProjectNotFound returns "system:configured-connection.projectNotFound" as *errors.Error
+//
+// This function is auto-generated.
+func ConfiguredConnectionErrProjectNotFound(mm ...*configuredConnectionActionProps) *errors.Error {
+	var p = &configuredConnectionActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("the project this connection is for does not exist", nil),
+
+		errors.Meta("type", "projectNotFound"),
+		errors.Meta("resource", "system:configured-connection"),
+
+		errors.Meta(configuredConnectionPropsMetaKey{}, p),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "configured-connection.errors.projectNotFound"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
 // *********************************************************************************************************************
 // *********************************************************************************************************************
 
