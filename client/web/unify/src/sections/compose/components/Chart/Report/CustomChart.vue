@@ -137,21 +137,6 @@
 
               <p>{{ $t('chart.edit.custom.help.formatting') }}</p>
               <p>{{ $t('chart.edit.custom.help.noScript') }}</p>
-
-              <ul class="flex flex-col gap-1">
-                <li v-for="link in docsLinks" :key="link.key">
-                  <a
-                    :href="link.href"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="text-primary hover:underline"
-                    :data-testid="`custom-chart-help-link-${link.key}`"
-                  >
-                    {{ $t(`chart.edit.custom.help.link.${link.key}`) }}
-                    <i class="pi pi-external-link text-xs" />
-                  </a>
-                </li>
-              </ul>
             </div>
           </div>
         </div>
@@ -283,11 +268,6 @@ const shaperHelp = [
     as: 'boxplot',
     example: '{ "$report": 0, "as": "boxplot", "group": "dimension_1", "value": "count" }',
   },
-]
-
-const docsLinks = [
-  { key: 'examples', href: 'https://echarts.apache.org/examples/en/index.html' },
-  { key: 'option', href: echartsOptionDocs() },
 ]
 
 const helpOpen = ref(false)
