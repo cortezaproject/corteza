@@ -46,6 +46,14 @@ and its metrics.
 refused with the near matches rather than stored, because the webapp would
 resolve it to no palette and draw a legend with no visible series.
 
+`compose_chart_color_scheme_lookup` lists the schemes a namespace's charts may
+use — the instance's own (`custom-…` IDs) and, with `family`, a built-in
+family's with its colours — so a palette can be chosen by how it looks.
+`compose_chart_color_scheme_create` makes one from a name and hex colours; made
+with a namespace in a project, it belongs to that project and only its charts
+may use it. A chart naming a custom scheme it may not use is refused with the
+ones it may.
+
 ## Custom charts
 
 The metric types draw one series per metric over one dimension. When the ask

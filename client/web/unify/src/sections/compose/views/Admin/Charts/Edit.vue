@@ -92,24 +92,38 @@
                     option-value="id"
                     :placeholder="$t('chart.colorScheme.placeholder')"
                     class="flex-1 min-w-0"
-                    filter
                     show-clear
                   >
                     <template #value="{ value }">
-                      <span v-if="value" class="truncate">{{ getSchemeName(value) }}</span>
+                      <div
+                        v-if="value"
+                        class="flex flex-wrap gap-0.5 items-center"
+                        :title="getSchemeName(value)"
+                        :aria-label="getSchemeName(value)"
+                      >
+                        <div
+                          v-for="(color, ci) in getSchemeColors(value)"
+                          :key="ci"
+                          :style="`background: ${color};`"
+                          class="w-3.5 h-3.5 rounded-sm"
+                        />
+                      </div>
                       <span v-else>{{ $t('chart.colorScheme.placeholder') }}</span>
                     </template>
+                    <!-- Colours only: a palette is chosen by how it looks; its name is the hover text. -->
                     <template #option="{ option }">
-                      <div class="flex items-center gap-2 min-w-0">
-                        <div class="flex gap-0.5 items-center shrink-0">
-                          <div
-                            v-for="(color, ci) in option.colors"
-                            :key="ci"
-                            :style="`background: ${color};`"
-                            class="w-3.5 h-3.5 rounded-sm"
-                          />
-                        </div>
-                        <span class="truncate">{{ option.name }}</span>
+                      <div
+                        class="flex flex-wrap gap-0.5 items-center"
+                        :title="option.name"
+                        :aria-label="option.name"
+                        :data-testid="`chart-color-scheme-option-${option.id}`"
+                      >
+                        <div
+                          v-for="(color, ci) in option.colors"
+                          :key="ci"
+                          :style="`background: ${color};`"
+                          class="w-3.5 h-3.5 rounded-sm"
+                        />
                       </div>
                     </template>
                     <template v-if="canManageColorSchemes" #header>
@@ -329,13 +343,10 @@ import { components, useHistoryBack, useDraftGuard, useRBACStore } from '@planet
 import { chartConstructor } from '../../../lib/charts'
 import { customChartIssues, newCustomConfig } from '../../../lib/custom-chart'
 import {
-  COLOR_SCHEMES_SETTING,
   colorSchemeOptions,
   isCustomScheme,
   newCustomScheme,
   readColorSchemes,
-  removeColorScheme,
-  upsertColorScheme,
 } from '../../../lib/chart-color-schemes'
 import { useChartStore } from '@planetcrust/human-vue'
 import { useModuleStore } from '@planetcrust/human-vue'
@@ -400,9 +411,28 @@ const isEdit = computed(() => {
 
 const modules = computed(() => moduleStore.set || [])
 
-// The instance's own schemes are a live read of the setting, so a save in the
-// modal reaches the picker and the preview without refetching the chart.
-const customColorSchemes = computed(() => readColorSchemes($Settings))
+// The schemes this chart may use: those shared by every namespace and, in a
+// project's namespace, the project's own. The server decides which.
+const usableColorSchemes = ref(undefined)
+
+const customColorSchemes = computed(
+  () =>
+    usableColorSchemes.value ?? readColorSchemes($Settings).filter(({ projectID }) => !projectID),
+)
+
+const inProject = computed(() => !!props.namespace?.projectID && props.namespace.projectID !== '0')
+
+async function loadColorSchemes() {
+  try {
+    usableColorSchemes.value = await $SystemAPI.chartColorSchemeList({
+      projectID: inProject.value ? props.namespace.projectID : undefined,
+    })
+  } catch (e) {
+    console.error('Failed to load chart colour schemes:', e)
+  }
+}
+
+loadColorSchemes()
 
 const colorSchemes = computed(() =>
   colorSchemeOptions(customColorSchemes.value, colorschemes, count =>
@@ -414,10 +444,16 @@ const currentColorScheme = computed(() =>
   colorSchemes.value.find(({ id }) => id === chart.value?.config?.colorScheme),
 )
 
-const canManageColorSchemes = computed(() => rbac.can('system/', 'settings.manage'))
+const canManageSettings = computed(() => rbac.can('system/', 'settings.manage'))
+
+// A scheme made in a project's namespace is the project's, which its builders
+// manage; a shared one needs settings management. The server checks either.
+const canManageColorSchemes = computed(() => canManageSettings.value || inProject.value)
 
 const showEditColorSchemeButton = computed(
-  () => canManageColorSchemes.value && isCustomScheme(currentColorScheme.value?.id),
+  () =>
+    isCustomScheme(currentColorScheme.value?.id) &&
+    (canManageSettings.value || !!currentColorScheme.value?.projectID),
 )
 
 const colorSchemeModalTitle = computed(() =>
@@ -432,6 +468,10 @@ const colorSchemeIsSaveable = computed(() => {
 function getSchemeName(id) {
   const scheme = colorSchemes.value.find(s => s.id === id)
   return scheme?.name || id
+}
+
+function getSchemeColors(id) {
+  return colorSchemes.value.find(s => s.id === id)?.colors || []
 }
 
 const editReport = computed({
@@ -654,15 +694,15 @@ function removeColor(index) {
   colorSchemeModal.value.colorscheme.colors.splice(index, 1)
 }
 
-// The setting is global and the chart is not: saving a scheme persists the
+// A scheme is saved at once and the chart is not: saving one persists the
 // palette and selects it, and the chart itself stays unsaved until the author
 // presses Save, the way every other edit on this screen behaves.
-async function writeColorSchemes(value, { selects, notification }) {
+async function writeColorScheme(write, { notification }) {
   colorSchemeModal.value.processing = true
 
   try {
-    await $SystemAPI.settingsUpdate({ values: [{ name: COLOR_SCHEMES_SETTING, value }] })
-    await $Settings?.fetch()
+    const selects = await write()
+    await Promise.all([$Settings?.fetch(), loadColorSchemes()])
 
     // Editing a scheme in place changes no part of the chart, so the preview's
     // own watcher has nothing to fire on; where the selection does change it
@@ -686,21 +726,44 @@ async function writeColorSchemes(value, { selects, notification }) {
 async function saveColorScheme() {
   if (!colorSchemeIsSaveable.value) return
 
-  const scheme = colorSchemeModal.value.colorscheme
+  const { id, name, colors } = colorSchemeModal.value.colorscheme
 
-  await writeColorSchemes(upsertColorScheme(customColorSchemes.value, scheme), {
-    selects: scheme.id,
-    notification: colorSchemeModal.value.edit ? 'update' : 'create',
-  })
+  if (colorSchemeModal.value.edit) {
+    await writeColorScheme(
+      async () => {
+        await $SystemAPI.chartColorSchemeUpdate({ schemeID: id, name: name.trim(), colors })
+        return id
+      },
+      { notification: 'update' },
+    )
+    return
+  }
+
+  // Made in a project's namespace, the scheme is tied to that project.
+  await writeColorScheme(
+    async () => {
+      const created = await $SystemAPI.chartColorSchemeCreate({
+        name: name.trim(),
+        colors,
+        projectID: inProject.value ? props.namespace.projectID : undefined,
+      })
+      return created.id
+    },
+    { notification: 'create' },
+  )
 }
 
 async function deleteColorScheme() {
   const { id } = colorSchemeModal.value.colorscheme
+  const current = chart.value?.config?.colorScheme
 
-  await writeColorSchemes(removeColorScheme(customColorSchemes.value, id), {
-    selects: chart.value?.config?.colorScheme === id ? undefined : chart.value?.config?.colorScheme,
-    notification: 'delete',
-  })
+  await writeColorScheme(
+    async () => {
+      await $SystemAPI.chartColorSchemeDelete({ schemeID: id })
+      return current === id ? undefined : current
+    },
+    { notification: 'delete' },
+  )
 }
 
 async function handleSubmit({ valid }) {

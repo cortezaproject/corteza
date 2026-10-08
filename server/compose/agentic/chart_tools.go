@@ -31,6 +31,8 @@ Maps cannot draw: Human ships no map data (GeoJSON), so "geo", a "map" series an
 var chartKeywords = hmcp.WithKeywords("report", "dashboard", "graph", "analytics", "visualisation")
 
 func (h *chartHandler) register() {
+	defer h.registerColorSchemes()
+
 	h.reg.RegisterTool(
 		mcp.NewTool("compose_chart_lookup",
 			mcp.WithDescription(

@@ -56,6 +56,7 @@ func MountRoutes() func(r chi.Router) {
 			handlers.NewConfiguredConnection(ConfiguredConnection{}.New()).MountRoutes(r)
 			handlers.NewSmtpConfigurationChecker(SmtpConfigurationChecker{}.New()).MountRoutes(r)
 			handlers.NewExpression(Expression{}.New()).MountRoutes(r)
+			handlers.NewChartColorScheme(ChartColorScheme{}.New()).MountRoutes(r)
 			handlers.NewMcp(Mcp{}.New()).MountRoutes(r)
 			handlers.NewAgent(Agent{}.New()).MountRoutes(r)
 			handlers.NewAiConversation(AiConversation{}.New()).MountRoutes(r)

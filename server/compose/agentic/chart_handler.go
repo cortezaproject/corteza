@@ -114,6 +114,9 @@ func (h *chartHandler) create(ctx context.Context, req mcp.CallToolRequest) (*mc
 	if err = checkChartModules(ctx, nsID, cfg.Reports); err != nil {
 		return nil, err
 	}
+	if err = checkChartColorSchemeIn(ctx, nsID, cfg.ColorScheme); err != nil {
+		return nil, err
+	}
 
 	c := &cmpTypes.Chart{
 		NamespaceID: nsID,
@@ -193,6 +196,9 @@ func (h *chartHandler) update(ctx context.Context, req mcp.CallToolRequest) (*mc
 			return nil, err
 		}
 		if err = checkChartModules(ctx, c.NamespaceID, cfg.Reports); err != nil {
+			return nil, err
+		}
+		if err = checkChartColorSchemeIn(ctx, c.NamespaceID, cfg.ColorScheme); err != nil {
 			return nil, err
 		}
 		c.Config = cfg

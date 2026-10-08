@@ -776,6 +776,172 @@ export default class System {
     return '/settings/current'
   }
 
+  // List the chart colour schemes a chart may use
+  async chartColorSchemeList(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID } = (a as KV) || {}
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.chartColorSchemeListEndpoint(),
+    }
+    cfg.params = {
+      projectID,
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  chartColorSchemeListCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.chartColorSchemeList(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  chartColorSchemeListEndpoint(): string {
+    return '/chart-color-schemes/'
+  }
+
+  // Create a chart colour scheme
+  async chartColorSchemeCreate(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { name, colors, projectID } = (a as KV) || {}
+    if (!name) {
+      throw Error('field name is empty')
+    }
+    if (!colors) {
+      throw Error('field colors is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: this.chartColorSchemeCreateEndpoint(),
+    }
+    cfg.data = {
+      name,
+      colors,
+      projectID,
+    }
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  chartColorSchemeCreateCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.chartColorSchemeCreate(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  chartColorSchemeCreateEndpoint(): string {
+    return '/chart-color-schemes/'
+  }
+
+  // Change a chart colour scheme&#x27;s name and colours
+  async chartColorSchemeUpdate(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { schemeID, name, colors } = (a as KV) || {}
+    if (!schemeID) {
+      throw Error('field schemeID is empty')
+    }
+    if (!name) {
+      throw Error('field name is empty')
+    }
+    if (!colors) {
+      throw Error('field colors is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: this.chartColorSchemeUpdateEndpoint({
+        schemeID,
+      }),
+    }
+    cfg.data = {
+      name,
+      colors,
+    }
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  chartColorSchemeUpdateCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.chartColorSchemeUpdate(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  chartColorSchemeUpdateEndpoint(a: KV): string {
+    const { schemeID } = a || {}
+    return `/chart-color-schemes/${schemeID}`
+  }
+
+  // Delete a chart colour scheme
+  async chartColorSchemeDelete(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { schemeID } = (a as KV) || {}
+    if (!schemeID) {
+      throw Error('field schemeID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'delete',
+      url: this.chartColorSchemeDeleteEndpoint({
+        schemeID,
+      }),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  chartColorSchemeDeleteCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.chartColorSchemeDelete(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  chartColorSchemeDeleteEndpoint(a: KV): string {
+    const { schemeID } = a || {}
+    return `/chart-color-schemes/${schemeID}`
+  }
+
   // List roles
   async roleList(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
     const {

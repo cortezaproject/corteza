@@ -59,6 +59,51 @@ shown on this page:
 
 Namespaces, modules, records, pages, page layouts and charts.
 
+### `compose_chart_color_scheme_create` {#compose_chart_color_scheme_create}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/configuring`.
+
+Create a chart colour scheme and return its ID, which a chart then names as config.colorScheme. Series take the colours in order, wrapping round when there are more series than colours. Name the namespace as compose_namespace_lookup returns it. A scheme made with a namespace that belongs to a project is tied to that project: only its charts are offered it, in every version of the project. One made without a namespace, or in a namespace outside any project, is offered to every namespace and needs permission to manage settings.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `colors` | string | Yes | JSON array of hex colours, e.g. ["#09344E","#F28E2B","#59A14F"]. |
+| `name` | string | Yes | What people call the scheme, e.g. "Brand". |
+| `namespace` | string |  | Namespace name, handle, slug, or ID (from compose_namespace_lookup) the scheme is made for; ties it to the namespace's project when it has one. Omit for a scheme every namespace sees. |
+
+### `compose_chart_color_scheme_delete` {#compose_chart_color_scheme_delete}
+
+<Badge type="danger" text="Deletes" /> Listed under `/api/mcp/configuring`.
+
+Delete a chart colour scheme by its ID. Charts still naming it draw in the default palette with no error, so point them at another scheme first (compose_chart_update). The delete cannot be undone. A shared scheme needs permission to manage settings; a project's scheme the right to build in that project.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `scheme` | string | Yes | The scheme's ID, e.g. "custom-517120536103026689". |
+
+### `compose_chart_color_scheme_lookup` {#compose_chart_color_scheme_lookup}
+
+<Badge type="tip" text="Reads" /> Listed under `/api/mcp/configuring` and `/api/mcp/usage`.
+
+List the colour schemes a chart may use as its config.colorScheme. Returns the instance's own schemes (id, name, colours, and projectID when tied to a project) and the built-in families with how many schemes each holds; pass family to also get that family's built-in schemes with their colours, so a palette can be chosen by how it looks. Built-in IDs are &lt;family>.&lt;Name>, the number at the end being the swatch count; the instance's own IDs start with "custom-". A scheme made with a namespace that belongs to a project is tied to that project: only its charts are offered it, in every version of the project. One made without a namespace, or in a namespace outside any project, is offered to every namespace and needs permission to manage settings.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `family` | string |  | A built-in family to list with colours: "tableau", "brewer" or "office". Omit to list only the instance's own schemes and the family counts. |
+| `namespace` | string |  | Namespace name, handle, slug, or ID whose charts the schemes are for; its project's own schemes are listed beside the shared ones. Omit for the shared ones only. |
+
+### `compose_chart_color_scheme_update` {#compose_chart_color_scheme_update}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/configuring`.
+
+Change a chart colour scheme's name and colours. Every chart naming it redraws in the new colours. The project it is tied to stays as it is: a shared scheme needs permission to manage settings, a project's scheme the right to build in that project.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `colors` | string | Yes | JSON array of hex colours, replacing the current ones, e.g. ["#09344E","#F28E2B"]. |
+| `name` | string | Yes | The scheme's name. |
+| `scheme` | string | Yes | The scheme's ID, e.g. "custom-517120536103026689", from compose_chart_color_scheme_lookup. |
+
 ### `compose_chart_create` {#compose_chart_create}
 
 <Badge type="warning" text="Writes" /> Listed under `/api/mcp/configuring`.
@@ -1167,6 +1212,53 @@ Update an application. Scoped to a project: links what it creates to the project
 | `enabled` | boolean |  | Whether the application is active. Omit to leave unchanged. |
 | `name` | string |  | New administrative name. Omit to leave unchanged; it cannot be set to an empty string. |
 | `unify` | string |  | App selector configuration to merge in, as a JSON object. Same keys as system_project_application_create, "kind" included. Only the keys present are touched, so {"listed":false} hides the application from the selector and leaves the URL, icon and logo alone. |
+
+### `system_project_chart_color_scheme_create` {#system_project_chart_color_scheme_create}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
+
+Create a chart colour scheme and return its ID, which a chart then names as config.colorScheme. Scoped to a project: resolves the project's namespace and links what it creates to the project. Series take the colours in order, wrapping round when there are more series than colours. Name the namespace as system_project_lookup returns it. A scheme made with a namespace that belongs to a project is tied to that project: only its charts are offered it, in every version of the project. One made without a namespace, or in a namespace outside any project, is offered to every namespace and needs permission to manage settings.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `colors` | string | Yes | JSON array of hex colours, e.g. ["#09344E","#F28E2B","#59A14F"]. |
+| `name` | string | Yes | What people call the scheme, e.g. "Brand". |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+
+### `system_project_chart_color_scheme_delete` {#system_project_chart_color_scheme_delete}
+
+<Badge type="danger" text="Deletes" /> Listed under `/api/mcp/project`.
+
+Delete a chart colour scheme by its ID. Scoped to a project: resolves the project's namespace and links what it creates to the project. Charts still naming it draw in the default palette with no error, so point them at another scheme first (system_project_chart_update). The delete cannot be undone. A shared scheme needs permission to manage settings; a project's scheme the right to build in that project.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+| `scheme` | string | Yes | The scheme's ID, e.g. "custom-517120536103026689". |
+
+### `system_project_chart_color_scheme_lookup` {#system_project_chart_color_scheme_lookup}
+
+<Badge type="tip" text="Reads" /> Listed under `/api/mcp/project`.
+
+List the colour schemes a chart may use as its config.colorScheme. Scoped to a project: resolves the project's namespace and links what it creates to the project. Returns the instance's own schemes (id, name, colours, and projectID when tied to a project) and the built-in families with how many schemes each holds; pass family to also get that family's built-in schemes with their colours, so a palette can be chosen by how it looks. Built-in IDs are &lt;family>.&lt;Name>, the number at the end being the swatch count; the instance's own IDs start with "custom-". A scheme made with a namespace that belongs to a project is tied to that project: only its charts are offered it, in every version of the project. One made without a namespace, or in a namespace outside any project, is offered to every namespace and needs permission to manage settings.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+| `family` | string |  | A built-in family to list with colours: "tableau", "brewer" or "office". Omit to list only the instance's own schemes and the family counts. |
+
+### `system_project_chart_color_scheme_update` {#system_project_chart_color_scheme_update}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
+
+Change a chart colour scheme's name and colours. Scoped to a project: resolves the project's namespace and links what it creates to the project. Every chart naming it redraws in the new colours. The project it is tied to stays as it is: a shared scheme needs permission to manage settings, a project's scheme the right to build in that project.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `colors` | string | Yes | JSON array of hex colours, replacing the current ones, e.g. ["#09344E","#F28E2B"]. |
+| `name` | string | Yes | The scheme's name. |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+| `scheme` | string | Yes | The scheme's ID, e.g. "custom-517120536103026689", from system_project_chart_color_scheme_lookup. |
 
 ### `system_project_chart_create` {#system_project_chart_create}
 

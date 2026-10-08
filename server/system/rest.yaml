@@ -310,6 +310,68 @@ endpoints:
         method: GET
         title: Current compose settings
         path: '/current'
+  - title: Chart colour schemes
+    description: The instance's own chart palettes. One tied to a project is offered only to that project's charts.
+    path: '/chart-color-schemes'
+    entrypoint: chartColorScheme
+    authentication: []
+    apis:
+      - name: list
+        method: GET
+        title: List the chart colour schemes a chart may use
+        path: '/'
+        parameters:
+          get:
+            - name: projectID
+              type: uint64
+              title: Project whose own schemes to include besides the shared ones
+      - name: create
+        method: POST
+        title: Create a chart colour scheme
+        path: '/'
+        parameters:
+          post:
+            - name: name
+              type: string
+              required: true
+              title: Name
+            - name: colors
+              type: '[]string'
+              required: true
+              title: Hex colours, in the order series take them
+            - name: projectID
+              type: uint64
+              title: Project to tie the scheme to; omit for a scheme every namespace sees
+      - name: update
+        method: POST
+        title: Change a chart colour scheme's name and colours
+        path: '/{schemeID}'
+        parameters:
+          path:
+            - name: schemeID
+              type: string
+              required: true
+              title: Scheme ID
+          post:
+            - name: name
+              type: string
+              required: true
+              title: Name
+            - name: colors
+              type: '[]string'
+              required: true
+              title: Hex colours, in the order series take them
+      - name: delete
+        method: DELETE
+        title: Delete a chart colour scheme
+        path: '/{schemeID}'
+        parameters:
+          path:
+            - name: schemeID
+              type: string
+              required: true
+              title: Scheme ID
+
   - title: Roles
     description: An organisation may have many roles. Roles may have many channels available.
       Access to channels may be shared between roles.
@@ -5138,7 +5200,11 @@ endpoints:
             - { type: uint64, name: projectID, required: true, title: Project ID }
             - { type: uint64, name: userID, required: true, title: User ID }
           get:
-            - { type: string, name: role, title: Project role to remove (every role of the user when empty) }
+            - {
+                type: string,
+                name: role,
+                title: Project role to remove (every role of the user when empty),
+              }
       - name: listRoles
         method: GET
         title: List project roles with their capabilities and holders
@@ -5189,8 +5255,17 @@ endpoints:
             - { type: uint64, name: projectID, required: true, title: Project ID }
             - { type: uint64, name: userID, required: true, title: User ID }
           post:
-            - { type: bool, name: accepted, title: Whether the user has accepted the current privacy notice version }
-            - { type: string, name: note, title: How the acceptance was given, for example a signed paper copy }
+            - {
+                type: bool,
+                name: accepted,
+                title: Whether the user has accepted the current privacy notice version,
+              }
+            - {
+                type: string,
+                name: note,
+                title: How the acceptance was given,
+                for example a signed paper copy,
+              }
       - name: privacyNotice
         method: GET
         title: Read the project's privacy notice, its current version, its draft and every version
@@ -5230,7 +5305,12 @@ endpoints:
           path:
             - { type: uint64, name: projectID, required: true, title: Project ID }
           post:
-            - { type: uint64, name: versionID, required: true, title: The privacy notice version accepted; must be the current one }
+            - {
+                type: uint64,
+                name: versionID,
+                required: true,
+                title: The privacy notice version accepted; must be the current one,
+              }
       - name: createEndUser
         method: POST
         title: Create a platform user in the default user group and give them end-user roles of this project version
@@ -5241,8 +5321,17 @@ endpoints:
           post:
             - { type: string, name: name, required: true, title: Full name }
             - { type: string, name: email, required: true, title: Email address }
-            - { type: '[]string', name: roleIDs, required: true, title: IDs of this version's end-user roles to give the user }
-            - { type: bool, name: privacyNoticeAccepted, title: Record on the user's behalf that they accepted the current privacy notice version }
+            - {
+                type: '[]string',
+                name: roleIDs,
+                required: true,
+                title: IDs of this version's end-user roles to give the user,
+              }
+            - {
+                type: bool,
+                name: privacyNoticeAccepted,
+                title: Record on the user's behalf that they accepted the current privacy notice version,
+              }
       - name: graph
         method: GET
         title: Get project resource graph
@@ -5755,7 +5844,11 @@ endpoints:
                 name: category,
                 title: 'Category (use-conduct|data|oversight|assessments|security|procurement)',
               }
-            - { type: string, name: status, title: 'Status (draft|active|archived); draft when empty' }
+            - {
+                type: string,
+                name: status,
+                title: 'Status (draft|active|archived); draft when empty',
+              }
             - { type: string, name: kind, title: 'Kind (text|pdf); text when empty' }
             - { type: string, name: version, title: 'Policy version, e.g. 0.1' }
             - { type: string, name: body, title: Policy text }
@@ -5901,7 +5994,11 @@ endpoints:
                 name: category,
                 title: 'Category (personal|special-category|financial|credentials|derived|commercial)',
               }
-            - { type: string, name: level, title: 'Level (public|internal|confidential|restricted)' }
+            - {
+                type: string,
+                name: level,
+                title: 'Level (public|internal|confidential|restricted)',
+              }
             - { type: string, name: status, title: 'Status (draft|under-review|active|retired)' }
             - { type: string, name: subject, title: Data subject, genHook: true }
             - { type: string, name: description, title: Description, genHook: true }
@@ -5920,7 +6017,12 @@ endpoints:
             - { type: string, name: deletion, title: Deletion procedure, genHook: true }
             - { type: '[]string', name: controls, title: Protective controls, genHook: true }
             - { type: '[]string', name: recipients, title: Recipients, genHook: true }
-            - { type: '[]string', name: countries, title: Countries the data goes to, genHook: true }
+            - {
+                type: '[]string',
+                name: countries,
+                title: Countries the data goes to,
+                genHook: true,
+              }
 
       - name: read
         method: GET
@@ -5958,7 +6060,11 @@ endpoints:
                 name: category,
                 title: 'Category (personal|special-category|financial|credentials|derived|commercial)',
               }
-            - { type: string, name: level, title: 'Level (public|internal|confidential|restricted)' }
+            - {
+                type: string,
+                name: level,
+                title: 'Level (public|internal|confidential|restricted)',
+              }
             - { type: string, name: status, title: 'Status (draft|under-review|active|retired)' }
             - { type: string, name: subject, title: Data subject, genHook: true }
             - { type: string, name: description, title: Description, genHook: true }
@@ -5977,7 +6083,12 @@ endpoints:
             - { type: string, name: deletion, title: Deletion procedure, genHook: true }
             - { type: '[]string', name: controls, title: Protective controls, genHook: true }
             - { type: '[]string', name: recipients, title: Recipients, genHook: true }
-            - { type: '[]string', name: countries, title: Countries the data goes to, genHook: true }
+            - {
+                type: '[]string',
+                name: countries,
+                title: Countries the data goes to,
+                genHook: true,
+              }
             - { type: '*time.Time', name: updatedAt, title: Last update timestamp }
 
       - name: delete
@@ -6041,7 +6152,11 @@ endpoints:
           path:
             - { type: uint64, name: projectID, required: true, title: Project ID }
           post:
-            - { type: string, name: handle, title: 'Handle FRIA scenarios name it by ("rights" is reserved)' }
+            - {
+                type: string,
+                name: handle,
+                title: 'Handle FRIA scenarios name it by ("rights" is reserved)',
+              }
             - { type: string, name: name, title: Framework name }
             - { type: string, name: short, title: Short name, genHook: true }
             - { type: string, name: subtitle, title: Subtitle, genHook: true }
@@ -6125,7 +6240,11 @@ endpoints:
                 title: Risk framework ID,
               }
           post:
-            - { type: string, name: handle, title: 'Handle FRIA scenarios name it by ("rights" is reserved)' }
+            - {
+                type: string,
+                name: handle,
+                title: 'Handle FRIA scenarios name it by ("rights" is reserved)',
+              }
             - { type: string, name: name, title: Framework name }
             - { type: string, name: short, title: Short name, genHook: true }
             - { type: string, name: subtitle, title: Subtitle, genHook: true }

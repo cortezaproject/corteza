@@ -33,6 +33,7 @@ import { Args, IdArgs, KV, ListResponse, RefSpec, argsOf, castSet, resolveRef } 
 // Where a handle, a slug or a name arriving in place of an ID is looked up.
 const refs: RefSpec = {
   authClient: { idField: 'clientID', list: 'authClientList', by: ['handle'], parents: [] },
+  chartColorScheme: { idField: 'schemeID', list: 'chartColorSchemeList', by: [], parents: [] },
   role: { idField: 'roleID', list: 'roleList', by: ['handle', 'name'], parents: [] },
   userGroup: { idField: 'userGroupID', list: 'userGroupList', by: [], parents: [] },
   user: { idField: 'userID', list: 'userList', by: ['handle', 'email'], parents: [] },
@@ -224,6 +225,36 @@ export default class GeneratedSystemHelper {
   // Current compose settings
   settingsCurrent(extra: AxiosRequestConfig = {}): Promise<KV> {
     return this.SystemAPI.settingsCurrent(extra)
+  }
+
+  // List the chart colour schemes a chart may use
+  // Mirrors SystemAPI.chartColorSchemeList.
+  findChartColorSchemes(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    return this.SystemAPI.chartColorSchemeList(args, extra)
+  }
+
+  // Create a chart colour scheme
+  // Mirrors SystemAPI.chartColorSchemeCreate.
+  createChartColorScheme(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    return this.SystemAPI.chartColorSchemeCreate(args, extra)
+  }
+
+  // Change a chart colour scheme's name and colours
+  // Mirrors SystemAPI.chartColorSchemeUpdate.
+  async updateChartColorScheme(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'schemeID')
+    args.schemeID = await this.resolveRef('chartColorScheme', args.schemeID, args)
+    return this.SystemAPI.chartColorSchemeUpdate(args, extra)
+  }
+
+  // Delete a chart colour scheme
+  // Mirrors SystemAPI.chartColorSchemeDelete.
+  async deleteChartColorScheme(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'schemeID')
+    args.schemeID = await this.resolveRef('chartColorScheme', args.schemeID, args)
+    return this.SystemAPI.chartColorSchemeDelete(args, extra)
   }
 
   // Update role details

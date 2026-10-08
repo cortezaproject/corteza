@@ -86,6 +86,11 @@
       "doc": "client/web/unify/e2e/e2e.intent.md",
       "t": "2026-09-28"
     },
+    "client/web/unify/e2e/sections/compose/chart-color-scheme.spec.ts": {
+      "h": "a4ea20526408",
+      "doc": "client/web/unify/e2e/e2e.intent.md",
+      "t": "2026-10-08"
+    },
     "client/web/unify/e2e/sections/compose/corredor-record-scripts.spec.ts": {
       "h": "07cb11bcb7f6",
       "doc": "client/web/unify/e2e/e2e.intent.md",
@@ -1392,14 +1397,14 @@
       "t": "2026-08-13"
     },
     "client/web/unify/src/sections/compose/lib/chart-color-schemes.js": {
-      "h": "76c20730b032",
+      "h": "e770a9a17ca4",
       "doc": "client/web/unify/src/sections/compose/lib/lib.intent.md",
-      "t": "2026-08-26"
+      "t": "2026-10-08"
     },
     "client/web/unify/src/sections/compose/lib/chart-color-schemes.test.js": {
-      "h": "34b8e581d049",
+      "h": "27e824ac43ef",
       "doc": "client/web/unify/src/sections/compose/lib/lib.intent.md",
-      "t": "2026-08-26"
+      "t": "2026-10-08"
     },
     "client/web/unify/src/sections/compose/lib/charts.js": {
       "h": "26c26f159428",
@@ -1512,12 +1517,12 @@
       "t": "2026-08-25"
     },
     "client/web/unify/src/sections/compose/views/Admin/Charts/Edit.colorScheme.test.js": {
-      "h": "00300c0294e7",
+      "h": "ed4c8b8fb4d3",
       "doc": "client/web/unify/src/sections/compose/views/Admin/Charts/Charts.intent.md",
-      "t": "2026-10-07"
+      "t": "2026-10-08"
     },
     "client/web/unify/src/sections/compose/views/Admin/Charts/Edit.vue": {
-      "h": "1891c69d7145",
+      "h": "0c683337874c",
       "doc": "client/web/unify/src/sections/compose/views/Admin/Charts/Edit.intent.md",
       "t": "2026-10-08"
     },
@@ -2985,6 +2990,16 @@
       "h": "f0186be2ecbe",
       "doc": "lib/js/src/shared/shared.intent.md",
       "t": "2026-07-23"
+    },
+    "lib/js/src/shared/types/chart/colorschemes/contract.test.ts": {
+      "h": "37735cdf7888",
+      "doc": "lib/js/src/shared/shared.intent.md",
+      "t": "2026-10-08"
+    },
+    "lib/js/src/shared/types/chart/colorschemes/emit-contract.mjs": {
+      "h": "de7c522128d8",
+      "doc": "lib/js/src/shared/shared.intent.md",
+      "t": "2026-10-08"
     },
     "lib/js/src/shared/types/chart/colorschemes/index.ts": {
       "h": "8646e2376784",

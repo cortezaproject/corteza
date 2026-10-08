@@ -8,18 +8,29 @@ import (
 	"strings"
 )
 
-// Valid colour scheme names, generated from the webapp's own scheme tables
+// The built-in colour schemes, name to colours, generated from the webapp's own scheme tables
 // (lib/js/src/shared/types/chart/colorschemes/{brewer,office,tableau}.ts).
 // lib/js keeps this honest: chart-color-schemes.test.ts fails if the two drift.
 //
 //go:embed chart_color_schemes.json
 var chartColorSchemesJSON []byte
 
-var chartColorSchemes = func() []string {
-	var names []string
-	if err := json.Unmarshal(chartColorSchemesJSON, &names); err != nil {
+// builtinChartColorSchemes is every built-in scheme's colours by its name.
+var builtinChartColorSchemes = func() map[string][]string {
+	schemes := map[string][]string{}
+	if err := json.Unmarshal(chartColorSchemesJSON, &schemes); err != nil {
 		panic("compose/agentic: cannot decode chart_color_schemes.json: " + err.Error())
 	}
+	return schemes
+}()
+
+// chartColorSchemes is every built-in scheme's name, sorted.
+var chartColorSchemes = func() []string {
+	names := make([]string, 0, len(builtinChartColorSchemes))
+	for name := range builtinChartColorSchemes {
+		names = append(names, name)
+	}
+	sort.Strings(names)
 	return names
 }()
 

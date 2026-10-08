@@ -375,7 +375,11 @@
       "connection listOAuthApps": "connectionListOAuthApps",
       "configuredConnection refreshDiscovery": "configuredConnectionRefreshDiscovery",
       "configuredConnection sheetColumns": "configuredConnectionSheetColumns",
-      "configuredConnection sheetTabs": "configuredConnectionSheetTabs"
+      "configuredConnection sheetTabs": "configuredConnectionSheetTabs",
+      "chartColorScheme list": "findChartColorSchemes",
+      "chartColorScheme create": "createChartColorScheme",
+      "chartColorScheme update": "updateChartColorScheme",
+      "chartColorScheme delete": "deleteChartColorScheme"
     },
     "compose": {
       "namespace list": "findNamespaces",

@@ -27,4 +27,5 @@ to none of them.
 ## When changing this
 
 - Color scheme names are persisted in chart/page-block configs — removing or renaming a scheme breaks saved charts; only add.
+- The server embeds a copy of the catalog, name to colours (`server/compose/agentic/chart_color_schemes.json`, written by `colorschemes/emit-contract.mjs`): the chart tools check a name against it and the colour scheme lookup hands agents the colours. `contract.test.ts` holds the copy equal to the tables, names and colours both.
 - `getColorschemeColors` must never hand back an empty or undefined palette. echarts takes one as "no colours" and draws the chart's legend with none of its series, which reads on screen as an empty result set rather than as a missing scheme. `helper.test.ts` holds every branch that used to do it.

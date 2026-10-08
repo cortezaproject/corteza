@@ -299,6 +299,13 @@ func TestLookupContract(t *testing.T) {
 		// provisioning. There is no store behind it to page through, and the
 		// whole palette is a few hundred bytes.
 		"system_theme_lookup": true,
+		// The instance's colour schemes are one setting with no store behind
+		// it, a handful of palettes; the built-ins beside them are compiled-in
+		// tables listed one family at a time, the largest (brewer) 265 short
+		// palettes. Measured at 40 KB for that family, indented — about 15% of
+		// the JSONResult ceiling.
+		"compose_chart_color_scheme_lookup":        true,
+		"system_project_chart_color_scheme_lookup": true,
 		// An embedded markdown library, compiled in. Listing it returns a name
 		// and a one-line description each, and reading one is deliberately the
 		// whole file.
@@ -335,6 +342,9 @@ func TestLookupContract(t *testing.T) {
 		"system_project_member_role_lookup":     true,
 		"system_project_end_user_notice_lookup": true,
 		"system_project_governance_lookup":      true,
+		// Same reason as above: one setting and compiled-in tables, narrowed by family.
+		"compose_chart_color_scheme_lookup":        true,
+		"system_project_chart_color_scheme_lookup": true,
 	}
 
 	for _, tool := range buildRegistry(t).Tools() {

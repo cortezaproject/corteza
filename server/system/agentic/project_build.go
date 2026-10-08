@@ -136,6 +136,10 @@ var projectBuildKinds = []buildKind{
 		src("compose_chart_delete"), src("compose_chart_undelete"),
 	}},
 	{sources: []buildSource{
+		src("compose_chart_color_scheme_lookup"), src("compose_chart_color_scheme_create"),
+		src("compose_chart_color_scheme_update"), src("compose_chart_color_scheme_delete"),
+	}},
+	{sources: []buildSource{
 		recordSrc("compose_record_lookup"), recordSrc("compose_record_report"), recordSrc("compose_record_draft"),
 		dataSrc("compose_record_create"), dataSrc("compose_record_update"), dataSrc("compose_record_delete"),
 		dataSrc("compose_record_undelete"),

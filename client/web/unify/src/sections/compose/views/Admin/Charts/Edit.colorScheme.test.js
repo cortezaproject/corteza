@@ -3,11 +3,12 @@ import { mount, flushPromises } from '@vue/test-utils'
 import { reactive, h } from 'vue'
 
 // A chart's palette comes from one of two places: the tables compiled into
-// lib/js, or the schemes an admin defined for this instance and stored in
-// ui.charts.colorSchemes. These pin the second half — that the picker offers
-// them, that managing them is gated on settings.manage, and that saving one
-// writes the setting and nothing else. The chart itself stays unsaved: adding a
-// palette must not commit whatever else the author has in flight.
+// lib/js, or the schemes the instance defines, shared or tied to a project, which
+// the chart colour scheme API lists and writes. These pin the second half — that
+// the picker offers the ones this chart may use, who is offered to manage them,
+// and that saving one goes through the API and nothing else. The chart itself
+// stays unsaved: adding a palette must not commit whatever else the author has
+// in flight.
 
 const route = reactive({
   name: 'admin.charts.edit',
@@ -145,11 +146,12 @@ const InputStub = {
 }
 
 let settings
-let settingsUpdate
+let schemes
+let api
 
-function mountEditor() {
+function mountEditor(namespace = { namespaceID: 'N1', slug: 'ns' }) {
   return mount(Edit, {
-    props: { namespace: { namespaceID: 'N1', slug: 'ns' } },
+    props: { namespace },
     global: {
       stubs: {
         teleport: true,
@@ -173,7 +175,7 @@ function mountEditor() {
       mocks: { $t: k => k },
       provide: {
         $ComposeAPI: {},
-        $SystemAPI: { settingsUpdate },
+        $SystemAPI: api,
         $Settings: settings,
         $toast: { toastSuccess: vi.fn(), toastWarning: vi.fn(), toastErrorHandler: () => vi.fn() },
         $Auth: { user: {} },
@@ -186,8 +188,8 @@ function mountEditor() {
 // whole form is behind it. Every check below reads an element inside that form,
 // so a wrapper handed back too early makes an absent control look like a hidden
 // one — which is what three of these tests are meant to tell apart.
-async function open() {
-  const wrapper = mountEditor()
+async function open(namespace) {
+  const wrapper = mountEditor(namespace)
   await flushPromises()
   await new Promise(r => setTimeout(r, 350))
   await flushPromises()
@@ -199,21 +201,28 @@ async function open() {
   return wrapper
 }
 
-const stored = () => settingsUpdate.mock.calls.at(-1)[0].values[0]
-
 beforeEach(() => {
   can = () => true
   vi.clearAllMocks()
 
-  let value = [{ id: 'custom-1', name: 'Brand', colors: ['#FF00AA', '#00FFD5'] }]
-  settings = {
-    get: (k, d) => (k === 'ui.charts.colorSchemes' ? value : d),
-    fetch: vi.fn(() => Promise.resolve()),
+  schemes = [{ id: 'custom-1', name: 'Brand', colors: ['#FF00AA', '#00FFD5'] }]
+  settings = { get: (k, d) => d, fetch: vi.fn(() => Promise.resolve()) }
+  api = {
+    chartColorSchemeList: vi.fn(() => Promise.resolve(schemes.map(s => ({ ...s })))),
+    chartColorSchemeCreate: vi.fn(({ name, colors, projectID }) => {
+      const s = { id: 'custom-9', name, colors, ...(projectID ? { projectID } : {}) }
+      schemes = [...schemes, s]
+      return Promise.resolve(s)
+    }),
+    chartColorSchemeUpdate: vi.fn(({ schemeID, name, colors }) => {
+      schemes = schemes.map(s => (s.id === schemeID ? { ...s, name, colors } : s))
+      return Promise.resolve(schemes.find(s => s.id === schemeID))
+    }),
+    chartColorSchemeDelete: vi.fn(({ schemeID }) => {
+      schemes = schemes.filter(s => s.id !== schemeID)
+      return Promise.resolve()
+    }),
   }
-  settingsUpdate = vi.fn(({ values }) => {
-    value = values[0].value
-    return Promise.resolve(true)
-  })
 })
 
 describe('the colour scheme picker', () => {
@@ -230,6 +239,27 @@ describe('the colour scheme picker', () => {
 
     expect(wrapper.find('[data-testid="chart-color-scheme-add"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="chart-color-scheme-edit"]').exists()).toBe(true)
+  })
+
+  it("lists the schemes for the chart's project when its namespace has one", async () => {
+    await open({ namespaceID: 'N1', slug: 'ns', projectID: 'P1' })
+    expect(api.chartColorSchemeList).toHaveBeenCalledWith({ projectID: 'P1' })
+  })
+
+  it("in a project, offers to add one without settings.manage, and to edit only the project's own", async () => {
+    can = () => false
+    schemes = [{ id: 'custom-1', name: 'Alpha', colors: ['#000'], projectID: 'P1' }]
+    const wrapper = await open({ namespaceID: 'N1', slug: 'ns', projectID: 'P1' })
+
+    expect(wrapper.find('[data-testid="chart-color-scheme-add"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="chart-color-scheme-edit"]').exists()).toBe(true)
+  })
+
+  it('in a project, offers no pencil for a shared scheme without settings.manage', async () => {
+    can = () => false
+    const wrapper = await open({ namespaceID: 'N1', slug: 'ns', projectID: 'P1' })
+
+    expect(wrapper.find('[data-testid="chart-color-scheme-edit"]').exists()).toBe(false)
   })
 
   it('offers neither without settings.manage', async () => {
@@ -256,18 +286,34 @@ describe('the colour scheme picker', () => {
 })
 
 describe('saving a custom scheme', () => {
-  it('writes the new scheme to the setting and selects it', async () => {
+  it('creates the scheme through the API, refreshes the list, and selects it', async () => {
     const wrapper = await open()
 
     await wrapper.find('[data-testid="chart-color-scheme-add"]').trigger('click')
-    await wrapper.find('#colorSchemeName').setValue('Neon')
+    await wrapper.find('#colorSchemeName').setValue(' Neon ')
     await wrapper.find('[data-testid="chart-color-scheme-save"]').trigger('click')
     await flushPromises()
 
-    const { name, value } = stored()
-    expect(name).toBe('ui.charts.colorSchemes')
-    expect(value.map(s => s.name)).toEqual(['Brand', 'Neon'])
-    expect(wrapper.findComponent(SelectStub).props('modelValue')).toBe(value[1].id)
+    expect(api.chartColorSchemeCreate).toHaveBeenCalledWith({
+      name: 'Neon',
+      colors: expect.any(Array),
+      projectID: undefined,
+    })
+    expect(settings.fetch).toHaveBeenCalled()
+    const { options, modelValue } = wrapper.findComponent(SelectStub).props()
+    expect(options.map(o => o.id)).toContain('custom-9')
+    expect(modelValue).toBe('custom-9')
+  })
+
+  it("ties a scheme made in a project's namespace to that project", async () => {
+    const wrapper = await open({ namespaceID: 'N1', slug: 'ns', projectID: 'P1' })
+
+    await wrapper.find('[data-testid="chart-color-scheme-add"]').trigger('click')
+    await wrapper.find('#colorSchemeName').setValue('Alpha')
+    await wrapper.find('[data-testid="chart-color-scheme-save"]').trigger('click')
+    await flushPromises()
+
+    expect(api.chartColorSchemeCreate.mock.calls[0][0].projectID).toBe('P1')
   })
 
   // The chart is the author's to save. Corteza committed it as a side effect of
@@ -291,7 +337,7 @@ describe('saving a custom scheme', () => {
     await wrapper.find('[data-testid="chart-color-scheme-save"]').trigger('click')
     await flushPromises()
 
-    expect(settingsUpdate).not.toHaveBeenCalled()
+    expect(api.chartColorSchemeCreate).not.toHaveBeenCalled()
   })
 
   it('replaces the scheme it was opened on rather than adding a second', async () => {
@@ -302,21 +348,24 @@ describe('saving a custom scheme', () => {
     await wrapper.find('[data-testid="chart-color-scheme-save"]').trigger('click')
     await flushPromises()
 
-    expect(stored().value).toEqual([
-      { id: 'custom-1', name: 'Brand v2', colors: ['#FF00AA', '#00FFD5'] },
-    ])
+    expect(api.chartColorSchemeCreate).not.toHaveBeenCalled()
+    expect(api.chartColorSchemeUpdate).toHaveBeenCalledWith({
+      schemeID: 'custom-1',
+      name: 'Brand v2',
+      colors: ['#FF00AA', '#00FFD5'],
+    })
   })
 })
 
 describe('deleting a custom scheme', () => {
-  it('drops it from the setting and clears the chart that was using it', async () => {
+  it('deletes it through the API and clears the chart that was using it', async () => {
     const wrapper = await open()
 
     await wrapper.find('[data-testid="chart-color-scheme-edit"]').trigger('click')
     await wrapper.find('[data-testid="scheme-delete"]').trigger('click')
     await flushPromises()
 
-    expect(stored().value).toEqual([])
+    expect(api.chartColorSchemeDelete).toHaveBeenCalledWith({ schemeID: 'custom-1' })
     expect(wrapper.findComponent(SelectStub).props('modelValue')).toBeUndefined()
   })
 })

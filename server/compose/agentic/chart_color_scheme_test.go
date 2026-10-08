@@ -40,8 +40,9 @@ func TestValidateChartColorScheme(t *testing.T) {
 			mentions: []string{"brewer/office/tableau"},
 		},
 
-		// Custom schemes live on the namespace, not in these tables; the webapp
-		// selects them by the same substring, so they must pass untouched.
+		// Custom schemes are the instance's, not in these tables; the webapp
+		// selects them by the same substring. checkChartColorSchemeIn checks
+		// that one exists for the chart's namespace.
 		{name: "custom scheme", scheme: "custom.myPalette", ok: true},
 	}
 

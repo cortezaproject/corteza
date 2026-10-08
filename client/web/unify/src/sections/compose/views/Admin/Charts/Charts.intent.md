@@ -33,10 +33,12 @@ author writes as JSON over reports with any number of dimensions.
 - Chart classes from `@planetcrust/human-js` (`compose.Chart` and subclasses);
   `../../../lib/charts` `chartConstructor` re-types raw API charts.
 - RBAC: namespace `canCreateChart`/`canExportCharts`, per-chart `can*` flags;
-  permission resource `corteza::compose:chart/<namespaceID>/<id|*>`. Managing
-  colour schemes is the one thing here gated on a component operation instead —
-  `system/` `settings.manage`, because a scheme is a global setting.
-- `$SystemAPI.settingsUpdate` + `$Settings` for `ui.charts.colorSchemes`.
+  permission resource `corteza::compose:chart/<namespaceID>/<id|*>`. Colour
+  schemes are the instance's, written through the chart colour scheme API: a
+  shared one needs `system/` `settings.manage`, one tied to a project the right
+  to build in it, and the server checks both.
+- `$SystemAPI.chartColorScheme*` for the schemes, `$Settings` for drawing them
+  (`ui.charts.colorSchemes`).
 
 ## Map
 

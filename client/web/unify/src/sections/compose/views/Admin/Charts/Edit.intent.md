@@ -35,11 +35,16 @@ data.
 - Live preview renders through `ChartRenderer` with `$ComposeAPI.recordReport` as reporter; manual refresh disabled until every report has a module.
 - Description is free text on `meta.description`, kept off `config` so the
   chart's blurb and its rendering definition stay separable.
-- The colour scheme picker offers the instance's own schemes first, then the
-  bundled tables. With `system/` `settings.manage` it also manages them: add
-  from the dropdown's header, edit the selected one from the pencil beside it,
-  delete from inside that modal. Each writes the whole
-  `ui.charts.colorSchemes` setting and refetches `$Settings`.
+- The colour scheme picker shows each palette as its colours alone, its name
+  only as the hover text, and offers the schemes the chart may use first — those
+  the chart colour scheme API lists for the namespace's project: the shared ones
+  and the project's own — then the bundled tables. It offers to add one in a
+  project's namespace, or anywhere with `system/` `settings.manage`, and the
+  pencil on a project's own scheme, or on any with `settings.manage`; the
+  server refuses what the caller may not do. A scheme made in a project's
+  namespace is tied to that project. Each write goes through
+  `$SystemAPI.chartColorSchemeCreate/Update/Delete`, then refetches `$Settings`
+  (which the preview draws from) and the list.
 - Saving a scheme selects it on the draft and stops there — the chart is the
   author's to save, and committing it here would take every other in-flight
   edit with it. Deleting the one in use clears the draft's selection the same

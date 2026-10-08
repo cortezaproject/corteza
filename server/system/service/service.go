@@ -99,6 +99,9 @@ var (
 	// DefaultSettings controls system's settings
 	DefaultSettings *settings
 
+	// DefaultChartColorScheme manages the instance's chart palettes
+	DefaultChartColorScheme *chartColorScheme
+
 	DefaultStylesheet *stylesheet
 
 	// DefaultAccessControl Access control checking
@@ -236,6 +239,7 @@ func Initialize(ctx context.Context, log *zap.Logger, s store.Storer, ws websock
 	DefaultAccessControl = AccessControl(s)
 
 	DefaultSettings = Settings(ctx, DefaultStore, DefaultLogger, DefaultAccessControl, DefaultActionlog, CurrentSettings, c.Webapps)
+	DefaultChartColorScheme = ChartColorScheme(DefaultAccessControl, DefaultStore, DefaultSettings)
 	DefaultStylesheet = Stylesheet(sassTranspiler, log)
 
 	// Initialize credential registry for DAL API connections

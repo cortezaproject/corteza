@@ -7,8 +7,6 @@ import {
   isCustomScheme,
   newCustomScheme,
   readColorSchemes,
-  removeColorScheme,
-  upsertColorScheme,
 } from './chart-color-schemes'
 
 const tables = {
@@ -70,6 +68,20 @@ describe('builtinColorSchemes', () => {
   })
 })
 
+describe('colorSchemeOptions keeps a project tie', () => {
+  it('carries the project a scheme is tied to, and adds none to a shared one', () => {
+    const [own, shared] = colorSchemeOptions(
+      [
+        { id: 'custom-1', name: 'Alpha', colors: ['#000'], projectID: '10' },
+        { id: 'custom-2', name: 'Brand', colors: ['#111'] },
+      ],
+      {},
+    )
+    expect(own.projectID).toBe('10')
+    expect(shared).not.toHaveProperty('projectID')
+  })
+})
+
 describe('colorSchemeOptions', () => {
   it("puts the instance's own schemes ahead of the built-ins", () => {
     const opts = colorSchemeOptions(custom, tables)
@@ -84,42 +96,5 @@ describe('colorSchemeOptions', () => {
 
   it('drops a stored entry with no id, which nothing could ever select', () => {
     expect(colorSchemeOptions([null, { name: 'orphan' }], {})).toEqual([])
-  })
-})
-
-describe('upsertColorScheme', () => {
-  it('appends a scheme the list does not hold', () => {
-    const next = upsertColorScheme(custom, { id: 'custom-3', name: 'New', colors: ['#000'] })
-    expect(next).toHaveLength(3)
-    expect(next[2]).toEqual({ id: 'custom-3', name: 'New', colors: ['#000'] })
-  })
-
-  it('replaces in place, keeping the order the picker shows', () => {
-    const next = upsertColorScheme(custom, { id: 'custom-1', name: 'Brand v2', colors: ['#111'] })
-    expect(next.map(s => s.id)).toEqual(['custom-1', 'custom-2'])
-    expect(next[0]).toEqual({ id: 'custom-1', name: 'Brand v2', colors: ['#111'] })
-  })
-
-  it('trims the name, so a stray space is not what makes two schemes differ', () => {
-    expect(upsertColorScheme([], { id: 'c', name: '  Brand  ', colors: ['#0'] })[0].name).toBe(
-      'Brand',
-    )
-  })
-
-  // A write that fails must leave the picker showing what the server still has.
-  it('leaves the list it was given untouched', () => {
-    upsertColorScheme(custom, { id: 'custom-1', name: 'Mutated', colors: [] })
-    expect(custom[0].name).toBe('Brand')
-    expect(custom).toHaveLength(2)
-  })
-})
-
-describe('removeColorScheme', () => {
-  it('drops the named scheme and keeps the rest', () => {
-    expect(removeColorScheme(custom, 'custom-1').map(s => s.id)).toEqual(['custom-2'])
-  })
-
-  it('is a no-op for an id the list does not hold', () => {
-    expect(removeColorScheme(custom, 'custom-9')).toHaveLength(2)
   })
 })

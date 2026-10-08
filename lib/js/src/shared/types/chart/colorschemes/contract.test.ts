@@ -8,8 +8,9 @@ import colorschemes from './index'
  * Cross-language contract test.
  *
  * compose_chart_create refuses a colorScheme it does not recognise, and the list
- * it checks against is a generated copy of these tables, embedded at
- * server/compose/agentic/chart_color_schemes.json. The copy has to stay exact in
+ * it checks against is a generated copy of these tables, name to colours,
+ * embedded at server/compose/agentic/chart_color_schemes.json; the colour
+ * scheme lookup hands agents the colours from it. The copy has to stay exact in
  * both directions: a name missing from it makes the server reject a scheme the
  * webapp can draw, and a name only in it lets through one the webapp cannot —
  * which is the silent failure the check exists to stop (an unresolved scheme
@@ -25,7 +26,8 @@ const EMBEDDED_PATH = resolve(
   '../../../../../../../server/compose/agentic/chart_color_schemes.json',
 )
 
-const embedded: string[] = JSON.parse(readFileSync(EMBEDDED_PATH, 'utf8'))
+const embeddedSchemes: Record<string, string[]> = JSON.parse(readFileSync(EMBEDDED_PATH, 'utf8'))
+const embedded = Object.keys(embeddedSchemes)
 
 const actual: string[] = Object.entries(
   colorschemes as Record<string, Record<string, unknown>>,
@@ -34,6 +36,14 @@ const actual: string[] = Object.entries(
 describe('server chart colorScheme list matches the webapp colour tables', () => {
   it('carries every scheme the webapp can resolve', () => {
     expect([...embedded].sort()).to.deep.equal([...actual].sort())
+  })
+
+  it("carries each scheme's colours exactly as the webapp draws them", () => {
+    const tables = colorschemes as Record<string, Record<string, string[]>>
+    for (const name of embedded) {
+      const [family, key] = name.split('.')
+      expect(embeddedSchemes[name], name).to.deep.equal(tables[family][key])
+    }
   })
 
   it('is family-qualified and sorted, as the server embeds it', () => {

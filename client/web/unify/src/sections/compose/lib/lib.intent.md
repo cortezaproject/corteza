@@ -77,13 +77,13 @@ test in isolation.
   column position and ignores `encode` for it; the spec checks they draw the
   value column.
 - `chart-color-schemes.js` — the instance's own chart palettes, as against the
-  tables lib/js compiles in. Owns the one setting they live in
-  (`COLOR_SCHEMES_SETTING` = `ui.charts.colorSchemes`) and `readColorSchemes`,
-  which answers with a list whatever the setting holds or whether settings
-  loaded at all. `colorSchemeOptions` builds the picker's list — the instance's
-  own first, then every built-in family named `Family: Label (n colors)` by
-  `builtinColorSchemes` — and `upsertColorScheme`/`removeColorScheme` produce
-  the whole new setting value without touching the list handed in.
+  tables lib/js compiles in. Names the one setting they live in
+  (`COLOR_SCHEMES_SETTING` = `ui.charts.colorSchemes`), which the server's chart
+  colour scheme API writes, and `readColorSchemes`, which answers with a list
+  whatever the setting holds or whether settings loaded at all.
+  `colorSchemeOptions` builds the picker's list — the instance's own first,
+  keeping a scheme's `projectID`, then every built-in family named
+  `Family: Label (n colors)` by `builtinColorSchemes`.
   `isCustomScheme` names the substring lib/js selects a custom scheme by, and
   `newCustomScheme` mints an id carrying it.
 - `script-events.js` — `scriptConstraintMatcher({ namespace, module })`: the
@@ -135,5 +135,5 @@ test in isolation.
   decision is lib/js's (`getColorschemeColors`), not this module's —
   `isCustomScheme` and `newCustomScheme` exist so the two cannot drift. An id
   minted without it is looked up in the built-in tables and found nowhere.
-- The setting is written whole. Both mutators return a new array so a write that
-  fails leaves the picker showing what the server still holds.
+- The setting is written only by the server's chart colour scheme API, which
+  checks who may change which scheme; the webapp never writes it whole.

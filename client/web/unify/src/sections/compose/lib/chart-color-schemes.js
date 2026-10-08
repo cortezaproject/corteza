@@ -1,7 +1,7 @@
-// A chart's palette is either one of the tables compiled into lib/js or one an
-// admin defined for this instance. The instance's own live in a single global
-// setting, written whole; this module is the one place that knows its name, its
-// shape, and how the two sources are put in front of a chart author.
+// A chart's palette is either one of the tables compiled into lib/js or one the
+// instance defines, shared or tied to a project. The instance's own live in a
+// single setting, which the server's chart colour scheme API writes; this
+// module reads it and puts the two sources in front of a chart author.
 
 export const COLOR_SCHEMES_SETTING = 'ui.charts.colorSchemes'
 
@@ -52,32 +52,12 @@ export function builtinColorSchemes(colorschemes = {}, countLabel = c => `${c} c
 export function colorSchemeOptions(custom, colorschemes, countLabel) {
   const own = (custom || [])
     .filter(s => s && s.id)
-    .map(({ id, name, colors }) => ({ id, name: name || id, colors: [...(colors || [])] }))
+    .map(({ id, name, colors, projectID }) => ({
+      id,
+      name: name || id,
+      colors: [...(colors || [])],
+      ...(projectID ? { projectID } : {}),
+    }))
 
   return [...own, ...builtinColorSchemes(colorschemes, countLabel)]
-}
-
-// Both writes rebuild the array rather than mutating the one the app renders
-// from: the setting is stored whole, and a half-applied edit that then fails to
-// save leaves the picker showing something the server never took.
-export function upsertColorScheme(list, scheme) {
-  const next = (list || []).map(s => ({ ...s }))
-  const entry = {
-    id: scheme.id,
-    name: (scheme.name || '').trim(),
-    colors: [...(scheme.colors || [])],
-  }
-
-  const at = next.findIndex(({ id }) => id === entry.id)
-  if (at < 0) {
-    next.push(entry)
-  } else {
-    next.splice(at, 1, entry)
-  }
-
-  return next
-}
-
-export function removeColorScheme(list, id) {
-  return (list || []).filter(s => s.id !== id)
 }
