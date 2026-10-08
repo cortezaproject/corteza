@@ -4,7 +4,6 @@ import (
 	"archive/zip"
 	"context"
 	"mime/multipart"
-	"reflect"
 	"strconv"
 	"time"
 
@@ -89,15 +88,6 @@ type (
 		DeleteByID(ctx context.Context, namespaceID uint64) error
 		UndeleteByID(ctx context.Context, namespaceID uint64) error
 	}
-
-	namespaceUpdateHandler func(ctx context.Context, ns *types.Namespace) (namespaceChanges, error)
-	namespaceChanges       uint8
-)
-
-const (
-	namespaceUnchanged     namespaceChanges = 0
-	namespaceChanged       namespaceChanges = 1
-	namespaceLabelsChanged namespaceChanges = 2
 )
 
 var (
@@ -591,53 +581,6 @@ func (svc namespace) ImportRun(ctx context.Context, sessionID uint64, dup *types
 	return dup, svc.recordAction(ctx, aProps, NamespaceActionImportRun, err)
 }
 
-func (svc namespace) updater(ctx context.Context, namespaceID uint64, action func(...*namespaceActionProps) *namespaceAction, fn namespaceUpdateHandler) (*types.Namespace, error) {
-	var (
-		changes namespaceChanges
-		ns      *types.Namespace
-		aProps  = &namespaceActionProps{namespace: &types.Namespace{ID: namespaceID}}
-		err     error
-	)
-
-	err = store.Tx(ctx, svc.store, func(ctx context.Context, s store.Storer) (err error) {
-		ns, err = loadNamespace(ctx, s, namespaceID)
-		if err != nil {
-			return
-		}
-
-		if err = label.Load(ctx, svc.store, ns); err != nil {
-			return err
-		}
-
-		aProps.setNamespace(ns)
-		aProps.setChanged(ns)
-
-		if changes, err = fn(ctx, ns); err != nil {
-			return err
-		}
-
-		if changes&namespaceChanged > 0 {
-			if err = store.UpdateComposeNamespace(ctx, svc.store, ns); err != nil {
-				return err
-			}
-		}
-
-		if err = updateTranslations(ctx, svc.ac, svc.services.locale, ns.EncodeTranslations()...); err != nil {
-			return
-		}
-
-		if changes&namespaceLabelsChanged > 0 {
-			if err = label.Update(ctx, s, ns); err != nil {
-				return
-			}
-		}
-
-		return err
-	})
-
-	return ns, svc.recordAction(ctx, aProps, action, err)
-}
-
 // lookup fn() orchestrates namespace lookup, and check
 func (svc namespace) lookup(ctx context.Context, lookup func(*namespaceActionProps) (*types.Namespace, error)) (ns *types.Namespace, err error) {
 	var aProps = &namespaceActionProps{namespace: &types.Namespace{}}
@@ -682,73 +625,6 @@ func (svc namespace) uniqueCheck(ctx context.Context, ns *types.Namespace) (err 
 	}
 
 	return nil
-}
-
-func (svc namespace) handleUpdate(ctx context.Context, upd *types.Namespace) namespaceUpdateHandler {
-	return func(ctx context.Context, res *types.Namespace) (changes namespaceChanges, err error) {
-		if isStale(upd.UpdatedAt, res.UpdatedAt, res.CreatedAt) {
-			return namespaceUnchanged, NamespaceErrStaleData()
-		}
-
-		if upd.Slug != res.Slug && !handle.IsValid(upd.Slug) {
-			return namespaceUnchanged, NamespaceErrInvalidHandle()
-		}
-
-		if err := svc.uniqueCheck(ctx, upd); err != nil {
-			return namespaceUnchanged, err
-		}
-
-		if !svc.ac.CanUpdateNamespace(ctx, res) {
-			return namespaceUnchanged, NamespaceErrNotAllowedToUpdate()
-		}
-
-		if res.Name != upd.Name {
-			changes |= namespaceChanged
-			res.Name = upd.Name
-		}
-
-		if res.Slug != upd.Slug {
-			changes |= namespaceChanged
-			res.Slug = upd.Slug
-		}
-
-		if res.Enabled != upd.Enabled {
-			changes |= namespaceChanged
-			res.Enabled = upd.Enabled
-		}
-
-		if !reflect.DeepEqual(upd.Meta, res.Meta) {
-			changes |= namespaceChanged
-			res.Meta = upd.Meta
-		}
-
-		if upd.Labels != nil {
-			if label.Changed(res.Labels, upd.Labels) {
-				changes |= namespaceLabelsChanged
-				res.Labels = upd.Labels
-			}
-		}
-
-		if changes&namespaceChanged > 0 {
-			res.UpdatedAt = now()
-		}
-
-		return
-	}
-}
-
-func (svc namespace) handleDelete(ctx context.Context, ns *types.Namespace) (namespaceChanges, error) {
-	if !svc.ac.CanDeleteNamespace(ctx, ns) {
-		return namespaceUnchanged, NamespaceErrNotAllowedToDelete()
-	}
-
-	if ns.DeletedAt != nil {
-		// namespace already deleted
-		return namespaceUnchanged, nil
-	}
-
-	ns.DeletedAt = now()
-	return namespaceChanged, nil
 }
 
 // onUndelete clears the delete marker. A deleted namespace is unreachable by

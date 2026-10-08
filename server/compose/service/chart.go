@@ -2,8 +2,6 @@ package service
 
 import (
 	"context"
-	"reflect"
-	"strconv"
 
 	"github.com/crusttech/human/server/compose/types"
 	"github.com/crusttech/human/server/pkg/errors"
@@ -28,16 +26,6 @@ type (
 		CanUpdateChart(context.Context, *types.Chart) bool
 		CanDeleteChart(context.Context, *types.Chart) bool
 	}
-
-	chartUpdateHandler func(ctx context.Context, ns *types.Namespace, c *types.Chart) (chartChanges, error)
-
-	chartChanges uint8
-)
-
-const (
-	chartUnchanged     chartChanges = 0
-	chartChanged       chartChanges = 1
-	chartLabelsChanged chartChanges = 2
 )
 
 func Chart() *chart {
@@ -293,57 +281,6 @@ func (svc chart) lookup(ctx context.Context, namespaceID uint64, lookup func(*ch
 	return c, svc.recordAction(ctx, aProps, ChartActionLookup, err)
 }
 
-func (svc chart) updater(ctx context.Context, namespaceID, chartID uint64, action func(...*chartActionProps) *chartAction, fn chartUpdateHandler) (*types.Chart, error) {
-	var (
-		changes chartChanges
-		ns      *types.Namespace
-		c       *types.Chart
-		aProps  = &chartActionProps{chart: &types.Chart{ID: chartID, NamespaceID: namespaceID}}
-		err     error
-	)
-
-	err = store.Tx(ctx, svc.store, func(ctx context.Context, s store.Storer) (err error) {
-		ns, c, err = loadChartCombo(ctx, s, namespaceID, chartID)
-		if err != nil {
-			return
-		}
-
-		if err = label.Load(ctx, svc.store, c); err != nil {
-			return err
-		}
-
-		aProps.setNamespace(ns)
-		aProps.setChanged(c)
-
-		if changes, err = fn(ctx, ns, c); err != nil {
-			return err
-		}
-
-		// generate config element IDs if missing
-		c.Config.GenerateIDs(nextID)
-
-		if changes&chartChanged > 0 {
-			if err = store.UpdateComposeChart(ctx, s, c); err != nil {
-				return err
-			}
-		}
-
-		if err = updateTranslations(ctx, svc.ac, svc.services.locale, c.EncodeTranslations()...); err != nil {
-			return
-		}
-
-		if changes&chartLabelsChanged > 0 {
-			if err = label.Update(ctx, s, c); err != nil {
-				return
-			}
-		}
-
-		return nil
-	})
-
-	return c, svc.recordAction(ctx, aProps, action, err)
-}
-
 func (svc chart) uniqueCheck(ctx context.Context, c *types.Chart) (err error) {
 	if c.Handle != "" {
 		if e, _ := store.LookupComposeChartByNamespaceIDHandle(ctx, svc.store, c.NamespaceID, c.Handle); e != nil && e.ID != c.ID {
@@ -352,101 +289,6 @@ func (svc chart) uniqueCheck(ctx context.Context, c *types.Chart) (err error) {
 	}
 
 	return nil
-}
-
-func (svc chart) handleUpdate(ctx context.Context, upd *types.Chart) chartUpdateHandler {
-	return func(ctx context.Context, ns *types.Namespace, res *types.Chart) (changes chartChanges, err error) {
-		if isStale(upd.UpdatedAt, res.UpdatedAt, res.CreatedAt) {
-			return chartUnchanged, ChartErrStaleData()
-		}
-
-		if upd.Handle != res.Handle && !handle.IsValid(upd.Handle) {
-			return chartUnchanged, ChartErrInvalidHandle()
-		}
-
-		if err := svc.uniqueCheck(ctx, upd); err != nil {
-			return chartUnchanged, err
-		}
-
-		if !svc.ac.CanUpdateChart(ctx, res) {
-			return chartUnchanged, ChartErrNotAllowedToUpdate()
-		}
-
-		if res.Name != upd.Name {
-			changes |= chartChanged
-			res.Name = upd.Name
-		}
-
-		if res.Handle != upd.Handle {
-			changes |= chartChanged
-			res.Handle = upd.Handle
-		}
-
-		if !reflect.DeepEqual(upd.Config, res.Config) {
-			changes |= chartChanged
-			res.Config = upd.Config
-		}
-
-		// Assure ReportIDs
-		for i, r := range res.Config.Reports {
-			if r.ReportID == 0 {
-				r.ReportID = nextID()
-				res.Config.Reports[i] = r
-
-				changes |= chartChanged
-			}
-
-			// Ensure chart report metric IDs
-			for j, m := range r.Metrics {
-				if val, ok := m["metricID"]; !ok || val == 0 {
-					m["metricID"] = strconv.FormatUint(nextID(), 10)
-					res.Config.Reports[i].Metrics[j] = m
-
-					changes |= chartChanged
-				}
-			}
-		}
-		if changes&chartChanged > 0 {
-			res.UpdatedAt = now()
-		}
-
-		if upd.Labels != nil {
-			if label.Changed(res.Labels, upd.Labels) {
-				changes |= chartLabelsChanged
-				res.Labels = upd.Labels
-			}
-		}
-
-		return
-	}
-}
-
-func (svc chart) handleDelete(ctx context.Context, ns *types.Namespace, c *types.Chart) (chartChanges, error) {
-	if !svc.ac.CanDeleteChart(ctx, c) {
-		return chartUnchanged, ChartErrNotAllowedToDelete()
-	}
-
-	if c.DeletedAt != nil {
-		// chart already deleted
-		return chartUnchanged, nil
-	}
-
-	c.DeletedAt = now()
-	return chartChanged, nil
-}
-
-func (svc chart) handleUndelete(ctx context.Context, ns *types.Namespace, c *types.Chart) (chartChanges, error) {
-	if !svc.ac.CanDeleteChart(ctx, c) {
-		return chartUnchanged, ChartErrNotAllowedToUndelete()
-	}
-
-	if c.DeletedAt == nil {
-		// chart not deleted
-		return chartUnchanged, nil
-	}
-
-	c.DeletedAt = nil
-	return chartChanged, nil
 }
 
 func loadChartCombo(ctx context.Context, s interface {
