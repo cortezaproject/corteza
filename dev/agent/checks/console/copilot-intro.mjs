@@ -83,3 +83,19 @@ drive(
   },
   INTRO,
 )
+
+drive(
+  'a project whose members are already set does not open the roles co-pilot',
+  async page => {
+    const { projectID } = throwawayProject(`Co-pilot intro set ${Date.now().toString(36)}`)
+    const { set = [] } = api('GET', '/system/users/?limit=50')
+    const other = set.find(u => u.email && !u.email.startsWith('agent'))
+    check('a second person to add', !!other, set.map(u => u.email).join())
+    api('POST', `/system/projects/${projectID}/members`, { userID: other.userID, role: 'builder' })
+    await page.open(`/projects/${projectID}/setup/members`, { until: tid('roles-card') })
+    await still(page)
+    check('the co-pilot stays closed', (await page.raw.locator(tid('copilot')).count()) === 0)
+    check('and can still be opened', (await page.raw.locator(tid('copilot-open')).count()) === 1)
+  },
+  INTRO,
+)

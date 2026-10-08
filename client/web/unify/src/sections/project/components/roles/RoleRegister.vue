@@ -15,7 +15,7 @@
         :flow="FLOW"
         :project="project"
         :editable="editable"
-        :intro="!loading && !failed"
+        :intro="!loading && !failed && isUntouchedRoster(roles)"
         :intro-scope="String(store.rootOf(project))"
       />
     </div>
@@ -153,6 +153,7 @@ import {
   CAP_ABBR,
   CAPS,
   holderCount,
+  isUntouchedRoster,
   roleBlurbKey,
   roleLook,
   STAGE_KEYS,
