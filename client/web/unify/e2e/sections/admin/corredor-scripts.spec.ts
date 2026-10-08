@@ -35,7 +35,7 @@ const CORREDOR_OFF = 'Corredor is turned off on this server'
 const CORREDOR_UNREACHABLE = 'the server cannot reach it'
 
 const SEARCH_PLACEHOLDER = 'Search scripts by label, name or description'
-const FILTER_BUTTON = 'Filter the scripts'
+const FILTER_BUTTON = 'Filter'
 
 // A row the fixture extension must have deployed for this spec to mean anything.
 const FIXTURE_SCRIPT = 'Greet contact (client)'
@@ -52,7 +52,7 @@ function filterCheckbox(page: Page, label: RegExp): Locator {
 
 /** Opens the filter popover; its controls are not in the DOM until it is. */
 async function openFilters(page: Page): Promise<void> {
-  await page.getByRole('button', { name: FILTER_BUTTON }).click()
+  await page.getByRole('button', { name: FILTER_BUTTON, exact: true }).click()
   await expect(page.getByText(/^Server scripts \(\d+\)$/)).toBeVisible()
 }
 

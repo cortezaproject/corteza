@@ -77,7 +77,8 @@ test.describe.serial('impersonating a user', () => {
 
     const banner = tab.getByTestId('impersonation-banner')
     await expect(banner).toBeVisible({ timeout: 30000 })
-    await expect(banner).toContainText(`You are acting as ${NAME}`)
+    await expect(banner).toContainText('Acting as')
+    await expect(banner).toContainText(NAME)
     await expect(tab.getByTestId('impersonation-end')).toHaveText('End impersonation')
 
     // the tab takes the user's own theme; the token's claims do not carry it

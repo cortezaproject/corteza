@@ -48,7 +48,7 @@ const MIRRORED = [
   '/workflow/list',
   '/agentic',
   '/chatbot',
-  '/project/projects',
+  '/projects',
 ]
 
 for (const path of MIRRORED) {
@@ -82,15 +82,16 @@ test('the title follows navigation, leaving nothing stale behind', async ({ page
 
 test('the project dashboard titles the project, not the revision switcher', async ({ page }) => {
   // Tolerates a stack with no projects (e2e never seeds), but only after the
-  // list has had a chance to load — an empty table is also what a still-
-  // fetching one looks like.
-  await openShell(page, '/project/projects')
-  const row = page.locator('table tbody tr').first()
-  await row.waitFor({ state: 'visible' }).catch(() => {})
-  test.skip(!(await row.isVisible()), 'no project on this stack')
+  // list has had a chance to load — an empty grid is also what a still-
+  // fetching one looks like. The card is the first element its prefix matches;
+  // its parts (status, avatars) sit inside it.
+  await openShell(page, '/projects')
+  const card = page.locator('[data-test-id^="project-card-"]').first()
+  await card.waitFor({ state: 'visible', timeout: 15_000 }).catch(() => {})
+  test.skip(!(await card.isVisible()), 'no project on this stack')
 
-  await row.click()
-  await page.waitForURL(/\/project\/projects\/\d+/)
+  await card.click()
+  await page.waitForURL(/\/projects\/\d+/)
   await headingArrives(page)
 
   const [topbar, title] = [await heading(page), await tabHeading(page)]
