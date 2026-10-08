@@ -59,7 +59,9 @@ $(MODOUTDATED):
 $(CUE):
 	$(GOINSTALL) cuelang.org/go/cmd/cue@v0.4.2
 
-$(CODEGEN):
+# Rebuilt whenever its sources move: the templates in pkg/codegen/assets read
+# fields of the structs beside them, so an older binary fails or skips output.
+$(CODEGEN): $(ROOT_DIR)/cmd/codegen/main.go $(filter-out %_test.go,$(wildcard $(ROOT_DIR)/pkg/codegen/*.go))
 	$(GO) build -o $@ $(ROOT_DIR)/cmd/codegen/main.go
 
 $(JSONTPLEXEC):

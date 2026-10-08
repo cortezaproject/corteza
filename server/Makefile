@@ -170,10 +170,14 @@ cue.fmt: $(CUE)
 	$(CUE) fmt federation/*.cue
 
 # Regenerate the docs/reference pages that are held to the code by tests
+# Every step runs even when an earlier one fails, so one flaky step does not
+# leave the later references stale; the target still fails at the end.
 docs-reference:
-	HUMAN_UPDATE_DOCS=1 go test ./tests/mcp/ -run TestToolReferenceIsCurrent -count=1
-	HUMAN_UPDATE_DOCS=1 go test ./tests/automation/ -run TestDocsCatalog -count=1
-	HUMAN_UPDATE_DOCS=1 go test ./tests/schemas/ -run TestSchemasAreCurrent -count=1
+	@status=0; \
+	HUMAN_UPDATE_DOCS=1 go test ./tests/mcp/ -run TestToolReferenceIsCurrent -count=1 || status=1; \
+	HUMAN_UPDATE_DOCS=1 go test ./tests/automation/ -run TestDocsCatalog -count=1 || status=1; \
+	HUMAN_UPDATE_DOCS=1 go test ./tests/schemas/ -run TestSchemasAreCurrent -count=1 || status=1; \
+	exit $$status
 
 codegen-legacy: $(CODEGEN)
 	@ $(CODEGEN) -v -d $(DOCS_DIR)
