@@ -147,8 +147,18 @@ export function after(name, body) {
 
 let current = null
 
-/** Assert, with the failure detail that makes it diagnosable. */
+/** Assert, with the failure detail that makes it diagnosable. The name comes
+ *  first; a condition passed in its place fails rather than passing on a
+ *  truthy name. */
 export function check(name, ok, detail = '') {
+  if (typeof name !== 'string') {
+    current.checks.push({
+      name: String(name),
+      ok: false,
+      detail: 'check(name, ok): the name must come first',
+    })
+    return false
+  }
   current.checks.push({ name, ok: !!ok, detail })
   return !!ok
 }

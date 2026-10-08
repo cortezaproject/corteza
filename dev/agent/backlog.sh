@@ -72,6 +72,7 @@ py() { python3 -c "$1" "${@:2}"; }
 
 cmd_add() {
   local text="${1:-}" why="" files="" task="" scope="local"
+  [[ "$text" == -* ]] && die "usage: backlog.sh add TEXT [--why W] [--files F,F] [--task T] [--global] — the item text comes first"
   shift || true
   while [[ $# -gt 0 ]]; do
     case "$1" in

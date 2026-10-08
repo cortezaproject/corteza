@@ -108,3 +108,24 @@ if ((purge)); then
 fi
 
 ok "cleanup done — $(paint "$C_BOLD" "${deleted}") recorded namespace(s) in scope${scope:+$(paint "$C_DIM" ", session $scope")}"
+
+# Nothing in scope while other sessions hold entries usually means this shell
+# computed a different session ID than the one that recorded them (a
+# background job). Name them; deleting another session's work is not ours.
+if ((deleted == 0)) && [[ -n "$scope" ]]; then
+  others="$(python3 -c '
+import collections, json, sys
+counts = collections.Counter()
+for line in open(sys.argv[1]):
+    try:
+        e = json.loads(line)
+    except json.JSONDecodeError:
+        continue
+    if e.get("kind") == "namespace":
+        counts[e.get("session", "")] += 1
+print(", ".join(f"{s} ({n})" for s, n in counts.most_common()))
+' "$LEDGER")"
+  if [[ -n "$others" ]]; then
+    warn "0 for session $scope, but the ledger holds other sessions' namespaces: $others — if one is yours, re-run with --session ID (never --all)"
+  fi
+fi
