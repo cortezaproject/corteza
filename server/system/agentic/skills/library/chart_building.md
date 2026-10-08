@@ -110,6 +110,23 @@ a raw ECharts option.
   colouring a line with an open-ended piece (`{"lte":20000}` or
   `{"gt":20000}` alone) stops echarts with an error instead of a chart; give
   each piece both ends, e.g. `{"gt":20000,"lte":1000000000}`.
+- **Names people read are words, never column names.** The chart names each
+  report column for its readers: a dimension by its field's label (`Created at,
+by Month` when bucketed), `count` as `Number of records`, a metric as
+  `<Total|Average|Highest value|Lowest value> of <field label>`. A series that
+  reads a report through `encode` and has no `name` takes its value column's
+  name in the legend and tooltip (`Total of Amount`); set `name` only to say
+  something else. Everything else the reader sees is text you write — an axis
+  `name`, a radar `indicator` name, a `title`, a formatter's words — so write
+  the field's label there (`compose_module_lookup` has them), not `sum_amount`
+  or `dimension_0`. Column names belong in `encode`, shapers and `{@column}`.
+- **Legend and tooltip are opt-in.** Without `"legend":{}` the chart draws
+  none: add it whenever more than one series or slice must be told apart (a
+  `series` shaper, bar beside line, pie, funnel, radar), and leave it out for a
+  single series. Without `"tooltip"` hovering shows nothing: use
+  `{"trigger":"axis"}` on bar and line charts so one hover lists every series
+  at that x, and `{"trigger":"item"}` for pie, funnel, scatter, heatmap,
+  treemap, sunburst and sankey.
 - **No maps.** Human ships no map data (GeoJSON), so `geo`, a `map` series and
   `coordinateSystem: "geo"` are refused; draw regions as bars, a treemap or a
   heatmap.
