@@ -58,7 +58,15 @@ The organizer disagrees with itself: its ungrouped column lists with `IS NULL`, 
 
 ## Value expressions run through the full record pipeline
 
-`RecordPreparer` (`server/compose/service/record.go`) runs sanitizer → `values.Expression` → sanitizer again → validator → `GetClean` → formatter, so computed values are sanitized (refs resolved), validated, required-checked and unique-checked like any other. The scope (`ValueExprScope` in `values/expr.go`) holds each field by name plus `new` and `old`; on create `old` is an empty record of the module. `options.isUnique` compares the typed value across the whole module, including records the saver cannot read, and skips multi-value fields (those use `isUniqueMultiValue`). The module editor does not expose `isUnique`; only API, envoy and agentic callers set it.
+`RecordPreparer` (`server/compose/service/record.go`) runs sanitizer → `values.Expression` → sanitizer again → validator → `GetClean` → kind normalisation (`formatter.Run`: Bool to `1`/empty, DateTime to its internal layout), so computed values are sanitized (refs resolved), validated, required-checked and unique-checked like any other. The scope (`ValueExprScope` in `values/expr.go`) holds each field by name plus `new` and `old`; on create `old` is an empty record of the module. `options.isUnique` compares the typed value across the whole module, including records the saver cannot read, and skips multi-value fields (those use `isUniqueMultiValue`). Build › Data Layer sets `isUnique` for an exact match and a strict one-constraint `recordDeDup` rule for the other modes; lib/js keeps `isUnique` through `Module.clone()` (it used to drop it, so any webapp save cleared it).
+
+## Formatters only change what is shown
+
+A field's `expressions.formatters` never reach storage: `formatter.Display` runs them when the REST record payload is built (`makePayload`/`makeBulkPayload` in `compose/rest/record.go`) and returns `formatted: {field: [shown…]}` beside the stored `values`. Filters, exports, dedup, automation and the MCP record tools see the stored value. In the webapp `Record.shownValue(name)` gives the formatted value while the value is the one the server formatted, and the String, Email, Url, Number and Select viewers use it (`viewers/shown.js`); editors read `values`.
+
+**Why:** run before storage, a formatter rewrote the data after validation — `ES` stored as `es`, and an uppercase formatter on a Select refused every save because `TECHNOLOGY` is not an option.
+
+**How to apply:** to change what is stored, write a sanitizer; a viewer that should honour formatters reads through `shownValues(record, field)` and still links or looks up options by `raw`.
 
 ## An unknown chart colour scheme is silent
 

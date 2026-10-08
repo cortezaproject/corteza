@@ -172,6 +172,12 @@ Date format, day/month names and week start come from `Intl` (`lib/vue/src/plugi
 
 **How to apply:** probe both week-data spellings; never round-trip the tag through `DateTimeFormat`.
 
+## lib/js record and field quirks
+
+`ModuleField` keeps only the option keys its kind class names, so a key the server knows and lib/js does not is gone after a load and the next save drops it (`isUnique` was one). `ModuleField.clone()` returns a bare base field; clone through `Module.clone()`. `Record.cleanValues` is initialised to `{}` and never filled, so it cannot tell an edited value from a stored one.
+
+**How to apply:** add a server option to the base or kind `applyOptions` before relying on it surviving a round trip, and track a record's own source values (as `formatted` does) instead of reading `cleanValues`.
+
 ## Tailwind and theming
 
 ### dark: with ! loses to the light class
