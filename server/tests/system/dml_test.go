@@ -3,6 +3,7 @@ package system
 import (
 	"encoding/json"
 	"net/http"
+	"os"
 	"testing"
 	"time"
 
@@ -14,8 +15,11 @@ import (
 )
 
 func Test_dml_full_flow(t *testing.T) {
-	// @todo this should not be hard coded
-	dsn := "postgres://corteza:corteza@127.0.0.1:3402/action_log_testing?sslmode=disable"
+	// A Postgres the flow creates its tables in, as tests/dal names it.
+	dsn := os.Getenv("DAL_TEST_DSN_POSTGRES")
+	if dsn == "" {
+		t.Skip("DAL_TEST_DSN_POSTGRES is not set; the DML flow needs a Postgres of its own")
+	}
 
 	h := newHelper(t)
 	helpers.AllowMe(h, types.ComponentRbacResource(), "dal-connections.search")
