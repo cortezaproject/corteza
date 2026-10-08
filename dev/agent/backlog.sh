@@ -191,7 +191,7 @@ cmd_list() {
   # What an owner string can still refer to: a worktree the registry knows, a
   # session with a process. Anything else owns items nobody will ever pick up.
   local live wts f
-  live="$(pgrep -af 'claude' 2>/dev/null | grep -oE '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}' | sort -u | tr '\n' ',' || true)"
+  live="$(ps -axo args= 2>/dev/null | grep 'claude' | grep -oE '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}' | sort -u | tr '\n' ',' || true)"
   live="${live}${AGENT_SESSION}"
   wts=""
   for f in "$WT_DIR"/*.json; do
