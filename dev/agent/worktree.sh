@@ -86,7 +86,7 @@ append_line() {
 # server reads (see stack.sh), so an existing one is rewritten in place.
 set_env() {
   if grep -qE "^[[:space:]]*$2=" "$1"; then
-    sed -i -E "s#^[[:space:]]*$2=.*#$2=$3#" "$1"
+    sed -E "s#^[[:space:]]*$2=.*#$2=$3#" "$1" >"$1.tmp" && mv "$1.tmp" "$1"
   else
     append_line "$1" "$2=$3"
   fi

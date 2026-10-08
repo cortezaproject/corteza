@@ -365,7 +365,7 @@ EOF
     local pass
     pass="$(cat "$UI_PASSWORD")"
     if [[ -f "$E2E_ENV" ]]; then
-      sed -i -E "s#^E2E_PASS=.*#E2E_PASS=$pass#" "$E2E_ENV"
+      sed -E "s#^E2E_PASS=.*#E2E_PASS=$pass#" "$E2E_ENV" >"$E2E_ENV.tmp" && mv "$E2E_ENV.tmp" "$E2E_ENV"
       grep -q '^E2E_PASS=' "$E2E_ENV" || echo "E2E_PASS=$pass" >>"$E2E_ENV"
       say .env.e2e "E2E_PASS filled from .state/ui-password"
     fi
