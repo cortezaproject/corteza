@@ -267,3 +267,46 @@ func Test_processAvatarInitials(t *testing.T) {
 func (uu u) LookupUserByHandle(ctx context.Context, handle string) (*types.User, error) {
 	return uu.L(ctx, handle)
 }
+
+// Whoever is signed in reads themselves, unmasked, without any permission on
+// users; everybody else stays as private as the rules keep them.
+func TestUser_ReadSelf(t *testing.T) {
+	var (
+		req = require.New(t)
+		ctx = context.Background()
+
+		me    = &types.User{ID: nextID(), Email: "me@us.er", Name: "Me", Handle: "me", CreatedAt: *now()}
+		other = &types.User{ID: nextID(), Email: "other@us.er", Name: "Other", Handle: "other", CreatedAt: *now()}
+	)
+
+	s, err := sqlite.ConnectInMemory(ctx)
+	req.NoError(err)
+	req.NoError(store.Upgrade(ctx, zap.NewNop(), s))
+	req.NoError(store.CreateUser(ctx, s, me, other))
+
+	svc := &user{
+		ac:    &accessControl{rbac: rbac.NewService(zap.NewNop(), nil)},
+		store: s,
+		services: &userServices{
+			settings: &types.AppSettings{},
+			eventbus: eventbus.New(),
+		},
+	}
+	svc.services.settings.Privacy.Mask.Email = true
+	svc.services.settings.Privacy.Mask.Name = true
+	ctx = a.SetIdentityToContext(ctx, a.Authenticated(me.ID))
+
+	for name, find := range map[string]func(*types.User) (*types.User, error){
+		"by ID":     func(u *types.User) (*types.User, error) { return svc.FindByID(ctx, u.ID) },
+		"by email":  func(u *types.User) (*types.User, error) { return svc.FindByEmail(ctx, u.Email) },
+		"by handle": func(u *types.User) (*types.User, error) { return svc.FindByHandle(ctx, u.Handle) },
+	} {
+		got, err := find(me)
+		req.NoError(err, name)
+		req.Equal("me@us.er", got.Email, name)
+		req.Equal("Me", got.Name, name)
+
+		_, err = find(other)
+		req.Error(err, name)
+	}
+}

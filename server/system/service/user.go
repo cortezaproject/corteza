@@ -243,12 +243,23 @@ func (svc user) handlePrivateData(ctx context.Context, u *types.User) {
 	}
 }
 
+// canReadUser answers whether the caller may read u; everybody may read
+// themselves
+func (svc user) canReadUser(ctx context.Context, u *types.User) bool {
+	return isCaller(ctx, u) || svc.ac.CanReadUser(ctx, u)
+}
+
+func isCaller(ctx context.Context, u *types.User) bool {
+	id := internalAuth.GetIdentityFromContext(ctx).Identity()
+	return id != 0 && u != nil && u.ID == id
+}
+
 func (svc user) maskEmail(ctx context.Context, u *types.User) bool {
-	return svc.services.settings.Privacy.Mask.Email && !svc.ac.CanUnmaskEmailOnUser(ctx, u)
+	return svc.services.settings.Privacy.Mask.Email && !isCaller(ctx, u) && !svc.ac.CanUnmaskEmailOnUser(ctx, u)
 }
 
 func (svc user) maskName(ctx context.Context, u *types.User) bool {
-	return svc.services.settings.Privacy.Mask.Name && !svc.ac.CanUnmaskNameOnUser(ctx, u)
+	return svc.services.settings.Privacy.Mask.Name && !isCaller(ctx, u) && !svc.ac.CanUnmaskNameOnUser(ctx, u)
 }
 
 func countValidUsers(ctx context.Context, s store.Users) (c uint, err error) {
@@ -494,7 +505,7 @@ func (svc *user) onLookup(ctx context.Context, ID uint64, aProps *userActionProp
 		}
 	}
 
-	if !svc.ac.CanReadUser(ctx, u) {
+	if !svc.canReadUser(ctx, u) {
 		return nil, UserErrNotAllowedToRead()
 	}
 
@@ -509,7 +520,7 @@ func (svc *user) onSearch(ctx context.Context, f types.UserFilter, aProps *userA
 	f.MaskedEmailsEnabled = svc.services.settings.Privacy.Mask.Email
 	f.MaskedNamesEnabled = svc.services.settings.Privacy.Mask.Name
 	f.Check = func(res *types.User) (bool, error) {
-		if !svc.ac.CanReadUser(ctx, res) {
+		if !svc.canReadUser(ctx, res) {
 			return false, nil
 		}
 
@@ -835,7 +846,7 @@ func (svc *user) onFindByEmail(ctx context.Context, aProps *userActionProps, ema
 
 	aProps.setUser(u)
 
-	if !svc.ac.CanReadUser(ctx, u) {
+	if !svc.canReadUser(ctx, u) {
 		return nil, UserErrNotAllowedToRead()
 	}
 
@@ -854,7 +865,7 @@ func (svc *user) onFindByHandle(ctx context.Context, aProps *userActionProps, h 
 
 	aProps.setUser(u)
 
-	if !svc.ac.CanReadUser(ctx, u) {
+	if !svc.canReadUser(ctx, u) {
 		return nil, UserErrNotAllowedToRead()
 	}
 
