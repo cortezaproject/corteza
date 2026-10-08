@@ -515,7 +515,7 @@ func (svc *chatbotSession) invokeAutomationAsync(_ context.Context, resourceID s
 
 // invokeAutomation executes an automation by resource identifier synchronously under service identity.
 // Resource format: corteza::automation:ng-automation/{ID}
-// eventType and resourceType are passed to ExecAndWait for trigger InputSchema validation;
+// eventType and resourceType are passed to ExecTriggered for trigger InputSchema validation;
 // pass empty strings to fall back to first-trigger behaviour (used by handoff hooks).
 func (svc *chatbotSession) invokeAutomation(ctx context.Context, resourceID string, vars *expr.Vars, eventType, resourceType string) error {
 	if automationService.DefaultNgAutomation == nil {
@@ -534,7 +534,7 @@ func (svc *chatbotSession) invokeAutomation(ctx context.Context, resourceID stri
 	}
 
 	svcCtx := pkgAuth.SetIdentityToContext(ctx, pkgAuth.ServiceUser())
-	_, err = automationService.DefaultNgAutomation.ExecAndWait(svcCtx, automationID, automationTypes.NgAutomationExecParams{
+	_, err = automationService.DefaultNgAutomation.ExecTriggered(svcCtx, automationID, automationTypes.NgAutomationExecParams{
 		EventType:    eventType,
 		ResourceType: resourceType,
 		Input:        vars,

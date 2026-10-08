@@ -24,7 +24,7 @@ type (
 			DeleteByID(ctx context.Context, automationID uint64) error
 			UndeleteByID(ctx context.Context, automationID uint64) error
 
-			ExecOnDemand(ctx context.Context, automationID uint64, p types.NgAutomationExecParams) (*execTypes.ExecutionResult, error)
+			ExecAndWait(ctx context.Context, automationID uint64, p types.NgAutomationExecParams) (*execTypes.ExecutionResult, error)
 			GetExecutions(ctx context.Context, automationID uint64) ([]*execTypes.ExecutionResult, error)
 			GetExecutionTrace(ctx context.Context, exeID, executionID uint64, rev int) ([]execTypes.StackFrame, error)
 			GetAllExecutions(ctx context.Context, f execTypes.ExecutionFilter) ([]*execTypes.ExecutionResult, error)
@@ -141,7 +141,7 @@ func (ctrl NgAutomation) Exec(ctx context.Context, r *request.NgAutomationExec) 
 		}
 	}
 
-	return ctrl.ngAutomation.ExecOnDemand(ctx, r.AutomationID, types.NgAutomationExecParams{
+	return ctrl.ngAutomation.ExecAndWait(ctx, r.AutomationID, types.NgAutomationExecParams{
 		Input: input,
 	})
 }

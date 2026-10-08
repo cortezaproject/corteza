@@ -319,30 +319,45 @@ func (svc *ngAutomation) UndeleteByID(ctx context.Context, ngAutomationID uint64
 	}))
 }
 
-// ExecOnDemand runs a TAQ someone asked for directly (a page button, the
-// builder's run): the caller has to be able to read and execute it.
-// Trigger-fired runs go through ExecAndWait.
-func (svc *ngAutomation) ExecOnDemand(ctx context.Context, automationID uint64, p types.NgAutomationExecParams) (*execTypes.ExecutionResult, error) {
-	atm, err := loadNgAutomation(ctx, svc.store, automationID)
-	if err != nil {
-		return nil, err
-	}
+// ExecTriggered runs a TAQ for one of its own triggers or a chatbot hook.
+// Who may fire those was settled when they were configured, so the read and
+// execute checks every other run passes through do not apply.
+func (svc *ngAutomation) ExecTriggered(ctx context.Context, automationID uint64, p types.NgAutomationExecParams) (out *execTypes.ExecutionResult, err error) {
+	aProps := &ngAutomationActionProps{}
 
+	err = func() error {
+		if err := svc.checkScope(ctx, scope.CapWrite); err != nil {
+			return err
+		}
+
+		out, err = svc.execAndWait(ctx, automationID, p, false)
+		return err
+	}()
+
+	return out, svc.recordAction(ctx, aProps, NgAutomationActionExecAndWait, err)
+}
+
+// canRun refuses a caller who cannot read and execute the TAQ.
+func (svc *ngAutomation) canRun(ctx context.Context, atm *types.NgAutomation) error {
 	if !svc.ac.CanReadNgAutomation(ctx, atm) {
-		return nil, NgAutomationErrNotAllowedToRead()
+		return NgAutomationErrNotAllowedToRead()
 	}
 
 	if !svc.ac.CanExecuteNgAutomation(ctx, atm) {
-		return nil, NgAutomationErrNotAllowedToExecute()
+		return NgAutomationErrNotAllowedToExecute()
 	}
 
-	return svc.ExecAndWait(ctx, automationID, p)
+	return nil
 }
 
 func (svc *ngAutomation) onExec(ctx context.Context, _ *ngAutomationActionProps, automationID uint64, p types.NgAutomationExecParams) (executionID id.ID, err error) {
 	atm, loadErr := loadNgAutomation(ctx, svc.store, automationID)
 	if loadErr != nil {
 		return id.Zero(), loadErr
+	}
+
+	if err = svc.canRun(ctx, atm); err != nil {
+		return id.Zero(), err
 	}
 
 	// A disabled automation does not run. `enabled` used to gate only whether
@@ -382,10 +397,20 @@ func (svc *ngAutomation) onExec(ctx context.Context, _ *ngAutomationActionProps,
 }
 
 func (svc *ngAutomation) onExecAndWait(ctx context.Context, _ *ngAutomationActionProps, automationID uint64, p types.NgAutomationExecParams) (out *execTypes.ExecutionResult, err error) {
+	return svc.execAndWait(ctx, automationID, p, true)
+}
+
+func (svc *ngAutomation) execAndWait(ctx context.Context, automationID uint64, p types.NgAutomationExecParams, checkAccess bool) (out *execTypes.ExecutionResult, err error) {
 	entryPoint := p.EntryPoint
 	atm, loadErr := loadNgAutomation(ctx, svc.store, automationID)
 	if loadErr != nil {
 		return nil, loadErr
+	}
+
+	if checkAccess {
+		if err = svc.canRun(ctx, atm); err != nil {
+			return nil, err
+		}
 	}
 
 	// A disabled automation does not run. `enabled` used to gate only whether
@@ -1060,7 +1085,7 @@ func makeAutomationHandler(svc *ngAutomation, a *types.NgAutomation, t *types.Ng
 			}
 		}
 
-		_, err := svc.ExecAndWait(ctx, a.ID, types.NgAutomationExecParams{
+		_, err := svc.ExecTriggered(ctx, a.ID, types.NgAutomationExecParams{
 			EntryPoint:   t.Handle,
 			EventType:    t.EventType,
 			ResourceType: t.ResourceType,
