@@ -350,3 +350,9 @@ The REST error path renders plain text unless the request asks for JSON, so `hel
 ### Provisioning changes are pinned in system/envoy
 
 `TestProvisionBaseAccessControl` (`server/system/envoy/provision_baseline_test.go`) reads `provision/000_base` and pins what every authenticated user is granted, entry by entry, along with the denies that keep users, roles and applications private. A grant added to `authenticated` fails it until the test's baseline names it, so a provisioning change is verified with `go test ./system/envoy/` beside the packages it touches.
+
+### /version answers before the store upgrade has finished
+
+The HTTP listener is up while the first boot on an old database is still migrating, so a script that waits for `/version` and then stops the server kills it mid-upgrade ("could not upgrade primary store: context canceled"). Provisioning also reads `provision/*` relative to the working directory: a server started anywhere but `server/` (or `/human` in the image) silently imports nothing.
+
+**How to apply:** wait for `/healthcheck`, and run a source-built binary from a directory that has `provision/` beside it. For a Corteza database, `corteza auth jwt` prints the token on stderr and bakes the user's roles into it at mint time, so mint after role changes.
