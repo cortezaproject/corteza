@@ -147,20 +147,20 @@ export function after(name, body) {
 
 let current = null
 
-/** Assert, with the failure detail that makes it diagnosable. The name comes
- *  first; a condition passed in its place fails rather than passing on a
- *  truthy name. */
+/** Assert, with the failure detail that makes it diagnosable. */
 export function check(name, ok, detail = '') {
+  const entry = checkEntry(name, ok, detail)
+  current.checks.push(entry)
+  return entry.ok
+}
+
+/** One check's record. The name comes first; a condition passed in its place
+ *  fails rather than passing on a truthy name. */
+export function checkEntry(name, ok, detail = '') {
   if (typeof name !== 'string') {
-    current.checks.push({
-      name: String(name),
-      ok: false,
-      detail: 'check(name, ok): the name must come first',
-    })
-    return false
+    return { name: String(name), ok: false, detail: 'check(name, ok): the name must come first' }
   }
-  current.checks.push({ name, ok: !!ok, detail })
-  return !!ok
+  return { name, ok: !!ok, detail }
 }
 
 /** Assert the app settled on a path (the query string is ignored). */
