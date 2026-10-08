@@ -54,6 +54,9 @@ func (h *recordHandler) draft(ctx context.Context, req mcp.CallToolRequest) (*mc
 		if proposed, named, err = parseValues(raw); err != nil {
 			return nil, err
 		}
+		if err = callerValues(ctx, proposed); err != nil {
+			return nil, err
+		}
 	}
 
 	recID, err := toolkit.ID(args, "recordID")

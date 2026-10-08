@@ -4,6 +4,7 @@ import (
 	"context"
 	"testing"
 
+	cmpTypes "github.com/crusttech/human/server/compose/types"
 	"github.com/crusttech/human/server/pkg/auth"
 	"github.com/crusttech/human/server/pkg/ql"
 	"github.com/stretchr/testify/require"
@@ -49,4 +50,25 @@ func TestCallerFilterEscapesEmail(t *testing.T) {
 		require.NoError(t, err, got)
 		require.Contains(t, node.String(), `o'neil\x"@example.com`, got)
 	}
+}
+
+// A record written for "me" names the user asking, as a filter does.
+// Example: a support assistant logged a ticket with reportedBy "${userID}",
+// was told "invalid reference format", and invented an ID on the retry.
+func TestCallerValues(t *testing.T) {
+	defer func(orig func(context.Context, uint64) string) { callerEmail = orig }(callerEmail)
+	callerEmail = func(context.Context, uint64) string { return "ann@example.com" }
+
+	ctx := auth.SetIdentityToContext(context.Background(), auth.Authenticated(517))
+	vv := cmpTypes.RecordValueSet{
+		{Name: "reportedBy", Value: "${userID}"},
+		{Name: "contact", Value: " ${user.email} "},
+		{Name: "note", Value: "for ${userID} later"},
+	}
+	require.NoError(t, callerValues(ctx, vv))
+	require.Equal(t, "517", vv[0].Value)
+	require.Equal(t, "ann@example.com", vv[1].Value)
+	require.Equal(t, "for ${userID} later", vv[2].Value, "only a whole value is a variable")
+
+	require.Error(t, callerValues(context.Background(), cmpTypes.RecordValueSet{{Name: "reportedBy", Value: "${userID}"}}), "nobody signed in")
 }

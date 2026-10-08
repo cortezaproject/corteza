@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	cmpService "github.com/crusttech/human/server/compose/service"
+	cmpTypes "github.com/crusttech/human/server/compose/types"
 	"github.com/crusttech/human/server/pkg/auth"
 	"github.com/crusttech/human/server/pkg/mcpkit/toolkit"
 	"github.com/crusttech/human/server/store"
@@ -86,4 +87,26 @@ func callerFilter(ctx context.Context, query string) (string, error) {
 		return "", toolkit.WithCode(fmt.Errorf("${userID} needs a signed-in user"), toolkit.CodeUnauthenticated, "")
 	}
 	return out.String(), nil
+}
+
+// callerValues puts the caller into record values written as ${userID} or
+// ${user.email}, the variables a record filter takes, so a record can name the
+// user asking in a User or Email field
+func callerValues(ctx context.Context, vv cmpTypes.RecordValueSet) error {
+	userID := auth.GetIdentityFromContext(ctx).Identity()
+	for _, v := range vv {
+		switch strings.TrimSpace(v.Value) {
+		case "${userID}":
+			v.Value = strconv.FormatUint(userID, 10)
+		case "${user.email}":
+			v.Value = callerEmail(ctx, userID)
+		default:
+			continue
+		}
+
+		if userID == 0 {
+			return toolkit.WithCode(fmt.Errorf("${userID} needs a signed-in user"), toolkit.CodeUnauthenticated, "")
+		}
+	}
+	return nil
 }

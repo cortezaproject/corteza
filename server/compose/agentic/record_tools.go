@@ -241,6 +241,8 @@ const recordValuesDoc = `JSON object of field name to value: {"title":"Kickoff",
 	`order given: {"tags":["red","blue"]}. A field whose value is itself structured takes an object, ` +
 	`stored as its JSON — a Geometry point is {"geo":{"coordinates":[46.05,14.51]}} (latitude first). ` +
 	`Anything else is refused rather than guessed at. ` +
+	`A value written as ${userID} or ${user.email} is the user asking, the way a filter reads it: ` +
+	`{"reportedBy":"${userID}"} puts them in a User field. ` +
 	`A field you leave out is stored as no value at all, which is a different state from a false or ` +
 	`an empty one and does not match a query for it: omitting a Bool rather than sending false means ` +
 	`"done = false" finds none of those records, and the same goes for a prefilter or a Metric block ` +

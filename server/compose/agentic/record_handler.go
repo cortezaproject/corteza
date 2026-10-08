@@ -652,6 +652,9 @@ func (h *recordHandler) create(ctx context.Context, req mcp.CallToolRequest) (*m
 	if err != nil {
 		return nil, err
 	}
+	if err = callerValues(ctx, values); err != nil {
+		return nil, err
+	}
 
 	owner, err := toolkit.ID(args, "ownedBy")
 	if err != nil {
@@ -685,6 +688,9 @@ func (h *recordHandler) update(ctx context.Context, req mcp.CallToolRequest) (*m
 
 	values, named, err := parseValues(args["values"])
 	if err != nil {
+		return nil, err
+	}
+	if err = callerValues(ctx, values); err != nil {
 		return nil, err
 	}
 

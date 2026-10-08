@@ -46,9 +46,10 @@ An agent asked about "my" records — my leave, my tickets — finds them with t
 person asking: `${userID}` and `${user.email}` in a record filter stand for
 them. `${userID}` compares with a User field or `ownedBy` (`ownedBy =
 ${userID}`); a Record field holds another record's ID, so go through it to the
-person (`employee.user = ${userID}`). Say so in the system prompt of an agent
-people ask about themselves, naming the fields; it has no other way to know who
-is asking.
+person (`employee.user = ${userID}`). A record it writes names them the same
+way: `{"reportedBy":"${userID}"}` fills a User field with the person asking.
+Say so in the system prompt of an agent people ask about themselves, naming the
+fields; it has no other way to know who is asking.
 
 The `namespace` argument is a shortcut: it sets `access.allow` to that
 namespace. It is **ignored when you also send `access`**, and it grants no tool
