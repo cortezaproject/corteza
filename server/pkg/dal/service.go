@@ -720,6 +720,10 @@ func (svc *service) SearchExternalModels(ctx context.Context, connectionID uint6
 	if cw == nil {
 		return nil, fmt.Errorf("dal: connection %d not found", connectionID)
 	}
+	// A connection that could not connect is registered without a client.
+	if cw.connection == nil {
+		return nil, fmt.Errorf("dal: connection %d is not connected", connectionID)
+	}
 
 	out, err = cw.connection.Models(ctx)
 	if err != nil {
