@@ -292,6 +292,7 @@ backlog.sh promote ID                       local → global
 backlog.sh list [--global|--both|--orphaned] [--closed] [--files F]
 backlog.sh show ID
 backlog.sh done ID [--note N]   /   backlog.sh drop ID [--note N]
+backlog.sh claim ID [--steal]   /   backlog.sh unclaim ID
 ```
 
 **Local is this checkout's todo.** An item belongs there when doing it would
@@ -325,6 +326,45 @@ Each item records where it came from — the task, the session, the commit HEAD
 was on. `--files` is what makes it findable later, and `list --global --files
 <path>` is the deliberate check for whether anyone deferred something where you
 are about to work.
+
+**A claim says who is working an item**, so two sessions do not fix the same
+bug. `claim` refuses an item a live checkout already holds; a claim held by a
+removed worktree or an ended session lapses on its own. `board.sh` shows each
+claim next to its checkout.
+
+## Who else is working: `board.sh`
+
+Every checkout on this machine, the session driving it, what it changes and
+where that overlaps yours — plus issues raised for everybody, and mail.
+
+```
+board.sh [--json] [--fresh]                 every checkout, its session, overlaps
+board.sh set --task T [--files G,G]         declare this checkout's task and files
+board.sh issue TEXT [--ttl 4h]  /  resolve ID      something is wrong for everyone
+board.sh send TO TEXT  /  inbox [--all]     mail a worktree or session by name
+```
+
+**What a checkout changes is read from git**, not reported: a worktree's
+commits since main plus its uncommitted files, the primary's uncommitted files.
+It is kept per commit, so a branch stacked on another shows `shares N commits`
+rather than an overlap on every file the two have in common.
+
+**Which session drives a worktree** is the one that made it (the registry's
+`session`) or the last to `set` it, named the way `ListAgents` names it — read
+from `~/.claude/sessions/<pid>.json`, which also says whether it still runs.
+
+**Three hooks in `.claude/settings.json` put this in front of every session.**
+Session start prints the board; each prompt prints it again only when a peer's
+task, declared files, overlap with yours, claims or the issue list changed, and
+delivers unread mail once; an edit to a file a peer changes or declared adds
+one warning to the context. Nothing blocks — conflicts are settled at `land`.
+
+**Messaging:** `SendMessage` reaches a running peer at once. `board.sh send`
+is the durable form — to a worktree name, or a session name whose session
+has ended — delivered by the prompt hook to whoever drives it next.
+
+All of it is under the shared `.state/board`. Hooks reuse a checkout's git
+read for 30 s, so the board can trail a peer's last edit by that much.
 
 ## State
 

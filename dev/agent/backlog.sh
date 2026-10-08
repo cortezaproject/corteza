@@ -15,6 +15,8 @@
 #   backlog.sh show ID                                      one item in full
 #   backlog.sh done ID [--note N]                           close it
 #   backlog.sh drop ID [--note N]                           close it as not-doing
+#   backlog.sh claim ID [--steal]                           mark it as being worked here
+#   backlog.sh unclaim ID                                   give the claim up
 #   backlog.sh release OWNER                                a whole todo -> global
 #   backlog.sh owner                                        who owns local items here
 #
@@ -30,6 +32,11 @@
 # Every scope this file did not write is global — the shared pool, and the
 # per-session items from before the tiers existed. Sessions that have since
 # ended cannot act on them, and the pool is where unowned work belongs.
+#
+# A claim says which checkout is working an item, so two sessions do not fix
+# the same bug; board.sh shows it next to that checkout. It is advisory and
+# lapses with its owner: a claim held by a removed worktree or an ended session
+# can be taken without --steal.
 #
 # `--orphaned` is the recovery path: local items whose worktree is gone or
 # whose session has ended without promoting them.
@@ -272,6 +279,8 @@ for i in sorted(items, key=lambda x: x["ts"]):
         print("%s        files: %s%s" % (DIM, ", ".join(i["files"]), RESET))
     if i.get("task"):
         print("%s        from:  %s (%s)%s" % (DIM, i["task"], i["ts"][:10], RESET))
+    if i.get("claimed_by"):
+        print("%s        claimed by %s%s" % (DIM, i["claimed_by"], RESET))
 ' "$BACKLOG" "$closed" "$files" "$view" "$(owner_now)" "$live" "$wts"
 }
 
@@ -288,6 +297,59 @@ for line in open(path):
 if not item:
     sys.exit("backlog: no item %s" % want)
 print(json.dumps(item, indent=2))
+' "$BACKLOG" "$1"
+}
+
+# Owner strings that can still act: worktrees in the registry, sessions with a
+# running process.
+live_owners() {
+  local f
+  ps -axo args= 2>/dev/null | grep 'claude' | grep -oE '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}' | sed 's/^/s:/' || true
+  echo "s:$AGENT_SESSION"
+  for f in "$WT_DIR"/*.json; do
+    [[ -f "$f" ]] && echo "wt:$(basename "$f" .json)"
+  done
+}
+
+cmd_claim() {
+  local id="${1:-}" steal=""
+  [[ "${2:-}" == "--steal" ]] && steal=1
+  [[ -n "$id" ]] || die "usage: backlog.sh claim ID [--steal]"
+  py '
+import json, sys, time
+path, want, me, steal, session, live = sys.argv[1:7]
+item = {}
+for line in open(path):
+    line = line.strip()
+    if line and json.loads(line)["id"] == want:
+        item.update(json.loads(line))
+if not item:
+    sys.exit("backlog: no item %s" % want)
+if item.get("status") != "open":
+    sys.exit("backlog: %s is %s" % (want, item.get("status")))
+held = item.get("claimed_by")
+if held and held != me and held in live.split() and not steal:
+    sys.exit("backlog: %s is claimed by %s since %s — ask them (board.sh send), or --steal"
+             % (want, held, item.get("claimed", "?")[:16]))
+with open(path, "a") as fh:
+    fh.write(json.dumps({
+        "id": want, "claimed_by": me, "claim_session": session,
+        "claimed": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+    }) + "\n")
+print("%s claimed by %s" % (want, me))
+' "$BACKLOG" "$id" "$(owner_now)" "$steal" "$AGENT_SESSION" "$(live_owners)"
+}
+
+cmd_unclaim() {
+  [[ -n "${1:-}" ]] || die "usage: backlog.sh unclaim ID"
+  py '
+import json, sys
+path, want = sys.argv[1:3]
+if not any(json.loads(l)["id"] == want for l in open(path) if l.strip()):
+    sys.exit("backlog: no item %s" % want)
+with open(path, "a") as fh:
+    fh.write(json.dumps({"id": want, "claimed_by": None, "claim_session": None}) + "\n")
+print("%s unclaimed" % want)
 ' "$BACKLOG" "$1"
 }
 
@@ -343,8 +405,16 @@ case "${1:-}" in
     shift
     cmd_close dropped "$@"
     ;;
+  claim)
+    shift
+    cmd_claim "$@"
+    ;;
+  unclaim)
+    shift
+    cmd_unclaim "$@"
+    ;;
   *)
-    sed -n '2,20p' "${BASH_SOURCE[0]}" | sed -E 's/^# ?//'
+    sed -n '2,22p' "${BASH_SOURCE[0]}" | sed -E 's/^# ?//'
     exit 1
     ;;
 esac
