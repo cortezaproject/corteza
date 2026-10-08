@@ -151,7 +151,7 @@ func (m Module) Clone() *Module {
 
 // Dict exposes module attributes for RBAC contextual role evaluation.
 func (m Module) Dict() map[string]interface{} {
-	return projectaccess.Dict(projectaccess.InNamespace(m.ProjectID, m.NamespaceID), map[string]interface{}{
+	return projectaccess.DictOfData(projectaccess.InNamespace(m.ProjectID, m.NamespaceID), map[string]interface{}{
 		"ID":             m.ID,
 		"moduleID":       m.ID,
 		"namespaceID":    m.NamespaceID,

@@ -30,11 +30,12 @@ type projectAccessIndex struct {
 // projectAccessSnapshot is every live chain's people, by chain root.
 type projectAccessSnapshot struct {
 	at       time.Time
-	members  map[uint64][]uint64        // root → members
-	builders map[uint64][]uint64        // root → members allowed to edit the build stage
-	workOn   map[uint64]map[uint64]bool // user → roots they are a member or an end-user of
-	all      []uint64                   // everybody who is a member of some project
-	building map[uint64]bool            // everybody who builds in some project
+	members  map[uint64][]uint64            // root → members
+	builders map[uint64][]uint64            // root → members allowed to edit the build stage
+	workOn   map[uint64]map[uint64]bool     // user → roots they are a member or an end-user of
+	all      []uint64                       // everybody who is a member of some project
+	building map[uint64]bool                // everybody who builds in some project
+	status   map[uint64]types.ProjectStatus // version → its status
 }
 
 func newProjectAccessIndex(s store.Storer) *projectAccessIndex {
@@ -58,7 +59,24 @@ func (x *projectAccessIndex) lookup(projectID uint64) projectaccess.Access {
 	if snap == nil {
 		return projectaccess.Access{}
 	}
-	return projectaccess.Access{Members: snap.members[root], Builders: snap.builders[root]}
+	return projectaccess.Access{
+		Members:  snap.members[root],
+		Builders: snap.builders[root],
+		Draft:    x.status(snap, projectID) == types.ProjectStatusDraft,
+	}
+}
+
+// status is the version's status: from the snapshot, or read when the version
+// is newer than it.
+func (x *projectAccessIndex) status(snap *projectAccessSnapshot, projectID uint64) types.ProjectStatus {
+	if st, ok := snap.status[projectID]; ok {
+		return st
+	}
+	p, err := store.LookupProjectByID(context.Background(), x.s, projectID)
+	if err != nil || p.DeletedAt != nil {
+		return ""
+	}
+	return p.Status
 }
 
 // anyMembers is the projectaccess any-members lookup.
@@ -181,11 +199,22 @@ func (x *projectAccessIndex) load(ctx context.Context) (*projectAccessSnapshot, 
 		workOn:   map[uint64]map[uint64]bool{},
 		all:      []uint64{},
 		building: map[uint64]bool{},
+		status:   map[uint64]types.ProjectStatus{},
 	}
 
 	rows, _, err := store.SearchProjectMembers(ctx, x.s, types.ProjectMemberFilter{})
 	if err != nil {
 		return nil, err
+	}
+
+	pp, _, err := store.SearchProjects(ctx, x.s, types.ProjectFilter{})
+	if err != nil {
+		return nil, err
+	}
+	for _, p := range pp {
+		if p.DeletedAt == nil {
+			snap.status[p.ID] = p.Status
+		}
 	}
 
 	var (

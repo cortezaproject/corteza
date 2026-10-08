@@ -61,11 +61,12 @@ func TestProjectMemberRolesAsProvisioned(t *testing.T) {
 		}, c.ResourceType...)
 	}
 
+	const liveID = projectID + 10
 	projectaccess.SetLookup(func(id uint64) projectaccess.Access {
-		if id != projectID {
+		if id != projectID && id != liveID {
 			return projectaccess.Access{}
 		}
-		return projectaccess.Access{Members: []uint64{builder, approver}, Builders: []uint64{builder}}
+		return projectaccess.Access{Members: []uint64{builder, approver}, Builders: []uint64{builder}, Draft: id == projectID}
 	})
 	projectaccess.SetAnyMembers(func() []uint64 { return []uint64{builder, approver} })
 	t.Cleanup(func() { projectaccess.SetLookup(nil); projectaccess.SetAnyMembers(nil) })
@@ -80,6 +81,9 @@ func TestProjectMemberRolesAsProvisioned(t *testing.T) {
 		rbac.AllowRule(memberRoleID, types.ApplicationRbacResource(0), "access"),
 		rbac.AllowRule(builderRoleID, types.ProjectRbacResource(0), "build"),
 		rbac.AllowRule(builderRoleID, types.AgentRbacResource(0), "update"),
+		rbac.AllowRule(memberRoleID, composeTypes.RecordRbacResource(0, 0, 0), "read"),
+		rbac.AllowRule(builderRoleID, composeTypes.ModuleRbacResource(0, 0), "record.create"),
+		rbac.AllowRule(builderRoleID, composeTypes.RecordRbacResource(0, 0, 0), "update"),
 	))
 
 	can := func(user uint64, op string, res rbac.Resource) bool {
@@ -118,6 +122,19 @@ func TestProjectMemberRolesAsProvisioned(t *testing.T) {
 	require.False(t, can(approver, "build", ours), "an approver does not build")
 	require.False(t, can(approver, "update", agent))
 	require.False(t, can(builder, "build", theirs), "nor does a builder in somebody else's project")
+
+	// A builder fills the draft with sample data; the live version's records are
+	// the end-users'.
+	draftMod := &composeTypes.Module{ID: 10, NamespaceID: 2, ProjectID: projectID}
+	liveMod := &composeTypes.Module{ID: 11, NamespaceID: 3, ProjectID: liveID}
+	draftRec := &composeTypes.Record{ID: 12, ModuleID: 10, NamespaceID: 2, ProjectID: projectID}
+	liveRec := &composeTypes.Record{ID: 13, ModuleID: 11, NamespaceID: 3, ProjectID: liveID}
+	require.True(t, can(builder, "record.create", draftMod), "a builder adds a draft's sample records")
+	require.True(t, can(builder, "update", draftRec), "and edits them")
+	require.False(t, can(builder, "record.create", liveMod), "but not the live version's")
+	require.False(t, can(builder, "update", liveRec))
+	require.True(t, can(builder, "read", liveRec), "which every member still reads")
+	require.False(t, can(approver, "update", draftRec), "an approver writes no records")
 }
 
 // Every resource type the provisioned roles name exposes the member lists; one

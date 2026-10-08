@@ -215,7 +215,7 @@ func IsValidModuleFieldKind(kind string) bool {
 
 // Dict exposes module field attributes for RBAC contextual role evaluation.
 func (f ModuleField) Dict() map[string]interface{} {
-	return projectaccess.Dict(projectaccess.InNamespace(f.ProjectID, f.NamespaceID), map[string]interface{}{
+	return projectaccess.DictOfData(projectaccess.InNamespace(f.ProjectID, f.NamespaceID), map[string]interface{}{
 		"ID":             f.ID,
 		"fieldID":        f.ID,
 		"moduleID":       f.ModuleID,

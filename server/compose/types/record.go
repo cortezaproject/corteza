@@ -390,7 +390,7 @@ func (r Record) Dict() map[string]interface{} {
 		dict["values"] = r.Values.Dict(r.module.Fields)
 	}
 
-	return projectaccess.Dict(projectaccess.InNamespace(r.ProjectID, r.NamespaceID), dict)
+	return projectaccess.DictOfData(projectaccess.InNamespace(r.ProjectID, r.NamespaceID), dict)
 }
 
 // UnmarshalJSON for custom record deserialization

@@ -45,6 +45,8 @@ func SetProjectRevisionDeps(
 // project, verified against a user holding no roles at all. Every entry point
 // in this file now names the permission it needs.
 func (svc *project) CreateRevision(ctx context.Context, projectID uint64) (rev *types.Project, err error) {
+	defer forgetProjectAccess(projectID)
+
 	var parent *types.Project
 	if parent, err = loadProject(ctx, svc.store, projectID); err != nil {
 		return
@@ -485,6 +487,7 @@ func (svc *project) Publish(ctx context.Context, projectID uint64, req types.Pub
 	if !req.Confirm {
 		return nil, fmt.Errorf("publish requires confirm=true")
 	}
+	defer forgetProjectAccess(projectID)
 
 	draft, err := loadProject(ctx, svc.store, projectID)
 	if err != nil {

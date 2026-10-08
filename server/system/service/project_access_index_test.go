@@ -38,6 +38,12 @@ func TestProjectAccessIndex(t *testing.T) {
 
 	require.Empty(t, x.lookup(nextID()).Members, "a project that does not exist has nobody")
 
+	require.True(t, x.lookup(rev.ID).Draft, "the draft version is a draft")
+	require.False(t, x.lookup(root.ID).Draft, "the live one is not")
+	rev2 := &types.Project{ID: nextID(), ProjectID: root.ID, Handle: "acc_root-rev2", Status: types.ProjectStatusDraft, CreatedAt: *now()}
+	require.NoError(t, store.CreateProject(ctx, s, rev2))
+	require.True(t, x.lookup(rev2.ID).Draft, "a version newer than the snapshot is read")
+
 	m, err := store.LookupProjectMemberByProjectIDUserIDRole(ctx, s, root.ID, approver, types.ProjectMemberRoleExecutiveAuthority)
 	require.NoError(t, err)
 	m.DeletedAt = now()

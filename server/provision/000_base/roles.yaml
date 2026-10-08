@@ -129,7 +129,8 @@ roles:
         Automatically assigned to the members of a project whose project role
         may edit its Build stage, on that project's namespace: they build its
         modules, pages and charts, and its agents, chatbots, knowledge bases,
-        automations, custom apps and end-user roles.
+        automations, custom apps and end-user roles, and write a draft's
+        records.
       context:
         expr: has(resource.projectBuilders, userID)
         resourceType:
@@ -146,6 +147,8 @@ roles:
           - corteza::compose:chart
           - corteza::compose:page
           - corteza::compose:page-layout
+          - corteza::compose:module-field
+          - corteza::compose:record
 
   data-privacy-officer:
     name: Data Privacy Officer

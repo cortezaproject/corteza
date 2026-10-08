@@ -20,6 +20,8 @@ type (
 		Members []uint64
 		// Builders hold a role whose matrix allows edit on the build stage.
 		Builders []uint64
+		// Draft is whether this version is a draft.
+		Draft bool
 	}
 
 	// Lookup answers Access for a project version; a project with no members,
@@ -136,6 +138,7 @@ func Of(projectID uint64) Access {
 	if a.Builders != nil {
 		out.Builders = a.Builders
 	}
+	out.Draft = a.Draft
 	return out
 }
 
@@ -145,5 +148,21 @@ func Dict(projectID uint64, d map[string]interface{}) map[string]interface{} {
 	d["projectID"] = projectID
 	d["projectMembers"] = a.Members
 	d["projectBuilders"] = a.Builders
+	return d
+}
+
+// DictOfData adds the member lists to a resource that holds or shapes the
+// project's records (a module, a field, a record). Its builders are listed only
+// while the version is a draft: they fill a draft with sample data, and the
+// live version's records are the end-users'.
+func DictOfData(projectID uint64, d map[string]interface{}) map[string]interface{} {
+	a := Of(projectID)
+	d["projectID"] = projectID
+	d["projectMembers"] = a.Members
+	if a.Draft {
+		d["projectBuilders"] = a.Builders
+	} else {
+		d["projectBuilders"] = []uint64{}
+	}
 	return d
 }

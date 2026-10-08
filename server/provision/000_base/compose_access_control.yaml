@@ -92,8 +92,10 @@ allow:
 
   # Members whose project role may edit the Build stage build its namespace's
   # structure. A published version's namespace refuses structure writes on its
-  # own (project.errors.locked), so this reaches drafts. Records are left out:
-  # they stay writable on the live version, and that is the application's data.
+  # own (project.errors.locked), so this reaches drafts. They write records in a
+  # draft too, as sample data: modules, fields and records list a version's
+  # builders only while it is a draft (projectaccess.DictOfData), so the live
+  # version's records stay the end-users'.
   project-builder:
     corteza::compose:namespace/*:
       - update
@@ -104,6 +106,13 @@ allow:
     corteza::compose:module/*/*:
       - update
       - delete
+      - record.create
+    corteza::compose:module-field/*/*/*:
+      - record.value.update
+    corteza::compose:record/*/*/*:
+      - update
+      - delete
+      - undelete
     corteza::compose:chart/*/*:
       - update
       - delete

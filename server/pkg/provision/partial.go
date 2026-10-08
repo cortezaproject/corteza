@@ -95,6 +95,8 @@ var baseMarkers = []baseMarker{
 	{"page layout permissions", "admin", "corteza::compose:page/*/*", "page-layout.create"},
 	// A project's members reached it only when somebody also made them admin.
 	{"project member access", "project-member", "corteza::system:user/*", "name.unmask"},
+	// Builders could not put sample data in the draft they were building.
+	{"project builder sample data", "project-builder", "corteza::compose:record/*/*/*", "update"},
 }
 
 // baseMarkerMissing reports whether the base config should be re-imported,
