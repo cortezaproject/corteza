@@ -220,6 +220,12 @@ Each `locale/en/human-webapp/<name>.yaml` mounts under `<name>`, so its content 
 
 **How to apply:** never wrap a file in its own name; parse locale YAML with a YAML 1.2 loader, because PyYAML's 1.1 default turns `yes/no/on/off` into booleans.
 
+### Braces, `@` and `|` in a string are vue-i18n syntax
+
+`{x}` is interpolation, `@` starts a linked message and `|` splits plurals, so a string showing an ECharts template (`{b}`, `{@amount}`) or a `||` operator renders wrong or throws. Write each as a literal, `{'{'}b{'}'}`, `{'{'}{'@'}amount{'}'}`, `{'||'}`, inside a double-quoted YAML string; a plain YAML scalar containing `: ` also fails to parse.
+
+**How to apply:** `python3 -c "import yaml; yaml.safe_load(open(path))"` after editing a locale file, and look at the string in the browser, not only in the test, whose `t` mock returns the key.
+
 ### Unused locale keys mark unported features
 
 `locale/en/human-webapp/` was backfilled from Corteza, so it carries strings for features whose code never landed. A key nothing in `client/web/unify/src` or `lib/vue/src` references signals a half-ported feature and gives its intended wording. The YAMLs nest, so the dotted path cannot be read off a grep line, and a wrong path renders the raw key with no error.
