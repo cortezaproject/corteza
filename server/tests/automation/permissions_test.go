@@ -56,6 +56,8 @@ func TestPermissionsRead(t *testing.T) {
 func TestPermissionsUpdate(t *testing.T) {
 	h := newHelper(t)
 	helpers.AllowMe(h, types.ComponentRbacResource(), "grant")
+	// A permission is passed on, never invented: the caller holds what it grants.
+	helpers.AllowMe(h, types.ComponentRbacResource(), "workflow.create")
 
 	h.apiInit().
 		Patch(fmt.Sprintf("/permissions/%d/rules", h.roleID)).
@@ -73,6 +75,8 @@ func TestPermissionsDelete(t *testing.T) {
 
 	// Make sure our user can grant
 	helpers.AllowMe(h, types.ComponentRbacResource(), "grant")
+	// A permission is passed on, never invented: the caller holds what it grants.
+	helpers.AllowMe(h, types.ComponentRbacResource(), "workflow.create")
 
 	// New role.
 	permDelRole := h.roleID + 1
