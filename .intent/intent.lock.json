@@ -2457,12 +2457,12 @@
       "t": "2026-08-13"
     },
     "lib/js/src/compose/types/chart/custom.test.ts": {
-      "h": "c8d85d782b24",
+      "h": "6f469b0fdefa",
       "doc": "lib/js/src/compose/compose.intent.md",
       "t": "2026-10-08"
     },
     "lib/js/src/compose/types/chart/custom.ts": {
-      "h": "2675f9ec34a7",
+      "h": "6eedcba66e5f",
       "doc": "lib/js/src/compose/compose.intent.md",
       "t": "2026-10-08"
     },

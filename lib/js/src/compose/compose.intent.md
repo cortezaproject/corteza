@@ -68,8 +68,12 @@ replaces the option's arrays rather than merging them by index. `makeOptions` dr
 transparent background, with `darkMode` set when the caller asks for echarts'
 dark theme, and `withThemeSurfaces` fills the colours echarts hard-codes white or
 black — the frame around heatmap, pie, sunburst and treemap cells, a calendar's
-days, borders and month lines — from the theme's surface and border colours,
-wherever the option left them unset. `withDataRanges` then gives a visual map
+days, borders and month lines, a liquid fill's empty glass — from the theme's
+surface and border colours, wherever the option left them unset;
+`withThemeText` gives the text a custom series writes itself (a `barRange`'s
+and a `segmentedDoughnut`'s `itemPayload.label`, a `stage`'s
+`itemPayload.axisLabel`) the theme's text colour, where the option left it
+unset. `withDataRanges` then gives a visual map
 without `min`/`max` the range of the column it colours, and a gauge without
 `max` one rounded up from its value, where echarts would assume 0 to 100, and a
 calendar without `range` the span of the dates drawn on it, where echarts
@@ -82,8 +86,9 @@ name it by that column's label instead of leaving it blank.
 at-most-two-decimal form (`formatCustomNumber`) wherever the option set no
 formatter: value labels of bar, line, scatter, effectScatter, pictorialBar and
 heatmap series (the column on the value axis; a heatmap cell compact, as
-`186.3K`), mark points and lines, visual map ends, the tooltip's values and a
-gauge's detail.
+`186.3K`), mark points and lines, visual map ends, the tooltip's values, a
+gauge's detail, and the `{c}` a segmented ring's label template prints, which
+it replaces with the ring's one value formatted.
 
 ## When changing this
 

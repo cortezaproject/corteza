@@ -739,6 +739,29 @@ export function withDataRanges(option: any): any {
   return option
 }
 
+// Where each custom series that writes its own text takes that text's style.
+const customSeriesText: { [renderItem: string]: string } = {
+  barRange: 'label',
+  segmentedDoughnut: 'label',
+  stage: 'axisLabel',
+}
+
+/**
+ * The theme's text colour on the text a custom series writes itself, which
+ * otherwise comes out black or grey in either theme. Set only where the option
+ * left it unset.
+ */
+export function withThemeText(option: any, color?: string): any {
+  if (!color) return option
+
+  for (const s of asList(option.series)) {
+    const key = s?.type === 'custom' ? customSeriesText[s.renderItem] : undefined
+    if (key) _.defaultsDeep(s, { itemPayload: { [key]: { color } } })
+  }
+
+  return option
+}
+
 /**
  * The app's surface and border colours where echarts hard-codes its own — white
  * or black in either theme: the frame around heatmap, pie, sunburst and treemap
@@ -751,6 +774,10 @@ export function withThemeSurfaces(option: any, surface?: string, border?: string
   for (const s of asList(option.series)) {
     if (surfaceFramedSeries.includes(s?.type)) {
       _.defaultsDeep(s, { itemStyle: { borderColor: surface } })
+    }
+    // A liquid fill's empty glass is pale blue in either theme.
+    if (s?.type === 'custom' && s.renderItem === 'liquidFill' && border) {
+      _.defaultsDeep(s, { itemPayload: { backgroundStyle: { color: border } } })
     }
   }
 
@@ -883,6 +910,15 @@ export function withNumberFormat(option: any): any {
     if (s.type === 'gauge') {
       s.detail ??= {}
       if (unset(s.detail, 'formatter')) s.detail.formatter = format
+    }
+
+    // A segmented ring prints its value raw through `{c}`: the one value it
+    // shows goes in already formatted.
+    if (s.type === 'custom' && s.renderItem === 'segmentedDoughnut' && s.itemPayload?.label) {
+      const label = s.itemPayload.label
+      const first = asList(s.data)[0]
+      const value = Array.isArray(first) ? first[0] : first
+      label.formatter = String(label.formatter ?? '{c}/{b}').replace(/\{c\}/g, format(value))
     }
   }
 
@@ -1024,7 +1060,12 @@ export default class CustomChart extends BaseChart {
     const option = buildCustomOption(this.custom.option, rows, defaults, columns, columnLabels)
     return withNumberFormat(
       withSeriesNames(
-        withDataRanges(withThemeSurfaces(option, themeVariables.white, themeVariables.light)),
+        withDataRanges(
+          withThemeText(
+            withThemeSurfaces(option, themeVariables.white, themeVariables.light),
+            themeVariables.black,
+          ),
+        ),
         columns.length,
       ),
     )

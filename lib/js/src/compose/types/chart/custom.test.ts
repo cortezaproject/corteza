@@ -7,6 +7,8 @@ import CustomChart, {
   buildCustomOption,
   customChartColumns,
   resolveShapers,
+  withThemeText,
+  withThemeSurfaces,
   validateCustomChart,
   withDataRanges,
   withNumberFormat,
@@ -693,5 +695,66 @@ describe('withDataRanges', () => {
     expect(
       withDataRanges({ series: [{ type: 'gauge', max: 4000000, data: [[180]] }] }).series[0].max,
     ).to.equal(4000000)
+  })
+})
+
+describe('withThemeText', () => {
+  it('colours the text a custom series writes itself, where the option sets none', () => {
+    const option = {
+      series: [
+        { type: 'custom', renderItem: 'barRange' },
+        { type: 'custom', renderItem: 'stage', itemPayload: { axisLabel: { color: 'red' } } },
+        { type: 'custom', renderItem: 'segmentedDoughnut', itemPayload: { label: { show: true } } },
+        { type: 'custom', renderItem: 'violin' },
+        { type: 'bar' },
+      ],
+    }
+    const out = withThemeText(option, '#eee')
+    expect(out.series.map((s: any) => s.itemPayload)).to.deep.equal([
+      { label: { color: '#eee' } },
+      { axisLabel: { color: 'red' } },
+      { label: { show: true, color: '#eee' } },
+      undefined,
+      undefined,
+    ])
+  })
+})
+
+describe('withNumberFormat on a segmented ring', () => {
+  it('prints the value it shows formatted, keeping the rest of the template', () => {
+    const option = withNumberFormat({
+      series: [
+        {
+          type: 'custom',
+          renderItem: 'segmentedDoughnut',
+          itemPayload: { label: { show: true, formatter: '{c} of {b}' } },
+          data: [[3.816527777777778]],
+        },
+      ],
+    })
+    expect(option.series[0].itemPayload.label.formatter).to.equal('3.82 of {b}')
+  })
+})
+
+describe('withThemeSurfaces on a liquid fill', () => {
+  it('fills the empty glass with the border colour unless the option sets one', () => {
+    const option = withThemeSurfaces(
+      {
+        series: [
+          { type: 'custom', renderItem: 'liquidFill' },
+          {
+            type: 'custom',
+            renderItem: 'liquidFill',
+            itemPayload: { backgroundStyle: { color: 'red' } },
+          },
+        ],
+      },
+      '#111',
+      '#333',
+    )
+    expect(option.series.map((s: any) => s.itemPayload.backgroundStyle.color)).to.deep.equal([
+      '#333',
+      'red',
+    ])
   })
 })
