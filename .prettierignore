@@ -1,2 +1,3 @@
 docs/**/*.gen.md
 docs/public/schemas/*.json
+server/docs/*.yaml
