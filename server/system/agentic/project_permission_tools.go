@@ -52,7 +52,7 @@ func (h *projectHandler) registerPermissions() {
 
 	resourceParam := mcp.WithString("resource", mcp.Required(), mcp.Description(
 		`JSON object naming the resource: {"kind":"module","ref":"ticket"}, or for a field {"kind":"field","module":"ticket","ref":"medical_note"}. kind is one of `+permissionKindDoc+
-			` ref is the resource's ID as a string or its handle (a field by its name, an application by its exact name), resolved inside the version; app takes no ref.`))
+			` ref is the resource's ID as a string or its handle (a field by its name, an application by its exact name), resolved inside the version; app takes no ref. An "id" as system_project_permission_lookup lists it is taken as the ref.`))
 	scopeParam := mcp.WithString("scope", mcp.Enum(scopeAll, scopeOwn), mcp.Description(
 		"For a module's view, edit or delete: 'all' (default) reaches every record of the module, 'own' only the records "+
 			"the user owns (by default the person who created it). Allowing in one scope replaces the other."))

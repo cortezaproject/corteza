@@ -404,6 +404,22 @@ func TestProjectPermissionAllowAndRevoke(t *testing.T) {
 		assert.Empty(t, f.written)
 	})
 
+	// Example: a resource copied from system_project_permission_lookup carries
+	// "id", and the allow refused it for want of "ref".
+	t.Run("takes the id the lookup lists as the ref", func(t *testing.T) {
+		withPermissionFakes(t)
+		fakeRow, got := projectPermissions.row, ""
+		projectPermissions.row = func(ctx context.Context, p *sysTypes.Project, arg permResourceArg) (*permRow, error) {
+			got = arg.Ref
+			return fakeRow(ctx, p, arg)
+		}
+		args := setArgs(draftProjectID, "Agent")
+		args["resource"] = `{"kind":"module","id":"ticket"}`
+		_, err := reg.call(t, permTool(true), args)
+		require.NoError(t, err)
+		assert.Equal(t, "ticket", got)
+	})
+
 	t.Run("only what the caller holds can be allowed", func(t *testing.T) {
 		f := withPermissionFakes(t)
 		f.held["!corteza::compose:record/77/2/*|read"] = true

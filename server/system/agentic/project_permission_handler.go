@@ -58,6 +58,9 @@ type (
 		Kind   string `json:"kind"`
 		Ref    string `json:"ref"`
 		Module string `json:"module"`
+		// ID is the "id" system_project_permission_lookup lists a resource
+		// under, taken as its ref.
+		ID string `json:"id"`
 	}
 )
 
@@ -228,6 +231,9 @@ func (h *projectHandler) permissionChange(ctx context.Context, req mcp.CallToolR
 		return nil, toolkit.Requiredf(`resource is required: {"kind":"module","ref":"<ID or handle>"}`)
 	}
 	target.Kind, target.Ref, target.Module = strings.TrimSpace(target.Kind), strings.TrimSpace(target.Ref), strings.TrimSpace(target.Module)
+	if target.Ref == "" {
+		target.Ref = strings.TrimSpace(target.ID)
+	}
 
 	row, err := projectPermissions.row(ctx, p, target)
 	if err != nil {
