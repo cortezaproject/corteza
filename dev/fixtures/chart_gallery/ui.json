@@ -3746,6 +3746,1214 @@
           }
         }
       }
+    },
+    {
+      "handle": "preset_polarBar",
+      "name": "Preset \u2014 polarBar",
+      "config": {
+        "colorScheme": "",
+        "reports": [
+          {
+            "module": "sale",
+            "filter": "",
+            "dimensions": [
+              {
+                "field": "category",
+                "modifier": "(no grouping / buckets)",
+                "conditions": {}
+              }
+            ],
+            "metrics": [
+              {
+                "field": "amount",
+                "aggregate": "SUM",
+                "alias": "amount"
+              }
+            ]
+          }
+        ],
+        "custom": {
+          "option": {
+            "tooltip": {},
+            "polar": {
+              "radius": [24, "80%"]
+            },
+            "radiusAxis": {
+              "type": "category",
+              "axisLabel": {
+                "show": false
+              },
+              "axisTick": {
+                "show": false
+              },
+              "axisLine": {
+                "show": false
+              }
+            },
+            "angleAxis": {
+              "startAngle": 90,
+              "axisLabel": {
+                "show": false
+              },
+              "splitLine": {
+                "show": false
+              }
+            },
+            "series": [
+              {
+                "type": "bar",
+                "coordinateSystem": "polar",
+                "roundCap": true,
+                "barWidth": "60%",
+                "showBackground": true,
+                "colorBy": "data",
+                "label": {
+                  "show": true,
+                  "position": "start",
+                  "formatter": "{b}"
+                },
+                "encode": {
+                  "radius": "dimension_0",
+                  "angle": "amount"
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "handle": "preset_pictorialBar",
+      "name": "Preset \u2014 pictorialBar",
+      "config": {
+        "colorScheme": "",
+        "reports": [
+          {
+            "module": "lead",
+            "filter": "",
+            "dimensions": [
+              {
+                "field": "stage",
+                "modifier": "(no grouping / buckets)",
+                "conditions": {}
+              }
+            ],
+            "metrics": [
+              {
+                "field": "count"
+              }
+            ]
+          }
+        ],
+        "custom": {
+          "option": {
+            "tooltip": {},
+            "xAxis": {
+              "type": "category"
+            },
+            "yAxis": {
+              "type": "value",
+              "splitLine": {
+                "show": false
+              }
+            },
+            "series": [
+              {
+                "type": "pictorialBar",
+                "symbol": "roundRect",
+                "symbolRepeat": true,
+                "symbolSize": ["60%", 10],
+                "symbolMargin": 2,
+                "symbolClip": true,
+                "encode": {
+                  "x": "dimension_0",
+                  "y": "count"
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "handle": "preset_barRace",
+      "name": "Preset \u2014 barRace",
+      "config": {
+        "colorScheme": "",
+        "reports": [
+          {
+            "module": "sale",
+            "filter": "",
+            "dimensions": [
+              {
+                "field": "day",
+                "modifier": "MONTH",
+                "conditions": {}
+              },
+              {
+                "field": "region",
+                "modifier": "(no grouping / buckets)",
+                "conditions": {}
+              }
+            ],
+            "metrics": [
+              {
+                "field": "amount",
+                "aggregate": "SUM",
+                "alias": "amount"
+              }
+            ]
+          }
+        ],
+        "custom": {
+          "option": {
+            "tooltip": {},
+            "timeline": {
+              "axisType": "category",
+              "autoPlay": true,
+              "playInterval": 1500,
+              "left": 20,
+              "right": 20,
+              "bottom": 0,
+              "label": {
+                "show": false
+              },
+              "data": {
+                "$report": 0,
+                "as": "values",
+                "column": "dimension_0"
+              }
+            },
+            "title": {
+              "right": 30,
+              "bottom": 70,
+              "textStyle": {
+                "fontSize": 32,
+                "opacity": 0.5
+              }
+            },
+            "grid": {
+              "top": 10,
+              "bottom": 60,
+              "left": 16,
+              "right": 100,
+              "containLabel": true
+            },
+            "xAxis": {
+              "type": "value",
+              "max": "dataMax",
+              "axisLabel": {
+                "show": false
+              }
+            },
+            "yAxis": {
+              "type": "category",
+              "inverse": true,
+              "max": 9,
+              "animationDuration": 300,
+              "animationDurationUpdate": 300,
+              "data": {
+                "$report": 0,
+                "as": "values",
+                "column": "dimension_1"
+              }
+            },
+            "series": [
+              {
+                "type": "bar",
+                "realtimeSort": true,
+                "colorBy": "data",
+                "label": {
+                  "show": true,
+                  "position": "right",
+                  "valueAnimation": true
+                }
+              }
+            ],
+            "animationDuration": 0,
+            "animationDurationUpdate": 1500,
+            "animationEasing": "linear",
+            "animationEasingUpdate": "linear",
+            "options": {
+              "$report": 0,
+              "as": "frames",
+              "index": "dimension_0",
+              "split": "dimension_1",
+              "value": "amount",
+              "cumulative": true
+            }
+          }
+        }
+      }
+    },
+    {
+      "handle": "preset_themeRiver",
+      "name": "Preset \u2014 themeRiver",
+      "config": {
+        "colorScheme": "",
+        "reports": [
+          {
+            "module": "sale",
+            "filter": "",
+            "dimensions": [
+              {
+                "field": "day",
+                "modifier": "MONTH",
+                "conditions": {}
+              },
+              {
+                "field": "category",
+                "modifier": "(no grouping / buckets)",
+                "conditions": {}
+              }
+            ],
+            "metrics": [
+              {
+                "field": "amount",
+                "aggregate": "SUM",
+                "alias": "amount"
+              }
+            ]
+          }
+        ],
+        "custom": {
+          "option": {
+            "tooltip": {
+              "trigger": "axis"
+            },
+            "legend": {
+              "top": 0
+            },
+            "singleAxis": {
+              "type": "time",
+              "top": 40,
+              "bottom": 30,
+              "left": 20,
+              "right": 20
+            },
+            "series": [
+              {
+                "type": "themeRiver",
+                "label": {
+                  "show": false
+                },
+                "emphasis": {
+                  "focus": "series"
+                },
+                "data": {
+                  "$report": 0,
+                  "as": "rows",
+                  "columns": ["dimension_0", "amount", "dimension_1"]
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "handle": "preset_candlestick",
+      "name": "Preset \u2014 candlestick",
+      "config": {
+        "colorScheme": "",
+        "reports": [
+          {
+            "module": "stock",
+            "filter": "",
+            "dimensions": [
+              {
+                "field": "day",
+                "modifier": "DATE",
+                "conditions": {}
+              }
+            ],
+            "metrics": [
+              {
+                "field": "open",
+                "aggregate": "SUM",
+                "alias": "open"
+              },
+              {
+                "field": "close",
+                "aggregate": "SUM",
+                "alias": "close"
+              },
+              {
+                "field": "low",
+                "aggregate": "SUM",
+                "alias": "low"
+              },
+              {
+                "field": "high",
+                "aggregate": "SUM",
+                "alias": "high"
+              }
+            ]
+          }
+        ],
+        "custom": {
+          "option": {
+            "tooltip": {
+              "trigger": "axis",
+              "axisPointer": {
+                "type": "cross"
+              }
+            },
+            "xAxis": {
+              "type": "category"
+            },
+            "yAxis": {
+              "type": "value",
+              "scale": true
+            },
+            "dataZoom": [
+              {
+                "type": "inside"
+              }
+            ],
+            "series": [
+              {
+                "type": "candlestick",
+                "encode": {
+                  "x": "dimension_0",
+                  "y": ["open", "close", "low", "high"]
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "handle": "preset_stage",
+      "name": "Preset \u2014 stage",
+      "config": {
+        "colorScheme": "",
+        "reports": [
+          {
+            "module": "machine_state",
+            "filter": "",
+            "dimensions": [
+              {
+                "field": "started_at",
+                "modifier": "(no grouping / buckets)",
+                "conditions": {}
+              },
+              {
+                "field": "ended_at",
+                "modifier": "(no grouping / buckets)",
+                "conditions": {}
+              },
+              {
+                "field": "state",
+                "modifier": "(no grouping / buckets)",
+                "conditions": {}
+              }
+            ],
+            "metrics": [
+              {
+                "field": "count"
+              }
+            ]
+          }
+        ],
+        "custom": {
+          "option": {
+            "tooltip": {},
+            "grid": {
+              "left": 16,
+              "right": 20,
+              "top": 10,
+              "bottom": 30,
+              "containLabel": true
+            },
+            "xAxis": {
+              "type": "time"
+            },
+            "yAxis": {
+              "type": "category",
+              "axisLabel": {
+                "show": false
+              },
+              "axisTick": {
+                "show": false
+              }
+            },
+            "series": [
+              {
+                "type": "custom",
+                "renderItem": "stage",
+                "encode": {
+                  "x": [0, 1],
+                  "y": 2,
+                  "tooltip": [0, 1, 2]
+                },
+                "data": {
+                  "$report": 0,
+                  "as": "rows",
+                  "columns": ["dimension_0", "dimension_1", "dimension_2"]
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "handle": "preset_rose",
+      "name": "Preset \u2014 rose",
+      "config": {
+        "colorScheme": "",
+        "reports": [
+          {
+            "module": "sale",
+            "filter": "",
+            "dimensions": [
+              {
+                "field": "product",
+                "modifier": "(no grouping / buckets)",
+                "conditions": {}
+              }
+            ],
+            "metrics": [
+              {
+                "field": "amount",
+                "aggregate": "SUM",
+                "alias": "amount"
+              }
+            ]
+          }
+        ],
+        "custom": {
+          "option": {
+            "tooltip": {
+              "trigger": "item"
+            },
+            "legend": {
+              "type": "scroll",
+              "bottom": 0
+            },
+            "series": [
+              {
+                "type": "pie",
+                "roseType": "area",
+                "radius": [20, "72%"],
+                "itemStyle": {
+                  "borderRadius": 4
+                },
+                "encode": {
+                  "itemName": "dimension_0",
+                  "value": "amount"
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "handle": "preset_tree",
+      "name": "Preset \u2014 tree",
+      "config": {
+        "colorScheme": "",
+        "reports": [
+          {
+            "module": "sale",
+            "filter": "",
+            "dimensions": [
+              {
+                "field": "category",
+                "modifier": "(no grouping / buckets)",
+                "conditions": {}
+              },
+              {
+                "field": "product",
+                "modifier": "(no grouping / buckets)",
+                "conditions": {}
+              }
+            ],
+            "metrics": [
+              {
+                "field": "amount",
+                "aggregate": "SUM",
+                "alias": "amount"
+              }
+            ]
+          }
+        ],
+        "custom": {
+          "option": {
+            "tooltip": {},
+            "series": [
+              {
+                "type": "tree",
+                "top": 20,
+                "bottom": 20,
+                "left": 90,
+                "right": 110,
+                "initialTreeDepth": -1,
+                "label": {
+                  "position": "left",
+                  "verticalAlign": "middle",
+                  "align": "right"
+                },
+                "leaves": {
+                  "label": {
+                    "position": "right",
+                    "align": "left"
+                  }
+                },
+                "data": [
+                  {
+                    "name": "Total of Amount",
+                    "children": {
+                      "$report": 0,
+                      "as": "tree",
+                      "levels": ["dimension_0", "dimension_1"],
+                      "value": "amount"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "handle": "preset_wordCloud",
+      "name": "Preset \u2014 wordCloud",
+      "config": {
+        "colorScheme": "",
+        "reports": [
+          {
+            "module": "sale",
+            "filter": "",
+            "dimensions": [
+              {
+                "field": "product",
+                "modifier": "(no grouping / buckets)",
+                "conditions": {}
+              }
+            ],
+            "metrics": [
+              {
+                "field": "amount",
+                "aggregate": "SUM",
+                "alias": "amount"
+              }
+            ]
+          }
+        ],
+        "custom": {
+          "option": {
+            "tooltip": {},
+            "series": [
+              {
+                "type": "custom",
+                "renderItem": "wordCloud",
+                "coordinateSystem": "none",
+                "colorBy": "data",
+                "itemPayload": {
+                  "sizeRange": [14, 56],
+                  "rotationRange": [0, 0],
+                  "shrinkToFit": true
+                },
+                "data": {
+                  "$report": 0,
+                  "as": "rows",
+                  "columns": ["dimension_0", "amount"]
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "handle": "preset_graph",
+      "name": "Preset \u2014 graph",
+      "config": {
+        "colorScheme": "",
+        "reports": [
+          {
+            "module": "sale",
+            "filter": "",
+            "dimensions": [
+              {
+                "field": "channel",
+                "modifier": "(no grouping / buckets)",
+                "conditions": {}
+              },
+              {
+                "field": "category",
+                "modifier": "(no grouping / buckets)",
+                "conditions": {}
+              }
+            ],
+            "metrics": [
+              {
+                "field": "amount",
+                "aggregate": "SUM",
+                "alias": "amount"
+              }
+            ]
+          }
+        ],
+        "custom": {
+          "option": {
+            "tooltip": {},
+            "series": [
+              {
+                "type": "graph",
+                "layout": "force",
+                "roam": true,
+                "draggable": true,
+                "force": {
+                  "repulsion": 600,
+                  "edgeLength": [80, 160]
+                },
+                "symbolSize": 18,
+                "label": {
+                  "show": true,
+                  "position": "right"
+                },
+                "lineStyle": {
+                  "opacity": 0.6,
+                  "width": 2
+                },
+                "data": {
+                  "$report": 0,
+                  "as": "nodes",
+                  "columns": ["dimension_0", "dimension_1"]
+                },
+                "links": {
+                  "$report": 0,
+                  "as": "links",
+                  "source": "dimension_0",
+                  "target": "dimension_1",
+                  "value": "amount"
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "handle": "preset_chord",
+      "name": "Preset \u2014 chord",
+      "config": {
+        "colorScheme": "",
+        "reports": [
+          {
+            "module": "sale",
+            "filter": "",
+            "dimensions": [
+              {
+                "field": "channel",
+                "modifier": "(no grouping / buckets)",
+                "conditions": {}
+              },
+              {
+                "field": "category",
+                "modifier": "(no grouping / buckets)",
+                "conditions": {}
+              }
+            ],
+            "metrics": [
+              {
+                "field": "amount",
+                "aggregate": "SUM",
+                "alias": "amount"
+              }
+            ]
+          }
+        ],
+        "custom": {
+          "option": {
+            "tooltip": {},
+            "series": [
+              {
+                "type": "chord",
+                "radius": ["70%", "80%"],
+                "label": {
+                  "show": true
+                },
+                "lineStyle": {
+                  "color": "source",
+                  "opacity": 0.5
+                },
+                "data": {
+                  "$report": 0,
+                  "as": "nodes",
+                  "columns": ["dimension_0", "dimension_1"]
+                },
+                "links": {
+                  "$report": 0,
+                  "as": "links",
+                  "source": "dimension_0",
+                  "target": "dimension_1",
+                  "value": "amount"
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "handle": "preset_bubble",
+      "name": "Preset \u2014 bubble",
+      "config": {
+        "colorScheme": "",
+        "reports": [
+          {
+            "module": "employee",
+            "filter": "",
+            "dimensions": [
+              {
+                "field": "name",
+                "modifier": "(no grouping / buckets)",
+                "conditions": {}
+              }
+            ],
+            "metrics": [
+              {
+                "field": "tenure",
+                "aggregate": "SUM",
+                "alias": "tenure"
+              },
+              {
+                "field": "salary",
+                "aggregate": "SUM",
+                "alias": "salary"
+              },
+              {
+                "field": "performance",
+                "aggregate": "SUM",
+                "alias": "performance"
+              }
+            ]
+          }
+        ],
+        "custom": {
+          "option": {
+            "tooltip": {},
+            "xAxis": {
+              "type": "value",
+              "name": "Total of Tenure (years)",
+              "scale": true
+            },
+            "yAxis": {
+              "type": "value",
+              "name": "Total of Salary",
+              "scale": true
+            },
+            "visualMap": {
+              "show": false,
+              "dimension": "performance",
+              "inRange": {
+                "symbolSize": [6, 32]
+              }
+            },
+            "series": [
+              {
+                "type": "scatter",
+                "itemStyle": {
+                  "opacity": 0.6
+                },
+                "encode": {
+                  "x": "tenure",
+                  "y": "salary",
+                  "tooltip": ["dimension_0", "tenure", "salary", "performance"]
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "handle": "preset_parallel",
+      "name": "Preset \u2014 parallel",
+      "config": {
+        "colorScheme": "",
+        "reports": [
+          {
+            "module": "employee",
+            "filter": "",
+            "dimensions": [
+              {
+                "field": "name",
+                "modifier": "(no grouping / buckets)",
+                "conditions": {}
+              }
+            ],
+            "metrics": [
+              {
+                "field": "age",
+                "aggregate": "SUM",
+                "alias": "age"
+              },
+              {
+                "field": "salary",
+                "aggregate": "SUM",
+                "alias": "salary"
+              },
+              {
+                "field": "tenure",
+                "aggregate": "SUM",
+                "alias": "tenure"
+              },
+              {
+                "field": "performance",
+                "aggregate": "SUM",
+                "alias": "performance"
+              },
+              {
+                "field": "engagement",
+                "aggregate": "SUM",
+                "alias": "engagement"
+              }
+            ]
+          }
+        ],
+        "custom": {
+          "option": {
+            "tooltip": {},
+            "parallel": {
+              "left": 40,
+              "right": 60,
+              "top": 40,
+              "bottom": 30
+            },
+            "parallelAxis": [
+              {
+                "dim": 0,
+                "name": "Total of Age"
+              },
+              {
+                "dim": 1,
+                "name": "Total of Salary"
+              },
+              {
+                "dim": 2,
+                "name": "Total of Tenure (years)"
+              },
+              {
+                "dim": 3,
+                "name": "Total of Performance"
+              },
+              {
+                "dim": 4,
+                "name": "Total of Engagement"
+              }
+            ],
+            "series": [
+              {
+                "type": "parallel",
+                "lineStyle": {
+                  "opacity": 0.4,
+                  "width": 1
+                },
+                "data": {
+                  "$report": 0,
+                  "as": "rows",
+                  "columns": ["age", "salary", "tenure", "performance", "engagement"]
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "handle": "preset_boxplot",
+      "name": "Preset \u2014 boxplot",
+      "config": {
+        "colorScheme": "",
+        "reports": [
+          {
+            "module": "employee",
+            "filter": "",
+            "dimensions": [
+              {
+                "field": "name",
+                "modifier": "(no grouping / buckets)",
+                "conditions": {}
+              },
+              {
+                "field": "department",
+                "modifier": "(no grouping / buckets)",
+                "conditions": {}
+              }
+            ],
+            "metrics": [
+              {
+                "field": "salary",
+                "aggregate": "SUM",
+                "alias": "salary"
+              }
+            ]
+          }
+        ],
+        "custom": {
+          "option": {
+            "tooltip": {
+              "trigger": "item"
+            },
+            "xAxis": {
+              "type": "category",
+              "axisLabel": {
+                "interval": 0
+              }
+            },
+            "yAxis": {
+              "type": "value",
+              "name": "Total of Salary",
+              "scale": true
+            },
+            "series": [
+              {
+                "type": "boxplot",
+                "encode": {
+                  "x": 0,
+                  "y": [1, 2, 3, 4, 5]
+                },
+                "data": {
+                  "$report": 0,
+                  "as": "boxplot",
+                  "group": "dimension_1",
+                  "value": "salary"
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "handle": "preset_violin",
+      "name": "Preset \u2014 violin",
+      "config": {
+        "colorScheme": "",
+        "reports": [
+          {
+            "module": "employee",
+            "filter": "",
+            "dimensions": [
+              {
+                "field": "name",
+                "modifier": "(no grouping / buckets)",
+                "conditions": {}
+              },
+              {
+                "field": "department",
+                "modifier": "(no grouping / buckets)",
+                "conditions": {}
+              }
+            ],
+            "metrics": [
+              {
+                "field": "salary",
+                "aggregate": "SUM",
+                "alias": "salary"
+              }
+            ]
+          }
+        ],
+        "custom": {
+          "option": {
+            "tooltip": {},
+            "xAxis": {
+              "type": "category"
+            },
+            "yAxis": {
+              "type": "value",
+              "name": "Total of Salary",
+              "scale": true
+            },
+            "series": [
+              {
+                "type": "custom",
+                "renderItem": "violin",
+                "colorBy": "data",
+                "itemPayload": {
+                  "symbolSize": 4,
+                  "areaOpacity": 0.4
+                },
+                "encode": {
+                  "x": 0,
+                  "y": 1,
+                  "tooltip": 1
+                },
+                "data": {
+                  "$report": 0,
+                  "as": "rows",
+                  "columns": ["dimension_1", "salary"]
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "handle": "preset_barRange",
+      "name": "Preset \u2014 barRange",
+      "config": {
+        "colorScheme": "",
+        "reports": [
+          {
+            "module": "employee",
+            "filter": "",
+            "dimensions": [
+              {
+                "field": "department",
+                "modifier": "(no grouping / buckets)",
+                "conditions": {}
+              }
+            ],
+            "metrics": [
+              {
+                "field": "salary",
+                "aggregate": "MIN",
+                "alias": "min_salary"
+              },
+              {
+                "field": "salary",
+                "aggregate": "MAX",
+                "alias": "max_salary"
+              }
+            ]
+          }
+        ],
+        "custom": {
+          "option": {
+            "tooltip": {},
+            "xAxis": {
+              "type": "category"
+            },
+            "yAxis": {
+              "type": "value",
+              "scale": true
+            },
+            "series": [
+              {
+                "type": "custom",
+                "renderItem": "barRange",
+                "itemPayload": {
+                  "barWidth": "50%",
+                  "borderRadius": 6
+                },
+                "encode": {
+                  "x": 0,
+                  "y": [1, 2],
+                  "tooltip": [1, 2]
+                },
+                "data": {
+                  "$report": 0,
+                  "as": "rows",
+                  "columns": ["dimension_0", "min_salary", "max_salary"]
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "handle": "preset_liquidFill",
+      "name": "Preset \u2014 liquidFill",
+      "config": {
+        "colorScheme": "",
+        "reports": [
+          {
+            "module": "sale",
+            "filter": "",
+            "dimensions": [],
+            "metrics": [
+              {
+                "field": "satisfaction",
+                "aggregate": "AVG",
+                "alias": "avg_satisfaction"
+              },
+              {
+                "field": "satisfaction",
+                "aggregate": "MAX",
+                "alias": "max_satisfaction"
+              }
+            ]
+          }
+        ],
+        "custom": {
+          "option": {
+            "series": [
+              {
+                "type": "custom",
+                "renderItem": "liquidFill",
+                "coordinateSystem": "none",
+                "itemPayload": {
+                  "radius": "80%"
+                },
+                "data": {
+                  "$report": 0,
+                  "as": "fraction",
+                  "value": "avg_satisfaction",
+                  "max": "max_satisfaction"
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "handle": "preset_segmentedDoughnut",
+      "name": "Preset \u2014 segmentedDoughnut",
+      "config": {
+        "colorScheme": "",
+        "reports": [
+          {
+            "module": "sale",
+            "filter": "",
+            "dimensions": [],
+            "metrics": [
+              {
+                "field": "satisfaction",
+                "aggregate": "AVG",
+                "alias": "satisfaction"
+              }
+            ]
+          }
+        ],
+        "custom": {
+          "option": {
+            "series": [
+              {
+                "type": "custom",
+                "renderItem": "segmentedDoughnut",
+                "coordinateSystem": "none",
+                "itemPayload": {
+                  "segmentCount": 5,
+                  "radius": ["55%", "75%"],
+                  "label": {
+                    "show": true,
+                    "formatter": "{c}",
+                    "fontSize": 28
+                  }
+                },
+                "data": {
+                  "$report": 0,
+                  "as": "rows",
+                  "columns": ["satisfaction"]
+                }
+              }
+            ]
+          }
+        }
+      }
     }
   ],
   "pages": [
@@ -4265,6 +5473,150 @@
           "xywh": [32, 176, 16, 36],
           "options": {
             "chart": "preset_gauge"
+          }
+        },
+        {
+          "kind": "Chart",
+          "title": "Preset \u2014 polarBar",
+          "xywh": [0, 212, 16, 36],
+          "options": {
+            "chart": "preset_polarBar"
+          }
+        },
+        {
+          "kind": "Chart",
+          "title": "Preset \u2014 pictorialBar",
+          "xywh": [16, 212, 16, 36],
+          "options": {
+            "chart": "preset_pictorialBar"
+          }
+        },
+        {
+          "kind": "Chart",
+          "title": "Preset \u2014 barRace",
+          "xywh": [32, 212, 16, 36],
+          "options": {
+            "chart": "preset_barRace"
+          }
+        },
+        {
+          "kind": "Chart",
+          "title": "Preset \u2014 themeRiver",
+          "xywh": [0, 248, 16, 36],
+          "options": {
+            "chart": "preset_themeRiver"
+          }
+        },
+        {
+          "kind": "Chart",
+          "title": "Preset \u2014 candlestick",
+          "xywh": [16, 248, 16, 36],
+          "options": {
+            "chart": "preset_candlestick"
+          }
+        },
+        {
+          "kind": "Chart",
+          "title": "Preset \u2014 stage",
+          "xywh": [32, 248, 16, 36],
+          "options": {
+            "chart": "preset_stage"
+          }
+        },
+        {
+          "kind": "Chart",
+          "title": "Preset \u2014 rose",
+          "xywh": [0, 284, 16, 36],
+          "options": {
+            "chart": "preset_rose"
+          }
+        },
+        {
+          "kind": "Chart",
+          "title": "Preset \u2014 tree",
+          "xywh": [16, 284, 16, 36],
+          "options": {
+            "chart": "preset_tree"
+          }
+        },
+        {
+          "kind": "Chart",
+          "title": "Preset \u2014 wordCloud",
+          "xywh": [32, 284, 16, 36],
+          "options": {
+            "chart": "preset_wordCloud"
+          }
+        },
+        {
+          "kind": "Chart",
+          "title": "Preset \u2014 graph",
+          "xywh": [0, 320, 16, 36],
+          "options": {
+            "chart": "preset_graph"
+          }
+        },
+        {
+          "kind": "Chart",
+          "title": "Preset \u2014 chord",
+          "xywh": [16, 320, 16, 36],
+          "options": {
+            "chart": "preset_chord"
+          }
+        },
+        {
+          "kind": "Chart",
+          "title": "Preset \u2014 bubble",
+          "xywh": [32, 320, 16, 36],
+          "options": {
+            "chart": "preset_bubble"
+          }
+        },
+        {
+          "kind": "Chart",
+          "title": "Preset \u2014 parallel",
+          "xywh": [0, 356, 16, 36],
+          "options": {
+            "chart": "preset_parallel"
+          }
+        },
+        {
+          "kind": "Chart",
+          "title": "Preset \u2014 boxplot",
+          "xywh": [16, 356, 16, 36],
+          "options": {
+            "chart": "preset_boxplot"
+          }
+        },
+        {
+          "kind": "Chart",
+          "title": "Preset \u2014 violin",
+          "xywh": [32, 356, 16, 36],
+          "options": {
+            "chart": "preset_violin"
+          }
+        },
+        {
+          "kind": "Chart",
+          "title": "Preset \u2014 barRange",
+          "xywh": [0, 392, 16, 36],
+          "options": {
+            "chart": "preset_barRange"
+          }
+        },
+        {
+          "kind": "Chart",
+          "title": "Preset \u2014 liquidFill",
+          "xywh": [16, 392, 16, 36],
+          "options": {
+            "chart": "preset_liquidFill"
+          }
+        },
+        {
+          "kind": "Chart",
+          "title": "Preset \u2014 segmentedDoughnut",
+          "xywh": [32, 392, 16, 36],
+          "options": {
+            "chart": "preset_segmentedDoughnut"
           }
         }
       ]

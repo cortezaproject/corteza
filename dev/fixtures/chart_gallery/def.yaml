@@ -1,6 +1,7 @@
-# Chart gallery fixture: sales, leads, a stock price and staff, shaped so
-# every custom chart type has data that suits it. ui.json holds one page per
-# chart family plus a Presets page with every editor starter over this data.
+# Chart gallery fixture: sales, leads, a stock price, staff and a machine's
+# states over a day, shaped so every custom chart type has data that suits it.
+# ui.json holds one page per chart family plus a Presets page with every
+# editor starter over this data.
 #
 # Imported by dev/agent/seed.sh (local dev server only).
 namespace:
@@ -295,3 +296,37 @@ namespace:
                 field: performance
               - column: engagement
                 field: engagement
+      machine_state:
+        name: Machine state
+        fields:
+          started_at:
+            label: Started at
+            kind: DateTime
+          ended_at:
+            label: Ended at
+            kind: DateTime
+          state:
+            label: State
+            kind: Select
+            options:
+              options:
+                - value: running
+                  text: Running
+                - value: setup
+                  text: Setup
+                - value: idle
+                  text: Idle
+                - value: down
+                  text: Down
+        source:
+          - from: machine_states.csv
+            key: ID
+            map:
+              - column: ID
+                skip: true
+              - column: started_at
+                field: started_at
+              - column: ended_at
+                field: ended_at
+              - column: state
+                field: state
