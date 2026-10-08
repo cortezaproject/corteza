@@ -14,7 +14,7 @@ Traps in the `dev/agent` scripts, the dev MCP tools, worktrees and git, tests an
 
 ### `.state/` is shared, and so is its secret and token
 
-`dev/agent/.state/` is one directory for every checkout (worktrees symlink the primary's). `bootstrap.sh` against a non-cloned database replaces the shared `dev_agent` secret, and `token.sh` then silently falls back from `mint_oauth` to `mint_cli`; re-run `bootstrap.sh` from the primary and delete `.state/token*`. Two sessions in one worktree re-mint the token under each other: a setup failure naming `.state/token` is a re-run, not a result. Parallel `dev-bin` invocations share a sonyflake machine ID and collide on `_pkey` inserts; mint and run them one at a time.
+`dev/agent/.state/` is one directory for every checkout (worktrees symlink the primary's). `bootstrap.sh` against a non-cloned database replaces the shared `dev_agent` secret, and `token.sh` then silently falls back from `mint_oauth` to `mint_cli`; re-run `bootstrap.sh` from the primary and delete `.state/token*`. Parallel `dev-bin` invocations share a sonyflake machine ID and collide on `_pkey` inserts; mint and run them one at a time.
 
 ### The cleanup ledger holds namespaces only
 
@@ -31,6 +31,10 @@ The unify vite server resolves `human-js`/`human-vue` to their TypeScript source
 ### A `claude -p` user run reads its working directory
 
 A Claude-as-user eval started beside the other test users' tokens noticed `tok_manager` there; a less careful model could have used it, and the run is meant to hold one user's rights. Start every `claude -p` eval from an empty directory, with the `--mcp-config` file and any tokens outside it.
+
+### One API token per server
+
+`.state` is shared by every worktree, and each worktree's server keeps OAuth tokens in its own database, so it rejects a token another one issued. `token.sh` caches a token per server (`TOKEN_FILE` in `common.sh`, named after `HUMAN_API`) and reads it once; a single shared file had sessions deleting each other's token between a check and a read, which surfaced as `cat: .state/token: No such file or directory` in whatever call came next.
 
 ## Dev MCP tools
 
@@ -51,6 +55,10 @@ Its `steps` grammar is `click` and `fill` only and it returns no DOM state. For 
 ### The shared primary moves under you
 
 A peer that names a file in its commit takes your uncommitted edits in it; a peer's `--amend` or `reset` can swallow your commit; the index is shared, so a bare `git commit` or `git revert --no-edit` commits whatever a peer staged. On the primary: commit with `git commit -- <paths>` (or `dev_commit_create` with `files`), re-check `git diff --quiet -- "$f"` just before, guard a rewrite with `[ "$(git rev-parse HEAD)" = "$EXPECT" ]`, and read `git reflog` if a commit goes missing. Report a swept change rather than rewriting the peer's commit. A worktree avoids the whole class.
+
+### Main rewritten under a kept worktree
+
+A session that rebases `main` on the primary gives every landed commit a new hash, so a worktree kept with `land --keep` still carries the old copies and the next `land` refuses ("does not rebase cleanly"). Confirm each old commit is on main by patch (`git diff c^ c | git patch-id --stable` on both sides), then move only your new commits: `git rebase --onto main <last landed old hash> <branch>`, and re-run what main's new commits could touch before landing.
 
 ### Recovering a half-finished `land` or `rm`
 
@@ -86,7 +94,11 @@ Playwright runs against the live stack and needs `client/web/unify/.env.e2e` (`m
 
 ### `drive.mjs` checks
 
-Import the worktree's own `dev/agent/drive.mjs` by absolute path from a suite in the scratchpad (`.state` is the primary's, so `../drive.mjs` loads the wrong copy). Playwright's own methods (`locator`, `getByRole`, `waitForTimeout`) are on `page.raw`. A `hasText` regex sees concatenated `textContent`; filter with `{ has: p.getByText(title, { exact: true }) }`. Users have no hard delete and a soft-deleted email stays taken, so look a fixture user up (`userList({ email, deleted: 1 })`) instead of creating one per run. Check `page.path()` after `page.open`: an unknown path settles on `/` with a healthy page. Stub failures through `page.stub`, since the runner retries what looks like a dev-server restart (`Network Error`, HTTP 5xx); API errors travel as HTTP 200 with `{"error":…}`. A same-origin `fetch('/api/…')` hits the SPA fallback and returns `index.html` with 200.
+Import the worktree's own `dev/agent/drive.mjs` by absolute path from a suite in the scratchpad (`.state` is the primary's, so `../drive.mjs` loads the wrong copy). Playwright's own methods (`locator`, `getByRole`, `waitForTimeout`) are on `page.raw`. A `hasText` regex sees concatenated `textContent`; filter with `{ has: p.getByText(title, { exact: true }) }`. Never hard-code a user, provider or other row the suite did not make: the database a check runs on is a clone of whatever the primary holds. `suiteUser(n)` in `checks/console/_shared.mjs` makes a uniquely named person per run (a unique email, since users have no hard delete and a soft-deleted email stays taken) and deletes it after. Check `page.path()` after `page.open`: an unknown path settles on `/` with a healthy page. Stub failures through `page.stub`, since the runner retries what looks like a dev-server restart (`Network Error`, HTTP 5xx); API errors travel as HTTP 200 with `{"error":…}`. A same-origin `fetch('/api/…')` hits the SPA fallback and returns `index.html` with 200.
+
+### Console suite state is per session
+
+`checks/console/_state.mjs` `checkDir()` is the session's own folder for a suite's state file, screenshots and `run.mjs` logs (`.state/sessions/<session>/<checkout>/console-checks`). A fixed path under the shared `.state` let a peer's run overwrite the logs being compared and read another session's throwaway project. `api()` in `_shared.mjs` puts the body `api.sh` refused in its error — an automation write is refused on a severity-error item in `response.issues`, not on its status.
 
 ### The webapp's theme comes from the user, not the browser
 
