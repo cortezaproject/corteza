@@ -1,8 +1,8 @@
-import { config } from '@vue/test-utils'
+import { config, enableAutoUnmount } from '@vue/test-utils'
 import { createI18n } from 'vue-i18n'
 import PrimeVue from 'primevue/config'
 import { PrimeVueComponentsPlugin } from '../plugins/primevue-components'
-import { beforeEach, vi } from 'vitest'
+import { afterEach, beforeEach, vi } from 'vitest'
 
 const i18n = createI18n({ legacy: false, locale: 'en', messages: { en: {} } })
 
@@ -21,6 +21,10 @@ class ResizeObserverStub {
 globalThis.ResizeObserver ??= ResizeObserverStub as unknown as typeof ResizeObserver
 
 config.global.plugins = [i18n, [PrimeVue, { unstyled: true }], PrimeVueComponentsPlugin]
+
+// A component left mounted keeps its timers; the expression editor's linter
+// fires 750 ms later into a window the environment has already closed.
+enableAutoUnmount(afterEach)
 
 beforeEach(() => {
   vi.spyOn(console, 'error').mockImplementation(() => {})
