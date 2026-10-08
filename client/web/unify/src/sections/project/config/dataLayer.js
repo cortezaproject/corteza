@@ -209,6 +209,7 @@ export const withSelectValues = (field, values) => {
 export const moduleSnapshot = module =>
   JSON.stringify({
     name: module.name,
+    description: module.meta?.description || '',
     fields: userFields(module).map(f => ({
       name: f.name,
       label: f.label,

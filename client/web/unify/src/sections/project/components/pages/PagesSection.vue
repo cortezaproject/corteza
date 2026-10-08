@@ -15,6 +15,8 @@
     :page-companion="designOffered"
     :view-href="viewHref"
     :compose-href="composeHref"
+    :editable="editable"
+    :save-details="saveDetails"
     @back="showTree"
     @block="openBlock"
     @design="design"
@@ -107,6 +109,7 @@ import {
   buildTree,
   builderEntry,
   canViewPage,
+  detailsPayload,
   isID,
   newPagePayload,
   nextPageNumber,
@@ -235,6 +238,7 @@ const createPage = async () => {
       newPagePayload({ namespaceID: namespaceID.value, title }),
     )
     replacePage(made)
+    showPage(made)
     const layout = await $ComposeAPI
       .pageLayoutList({ namespaceID: namespaceID.value, pageID: made.pageID })
       .catch(() => null)
@@ -244,6 +248,15 @@ const createPage = async () => {
   } finally {
     creating.value = false
   }
+}
+
+// Gives the page shown a new title and description, read fresh first so the
+// update carries what is stored now.
+const saveDetails = async ({ id, title, description }) => {
+  const fresh = await $ComposeAPI.pageRead({ namespaceID: namespaceID.value, pageID: id })
+  const saved = await $ComposeAPI.pageUpdate(detailsPayload(fresh, { title, description }))
+  replacePage(saved)
+  return saved
 }
 
 // Shows or hides a page, read fresh first so the update carries what is

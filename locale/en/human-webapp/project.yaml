@@ -131,8 +131,15 @@ console:
     save: Save
     cancel: Cancel
     failed: The project could not be saved
+  newItem:
+    name: Name
+    description: Description
+    cancel: Cancel
+    create: Create and open
+    opensEditor: Its editor opens in a new tab once it is created.
   record:
     save: Save
+    create: Create
     saved: Saved
     saving: Saving…
     savedAt: Saved {time}
@@ -218,6 +225,7 @@ console:
     noSubject: No data subject
     empty: The register is empty. Add one entry per kind of sensitive data this project touches.
     back: All entries
+    count: No entries | 1 entry | {count} entries
     untitled: Unnamed data
     delete: Delete entry
     deleteConfirm: Delete “{name}” from the register?
@@ -341,6 +349,7 @@ console:
     addBenefit: Benefit scenario
     empty: No scenarios under this framework yet. Add a harm or a benefit scenario.
     back: All scenarios
+    count: No scenarios | 1 scenario | {count} scenarios
     untitled: Untitled scenario
     delete: Delete scenario
     deleteConfirm: Delete the scenario “{title}”?
@@ -2634,6 +2643,7 @@ console:
     new: New agent
     agent: Agent
     newName: Agent {n}
+    newTitle: New agent
     count: 'No agents | 1 agent | {count} agents'
     activeCount: '{count} active'
     empty: No agents yet.
@@ -2670,6 +2680,7 @@ console:
     search: Search chatbots…
     new: New chatbot
     newName: Chatbot {n}
+    newTitle: New chatbot
     count: 'No chatbots | 1 chatbot | {count} chatbots'
     enabledCount: '{count} enabled'
     empty: No chatbots yet.
@@ -2968,6 +2979,9 @@ console:
   automations:
     search: Search automations…
     new: New automation
+    newName: TAQ {n}
+    newTitle: New TAQ
+    createFailed: The TAQ could not be created
     appName: The TAQ automation app
     backToProject: Back to {project}
     appOff: '{app} is switched off on this instance, so the editor cannot be opened from here. An administrator can switch it on in Global Admin › Applications.'
@@ -3026,6 +3040,9 @@ console:
       appName: The workflow app
       lead: Flows of steps drawn in the workflow editor. Each one is started by its triggers, or called from another workflow when it is a sub-workflow.
       new: New workflow
+      newName: Workflow {n}
+      newTitle: New workflow
+      createFailed: The workflow could not be created
       count: 'No workflows | 1 workflow | {count} workflows'
       empty: No workflows yet.
       untitled: Untitled workflow
@@ -3060,6 +3077,9 @@ console:
     builder:
       allPages: All pages
       untitled: Untitled page
+      pageTitle: Title
+      pageDescription: Description
+      pageDescriptionPlaceholder: What people do on this page
       missing: This page is not in this project version's namespace. It may have been deleted — go back to all pages to pick another one.
       viewPage: View page
       viewNeedsRecord: A record page shows one record, so it opens from a row of its list rather than on its own.
@@ -3109,7 +3129,10 @@ console:
     new: New module
     module: Module
     moduleName: Module name
-    rename: Rename this module
+    moduleDescription: Description
+    moduleDescriptionPlaceholder: What this module holds and who uses it
+    untitledModule: Untitled module
+    handle: 'Handle: {handle}'
     back: All modules
     moduleCount: 'No modules | 1 module | {count} modules'
     fieldCount: 'No fields | 1 field | {count} fields'

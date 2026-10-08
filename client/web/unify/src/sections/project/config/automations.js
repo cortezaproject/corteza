@@ -1,4 +1,5 @@
 import { NoID } from '@planetcrust/human-js'
+import { slugOf, uniqueHandle } from './agents'
 
 // Build › Automations: what an automation card states about a TAQ or a
 // workflow. Wording comes back as keys under `project.console.automations`
@@ -171,3 +172,29 @@ export const workflowFacts = (wf, triggers = [], modules = []) => {
 }
 
 export const sortWorkflows = wfs => byCreation(wfs, 'workflowID')
+
+// What New TAQ creates: a disabled, empty TAQ of the project named `name` and
+// described by `description`, with a handle no TAQ of the project holds.
+export const newTaqPayload = ({ projectID, name, description = '', taqs = [] }) => ({
+  projectID: String(projectID),
+  handle: uniqueHandle(slugOf(name, 'taq'), taqs),
+  enabled: false,
+  meta: { short: name, description },
+})
+
+// What New workflow creates: a disabled, empty workflow of the project, the
+// same way, owned by `ownedBy` and run as whoever starts it.
+export const newWorkflowPayload = ({
+  projectID,
+  name,
+  description = '',
+  ownedBy,
+  workflows = [],
+}) => ({
+  projectID: String(projectID),
+  handle: uniqueHandle(slugOf(name, 'workflow'), workflows),
+  enabled: false,
+  runAs: '0',
+  ownedBy: String(ownedBy),
+  meta: { name, description },
+})

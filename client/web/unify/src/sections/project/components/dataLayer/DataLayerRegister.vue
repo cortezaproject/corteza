@@ -295,7 +295,9 @@ const createModule = async () => {
       fieldLabel: t('project.console.dataLayer.firstField'),
       modules: modules.value,
     })
-    replaceModule(new compose.Module(await $ComposeAPI.moduleCreate(payload)))
+    const made = new compose.Module(await $ComposeAPI.moduleCreate(payload))
+    replaceModule(made)
+    open(made.moduleID)
   } catch (err) {
     $toast?.toastErrorHandler(t('project.console.dataLayer.createFailed'))(err)
   } finally {

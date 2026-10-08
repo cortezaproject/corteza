@@ -142,4 +142,10 @@ describe('New agent', () => {
       meta: { short: 'Agent 2' },
     })
   })
+
+  it('carries a description when New agent is given one', () => {
+    expect(
+      newAgentPayload({ projectID: 9, name: 'Triage', description: 'Sorts tickets' }).meta,
+    ).toEqual({ short: 'Triage', description: 'Sorts tickets' })
+  })
 })

@@ -170,10 +170,20 @@
         </template>
       </CCard>
     </CCardGrid>
+
+    <NewItemDialog
+      v-model:visible="dialogOpen"
+      :title="$t(own('newTitle'))"
+      :default-name="defaultName"
+      :creating="creating"
+      test-id="au-new-dialog"
+      @create="createItem"
+    />
   </div>
 </template>
 
 <script setup>
+import { openInNewTab } from '../../utils/newTab'
 import { CARD_WIDTH } from '../../config/projects'
 import { NoID } from '@planetcrust/human-js'
 import { components, hue, useApplicationsStore } from '@planetcrust/human-vue'
@@ -182,14 +192,19 @@ import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import {
   automationFacts,
+  newTaqPayload,
+  newWorkflowPayload,
   runAsID,
   sortAutomations,
   sortWorkflows,
+  taqName,
   workflowFacts,
+  workflowName,
 } from '../../config/automations'
 import { statusFilter, textMatches } from '../../config/registerFilters'
 import { useConsoleStore } from '../../stores/console'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
+import NewItemDialog from '../shared/NewItemDialog.vue'
 import SectionLead from '../shared/SectionLead.vue'
 
 // Build › Automations: the TAQs (sub-item `taq`) or the workflows (`workflow`)
@@ -231,6 +246,8 @@ const ADAPTERS = {
     facts: (a, { modules }) => automationFacts(a, modules),
     newRoute: projectID => ({ name: 'taq.builder', query: { projectID } }),
     editRoute: id => ({ name: 'taq.builder-edit', params: { id } }),
+    nameOf: taqName,
+    create: args => $AutomationAPI.ngAutomationCreate(newTaqPayload({ ...args, taqs: args.items })),
   },
   workflow: {
     keys: `${BASE}.workflows`,
@@ -246,6 +263,11 @@ const ADAPTERS = {
     facts: (w, { triggers, modules }) => workflowFacts(w, triggers, modules),
     newRoute: projectID => ({ name: 'workflow.create', query: { projectID } }),
     editRoute: workflowID => ({ name: 'workflow.edit', params: { workflowID } }),
+    nameOf: workflowName,
+    create: args =>
+      $AutomationAPI.workflowCreate(
+        newWorkflowPayload({ ...args, ownedBy: store.currentUserID, workflows: args.items }),
+      ),
   },
 }
 
@@ -420,7 +442,42 @@ const editorAppName = computed(
 
 const openTab = to => window.open(router.resolve(to).href, '_blank')
 
-const openNew = () => editorOpen.value && openTab(adapter.value.newRoute(projectID.value))
+// New TAQ or workflow: the dialog names it, then it is made, disabled and
+// empty, and its editor opens in a new tab.
+const dialogOpen = ref(false)
+const creating = ref(false)
+
+const openNew = () => editorOpen.value && (dialogOpen.value = true)
+
+const defaultName = computed(() => {
+  const names = new Set(items.value.map(x => adapter.value.nameOf(x).toLowerCase()))
+  let n = 1
+  while (names.has(t(own('newName'), { n }).toLowerCase())) n++
+  return t(own('newName'), { n })
+})
+
+const createItem = async ({ name, description }) => {
+  if (creating.value) return
+  creating.value = true
+  const kindAdapter = adapter.value
+  try {
+    await openInNewTab(async () => {
+      const made = await kindAdapter.create({
+        projectID: projectID.value,
+        name,
+        description,
+        items: items.value,
+      })
+      items.value = [...items.value, made]
+      dialogOpen.value = false
+      return router.resolve(kindAdapter.editRoute(String(made[kindAdapter.idKey]))).href
+    })
+  } catch (err) {
+    $toast?.toastErrorHandler(t(own('createFailed')))(err)
+  } finally {
+    creating.value = false
+  }
+}
 
 const openEditor = a => editorOpen.value && openTab(adapter.value.editRoute(a.id))
 </script>

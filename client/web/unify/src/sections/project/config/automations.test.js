@@ -6,6 +6,8 @@ import {
   automationFacts,
   excerptKey,
   moduleLabel,
+  newTaqPayload,
+  newWorkflowPayload,
   runAsID,
   sortAutomations,
   sortWorkflows,
@@ -313,5 +315,36 @@ describe('workflows', () => {
       { workflowID: '10' },
     ]).map(w => w.workflowID)
     expect(ids).toEqual(['9', '10', '12'])
+  })
+})
+
+describe('new automation payloads', () => {
+  it('makes a disabled, empty TAQ with a handle no TAQ holds', () => {
+    expect(
+      newTaqPayload({
+        projectID: 4,
+        name: 'Notify owner',
+        description: 'On every new order',
+        taqs: [{ handle: 'notify-owner' }],
+      }),
+    ).toEqual({
+      projectID: '4',
+      handle: 'notify-owner-2',
+      enabled: false,
+      meta: { short: 'Notify owner', description: 'On every new order' },
+    })
+  })
+
+  it('makes a disabled, empty workflow owned by its maker, run as its starter', () => {
+    expect(
+      newWorkflowPayload({ projectID: 4, name: 'Onboard', ownedBy: 7, workflows: [] }),
+    ).toEqual({
+      projectID: '4',
+      handle: 'onboard',
+      enabled: false,
+      runAs: '0',
+      ownedBy: '7',
+      meta: { name: 'Onboard', description: '' },
+    })
   })
 })

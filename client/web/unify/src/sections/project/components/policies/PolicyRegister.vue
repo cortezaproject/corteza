@@ -95,12 +95,7 @@
     </CCardGrid>
   </div>
 
-  <div
-    v-else-if="draft"
-    class="flex flex-col"
-    data-test-id="policy-record"
-    @focusout="autosave.commit"
-  >
+  <div v-else-if="draft" class="flex flex-col" data-test-id="policy-record">
     <RecordHeader
       :title="draft.title || $t('project.console.policies.untitled')"
       :subtitle="categoryLine(draft)"
@@ -110,11 +105,14 @@
       :delete-label="$t('project.console.policies.delete')"
       :deletable="!!draft.id"
       :editable="editable"
+      savable
+      :save-label="draft.id ? '' : $t('project.console.record.create')"
+      :dirty="dirty"
       :status="saveStatus"
       :saved-at="savedAt"
       :error="saveError"
       @back="close"
-      @retry="autosave.retry"
+      @save="saving.save"
       @delete="remove"
     >
       <template v-if="draft.id" #actions>
@@ -193,7 +191,6 @@
               option-value="value"
               :disabled="!editable"
               data-test-id="policy-category-select"
-              @update:model-value="autosave.commit"
             />
           </FormField>
           <FormField id="policy-owner" :label="$t('project.console.policies.fields.owner')">
@@ -203,7 +200,6 @@
               :members="members"
               :disabled="!editable"
               test-id="policy-owner"
-              @update:model-value="autosave.commit"
             />
           </FormField>
         </section>
@@ -287,7 +283,7 @@ import { components, hue, useConfirmDelete } from '@planetcrust/human-vue'
 import { computed, inject, nextTick, onMounted, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useOpenRecord } from '../../composables/useOpenRecord'
-import { useRecordAutosave } from '../../composables/useRecordAutosave'
+import { useRecordSave } from '../../composables/useRecordSave'
 import { useRecords } from '../../composables/useRecords'
 import {
   blankPolicy,
@@ -418,8 +414,8 @@ const original = computed(() =>
 const entry = note => ({ by: store.currentUserID, at: new Date().toISOString(), note })
 
 // A new policy is created at 0.1 with its first revision entry; after that
-// autosave writes the content only.
-const autosave = useRecordAutosave({
+// Save writes the content only.
+const saving = useRecordSave({
   draft,
   editable: toRef(props, 'editable'),
   snapshot: policySnapshot,
@@ -433,7 +429,7 @@ const autosave = useRecordAutosave({
   onCreated: saved => replace(saved.id),
   onError: err => $toast?.toastErrorHandler(t('project.console.record.saveFailed'))(err),
 })
-const { status: saveStatus, savedAt, error: saveError } = autosave
+const { status: saveStatus, savedAt, error: saveError, dirty } = saving
 
 watch(
   [openId, () => records.loaded.value],
@@ -442,13 +438,13 @@ watch(
     if (openId.value === 'new') {
       if (!draft.value || draft.value.id) {
         draft.value = blankPolicy(toVersion(props.project).label)
-        autosave.reset()
+        saving.reset()
       }
       return
     }
     if (draft.value && draft.value.id === openId.value) return
     draft.value = original.value ? clone(original.value) : null
-    autosave.reset()
+    saving.reset()
   },
   { immediate: true },
 )
@@ -472,7 +468,7 @@ const openVersion = async () => {
 
 const saveVersion = async () => {
   const note = versionNote.value.trim() || t('project.console.policies.saveVersion.defaultNote')
-  const ok = await autosave.run(p => records.save(policyVersion(p, entry(note))))
+  const ok = await saving.run(p => records.save(policyVersion(p, entry(note))))
   if (ok) versioning.value = false
 }
 
@@ -484,7 +480,7 @@ const remove = () =>
     onConfirm: async () => {
       try {
         await records.destroy(draft.value.id)
-        autosave.reset()
+        saving.reset()
         close()
       } catch (err) {
         $toast?.toastErrorHandler(t('project.console.record.deleteFailed'))(err)

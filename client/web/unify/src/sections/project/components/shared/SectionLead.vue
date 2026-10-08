@@ -1,15 +1,16 @@
 <template>
-  <div class="flex items-center gap-4 flex-wrap" data-test-id="section-lead">
-    <p class="flex-1 min-w-64 text-sm text-muted-color">{{ text }}</p>
-    <div class="flex items-center gap-3 shrink-0">
-      <slot />
-    </div>
-  </div>
+  <Teleport to="#pane-lead" defer>
+    <p v-if="text" class="text-sm text-muted-color" data-test-id="section-lead">{{ text }}</p>
+  </Teleport>
+  <Teleport to="#pane-count" defer>
+    <slot />
+  </Teleport>
 </template>
 
 <script setup>
-// A section's lead line at the top of its body, its primary actions on the
-// right.
+// A section's description and count, shown in the section pane's header band:
+// the description under the section's name, the count on the right before the
+// view toggle.
 defineProps({
   text: { type: String, default: '' },
 })

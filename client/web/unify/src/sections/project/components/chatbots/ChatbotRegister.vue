@@ -26,7 +26,7 @@
           size="small"
           :loading="creating"
           data-test-id="cb-new"
-          @click="createChatbot"
+          @click="dialogOpen = true"
         />
         <span class="contents" data-test-id="cb-companion">
           <CompanionLauncher
@@ -163,10 +163,21 @@
         </template>
       </CCard>
     </CCardGrid>
+
+    <NewItemDialog
+      v-model:visible="dialogOpen"
+      :title="$t(`${BASE}.newTitle`)"
+      :default-name="defaultName"
+      :with-description="false"
+      :creating="creating"
+      test-id="cb-new-dialog"
+      @create="createChatbot"
+    />
   </div>
 </template>
 
 <script setup>
+import { openInNewTab } from '../../utils/newTab'
 import { CARD_WIDTH } from '../../config/projects'
 import { components, hue } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, watch } from 'vue'
@@ -183,6 +194,7 @@ import CompanionLauncher from '../../companion/CompanionLauncher.vue'
 import { statusFilter, textMatches } from '../../config/registerFilters'
 import { useCompanionStore } from '../../stores/companion'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
+import NewItemDialog from '../shared/NewItemDialog.vue'
 import SectionLead from '../shared/SectionLead.vue'
 
 // Build › Chatbots: the chatbots of the shown version as cards or a list,
@@ -322,18 +334,27 @@ const openEditor = c => {
   window.open(href, '_blank')
 }
 
-const createChatbot = async () => {
+// New chatbot: the dialog names it, then it is made and its editor opens
+// in a new tab.
+const dialogOpen = ref(false)
+const nameOfNew = n => t(`${BASE}.newName`, { n })
+const defaultName = computed(() => nameOfNew(nextChatbotNumber(chatbots.value, nameOfNew)))
+
+const createChatbot = async ({ name }) => {
   if (creating.value) return
   creating.value = true
   try {
-    const nameOf = n => t(`${BASE}.newName`, { n })
-    const name = nameOf(nextChatbotNumber(chatbots.value, nameOf))
-    const payload = newChatbotPayload({
-      projectID: projectID.value,
-      name,
-      chatbots: chatbots.value,
+    await openInNewTab(async () => {
+      const payload = newChatbotPayload({
+        projectID: projectID.value,
+        name,
+        chatbots: chatbots.value,
+      })
+      const made = await $SystemAPI.chatbotCreate(payload)
+      chatbots.value = [...chatbots.value, made]
+      dialogOpen.value = false
+      return router.resolve({ name: 'chatbot.edit', params: { chatbotID: made.chatbotID } }).href
     })
-    chatbots.value = [...chatbots.value, await $SystemAPI.chatbotCreate(payload)]
   } catch (err) {
     $toast?.toastErrorHandler(t(`${BASE}.createFailed`))(err)
   } finally {

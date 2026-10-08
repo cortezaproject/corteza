@@ -137,6 +137,7 @@
   <div v-else-if="openId === 'new' || formRole" class="flex flex-col" data-test-id="eur-record">
     <RecordHeader
       :title="formRole ? formRole.name : $t(`${BASE}.form.newTitle`)"
+      :subtitle="formRole ? descriptionOrCount(formRole) : ''"
       :icon="ICON"
       tint="purple"
       :back-label="$t(`${BASE}.back`)"
@@ -144,23 +145,17 @@
       :delete-label="$t(`${BASE}.delete`)"
       :editable="formWritable || (!!formRole && canDelete(formRole))"
       :deletable="!!formRole && canDelete(formRole)"
-      :status="savedAt && !formDirty ? 'saved' : 'idle'"
+      :savable="formWritable"
+      :save-label="$t(`${BASE}.form.${formRole ? 'save' : 'create'}`)"
+      save-test-id="eur-record-submit"
+      :can-save="!!form.name.trim()"
+      :status="form.saving ? 'saving' : savedAt && !formDirty ? 'saved' : 'idle'"
       :saved-at="savedAt"
       :dirty="formDirty"
       @back="close"
+      @save="submit"
       @delete="remove(formRole)"
-    >
-      <template v-if="formWritable" #actions>
-        <Button
-          :label="$t(`${BASE}.form.${formRole ? 'save' : 'create'}`)"
-          size="small"
-          :disabled="!form.name.trim() || !formDirty"
-          :loading="form.saving"
-          data-test-id="eur-record-submit"
-          @click="submit"
-        />
-      </template>
-    </RecordHeader>
+    />
 
     <div class="p-5 flex flex-col gap-4 max-w-3xl">
       <FormField id="eur-name" :label="$t(`${BASE}.form.name`)">
@@ -219,6 +214,7 @@ import { useI18n } from 'vue-i18n'
 import { heldBy, holderCount, nextEndUserRoleNumber } from '../../config/endUserRoles'
 import { textMatches } from '../../config/registerFilters'
 import { useOpenRecord } from '../../composables/useOpenRecord'
+import { useUnsavedGuard } from '../../composables/useUnsavedGuard'
 import { useConsoleStore } from '../../stores/console'
 import FormField from '../shared/FormField.vue'
 import RecordHeader from '../shared/RecordHeader.vue'
@@ -339,6 +335,11 @@ const formDirty = computed(() =>
     ? form.name !== formRole.value.name || form.description !== (formRole.value.description || '')
     : openId.value === 'new',
 )
+
+useUnsavedGuard(formDirty)
+
+// The role's description, or how many hold it without one.
+const descriptionOrCount = r => r.description || countOf(r)
 
 const openNew = () => open('new')
 

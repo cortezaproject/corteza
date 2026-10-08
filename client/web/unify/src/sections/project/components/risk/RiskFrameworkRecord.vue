@@ -10,23 +10,17 @@
       :delete-label="$t('project.console.risk.framework.delete')"
       :editable="editable"
       :deletable="!!framework?.id"
-      :status="savedAt && !dirty ? 'saved' : 'idle'"
+      savable
+      :save-label="framework?.id ? '' : $t('project.console.record.create')"
+      save-test-id="fw-save"
+      :can-save="valid"
+      :status="saving ? 'saving' : savedAt && !dirty ? 'saved' : 'idle'"
       :saved-at="savedAt"
       :dirty="editable && dirty"
       @back="$emit('back')"
+      @save="$emit('save', frameworkFromForm(form))"
       @delete="$emit('delete', framework)"
-    >
-      <template #actions>
-        <Button
-          :label="$t('project.console.record.save')"
-          size="small"
-          :disabled="!valid || !dirty"
-          :loading="saving"
-          data-test-id="fw-save"
-          @click="$emit('save', frameworkFromForm(form))"
-        />
-      </template>
-    </RecordHeader>
+    />
 
     <div class="flex flex-col gap-5 p-5 max-w-6xl">
       <p class="text-sm text-muted-color">{{ $t('project.console.risk.framework.lead') }}</p>
@@ -136,6 +130,7 @@ import ColorPicker from '../shared/ColorPicker.vue'
 import FormField from '../shared/FormField.vue'
 import IconPicker from '../shared/IconPicker.vue'
 import RecordHeader from '../shared/RecordHeader.vue'
+import { useUnsavedGuard } from '../../composables/useUnsavedGuard'
 
 // A custom risk framework open in the Risk Scenarios pane, or one being made:
 // its identity, the icon and colour its tab carries, and every list its
@@ -177,6 +172,8 @@ watch(
 )
 
 const dirty = computed(() => !!form.value && JSON.stringify(form.value) !== loaded.value)
+
+useUnsavedGuard(computed(() => props.editable && dirty.value))
 
 watch(
   () => form.value?.name,

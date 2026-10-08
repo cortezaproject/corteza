@@ -2,42 +2,35 @@
   <div v-if="role" class="flex flex-col" data-test-id="role-panel">
     <RecordHeader
       :title="roleName(role.role)"
-      :subtitle="
-        role.implicit
-          ? $t('project.console.roles.implicitTag')
-          : $t('project.console.roles.standard')
-      "
+      :subtitle="$t(roleBlurbKey(role.role))"
       :icon="look.icon"
       :tint="look.hue"
       :back-label="$t('project.console.roles.panel.back')"
       back-test-id="role-panel-close"
       :editable="canEditMembers || canEditMatrix"
-      :status="savedAt && !dirty ? 'saved' : 'idle'"
+      savable
+      :save-label="$t('project.console.roles.panel.save')"
+      save-test-id="role-panel-save"
+      :status="saving ? 'saving' : savedAt && !dirty ? 'saved' : 'idle'"
       :saved-at="savedAt"
       :dirty="dirty"
       @back="$emit('close')"
+      @save="save"
     >
       <template #tags>
         <StatusPill v-if="role.customised" tone="governance" icon="pi pi-sliders-h">
           {{ $t('project.console.roles.customised') }}
         </StatusPill>
       </template>
-      <template #actions>
-        <Button
-          :label="$t('project.console.roles.panel.save')"
-          size="small"
-          :disabled="!dirty"
-          :loading="saving"
-          data-test-id="role-panel-save"
-          @click="save"
-        />
-      </template>
     </RecordHeader>
 
     <div class="p-5 flex flex-col gap-5 max-w-6xl">
-      <p class="text-sm text-muted-color">
-        {{ $t(roleBlurbKey(role.role)) }}
-        <template v-if="role.implicit">{{ $t('project.console.roles.implicit') }}</template>
+      <p class="text-sm text-muted-color" data-test-id="role-panel-kind">
+        {{
+          role.implicit
+            ? `${$t('project.console.roles.implicitTag')} · ${$t('project.console.roles.implicit')}`
+            : $t('project.console.roles.standard')
+        }}
       </p>
 
       <section
@@ -102,6 +95,7 @@ import { components } from '@planetcrust/human-vue'
 import { computed, inject, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoleText } from '../../composables/useRoleText'
+import { useUnsavedGuard } from '../../composables/useUnsavedGuard'
 import {
   CAPS,
   resetSection,
@@ -182,6 +176,8 @@ const matrixChanged = computed(
   () => !!props.role && !sameCapabilities(capabilities.value, props.role.capabilities),
 )
 const dirty = computed(() => !!added.value.length || !!removed.value.length || matrixChanged.value)
+
+useUnsavedGuard(dirty)
 
 const rows = computed(() => permRows(words, t, capabilities.value, open.value))
 const note = computed(() => permNote(t, words, props.role?.role, capabilities.value))

@@ -61,3 +61,14 @@ export const sectionIsChainWide = (stage, section) => !!CHAIN_WIDE[stage]?.inclu
 export const OPEN_ITEM_KEYS = ['record', 'page', 'frameworkRecord']
 
 export const itemIsOpen = query => OPEN_ITEM_KEYS.some(k => !!query?.[k])
+
+// Whether a navigation from `from` to `to` takes the open item away: another
+// path, or another item in the query. A new item moving onto the id it was
+// just created with stays.
+export const leavesItem = (to, from) =>
+  to.path !== from.path ||
+  OPEN_ITEM_KEYS.some(k => {
+    const was = String(from.query?.[k] || '')
+    const now = String(to.query?.[k] || '')
+    return was !== now && !(was === 'new' && now)
+  })

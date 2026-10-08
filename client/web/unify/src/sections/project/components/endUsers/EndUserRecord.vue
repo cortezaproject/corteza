@@ -10,23 +10,17 @@
       :delete-label="$t('project.console.endUsers.remove')"
       editable
       :deletable="editing && removable"
-      :status="savedAt && !dirty ? 'saved' : 'idle'"
+      savable
+      :save-label="$t(`${BASE}.${editing ? 'save' : 'add'}`)"
+      save-test-id="eu-record-submit"
+      :can-save="ready"
+      :status="saving ? 'saving' : savedAt && !dirty ? 'saved' : 'idle'"
       :saved-at="savedAt"
       :dirty="dirty"
       @back="$emit('back')"
+      @save="submit"
       @delete="$emit('remove', user)"
-    >
-      <template #actions>
-        <Button
-          :label="$t(`${BASE}.${editing ? 'save' : 'add'}`)"
-          size="small"
-          :disabled="!ready"
-          :loading="saving"
-          data-test-id="eu-record-submit"
-          @click="submit"
-        />
-      </template>
-    </RecordHeader>
+    />
 
     <div class="p-5 flex flex-col gap-4 max-w-3xl">
       <p class="text-sm text-muted-color">
@@ -180,6 +174,7 @@ import HolderPill from '../roles/HolderPill.vue'
 import { pickedPerson } from '../roles/people'
 import FormField from '../shared/FormField.vue'
 import RecordHeader from '../shared/RecordHeader.vue'
+import { useUnsavedGuard } from '../../composables/useUnsavedGuard'
 
 // One end-user open in the End-users pane, or a person being added: an
 // existing platform user or a new one is given the version's end-user roles,
@@ -263,6 +258,8 @@ const dirty = computed(() =>
     ? changed.value
     : !!(form.user || form.name.trim() || form.email.trim() || form.roleIDs.length || form.privacy),
 )
+
+useUnsavedGuard(dirty)
 
 // A save lands the person's roles in `user`; what was entered here follows.
 watch(

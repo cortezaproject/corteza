@@ -26,7 +26,7 @@
           size="small"
           :loading="creating"
           data-test-id="ag-new"
-          @click="createAgent"
+          @click="dialogOpen = true"
         />
         <span class="contents" data-test-id="ag-companion">
           <CompanionLauncher
@@ -164,10 +164,21 @@
         </template>
       </CCard>
     </CCardGrid>
+
+    <NewItemDialog
+      v-model:visible="dialogOpen"
+      :title="$t('project.console.agents.newTitle')"
+      :default-name="defaultName"
+      :with-description="true"
+      :creating="creating"
+      test-id="ag-new-dialog"
+      @create="createAgent"
+    />
   </div>
 </template>
 
 <script setup>
+import { openInNewTab } from '../../utils/newTab'
 import { CARD_WIDTH } from '../../config/projects'
 import { components, hue } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, watch } from 'vue'
@@ -185,6 +196,7 @@ import CompanionLauncher from '../../companion/CompanionLauncher.vue'
 import { statusFilter, textMatches } from '../../config/registerFilters'
 import { useCompanionStore } from '../../stores/companion'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
+import NewItemDialog from '../shared/NewItemDialog.vue'
 import SectionLead from '../shared/SectionLead.vue'
 
 // Build › Agents: the agents of the shown version as cards or a list, each
@@ -325,14 +337,28 @@ const openEditor = a => {
   window.open(href, '_blank')
 }
 
-const createAgent = async () => {
+// New agent: the dialog names it, then it is made and its editor opens
+// in a new tab.
+const dialogOpen = ref(false)
+const nameOfNew = n => t('project.console.agents.newName', { n })
+const defaultName = computed(() => nameOfNew(nextAgentNumber(agents.value, nameOfNew)))
+
+const createAgent = async ({ name, description }) => {
   if (creating.value) return
   creating.value = true
   try {
-    const nameOf = n => t('project.console.agents.newName', { n })
-    const name = nameOf(nextAgentNumber(agents.value, nameOf))
-    const payload = newAgentPayload({ projectID: projectID.value, name, agents: agents.value })
-    agents.value = [...agents.value, await $SystemAPI.agentCreate(payload)]
+    await openInNewTab(async () => {
+      const payload = newAgentPayload({
+        projectID: projectID.value,
+        name,
+        description,
+        agents: agents.value,
+      })
+      const made = await $SystemAPI.agentCreate(payload)
+      agents.value = [...agents.value, made]
+      dialogOpen.value = false
+      return router.resolve({ name: 'agentic.edit', params: { agentID: made.agentID } }).href
+    })
   } catch (err) {
     $toast?.toastErrorHandler(t('project.console.agents.createFailed'))(err)
   } finally {

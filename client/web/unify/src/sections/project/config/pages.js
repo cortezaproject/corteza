@@ -221,6 +221,10 @@ export const pagePayload = (page, changes = {}) => ({
 // The update request that shows or hides `page`.
 export const visibilityPayload = (page, visible) => pagePayload(page, { visible: !!visible })
 
+// The update request that gives `page` a new title and description.
+export const detailsPayload = (page, { title, description }) =>
+  pagePayload(page, { title: String(title).trim(), description: String(description).trim() })
+
 // The update request that puts `page` under `selfID` ('0': the top level).
 export const parentPayload = (page, selfID) => pagePayload(page, { selfID: String(selfID) })
 

@@ -118,7 +118,7 @@ describe('RoleRegister', () => {
     expect(w.find('[data-test-id="role-register"]').exists()).toBe(false)
     expect(w.find('[data-test-id="role-panel"]').exists()).toBe(true)
     expect(w.find('[data-test-id="record-title"]').text()).toBe('project.roles.fallback.label')
-    expect(w.find('[data-test-id="record-subtitle"]').text()).toBe('project.console.roles.standard')
+    expect(w.find('[data-test-id="record-subtitle"]').text()).toBe('project.roles.builder.blurb')
 
     await w.find('[data-test-id="role-panel-close"]').trigger('click')
     await flushPromises()

@@ -1,15 +1,14 @@
 import { mount } from '@vue/test-utils'
 import { computed } from 'vue'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import RecordHeader from './RecordHeader.vue'
 
-const require = vi.fn()
-vi.mock('primevue/useconfirm', () => ({ useConfirm: () => ({ require }) }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: k => k, locale: { value: 'en' } }) }))
 
 const Button = {
   emits: ['click'],
-  template: '<button v-bind="$attrs" @click="$emit(\'click\', $event)" />',
+  props: ['disabled'],
+  template: '<button v-bind="$attrs" :disabled="disabled" @click="$emit(\'click\', $event)" />',
 }
 
 const SECTION = { label: 'Policies', icon: 'pi pi-book', hue: 'blue' }
@@ -26,17 +25,14 @@ const mountHeader = (props, section = SECTION) =>
   })
 
 describe('RecordHeader', () => {
-  beforeEach(() => require.mockReset())
-
-  it('names the item, with the section and its own subtitle under it', () => {
-    const w = mountHeader({ subtitle: 'Data protection' })
+  it('names the item, with what it adds under it and not the section', () => {
+    const w = mountHeader({ subtitle: 'How personal data is handled' })
     expect(w.find('[data-test-id="record-title"]').text()).toBe('Data protection policy')
-    expect(w.find('[data-test-id="record-subtitle"]').text()).toBe('Policies · Data protection')
+    expect(w.find('[data-test-id="record-subtitle"]').text()).toBe('How personal data is handled')
   })
 
-  it('names just the section when the item adds nothing', () => {
-    const w = mountHeader({})
-    expect(w.find('[data-test-id="record-subtitle"]').text()).toBe('Policies')
+  it('leaves the second line out when the item adds nothing', () => {
+    expect(mountHeader({}).find('[data-test-id="record-subtitle"]').exists()).toBe(false)
   })
 
   it("takes the section's tile when the item names no icon", () => {
@@ -46,19 +42,33 @@ describe('RecordHeader', () => {
     expect(own.find('i.pi-book').exists()).toBe(false)
   })
 
-  it('goes back straight away with nothing unsaved', async () => {
+  it('goes back on the arrow', async () => {
     const w = mountHeader({})
     await w.find('[data-test-id="record-back"]').trigger('click')
     expect(w.emitted('back')).toHaveLength(1)
-    expect(require).not.toHaveBeenCalled()
   })
 
-  it('asks before dropping unsaved changes, and goes back only on accept', async () => {
-    const w = mountHeader({ dirty: true })
-    await w.find('[data-test-id="record-back"]').trigger('click')
-    expect(w.emitted('back')).toBeUndefined()
-    expect(require).toHaveBeenCalledTimes(1)
-    require.mock.calls[0][0].accept()
-    expect(w.emitted('back')).toHaveLength(1)
+  it('offers Save while savable, on only with a change it may save', async () => {
+    expect(mountHeader({ editable: true }).find('[data-test-id="record-save"]').exists()).toBe(
+      false,
+    )
+    const clean = mountHeader({ editable: true, savable: true })
+    expect(clean.find('[data-test-id="record-save"]').attributes('disabled')).toBeDefined()
+    const blocked = mountHeader({ editable: true, savable: true, dirty: true, canSave: false })
+    expect(blocked.find('[data-test-id="record-save"]').attributes('disabled')).toBeDefined()
+    const w = mountHeader({ editable: true, savable: true, dirty: true })
+    await w.find('[data-test-id="record-save"]').trigger('click')
+    expect(w.emitted('save')).toHaveLength(1)
+  })
+
+  it('says saved only while nothing has changed since', () => {
+    const at = new Date()
+    const saved = { editable: true, savable: true, status: 'saved', savedAt: at }
+    expect(mountHeader(saved).find('[data-test-id="record-status"]').exists()).toBe(true)
+    expect(
+      mountHeader({ ...saved, dirty: true })
+        .find('[data-test-id="record-status"]')
+        .exists(),
+    ).toBe(false)
   })
 })

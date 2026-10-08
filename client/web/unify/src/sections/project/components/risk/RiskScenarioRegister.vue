@@ -17,6 +17,15 @@
   />
 
   <div v-else-if="!openId" class="p-5 flex flex-col gap-4" data-test-id="risk-register">
+    <SectionLead :text="lead">
+      <span
+        v-if="!loading"
+        class="text-xs text-muted-color whitespace-nowrap"
+        data-test-id="risk-counts"
+      >
+        {{ $t('project.console.risk.count', { count: inFramework.length }, inFramework.length) }}
+      </span>
+    </SectionLead>
     <ExplainerSteps v-if="inContext" :parts="explainer" test-id="risk-explainer" />
 
     <div class="flex items-center gap-2 flex-wrap" data-test-id="framework-tabs">
@@ -227,12 +236,7 @@
     </CCardGrid>
   </div>
 
-  <div
-    v-else-if="draft"
-    class="flex flex-col"
-    data-test-id="risk-record"
-    @focusout="autosave.commit"
-  >
+  <div v-else-if="draft" class="flex flex-col" data-test-id="risk-record">
     <RecordHeader
       :title="draft.title || $t('project.console.risk.untitled')"
       :subtitle="`${$t(`project.console.risk.kinds.${draft.kind}`)} · ${framework.name}`"
@@ -242,11 +246,14 @@
       :delete-label="$t('project.console.risk.delete')"
       :editable="editable"
       :deletable="!!draft.id"
+      savable
+      :save-label="draft.id ? '' : $t('project.console.record.create')"
+      :dirty="dirty"
       :status="saveStatus"
       :saved-at="savedAt"
       :error="saveError"
       @back="close"
-      @retry="autosave.retry"
+      @save="saving.save"
       @delete="remove"
     >
       <template #tags>
@@ -326,7 +333,6 @@
           :empty-text="$t('project.console.risk.noOptions')"
           :unknown-hint="$t('project.console.risk.unknownOption')"
           test-id="risk-triggers"
-          @update:model-value="autosave.commit"
         />
         <FormField
           id="risk-trigger-desc"
@@ -353,7 +359,6 @@
             :empty-text="$t('project.console.risk.noOptions')"
             :unknown-hint="$t('project.console.risk.unknownOption')"
             test-id="risk-parties"
-            @update:model-value="autosave.commit"
           />
         </FormField>
         <FormField :label="$t('project.console.risk.fields.groups')">
@@ -365,7 +370,6 @@
             :empty-text="$t('project.console.risk.noOptions')"
             :unknown-hint="$t('project.console.risk.unknownOption')"
             test-id="risk-groups"
-            @update:model-value="autosave.commit"
           />
         </FormField>
         <FormField id="risk-groups-notes" :label="$t('project.console.risk.fields.groupsNotes')">
@@ -401,7 +405,6 @@
           :empty-text="$t('project.console.risk.noOptions')"
           :unknown-hint="$t('project.console.risk.unknownOption')"
           test-id="risk-values"
-          @update:model-value="autosave.commit"
         />
       </section>
 
@@ -415,7 +418,6 @@
           :empty-text="$t('project.console.risk.noOptions')"
           :unknown-hint="$t('project.console.risk.unknownOption')"
           test-id="risk-vectors"
-          @update:model-value="autosave.commit"
         />
         <FormField
           id="risk-vectors-desc"
@@ -447,7 +449,7 @@ import { useI18n } from 'vue-i18n'
 import { relativeTime } from '../../utils/time'
 import { useRoute, useRouter } from 'vue-router'
 import { useOpenRecord } from '../../composables/useOpenRecord'
-import { useRecordAutosave } from '../../composables/useRecordAutosave'
+import { useRecordSave } from '../../composables/useRecordSave'
 import { useRecords } from '../../composables/useRecords'
 import {
   blankScenario,
@@ -474,6 +476,7 @@ import FormField from '../shared/FormField.vue'
 import PartHeading from '../shared/PartHeading.vue'
 import RecordHeader from '../shared/RecordHeader.vue'
 import RecordMissing from '../shared/RecordMissing.vue'
+import SectionLead from '../shared/SectionLead.vue'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import StatusPill from '../StatusPill.vue'
 import OptionPicker from './OptionPicker.vue'
@@ -738,7 +741,7 @@ const updatedLine = s =>
 
 const clone = v => JSON.parse(JSON.stringify(v))
 
-// What a scenario's autosave compares: every written field but the
+// What a scenario's Save compares: every written field but the
 // stale-data guard, and nothing while it has no title.
 const snapshot = s => {
   if (!s.title.trim()) return null
@@ -746,7 +749,7 @@ const snapshot = s => {
   return JSON.stringify(fields)
 }
 
-const autosave = useRecordAutosave({
+const saving = useRecordSave({
   draft,
   editable: toRef(props, 'editable'),
   snapshot,
@@ -758,7 +761,7 @@ const autosave = useRecordAutosave({
   },
   onError: err => $toast?.toastErrorHandler(t('project.console.record.saveFailed'))(err),
 })
-const { status: saveStatus, savedAt, error: saveError } = autosave
+const { status: saveStatus, savedAt, error: saveError, dirty } = saving
 
 watch(
   [openId, () => scenarios.loaded.value],
@@ -772,19 +775,18 @@ watch(
           String(route.query.framework || RIGHTS),
           route.query.kind === 'benefit' ? 'benefit' : 'harm',
         )
-        autosave.reset()
+        saving.reset()
       }
       return
     }
     draft.value = original.value ? clone(original.value) : null
-    autosave.reset()
+    saving.reset()
   },
   { immediate: true },
 )
 
 const pickSeverity = sev => {
   draft.value.severity = draft.value.severity === sev ? '' : sev
-  autosave.commit()
 }
 
 const options = computed(() =>
@@ -825,7 +827,7 @@ const remove = () =>
     onConfirm: async () => {
       try {
         await scenarios.destroy(draft.value.id)
-        autosave.reset()
+        saving.reset()
         close()
       } catch (err) {
         $toast?.toastErrorHandler(t('project.console.record.deleteFailed'))(err)

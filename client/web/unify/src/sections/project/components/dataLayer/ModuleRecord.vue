@@ -1,43 +1,22 @@
 <template>
   <div class="flex flex-col" data-test-id="dl-record">
     <RecordHeader
-      :title="draft.module.name"
+      :title="draft.module.name || $t('project.console.dataLayer.untitledModule')"
+      :subtitle="subtitle"
       icon="pi pi-database"
       tint="indigo"
       :back-label="$t('project.console.dataLayer.back')"
       back-test-id="dl-back"
       :editable="canEdit"
+      savable
+      :can-save="!!draft.module.name.trim()"
+      :dirty="dirty"
       :status="saveStatus"
       :saved-at="savedAt"
       :error="saveError"
       @back="$emit('back')"
-      @retry="autosave.retry"
+      @save="save"
     >
-      <template #title>
-        <InputText
-          v-if="renaming"
-          ref="nameInput"
-          v-model="nameEntry"
-          size="small"
-          class="w-full max-w-md"
-          :aria-label="$t('project.console.dataLayer.moduleName')"
-          data-test-id="dl-module-name-input"
-          @keydown.enter.prevent="commitName"
-          @keydown.esc.prevent="renaming = false"
-          @blur="commitName"
-        />
-        <button
-          v-else-if="canEdit"
-          v-tooltip.bottom="$t('project.console.dataLayer.rename')"
-          type="button"
-          class="max-w-full whitespace-normal break-words text-left hover:underline"
-          data-test-id="dl-module-name"
-          @click="startRename"
-        >
-          {{ draft.module.name }}
-        </button>
-        <span v-else data-test-id="dl-module-name">{{ draft.module.name }}</span>
-      </template>
       <template #tags>
         <StatusPill data-test-id="dl-record-count">
           {{ $t('project.console.dataLayer.fieldCount', { count: fields.length }, fields.length) }}
@@ -61,6 +40,35 @@
 
     <div class="p-5 flex flex-col gap-4 max-w-6xl">
       <CompanionBanner flow="3.1" :project="project" />
+      <section
+        class="bg-surface border border-surface rounded-xl p-4 grid gap-4 md:grid-cols-2"
+        data-test-id="dl-details"
+      >
+        <FormField id="dl-module-name" :label="$t('project.console.dataLayer.moduleName')">
+          <InputText
+            id="dl-module-name"
+            v-model="draft.module.name"
+            :disabled="!canEdit"
+            :invalid="!draft.module.name.trim()"
+            data-test-id="dl-module-name"
+          />
+        </FormField>
+        <FormField
+          id="dl-module-description"
+          :label="$t('project.console.dataLayer.moduleDescription')"
+          class="md:col-span-2"
+        >
+          <Textarea
+            id="dl-module-description"
+            v-model="description"
+            rows="2"
+            auto-resize
+            :disabled="!canEdit"
+            :placeholder="$t('project.console.dataLayer.moduleDescriptionPlaceholder')"
+            data-test-id="dl-module-description"
+          />
+        </FormField>
+      </section>
       <section class="bg-surface border border-surface rounded-xl overflow-hidden">
         <RecordTabs v-model="tab" :tabs="tabs" test-id="dl" />
         <div v-if="tab === 'fields'" role="tabpanel" data-test-id="dl-fields">
@@ -97,14 +105,7 @@
             />
           </div>
         </div>
-        <RuleTab
-          v-else
-          role="tabpanel"
-          :module="draft.module"
-          :tab="tab"
-          :editable="canEdit"
-          @change="save"
-        />
+        <RuleTab v-else role="tabpanel" :module="draft.module" :tab="tab" :editable="canEdit" />
       </section>
     </div>
   </div>
@@ -113,9 +114,9 @@
 <script setup>
 import { compose, NoID } from '@planetcrust/human-js'
 import { components, useConfirmDelete } from '@planetcrust/human-vue'
-import { computed, inject, nextTick, ref, toRaw, watch } from 'vue'
+import { computed, inject, ref, toRaw, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRecordAutosave } from '../../composables/useRecordAutosave'
+import { useRecordSave } from '../../composables/useRecordSave'
 import {
   RULE_TABS,
   renameInRules,
@@ -134,17 +135,17 @@ import {
 } from '../../config/dataLayer'
 import { toVersion, VERSION_ICON, VERSION_TONE } from '../../stores/console'
 import CompanionBanner from '../../companion/CompanionBanner.vue'
+import FormField from '../shared/FormField.vue'
 import RecordHeader from '../shared/RecordHeader.vue'
 import RecordTabs from '../shared/RecordTabs.vue'
 import StatusPill from '../StatusPill.vue'
 import FieldRow from './FieldRow.vue'
 import RuleTab from './RuleTab.vue'
 
-// One module of the Data Layer: its name, field count, relations and the
-// version it belongs to, then its fields and their sanitization, validation
-// and formatting rules, a tab each. On an editable version the name, every
-// field and every rule edit in place and each change saves the whole module;
-// a refused save puts the module back as it was last saved.
+// One module of the Data Layer: its name and description, field count,
+// relations and the version it belongs to, then its fields and their
+// sanitization, validation and formatting rules, a tab each. On an editable
+// version all of it edits in place and Save writes the whole module.
 const props = defineProps({
   module: { type: compose.Module, required: true },
   modules: { type: Array, default: () => [] },
@@ -170,7 +171,7 @@ const versionState = computed(() =>
     : t(`project.console.version.${version.value.state}`),
 )
 
-// The edited copy of the module, keyed by its ID for the autosave.
+// The edited copy of the module, keyed by its ID.
 const wrap = m => ({ id: m.moduleID, module: m.clone() })
 const draft = ref(wrap(props.module))
 
@@ -201,36 +202,32 @@ const write = async ({ module: m }) => {
   return { id: saved.moduleID }
 }
 
-// Puts the module back as last saved; each field keeps its row, so an open
-// row stays open.
-const revert = () => {
-  const was = draft.value.module.fields
-  draft.value = wrap(props.module)
-  const same = (a, b) =>
-    a.fieldID && a.fieldID !== NoID ? a.fieldID === b.fieldID : a.name === b.name
-  for (const f of draft.value.module.fields) {
-    const old = was.find(o => same(o, f))
-    if (old) keys.set(toRaw(f), keyOf(old))
-  }
-  autosave.reset()
-}
-
-const autosave = useRecordAutosave({
+const saving = useRecordSave({
   draft,
   editable: canEdit,
   snapshot: d => moduleSnapshot(d.module),
   write,
-  meta: [],
-  onError: err => {
-    $toast?.toastErrorHandler(t('project.console.dataLayer.saveFailed'))(err)
-    revert()
-  },
+  onError: err => $toast?.toastErrorHandler(t('project.console.dataLayer.saveFailed'))(err),
 })
-const { status: saveStatus, savedAt, error: saveError } = autosave
-const save = () => autosave.commit()
+const { status: saveStatus, savedAt, error: saveError, dirty } = saving
+const save = () => saving.save()
 
-// The module as opened counts as saved, so leaving it untouched writes nothing.
-autosave.reset()
+// The module as opened counts as saved.
+saving.reset()
+
+// Stored in the module's meta, beside what Compose keeps there.
+const description = computed({
+  get: () => draft.value.module.meta?.description || '',
+  set: v => (draft.value.module.meta = { ...draft.value.module.meta, description: v }),
+})
+
+// Its description, or its handle without one; the counts are the header's
+// tags already.
+const subtitle = computed(
+  () =>
+    description.value.trim() ||
+    t('project.console.dataLayer.handle', { handle: draft.value.module.handle }),
+)
 
 // Whether the module holds records; taken to until the count is read.
 const hasRecords = ref(true)
@@ -255,34 +252,10 @@ watch(
     draft.value = wrap(props.module)
     editing.value = ''
     tab.value = 'fields'
-    autosave.reset()
+    saving.reset()
     readHasRecords()
   },
 )
-
-// --- module name -------------------------------------------------------------
-
-const renaming = ref(false)
-const nameEntry = ref('')
-const nameInput = ref(null)
-
-const startRename = async () => {
-  nameEntry.value = draft.value.module.name
-  renaming.value = true
-  await nextTick()
-  nameInput.value?.$el?.focus()
-  nameInput.value?.$el?.select()
-}
-
-// An empty name is refused: the last one stays.
-const commitName = () => {
-  if (!renaming.value) return
-  renaming.value = false
-  const name = nameEntry.value.trim()
-  if (!name || name === draft.value.module.name) return
-  draft.value.module.name = name
-  save()
-}
 
 // --- fields -------------------------------------------------------------------
 
@@ -310,34 +283,28 @@ const setLabel = (f, label) => {
   })
   renameInRules(draft.value.module, was, f.name)
   f.label = label
-  save()
 }
 
 const setKind = (f, kind) => {
   const next = withKind(f, kind)
   keys.set(toRaw(next), keyOf(f))
   draft.value.module.fields.splice(indexOf(f), 1, next)
-  save()
 }
 
 const setMulti = (f, multi) => {
   f.isMulti = multi
-  save()
 }
 
 const setTarget = (f, moduleID) => {
   f.options.moduleID = moduleID || NoID
-  save()
 }
 
 const setUnique = (f, mode) => {
   setUniqueMode(draft.value.module, f, mode)
-  save()
 }
 
 const setOptions = (f, values) => {
   f.options.options = withSelectValues(f, values)
-  save()
 }
 
 const removeField = f =>
@@ -350,7 +317,6 @@ const removeField = f =>
       setUniqueMode(draft.value.module, f, '')
       draft.value.module.fields.splice(at, 1)
       editing.value = ''
-      save()
     },
   })
 
@@ -358,6 +324,5 @@ const addField = () => {
   const f = newField(t('project.console.dataLayer.newField'), draft.value.module)
   draft.value.module.fields.push(f)
   editing.value = keyOf(f)
-  save()
 }
 </script>

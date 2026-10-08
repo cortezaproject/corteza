@@ -1,10 +1,19 @@
 <template>
   <div class="flex flex-col min-h-full" data-test-id="pgb">
     <RecordHeader
-      :title="loading ? '' : page.title || page.handle || $t(`${BASE}.untitled`)"
+      :title="loading ? '' : draft.title || page.handle || $t(`${BASE}.untitled`)"
+      :subtitle="loading ? '' : draft.description.trim() || note"
       :back-label="$t(`${BASE}.allPages`)"
       back-test-id="pgb-back"
+      :editable="canEdit"
+      savable
+      :can-save="!!draft.title.trim()"
+      :dirty="dirty"
+      :status="saveStatus"
+      :saved-at="savedAt"
+      :error="saveError"
       @back="$emit('back')"
+      @save="saving.save"
     />
 
     <div v-if="loading" class="flex justify-center py-10"><ProgressSpinner /></div>
@@ -80,16 +89,8 @@
 
       <section class="flex-1 min-w-0 flex flex-col">
         <header class="flex items-center gap-3 flex-wrap px-5 pt-4 pb-3">
-          <span class="flex-1 min-w-64 flex flex-col gap-0.5">
-            <span
-              class="text-lg font-semibold text-color whitespace-normal break-words"
-              data-test-id="pgb-title"
-            >
-              {{ page.title }}
-            </span>
-            <span class="text-xs text-muted-color" data-test-id="pgb-note">
-              {{ note }}
-            </span>
+          <span class="flex-1 min-w-64 text-xs text-muted-color" data-test-id="pgb-note">
+            {{ note }}
           </span>
           <button
             v-if="pageCompanion"
@@ -137,6 +138,36 @@
           />
         </header>
 
+        <div
+          class="mx-5 mb-4 bg-surface border border-surface rounded-xl p-4 grid gap-4 md:grid-cols-2"
+          data-test-id="pgb-details"
+        >
+          <FormField id="pgb-page-title" :label="$t(`${BASE}.pageTitle`)">
+            <InputText
+              id="pgb-page-title"
+              v-model="draft.title"
+              :disabled="!canEdit"
+              :invalid="!draft.title.trim()"
+              data-test-id="pgb-page-title"
+            />
+          </FormField>
+          <FormField
+            id="pgb-page-description"
+            :label="$t(`${BASE}.pageDescription`)"
+            class="md:col-span-2"
+          >
+            <Textarea
+              id="pgb-page-description"
+              v-model="draft.description"
+              rows="2"
+              auto-resize
+              :disabled="!canEdit"
+              :placeholder="$t(`${BASE}.pageDescriptionPlaceholder`)"
+              data-test-id="pgb-page-description"
+            />
+          </FormField>
+        </div>
+
         <div class="flex-1 min-h-0 px-5 pb-5 flex flex-col gap-2">
           <CompanionBanner v-if="bannerFlow" class="mb-2" :flow="bannerFlow" :project="project" />
           <div class="flex items-center gap-2.5">
@@ -175,13 +206,15 @@
 
 <script setup>
 import { components, hue } from '@planetcrust/human-vue'
-import { computed } from 'vue'
+import { computed, inject, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { BLOCKS, isRecordPage, rowsDeep } from '../../config/pages'
 import CompanionBanner from '../../companion/CompanionBanner.vue'
 import { BLOCK_FLOWS, blockFlowFor } from '../../companion/flows/blocks'
 import { useConsoleStore } from '../../stores/console'
 import { useCompanionStore } from '../../stores/companion'
+import { useRecordSave } from '../../composables/useRecordSave'
+import FormField from '../shared/FormField.vue'
 import RecordHeader from '../shared/RecordHeader.vue'
 import ScreenPreview from './ScreenPreview.vue'
 
@@ -204,6 +237,10 @@ const props = defineProps({
   viewHref: { type: String, default: '' },
   // The page in Compose's page builder; empty when it may not be changed.
   composeHref: { type: String, default: '' },
+  // Whether the page's title and description can be changed here.
+  editable: { type: Boolean, default: false },
+  // Stores `{ title, description }` for the page shown; resolves to the page.
+  saveDetails: { type: Function, default: null },
 })
 
 defineEmits(['back', 'block', 'design'])
@@ -221,6 +258,7 @@ const PAGE_FLOWS = ['6.2', ...BLOCK_FLOWS.map(f => f.key)]
 
 const { CEmptyState } = components
 const { t, te } = useI18n()
+const $toast = inject('$toast', null)
 
 // A block kind as people call it; the kind itself when it has no name.
 const kindName = kind => {
@@ -229,6 +267,34 @@ const kindName = kind => {
 }
 
 const page = computed(() => props.entry?.page || {})
+
+// The page's title and description as edited, kept until Save.
+const detailsOf = p => ({
+  id: String(p.pageID || ''),
+  title: p.title || '',
+  description: p.description || '',
+})
+const draft = ref(detailsOf(page.value))
+
+const canEdit = computed(() => props.editable && !!page.value.canUpdatePage && !!props.saveDetails)
+
+const saving = useRecordSave({
+  draft,
+  editable: canEdit,
+  snapshot: d => JSON.stringify([d.title, d.description]),
+  write: d => props.saveDetails(d),
+  onError: err => $toast?.toastErrorHandler(t('project.console.record.saveFailed'))(err),
+})
+const { status: saveStatus, savedAt, error: saveError, dirty } = saving
+
+watch(
+  () => [page.value.pageID, props.loading],
+  () => {
+    draft.value = detailsOf(page.value)
+    saving.reset()
+  },
+  { immediate: true },
+)
 const isRecord = computed(() => isRecordPage(page.value))
 
 const actionable = kind => props.blocksOffered && !!blockFlowFor(kind)
