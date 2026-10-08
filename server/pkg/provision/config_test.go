@@ -11,7 +11,7 @@ import (
 
 func Test_collectPartialDirectories(t *testing.T) {
 	var (
-		dirs = []uConfig{{dir: "000_base"}, {dir: "003_auth"}, {dir: "300_automation"}}
+		dirs = []uConfig{{dir: "000_base"}, {dir: "100_missing"}, {dir: "300_automation"}}
 
 		all = func(uConfig) bool { return true }
 

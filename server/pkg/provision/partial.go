@@ -28,8 +28,8 @@ type (
 // existing database. That is how projects shipped without a single
 // corteza::system:project rule anywhere: the whole feature was usable only by
 // super-admin, which bypasses RBAC entirely. Hence the per-resource-type probe
-// below, in the shape provisionPartialAuthClients already established — it
-// fires once on an install that predates the resource type, then never again.
+// below: it fires once on an install that predates the resource type, then
+// never again.
 func provisionPartialBase(ctx context.Context, s store.Storer, log *zap.Logger) bool {
 	rr, _, err := store.SearchRoles(ctx, s, types.RoleFilter{Deleted: filter.StateInclusive})
 	if err != nil {
@@ -134,24 +134,6 @@ func baseMarkerMissing(rr types.RoleSet, pp rbac.RuleSet, log *zap.Logger) bool 
 	}
 
 	return false
-}
-
-// provisionPartialAuthClients checks for a specific set of auth client rbac rules
-func provisionPartialAuthClients(ctx context.Context, s store.Storer, log *zap.Logger) bool {
-	set, _, err := store.SearchRbacRules(ctx, s, rbac.RuleFilter{})
-
-	if err != nil {
-		log.Warn("could not make a partial import of templates", zap.Error(err))
-		return false
-	}
-
-	for _, r := range set {
-		if rbac.ResourceType(r.Resource) == types.AuthClientResourceType {
-			return false
-		}
-	}
-
-	return true
 }
 
 // provisionPartialTemplates checks if any templates are in the store at all
