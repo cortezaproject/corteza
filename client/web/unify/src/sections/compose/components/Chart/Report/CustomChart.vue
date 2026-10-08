@@ -44,6 +44,7 @@
               :label="$t('chart.edit.custom.starter.open')"
               icon="pi pi-th-large"
               severity="secondary"
+              size="small"
               data-testid="custom-chart-starters-open"
               @click="pickerVisible = true"
             />
