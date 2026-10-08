@@ -531,6 +531,25 @@ func UserActionSetPassword(props ...*userActionProps) *userAction {
 	return a
 }
 
+// UserActionSetUsername returns "system:user.setUsername" action
+//
+// This function is auto-generated.
+func UserActionSetUsername(props ...*userActionProps) *userAction {
+	a := &userAction{
+		timestamp: time.Now(),
+		resource:  "system:user",
+		action:    "setUsername",
+		log:       "username changed for {{user}}",
+		severity:  actionlog.Notice,
+	}
+
+	if len(props) > 0 {
+		a.props = props[0]
+	}
+
+	return a
+}
+
 // UserActionRemovePassword returns "system:user.removePassword" action
 //
 // This function is auto-generated.

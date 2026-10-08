@@ -315,6 +315,23 @@ func (svc *user) SetPassword(ctx context.Context, userID uint64, newPassword str
 	return svc.recordAction(ctx, aProps, UserActionSetPassword, err)
 }
 
+func (svc *user) SetUsername(ctx context.Context, userID uint64, username string) (err error) {
+	var (
+		aProps = &userActionProps{}
+	)
+
+	err = func() (err error) {
+		if err = svc.checkScope(ctx, scope.CapWrite); err != nil {
+			return err
+		}
+
+		err = svc.onSetUsername(ctx, aProps, userID, username)
+		return err
+	}()
+
+	return svc.recordAction(ctx, aProps, UserActionSetUsername, err)
+}
+
 func (svc *user) DeleteAuthTokensByUserID(ctx context.Context, userID uint64) (err error) {
 	var (
 		aProps = &userActionProps{}

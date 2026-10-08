@@ -8,11 +8,10 @@ import (
 	"strconv"
 
 	"github.com/crusttech/human/server/pkg/errors"
+	labelTypes "github.com/crusttech/human/server/pkg/label/types"
 	"github.com/crusttech/human/server/system/service"
 	"github.com/crusttech/human/server/system/types"
 	"github.com/go-chi/chi/v5"
-	labelTypes "github.com/crusttech/human/server/pkg/label/types"
-
 )
 
 type (
@@ -136,8 +135,17 @@ func (h usersHandler) save(ctx context.Context, req *userResourceRequest, existi
 	res = existing
 	req.applyTo(res)
 
+	// A generic update keeps the stored username; SCIM manages it, so it is set
+	// on its own after the save.
+	username := res.Username
+
 	if res.ID > 0 {
 		res, err = svc.Update(ctx, res)
+		if err == nil && username != "" && username != res.Username {
+			if err = svc.SetUsername(ctx, res.ID, username); err == nil {
+				res.Username = username
+			}
+		}
 	} else {
 		res, err = svc.Create(ctx, res)
 	}

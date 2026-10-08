@@ -688,3 +688,25 @@ func TestUserMemberRemove(t *testing.T) {
 		Assert(helpers.AssertNoErrors).
 		End()
 }
+
+// TL;DR: setting a username keeps usernames unique and needs update access.
+// Example: SCIM changes a user's username through this; a generic update
+// leaves it as stored.
+func TestUserSetUsername(t *testing.T) {
+	h := newHelper(t)
+	h.clearUsers()
+
+	taken := h.createUser(&types.User{Email: h.randEmail(), Username: "taken"})
+	u := h.createUser(&types.User{Email: h.randEmail(), Username: "before"})
+
+	h.a.Error(service.DefaultUser.SetUsername(h.secCtx(), u.ID, "after"), "needs update access")
+
+	helpers.AllowMe(h, types.UserRbacResource(0), "update")
+	h.a.NoError(service.DefaultUser.SetUsername(h.secCtx(), u.ID, "after"))
+	stored, err := service.DefaultStore.LookupUserByID(context.Background(), u.ID)
+	h.a.NoError(err)
+	h.a.Equal("after", stored.Username)
+
+	err = service.DefaultUser.SetUsername(h.secCtx(), u.ID, taken.Username)
+	h.a.EqualError(err, service.UserErrUsernameNotUnique().Error())
+}

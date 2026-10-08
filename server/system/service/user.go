@@ -103,6 +103,7 @@ type (
 		UndeleteByID(ctx context.Context, id uint64) error
 
 		SetPassword(ctx context.Context, userID uint64, password string) error
+		SetUsername(ctx context.Context, userID uint64, username string) error
 
 		DeleteAuthTokensByUserID(ctx context.Context, userID uint64) (err error)
 		DeleteAuthSessionsByUserID(ctx context.Context, userID uint64) (err error)
@@ -950,6 +951,33 @@ func (svc *user) onUnsuspend(ctx context.Context, aProps *userActionProps, userI
 	}
 
 	u.SuspendedAt = nil
+	return store.UpdateUser(ctx, svc.store, u)
+}
+
+// onSetUsername sets the username, which a generic update leaves as stored:
+// it is the login identity a provisioning system (SCIM) manages.
+func (svc *user) onSetUsername(ctx context.Context, aProps *userActionProps, userID uint64, username string) error {
+	u, err := loadUser(ctx, svc.store, userID)
+	if err != nil {
+		return err
+	}
+
+	aProps.setUser(u)
+
+	if !svc.ac.CanUpdateUser(ctx, u) {
+		return UserErrNotAllowedToUpdate()
+	}
+
+	if u.Username == username {
+		return nil
+	}
+
+	u.Username = username
+	if err = uniqueUserCheck(ctx, svc.store, u); err != nil {
+		return err
+	}
+
+	u.UpdatedAt = now()
 	return store.UpdateUser(ctx, svc.store, u)
 }
 

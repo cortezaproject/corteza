@@ -241,6 +241,13 @@ user: {
 				results: [{name: "err", goType: "error"}]
 			},
 			{
+				name:   "SetUsername"
+				cap:    "write"
+				action: "SetUsername"
+				args: [{name: "userID", goType: "uint64"}, {name: "username", goType: "string"}]
+				results: [{name: "err", goType: "error"}]
+			},
+			{
 				name:   "DeleteAuthTokensByUserID"
 				cap:    "write"
 				action: "DeleteAuthTokens"
