@@ -1,5 +1,5 @@
 import { check, drive } from '../../drive.mjs'
-import { fileURLToPath } from 'node:url'
+import { checkDir } from './_state.mjs'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import {
   api,
@@ -21,7 +21,7 @@ import {
 // The companion shell and flow 1.1 (Project roles and members), end to end on
 // a throwaway draft project made through the API; the read-only check runs on
 // the active CRM project (never written).
-const SP = fileURLToPath(new URL('../../.state/console-checks', import.meta.url))
+const SP = checkDir()
 mkdirSync(SP, { recursive: true })
 const SHOTS = `${SP}/cp`
 const STATE = `${SP}/Companion.state.json`

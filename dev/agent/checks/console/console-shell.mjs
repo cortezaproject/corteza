@@ -1,5 +1,5 @@
 import { check, drive, expectPath } from '../../drive.mjs'
-import { fileURLToPath } from 'node:url'
+import { checkDir } from './_state.mjs'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import {
   deleteAfter,
@@ -13,7 +13,7 @@ import {
 } from './_shared.mjs'
 
 const P = '/projects'
-const SP = fileURLToPath(new URL('../../.state/console-checks', import.meta.url))
+const SP = checkDir()
 mkdirSync(SP, { recursive: true })
 const STATE = `${SP}/console-shell.state.json`
 const ACTIVE = liveProject(`Live ${Date.now().toString(36)}`).projectID

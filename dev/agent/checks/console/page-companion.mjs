@@ -1,5 +1,5 @@
 import { check, drive } from '../../drive.mjs'
-import { fileURLToPath } from 'node:url'
+import { checkDir } from './_state.mjs'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import {
   api,
@@ -22,7 +22,7 @@ import {
 // 6.2, RecordList left unset. The page is read back over the API and opened
 // in the namespace's runtime; 6.1's banner leads to 6.2 too, and a published
 // version offers no Page companion.
-const SP = fileURLToPath(new URL('../../.state/console-checks', import.meta.url))
+const SP = checkDir()
 const SHOTS = `${SP}/page-companion/shots`
 const STATE = `${SP}/page-companion/page-companion.state.json`
 const NAME = `Page Companion drive ${Date.now().toString(36)}`

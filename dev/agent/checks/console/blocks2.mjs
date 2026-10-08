@@ -1,5 +1,5 @@
 import { check, drive } from '../../drive.mjs'
-import { fileURLToPath } from 'node:url'
+import { checkDir } from './_state.mjs'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import {
   api,
@@ -22,7 +22,7 @@ import {
 // records, pages, an active and a switched-off agent, a chatbot and a TAQ
 // with a manual trigger. Each block is added through the Page builder's
 // palette, read back over the API, and drawn in the namespace's runtime.
-const SP = fileURLToPath(new URL('../../.state/console-checks', import.meta.url))
+const SP = checkDir()
 const SHOTS = `${SP}/blocks2/shots`
 const STATE = `${SP}/blocks2/blocks2.state.json`
 const NAME = `Blocks two ${Date.now().toString(36)}`

@@ -1,5 +1,5 @@
 import { check, drive } from '../../drive.mjs'
-import { fileURLToPath } from 'node:url'
+import { checkDir } from './_state.mjs'
 import { mkdirSync } from 'node:fs'
 import {
   applied,
@@ -12,7 +12,7 @@ import {
 } from './_shared.mjs'
 
 // Setup › Project roles and members, end to end on a throwaway project.
-const SP = fileURLToPath(new URL('../../.state/console-checks', import.meta.url))
+const SP = checkDir()
 mkdirSync(SP, { recursive: true })
 // ROLES_PROJECT, or a throwaway project made on first use.
 let project = process.env.ROLES_PROJECT

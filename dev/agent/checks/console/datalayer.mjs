@@ -1,11 +1,11 @@
 import { check, drive } from '../../drive.mjs'
-import { fileURLToPath } from 'node:url'
+import { checkDir } from './_state.mjs'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { api, holds, liveProject, saved, throwawayProject, valueIs } from './_shared.mjs'
 
 // Build › Data Layer, end to end on a throwaway draft project made through the
 // API; read-only checks on the active CRM project (never written).
-const SP = fileURLToPath(new URL('../../.state/console-checks', import.meta.url))
+const SP = checkDir()
 mkdirSync(SP, { recursive: true })
 const STATE = `${SP}/datalayer.state.json`
 const ACTIVE = liveProject(`Live ${Date.now().toString(36)}`).projectID

@@ -19,13 +19,14 @@
 //
 // Run: node dev/agent/drive.mjs dev/agent/checks/console/permissions.mjs
 import { execFileSync } from 'node:child_process'
+import { checkDir } from './_state.mjs'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { after, check, drive } from '../../drive.mjs'
 import { stack } from '../../stack.mjs'
 import { api, deleteAfter, gone, holds, still, throwawayProject, tid } from './_shared.mjs'
 
-const SHOTS = fileURLToPath(new URL('../../.state/console-checks/perm', import.meta.url))
+const SHOTS = checkDir('perm')
 mkdirSync(SHOTS, { recursive: true })
 const AGENT = fileURLToPath(new URL('../../', import.meta.url))
 const ENV = fileURLToPath(new URL('../../../../server/.env', import.meta.url))

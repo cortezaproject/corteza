@@ -8,12 +8,13 @@
 //
 // Run: node dev/agent/drive.mjs dev/agent/checks/console/act-as.mjs
 import { execFileSync } from 'node:child_process'
+import { checkDir } from './_state.mjs'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { after, check, drive } from '../../drive.mjs'
 import { api, deleteAfter, tid } from './_shared.mjs'
 
-const SHOTS = fileURLToPath(new URL('../../.state/console-checks/act-as', import.meta.url))
+const SHOTS = checkDir('act-as')
 mkdirSync(SHOTS, { recursive: true })
 const AGENT = fileURLToPath(new URL('../../', import.meta.url))
 

@@ -9,11 +9,11 @@
 //
 // Run: node dev/agent/drive.mjs dev/agent/checks/console/automations-wf.mjs
 import { mkdirSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
+import { checkDir } from './_state.mjs'
 import { check, drive } from '../../drive.mjs'
 import { api, gone, holds, still, throwawayProject, tid } from './_shared.mjs'
 
-const SHOTS = fileURLToPath(new URL('../../.state/console-checks/au-wf', import.meta.url))
+const SHOTS = checkDir('au-wf')
 mkdirSync(SHOTS, { recursive: true })
 const NAME = `Workflow automations drive ${Date.now().toString(36)}`
 

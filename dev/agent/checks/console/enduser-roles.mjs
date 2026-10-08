@@ -8,12 +8,13 @@
 //
 // Run: node dev/agent/drive.mjs dev/agent/checks/console/enduser-roles.mjs
 import { execFileSync } from 'node:child_process'
+import { checkDir } from './_state.mjs'
 import { mkdirSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { check, drive } from '../../drive.mjs'
 import { api, gone, holds, pickUser, still, throwawayProject, tid } from './_shared.mjs'
 
-const SHOTS = fileURLToPath(new URL('../../.state/console-checks/eur', import.meta.url))
+const SHOTS = checkDir('eur')
 mkdirSync(SHOTS, { recursive: true })
 const NAME = `End-user roles drive ${Date.now().toString(36)}`
 const ENV = fileURLToPath(new URL('../../../../server/.env', import.meta.url))

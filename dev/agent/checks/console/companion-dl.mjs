@@ -1,5 +1,5 @@
 import { check, drive } from '../../drive.mjs'
-import { fileURLToPath } from 'node:url'
+import { checkDir } from './_state.mjs'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import {
   addRow,
@@ -24,7 +24,7 @@ import {
 // Companion flow 3.1 (Data Layer), end to end on a throwaway draft project made
 // through the API; the read-only check runs on the active CRM project (never
 // written).
-const SP = fileURLToPath(new URL('../../.state/console-checks', import.meta.url))
+const SP = checkDir()
 mkdirSync(SP, { recursive: true })
 const SHOTS = `${SP}/cp31`
 const STATE = `${SP}/companion-dl.state.json`

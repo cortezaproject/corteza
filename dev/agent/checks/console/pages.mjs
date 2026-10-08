@@ -1,5 +1,5 @@
 import { check, drive } from '../../drive.mjs'
-import { fileURLToPath } from 'node:url'
+import { checkDir } from './_state.mjs'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import {
   api,
@@ -21,7 +21,7 @@ import {
 // modules are made over the API (the first with a Select field), then 6.1 runs
 // once per landing choice; every apply is read back over the API and the
 // landing and a list page are opened in the namespace's runtime.
-const SP = fileURLToPath(new URL('../../.state/console-checks', import.meta.url))
+const SP = checkDir()
 mkdirSync(SP, { recursive: true })
 const SHOTS = `${SP}/pg/shots`
 const STATE = `${SP}/pg/pages.state.json`

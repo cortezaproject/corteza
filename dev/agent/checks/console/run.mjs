@@ -9,13 +9,14 @@
 //      node dev/agent/checks/console/run.mjs agents pages     just these
 //      node dev/agent/checks/console/run.mjs --jobs 2         two at once
 import { spawn } from 'node:child_process'
+import { checkDir } from './_state.mjs'
 import { mkdirSync, readdirSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const drive = join(here, '..', '..', 'drive.mjs')
-const logs = join(here, '..', '..', '.state', 'console-checks', 'logs')
+const logs = checkDir('logs')
 mkdirSync(logs, { recursive: true })
 
 const args = process.argv.slice(2)

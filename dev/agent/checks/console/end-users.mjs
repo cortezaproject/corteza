@@ -8,6 +8,7 @@
 //
 // Run: node dev/agent/drive.mjs dev/agent/checks/console/end-users.mjs
 import { execFileSync } from 'node:child_process'
+import { checkDir } from './_state.mjs'
 import { mkdirSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { check, drive } from '../../drive.mjs'
@@ -22,7 +23,7 @@ import {
   tid,
 } from './_shared.mjs'
 
-const SHOTS = fileURLToPath(new URL('../../.state/console-checks/eu', import.meta.url))
+const SHOTS = checkDir('eu')
 mkdirSync(SHOTS, { recursive: true })
 const STAMP = Date.now().toString(36)
 const NAME = `End-users drive ${STAMP}`

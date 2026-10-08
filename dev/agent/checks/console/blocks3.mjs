@@ -1,5 +1,5 @@
 import { check, drive } from '../../drive.mjs'
-import { fileURLToPath } from 'node:url'
+import { checkDir } from './_state.mjs'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import {
   api,
@@ -23,7 +23,7 @@ import {
 // to a page, RecordOrganizer makes a board of three columns, Tabs wraps the
 // two blocks; each is read back over the API and drawn in the namespace's
 // runtime, where a card is dragged between columns.
-const SP = fileURLToPath(new URL('../../.state/console-checks', import.meta.url))
+const SP = checkDir()
 const SHOTS = `${SP}/blocks3/shots`
 const STATE = `${SP}/blocks3/blocks3.state.json`
 const NAME = `Blocks three ${Date.now().toString(36)}`

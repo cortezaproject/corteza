@@ -1,5 +1,5 @@
 import { check, drive } from '../../drive.mjs'
-import { fileURLToPath } from 'node:url'
+import { checkDir } from './_state.mjs'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import {
   api,
@@ -22,7 +22,7 @@ import {
 // then each block added through the Page builder's palette. Every apply is
 // read back over the API, and the pages are opened in the namespace's
 // runtime to see each block draw.
-const SP = fileURLToPath(new URL('../../.state/console-checks', import.meta.url))
+const SP = checkDir()
 const SHOTS = `${SP}/blocks/shots`
 const STATE = `${SP}/blocks/blocks.state.json`
 const NAME = `Blocks drive ${Date.now().toString(36)}`
