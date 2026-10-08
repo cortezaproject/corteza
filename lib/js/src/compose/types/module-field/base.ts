@@ -31,6 +31,8 @@ export interface Options {
     view: string
     edit: string | undefined
   }
+  // No two records of the module hold the same value in the field.
+  isUnique?: boolean
 }
 
 export const defaultOptions = (): Readonly<Options> =>
@@ -142,6 +144,8 @@ export class ModuleField {
 
       this.options.hint.edit = this.options.hint.edit || undefined
     }
+
+    if (o.isUnique !== undefined) this.options.isUnique = !!o.isUnique
   }
 
   clone(): ModuleField {

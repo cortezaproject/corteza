@@ -1,5 +1,7 @@
 import { expect } from 'chai'
 import { ModuleField } from './base'
+import { ModuleFieldMaker } from './index'
+import { Module } from '../module'
 import { ModuleFieldBool } from './bool'
 import { NoID } from '../../../cast'
 
@@ -34,5 +36,24 @@ describe('required capability', () => {
   it('other kinds are still requirable', () => {
     const f = new ModuleField({ name: 'title', kind: 'String', isRequired: true })
     expect(f.isRequired).to.equal(true)
+  })
+})
+
+// Example: an isUnique set through the API was dropped when the module was
+// opened, so the next save from the webapp stopped enforcing it.
+describe('uniqueness option', () => {
+  it('survives casting and a module clone for every kind', () => {
+    for (const kind of ['String', 'Number', 'DateTime', 'Email', 'Select']) {
+      const f = ModuleFieldMaker({ name: 'code', kind, options: { isUnique: true } })
+      expect(f.options.isUnique, kind).to.equal(true)
+      const m = new Module({ fields: [f] }).clone()
+      expect(m.fields[0].options.isUnique, kind).to.equal(true)
+    }
+  })
+
+  it('is absent when it was never set', () => {
+    expect(ModuleFieldMaker({ name: 'code', kind: 'String' }).options).to.not.have.property(
+      'isUnique',
+    )
   })
 })
