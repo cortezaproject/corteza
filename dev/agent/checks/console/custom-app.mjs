@@ -295,6 +295,57 @@ drive('a card opens the app view, which renders the records', async page => {
   await tab.close()
 })
 
+drive(
+  'the editor saves on its header, asks before dropping a change, and keeps to the pane width',
+  async page => {
+    await page.raw.setViewportSize({ width: 1600, height: 900 })
+    const at = `${url('customApp')}?record=${S.appID}`
+    await page.open(at, { until: tid('ca-name') })
+    check('one header band', (await page.raw.locator(tid('pane-header')).count()) === 0)
+    check('Save waits for a change', await page.raw.locator(tid('ca-save')).isDisabled())
+    const body = await page.raw.locator(tid('ca-body')).boundingBox()
+    check('the form keeps to 72rem', !!body && body.width <= 1152, JSON.stringify(body))
+
+    const was = await page.raw.locator(tid('ca-description')).inputValue()
+    await page.fill(tid('ca-description'), 'Tickets for the front desk')
+    check('Save is on', !(await page.raw.locator(tid('ca-save')).isDisabled()))
+    await page.click(tid('record-back'), { until: tid('record-discard-confirm') })
+    await page.raw.locator('.p-confirmdialog-reject-button').click()
+    check('kept editing', new URL(page.raw.url()).searchParams.get('record') === S.appID)
+
+    await page.click(tid('ca-save'))
+    await page.raw
+      .locator(`${tid('record-status')}[data-status="saved"]`)
+      .waitFor({ timeout: 10000 })
+    check(
+      'the description is the second line',
+      (await page.text(tid('record-subtitle'))).trim() === 'Tickets for the front desk',
+    )
+    check(
+      'stored',
+      api('GET', `/system/application/${S.appID}`).meta?.description ===
+        'Tickets for the front desk',
+    )
+    await page.fill(tid('ca-description'), was)
+    await page.click(tid('ca-save'))
+    await page.raw
+      .locator(`${tid('record-status')}[data-status="saved"]`)
+      .waitFor({ timeout: 10000 })
+    await page.click(tid('record-back'), { until: tid('ca-grid') })
+    check(
+      'back without a prompt once saved',
+      (await page.raw.locator('.p-confirmdialog').count()) === 0,
+    )
+
+    await page.open(`${url('customApp')}?record=1`, { until: tid('record-missing') })
+    check(
+      'a missing app keeps the back arrow',
+      (await page.raw.locator(tid('record-back')).count()) === 1,
+    )
+    await page.click(tid('record-back'), { until: tid('ca-grid') })
+  },
+)
+
 drive('Disable takes an app out of the menu, and Enable puts it back', async page => {
   await page.open(url('customApp'), { until: tid(`ca-card-${S.mcpAppID}`) })
   const card = tid(`ca-card-${S.mcpAppID}`)
