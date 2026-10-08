@@ -97,6 +97,8 @@ var baseMarkers = []baseMarker{
 	{"project member access", "project-member", "corteza::system:user/*", "name.unmask"},
 	// Builders could not put sample data in the draft they were building.
 	{"project builder sample data", "project-builder", "corteza::compose:record/*/*/*", "update"},
+	// Builders could not read the runs of the workflows they had built.
+	{"project builder workflow runs", "project-builder", "corteza::automation:workflow/*", "sessions.manage"},
 }
 
 // baseMarkerMissing reports whether the base config should be re-imported,

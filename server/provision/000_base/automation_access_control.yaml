@@ -25,6 +25,7 @@ allow:
       - undelete
       - execute
       - triggers.manage
+      - sessions.manage
     corteza::automation:ng-automation/*:
       - update
       - delete

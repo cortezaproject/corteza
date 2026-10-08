@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"fmt"
+	"strconv"
 	"sync"
 	"time"
 
@@ -86,7 +87,7 @@ func (svc *session) Search(ctx context.Context, filter types.SessionFilter) (rr 
 	)
 
 	err = func() (err error) {
-		if !svc.ac.CanSearchSessions(ctx) {
+		if !svc.ac.CanSearchSessions(ctx) && !svc.managesSessionsOfAll(ctx, filter.WorkflowID) {
 			return SessionErrNotAllowedToSearch()
 		}
 
@@ -107,10 +108,6 @@ func (svc *session) LookupByID(ctx context.Context, sessionID uint64) (res *type
 	)
 
 	err = store.Tx(ctx, svc.store, func(ctx context.Context, s store.Storer) error {
-		if !svc.ac.CanSearchSessions(ctx) {
-			return SessionErrNotAllowedToRead()
-		}
-
 		if res, err = loadSession(ctx, s, sessionID); err != nil {
 			return err
 		}
@@ -127,6 +124,26 @@ func (svc *session) LookupByID(ctx context.Context, sessionID uint64) (res *type
 	})
 
 	return res, svc.recordAction(ctx, sap, SessionActionLookup, err)
+}
+
+// managesSessionsOfAll answers whether a search names workflows and the caller
+// manages the sessions of every one of them: who builds a project's workflows
+// reads their runs without searching everybody's.
+func (svc *session) managesSessionsOfAll(ctx context.Context, workflowIDs []string) bool {
+	if len(workflowIDs) == 0 {
+		return false
+	}
+	for _, raw := range workflowIDs {
+		wfID, err := strconv.ParseUint(raw, 10, 64)
+		if err != nil {
+			return false
+		}
+		wf, err := loadWorkflow(ctx, svc.store, wfID)
+		if err != nil || !svc.ac.CanManageSessionsOnWorkflow(ctx, wf) {
+			return false
+		}
+	}
+	return true
 }
 
 func (svc *session) resumeAll(ctx context.Context) error {
