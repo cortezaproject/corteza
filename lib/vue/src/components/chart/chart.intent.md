@@ -8,6 +8,7 @@ touched-by: []
 tests:
   - lib/vue/src/components/chart/registerAll.test.ts
   - lib/vue/src/components/chart/CChart.test.ts
+  - lib/vue/src/components/chart/customSeries.test.ts
 ---
 
 # chart/
@@ -34,9 +35,12 @@ renderer, registered chart types, and theme handling.
   failed load is retried on the next call). It dynamic-imports
   `echartsModules.ts`, so all of them load as one lazy chunk only when an
   option the app did not write (a custom chart's) is about to be drawn. The
-  chunk also installs the `@echarts-x` custom series — `barRange`,
-  `liquidFill`, `segmentedDoughnut`, `stage`, `violin`, `wordCloud` — which a
-  `"type": "custom"` series draws by naming one as its `renderItem`.
+  chunk also installs the custom series a `"type": "custom"` series draws by
+  naming one as its `renderItem`: `liquidFill`, `segmentedDoughnut`, `stage`
+  and `wordCloud` from `@echarts-x`, and `barRange` and `violin` from
+  `customSeries.ts` — a floating bar per `[x, low, high]` labelled with both
+  ends as numbers print elsewhere, and a violin per x over `[x, value]` whose
+  density spans the group's own values, every violin scaled by the densest.
 
 ## Contracts consumers rely on
 

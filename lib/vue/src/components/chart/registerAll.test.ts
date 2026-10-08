@@ -41,7 +41,7 @@ describe('registerAllEchartsModules', () => {
     expect(types).toEqual(['series.sankey', 'series.treemap'])
   })
 
-  it('registers every @echarts-x custom series by name', async () => {
+  it('registers every custom series by name', async () => {
     await registerAllEchartsModules()
 
     const names = ['barRange', 'liquidFill', 'segmentedDoughnut', 'stage', 'violin', 'wordCloud']

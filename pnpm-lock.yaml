@@ -545,9 +545,6 @@ importers:
 
   lib/vue:
     dependencies:
-      '@echarts-x/custom-bar-range':
-        specifier: 1.2.1
-        version: 1.2.1(echarts@6.1.0)
       '@echarts-x/custom-liquid-fill':
         specifier: 1.0.2
         version: 1.0.2(echarts@6.1.0)
@@ -555,9 +552,6 @@ importers:
         specifier: 1.1.1
         version: 1.1.1(echarts@6.1.0)
       '@echarts-x/custom-stage':
-        specifier: 1.1.1
-        version: 1.1.1(echarts@6.1.0)
-      '@echarts-x/custom-violin':
         specifier: 1.1.1
         version: 1.1.1(echarts@6.1.0)
       '@echarts-x/custom-word-cloud':
@@ -1199,14 +1193,6 @@ packages:
       search-insights:
         optional: true
 
-  '@echarts-x/custom-bar-range@1.2.1':
-    resolution:
-      {
-        integrity: sha512-2W/EwwgVoN0uKelTWSXz+Wm/eUoherQk38dUtaYTpVfLOIaxZVQzSHn3i/2YQtmVASd7aIqEHB8gSJj/oUxndg==,
-      }
-    peerDependencies:
-      echarts: ^6.0.0
-
   '@echarts-x/custom-liquid-fill@1.0.2':
     resolution:
       {
@@ -1227,14 +1213,6 @@ packages:
     resolution:
       {
         integrity: sha512-A7WjKqIiodrZzV3E3bofahdR0eVoR7FhmBt9NDnXhm9HGmLc136gGoAlsfZUGnXRL0uIbsuO6KL92o5h4n9Dyw==,
-      }
-    peerDependencies:
-      echarts: ^6.0.0
-
-  '@echarts-x/custom-violin@1.1.1':
-    resolution:
-      {
-        integrity: sha512-WwAZfUMUTtq/0RDJWm7JLWXVbVeLsObo4g/XmalixN4wEfRwqQZUxl2LiumVndkztqexWfXEjn472zcBa3oyBQ==,
       }
     peerDependencies:
       echarts: ^6.0.0
@@ -10375,10 +10353,6 @@ snapshots:
     transitivePeerDependencies:
       - '@algolia/client-search'
 
-  '@echarts-x/custom-bar-range@1.2.1(echarts@6.1.0)':
-    dependencies:
-      echarts: 6.1.0
-
   '@echarts-x/custom-liquid-fill@1.0.2(echarts@6.1.0)':
     dependencies:
       echarts: 6.1.0
@@ -10388,10 +10362,6 @@ snapshots:
       echarts: 6.1.0
 
   '@echarts-x/custom-stage@1.1.1(echarts@6.1.0)':
-    dependencies:
-      echarts: 6.1.0
-
-  '@echarts-x/custom-violin@1.1.1(echarts@6.1.0)':
     dependencies:
       echarts: 6.1.0
 

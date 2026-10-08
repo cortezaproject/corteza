@@ -18,11 +18,9 @@
     "codegen": "node tools/codegen/expr-functions.js"
   },
   "dependencies": {
-    "@echarts-x/custom-bar-range": "1.2.1",
     "@echarts-x/custom-liquid-fill": "1.0.2",
     "@echarts-x/custom-segmented-doughnut": "1.1.1",
     "@echarts-x/custom-stage": "1.1.1",
-    "@echarts-x/custom-violin": "1.1.1",
     "@echarts-x/custom-word-cloud": "1.0.1",
     "@fortawesome/fontawesome-svg-core": "^6.7.0",
     "@fortawesome/free-solid-svg-icons": "^6.7.0",
