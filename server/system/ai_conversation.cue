@@ -94,8 +94,9 @@ ai_conversation: {
 		extraServices:       false
 		genAccessController: true
 
-		// Builders of a project run its agents (build on the project).
-		projectBuild: true
+		// Members of a project run its agents (build or read on the project).
+		projectBuild:  true
+		projectMember: true
 
 		undelete: true
 

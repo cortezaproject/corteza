@@ -16,6 +16,7 @@ type startOnlyAccess struct{}
 
 func (startOnlyAccess) CanCreateAiConversation(context.Context) bool   { return true }
 func (startOnlyAccess) CanBuildInProject(context.Context, uint64) bool { return false }
+func (startOnlyAccess) CanReadInProject(context.Context, uint64) bool  { return false }
 func (startOnlyAccess) CanSearchAiConversations(context.Context) bool  { return false }
 func (startOnlyAccess) CanReadAiConversation(context.Context, *types.AiConversation) bool {
 	return false
@@ -93,6 +94,32 @@ func TestAiConversation_BuildersRunTheirProjectsAgents(t *testing.T) {
 	conv, err := svc.Create(ctx, &types.AiConversation{AgentID: 7, ProjectID: 1})
 	require.NoError(t, err)
 	require.Equal(t, uint64(1), conv.ProjectID)
+
+	_, err = svc.Create(ctx, &types.AiConversation{AgentID: 8, ProjectID: 2})
+	require.Error(t, err, "another project's agent")
+
+	_, err = svc.Create(ctx, &types.AiConversation{AgentID: 9})
+	require.Error(t, err, "an agent in no project")
+}
+
+// memberAccess reads project 1 and builds nowhere.
+type memberAccess struct{ startOnlyAccess }
+
+func (memberAccess) CanCreateAiConversation(context.Context) bool { return false }
+func (memberAccess) CanReadInProject(_ context.Context, projectID uint64) bool {
+	return projectID == 1
+}
+
+// TL;DR: every member of a project runs its agents, not only its builders.
+// Example: a governance owner reviewing the project's AI system was refused
+// with "not allowed to create AI conversations" when they tried its agent.
+func TestAiConversation_MembersRunTheirProjectsAgents(t *testing.T) {
+	ctx, s := newScenarioTestStore(t)
+	svc := &aiConversation{store: s, ac: memberAccess{}}
+	ctx = a.SetIdentityToContext(ctx, a.Authenticated(102))
+
+	_, err := svc.Create(ctx, &types.AiConversation{AgentID: 7, ProjectID: 1})
+	require.NoError(t, err)
 
 	_, err = svc.Create(ctx, &types.AiConversation{AgentID: 8, ProjectID: 2})
 	require.Error(t, err, "another project's agent")

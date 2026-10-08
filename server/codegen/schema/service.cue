@@ -49,6 +49,10 @@ package schema
 	// component-wide create. For kinds a project draft is built of.
 	projectBuild: bool | *false
 
+	// projectMember: Create also admits whoever reads the new resource's
+	// project (corteza::system:project/<ProjectID>), which its members do.
+	projectMember: bool | *false
+
 	// projectSearch: a Search whose filter names a project also admits whoever
 	// reads that project, in place of the component-wide search. Each result is
 	// still checked on its own.
