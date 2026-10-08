@@ -158,6 +158,11 @@ async function publishInConsole(page, body, { fresh }) {
   await page.open(usersURL(), { until: tid('pn-panel') })
   await page.click(tid('pn-edit'), { until: tid('pn-editor-title') })
   await still(page)
+  check(
+    'the draft opens in the pane',
+    new URL(page.raw.url()).searchParams.get('notice') === 'edit' &&
+      (await page.raw.locator(tid('pane-header')).count()) === 0,
+  )
   if (fresh) {
     check(
       'a new notice saves once it has a title',
@@ -172,11 +177,16 @@ async function publishInConsole(page, body, { fresh }) {
     )
   }
   await page.raw.locator(tid('pn-editor-body')).fill(body)
+  check(
+    'Publish waits for the draft to be saved',
+    (await page.raw.locator(tid('pn-publish')).count()) === 0,
+  )
   await page.click(tid('pn-editor-save'), { settle: 0 })
-  await gone(page, tid('pn-editor'))
-  await page.raw.locator(tid('pn-draft')).waitFor({ timeout: 10000 })
+  await page.raw.locator(`${tid('record-status')}[data-status="saved"]`).waitFor({ timeout: 10000 })
   await page.click(tid('pn-publish'), { until: tid('pn-publish-confirm') })
   await page.click(tid('pn-publish-confirm'), { settle: 0 })
+  await page.raw.locator(tid('pn-publish')).waitFor({ state: 'detached', timeout: 10000 })
+  await page.click(tid('pn-back'), { until: tid('pn-panel') })
   await gone(page, tid('pn-draft'))
 }
 
@@ -550,6 +560,10 @@ drive('an acceptance of v3 recorded on their behalf lets them straight in', asyn
   check('the end-user goes straight to the app', !(await gated(p)) && (await recordsShown(p)))
 
   await page.click(tid('pn-history'), { until: tid('pn-history-dialog') })
+  check(
+    'the history opens in the pane',
+    new URL(page.raw.url()).searchParams.get('notice') === 'history',
+  )
   const listed = await page.raw.$$eval('[data-test-id^="pn-history-v"]', els =>
     els.map(e => e.dataset.testId.replace('pn-history-', '')),
   )
@@ -559,6 +573,13 @@ drive('an acceptance of v3 recorded on their behalf lets them straight in', asyn
     listed.join(),
   )
   await shot(page, '07-history')
+  await page.click(`${tid('pn-history-v1')} button`, { until: tid('pn-read-body') })
+  check(
+    'a version reads in the pane under its own title',
+    (await page.text(tid('record-subtitle'))).startsWith('Version 1 · Published'),
+    await page.text(tid('record-subtitle')),
+  )
+  await page.click(tid('pn-back'), { until: tid('pn-panel') })
 })
 
 drive('a builder opening the app is never asked', async page => {
