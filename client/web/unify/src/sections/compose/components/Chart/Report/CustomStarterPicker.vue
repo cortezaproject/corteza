@@ -10,7 +10,11 @@
   >
     <div class="flex flex-col gap-6">
       <p class="text-sm text-muted-color">
-        {{ $t('chart.edit.custom.starter.dialog.description', { count: dimensionCount }) }}
+        {{
+          fresh
+            ? $t('chart.edit.custom.starter.dialog.fresh')
+            : $t('chart.edit.custom.starter.dialog.description', { count: dimensionCount })
+        }}
       </p>
 
       <section v-for="family in families" :key="family.id" class="flex flex-col gap-2">
@@ -98,6 +102,12 @@ const props = defineProps({
     type: Number,
     default: 1,
   },
+  // Report 1 is still as it was added, so a starter gives it what it needs and
+  // every one fits.
+  fresh: {
+    type: Boolean,
+    default: false,
+  },
 })
 
 defineEmits(['update:visible', 'pick'])
@@ -110,8 +120,10 @@ const families = computed(() =>
       .filter(s => s.family === id)
       .map(s => ({
         ...s,
-        misfit: starterMisfit(t, s, props.dimensionCount, true, props.valueCount),
-        why: starterMisfit(t, s, props.dimensionCount, false, props.valueCount),
+        misfit: props.fresh
+          ? ''
+          : starterMisfit(t, s, props.dimensionCount, true, props.valueCount),
+        why: props.fresh ? '' : starterMisfit(t, s, props.dimensionCount, false, props.valueCount),
       }))
       .sort((a, b) => Number(!!a.misfit) - Number(!!b.misfit)),
   })),

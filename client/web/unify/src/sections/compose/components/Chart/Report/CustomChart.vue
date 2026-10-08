@@ -56,6 +56,7 @@
           v-model:visible="pickerVisible"
           :dimension-count="reportDimensions"
           :value-count="reportValues"
+          :fresh="freshReport"
           @pick="insertStarter"
         />
 
@@ -163,6 +164,8 @@ import {
   customChartIssues,
   customChartStarters,
   echartsOptionDocs,
+  isUntouchedReport,
+  newCustomDimension,
   newCustomReport,
   starterMisfit,
   parseCustomOption,
@@ -305,13 +308,19 @@ const shaperHelp = [
 
 const helpOpen = ref(false)
 
-const pickerVisible = ref(false)
+// Report 1 still as it was added: a starter picked now gives it the rows it needs.
+const freshReport = computed(() => isUntouchedReport(reports.value[0] || {}))
+
+// A new chart opens on the templates.
+const pickerVisible = ref(starterText !== undefined && freshReport.value)
 
 function issueText(issue) {
   return customChartErrorText(t, issue)
 }
 
 function insertStarter(s) {
+  if (freshReport.value) addStarterRows(s, reports.value[0])
+
   const next = stringify(buildStarter(s))
   const apply = () => {
     text.value = next
@@ -342,6 +351,19 @@ function insertStarter(s) {
     },
     accept: apply,
   })
+}
+
+// The empty dimension and metric rows a starter needs, for the author to pick
+// their fields: one per dimension it reads, and a metric per value when it
+// reads more than one, or one for a starter showing a single number.
+function addStarterRows(s, report) {
+  if (!report) return
+  report.dimensions = Array.from({ length: s.dimensions }, () => newCustomDimension())
+  const metrics = s.values > 1 ? s.values : s.dimensions === 0 ? 1 : 0
+  report.metrics = [
+    ...(report.metrics || []),
+    ...Array.from({ length: metrics }, () => ({ field: undefined })),
+  ]
 }
 
 function addReport() {

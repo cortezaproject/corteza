@@ -156,6 +156,7 @@ edit:
         label: Bar and line on two axes
       dialog:
         description: Templates are written for the columns report 1 returns now, which has {count} dimension(s). The ones that need a different report say what they need.
+        fresh: Pick what you want to build. Report 1 gets the dimensions and metrics the template reads; choose a module and their fields next, and the chart draws as you go. Close this to start from a bar chart.
         title: Choose a template
       docs: ECharts reference
       fit:

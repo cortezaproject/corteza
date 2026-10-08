@@ -1316,6 +1316,13 @@ export function isUntouchedReport(report = {}) {
 }
 
 /**
+ * An empty dimension row: no field yet, and the first modifier, no grouping.
+ */
+export function newCustomDimension() {
+  return { field: undefined, modifier: compose.chartUtil.dimensionFunctions[0]?.value }
+}
+
+/**
  * The report a new custom chart starts with: no module yet, one count metric
  * and no dimensions.
  */

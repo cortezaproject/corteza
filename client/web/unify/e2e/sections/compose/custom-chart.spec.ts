@@ -103,6 +103,12 @@ test.describe.serial('custom chart', () => {
     await page.getByRole('dialog').getByText('Custom chart', { exact: false }).click()
     await expect(page).toHaveURL(/admin\/charts\/create\?category=custom/)
 
+    // A new chart opens on the templates; closing them keeps the bar chart.
+    const templates = page.getByRole('dialog', { name: 'Choose a template' })
+    await expect(templates).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(templates).toBeHidden()
+
     await page.locator('input#name').fill(NAME)
 
     const report = page.locator('[data-testid="custom-report-0"]')
@@ -165,5 +171,32 @@ test.describe.serial('custom chart', () => {
     await expect(page.locator('[data-testid="custom-chart-editor"]')).toBeVisible()
     await expect(page.locator('[data-testid="custom-report-0"]')).toContainText('Deals by stage')
     await expect(page.locator('canvas').first()).toBeVisible({ timeout: 20000 })
+  })
+
+  test('a template picked on a new chart gives its report the rows it reads', async ({ page }) => {
+    test.skip(!namespaceID, 'the namespace could not be created')
+
+    await page.goto(`/compose/namespace/${SLUG}/admin/charts/create?category=custom`)
+    const templates = page.getByRole('dialog', { name: 'Choose a template' })
+    await expect(templates).toBeVisible()
+    await expect(
+      templates.locator('button[data-testid^="custom-chart-starter-"]:disabled'),
+    ).toHaveCount(0)
+
+    await templates.locator('[data-testid="custom-chart-starter-pie"]').click()
+    await expect(templates).toBeHidden()
+
+    // The pie reads one dimension: its row is there, empty, before any module.
+    const report = page.locator('[data-testid="custom-report-0"]')
+    await report.locator('[data-testid="custom-report-module"]').click()
+    await page.getByRole('option', { name: 'Deal' }).click()
+    const dimensionField = report.locator('[data-testid="custom-report-dimension-field"]')
+    await expect(dimensionField).toHaveCount(1)
+    await expect(dimensionField).toHaveClass(/p-invalid/)
+
+    await dimensionField.click()
+    await page.getByRole('option', { name: /Stage/ }).click()
+    await expect(optionText(page)).toContainText('"pie"')
+    await expect(optionText(page)).toContainText('"itemName": "dimension_0"')
   })
 })

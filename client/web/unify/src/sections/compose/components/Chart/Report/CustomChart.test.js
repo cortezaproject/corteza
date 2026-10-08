@@ -97,6 +97,61 @@ describe('the custom chart editor', () => {
 
     expect(cloneDeep(wrapper.props('chart'))).toEqual(before)
     expect(wrapper.find('textarea').element.value).toContain('"pie"')
+    expect(wrapper.find('[data-testid="custom-chart-starter-pie"]').exists()).toBe(false)
+  })
+
+  it('opens a new chart on the templates, every one of them pickable', async () => {
+    const { wrapper } = mountEditor(new compose.CustomChart({ config: newCustomConfig() }))
+    await nextTick()
+
+    const tiles = wrapper.findAll('button[data-testid^="custom-chart-starter-"]')
+    expect(tiles.length).toBeGreaterThan(30)
+    expect(tiles.filter(b => b.element.disabled)).toEqual([])
+    expect(wrapper.find('[data-testid^="custom-chart-starter-misfit-"]').exists()).toBe(false)
+  })
+
+  it.each([
+    ['sankey', 2, 0],
+    ['stage', 3, 0],
+    ['candlestick', 1, 4],
+    ['gauge', 0, 1],
+    ['pie', 1, 0],
+  ])(
+    'gives a new report what %s reads: %i dimension rows, %i metric rows',
+    async (id, dimensions, metrics) => {
+      const { wrapper, chart } = mountEditor(new compose.CustomChart({ config: newCustomConfig() }))
+      await nextTick()
+
+      await wrapper.find(`[data-testid="custom-chart-starter-${id}"]`).trigger('click')
+      await nextTick()
+
+      const report = chart.config.reports[0]
+      expect(report.dimensions).toHaveLength(dimensions)
+      for (const d of report.dimensions) expect(d.field).toBeUndefined()
+      expect(report.metrics[0]).toEqual({ field: 'count' })
+      expect(report.metrics.slice(1)).toEqual(Array(metrics).fill({ field: undefined }))
+      expect(confirmRequire).not.toHaveBeenCalled()
+      expect(wrapper.find('[data-testid="custom-chart-starter-pie"]').exists()).toBe(false)
+    },
+  )
+
+  it('redraws a template picked on a new chart once its fields are chosen', async () => {
+    const { wrapper, chart } = mountEditor(new compose.CustomChart({ config: newCustomConfig() }))
+    await nextTick()
+    await wrapper.find('[data-testid="custom-chart-starter-sankey"]').trigger('click')
+
+    const report = chart.config.reports[0]
+    report.moduleID = 'M1'
+    report.dimensions[0].field = 'source'
+    report.dimensions[1].field = 'region'
+    report.metrics.push({ field: 'amount', aggregate: 'SUM' })
+    await nextTick()
+    await nextTick()
+
+    expect(chart.config.custom.option.series[0]).toMatchObject({
+      type: 'sankey',
+      links: { source: 'dimension_0', target: 'dimension_1', value: 'sum_amount' },
+    })
   })
 
   it('keeps the last option that parsed and reports the text that does not', async () => {

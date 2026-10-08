@@ -350,6 +350,7 @@ import {
   customChartErrorText,
   customChartFields,
   isUntouchedReport,
+  newCustomDimension,
 } from '../../../lib/custom-chart'
 
 const { t } = useI18n()
@@ -490,7 +491,7 @@ function onMetricFieldChange(field, m) {
 
 function addDimension() {
   props.report.dimensions ??= []
-  props.report.dimensions.push({ field: undefined, modifier: dimensionModifiers[0]?.value })
+  props.report.dimensions.push(newCustomDimension())
 }
 
 function addMetric() {
