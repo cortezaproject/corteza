@@ -7,6 +7,7 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     exclude: [...configDefaults.exclude, 'e2e/**'],
+    setupFiles: ['./src/test/setup.js'],
     root: fileURLToPath(new URL('./', import.meta.url)),
     // Inline pinia + its devtools-api dep so Vite resolves their package
     // export maps (raw Node ESM resolution picks a non-existent entry).
