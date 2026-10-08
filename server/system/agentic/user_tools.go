@@ -34,7 +34,7 @@ func (h *userHandler) register() {
 					"ordinary users unless you set 'kind' or 'allKinds'. This is also the only way to obtain "+
 					"the numeric userID that system_user_undelete requires.",
 			),
-			mcp.WithString("user", mcp.Description("User reference: numeric ID as a string, a handle, or an email address — anything containing '@' is read as an email. Usernames are not resolved. Omit to list instead.")),
+			mcp.WithString("user", mcp.Description("User reference: numeric ID as a string, a handle, or an email address — anything containing '@' is read as an email. Usernames are not resolved. ${userID} is the user asking, who may always read themselves. Omit to list instead.")),
 			mcp.WithString("query", mcp.Description("Free-text search, matched as a substring against email, username, handle and name.")),
 			mcp.WithString("email", mcp.Description("Exact email address. Unlike 'query' this must match in full.")),
 			mcp.WithString("handle", mcp.Description("Exact handle. Unlike 'query' this must match in full.")),

@@ -4,8 +4,11 @@ import (
 	"context"
 	"fmt"
 	"strconv"
+	"strings"
 	"time"
 
+	"github.com/crusttech/human/server/pkg/auth"
+	"github.com/crusttech/human/server/pkg/errors"
 	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/crusttech/human/server/pkg/mcpkit/toolkit"
 	sysService "github.com/crusttech/human/server/system/service"
@@ -61,7 +64,7 @@ func (h *userHandler) lookup(ctx context.Context, req mcp.CallToolRequest) (*mcp
 	if err != nil {
 		return nil, err
 	} else if ref != "" {
-		u, err := sysService.DefaultUser.FindByAny(ctx, ref)
+		u, err := sysService.DefaultUser.FindByAny(ctx, callerUserRef(ctx, ref))
 		if err != nil {
 			return nil, toolkit.Errf("user lookup", err)
 		}
@@ -118,7 +121,7 @@ func (h *userHandler) lookup(ctx context.Context, req mcp.CallToolRequest) (*mcp
 
 	set, out, err := sysService.DefaultUser.Search(ctx, f)
 	if err != nil {
-		return nil, toolkit.Errf("user list", err)
+		return nil, userListError(err)
 	}
 
 	items := make([]userItem, 0, len(set))
@@ -312,6 +315,30 @@ func (h *userHandler) setEmailConfirmed(ctx context.Context, req mcp.CallToolReq
 		return toolkit.TextResult("user %d email marked confirmed", u.ID), nil
 	}
 	return toolkit.TextResult("user %d email marked unconfirmed", u.ID), nil
+}
+
+// userListError points a caller refused the user list at the one account they
+// may always read, their own
+func userListError(err error) error {
+	wrapped := toolkit.Errf("user list", err)
+
+	var e *errors.Error
+	if errors.As(err, &e) {
+		if kind, _ := e.MetaValue("type"); strings.HasPrefix(fmt.Sprint(kind), "notAllowedTo") {
+			return toolkit.WithCode(wrapped, toolkit.CodeForbidden, `your roles do not allow listing users; to read your own account, call this tool with user: "${userID}"`)
+		}
+	}
+
+	return wrapped
+}
+
+// callerUserRef reads ${userID} as the ID of the user asking, the way a record
+// filter does
+func callerUserRef(ctx context.Context, ref string) string {
+	if strings.TrimSpace(ref) != "${userID}" {
+		return ref
+	}
+	return strconv.FormatUint(auth.GetIdentityFromContext(ctx).Identity(), 10)
 }
 
 // resolveUser turns the required 'user' reference — ID, handle or email — into
