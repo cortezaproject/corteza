@@ -42,7 +42,9 @@ func (h *recordHandler) register() {
 					"(\"stage = 'offer'\", not \"stage = 'Offer'\") — the wrong one is refused, with the legal "+
 					"values listed. "+
 					"Escape an apostrophe inside a literal with a BACKSLASH — \"name = 'Urza\\'s Saga'\". Doubling "+
-					"it the way SQL does is not an escape here and quietly matches nothing.")),
+					"it the way SQL does is not an escape here and quietly matches nothing. "+
+					"${userID} and ${user.email} stand for the user asking: \"ownedBy = ${userID}\" is their own records, "+
+					"and \"employee.user = ${userID}\" reaches them through a Record field.")),
 			mcp.WithString("sort", mcp.Description(
 				"Order the records, e.g. \"created_at DESC\" or \"stage, amount DESC\". Names a field on this "+
 					"module, or one of recordID, createdAt, updatedAt, ownedBy — not a dotted path through a "+
@@ -112,7 +114,7 @@ func (h *recordHandler) register() {
 					"second dimension when the records span years.")),
 			mcp.WithString("dimension", mcp.Description(
 				"Alias of 'dimensions', taking the same value. Pass one or the other; both is an error.")),
-			mcp.WithString("filter", mcp.Description("Filter expression narrowing which records are aggregated, e.g. \"rarity = 'Mythic'\". Same syntax as compose_record_lookup's filter.")),
+			mcp.WithString("filter", mcp.Description("Filter expression narrowing which records are aggregated, e.g. \"rarity = 'Mythic'\". Same syntax as compose_record_lookup's filter, ${userID} and ${user.email} included.")),
 			hmcp.InGroup(hmcp.GroupUsage),
 			recordKeywords,
 			hmcp.WithRisk(hmcp.RiskRead),

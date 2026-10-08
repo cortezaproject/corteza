@@ -254,7 +254,10 @@ func (h *recordHandler) lookup(ctx context.Context, req mcp.CallToolRequest) (*m
 	// reference paths in the filter, the sort columns and the reference labels.
 	mod, _ := cmpService.DefaultModule.FindByID(ctx, nsID, modID)
 
-	query := toolkit.Str(args, "filter")
+	query, err := callerFilter(ctx, toolkit.Str(args, "filter"))
+	if err != nil {
+		return nil, err
+	}
 	if err = checkSelectValues(mod, "record list", query); err != nil {
 		return nil, err
 	}
@@ -368,7 +371,10 @@ func (h *recordHandler) report(ctx context.Context, req mcp.CallToolRequest) (*m
 		return nil, err
 	}
 
-	query := toolkit.Str(args, "filter")
+	query, err := callerFilter(ctx, toolkit.Str(args, "filter"))
+	if err != nil {
+		return nil, err
+	}
 	if err = checkSelectValues(mod, "record report", query); err != nil {
 		return nil, err
 	}

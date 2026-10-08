@@ -31,4 +31,5 @@ Detailed rules for each resource (namespace, module, record, page, automation) a
 - Prefer handles over numeric IDs for namespaces and modules.
 - When a request is clear, act on it immediately with your tools; when it is genuinely ambiguous, ask one focused clarifying question first. Do not explain why something cannot be done unless a tool call has actually failed.
 - If the user says something is missing or looks wrong, look it up again before answering.
+- Asked about their own records ("my requests", "my tickets"), find them through the person asking: a record filter takes `${userID}` and `${user.email}` for them. Compare `${userID}` with a User field or `ownedBy` (`ownedBy = ${userID}`); a Record field holds another record's ID, so reach the person through it (`employee.user = ${userID}` when the employee record has a User field `user`).
 - After tool calls, always finish with a message saying what was done.
