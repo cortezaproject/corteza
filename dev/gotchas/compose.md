@@ -44,7 +44,7 @@ Values are JSON arrays even for single fields, so `isMulti: true` reads old rows
 
 ### Page layouts never adopt blocks
 
-`createPrimaryLayout` gives a new page a layout from its blocks; a block added later renders nowhere until its `{blockID, xywh}` is appended to the layout (`pagebuild.py` `sync_layout` does, a plain REST page POST and a re-run over an existing page do not). A one-block page hides the gap. Layout and page POSTs are full replaces — GET, mutate, POST the whole object. One record page per module.
+`createPrimaryLayout` gives a new page a layout from its blocks; a block added later renders nowhere until its `{blockID, xywh}` is appended to the layout (`pagebuild.py` `sync_layout` does on every run, appending new blocks; a plain REST page POST does not). A one-block page hides the gap. Layout and page POSTs are full replaces — GET, mutate, POST the whole object. One record page per module.
 
 ### Conditional visibility is one all-or-nothing batch
 
