@@ -472,6 +472,12 @@ describe('withNumberFormat', () => {
     expect(gauge.detail.formatter(3.816527777)).to.equal('3.82')
   })
 
+  it('labels heatmap cells compactly', () => {
+    const out = withNumberFormat({ series: [{ type: 'heatmap', label: { show: true } }] })
+    const params = { value: ['North', 'Online', 186349.53], encode: { value: [2] } }
+    expect(out.series[0].label.formatter(params)).to.equal('186.3K')
+  })
+
   it('labels a dataset row with the column on the value axis', () => {
     const horizontal = withNumberFormat({
       xAxis: { type: 'value' },
@@ -543,6 +549,31 @@ describe('withDataRanges', () => {
     })
     expect(out.visualMap[0]).to.include({ min: 0, max: 100 })
     expect(out.visualMap[1]).not.to.have.property('max')
+  })
+
+  it('spans a calendar without a range from its first to its last date', () => {
+    const out = withDataRanges({
+      calendar: [{}, { range: '2025' }],
+      series: [
+        {
+          type: 'heatmap',
+          coordinateSystem: 'calendar',
+          data: [
+            ['2026-03-04', 1],
+            ['2026-01-02T00:00:00Z', 2],
+            ['(empty)', 3],
+          ],
+        },
+        {
+          type: 'heatmap',
+          coordinateSystem: 'calendar',
+          calendarIndex: 1,
+          data: [['2026-09-09', 1]],
+        },
+      ],
+    })
+    expect(out.calendar[0].range).to.deep.equal(['2026-01-02', '2026-03-04'])
+    expect(out.calendar[1].range).to.equal('2025')
   })
 
   it("rounds a gauge's max up from its value, unless the option set one", () => {

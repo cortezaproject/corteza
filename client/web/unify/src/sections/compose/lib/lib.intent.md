@@ -60,11 +60,13 @@ test in isolation.
   otherwise report metric types decide (Funnel/Gauge/Radar, else base
   `compose.Chart`).
 - `custom-chart.js` — what the custom chart editor needs beyond lib/js:
-  `customChartStarters`, the starter options (bar and line, pie, heatmap,
-  sankey, treemap, gauge), each built from report 1's actual columns and
+  `customChartStarters`, the starter options (bar and line, stacked bar,
+  grouped bar, horizontal sorted bar, stacked area, bar and line on two axes,
+  scatter, pie, heatmap, funnel, radar, sunburst, calendar heatmap, sankey,
+  treemap, gauge), each built from report 1's actual columns and
   naming how many dimensions it needs and, as `maxDimensions`, how many it can
   show before rows draw over each other (the editor disables a starter outside
-  that span and says why); the heatmap and gauge leave their ranges to the data; `newCustomConfig`/`newCustomReport`, the
+  that span and says why); the heatmap, gauge and calendar leave their ranges to the data; series split by the second dimension come from the `series` shaper; `newCustomConfig`/`newCustomReport`, the
   shape a new chart and an added report start from; `customChartIssues`, every
   reason a custom chart cannot save, in the validator's `{ code, path }` shape;
   `orderRowsBySelectOptions`, a report's raw rows with each Select dimension in its field's option order (values it does not offer last) and every other dimension in the order its values first came; `customChartErrorText`, a code as the author reads it (the translated

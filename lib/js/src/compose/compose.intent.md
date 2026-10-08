@@ -70,12 +70,15 @@ black — the frame around heatmap, pie, sunburst and treemap cells, a calendar'
 days, borders and month lines — from the theme's surface and border colours,
 wherever the option left them unset. `withDataRanges` then gives a visual map
 without `min`/`max` the range of the column it colours, and a gauge without
-`max` one rounded up from its value, where echarts would assume 0 to 100.
+`max` one rounded up from its value, where echarts would assume 0 to 100, and a
+calendar without `range` the span of the dates drawn on it, where echarts
+would draw none.
 `withNumberFormat` last gives every number echarts would print raw a grouped,
 at-most-two-decimal form (`formatCustomNumber`) wherever the option set no
 formatter: value labels of bar, line, scatter, effectScatter, pictorialBar and
-heatmap series (the column on the value axis), mark points and lines, visual
-map ends, the tooltip's values and a gauge's detail.
+heatmap series (the column on the value axis; a heatmap cell compact, as
+`186.3K`), mark points and lines, visual map ends, the tooltip's values and a
+gauge's detail.
 
 ## When changing this
 

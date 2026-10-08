@@ -566,11 +566,40 @@ function seriesNumbers(option: any, series: any, column?: number | string): Arra
   return values.map(Number).filter(n => typeof n === 'number' && Number.isFinite(n))
 }
 
+const isoDate = /^\d{4}-\d{2}-\d{2}/
+
+// The dates (YYYY-MM-DD) a calendar series draws: the first item of array
+// data, or the dataset column its `time` encode names, else the first column.
+function seriesDates(option: any, series: any): Array<string> {
+  let values: Array<unknown> = []
+
+  if (Array.isArray(series?.data)) {
+    values = series.data.map((d: any) => {
+      const v = isPlainObject(d) ? d.value : d
+      return Array.isArray(v) ? v[0] : v
+    })
+  } else {
+    const dataset = asList(option.dataset)[series?.datasetIndex ?? 0]
+    const rows = dataset?.source
+    if (Array.isArray(rows) && rows.length && isPlainObject(rows[0])) {
+      const keys = Array.isArray(dataset.dimensions) ? dataset.dimensions : Object.keys(rows[0])
+      const name = asList(series?.encode?.time)[0] ?? keys[0]
+      values = rows.map((r: any) => r[name])
+    }
+  }
+
+  return values
+    .map(v => String(v ?? ''))
+    .filter(v => isoDate.test(v))
+    .map(v => v.slice(0, 10))
+}
+
 /**
  * Ranges the option left out, taken from the data: a visual map's `min` and
  * `max` from the column it colours, and a gauge's `max` rounded up from its
  * largest value. echarts' own defaults are 0 to 100 for both, which colours or
- * pins everything outside them.
+ * pins everything outside them. A calendar without a `range` spans the first to
+ * the last date drawn on it; echarts draws none without one.
  */
 export function withDataRanges(option: any): any {
   const series = asList(option.series)
@@ -592,6 +621,16 @@ export function withDataRanges(option: any): any {
     if (vm.min === undefined) vm.min = lo === hi ? Math.min(0, lo) : lo
     if (vm.max === undefined) vm.max = hi
   }
+
+  asList(option.calendar).forEach((calendar, index) => {
+    if (calendar.range !== undefined) return
+
+    const dates = series
+      .filter((s: any) => s?.coordinateSystem === 'calendar' && (s.calendarIndex || 0) === index)
+      .flatMap((s: any) => seriesDates(option, s))
+      .sort()
+    if (dates.length) calendar.range = [dates[0], dates[dates.length - 1]]
+  })
 
   for (const s of series) {
     if (s?.type !== 'gauge' || s.max !== undefined) continue
@@ -628,11 +667,19 @@ export function withThemeSurfaces(option: any, surface?: string, border?: string
 }
 
 const numberFormat = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 })
+const compactFormat = new Intl.NumberFormat('en-US', {
+  notation: 'compact',
+  maximumFractionDigits: 1,
+})
 
-/** A number grouped as echarts groups axis labels, with at most two decimals; anything else as it is. */
-export function formatCustomNumber(v: unknown): unknown {
+/**
+ * A number grouped as echarts groups axis labels, with at most two decimals, or
+ * `compact` as 186.3K; anything else as it is.
+ */
+export function formatCustomNumber(v: unknown, compact = false): unknown {
   const n = typeof v === 'string' && v.trim() !== '' ? Number(v) : v
-  return typeof n === 'number' && Number.isFinite(n) ? numberFormat.format(n) : v
+  if (typeof n !== 'number' || !Number.isFinite(n)) return v
+  return (compact ? compactFormat : numberFormat).format(n)
 }
 
 // Series whose label shows the value by default; the rest label their name.
@@ -700,9 +747,11 @@ export function withNumberFormat(option: any): any {
   for (const s of asList(option.series)) {
     if (!isPlainObject(s)) continue
 
+    // A heatmap cell holds a few characters; its labels are compact.
     if (valueLabelledSeries.includes(s.type) && unset(s.label, 'formatter')) {
       const keys = valueKeys(option, s)
-      s.label.formatter = (p: any) => format(labelValue(p, keys))
+      const compact = s.type === 'heatmap'
+      s.label.formatter = (p: any) => String(formatCustomNumber(labelValue(p, keys), compact) ?? '')
     }
 
     for (const mark of ['markPoint', 'markLine']) {

@@ -113,13 +113,28 @@ edit:
       barLine:
         description: A bar for the first metric and a line for each further metric, along the first dimension of report 1.
         label: Bar and line
+      calendar:
+        description: One day square per date, coloured by the first metric. Needs report 1's dimension to be a date bucketed by day.
+        label: Calendar heatmap
+      dualAxis:
+        description: The first metric as bars on the left axis and the second (or the count) as a line on its own right axis, along the first dimension of report 1.
+        label: Bar and line on two axes
       footnote: A template replaces the whole option and is written against the columns report 1 returns now.
+      funnel:
+        description: One funnel stage per value of the first dimension of report 1, as wide as the first metric, in the order the rows come in.
+        label: Funnel
       gauge:
         description: A dial showing the first metric of report 1. Works best with no dimensions, so the report returns one row.
         label: Gauge
+      groupedBar:
+        description: Bars side by side, one series for each value of the second dimension of report 1, along its first dimension.
+        label: Grouped bar
       heatmap:
         description: Colours the first metric across the first two dimensions of report 1.
         label: Heatmap
+      horizontalBar:
+        description: One horizontal bar per value of the first dimension of report 1, sorted with the largest first and labelled with its value.
+        label: Horizontal bar, sorted
       label: Start from a template
       needsDimensions: It needs report 1 to have {count} dimensions.
       atMostDimensions: It draws one item per row, so report 1 can have at most {count} dimensions; with more, items draw over each other.
@@ -131,9 +146,24 @@ edit:
         accept: Replace the option
         header: Replace the chart option?
         message: The template replaces everything in the chart option now, including your changes to it.
+      radar:
+        description: One shape per value of the first dimension of report 1, with an axis for each metric (and the count).
+        label: Radar
       sankey:
         description: Flows from the first dimension of report 1 to its second, as wide as the first metric.
         label: Sankey
+      scatter:
+        description: One point per row of report 1, the first metric across and the second (or the count) up. Group by a field each record holds alone to get one point per record.
+        label: Scatter
+      stackedArea:
+        description: Areas stacked along the first dimension of report 1, one for each value of its second dimension.
+        label: Stacked area
+      stackedBar:
+        description: Bars stacked along the first dimension of report 1, one segment for each value of its second dimension.
+        label: Stacked bar
+      sunburst:
+        description: Rings from the centre out, one for each dimension of report 1, as wide as the first metric.
+        label: Sunburst
       treemap:
         description: Nested rectangles, one level for each dimension of report 1, as large as the first metric.
         label: Treemap

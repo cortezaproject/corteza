@@ -30,6 +30,23 @@ const rows = [
   { dimension_0: 'US', dimension_1: 'Won', count: 3, sum_amount: 8 },
 ]
 
+// A calendar draws dates; every other starter draws the rows above.
+const dateRows = [
+  { dimension_0: '2026-01-02', count: 2, sum_amount: 10 },
+  { dimension_0: '2026-01-05', count: 1, sum_amount: 4 },
+]
+const rowsFor = id => (id === 'calendar' ? dateRows : rows)
+
+const drawStarter = id => {
+  const starter = customChartStarters.find(s => s.id === id)
+  const r = report(['region', 'stage'].slice(0, starter.dimensions))
+  const option = starter.build(compose.customChartColumns(r))
+  const chart = new compose.CustomChart({ config: { reports: [r], custom: { option } } })
+  const ec = init(null, null, { renderer: 'svg', ssr: true, width: 400, height: 300 })
+  ec.setOption(chart.makeOptions({ rows: [rowsFor(id)] }))
+  return ec
+}
+
 // How many data items each series of the drawn option holds.
 function drawnSeries(option) {
   const chart = init(null, null, { renderer: 'svg', ssr: true, width: 400, height: 300 })
@@ -74,7 +91,7 @@ describe('custom chart starters', () => {
       expect(compose.validateCustomChart({ reports: [r], custom: { option } })).toEqual([])
 
       const chart = new compose.CustomChart({ config: { reports: [r], custom: { option } } })
-      const drawn = drawnSeries(chart.makeOptions({ rows: [rows] }))
+      const drawn = drawnSeries(chart.makeOptions({ rows: [rowsFor(starter.id)] }))
 
       expect(drawn.length).toBeGreaterThan(0)
       for (const [, count] of drawn) expect(count).toBeGreaterThan(0)
@@ -102,6 +119,53 @@ describe('custom chart starters', () => {
     ec.dispose()
 
     expect(read).toEqual(rows.map(r => r.sum_amount))
+  })
+
+  it('stacks and groups one named series per value of the second dimension', async () => {
+    await registerAllEchartsModules()
+
+    for (const id of ['stackedBar', 'groupedBar', 'stackedArea']) {
+      const ec = drawStarter(id)
+      const series = ec.getOption().series
+      ec.dispose()
+      expect(series.map(s => s.name)).toEqual(['Won', 'Lost'])
+      expect(series.map(s => s.data)).toEqual([
+        [
+          ['EU', 10],
+          ['US', 8],
+        ],
+        [
+          ['EU', 4],
+          ['US', 0],
+        ],
+      ])
+    }
+  })
+
+  it('draws the horizontal bar largest at the top, and the funnel in row order', async () => {
+    await registerAllEchartsModules()
+
+    const values = (ec, dim) => {
+      const data = ec.getModel().getSeriesByIndex(0).getData()
+      const out = []
+      for (let i = 0; i < data.count(); i++) out.push(data.get(dim, i))
+      ec.dispose()
+      return out
+    }
+
+    // Category index 0 is the bottom of a vertical category axis.
+    expect(values(drawStarter('horizontalBar'), 'sum_amount')).toEqual([4, 8, 10])
+    const funnel = drawStarter('funnel')
+    const names = funnel.getOption().series[0]
+    expect(values(funnel, 'sum_amount')).toEqual([10, 4, 8])
+    expect(names.sort).toBe('none')
+  })
+
+  it('spans the calendar over the dates it draws', async () => {
+    await registerAllEchartsModules()
+    const ec = drawStarter('calendar')
+    expect(ec.getOption().calendar[0].range).toEqual(['2026-01-02', '2026-01-05'])
+    ec.dispose()
   })
 
   // echarts' default range is 0 to 100; a starter leaves it out so the chart
