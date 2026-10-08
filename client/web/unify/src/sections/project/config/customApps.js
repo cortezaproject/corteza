@@ -69,3 +69,32 @@ export const appRoute = app => ({
   name: 'app',
   params: { applicationID: String(app.applicationID) },
 })
+
+// The lowest `n` whose name, made by `nameOf`, no application holds.
+export const nextCustomAppNumber = (apps, nameOf) => {
+  const taken = new Set((apps || []).map(a => customAppName(a).toLowerCase()))
+  let n = 1
+  while (taken.has(nameOf(n).toLowerCase())) n++
+  return n
+}
+
+// What New app creates: an enabled custom application named `name` in the
+// version, listed in the app menu of whoever may open it.
+export const newCustomAppPayload = ({ projectID, name }) => ({
+  projectID: String(projectID),
+  name,
+  enabled: true,
+  meta: {},
+  unify: { kind: CUSTOM, name, listed: true },
+})
+
+// What a save of the editor sends for the application itself; its URL is the
+// server's to set.
+export const customAppUpdatePayload = app => ({
+  applicationID: String(app.applicationID),
+  name: app.name,
+  enabled: !!app.enabled,
+  weight: app.weight,
+  meta: app.meta || {},
+  unify: { ...(app.unify || {}), kind: CUSTOM },
+})

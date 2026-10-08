@@ -2703,6 +2703,9 @@ console:
     search: Search custom apps…
     count: 'No custom apps | 1 custom app | {count} custom apps'
     kind: Custom web app
+    new: New app
+    newName: App {n}
+    createFailed: The app could not be created in this version
     link: Link an app
     unlink: Unlink
     unlinkHint: Take this app out of the project version. The app itself is kept and stays on the instance.
@@ -2722,7 +2725,7 @@ console:
     empty:
       title: This version has no custom apps yet.
       body: "A custom app is a small web page, such as a dashboard or a report over this project's data, that Claude builds for you. Connect Claude to {'@'}Human, ask it for the page you need, and it builds the app inside this version."
-      link: An app built on its own can be linked here, as long as its source reads this project's data or none.
+      create: "Start one here with New app and write its page in the editor, or link an app built on its own, as long as its source reads this project's data or none. Only the project's members can open it."
     dialog:
       title: Link a custom app
       lead: "Listed are the custom apps on this instance that belong to no project and read this project's namespace (in any version) or no data at all. Linking points the app at this version's namespace and modules, copies it into every later draft, and moves it with the project when the version goes live."
@@ -2731,6 +2734,22 @@ console:
       noNamespace: Reads no data
       cancel: Cancel
       confirm: Link app
+    editor:
+      untitled: Untitled app
+      kind: Custom web app of this project
+      back: Back to custom apps
+      save: Save
+      delete: Delete app
+      deleteConfirm: 'Delete the custom app “{name}”? Members of the project will no longer be able to open it.'
+      name: Name
+      description: Description
+      enabled: Enabled
+      enabledHint: An enabled app is in the app menu of every member of the project. People outside the project cannot open it, except instance administrators.
+      leave: Leave without saving
+      stay: Keep editing
+      loadFailed: The custom app could not be loaded
+      saveFailed: The custom app could not be saved
+      deleteFailed: The custom app could not be deleted
   # Build › End-user roles: the project's own access roles and who holds each.
   endUserRoles:
     registerSearch: Search roles…

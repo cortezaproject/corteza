@@ -3,8 +3,11 @@ import {
   appRoute,
   chainNamespaceIDs,
   customAppFacts,
+  customAppUpdatePayload,
   declaredModules,
   linkableApps,
+  newCustomAppPayload,
+  nextCustomAppNumber,
   sortCustomApps,
 } from './customApps'
 
@@ -94,5 +97,42 @@ describe('which custom apps a version can link', () => {
         { config: {} },
       ]),
     ).toEqual(['10', '11'])
+  })
+})
+
+describe('what New app creates', () => {
+  const nameOf = n => `App ${n}`
+
+  it('takes the lowest number no app is called, by launcher label, ignoring case', () => {
+    expect(nextCustomAppNumber([], nameOf)).toBe(1)
+    const apps = [app('1', { name: 'x', unify: { kind: 'custom', name: 'app 1' } }), app('3')]
+    expect(nextCustomAppNumber(apps, nameOf)).toBe(2)
+  })
+
+  it('is an enabled, listed custom app in the version, with one name', () => {
+    expect(newCustomAppPayload({ projectID: 42, name: 'App 2' })).toEqual({
+      projectID: '42',
+      name: 'App 2',
+      enabled: true,
+      meta: {},
+      unify: { kind: 'custom', name: 'App 2', listed: true },
+    })
+  })
+
+  it('saves the application as a custom app, leaving its URL as stored', () => {
+    const a = app('7', {
+      enabled: 0,
+      weight: 3,
+      unify: { kind: '', name: 'N', url: 'app/7' },
+      sourceMeta: { size: 10 },
+    })
+    expect(customAppUpdatePayload(a)).toEqual({
+      applicationID: '7',
+      name: 'App 7',
+      enabled: false,
+      weight: 3,
+      meta: {},
+      unify: { kind: 'custom', name: 'N', url: 'app/7' },
+    })
   })
 })

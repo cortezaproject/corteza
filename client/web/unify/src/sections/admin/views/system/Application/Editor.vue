@@ -141,73 +141,14 @@
         toggleable
         :collapsed="false"
       >
-        <div class="flex flex-col gap-4">
-          <div class="flex flex-wrap items-center gap-2">
-            <Button
-              :label="$t('system.applications.editor.custom.open')"
-              icon="pi pi-external-link"
-              severity="secondary"
-              size="small"
-              data-test-id="button-open-custom-app"
-              @click="openApp"
-            />
-            <span v-if="!application.enabled" class="text-sm text-muted-color">
-              {{ $t('system.applications.editor.custom.previewNote') }}
-            </span>
-          </div>
-
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <CustomAppDeclaration v-model="declaration" :disabled="!canEditSource" />
-
-            <CFormGroup :label="$t('system.applications.editor.custom.size')">
-              <span class="text-sm">{{ sourceSizeLabel }} · {{ sourceUpdatedLabel }}</span>
-            </CFormGroup>
-          </div>
-
-          <Message v-if="sourceProblem" severity="warn" :closable="false">
-            {{ sourceProblem }}
-          </Message>
-          <Message v-else-if="!source && !canEditSource" severity="info" :closable="false">
-            {{ $t('system.applications.editor.custom.empty') }}
-          </Message>
-          <CFormGroup
-            v-else
-            :label="$t('app.source.label')"
-            :description="$t('app.source.description')"
-          >
-            <template #actions>
-              <div class="ml-auto flex flex-wrap items-center justify-end gap-1">
-                <CustomAppSnippets
-                  v-if="canEditSource"
-                  :modules="declaration.modules"
-                  @insert="sourceEditor?.insert($event)"
-                />
-                <CustomAppPreview
-                  :source="draftSource"
-                  :source-meta="declaration"
-                  :name="application.unify?.name || application.name || ''"
-                />
-                <Button
-                  :label="$t('system.applications.editor.custom.copy')"
-                  icon="pi pi-copy"
-                  severity="secondary"
-                  variant="text"
-                  size="small"
-                  @click="copySource"
-                />
-              </div>
-            </template>
-            <CCodeEditor
-              id="customSource"
-              ref="sourceEditor"
-              v-model="draftSource"
-              language="html"
-              min-height="360px"
-              :read-only="!canEditSource"
-              :assist="assist"
-            />
-          </CFormGroup>
-        </div>
+        <CustomAppBuilder
+          v-model:draft="draftSource"
+          v-model:declaration="declaration"
+          :application="application"
+          :source="source"
+          :problem="sourceProblem"
+          :editable="canEditSource"
+        />
       </Panel>
 
       <Message v-if="!canEdit" severity="warn" :closable="false">
@@ -248,7 +189,7 @@
 import { computed, inject, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { fmt, system } from '@planetcrust/human-js'
+import { system } from '@planetcrust/human-js'
 import {
   components,
   useFileUpload,
@@ -258,12 +199,10 @@ import {
   useRBACStore,
 } from '@planetcrust/human-vue'
 import { appIconMap } from '@/utils/appIcons'
-import CustomAppDeclaration from '@/sections/app/components/CustomAppDeclaration.vue'
-import CustomAppSnippets from '@/sections/app/components/CustomAppSnippets.vue'
-import CustomAppPreview from '@/sections/app/components/CustomAppPreview.vue'
-import { bridgeAssist } from '@/sections/app/hints'
+import CustomAppBuilder from '@/sections/app/components/CustomAppBuilder.vue'
+import { useCustomAppSource } from '@/sections/app/customAppSource'
 
-const { CCodeEditor, CFileDropZone, CInputDelete, CInputToggleCard, CViewContainer } = components
+const { CFileDropZone, CInputDelete, CInputToggleCard, CViewContainer } = components
 
 const route = useRoute()
 const router = useRouter()
@@ -271,7 +210,6 @@ const { t } = useI18n()
 
 const $toast = inject('$toast')
 const $SystemAPI = inject('$SystemAPI')
-const $ComposeAPI = inject('$ComposeAPI')
 const applicationsStore = useApplicationsStore()
 
 const loading = ref(false)
@@ -332,104 +270,29 @@ const customUrl = computed(() =>
   application.value?.applicationID ? `app/${application.value.applicationID}` : '',
 )
 
-const source = ref('')
-// What the editor holds, against what the server last stored: saving is off
-// until they differ, and an edit made here is one Claude's next patch has to
-// find, so the note under the editor says so.
-const draftSource = ref('')
-const sourceEditor = ref(null)
-const sourceProblem = ref('')
+const {
+  source,
+  draft: draftSource,
+  declaration,
+  problem: sourceProblem,
+  changed: sourceChanged,
+  load: loadCustomSource,
+  save: saveSource,
+} = useCustomAppSource({ application, $SystemAPI, t })
 
 const canEditSource = computed(() => !!application.value?.canManageSourceOnApplication)
 // Save stores the page too, once the application is a custom app, and only
 // when the page or what it declares changed.
 const canSaveSource = computed(() => isEdit.value && isCustom.value && canEditSource.value)
-const sourceChanged = computed(() => draftSource.value !== source.value || declarationChanged.value)
-
-// What the app may reach, by name, as the declaration pickers hold it.
-const declaration = ref({})
-
-// What the editor suggests: what the app declared. An app has no parameters.
-const assist = bridgeAssist(t, () => declaration.value)
-
-const declarationChanged = computed(() => {
-  const meta = sourceMeta.value
-  const d = declaration.value
-  return (
-    (d.namespace || '') !== (meta.namespace || '') ||
-    (d.modules || []).join() !== (meta.modules || []).join() ||
-    (d.writes || []).join() !== (meta.writes || []).join() ||
-    (d.deletes || []).join() !== (meta.deletes || []).join() ||
-    (d.origins || []).join() !== (meta.origins || []).join() ||
-    (d.automations || []).join() !== (meta.automations || []).join() ||
-    (d.chatbots || []).join() !== (meta.chatbots || []).join() ||
-    ['askWrites', 'askDeletes', 'askAutomations'].some(k => (d[k] || '') !== (meta[k] || ''))
-  )
-})
-const sourceMeta = computed(() => application.value?.sourceMeta || { size: 0 })
-
-const sourceSizeLabel = computed(() => {
-  const size = sourceMeta.value.size || 0
-  return size ? `${(size / 1024).toFixed(1)} KB` : t('system.applications.editor.custom.none')
-})
-
-const sourceUpdatedLabel = computed(() => {
-  const at = sourceMeta.value.updatedAt
-  return at
-    ? fmt.fullDateTime(at, { dateStyle: 'medium', timeStyle: 'short' })
-    : t('system.applications.editor.custom.none')
-})
 
 async function loadSource() {
-  source.value = ''
-  draftSource.value = ''
-  sourceProblem.value = ''
-  if (!isEdit.value || !isCustom.value) return
-
-  try {
-    const rsp = await $SystemAPI.applicationSourceRead({
-      applicationID: application.value.applicationID,
-    })
-    source.value = rsp.source || ''
-    draftSource.value = source.value
-    declaration.value = { ...(rsp.sourceMeta || {}) }
-  } catch (e) {
-    sourceProblem.value = t('system.applications.editor.custom.unreadable', {
-      reason: e?.message || String(e),
-    })
+  if (!isEdit.value || !isCustom.value) {
+    source.value = ''
+    draftSource.value = ''
+    sourceProblem.value = ''
+    return
   }
-}
-
-// The page goes through the endpoint the MCP tool uses, so the same rules
-// refuse the same documents however they arrive. The declaration is sent back
-// as it stands: leaving it out would empty what the app may read.
-async function saveSource() {
-  await $SystemAPI.applicationSourceSet({
-    applicationID: application.value.applicationID,
-    source: draftSource.value,
-    namespace: declaration.value.namespace || '',
-    modules: declaration.value.modules || [],
-    writes: declaration.value.writes || [],
-    deletes: declaration.value.deletes || [],
-    origins: declaration.value.origins || [],
-    automations: declaration.value.automations || [],
-    chatbots: declaration.value.chatbots || [],
-    askWrites: declaration.value.askWrites || '',
-    askDeletes: declaration.value.askDeletes || '',
-    askAutomations: declaration.value.askAutomations || '',
-  })
-}
-
-// The stored app, in a tab of its own, so the editor stays as it is.
-function openApp() {
-  window.open(router.resolve(`/${customUrl.value}`).href, '_blank', 'noopener')
-}
-
-function copySource() {
-  navigator.clipboard
-    ?.writeText(source.value)
-    .then(() => $toast.toastSuccess(t('system.applications.editor.custom.copied')))
-    .catch(() => {})
+  await loadCustomSource()
 }
 
 // Read-only is one condition, used by the fields, the banner and Save alike —

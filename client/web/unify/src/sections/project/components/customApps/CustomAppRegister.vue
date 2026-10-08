@@ -1,5 +1,16 @@
 <template>
-  <div class="p-5 flex flex-col gap-4" data-test-id="ca-register">
+  <CustomAppEditor
+    v-if="openId"
+    :key="openId"
+    :project="project"
+    :applicationID="openId"
+    :editable="editable"
+    @close="close"
+    @saved="load"
+    @deleted="onDeleted"
+  />
+
+  <div v-else class="p-5 flex flex-col gap-4" data-test-id="ca-register">
     <SectionLead :text="lead">
       <span
         v-if="!loading && !failed"
@@ -21,20 +32,38 @@
     >
       <template v-if="editable" #actions>
         <Button
-          :label="$t(`${BASE}.link`)"
+          :label="$t(`${BASE}.new`)"
           icon="pi pi-plus"
           size="small"
+          :loading="creating"
+          data-test-id="ca-new"
+          @click="createApp"
+        />
+        <Button
+          :label="$t(`${BASE}.link`)"
+          icon="pi pi-link"
+          size="small"
+          severity="secondary"
           data-test-id="ca-link"
           @click="openLink"
         />
       </template>
     </RegisterToolbar>
 
-    <div v-else-if="editable && !loading && !failed" data-test-id="ca-toolbar">
+    <div v-else-if="editable && !loading && !failed" class="flex gap-2" data-test-id="ca-toolbar">
       <Button
-        :label="$t(`${BASE}.link`)"
+        :label="$t(`${BASE}.new`)"
         icon="pi pi-plus"
         size="small"
+        :loading="creating"
+        data-test-id="ca-new"
+        @click="createApp"
+      />
+      <Button
+        :label="$t(`${BASE}.link`)"
+        icon="pi pi-link"
+        size="small"
+        severity="secondary"
         data-test-id="ca-link"
         @click="openLink"
       />
@@ -51,7 +80,7 @@
         <span class="font-semibold text-color">{{ $t(`${BASE}.empty.title`) }}</span>
         <span class="whitespace-normal break-words">{{ $t(`${BASE}.empty.body`) }}</span>
         <span v-if="editable" class="whitespace-normal break-words">
-          {{ $t(`${BASE}.empty.link`) }}
+          {{ $t(`${BASE}.empty.create`) }}
         </span>
       </div>
     </CEmptyState>
@@ -68,7 +97,7 @@
         :hue="c.facts.enabled ? 'teal' : 'gray'"
         clickable
         :data-test-id="`ca-card-${c.applicationID}`"
-        @click="openApp(c)"
+        @click="open(c.applicationID)"
       >
         <template #title>
           <span data-test-id="ca-card-name">{{ c.facts.name }}</span>
@@ -109,7 +138,7 @@
             size="small"
             :loading="busy === c.applicationID"
             data-test-id="ca-card-unlink"
-            @click="unlink(c)"
+            @click.stop="unlink(c)"
           />
           <Button
             v-tooltip.bottom="$t(`${BASE}.openHint`)"
@@ -119,7 +148,7 @@
             size="small"
             :aria-label="$t(`${BASE}.openHint`)"
             data-test-id="ca-card-open"
-            @click="openApp(c)"
+            @click.stop="openApp(c)"
           />
         </template>
       </CCard>
@@ -206,20 +235,26 @@ import {
   chainNamespaceIDs,
   customAppFacts,
   customAppName,
+  customAppUpdatePayload,
   linkableApps,
+  newCustomAppPayload,
+  nextCustomAppNumber,
   sortCustomApps,
 } from '../../config/customApps'
+import { useOpenRecord } from '../../composables/useOpenRecord'
 import { statusFilter, textMatches } from '../../config/registerFilters'
 import { useConsoleStore } from '../../stores/console'
 import { relativeTime } from '../../utils/time'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import SectionLead from '../shared/SectionLead.vue'
+import CustomAppEditor from './CustomAppEditor.vue'
 
 // Build › Custom web app: the custom applications of the shown version as
 // cards, each with the modules its source reads (and changes), whether it is
-// enabled and when its source last changed; one opens in the app view in a
-// new tab. On the draft, Link an app adds one of the instance's custom
-// applications and Unlink gives one back to no project.
+// enabled and when its source last changed. A card opens the app's editor in
+// place (`?record=`); its open action serves the app in a new tab. On the
+// draft, New app creates one in the version, Link an app adds one of the
+// instance's custom applications and Unlink gives one back to no project.
 const props = defineProps({
   project: { type: Object, required: true },
   editable: { type: Boolean, default: false },
@@ -244,6 +279,9 @@ const modules = ref([])
 const loading = ref(true)
 const failed = ref(false)
 const busy = ref('')
+const creating = ref(false)
+
+const { openId, open, close } = useOpenRecord()
 
 const linking = ref(false)
 const candidates = ref([])
@@ -375,5 +413,31 @@ const unlink = async c => {
   } finally {
     busy.value = ''
   }
+}
+
+// A new app takes the next free "App n" name; a second save gives it its URL,
+// which the server sets only once the application has an ID.
+const createApp = async () => {
+  if (creating.value) return
+  creating.value = true
+  try {
+    const nameOf = n => t(`${BASE}.newName`, { n })
+    const name = nameOf(nextCustomAppNumber(apps.value, nameOf))
+    const created = await $SystemAPI.applicationCreate(
+      newCustomAppPayload({ projectID: projectID.value, name }),
+    )
+    const app = await $SystemAPI.applicationUpdate(customAppUpdatePayload(created))
+    apps.value = [...apps.value, app]
+    open(String(app.applicationID))
+  } catch (err) {
+    $toast?.toastErrorHandler(t(`${BASE}.createFailed`))(err)
+  } finally {
+    creating.value = false
+  }
+}
+
+const onDeleted = () => {
+  apps.value = apps.value.filter(a => String(a.applicationID) !== openId.value)
+  close()
 }
 </script>
