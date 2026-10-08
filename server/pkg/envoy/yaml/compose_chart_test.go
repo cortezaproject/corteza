@@ -93,3 +93,20 @@ func TestComposeChartConfig_CustomRoundTrip(t *testing.T) {
 	req.Equal(option, back.config.Custom.Option)
 	req.Equal("tableau.Tableau10", back.config.ColorScheme)
 }
+
+func TestComposeChartConfigReport_NameRoundTrip(t *testing.T) {
+	req := require.New(t)
+
+	in := &composeChartConfigReport{
+		report:    &types.ChartConfigReport{Name: "Won deals", Filter: "stage = 'won'"},
+		relModule: &types.Module{Handle: "deal"},
+	}
+
+	out, err := yaml.Marshal(in)
+	req.NoError(err)
+
+	back := &composeChartConfigReport{}
+	req.NoError(yaml.Unmarshal(out, back))
+	req.Equal("Won deals", back.report.Name, "report name was dropped:\n%s", out)
+	req.Equal("deal", back.refModule)
+}

@@ -61,7 +61,8 @@ dimension, joined with `, `, every metric but count under its alias, and hands
 back each report's raw rows untouched: no labels, no datasets, and nothing
 evaluated anywhere — its option is data, never code. Its metrics carry no type
 and need none. A plain `Chart` made from a custom config gives a report without
-dimensions the generic default dimension; `CustomChart` drops every dimension
+dimensions the generic default dimension; A report may carry a `name`, what its author calls it, stored with the
+chart and exported by envoy; nothing draws from it. `CustomChart` drops every dimension
 without a field, and keeps `config.custom` as a deep copy, so merging again
 replaces the option's arrays rather than merging them by index. `makeOptions` draws over a
 transparent background, with `darkMode` set when the caller asks for echarts'

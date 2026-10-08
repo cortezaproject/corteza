@@ -15,6 +15,7 @@ import (
 type (
 	ChartConfigReport struct {
 		ReportID   uint64                   `json:"reportID,string,omitempty"`
+		Name       string                   `json:"name,omitempty"`
 		Filter     string                   `json:"filter"`
 		ModuleID   uint64                   `json:"moduleID,string,omitempty"`
 		Metrics    []map[string]interface{} `json:"metrics,omitempty"`

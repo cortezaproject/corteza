@@ -117,6 +117,8 @@ export interface Legend {
 }
 
 export interface Report {
+  // What the author calls the report; the editor shows it in place of its number.
+  name?: string
   moduleID?: string | null
   filter?: string | null
   dimensions?: Array<Dimension>

@@ -97,7 +97,7 @@
       "t": "2026-10-07"
     },
     "client/web/unify/e2e/sections/compose/custom-chart.spec.ts": {
-      "h": "7a6b5f5f73f7",
+      "h": "9244ef4e0804",
       "doc": "client/web/unify/e2e/e2e.intent.md",
       "t": "2026-10-08"
     },
@@ -872,12 +872,12 @@
       "t": "2026-10-08"
     },
     "client/web/unify/src/sections/compose/components/Chart/Report/CustomChart.vue": {
-      "h": "2ecc681aeecc",
+      "h": "4b880ce2c5f3",
       "doc": "client/web/unify/src/sections/compose/components/Chart/Chart.intent.md",
       "t": "2026-10-08"
     },
     "client/web/unify/src/sections/compose/components/Chart/Report/CustomReport.vue": {
-      "h": "3b16c6a77203",
+      "h": "8fbbe46b8169",
       "doc": "client/web/unify/src/sections/compose/components/Chart/Chart.intent.md",
       "t": "2026-10-08"
     },
@@ -2487,9 +2487,9 @@
       "t": "2026-07-23"
     },
     "lib/js/src/compose/types/chart/util.ts": {
-      "h": "d4a6efc0634b",
+      "h": "c833dc055bef",
       "doc": "lib/js/src/compose/compose.intent.md",
-      "t": "2026-10-07"
+      "t": "2026-10-08"
     },
     "lib/js/src/compose/types/module-field/base.test.ts": {
       "h": "3f59d503b454",

@@ -1,9 +1,58 @@
 <template>
   <Panel toggleable class="bg-surface" :data-testid="`custom-report-${index}`">
     <template #header="{ id, class: titleClass }">
-      <span :id="id" :class="titleClass">
-        {{ $t('chart.edit.custom.report.title', { number: index + 1 }) }}
-      </span>
+      <div class="flex items-center gap-2 min-w-0">
+        <template v-if="renaming">
+          <InputText
+            ref="nameInput"
+            v-model="report.name"
+            :placeholder="$t('chart.edit.custom.report.title', { number: index + 1 })"
+            :aria-label="$t('chart.edit.custom.report.rename')"
+            size="small"
+            class="min-w-0"
+            data-testid="custom-report-name"
+            @keydown.enter.prevent="confirmName"
+            @keydown.esc.prevent="cancelName"
+          />
+          <Button
+            icon="pi pi-check"
+            text
+            rounded
+            severity="success"
+            size="small"
+            :aria-label="$t('chart.edit.custom.report.renameConfirm')"
+            v-tooltip.bottom="$t('chart.edit.custom.report.renameConfirm')"
+            data-testid="custom-report-name-confirm"
+            @click="confirmName"
+          />
+          <Button
+            icon="pi pi-times"
+            text
+            rounded
+            severity="secondary"
+            size="small"
+            :aria-label="$t('chart.edit.custom.report.renameCancel')"
+            v-tooltip.bottom="$t('chart.edit.custom.report.renameCancel')"
+            data-testid="custom-report-name-cancel"
+            @click="cancelName"
+          />
+        </template>
+        <span v-else :id="id" :class="titleClass" class="whitespace-normal break-words">
+          {{ title }}
+        </span>
+        <Button
+          v-if="!renaming"
+          icon="pi pi-pencil"
+          text
+          rounded
+          severity="secondary"
+          size="small"
+          :aria-label="$t('chart.edit.custom.report.rename')"
+          v-tooltip.bottom="$t('chart.edit.custom.report.rename')"
+          data-testid="custom-report-rename"
+          @click="startRenaming"
+        />
+      </div>
     </template>
 
     <template #icons>
@@ -292,7 +341,7 @@
 </template>
 
 <script setup>
-import { computed, inject, ref, watch } from 'vue'
+import { computed, inject, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { compose } from '@planetcrust/human-js'
 import { useExpressionScope } from '@/sections/compose/composables/useExpressionScope'
@@ -350,6 +399,33 @@ const filterInput = ref(null)
 const { scope } = useExpressionScope({ hasRecord: true })
 
 const module = computed(() => props.modules.find(m => m.moduleID === props.report.moduleID))
+
+// The report's own name, else its number.
+const title = computed(
+  () =>
+    props.report.name?.trim() || t('chart.edit.custom.report.title', { number: props.index + 1 }),
+)
+
+const renaming = ref(false)
+const nameInput = ref(null)
+// The name before this rename began, which cancelling puts back.
+let nameBefore
+
+async function startRenaming() {
+  nameBefore = props.report.name
+  renaming.value = true
+  await nextTick()
+  nameInput.value?.$el?.focus?.()
+}
+
+function confirmName() {
+  renaming.value = false
+}
+
+function cancelName() {
+  props.report.name = nameBefore
+  renaming.value = false
+}
 
 // A report still as it was added gets an empty dimension row once it has a
 // module, for the author to pick the field it groups by.

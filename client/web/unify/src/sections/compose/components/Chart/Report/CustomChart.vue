@@ -67,11 +67,12 @@
               :href="echartsOptionDocs()"
               target="_blank"
               rel="noopener noreferrer"
-              class="text-sm text-primary hover:underline"
+              class="text-primary"
+              :aria-label="$t('chart.edit.custom.option.docs')"
+              v-tooltip.top="$t('chart.edit.custom.option.docs')"
               data-testid="custom-chart-option-docs"
             >
-              {{ $t('chart.edit.custom.option.docs') }}
-              <i class="pi pi-external-link text-xs" />
+              <i class="pi pi-external-link text-sm" />
             </a>
           </template>
           <div data-testid="custom-chart-option">

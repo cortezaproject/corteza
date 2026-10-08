@@ -136,6 +136,9 @@ edit:
     report:
       add: Add report
       remove: Remove this report
+      rename: Rename this report
+      renameCancel: Keep the previous name
+      renameConfirm: Use this name
       title: Report {number}
     reports:
       description: Each report reads records from one module, groups them by its dimensions and adds them up with its metrics. The chart option draws from the rows the reports return.

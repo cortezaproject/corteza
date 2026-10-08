@@ -118,6 +118,7 @@ func (c *composeChartConfig) MarshalYAML() (interface{}, error) {
 
 func (c *composeChartConfigReport) MarshalYAML() (interface{}, error) {
 	nn, err := makeMap(
+		"name", c.report.Name,
 		"filter", c.report.Filter,
 		"module", firstOkString(c.relModule.Handle, strconv.FormatUint(c.relModule.ID, 10)),
 		"metrics", c.report.Metrics,
