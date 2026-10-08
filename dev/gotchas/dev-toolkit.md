@@ -72,6 +72,10 @@ A session that rebases `main` on the primary gives every landed commit a new has
 
 An interrupted `land` or `rm` can leave the database, slot file, registry JSON or branch behind. Run both with the primary's `dev/agent/worktree.sh`; never `gc --reap`, which drops any database it thinks unclaimed, a peer's mid-`new` one included. By hand: drop exactly that worktree's DB with the primary DSN's user, remove `.state/worktrees/<name>.json` and `.slot-N`, then `git worktree prune` and `git branch -d <name>`.
 
+### Committed JSON and YAML are prettier-formatted
+
+`pnpm add` rewrites `pnpm-lock.yaml` compact, a 7,000-line diff; run prettier on it and the diff is the packages alone. A fixture's `ui.json` is `json.dumps(…, indent=2)` (ASCII escapes, `\u2014`) then prettier; `JSON.stringify` or prettier alone rewrites every line. Check `git diff | grep '^-'` before committing either.
+
 ### Shell scripts must run on macOS
 
 macOS has bash 3.2, where `"${arr[@]}"` on an empty array is an unbound-variable error under `set -u` (write `${arr[@]+"${arr[@]}"}`), and no `setsid` or `ss`, which fail quietly behind `2>/dev/null`. Use `port_busy`, `port_holder` and `new_session` from `common.sh`; rewrite files with `sed … >f.tmp && mv f.tmp f` (BSD `sed -i -E` takes `-E` as a suffix); list processes with `ps -axo args=`. `docker run --rm -v "$PWD":/w -w /w bash:3.2 bash <script>` checks a script.
