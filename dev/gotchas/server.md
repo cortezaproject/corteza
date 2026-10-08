@@ -277,7 +277,7 @@ Human IDs (~5e17) exceed 2^53, so a JSON number holding one is rounded by any de
 
 ### Provisioning never corrects an existing install
 
-A full import runs only when the store holds zero RBAC rules (`canImportConfig`, `server/pkg/provision/config.go`). Otherwise `provisionPartialBase` (`partial.go`) re-imports `000_base` only when a named `baseMarkers` entry is missing, so a new base grant needs a marker. The `003_auth` partial directory is listed but `server/provision/003_auth/` does not exist; when its gate fires, the empty decode makes `collectUnimportedConfigs` return early and skip the later directories. Every import encodes with `envoyx.OnConflictSkip`, which keeps the stored row (roles included), and the application files also carry `skipIf: '!missing'`; only `contextRoleTypes` (`context_roles.go`) fills empty `meta.context.resourceTypes`.
+A full import runs only when the store holds zero RBAC rules (`canImportConfig`, `server/pkg/provision/config.go`). Otherwise `provisionPartialBase` (`partial.go`) re-imports `000_base` only when a named `baseMarkers` entry is missing, so a new base grant needs a marker. The `003_auth` partial directory is listed but `server/provision/003_auth/` does not exist; when its gate fires (no auth-client rule anywhere) the boot logs an error for it and goes on to the later directories. Every import encodes with `envoyx.OnConflictSkip`, which keeps the stored row (roles included), and the application files also carry `skipIf: '!missing'`; only `contextRoleTypes` (`context_roles.go`) fills empty `meta.context.resourceTypes`.
 
 **How to apply:** a change to an existing install's rules, rows or roles needs a migration or a widened gate.
 
