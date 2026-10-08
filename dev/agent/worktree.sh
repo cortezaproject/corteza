@@ -871,7 +871,7 @@ case "${1:-}" in
     cmd_rm "$@"
     ;;
   *)
-    sed -n '2,20p' "${BASH_SOURCE[0]}" | sed 's/^# \?//'
+    sed -n '2,20p' "${BASH_SOURCE[0]}" | sed -E 's/^# ?//'
     exit 1
     ;;
 esac
