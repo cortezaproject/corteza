@@ -256,8 +256,10 @@ applications:
       empty: No page yet. Write one here, or have an assistant write it over MCP.
       modules: Modules the app may read
       modulesDescription: Every other module is refused.
+      moduleNeedsHandle: Give this module a handle first — the app declares modules by their handle.
       namespace: Namespace the app reads from
       namespaceDescription: Nothing outside it can be reached.
+      namespaceNeedsSlug: Give this namespace a slug first — the app declares its namespace by its slug.
       readOnly: None — this app only reads
       none: None
       open: Open the app

@@ -8,6 +8,9 @@
       <CInputNamespace
         v-model="namespaceID"
         :disabled="disabled"
+        :unavailable="
+          ns => (ns.slug ? '' : t('system.applications.editor.custom.namespaceNeedsSlug'))
+        "
         @update:model-value="onNamespaceChange"
       />
     </div>
@@ -23,6 +26,9 @@
         multiple
         :namespace-i-d="namespaceID"
         :disabled="disabled || !namespaceID"
+        :unavailable="
+          m => (m.handle ? '' : t('system.applications.editor.custom.moduleNeedsHandle'))
+        "
       />
     </div>
   </CFormGroup>

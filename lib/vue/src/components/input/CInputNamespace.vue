@@ -4,6 +4,7 @@
     @update:model-value="onSelect"
     :options="options"
     :option-label="getOptionLabel"
+    :option-disabled="o => !!unavailable?.(o)"
     data-key="namespaceID"
     :placeholder="placeholder"
     :disabled="disabled"
@@ -19,6 +20,9 @@
     <template #option="{ option }">
       <div class="flex flex-col w-full min-w-0 whitespace-normal break-words">
         <span>{{ option.name }}</span>
+        <small v-if="unavailable?.(option)" class="text-muted-color">
+          {{ unavailable(option) }}
+        </small>
         <small v-if="option.meta?.description" class="text-muted-color">
           {{ option.meta.description }}
         </small>
@@ -42,9 +46,10 @@ const props = defineProps({
     type: String,
     default: '',
   },
-  disabled: {
-    type: Boolean,
-    default: false,
+  // A namespace that can not be picked here: returns why, or '' when it can.
+  unavailable: {
+    type: Function,
+    default: null,
   },
 })
 
