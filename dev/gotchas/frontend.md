@@ -64,3 +64,15 @@ Traps in the unify webapp, lib/vue, Vue 3, PrimeVue, Tailwind, CodeMirror and i1
 - **OS notifications** cannot show in headless Chromium; replace `window.Notification` via `addInitScript`. The human's browser runs as their own account, so look that account up before sending them a test notification.
 - **`CustomAppDeclaration` bound to a namespace emits no `namespace`.** With the `namespace` prop the value it emits leaves the slug out, so comparing it to the stored `sourceMeta` always differs and saving it stores no namespace. `useCustomAppSource({ namespace })` (`sections/app/customAppSource.js`) leaves a bound namespace out of the comparison and adds it on save.
 - **Playwright's `getByTestId` reads `data-testid`; the webapp writes `data-test-id`.** No `testIdAttribute` is configured, so locate with `[data-test-id="…"]`.
+
+### `workflowCreate` in the JS client refuses what REST accepts
+
+`POST /automation/workflows/` with only `projectID`, `handle` and `meta` makes a workflow (the server fills `runAs` and `ownedBy`), but `$AutomationAPI.workflowCreate` throws `field runAs is empty` / `field ownedBy is empty` before it sends anything. An `api.sh` probe passing therefore says nothing about the webapp call. `ngAutomationCreate` has no such checks.
+
+**How to apply:** send `runAs: '0'` (run as whoever starts it) and `ownedBy` the current user, as `sections/workflow/views/Home.vue` does; verify a new create through the webapp, not only through `api.sh`.
+
+### A tab the app opens passes through sign-in on its way
+
+A tab opened with `window.open` loads the target route, detours through `/auth/callback?code=…`, and lands back on the route seconds later. A check that reads `tab.url()` after `waitForURL(pattern)` can catch it mid-detour and report the callback address. A tab opened after an `await` is blocked as a popup, so the app opens it on the click and points it at the editor later (`utils/newTab.js`).
+
+**How to apply:** record every main-frame navigation and take the first that matches, as `checks/console/_shared.mjs` `newInTab` does.
