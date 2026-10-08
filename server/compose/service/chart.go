@@ -61,7 +61,8 @@ func (svc *chart) onLookup(ctx context.Context, namespaceID, ID uint64, aProps *
 			return nil, ChartErrInvalidID()
 		}
 		p.chart.ID = ID
-		return store.LookupComposeChartByID(ctx, svc.store, ID)
+		// A chart of another namespace is not found here.
+		return loadChartScoped(ctx, svc.store, namespaceID, ID)
 	})
 }
 
