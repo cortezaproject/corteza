@@ -16,7 +16,8 @@ func Test_dal_driver_list(t *testing.T) {
 		Expect(t).
 		Status(http.StatusOK).
 		Assert(helpers.AssertNoErrors).
-		Assert(jsonpath.Len("$.response.set", 1)).
+		// Every registered driver is listed; the database one always is.
+		Assert(jsonpath.Contains("$.response.set[*].type", "corteza::dal:driver:rdbms")).
 		Assert(jsonpath.Present("$.response.set[0].operations")).
 		End()
 }
