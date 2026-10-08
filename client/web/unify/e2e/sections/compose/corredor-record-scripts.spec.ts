@@ -77,6 +77,9 @@ test.describe.serial('corredor scripts on a compose record page', () => {
   let originalEmail = ''
 
   test.beforeAll(async ({ browser }) => {
+    // Room for each wait below to run out and set its reason; at the default
+    // the hook timed out first and the spec failed instead of skipping.
+    test.setTimeout(150_000)
     const context = await browser.newContext({ baseURL: BASE_URL, storageState: STORAGE_STATE })
     try {
       const page = await context.newPage()
