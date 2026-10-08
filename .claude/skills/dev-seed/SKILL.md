@@ -6,7 +6,8 @@ description: Seed, reset, and harvest demo/test data on the local dev server usi
 # /dev-seed
 
 Versioned fixtures live in `dev/fixtures/<slug>/` (`def.yaml` + record CSVs),
-where `<slug>` is the compose namespace slug (always `agent-` prefixed).
+where `<slug>` is the compose namespace slug the fixture creates — `seed.sh` looks
+the namespace up by the directory name, so the two must match.
 The `agent-sandbox` fixture ships modules (Contacts, Tasks with a Record
 ref), records, a chart, and pages.
 
@@ -16,7 +17,6 @@ ref), records, a chart, and pages.
 dev/agent/seed.sh                 # import all fixtures (skips already-seeded)
 dev/agent/seed.sh --force agent-sandbox   # delete + re-import one fixture
 dev/agent/cleanup.sh              # delete namespaces THIS session created
-dev/agent/cleanup.sh --all        # every recorded session's namespaces
 ```
 
 Record CSV imports are not idempotent, so `seed.sh` skips a fixture whose
@@ -35,7 +35,7 @@ namespace already exists — use `--force` for a clean slate.
   configured (validGrant dropped, impersonateUser unresolved); field keys in
   the generic decoder match lowercased Go field names case-sensitively.
 - Import must go through `seed.sh`, not plain `server_cli import`: it stages
-  the fixture *directory* without ui.json (CSV providers are only discovered
+  the fixture _directory_ without ui.json (CSV providers are only discovered
   on directory decode; .json would be mis-parsed as YAML) and then
   re-registers DAL models on the live server (CLI import bypasses the
   running process — without this, record queries fail with "model does not

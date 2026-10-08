@@ -15,7 +15,7 @@ confirmation phase — every task gets one, that is the team contract.
    source of truth, and the app often only inherits what it decided.
 2. Read their governing intent docs: sibling `<name>.intent.md`, else nearest
    folder doc; ALWAYS also the area constitution if one exists (e.g.
-   `sections/project/project.intent.md`).
+   `sections/compose/compose.intent.md`).
 
    When the Agent tool is available, do 1–2 with parallel read-only scouts
    (model: sonnet), launched in one message: one locates the touched files,

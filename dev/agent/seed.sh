@@ -6,7 +6,7 @@
 #   --force = delete the fixture's namespace first, then re-import
 #
 # Convention: each fixture lives in dev/fixtures/<slug>/def.yaml where <slug>
-# is also the compose namespace slug (agent- prefixed). Because record CSV
+# is also the compose namespace slug. Because record CSV
 # imports are not idempotent, an existing namespace is skipped unless --force.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"

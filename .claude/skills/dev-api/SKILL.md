@@ -18,7 +18,7 @@ hand-roll the oauth dance or guess ports — use the toolkit.
 
    ```sh
    dev/agent/api.sh GET '/system/users/?limit=5'
-   dev/agent/api.sh POST /compose/namespace/ -d '{"name":"X","slug":"agent-x"}'
+   dev/agent/api.sh POST /compose/namespace/ -d '{"name":"X","slug":"x_probe"}'
    ```
 
    Paths are relative to this checkout's API base — `dev/agent/stack.sh`
@@ -38,20 +38,11 @@ hand-roll the oauth dance or guess ports — use the toolkit.
 - Local-only: the toolkit refuses non-localhost hosts. Never point it (or
   copy its patterns) at shared/production instances.
 
-## Gotchas (each cost a debug cycle — don't re-learn them)
+## Traps
 
-- Collection endpoints need a **trailing slash**: `/system/users/` — without
-  it you get a 404.
-- Errors often return **HTTP 200** with `{"error":{"message":…}}`; `api.sh`
-  already detects this.
-- **Compose updates are POST, not PUT** (e.g. `POST …/module/{id}` updates);
-  some system endpoints (auth clients) use PUT. Check
-  `server/*/rest/handlers/*.go` route registrations when unsure.
-- Tokens need scope `profile api`.
-- Server CLI (`server_cli` in `dev/agent/common.sh`) prints JWTs and command
-  output to **stderr**; capture with `2>&1`.
-- No `jq` on this machine — pipe JSON to `python3` (see `json_get` in
-  `dev/agent/common.sh`).
+The API's traps — trailing slashes, errors on HTTP 200, POST versus PUT,
+token scopes, the CLI printing to stderr — are in `dev/gotchas/server.md`
+(REST API section). There is no `jq` here; pipe JSON to `python3`.
 
 ## Compose API shapes (module/record work)
 
@@ -60,8 +51,9 @@ hand-roll the oauth dance or guess ports — use the toolkit.
   too: `"48000"`).
 - A `Record`-kind module field targets its module via
   `options: {"moduleID": "<id-as-string>"}`.
-- No server-side reference expansion — resolving a Record ref means a second
-  query on the target module and a client-side join.
+- A filter can follow a Record or User field one level (`account.industry =
+'Tech'`), and `expand=account.industry` on the record list returns the values
+  behind each path as `response.expanded` (`compose/service/record_refs.go`).
 - Create responses echo the object under `response`; IDs at
   `response.moduleID` / `response.recordID` etc. DELETE responses have **no**
   `response` key (just `{"success":…}`).

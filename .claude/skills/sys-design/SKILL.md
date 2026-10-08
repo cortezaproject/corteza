@@ -49,7 +49,7 @@ breaks. Neither the API nor the webapp validator stops you creating one
 
    `precision` rounds what is **stored** and has no effect on what is shown:
    `formatValue` reads `format`/`presetFormat`, `prefix` and `suffix` and never
-   looks at it (`lib/js/src/compose/types/module-field/number.ts:99`). A money
+   looks at it (`lib/js/src/compose/types/module-field/number.ts`). A money
    field declared with `precision: 2` alone stores `245.00`, echoes `"245"` and
    renders `245` — cents gone, no error at any layer. Give it a numeral.js
    `format` as well.
@@ -57,7 +57,7 @@ breaks. Neither the API nor the webapp validator stops you creating one
    and User. On a Record field, **set `labelField`** — without it the picker
    and every viewer fall back to showing the raw record ID.
    Flags are `isRequired` and `isMulti` — spelled that way, not `required` /
-   `multi` (`server/compose/types/module_field.go:40`). A misspelt flag is
+   `multi` (`server/compose/types/module_field.go`). A misspelt flag is
    accepted and silently ignored.
    REST-created modules register DAL models live — records work immediately.
 
@@ -80,8 +80,7 @@ that looks for missing _names_ passes on a value that never landed. Compare on
 `v.get("value")`, never on key presence.
 
 **Filtering records: the list endpoint takes `query`, not `filter`.** Only
-`/record/report` takes `filter` (`server/compose/rest/request/record.go:590`
-vs `:691`). Passing `filter` to the list endpoint is not an error — unknown
+`/record/report` takes `filter` (`server/compose/rest.yaml`). Passing `filter` to the list endpoint is not an error — unknown
 params are dropped, so the call returns **the whole module** and reads as a
 filter that matched everything. Confirm any filter with a negative control:
 a query that should match nothing must come back empty.
@@ -92,8 +91,7 @@ a query that should match nothing must come back empty.
 tools (compose namespace/module/record/page/chart CRUD, TAQ/workflow exec).
 They resolve names/handles server-side and are the product's official agent
 surface — prefer them when they cover the operation; REST/api.sh covers the
-rest. Known caveat: namespaces created via CLI import may not resolve by
-slug through MCP lookup or for some users (server bug, logged).
+rest.
 
 ## Phase 4 — Charts + pages (use pagebuild, don't hand-roll)
 
@@ -200,15 +198,15 @@ A TAQ also holds triggers + steps in one resource, supports per-step
 before building — a TAQ can only do what the construct library covers:
 
 ```sh
-dev/agent/api.sh GET /automation/construct-library/functions   # 19 step refs
-dev/agent/api.sh GET /automation/construct-library/triggers    # 22 rt/et pairs
+dev/agent/api.sh GET /automation/construct-library/functions   # step refs
+dev/agent/api.sh GET /automation/construct-library/triggers    # rt/et pairs
 dev/agent/mcp.py schema automation_taq_create                  # full contract
 ```
 
 If the function or trigger the task needs is absent there, say so and ask the
-human before falling back — a workflow reaches the full 93-entry registry
-(`GET /automation/functions/`), but 74 of those are unavailable to a TAQ, so
-the fallback is a real trade, not a formality.
+human before falling back — a workflow reaches the full registry
+(`GET /automation/functions/`), most of which a TAQ cannot use, so the fallback
+is a real trade, not a formality.
 
 TAQ gotchas that cost real time:
 
@@ -219,25 +217,15 @@ TAQ gotchas that cost real time:
   { "name": "module", "op": "eq", "values": [{ "@type": "Handle", "@value": "tickets" }] }
   ```
 
-  Get the shape wrong and it fails silently, always **closed** — the trigger
-  registers and never fires, with `issues: null`:
-  - Names must be **bare**. `prepConstraintBits`
-    (`server/automation/service/ng_automation.go:905`) appends the field from
-    the value type — `String`→`.name`, `Handle`→`.handle`, `ID`→`.id` — so
-    `{"name":"module"}` with a `Handle` matches `module.handle`, while
-    `{"name":"module.handle"}` with a `String` builds `module.handle.name`.
-  - An **empty `values` array** (what you get by copying a `{"name","@type"}`
-    shape) makes the constraint match nothing at all.
+  Names must be **bare**: the value type supplies the field — `String`→`.name`,
+  `Handle`→`.handle`, `ID` and the `Compose*` types→`.id`
+  (`TriggerConstraintMatchName`, `server/automation/types/ng_automation.go`) —
+  so `{"name":"module.handle"}` with a `String` builds `module.handle.name` and
+  never matches. An **empty `values` array** matches nothing. A constraint whose
+  type is unknown or whose values mix types stops the whole trigger from
+  registering (logged at Error), and `issues` stays null either way — so fire a
+  probe and a near-miss.
 
-- **Only `String`, `Handle` and `ID` work as constraint types — and using any
-  other fails OPEN.** `GET /automation/construct-library/triggers` advertises
-  `ComposeNamespace`, `ComposeModule` and `ComposeRecord`; `prepConstraintBits`
-  handles none of them, its caller logs the failure at **Debug** and
-  `continue`s (`:868`), and the constraint is dropped _entirely_. The trigger
-  then registers **broader than you wrote it** — a `compose:record` trigger
-  meant for one module fires on every record create in every namespace, and a
-  write step reaches data you never intended to touch. `issues` stays null.
-  Use `Handle` or `ID`, and confirm any near-miss case does not fire.
 - Step kinds are exactly `function`, `iterator`, `gatewayExclusive`,
   `gatewayInclusive`, `termination`, `error`. There is **no `expressions`
   step** — that is a workflow kind.
@@ -253,7 +241,7 @@ TAQ gotchas that cost real time:
   ```
 
   `argumentName` must be the bare parameter name: `VerifyArguments`
-  (`server/automation/types/param.go:100`) rejects anything else, so
+  (`server/automation/types/param.go`) rejects anything else, so
   `"values.note"` errors with `unknown parameter values.note is used`.
 
 - **Always author `paths` explicitly; never send `[]`.** The create contract
@@ -265,7 +253,7 @@ TAQ gotchas that cost real time:
 - A TAQ **does** have `invoker` and `runner` in scope, despite `EncodeVars`
   (`server/compose/service/event/events.gen.go`) listing only `record`,
   `oldRecord`, `module`, `namespace`, `recordValueErrors`: `injectIdentities`
-  (`server/automation/service/ng_automation.go:322`) adds them to the input, so
+  (`server/automation/service/ng_automation.go`) adds them to the input, so
   `{"expr": "invoker.email"}` resolves. That injection is TAQ-only — in a
   workflow, "who did this" is still `record.createdBy`.
 - **A trace is in-memory and expires within minutes.** Once it has, the trace
