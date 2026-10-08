@@ -132,7 +132,15 @@ test.describe.serial('custom chart', () => {
     await expect(
       picker.locator('[data-testid="custom-chart-starter-docs-funnel"]'),
     ).toHaveAttribute('href', 'https://echarts.apache.org/en/option.html#series-funnel')
-    await picker.locator('[data-testid="custom-chart-starter-barLine"]').click()
+    // A template's picture is an image: the card under it takes the click.
+    const picture = picker.locator('[data-testid="custom-chart-starter-barLine"] canvas')
+    await expect(picture).toBeVisible()
+    const box = (await picture.boundingBox())!
+    const centre = [box.x + box.width / 2, box.y + box.height / 2]
+    expect(
+      await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.tagName, centre),
+    ).not.toBe('CANVAS')
+    await page.mouse.click(centre[0], centre[1])
     await expect(picker).toHaveCount(0)
     await expect(optionText(page)).toContainText('"type": "bar"')
     await expect(optionText(page)).toContainText('"x": "dimension_0"')

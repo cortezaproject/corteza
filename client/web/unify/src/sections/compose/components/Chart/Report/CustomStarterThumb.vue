@@ -1,5 +1,6 @@
 <template>
-  <div ref="el" class="w-full h-24" aria-hidden="true" />
+  <!-- A picture: the card around it takes every click and hover. -->
+  <div ref="el" class="w-full h-24 pointer-events-none" aria-hidden="true" />
 </template>
 
 <script setup>

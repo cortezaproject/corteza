@@ -27,7 +27,7 @@
           >
             <button
               type="button"
-              class="flex flex-col gap-2 p-2 text-left disabled:cursor-not-allowed"
+              class="flex flex-col gap-2 p-2 h-full text-left cursor-pointer disabled:cursor-not-allowed"
               :disabled="!!s.misfit"
               v-tooltip.bottom="$t(`chart.edit.custom.starter.${s.id}.description`)"
               :data-testid="`custom-chart-starter-${s.id}`"

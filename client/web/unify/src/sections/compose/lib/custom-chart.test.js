@@ -373,6 +373,7 @@ describe('template thumbnails', () => {
       const picture = thumbnailOption(chart.makeOptions({ rows: [rows] }))
       expect(picture.legend).toEqual({ show: false })
       expect(picture.animation).toBe(false)
+      for (const s of picture.series) expect(s.silent).toBe(true)
 
       const drawn = drawnSeries(picture)
       expect(drawn.length).toBeGreaterThan(0)

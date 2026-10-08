@@ -540,6 +540,7 @@ export function thumbnailOption(option) {
 
   for (const s of list(option.series)) {
     if (!s || typeof s !== 'object') continue
+    s.silent = true
     s.label = { ...(s.label || {}), show: false }
     s.labelLine = { show: false }
     s.markPoint = undefined
