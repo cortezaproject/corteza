@@ -39,25 +39,30 @@
               </span>
             </button>
 
-            <Tag
-              v-if="s.misfit"
-              v-tooltip.bottom="s.why"
-              severity="warn"
-              class="mx-2 mb-2 self-start whitespace-normal break-words text-left text-xs"
-              :value="s.misfit"
-            />
-
-            <a
-              :href="echartsOptionDocs(s.docs)"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="absolute top-1.5 right-1.5 flex items-center justify-center w-6 h-6 rounded-border bg-surface-0 dark:bg-surface-900 text-muted-color hover:text-primary"
-              :aria-label="$t('chart.edit.custom.starter.docs')"
-              v-tooltip.top="$t('chart.edit.custom.starter.docs')"
-              :data-testid="`custom-chart-starter-docs-${s.id}`"
-            >
-              <i class="pi pi-external-link text-xs" />
-            </a>
+            <div class="absolute top-1.5 right-1.5 flex items-center gap-1">
+              <span
+                v-if="s.misfit"
+                tabindex="0"
+                role="img"
+                class="flex items-center justify-center w-6 h-6 rounded-border bg-surface-0 dark:bg-surface-900 text-orange-500"
+                :aria-label="s.misfit"
+                v-tooltip.top="s.why"
+                :data-testid="`custom-chart-starter-misfit-${s.id}`"
+              >
+                <i class="pi pi-exclamation-triangle text-xs" />
+              </span>
+              <a
+                :href="echartsOptionDocs(s.docs)"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="flex items-center justify-center w-6 h-6 rounded-border bg-surface-0 dark:bg-surface-900 text-muted-color hover:text-primary"
+                :aria-label="$t('chart.edit.custom.starter.docs')"
+                v-tooltip.top="$t('chart.edit.custom.starter.docs')"
+                :data-testid="`custom-chart-starter-docs-${s.id}`"
+              >
+                <i class="pi pi-external-link text-xs" />
+              </a>
+            </div>
           </div>
         </div>
       </section>

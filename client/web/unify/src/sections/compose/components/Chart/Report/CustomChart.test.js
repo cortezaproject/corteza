@@ -70,7 +70,6 @@ function mountEditor(chart) {
         CustomReport: true,
         CFormGroup: { template: '<div><slot /></div>' },
         Message: { template: '<div class="message"><slot /></div>' },
-        Tag: { props: ['value'], template: '<span class="tag">{{ value }}</span>' },
         // The picker dialog shows its tiles only while it is open.
         Dialog: { props: ['visible'], template: '<div v-if="visible"><slot /></div>' },
         // jsdom has no canvas to draw a thumbnail on.
@@ -198,9 +197,10 @@ describe('the custom chart editor', () => {
     expect(wrapper.find('[data-testid="custom-chart-starter-pie"]').element.disabled).toBe(false)
     // A gauge shows one number: with a dimension, its values would stack.
     expect(wrapper.find('[data-testid="custom-chart-starter-gauge"]').element.disabled).toBe(true)
-    expect(wrapper.findAll('.tag').map(t => t.text())).toContain(
-      'chart.edit.custom.starter.fit.needs',
-    )
+    expect(
+      wrapper.find('[data-testid="custom-chart-starter-misfit-sankey"]').attributes('aria-label'),
+    ).toBe('chart.edit.custom.starter.fit.needs')
+    expect(wrapper.find('[data-testid="custom-chart-starter-misfit-pie"]').exists()).toBe(false)
   })
 
   it('links every template to its page of the ECharts reference', async () => {
