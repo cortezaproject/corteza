@@ -176,7 +176,7 @@ capi POST "/system/users/$ro_uid/password" \
   -d "{\"password\":\"$(cat "$STATE_DIR/ro-password")\"}" >/dev/null
 ok "read-only login ready: $(paint "$C_CYAN" "$ro_email") $(paint "$C_DIM" "· password in dev/agent/.state/ro-password")"
 
-rm -f "$STATE_DIR/token" "$STATE_DIR/token-exp"
+rm -f "$TOKEN_FILE" "$TOKEN_FILE-exp"
 if ! "$AGENT_DIR/token.sh" >/dev/null; then
   bad "oauth client_credentials flow failed for client '$AGENT_CLIENT'"
   exit 1

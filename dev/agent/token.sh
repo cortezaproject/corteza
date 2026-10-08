@@ -5,18 +5,19 @@
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
-TOKEN_FILE="$STATE_DIR/token"
-EXP_FILE="$STATE_DIR/token-exp"
+EXP_FILE="$TOKEN_FILE-exp"
 
 now=$(date +%s)
-if [[ -f "$TOKEN_FILE" && -f "$EXP_FILE" ]] && (($(cat "$EXP_FILE") > now + 60)); then
+# Read once: another process may replace the file between a test and a read.
+cached=$(cat "$TOKEN_FILE" 2>/dev/null || true)
+expires=$(cat "$EXP_FILE" 2>/dev/null || echo 0)
+if [[ -n "$cached" ]] && ((expires > now + 60)); then
   # trust but verify — CLI-minted tokens may live shorter than assumed
-  if curl -sf -m 5 -H "Authorization: Bearer $(cat "$TOKEN_FILE")" \
+  if curl -sf -m 5 -H "Authorization: Bearer $cached" \
     "$HUMAN_AUTH/oauth2/info" >/dev/null 2>&1; then
-    cat "$TOKEN_FILE"
+    printf '%s\n' "$cached"
     exit 0
   fi
-  rm -f "$TOKEN_FILE" "$EXP_FILE"
 fi
 
 save() { # $1=token $2=expires-in

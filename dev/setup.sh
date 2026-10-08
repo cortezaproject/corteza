@@ -129,8 +129,8 @@ write_server_env() {
     cat >>"$SERVER_ENV" <<EOF
 
 # Pinned, not derived. worktree.sh clones this file with a new DB_DSN, and an
-# unset secret is derived from the DSN — so each worktree would mint tokens the
-# others reject, through the one dev/agent/.state/token they all share.
+# unset secret is derived from the DSN — so each worktree would mint JWTs the
+# others reject.
 AUTH_JWT_SECRET=$(head -c 36 /dev/urandom | base64 | tr -d '\n/+=')
 EOF
     say "server/.env" "created from .env.min.example"

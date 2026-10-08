@@ -11,6 +11,12 @@ STATE_DIR="$AGENT_DIR/.state"
 # this checkout's own files so a worktree answers for its own server.
 source "$AGENT_DIR/stack.sh"
 
+# The cached API token of this checkout's server. One per server: .state is
+# shared by every worktree and each runs its own server, which rejects a token
+# another one issued; a single shared file had sessions deleting each other's
+# token mid-read.
+TOKEN_FILE="$STATE_DIR/token-$(printf '%s' "$HUMAN_API" | sed -E 's#^https?://##; s#[^A-Za-z0-9]+#_#g')"
+
 # C_* and G_* for the scripts that report to a human.
 source "$AGENT_DIR/tty.sh"
 
