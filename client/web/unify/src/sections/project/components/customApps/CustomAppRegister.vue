@@ -39,14 +39,6 @@
           data-test-id="ca-new"
           @click="createApp"
         />
-        <Button
-          :label="$t(`${BASE}.link`)"
-          icon="pi pi-link"
-          size="small"
-          severity="secondary"
-          data-test-id="ca-link"
-          @click="openLink"
-        />
       </template>
     </RegisterToolbar>
 
@@ -58,14 +50,6 @@
         :loading="creating"
         data-test-id="ca-new"
         @click="createApp"
-      />
-      <Button
-        :label="$t(`${BASE}.link`)"
-        icon="pi pi-link"
-        size="small"
-        severity="secondary"
-        data-test-id="ca-link"
-        @click="openLink"
       />
     </div>
 
@@ -130,15 +114,15 @@
         <template #actions>
           <Button
             v-if="editable"
-            v-tooltip.bottom="$t(`${BASE}.unlinkHint`)"
-            :label="$t(`${BASE}.unlink`)"
-            icon="pi pi-times"
+            v-tooltip.bottom="$t(`${BASE}.${c.facts.enabled ? 'disableHint' : 'enableHint'}`)"
+            :label="$t(`${BASE}.${c.facts.enabled ? 'disable' : 'enable'}`)"
+            :icon="c.facts.enabled ? 'pi pi-eye-slash' : 'pi pi-eye'"
             severity="secondary"
             text
             size="small"
             :loading="busy === c.applicationID"
-            data-test-id="ca-card-unlink"
-            @click.stop="unlink(c)"
+            data-test-id="ca-card-toggle"
+            @click.stop="toggle(c)"
           />
           <Button
             v-tooltip.bottom="$t(`${BASE}.openHint`)"
@@ -153,74 +137,6 @@
         </template>
       </CCard>
     </CCardGrid>
-
-    <Dialog
-      v-model:visible="linking"
-      modal
-      :header="$t(`${BASE}.dialog.title`)"
-      :style="{ width: '34rem' }"
-      data-test-id="ca-dialog"
-    >
-      <div class="flex flex-col gap-4">
-        <p class="text-sm text-muted-color whitespace-normal break-words">
-          {{ $t(`${BASE}.dialog.lead`) }}
-        </p>
-
-        <div v-if="candidatesLoading" class="flex justify-center py-6">
-          <ProgressSpinner />
-        </div>
-
-        <p
-          v-else-if="!candidates.length"
-          class="text-sm text-color whitespace-normal break-words"
-          data-test-id="ca-dialog-none"
-        >
-          {{ $t(`${BASE}.dialog.none`) }}
-        </p>
-
-        <div v-else class="flex flex-col gap-2" data-test-id="ca-dialog-options">
-          <label
-            v-for="a in candidates"
-            :key="a.applicationID"
-            class="flex items-start gap-3 rounded-lg border px-3 py-2 cursor-pointer"
-            :class="picked === String(a.applicationID) ? 'border-primary' : 'border-surface'"
-            :data-test-id="`ca-dialog-option-${a.applicationID}`"
-          >
-            <RadioButton
-              v-model="picked"
-              :value="String(a.applicationID)"
-              :input-id="`ca-option-${a.applicationID}`"
-            />
-            <span class="flex flex-col min-w-0">
-              <span class="text-sm font-semibold text-color whitespace-normal break-words">
-                {{ customAppName(a) }}
-              </span>
-              <span class="text-xs text-muted-color whitespace-normal break-words">
-                {{ candidateDesc(a) }}
-              </span>
-            </span>
-          </label>
-        </div>
-      </div>
-
-      <template #footer>
-        <Button
-          :label="$t(`${BASE}.dialog.cancel`)"
-          severity="secondary"
-          text
-          data-test-id="ca-dialog-cancel"
-          @click="linking = false"
-        />
-        <Button
-          :label="$t(`${BASE}.dialog.confirm`)"
-          icon="pi pi-link"
-          :disabled="!picked"
-          :loading="!!busy && busy === picked"
-          data-test-id="ca-dialog-confirm"
-          @click="link"
-        />
-      </template>
-    </Dialog>
   </div>
 </template>
 
@@ -232,18 +148,14 @@ import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import {
   appRoute,
-  chainNamespaceIDs,
   customAppFacts,
-  customAppName,
   customAppUpdatePayload,
-  linkableApps,
   newCustomAppPayload,
   nextCustomAppNumber,
   sortCustomApps,
 } from '../../config/customApps'
 import { useOpenRecord } from '../../composables/useOpenRecord'
 import { statusFilter, textMatches } from '../../config/registerFilters'
-import { useConsoleStore } from '../../stores/console'
 import { relativeTime } from '../../utils/time'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import SectionLead from '../shared/SectionLead.vue'
@@ -253,8 +165,8 @@ import CustomAppEditor from './CustomAppEditor.vue'
 // cards, each with the modules its source reads (and changes), whether it is
 // enabled and when its source last changed. A card opens the app's editor in
 // place (`?record=`); its open action serves the app in a new tab. On the
-// draft, New app creates one in the version, Link an app adds one of the
-// instance's custom applications and Unlink gives one back to no project.
+// draft, New app creates one in the version and Disable / Enable takes one out
+// of its members' app menu or puts it back.
 const props = defineProps({
   project: { type: Object, required: true },
   editable: { type: Boolean, default: false },
@@ -272,7 +184,6 @@ const router = useRouter()
 const $SystemAPI = inject('$SystemAPI')
 const $ComposeAPI = inject('$ComposeAPI')
 const $toast = inject('$toast', null)
-const store = useConsoleStore()
 
 const apps = ref([])
 const modules = ref([])
@@ -282,11 +193,6 @@ const busy = ref('')
 const creating = ref(false)
 
 const { openId, open, close } = useOpenRecord()
-
-const linking = ref(false)
-const candidates = ref([])
-const candidatesLoading = ref(false)
-const picked = ref('')
 
 const projectID = computed(() => String(props.project.projectID))
 const namespaceID = computed(() => String(props.project?.config?.namespaceID || ''))
@@ -327,17 +233,6 @@ const updatedOf = facts =>
     ? t(`${BASE}.updated`, { when: relativeTime(facts.updatedAt, locale.value) })
     : t(`${BASE}.noSource`)
 
-const candidateDesc = a => {
-  const ns = a.sourceMeta?.namespace
-  const n = (a.sourceMeta?.modules || []).length
-  return ns
-    ? t(`${BASE}.dialog.declares`, {
-        namespace: ns,
-        modules: t(`${BASE}.moduleCount`, { count: n }, n),
-      })
-    : t(`${BASE}.dialog.noNamespace`)
-}
-
 const load = async () => {
   loading.value = true
   failed.value = false
@@ -367,49 +262,20 @@ const openApp = c => {
   window.open(href, '_blank')
 }
 
-const openLink = async () => {
-  linking.value = true
-  picked.value = ''
-  candidatesLoading.value = true
-  try {
-    const [all, versions] = await Promise.all([
-      $SystemAPI.applicationList({ limit: 1000 }),
-      store.listRevisions(projectID.value).catch(() => [props.project]),
-    ])
-    candidates.value = linkableApps(all?.set || [], [
-      namespaceID.value,
-      ...chainNamespaceIDs(versions),
-    ])
-  } catch (err) {
-    candidates.value = []
-    $toast?.toastErrorHandler(t(`${BASE}.loadFailed`))(err)
-  } finally {
-    candidatesLoading.value = false
-  }
-}
-
-const link = async () => {
-  if (!picked.value || busy.value) return
-  busy.value = picked.value
-  try {
-    await $SystemAPI.applicationLink({ applicationID: picked.value, projectID: projectID.value })
-    linking.value = false
-    await load()
-  } catch (err) {
-    $toast?.toastErrorHandler(t(`${BASE}.linkFailed`))(err)
-  } finally {
-    busy.value = ''
-  }
-}
-
-const unlink = async c => {
+// Disabling takes the app out of every member's app menu and closes it to
+// them; enabling gives it back. The app stays in the version either way.
+const toggle = async c => {
   if (busy.value) return
+  const app = apps.value.find(a => String(a.applicationID) === c.applicationID)
+  if (!app) return
   busy.value = c.applicationID
   try {
-    await $SystemAPI.applicationUnlink({ applicationID: c.applicationID })
-    apps.value = apps.value.filter(a => String(a.applicationID) !== c.applicationID)
+    const saved = await $SystemAPI.applicationUpdate(
+      customAppUpdatePayload({ ...app, enabled: !app.enabled }),
+    )
+    apps.value = apps.value.map(a => (a === app ? saved : a))
   } catch (err) {
-    $toast?.toastErrorHandler(t(`${BASE}.unlinkFailed`))(err)
+    $toast?.toastErrorHandler(t(`${BASE}.toggleFailed`))(err)
   } finally {
     busy.value = ''
   }

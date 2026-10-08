@@ -1,12 +1,12 @@
 // Build › Custom web app, end to end on a throwaway draft project made through
 // the API: a Tickets module with two records, the default End user role and an
 // end-user holding it. One custom app is built with the project MCP tools,
-// another on its own through REST and linked from the console; an app reading
-// another project's namespace is not offered. Cards name the modules an app
-// reads, and one opens in the app view rendering the records. The Permissions
+// another through REST in the project. Cards name the modules an app reads,
+// one opens in the app view rendering the records, and Disable / Enable takes
+// one out of the menu and back; there is no Link or Unlink. The Permissions
 // matrix lists each app, and granting Open (with App access and Records View)
 // lets the end-user open it. The published pass sets the project live in this
-// checkout's database: no Link or Unlink, and REST and MCP writes are refused;
+// checkout's database: no New or Disable, and REST and MCP writes are refused;
 // a revision branched from it carries the apps onto its own namespace.
 //
 // Run: node dev/agent/drive.mjs dev/agent/checks/console/custom-app.mjs
@@ -203,8 +203,9 @@ drive('a draft project with records, an end-user and two custom apps', async () 
     JSON.stringify(viaMcp),
   )
 
-  // Built on its own, declaring the project's namespace: linked from the console.
+  // Built through REST in the project, declaring its namespace.
   const own = api('POST', '/system/application/', {
+    projectID: S.projectID,
     name: `Aging tickets ${STAMP}`,
     enabled: true,
     unify: { kind: 'custom', listed: true },
@@ -217,30 +218,6 @@ drive('a draft project with records, an end-user and two custom apps', async () 
     modules: ['tickets'],
     writes: ['tickets'],
   })
-
-  // One reading another project's namespace is never offered.
-  const other = api('POST', '/system/projects', {
-    status: 'draft',
-    handle: `${HANDLE}other`,
-    meta: { short: `Custom app other ${STAMP}`, icon: 'pi pi-folder', color: 'blue' },
-  })
-  deleteAfter(other.projectID)
-  const otherNs = api('GET', `/compose/namespace/${other.config.namespaceID}`)
-  const outside = api('POST', '/system/application/', {
-    name: `Outside ${STAMP}`,
-    unify: { kind: 'custom' },
-  })
-  S.outsideID = String(outside.applicationID)
-  madeApps.add(S.outsideID)
-  const outsideMeta = api('PUT', `/system/application/${S.outsideID}/source`, {
-    source: SOURCE,
-    namespace: otherNs.slug,
-  }).sourceMeta
-  check(
-    'the outside app declares the other project’s namespace',
-    outsideMeta?.namespaceID === String(other.config.namespaceID),
-    JSON.stringify(outsideMeta),
-  )
 
   S.roleID = String(api('GET', `/system/roles/?projectID=${S.projectID}`).set[0].roleID)
   S.email = `capp-${STAMP}@example.test`
@@ -263,39 +240,18 @@ drive('a draft project with records, an end-user and two custom apps', async () 
   )
 })
 
-drive('the section lists the project-built app and links the standalone one', async page => {
+drive('the section lists both apps, with New app and no Link', async page => {
   await page.open(url('customApp'), { until: tid('ca-grid') })
   check(
-    'the project-built app is a card',
-    await page.raw.locator(tid(`ca-card-${S.mcpAppID}`)).isVisible(),
+    'both apps are cards',
+    (await page.raw.locator(tid(`ca-card-${S.mcpAppID}`)).isVisible()) &&
+      (await page.raw.locator(tid(`ca-card-${S.appID}`)).isVisible()),
   )
-  check(
-    'the standalone app is not yet',
-    !(await page.raw.locator(tid(`ca-card-${S.appID}`)).count()),
-  )
-  check('the count', (await page.text(tid('ca-counts'))) === '1 custom app')
-
-  await page.click(tid('ca-link'), { until: tid('ca-dialog') })
-  await holds(page, () => !!document.querySelector('[data-test-id="ca-dialog-options"]'))
-  const offered = await page.raw.$$eval('[data-test-id^="ca-dialog-option-"]', els =>
-    els.map(e => e.dataset.testId.replace('ca-dialog-option-', '')),
-  )
-  check('the standalone app is offered', offered.includes(S.appID), offered.join())
-  check('the app reading another project is not', !offered.includes(S.outsideID), offered.join())
-  check('a linked app is not offered again', !offered.includes(S.mcpAppID), offered.join())
-  check(
-    'the option says what it reads',
-    (await page.text(tid(`ca-dialog-option-${S.appID}`))).includes(`Reads 1 module in “${HANDLE}”`),
-  )
-  const confirm = page.raw.locator(tid('ca-dialog-confirm'))
-  check(
-    'Link app waits for a pick, idle',
-    (await confirm.isDisabled()) &&
-      !(await confirm.locator('.pi-spin, [data-pc-section="loadingicon"]').count()),
-  )
-  await shot(page, '01-link-dialog')
-  await page.click(tid(`ca-dialog-option-${S.appID}`))
-  await page.click(tid('ca-dialog-confirm'), { until: tid(`ca-card-${S.appID}`) })
+  check('the count', (await page.text(tid('ca-counts'))) === '2 custom apps')
+  check('New app is offered', await page.raw.locator(tid('ca-new')).isVisible())
+  check('no Link', !(await page.raw.locator(tid('ca-link')).count()))
+  check('no Unlink', !(await page.raw.locator(tid('ca-card-unlink')).count()))
+  await shot(page, '01-register')
 
   const card = tid(`ca-card-${S.appID}`)
   check('the linked app is a card', await page.raw.locator(card).isVisible())
@@ -308,10 +264,10 @@ drive('the section lists the project-built app and links the standalone one', as
     (await page.text(`${card} ${tid('ca-card-updated')}`)).startsWith('Source changed'),
   )
   check(
-    'the server holds the link',
+    'the app is the project’s',
     api('GET', `/system/application/${S.appID}`).projectID === S.projectID,
   )
-  await shot(page, '02-linked')
+  await shot(page, '02-cards')
 })
 
 drive('a card opens the app view, which renders the records', async page => {
@@ -339,19 +295,33 @@ drive('a card opens the app view, which renders the records', async page => {
   await tab.close()
 })
 
-drive('Unlink gives an app back to no project, and Link takes it again', async page => {
+drive('Disable takes an app out of the menu, and Enable puts it back', async page => {
   await page.open(url('customApp'), { until: tid(`ca-card-${S.mcpAppID}`) })
-  await page.click(`${tid(`ca-card-${S.mcpAppID}`)} ${tid('ca-card-unlink')}`)
+  const card = tid(`ca-card-${S.mcpAppID}`)
+  await page.click(`${card} ${tid('ca-card-toggle')}`)
   check(
-    'the card leaves',
-    await holds(page, s => !document.querySelector(s), tid(`ca-card-${S.mcpAppID}`)),
+    'the card says Disabled',
+    await holds(
+      page,
+      s => document.querySelector(s)?.textContent.trim() === 'Disabled',
+      `${card} ${tid('ca-card-status')}`,
+    ),
   )
-  check('the server unlinked it', !api('GET', `/system/application/${S.mcpAppID}`).projectID)
-  api('POST', `/system/application/${S.mcpAppID}/project`, { projectID: S.projectID })
+  check('the server disabled it', !api('GET', `/system/application/${S.mcpAppID}`).enabled)
   check(
-    'linked again through REST',
+    'it stays in the project',
     api('GET', `/system/application/${S.mcpAppID}`).projectID === S.projectID,
   )
+  await page.click(`${card} ${tid('ca-card-toggle')}`)
+  check(
+    'the card says Enabled again',
+    await holds(
+      page,
+      s => document.querySelector(s)?.textContent.trim() === 'Enabled',
+      `${card} ${tid('ca-card-status')}`,
+    ),
+  )
+  check('the server enabled it', !!api('GET', `/system/application/${S.mcpAppID}`).enabled)
 })
 
 drive('the end-user opens the app once Open is granted', async page => {
@@ -426,22 +396,18 @@ drive('the end-user opens the app once Open is granted', async page => {
   }
 })
 
-drive('a published version shows no Link or Unlink and refuses writes', async page => {
+drive('a published version shows no New or Disable and refuses writes', async page => {
   check('the database is reachable', !!DSN)
   setStatus('active')
   try {
     await page.open(url('customApp'), { until: tid(`ca-card-${S.appID}`) })
     check('read-only note', await page.raw.locator(tid('read-only-note')).isVisible())
-    check('no Link', !(await page.raw.locator(tid('ca-link')).count()))
-    check('no Unlink', !(await page.raw.locator(tid('ca-card-unlink')).count()))
+    check('no New app', !(await page.raw.locator(tid('ca-new')).count()))
+    check('no Disable', !(await page.raw.locator(tid('ca-card-toggle')).count()))
     await shot(page, '06-published')
 
     const unlink = refusal('DELETE', `/system/application/${S.appID}/project`)
     check('REST unlink refused', /read-only|projectLocked/.test(unlink), unlink)
-    const link = refusal('POST', `/system/application/${S.outsideID}/project`, {
-      projectID: S.projectID,
-    })
-    check('REST link refused', /read-only|projectLocked|not the project/.test(link), link)
     const update = refusal('PUT', `/system/application/${S.appID}`, { name: 'Renamed' })
     check('REST update refused', /read-only|projectLocked/.test(update), update)
     const source = refusal('PUT', `/system/application/${S.appID}/source`, {
@@ -484,9 +450,9 @@ drive('a published version shows no Link or Unlink and refuses writes', async pa
       until: tid(`ca-card-${copy?.applicationID}`),
     })
     check(
-      'the draft lists the copies with Link',
+      'the draft lists the copies with New app',
       (await page.raw.locator('[data-test-id^="ca-card-"][role="button"]').count()) === 2 &&
-        (await page.raw.locator(tid('ca-link')).isVisible()),
+        (await page.raw.locator(tid('ca-new')).isVisible()),
     )
     await shot(page, '07-revision')
   } finally {
@@ -513,7 +479,11 @@ drive('a version with no custom apps says how they are made', async page => {
     Math.abs(box.x - outer.x - (outer.x + outer.width - box.x - box.width)) < 4,
     JSON.stringify({ box, outer }),
   )
-  check('no create button, only Link', (await page.raw.locator(tid('ca-link')).count()) === 1)
+  check(
+    'New app, and no Link',
+    (await page.raw.locator(tid('ca-new')).count()) === 1 &&
+      !(await page.raw.locator(tid('ca-link')).count()),
+  )
 })
 
 after('delete the custom apps and end-users', () => {

@@ -2,8 +2,8 @@ import { expect, test, type Browser, type Page } from '@playwright/test'
 
 // Build › Custom web app (sections/project/components/customApps): a builder of
 // a project, who is no administrator, creates a custom app in the draft,
-// writes its page in the console and opens it; on the published version the
-// app is read only.
+// writes its page in the console, opens it, and disables and enables it; on the
+// published version the app is read only.
 //
 // The project, the builder and the app are made and removed here, through the
 // API as the e2e administrator; the builder signs in through the login form.
@@ -25,7 +25,7 @@ const call = (page: Page, fn: string, args: Record<string, unknown> = {}) =>
     { fn, args },
   )
 
-async function asAdmin<T>(browser: Browser, fn: (page: Page) => Promise<T>): Promise<T> {
+async function asAdmin<T>(browser: Browser, fn: (_page: Page) => Promise<T>): Promise<T> {
   const context = await browser.newContext({ baseURL: BASE_URL, storageState: STORAGE_STATE })
   try {
     const page = await context.newPage()
@@ -131,6 +131,23 @@ test.describe.serial('a custom app built in a project', () => {
     await expect(inner.locator('#mark')).toHaveText(MARK)
   })
 
+  test('a builder disables the app and enables it again', async ({ page }) => {
+    test.skip(!applicationID, 'the application was not created')
+    await signIn(page)
+    await page.goto(`/projects/${projectID}/build/customApp`)
+    const card = byTestId(page, `ca-card-${applicationID}`)
+    await expect(card).toBeVisible()
+    await expect(byTestId(page, 'ca-link')).toHaveCount(0)
+
+    await card.locator('[data-test-id="ca-card-toggle"]').click()
+    await expect(card.locator('[data-test-id="ca-card-status"]')).toHaveText('Disabled')
+    expect((await call(page, 'applicationRead', { applicationID })).enabled).toBe(false)
+
+    await card.locator('[data-test-id="ca-card-toggle"]').click()
+    await expect(card.locator('[data-test-id="ca-card-status"]')).toHaveText('Enabled')
+    expect((await call(page, 'applicationRead', { applicationID })).enabled).toBe(true)
+  })
+
   test('on the published version the app is read only', async ({ page, browser }) => {
     test.skip(!applicationID, 'the application was not created')
     await signIn(page)
@@ -145,6 +162,7 @@ test.describe.serial('a custom app built in a project', () => {
     await page.goto(`/projects/${projectID}/build/customApp`)
     await expect(byTestId(page, `ca-card-${applicationID}`)).toBeVisible()
     await expect(byTestId(page, 'ca-new')).toHaveCount(0)
+    await expect(byTestId(page, 'ca-card-toggle')).toHaveCount(0)
 
     await byTestId(page, `ca-card-${applicationID}`).click()
     await expect(byTestId(page, 'ca-record')).toBeVisible()

@@ -1,10 +1,7 @@
 // Build › Custom web app: what a card states about a custom application of a
-// project version, and which of the instance's custom applications the
-// version can link.
+// project version, and what New app and a save send for one.
 
 const CUSTOM = 'custom'
-
-const hasID = id => !!id && String(id) !== '0'
 
 export const isCustomApp = app => app?.unify?.kind === CUSTOM
 
@@ -43,26 +40,6 @@ export const sortCustomApps = apps =>
       customAppName(a).localeCompare(customAppName(b)) ||
       String(a.applicationID).localeCompare(String(b.applicationID)),
   )
-
-// The custom applications a version can link: live, in no project, and
-// declaring no namespace or one of the chain's own (`namespaceIDs`).
-export const linkableApps = (apps, namespaceIDs = []) => {
-  const own = new Set(namespaceIDs.filter(hasID).map(String))
-  return sortCustomApps(
-    (apps || []).filter(
-      a =>
-        isCustomApp(a) &&
-        !a.deletedAt &&
-        !hasID(a.projectID) &&
-        (!hasID(a.sourceMeta?.namespaceID) || own.has(String(a.sourceMeta.namespaceID))),
-    ),
-  )
-}
-
-// The namespaces of every version of a chain.
-export const chainNamespaceIDs = versions => [
-  ...new Set((versions || []).map(v => String(v?.config?.namespaceID || '')).filter(hasID)),
-]
 
 // Where the app view serves an application.
 export const appRoute = app => ({

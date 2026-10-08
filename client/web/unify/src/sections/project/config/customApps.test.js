@@ -1,11 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
   appRoute,
-  chainNamespaceIDs,
   customAppFacts,
   customAppUpdatePayload,
   declaredModules,
-  linkableApps,
   newCustomAppPayload,
   nextCustomAppNumber,
   sortCustomApps,
@@ -69,34 +67,6 @@ describe('what a custom app card states', () => {
 
   it('opens in the app view', () => {
     expect(appRoute({ applicationID: 5 })).toEqual({ name: 'app', params: { applicationID: '5' } })
-  })
-})
-
-describe('which custom apps a version can link', () => {
-  const all = [
-    app('1', { sourceMeta: { namespaceID: '10' } }),
-    app('2', { sourceMeta: { namespaceID: '11' } }),
-    app('3', { sourceMeta: { namespaceID: '99' } }),
-    app('4'),
-    app('5', { projectID: '7', sourceMeta: { namespaceID: '10' } }),
-    app('6', { deletedAt: '2026-01-01', sourceMeta: { namespaceID: '10' } }),
-    { applicationID: '7', name: 'Section', unify: { kind: 'section' } },
-    app('8', { projectID: '0', sourceMeta: { namespaceID: '0' } }),
-  ]
-
-  it('lists live custom apps in no project reading the chain or no data', () => {
-    expect(linkableApps(all, ['10', '11']).map(a => a.applicationID)).toEqual(['1', '2', '4', '8'])
-  })
-
-  it('collects every version namespace once', () => {
-    expect(
-      chainNamespaceIDs([
-        { config: { namespaceID: '10' } },
-        { config: { namespaceID: '11' } },
-        { config: { namespaceID: '10' } },
-        { config: {} },
-      ]),
-    ).toEqual(['10', '11'])
   })
 })
 
