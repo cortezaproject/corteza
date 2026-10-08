@@ -1123,6 +1123,40 @@ func RecordErrNotAllowedToFilterByField(mm ...*recordActionProps) *errors.Error 
 	return e
 }
 
+// RecordErrNotAllowedToReportOnField returns "compose:record.notAllowedToReportOnField" as *errors.Error
+//
+// This function is auto-generated.
+func RecordErrNotAllowedToReportOnField(mm ...*recordActionProps) *errors.Error {
+	var p = &recordActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("not allowed to report on field {{field}}; you do not have permission to read its values", nil),
+
+		errors.Meta("type", "notAllowedToReportOnField"),
+		errors.Meta("resource", "compose:record"),
+
+		// action log entry; no formatting, it will be applied inside recordAction fn.
+		errors.Meta(recordLogMetaKey{}, "failed to report on field {{field}}; insufficient permissions to read field values"),
+		errors.Meta(recordPropsMetaKey{}, p),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
+		errors.Meta(locale.ErrorMetaKey{}, "record.errors.notAllowedToReportOnField"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
 // RecordErrNotAllowedToSortByField returns "compose:record.notAllowedToSortByField" as *errors.Error
 //
 // This function is auto-generated.

@@ -2950,7 +2950,7 @@ func (svc record) validateReportFieldPermissions(ctx context.Context, m *types.M
 
 		for _, e := range exprs {
 			if re.MatchString(e) {
-				return RecordErrNotAllowedToRead()
+				return RecordErrNotAllowedToReportOnField(&recordActionProps{field: f.Name}).Apply(errors.Meta("field", f.Name))
 			}
 		}
 	}

@@ -139,6 +139,10 @@ errors:
     message: 'not allowed to filter by field {{field}}; you do not have permission to read its values'
     log: 'failed to filter by field {{field}}; insufficient permissions to read field values'
 
+  - error: notAllowedToReportOnField
+    message: 'not allowed to report on field {{field}}; you do not have permission to read its values'
+    log: 'failed to report on field {{field}}; insufficient permissions to read field values'
+
   - error: notAllowedToSortByField
     message: 'not allowed to sort by field {{field}}; you do not have permission to read its values'
     log: 'failed to sort by field {{field}}; insufficient permissions to read field values'

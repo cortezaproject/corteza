@@ -7,6 +7,7 @@ import (
 	"github.com/crusttech/human/server/compose/types"
 	"github.com/crusttech/human/server/pkg/auth"
 	"github.com/crusttech/human/server/pkg/eventbus"
+	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/crusttech/human/server/pkg/rbac"
 	sysTypes "github.com/crusttech/human/server/system/types"
 	"github.com/stretchr/testify/require"
@@ -154,5 +155,23 @@ func TestQueryFieldMatchesCaseInsensitively(t *testing.T) {
 			continue
 		}
 		require.Equal(t, want, got.Name, ident)
+	}
+}
+
+// A report naming a field the caller can not read is refused by that field's
+// name, whether it aggregates, groups by or filters on it.
+func TestRecordReportFieldAccess(t *testing.T) {
+	var (
+		x   = newFieldAccessFixture(t)
+		req = require.New(t)
+	)
+
+	for _, c := range []struct{ metrics, dimensions, filter string }{
+		{"SUM(salary)", "", ""},
+		{"COUNT(*)", "salary", ""},
+		{"COUNT(*)", "name", "salary > 90000"},
+	} {
+		_, err := x.svc.Report(x.ctx, x.ns.ID, x.mod.ID, c.metrics, c.dimensions, c.filter, filter.StateExcluded)
+		req.ErrorContains(err, "not allowed to report on field salary", "%+v", c)
 	}
 }

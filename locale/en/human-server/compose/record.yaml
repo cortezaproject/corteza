@@ -23,6 +23,7 @@ errors:
   notAllowedToRead: not allowed to read this record
   notAllowedToReadModule: not allowed to read module
   notAllowedToReadNamespace: not allowed to read this namespace
+  notAllowedToReportOnField: Not allowed to report on field {{field}}, because you do not have permission to read its values.
   notAllowedToSearch: not allowed to search or list records
   reportTooManyReadable: This report covers more records than can be checked one by one for what you may read. Ask for permission to read all of this module's records to see it.
   notAllowedToSearchRevisions: You don't have permission to view this record's revisions.
