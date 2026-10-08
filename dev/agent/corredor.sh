@@ -26,8 +26,6 @@ EXT_PATHS="$REPO_DIR/dev/fixtures/corredor:$REPO_DIR/corredor/usr:$REPO_DIR/corr
 api_port() { sed -nE 's#^https?://[^:]+:([0-9]+).*#\1#p' <<<"$HUMAN_API"; }
 grpc_port() { echo $((50000 + $(api_port))); }
 
-listening() { ss -ltn "sport = :$1" 2>/dev/null | grep -q LISTEN; }
-
 cmd_env() {
   cat <<EOF
 CORREDOR_ENABLED=true
@@ -42,7 +40,7 @@ cmd_up() {
   [[ -f "$REPO_DIR/corredor/package.json" ]] ||
     die "this checkout has no corredor/ — nothing to run"
 
-  if listening "$port"; then
+  if port_busy "$port"; then
     ok "corredor already listening on :$port"
     return 0
   fi
@@ -54,12 +52,12 @@ cmd_up() {
 
   mkdir -p "$RUN_DIR" "$BUNDLE_DIR"
 
-  # setsid so the whole tree stops with one signal, and so it outlives the
+  # new_session so the whole tree stops with one signal, and so it outlives the
   # shell that started it. The subshell gets its own descriptors: it inherits
   # the caller's stdout otherwise, and a caller reading this script through a
   # pipe waits on that copy long after corredor is up.
   (
-    cd "$REPO_DIR/corredor" && setsid bash -c 'echo $$ >"$1"; shift; exec "$@"' _ "$PID_FILE" \
+    cd "$REPO_DIR/corredor" && new_session bash -c 'echo $$ >"$1"; shift; exec "$@"' _ "$PID_FILE" \
       env CORREDOR_ENVIRONMENT=dev \
       CORREDOR_ADDR="localhost:$port" \
       CORREDOR_SERVER_CERTIFICATES_ENABLED=false \
@@ -74,11 +72,11 @@ cmd_up() {
   ) >/dev/null 2>&1 </dev/null
 
   for _ in $(seq 1 100); do
-    listening "$port" && break
+    port_busy "$port" && break
     sleep 0.3
   done
 
-  if listening "$port"; then
+  if port_busy "$port"; then
     step corredor "grpc :$port   $(paint "$C_DIM" "(log $LOG_FILE)")"
     note "the server needs these in server/.env, then a restart:"
     cmd_env | sed 's/^/      /'
@@ -99,11 +97,11 @@ cmd_down() {
   fi
 
   for _ in $(seq 1 40); do
-    listening "$port" || break
+    port_busy "$port" || break
     sleep 0.3
   done
 
-  if listening "$port"; then
+  if port_busy "$port"; then
     bad "port $port is still bound"
     return 1
   fi
@@ -115,7 +113,7 @@ cmd_status() {
   local port
   port="$(grpc_port)"
 
-  if listening "$port"; then
+  if port_busy "$port"; then
     ok "corredor listening on :$port $(paint "$C_DIM" "(log $LOG_FILE)")"
   else
     echo "  $(paint "$C_DIM" "corredor is not running (would listen on :$port)")"

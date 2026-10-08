@@ -29,6 +29,18 @@ const HERE = dirname(fileURLToPath(import.meta.url))
 
 const sleep = ms => new Promise(r => setTimeout(r, ms))
 
+// The port and session helpers worktree.sh uses, lifted from common.sh so the
+// fixtures bind, find and group processes the way the script does.
+const HELPERS = ['port_busy', 'port_holder', 'new_session']
+  .map(f =>
+    execFileSync('awk', [`/^${f}\\(\\)/{f=1} f{print} f&&/^}$/{exit}`, join(HERE, 'common.sh')]),
+  )
+  .join('')
+const sh = cmd =>
+  execFileSync('bash', ['-c', `${HELPERS}\n${cmd}`])
+    .toString()
+    .trim()
+
 // Asking node for a free port leaves a listening handle behind, and the test
 // runner then waits on it forever. Picking one and checking it with the same
 // tool worktree.sh uses costs nothing and leaves nothing open.
@@ -44,11 +56,7 @@ function freePort(taken = new Set()) {
 }
 
 function portBusy(port) {
-  return (
-    execFileSync('bash', ['-c', `ss -ltn "sport = :${port}" | grep -c LISTEN || true`])
-      .toString()
-      .trim() !== '0'
-  )
+  return sh(`port_busy ${port} && echo busy || true`) === 'busy'
 }
 
 // A checkout with just enough of dev/agent for worktree.sh to run, plus one
@@ -86,13 +94,14 @@ function startService(path, what, port) {
     'import socket,time; ' +
     's=socket.socket(); s.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1); ' +
     `s.bind(("0.0.0.0",${port})); s.listen(1); time.sleep(300)`
-  // setsid twice: once for the wrapper group that `up` records, once for the
+  // new_session twice: once for the wrapper group that `up` records, once for the
   // listener, which is what the watcher does to the server.
-  const leader = `setsid python3 -c ${JSON.stringify(holder)} >/dev/null 2>&1 & exec sleep 300`
+  const leader = `${HELPERS}\nnew_session python3 -c ${JSON.stringify(holder)} >/dev/null 2>&1 & exec sleep 300`
   const start =
+    `${HELPERS}\n` +
     `cd ${JSON.stringify(path)} && ` +
-    `setsid bash -c 'echo $$ >"$1"; shift; exec "$@"' _ ${JSON.stringify(pidfile)} ` +
-    `bash -c ${JSON.stringify(leader)} >/dev/null 2>&1 &`
+    `new_session bash -c 'echo $$ >"$1"; shift; exec "$@"' _ ${JSON.stringify(pidfile)} ` +
+    `bash -c '${leader.replaceAll("'", "'\\''")}' >/dev/null 2>&1 &`
   execFileSync('bash', ['-c', start], { stdio: 'ignore' })
   return pidfile
 }
@@ -130,12 +139,7 @@ test('down frees a port held outside the recorded process group', async t => {
   const leaderPgid = execFileSync('bash', ['-c', `ps -o pgid= -p ${leader} | tr -d ' '`])
     .toString()
     .trim()
-  const holderPgid = execFileSync('bash', [
-    '-c',
-    `p=$(ss -ltnp "sport = :${api}" | sed -nE 's/.*pid=([0-9]+).*/\\1/p' | head -1); ps -o pgid= -p $p | tr -d ' '`,
-  ])
-    .toString()
-    .trim()
+  const holderPgid = sh(`ps -o pgid= -p "$(port_holder ${api})" | tr -d ' '`)
   assert.notEqual(holderPgid, leaderPgid, 'fixture did not put the listener in its own group')
 
   const out = execFileSync('bash', [join(agent, 'worktree.sh'), 'down', 'fake'], {
@@ -167,6 +171,7 @@ test('a started service does not hold the caller end of a pipe', async t => {
   writeFileSync(
     runner,
     'set -euo pipefail\n' +
+      `${HELPERS}\n` +
       `cd ${JSON.stringify(HERE)}\n` +
       `eval "$(awk '/^  start_svc\\(\\)/{f=1} f{print} f&&/^  \\}$/{exit}' worktree.sh | sed -E 's/^  //')"\n` +
       `start_svc ${JSON.stringify(pidfile)} ${JSON.stringify(join(dir, 'svc.log'))} ${JSON.stringify(dir)} sleep 120\n` +

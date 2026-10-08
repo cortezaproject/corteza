@@ -215,10 +215,6 @@ worktree_rollback() {
   exit 1
 }
 
-port_busy() { ss -ltn "sport = :$1" 2>/dev/null | grep -q LISTEN; }
-
-port_holder() { ss -ltnp "sport = :$1" 2>/dev/null | sed -nE 's/.*pid=([0-9]+).*/\1/p' | head -1; }
-
 # Signal whatever is listening on a port, by its own process group — a server
 # started under a watcher is a group leader in its own right, and reaching it
 # through the group that started the watcher does not work.
@@ -394,7 +390,7 @@ cmd_up() {
   # binary into build/ and the Makefile tees its log there.
   mkdir -p "$path/.run" "$path/server/build"
 
-  # setsid forks when the caller is already a group leader, so $! names the
+  # new_session forks when the caller is already a group leader, so $! names the
   # wrapper and not the leader. Letting the leader write its own $$ is the only
   # reading that survives that.
   #
@@ -404,7 +400,7 @@ cmd_up() {
   start_svc() { # start_svc PIDFILE LOGFILE DIR CMD...
     local pidfile="$1" logfile="$2" dir="$3"
     shift 3
-    (cd "$dir" && setsid bash -c 'echo $$ >"$1"; shift; exec "$@"' _ "$pidfile" "$@" \
+    (cd "$dir" && new_session bash -c 'echo $$ >"$1"; shift; exec "$@"' _ "$pidfile" "$@" \
       >"$logfile" 2>&1 &) >/dev/null 2>&1 </dev/null
   }
 
@@ -500,7 +496,7 @@ cmd_down() {
     esac
     local pid
     pid="$(cat "$pidfile")"
-    # setsid made it a group leader, so the negative PID reaches the whole
+    # new_session made it a group leader, so the negative PID reaches the whole
     # tree. Killing the wrapper alone leaves the port bound.
     if kill -0 "$pid" 2>/dev/null; then
       # The watcher runs the server in a process group of its own, so the

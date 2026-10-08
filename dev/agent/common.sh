@@ -124,3 +124,37 @@ with open(path, "a") as fh:
     }) + "\n")
 ' "$1" "$2" "${3:-}" "$AGENT_SESSION" "$LEDGER"
 }
+
+# port_busy PORT — whether anything is listening on TCP PORT. ss is Linux's;
+# lsof is the one macOS ships.
+port_busy() {
+  if command -v ss >/dev/null; then
+    ss -ltn "sport = :$1" 2>/dev/null | grep -q LISTEN
+  else
+    lsof -nP -iTCP:"$1" -sTCP:LISTEN -t >/dev/null 2>&1
+  fi
+}
+
+# port_holder PORT — the pid listening on TCP PORT, or nothing.
+port_holder() {
+  if command -v ss >/dev/null; then
+    ss -ltnp "sport = :$1" 2>/dev/null | sed -nE 's/.*pid=([0-9]+).*/\1/p' | head -1
+  else
+    lsof -nP -iTCP:"$1" -sTCP:LISTEN -t 2>/dev/null | head -1
+  fi
+}
+
+# new_session CMD... — exec CMD as the leader of a new session and process
+# group, forking first when the caller already leads one. setsid is
+# util-linux's and macOS has none, so python3 stands in for it there.
+new_session() {
+  if command -v setsid >/dev/null; then
+    setsid "$@"
+  else
+    python3 -c 'import os, sys
+if os.getpid() == os.getpgrp() and os.fork():
+    os._exit(0)
+os.setsid()
+os.execvp(sys.argv[1], sys.argv[1:])' "$@"
+  fi
+}
