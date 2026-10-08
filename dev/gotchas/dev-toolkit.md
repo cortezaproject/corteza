@@ -364,6 +364,12 @@ macOS ships bash 3.2 as `/bin/bash`, where `"${arr[@]}"` on an empty array is an
 
 **How to apply:** expand an array that can be empty as `${arr[@]+"${arr[@]}"}`. Check a script with `docker run --rm -v "$PWD":/w -w /w bash:3.2 bash <script>`.
 
+### Linux-only commands fail quietly on macOS
+
+macOS has no `setsid` and no `ss`. A service started through `setsid` writes `command not found` into its own log while the script carries on and prints ✓; an `ss` port check behind `2>/dev/null` reports every port free. BSD tools also read GNU flags differently: `sed -i -E` treats `-E` as the backup suffix and leaves `file-E` behind, `pgrep -a` lists ancestors and prints no command line, and BRE `\?` is a literal `?`.
+
+**How to apply:** use `port_busy`, `port_holder` and `new_session` from `dev/agent/common.sh` (they fall back to `lsof` and python3), rewrite a file through `sed … >f.tmp && mv f.tmp f`, list processes with `ps -axo args=`, and write `sed -E 's/x ?//'`. To test macOS behaviour on Linux, run the script with a PATH of exec wrappers that leaves `setsid` and `ss` out. Symlinks won't do, because pnpm's shim resolves paths from its own location.
+
 ### A `drive.mjs` suite must import the worktree's own `drive.mjs`
 
 `dev/agent/.state` is a symlink to the primary's, so a suite saved there and importing `../drive.mjs` loads the primary's copy, and the runner reports "No checks registered". `check` is `check(name, ok, detail)`: the condition second, or a truthy name passes every check. `page` wraps only a few helpers; Playwright's own methods (`waitForTimeout`, `locator`, `getByRole`, `on`) are on `page.raw`.
