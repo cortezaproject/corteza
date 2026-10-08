@@ -784,6 +784,13 @@ func (ctrl *Record) Export(ctx context.Context, r *request.RecordExport) (interf
 		w.Header().Add("Content-Type", contentType)
 		w.Header().Add("Content-Disposition", "attachment"+filename)
 
+		// Report a failed export instead of an empty download; browsers hide
+		// an error sent as an attachment, so drop it while nothing is written
+		fail := func(err error) {
+			w.Header().Del("Content-Disposition")
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+		}
+
 		var nodes envoyx.NodeSet
 		nodes, _, err = envoySvc.Decode(ctx, envoyx.DecodeParams{
 			Type: envoyx.DecodeTypeStore,
@@ -821,6 +828,7 @@ func (ctrl *Record) Export(ctx context.Context, r *request.RecordExport) (interf
 			},
 		})
 		if err != nil {
+			fail(err)
 			return
 		}
 
@@ -833,6 +841,7 @@ func (ctrl *Record) Export(ctx context.Context, r *request.RecordExport) (interf
 			},
 		}, nil, nodes...)
 		if err != nil {
+			fail(err)
 			return
 		}
 
@@ -854,10 +863,13 @@ func (ctrl *Record) Export(ctx context.Context, r *request.RecordExport) (interf
 			FieldMapping: mapping,
 		}, gg)
 		if err != nil {
+			fail(err)
 			return
 		}
 
-		err = ctrl.record.RecordExport(ctx, *rf)
+		if err = ctrl.record.RecordExport(ctx, *rf); err != nil {
+			fail(err)
+		}
 	}, err
 }
 
