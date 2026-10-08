@@ -41,7 +41,7 @@ func TestRecordReportUnreadableField(t *testing.T) {
 				Header("Accept", "application/json").
 				Expect(t).
 				Status(http.StatusOK).
-				Assert(helpers.AssertError("record.errors.notAllowedToRead")).
+				Assert(helpers.AssertError("record.errors.notAllowedToReportOnField")).
 				End()
 		})
 	}
