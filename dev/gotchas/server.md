@@ -72,7 +72,7 @@ A role with `meta.context.expr` has no members: the condition runs for every sig
 
 ### Undelete and automation execute
 
-Only compose Record, automation Workflow and NgAutomation have an `undelete` op; every other resource authorises undelete with `CanDelete<Resource>`. `ExecOnDemand` (the REST exec a page button calls) requires `read` and `execute` on the TAQ; `Exec` and `ExecAndWait` — trigger-fired runs, the agentic TAQ tool, chatbot hooks — check neither.
+Only compose Record, automation Workflow and NgAutomation have an `undelete` op; every other resource authorises undelete with `CanDelete<Resource>`. Every TAQ run a caller starts (`Exec`, `ExecAndWait`: REST, the MCP tool, agents) requires `read` and `execute` on the TAQ, so an agent's TAQ grant does not help an invoker without them; only `ExecTriggered` — the TAQ's own triggers and chatbot hooks — runs without the check.
 
 ### Reaching a unify section as a restricted user
 
