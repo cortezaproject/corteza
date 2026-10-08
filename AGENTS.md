@@ -18,8 +18,8 @@ in CI; `check --changed` is the scoped form.
   call's method, path, params and traps, then `api.sh METHOD PATH`. Setup:
   `bootstrap.sh` (idempotent). Reference: `dev/agent/README.md`.
 - **Restart only your own task's dev server.** The servers of the worktree
-  your task works in are yours: `dev/agent/worktree.sh down <name>` then `up
-  <name>` when one is stale or misbehaving. Any other server (vite,
+  your task works in are yours: `dev/agent/worktree.sh down <name>` then
+  `up <name>` when one is stale or misbehaving. Any other server (vite,
   `make watch`) — the primary's, another worktree's — may be another
   session's: never start, stop or restart it; say what is wrong and let the
   human relaunch it.
