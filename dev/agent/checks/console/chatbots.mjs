@@ -168,11 +168,10 @@ drive('an empty Chatbots page; New chatbot makes a disabled, unreachable Chatbot
     page,
     `${tid('cb-toolbar')} ${tid('cb-new')}`,
     'cb-new-dialog',
-    {},
+    { description: 'Answers front-desk questions' },
     /\/chatbot\/\d+\/edit/,
   )
   check('the dialog offers Chatbot 1', made.defaultName === 'Chatbot 1', made.defaultName)
-  check('it asks for no description', (await count(page, tid('cb-new-dialog-description'))) === 0)
   check('Create opens its editor in a new tab', /\/chatbot\/\d+\/edit/.test(made.url), made.url)
   await page.raw.locator(tid('cb-grid')).waitFor({ timeout: 10000 })
   const ids = await cardIds(page)
@@ -180,6 +179,14 @@ drive('an empty Chatbots page; New chatbot makes a disabled, unreachable Chatbot
   const id = ids[0]
   save({ first: id })
   check('named Chatbot 1', (await text(page, inCard(id, 'name'))) === 'Chatbot 1')
+  check(
+    'the card shows its description',
+    (await text(page, inCard(id, 'description'))) === 'Answers front-desk questions',
+  )
+  check(
+    'stored with it',
+    api('GET', `/system/chatbots/${id}`).description === 'Answers front-desk questions',
+  )
   check(
     'kind',
     (await text(page, inCard(id, 'kind'))) === 'Chatbot · no journey yet',
