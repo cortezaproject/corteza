@@ -12,16 +12,20 @@ const STORAGE_STATE = 'e2e/.auth/state.json'
 const NAME = `e2e-custom-app-${Date.now()}`
 const PAGE = '<title>Editor probe</title><p id="hello">hello from the stored page</p>'
 
-async function api(page: Page, fn: string, args: Record<string, unknown>) {
+async function api(page: Page, fn: string, args: Record<string, unknown>, client = '$SystemAPI') {
   await page.waitForFunction(() => (document.querySelector('#app') as any)?.__vue_app__)
   return page.evaluate(
-    ({ fn, args }) =>
-      (document.querySelector('#app') as any).__vue_app__.config.globalProperties.$SystemAPI[fn](
-        args,
-      ),
-    { fn, args },
+    ({ fn, args, client }) =>
+      (document.querySelector('#app') as any).__vue_app__.config.globalProperties[client][fn](args),
+    { fn, args, client },
   )
 }
+
+// The namespace and module the declaration picks: the spec's own, so the pick
+// does not depend on what the stack happens to list first.
+const NS_NAME = `e2e custom app data ${Date.now()}`
+const NS_SLUG = `e2e-custom-app-${Date.now()}`
+const MODULE_NAME = `${NS_NAME} items`
 
 // The shell renders the route under its loading overlay and only then decides
 // whether the application is switched off, so a view seen before the page has
@@ -36,14 +40,45 @@ async function shellSettled(page: Page) {
 
 test.describe.serial('custom application in the editor', () => {
   let applicationID = ''
+  let namespaceID = ''
 
-  test.afterAll(async ({ browser }) => {
-    if (!applicationID) return
+  test.beforeAll(async ({ browser }) => {
     const context = await browser.newContext({ baseURL: BASE_URL, storageState: STORAGE_STATE })
     try {
       const page = await context.newPage()
       await page.goto('/')
-      await api(page, 'applicationDelete', { applicationID })
+      const ns = await api(
+        page,
+        'namespaceCreate',
+        { name: NS_NAME, slug: NS_SLUG, enabled: true, meta: {} },
+        '$ComposeAPI',
+      )
+      namespaceID = ns.namespaceID
+      await api(
+        page,
+        'moduleCreate',
+        {
+          namespaceID,
+          name: MODULE_NAME,
+          handle: 'e2e_items',
+          meta: {},
+          fields: [{ name: 'name', kind: 'String', label: 'Name' }],
+        },
+        '$ComposeAPI',
+      )
+    } finally {
+      await context.close()
+    }
+  })
+
+  test.afterAll(async ({ browser }) => {
+    if (!applicationID && !namespaceID) return
+    const context = await browser.newContext({ baseURL: BASE_URL, storageState: STORAGE_STATE })
+    try {
+      const page = await context.newPage()
+      await page.goto('/')
+      if (applicationID) await api(page, 'applicationDelete', { applicationID })
+      if (namespaceID) await api(page, 'namespaceDelete', { namespaceID }, '$ComposeAPI')
     } catch {
       // Teardown is best-effort: an e2e- application left behind is noise, not a failure.
     } finally {
@@ -203,17 +238,13 @@ test.describe.serial('custom application in the editor', () => {
     await page.locator('#customSource .cm-content').waitFor({ timeout: 20000 })
 
     await page.locator('[data-test-id="custom-namespace"]').click()
-    const namespace = page.getByRole('option').first()
-    const namespaceName = (await namespace.innerText()).trim()
-    test.skip(!namespaceName, 'this stack has no namespace to declare')
-    await namespace.click()
+    await page.getByRole('option', { name: NS_NAME }).click()
     // The list that answered this click is still closing; opening the next one
     // while it is there hands back an option belonging to the one just used.
     await expect(page.getByRole('option')).toHaveCount(0)
 
     await page.locator('[data-test-id="custom-modules"]').click()
-    const module = page.getByRole('option').first()
-    if (await module.count()) await module.click()
+    await page.getByRole('option', { name: MODULE_NAME }).click()
     await page.keyboard.press('Escape')
 
     await saveButton(page).click()
@@ -227,7 +258,9 @@ test.describe.serial('custom application in the editor', () => {
 
     // Saved by name, and resolved to what this instance calls it.
     const meta = (await api(page, 'applicationSourceRead', { applicationID })).sourceMeta
-    expect(meta.namespaceID).toBeTruthy()
+    expect(meta.namespace).toBe(NS_SLUG)
+    expect(meta.namespaceID).toBe(namespaceID)
+    expect(meta.modules).toEqual(['e2e_items'])
   })
 
   test('when the viewer is asked before a change is set in the editor', async ({ page }) => {
