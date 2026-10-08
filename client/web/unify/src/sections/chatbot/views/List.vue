@@ -232,6 +232,7 @@ async function handleDuplicate(cb) {
     const copy = {
       handle: source.handle ? `${source.handle}_copy` : '',
       name: source.name ? t('chatbot.list.duplicateNameSuffix', { name: source.name }) : '',
+      description: source.description || '',
       enabled: false,
       sessionTTL: source.sessionTTL || '',
       allowedOrigins: source.allowedOrigins || [],

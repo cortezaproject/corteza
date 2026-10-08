@@ -23,6 +23,7 @@ type (
 		ProjectID      uint64                           `json:"projectID,string,omitempty"`
 		Handle         string                           `json:"handle"`
 		Name           string                           `json:"name"`
+		Description    string                           `json:"description,omitempty"`
 		Enabled        bool                             `json:"enabled"`
 		WidgetKey      string                           `json:"widgetKey,omitempty"`
 		AllowedOrigins ChatbotAllowedOrigins            `json:"allowedOrigins,omitempty"`
@@ -169,6 +170,10 @@ func (r Chatbot) Diff(cmp *Chatbot) []*revisions.Change {
 
 	if r.Name != cmp.Name {
 		out = append(out, &revisions.Change{Key: "name", Old: []any{cmp.Name}, New: []any{r.Name}})
+	}
+
+	if r.Description != cmp.Description {
+		out = append(out, &revisions.Change{Key: "description", Old: []any{cmp.Description}, New: []any{r.Description}})
 	}
 
 	if r.Enabled != cmp.Enabled {

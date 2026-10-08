@@ -17,6 +17,21 @@
         <InputText id="handle" v-model="chatbot.handle" :disabled="disabled" />
       </CFormGroup>
 
+      <CFormGroup
+        :label="$t('chatbot.editor.description.label')"
+        :description="$t('chatbot.editor.description.help')"
+        input-id="description"
+        class="lg:col-span-2"
+      >
+        <Textarea
+          id="description"
+          v-model="chatbot.description"
+          rows="2"
+          auto-resize
+          :disabled="disabled"
+        />
+      </CFormGroup>
+
       <CInputToggleCard
         v-model="chatbot.enabled"
         :label="$t('chatbot.editor.enabled.label')"

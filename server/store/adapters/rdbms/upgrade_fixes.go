@@ -99,6 +99,7 @@ var (
 		fix_2026_09_25_dropInvocationOnAgents,
 		fix_2026_10_01_dropGlobalUniqueHandleOnKnowledgeBases,
 		fix_2026_10_03_dropUniqueProjectUserOnProjectMembers,
+		fix_2026_10_08_addDescriptionOnChatbots,
 	}, actionlogFixes...)
 
 	// actionlog-only additive column fixes. Shared here so both the main Upgrade
@@ -452,6 +453,13 @@ func fix_2026_10_08_disableCortezaOnlyApplications(ctx context.Context, s *Store
 
 func fix_2026_08_24_addMetaOnApplications(ctx context.Context, s *Store) error {
 	return addColumn(ctx, s, systemModel.Application.Ident, systemModel.Application.Attributes.FindByIdent("Meta"))
+}
+
+// A chatbot says what it is for. Existing rows get an empty description.
+func fix_2026_10_08_addDescriptionOnChatbots(ctx context.Context, s *Store) error {
+	return addColumn(ctx, s, systemModel.Chatbot.Ident,
+		&dal.Attribute{Ident: "description", Type: &dal.TypeText{HasDefault: true, DefaultValue: ""}},
+	)
 }
 
 func fix_2026_08_24_addMetaOnComposeCharts(ctx context.Context, s *Store) error {

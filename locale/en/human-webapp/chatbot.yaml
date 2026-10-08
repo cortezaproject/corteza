@@ -7,6 +7,9 @@ editor:
   enabled:
     help: Turn the embeddable widget on or off
     label: Enable chatbot
+  description:
+    help: What this chatbot is for and who it answers, in a sentence or two. Shown under its name in the project console.
+    label: Description
   handle:
     help: Unique handle (letters, digits, dashes)
     label: Handle

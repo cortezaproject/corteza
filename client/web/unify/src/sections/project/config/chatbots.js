@@ -50,6 +50,7 @@ export const chatbotFacts = (chatbot, agents = []) => {
   const missing = missingForChat(chatbot)
   return {
     name: chatbotName(chatbot),
+    description: String(chatbot?.description || '').trim(),
     enabled: !!chatbot?.enabled,
     steps: steps.length,
     journey: steps.map(s => s.name || s.id).join(' → '),
@@ -80,12 +81,13 @@ export const nextChatbotNumber = (chatbots, nameOf) => {
   return n
 }
 
-// What New chatbot creates: a disabled chatbot named `name`, with a handle
-// made from it that no chatbot of the project holds, and its launcher icon
-// shown.
-export const newChatbotPayload = ({ projectID, name, chatbots = [] }) => ({
+// What New chatbot creates: a disabled chatbot named `name` and described by
+// `description`, with a handle made from the name that no chatbot of the
+// project holds, and its launcher icon shown.
+export const newChatbotPayload = ({ projectID, name, description = '', chatbots = [] }) => ({
   projectID: String(projectID),
   name,
+  description,
   handle: uniqueHandle(chatbotSlug(name), chatbots),
   enabled: false,
   styling: { launcher: { iconVisible: true } },

@@ -1644,6 +1644,8 @@ func (r *Chatbot) GetValue(name string, pos uint) (any, error) {
 		return r.DeletedAt, nil
 	case "deletedBy", "DeletedBy":
 		return r.DeletedBy, nil
+	case "description", "Description":
+		return r.Description, nil
 	case "enabled", "Enabled":
 		return r.Enabled, nil
 	case "handle", "Handle":
@@ -1683,6 +1685,8 @@ func (r *Chatbot) SetValue(name string, pos uint, value any) (err error) {
 		return cast2.TimePtr(value, &r.DeletedAt)
 	case "deletedBy", "DeletedBy":
 		return cast2.Uint64(value, &r.DeletedBy)
+	case "description", "Description":
+		return cast2.String(value, &r.Description)
 	case "enabled", "Enabled":
 		return cast2.Bool(value, &r.Enabled)
 	case "handle", "Handle":

@@ -136,6 +136,13 @@
             {{ statusOf(c.facts) }}
           </CPill>
         </template>
+        <span
+          v-if="c.facts.description"
+          class="block whitespace-normal break-words"
+          data-test-id="cb-card-description"
+        >
+          {{ c.facts.description }}
+        </span>
         <span data-test-id="cb-card-excerpt">{{ excerptOf(c.facts) }}</span>
         <template #chips>
           <CPill
@@ -168,7 +175,6 @@
       v-model:visible="dialogOpen"
       :title="$t(`${BASE}.newTitle`)"
       :default-name="defaultName"
-      :with-description="false"
       :creating="creating"
       test-id="cb-new-dialog"
       @create="createChatbot"
@@ -340,7 +346,7 @@ const dialogOpen = ref(false)
 const nameOfNew = n => t(`${BASE}.newName`, { n })
 const defaultName = computed(() => nameOfNew(nextChatbotNumber(chatbots.value, nameOfNew)))
 
-const createChatbot = async ({ name }) => {
+const createChatbot = async ({ name, description }) => {
   if (creating.value) return
   creating.value = true
   try {
@@ -348,6 +354,7 @@ const createChatbot = async ({ name }) => {
       const payload = newChatbotPayload({
         projectID: projectID.value,
         name,
+        description,
         chatbots: chatbots.value,
       })
       const made = await $SystemAPI.chatbotCreate(payload)

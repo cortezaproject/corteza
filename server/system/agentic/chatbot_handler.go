@@ -163,11 +163,12 @@ func (h *chatbotHandler) create(ctx context.Context, req mcp.CallToolRequest) (*
 	}
 
 	c := &sysTypes.Chatbot{
-		ProjectID:  projectlink.From(ctx),
-		Name:       name,
-		Handle:     toolkit.Str(args, "handle"),
-		Enabled:    toolkit.Bool(args, "enabled"),
-		SessionTTL: toolkit.Str(args, "sessionTTL"),
+		ProjectID:   projectlink.From(ctx),
+		Name:        name,
+		Description: toolkit.Str(args, "description"),
+		Handle:      toolkit.Str(args, "handle"),
+		Enabled:     toolkit.Bool(args, "enabled"),
+		SessionTTL:  toolkit.Str(args, "sessionTTL"),
 	}
 
 	if err = resolveScenarioAgents(ctx, args); err != nil {
@@ -204,6 +205,9 @@ func (h *chatbotHandler) update(ctx context.Context, req mcp.CallToolRequest) (*
 
 	if v, ok := toolkit.OptStr(args, "name"); ok && v != "" {
 		c.Name = v
+	}
+	if v, ok := toolkit.OptStr(args, "description"); ok {
+		c.Description = v
 	}
 	if v, ok := toolkit.OptStr(args, "handle"); ok {
 		c.Handle = v

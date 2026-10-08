@@ -2642,6 +2642,9 @@ paths:
                                 allowedOrigins:
                                     type: object
                                     description: Allowed origins
+                                description:
+                                    type: string
+                                    description: What the chatbot is for
                                 enabled:
                                     type: boolean
                                     description: Whether the chatbot is enabled
@@ -2815,6 +2818,9 @@ paths:
                                 allowedOrigins:
                                     type: object
                                     description: Allowed origins
+                                description:
+                                    type: string
+                                    description: What the chatbot is for
                                 enabled:
                                     type: boolean
                                     description: Whether the chatbot is enabled

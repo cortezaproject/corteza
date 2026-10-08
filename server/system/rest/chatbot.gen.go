@@ -27,12 +27,13 @@ func (ctrl *Chatbot) List(ctx context.Context, r *request.ChatbotList) (interfac
 
 func (ctrl *Chatbot) Create(ctx context.Context, r *request.ChatbotCreate) (interface{}, error) {
 	res := &types.Chatbot{
-		Handle:     r.Handle,
-		ProjectID:  r.ProjectID,
-		Name:       r.Name,
-		Enabled:    r.Enabled,
-		SessionTTL: r.SessionTTL,
-		Labels:     r.Labels,
+		Handle:      r.Handle,
+		ProjectID:   r.ProjectID,
+		Name:        r.Name,
+		Description: r.Description,
+		Enabled:     r.Enabled,
+		SessionTTL:  r.SessionTTL,
+		Labels:      r.Labels,
 	}
 
 	if err := ctrl.beforeCreate(ctx, res, r); err != nil {
@@ -50,13 +51,14 @@ func (ctrl *Chatbot) Read(ctx context.Context, r *request.ChatbotRead) (interfac
 
 func (ctrl *Chatbot) Update(ctx context.Context, r *request.ChatbotUpdate) (interface{}, error) {
 	res := &types.Chatbot{
-		ID:         r.ChatbotID,
-		Handle:     r.Handle,
-		Name:       r.Name,
-		Enabled:    r.Enabled,
-		SessionTTL: r.SessionTTL,
-		Labels:     r.Labels,
-		UpdatedAt:  r.UpdatedAt,
+		ID:          r.ChatbotID,
+		Handle:      r.Handle,
+		Name:        r.Name,
+		Description: r.Description,
+		Enabled:     r.Enabled,
+		SessionTTL:  r.SessionTTL,
+		Labels:      r.Labels,
+		UpdatedAt:   r.UpdatedAt,
 	}
 
 	if err := ctrl.beforeUpdate(ctx, res, r); err != nil {

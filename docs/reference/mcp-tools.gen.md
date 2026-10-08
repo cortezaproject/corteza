@@ -875,6 +875,7 @@ Create a chatbot. A chatbot's configuration is three objects — handoff, stylin
 | --- | --- | --- | --- |
 | `name` | string | Yes | Human-readable name, shown in the admin list. |
 | `allowedOrigins` | string |  | JSON array of origins the widget may be embedded on, e.g. ["https://example.com"]. This is the access control on the widget: it answers only pages served from a listed origin, so an empty list leaves it answering nowhere, and ["\*"] lets any site embed it. |
+| `description` | string |  | What the chatbot is for, in a sentence or two. Shown under its name in the project console. |
 | `enabled` | boolean |  | Whether the widget answers. A disabled chatbot keeps its configuration and serves nobody. |
 | `handle` | string |  | URL-friendly identifier, unique across chatbots. Use snake_case (lowercase letters, digits, underscores). |
 | `handoff` | string |  | JSON object: passing the conversation to a person. {"enabled":true,"automation":{"onRequested":{"taqID":"&lt;id>"},"onAccepted":{"taqID":"&lt;id>"}}}. The hooks fire when a visitor asks for a human and when one picks the conversation up. |
@@ -937,6 +938,7 @@ Change an existing chatbot. A chatbot's configuration is three objects — hando
 | --- | --- | --- | --- |
 | `chatbot` | string | Yes | Chatbot handle, or ID as a string to prevent precision loss. |
 | `allowedOrigins` | string |  | JSON array of origins the widget may be embedded on. Replaces the list wholesale; an empty array leaves the widget answering nowhere, and ["\*"] lets any site embed it. |
+| `description` | string |  | New description. Pass an empty string to clear it. |
 | `enabled` | boolean |  | Whether the widget answers. |
 | `handle` | string |  | New handle. Pass an empty string to clear it. |
 | `handoff` | string |  | JSON object: passing the conversation to a person. {"enabled":true,"automation":{"onRequested":{"taqID":"&lt;id>"},"onAccepted":{"taqID":"&lt;id>"}}}. The hooks fire when a visitor asks for a human and when one picks the conversation up. |
@@ -1335,6 +1337,7 @@ Create a chatbot. Scoped to a project: links what it creates to the project and 
 | `name` | string | Yes | Human-readable name, shown in the admin list. |
 | `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
 | `allowedOrigins` | string |  | JSON array of origins the widget may be embedded on, e.g. ["https://example.com"]. This is the access control on the widget: it answers only pages served from a listed origin, so an empty list leaves it answering nowhere, and ["\*"] lets any site embed it. |
+| `description` | string |  | What the chatbot is for, in a sentence or two. Shown under its name in the project console. |
 | `enabled` | boolean |  | Whether the widget answers. A disabled chatbot keeps its configuration and serves nobody. |
 | `handle` | string |  | URL-friendly identifier, unique across chatbots. Use snake_case (lowercase letters, digits, underscores). |
 | `handoff` | string |  | JSON object: passing the conversation to a person. {"enabled":true,"automation":{"onRequested":{"taqID":"&lt;id>"},"onAccepted":{"taqID":"&lt;id>"}}}. The hooks fire when a visitor asks for a human and when one picks the conversation up. |
@@ -1402,6 +1405,7 @@ Change an existing chatbot. Scoped to a project: links what it creates to the pr
 | `chatbot` | string | Yes | Chatbot handle, or ID as a string to prevent precision loss. |
 | `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
 | `allowedOrigins` | string |  | JSON array of origins the widget may be embedded on. Replaces the list wholesale; an empty array leaves the widget answering nowhere, and ["\*"] lets any site embed it. |
+| `description` | string |  | New description. Pass an empty string to clear it. |
 | `enabled` | boolean |  | Whether the widget answers. |
 | `handle` | string |  | New handle. Pass an empty string to clear it. |
 | `handoff` | string |  | JSON object: passing the conversation to a person. {"enabled":true,"automation":{"onRequested":{"taqID":"&lt;id>"},"onAccepted":{"taqID":"&lt;id>"}}}. The hooks fire when a visitor asks for a human and when one picks the conversation up. |

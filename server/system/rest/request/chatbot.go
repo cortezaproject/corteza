@@ -100,6 +100,11 @@ type (
 		// Chatbot display name
 		Name string
 
+		// Description POST parameter
+		//
+		// What the chatbot is for
+		Description string
+
 		// Enabled POST parameter
 		//
 		// Whether the chatbot is enabled
@@ -158,6 +163,11 @@ type (
 		//
 		// Chatbot display name
 		Name string
+
+		// Description POST parameter
+		//
+		// What the chatbot is for
+		Description string
 
 		// Enabled POST parameter
 		//
@@ -381,6 +391,7 @@ func (r ChatbotCreate) Auditable() map[string]interface{} {
 		"handle":         r.Handle,
 		"projectID":      r.ProjectID,
 		"name":           r.Name,
+		"description":    r.Description,
 		"enabled":        r.Enabled,
 		"sessionTTL":     r.SessionTTL,
 		"allowedOrigins": r.AllowedOrigins,
@@ -404,6 +415,11 @@ func (r ChatbotCreate) GetProjectID() uint64 {
 // Auditable returns all auditable/loggable parameters
 func (r ChatbotCreate) GetName() string {
 	return r.Name
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ChatbotCreate) GetDescription() string {
+	return r.Description
 }
 
 // Auditable returns all auditable/loggable parameters
@@ -478,6 +494,13 @@ func (r *ChatbotCreate) Fill(req *http.Request) (err error) {
 
 			if val, ok := req.MultipartForm.Value["name"]; ok && len(val) > 0 {
 				r.Name, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["description"]; ok && len(val) > 0 {
+				r.Description, err = val[0], nil
 				if err != nil {
 					return err
 				}
@@ -582,6 +605,13 @@ func (r *ChatbotCreate) Fill(req *http.Request) (err error) {
 
 		if val, ok := req.Form["name"]; ok && len(val) > 0 {
 			r.Name, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["description"]; ok && len(val) > 0 {
+			r.Description, err = val[0], nil
 			if err != nil {
 				return err
 			}
@@ -711,6 +741,7 @@ func (r ChatbotUpdate) Auditable() map[string]interface{} {
 		"chatbotID":      r.ChatbotID,
 		"handle":         r.Handle,
 		"name":           r.Name,
+		"description":    r.Description,
 		"enabled":        r.Enabled,
 		"sessionTTL":     r.SessionTTL,
 		"allowedOrigins": r.AllowedOrigins,
@@ -735,6 +766,11 @@ func (r ChatbotUpdate) GetHandle() string {
 // Auditable returns all auditable/loggable parameters
 func (r ChatbotUpdate) GetName() string {
 	return r.Name
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ChatbotUpdate) GetDescription() string {
+	return r.Description
 }
 
 // Auditable returns all auditable/loggable parameters
@@ -807,6 +843,13 @@ func (r *ChatbotUpdate) Fill(req *http.Request) (err error) {
 
 			if val, ok := req.MultipartForm.Value["name"]; ok && len(val) > 0 {
 				r.Name, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["description"]; ok && len(val) > 0 {
+				r.Description, err = val[0], nil
 				if err != nil {
 					return err
 				}
@@ -911,6 +954,13 @@ func (r *ChatbotUpdate) Fill(req *http.Request) (err error) {
 
 		if val, ok := req.Form["name"]; ok && len(val) > 0 {
 			r.Name, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["description"]; ok && len(val) > 0 {
+			r.Description, err = val[0], nil
 			if err != nil {
 				return err
 			}

@@ -784,6 +784,7 @@
   "projectID": "uint64",
   "handle": "string",
   "name": "string",
+  "description": "string",
   "enabled": "bool",
   "widgetKey": "string",
   "allowedOrigins": "ChatbotAllowedOrigins",

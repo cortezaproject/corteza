@@ -107,6 +107,11 @@ chatbot: {
 				goType: "string"
 				dal: { length: 512 }
 			}
+			description: {
+				goType: "string"
+				dal: { type: "Text", length: 0 }
+				json: { field: "description", omitEmpty: true }
+			}
 			enabled: {
 				goType: "bool"
 				dal: { type: "Boolean" }

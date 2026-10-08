@@ -64,6 +64,7 @@ describe('card facts', () => {
   it('state the journey, the handoff and the agents it runs', () => {
     expect(chatbotFacts(live(), agents)).toEqual({
       name: 'Front desk',
+      description: '',
       enabled: true,
       steps: 2,
       journey: 'Welcome → Conversation',
@@ -72,6 +73,12 @@ describe('card facts', () => {
       live: true,
       missing: [],
     })
+  })
+
+  it('carry the description, trimmed', () => {
+    expect(chatbotFacts(live({ description: '  Answers front-desk questions ' })).description).toBe(
+      'Answers front-desk questions',
+    )
   })
 
   it('name each bound agent once, by handle without a name, by ID when it is not listed', () => {
@@ -111,10 +118,18 @@ describe('New chatbot', () => {
     expect(newChatbotPayload({ projectID: 5, name: 'Chatbot 1', chatbots: taken })).toEqual({
       projectID: '5',
       name: 'Chatbot 1',
+      description: '',
       handle: 'chatbot-1-2',
       enabled: false,
       styling: { launcher: { iconVisible: true } },
     })
+  })
+
+  it('carries the description New chatbot is given', () => {
+    expect(
+      newChatbotPayload({ projectID: 5, name: 'Desk', description: 'Answers front-desk questions' })
+        .description,
+    ).toBe('Answers front-desk questions')
   })
 
   it('makes a handle from a name that gives none', () => {
