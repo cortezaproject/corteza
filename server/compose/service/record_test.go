@@ -1035,7 +1035,7 @@ func TestRecordReportToDalPipeline(t *testing.T) {
 	}
 
 	t.Run("no additional metrics", func(t *testing.T) {
-		pp, _, err := recordReportToDalPipeline(mod, "", "created_at", "", filter.StateExcluded)
+		pp, _, err := recordReportToDalPipeline(mod, "", "created_at", "", filter.StateExcluded, nil)
 		require.NoError(t, err)
 
 		require.Len(t, pp, 2)
@@ -1046,7 +1046,7 @@ func TestRecordReportToDalPipeline(t *testing.T) {
 	})
 
 	t.Run("additional metrics with alias", func(t *testing.T) {
-		pp, _, err := recordReportToDalPipeline(mod, "MAX(numbers) AS   something", "created_at", "", filter.StateExcluded)
+		pp, _, err := recordReportToDalPipeline(mod, "MAX(numbers) AS   something", "created_at", "", filter.StateExcluded, nil)
 		require.NoError(t, err)
 
 		require.Len(t, pp, 2)
@@ -1058,7 +1058,7 @@ func TestRecordReportToDalPipeline(t *testing.T) {
 	})
 
 	t.Run("additional metrics without alias", func(t *testing.T) {
-		pp, _, err := recordReportToDalPipeline(mod, "MAX(numbers)", "created_at", "", filter.StateExcluded)
+		pp, _, err := recordReportToDalPipeline(mod, "MAX(numbers)", "created_at", "", filter.StateExcluded, nil)
 		require.NoError(t, err)
 
 		require.Len(t, pp, 2)
@@ -1074,7 +1074,7 @@ func TestRecordReportToDalPipeline(t *testing.T) {
 	// expression in the GROUP BY and answered HTTP 500. The DAL requires a
 	// group, so one bucket holding everything stands in for none.
 	t.Run("no dimension groups everything into one bucket", func(t *testing.T) {
-		pp, agg, err := recordReportToDalPipeline(mod, "SUM(total) AS total", "", "", filter.StateExcluded)
+		pp, agg, err := recordReportToDalPipeline(mod, "SUM(total) AS total", "", "", filter.StateExcluded, nil)
 		require.NoError(t, err)
 
 		require.Len(t, agg.Group, 1, "the DAL refuses an aggregate with no group at all")
@@ -1087,7 +1087,7 @@ func TestRecordReportToDalPipeline(t *testing.T) {
 	})
 
 	t.Run("a dimension is still grouped by that field", func(t *testing.T) {
-		_, agg, err := recordReportToDalPipeline(mod, "SUM(total)", "created_at", "", filter.StateExcluded)
+		_, agg, err := recordReportToDalPipeline(mod, "SUM(total)", "created_at", "", filter.StateExcluded, nil)
 		require.NoError(t, err)
 
 		require.Len(t, agg.Group, 1)
@@ -1099,7 +1099,7 @@ func TestRecordReportToDalPipeline(t *testing.T) {
 	// way to count them, so it has to reach the datasource unchanged.
 	t.Run("deleted state reaches the datasource", func(t *testing.T) {
 		for _, state := range []filter.State{filter.StateExcluded, filter.StateInclusive, filter.StateExclusive} {
-			pp, _, err := recordReportToDalPipeline(mod, "", "created_at", "", state)
+			pp, _, err := recordReportToDalPipeline(mod, "", "created_at", "", state, nil)
 			require.NoError(t, err)
 
 			ds := pp[0].(*dal.Datasource)

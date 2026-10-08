@@ -401,7 +401,15 @@ func (svc record) Report(ctx context.Context, namespaceID, moduleID uint64, metr
 			return err
 		}
 
-		pp, agg, err := recordReportToDalPipeline(m, metrics, dimensions, f, deleted)
+		readable, err := svc.reportReadable(ctx, m, f, deleted)
+		if err != nil {
+			return err
+		}
+		if readable != nil && len(readable) == 0 {
+			return nil
+		}
+
+		pp, agg, err := recordReportToDalPipeline(m, metrics, dimensions, f, deleted, readable)
 		if err != nil {
 			return err
 		}
@@ -2670,7 +2678,22 @@ func loadRecordScoped(ctx context.Context, s store.Storer, namespaceID, moduleID
 	return
 }
 
-func recordReportToDalPipeline(m *types.Module, metrics, dimensions, f string, deleted filter.State) (pp dal.Pipeline, _ *dal.Aggregate, err error) {
+// reportFilter is the report's filter; readable, when not nil, limits it to
+// those record IDs.
+func reportFilter(f string, deleted filter.State, readable []any) filter.Filter {
+	if readable != nil {
+		return filter.Generic(
+			filter.WithExpression(f),
+			filter.WithStateConstraint("deletedAt", deleted),
+			filter.WithConstraints(map[string][]any{sysID: readable}),
+		)
+	}
+	return filter.Generic(filter.WithExpression(f), filter.WithStateConstraint("deletedAt", deleted))
+}
+
+// recordReportToDalPipeline builds the report; readable, when not nil, limits
+// it to those record IDs.
+func recordReportToDalPipeline(m *types.Module, metrics, dimensions, f string, deleted filter.State, readable []any) (pp dal.Pipeline, _ *dal.Aggregate, err error) {
 	// Each dimension is one group key, dimension_<i>, and the rows are ordered
 	// by every key in turn.
 	//
@@ -2759,7 +2782,7 @@ func recordReportToDalPipeline(m *types.Module, metrics, dimensions, f string, d
 	pp = dal.Pipeline{
 		&dal.Datasource{
 			Ident:  "ds",
-			Filter: filter.Generic(filter.WithExpression(f), filter.WithStateConstraint("deletedAt", deleted)),
+			Filter: reportFilter(f, deleted, readable),
 			ModelRef: dal.ModelRef{
 				ConnectionID: m.Config.DAL.ConnectionID,
 				ResourceID:   m.ID,

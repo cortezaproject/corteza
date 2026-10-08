@@ -62,7 +62,7 @@ func TestRecordReportToDalPipelineDimensions(t *testing.T) {
 	}
 
 	t.Run("each dimension is its own group key", func(t *testing.T) {
-		_, agg, err := recordReportToDalPipeline(mod, "", "region, DATE_FORMAT(created_at, '%Y-%m-01')", "", filter.StateExcluded)
+		_, agg, err := recordReportToDalPipeline(mod, "", "region, DATE_FORMAT(created_at, '%Y-%m-01')", "", filter.StateExcluded, nil)
 		require.NoError(t, err)
 
 		require.Len(t, agg.Group, 2)
@@ -77,7 +77,7 @@ func TestRecordReportToDalPipelineDimensions(t *testing.T) {
 	})
 
 	t.Run("rows are ordered by every key in turn", func(t *testing.T) {
-		_, agg, err := recordReportToDalPipeline(mod, "", "region, tags", "", filter.StateExcluded)
+		_, agg, err := recordReportToDalPipeline(mod, "", "region, tags", "", filter.StateExcluded, nil)
 		require.NoError(t, err)
 
 		oo := agg.Filter.OrderBy()
@@ -87,7 +87,7 @@ func TestRecordReportToDalPipelineDimensions(t *testing.T) {
 	})
 
 	t.Run("fields are looked up per dimension", func(t *testing.T) {
-		_, agg, err := recordReportToDalPipeline(mod, "", "region, tags", "", filter.StateExcluded)
+		_, agg, err := recordReportToDalPipeline(mod, "", "region, tags", "", filter.StateExcluded, nil)
 		require.NoError(t, err)
 
 		require.False(t, agg.Group[0].MultiValue)
@@ -96,7 +96,7 @@ func TestRecordReportToDalPipelineDimensions(t *testing.T) {
 	})
 
 	t.Run("one dimension is unchanged", func(t *testing.T) {
-		_, agg, err := recordReportToDalPipeline(mod, "", "DATE_FORMAT(created_at, '%Y-%m-01')", "", filter.StateExcluded)
+		_, agg, err := recordReportToDalPipeline(mod, "", "DATE_FORMAT(created_at, '%Y-%m-01')", "", filter.StateExcluded, nil)
 		require.NoError(t, err)
 
 		require.Len(t, agg.Group, 1)
@@ -105,7 +105,7 @@ func TestRecordReportToDalPipelineDimensions(t *testing.T) {
 	})
 
 	t.Run("blank dimensions group everything into one bucket", func(t *testing.T) {
-		_, agg, err := recordReportToDalPipeline(mod, "", "  ", "", filter.StateExcluded)
+		_, agg, err := recordReportToDalPipeline(mod, "", "  ", "", filter.StateExcluded, nil)
 		require.NoError(t, err)
 
 		require.Len(t, agg.Group, 1)
