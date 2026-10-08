@@ -68,6 +68,10 @@ A peer that names a file in its commit takes your uncommitted edits in it; a pee
 
 A session that rebases `main` on the primary gives every landed commit a new hash, so a worktree kept with `land --keep` still carries the old copies and the next `land` refuses ("does not rebase cleanly"). Confirm each old commit is on main by patch (`git diff c^ c | git patch-id --stable` on both sides), then move only your new commits: `git rebase --onto main <last landed old hash> <branch>`, and re-run what main's new commits could touch before landing.
 
+### `land` does not install what it brings
+
+A worktree that adds a package lands its `package.json` and lockfile, but the primary's `node_modules` stays as it was, and its vite answers the importing module with a 500 (`Failed to resolve import`). Run `pnpm install --frozen-lockfile` in the primary after landing new dependencies; it restarts nothing.
+
 ### Recovering a half-finished `land` or `rm`
 
 An interrupted `land` or `rm` can leave the database, slot file, registry JSON or branch behind. Run both with the primary's `dev/agent/worktree.sh`; never `gc --reap`, which drops any database it thinks unclaimed, a peer's mid-`new` one included. By hand: drop exactly that worktree's DB with the primary DSN's user, remove `.state/worktrees/<name>.json` and `.slot-N`, then `git worktree prune` and `git branch -d <name>`.
