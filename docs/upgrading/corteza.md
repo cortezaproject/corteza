@@ -1,12 +1,96 @@
 ---
 title: Upgrading from Corteza
-description: What changes when you move a Corteza installation to Human, starting with Corredor and its automation scripts.
+description: Move a Corteza installation to Human by swapping the image on the same database, and what changes when you do.
 ---
 
 # Upgrading from Corteza
 
-Human is built on Corteza. This page lists what you need to change when you
-move a Corteza installation to Human. It covers Corredor so far.
+Human is built on Corteza and runs on an existing Corteza database. You
+upgrade by pointing your Docker Compose file at the Human image; Human
+upgrades the database the first time it starts.
+
+## Before you start
+
+- Corteza **2024.9** or **2026.9**, on **PostgreSQL**. A SQLite database
+  cannot be upgraded.
+- A backup of the database and of the volume mounted at `/data`, which holds
+  uploaded files:
+
+  ```sh
+  docker compose stop server
+  docker compose exec db pg_dump -U corteza -Fc corteza > corteza.dump
+  cp -a ./data/server ./data/server.backup
+  ```
+
+  Use your own service, user and database names.
+
+## Switch the image
+
+Change the image of the server service and keep everything else: the
+database settings, the `/data` volume and `AUTH_JWT_SECRET`.
+
+```yaml
+services:
+  server:
+    image: planetcrust/human:latest # was cortezaproject/corteza:2024.9
+```
+
+The image keeps its files under `/human` rather than `/corteza`. If you mount
+anything into `/corteza/…`, such as your own provisioning files, mount it under
+`/human/…` instead.
+
+Then start it with `docker compose up -d server`.
+
+## Settings that changed
+
+| Corteza                    | Human                                                                           |
+| -------------------------- | ------------------------------------------------------------------------------- |
+| `DISCOVERY_CORTEZA_DOMAIN` | `DISCOVERY_HUMAN_DOMAIN`. The old name is still read when the new one is unset. |
+| `HTTP_WEBAPP_LIST`         | Removed: Human serves one webapp. The setting is ignored.                       |
+
+## What happens on first boot
+
+- Human adds the tables and columns it needs. Nothing is dropped: records,
+  files, settings, passwords, roles and workflows stay as they were, and so do
+  the permissions you set, apart from the change below.
+- It adds its own roles, such as Administrator, Owner and Project member, with
+  their permissions, the applications on its home screen, and the
+  `human-webapp` sign-in client.
+- **Logged-in users no longer read compose data by default.** Corteza lets
+  every logged-in user read every namespace, module, record, page and chart
+  through the Authenticated role. Human denies those permissions to that role,
+  so access comes from the roles you grant it to. Before you let users in,
+  allow these operations to the roles that need them, under **Admin Area →
+  Compose → Permissions** (see the
+  [permissions reference](/reference/permissions/)):
+  - `namespaces.search` on Compose;
+  - `read` on namespaces, modules, records, pages, page layouts and charts;
+  - `records.search` on modules;
+  - `record.value.read` on module fields.
+
+  A user whose roles allow reading a module but not its fields sees its
+  records without values.
+
+- Corteza's Reporter, Privacy and Jitsi applications are disabled, because
+  Human does not serve them. Reports saved in Reporter stay in the database.
+  If you serve one of these apps elsewhere, enable it again under **Admin Area
+  → System → Applications**; it stays enabled.
+
+## Check that it worked
+
+1. Run `docker compose logs server` and look for lines with
+   `"level":"error"`.
+2. Sign in as an administrator, open a namespace, and open a record with an
+   uploaded file.
+3. Sign in as a user without administrator rights and check that they see the
+   namespaces and records they should.
+
+## Roll back
+
+Stop Human, restore the database and the `/data` volume from your backup, and
+switch the image back. Corteza also starts on the upgraded database without a
+restore, but it then keeps Human's roles, permissions and applications,
+including the denied default read access.
 
 ## Corredor
 

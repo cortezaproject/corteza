@@ -47,7 +47,7 @@ Data models, pages, automations and AI agents in one open platform. Start in ten
 
 ### Upgrading
 
-- [Upgrading from Corteza](/upgrading/corteza.md): What changes when you move a Corteza installation to Human, starting with Corredor and its automation scripts.
+- [Upgrading from Corteza](/upgrading/corteza.md): Move a Corteza installation to Human by swapping the image on the same database, and what changes when you do.
 
 ### Other
 
