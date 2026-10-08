@@ -18,6 +18,7 @@ import {
   throwawayProject,
   valueIs,
   companionAt,
+  suiteUser,
 } from './_shared.mjs'
 
 // Build › Chatbots and companion flow 3.5, end to end on a throwaway draft
@@ -128,7 +129,7 @@ const rowNames = page =>
 const addStep = (page, name) => addRow(page, 'companion-journey-add', name)
 // A super-admin (the dev agent) and a platform user holding no role at all.
 const ADMIN = 'Dev Agent'
-const PLAIN = { id: '508572337109860353', name: 'test_user' }
+const PLAIN = suiteUser()
 const ADMIN_WARNING =
   "Visitors to the website would see whatever Dev Agent (local tooling) can see — including other projects' data. Pick an account that only holds this project's end-user roles."
 const ADMIN_NOTE = 'No such account yet? Create a low-access one in Build › End-users.'

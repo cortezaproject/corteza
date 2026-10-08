@@ -103,6 +103,26 @@ const leftovers = projectID =>
     ),
   )
 
+// People the suite makes for itself, so no check depends on who happens to be
+// in the database; deleted with the projects after the suite.
+const people = []
+
+/** The suite's `n`-th plain person (0-based), made on first use, as
+ *  { id, name }. The name is unique to this run, so a picker search finds
+ *  exactly them. */
+export function suiteUser(n = 0) {
+  while (people.length <= n) {
+    const stamp = `${Date.now().toString(36)}${people.length}`
+    const u = api('POST', '/system/users/', {
+      email: `drive-${stamp}@local.dev`,
+      name: `Drive person ${stamp}`,
+      handle: `drive_person_${stamp}`,
+    })
+    people.push({ id: String(u.userID), name: u.name })
+  }
+  return people[n]
+}
+
 /** Deletes a project, which takes everything it owns with it. */
 export function deleteProject(projectID) {
   api('DELETE', `/system/projects/${projectID}`)
@@ -110,6 +130,7 @@ export function deleteProject(projectID) {
 
 // DRIVE_KEEP=1 keeps the project, for --only runs against what a full run left.
 after('delete the throwaway project', () => {
+  for (const { id } of process.env.DRIVE_KEEP ? [] : people) api('DELETE', `/system/users/${id}`)
   for (const id of made) {
     if (process.env.DRIVE_KEEP) {
       console.log(`   kept project ${id} (DRIVE_KEEP)`)

@@ -22,6 +22,20 @@ import {
 // Build › Agents and companion flow 3.4, end to end on a throwaway draft
 // project made through the API; the read-only check runs on the active CRM
 // project (never written).
+
+// The instance's one active LLM provider, by the name the picker shows; the
+// models below are Mistral's, so it must be a Mistral provider.
+const PROVIDER = (() => {
+  const set = api('GET', '/system/llm-providers/').set || []
+  const active = set.filter(p => p.status === 'active' && !p.deletedAt)
+  if (active.length !== 1 || active[0].provider !== 'mistral') {
+    throw new Error(
+      `agents.mjs needs exactly one active Mistral LLM provider; found ${active.map(p => `${p.meta?.short} (${p.provider})`).join(', ') || 'none'}`,
+    )
+  }
+  return active[0].meta?.short || active[0].provider
+})()
+
 const SP = checkDir()
 mkdirSync(SP, { recursive: true })
 const SHOTS = `${SP}/ag/shots`
@@ -317,7 +331,7 @@ drive(
       !(await text(page, tid('companion-blurb'))).includes('Foundation'),
     )
     const provider = await selectText(page, 'providerID')
-    check('the sole active provider is picked', provider === 'Mistral', provider)
+    check('the sole active provider is picked', provider === PROVIDER, provider)
     await forceNext(page)
     check(
       'gate until a model is chosen',
@@ -506,7 +520,8 @@ drive(
     )
     check(
       'execution',
-      (await reviewValue(page, 'execution')) === 'Mistral · mistral-small-latest · temperature 0.2',
+      (await reviewValue(page, 'execution')) ===
+        `${PROVIDER} · mistral-small-latest · temperature 0.2`,
       await reviewValue(page, 'execution'),
     )
     check(
@@ -580,7 +595,7 @@ drive(
     check(
       'banner',
       banner ===
-        'Student Helper created · Mistral mistral-small-latest · 3 guardrails · active · tools granted.',
+        `Student Helper created · ${PROVIDER} mistral-small-latest · 3 guardrails · active · tools granted.`,
       banner,
     )
     const ids = await cardIds(page)
@@ -711,7 +726,7 @@ drive('a name already taken gets 2, and a handle that follows it moves with it',
   check(
     'banner names Student Helper 2',
     banner ===
-      'Student Helper 2 created · Mistral mistral-small-latest · 3 guardrails · active · no tools.',
+      `Student Helper 2 created · ${PROVIDER} mistral-small-latest · 3 guardrails · active · no tools.`,
     banner,
   )
   const listed = api('GET', `/system/knowledge-bases/?projectID=${state().projectID}`)

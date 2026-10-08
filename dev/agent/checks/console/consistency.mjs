@@ -10,7 +10,7 @@
 //
 // Run: node dev/agent/drive.mjs dev/agent/checks/console/consistency.mjs
 import { check, drive } from '../../drive.mjs'
-import { api, mcp, throwawayProject, tid } from './_shared.mjs'
+import { api, mcp, throwawayProject, tid, suiteUser } from './_shared.mjs'
 
 const P = throwawayProject(`Consistency ${Date.now().toString(36)}`)
 const ID = P.projectID
@@ -36,7 +36,7 @@ mcp('system_project_agent_create', { projectID: ID, meta: { short: 'Checker' } }
 mcp('system_project_chatbot_create', { projectID: ID, name: 'Helpdesk' })
 
 // Someone holding the default End user role, so End-users lists a person.
-const HOLDER = '516123974453624833'
+const HOLDER = suiteUser().id
 const endUser = (api('GET', `/system/roles/?projectID=${ID}`).set || []).find(r =>
   String(r.handle).endsWith('_end_user'),
 )

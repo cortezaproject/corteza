@@ -12,7 +12,7 @@ import { checkDir } from './_state.mjs'
 import { mkdirSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { check, drive } from '../../drive.mjs'
-import { api, gone, holds, pickUser, still, throwawayProject, tid } from './_shared.mjs'
+import { api, gone, holds, pickUser, still, throwawayProject, tid, suiteUser } from './_shared.mjs'
 
 const SHOTS = checkDir('eur')
 mkdirSync(SHOTS, { recursive: true })
@@ -23,10 +23,7 @@ const DSN = readFileSync(ENV, 'utf8')
   .trim()
 
 // Two people to hold a role, by the name the directory shows.
-const PEOPLE = [
-  { id: '516123974453624833', name: 'KB Approver' },
-  { id: '508572337109860353', name: 'test_user' },
-]
+const PEOPLE = [suiteUser(0), suiteUser(1)]
 
 const S = {}
 const url = () => `/projects/${S.projectID}/build/roles`

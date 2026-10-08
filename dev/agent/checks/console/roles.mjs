@@ -9,6 +9,7 @@ import {
   pickUser,
   step,
   throwawayProject,
+  suiteUser,
 } from './_shared.mjs'
 
 // Setup › Project roles and members, end to end on a throwaway project.
@@ -20,7 +21,7 @@ const path = () => {
   project ||= throwawayProject(`Roles drive ${Date.now().toString(36)}`).projectID
   return `/projects/${project}/setup/members`
 }
-const USER = '508572337109860353' // test_user
+const { id: USER, name: USER_NAME } = suiteUser()
 const ROLES = [
   'organisation-owner',
   'project-owner',
@@ -132,7 +133,7 @@ drive('a holder is added and removed through the Companion', async page => {
   await page.open(path(), { until: tid('companion-open') })
   const before = await memberCount(page, 'builder')
   await openCompanion(page, 3)
-  await pickUser(page, tid('companion-search-builder'), 'test_user')
+  await pickUser(page, tid('companion-search-builder'), USER_NAME)
   await page.raw.locator(tid(`companion-holder-remove-builder-${USER}`)).waitFor()
   check(
     'holder pill shows in the Companion',
@@ -238,7 +239,7 @@ drive('a role card opens its details; changes wait for Save and Cancel drops the
 
   await openPanel()
   check('reopened clean', (await state(page, 'build', 'grant')) === 'off')
-  await pickUser(page, tid('role-panel-add'), 'test_user')
+  await pickUser(page, tid('role-panel-add'), USER_NAME)
   await page.raw.locator(tid(`role-panel-remove-${USER}`)).waitFor()
   check('the card waits for Save', (await memberCount(page, 'builder')) === before)
   await page.click(tid('companion-cell-build-grant'), { until: cellIs('build-grant', 'own') })

@@ -16,6 +16,7 @@ import {
   still,
   throwawayProject,
   companionAt,
+  suiteUser,
 } from './_shared.mjs'
 
 // The companion shell and flow 1.1 (Project roles and members), end to end on
@@ -26,7 +27,7 @@ mkdirSync(SP, { recursive: true })
 const SHOTS = `${SP}/cp`
 const STATE = `${SP}/Companion.state.json`
 const ACTIVE = liveProject(`Live ${Date.now().toString(36)}`).projectID
-const USER = '508572337109860353' // test_user
+const { id: USER, name: USER_NAME } = suiteUser()
 const NAME = `Companion drive ${Date.now().toString(36)}`
 
 const tid = id => `[data-test-id="${id}"]`
@@ -64,14 +65,9 @@ drive(
     await page.open(path(), { until: tid('roles-card') })
     check('no Edit on any role', (await count(page, '[data-test-id^="role-edit-"]')) === 0)
     check('one Companion button', (await count(page, tid('companion-open'))) === 1)
-    const lead = await page.raw.locator(tid('section-lead')).boundingBox()
-    const btn = await page.raw.locator(tid('companion-open')).boundingBox()
     check(
-      'Companion sits at the right of the lead row',
-      !!lead &&
-        !!btn &&
-        btn.x + btn.width > lead.x + lead.width - 4 &&
-        btn.y < lead.y + lead.height,
+      'Companion sits in the toolbar under the lead',
+      (await count(page, `${tid('roles-toolbar')} ${tid('companion-open')}`)) === 1,
     )
     check('no banner before any apply', (await count(page, tid('companion-banner'))) === 0)
     await still(page)
@@ -266,7 +262,7 @@ drive(
         'Required roles with nobody in them:',
       ),
     )
-    await pickUser(page, tid('companion-search-builder'), 'test_user')
+    await pickUser(page, tid('companion-search-builder'), USER_NAME)
     await page.raw.locator(tid(`companion-holder-remove-builder-${USER}`)).waitFor()
     check(
       'holder chip shows',
@@ -504,7 +500,7 @@ drive(
     const before = await memberCount(page, 'builder')
     await openCompanion(page)
     await step(page, 3)
-    await pickUser(page, tid('companion-search-builder'), 'test_user')
+    await pickUser(page, tid('companion-search-builder'), USER_NAME)
     await page.raw.locator(tid(`companion-holder-remove-builder-${USER}`)).waitFor()
     await step(page, 4)
     await page.click(tid('companion-perm-tab-builder'), {

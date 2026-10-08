@@ -21,6 +21,7 @@ import {
   still,
   throwawayProject,
   tid,
+  suiteUser,
 } from './_shared.mjs'
 
 const SHOTS = checkDir('eu')
@@ -33,8 +34,8 @@ const DSN = readFileSync(ENV, 'utf8')
   .trim()
 
 // Existing platform users, by the name the directory shows.
-const KB = { id: '516123974453624833', name: 'KB Approver' }
-const TU = { id: '508572337109860353', name: 'test_user' }
+const KB = suiteUser(1)
+const TU = suiteUser()
 const NEW = { name: `Drive User ${STAMP}`, email: `drive-${STAMP}@example.com` }
 
 const S = {}
