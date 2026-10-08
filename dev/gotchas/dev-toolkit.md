@@ -131,3 +131,9 @@ The sidebar is a PrimeVue `Drawer` (`data-testid="app-sidebar"`) whose open stat
 ### Probes that stop testing
 
 A loop exercising one control against one resource hits domain rules after the first pass (a workflow trigger holds one outbound edge), and reads as a broken control; give each attempt fresh state and run the probe on unmodified code first. `verify-ui.mjs` reports a lone iframe-backed block as empty; read its screenshot. `--mask` hides paint, not size, so pass the same masks to `--baseline` and `--compare`. `performance.getEntriesByType('resource')` holds 250 entries and a cold vite page fills it; raise the buffer before asking whether a request was made.
+
+### `make docs-reference` runs its tests with `-trimpath`
+
+`server/Makefile.inc` exports `GOFLAGS=-trimpath`, so under `make` a test that finds the repository from its own source path gets the module path instead. `TestDocsCatalog` then fails opening `github.com/crusttech/human/locale/…`, and the schemas test writes its JSON into a new `server/tests/schemas/github.com/` directory rather than `docs/public/schemas/`.
+
+**How to apply:** run the three tests directly, `HUMAN_UPDATE_DOCS=1 go test ./tests/mcp/ -run TestToolReferenceIsCurrent` (and `./tests/automation/ -run TestDocsCatalog`, `./tests/schemas/`) from `server/`, and delete a stray `tests/schemas/github.com/` if a `make` run left one.
