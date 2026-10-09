@@ -130,10 +130,15 @@
           <Column
             v-for="stage in STAGE_KEYS"
             :key="stage"
-            :header="stageName(stage)"
             :header-class="stageFilter === stage ? '!text-color' : ''"
             :body-class="stageFilter === stage ? 'bg-emphasis' : ''"
           >
+            <template #header>
+              <span class="inline-flex items-center gap-1.5" :data-test-id="`roles-col-${stage}`">
+                <i :class="stageByKey(stage)?.icon" class="text-xs" aria-hidden="true" />
+                {{ stageName(stage) }}
+              </span>
+            </template>
             <template #body="{ data: r }">
               <StageCaps
                 :chip="chipFor(r.capabilities, stage)"
@@ -223,7 +228,10 @@
           {{ $t(roleBlurbKey(r.role)) }}
 
           <template #chips>
-            <div class="w-full grid grid-cols-3 gap-1.5" :data-test-id="`role-stages-${r.role}`">
+            <div
+              class="w-full grid grid-cols-[1fr_1.4fr_1fr] gap-1.5"
+              :data-test-id="`role-stages-${r.role}`"
+            >
               <RoleChip
                 v-for="stage in STAGE_KEYS"
                 :key="stage"
