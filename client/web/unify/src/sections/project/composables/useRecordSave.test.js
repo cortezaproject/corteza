@@ -8,6 +8,12 @@ const require = vi.fn()
 vi.mock('primevue/useconfirm', () => ({ useConfirm: () => ({ require }) }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: k => k }) }))
 
+// Answering the discard confirm by what a button means, not where it sits.
+const press = (o, testId) =>
+  o.acceptProps?.['data-test-id'] === testId ? o.accept() : o.reject()
+const stay = o => press(o, 'record-keep-editing')
+const discard = o => press(o, 'record-discard-confirm')
+
 // A pane holding one item with a title, saved by `write`.
 const setup = async (write, initial = { id: '1', title: 'A' }) => {
   let api
@@ -73,14 +79,27 @@ describe('useRecordSave', () => {
     const { router, api } = await setup(vi.fn())
     api().draft.value.title = 'B'
 
-    require.mockImplementationOnce(o => o.reject())
+    require.mockImplementationOnce(stay)
     await router.push('/q')
     expect(require).toHaveBeenCalledTimes(1)
     expect(router.currentRoute.value.path).toBe('/p')
 
-    require.mockImplementationOnce(o => o.accept())
+    require.mockImplementationOnce(discard)
     await router.push('/q')
     expect(router.currentRoute.value.path).toBe('/q')
+  })
+
+  it('makes Keep editing the focused button on the right', async () => {
+    const { router, api } = await setup(vi.fn())
+    api().draft.value.title = 'B'
+    require.mockImplementationOnce(o => {
+      expect(o.acceptProps['data-test-id']).toBe('record-keep-editing')
+      expect(o.rejectProps['data-test-id']).toBe('record-discard-confirm')
+      expect(o.defaultFocus).toBe('accept')
+      o.onHide()
+    })
+    await router.push('/q')
+    expect(router.currentRoute.value.path).toBe('/p')
   })
 
   it('asks before another item takes the pane, not for the same one', async () => {
@@ -88,7 +107,7 @@ describe('useRecordSave', () => {
     api().draft.value.title = 'B'
     await router.push('/p?record=1&tab=x')
     expect(require).not.toHaveBeenCalled()
-    require.mockImplementationOnce(o => o.reject())
+    require.mockImplementationOnce(stay)
     await router.push('/p?record=2')
     expect(require).toHaveBeenCalledTimes(1)
     expect(router.currentRoute.value.query.record).toBe('1')

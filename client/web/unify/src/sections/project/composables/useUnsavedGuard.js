@@ -17,18 +17,21 @@ export function useUnsavedGuard(dirty) {
         header: t('project.console.record.discardHeader'),
         message: t('project.console.record.discardMessage'),
         icon: 'pi pi-exclamation-triangle',
+        // Staying is the safe choice, so it is the primary button on the
+        // right (PrimeVue's accept); Discard is the outlined one on the left.
         rejectProps: {
-          label: t('project.console.record.keepEditing'),
-          severity: 'secondary',
-          variant: 'text',
-        },
-        acceptProps: {
           label: t('project.console.record.discard'),
           severity: 'danger',
+          variant: 'outlined',
           'data-test-id': 'record-discard-confirm',
         },
-        accept: () => resolve(true),
-        reject: () => resolve(false),
+        acceptProps: {
+          label: t('project.console.record.keepEditing'),
+          'data-test-id': 'record-keep-editing',
+        },
+        defaultFocus: 'accept',
+        accept: () => resolve(false),
+        reject: () => resolve(true),
         onHide: () => resolve(false),
       }),
     )
