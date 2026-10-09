@@ -1,7 +1,9 @@
 // Connectors as a project sees them (`projectListConnections`): each
-// installed connector with whether the project permits it, how many
-// configured connections the project has of it, and whether a permitted one
-// is no longer installed.
+// installed connector and each app-store one not installed yet
+// (`installable`), with whether the project permits it, how many configured
+// connections the project has of it, and whether a permitted one is no longer
+// installed (`missing`, with the `installID` it is installed again from when
+// the app store still has it).
 
 export const connectorID = entry => String(entry?.connection?.connectionID || '')
 
@@ -28,6 +30,21 @@ export const togglePermit = (list, id, on) => {
   const ids = (list || []).filter(e => e.permitted).map(connectorID)
   const next = on ? [...ids, String(id)] : ids.filter(x => x !== String(id))
   return [...new Set(next)]
+}
+
+// The permit list after installing missing permit `id` again from `installID`.
+export const reinstallPermit = (list, id, installID) => [
+  ...togglePermit(list, id, false),
+  String(installID),
+]
+
+// The installed connectors and the app-store ones, each sorted by name.
+export const splitConnectors = list => {
+  const sorted = sortConnectors(list)
+  return {
+    installed: sorted.filter(e => !e.installable),
+    appStore: sorted.filter(e => e.installable),
+  }
 }
 
 export const permitCounts = list => ({

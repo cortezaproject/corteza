@@ -93,6 +93,20 @@
                 {{ c.meta?.description || '' }}
               </p>
 
+              <p
+                v-if="isInstalled(c) && installedFor(c)"
+                class="text-xs text-muted-color whitespace-normal break-words"
+                data-test-id="connection-installed-for"
+              >
+                {{ $t('system.connections.list.installedForProject') }}
+                <router-link
+                  :to="{ name: 'project.open', params: { projectId: installedFor(c) } }"
+                  class="text-primary hover:underline"
+                >
+                  {{ projectNames[installedFor(c)] || installedFor(c) }}
+                </router-link>
+              </p>
+
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <span
                   v-if="isInstalled(c) && c.updateAvailable"
@@ -185,7 +199,7 @@
 
 <script setup>
 import { components, useResourceList, useRBACStore } from '@planetcrust/human-vue'
-import { computed, inject, ref } from 'vue'
+import { computed, inject, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import ConnectorLogo from './ConnectorLogo.vue'
@@ -236,6 +250,26 @@ const filteredCatalog = computed(() => {
       (m.tags || []).some(tag => String(tag).toLowerCase().includes(q))
     )
   })
+})
+
+// The project an app-store connector was installed for, when a project
+// installed it, and that project's name once loaded.
+const installedFor = c => c.labels?.installedByProject || ''
+const projectNames = ref({})
+
+watch(catalogConnectors, async list => {
+  const ids = [...new Set(list.map(installedFor).filter(Boolean))].filter(
+    id => !(id in projectNames.value),
+  )
+  for (const projectID of ids) {
+    projectNames.value = { ...projectNames.value, [projectID]: '' }
+    try {
+      const p = await $SystemAPI.projectRead({ projectID })
+      projectNames.value = { ...projectNames.value, [projectID]: p?.meta?.short || p?.handle || '' }
+    } catch {
+      // Unreadable projects are shown by ID.
+    }
+  }
 })
 
 // A catalog connector is installed once it is imported and active in the store.

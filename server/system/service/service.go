@@ -402,6 +402,7 @@ func Initialize(ctx context.Context, log *zap.Logger, s store.Storer, ws websock
 	DefaultConfiguredConnection = ConfiguredConnectionSvc().WithDalConnection(DefaultDalConnection)
 
 	DefaultConnection.WithConfiguredConnection(DefaultConfiguredConnection)
+	DefaultProject.services.connectors = DefaultConnection
 
 	// Register automation functions from the stored connector definitions, then
 	// flag any that the catalog has since updated — applied only on user request,

@@ -23,6 +23,9 @@ definition editor for local ones, the configure page for catalog ones.
   deleted-state filter popover; status tag (suppressed for catalog drafts)
   and source tag (catalog vs local). A catalogue card's tags show by their
   readable names (`tags.js`).
+- An installed catalogue card that a project installed (Setup › Connections,
+  label `installedByProject`) names that project, linked to it; the name
+  loads once per project and falls back to its ID.
 - "Create custom" button gated on `connection.create` RBAC; wildcard
   and per-connection permissions; delete via row actions.
 - Row click: catalog → configure view; local → editor, but only when the

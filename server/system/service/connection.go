@@ -18,6 +18,7 @@ import (
 	"github.com/crusttech/human/server/pkg/errors"
 	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/crusttech/human/server/pkg/label"
+	labelTypes "github.com/crusttech/human/server/pkg/label/types"
 	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/system/service/appstore"
 	"github.com/crusttech/human/server/system/types"
@@ -869,6 +870,69 @@ func (svc *connection) catalogIDForHandle(ctx context.Context, handle string) st
 		}
 	}
 	return ""
+}
+
+// catalogConnectors are the app store's connectors as summaries, each under
+// its synthetic ID; none when no app store is configured.
+func (svc *connection) catalogConnectors(ctx context.Context) ([]*types.Connection, error) {
+	if svc.services.catalog == nil {
+		return nil, nil
+	}
+
+	const maxPages, pageSize = 20, 50
+	var out []*types.Connection
+	for page := 1; page <= maxPages; page++ {
+		summaries, err := svc.services.catalog.ListPage(ctx, page, pageSize)
+		if err != nil {
+			return nil, err
+		}
+		for _, s := range summaries {
+			out = append(out, &types.Connection{
+				ID:        catalogIDToSyntheticID(s.ID),
+				Handle:    s.Handle,
+				CatalogID: s.ID,
+				Source:    "catalog",
+				Status:    "draft",
+				Meta: types.ConnectionMeta{
+					Short:       s.Short,
+					Description: s.Description,
+					Icon:        s.Icon,
+					Tags:        s.Tags,
+				},
+			})
+		}
+		if len(summaries) < pageSize {
+			break
+		}
+	}
+	return out, nil
+}
+
+// installForProject installs an app-store connector, as the system user, and
+// labels it with the project it was installed for.
+// One the app store has that an administrator uninstalled comes back as the
+// same connector.
+func (svc *connection) installForProject(ctx context.Context, catalogID string, projectID uint64) (*types.Connection, error) {
+	conn, err := svc.Import(a.SetIdentityToContext(ctx, a.ServiceUser()), catalogID)
+	if err != nil {
+		return nil, err
+	}
+	if conn.DeletedAt != nil || conn.Source != "catalog" {
+		return nil, ConnectionErrNotFound()
+	}
+
+	if err = label.Load(ctx, svc.store, conn); err != nil {
+		return nil, err
+	}
+	if conn.Labels == nil {
+		conn.Labels = map[string]labelTypes.LabelValue{}
+	}
+	conn.Labels[connectorInstalledByProjectLabel] = labelTypes.LabelValue{Val: strconv.FormatUint(projectID, 10)}
+	if err = label.Update(ctx, svc.store, conn); err != nil {
+		return nil, err
+	}
+
+	return conn, nil
 }
 
 // createImported builds and stores a new catalog connection from a catalog entry.

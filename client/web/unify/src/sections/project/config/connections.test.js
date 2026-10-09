@@ -4,6 +4,8 @@ import {
   connectorName,
   permitCounts,
   permittedConnectors,
+  reinstallPermit,
+  splitConnectors,
   togglePermit,
 } from './connections'
 
@@ -43,6 +45,20 @@ describe('connections', () => {
     expect(togglePermit(list, '2', false)).toEqual(['9'])
     expect(togglePermit(list, '2', true)).toEqual(['2', '9'])
     expect(togglePermit(list, '9', false)).toEqual(['2'])
+  })
+
+  it('installs a missing permit again in its place', () => {
+    expect(reinstallPermit(list, '9', '777')).toEqual(['2', '777'])
+  })
+
+  it('splits the installed connectors from the app store ones, each by name', () => {
+    const { installed, appStore } = splitConnectors([
+      ...list,
+      entry('8', 'notion', { installable: true }),
+      entry('7', 'Airtable', { installable: true }),
+    ])
+    expect(installed.map(connectorName)).toEqual(['Asana', 'github', 'Old'])
+    expect(appStore.map(connectorName)).toEqual(['Airtable', 'notion'])
   })
 
   it('counts the permitted ones among all', () => {

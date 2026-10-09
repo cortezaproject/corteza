@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/zap"
 
+	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/store/adapters/api/cred_registry"
 	"github.com/crusttech/human/server/system/types"
@@ -46,6 +47,55 @@ func seedConnector(t *testing.T, s store.Storer, name, status string) *types.Con
 	return c
 }
 
+// seedUninstalledConnector is a connector an administrator installed and then
+// uninstalled.
+func seedUninstalledConnector(t *testing.T, s store.Storer, name string) *types.Connection {
+	t.Helper()
+	c := seedConnector(t, s, name, "active")
+	c.DeletedAt = now()
+	require.NoError(t, store.UpdateConnection(context.Background(), s, c))
+	return c
+}
+
+// fakeConnectorCatalog is an app store holding entries; an install stores the
+// entry as an installed connector, the way an import does.
+type fakeConnectorCatalog struct {
+	s        store.Storer
+	entries  []*types.Connection
+	installs []string
+}
+
+func (f *fakeConnectorCatalog) catalogConnectors(context.Context) ([]*types.Connection, error) {
+	return f.entries, nil
+}
+
+func (f *fakeConnectorCatalog) installForProject(ctx context.Context, catalogID string, projectID uint64) (*types.Connection, error) {
+	f.installs = append(f.installs, catalogID)
+	for _, e := range f.entries {
+		if e.CatalogID != catalogID {
+			continue
+		}
+		old, _, err := store.SearchConnections(ctx, f.s, types.ConnectionFilter{Handle: e.Handle, Deleted: filter.StateInclusive})
+		if err != nil {
+			return nil, err
+		}
+		if len(old) > 0 {
+			old[0].DeletedAt = nil
+			return old[0], store.UpdateConnection(ctx, f.s, old[0])
+		}
+		c := &types.Connection{ID: nextID(), Handle: e.Handle, CatalogID: catalogID, Source: "catalog", Status: "active",
+			Meta: e.Meta, CreatedAt: *now()}
+		return c, store.CreateConnection(ctx, f.s, c)
+	}
+	return nil, ConnectionErrNotFound()
+}
+
+func catalogEntry(name string) *types.Connection {
+	catalogID := fmt.Sprintf("cat-%s-%d", name, nextID())
+	return &types.Connection{ID: catalogIDToSyntheticID(catalogID), Handle: catalogID, CatalogID: catalogID,
+		Source: "catalog", Status: "draft", Meta: types.ConnectionMeta{Short: name}}
+}
+
 func seedConnectorProject(t *testing.T, s store.Storer, status types.ProjectStatus, permits ...*types.Connection) *types.Project {
 	t.Helper()
 	p := &types.Project{ID: nextID(), Handle: fmt.Sprintf("cc-%d", nextID()), Status: status}
@@ -64,9 +114,10 @@ func TestConfiguredConnection_BuilderInTheirDraft(t *testing.T) {
 
 	github := seedConnector(t, s, "github", "active")
 	slack := seedConnector(t, s, "slack", "active")
-	notInstalled := seedConnector(t, s, "asana", "draft")
+	notInstalled := seedUninstalledConnector(t, s, "asana")
+	local := seedConnector(t, s, "intranet", "draft")
 
-	draft := seedConnectorProject(t, s, types.ProjectStatusDraft, github, notInstalled)
+	draft := seedConnectorProject(t, s, types.ProjectStatusDraft, github, notInstalled, local)
 	other := seedConnectorProject(t, s, types.ProjectStatusDraft, github)
 	live := seedConnectorProject(t, s, types.ProjectStatusActive, github)
 
@@ -91,6 +142,11 @@ func TestConfiguredConnection_BuilderInTheirDraft(t *testing.T) {
 	t.Run("a permitted connector that is not installed is refused", func(t *testing.T) {
 		_, err := create(draft, notInstalled)
 		require.Equal(t, "notPermittedInProject", errType(err))
+	})
+
+	t.Run("a permitted draft connector of an administrator's is allowed", func(t *testing.T) {
+		_, err := create(draft, local)
+		require.NoError(t, err)
 	})
 
 	t.Run("another project is refused", func(t *testing.T) {
@@ -192,13 +248,19 @@ func TestConfiguredConnection_BuilderInTheirDraft(t *testing.T) {
 // the draft may use; nobody else does, and the pick survives a plain update.
 func TestProject_SetConnections(t *testing.T) {
 	ctx, s := newScenarioTestStore(t)
-	svc := &project{store: s, ac: permissiveProjectAccess{}}
-
 	github := seedConnector(t, s, "github", "active")
 	slack := seedConnector(t, s, "slack", "active")
-	notInstalled := seedConnector(t, s, "asana", "draft")
+	local := seedConnector(t, s, "intranet", "draft")
+	notInstalled := seedUninstalledConnector(t, s, "asana")
 
-	seeded := map[uint64]bool{github.ID: true, slack.ID: true, notInstalled.ID: true}
+	notion := catalogEntry("notion")
+	slackEntry := catalogEntry("slack")
+	slackEntry.Handle = slack.Handle
+	catalog := &fakeConnectorCatalog{s: s, entries: []*types.Connection{notion, slackEntry}}
+
+	svc := &project{store: s, ac: permissiveProjectAccess{}, services: &projectServices{connectors: catalog}}
+
+	seeded := map[uint64]bool{github.ID: true, slack.ID: true, local.ID: true, notInstalled.ID: true, notion.ID: true, slackEntry.ID: true}
 
 	draft := seedConnectorProject(t, s, types.ProjectStatusDraft)
 	owner, builder := nextID(), nextID()
@@ -228,15 +290,49 @@ func TestProject_SetConnections(t *testing.T) {
 		set, err := svc.ListConnections(asUser(builder), draft.ID)
 		require.NoError(t, err)
 
-		var listed []string
+		var installed, installable []string
 		for _, pc := range set {
+			if !seeded[pc.Connection.ID] {
+				continue
+			}
+			if pc.Installable {
+				installable = append(installable, pc.Connection.Meta.Short)
+				continue
+			}
 			require.Nil(t, pc.Connection.Service.Headers)
 			require.NotEmpty(t, pc.Connection.DerivedParams, "a configuration still learns which parameters to fill in")
-			if seeded[pc.Connection.ID] {
-				listed = append(listed, pc.Connection.Meta.Short)
+			installed = append(installed, pc.Connection.Meta.Short)
+		}
+		require.Equal(t, []string{"github", "intranet", "slack"}, installed, "an administrator's draft is listed, an uninstalled connector is not")
+		require.Equal(t, []string{"notion"}, installable, "the app store's connectors not yet installed, each once")
+	})
+
+	t.Run("a builder picking an app-store connector installs nothing", func(t *testing.T) {
+		_, err := svc.SetConnections(asUser(builder), draft.ID, ids(github, notion))
+		require.Equal(t, "notAllowedToEditConnections", errType(err))
+		require.Empty(t, catalog.installs)
+	})
+
+	t.Run("picking an app-store connector installs it", func(t *testing.T) {
+		set, err := svc.SetConnections(asUser(owner), draft.ID, ids(github, notion))
+		require.NoError(t, err)
+		require.Equal(t, []string{notion.CatalogID}, catalog.installs)
+
+		var got *types.ProjectConnector
+		for _, pc := range set {
+			if pc.Connection.Handle == notion.Handle {
+				require.Nil(t, got, "listed once, as installed")
+				got = pc
 			}
 		}
-		require.Equal(t, []string{"github", "slack"}, listed, "a connector that is not installed is not listed")
+		require.NotNil(t, got)
+		require.False(t, got.Installable)
+		require.True(t, got.Permitted)
+		require.NotEqual(t, notion.ID, got.Connection.ID, "the permit holds the installed connector")
+
+		set, err = svc.SetConnections(asUser(owner), draft.ID, ids(github))
+		require.NoError(t, err)
+		require.Len(t, catalog.installs, 1)
 	})
 
 	t.Run("a builder may not change the permits", func(t *testing.T) {
@@ -267,7 +363,7 @@ func TestProject_SetConnections(t *testing.T) {
 	})
 
 	t.Run("an uninstalled permit is listed as missing", func(t *testing.T) {
-		github.Status = "draft"
+		github.DeletedAt = now()
 		require.NoError(t, store.UpdateConnection(ctx, s, github))
 
 		set, err := svc.ListConnections(asUser(builder), draft.ID)
@@ -284,6 +380,40 @@ func TestProject_SetConnections(t *testing.T) {
 		set, err = svc.SetConnections(asUser(owner), draft.ID, ids(github, slack))
 		require.NoError(t, err, "a permit the project holds stays though its connector is gone")
 		require.ElementsMatch(t, []string{"github", "slack"}, permitted(set))
+	})
+
+	t.Run("an uninstalled permit the app store still has can be installed again", func(t *testing.T) {
+		entry := catalogEntry("github")
+		entry.Handle = github.Handle
+		catalog.entries = append(catalog.entries, entry)
+		seeded[entry.ID] = true
+
+		set, err := svc.ListConnections(asUser(builder), draft.ID)
+		require.NoError(t, err)
+
+		var rows []*types.ProjectConnector
+		for _, pc := range set {
+			if pc.Connection.Handle == github.Handle {
+				rows = append(rows, pc)
+			}
+		}
+		require.Len(t, rows, 1, "the permit and the app-store entry are one row")
+		require.True(t, rows[0].Missing)
+		require.Equal(t, strconv.FormatUint(entry.ID, 10), rows[0].InstallID)
+
+		set, err = svc.SetConnections(asUser(owner), draft.ID, []string{rows[0].InstallID, strconv.FormatUint(slack.ID, 10)})
+		require.NoError(t, err)
+
+		var back []*types.ProjectConnector
+		for _, pc := range set {
+			if pc.Connection.Handle == github.Handle {
+				back = append(back, pc)
+			}
+		}
+		require.Len(t, back, 1)
+		require.Equal(t, github.ID, back[0].Connection.ID, "the same connector comes back, so its configured connections work again")
+		require.True(t, back[0].Permitted)
+		require.False(t, back[0].Missing)
 	})
 
 	t.Run("a published version is refused", func(t *testing.T) {
