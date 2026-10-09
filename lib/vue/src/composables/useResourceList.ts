@@ -41,10 +41,14 @@ export function useResourceList<T = any>(
     sorting?: SortingState
     pagination?: Partial<PaginationState>
     immediate?: boolean
+    // Mirror filter, sorting and paging into the page's URL; off for a list
+    // embedded in a dialog or a panel, whose state is its own.
+    syncRoute?: boolean
   } = {},
 ) {
   const route = useRoute()
   const router = useRouter()
+  const syncRoute = options.syncRoute !== false
 
   // Reactive state
   const filter = reactive<FilterState>({ ...options.filter })
@@ -207,7 +211,7 @@ export function useResourceList<T = any>(
       abortableRequests.push(cancel)
 
       // Push new router/params to cause URL change
-      if (updateQuery && !tempQuery) {
+      if (syncRoute && updateQuery && !tempQuery) {
         router.replace(encodeRouteParams())
       }
 
@@ -320,7 +324,7 @@ export function useResourceList<T = any>(
   // Watch for route changes
   watch(
     () => route.fullPath,
-    () => handleQueryParams(),
+    () => syncRoute && handleQueryParams(),
     { immediate: false },
   )
 
@@ -332,7 +336,7 @@ export function useResourceList<T = any>(
       return
     }
 
-    handleQueryParams(true)
+    if (syncRoute) handleQueryParams(true)
 
     fetchItems()
   })

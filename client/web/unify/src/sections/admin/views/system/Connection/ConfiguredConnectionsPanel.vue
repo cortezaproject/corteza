@@ -540,6 +540,7 @@ const {
     filter: { query: '' },
     pagination: { limit: 10 },
     immediate: false,
+    syncRoute: !inProject.value,
   },
 )
 

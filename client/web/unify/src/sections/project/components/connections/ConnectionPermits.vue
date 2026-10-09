@@ -66,7 +66,7 @@
             {{ connectorName(e) }}
           </span>
           <span class="text-xs text-muted-color whitespace-normal break-words">
-            {{ connectorMetaLine(e) || $t(`${BASE}.noDescription`) }}
+            {{ connectorMetaLine(e, tagLabel) || $t(`${BASE}.noDescription`) }}
           </span>
           <span
             v-if="e.missing"
@@ -100,6 +100,7 @@ import { components } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ConnectorLogo from '../../../admin/views/system/Connection/ConnectorLogo.vue'
+import { connectorTagLabel } from '../../../admin/views/system/Connection/tags'
 import { useAreaCapability } from '../../composables/useAreaCapability'
 import {
   connectorID,
@@ -124,7 +125,8 @@ defineOptions({ inheritAttrs: false })
 const BASE = 'project.console.connections.permits'
 
 const { CEmptyState, CPill } = components
-const { t } = useI18n()
+const { t, te } = useI18n()
+const tagLabel = tag => connectorTagLabel(t, te, tag)
 const $SystemAPI = inject('$SystemAPI')
 const $toast = inject('$toast', null)
 

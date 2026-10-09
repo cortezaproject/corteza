@@ -8,10 +8,11 @@ export const connectorID = entry => String(entry?.connection?.connectionID || ''
 export const connectorName = entry =>
   entry?.connection?.meta?.short || entry?.connection?.handle || connectorID(entry)
 
-// One line under the name: the description, else the tags.
-export const connectorMetaLine = entry => {
+// One line under the name: the description, else the tags, each named by
+// `tagLabel`.
+export const connectorMetaLine = (entry, tagLabel = tag => tag) => {
   const meta = entry?.connection?.meta || {}
-  return meta.description || (meta.tags || []).join(' · ')
+  return meta.description || (meta.tags || []).map(tagLabel).join(' · ')
 }
 
 export const sortConnectors = list =>

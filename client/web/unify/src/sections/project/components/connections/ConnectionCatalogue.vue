@@ -77,7 +77,7 @@
             variant="outline"
             tone="plain"
           >
-            {{ tag }}
+            {{ connectorTagLabel(t, te, tag) }}
           </CPill>
         </template>
         <template v-if="e.configured || (!e.missing && canEdit)" #buttons>
@@ -137,6 +137,7 @@ import { computed, inject, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ConfiguredConnectionsPanel from '../../../admin/views/system/Connection/ConfiguredConnectionsPanel.vue'
 import ConnectorLogo from '../../../admin/views/system/Connection/ConnectorLogo.vue'
+import { connectorTagLabel } from '../../../admin/views/system/Connection/tags'
 import { useAreaCapability } from '../../composables/useAreaCapability'
 import { connectorID, connectorName, permittedConnectors } from '../../config/connections'
 import { CARD_WIDTH } from '../../config/projects'
@@ -159,7 +160,7 @@ defineOptions({ inheritAttrs: false })
 const BASE = 'project.console.connections.catalogue'
 
 const { CCard, CCardGrid, CEmptyState, CPill } = components
-const { t } = useI18n()
+const { t, te } = useI18n()
 const $SystemAPI = inject('$SystemAPI')
 const $toast = inject('$toast', null)
 

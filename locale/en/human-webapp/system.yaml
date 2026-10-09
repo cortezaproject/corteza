@@ -495,6 +495,35 @@ configuredConnections:
     searchPlaceholder: Search for configured connections
     title: Configured Connections
 connections:
+  # Readable names of the catalogue tags a connector carries.
+  tags:
+    api: API
+    blog: Blog
+    bot: Bot
+    calendar: Calendar
+    chat: Chat
+    cloud: Cloud
+    cms: CMS
+    collaboration: Collaboration
+    communication: Communication
+    content-management: Content management
+    data: Data
+    development: Development
+    email: Email
+    events: Events
+    files: Files
+    google: Google
+    messaging: Messaging
+    networking: Networking
+    productivity: Productivity
+    project-management: Project management
+    scheduling: Scheduling
+    social: Social media
+    spreadsheet: Spreadsheets
+    storage: Storage
+    task-management: Task management
+    tasks: Tasks
+    version-control: Version control
   authSetup:
     title: 'Connect {provider}'
     credentialsButton: Provider credentials

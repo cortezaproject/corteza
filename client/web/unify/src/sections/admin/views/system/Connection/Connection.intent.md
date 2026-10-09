@@ -34,8 +34,11 @@ which manages DAL/database connections.
   connectivity check, enable, delete); embedded by Editor and Configure, and
   by the project console's Build › Connections. With a `projectID` it is that
   project's: listed and saved with the project, a change told through
-  `changed` instead of a route, no permissions button. `readOnly` leaves
-  viewing and checking; `canCreate` false offers no new instance.
+  `changed` instead of a route, no permissions button, and its list stays
+  off the page URL. `readOnly` leaves viewing and checking; `canCreate`
+  false offers no new instance.
+- `tags.js` — a connector tag's readable name: its `system.connections.tags`
+  translation, else the tag in words; never the raw slug on screen.
 
 ## When changing this
 

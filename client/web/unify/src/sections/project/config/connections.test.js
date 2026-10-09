@@ -29,6 +29,9 @@ describe('connections', () => {
   it('describes a connector by its description, else its tags', () => {
     expect(connectorMetaLine(entry('1', 'A', {}, { description: 'D', tags: ['x'] }))).toBe('D')
     expect(connectorMetaLine(entry('1', 'A', {}, { tags: ['x', 'y'] }))).toBe('x · y')
+    expect(
+      connectorMetaLine(entry('1', 'A', {}, { tags: ['task-management'] }), t => t.toUpperCase()),
+    ).toBe('TASK-MANAGEMENT')
   })
 
   it('lists the permitted ones by name', () => {

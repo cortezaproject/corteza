@@ -21,7 +21,8 @@ definition editor for local ones, the configure page for catalog ones.
 
 - Search, sort (default by status), paginate via `useResourceList`;
   deleted-state filter popover; status tag (suppressed for catalog drafts)
-  and source tag (catalog vs local).
+  and source tag (catalog vs local). A catalogue card's tags show by their
+  readable names (`tags.js`).
 - "Create custom" button gated on `connection.create` RBAC; wildcard
   and per-connection permissions; delete via row actions.
 - Row click: catalog → configure view; local → editor, but only when the

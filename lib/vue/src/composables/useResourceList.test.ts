@@ -345,4 +345,27 @@ describe('useResourceList', () => {
       expect(list.loading.value).toBe(false)
     })
   })
+
+  describe('syncRoute', () => {
+    it('mirrors the list into the URL by default', async () => {
+      const { router, list } = mountList(makeAPI([{ id: 1 }]), { immediate: false })
+      await router.push('/list')
+      await list.fetchItems()
+      await flushPromises()
+      expect(router.currentRoute.value.query).toMatchObject({ page: '1' })
+    })
+
+    it('leaves the URL alone when off', async () => {
+      const { router, list } = mountList(makeAPI([{ id: 1 }]), {
+        immediate: false,
+        syncRoute: false,
+      })
+      await router.push('/list?keep=1')
+      await list.fetchItems()
+      list.handlePageChange({ pageCursor: 'abc', page: 2 })
+      await flushPromises()
+      expect(router.currentRoute.value.query).toEqual({ keep: '1' })
+      expect(list.items.value).toEqual([{ id: 1 }])
+    })
+  })
 })

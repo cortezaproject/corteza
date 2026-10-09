@@ -197,6 +197,16 @@ test.describe.serial('a project connects to the connectors it permits', () => {
       await api(page, '$SystemAPI', 'configuredConnectionEnable', {
         connectionID: mine.configurationID,
       })
+
+      // Closing the dialog leaves the section as it was: its header, and no
+      // list state written into the URL.
+      await expect(async () => {
+        await page.keyboard.press('Escape')
+        await expect(dialog).toBeHidden({ timeout: 1000 })
+      }).toPass({ timeout: 15000 })
+      await expect(dialog).toBeHidden()
+      await expect(page.locator('[data-test-id="pane-header"] h2')).toHaveText('Connections')
+      expect(new URL(page.url()).search).toBe('')
     } finally {
       await page.context().close()
     }

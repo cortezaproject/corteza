@@ -83,7 +83,7 @@
                       :key="tag"
                       class="text-[10px] uppercase tracking-wide text-muted-color bg-surface-100 dark:bg-surface-800 rounded px-1.5 py-0.5"
                     >
-                      {{ tag }}
+                      {{ connectorTagLabel(t, te, tag) }}
                     </span>
                   </div>
                 </div>
@@ -189,12 +189,13 @@ import { computed, inject, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import ConnectorLogo from './ConnectorLogo.vue'
+import { connectorTagLabel } from './tags'
 import CInputSearch from '@planetcrust/human-vue/src/components/input/CInputSearch.vue'
 
 const { CInputDelete, CRouterLinkButton, CViewContainer } = components
 
 const router = useRouter()
-const { t } = useI18n()
+const { t, te } = useI18n()
 const $toast = inject('$toast')
 const $SystemAPI = inject('$SystemAPI')
 

@@ -117,9 +117,9 @@
       "t": "2026-07-24"
     },
     "client/web/unify/e2e/sections/project/connections.spec.ts": {
-      "h": "bf915c604f93",
+      "h": "7cacc3ecd6d8",
       "doc": "client/web/unify/e2e/e2e.intent.md",
-      "t": "2026-10-08"
+      "t": "2026-10-09"
     },
     "client/web/unify/e2e/sections/shell/document-title.spec.ts": {
       "h": "79902432a334",
@@ -467,9 +467,9 @@
       "t": "2026-10-01"
     },
     "client/web/unify/src/sections/admin/views/system/Connection/ConfiguredConnectionsPanel.vue": {
-      "h": "b3624c53e858",
+      "h": "74c918b95afd",
       "doc": "client/web/unify/src/sections/admin/views/system/Connection/Connection.intent.md",
-      "t": "2026-10-08"
+      "t": "2026-10-09"
     },
     "client/web/unify/src/sections/admin/views/system/Connection/Editor.vue": {
       "h": "411135dd67d7",
@@ -477,9 +477,19 @@
       "t": "2026-10-01"
     },
     "client/web/unify/src/sections/admin/views/system/Connection/List.vue": {
-      "h": "27766368887a",
+      "h": "7215a90dff8c",
       "doc": "client/web/unify/src/sections/admin/views/system/Connection/List.intent.md",
-      "t": "2026-08-21"
+      "t": "2026-10-09"
+    },
+    "client/web/unify/src/sections/admin/views/system/Connection/tags.js": {
+      "h": "b6dbcebd015f",
+      "doc": "client/web/unify/src/sections/admin/views/system/Connection/Connection.intent.md",
+      "t": "2026-10-09"
+    },
+    "client/web/unify/src/sections/admin/views/system/Connection/tags.test.js": {
+      "h": "92cbec11d123",
+      "doc": "client/web/unify/src/sections/admin/views/system/Connection/Connection.intent.md",
+      "t": "2026-10-09"
     },
     "client/web/unify/src/sections/admin/views/system/DataSource/Editor.vue": {
       "h": "48b01418ee33",
@@ -4252,14 +4262,14 @@
       "t": "2026-08-13"
     },
     "lib/vue/src/composables/useResourceList.test.ts": {
-      "h": "ac7d432c53c4",
+      "h": "a97ee8134c1d",
       "doc": "lib/vue/src/composables/composables.intent.md",
-      "t": "2026-08-21"
+      "t": "2026-10-09"
     },
     "lib/vue/src/composables/useResourceList.ts": {
-      "h": "ef464e778f7d",
+      "h": "669fcf5018f9",
       "doc": "lib/vue/src/composables/composables.intent.md",
-      "t": "2026-08-21"
+      "t": "2026-10-09"
     },
     "lib/vue/src/composables/useResourceStatus.test.ts": {
       "h": "e0a5cd8c8c90",
