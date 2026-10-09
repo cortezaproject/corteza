@@ -77,3 +77,11 @@ Traps in the unify webapp, lib/vue, Vue 3, PrimeVue, Tailwind, CodeMirror and i1
 A tab opened with `window.open` loads the target route, detours through `/auth/callback?code=…`, and lands back on the route seconds later. A check that reads `tab.url()` after `waitForURL(pattern)` can catch it mid-detour and report the callback address. A tab opened after an `await` is blocked as a popup, so the app opens it on the click and points it at the editor later (`utils/newTab.js`).
 
 **How to apply:** record every main-frame navigation and take the first that matches, as `checks/console/_shared.mjs` `newInTab` does.
+
+### `<component :is="'button'">` renders PrimeVue's Button
+
+With PrimeVue registered globally, `is="button"` resolves to the `Button` component before the native element, so a clickable table row drawn that way comes out as a coral filled button. Use a `div` with `role="button"`, `tabindex="0"` and Enter/Space handlers, or a render function with `h('button')` (as `CCard` does).
+
+### PrimeVue `Select` shows `''` as nothing chosen
+
+An option whose value is `''` ("None", "Not unique") renders an empty box when selected. Give "none" a value of its own and map it back to `''` on the way out.
