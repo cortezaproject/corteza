@@ -13,14 +13,9 @@
       </div>
 
       <template v-if="!editing">
-        <div class="flex items-baseline gap-2 flex-wrap text-sm">
-          <span class="text-xs font-bold tracking-wider uppercase" :class="verbClass">
-            {{ $t(`project.console.dataLayer.rules.${tab}.verb`) }}
-          </span>
-          <span class="text-color whitespace-normal break-words" data-test-id="dl-rule-says">
-            {{ says }}
-          </span>
-        </div>
+        <p class="text-sm text-color whitespace-normal break-words" data-test-id="dl-rule-says">
+          {{ says }}
+        </p>
         <div
           v-if="tab === 'validation'"
           class="flex items-center gap-1.5 text-sm"
@@ -35,7 +30,7 @@
             {{ chip }}
           </CPill>
           <code
-            v-if="rule.expr"
+            v-if="rule.expr && !rule.preset"
             class="px-2 py-0.5 rounded-md border border-surface bg-emphasis text-xs text-muted-color whitespace-normal break-all"
             data-test-id="dl-rule-expr"
           >
@@ -120,7 +115,7 @@ import { isCompleteRule } from '../../config/dataLayerRules'
 import KindChip from './KindChip.vue'
 
 // One rule of a Data Layer rule tab: the field it is on, what it does in
-// words, a validator's message, its preset (or Custom) and its expression.
+// words, a validator's message, then its preset, or Custom with its expression.
 // A custom rule edits as an expression, with a message on Validation, and is
 // saved only once complete; a new custom rule starts in `editing`.
 const props = defineProps({
@@ -161,21 +156,16 @@ const says = computed(() =>
 )
 
 const chip = computed(() =>
-  props.rule.preset
+  (props.rule.preset
     ? t(`project.console.dataLayer.rules.${props.tab}.presets.${props.rule.preset}`)
-    : t('project.console.dataLayer.rules.custom'),
+    : t('project.console.dataLayer.rules.custom')
+  ).replace(/…$/, ''),
 )
 
 const errorText = computed(() =>
   props.rule.required
     ? t('project.console.dataLayer.rules.validation.requiredError', { label: fieldLabel.value })
     : props.rule.error,
-)
-
-const verbClass = computed(
-  () =>
-    ({ validation: hue('red'), sanitization: hue('violet'), formatting: hue('teal') })[props.tab]
-      .text,
 )
 
 const scope = computed(() =>
