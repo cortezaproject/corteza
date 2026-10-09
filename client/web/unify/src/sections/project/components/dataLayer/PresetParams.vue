@@ -1,8 +1,8 @@
 <template>
   <div class="flex items-end gap-2 flex-wrap" data-test-id="dl-rules-params">
-    <FormField
+    <CFormGroup
       v-for="p in presetParams(preset)"
-      :id="`${uid}-${p}`"
+      :input-id="`${uid}-${p}`"
       :key="p"
       :label="$t(`project.console.dataLayer.rules.validation.params.${p}`)"
     >
@@ -13,10 +13,10 @@
         :max-fraction-digits="6"
         :data-test-id="`dl-rules-param-${p}`"
       />
-    </FormField>
-    <FormField
+    </CFormGroup>
+    <CFormGroup
       v-if="presetOther(preset)"
-      :id="`${uid}-other`"
+      :input-id="`${uid}-other`"
       :label="$t(`project.console.dataLayer.rules.validation.params.${preset}`)"
     >
       <Select
@@ -30,7 +30,7 @@
         :placeholder="$t('project.console.dataLayer.rules.validation.params.noOther')"
         data-test-id="dl-rules-param-other"
       />
-    </FormField>
+    </CFormGroup>
     <Button
       :label="$t('project.console.dataLayer.rules.add')"
       icon="pi pi-check"
@@ -59,7 +59,6 @@ import {
   presetParams,
   validatorTest,
 } from '../../config/dataLayerRules'
-import FormField from '../shared/FormField.vue'
 
 // The values a validator preset needs (a range's bounds, the field it is
 // compared with), then Add, which hands back the finished `{ test, error }`.

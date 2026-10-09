@@ -25,7 +25,7 @@
         />
       </label>
       <div v-if="s.input" class="max-w-md" :data-test-id="`companion-switch-${s.key}-input`">
-        <FormField :id="`companion-switch-${s.input.key}`" :label="s.input.label">
+        <CFormGroup :input-id="`companion-switch-${s.input.key}`" :label="s.input.label">
           <Select
             v-if="s.input.type === 'select'"
             :model-value="s.input.value"
@@ -59,7 +59,7 @@
           >
             {{ s.input.error }}
           </span>
-        </FormField>
+        </CFormGroup>
       </div>
     </div>
     <p v-if="note" class="text-xs text-muted-color" data-test-id="companion-switches-note">
@@ -70,7 +70,6 @@
 
 <script setup>
 import { components, hue } from '@planetcrust/human-vue'
-import FormField from '../../components/shared/FormField.vue'
 
 // Step kind `switches`: one row per on/off decision, with what it does and a
 // tag; a switch that is on may carry one `input` (a `select` or a text box)

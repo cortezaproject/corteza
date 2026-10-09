@@ -30,7 +30,7 @@
       <template v-if="!editing">
         <ScopeSegment v-model="form.tab" :options="tabs" test-id="eu-record-tab" />
 
-        <FormField v-if="form.tab === 'existing'" :label="required($t(`${BASE}.user`))">
+        <CFormGroup v-if="form.tab === 'existing'" :label="required($t(`${BASE}.user`))">
           <div v-if="form.user" class="flex items-center gap-2" data-test-id="eu-record-picked">
             <HolderPill
               :name="form.user.name"
@@ -52,7 +52,7 @@
               @select="u => (form.user = pickedPerson(u))"
             />
           </div>
-        </FormField>
+        </CFormGroup>
 
         <template v-else>
           <p
@@ -63,18 +63,18 @@
             {{ $t(`${BASE}.cannotCreate`) }}
           </p>
           <template v-else>
-            <FormField id="eu-name" :label="required($t(`${BASE}.fullName`))">
+            <CFormGroup input-id="eu-name" :label="required($t(`${BASE}.fullName`))">
               <InputText
                 id="eu-name"
                 v-model="form.name"
                 :placeholder="$t(`${BASE}.fullNamePlaceholder`)"
                 data-test-id="eu-record-name"
               />
-            </FormField>
-            <FormField
-              id="eu-email"
+            </CFormGroup>
+            <CFormGroup
+              input-id="eu-email"
               :label="required($t(`${BASE}.email`))"
-              :hint="form.email.trim() && !emailOk ? $t(`${BASE}.emailInvalid`) : ''"
+              :description="form.email.trim() && !emailOk ? $t(`${BASE}.emailInvalid`) : ''"
             >
               <InputText
                 id="eu-email"
@@ -84,12 +84,12 @@
                 :invalid="!!form.email.trim() && !emailOk"
                 data-test-id="eu-record-email"
               />
-            </FormField>
+            </CFormGroup>
           </template>
         </template>
       </template>
 
-      <FormField id="eu-roles" :label="required($t(`${BASE}.roles`))">
+      <CFormGroup input-id="eu-roles" :label="required($t(`${BASE}.roles`))">
         <MultiSelect
           v-model="form.roleIDs"
           input-id="eu-roles"
@@ -110,7 +110,7 @@
             </span>
           </template>
         </MultiSelect>
-      </FormField>
+      </CFormGroup>
 
       <div
         class="flex flex-col gap-3 rounded-lg border border-surface px-3 py-2.5"
@@ -150,14 +150,18 @@
               data-test-id="eu-record-privacy"
             />
           </div>
-          <FormField v-if="form.privacy" id="eu-privacy-note" :label="$t(`${BASE}.recordNote`)">
+          <CFormGroup
+            v-if="form.privacy"
+            input-id="eu-privacy-note"
+            :label="$t(`${BASE}.recordNote`)"
+          >
             <InputText
               id="eu-privacy-note"
               v-model="form.note"
               :placeholder="$t(`${BASE}.recordNotePlaceholder`)"
               data-test-id="eu-record-privacy-note"
             />
-          </FormField>
+          </CFormGroup>
         </template>
       </div>
     </div>
@@ -172,7 +176,6 @@ import { addFormReady, isEmail, roleChanges } from '../../config/endUsers'
 import ScopeSegment from '../ScopeSegment.vue'
 import HolderPill from '../roles/HolderPill.vue'
 import { pickedPerson } from '../roles/people'
-import FormField from '../shared/FormField.vue'
 import RecordHeader from '../shared/RecordHeader.vue'
 import { useUnsavedGuard } from '../../composables/useUnsavedGuard'
 

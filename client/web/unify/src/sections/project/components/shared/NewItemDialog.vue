@@ -9,7 +9,7 @@
   >
     <form class="flex flex-col gap-4" @submit.prevent="create">
       <p v-if="lead" class="text-sm text-muted-color">{{ lead }}</p>
-      <FormField :id="`${testId}-name`" :label="$t('project.console.newItem.name')">
+      <CFormGroup :input-id="`${testId}-name`" :label="$t('project.console.newItem.name')">
         <InputText
           :id="`${testId}-name`"
           v-model="name"
@@ -17,10 +17,10 @@
           :invalid="!name.trim()"
           :data-test-id="`${testId}-name`"
         />
-      </FormField>
-      <FormField
+      </CFormGroup>
+      <CFormGroup
         v-if="withDescription"
-        :id="`${testId}-description`"
+        :input-id="`${testId}-description`"
         :label="$t('project.console.newItem.description')"
       >
         <Textarea
@@ -30,7 +30,7 @@
           auto-resize
           :data-test-id="`${testId}-description`"
         />
-      </FormField>
+      </CFormGroup>
       <p class="text-xs text-muted-color flex items-center gap-1.5">
         <i class="pi pi-external-link text-xs" />
         {{ $t('project.console.newItem.opensEditor') }}
@@ -59,7 +59,6 @@
 
 <script setup>
 import { ref, watch } from 'vue'
-import FormField from './FormField.vue'
 
 // The few things a new item outside the project's panes is made with: its
 // name, prefilled, and a description when the item keeps one. Create hands

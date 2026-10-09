@@ -7,7 +7,7 @@
         :class="f.wide ? 'md:col-span-3' : ''"
         :data-test-id="`companion-field-${f.key}`"
       >
-        <FormField :id="inputId(f)" :label="f.label" :hint="f.hint">
+        <CFormGroup :input-id="inputId(f)" :label="f.label" :description="f.hint">
           <InputText
             v-if="f.type === 'text'"
             :id="inputId(f)"
@@ -94,7 +94,7 @@
           >
             {{ f.error }}
           </span>
-        </FormField>
+        </CFormGroup>
       </div>
     </div>
     <div
@@ -127,7 +127,6 @@
 
 <script setup>
 import { components, hue } from '@planetcrust/human-vue'
-import FormField from '../../components/shared/FormField.vue'
 import TagInput from '../../components/shared/TagInput.vue'
 import ModelField from './ModelField.vue'
 

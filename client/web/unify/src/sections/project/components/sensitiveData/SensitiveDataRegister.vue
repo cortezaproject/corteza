@@ -196,8 +196,8 @@
           :text="$t('project.console.sensitiveData.cards.entry.text')"
         />
         <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-          <FormField
-            id="sdr-name"
+          <CFormGroup
+            input-id="sdr-name"
             :label="$t('project.console.sensitiveData.fields.name')"
             class="md:col-span-2 xl:col-span-4"
           >
@@ -208,9 +208,9 @@
               :disabled="!editable"
               data-test-id="sdr-name"
             />
-          </FormField>
-          <FormField
-            id="sdr-description"
+          </CFormGroup>
+          <CFormGroup
+            input-id="sdr-description"
             :label="$t('project.console.sensitiveData.fields.description')"
             class="md:col-span-2 xl:col-span-4"
           >
@@ -223,8 +223,11 @@
               :disabled="!editable"
               data-test-id="sdr-description"
             />
-          </FormField>
-          <FormField id="sdr-category" :label="$t('project.console.sensitiveData.fields.category')">
+          </CFormGroup>
+          <CFormGroup
+            input-id="sdr-category"
+            :label="$t('project.console.sensitiveData.fields.category')"
+          >
             <IconSelect
               v-model="draft.category"
               input-id="sdr-category"
@@ -232,8 +235,11 @@
               :disabled="!editable"
               data-test-id="sdr-category"
             />
-          </FormField>
-          <FormField id="sdr-level" :label="$t('project.console.sensitiveData.fields.level')">
+          </CFormGroup>
+          <CFormGroup
+            input-id="sdr-level"
+            :label="$t('project.console.sensitiveData.fields.level')"
+          >
             <Select
               v-model="draft.level"
               input-id="sdr-level"
@@ -243,8 +249,11 @@
               :disabled="!editable"
               data-test-id="sdr-level"
             />
-          </FormField>
-          <FormField id="sdr-subject" :label="$t('project.console.sensitiveData.fields.subject')">
+          </CFormGroup>
+          <CFormGroup
+            input-id="sdr-subject"
+            :label="$t('project.console.sensitiveData.fields.subject')"
+          >
             <InputText
               id="sdr-subject"
               v-model="draft.subject"
@@ -252,8 +261,11 @@
               :disabled="!editable"
               data-test-id="sdr-subject"
             />
-          </FormField>
-          <FormField id="sdr-source" :label="$t('project.console.sensitiveData.fields.source')">
+          </CFormGroup>
+          <CFormGroup
+            input-id="sdr-source"
+            :label="$t('project.console.sensitiveData.fields.source')"
+          >
             <InputText
               id="sdr-source"
               v-model="draft.source"
@@ -261,9 +273,9 @@
               :disabled="!editable"
               data-test-id="sdr-source"
             />
-          </FormField>
-          <FormField
-            id="sdr-purpose"
+          </CFormGroup>
+          <CFormGroup
+            input-id="sdr-purpose"
             :label="$t('project.console.sensitiveData.fields.purpose')"
             class="md:col-span-2 xl:col-span-4"
           >
@@ -276,8 +288,11 @@
               :disabled="!editable"
               data-test-id="sdr-purpose"
             />
-          </FormField>
-          <FormField id="sdr-owner" :label="$t('project.console.sensitiveData.fields.owner')">
+          </CFormGroup>
+          <CFormGroup
+            input-id="sdr-owner"
+            :label="$t('project.console.sensitiveData.fields.owner')"
+          >
             <OwnerSelect
               v-model="draft.ownerID"
               input-id="sdr-owner"
@@ -285,8 +300,8 @@
               :disabled="!editable"
               test-id="sdr-owner"
             />
-          </FormField>
-          <FormField
+          </CFormGroup>
+          <CFormGroup
             :label="$t('project.console.sensitiveData.fields.reviewed')"
             class="xl:col-span-2"
           >
@@ -309,7 +324,7 @@
                 @click="markReviewed"
               />
             </div>
-          </FormField>
+          </CFormGroup>
         </div>
       </section>
 
@@ -355,7 +370,7 @@
             />
           </div>
           <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-6">
-            <FormField
+            <CFormGroup
               :label="$t('project.console.sensitiveData.location.kind')"
               class="xl:col-span-2"
             >
@@ -365,24 +380,24 @@
                 :disabled="!editable"
                 :data-test-id="`sdr-location-${i}-kind`"
               />
-            </FormField>
-            <FormField :label="$t('project.console.sensitiveData.location.place')">
+            </CFormGroup>
+            <CFormGroup :label="$t('project.console.sensitiveData.location.place')">
               <InputText
                 v-model="loc.place"
                 :placeholder="$t('project.console.sensitiveData.location.placePlaceholder')"
                 :disabled="!editable"
                 :data-test-id="`sdr-location-${i}-place`"
               />
-            </FormField>
-            <FormField :label="$t('project.console.sensitiveData.location.field')">
+            </CFormGroup>
+            <CFormGroup :label="$t('project.console.sensitiveData.location.field')">
               <InputText
                 v-model="loc.field"
                 :placeholder="$t('project.console.sensitiveData.location.fieldPlaceholder')"
                 :disabled="!editable"
                 :data-test-id="`sdr-location-${i}-field`"
               />
-            </FormField>
-            <FormField :label="$t('project.console.sensitiveData.location.region')">
+            </CFormGroup>
+            <CFormGroup :label="$t('project.console.sensitiveData.location.region')">
               <Select
                 v-model="loc.region"
                 :options="withValue(REGIONS, loc.region)"
@@ -390,8 +405,8 @@
                 :disabled="!editable"
                 :data-test-id="`sdr-location-${i}-region`"
               />
-            </FormField>
-            <FormField :label="$t('project.console.sensitiveData.location.persistence')">
+            </CFormGroup>
+            <CFormGroup :label="$t('project.console.sensitiveData.location.persistence')">
               <Select
                 v-model="loc.persistence"
                 :options="choices('persistence', PERSISTENCE, loc.persistence)"
@@ -400,7 +415,7 @@
                 :disabled="!editable"
                 :data-test-id="`sdr-location-${i}-persistence`"
               />
-            </FormField>
+            </CFormGroup>
           </div>
         </div>
         <div v-if="!draft.locations.length" class="text-sm text-muted-color">
@@ -424,7 +439,7 @@
           :text="$t('project.console.sensitiveData.cards.handling.text')"
         />
         <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-          <FormField
+          <CFormGroup
             v-for="group in TAG_GROUPS"
             :key="group"
             :label="$t(`project.console.sensitiveData.fields.${group}`)"
@@ -435,9 +450,9 @@
               :disabled="!editable"
               :test-id="`sdr-${group}`"
             />
-          </FormField>
-          <FormField
-            id="sdr-retention"
+          </CFormGroup>
+          <CFormGroup
+            input-id="sdr-retention"
             :label="$t('project.console.sensitiveData.fields.retention')"
           >
             <InputText
@@ -447,8 +462,11 @@
               :disabled="!editable"
               data-test-id="sdr-retention"
             />
-          </FormField>
-          <FormField id="sdr-deletion" :label="$t('project.console.sensitiveData.fields.deletion')">
+          </CFormGroup>
+          <CFormGroup
+            input-id="sdr-deletion"
+            :label="$t('project.console.sensitiveData.fields.deletion')"
+          >
             <Select
               v-model="draft.deletion"
               input-id="sdr-deletion"
@@ -459,7 +477,7 @@
               :disabled="!editable"
               data-test-id="sdr-deletion"
             />
-          </FormField>
+          </CFormGroup>
         </div>
       </section>
     </div>
@@ -504,7 +522,6 @@ import {
 } from '../../config/sensitiveData'
 import { formatDay } from '../../utils/time'
 import ExplainerSteps from '../shared/ExplainerSteps.vue'
-import FormField from '../shared/FormField.vue'
 import IconSelect from '../shared/IconSelect.vue'
 import OwnerSelect from '../shared/OwnerSelect.vue'
 import PartHeading from '../shared/PartHeading.vue'

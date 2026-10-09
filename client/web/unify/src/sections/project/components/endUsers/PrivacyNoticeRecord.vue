@@ -31,18 +31,18 @@
     </RecordHeader>
 
     <div class="p-5 flex flex-col gap-4 max-w-6xl">
-      <FormField id="pn-title" :label="`${$t(`${BASE}.editor.noticeTitle`)} *`">
+      <CFormGroup input-id="pn-title" :label="`${$t(`${BASE}.editor.noticeTitle`)} *`">
         <InputText
           id="pn-title"
           v-model="form.title"
           :disabled="!canManage"
           data-test-id="pn-editor-title"
         />
-      </FormField>
-      <FormField
-        id="pn-body"
+      </CFormGroup>
+      <CFormGroup
+        input-id="pn-body"
         :label="$t(`${BASE}.editor.body`)"
-        :hint="$t(`${BASE}.editor.bodyHint`)"
+        :description="$t(`${BASE}.editor.bodyHint`)"
       >
         <Textarea
           id="pn-body"
@@ -54,7 +54,7 @@
           :placeholder="$t(`${BASE}.editor.bodyPlaceholder`)"
           data-test-id="pn-editor-body"
         />
-      </FormField>
+      </CFormGroup>
     </div>
   </div>
 
@@ -137,7 +137,6 @@ import { useUnsavedGuard } from '../../composables/useUnsavedGuard'
 import { noticeChanged } from '../../config/endUsers'
 import { useConsoleStore } from '../../stores/console'
 import { formatDay } from '../../utils/time'
-import FormField from '../shared/FormField.vue'
 import RecordHeader from '../shared/RecordHeader.vue'
 import RecordMissing from '../shared/RecordMissing.vue'
 

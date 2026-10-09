@@ -29,9 +29,9 @@
 
     <div class="p-5 flex flex-col gap-5 max-w-6xl" data-test-id="ca-body">
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <FormField id="ca-name" :label="$t(`${BASE}.name`)">
+        <CFormGroup input-id="ca-name" :label="$t(`${BASE}.name`)">
           <InputText id="ca-name" v-model="name" :disabled="!canUpdate" data-test-id="ca-name" />
-        </FormField>
+        </CFormGroup>
         <CInputToggleCard
           v-model="app.enabled"
           :label="$t(`${BASE}.enabled`)"
@@ -39,7 +39,11 @@
           :disabled="!canUpdate"
           data-test-id="ca-enabled"
         />
-        <FormField id="ca-description" :label="$t(`${BASE}.description`)" class="md:col-span-2">
+        <CFormGroup
+          input-id="ca-description"
+          :label="$t(`${BASE}.description`)"
+          class="md:col-span-2"
+        >
           <Textarea
             id="ca-description"
             v-model="app.meta.description"
@@ -48,7 +52,7 @@
             :disabled="!canUpdate"
             data-test-id="ca-description"
           />
-        </FormField>
+        </CFormGroup>
       </div>
 
       <CustomAppBuilder
@@ -73,7 +77,6 @@ import { useI18n } from 'vue-i18n'
 import CustomAppBuilder from '@/sections/app/components/CustomAppBuilder.vue'
 import { useCustomAppSource } from '@/sections/app/customAppSource'
 import { customAppUpdatePayload } from '../../config/customApps'
-import FormField from '../shared/FormField.vue'
 import { useUnsavedGuard } from '../../composables/useUnsavedGuard'
 import RecordHeader from '../shared/RecordHeader.vue'
 import RecordMissing from '../shared/RecordMissing.vue'

@@ -26,7 +26,7 @@
       <p class="text-sm text-muted-color">{{ $t('project.console.risk.framework.lead') }}</p>
 
       <div class="grid gap-4 md:grid-cols-2">
-        <FormField id="fw-name" :label="$t('project.console.risk.framework.fields.name')">
+        <CFormGroup input-id="fw-name" :label="$t('project.console.risk.framework.fields.name')">
           <InputText
             id="fw-name"
             v-model="form.name"
@@ -34,11 +34,11 @@
             :placeholder="$t('project.console.risk.framework.placeholders.name')"
             data-test-id="fw-name"
           />
-        </FormField>
-        <FormField
-          id="fw-handle"
+        </CFormGroup>
+        <CFormGroup
+          input-id="fw-handle"
           :label="$t('project.console.risk.framework.fields.handle')"
-          :hint="$t('project.console.risk.framework.handleHint')"
+          :description="$t('project.console.risk.framework.handleHint')"
         >
           <InputText
             id="fw-handle"
@@ -48,8 +48,8 @@
             data-test-id="fw-handle"
             @input="handleTouched = true"
           />
-        </FormField>
-        <FormField id="fw-short" :label="$t('project.console.risk.framework.fields.short')">
+        </CFormGroup>
+        <CFormGroup input-id="fw-short" :label="$t('project.console.risk.framework.fields.short')">
           <InputText
             id="fw-short"
             v-model="form.short"
@@ -57,16 +57,19 @@
             :placeholder="$t('project.console.risk.framework.placeholders.short')"
             data-test-id="fw-short"
           />
-        </FormField>
-        <FormField id="fw-subtitle" :label="$t('project.console.risk.framework.fields.subtitle')">
+        </CFormGroup>
+        <CFormGroup
+          input-id="fw-subtitle"
+          :label="$t('project.console.risk.framework.fields.subtitle')"
+        >
           <InputText
             id="fw-subtitle"
             v-model="form.subtitle"
             :disabled="!editable"
             data-test-id="fw-subtitle"
           />
-        </FormField>
-        <FormField :label="$t('project.console.risk.framework.fields.icon')">
+        </CFormGroup>
+        <CFormGroup :label="$t('project.console.risk.framework.fields.icon')">
           <IconPicker
             :model-value="chosenIcon"
             :icons="FRAMEWORK_ICONS"
@@ -75,15 +78,15 @@
             test-id="fw-icon"
             @update:model-value="form.icon = $event"
           />
-        </FormField>
-        <FormField :label="$t('project.console.risk.framework.fields.color')">
+        </CFormGroup>
+        <CFormGroup :label="$t('project.console.risk.framework.fields.color')">
           <ColorPicker
             v-model="form.color"
             :none-label="$t('project.console.risk.framework.noColor')"
             :disabled="!editable"
             test-id="fw-color"
           />
-        </FormField>
+        </CFormGroup>
       </div>
 
       <div v-for="group in GROUPS" :key="group.key" class="flex flex-col gap-3">
@@ -91,12 +94,12 @@
           {{ $t(`project.console.risk.framework.groups.${group.key}`) }}
         </div>
         <div class="grid gap-4 md:grid-cols-2">
-          <FormField
+          <CFormGroup
             v-for="field in group.fields"
-            :id="`fw-${field}`"
+            :input-id="`fw-${field}`"
             :key="field"
             :label="$t(`project.console.risk.framework.fields.${field}`)"
-            :hint="$t(`project.console.risk.framework.hints.${field}`)"
+            :description="$t(`project.console.risk.framework.hints.${field}`)"
           >
             <Textarea
               :id="`fw-${field}`"
@@ -107,7 +110,7 @@
               :disabled="!editable"
               :data-test-id="`fw-${field}`"
             />
-          </FormField>
+          </CFormGroup>
         </div>
       </div>
     </div>
@@ -127,7 +130,6 @@ import {
   RIGHTS,
 } from '../../config/riskFrameworks'
 import ColorPicker from '../shared/ColorPicker.vue'
-import FormField from '../shared/FormField.vue'
 import IconPicker from '../shared/IconPicker.vue'
 import RecordHeader from '../shared/RecordHeader.vue'
 import { useUnsavedGuard } from '../../composables/useUnsavedGuard'

@@ -174,7 +174,7 @@
     <div class="grid gap-4 p-5 items-start xl:grid-cols-3">
       <div class="xl:col-span-2 flex flex-col gap-4">
         <section class="bg-surface border border-surface rounded-xl p-4 grid gap-4 md:grid-cols-2">
-          <FormField id="policy-title" :label="$t('project.console.policies.fields.title')">
+          <CFormGroup input-id="policy-title" :label="$t('project.console.policies.fields.title')">
             <InputText
               id="policy-title"
               v-model="draft.title"
@@ -182,8 +182,11 @@
               :disabled="!editable"
               data-test-id="policy-title"
             />
-          </FormField>
-          <FormField id="policy-category" :label="$t('project.console.policies.fields.category')">
+          </CFormGroup>
+          <CFormGroup
+            input-id="policy-category"
+            :label="$t('project.console.policies.fields.category')"
+          >
             <Select
               v-model="draft.category"
               input-id="policy-category"
@@ -193,8 +196,8 @@
               :disabled="!editable"
               data-test-id="policy-category-select"
             />
-          </FormField>
-          <FormField id="policy-owner" :label="$t('project.console.policies.fields.owner')">
+          </CFormGroup>
+          <CFormGroup input-id="policy-owner" :label="$t('project.console.policies.fields.owner')">
             <OwnerSelect
               v-model="draft.ownerID"
               input-id="policy-owner"
@@ -202,7 +205,7 @@
               :disabled="!editable"
               test-id="policy-owner"
             />
-          </FormField>
+          </CFormGroup>
         </section>
 
         <section class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-3">
@@ -301,7 +304,6 @@ import {
 } from '../../config/policies'
 import { toVersion, useConsoleStore } from '../../stores/console'
 import { formatDate, relativeTime } from '../../utils/time'
-import FormField from '../shared/FormField.vue'
 import OwnerSelect from '../shared/OwnerSelect.vue'
 import RecordHeader from '../shared/RecordHeader.vue'
 import RecordMissing from '../shared/RecordMissing.vue'

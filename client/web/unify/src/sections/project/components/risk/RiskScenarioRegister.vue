@@ -278,15 +278,18 @@
         >
           {{ framing }}
         </blockquote>
-        <FormField id="risk-title" :label="$t('project.console.risk.fields.title')">
+        <CFormGroup input-id="risk-title" :label="$t('project.console.risk.fields.title')">
           <InputText
             id="risk-title"
             v-model="draft.title"
             :disabled="!editable"
             data-test-id="risk-title"
           />
-        </FormField>
-        <FormField id="risk-description" :label="$t('project.console.risk.fields.description')">
+        </CFormGroup>
+        <CFormGroup
+          input-id="risk-description"
+          :label="$t('project.console.risk.fields.description')"
+        >
           <MarkdownTextarea
             id="risk-description"
             v-model="draft.description"
@@ -295,8 +298,8 @@
             :disabled="!editable"
             data-test-id="risk-description"
           />
-        </FormField>
-        <FormField :label="$t(`project.console.risk.fields.severity.${draft.kind}`)">
+        </CFormGroup>
+        <CFormGroup :label="$t(`project.console.risk.fields.severity.${draft.kind}`)">
           <div class="grid gap-2 md:grid-cols-4" data-test-id="risk-severity-pick">
             <button
               v-for="sev in SEVERITIES"
@@ -321,7 +324,7 @@
               </span>
             </button>
           </div>
-        </FormField>
+        </CFormGroup>
       </section>
 
       <section class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-4">
@@ -335,8 +338,8 @@
           :unknown-hint="$t('project.console.risk.unknownOption')"
           test-id="risk-triggers"
         />
-        <FormField
-          id="risk-trigger-desc"
+        <CFormGroup
+          input-id="risk-trigger-desc"
           :label="$t(`project.console.risk.fields.triggerDescription.${draft.kind}`)"
         >
           <MarkdownTextarea
@@ -347,12 +350,12 @@
             :disabled="!editable"
             data-test-id="risk-trigger-description"
           />
-        </FormField>
+        </CFormGroup>
       </section>
 
       <section class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-4">
         <PartHeading :n="3" :title="sectionTitle('parties')" :text="sectionText('parties')" />
-        <FormField :label="$t(`project.console.risk.fields.parties.${draft.kind}`)">
+        <CFormGroup :label="$t(`project.console.risk.fields.parties.${draft.kind}`)">
           <OptionPicker
             v-model="draft.impactedParties"
             :options="withSelected(options.parties, draft.impactedParties)"
@@ -361,8 +364,8 @@
             :unknown-hint="$t('project.console.risk.unknownOption')"
             test-id="risk-parties"
           />
-        </FormField>
-        <FormField :label="$t('project.console.risk.fields.groups')">
+        </CFormGroup>
+        <CFormGroup :label="$t('project.console.risk.fields.groups')">
           <OptionPicker
             v-model="draft.vulnerableGroups"
             :options="withSelected(options.groups, draft.vulnerableGroups)"
@@ -372,8 +375,11 @@
             :unknown-hint="$t('project.console.risk.unknownOption')"
             test-id="risk-groups"
           />
-        </FormField>
-        <FormField id="risk-groups-notes" :label="$t('project.console.risk.fields.groupsNotes')">
+        </CFormGroup>
+        <CFormGroup
+          input-id="risk-groups-notes"
+          :label="$t('project.console.risk.fields.groupsNotes')"
+        >
           <MarkdownTextarea
             id="risk-groups-notes"
             v-model="draft.vulnerableGroupsNotes"
@@ -382,7 +388,7 @@
             :disabled="!editable"
             data-test-id="risk-groups-notes"
           />
-        </FormField>
+        </CFormGroup>
       </section>
 
       <section class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-4">
@@ -420,8 +426,8 @@
           :unknown-hint="$t('project.console.risk.unknownOption')"
           test-id="risk-vectors"
         />
-        <FormField
-          id="risk-vectors-desc"
+        <CFormGroup
+          input-id="risk-vectors-desc"
           :label="$t('project.console.risk.fields.vectorsDescription')"
         >
           <MarkdownTextarea
@@ -432,7 +438,7 @@
             :disabled="!editable"
             data-test-id="risk-vectors-description"
           />
-        </FormField>
+        </CFormGroup>
       </section>
     </div>
   </div>
@@ -473,7 +479,6 @@ import {
 } from '../../config/riskFrameworks'
 import ExplainerSteps from '../shared/ExplainerSteps.vue'
 import FilterChips from '../shared/FilterChips.vue'
-import FormField from '../shared/FormField.vue'
 import PartHeading from '../shared/PartHeading.vue'
 import RecordHeader from '../shared/RecordHeader.vue'
 import RecordMissing from '../shared/RecordMissing.vue'

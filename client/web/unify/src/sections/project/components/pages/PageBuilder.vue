@@ -142,7 +142,7 @@
           class="mx-5 mb-4 bg-surface border border-surface rounded-xl p-4 grid gap-4 md:grid-cols-2"
           data-test-id="pgb-details"
         >
-          <FormField id="pgb-page-title" :label="$t(`${BASE}.pageTitle`)">
+          <CFormGroup input-id="pgb-page-title" :label="$t(`${BASE}.pageTitle`)">
             <InputText
               id="pgb-page-title"
               v-model="draft.title"
@@ -150,9 +150,9 @@
               :invalid="!draft.title.trim()"
               data-test-id="pgb-page-title"
             />
-          </FormField>
-          <FormField
-            id="pgb-page-description"
+          </CFormGroup>
+          <CFormGroup
+            input-id="pgb-page-description"
             :label="$t(`${BASE}.pageDescription`)"
             class="md:col-span-2"
           >
@@ -165,7 +165,7 @@
               :placeholder="$t(`${BASE}.pageDescriptionPlaceholder`)"
               data-test-id="pgb-page-description"
             />
-          </FormField>
+          </CFormGroup>
         </div>
 
         <div class="flex-1 min-h-0 px-5 pb-5 flex flex-col gap-2">
@@ -214,7 +214,6 @@ import { BLOCK_FLOWS, blockFlowFor } from '../../companion/flows/blocks'
 import { useConsoleStore } from '../../stores/console'
 import { useCompanionStore } from '../../stores/companion'
 import { useRecordSave } from '../../composables/useRecordSave'
-import FormField from '../shared/FormField.vue'
 import RecordHeader from '../shared/RecordHeader.vue'
 import ScreenPreview from './ScreenPreview.vue'
 

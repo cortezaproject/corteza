@@ -12,7 +12,7 @@
   >
     <div v-if="field" class="flex flex-col gap-8">
       <div class="grid gap-x-4 gap-y-6 md:grid-cols-2">
-        <FormField :id="`${uid}-label`" :label="$t('project.console.dataLayer.field.label')">
+        <CFormGroup :input-id="`${uid}-label`" :label="$t('project.console.dataLayer.field.label')">
           <InputText
             :id="`${uid}-label`"
             v-model="d.label"
@@ -20,18 +20,18 @@
             autofocus
             data-test-id="dl-field-label-input"
           />
-        </FormField>
-        <FormField :id="`${uid}-kind`" :label="$t('project.console.dataLayer.field.kind')">
+        </CFormGroup>
+        <CFormGroup :input-id="`${uid}-kind`" :label="$t('project.console.dataLayer.field.kind')">
           <IconSelect
             v-model="d.kind"
             :input-id="`${uid}-kind`"
             :options="kindOptions"
             data-test-id="dl-field-kind"
           />
-        </FormField>
-        <FormField
+        </CFormGroup>
+        <CFormGroup
           v-if="d.kind === 'Record'"
-          :id="`${uid}-module`"
+          :input-id="`${uid}-module`"
           :label="$t('project.console.dataLayer.field.module')"
           class="md:col-span-2"
         >
@@ -42,7 +42,7 @@
             :placeholder="$t('project.console.dataLayer.field.noModule')"
             data-test-id="dl-field-module"
           />
-        </FormField>
+        </CFormGroup>
       </div>
 
       <div class="grid gap-3 md:grid-cols-2 items-start" data-test-id="dl-field-toggles">
@@ -83,7 +83,7 @@
         </div>
       </div>
 
-      <FormField v-if="d.kind === 'Select'" :label="$t('project.console.dataLayer.field.options')">
+      <CFormGroup v-if="d.kind === 'Select'" :label="$t('project.console.dataLayer.field.options')">
         <ul class="flex flex-col gap-2" data-test-id="dl-field-options">
           <li
             v-for="(o, i) in d.options"
@@ -147,15 +147,15 @@
             @click="addOption"
           />
         </div>
-      </FormField>
+      </CFormGroup>
 
       <div class="flex flex-col gap-8">
         <div class="flex flex-col gap-6">
-          <FormField
+          <CFormGroup
             v-if="DEFAULT_KINDS.includes(d.kind)"
-            :id="`${uid}-default`"
+            :input-id="`${uid}-default`"
             :label="$t('project.console.dataLayer.field.defaultValue')"
-            :hint="$t('project.console.dataLayer.field.defaultHint')"
+            :description="$t('project.console.dataLayer.field.defaultHint')"
           >
             <Select
               v-if="d.kind === 'Bool' || d.kind === 'Select'"
@@ -173,11 +173,11 @@
               :type="d.kind === 'Number' ? 'number' : 'text'"
               data-test-id="dl-field-default-input"
             />
-          </FormField>
-          <FormField
-            :id="`${uid}-calculated`"
+          </CFormGroup>
+          <CFormGroup
+            :input-id="`${uid}-calculated`"
             :label="$t('project.console.dataLayer.field.calculatedValue')"
-            :hint="$t('project.console.dataLayer.field.calculatedHint')"
+            :description="$t('project.console.dataLayer.field.calculatedHint')"
           >
             <Textarea
               :id="`${uid}-calculated`"
@@ -188,7 +188,7 @@
               :placeholder="$t('project.console.dataLayer.field.calculatedPlaceholder')"
               data-test-id="dl-field-calculated-input"
             />
-          </FormField>
+          </CFormGroup>
         </div>
 
         <div class="flex flex-col gap-6 border-t border-surface pt-6" data-test-id="dl-field-rules">
@@ -254,7 +254,6 @@ import {
   targetModuleID,
 } from '../../config/dataLayer'
 import { RULE_TABS, ruleListsOf, UNIQUE_MODES } from '../../config/dataLayerRules'
-import FormField from '../shared/FormField.vue'
 import IconSelect from '../shared/IconSelect.vue'
 import FieldRules from './FieldRules.vue'
 

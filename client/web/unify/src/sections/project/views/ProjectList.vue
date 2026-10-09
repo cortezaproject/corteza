@@ -155,21 +155,18 @@
     data-test-id="project-dialog"
   >
     <div class="flex flex-col gap-4">
-      <div class="flex flex-col gap-1">
-        <label for="project-name" class="text-sm font-medium">
-          {{ $t('project.console.newProject.name') }}
-        </label>
+      <CFormGroup input-id="project-name" :label="$t('project.console.newProject.name')">
         <InputText
           id="project-name"
           v-model.trim="dialog.name"
           autofocus
           data-test-id="project-name"
         />
-      </div>
-      <div class="flex flex-col gap-1">
-        <label for="project-description" class="text-sm font-medium">
-          {{ $t('project.console.newProject.description') }}
-        </label>
+      </CFormGroup>
+      <CFormGroup
+        input-id="project-description"
+        :label="$t('project.console.newProject.description')"
+      >
         <Textarea
           id="project-description"
           v-model.trim="dialog.description"
@@ -177,20 +174,18 @@
           auto-resize
           data-test-id="project-description"
         />
-      </div>
-      <div class="flex flex-col gap-1">
-        <span class="text-sm font-medium">{{ $t('project.console.newProject.icon') }}</span>
+      </CFormGroup>
+      <CFormGroup :label="$t('project.console.newProject.icon')">
         <IconPicker
           v-model="dialog.icon"
           :icons="PROJECT_ICONS"
           :color="dialog.color"
           test-id="project-icon"
         />
-      </div>
-      <div class="flex flex-col gap-1">
-        <span class="text-sm font-medium">{{ $t('project.console.newProject.color') }}</span>
+      </CFormGroup>
+      <CFormGroup :label="$t('project.console.newProject.color')">
         <ColorPicker v-model="dialog.color" :allow-none="false" test-id="project-color" />
-      </div>
+      </CFormGroup>
     </div>
     <template #footer>
       <Button

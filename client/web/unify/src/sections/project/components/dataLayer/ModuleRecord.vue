@@ -44,7 +44,7 @@
         class="bg-surface border border-surface rounded-xl p-4 grid gap-4 md:grid-cols-2 xl:w-2/3"
         data-test-id="dl-details"
       >
-        <FormField id="dl-module-name" :label="$t('project.console.dataLayer.moduleName')">
+        <CFormGroup input-id="dl-module-name" :label="$t('project.console.dataLayer.moduleName')">
           <InputText
             id="dl-module-name"
             v-model="draft.module.name"
@@ -52,9 +52,9 @@
             :invalid="!draft.module.name.trim()"
             data-test-id="dl-module-name"
           />
-        </FormField>
-        <FormField
-          id="dl-module-description"
+        </CFormGroup>
+        <CFormGroup
+          input-id="dl-module-description"
           :label="$t('project.console.dataLayer.moduleDescription')"
           class="md:col-span-2"
         >
@@ -67,9 +67,9 @@
             :placeholder="$t('project.console.dataLayer.moduleDescriptionPlaceholder')"
             data-test-id="dl-module-description"
           />
-        </FormField>
+        </CFormGroup>
         <div class="md:col-span-2 grid gap-4 md:grid-cols-2" data-test-id="dl-module-identity">
-          <FormField id="dl-module-icon" :label="$t('project.console.dataLayer.moduleIcon')">
+          <CFormGroup input-id="dl-module-icon" :label="$t('project.console.dataLayer.moduleIcon')">
             <IconPicker
               :model-value="identity.icon"
               :icons="MODULE_ICONS"
@@ -78,8 +78,8 @@
               test-id="dl-module-icon"
               @update:model-value="setUi({ icon: $event })"
             />
-          </FormField>
-          <FormField id="dl-module-hue" :label="$t('project.console.dataLayer.moduleColor')">
+          </CFormGroup>
+          <CFormGroup input-id="dl-module-hue" :label="$t('project.console.dataLayer.moduleColor')">
             <ColorPicker
               :model-value="identity.hue"
               :allow-none="false"
@@ -87,7 +87,7 @@
               test-id="dl-module-hue"
               @update:model-value="setUi({ hue: $event })"
             />
-          </FormField>
+          </CFormGroup>
           <div v-if="canEdit && hasStoredUi" class="md:col-span-2">
             <Button
               v-if="canEdit && hasStoredUi"
@@ -204,7 +204,6 @@ import {
 import { toVersion, VERSION_ICON, VERSION_TONE } from '../../stores/console'
 import CompanionBanner from '../../companion/CompanionBanner.vue'
 import ColorPicker from '../shared/ColorPicker.vue'
-import FormField from '../shared/FormField.vue'
 import IconPicker from '../shared/IconPicker.vue'
 import RecordHeader from '../shared/RecordHeader.vue'
 import RecordTabs from '../shared/RecordTabs.vue'

@@ -159,7 +159,7 @@
     />
 
     <div class="p-5 flex flex-col gap-4 max-w-3xl">
-      <FormField id="eur-name" :label="$t(`${BASE}.form.name`)">
+      <CFormGroup input-id="eur-name" :label="$t(`${BASE}.form.name`)">
         <InputText
           id="eur-name"
           v-model="form.name"
@@ -168,11 +168,11 @@
           data-test-id="eur-record-name"
           @keydown.enter="submit"
         />
-      </FormField>
-      <FormField
-        id="eur-description"
+      </CFormGroup>
+      <CFormGroup
+        input-id="eur-description"
         :label="$t(`${BASE}.form.description`)"
-        :hint="$t(`${BASE}.form.descriptionHint`)"
+        :description="$t(`${BASE}.form.descriptionHint`)"
       >
         <MarkdownTextarea
           id="eur-description"
@@ -182,8 +182,8 @@
           auto-resize
           data-test-id="eur-record-description"
         />
-      </FormField>
-      <FormField v-if="formRole" id="eur-holders" :label="$t(`${BASE}.form.holders`)">
+      </CFormGroup>
+      <CFormGroup v-if="formRole" input-id="eur-holders" :label="$t(`${BASE}.form.holders`)">
         <EndUserRoleHolders
           :role="formRole"
           :manageable="canManage(formRole)"
@@ -193,7 +193,7 @@
           @add="addHolder(formRole, $event)"
           @remove="removeHolder(formRole, $event)"
         />
-      </FormField>
+      </CFormGroup>
     </div>
   </div>
 
@@ -217,7 +217,6 @@ import { textMatches } from '../../config/registerFilters'
 import { useOpenRecord } from '../../composables/useOpenRecord'
 import { useUnsavedGuard } from '../../composables/useUnsavedGuard'
 import { useConsoleStore } from '../../stores/console'
-import FormField from '../shared/FormField.vue'
 import RecordHeader from '../shared/RecordHeader.vue'
 import RecordMissing from '../shared/RecordMissing.vue'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
