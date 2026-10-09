@@ -19,12 +19,13 @@
     </div>
 
     <div
-      class="hidden md:grid gap-x-4 px-4 py-3 border-y border-surface bg-emphasis text-muted-color font-semibold uppercase text-sm tracking-wide md:grid-cols-[minmax(10rem,1.3fr)_minmax(8rem,0.8fr)_minmax(16rem,3fr)]"
+      class="hidden md:grid gap-x-4 px-4 py-3 border-y border-surface bg-emphasis text-muted-color font-semibold uppercase text-sm tracking-wide md:grid-cols-[minmax(10rem,1.3fr)_minmax(8rem,0.8fr)_minmax(16rem,3fr)_auto]"
       data-test-id="dl-rules-header"
     >
       <span>{{ $t('project.console.dataLayer.field.columns.field') }}</span>
       <span>{{ $t('project.console.dataLayer.field.columns.kind') }}</span>
       <span>{{ $t(`project.console.dataLayer.rules.${tab}.title`) }}</span>
+      <span />
     </div>
 
     <div
@@ -32,7 +33,7 @@
       :key="row.field.name"
       :role="editable ? 'button' : undefined"
       :tabindex="editable ? 0 : undefined"
-      class="grid gap-x-4 gap-y-2 px-4 py-4 min-h-16 items-center border-b border-surface last:border-b-0 md:grid-cols-[minmax(10rem,1.3fr)_minmax(8rem,0.8fr)_minmax(16rem,3fr)]"
+      class="grid gap-x-4 gap-y-2 px-4 py-4 min-h-16 items-center border-b border-surface last:border-b-0 md:grid-cols-[minmax(10rem,1.3fr)_minmax(8rem,0.8fr)_minmax(16rem,3fr)_auto]"
       :class="
         editable
           ? 'cursor-pointer hover:bg-emphasis focus-visible:outline-none focus-visible:bg-emphasis'
@@ -70,28 +71,53 @@
         </CPill>
         <span v-if="!row.rules.length" class="text-sm text-muted-color">—</span>
       </span>
+      <span class="flex md:justify-end">
+        <Button
+          v-if="editable"
+          :label="$t('project.console.dataLayer.rules.addShort')"
+          icon="pi pi-plus"
+          size="small"
+          severity="secondary"
+          variant="outlined"
+          aria-haspopup="true"
+          data-test-id="dl-rules-row-add"
+          @click.stop="openMenu($event, row.field)"
+          @keydown.stop
+        />
+      </span>
     </div>
+    <Menu ref="menu" :model="menuItems" popup data-test-id="dl-rules-menu" />
   </div>
 </template>
 
 <script setup>
 import { components } from '@planetcrust/human-vue'
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { userFields } from '../../config/dataLayer'
-import { fieldRules } from '../../config/dataLayerRules'
+import {
+  addRule,
+  fieldRules,
+  presetOther,
+  presetParams,
+  presetsFor,
+  transformExpr,
+  validatorTest,
+} from '../../config/dataLayerRules'
 import KindChip from './KindChip.vue'
 
 // One rule tab of a module: where the step sits between entry and storage,
 // what it does, and every field as a row with its rules of this step as
-// chips. Rules are edited in the field's dialog, which a row opens.
+// chips. A row's Add menu adds a preset that needs nothing more straight to
+// the field; one with parameters, or a custom expression, opens the field's
+// dialog started on it. Rules are edited in that dialog, which a row opens.
 const props = defineProps({
   module: { type: Object, required: true },
   tab: { type: String, required: true },
   editable: { type: Boolean, default: false },
 })
 
-defineEmits(['open'])
+const emit = defineEmits(['open'])
 
 const { CPill } = components
 const { t } = useI18n()
@@ -127,4 +153,61 @@ const chipOf = r =>
 // A custom rule's expression, and a validator's message, on hover.
 const tooltipOf = r =>
   [r.preset ? '' : r.expr, r.required ? '' : r.error].filter(Boolean).join(' — ') || null
+
+const menu = ref(null)
+const menuField = ref(null)
+
+// The menu's items follow `menuField`. It opens once the click is done: an
+// open menu closes itself on that same click as an outside one, so Add on
+// another row moves the menu rather than only closing it.
+const openMenu = (event, field) => {
+  const target = event.currentTarget
+  menuField.value = field
+  setTimeout(() => menu.value?.show(event, target))
+}
+
+// Whether `preset` of this tab needs more than the field to be added.
+const needsMore = p => props.tab === 'validation' && (presetParams(p).length || presetOther(p))
+
+const addNow = (field, p) => {
+  if (props.tab !== 'validation') {
+    addRule(field, props.tab, transformExpr(p))
+    return
+  }
+  addRule(field, 'validation', {
+    test: validatorTest(p, field, {}),
+    error: t(`project.console.dataLayer.rules.validation.errors.${p}`, { label: label(field) }),
+  })
+}
+
+// A menu item that asks for more ends in an ellipsis, once.
+const withEllipsis = (text, more) => (more && !text.endsWith('…') ? `${text}…` : text)
+
+const menuItems = computed(() => {
+  const f = menuField.value
+  if (!f) return []
+  const presetItem = p => ({
+    label: withEllipsis(
+      t(`project.console.dataLayer.rules.${props.tab}.presets.${p}`),
+      needsMore(p),
+    ),
+    command: () => (needsMore(p) ? emit('open', f, { tab: props.tab, preset: p }) : addNow(f, p)),
+  })
+  return [
+    ...(props.tab === 'validation' && !f.isRequired
+      ? [
+          {
+            label: t('project.console.dataLayer.rules.validation.presets.required'),
+            command: () => (f.isRequired = true),
+          },
+        ]
+      : []),
+    ...presetsFor(props.tab, f).map(presetItem),
+    {
+      label: t('project.console.dataLayer.rules.addCustom'),
+      icon: 'pi pi-code',
+      command: () => emit('open', f, { tab: props.tab, preset: 'custom' }),
+    },
+  ]
+})
 </script>

@@ -114,7 +114,7 @@
 </template>
 
 <script setup>
-import { computed, reactive, ref, useId } from 'vue'
+import { computed, onMounted, reactive, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
   addRule,
@@ -139,6 +139,8 @@ const props = defineProps({
   field: { type: Object, required: true },
   module: { type: Object, required: true },
   tab: { type: String, required: true },
+  // A preset (or 'custom') to start on when the section opens.
+  start: { type: String, default: '' },
 })
 
 const { t } = useI18n()
@@ -213,6 +215,11 @@ const saveRule = (r, entry) => {
   setRule(props.field, props.tab, r.index, entry)
   editing.value = null
 }
+
+onMounted(() => {
+  if (props.start === 'custom') startCustom()
+  else if (props.start) pickPreset(props.start)
+})
 
 const deleteRule = r => {
   removeRule(props.field, props.tab, r.index)

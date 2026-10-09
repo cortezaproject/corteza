@@ -3220,6 +3220,7 @@ console:
         shown: Shown
       add: Add rule
       addCustom: Custom expression…
+      addShort: Add
       custom: Custom
       edit: Edit this expression
       delete: Delete this rule

@@ -137,7 +137,7 @@
             :modules="modules"
             :editable="canEdit"
             :unique-mode="uniqueMode(draft.module, f)"
-            @open="editing = keyOf(f)"
+            @open="openField(f)"
           />
         </div>
         <RuleTab
@@ -146,7 +146,7 @@
           :module="draft.module"
           :tab="tab"
           :editable="canEdit"
-          @open="editing = keyOf($event)"
+          @open="(f, start) => openField(f, start)"
         />
       </section>
       <FieldDialog
@@ -156,6 +156,7 @@
         :unique-mode="editingField ? uniqueMode(draft.module, editingField) : ''"
         @apply="applyField(editingField, $event)"
         :is-new="!!editingField && fresh === editing"
+        :start-rule="startRule"
         @delete="removeField(editingField)"
         @close="closeField"
       />
@@ -402,6 +403,7 @@ const applyField = (field, d) => {
   if (f.kind === 'Select') f.options.options = withSelectOptions(f, d.options)
   if (DEFAULT_KINDS.includes(f.kind)) f.defaultValue = defaultValueFor(d.default)
   fresh.value = ''
+  startRule.value = null
   editing.value = ''
 }
 
@@ -422,7 +424,16 @@ const removeField = f =>
 // without Apply drops it.
 const fresh = ref('')
 
+// The rule a rule tab's Add menu asked the dialog to start on.
+const startRule = ref(null)
+
+const openField = (f, start = null) => {
+  startRule.value = start
+  editing.value = keyOf(f)
+}
+
 const closeField = () => {
+  startRule.value = null
   if (fresh.value && fresh.value === editing.value) {
     const at = indexOf(editingField.value)
     if (at >= 0) draft.value.module.fields.splice(at, 1)
