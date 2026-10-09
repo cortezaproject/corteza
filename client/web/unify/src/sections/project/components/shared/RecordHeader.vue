@@ -39,6 +39,7 @@
     </div>
     <div class="min-h-10 flex items-center gap-3 flex-wrap">
       <slot name="tags" />
+      <ReadOnlyPill />
       <template v-if="editable">
         <span
           v-if="status === 'saving'"
@@ -108,6 +109,7 @@
 <script setup>
 import { hue } from '@planetcrust/human-vue'
 import { computed, inject } from 'vue'
+import ReadOnlyPill from './ReadOnlyPill.vue'
 import { useI18n } from 'vue-i18n'
 
 // Header band of an item open in a project section pane, standing in for the

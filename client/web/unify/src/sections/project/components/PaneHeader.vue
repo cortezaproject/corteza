@@ -16,15 +16,18 @@
       <div id="pane-lead" />
     </div>
     <div id="pane-count" class="shrink-0 flex items-center" data-test-id="pane-count" />
+    <ReadOnlyPill />
     <slot name="actions" />
   </div>
 </template>
 
 <script setup>
 import { hue } from '@planetcrust/human-vue'
+import ReadOnlyPill from './shared/ReadOnlyPill.vue'
 
 // Main-pane header band: the section's solid hue tile, its title with its
-// description under it, then its count and actions on the right. The section
+// description under it, then its count, a read-only pill on a version that
+// cannot be edited, and its actions on the right. The section
 // body fills the description and count (see SectionLead). When the title
 // would get narrower than its basis, the count and actions wrap below it.
 defineProps({

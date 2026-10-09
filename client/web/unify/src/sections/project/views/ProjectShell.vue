@@ -62,17 +62,6 @@
         class="flex-1 min-w-0 min-h-0 flex flex-col bg-surface border border-surface rounded-xl overflow-hidden"
         data-test-id="section-pane"
       >
-        <div
-          v-if="!isDraft && !isOperations && !chainWide"
-          class="flex items-start gap-2 px-4 py-3 bg-emphasis border-b border-surface text-sm text-muted-color"
-          data-test-id="read-only-note"
-        >
-          <i class="pi pi-lock mt-0.5" />
-          <span>
-            {{ $t('project.console.readOnly', { version: version.label, state: versionState }) }}
-          </span>
-        </div>
-
         <PaneHeader
           v-if="section && !itemOpen"
           :icon="section.icon"
@@ -211,6 +200,17 @@ provide(
 // Cards or list, per register; the toggle hides while an item is open.
 const { mode: view, setMode: setView } = useViewMode(sectionKey)
 const chainWide = computed(() => sectionIsChainWide(stageKey.value, sectionKey.value))
+
+// Why the shown version cannot be edited, for the pane and item headers'
+// read-only pill; empty on a draft, in Operations and in chain-wide sections.
+provide(
+  'projectReadOnly',
+  computed(() =>
+    !isDraft.value && !isOperations.value && !chainWide.value
+      ? t('project.console.readOnly', { version: version.value.label, state: versionState.value })
+      : '',
+  ),
+)
 
 const showViews = computed(
   () => sectionHasViews(stageKey.value, sectionKey.value) && !itemOpen.value,

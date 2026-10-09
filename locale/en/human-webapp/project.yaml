@@ -49,6 +49,7 @@ console:
   publish: Publish
   changelog: Change log
   readOnly: '{version} is {state} and cannot be edited. Switch to the draft version from the version picker to make changes.'
+  readOnlyShort: Read-only
   placeholder: This section is not built yet. What it will hold is described above.
   views:
     cards: Cards
