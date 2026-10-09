@@ -47,7 +47,6 @@
       <template v-for="row in rows" :key="row.area">
         <div class="flex items-center gap-2 px-3 py-2 border-b border-surface">
           <Button
-            v-tooltip.bottom="expandLabel(row)"
             :aria-label="expandLabel(row)"
             :aria-expanded="row.open"
             :icon="row.open ? 'pi pi-chevron-down' : 'pi pi-chevron-right'"
