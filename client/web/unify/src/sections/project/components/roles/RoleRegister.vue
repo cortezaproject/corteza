@@ -40,9 +40,7 @@
             data-test-id="roles-legend"
           >
             <span v-for="cap in CAPS" :key="cap" class="inline-flex items-center gap-1.5">
-              <span class="rounded bg-emphasis px-1.5 py-0.5 font-bold text-color">
-                {{ CAP_ABBR[cap] }}
-              </span>
+              <CapBadge>{{ CAP_ABBR[cap] }}</CapBadge>
               {{ capName(cap) }}
             </span>
           </div>
@@ -177,6 +175,7 @@ import { stageByKey } from '../../config/stages'
 import { useConsoleStore } from '../../stores/console'
 import SectionLead from '../shared/SectionLead.vue'
 import StatusPill from '../StatusPill.vue'
+import CapBadge from './CapBadge.vue'
 import RoleChip from './RoleChip.vue'
 import RecordMissing from '../shared/RecordMissing.vue'
 import RolePanel from './RolePanel.vue'

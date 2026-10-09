@@ -71,7 +71,11 @@ describe('RoleRegister', () => {
 
     const rows = w.findAll('[data-test-id^="role-row-"]').map(r => r.attributes('data-test-id'))
     expect(rows).toEqual(ROLE_KEYS.map(k => `role-row-${k}`))
-    expect(w.find('[data-test-id="role-chip-builder-context"]').text()).toMatch(/R E RA/)
+    expect(
+      w
+        .findAll('[data-test-id="role-chip-builder-context"] [data-test-id="cap-badge"]')
+        .map(b => b.text()),
+    ).toEqual(['R', 'E', 'RA'])
     expect(w.find('[data-test-id="role-holders-builder"] [aria-label="Kai Tan"]').exists()).toBe(
       true,
     )
