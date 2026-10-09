@@ -84,8 +84,8 @@
                 <span class="text-sm font-semibold text-color whitespace-normal break-words">
                   {{ m.name }}
                 </span>
-                <span class="text-xs text-muted-color whitespace-normal break-words">
-                  {{ m.handle }}
+                <span class="text-xs text-muted-color" data-test-id="dl-row-records">
+                  {{ recordsOf(m) }}
                 </span>
                 <span
                   v-if="m.meta?.description"
@@ -125,10 +125,14 @@
             <span v-else class="text-sm text-muted-color">—</span>
           </template>
         </Column>
-        <Column :header="$t('project.console.dataLayer.columns.size')" body-class="align-top">
+        <Column
+          :header="$t('project.console.dataLayer.columns.updated')"
+          body-class="align-top text-right"
+          header-class="text-right"
+        >
           <template #body="{ data: m }">
-            <span class="text-sm text-color whitespace-nowrap" data-test-id="dl-row-records">
-              {{ footerOf(m) }}
+            <span class="text-xs text-muted-color whitespace-nowrap" data-test-id="dl-row-updated">
+              {{ updatedOf(m) }}
             </span>
           </template>
         </Column>
@@ -141,7 +145,7 @@
         :key="m.moduleID"
         :icon="identityOf(m).icon"
         :hue="identityOf(m).hue"
-        :subtitle="m.handle || $t('project.console.dataLayer.module')"
+        :subtitle="recordsOf(m) || '\u00a0'"
         clickable
         :data-test-id="`dl-card-${m.moduleID}`"
         @click="open(m.moduleID)"
@@ -178,7 +182,10 @@
           />
         </template>
         <template #meta>
-          <span data-test-id="dl-card-count">{{ footerOf(m) }}</span>
+          <span data-test-id="dl-card-count">{{ fieldCountOf(m) }}</span>
+        </template>
+        <template #footer-end>
+          <span class="whitespace-nowrap" data-test-id="dl-card-updated">{{ updatedOf(m) }}</span>
         </template>
       </CCard>
     </CCardGrid>
@@ -210,6 +217,7 @@ import { components, hue, isHue } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useOpenRecord } from '../../composables/useOpenRecord'
+import { relativeTime } from '../../utils/time'
 import { textMatches } from '../../config/registerFilters'
 import {
   fieldExcerpt,
@@ -247,7 +255,7 @@ defineOptions({ inheritAttrs: false })
 const FLOW = '3.1'
 
 const { CCard, CCardGrid, CEmptyState } = components
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const $ComposeAPI = inject('$ComposeAPI')
 const $toast = inject('$toast', null)
 const { openId, open, close } = useOpenRecord()
@@ -301,7 +309,10 @@ const recordsOf = m => {
   return n === undefined ? '' : t('project.console.dataLayer.recordCount', { count: n }, n)
 }
 
-const footerOf = m => [fieldCountOf(m), recordsOf(m)].filter(Boolean).join(' · ')
+const updatedOf = m =>
+  t('project.console.card.updated', {
+    when: relativeTime(m.updatedAt || m.createdAt, locale.value),
+  })
 
 const loadRecordCounts = () =>
   Promise.all(

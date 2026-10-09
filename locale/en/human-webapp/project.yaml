@@ -3156,7 +3156,7 @@ console:
     columns:
       module: Module
       fields: Fields
-      size: Fields and records
+      updated: Last change
       relations: Relations
     field:
       label: Label
