@@ -1,9 +1,20 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
-import { STAGES } from '../config/stages'
+import { STAGES, withSubs } from '../config/stages'
 import SectionNav from './SectionNav.vue'
 
-const BUILD = STAGES.find(s => s.key === 'build')
+// Build, with sub-items given to Automations so the fold row has some to show.
+const BUILD = (build => ({
+  ...build,
+  sections: build.sections.map(s =>
+    s.key === 'automations'
+      ? withSubs(s, [
+          ['taq', 'pi-share-alt'],
+          ['workflow', 'pi-sitemap'],
+        ])
+      : s,
+  ),
+}))(STAGES.find(s => s.key === 'build'))
 
 const mountNav = props =>
   mount(SectionNav, {
