@@ -1,13 +1,13 @@
 <template>
   <div class="flex flex-col gap-2" :data-test-id="`${testId}-toolbar`">
     <div class="flex flex-wrap items-center justify-between gap-3">
-      <div class="flex-1 min-w-0" :data-test-id="`${testId}-toolbar-actions`">
-        <div class="flex gap-2">
+      <div class="w-full sm:w-auto sm:flex-1 min-w-0" :data-test-id="`${testId}-toolbar-actions`">
+        <div class="flex flex-wrap gap-2">
           <slot name="actions" />
         </div>
       </div>
       <div
-        class="flex-1 flex items-center justify-end gap-2"
+        class="w-full sm:w-auto flex-1 flex items-center justify-end gap-2"
         :data-test-id="`${testId}-toolbar-tools`"
       >
         <div v-if="filters.length" class="flex min-w-0">
@@ -114,7 +114,8 @@ import IconSelect from './IconSelect.vue'
 // Filter popover, any `tools` (a refresh) and the search on the right; the set filters as removable
 // chips underneath, with Reset and the shown count. `filters` are specs as
 // config/registerFilters.js describes; an option shows its `icon` and
-// `count` when it has them.
+// `count` when it has them. Below sm the actions and the tools take a row
+// each.
 const props = defineProps({
   filters: { type: Array, default: () => [] },
   filter: { type: Object, default: () => ({}) },

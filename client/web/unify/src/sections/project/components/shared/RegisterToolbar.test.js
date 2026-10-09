@@ -64,6 +64,17 @@ describe('RegisterToolbar', () => {
     expect(ids).toEqual(['reg-filter', 'reg-search'])
   })
 
+  // Below sm the actions and the tools each take the full row, so neither
+  // crushes the create button or the search.
+  it('gives the actions and the tools a row each below sm', () => {
+    const wrapper = mountBar({ kind: '', severity: [] })
+    for (const id of ['reg-toolbar-actions', 'reg-toolbar-tools']) {
+      expect(wrapper.get(`[data-test-id="${id}"]`).classes()).toEqual(
+        expect.arrayContaining(['w-full', 'sm:w-auto']),
+      )
+    }
+  })
+
   it('shows no chips or Reset while nothing is filtered, but still the count', () => {
     const wrapper = mountBar({ kind: '', severity: [] })
     expect(wrapper.findAll('[data-test-id^="reg-chip-"]')).toHaveLength(0)
