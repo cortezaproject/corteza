@@ -172,10 +172,15 @@ func (svc *project) projectConnectors(ctx context.Context, p *types.Project) (ty
 
 	out := make(types.ProjectConnectorSet, 0, len(installed)+len(catalog))
 	for _, c := range sortedConnectors(installed) {
+		auth, _ := findOAuthOption(c)
+		app := auth.OAuthApp
+		_, _, ready := CurrentSettings.ConnectionOAuthApp(app)
 		out = append(out, &types.ProjectConnector{
 			Connection: publicConnector(c),
 			Permitted:  permitted[c.ID] != nil,
 			Configured: used[c.ID],
+			OAuthApp:   app,
+			OAuthReady: app != "" && ready,
 		})
 	}
 

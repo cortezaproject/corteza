@@ -423,3 +423,44 @@ func TestProject_SetConnections(t *testing.T) {
 		require.Equal(t, "projectLocked", errType(err))
 	})
 }
+
+// TL;DR: a project learns, per connector, which OAuth app its sign-in uses
+// and whether that app is registered on the instance.
+func TestProject_ListConnectionsSignIn(t *testing.T) {
+	ctx, s := newScenarioTestStore(t)
+	svc := &project{store: s, ac: permissiveProjectAccess{}}
+
+	withApp := func(name, app string) *types.Connection {
+		c := seedConnector(t, s, name, "active")
+		c.Service.AuthOptions = []types.ConnectionAuth{
+			{Method: "oauth2_authorization_code", OAuthApp: app},
+			{Method: "service_account"},
+		}
+		require.NoError(t, store.UpdateConnection(ctx, s, c))
+		return c
+	}
+	gmail := withApp("gmail", "google")
+	slack := withApp("slack", "slack")
+	plain := seedConnector(t, s, "plain", "active")
+
+	saved := CurrentSettings.Connection.OAuth.Apps
+	CurrentSettings.Connection.OAuth.Apps = types.ConnectionOAuthAppSet{{Handle: "google"}}
+	t.Cleanup(func() { CurrentSettings.Connection.OAuth.Apps = saved })
+
+	p := seedConnectorProject(t, s, types.ProjectStatusDraft)
+	owner := nextID()
+	seedProjectMember(t, s, p.ID, owner, types.ProjectMemberRoleProjectOwner)
+
+	set, err := svc.ListConnections(asUser(owner), p.ID)
+	require.NoError(t, err)
+
+	byID := map[uint64]*types.ProjectConnector{}
+	for _, pc := range set {
+		byID[pc.Connection.ID] = pc
+	}
+	require.Equal(t, "google", byID[gmail.ID].OAuthApp)
+	require.True(t, byID[gmail.ID].OAuthReady, "google is registered")
+	require.Equal(t, "slack", byID[slack.ID].OAuthApp)
+	require.False(t, byID[slack.ID].OAuthReady, "slack is not")
+	require.Empty(t, byID[plain.ID].OAuthApp, "no sign-in to speak of")
+}

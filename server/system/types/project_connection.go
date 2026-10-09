@@ -21,6 +21,11 @@ type (
 		// InstallID is the app-store connector a missing one is installed
 		// again from, when the app store still has it.
 		InstallID string `json:"installID,omitempty"`
+
+		// OAuthApp names the OAuth app the connector signs in with, and
+		// OAuthReady whether that app is registered on the instance.
+		OAuthApp   string `json:"oauthApp,omitempty"`
+		OAuthReady bool   `json:"oauthReady,omitempty"`
 	}
 
 	ProjectConnectorSet []*ProjectConnector
