@@ -83,6 +83,10 @@ in CI; `check --changed` is the scoped form.
   bounded width, not Tailwind's `truncate`. An ellipsis hides exactly what
   distinguishes two similar options; dense ID or filename chips are the one
   arguable exception.
+- **Square chips name a type, rounded pills a status**: what kind of thing
+  something is (a field type, a record page's module, a kind) is a square
+  `CTypeChip`; a state it is in (Hidden, Draft, Active, Enabled) is a rounded
+  pill (`CPill` or a `rounded` Tag). Never one shape for both.
 - **Tests**: run the touched package's suite (e.g. `cd client/web/unify && npx
 vitest run`) before committing behavior changes. Baseline every suite you will
   verify with, e2e included, **before** editing — a failure first seen
