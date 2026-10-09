@@ -53,15 +53,6 @@
             data-test-id="dl-module-name"
           />
         </FormField>
-        <FormField id="dl-module-hue" :label="$t('project.console.dataLayer.moduleColor')">
-          <ColorPicker
-            :model-value="identity.hue"
-            :allow-none="false"
-            :disabled="!canEdit"
-            test-id="dl-module-hue"
-            @update:model-value="setUi({ hue: $event })"
-          />
-        </FormField>
         <FormField
           id="dl-module-description"
           :label="$t('project.console.dataLayer.moduleDescription')"
@@ -77,20 +68,27 @@
             data-test-id="dl-module-description"
           />
         </FormField>
-        <FormField
-          id="dl-module-icon"
-          :label="$t('project.console.dataLayer.moduleIcon')"
-          class="md:col-span-2"
-        >
-          <IconPicker
-            :model-value="identity.icon"
-            :icons="MODULE_ICONS"
-            :color="identity.hue"
-            :disabled="!canEdit"
-            test-id="dl-module-icon"
-            @update:model-value="setUi({ icon: $event })"
-          />
-          <p class="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-color">
+        <div class="md:col-span-2 flex flex-col gap-4" data-test-id="dl-module-identity">
+          <FormField id="dl-module-icon" :label="$t('project.console.dataLayer.moduleIcon')">
+            <IconPicker
+              :model-value="identity.icon"
+              :icons="MODULE_ICONS"
+              :color="identity.hue"
+              :disabled="!canEdit"
+              test-id="dl-module-icon"
+              @update:model-value="setUi({ icon: $event })"
+            />
+          </FormField>
+          <FormField id="dl-module-hue" :label="$t('project.console.dataLayer.moduleColor')">
+            <ColorPicker
+              :model-value="identity.hue"
+              :allow-none="false"
+              :disabled="!canEdit"
+              test-id="dl-module-hue"
+              @update:model-value="setUi({ hue: $event })"
+            />
+          </FormField>
+          <p class="flex flex-wrap items-center gap-2 text-xs text-muted-color">
             <span data-test-id="dl-module-identity-source">
               {{
                 hasStoredUi
@@ -107,7 +105,7 @@
               @click="setUi({ icon: '', hue: '' })"
             />
           </p>
-        </FormField>
+        </div>
       </section>
       <section class="bg-surface border border-surface rounded-xl overflow-hidden">
         <RecordTabs v-model="tab" :tabs="tabs" test-id="dl" />
