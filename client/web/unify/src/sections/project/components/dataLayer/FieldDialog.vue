@@ -45,24 +45,36 @@
         </FormField>
       </div>
 
-      <div class="flex flex-wrap gap-x-8 gap-y-3">
-        <label class="flex items-center gap-2 text-sm text-color">
-          <ToggleSwitch v-model="d.isRequired" data-test-id="dl-field-required" />
-          {{ $t('project.console.dataLayer.field.required') }}
-        </label>
-        <label v-if="allowsMulti(d.kind)" class="flex items-center gap-2 text-sm text-color">
-          <ToggleSwitch v-model="d.isMulti" data-test-id="dl-field-multi" />
-          {{ $t('project.console.dataLayer.field.multipleHint') }}
-        </label>
-        <div class="flex items-center gap-2 text-sm text-color">
-          <label :for="`${uid}-unique`">{{ $t('project.console.dataLayer.field.unique') }}</label>
+      <div class="grid gap-3 md:grid-cols-2" data-test-id="dl-field-toggles">
+        <CInputToggleCard
+          v-model="d.isRequired"
+          :label="$t('project.console.dataLayer.field.required')"
+          :description="$t('project.console.dataLayer.field.requiredHint')"
+          data-test-id="dl-field-required"
+        />
+        <CInputToggleCard
+          v-if="allowsMulti(d.kind)"
+          v-model="d.isMulti"
+          :label="$t('project.console.dataLayer.field.multiple')"
+          :description="$t('project.console.dataLayer.field.multipleHint')"
+          data-test-id="dl-field-multi"
+        />
+        <div class="flex flex-col gap-2">
+          <CInputToggleCard
+            :model-value="d.unique !== NONE"
+            :label="$t('project.console.dataLayer.field.unique')"
+            :description="$t('project.console.dataLayer.field.uniqueHint')"
+            data-test-id="dl-field-unique"
+            @update:model-value="d.unique = $event ? 'exact' : NONE"
+          />
           <Select
+            v-if="d.unique !== NONE"
             v-model="d.unique"
-            :input-id="`${uid}-unique`"
             :options="uniqueOptions"
             option-label="label"
             option-value="value"
             size="small"
+            :aria-label="$t('project.console.dataLayer.field.uniqueModeLabel')"
             data-test-id="dl-field-unique-mode"
           />
         </div>
@@ -134,56 +146,71 @@
         </div>
       </FormField>
 
-      <div class="grid gap-4 md:grid-cols-2">
-        <FormField
-          v-if="DEFAULT_KINDS.includes(d.kind)"
-          :id="`${uid}-default`"
-          :label="$t('project.console.dataLayer.field.defaultValue')"
-          :hint="$t('project.console.dataLayer.field.defaultHint')"
+      <div class="border-t border-surface pt-3">
+        <button
+          type="button"
+          class="flex items-center gap-2 text-sm font-semibold text-color hover:underline"
+          :aria-expanded="more"
+          data-test-id="dl-field-more"
+          @click="more = !more"
         >
-          <Select
-            v-if="d.kind === 'Bool' || d.kind === 'Select'"
-            v-model="d.default"
-            :input-id="`${uid}-default`"
-            :options="defaultChoices"
-            option-label="label"
-            option-value="value"
-            data-test-id="dl-field-default-input"
-          />
-          <InputText
-            v-else
-            :id="`${uid}-default`"
-            v-model="d.default"
-            :type="d.kind === 'Number' ? 'number' : 'text'"
-            data-test-id="dl-field-default-input"
-          />
-        </FormField>
-        <FormField
-          :id="`${uid}-calculated`"
-          :label="$t('project.console.dataLayer.field.calculatedValue')"
-          :hint="$t('project.console.dataLayer.field.calculatedHint')"
-          :class="DEFAULT_KINDS.includes(d.kind) ? '' : 'md:col-span-2'"
-        >
-          <Textarea
-            :id="`${uid}-calculated`"
-            v-model="d.calculated"
-            rows="2"
-            auto-resize
-            class="font-mono text-sm"
-            :placeholder="$t('project.console.dataLayer.field.calculatedPlaceholder')"
-            data-test-id="dl-field-calculated-input"
-          />
-        </FormField>
-      </div>
+          <i :class="more ? 'pi pi-chevron-down' : 'pi pi-chevron-right'" class="text-xs" />
+          {{ $t('project.console.dataLayer.field.moreSettings') }}
+        </button>
+        <div v-if="more" class="flex flex-col gap-4 mt-4">
+          <div class="grid gap-4 md:grid-cols-2">
+            <FormField
+              v-if="DEFAULT_KINDS.includes(d.kind)"
+              :id="`${uid}-default`"
+              :label="$t('project.console.dataLayer.field.defaultValue')"
+              :hint="$t('project.console.dataLayer.field.defaultHint')"
+            >
+              <Select
+                v-if="d.kind === 'Bool' || d.kind === 'Select'"
+                v-model="d.default"
+                :input-id="`${uid}-default`"
+                :options="defaultChoices"
+                option-label="label"
+                option-value="value"
+                data-test-id="dl-field-default-input"
+              />
+              <InputText
+                v-else
+                :id="`${uid}-default`"
+                v-model="d.default"
+                :type="d.kind === 'Number' ? 'number' : 'text'"
+                data-test-id="dl-field-default-input"
+              />
+            </FormField>
+            <FormField
+              :id="`${uid}-calculated`"
+              :label="$t('project.console.dataLayer.field.calculatedValue')"
+              :hint="$t('project.console.dataLayer.field.calculatedHint')"
+              :class="DEFAULT_KINDS.includes(d.kind) ? '' : 'md:col-span-2'"
+            >
+              <Textarea
+                :id="`${uid}-calculated`"
+                v-model="d.calculated"
+                rows="2"
+                auto-resize
+                class="font-mono text-sm"
+                :placeholder="$t('project.console.dataLayer.field.calculatedPlaceholder')"
+                data-test-id="dl-field-calculated-input"
+              />
+            </FormField>
+          </div>
 
-      <p class="text-xs text-muted-color whitespace-normal break-words">
-        {{ $t('project.console.dataLayer.field.key', { name: field.name }) }}
-      </p>
+          <p class="text-xs text-muted-color whitespace-normal break-words">
+            {{ $t('project.console.dataLayer.field.key', { name: field.name }) }}
+          </p>
+        </div>
+      </div>
     </div>
 
     <template #footer>
       <div class="flex items-center gap-2 w-full">
         <Button
+          v-if="!isNew"
           :label="$t('project.console.dataLayer.field.delete')"
           icon="pi pi-trash"
           severity="danger"
@@ -212,6 +239,7 @@
 </template>
 
 <script setup>
+import { components } from '@planetcrust/human-vue'
 import { computed, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
@@ -240,9 +268,13 @@ const props = defineProps({
   field: { type: Object, default: null },
   modules: { type: Array, default: () => [] },
   uniqueMode: { type: String, default: '' },
+  // A field just added: no Delete, and Cancel drops it.
+  isNew: { type: Boolean, default: false },
 })
 
 const emit = defineEmits(['apply', 'delete', 'close'])
+
+const { CInputToggleCard } = components
 
 const { t } = useI18n()
 const uid = `dl-field-${useId()}`
@@ -265,11 +297,16 @@ const copyOf = f => ({
 const d = ref(copyOf(props.field))
 const newOption = ref('')
 
+// Default, calculated value and key sit folded away unless the field uses them.
+const opensMore = f => !!(defaultOf(f) || calculatedOf(f))
+const more = ref(opensMore(props.field))
+
 watch(
   () => props.field,
   f => {
     d.value = copyOf(f)
     newOption.value = ''
+    more.value = opensMore(f)
   },
 )
 
@@ -303,7 +340,6 @@ const targetOptions = computed(() =>
 )
 
 const uniqueOptions = computed(() => [
-  { value: NONE, label: t('project.console.dataLayer.field.notUnique') },
   ...UNIQUE_MODES.map(value => ({
     value,
     label: t(`project.console.dataLayer.field.uniqueModes.${value}`),

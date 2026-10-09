@@ -147,8 +147,9 @@
         :modules="modules"
         :unique-mode="editingField ? uniqueMode(draft.module, editingField) : ''"
         @apply="applyField(editingField, $event)"
+        :is-new="!!editingField && fresh === editing"
         @delete="removeField(editingField)"
-        @close="editing = ''"
+        @close="closeField"
       />
     </div>
   </div>
@@ -391,6 +392,7 @@ const applyField = (field, d) => {
   if (DEFAULT_KINDS.includes(f.kind)) f.defaultValue = defaultValueFor(d.default)
   const { value, ...expressions } = f.expressions || {}
   f.expressions = d.calculated.trim() ? { ...expressions, value: d.calculated.trim() } : expressions
+  fresh.value = ''
   editing.value = ''
 }
 
@@ -407,9 +409,23 @@ const removeField = f =>
     },
   })
 
+// The row key of a field just added and not applied yet; closing its dialog
+// without Apply drops it.
+const fresh = ref('')
+
+const closeField = () => {
+  if (fresh.value && fresh.value === editing.value) {
+    const at = indexOf(editingField.value)
+    if (at >= 0) draft.value.module.fields.splice(at, 1)
+  }
+  fresh.value = ''
+  editing.value = ''
+}
+
 const addField = () => {
   const f = newField(t('project.console.dataLayer.newField'), draft.value.module)
   draft.value.module.fields.push(f)
   editing.value = keyOf(f)
+  fresh.value = editing.value
 }
 </script>
