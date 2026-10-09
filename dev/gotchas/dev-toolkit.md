@@ -141,3 +141,9 @@ A loop exercising one control against one resource hits domain rules after the f
 ### Project work-item creates take no trailing slash
 
 `POST /system/project-incidents` (and `-tasks`, `-features`, `-privacies`, `-reviews`, `-backlog-items`) is declared with path `''`, so `api.sh POST /system/project-incidents/` answers HTTP 405. Only their list (`GET …/`) wants the slash. `server_cli auth jwt <email> --scope profile --scope api` mints a token for any user, which is how a second person grants a publish approval from the toolkit.
+
+### `worktree.sh land` rebases onto code you never checked
+
+`land` rebases onto whatever main holds at that moment, and peers land in between. A change that removes or renames an export passes every check in its worktree and still breaks a file a peer landed minutes earlier (a removed `CARD_WIDTH` took Setup › Connections down with "does not provide an export named"). Vite reports it only in the browser.
+
+**How to apply:** after `land`, grep main for the removed name and load the pages that import the module; or remove the export in a later commit, once nothing on main uses it.
