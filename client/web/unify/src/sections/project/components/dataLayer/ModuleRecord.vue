@@ -68,7 +68,7 @@
             data-test-id="dl-module-description"
           />
         </FormField>
-        <div class="md:col-span-2 flex flex-col gap-4" data-test-id="dl-module-identity">
+        <div class="md:col-span-2 grid gap-4 md:grid-cols-2" data-test-id="dl-module-identity">
           <FormField id="dl-module-icon" :label="$t('project.console.dataLayer.moduleIcon')">
             <IconPicker
               :model-value="identity.icon"
@@ -88,7 +88,7 @@
               @update:model-value="setUi({ hue: $event })"
             />
           </FormField>
-          <div v-if="canEdit && hasStoredUi">
+          <div v-if="canEdit && hasStoredUi" class="md:col-span-2">
             <Button
               v-if="canEdit && hasStoredUi"
               :label="$t('project.console.dataLayer.identityReset')"
