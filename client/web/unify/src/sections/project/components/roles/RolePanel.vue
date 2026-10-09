@@ -78,6 +78,23 @@
         :label="$t('project.console.roles.panel.matrix')"
         data-test-id="role-panel-matrix"
       >
+        <div
+          class="flex items-center gap-x-4 gap-y-1 flex-wrap text-xs text-muted-color"
+          data-test-id="role-panel-legend"
+        >
+          <span class="inline-flex items-center gap-1.5">
+            <CapCell cap="read" on own disabled small aria-hidden="true" tabindex="-1" />
+            {{ $t('project.console.roles.matrix.legend.own') }}
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <CapCell cap="read" on :own="false" disabled small aria-hidden="true" tabindex="-1" />
+            {{ $t('project.console.roles.matrix.legend.inherited') }}
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <CapCell cap="read" disabled small aria-hidden="true" tabindex="-1" />
+            {{ $t('project.console.roles.matrix.legend.off') }}
+          </span>
+        </div>
         <PermMatrixKind
           :tabs="[]"
           :caps="CAPS"
@@ -119,6 +136,7 @@ import { useConsoleStore } from '../../stores/console'
 import { relativeTime } from '../../utils/time'
 import RecordHeader from '../shared/RecordHeader.vue'
 import StatusPill from '../StatusPill.vue'
+import CapCell from './CapCell.vue'
 import HolderPill from './HolderPill.vue'
 import { pickedPerson } from './people'
 

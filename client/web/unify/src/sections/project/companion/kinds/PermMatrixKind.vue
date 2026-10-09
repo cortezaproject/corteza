@@ -99,6 +99,7 @@
             :on="row.caps.includes(cap)"
             own
             :label="toggleLabel(cap, row.label)"
+            :tooltip="stageTip(cap, row, row.caps.includes(cap))"
             :disabled="readonly"
             :test-id="`companion-cell-${row.area}-${cap}`"
             @toggle="$emit('toggle', row.area, cap)"
@@ -114,9 +115,6 @@
           >
             <div class="flex-1 min-w-0 flex items-center gap-2 flex-wrap">
               <span class="text-sm text-color">{{ section.label }}</span>
-              <StatusPill v-if="section.own" tone="draft">
-                {{ $t('project.console.roles.matrix.ownRule') }}
-              </StatusPill>
               <Button
                 v-if="section.own && !readonly"
                 v-tooltip.bottom="
@@ -138,6 +136,7 @@
               :on="section.caps.includes(cap)"
               :own="section.own"
               :label="toggleLabel(cap, section.label)"
+              :tooltip="sectionTip(cap, section, row)"
               :disabled="readonly"
               :test-id="`companion-cell-${section.area}-${cap}`"
               @toggle="$emit('toggle', section.area, cap)"
@@ -159,7 +158,6 @@ import { hue } from '@planetcrust/human-vue'
 import { useRoleText } from '../../composables/useRoleText'
 import CapCell from '../../components/roles/CapCell.vue'
 import { CAP_ICON } from '../../config/projectRoles'
-import StatusPill from '../../components/StatusPill.vue'
 
 // Step kind `permMatrix`: a tab per role, then that role's capabilities per
 // stage; a stage opens to its sections, each inheriting the stage until it
@@ -187,6 +185,20 @@ const expandLabel = row =>
   t(`project.console.roles.matrix.${row.open ? 'collapse' : 'expand'}`, { stage: row.label })
 
 const bulkLabel = cap => t('project.console.roles.matrix.bulk', { cap: capName(cap) })
+
+const M = 'project.console.roles.matrix.state'
+
+// What a cell means now: allowed or not, and for a section whether that
+// is its own rule or inherited from the stage.
+const stageTip = (cap, row, on) =>
+  t(`${M}.stage.${on ? 'on' : 'off'}`, { cap: capName(cap), area: row.label })
+
+const sectionTip = (cap, section, row) =>
+  t(`${M}.${section.own ? 'own' : 'inherited'}.${section.caps.includes(cap) ? 'on' : 'off'}`, {
+    cap: capName(cap),
+    area: section.label,
+    stage: row.label,
+  })
 
 const toggleLabel = (cap, area) =>
   t('project.console.roles.matrix.toggle', { cap: capName(cap), area })

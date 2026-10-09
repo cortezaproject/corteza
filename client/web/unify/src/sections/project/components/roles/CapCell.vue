@@ -1,18 +1,18 @@
 <template>
   <button
-    v-tooltip.bottom="label"
+    v-tooltip.bottom="tooltip || label"
     type="button"
     role="switch"
     :aria-checked="on"
     :disabled="disabled"
-    :aria-label="label"
-    class="inline-flex items-center justify-center w-32 shrink-0 h-9 rounded-md border transition-colors disabled:cursor-default"
-    :class="classes"
+    :aria-label="tooltip || label"
+    class="inline-flex items-center justify-center shrink-0 rounded-md border transition-colors disabled:cursor-default"
+    :class="[classes, small ? 'w-7 h-5 pointer-events-none' : 'w-32 h-9']"
     :data-test-id="testId"
     :data-state="state"
     @click="$emit('toggle')"
   >
-    <i :class="CAP_ICON[cap]" class="text-base" aria-hidden="true" />
+    <i :class="[CAP_ICON[cap], small ? 'text-[0.6rem]' : 'text-base']" aria-hidden="true" />
   </button>
 </template>
 
@@ -29,6 +29,10 @@ const props = defineProps({
   on: { type: Boolean, default: false },
   own: { type: Boolean, default: true },
   label: { type: String, default: '' },
+  // A swatch for a legend: smaller, and only shows.
+  small: { type: Boolean, default: false },
+  // What the cell currently means, on hover; `label` when empty.
+  tooltip: { type: String, default: '' },
   disabled: { type: Boolean, default: false },
   testId: { type: String, default: undefined },
 })

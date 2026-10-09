@@ -549,7 +549,20 @@ console:
       area: Area
       expand: Show the sections of {stage}
       collapse: Hide the sections of {stage}
-      ownRule: Own rule
+      legend:
+        own: Allowed
+        inherited: Inherited — a section follows its stage until you change one of its cells
+        off: Not allowed
+      state:
+        stage:
+          on: '{cap} on {area}: allowed. Sections that inherit {area} are allowed too.'
+          off: '{cap} on {area}: not allowed. Sections that inherit {area} are not allowed either.'
+        own:
+          on: '{cap} in {area}: allowed by its own rule.'
+          off: '{cap} in {area}: not allowed by its own rule.'
+        inherited:
+          on: '{cap} in {area}: allowed, inherited from {stage}.'
+          off: '{cap} in {area}: not allowed, inherited from {stage}.'
       bulk: Set {cap} on every stage and section
       bulkConfirm:
         cancel: Keep as it is
