@@ -519,8 +519,7 @@ console:
       edit: Edit
       request: Request approval
       grant: Grant approval
-    capFilter: Show only the roles that may do this, anywhere in the project
-    capFilterEmpty: No role may do everything selected. Clear a filter to see more roles.
+    capFilter: Highlight the roles that may do this anywhere in the project
     full: Full
     none: None
     nothing: nothing

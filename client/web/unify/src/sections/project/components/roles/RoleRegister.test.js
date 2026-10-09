@@ -111,11 +111,13 @@ describe('RoleRegister', () => {
     expect(w.find('[data-test-id="companion-banner"]').exists()).toBe(false)
   })
 
-  it('filters the roles by the capabilities picked in the legend', async () => {
+  it('dims the roles without the capabilities picked in the legend', async () => {
     const w = mountRegister(api, project(), { editable: true })
     await flushPromises()
     const shown = () =>
-      w.findAll('[data-test-id^="role-row-"]').map(r => r.attributes('data-test-id'))
+      w
+        .findAll('[data-test-id^="role-row-"]:not([data-dimmed])')
+        .map(r => r.attributes('data-test-id'))
 
     await w.find('[data-test-id="roles-legend-edit"]').trigger('click')
     expect(shown()).toEqual(['role-row-organisation-owner', 'role-row-builder'])

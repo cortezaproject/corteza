@@ -33,26 +33,41 @@
     </CEmptyState>
 
     <template v-else>
-      <FilterChips
-        v-model="capFilter"
+      <div
         v-tooltip.bottom="$t('project.console.roles.capFilter')"
-        :options="capOptions"
-        multiple
-        test-id="roles-legend"
-      />
+        class="flex items-center gap-1.5 flex-wrap"
+        data-test-id="roles-legend"
+      >
+        <button
+          v-for="cap in CAPS"
+          :key="cap"
+          type="button"
+          class="inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-xs whitespace-nowrap transition-colors"
+          :class="
+            capFilter.includes(cap)
+              ? 'border-primary bg-emphasis text-color'
+              : 'border-surface bg-surface text-muted-color hover:bg-emphasis'
+          "
+          :aria-pressed="capFilter.includes(cap)"
+          :data-test-id="`roles-legend-${cap}`"
+          @click="toggleCap(cap)"
+        >
+          <i :class="CAP_ICON[cap]" class="text-xs" aria-hidden="true" />
+          <span class="font-semibold">{{ capName(cap) }}</span>
+        </button>
+      </div>
 
-      <CEmptyState v-if="!filteredRoles.length" data-test-id="roles-filter-empty">
-        {{ $t('project.console.roles.capFilterEmpty') }}
-      </CEmptyState>
-
-      <CCardGrid v-else :card-width="CARD_WIDTH" data-test-id="roles-card">
+      <CCardGrid :card-width="CARD_WIDTH" data-test-id="roles-card">
         <CCard
-          v-for="r in filteredRoles"
+          v-for="r in shownRoles"
           :key="r.role"
           :title="roleName(r.role)"
           :icon="roleLook(r.role).icon"
           :hue="roleLook(r.role).hue"
           clickable
+          class="transition-opacity"
+          :class="{ 'opacity-40': !matchesFilter(r) }"
+          :data-dimmed="!matchesFilter(r) || undefined"
           @click="open(r.role)"
           :data-test-id="`role-row-${r.role}`"
         >
@@ -173,7 +188,6 @@ import { stageByKey } from '../../config/stages'
 import { useConsoleStore } from '../../stores/console'
 import SectionLead from '../shared/SectionLead.vue'
 import StatusPill from '../StatusPill.vue'
-import FilterChips from '../shared/FilterChips.vue'
 import RoleChip from './RoleChip.vue'
 import RecordMissing from '../shared/RecordMissing.vue'
 import RolePanel from './RolePanel.vue'
@@ -226,14 +240,14 @@ const shownRoles = computed(() => {
   )
 })
 
-// Capabilities picked in the legend; a role is shown when it holds them all.
+// Capabilities picked in the legend; a role holding them all stays in full,
+// the rest are dimmed.
 const capFilter = ref([])
-const capOptions = computed(() =>
-  CAPS.map(cap => ({ key: cap, label: capName(cap), icon: CAP_ICON[cap] })),
-)
-const filteredRoles = computed(() =>
-  shownRoles.value.filter(r => roleHoldsCaps(r, capFilter.value)),
-)
+const toggleCap = cap =>
+  (capFilter.value = capFilter.value.includes(cap)
+    ? capFilter.value.filter(c => c !== cap)
+    : [...capFilter.value, cap])
+const matchesFilter = r => roleHoldsCaps(r, capFilter.value)
 
 const countsLabel = computed(() => {
   const members = holderCount(roles.value)
