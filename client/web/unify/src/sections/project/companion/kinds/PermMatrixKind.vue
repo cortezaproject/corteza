@@ -39,7 +39,12 @@
         <span class="flex-1 uppercase tracking-wide">
           {{ $t('project.console.roles.matrix.area') }}
         </span>
-        <span v-for="cap in caps" :key="cap" class="w-20 text-center leading-tight">
+        <span
+          v-for="cap in caps"
+          :key="cap"
+          class="w-20 flex flex-col items-center gap-1 text-center leading-tight"
+        >
+          <i :class="CAP_ICON[cap]" class="text-xs" aria-hidden="true" />
           {{ capName(cap) }}
         </span>
       </div>
@@ -133,6 +138,7 @@ import { useI18n } from 'vue-i18n'
 import { hue } from '@planetcrust/human-vue'
 import { useRoleText } from '../../composables/useRoleText'
 import CapCell from '../../components/roles/CapCell.vue'
+import { CAP_ICON } from '../../config/projectRoles'
 import StatusPill from '../../components/StatusPill.vue'
 
 // Step kind `permMatrix`: a tab per role, then that role's capabilities per
