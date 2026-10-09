@@ -88,10 +88,7 @@ export const STAGES = [
     sections: [
       section('dataLayer', 'pi-database', 'indigo'),
       section('connections', 'pi-link', 'teal'),
-      withSubs(section('automations', 'pi-bolt', 'orange'), [
-        ['taq', 'pi-list-check'],
-        ['workflow', 'pi-sitemap'],
-      ]),
+      section('automations', 'pi-bolt', 'orange'),
       section('agents', 'pi-sparkles', 'violet'),
       section('chatbots', 'pi-comments', 'red'),
       section('pages', 'pi-th-large', 'blue'),

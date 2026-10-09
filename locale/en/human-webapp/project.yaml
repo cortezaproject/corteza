@@ -2978,7 +2978,7 @@ console:
     search: Search automations…
     new: New automation
     newName: TAQ {n}
-    newTitle: New TAQ
+    newTitle: New automation
     createFailed: The TAQ could not be created
     appName: The TAQ automation app
     backToProject: Back to {project}
@@ -2988,9 +2988,16 @@ console:
     empty: No automations yet.
     untitled: Untitled automation
     loadFailed: The automations of this project version could not be loaded
-    refresh: Reload the automations, to show what was changed in the automation builder
+    refresh: Reload the automations, to show what was changed in their editors
     openEditor: Opens in the automation builder, in a new tab
-    kind: Automation · {start}
+    allTypes: All types
+    types:
+      taq: TAQ
+      workflow: Workflow
+    typeHints:
+      taq: Fires on events and schedules; built from triggers, actions and queries in the automation builder.
+      workflow: A flow of steps drawn in the workflow editor; can be called from other workflows.
+    typeOff: Its editor is switched off on this instance.
     status:
       enabled: Enabled
       disabled: Disabled
@@ -3031,30 +3038,21 @@ console:
     subWorkflow: Sub-workflow
     columns:
       automation: Automation
+      type: Type
       status: Status
       start: Trigger
       runsAs: Runs as
     workflows:
       appName: The workflow app
-      lead: Flows of steps drawn in the workflow editor. Each one is started by its triggers, or called from another workflow when it is a sub-workflow.
-      new: New workflow
       newName: Workflow {n}
-      newTitle: New workflow
       createFailed: The workflow could not be created
-      count: 'No workflows | 1 workflow | {count} workflows'
-      empty: No workflows yet.
       untitled: Untitled workflow
-      loadFailed: The workflows of this project version could not be loaded
-      refresh: Reload the workflows, to show what was changed in the workflow editor
       openEditor: Opens in the workflow editor, in a new tab
-      kind: Workflow · {start}
       excerpt:
         unattended: Runs unattended when its trigger fires. Open it in the workflow editor to see the trigger, the steps and what each one does.
         manual: Runs when someone presses its button on a page. Open it in the workflow editor to see its steps.
         none: It has no trigger yet, so nothing starts it. Open it in the workflow editor to give it a trigger and its steps.
         subWorkflow: Runs when another workflow calls it. Open it in the workflow editor to see its steps.
-      columns:
-        automation: Workflow
   pages:
     new: New page
     newName: Page {n}
@@ -3398,7 +3396,7 @@ console:
     riskScenarios: What could go wrong, or go right, for the people this project affects. Drafted here from the policies and the project's purpose, re-evaluated in Govern; one shared register.
     agents: Add the AI agents that act within this project. Name each one here, then configure its behaviour, model and access in the agent builder.
     dataLayer: Define the modules (data tables) that hold your project's data, along with the fields on each. Everything in Build, Govern and Manage resolves back to what is defined here.
-    automations: Automate record actions and background jobs. Each automation runs a trigger, action and query flow that you can build out in the full automation builder.
+    automations: Automate record actions and background jobs. TAQs fire on events and schedules and are built in the automation builder; workflows are flows of steps drawn in the workflow editor.
     chatbots: Add the conversational chatbots for this project. Name each one here, then design its scenarios, styling and channels in the chatbot builder.
     customApp: A single-file web app served inside the project's sandbox, built by Claude from the project's data.
     pages: The screens people see in this application, as a tree — the pages in the menu, and the record pages that open from a list under them. A page opens in the page builder, where its blocks are laid out.
@@ -3431,7 +3429,3 @@ console:
     environments: Where each version of this project is deployed.
     rollback: Return to an earlier version if the live one has to be withdrawn.
     changelog: What each published version changed, who approved it and when.
-  subs:
-    automations:
-      taq: TAQ automations
-      workflow: Workflow automations

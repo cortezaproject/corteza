@@ -298,14 +298,11 @@ describe('workflows', () => {
   })
 
   it('has English for what a workflow card says', () => {
-    expect(W.kind.replace('{start}', 'on a schedule')).toBe('Workflow · on a schedule')
+    expect(A.types).toEqual({ taq: 'TAQ', workflow: 'Workflow' })
     expect(Object.keys(W.excerpt).sort()).toEqual(['manual', 'none', 'subWorkflow', 'unattended'])
     expect(A.subWorkflow).toBe('Sub-workflow')
     expect(W.deleteConfirm).toBeUndefined()
-    expect(locale.console.subs.automations).toEqual({
-      taq: 'TAQ automations',
-      workflow: 'Workflow automations',
-    })
+    expect(locale.console.subs).toBeUndefined()
   })
 
   it('sort in creation order', () => {
