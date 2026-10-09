@@ -1,5 +1,8 @@
 <template>
-  <div class="flex gap-1 overflow-x-auto border-b border-surface px-2" role="tablist">
+  <div
+    class="flex gap-1 overflow-x-auto overflow-y-hidden border-b border-surface px-2"
+    role="tablist"
+  >
     <button
       v-for="tab in tabs"
       :id="`${testId}-tab-${tab.key}`"
@@ -7,7 +10,7 @@
       type="button"
       role="tab"
       :aria-selected="modelValue === tab.key"
-      class="flex shrink-0 items-center gap-2 h-12 px-4 -mb-px border-b-2 text-base font-semibold whitespace-nowrap transition-colors"
+      class="flex shrink-0 items-center gap-2 h-12 px-4 border-b-2 text-base font-semibold whitespace-nowrap transition-colors"
       :class="
         modelValue === tab.key
           ? 'border-current text-color'

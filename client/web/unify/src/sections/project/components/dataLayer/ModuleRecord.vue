@@ -106,9 +106,19 @@
           <p v-if="!fields.length" class="px-4 py-3 text-sm text-muted-color">
             {{ $t('project.console.dataLayer.noFields') }}
           </p>
+          <div v-if="canEdit" class="flex items-center px-4 py-3">
+            <Button
+              :label="$t('project.console.dataLayer.addField')"
+              icon="pi pi-plus"
+              size="small"
+              data-test-id="dl-add-field"
+              @click="addField"
+            />
+          </div>
           <div
             v-if="fields.length"
-            class="hidden md:grid gap-x-4 px-4 py-2 text-xs font-bold tracking-wide uppercase text-muted-color md:grid-cols-[minmax(10rem,1.3fr)_minmax(8rem,0.9fr)_minmax(10rem,1.6fr)_minmax(7rem,0.9fr)_minmax(10rem,1.4fr)_minmax(7rem,auto)]"
+            :class="{ 'border-t': canEdit }"
+            class="hidden md:grid gap-x-4 px-4 py-3 border-b border-surface bg-emphasis text-muted-color font-semibold uppercase text-sm tracking-wide md:grid-cols-[minmax(10rem,1.3fr)_minmax(8rem,0.9fr)_minmax(10rem,1.6fr)_minmax(7rem,0.9fr)_minmax(10rem,1.4fr)_minmax(7rem,auto)]"
             data-test-id="dl-fields-header"
           >
             <span>{{ $t('project.console.dataLayer.field.columns.field') }}</span>
@@ -129,16 +139,6 @@
             :unique-mode="uniqueMode(draft.module, f)"
             @open="editing = keyOf(f)"
           />
-          <div v-if="canEdit" class="px-4 py-3 border-t border-surface">
-            <Button
-              :label="$t('project.console.dataLayer.addField')"
-              icon="pi pi-plus"
-              size="small"
-              severity="secondary"
-              data-test-id="dl-add-field"
-              @click="addField"
-            />
-          </div>
         </div>
         <RuleTab v-else role="tabpanel" :module="draft.module" :tab="tab" :editable="canEdit" />
       </section>
