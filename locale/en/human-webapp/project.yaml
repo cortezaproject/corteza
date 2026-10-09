@@ -522,8 +522,8 @@ console:
     filter:
       whoCan: Who can
       in: in
-      anyCap: do anything
-      anywhere: anywhere
+      anyCap: Do anything
+      anywhere: Anywhere
       capLabel: What the role may do
       stageLabel: Where in the project
       clear: Clear
