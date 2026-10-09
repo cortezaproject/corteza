@@ -191,11 +191,9 @@ const emit = defineEmits(['change'])
 const { t } = useI18n()
 const uid = `dl-rules-${useId()}`
 
-const FLOWS = {
-  sanitization: ['entered', 'sanitize', 'validate', 'stored'],
-  validation: ['entered', 'sanitize', 'validate', 'stored'],
-  formatting: ['stored', 'format', 'shown'],
-}
+// One path a value takes on every tab, so the steps stay put and only the
+// tab's own step is highlighted.
+const FLOW = ['entered', 'sanitize', 'validate', 'stored', 'format', 'shown']
 const ICONS = {
   entered: 'pi pi-pencil',
   sanitize: 'pi pi-eraser',
@@ -207,7 +205,7 @@ const ICONS = {
 const ACTIVE = { sanitization: 'sanitize', validation: 'validate', formatting: 'format' }
 
 const flow = computed(() =>
-  FLOWS[props.tab].map(key => ({ key, icon: ICONS[key], on: key === ACTIVE[props.tab] })),
+  FLOW.map(key => ({ key, icon: ICONS[key], on: key === ACTIVE[props.tab] })),
 )
 
 const fields = computed(() => userFields(props.module))
