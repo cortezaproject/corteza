@@ -19,13 +19,12 @@
     </div>
 
     <div
-      class="hidden md:grid gap-x-4 px-4 py-3 border-y border-surface bg-emphasis text-muted-color font-semibold uppercase text-sm tracking-wide md:grid-cols-[minmax(10rem,1.3fr)_minmax(8rem,0.8fr)_minmax(16rem,3fr)_auto]"
+      class="hidden md:grid gap-x-4 px-4 py-3 border-y border-surface bg-emphasis text-muted-color font-semibold uppercase text-sm tracking-wide md:grid-cols-[minmax(10rem,1.3fr)_minmax(8rem,0.8fr)_minmax(16rem,3fr)]"
       data-test-id="dl-rules-header"
     >
       <span>{{ $t('project.console.dataLayer.field.columns.field') }}</span>
       <span>{{ $t('project.console.dataLayer.field.columns.kind') }}</span>
       <span>{{ $t(`project.console.dataLayer.rules.${tab}.title`) }}</span>
-      <span />
     </div>
 
     <div
@@ -33,7 +32,7 @@
       :key="row.field.name"
       :role="editable ? 'button' : undefined"
       :tabindex="editable ? 0 : undefined"
-      class="grid gap-x-4 gap-y-2 px-4 py-4 min-h-16 items-start border-b border-surface last:border-b-0 md:grid-cols-[minmax(10rem,1.3fr)_minmax(8rem,0.8fr)_minmax(16rem,3fr)_auto]"
+      class="grid gap-x-4 gap-y-2 px-4 py-4 min-h-16 items-start border-b border-surface last:border-b-0 md:grid-cols-[minmax(10rem,1.3fr)_minmax(8rem,0.8fr)_minmax(16rem,3fr)]"
       :class="
         editable
           ? 'cursor-pointer hover:bg-emphasis focus-visible:outline-none focus-visible:bg-emphasis'
@@ -58,32 +57,41 @@
         </span>
       </span>
       <span><KindChip :kind="row.field.kind" /></span>
-      <span class="min-w-0 flex flex-wrap items-center gap-1.5">
-        <CPill
-          v-for="r in row.rules"
-          :key="r.required ? 'required' : r.index"
-          v-tooltip.bottom="tooltipOf(r)"
-          :tone="r.preset ? 'violet' : 'orange'"
-          :icon="r.preset ? '' : 'pi pi-code'"
-          data-test-id="dl-rules-chip"
-        >
-          {{ chipOf(r) }}
-        </CPill>
-        <span v-if="!row.rules.length" class="text-sm text-muted-color">—</span>
-      </span>
-      <span class="flex md:justify-end">
+      <span class="min-w-0 flex flex-wrap items-center gap-1.5" data-test-id="dl-rules-chain">
+        <template v-for="(r, i) in row.rules" :key="r.required ? 'required' : r.index">
+          <i
+            v-if="i > 0 && chained"
+            class="pi pi-angle-right text-xs text-muted-color"
+            aria-hidden="true"
+          />
+          <CPill
+            v-tooltip.bottom="tooltipOf(r)"
+            :tone="r.preset ? 'violet' : 'orange'"
+            :icon="r.preset ? '' : 'pi pi-code'"
+            data-test-id="dl-rules-chip"
+          >
+            {{ chipOf(r) }}
+          </CPill>
+        </template>
+        <i
+          v-if="editable && row.rules.length && chained"
+          class="pi pi-angle-right text-xs text-muted-color"
+          aria-hidden="true"
+        />
         <Button
           v-if="editable"
           :label="$t('project.console.dataLayer.rules.addShort')"
           icon="pi pi-plus"
           size="small"
           severity="secondary"
-          variant="outlined"
+          variant="text"
+          class="!py-0.5 !px-2"
           aria-haspopup="true"
           data-test-id="dl-rules-row-add"
           @click.stop="openMenu($event, row.field)"
           @keydown.stop
         />
+        <span v-else-if="!row.rules.length" class="text-sm text-muted-color">—</span>
       </span>
     </div>
     <Menu ref="menu" :model="menuItems" popup data-test-id="dl-rules-menu" />
@@ -140,6 +148,10 @@ const flow = computed(() =>
 )
 
 const label = f => f.label || f.name
+
+// Sanitizers and formatters run one after another, each on what the last
+// gave; validators each check the value on their own.
+const chained = computed(() => props.tab !== 'validation')
 
 const rows = computed(() =>
   userFields(props.module).map(field => ({ field, rules: fieldRules(field, props.tab) })),
