@@ -172,9 +172,10 @@
         </div>
         <template v-if="linkedModules(m).length" #chips>
           <RelationChip
-            v-for="target in linkedModules(m)"
-            :key="target"
-            :target="target"
+            v-for="r in linkedModules(m)"
+            :key="r.target"
+            :target="r.target"
+            :fields="r.fields"
             data-test-id="dl-card-relation"
           />
         </template>
@@ -279,8 +280,14 @@ const fieldCountOf = m => {
 }
 const identityOf = m => moduleIdentity(m, isHue)
 
-// The modules `m` links to, each named once however many fields point there.
-const linkedModules = m => [...new Set(relationTargets(m, modules.value).map(r => r.target))]
+// The modules `m` links to, each once, with the fields that link there.
+const linkedModules = m =>
+  Object.values(
+    relationTargets(m, modules.value).reduce((by, { field, target }) => {
+      ;(by[target] ||= { target, fields: [] }).fields.push(field)
+      return by
+    }, {}),
+  )
 
 // Fields a card names before it says how many more there are, so cards keep
 // one height whatever a module holds.
