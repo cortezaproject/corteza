@@ -92,6 +92,24 @@ const MODULE_ICON_WORDS = [
 
 export const DEFAULT_MODULE_ICON = 'pi pi-database'
 
+// Icons a module can be given in its panel: the guessed ones and the default.
+export const MODULE_ICONS = [
+  DEFAULT_MODULE_ICON,
+  ...new Set(MODULE_ICON_WORDS.map(([, icon]) => icon)),
+]
+
+// The module's meta with its stored icon and hue set; an empty value clears
+// it, so the module falls back to the guessed one.
+export const withModuleUi = (meta, { icon, hue } = {}) => {
+  const ui = { ...(meta?.ui || {}) }
+  for (const [key, value] of Object.entries({ icon, hue })) {
+    if (value === undefined) continue
+    if (value) ui[key] = value
+    else delete ui[key]
+  }
+  return { ...(meta || {}), ui }
+}
+
 // Hues a module without a stored one is given; red is left out, it reads as
 // an error.
 const MODULE_HUES = [
@@ -267,12 +285,14 @@ export const withSelectValues = (field, values) => {
   return values.map(value => known.get(value) || field.createSelectOption({ value, text: value }))
 }
 
-// What a module save compares: its name, the fields as edited with their
-// rules, and its uniqueness rules.
+// What a module save compares: its name, description, stored icon and hue,
+// the fields as edited with their rules, and its uniqueness rules.
 export const moduleSnapshot = module =>
   JSON.stringify({
     name: module.name,
     description: module.meta?.description || '',
+    icon: module.meta?.ui?.icon || '',
+    hue: module.meta?.ui?.hue || '',
     fields: userFields(module).map(f => ({
       name: f.name,
       label: f.label,

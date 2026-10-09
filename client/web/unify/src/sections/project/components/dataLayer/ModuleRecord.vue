@@ -3,8 +3,8 @@
     <RecordHeader
       :title="draft.module.name || $t('project.console.dataLayer.untitledModule')"
       :subtitle="subtitle"
-      icon="pi pi-database"
-      tint="indigo"
+      :icon="identity.icon"
+      :tint="identity.hue"
       :back-label="$t('project.console.dataLayer.back')"
       back-test-id="dl-back"
       :editable="canEdit"
@@ -53,6 +53,15 @@
             data-test-id="dl-module-name"
           />
         </FormField>
+        <FormField id="dl-module-hue" :label="$t('project.console.dataLayer.moduleColor')">
+          <ColorPicker
+            :model-value="identity.hue"
+            :allow-none="false"
+            :disabled="!canEdit"
+            test-id="dl-module-hue"
+            @update:model-value="setUi({ hue: $event })"
+          />
+        </FormField>
         <FormField
           id="dl-module-description"
           :label="$t('project.console.dataLayer.moduleDescription')"
@@ -67,6 +76,37 @@
             :placeholder="$t('project.console.dataLayer.moduleDescriptionPlaceholder')"
             data-test-id="dl-module-description"
           />
+        </FormField>
+        <FormField
+          id="dl-module-icon"
+          :label="$t('project.console.dataLayer.moduleIcon')"
+          class="md:col-span-2"
+        >
+          <IconPicker
+            :model-value="identity.icon"
+            :icons="MODULE_ICONS"
+            :color="identity.hue"
+            :disabled="!canEdit"
+            test-id="dl-module-icon"
+            @update:model-value="setUi({ icon: $event })"
+          />
+          <p class="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-color">
+            <span data-test-id="dl-module-identity-source">
+              {{
+                hasStoredUi
+                  ? $t('project.console.dataLayer.identityChosen')
+                  : $t('project.console.dataLayer.identityAutomatic')
+              }}
+            </span>
+            <Button
+              v-if="canEdit && hasStoredUi"
+              :label="$t('project.console.dataLayer.identityReset')"
+              size="small"
+              variant="text"
+              data-test-id="dl-module-identity-reset"
+              @click="setUi({ icon: '', hue: '' })"
+            />
+          </p>
         </FormField>
       </section>
       <section class="bg-surface border border-surface rounded-xl overflow-hidden">
@@ -113,7 +153,7 @@
 
 <script setup>
 import { compose, NoID } from '@planetcrust/human-js'
-import { components, useConfirmDelete } from '@planetcrust/human-vue'
+import { components, isHue, useConfirmDelete } from '@planetcrust/human-vue'
 import { computed, inject, ref, toRaw, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRecordSave } from '../../composables/useRecordSave'
@@ -125,25 +165,30 @@ import {
   uniqueMode,
 } from '../../config/dataLayerRules'
 import {
+  MODULE_ICONS,
+  moduleIdentity,
   moduleSnapshot,
   newField,
   relabelledFieldName,
   relationCount,
   userFields,
   withKind,
+  withModuleUi,
   withSelectValues,
 } from '../../config/dataLayer'
 import { toVersion, VERSION_ICON, VERSION_TONE } from '../../stores/console'
 import CompanionBanner from '../../companion/CompanionBanner.vue'
+import ColorPicker from '../shared/ColorPicker.vue'
 import FormField from '../shared/FormField.vue'
+import IconPicker from '../shared/IconPicker.vue'
 import RecordHeader from '../shared/RecordHeader.vue'
 import RecordTabs from '../shared/RecordTabs.vue'
 import StatusPill from '../StatusPill.vue'
 import FieldRow from './FieldRow.vue'
 import RuleTab from './RuleTab.vue'
 
-// One module of the Data Layer: its name and description, field count,
-// relations and the version it belongs to, then its fields and their
+// One module of the Data Layer: its name, colour, description and icon,
+// field count, relations and the version it belongs to, then its fields and their
 // sanitization, validation and formatting rules, a tab each. On an editable
 // version all of it edits in place and Save writes the whole module.
 const props = defineProps({
@@ -220,6 +265,18 @@ const description = computed({
   get: () => draft.value.module.meta?.description || '',
   set: v => (draft.value.module.meta = { ...draft.value.module.meta, description: v }),
 })
+
+// Its icon and hue as the cards show them: the stored ones, or the guessed
+// ones until a person picks.
+const identity = computed(() => moduleIdentity(draft.value.module, isHue))
+const hasStoredUi = computed(() => {
+  const ui = draft.value.module.meta?.ui || {}
+  return !!(ui.icon || ui.hue)
+})
+
+const setUi = ui => {
+  draft.value.module.meta = withModuleUi(draft.value.module.meta, ui)
+}
 
 // Its description, or its handle without one; the counts are the header's
 // tags already.

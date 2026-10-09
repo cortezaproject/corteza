@@ -15,6 +15,8 @@ import {
   kindLabelKey,
   moduleHandleFor,
   moduleIdentity,
+  MODULE_ICONS,
+  withModuleUi,
   DEFAULT_MODULE_ICON,
   moduleSnapshot,
   newModulePayload,
@@ -334,5 +336,35 @@ describe('module identity', () => {
     const hues = new Set(['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'].map(hueOf))
     expect(hues.size).toBeGreaterThan(3)
     expect(hues.has('red')).toBe(false)
+  })
+})
+
+describe('stored module icon and hue', () => {
+  it('sets the icon and hue beside what the meta already holds', () => {
+    const meta = withModuleUi(
+      { description: 'D', ui: { other: 1 } },
+      { icon: 'pi pi-box', hue: 'teal' },
+    )
+    expect(meta).toEqual({ description: 'D', ui: { other: 1, icon: 'pi pi-box', hue: 'teal' } })
+  })
+
+  it('clears a value set empty and keeps one left out', () => {
+    const meta = withModuleUi({ ui: { icon: 'pi pi-box', hue: 'teal' } }, { icon: '' })
+    expect(meta.ui).toEqual({ hue: 'teal' })
+  })
+
+  it('offers every guessed icon and the default once', () => {
+    expect(MODULE_ICONS[0]).toBe(DEFAULT_MODULE_ICON)
+    expect(new Set(MODULE_ICONS).size).toBe(MODULE_ICONS.length)
+    expect(MODULE_ICONS).toContain(moduleIdentity({ name: 'Customer' }).icon)
+  })
+
+  it('counts a changed icon or hue as an edit to save', () => {
+    const m = { name: 'M', meta: {}, fields: [] }
+    const before = moduleSnapshot(m)
+    expect(moduleSnapshot({ ...m, meta: withModuleUi(m.meta, { hue: 'teal' }) })).not.toBe(before)
+    expect(moduleSnapshot({ ...m, meta: withModuleUi(m.meta, { icon: 'pi pi-box' }) })).not.toBe(
+      before,
+    )
   })
 })
