@@ -88,14 +88,7 @@
               @update:model-value="setUi({ hue: $event })"
             />
           </FormField>
-          <p class="flex flex-wrap items-center gap-2 text-xs text-muted-color">
-            <span data-test-id="dl-module-identity-source">
-              {{
-                hasStoredUi
-                  ? $t('project.console.dataLayer.identityChosen')
-                  : $t('project.console.dataLayer.identityAutomatic')
-              }}
-            </span>
+          <div v-if="canEdit && hasStoredUi">
             <Button
               v-if="canEdit && hasStoredUi"
               :label="$t('project.console.dataLayer.identityReset')"
@@ -104,7 +97,7 @@
               data-test-id="dl-module-identity-reset"
               @click="setUi({ icon: '', hue: '' })"
             />
-          </p>
+          </div>
         </div>
       </section>
       <section class="bg-surface border border-surface rounded-xl overflow-hidden">

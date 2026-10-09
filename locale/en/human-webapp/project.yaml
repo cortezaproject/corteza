@@ -3141,9 +3141,7 @@ console:
     relationToSame: '→ {target}'
     moduleIcon: Icon
     moduleColor: Colour
-    identityAutomatic: Picked automatically from the module's name — choose an icon or colour to set your own.
-    identityChosen: Set for this module.
-    identityReset: Go back to automatic
+    identityReset: Reset icon and colour
     noFields: No fields yet — nothing can be stored against this module.
     noFieldsShort: No fields yet
     empty: No modules yet.
