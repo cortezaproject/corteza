@@ -64,7 +64,9 @@
       </div>
 
       <template v-for="row in rows" :key="row.area">
-        <div class="flex items-center gap-2 px-3 py-2 border-b border-surface">
+        <div
+          class="flex items-center gap-2 px-3 py-2 border-b border-surface hover:bg-emphasis transition-colors"
+        >
           <Button
             :aria-label="expandLabel(row)"
             :aria-expanded="row.open"
@@ -76,7 +78,11 @@
             :data-test-id="`companion-expand-${row.area}`"
             @click="$emit('expand', row.area)"
           />
-          <div class="flex-1 min-w-0">
+          <div
+            class="flex-1 min-w-0 self-stretch flex flex-col justify-center cursor-pointer"
+            :data-test-id="`companion-row-toggle-${row.area}`"
+            @click="$emit('expand', row.area)"
+          >
             <div class="text-sm font-semibold text-color">{{ row.label }}</div>
             <div
               v-if="row.note"
