@@ -21,8 +21,8 @@ import { computed } from 'vue'
 import { hue } from '@planetcrust/human-vue'
 import { CAP_ABBR } from '../../config/projectRoles'
 
-// One capability cell of the role matrix: filled when held by the area's own
-// rule, grey when held through the stage, pale when not held. A disabled cell
+// One capability cell of the role matrix: green when held by the area's own
+// rule, pale green when held through the stage, pale grey when not held. A disabled cell
 // only shows.
 const props = defineProps({
   cap: { type: String, required: true },
@@ -40,8 +40,8 @@ const state = computed(() => (!props.on ? 'off' : props.own ? 'own' : 'inherited
 const classes = computed(
   () =>
     ({
-      own: hue('slate').solid,
-      inherited: hue('gray').solid,
+      own: hue('green').solid,
+      inherited: [hue('green').pill, 'ring-1 ring-inset', hue('green').ring],
       off: [
         'border border-surface bg-surface text-muted-color opacity-60',
         !props.disabled && 'hover:opacity-100',
