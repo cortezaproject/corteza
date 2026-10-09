@@ -11,7 +11,7 @@
     @update:visible="$event || $emit('close')"
   >
     <div v-if="field" class="flex flex-col gap-5">
-      <div class="flex flex-col gap-4">
+      <div class="grid gap-4 md:grid-cols-2">
         <FormField :id="`${uid}-label`" :label="$t('project.console.dataLayer.field.label')">
           <InputText
             :id="`${uid}-label`"
@@ -33,6 +33,7 @@
           v-if="d.kind === 'Record'"
           :id="`${uid}-module`"
           :label="$t('project.console.dataLayer.field.module')"
+          class="md:col-span-2"
         >
           <IconSelect
             v-model="d.moduleID"
@@ -44,25 +45,25 @@
         </FormField>
       </div>
 
-      <div class="flex flex-col gap-3" data-test-id="dl-field-toggles">
+      <div class="flex flex-wrap items-start gap-3" data-test-id="dl-field-toggles">
         <CInputToggleCard
-          class="max-w-none"
+          class="w-full sm:w-auto"
           v-model="d.isRequired"
           :label="$t('project.console.dataLayer.field.required')"
           :description="$t('project.console.dataLayer.field.requiredHint')"
           data-test-id="dl-field-required"
         />
         <CInputToggleCard
-          class="max-w-none"
+          class="w-full sm:w-auto"
           v-if="allowsMulti(d.kind)"
           v-model="d.isMulti"
           :label="$t('project.console.dataLayer.field.multiple')"
           :description="$t('project.console.dataLayer.field.multipleHint')"
           data-test-id="dl-field-multi"
         />
-        <div class="flex flex-col gap-2">
+        <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
           <CInputToggleCard
-            class="max-w-none"
+            class="w-full sm:w-auto"
             :model-value="d.unique !== NONE"
             :label="$t('project.console.dataLayer.field.unique')"
             :description="$t('project.console.dataLayer.field.uniqueHint')"
@@ -149,7 +150,7 @@
       </FormField>
 
       <div class="flex flex-col gap-4">
-        <div class="flex flex-col gap-4">
+        <div class="grid gap-4 md:grid-cols-2">
           <FormField
             v-if="DEFAULT_KINDS.includes(d.kind)"
             :id="`${uid}-default`"
