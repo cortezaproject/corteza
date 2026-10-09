@@ -17,18 +17,23 @@ const CheckboxStub = {
 
 const EDIT_SETUP = { setup: ['read', 'edit'] }
 
-const mountPermits = (api, props = {}) =>
-  mountWithContext(
-    ConnectionPermits,
-    { systemAPI: api, auth },
-    {
-      props: { project: { projectID: '11', rootProjectID: '10' }, editable: true, ...props },
-      global: { stubs: { Checkbox: CheckboxStub, ProgressSpinner: true } },
-    },
-  )
-
-describe('ConnectionPermits', () => {
+describe.each(['cards', 'list'])('ConnectionPermits as %s', view => {
   let api
+
+  const mountPermits = (api, props = {}) =>
+    mountWithContext(
+      ConnectionPermits,
+      { systemAPI: api, auth },
+      {
+        props: {
+          project: { projectID: '11', rootProjectID: '10' },
+          editable: true,
+          view,
+          ...props,
+        },
+        global: { stubs: { Checkbox: CheckboxStub, ProgressSpinner: true } },
+      },
+    )
 
   const useRoles = builder => {
     api.projectListRoles = vi.fn().mockResolvedValue({ set: rolesWith(builder) })
@@ -140,6 +145,35 @@ describe('ConnectionPermits', () => {
     })
   })
 
+  it('lists app-store connectors among the installed ones, marked, and ticking one saves it', async () => {
+    api.projectListConnections = vi.fn().mockResolvedValue({
+      set: [
+        connector('2', 'GitHub', { permitted: true }),
+        connector('77', 'Notion', { installable: true }),
+        connector('1', 'Asana'),
+      ],
+    })
+    const w = mountPermits(api)
+    await flushPromises()
+
+    expect(w.findAll('[data-test-id="cp-name"]').map(n => n.text())).toEqual([
+      'Asana',
+      'GitHub',
+      'Notion',
+    ])
+    expect(w.find('[data-test-id="cp-app-store-tag-77"]').text()).toBe(
+      'project.console.connections.permits.appStoreTag',
+    )
+    expect(w.find('[data-test-id="cp-app-store-tag-1"]').exists()).toBe(false)
+
+    await w.find('[data-test-id="cp-row-77"] input').setValue(true)
+    await flushPromises()
+    expect(api.projectSetConnections).toHaveBeenCalledWith({
+      projectID: '11',
+      connectionIDs: ['2', '77'],
+    })
+  })
+
   it("shows the server's refusal and keeps the list as it was", async () => {
     const toast = { toastErrorHandler: vi.fn(() => vi.fn()) }
     api.projectSetConnections = vi.fn().mockRejectedValue(new Error('project is locked'))
@@ -147,7 +181,7 @@ describe('ConnectionPermits', () => {
       ConnectionPermits,
       { systemAPI: api, auth, additionalProvides: { $toast: toast } },
       {
-        props: { project: { projectID: '11', rootProjectID: '10' }, editable: true },
+        props: { project: { projectID: '11', rootProjectID: '10' }, editable: true, view },
         global: { stubs: { Checkbox: CheckboxStub, ProgressSpinner: true } },
       },
     )

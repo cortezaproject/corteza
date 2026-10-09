@@ -33,110 +33,163 @@
       <span class="whitespace-normal break-words">{{ $t(`${BASE}.none`) }}</span>
     </CEmptyState>
 
-    <template v-else>
-      <section
-        v-for="group in groups"
-        :key="group.key"
-        class="flex flex-col gap-2"
-        :data-test-id="`cp-group-${group.key}`"
+    <CCardGrid v-else-if="view === 'cards'" :card-width="CARD_WIDTH" data-test-id="cp-grid">
+      <CCard
+        v-for="e in entries"
+        :key="connectorID(e)"
+        :hue="e.missing ? 'amber' : 'teal'"
+        :icon="e.missing ? 'pi pi-exclamation-triangle' : ''"
+        :data-test-id="`cp-row-${connectorID(e)}`"
       >
-        <div class="flex flex-col gap-0.5">
-          <h4 class="text-sm font-semibold text-color">
-            {{ $t(`${BASE}.groups.${group.key}.title`) }}
-          </h4>
-          <p class="text-xs text-muted-color whitespace-normal break-words">
-            {{ $t(`${BASE}.groups.${group.key}.blurb`) }}
-          </p>
-        </div>
-        <ul
-          class="bg-surface border border-surface rounded-xl divide-y divide-surface overflow-hidden"
-          :data-test-id="group.key === 'installed' ? 'cp-list' : 'cp-app-store'"
-        >
-          <li
-            v-for="e in group.entries"
-            :key="connectorID(e)"
-            class="flex items-start gap-3 px-4 py-3"
-            :data-test-id="`cp-row-${connectorID(e)}`"
+        <template v-if="!e.missing" #icon>
+          <ConnectorLogo :icon="e.connection?.meta?.icon" :name="connectorName(e)" />
+        </template>
+        <template #title>
+          <label :for="`cp-check-${connectorID(e)}`" :class="canEdit ? 'cursor-pointer' : ''">
+            <span data-test-id="cp-name">{{ connectorName(e) }}</span>
+          </label>
+        </template>
+        <template #aside>
+          <Checkbox
+            :model-value="e.permitted"
+            binary
+            :input-id="`cp-check-${connectorID(e)}`"
+            :disabled="checkDisabled(e)"
+            :class="CHECK_OFFSET"
+            :data-test-id="`cp-check-${connectorID(e)}`"
+            @update:model-value="toggle(e, $event)"
+          />
+        </template>
+        <span class="flex flex-col gap-1">
+          <span>{{ e.connection?.meta?.description || $t(`${BASE}.noDescription`) }}</span>
+          <span
+            v-if="noteOf(e)"
+            :class="e.missing ? 'text-amber-700 dark:text-amber-400' : ''"
+            :data-test-id="`cp-${noteOf(e).id}-${connectorID(e)}`"
           >
-            <Checkbox
-              :model-value="e.permitted"
-              binary
-              :input-id="`cp-check-${connectorID(e)}`"
-              :disabled="!canEdit || saving || (e.missing && !e.permitted) || lockedOn(e)"
-              class="mt-1"
-              :data-test-id="`cp-check-${connectorID(e)}`"
-              @update:model-value="toggle(e, $event)"
-            />
-            <ConnectorLogo :icon="e.connection?.meta?.icon" :name="connectorName(e)" />
-            <label
-              :for="`cp-check-${connectorID(e)}`"
-              class="flex-1 min-w-0 flex flex-col gap-0.5"
-              :class="canEdit ? 'cursor-pointer' : ''"
-            >
-              <span
-                class="text-sm font-semibold text-color whitespace-normal break-words"
-                data-test-id="cp-name"
-              >
-                {{ connectorName(e) }}
-              </span>
-              <span class="text-xs text-muted-color whitespace-normal break-words">
-                {{ connectorMetaLine(e, tagLabel) || $t(`${BASE}.noDescription`) }}
-              </span>
-              <span
-                v-if="e.missing"
-                class="text-xs text-amber-700 dark:text-amber-400 whitespace-normal break-words"
-                :data-test-id="`cp-missing-${connectorID(e)}`"
-              >
-                {{ $t(e.installID ? `${BASE}.missingInstallable` : `${BASE}.missing`) }}
-              </span>
-              <span
-                v-else-if="lockedOn(e)"
-                class="text-xs text-muted-color whitespace-normal break-words"
-                :data-test-id="`cp-in-use-${connectorID(e)}`"
-              >
-                {{ $t(`${BASE}.inUse`, { count: e.configured }, e.configured) }}
-              </span>
-              <span
-                v-else-if="isDraft(e)"
-                class="text-xs text-muted-color whitespace-normal break-words"
-                :data-test-id="`cp-draft-${connectorID(e)}`"
-              >
-                {{ $t(`${BASE}.draft`) }}
-              </span>
-            </label>
-            <div class="shrink-0 flex flex-col items-end gap-2">
-              <CPill
-                :tone="e.missing ? 'amber' : e.permitted ? 'green' : 'neutral'"
-                class="uppercase"
-                :data-test-id="`cp-tag-${connectorID(e)}`"
-              >
-                {{ e.permitted ? $t(`${BASE}.permitted`) : $t(`${BASE}.notPermitted`) }}
-              </CPill>
-              <CPill
-                v-if="isDraft(e)"
-                tone="neutral"
-                variant="outline"
-                class="uppercase"
-                :data-test-id="`cp-draft-tag-${connectorID(e)}`"
-              >
-                {{ $t(`${BASE}.draftTag`) }}
-              </CPill>
-              <Button
-                v-if="e.missing && e.installID && canEdit"
-                :label="$t(`${BASE}.installAgain`)"
-                icon="pi pi-download"
-                size="small"
-                outlined
-                :loading="saving"
-                :disabled="saving"
-                :data-test-id="`cp-install-again-${connectorID(e)}`"
-                @click="installAgain(e)"
-              />
-            </div>
-          </li>
-        </ul>
-      </section>
-    </template>
+            {{ noteOf(e).text }}
+          </span>
+        </span>
+        <template #chips>
+          <CPill
+            :tone="e.missing ? 'amber' : e.permitted ? 'green' : 'neutral'"
+            class="uppercase"
+            :data-test-id="`cp-tag-${connectorID(e)}`"
+          >
+            {{ e.permitted ? $t(`${BASE}.permitted`) : $t(`${BASE}.notPermitted`) }}
+          </CPill>
+          <CPill
+            v-for="b in badgesOf(e)"
+            :key="b.id"
+            v-tooltip.bottom="b.tip"
+            tone="neutral"
+            variant="outline"
+            class="uppercase"
+            :data-test-id="`cp-${b.id}-tag-${connectorID(e)}`"
+          >
+            {{ b.text }}
+          </CPill>
+          <CPill
+            v-for="tag in e.missing ? [] : e.connection?.meta?.tags || []"
+            :key="tag"
+            variant="outline"
+            tone="plain"
+          >
+            {{ tagLabel(tag) }}
+          </CPill>
+        </template>
+        <template v-if="showInstallAgain(e)" #buttons>
+          <Button
+            :label="$t(`${BASE}.installAgain`)"
+            icon="pi pi-download"
+            size="small"
+            outlined
+            :loading="saving"
+            :disabled="saving"
+            :data-test-id="`cp-install-again-${connectorID(e)}`"
+            @click="installAgain(e)"
+          />
+        </template>
+      </CCard>
+    </CCardGrid>
+
+    <ul
+      v-else
+      class="bg-surface border border-surface rounded-xl divide-y divide-surface overflow-hidden"
+      data-test-id="cp-list"
+    >
+      <li
+        v-for="e in entries"
+        :key="connectorID(e)"
+        class="flex items-start gap-3 px-4 py-3"
+        :data-test-id="`cp-row-${connectorID(e)}`"
+      >
+        <Checkbox
+          :model-value="e.permitted"
+          binary
+          :input-id="`cp-check-${connectorID(e)}`"
+          :disabled="checkDisabled(e)"
+          :class="CHECK_OFFSET"
+          :data-test-id="`cp-check-${connectorID(e)}`"
+          @update:model-value="toggle(e, $event)"
+        />
+        <ConnectorLogo :icon="e.connection?.meta?.icon" :name="connectorName(e)" />
+        <label
+          :for="`cp-check-${connectorID(e)}`"
+          class="flex-1 min-w-0 flex flex-col gap-0.5"
+          :class="canEdit ? 'cursor-pointer' : ''"
+        >
+          <span
+            class="text-sm font-semibold text-color whitespace-normal break-words"
+            data-test-id="cp-name"
+          >
+            {{ connectorName(e) }}
+          </span>
+          <span class="text-xs text-muted-color whitespace-normal break-words">
+            {{ connectorMetaLine(e, tagLabel) || $t(`${BASE}.noDescription`) }}
+          </span>
+          <span
+            v-if="noteOf(e)"
+            class="text-xs whitespace-normal break-words"
+            :class="e.missing ? 'text-amber-700 dark:text-amber-400' : 'text-muted-color'"
+            :data-test-id="`cp-${noteOf(e).id}-${connectorID(e)}`"
+          >
+            {{ noteOf(e).text }}
+          </span>
+        </label>
+        <div class="shrink-0 flex flex-col items-end gap-2">
+          <CPill
+            :tone="e.missing ? 'amber' : e.permitted ? 'green' : 'neutral'"
+            class="uppercase"
+            :data-test-id="`cp-tag-${connectorID(e)}`"
+          >
+            {{ e.permitted ? $t(`${BASE}.permitted`) : $t(`${BASE}.notPermitted`) }}
+          </CPill>
+          <CPill
+            v-for="b in badgesOf(e)"
+            :key="b.id"
+            v-tooltip.bottom="b.tip"
+            tone="neutral"
+            variant="outline"
+            class="uppercase"
+            :data-test-id="`cp-${b.id}-tag-${connectorID(e)}`"
+          >
+            {{ b.text }}
+          </CPill>
+          <Button
+            v-if="showInstallAgain(e)"
+            :label="$t(`${BASE}.installAgain`)"
+            icon="pi pi-download"
+            size="small"
+            outlined
+            :loading="saving"
+            :disabled="saving"
+            :data-test-id="`cp-install-again-${connectorID(e)}`"
+            @click="installAgain(e)"
+          />
+        </div>
+      </li>
+    </ul>
   </div>
 </template>
 
@@ -147,31 +200,37 @@ import { useI18n } from 'vue-i18n'
 import ConnectorLogo from '../../../admin/views/system/Connection/ConnectorLogo.vue'
 import { connectorTagLabel } from '../../../admin/views/system/Connection/tags'
 import { useAreaCapability } from '../../composables/useAreaCapability'
+import { CARD_WIDTH } from '../../config/projects'
 import {
   connectorID,
   connectorMetaLine,
   connectorName,
   permitCounts,
   reinstallPermit,
-  splitConnectors,
+  sortConnectors,
   togglePermit,
 } from '../../config/connections'
 
-// Setup › Connections: every installed connector, then every app-store one
-// not installed yet, each ticked when this project may use it. A tick or
-// untick saves the whole list at once, and ticking an app-store connector
-// installs it. Changing it takes a draft and Edit on Setup › Connections; a
+// Setup › Connections: every installed connector and every app-store one not
+// installed yet, by name, as cards or a list, each ticked when this project
+// may use it. A tick or untick saves the whole list at once, and ticking an
+// app-store connector installs it. Changing it takes a draft and Edit on Setup › Connections; a
 // connector the project still has configured connections of stays ticked.
 const props = defineProps({
   project: { type: Object, required: true },
   editable: { type: Boolean, default: false },
+  view: { type: String, default: 'cards' },
 })
 
 defineOptions({ inheritAttrs: false })
 
 const BASE = 'project.console.connections.permits'
 
-const { CEmptyState, CPill } = components
+const { CCard, CCardGrid, CEmptyState, CPill } = components
+
+// Puts the checkbox level with the middle of the 40px connector logo, and
+// keeps it there, at the top, when the text beside it runs longer.
+const CHECK_OFFSET = 'mt-2.5 shrink-0'
 const { t, te } = useI18n()
 const tagLabel = tag => connectorTagLabel(t, te, tag)
 const $SystemAPI = inject('$SystemAPI')
@@ -186,14 +245,7 @@ const projectID = computed(() => String(props.project.projectID))
 const mayEdit = useAreaCapability(() => props.project, 'setup.connections', 'edit')
 const canEdit = computed(() => props.editable && mayEdit.value)
 
-const entries = computed(() => list.value)
-const groups = computed(() => {
-  const { installed, appStore } = splitConnectors(list.value)
-  return [
-    { key: 'installed', entries: installed },
-    { key: 'appStore', entries: appStore },
-  ].filter(g => g.entries.length)
-})
+const entries = computed(() => sortConnectors(list.value))
 const counts = computed(() => permitCounts(list.value))
 
 // A permitted connector with configured connections cannot be unticked here.
@@ -201,6 +253,36 @@ const lockedOn = e => e.permitted && e.configured > 0
 
 // An administrator's own connector they have not enabled yet.
 const isDraft = e => !e.installable && !e.missing && e.connection?.status === 'draft'
+
+const checkDisabled = e =>
+  !canEdit.value || saving.value || (e.missing && !e.permitted) || lockedOn(e)
+
+const showInstallAgain = e => e.missing && e.installID && canEdit.value
+
+// The one line under a connector's description that says what holds it back
+// or what ticking it does.
+const noteOf = e => {
+  if (e.missing) {
+    return {
+      id: 'missing',
+      text: t(e.installID ? `${BASE}.missingInstallable` : `${BASE}.missing`),
+    }
+  }
+  if (lockedOn(e)) {
+    return { id: 'in-use', text: t(`${BASE}.inUse`, { count: e.configured }, e.configured) }
+  }
+  if (isDraft(e)) return { id: 'draft', text: t(`${BASE}.draft`) }
+  return null
+}
+
+// Where a connector comes from, when that is not simply installed.
+const badgesOf = e => {
+  if (e.installable) {
+    return [{ id: 'app-store', text: t(`${BASE}.appStoreTag`), tip: t(`${BASE}.installable`) }]
+  }
+  if (isDraft(e)) return [{ id: 'draft', text: t(`${BASE}.draftTag`) }]
+  return []
+}
 
 const load = async () => {
   loading.value = true

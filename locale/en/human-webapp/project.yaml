@@ -3300,7 +3300,7 @@ console:
   connections:
     permits:
       title: Permitted TAQ connections
-      blurb: Tick the pre-built systems this project may connect to from a TAQ automation, whether already installed or from the app store. The Connections step in Build can only choose from what is ticked here, so leave out anything nobody has agreed to yet.
+      blurb: Tick the pre-built systems this project may connect to from a TAQ automation, whether already installed or from the app store; ticking one marked App store installs it for the whole instance. The Connections step in Build can only choose from what is ticked here, so leave out anything nobody has agreed to yet.
       count: '{permitted} of {total} permitted'
       permitted: Permitted
       notPermitted: Not permitted
@@ -3310,13 +3310,8 @@ console:
       installAgain: Install again
       draft: An administrator is still building this connector and has not enabled it yet. Its connections can be set up, but check with them before relying on it.
       draftTag: Draft
-      groups:
-        installed:
-          title: Installed on this instance
-          blurb: Connectors already installed for everyone. Ticking one lets this project use it.
-        appStore:
-          title: From the app store
-          blurb: Connectors nobody on this instance has installed yet. Ticking one installs it for the whole instance, so other projects can tick it too, and lets this project use it. Administrators see it in Admin › Connections as installed for this project.
+      appStoreTag: App store
+      installable: Not installed on this instance yet. Ticking it installs it from the app store for the whole instance, where other projects can tick it too, and lets this project use it.
       inUse: 'This project has {count} configured connection of it. Remove it in Build › Connections before taking this connector off the list. | This project has {count} configured connections of it. Remove them in Build › Connections before taking this connector off the list.'
       readOnly: Only a project role allowed to edit Setup › Connections can change which connectors this project may use.
       none: No connector is installed on this instance and no app store is set up, so there is nothing to choose from yet. An administrator can install or build connectors in Admin › Connections.

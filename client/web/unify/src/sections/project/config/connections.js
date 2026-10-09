@@ -38,15 +38,6 @@ export const reinstallPermit = (list, id, installID) => [
   String(installID),
 ]
 
-// The installed connectors and the app-store ones, each sorted by name.
-export const splitConnectors = list => {
-  const sorted = sortConnectors(list)
-  return {
-    installed: sorted.filter(e => !e.installable),
-    appStore: sorted.filter(e => e.installable),
-  }
-}
-
 export const permitCounts = list => ({
   permitted: (list || []).filter(e => e.permitted).length,
   total: (list || []).length,
