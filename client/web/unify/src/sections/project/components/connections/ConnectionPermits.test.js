@@ -20,6 +20,23 @@ const EDIT_SETUP = { setup: ['read', 'edit'] }
 describe.each(['cards', 'list'])('ConnectionPermits as %s', view => {
   let api
 
+  // Adds or removes connector `id`: its button on a card, its checkbox in the list.
+  const setPermit = async (w, id, on) => {
+    if (view === 'list') return w.find(`[data-test-id="cp-row-${id}"] input`).setValue(on)
+    return w.find(`[data-test-id="cp-${on ? 'add' : 'remove'}-${id}"]`).trigger('click')
+  }
+
+  // Whether connector `id` can be changed here.
+  const changeable = (w, id) => {
+    if (view === 'list') {
+      return w.find(`[data-test-id="cp-row-${id}"] input`).attributes('disabled') === undefined
+    }
+    const b = w.find(
+      `[data-test-id="cp-row-${id}"] [data-test-id^="cp-add-"], [data-test-id="cp-row-${id}"] [data-test-id^="cp-remove-"]`,
+    )
+    return b.exists() && b.attributes('disabled') === undefined
+  }
+
   const mountPermits = (api, props = {}) =>
     mountWithContext(
       ConnectionPermits,
@@ -84,7 +101,7 @@ describe.each(['cards', 'list'])('ConnectionPermits as %s', view => {
     const w = mountPermits(api)
     await flushPromises()
 
-    await w.find('[data-test-id="cp-row-1"] input').setValue(true)
+    await setPermit(w, '1', true)
     await flushPromises()
 
     expect(api.projectSetConnections).toHaveBeenCalledWith({
@@ -100,10 +117,10 @@ describe.each(['cards', 'list'])('ConnectionPermits as %s', view => {
     const w = mountPermits(api)
     await flushPromises()
 
-    expect(w.find('[data-test-id="cp-row-3"] input').attributes('disabled')).toBeDefined()
+    expect(changeable(w, '3')).toBe(false)
     expect(w.find('[data-test-id="cp-in-use-3"]').exists()).toBe(true)
 
-    await w.find('[data-test-id="cp-row-2"] input').setValue(false)
+    await setPermit(w, '2', false)
     await flushPromises()
     expect(api.projectSetConnections).toHaveBeenCalledWith({
       projectID: '11',
@@ -123,9 +140,7 @@ describe.each(['cards', 'list'])('ConnectionPermits as %s', view => {
     const w = mountPermits(api, props)
     await flushPromises()
 
-    const boxes = w.findAll('[data-test-id^="cp-row-"] input')
-    expect(boxes).toHaveLength(3)
-    for (const b of boxes) expect(b.attributes('disabled')).toBeDefined()
+    for (const id of ['1', '2', '3']) expect(changeable(w, id)).toBe(false)
     expect(w.find('[data-test-id="cp-read-only"]').exists()).toBe(true)
   })
 
@@ -137,7 +152,7 @@ describe.each(['cards', 'list'])('ConnectionPermits as %s', view => {
     await flushPromises()
 
     expect(w.find('[data-test-id="cp-missing-9"]').exists()).toBe(true)
-    await w.find('[data-test-id="cp-row-2"] input').setValue(true)
+    await setPermit(w, '2', true)
     await flushPromises()
     expect(api.projectSetConnections).toHaveBeenCalledWith({
       projectID: '11',
@@ -145,7 +160,7 @@ describe.each(['cards', 'list'])('ConnectionPermits as %s', view => {
     })
   })
 
-  it('lists app-store connectors among the installed ones, marked, and ticking one saves it', async () => {
+  it('lists connectors not installed yet among the installed ones, unmarked, and adding one saves it', async () => {
     api.projectListConnections = vi.fn().mockResolvedValue({
       set: [
         connector('2', 'GitHub', { permitted: true }),
@@ -161,17 +176,29 @@ describe.each(['cards', 'list'])('ConnectionPermits as %s', view => {
       'GitHub',
       'Notion',
     ])
-    expect(w.find('[data-test-id="cp-app-store-tag-77"]').text()).toBe(
-      'project.console.connections.permits.appStoreTag',
-    )
-    expect(w.find('[data-test-id="cp-app-store-tag-1"]').exists()).toBe(false)
+    expect(w.find('[data-test-id="cp-row-77"]').text()).not.toMatch(/app.?store|install/i)
 
-    await w.find('[data-test-id="cp-row-77"] input').setValue(true)
+    await setPermit(w, '77', true)
     await flushPromises()
     expect(api.projectSetConnections).toHaveBeenCalledWith({
       projectID: '11',
       connectionIDs: ['2', '77'],
     })
+  })
+
+  it('names the provider under the title, else the connector itself', async () => {
+    const gmail = connector('5', 'Gmail')
+    gmail.connection.meta.tags = ['email', 'google']
+    const github = connector('2', 'GitHub')
+    github.connection.meta.tags = ['version-control']
+    api.projectListConnections = vi.fn().mockResolvedValue({ set: [gmail, github] })
+    const w = mountPermits(api)
+    await flushPromises()
+
+    expect(w.find('[data-test-id="cp-provider-5"]').text()).toMatch(
+      /^(Google|system\.connections\.tags\.google)$/,
+    )
+    expect(w.find('[data-test-id="cp-provider-2"]').text()).toBe('GitHub')
   })
 
   it("shows the server's refusal and keeps the list as it was", async () => {
@@ -187,7 +214,7 @@ describe.each(['cards', 'list'])('ConnectionPermits as %s', view => {
     )
     await flushPromises()
 
-    await w.find('[data-test-id="cp-row-1"] input').setValue(true)
+    await setPermit(w, '1', true)
     await flushPromises()
 
     expect(toast.toastErrorHandler).toHaveBeenCalledWith(

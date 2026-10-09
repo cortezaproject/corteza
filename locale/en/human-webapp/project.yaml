@@ -3300,21 +3300,21 @@ console:
   connections:
     permits:
       title: Permitted TAQ connections
-      blurb: Tick the pre-built systems this project may connect to from a TAQ automation, whether already installed or from the app store; ticking one marked App store installs it for the whole instance. The Connections step in Build can only choose from what is ticked here, so leave out anything nobody has agreed to yet.
-      count: '{permitted} of {total} permitted'
-      permitted: Permitted
-      notPermitted: Not permitted
+      blurb: Add the pre-built systems this project may connect to from a TAQ automation. The Connections step in Build can only choose from what is added here, so leave out anything nobody has agreed to yet.
+      count: '{permitted} of {total} added'
+      permitted: Added
+      notPermitted: Not added
       noDescription: No description given for this connector.
-      missing: An administrator has uninstalled this connector, so nothing in this project can use it. It stays on this list until you untick it.
-      missingInstallable: An administrator has uninstalled this connector, so nothing in this project can use it. The app store still has it, so you can install it again, which brings back this project's connections of it; or untick it to take it off the list.
-      installAgain: Install again
+      missing: An administrator has removed this connector from the instance, so nothing in this project can use it. It stays on this project until you remove it.
+      missingInstallable: An administrator has removed this connector from the instance, so nothing in this project can use it. Restore it to bring back this project's connections of it, or remove it from this project.
+      restore: Restore
+      add: Add to project
+      remove: Remove
       draft: An administrator is still building this connector and has not enabled it yet. Its connections can be set up, but check with them before relying on it.
       draftTag: Draft
-      appStoreTag: App store
-      installable: Not installed on this instance yet. Ticking it installs it from the app store for the whole instance, where other projects can tick it too, and lets this project use it.
-      inUse: 'This project has {count} configured connection of it. Remove it in Build › Connections before taking this connector off the list. | This project has {count} configured connections of it. Remove them in Build › Connections before taking this connector off the list.'
+      inUse: 'This project has {count} configured connection of it. Remove it in Build › Connections before removing this connector from the project. | This project has {count} configured connections of it. Remove them in Build › Connections before removing this connector from the project.'
       readOnly: Only a project role allowed to edit Setup › Connections can change which connectors this project may use.
-      none: No connector is installed on this instance and no app store is set up, so there is nothing to choose from yet. An administrator can install or build connectors in Admin › Connections.
+      none: There are no connectors to choose from yet. An administrator can add or build connectors in Admin › Connections.
       loadFailed: The connectors this project may use could not be loaded
       saveFailed: The list of connectors this project may use could not be saved
     catalogue:

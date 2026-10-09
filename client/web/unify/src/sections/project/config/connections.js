@@ -17,6 +17,30 @@ export const connectorMetaLine = (entry, tagLabel = tag => tag) => {
   return meta.description || (meta.tags || []).map(tagLabel).join(' · ')
 }
 
+// Tags that name the company behind a connector rather than what it does.
+const PROVIDER_TAGS = [
+  'google',
+  'microsoft',
+  'atlassian',
+  'amazon',
+  'aws',
+  'meta',
+  'apple',
+  'adobe',
+  'salesforce',
+  'zoho',
+  'hubspot',
+]
+
+// Who provides a connector: the company its tags name, else the connector
+// itself (GitHub is GitHub's own).
+export const connectorProvider = (entry, tagLabel = tag => tag) => {
+  const tag = (entry?.connection?.meta?.tags || []).find(x =>
+    PROVIDER_TAGS.includes(String(x).toLowerCase()),
+  )
+  return tag ? tagLabel(tag) : connectorName(entry)
+}
+
 export const sortConnectors = list =>
   [...(list || [])].sort((a, b) =>
     connectorName(a).localeCompare(connectorName(b), undefined, { sensitivity: 'base' }),
