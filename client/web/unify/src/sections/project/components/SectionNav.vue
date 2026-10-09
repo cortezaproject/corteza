@@ -1,6 +1,6 @@
 <template>
   <nav
-    class="w-full lg:w-72 shrink-0 bg-surface border border-surface rounded-xl p-2 lg:overflow-auto"
+    class="w-full lg:w-72 shrink-0 bg-surface border border-surface border-b-0 lg:border-b rounded-xl rounded-b-none lg:rounded-b-xl p-2 lg:overflow-auto"
     data-test-id="section-nav"
   >
     <!-- Below lg the menu folds into this row, which names the current section -->
@@ -158,7 +158,8 @@ import { computed, ref } from 'vue'
 // passed, or grouped rows with count badges (Manage, Operations). Each row
 // carries its section's solid hue tile. The current step lists its
 // sub-items, if it has any, under itself. Below lg the list folds behind a
-// row naming the current section and closes again once a row is picked.
+// row naming the current section and closes again once a row is picked;
+// there it joins the pane below it as the pane's header.
 const props = defineProps({
   stage: { type: Object, required: true },
   current: { type: String, default: '' },

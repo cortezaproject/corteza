@@ -48,7 +48,7 @@
       @select="goStage"
     />
 
-    <div class="flex-1 min-h-0 flex flex-col lg:flex-row gap-2 lg:gap-3 p-2 lg:p-4">
+    <div class="flex-1 min-h-0 flex flex-col lg:flex-row lg:gap-3 p-2 lg:p-4">
       <SectionNav
         :stage="stage"
         :current="sectionKey"
@@ -59,7 +59,7 @@
       />
 
       <div
-        class="flex-1 min-w-0 min-h-0 flex flex-col bg-surface border border-surface rounded-xl overflow-hidden"
+        class="flex-1 min-w-0 min-h-0 flex flex-col bg-surface border border-surface rounded-xl rounded-t-none lg:rounded-t-xl overflow-hidden"
         data-test-id="section-pane"
       >
         <PaneHeader
@@ -68,7 +68,7 @@
           :tint="section.hue"
           :title="$t(section.labelKey)"
         >
-          <template v-if="showViews" #actions>
+          <template v-if="showViews && !phone" #actions>
             <ScopeSegment
               :model-value="view"
               :options="viewOptions"
@@ -87,7 +87,7 @@
             :editable="isDraft"
             :members="members"
             :lead="lead"
-            :view="view"
+            :view="phone ? 'cards' : view"
             v-bind="subProps"
           />
           <SectionPlaceholder
@@ -119,7 +119,7 @@
 
 <script setup>
 import { components } from '@planetcrust/human-vue'
-import { computed, provide, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import PaneHeader from '../components/PaneHeader.vue'
@@ -211,6 +211,18 @@ provide(
       : '',
   ),
 )
+
+// Below sm a register always shows cards; the remembered mode is kept for wider screens.
+const PHONE = '(max-width: 639.98px)'
+const phone = ref(false)
+let phoneQuery = null
+const onPhone = e => (phone.value = e.matches)
+onMounted(() => {
+  phoneQuery = window.matchMedia?.(PHONE) || null
+  phone.value = !!phoneQuery?.matches
+  phoneQuery?.addEventListener('change', onPhone)
+})
+onBeforeUnmount(() => phoneQuery?.removeEventListener('change', onPhone))
 
 const showViews = computed(
   () => sectionHasViews(stageKey.value, sectionKey.value) && !itemOpen.value,

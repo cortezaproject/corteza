@@ -4,13 +4,15 @@
     data-test-id="pane-header"
   >
     <span
-      class="w-10 h-10 rounded-lg grid place-items-center shrink-0 text-lg"
+      class="w-10 h-10 rounded-lg hidden lg:grid place-items-center shrink-0 text-lg"
       :class="hue(tint).solid"
     >
       <i :class="icon" />
     </span>
-    <div class="flex-1 basis-48 min-w-0 flex flex-col gap-0.5">
-      <h2 class="text-lg font-semibold leading-tight whitespace-normal break-words text-color">
+    <div class="flex-1 basis-full lg:basis-48 min-w-0 flex flex-col gap-0.5">
+      <h2
+        class="sr-only lg:not-sr-only text-lg font-semibold leading-tight whitespace-normal break-words text-color"
+      >
         {{ title }}
       </h2>
       <div id="pane-lead" />
@@ -30,6 +32,8 @@ import ReadOnlyPill from './shared/ReadOnlyPill.vue'
 // cannot be edited, and its actions on the right. The section
 // body fills the description and count (see SectionLead). When the title
 // would get narrower than its basis, the count and actions wrap below it.
+// Below lg the section menu row above names the section, so the tile and
+// title step aside and the description takes its own line.
 defineProps({
   icon: { type: String, default: 'pi pi-circle' },
   tint: { type: String, default: 'gray' },
