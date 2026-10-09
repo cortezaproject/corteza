@@ -11,6 +11,7 @@
         severity="secondary"
         variant="text"
         rounded
+        class="-ml-3"
         :data-test-id="backTestId"
         @click="$emit('back')"
       />
