@@ -115,39 +115,27 @@
                     <StatusPill v-if="r.customised" tone="governance" icon="pi pi-sliders-h">
                       {{ $t('project.console.roles.customised') }}
                     </StatusPill>
-                    <span v-if="r.updatedAt" class="whitespace-nowrap">
-                      · {{ relativeTime(r.updatedAt, locale) }}
-                    </span>
                   </span>
                 </div>
               </div>
             </template>
           </Column>
-          <Column
-            v-for="stage in STAGE_KEYS"
-            :key="stage"
-            :header-class="stageFilter === stage ? '!text-color' : ''"
-            :body-class="stageFilter === stage ? 'bg-emphasis' : ''"
-          >
-            <template #header>
-              <span class="inline-flex items-center gap-1.5" :data-test-id="`roles-col-${stage}`">
-                <i :class="stageByKey(stage)?.icon" class="text-xs" aria-hidden="true" />
-                {{ stageName(stage) }}
-              </span>
-            </template>
+          <Column :header="$t('project.console.roles.columns.capabilities')">
             <template #body="{ data: r }">
-              <StageCaps
-                :chip="chipFor(r.capabilities, stage)"
-                :text="chipText(chipFor(r.capabilities, stage))"
-                :tooltip="chipTooltip(r.capabilities, stage)"
-                class="rounded-md border px-2 py-1"
-                :class="[
-                  shadeOf(chipFor(r.capabilities, stage)),
-                  cellMatches(r, stage) && 'ring-2 ring-primary',
-                ]"
-                :data-highlighted="cellMatches(r, stage) || undefined"
-                :test-id="`role-cell-${r.role}-${stage}`"
-              />
+              <div class="flex flex-wrap gap-1.5" :data-test-id="`role-stages-${r.role}`">
+                <RoleChip
+                  v-for="stage in STAGE_KEYS"
+                  :key="stage"
+                  :chip="chipFor(r.capabilities, stage)"
+                  :label="stageName(stage)"
+                  :icon="stageByKey(stage)?.icon"
+                  :text="chipText(chipFor(r.capabilities, stage))"
+                  :tooltip="chipTooltip(r.capabilities, stage)"
+                  :highlighted="cellMatches(r, stage)"
+                  compact
+                  :test-id="`role-cell-${r.role}-${stage}`"
+                />
+              </div>
             </template>
           </Column>
           <Column :header="$t('project.console.roles.columns.members')">
@@ -176,6 +164,13 @@
                   <i class="pi pi-exclamation-triangle text-sm" aria-hidden="true" />
                 </span>
                 {{ nobodyNote(r) }}
+              </span>
+            </template>
+          </Column>
+          <Column :header="$t('project.console.roles.columns.updated')">
+            <template #body="{ data: r }">
+              <span v-if="r.updatedAt" class="text-xs text-muted-color whitespace-nowrap">
+                {{ relativeTime(r.updatedAt, locale) }}
               </span>
             </template>
           </Column>
@@ -331,8 +326,6 @@ import SectionLead from '../shared/SectionLead.vue'
 import StatusPill from '../StatusPill.vue'
 import IconSelect from '../shared/IconSelect.vue'
 import RoleChip from './RoleChip.vue'
-import StageCaps from './StageCaps.vue'
-import { shadeOf } from './stageShade'
 import RecordMissing from '../shared/RecordMissing.vue'
 import RolePanel from './RolePanel.vue'
 import CompanionBanner from '../../companion/CompanionBanner.vue'

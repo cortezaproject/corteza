@@ -6,7 +6,10 @@
     :data-highlighted="highlighted || undefined"
   >
     <i v-if="icon" :class="icon" class="text-xs opacity-75 shrink-0" aria-hidden="true" />
-    <span class="flex-1 min-w-0 font-semibold whitespace-normal break-words leading-tight">
+    <span
+      class="font-semibold leading-tight"
+      :class="compact ? 'whitespace-nowrap' : 'flex-1 min-w-0 whitespace-normal break-words'"
+    >
       {{ label }}
     </span>
     <StageCaps :chip="chip" :text="text" :tooltip="tooltip" class="shrink-0" />
@@ -26,6 +29,8 @@ defineProps({
   text: { type: String, required: true },
   tooltip: { type: String, default: '' },
   highlighted: { type: Boolean, default: false },
+  // Sized to its content, for a row of stages in the list.
+  compact: { type: Boolean, default: false },
   testId: { type: String, default: undefined },
 })
 </script>
