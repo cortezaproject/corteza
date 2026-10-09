@@ -38,3 +38,7 @@ A connector step's function is `conn_{connectorID}_{operation}`: the ID is the g
 ## Purging projects takes the dev fixtures
 
 `agent-sandbox`, `awkward` and `contacts_crm` can end up linked to a project. Purging every project's data takes them too, and the Corredor fixture scripts then log `namespace does not exist` every minute; `dev/agent/seed.sh` brings them back.
+
+## The console's nav ids double as a section list
+
+`console-shell.mjs` reads the section order as every `[data-test-id^="section-"]` inside `section-nav`, so any new control in the nav whose id starts with `section-` shows up as a phantom section and fails the order checks. Name nav chrome outside that prefix (the fold row is `nav-fold-toggle`).
