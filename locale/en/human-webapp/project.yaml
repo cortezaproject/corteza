@@ -3134,7 +3134,6 @@ console:
     back: All modules
     moduleCount: 'No modules | 1 module | {count} modules'
     fieldCount: 'No fields | 1 field | {count} fields'
-    kindCount: 'No field types | 1 field type | {count} field types'
     relations: 'No relations | 1 relation | {count} relations'
     recordCount: 'No records | 1 record | {count} records'
     moreFields: '+{count} more'
@@ -3157,8 +3156,7 @@ console:
     columns:
       module: Module
       fields: Fields
-      records: Records
-      kinds: Field types
+      size: Fields and records
       relations: Relations
     field:
       label: Label

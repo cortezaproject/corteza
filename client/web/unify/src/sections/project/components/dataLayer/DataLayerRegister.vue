@@ -66,51 +66,70 @@
         data-key="moduleID"
         row-hover
         :row-class="() => 'cursor-pointer'"
+        :pt="{ column: { headerCell: { class: LIST_HEADER } } }"
         data-test-id="dl-table"
         @row-click="open($event.data.moduleID)"
       >
-        <Column :header="$t('project.console.dataLayer.columns.module')">
+        <Column :header="$t('project.console.dataLayer.columns.module')" body-class="align-top">
           <template #body="{ data: m }">
-            <div class="flex items-center gap-3 min-w-0" :data-test-id="`dl-row-${m.moduleID}`">
+            <div class="flex items-start gap-3 min-w-0" :data-test-id="`dl-row-${m.moduleID}`">
               <span
                 class="w-8 h-8 rounded-lg grid place-items-center shrink-0"
                 :class="hue(identityOf(m).hue).solid"
+                data-test-id="dl-row-tile"
               >
                 <i :class="identityOf(m).icon" />
               </span>
-              <div class="min-w-0">
-                <div class="text-sm font-semibold text-color whitespace-normal break-words">
+              <div class="min-w-0 flex flex-col gap-0.5">
+                <span class="text-sm font-semibold text-color whitespace-normal break-words">
                   {{ m.name }}
-                </div>
-                <div class="text-xs text-muted-color whitespace-normal break-words">
-                  {{ fieldExcerpt(m, Infinity) || $t('project.console.dataLayer.noFieldsShort') }}
-                </div>
+                </span>
+                <span class="text-xs text-muted-color whitespace-normal break-words">
+                  {{ m.handle }}
+                </span>
+                <span
+                  v-if="m.meta?.description"
+                  class="text-xs text-muted-color whitespace-normal break-words"
+                  data-test-id="dl-row-description"
+                >
+                  {{ m.meta.description }}
+                </span>
               </div>
             </div>
           </template>
         </Column>
-        <Column :header="$t('project.console.dataLayer.columns.fields')">
+        <Column :header="$t('project.console.dataLayer.columns.fields')" body-class="align-top">
           <template #body="{ data: m }">
-            <span class="text-sm text-color whitespace-nowrap">{{ fieldCountOf(m) }}</span>
-          </template>
-        </Column>
-        <Column :header="$t('project.console.dataLayer.columns.records')">
-          <template #body="{ data: m }">
-            <span class="text-sm text-color whitespace-nowrap" data-test-id="dl-row-records">
-              {{ recordsOf(m) }}
+            <FieldChips
+              v-if="userFields(m).length"
+              :fields="userFields(m)"
+              :max="CARD_FIELDS"
+              test-id="dl-row"
+            />
+            <span v-else class="text-sm text-muted-color">
+              {{ $t('project.console.dataLayer.noFieldsShort') }}
             </span>
           </template>
         </Column>
-        <Column :header="$t('project.console.dataLayer.columns.kinds')">
+        <Column :header="$t('project.console.dataLayer.columns.relations')" body-class="align-top">
           <template #body="{ data: m }">
-            <span class="text-sm text-color whitespace-nowrap">{{ kindsOf(m) }}</span>
+            <div v-if="linkedModules(m).length" class="flex flex-wrap gap-1.5">
+              <RelationChip
+                v-for="r in linkedModules(m)"
+                :key="r.target"
+                :target="r.target"
+                :fields="r.fields"
+                data-test-id="dl-row-relation"
+              />
+            </div>
+            <span v-else class="text-sm text-muted-color">—</span>
           </template>
         </Column>
-        <Column :header="$t('project.console.dataLayer.columns.relations')">
+        <Column :header="$t('project.console.dataLayer.columns.size')" body-class="align-top">
           <template #body="{ data: m }">
-            <CPill variant="outline" :tone="relationCount(m) ? 'blue' : 'plain'">
-              {{ relationsOf(m) }}
-            </CPill>
+            <span class="text-sm text-color whitespace-nowrap" data-test-id="dl-row-records">
+              {{ footerOf(m) }}
+            </span>
           </template>
         </Column>
       </DataTable>
@@ -138,34 +157,13 @@
           >
             {{ m.meta.description }}
           </p>
-          <div
+          <FieldChips
             v-if="userFields(m).length"
-            class="mt-auto flex flex-wrap gap-1.5"
-            data-test-id="dl-card-fields"
-          >
-            <span
-              v-for="f in userFields(m).slice(0, CARD_FIELDS)"
-              :key="f.name"
-              class="inline-flex items-center gap-1 rounded-md border border-surface px-1.5 py-0.5 text-xs text-color whitespace-normal break-words"
-              :title="kindLabelKey(f.kind) ? $t(kindLabelKey(f.kind)) : f.kind"
-              data-test-id="dl-card-field"
-            >
-              <i :class="kindIcon(f.kind)" class="text-[0.7rem] text-muted-color" />
-              {{ f.label || f.name }}
-              <span v-if="f.isRequired" class="text-red-500" aria-hidden="true">*</span>
-            </span>
-            <span
-              v-if="userFields(m).length > CARD_FIELDS"
-              class="inline-flex items-center rounded-md bg-emphasis px-1.5 py-0.5 text-xs font-semibold text-muted-color"
-              data-test-id="dl-card-more-fields"
-            >
-              {{
-                $t('project.console.dataLayer.moreFields', {
-                  count: userFields(m).length - CARD_FIELDS,
-                })
-              }}
-            </span>
-          </div>
+            class="mt-auto"
+            :fields="userFields(m)"
+            :max="CARD_FIELDS"
+            test-id="dl-card"
+          />
           <span v-else class="mt-auto" data-test-id="dl-card-excerpt">
             {{ $t('project.console.dataLayer.noFields') }}
           </span>
@@ -215,13 +213,9 @@ import { useOpenRecord } from '../../composables/useOpenRecord'
 import { textMatches } from '../../config/registerFilters'
 import {
   fieldExcerpt,
-  kindCount,
-  kindIcon,
-  kindLabelKey,
   moduleIdentity,
   newModulePayload,
   nextModuleNumber,
-  relationCount,
   relationTargets,
   sortModules,
   userFields,
@@ -232,6 +226,7 @@ import { useCompanionStore } from '../../stores/companion'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import SectionLead from '../shared/SectionLead.vue'
 import ModuleRecord from './ModuleRecord.vue'
+import FieldChips from './FieldChips.vue'
 import RelationChip from './RelationChip.vue'
 
 // Build › Data Layer: the modules of the shown version's namespace as cards
@@ -251,7 +246,7 @@ defineOptions({ inheritAttrs: false })
 
 const FLOW = '3.1'
 
-const { CCard, CCardGrid, CEmptyState, CPill } = components
+const { CCard, CCardGrid, CEmptyState } = components
 const { t } = useI18n()
 const $ComposeAPI = inject('$ComposeAPI')
 const $toast = inject('$toast', null)
@@ -293,6 +288,10 @@ const linkedModules = m =>
 // one height whatever a module holds.
 const CARD_FIELDS = 5
 
+// The list's header cells, styled like the resource lists'.
+const LIST_HEADER =
+  'bg-emphasis text-muted-color font-semibold uppercase text-sm tracking-wide whitespace-nowrap'
+
 // Record counts by module ID, read after the modules so the cards never wait
 // on them; a module whose count failed has none.
 const recordCounts = ref({})
@@ -320,10 +319,6 @@ const loadRecordCounts = () =>
       }
     }),
   )
-
-const kindsOf = m => t('project.console.dataLayer.kindCount', { count: kindCount(m) }, kindCount(m))
-const relationsOf = m =>
-  t('project.console.dataLayer.relations', { count: relationCount(m) }, relationCount(m))
 
 const countsLabel = computed(() => {
   const n = modules.value.length
