@@ -41,7 +41,7 @@
     <div class="p-5 flex flex-col gap-4">
       <CompanionBanner flow="3.1" :project="project" />
       <section
-        class="bg-surface border border-surface rounded-xl p-4 grid gap-4 md:grid-cols-2"
+        class="bg-surface border border-surface rounded-xl p-4 grid gap-4 md:grid-cols-2 xl:w-2/3"
         data-test-id="dl-details"
       >
         <FormField id="dl-module-name" :label="$t('project.console.dataLayer.moduleName')">
