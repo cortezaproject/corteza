@@ -3101,7 +3101,6 @@ console:
     createFailed: The page could not be created
     visibilityFailed: The page could not be shown or hidden
     treeHint: Click a page to see it laid out here and add parts to it. Its actions menu opens it in the Compose page builder.
-    treeVisibility: The tree is the app's menu, in the order shown. A page marked Hidden is left out of the menu — people reach it only through a link or button on another page, and a record page opens when someone opens one of its module's records.
     treeHintDrag: Click a page to see it laid out here and add parts to it. Drag a page by its grip to change its place in the menu, or drop it onto another page to put it under that page. Its actions menu opens it in the Compose page builder.
     tree:
       show: Show this page in the menu
@@ -3483,7 +3482,7 @@ console:
     automations: Automate record actions and background jobs. TAQs fire on events and schedules and are built in the automation builder; workflows are flows of steps drawn in the workflow editor.
     chatbots: Add the conversational chatbots for this project. Name each one here, then design its scenarios, styling and channels in the chatbot builder.
     customApp: A single-file web app served inside the project's sandbox, built by Claude from the project's data.
-    pages: The screens people see in this application, as a tree — the pages in the menu, and the record pages that open from a list under them. A page opens in the page builder, where its blocks are laid out.
+    pages: The screens people see in this application. The tree is the app's menu, in the order shown; a page marked Hidden stays out of the menu and is reached through a link or button, or, for a record page, by opening one of its module's records.
     roles: Define the access roles for this project and the people in each. You grant every role its resource permissions in the next step.
     permissions: What each end-user role may do in the running application — open it, work with the records in each module, view pages, use agents and chatbots, and run automations. Pick a records capability with the switch, then allow or deny it per role — on every record, or only on the records each person owns — and open a module to hide single fields from a role. Building and changing the application is not granted here.
     users: The people who use this application, and the access role each one holds. A user without a role can sign in and see nothing.
