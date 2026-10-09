@@ -285,8 +285,66 @@ export const withSelectValues = (field, values) => {
   return values.map(value => known.get(value) || field.createSelectOption({ value, text: value }))
 }
 
+// A Select option as people read it: its text, its value without one.
+export const optionLabel = option => option?.text || option?.value || ''
+
+// A Select field's options as `{ value, text }`, text filled from the value.
+export const selectOptions = field =>
+  (field?.options?.options || []).map(o => ({ value: o.value, text: optionLabel(o) }))
+
+// The stored value for an option labelled `label`: lower snake case, numbered
+// when another option already holds it.
+export const optionValueFor = (label, taken = []) => {
+  const base =
+    String(label || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .split(/[^0-9a-z]+/)
+      .filter(Boolean)
+      .join('_') || 'option'
+  return uniqueIdentifier(base, taken)
+}
+
+// Select options for `options` (`{ value, text }`), keeping the style of
+// values already there.
+export const withSelectOptions = (field, options) => {
+  const known = new Map((field.options.options || []).map(o => [o.value, o]))
+  return options.map(({ value, text }) => {
+    const was = known.get(value)
+    return was ? { ...was, text } : field.createSelectOption({ value, text })
+  })
+}
+
+// Kinds whose default the panel sets: a single typed value.
+export const DEFAULT_KINDS = ['String', 'Number', 'Bool', 'Select', 'Email', 'Url']
+
+// A field's default as one stored string; empty without one.
+export const defaultOf = field =>
+  (field?.defaultValue || []).map(v => v.value).find(v => v !== '' && v != null) ?? ''
+
+// The default value list for `value`; empty clears it.
+export const defaultValueFor = value =>
+  value === '' || value == null ? [] : [{ name: '', value: String(value) }]
+
+// What the field's default reads as: an option's label, Yes or No for a
+// checkbox (`yesNo`), the value otherwise; empty without one.
+export const defaultLabel = (field, yesNo = v => v) => {
+  const value = defaultOf(field)
+  if (value === '') return ''
+  if (field.kind === 'Bool') return yesNo(value === '1')
+  if (field.kind === 'Select') {
+    return optionLabel((field.options?.options || []).find(o => o.value === value)) || value
+  }
+  return value
+}
+
+// The expression that calculates the field's value; empty when it is typed in.
+export const calculatedOf = field => field?.expressions?.value || ''
+
 // What a module save compares: its name, description, stored icon and hue,
-// the fields as edited with their rules, and its uniqueness rules.
+// the fields as edited (required, options, default, calculation and rules),
+// and its uniqueness rules.
 export const moduleSnapshot = module =>
   JSON.stringify({
     name: module.name,
@@ -299,7 +357,10 @@ export const moduleSnapshot = module =>
       kind: f.kind,
       isMulti: f.isMulti,
       moduleID: targetModuleID(f),
-      options: f.kind === 'Select' ? selectValues(f) : undefined,
+      isRequired: !!f.isRequired,
+      options: f.kind === 'Select' ? selectOptions(f) : undefined,
+      default: defaultOf(f),
+      calculated: calculatedOf(f),
       rules: rulesSnapshot(f),
     })),
     dedup: dedupSnapshot(module),

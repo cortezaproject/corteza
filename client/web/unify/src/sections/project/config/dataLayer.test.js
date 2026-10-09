@@ -15,6 +15,15 @@ import {
   kindLabelKey,
   moduleHandleFor,
   moduleIdentity,
+  optionLabel,
+  selectOptions,
+  optionValueFor,
+  withSelectOptions,
+  DEFAULT_KINDS,
+  defaultOf,
+  defaultValueFor,
+  defaultLabel,
+  calculatedOf,
   MODULE_ICONS,
   withModuleUi,
   DEFAULT_MODULE_ICON,
@@ -366,5 +375,97 @@ describe('stored module icon and hue', () => {
     expect(moduleSnapshot({ ...m, meta: withModuleUi(m.meta, { icon: 'pi pi-box' }) })).not.toBe(
       before,
     )
+  })
+})
+
+describe('select options by label', () => {
+  const tier = compose.ModuleFieldMaker({ name: 'tier', kind: 'Select' })
+  tier.options.options = [
+    { value: 'standard', text: 'Standard', style: { textColor: '#fff' } },
+    { value: 'plus', text: '' },
+  ]
+
+  it('reads an option by its label, its value without one', () => {
+    expect(optionLabel({ value: 'plus', text: '' })).toBe('plus')
+    expect(selectOptions(tier)).toEqual([
+      { value: 'standard', text: 'Standard' },
+      { value: 'plus', text: 'plus' },
+    ])
+  })
+
+  it('makes a value from a label, numbered when taken', () => {
+    expect(optionValueFor('Very happy')).toBe('very_happy')
+    expect(optionValueFor('Čakanje na stranko')).toBe('cakanje_na_stranko')
+    expect(optionValueFor('Plus', ['plus'])).toBe('plus2')
+    expect(optionValueFor('!!!')).toBe('option')
+  })
+
+  it('keeps the style of an option it already had and renames its label', () => {
+    const next = withSelectOptions(tier, [
+      { value: 'standard', text: 'Basic' },
+      { value: 'gold', text: 'Gold' },
+    ])
+    expect(next[0]).toMatchObject({
+      value: 'standard',
+      text: 'Basic',
+      style: { textColor: '#fff' },
+    })
+    expect(next[1]).toMatchObject({ value: 'gold', text: 'Gold' })
+  })
+})
+
+describe('default and calculated values', () => {
+  const f = (kind, extra = {}) => ({ kind, name: 'x', options: {}, ...extra })
+
+  it('reads the first stored default, empty without one', () => {
+    expect(defaultOf(f('String', { defaultValue: [{ name: '', value: 'hi' }] }))).toBe('hi')
+    expect(defaultOf(f('String', { defaultValue: [{ value: '' }] }))).toBe('')
+    expect(defaultOf(f('String'))).toBe('')
+  })
+
+  it('writes one default or clears it', () => {
+    expect(defaultValueFor('open')).toEqual([{ name: '', value: 'open' }])
+    expect(defaultValueFor(3)).toEqual([{ name: '', value: '3' }])
+    expect(defaultValueFor('')).toEqual([])
+  })
+
+  it('reads a default as people do: option label, yes or no, else the value', () => {
+    const status = f('Select', {
+      options: { options: [{ value: 'new', text: 'New' }] },
+      defaultValue: [{ value: 'new' }],
+    })
+    expect(defaultLabel(status)).toBe('New')
+    expect(
+      defaultLabel(f('Bool', { defaultValue: [{ value: '1' }] }), y => (y ? 'Yes' : 'No')),
+    ).toBe('Yes')
+    expect(defaultLabel(f('Number', { defaultValue: [{ value: '5' }] }))).toBe('5')
+  })
+
+  it('offers a default only for single typed kinds', () => {
+    expect(DEFAULT_KINDS).not.toContain('Record')
+    expect(DEFAULT_KINDS).toContain('Select')
+  })
+
+  it('reads the calculating expression', () => {
+    expect(calculatedOf(f('String', { expressions: { value: 'a + b' } }))).toBe('a + b')
+    expect(calculatedOf(f('String'))).toBe('')
+  })
+
+  it('counts a changed default, formula, label of an option or required flag as an edit', () => {
+    const m = () => ({
+      name: 'M',
+      meta: {},
+      fields: [f('Select', { options: { options: [{ value: 'a', text: 'A' }] } })],
+    })
+    const before = moduleSnapshot(m())
+    const edit = fn => {
+      const x = m()
+      fn(x.fields[0])
+      return moduleSnapshot(x)
+    }
+    expect(edit(x => (x.defaultValue = [{ value: 'a' }]))).not.toBe(before)
+    expect(edit(x => (x.expressions = { value: '1' }))).not.toBe(before)
+    expect(edit(x => (x.options.options[0].text = 'B'))).not.toBe(before)
+    expect(edit(x => (x.isRequired = true))).not.toBe(before)
   })
 })

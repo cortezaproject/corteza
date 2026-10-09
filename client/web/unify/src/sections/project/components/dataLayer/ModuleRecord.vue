@@ -38,7 +38,7 @@
       </template>
     </RecordHeader>
 
-    <div class="p-5 flex flex-col gap-4 max-w-6xl">
+    <div class="p-5 flex flex-col gap-4">
       <CompanionBanner flow="3.1" :project="project" />
       <section
         class="bg-surface border border-surface rounded-xl p-4 grid gap-4 md:grid-cols-2"
@@ -100,30 +100,34 @@
           </div>
         </div>
       </section>
-      <section class="bg-surface border border-surface rounded-xl overflow-hidden">
+      <section class="bg-surface border border-surface rounded-xl overflow-hidden min-h-[28rem]">
         <RecordTabs v-model="tab" :tabs="tabs" test-id="dl" />
         <div v-if="tab === 'fields'" role="tabpanel" data-test-id="dl-fields">
           <p v-if="!fields.length" class="px-4 py-3 text-sm text-muted-color">
             {{ $t('project.console.dataLayer.noFields') }}
           </p>
+          <div
+            v-if="fields.length"
+            class="hidden md:grid gap-x-4 px-4 py-2 text-xs font-bold tracking-wide uppercase text-muted-color md:grid-cols-[minmax(10rem,1.3fr)_minmax(8rem,0.9fr)_minmax(10rem,1.6fr)_minmax(7rem,0.9fr)_minmax(10rem,1.4fr)_minmax(7rem,auto)]"
+            data-test-id="dl-fields-header"
+          >
+            <span>{{ $t('project.console.dataLayer.field.columns.field') }}</span>
+            <span>{{ $t('project.console.dataLayer.field.columns.kind') }}</span>
+            <span>{{ $t('project.console.dataLayer.field.columns.values') }}</span>
+            <span>{{ $t('project.console.dataLayer.field.columns.default') }}</span>
+            <span>{{ $t('project.console.dataLayer.field.columns.calculated') }}</span>
+            <span class="text-right">
+              {{ $t('project.console.dataLayer.field.columns.unique') }}
+            </span>
+          </div>
           <FieldRow
             v-for="f in fields"
             :key="keyOf(f)"
-            class="first:border-t-0"
             :field="f"
             :modules="modules"
             :editable="canEdit"
-            :open="canEdit && editing === keyOf(f)"
             :unique-mode="uniqueMode(draft.module, f)"
             @open="editing = keyOf(f)"
-            @close="editing = ''"
-            @label="setLabel(f, $event)"
-            @kind="setKind(f, $event)"
-            @multi="setMulti(f, $event)"
-            @target="setTarget(f, $event)"
-            @options="setOptions(f, $event)"
-            @unique="setUnique(f, $event)"
-            @delete="removeField(f)"
           />
           <div v-if="canEdit" class="px-4 py-3 border-t border-surface">
             <Button
@@ -138,6 +142,14 @@
         </div>
         <RuleTab v-else role="tabpanel" :module="draft.module" :tab="tab" :editable="canEdit" />
       </section>
+      <FieldDialog
+        :field="editingField"
+        :modules="modules"
+        :unique-mode="editingField ? uniqueMode(draft.module, editingField) : ''"
+        @apply="applyField(editingField, $event)"
+        @delete="removeField(editingField)"
+        @close="editing = ''"
+      />
     </div>
   </div>
 </template>
@@ -164,8 +176,11 @@ import {
   relationCount,
   userFields,
   withKind,
+  allowsMulti,
+  DEFAULT_KINDS,
+  defaultValueFor,
   withModuleUi,
-  withSelectValues,
+  withSelectOptions,
 } from '../../config/dataLayer'
 import { toVersion, VERSION_ICON, VERSION_TONE } from '../../stores/console'
 import CompanionBanner from '../../companion/CompanionBanner.vue'
@@ -175,6 +190,7 @@ import IconPicker from '../shared/IconPicker.vue'
 import RecordHeader from '../shared/RecordHeader.vue'
 import RecordTabs from '../shared/RecordTabs.vue'
 import StatusPill from '../StatusPill.vue'
+import FieldDialog from './FieldDialog.vue'
 import FieldRow from './FieldRow.vue'
 import RuleTab from './RuleTab.vue'
 
@@ -351,8 +367,31 @@ const setUnique = (f, mode) => {
   setUniqueMode(draft.value.module, f, mode)
 }
 
-const setOptions = (f, values) => {
-  f.options.options = withSelectValues(f, values)
+// The field open in its dialog, by row key.
+const editingField = computed(
+  () => (editing.value && fields.value.find(f => keyOf(f) === editing.value)) || null,
+)
+
+// Writes what the dialog applied onto the field; a new kind remakes the field
+// first, so everything after lands on the remade one.
+const applyField = (field, d) => {
+  let f = field
+  if (!f) return
+  if (d.kind !== f.kind) {
+    const at = indexOf(f)
+    setKind(f, d.kind)
+    f = draft.value.module.fields[at]
+  }
+  if (d.label !== f.label) setLabel(f, d.label)
+  if (f.kind === 'Record') setTarget(f, d.moduleID)
+  if (allowsMulti(f.kind)) setMulti(f, d.isMulti)
+  f.isRequired = d.isRequired
+  if (d.unique !== uniqueMode(draft.value.module, f)) setUnique(f, d.unique)
+  if (f.kind === 'Select') f.options.options = withSelectOptions(f, d.options)
+  if (DEFAULT_KINDS.includes(f.kind)) f.defaultValue = defaultValueFor(d.default)
+  const { value, ...expressions } = f.expressions || {}
+  f.expressions = d.calculated.trim() ? { ...expressions, value: d.calculated.trim() } : expressions
+  editing.value = ''
 }
 
 const removeField = f =>

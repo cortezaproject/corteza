@@ -3168,23 +3168,41 @@ console:
       multiple: Multiple
       multipleHint: Holds several values
       options: Options
-      optionsHint: Press Enter or type a comma to add an option.
       optionsPlaceholder: Add an option
       delete: Delete field
-      done: Done
       key: Stored as {name}
       edit: Edit the field {label}
-      default: 'Default: {value}'
       boolYes: 'Yes'
       boolNo: 'No'
-      calculated: Calculated
       unique: Must be unique
-      uniqueMode: How values are compared for uniqueness
       uniqueModes:
         exact: Exact match
         ignore-case: Ignore case
         fuzzy-match: Near match
         sounds-like: Sounds alike
+      dialogTitle: Field · {label}
+      required: Required
+      notUnique: Not unique
+      optionLabel: Option label
+      optionValue: Stored value
+      storedAs: 'Stored as {value} — click to change'
+      removeOption: Remove the option {label}
+      addOption: Add option
+      defaultValue: Default value
+      defaultHint: What a new record starts with in this field.
+      noDefault: No default
+      calculatedValue: Calculated value
+      calculatedHint: An expression that sets the value on every save, instead of someone typing it in.
+      calculatedPlaceholder: e.g. firstName + " " + lastName
+      cancel: Cancel
+      apply: Apply
+      columns:
+        field: Field
+        kind: Type
+        values: Options or target
+        default: Default
+        calculated: Calculated
+        unique: Unique
     tabs:
       fields: Fields
       sanitization: Sanitization
