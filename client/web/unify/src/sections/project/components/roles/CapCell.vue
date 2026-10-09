@@ -21,7 +21,7 @@ import { computed } from 'vue'
 import { CAP_ICON } from '../../config/projectRoles'
 
 // One capability cell of the role matrix, as its capability's icon: filled in
-// the theme's success colour when held by the area's own rule, outlined in it
+// the theme's success colour when held by the area's own rule, tinted with it
 // when held through the stage, pale grey when not held. A disabled cell
 // only shows.
 const props = defineProps({
@@ -42,7 +42,7 @@ const classes = computed(
     ({
       own: 'border-[var(--p-button-success-background)] bg-[var(--p-button-success-background)] text-[var(--p-button-success-color)]',
       inherited:
-        'border-[var(--p-button-outlined-success-border-color)] bg-[var(--p-button-outlined-success-hover-background)] text-[var(--p-button-outlined-success-color)]',
+        'border-[color-mix(in_srgb,var(--p-button-success-background)_60%,transparent)] bg-[color-mix(in_srgb,var(--p-button-success-background)_22%,transparent)] text-[var(--p-button-success-hover-background)]',
       off: [
         'border-surface bg-surface text-muted-color opacity-60',
         !props.disabled && 'hover:opacity-100',
