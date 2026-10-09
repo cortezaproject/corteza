@@ -51,6 +51,11 @@
         <template #title>
           <span data-test-id="cc-card-name">{{ connectorName(e) }}</span>
         </template>
+        <template v-if="!e.missing" #subtitle>
+          <span :data-test-id="`cc-card-provider-${connectorID(e)}`">
+            {{ connectorProvider(e, tag => connectorTagLabel(t, te, tag)) }}
+          </span>
+        </template>
         <template v-if="e.missing" #aside>
           <CPill tone="amber" :data-test-id="`cc-card-missing-${connectorID(e)}`">
             {{ $t(`${BASE}.missingTag`) }}
@@ -72,7 +77,7 @@
             {{ $t(`${BASE}.configured`, { count: e.configured }, e.configured) }}
           </CPill>
           <CPill
-            v-for="tag in e.missing ? [] : e.connection?.meta?.tags || []"
+            v-for="tag in e.missing ? [] : connectorTags(e)"
             :key="tag"
             variant="outline"
             tone="plain"
@@ -139,7 +144,13 @@ import ConfiguredConnectionsPanel from '../../../admin/views/system/Connection/C
 import ConnectorLogo from '../../../admin/views/system/Connection/ConnectorLogo.vue'
 import { connectorTagLabel } from '../../../admin/views/system/Connection/tags'
 import { useAreaCapability } from '../../composables/useAreaCapability'
-import { connectorID, connectorName, permittedConnectors } from '../../config/connections'
+import {
+  connectorID,
+  connectorName,
+  connectorProvider,
+  connectorTags,
+  permittedConnectors,
+} from '../../config/connections'
 import SectionLead from '../shared/SectionLead.vue'
 
 // Build › Connections: the connectors Setup › Connections permits, as cards

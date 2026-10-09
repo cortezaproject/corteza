@@ -80,7 +80,7 @@
             {{ $t(`${BASE}.draftTag`) }}
           </CPill>
           <CPill
-            v-for="tag in e.missing ? [] : e.connection?.meta?.tags || []"
+            v-for="tag in e.missing ? [] : connectorTags(e)"
             :key="tag"
             variant="outline"
             tone="plain"
@@ -219,6 +219,7 @@ import {
   connectorID,
   connectorMetaLine,
   connectorName,
+  connectorTags,
   connectorProvider,
   permitCounts,
   reinstallPermit,

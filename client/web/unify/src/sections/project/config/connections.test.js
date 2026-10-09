@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
   connectorMetaLine,
+  connectorProvider,
+  connectorTags,
   connectorName,
   permitCounts,
   permittedConnectors,
@@ -33,6 +35,17 @@ describe('connections', () => {
     expect(
       connectorMetaLine(entry('1', 'A', {}, { tags: ['task-management'] }), t => t.toUpperCase()),
     ).toBe('TASK-MANAGEMENT')
+  })
+
+  it('names the provider from its tag and leaves it out of the tags', () => {
+    const gmail = entry('5', 'Gmail', {}, { tags: ['email', 'google', 'communication'] })
+    expect(connectorProvider(gmail)).toBe('google')
+    expect(connectorTags(gmail)).toEqual(['email', 'communication'])
+    expect(connectorMetaLine(gmail)).toBe('email · communication')
+
+    const github = entry('2', 'GitHub', {}, { tags: ['version-control'] })
+    expect(connectorProvider(github)).toBe('GitHub')
+    expect(connectorTags(github)).toEqual(['version-control'])
   })
 
   it('lists the permitted ones by name', () => {

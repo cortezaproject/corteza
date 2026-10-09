@@ -12,10 +12,8 @@ export const connectorName = entry =>
 
 // One line under the name: the description, else the tags, each named by
 // `tagLabel`.
-export const connectorMetaLine = (entry, tagLabel = tag => tag) => {
-  const meta = entry?.connection?.meta || {}
-  return meta.description || (meta.tags || []).map(tagLabel).join(' · ')
-}
+export const connectorMetaLine = (entry, tagLabel = tag => tag) =>
+  entry?.connection?.meta?.description || connectorTags(entry).map(tagLabel).join(' · ')
 
 // Tags that name the company behind a connector rather than what it does.
 const PROVIDER_TAGS = [
@@ -35,10 +33,18 @@ const PROVIDER_TAGS = [
 // Who provides a connector: the company its tags name, else the connector
 // itself (GitHub is GitHub's own).
 export const connectorProvider = (entry, tagLabel = tag => tag) => {
-  const tag = (entry?.connection?.meta?.tags || []).find(x =>
-    PROVIDER_TAGS.includes(String(x).toLowerCase()),
-  )
+  const tag = providerTag(entry)
   return tag ? tagLabel(tag) : connectorName(entry)
+}
+
+const providerTag = entry =>
+  (entry?.connection?.meta?.tags || []).find(x => PROVIDER_TAGS.includes(String(x).toLowerCase()))
+
+// A connector's tags without the one naming its provider, which shows under
+// its name instead.
+export const connectorTags = entry => {
+  const provider = providerTag(entry)
+  return (entry?.connection?.meta?.tags || []).filter(x => x !== provider)
 }
 
 export const sortConnectors = list =>

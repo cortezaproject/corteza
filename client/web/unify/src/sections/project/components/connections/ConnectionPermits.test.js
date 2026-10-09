@@ -199,6 +199,8 @@ describe.each(['cards', 'list'])('ConnectionPermits as %s', view => {
       /^(Google|system\.connections\.tags\.google)$/,
     )
     expect(w.find('[data-test-id="cp-provider-2"]').text()).toBe('GitHub')
+    const gmailRow = w.find('[data-test-id="cp-row-5"]').text()
+    expect(gmailRow.match(/google/gi)).toHaveLength(1)
   })
 
   it("shows the server's refusal and keeps the list as it was", async () => {
