@@ -43,6 +43,10 @@ vi.mock('@planetcrust/human-vue', () => ({
     CInputSearch: { template: '<div />' },
     CPermissionsButton: { template: '<div />' },
     CRouterLinkButton: { template: '<div />' },
+    CTypeChip: {
+      props: ['label', 'icon'],
+      template: '<span :data-icon="icon">{{ label }}</span>',
+    },
   },
 }))
 
@@ -197,7 +201,9 @@ describe('page tree actions', () => {
     expect(wrapper.vm.$.setupState.recordPageLabel(new compose.Page(tree[0]))).toBe(
       'page.list.recordPageOf:{"module":"Leads"}',
     )
-    expect(wrapper.findComponent(Tag).text()).toBe('page.list.recordPageOf:{"module":"Leads"}')
+    expect(wrapper.get('[data-test-id="page-tree-record-chip"]').text()).toBe(
+      'page.list.recordPageOf:{"module":"Leads"}',
+    )
   })
 
   it('marks a page missing from navigation with an eye-slash tag', async () => {
@@ -209,17 +215,23 @@ describe('page tree actions', () => {
     expect(tag.find('span.pi-eye-slash').exists()).toBe(true)
   })
 
-  it('marks a hidden record page Hidden after its module tag', async () => {
+  it('gives a record page a type chip, and a hidden one a Hidden status tag', async () => {
     tree = [page('201', { moduleID: '301', visible: false }), page('202', { moduleID: '301' })]
     await mountList()
 
+    const row = id => wrapper.get(`[data-test-id="page-tree-node"][data-key="${id}"]`)
+    const chipsOf = id =>
+      row(id)
+        .findAll('[data-test-id="page-tree-record-chip"]')
+        .map(c => c.text())
     const tagsOf = id =>
-      wrapper
-        .get(`[data-test-id="page-tree-node"][data-key="${id}"]`)
+      row(id)
         .findAllComponents(Tag)
         .map(t => t.text())
-    expect(tagsOf('201')).toEqual(['page.list.recordPageOf:{"module":"Leads"}', 'page.notVisible'])
-    expect(tagsOf('202')).toEqual(['page.list.recordPageOf:{"module":"Leads"}'])
+    expect(chipsOf('201')).toEqual(['page.list.recordPageOf:{"module":"Leads"}'])
+    expect(tagsOf('201')).toEqual(['page.notVisible'])
+    expect(chipsOf('202')).toEqual(['page.list.recordPageOf:{"module":"Leads"}'])
+    expect(tagsOf('202')).toEqual([])
   })
 
   it('renders every level with its key, parent and depth on the row', async () => {

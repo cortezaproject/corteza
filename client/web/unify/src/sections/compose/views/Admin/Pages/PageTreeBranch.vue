@@ -40,14 +40,13 @@
           {{ node.data.description }}
         </span>
 
-        <!-- A record page wears its module; a page left out of the menu, Hidden -->
-        <Tag
+        <!-- A record page wears its module as a type chip; a page left out of the menu, a Hidden status tag -->
+        <CTypeChip
           v-if="node.data.isRecordPage"
-          :value="tree.recordPageLabel(node.data)"
+          :label="tree.recordPageLabel(node.data)"
           icon="pi pi-database"
-          severity="secondary"
-          rounded
-          class="text-xs leading-none py-1 shrink-0"
+          class="shrink-0"
+          data-test-id="page-tree-record-chip"
         />
         <Tag
           v-if="!node.data.visible"
@@ -83,6 +82,7 @@
 </template>
 
 <script setup>
+import { components } from '@planetcrust/human-vue'
 import { inject } from 'vue'
 
 defineOptions({ name: 'PageTreeBranch' })
@@ -98,6 +98,8 @@ defineProps({
 // Everything a level needs that is the same at every level — the drag, the
 // row actions, the carried page — comes from the list view
 const tree = inject('pageTree')
+
+const { CTypeChip } = components
 </script>
 
 <style scoped>

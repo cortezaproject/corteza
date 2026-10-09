@@ -833,10 +833,15 @@ drive(
       'Assessment Details hangs under Assessment',
       (await page.raw.locator(rowOf(detail)).getAttribute('data-parent')) === list,
     )
+    const detailRow = page.raw.locator(rowOf(detail))
+    const chip = (await detailRow.locator(tid('page-tree-record-chip')).allTextContents())
+      .join(' ')
+      .trim()
+    check('module type chip, worded as Compose words it', chip === 'Assessment · Record page', chip)
     check(
-      'module tag, worded as Compose words it, then Hidden',
-      (await rowTag(page.raw.locator(rowOf(detail)))) === 'Assessment · Record page Hidden',
-      await rowTag(page.raw.locator(rowOf(detail))),
+      'and a Hidden status tag',
+      (await rowTag(detailRow)) === 'Hidden',
+      await rowTag(detailRow),
     )
     check(
       'every page has a grip on the draft',
