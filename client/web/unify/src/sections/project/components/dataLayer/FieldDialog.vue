@@ -12,7 +12,11 @@
   >
     <div v-if="field" class="flex flex-col gap-5">
       <div class="grid gap-4 md:grid-cols-2">
-        <FormField :id="`${uid}-label`" :label="$t('project.console.dataLayer.field.label')">
+        <FormField
+          :id="`${uid}-label`"
+          :label="$t('project.console.dataLayer.field.label')"
+          :hint="$t('project.console.dataLayer.field.key', { name: field.name })"
+        >
           <InputText
             :id="`${uid}-label`"
             v-model="d.label"
@@ -45,25 +49,25 @@
         </FormField>
       </div>
 
-      <div class="flex flex-wrap items-start gap-3" data-test-id="dl-field-toggles">
+      <div class="grid gap-3 md:grid-cols-2 items-start" data-test-id="dl-field-toggles">
         <CInputToggleCard
-          class="w-full sm:w-auto"
+          class="w-full max-w-none"
           v-model="d.isRequired"
           :label="$t('project.console.dataLayer.field.required')"
           :description="$t('project.console.dataLayer.field.requiredHint')"
           data-test-id="dl-field-required"
         />
         <CInputToggleCard
-          class="w-full sm:w-auto"
+          class="w-full max-w-none"
           v-if="allowsMulti(d.kind)"
           v-model="d.isMulti"
           :label="$t('project.console.dataLayer.field.multiple')"
           :description="$t('project.console.dataLayer.field.multipleHint')"
           data-test-id="dl-field-multi"
         />
-        <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+        <div class="flex flex-col gap-2">
           <CInputToggleCard
-            class="w-full sm:w-auto"
+            class="w-full max-w-none"
             :model-value="d.unique !== NONE"
             :label="$t('project.console.dataLayer.field.unique')"
             :description="$t('project.console.dataLayer.field.uniqueHint')"
@@ -150,7 +154,7 @@
       </FormField>
 
       <div class="flex flex-col gap-4">
-        <div class="grid gap-4 md:grid-cols-2">
+        <div class="flex flex-col gap-4">
           <FormField
             v-if="DEFAULT_KINDS.includes(d.kind)"
             :id="`${uid}-default`"
@@ -200,10 +204,6 @@
             :tab="tab"
           />
         </div>
-
-        <p class="text-xs text-muted-color whitespace-normal break-words">
-          {{ $t('project.console.dataLayer.field.key', { name: field.name }) }}
-        </p>
       </div>
     </div>
 
