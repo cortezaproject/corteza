@@ -307,12 +307,14 @@ describe('relation targets', () => {
   it('names each Record field and the module it points at, skipping unset targets', () => {
     const modules = [{ moduleID: '42', name: 'Counsellor' }]
     expect(relationTargets(student, modules)).toEqual([
-      { field: 'Counsellor', target: 'Counsellor' },
+      { field: 'Counsellor', target: 'Counsellor', module: modules[0] },
     ])
   })
 
   it('falls back to the target ID when the module is not listed', () => {
-    expect(relationTargets(student, [])).toEqual([{ field: 'Counsellor', target: '42' }])
+    expect(relationTargets(student, [])).toEqual([
+      { field: 'Counsellor', target: '42', module: null },
+    ])
   })
 })
 

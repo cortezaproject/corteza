@@ -3137,8 +3137,6 @@ console:
     kindCount: 'No field types | 1 field type | {count} field types'
     relations: 'No relations | 1 relation | {count} relations'
     recordCount: 'No records | 1 record | {count} records'
-    relationTo: '{field} → {target}'
-    relationToSame: '→ {target}'
     moreFields: '+{count} more'
     moduleIcon: Icon
     moduleColor: Colour

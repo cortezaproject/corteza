@@ -35,14 +35,17 @@
     </span>
 
     <span class="min-w-0 flex flex-wrap items-center gap-1.5">
-      <span
-        v-if="field.kind === 'Record'"
-        class="inline-flex items-center gap-1.5 text-sm text-color"
-        data-test-id="dl-field-target"
-      >
-        <i class="pi pi-arrow-right text-xs text-muted-color" />
-        {{ targetName || $t('project.console.dataLayer.field.noModule') }}
-      </span>
+      <template v-if="field.kind === 'Record'">
+        <RelationChip
+          v-if="target"
+          :target="target.name"
+          :module="target"
+          data-test-id="dl-field-target"
+        />
+        <span v-else class="text-sm text-muted-color" data-test-id="dl-field-target">
+          {{ $t('project.console.dataLayer.field.noModule') }}
+        </span>
+      </template>
       <template v-else-if="field.kind === 'Select'">
         <CPill
           v-for="o in options"
@@ -91,6 +94,7 @@ import { useI18n } from 'vue-i18n'
 import { components } from '@planetcrust/human-vue'
 import { calculatedOf, defaultLabel, selectOptions, targetModuleID } from '../../config/dataLayer'
 import KindChip from './KindChip.vue'
+import RelationChip from './RelationChip.vue'
 
 // One field of a module as a row of its table: label and key, kind and
 // Multiple, the module a relation points at or a Select's option labels, the
@@ -118,7 +122,7 @@ const defaultText = computed(() =>
   ),
 )
 
-const targetName = computed(
-  () => props.modules.find(m => m.moduleID === targetModuleID(props.field))?.name || '',
+const target = computed(
+  () => props.modules.find(m => m.moduleID === targetModuleID(props.field)) || null,
 )
 </script>

@@ -171,20 +171,14 @@
           </span>
         </div>
         <template v-if="relationTargets(m, modules).length" #chips>
-          <CPill
+          <RelationChip
             v-for="r in relationTargets(m, modules)"
             :key="r.field"
-            variant="outline"
-            tone="blue"
-            icon="pi pi-link"
+            :field="r.field"
+            :target="r.target"
+            :module="r.module"
             data-test-id="dl-card-relation"
-          >
-            {{
-              r.field === r.target
-                ? $t('project.console.dataLayer.relationToSame', r)
-                : $t('project.console.dataLayer.relationTo', r)
-            }}
-          </CPill>
+          />
         </template>
         <template #meta>
           <span data-test-id="dl-card-count">{{ footerOf(m) }}</span>
@@ -239,6 +233,7 @@ import { useCompanionStore } from '../../stores/companion'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import SectionLead from '../shared/SectionLead.vue'
 import ModuleRecord from './ModuleRecord.vue'
+import RelationChip from './RelationChip.vue'
 
 // Build › Data Layer: the modules of the shown version's namespace as cards
 // or a list, each with its field count, field kinds and relations. One
