@@ -63,7 +63,102 @@
         </button>
       </div>
 
-      <CCardGrid :min-width="CARD_MIN_WIDTH" :max-columns="CARD_COLUMNS" data-test-id="roles-card">
+      <div
+        v-if="view === 'list'"
+        class="bg-surface border border-surface rounded-xl overflow-hidden"
+      >
+        <DataTable
+          :pt="LIST_PT"
+          :value="shownRoles"
+          data-key="role"
+          row-hover
+          :row-class="r => ['cursor-pointer transition-opacity', !matchesFilter(r) && 'opacity-40']"
+          data-test-id="roles-table"
+          @row-click="open($event.data.role)"
+        >
+          <Column :header="$t('project.console.roles.columns.role')" style="min-width: 15rem">
+            <template #body="{ data: r }">
+              <div
+                class="flex items-start gap-3 min-w-0"
+                :data-test-id="`role-row-${r.role}`"
+                :data-dimmed="!matchesFilter(r) || undefined"
+              >
+                <span
+                  class="w-8 h-8 rounded-lg grid place-items-center shrink-0"
+                  :class="hue(roleLook(r.role).hue).solid"
+                >
+                  <i :class="roleLook(r.role).icon" />
+                </span>
+                <div class="min-w-0 flex flex-col gap-0.5">
+                  <span class="text-sm font-semibold text-color whitespace-normal break-words">
+                    {{ roleName(r.role) }}
+                  </span>
+                  <span class="flex items-center gap-2 flex-wrap text-xs text-muted-color">
+                    <span v-if="r.implicit" v-tooltip.bottom="$t('project.console.roles.implicit')">
+                      {{ $t('project.console.roles.implicitTag') }}
+                    </span>
+                    <span v-else>{{ $t('project.console.roles.standard') }}</span>
+                    <StatusPill v-if="r.customised" tone="governance" icon="pi pi-sliders-h">
+                      {{ $t('project.console.roles.customised') }}
+                    </StatusPill>
+                  </span>
+                </div>
+              </div>
+            </template>
+          </Column>
+          <Column :header="$t('project.console.roles.columns.capabilities')">
+            <template #body="{ data: r }">
+              <div class="flex flex-wrap gap-1.5">
+                <RoleChip
+                  v-for="stage in STAGE_KEYS"
+                  :key="stage"
+                  :chip="chipFor(r.capabilities, stage)"
+                  :label="stageName(stage)"
+                  :icon="stageByKey(stage)?.icon"
+                  :text="chipText(chipFor(r.capabilities, stage))"
+                  :tooltip="chipTooltip(r.capabilities, stage)"
+                />
+              </div>
+            </template>
+          </Column>
+          <Column :header="$t('project.console.roles.columns.members')">
+            <template #body="{ data: r }">
+              <CAvatarStack
+                v-if="r.userIDs.length"
+                :people="holders(r)"
+                :label="
+                  $t(
+                    'project.console.roles.memberCount',
+                    { count: r.userIDs.length },
+                    r.userIDs.length,
+                  )
+                "
+              />
+              <span
+                v-else
+                class="text-xs whitespace-normal break-words"
+                :class="isRequiredRole(r.role) ? [WARN, 'font-semibold'] : 'text-muted-color'"
+              >
+                {{ nobodyNote(r) }}
+              </span>
+            </template>
+          </Column>
+          <Column :header="$t('project.console.roles.columns.updated')">
+            <template #body="{ data: r }">
+              <span v-if="r.updatedAt" class="text-xs text-muted-color whitespace-nowrap">
+                {{ relativeTime(r.updatedAt, locale) }}
+              </span>
+            </template>
+          </Column>
+        </DataTable>
+      </div>
+
+      <CCardGrid
+        v-else
+        :min-width="CARD_MIN_WIDTH"
+        :max-columns="CARD_COLUMNS"
+        data-test-id="roles-card"
+      >
         <CCard
           v-for="r in shownRoles"
           :key="r.role"
@@ -173,7 +268,7 @@
 </template>
 
 <script setup>
-import { CARD_COLUMNS, CARD_MIN_WIDTH } from '../../config/projects'
+import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
 import { components, hue } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -210,9 +305,10 @@ import { useCompanionStore } from '../../stores/companion'
 const props = defineProps({
   project: { type: Object, required: true },
   editable: { type: Boolean, default: false },
+  view: { type: String, default: 'cards' },
 })
 
-// The shell's other section props (members, lead, view) are not used.
+// The shell's other section props (members, lead) are not used.
 defineOptions({ inheritAttrs: false })
 
 const FLOW = '1.1'
@@ -254,6 +350,14 @@ const toggleCap = cap =>
     ? capFilter.value.filter(c => c !== cap)
     : [...capFilter.value, cap])
 const matchesFilter = r => roleHoldsCaps(r, capFilter.value)
+
+// What the list says of a role nobody holds.
+const nobodyNote = r =>
+  isRequiredRole(r.role)
+    ? t('project.console.roles.nobodyRequired')
+    : r.implicit
+      ? t('project.console.roles.nobody')
+      : t('project.console.roles.optionalUnused')
 
 const countsLabel = computed(() => {
   const members = holderCount(roles.value)

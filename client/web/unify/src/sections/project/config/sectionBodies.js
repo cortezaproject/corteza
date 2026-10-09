@@ -48,7 +48,7 @@ export const sectionBody = (stage, section) => BODIES[stage]?.[section] || null
 
 // Registers that show as cards or as a list.
 const VIEWS = {
-  setup: ['connections'],
+  setup: ['members', 'connections'],
   context: ['policies', 'sensitiveData', 'riskScenarios'],
   build: ['dataLayer', 'automations', 'agents', 'chatbots', 'roles', 'users'],
   govern: ['riskScenarios'],

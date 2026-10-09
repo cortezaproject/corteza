@@ -539,6 +539,11 @@ console:
     people:
       search: 'Search people to add to {role}…'
       remove: Remove {name} from {role}
+    columns:
+      role: Role
+      capabilities: What it may do
+      members: Members
+      updated: Last change
     panel:
       members: Members · {count}
       matrix: Capabilities
