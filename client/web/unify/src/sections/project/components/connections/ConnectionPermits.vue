@@ -33,7 +33,7 @@
       <span class="whitespace-normal break-words">{{ $t(`${BASE}.none`) }}</span>
     </CEmptyState>
 
-    <CCardGrid v-else-if="view === 'cards'" :card-width="CARD_WIDTH" data-test-id="cp-grid">
+    <CCardGrid v-else-if="view === 'cards'" data-test-id="cp-grid">
       <CCard
         v-for="e in entries"
         :key="connectorID(e)"
@@ -215,7 +215,6 @@ import { useI18n } from 'vue-i18n'
 import ConnectorLogo from '../../../admin/views/system/Connection/ConnectorLogo.vue'
 import { connectorTagLabel } from '../../../admin/views/system/Connection/tags'
 import { useAreaCapability } from '../../composables/useAreaCapability'
-import { CARD_WIDTH } from '../../config/projects'
 import {
   connectorID,
   connectorMetaLine,
