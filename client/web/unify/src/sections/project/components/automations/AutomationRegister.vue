@@ -100,7 +100,11 @@
                 :class="tileOf(a)"
                 :data-test-id="`au-row-icon-${a.kind}`"
               >
-                <i :class="ADAPTERS[a.kind].icon" />
+                <i
+                  v-tooltip.top="$t(`${BASE}.types.${a.kind}`)"
+                  :class="ADAPTERS[a.kind].icon"
+                  :aria-label="$t(`${BASE}.types.${a.kind}`)"
+                />
               </span>
               <div class="min-w-0">
                 <div class="flex items-center gap-2 flex-wrap">
@@ -120,11 +124,6 @@
                 </div>
               </div>
             </div>
-          </template>
-        </Column>
-        <Column :header="$t(`${BASE}.columns.type`)">
-          <template #body="{ data: a }">
-            <TypeChip :kind="a.kind" :data-test-id="`au-row-type-${a.id}`" />
           </template>
         </Column>
         <Column :header="$t(`${BASE}.columns.status`)">
@@ -159,6 +158,14 @@
         :data-test-id="`au-card-${a.id}`"
         @click="openEditor(a)"
       >
+        <template #icon>
+          <i
+            v-tooltip.top="$t(`${BASE}.types.${a.kind}`)"
+            :class="ADAPTERS[a.kind].icon"
+            :aria-label="$t(`${BASE}.types.${a.kind}`)"
+            :data-test-id="`au-card-type-${a.kind}`"
+          />
+        </template>
         <template #title>
           <span data-test-id="au-card-name">{{ nameOf(a) }}</span>
         </template>
@@ -171,9 +178,8 @@
           </CPill>
         </template>
         <span data-test-id="au-card-excerpt">{{ excerptOf(a) }}</span>
-        <template #chips>
-          <TypeChip :kind="a.kind" data-test-id="au-card-type" />
-          <CPill v-if="a.facts.subWorkflow" variant="outline" data-test-id="au-card-sub">
+        <template v-if="a.facts.subWorkflow" #chips>
+          <CPill variant="outline" data-test-id="au-card-sub">
             {{ $t(`${BASE}.subWorkflow`) }}
           </CPill>
         </template>
@@ -231,7 +237,6 @@ import { useConsoleStore } from '../../stores/console'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import NewItemDialog from '../shared/NewItemDialog.vue'
 import SectionLead from '../shared/SectionLead.vue'
-import TypeChip from './TypeChip.vue'
 
 // Build › Automations: the TAQs and the workflows of the shown version in one
 // register, as cards or a list, each marked with its type and showing what
