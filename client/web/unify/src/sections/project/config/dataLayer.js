@@ -60,16 +60,15 @@ export const kindCount = module => new Set(userFields(module).map(f => f.kind)).
 
 const fieldLabel = f => f.label || f.name
 
-// A Record field's target as `{ field, target, module }`, one per relation:
-// the field's label, the target module's name (its ID when the module is not
-// in `modules`) and the module itself (null then).
+// A Record field's target as `{ field, target }` labels, one per relation,
+// the target named by its module (its ID when the module is not in `modules`).
 export const relationTargets = (module, modules = []) =>
   userFields(module)
     .filter(isRelation)
     .map(f => {
       const id = targetModuleID(f)
       const target = modules.find(m => String(m.moduleID) === id)
-      return { field: fieldLabel(f), target: target?.name || id, module: target || null }
+      return { field: fieldLabel(f), target: target?.name || id }
     })
 
 // Module icons by a word in the module's name or handle; the first match

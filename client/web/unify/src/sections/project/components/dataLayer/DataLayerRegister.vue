@@ -170,13 +170,11 @@
             {{ $t('project.console.dataLayer.noFields') }}
           </span>
         </div>
-        <template v-if="relationTargets(m, modules).length" #chips>
+        <template v-if="linkedModules(m).length" #chips>
           <RelationChip
-            v-for="r in relationTargets(m, modules)"
-            :key="r.field"
-            :field="r.field"
-            :target="r.target"
-            :module="r.module"
+            v-for="target in linkedModules(m)"
+            :key="target"
+            :target="target"
             data-test-id="dl-card-relation"
           />
         </template>
@@ -280,6 +278,9 @@ const fieldCountOf = m => {
   return t('project.console.dataLayer.fieldCount', { count: n }, n)
 }
 const identityOf = m => moduleIdentity(m, isHue)
+
+// The modules `m` links to, each named once however many fields point there.
+const linkedModules = m => [...new Set(relationTargets(m, modules.value).map(r => r.target))]
 
 // Fields a card names before it says how many more there are, so cards keep
 // one height whatever a module holds.

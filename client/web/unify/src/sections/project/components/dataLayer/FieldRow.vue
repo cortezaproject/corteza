@@ -36,12 +36,7 @@
 
     <span class="min-w-0 flex flex-wrap items-center gap-1.5">
       <template v-if="field.kind === 'Record'">
-        <RelationChip
-          v-if="target"
-          :target="target.name"
-          :module="target"
-          data-test-id="dl-field-target"
-        />
+        <RelationChip v-if="target" :target="target.name" data-test-id="dl-field-target" />
         <span v-else class="text-sm text-muted-color" data-test-id="dl-field-target">
           {{ $t('project.console.dataLayer.field.noModule') }}
         </span>
