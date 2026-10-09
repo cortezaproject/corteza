@@ -1,6 +1,6 @@
 <template>
   <div
-    class="flex items-center gap-3 px-5 py-4 border-b border-surface bg-emphasis"
+    class="flex flex-wrap items-center gap-3 px-3 py-3 lg:px-5 lg:py-4 border-b border-surface bg-emphasis"
     data-test-id="pane-header"
   >
     <span
@@ -9,7 +9,7 @@
     >
       <i :class="icon" />
     </span>
-    <div class="flex-1 min-w-0 flex flex-col gap-0.5">
+    <div class="flex-1 basis-48 min-w-0 flex flex-col gap-0.5">
       <h2 class="text-lg font-semibold leading-tight whitespace-normal break-words text-color">
         {{ title }}
       </h2>
@@ -25,7 +25,8 @@ import { hue } from '@planetcrust/human-vue'
 
 // Main-pane header band: the section's solid hue tile, its title with its
 // description under it, then its count and actions on the right. The section
-// body fills the description and count (see SectionLead).
+// body fills the description and count (see SectionLead). When the title
+// would get narrower than its basis, the count and actions wrap below it.
 defineProps({
   icon: { type: String, default: 'pi pi-circle' },
   tint: { type: String, default: 'gray' },

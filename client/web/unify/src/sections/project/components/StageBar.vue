@@ -1,9 +1,45 @@
 <template>
-  <div class="flex items-end gap-3 flex-wrap px-4 pt-2" data-test-id="stage-bar">
+  <div
+    class="flex items-center lg:items-end gap-3 flex-wrap px-2 lg:px-4 pt-2"
+    data-test-id="stage-bar"
+  >
+    <!-- Below lg: the six steps as one row of circles, the current one named under it -->
+    <div class="lg:hidden flex-1 min-w-0 flex flex-col gap-1 pb-2" data-test-id="stage-compact">
+      <div class="flex items-center">
+        <template v-for="(stage, i) in stages" :key="stage.key">
+          <span v-if="i > 0" class="flex-1 min-w-1 border-t-2" :class="railClass(i)" />
+          <button
+            type="button"
+            class="w-10 h-10 rounded-full grid place-items-center shrink-0 text-base border"
+            :class="circleClass(i)"
+            :title="$t(stage.labelKey)"
+            :aria-label="$t(stage.labelKey)"
+            :aria-current="isActive(i) ? 'step' : undefined"
+            :data-test-id="`stage-compact-${stage.key}`"
+            :data-state="stateOf(i)"
+            @click="$emit('select', stage.key)"
+          >
+            <i :class="isDone(i) ? 'pi pi-check' : stage.icon" />
+          </button>
+        </template>
+      </div>
+      <div
+        v-if="currentIndex >= 0"
+        class="flex items-baseline gap-1.5 text-sm leading-tight whitespace-normal break-words"
+      >
+        <span class="text-xs font-bold tracking-wider text-teal-700 dark:text-teal-400">
+          {{ $t('project.console.step', { n: currentIndex + 1 }) }}
+        </span>
+        <span class="font-semibold text-color">
+          {{ $t(stages[currentIndex].labelKey) }}
+        </span>
+      </div>
+    </div>
+
     <div
       v-for="phase in phases"
       :key="phase.key"
-      class="flex-1 min-w-96 flex flex-col"
+      class="hidden lg:flex flex-1 min-w-96 flex-col"
       :data-test-id="`stage-phase-${phase.key}`"
       :data-state="phase.active ? 'active' : 'idle'"
     >
@@ -63,7 +99,7 @@
       </div>
     </div>
 
-    <div class="shrink-0 pb-3">
+    <div class="shrink-0 pb-2 lg:pb-3">
       <Button
         v-if="canPublish"
         :label="$t('project.console.publish')"
@@ -71,6 +107,7 @@
         size="small"
         severity="secondary"
         :variant="current === 'publish' ? 'outlined' : 'text'"
+        :pt="{ label: { class: 'hidden sm:inline' } }"
         data-test-id="stage-publish"
         @click="$emit('select', 'publish')"
       />
@@ -81,6 +118,7 @@
         size="small"
         severity="secondary"
         :variant="current === 'changelog' ? 'outlined' : 'text'"
+        :pt="{ label: { class: 'hidden sm:inline' } }"
         data-test-id="stage-changelog"
         @click="$emit('select', 'changelog')"
       />
@@ -95,7 +133,8 @@ import { computed } from 'vue'
 // Govern & Assure (4–6), the current step's phase tinted. Steps before the
 // current one read as done, except Setup, which is never "finished" — it
 // stays editable throughout. The trailing button is Publish while the open
-// version is a draft, Change log otherwise.
+// version is a draft, Change log otherwise. Below lg the phases give way to
+// a single row of step circles, and below sm the button keeps only its icon.
 const props = defineProps({
   stages: { type: Array, required: true },
   current: { type: String, default: '' },

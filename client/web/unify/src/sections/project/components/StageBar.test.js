@@ -65,4 +65,24 @@ describe('StageBar', () => {
     await wrapper.get('[data-test-id="stage-publish"]').trigger('click')
     expect(wrapper.emitted('select')).toEqual([['build'], ['publish']])
   })
+
+  // Below lg the phases give way to one row of six step circles, the current
+  // step named under them; the circles carry the same states and emit alike.
+  it('offers the six steps as a compact row naming the current one', async () => {
+    const wrapper = mountBar({ current: 'build' })
+    const compact = wrapper.get('[data-test-id="stage-compact"]')
+    const circles = compact.findAll('[data-test-id^="stage-compact-"]')
+    expect(circles.map(c => c.attributes('data-state'))).toEqual([
+      'ahead',
+      'done',
+      'active',
+      'ahead',
+      'ahead',
+      'ahead',
+    ])
+    expect(circles[2].attributes('aria-current')).toBe('step')
+    expect(compact.text()).toContain('project.console.stages.build')
+    await wrapper.get('[data-test-id="stage-compact-manage"]').trigger('click')
+    expect(wrapper.emitted('select')).toEqual([['manage']])
+  })
 })

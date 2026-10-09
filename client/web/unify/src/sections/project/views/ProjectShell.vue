@@ -48,7 +48,7 @@
       @select="goStage"
     />
 
-    <div class="flex-1 min-h-0 flex gap-3 p-4">
+    <div class="flex-1 min-h-0 flex flex-col lg:flex-row gap-2 lg:gap-3 p-2 lg:p-4">
       <SectionNav
         :stage="stage"
         :current="sectionKey"
@@ -59,7 +59,7 @@
       />
 
       <div
-        class="flex-1 min-w-0 flex flex-col bg-surface border border-surface rounded-xl overflow-hidden"
+        class="flex-1 min-w-0 min-h-0 flex flex-col bg-surface border border-surface rounded-xl overflow-hidden"
         data-test-id="section-pane"
       >
         <div
