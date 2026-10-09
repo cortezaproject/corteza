@@ -5,13 +5,13 @@
     :header="
       $t('project.console.dataLayer.field.dialogTitle', { label: field?.label || field?.name })
     "
-    :style="{ width: '44rem' }"
+    :style="{ width: '56rem' }"
     :breakpoints="{ '768px': '95vw' }"
     data-test-id="dl-field-dialog"
     @update:visible="$event || $emit('close')"
   >
     <div v-if="field" class="flex flex-col gap-5">
-      <div class="grid gap-4 md:grid-cols-2">
+      <div class="flex flex-col gap-4">
         <FormField :id="`${uid}-label`" :label="$t('project.console.dataLayer.field.label')">
           <InputText
             :id="`${uid}-label`"
@@ -33,7 +33,6 @@
           v-if="d.kind === 'Record'"
           :id="`${uid}-module`"
           :label="$t('project.console.dataLayer.field.module')"
-          class="md:col-span-2"
         >
           <IconSelect
             v-model="d.moduleID"
@@ -45,14 +44,16 @@
         </FormField>
       </div>
 
-      <div class="grid gap-3 md:grid-cols-2" data-test-id="dl-field-toggles">
+      <div class="flex flex-col gap-3" data-test-id="dl-field-toggles">
         <CInputToggleCard
+          class="max-w-none"
           v-model="d.isRequired"
           :label="$t('project.console.dataLayer.field.required')"
           :description="$t('project.console.dataLayer.field.requiredHint')"
           data-test-id="dl-field-required"
         />
         <CInputToggleCard
+          class="max-w-none"
           v-if="allowsMulti(d.kind)"
           v-model="d.isMulti"
           :label="$t('project.console.dataLayer.field.multiple')"
@@ -61,6 +62,7 @@
         />
         <div class="flex flex-col gap-2">
           <CInputToggleCard
+            class="max-w-none"
             :model-value="d.unique !== NONE"
             :label="$t('project.console.dataLayer.field.unique')"
             :description="$t('project.console.dataLayer.field.uniqueHint')"
@@ -146,64 +148,51 @@
         </div>
       </FormField>
 
-      <div class="border-t border-surface pt-3">
-        <button
-          type="button"
-          class="flex items-center gap-2 text-sm font-semibold text-color hover:underline"
-          :aria-expanded="more"
-          data-test-id="dl-field-more"
-          @click="more = !more"
-        >
-          <i :class="more ? 'pi pi-chevron-down' : 'pi pi-chevron-right'" class="text-xs" />
-          {{ $t('project.console.dataLayer.field.moreSettings') }}
-        </button>
-        <div v-if="more" class="flex flex-col gap-4 mt-4">
-          <div class="grid gap-4 md:grid-cols-2">
-            <FormField
-              v-if="DEFAULT_KINDS.includes(d.kind)"
+      <div class="flex flex-col gap-4">
+        <div class="flex flex-col gap-4">
+          <FormField
+            v-if="DEFAULT_KINDS.includes(d.kind)"
+            :id="`${uid}-default`"
+            :label="$t('project.console.dataLayer.field.defaultValue')"
+            :hint="$t('project.console.dataLayer.field.defaultHint')"
+          >
+            <Select
+              v-if="d.kind === 'Bool' || d.kind === 'Select'"
+              v-model="d.default"
+              :input-id="`${uid}-default`"
+              :options="defaultChoices"
+              option-label="label"
+              option-value="value"
+              data-test-id="dl-field-default-input"
+            />
+            <InputText
+              v-else
               :id="`${uid}-default`"
-              :label="$t('project.console.dataLayer.field.defaultValue')"
-              :hint="$t('project.console.dataLayer.field.defaultHint')"
-            >
-              <Select
-                v-if="d.kind === 'Bool' || d.kind === 'Select'"
-                v-model="d.default"
-                :input-id="`${uid}-default`"
-                :options="defaultChoices"
-                option-label="label"
-                option-value="value"
-                data-test-id="dl-field-default-input"
-              />
-              <InputText
-                v-else
-                :id="`${uid}-default`"
-                v-model="d.default"
-                :type="d.kind === 'Number' ? 'number' : 'text'"
-                data-test-id="dl-field-default-input"
-              />
-            </FormField>
-            <FormField
+              v-model="d.default"
+              :type="d.kind === 'Number' ? 'number' : 'text'"
+              data-test-id="dl-field-default-input"
+            />
+          </FormField>
+          <FormField
+            :id="`${uid}-calculated`"
+            :label="$t('project.console.dataLayer.field.calculatedValue')"
+            :hint="$t('project.console.dataLayer.field.calculatedHint')"
+          >
+            <Textarea
               :id="`${uid}-calculated`"
-              :label="$t('project.console.dataLayer.field.calculatedValue')"
-              :hint="$t('project.console.dataLayer.field.calculatedHint')"
-              :class="DEFAULT_KINDS.includes(d.kind) ? '' : 'md:col-span-2'"
-            >
-              <Textarea
-                :id="`${uid}-calculated`"
-                v-model="d.calculated"
-                rows="2"
-                auto-resize
-                class="font-mono text-sm"
-                :placeholder="$t('project.console.dataLayer.field.calculatedPlaceholder')"
-                data-test-id="dl-field-calculated-input"
-              />
-            </FormField>
-          </div>
-
-          <p class="text-xs text-muted-color whitespace-normal break-words">
-            {{ $t('project.console.dataLayer.field.key', { name: field.name }) }}
-          </p>
+              v-model="d.calculated"
+              rows="2"
+              auto-resize
+              class="font-mono text-sm"
+              :placeholder="$t('project.console.dataLayer.field.calculatedPlaceholder')"
+              data-test-id="dl-field-calculated-input"
+            />
+          </FormField>
         </div>
+
+        <p class="text-xs text-muted-color whitespace-normal break-words">
+          {{ $t('project.console.dataLayer.field.key', { name: field.name }) }}
+        </p>
       </div>
     </div>
 
@@ -297,16 +286,11 @@ const copyOf = f => ({
 const d = ref(copyOf(props.field))
 const newOption = ref('')
 
-// Default, calculated value and key sit folded away unless the field uses them.
-const opensMore = f => !!(defaultOf(f) || calculatedOf(f))
-const more = ref(opensMore(props.field))
-
 watch(
   () => props.field,
   f => {
     d.value = copyOf(f)
     newOption.value = ''
-    more.value = opensMore(f)
   },
 )
 

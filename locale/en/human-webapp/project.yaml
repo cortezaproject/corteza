@@ -3185,7 +3185,6 @@ console:
       requiredHint: A record cannot be saved without a value here.
       uniqueHint: No two records may hold the same value here.
       uniqueModeLabel: How values are compared
-      moreSettings: Default and calculated value
       optionLabel: Option label
       optionValue: Stored value
       storedAs: 'Stored as {value} — click to change'
