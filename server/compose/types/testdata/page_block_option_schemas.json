@@ -411,7 +411,8 @@
     "positionField": "",
     "filter": "",
     "displayOption": "",
-    "addRecordDisplayOption": ""
+    "addRecordDisplayOption": "",
+    "openRecordInEditMode": false
   },
   "RecordRevisions": {
     "refreshRate": 0,

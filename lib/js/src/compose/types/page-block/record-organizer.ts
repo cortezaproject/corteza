@@ -15,6 +15,7 @@ interface Options {
   magnifyOption: string
   displayOption: string
   addRecordDisplayOption: string
+  openRecordInEditMode: boolean
 }
 
 const defaults: Readonly<Options> = Object.freeze({
@@ -30,6 +31,7 @@ const defaults: Readonly<Options> = Object.freeze({
   magnifyOption: '',
   displayOption: 'sameTab',
   addRecordDisplayOption: '',
+  openRecordInEditMode: false,
 })
 
 export class PageBlockRecordOrganizer extends PageBlock {
@@ -61,7 +63,7 @@ export class PageBlockRecordOrganizer extends PageBlock {
       'addRecordDisplayOption',
     )
     Apply(this.options, o, Number, 'refreshRate')
-    Apply(this.options, o, Boolean, 'showRefresh')
+    Apply(this.options, o, Boolean, 'showRefresh', 'openRecordInEditMode')
   }
 
   validate(): Array<BlockIssue> {

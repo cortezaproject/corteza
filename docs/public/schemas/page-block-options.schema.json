@@ -1582,6 +1582,9 @@
         },
         "addRecordDisplayOption": {
           "type": "string"
+        },
+        "openRecordInEditMode": {
+          "type": "boolean"
         }
       },
       "additionalProperties": false,

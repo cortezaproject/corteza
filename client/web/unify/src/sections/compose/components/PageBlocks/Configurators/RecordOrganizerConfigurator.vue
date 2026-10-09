@@ -77,6 +77,12 @@
             />
           </CFormGroup>
 
+          <CInputToggleCard
+            v-model="openRecordInEditMode"
+            :label="$t('block.recordOrganizer.openRecordInEditMode')"
+            :description="$t('block.recordOrganizer.openRecordInEditModeDescription')"
+          />
+
           <CFormGroup
             :label="$t('block.recordOrganizer.prefilter.label')"
             :description="$t('block.recordOrganizer.prefilter.footnote')"
@@ -195,6 +201,11 @@ const displayOptions = [
 const displayOption = computed({
   get: () => block.value.options?.displayOption || 'sameTab',
   set: v => updateOptions('displayOption', v),
+})
+
+const openRecordInEditMode = computed({
+  get: () => !!block.value.options?.openRecordInEditMode,
+  set: v => updateOptions('openRecordInEditMode', v),
 })
 
 const prefilter = computed({

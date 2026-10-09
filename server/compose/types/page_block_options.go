@@ -479,6 +479,7 @@ type (
 		Filter                 string `json:"filter"`
 		DisplayOption          string `json:"displayOption"`
 		AddRecordDisplayOption string `json:"addRecordDisplayOption"`
+		OpenRecordInEditMode   bool   `json:"openRecordInEditMode"`
 	}
 
 	ChatbotInboxBlockOptions struct {

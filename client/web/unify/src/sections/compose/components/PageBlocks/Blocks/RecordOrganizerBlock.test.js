@@ -10,6 +10,8 @@ import { mount, flushPromises } from '@vue/test-utils'
 
 const list = vi.fn(() => Promise.resolve({ set: [] }))
 
+const { push, pages } = vi.hoisted(() => ({ push: vi.fn(), pages: [] }))
+
 const moduleStore = {
   findByID: vi.fn(() => Promise.resolve({})),
   getByID: () => ({
@@ -26,7 +28,7 @@ const moduleStore = {
 vi.mock('@planetcrust/human-vue', () => ({
   useRecordStore: () => ({ list }),
   useModuleStore: () => moduleStore,
-  usePageStore: () => ({ set: [] }),
+  usePageStore: () => ({ set: pages }),
   components: {
     CInputConfirm: { template: '<div />' },
     CFieldViewer: { name: 'CFieldViewer', props: ['field', 'record'], template: '<span />' },
@@ -42,7 +44,7 @@ vi.mock('@planetcrust/human-vue', () => ({
 }))
 
 vi.mock('vue-router', () => ({
-  useRouter: () => ({ push: vi.fn(), resolve: () => ({ href: '' }) }),
+  useRouter: () => ({ push, resolve: () => ({ href: '' }) }),
   useRoute: () => ({ query: {}, params: {} }),
 }))
 
@@ -331,5 +333,45 @@ describe('RecordOrganizerBlock refresh on someone else’s move', () => {
     onRefetch(organized({ fromKey: '8', toKey: '9', failed: true }))
     await flushPromises()
     expect(list).not.toHaveBeenCalled()
+  })
+})
+
+describe('RecordOrganizerBlock opening a record', () => {
+  const record = (extra = {}) => ({ recordID: 'R1', values: { title: 'One' }, ...extra })
+
+  beforeEach(() => {
+    push.mockClear()
+    pages.splice(0, pages.length, { pageID: 'P1', moduleID: 'M1' })
+  })
+
+  it('opens the record in view mode by default', async () => {
+    const w = await mountWith({}, [record({ canUpdateRecord: true })])
+    w.vm.handleRecordClick(record({ canUpdateRecord: true }))
+    expect(push).toHaveBeenCalledWith({
+      name: 'page.record',
+      params: { pageID: 'P1', recordID: 'R1' },
+    })
+  })
+
+  it('opens the record in edit mode when the block asks for it', async () => {
+    const w = await mountWith({ openRecordInEditMode: true })
+    w.vm.handleRecordClick(record({ canUpdateRecord: true }))
+    expect(push).toHaveBeenCalledWith({
+      name: 'page.record',
+      params: { pageID: 'P1', recordID: 'R1' },
+      query: { edit: '1' },
+    })
+  })
+
+  it('opens in view mode a record the user may not update', async () => {
+    const w = await mountWith({ openRecordInEditMode: true })
+    w.vm.handleRecordClick(record({ canUpdateRecord: false }))
+    expect(push.mock.calls[0][0].query).toBeUndefined()
+  })
+
+  it('marks the modal for editing', async () => {
+    const w = await mountWith({ openRecordInEditMode: true, displayOption: 'modal' })
+    w.vm.handleRecordClick(record({ canUpdateRecord: true }))
+    expect(push.mock.calls[0][0].query).toEqual({ recordPageID: 'P1', recordID: 'R1', edit: '1' })
   })
 })

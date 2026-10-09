@@ -222,24 +222,40 @@ function handleRecordClick(record) {
   if (!recordPageID.value) return
 
   const { displayOption } = options.value
+  const isEditMode = options.value.openRecordInEditMode && record.canUpdateRecord
 
   if (displayOption === 'modal' && !$recordRoutes) {
-    router.push({
-      query: {
-        ...route.query,
-        recordPageID: recordPageID.value,
-        recordID: record.recordID,
-      },
-    })
+    const query = {
+      ...route.query,
+      recordPageID: recordPageID.value,
+      recordID: record.recordID,
+    }
+    if (isEditMode) {
+      query.edit = '1'
+    }
+    router.push({ query })
     return
   }
 
-  const recordRoute = $recordRoutes
-    ? $recordRoutes.view(organizerModule.value.moduleID, record.recordID)
-    : {
-        name: 'page.record',
-        params: { pageID: recordPageID.value, recordID: record.recordID },
+  let recordRoute
+  if ($recordRoutes) {
+    if (isEditMode && $recordRoutes.edit) {
+      recordRoute = $recordRoutes.edit(organizerModule.value.moduleID, record.recordID)
+    } else {
+      recordRoute = $recordRoutes.view(organizerModule.value.moduleID, record.recordID)
+      if (isEditMode) {
+        recordRoute.query = { ...(recordRoute.query || {}), edit: '1' }
       }
+    }
+  } else {
+    recordRoute = {
+      name: 'page.record',
+      params: { pageID: recordPageID.value, recordID: record.recordID },
+    }
+    if (isEditMode) {
+      recordRoute.query = { edit: '1' }
+    }
+  }
 
   if (displayOption === 'newTab') {
     window.open(router.resolve(recordRoute).href)

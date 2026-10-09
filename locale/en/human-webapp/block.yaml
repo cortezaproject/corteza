@@ -1298,6 +1298,8 @@ recordOrganizer:
   openInModal: Open in a modal
   openInNewTab: Open in a new tab
   openInSameTab: Open in the same tab
+  openRecordInEditMode: Open in edit mode
+  openRecordInEditModeDescription: Clicking a record opens it directly in edit mode instead of view mode.
   positionField:
     footnote: Records will be sorted based on this field. That field value will be updated based on the position of the record.
     label: Record sort field
