@@ -90,6 +90,7 @@ Not enforced yet:
 - A configured connection with `rel_project` is made only from a connector its project permits (`projectConnector`), never by importing from the catalogue, and the permit stands in for reading the connector. A connector cannot be withdrawn while the project has configured connections of it.
 - A project automation uses only its own project's configured connections, global ones included: refused at save (`ownOnlyKinds`, `projectref.CheckOwn`) and at run time (`runnableInProject` against `projectrun.From`). The construct library offers each project only its own as `configurationID` options (`?projectID=`; none means the ones outside projects).
 - Builders hold read, update and delete on their project's configured connections and create through `build`. Enabling one provisions its DAL connection and webhook routes as the service user. `listConnections` strips the connector's header templates; a configured connection's params are not masked from members yet.
+- `listConnections` also gives each installed connector its provider sign-in: `oauthApp`, the OAuth app it signs in with (`findOAuthOption`), and `oauthReady`, whether that app is registered in instance settings. Builders cannot read settings, so Build › Connections learns from this whether "Sign in with …" can work; someone with `settings.manage` registers the app from there (`ConnectionAuthSetup`).
 
 ## Deletion and restore
 
