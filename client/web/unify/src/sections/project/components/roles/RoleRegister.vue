@@ -136,9 +136,14 @@
               />
               <span
                 v-else
-                class="text-xs whitespace-normal break-words"
+                class="flex items-center gap-1.5 text-xs whitespace-normal break-words"
                 :class="isRequiredRole(r.role) ? [WARN, 'font-semibold'] : 'text-muted-color'"
               >
+                <i
+                  v-if="isRequiredRole(r.role)"
+                  class="pi pi-exclamation-triangle text-xs"
+                  aria-hidden="true"
+                />
                 {{ nobodyNote(r) }}
               </span>
             </template>
