@@ -2978,7 +2978,9 @@ console:
     search: Search automations…
     new: New automation
     newName: TAQ {n}
-    newTitle: New automation
+    newTypes:
+      taq: New TAQ
+      workflow: New workflow
     createFailed: The TAQ could not be created
     appName: The TAQ automation app
     backToProject: Back to {project}
@@ -2994,10 +2996,6 @@ console:
     types:
       taq: TAQ
       workflow: Workflow
-    typeHints:
-      taq: Fires on events and schedules; built from triggers, actions and queries in the automation builder.
-      workflow: A flow of steps drawn in the workflow editor; can be called from other workflows.
-    typeOff: Its editor is switched off on this instance.
     status:
       enabled: Enabled
       disabled: Disabled

@@ -31,12 +31,28 @@
     >
       <template v-if="editable && KINDS.some(k => editorOpen[k])" #actions>
         <Button
-          :label="$t(`${BASE}.new`)"
-          icon="pi pi-plus"
           size="small"
+          aria-haspopup="true"
+          aria-controls="au-new-menu"
           data-test-id="au-new"
-          @click="openNew"
-        />
+          @click="newMenu.toggle($event)"
+        >
+          <i class="pi pi-plus" />
+          <span>{{ $t(`${BASE}.new`) }}</span>
+          <i class="pi pi-chevron-down text-xs" />
+        </Button>
+        <Menu id="au-new-menu" ref="newMenu" :model="newItems" popup>
+          <template #item="{ item, props: itemProps }">
+            <a
+              v-bind="itemProps.action"
+              class="flex items-center gap-2"
+              :data-test-id="`au-new-${item.kind}`"
+            >
+              <i :class="item.icon" />
+              <span>{{ item.label }}</span>
+            </a>
+          </template>
+        </Menu>
       </template>
       <template #tools>
         <Button
@@ -81,7 +97,7 @@
             <div class="flex items-center gap-3 min-w-0" :data-test-id="`au-row-${a.id}`">
               <span
                 class="w-8 h-8 rounded-lg grid place-items-center shrink-0"
-                :class="tileOf(a.facts)"
+                :class="tileOf(a)"
                 :data-test-id="`au-row-icon-${a.kind}`"
               >
                 <i :class="ADAPTERS[a.kind].icon" />
@@ -138,7 +154,7 @@
         v-for="a in rows"
         :key="a.id"
         :icon="ADAPTERS[a.kind].icon"
-        :hue="a.facts.enabled ? 'orange' : 'gray'"
+        :hue="a.facts.enabled ? ADAPTERS[a.kind].hue : 'gray'"
         :clickable="editorOpen[a.kind]"
         :data-test-id="`au-card-${a.id}`"
         @click="openEditor(a)"
@@ -182,49 +198,12 @@
 
     <NewItemDialog
       v-model:visible="dialogOpen"
-      :title="$t(`${BASE}.newTitle`)"
+      :title="$t(`${BASE}.newTypes.${newKind}`)"
       :default-name="defaultName"
       :creating="creating"
       test-id="au-new-dialog"
       @create="createItem"
-    >
-      <div class="flex flex-col gap-1">
-        <span class="text-xs font-bold tracking-wide uppercase text-muted-color">
-          {{ $t(`${BASE}.columns.type`) }}
-        </span>
-        <div class="grid gap-2 sm:grid-cols-2" role="radiogroup" data-test-id="au-new-type">
-          <button
-            v-for="k in KINDS"
-            :key="k"
-            type="button"
-            role="radio"
-            :aria-checked="newKind === k"
-            :disabled="!editorOpen[k]"
-            class="flex items-start gap-3 rounded-lg border p-3 text-left transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-            :class="
-              newKind === k ? 'border-primary bg-emphasis' : 'border-surface hover:bg-emphasis'
-            "
-            :data-test-id="`au-new-type-${k}`"
-            @click="newKind = k"
-          >
-            <span
-              class="w-8 h-8 rounded-lg grid place-items-center shrink-0"
-              :class="hue('orange').solid"
-            >
-              <i :class="ADAPTERS[k].icon" />
-            </span>
-            <span class="flex flex-col min-w-0">
-              <span class="text-sm font-semibold text-color">
-                {{ $t(`${BASE}.types.${k}`) }}
-              </span>
-              <span class="text-xs text-muted-color whitespace-normal break-words">
-                {{ editorOpen[k] ? $t(`${BASE}.typeHints.${k}`) : $t(`${BASE}.typeOff`) }}
-              </span>
-            </span>
-          </button>
-        </div>
-      </div>
-    </NewItemDialog>
+    />
   </div>
 </template>
 
@@ -282,12 +261,14 @@ const $toast = inject('$toast', null)
 
 const KINDS = ['taq', 'workflow']
 
-// Per type: where its own wording lives, its icon, how its rows are read,
+// Per type: where its own wording lives, its icon and colour (set apart from
+// the section's own bolt and orange), how its rows are read,
 // worded and opened.
 const ADAPTERS = {
   taq: {
     keys: BASE,
-    icon: 'pi pi-bolt',
+    icon: 'pi pi-share-alt',
+    hue: 'indigo',
     idKey: 'automationID',
     async list(projectID) {
       const res = await $AutomationAPI.ngAutomationList({ projectID, disabled: 1, limit: 1000 })
@@ -302,6 +283,7 @@ const ADAPTERS = {
   workflow: {
     keys: `${BASE}.workflows`,
     icon: 'pi pi-sitemap',
+    hue: 'teal',
     idKey: 'workflowID',
     async list(projectID) {
       const [wfs, trs] = await Promise.all([
@@ -395,7 +377,7 @@ const countsLabel = computed(() => {
   )
 })
 
-const tileOf = facts => hue(facts.enabled ? 'orange' : 'gray').solid
+const tileOf = r => hue(r.facts.enabled ? ADAPTERS[r.kind].hue : 'gray').solid
 
 const nameOf = r => r.facts.name || t(own(r.kind, 'untitled'))
 
@@ -511,19 +493,26 @@ const editorAppName = computed(() =>
 
 const openTab = to => window.open(router.resolve(to).href, '_blank')
 
-// New: the dialog picks the type and names it, then it is made, disabled and
-// empty, and its editor opens in a new tab.
+// New: the menu picks the type, the dialog names it, then it is made,
+// disabled and empty, and its editor opens in a new tab. A type whose editor
+// is switched off is offered but cannot be picked.
 const dialogOpen = ref(false)
 const creating = ref(false)
 const newKind = ref('taq')
+const newMenu = ref(null)
 
-const openNew = () => {
-  const open = KINDS.filter(k => editorOpen.value[k])
-  if (!open.length) return
-  const preferred = filter.value.type || newKind.value
-  newKind.value = open.includes(preferred) ? preferred : open[0]
-  dialogOpen.value = true
-}
+const newItems = computed(() =>
+  KINDS.map(kind => ({
+    kind,
+    label: t(`${BASE}.newTypes.${kind}`),
+    icon: ADAPTERS[kind].icon,
+    disabled: !editorOpen.value[kind],
+    command: () => {
+      newKind.value = kind
+      dialogOpen.value = true
+    },
+  })),
+)
 
 const defaultName = computed(() => {
   const kind = newKind.value

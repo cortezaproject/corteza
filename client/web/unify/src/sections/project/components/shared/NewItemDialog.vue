@@ -9,7 +9,6 @@
   >
     <form class="flex flex-col gap-4" @submit.prevent="create">
       <p v-if="lead" class="text-sm text-muted-color">{{ lead }}</p>
-      <slot />
       <FormField :id="`${testId}-name`" :label="$t('project.console.newItem.name')">
         <InputText
           :id="`${testId}-name`"
@@ -63,9 +62,8 @@ import { ref, watch } from 'vue'
 import FormField from './FormField.vue'
 
 // The few things a new item outside the project's panes is made with: its
-// name, prefilled, and a description when the item keeps one; the default
-// slot holds any choice that comes before them. Create hands them on; the
-// caller makes the item and opens its editor.
+// name, prefilled, and a description when the item keeps one. Create hands
+// them on; the caller makes the item and opens its editor.
 const props = defineProps({
   visible: { type: Boolean, default: false },
   title: { type: String, required: true },
@@ -89,14 +87,6 @@ watch(
     description.value = ''
   },
   { immediate: true },
-)
-
-// A new default replaces the name only while it is still the old default.
-watch(
-  () => props.defaultName,
-  (now, was) => {
-    if (name.value === was) name.value = now
-  },
 )
 
 const create = () => {
