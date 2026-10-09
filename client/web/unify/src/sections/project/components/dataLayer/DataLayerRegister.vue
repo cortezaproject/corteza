@@ -81,11 +81,16 @@
                 <i :class="identityOf(m).icon" />
               </span>
               <div class="min-w-0 flex flex-col gap-0.5">
-                <span class="text-sm font-semibold text-color whitespace-normal break-words">
-                  {{ m.name }}
-                </span>
-                <span class="text-xs text-muted-color" data-test-id="dl-row-records">
-                  {{ recordsOf(m) }}
+                <span class="flex flex-wrap items-baseline gap-x-2">
+                  <span class="text-sm font-semibold text-color whitespace-normal break-words">
+                    {{ m.name }}
+                  </span>
+                  <span
+                    class="text-xs text-muted-color whitespace-nowrap"
+                    data-test-id="dl-row-records"
+                  >
+                    {{ recordsOf(m) }}
+                  </span>
                 </span>
                 <span
                   v-if="m.meta?.description"
