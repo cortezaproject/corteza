@@ -960,7 +960,7 @@ console:
         note: "The guardrails are not written into the prompt above: {'@'}Human sends them after it, on every conversation, under a heading that tells the model they cannot be overridden."
         suggestions: Guardrails the Companion suggests
         add: Add
-        remove: Remove
+        remove: Remove from project
         revise: Not quite right?
         revisePlaceholder: e.g. keep answers to one paragraph, always name the record you used
         redraft: Redraft with this
@@ -3302,8 +3302,6 @@ console:
       title: Permitted TAQ connections
       blurb: Add the pre-built systems this project may connect to from a TAQ automation. The Connections step in Build can only choose from what is added here, so leave out anything nobody has agreed to yet.
       count: '{permitted} of {total} added'
-      permitted: Added
-      notPermitted: Not added
       noDescription: No description given for this connector.
       missing: An administrator has removed this connector from the instance, so nothing in this project can use it. It stays on this project until you remove it.
       missingInstallable: An administrator has removed this connector from the instance, so nothing in this project can use it. Restore it to bring back this project's connections of it, or remove it from this project.

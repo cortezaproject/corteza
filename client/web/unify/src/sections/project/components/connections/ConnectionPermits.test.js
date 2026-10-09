@@ -26,6 +26,13 @@ describe.each(['cards', 'list'])('ConnectionPermits as %s', view => {
     return w.find(`[data-test-id="cp-${on ? 'add' : 'remove'}-${id}"]`).trigger('click')
   }
 
+  // Whether connector `id` is in the project: a ticked checkbox in the list, a
+  // Remove from project button on a card.
+  const added = (w, id) =>
+    view === 'list'
+      ? w.find(`[data-test-id="cp-row-${id}"]`).findComponent(CheckboxStub).props('modelValue')
+      : w.find(`[data-test-id="cp-remove-${id}"]`).exists()
+
   // Whether connector `id` can be changed here.
   const changeable = (w, id) => {
     if (view === 'list') {
@@ -87,12 +94,8 @@ describe.each(['cards', 'list'])('ConnectionPermits as %s', view => {
       'GitHub',
       'Gmail',
     ])
-    expect(w.find('[data-test-id="cp-tag-1"]').text()).toBe(
-      'project.console.connections.permits.notPermitted',
-    )
-    expect(w.find('[data-test-id="cp-tag-2"]').text()).toBe(
-      'project.console.connections.permits.permitted',
-    )
+    expect(added(w, '1')).toBe(false)
+    expect(added(w, '2')).toBe(true)
     expect(w.find('[data-test-id="cp-count"]').exists()).toBe(true)
     expect(w.vm.$.setupState.counts).toEqual({ permitted: 2, total: 3 })
   })
@@ -108,9 +111,7 @@ describe.each(['cards', 'list'])('ConnectionPermits as %s', view => {
       projectID: '11',
       connectionIDs: ['2', '3', '1'],
     })
-    expect(w.find('[data-test-id="cp-tag-1"]').text()).toBe(
-      'project.console.connections.permits.permitted',
-    )
+    expect(added(w, '1')).toBe(true)
   })
 
   it('unticking saves the list without it; one with connections stays ticked', async () => {
@@ -225,8 +226,6 @@ describe.each(['cards', 'list'])('ConnectionPermits as %s', view => {
     expect(toast.toastErrorHandler.mock.results[0].value).toHaveBeenCalledWith(
       expect.objectContaining({ message: 'project is locked' }),
     )
-    expect(w.find('[data-test-id="cp-tag-1"]').text()).toBe(
-      'project.console.connections.permits.notPermitted',
-    )
+    expect(added(w, '1')).toBe(false)
   })
 })

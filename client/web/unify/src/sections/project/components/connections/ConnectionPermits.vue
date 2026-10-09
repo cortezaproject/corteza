@@ -55,15 +55,6 @@
         <template #subtitle>
           <span :data-test-id="`cp-provider-${connectorID(e)}`">{{ providerOf(e) }}</span>
         </template>
-        <template #aside>
-          <CPill
-            :tone="e.missing ? 'amber' : e.permitted ? 'green' : 'neutral'"
-            class="uppercase shrink-0"
-            :data-test-id="`cp-tag-${connectorID(e)}`"
-          >
-            {{ e.permitted ? $t(`${BASE}.permitted`) : $t(`${BASE}.notPermitted`) }}
-          </CPill>
-        </template>
         <span class="flex flex-col gap-1">
           <span>{{ e.connection?.meta?.description || $t(`${BASE}.noDescription`) }}</span>
           <span
@@ -180,13 +171,6 @@
           </span>
         </label>
         <div class="shrink-0 flex flex-col items-end gap-2">
-          <CPill
-            :tone="e.missing ? 'amber' : e.permitted ? 'green' : 'neutral'"
-            class="uppercase"
-            :data-test-id="`cp-tag-${connectorID(e)}`"
-          >
-            {{ e.permitted ? $t(`${BASE}.permitted`) : $t(`${BASE}.notPermitted`) }}
-          </CPill>
           <CPill
             v-if="isDraft(e)"
             tone="neutral"
