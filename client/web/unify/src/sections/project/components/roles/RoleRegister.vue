@@ -33,24 +33,21 @@
     </CEmptyState>
 
     <template v-else>
-      <div class="flex flex-col gap-1.5">
-        <div class="flex items-center gap-3 flex-wrap">
-          <div
-            class="flex-1 flex items-center gap-4 flex-wrap text-xs text-muted-color"
-            data-test-id="roles-legend"
-          >
-            <span v-for="cap in CAPS" :key="cap" class="inline-flex items-center gap-1.5">
-              <i :class="CAP_ICON[cap]" class="text-xs" aria-hidden="true" />
-              {{ capName(cap) }}
-            </span>
-          </div>
-        </div>
-        <p class="text-xs text-muted-color">{{ $t('project.console.roles.enforcement') }}</p>
-      </div>
+      <FilterChips
+        v-model="capFilter"
+        v-tooltip.bottom="$t('project.console.roles.capFilter')"
+        :options="capOptions"
+        multiple
+        test-id="roles-legend"
+      />
 
-      <CCardGrid :card-width="CARD_WIDTH" data-test-id="roles-card">
+      <CEmptyState v-if="!filteredRoles.length" data-test-id="roles-filter-empty">
+        {{ $t('project.console.roles.capFilterEmpty') }}
+      </CEmptyState>
+
+      <CCardGrid v-else :card-width="CARD_WIDTH" data-test-id="roles-card">
         <CCard
-          v-for="r in shownRoles"
+          v-for="r in filteredRoles"
           :key="r.role"
           :title="roleName(r.role)"
           :icon="roleLook(r.role).icon"
@@ -162,6 +159,7 @@ import { useOpenRecord } from '../../composables/useOpenRecord'
 import { useRoleText } from '../../composables/useRoleText'
 import {
   CAP_ICON,
+  roleHoldsCaps,
   CAPS,
   holderCount,
   isUntouchedRoster,
@@ -175,6 +173,7 @@ import { stageByKey } from '../../config/stages'
 import { useConsoleStore } from '../../stores/console'
 import SectionLead from '../shared/SectionLead.vue'
 import StatusPill from '../StatusPill.vue'
+import FilterChips from '../shared/FilterChips.vue'
 import RoleChip from './RoleChip.vue'
 import RecordMissing from '../shared/RecordMissing.vue'
 import RolePanel from './RolePanel.vue'
@@ -226,6 +225,15 @@ const shownRoles = computed(() => {
     r => r.implicit || r.userIDs.length || isRequiredRole(r.role) || set.includes(r.role),
   )
 })
+
+// Capabilities picked in the legend; a role is shown when it holds them all.
+const capFilter = ref([])
+const capOptions = computed(() =>
+  CAPS.map(cap => ({ key: cap, label: capName(cap), icon: CAP_ICON[cap] })),
+)
+const filteredRoles = computed(() =>
+  shownRoles.value.filter(r => roleHoldsCaps(r, capFilter.value)),
+)
 
 const countsLabel = computed(() => {
   const members = holderCount(roles.value)

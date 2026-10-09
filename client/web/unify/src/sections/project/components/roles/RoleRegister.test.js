@@ -111,6 +111,23 @@ describe('RoleRegister', () => {
     expect(w.find('[data-test-id="companion-banner"]').exists()).toBe(false)
   })
 
+  it('filters the roles by the capabilities picked in the legend', async () => {
+    const w = mountRegister(api, project(), { editable: true })
+    await flushPromises()
+    const shown = () =>
+      w.findAll('[data-test-id^="role-row-"]').map(r => r.attributes('data-test-id'))
+
+    await w.find('[data-test-id="roles-legend-edit"]').trigger('click')
+    expect(shown()).toEqual(['role-row-organisation-owner', 'role-row-builder'])
+
+    await w.find('[data-test-id="roles-legend-grant"]').trigger('click')
+    expect(shown()).toEqual(['role-row-organisation-owner'])
+
+    await w.find('[data-test-id="roles-legend-edit"]').trigger('click')
+    await w.find('[data-test-id="roles-legend-grant"]').trigger('click')
+    expect(shown()).toEqual(ROLE_KEYS.map(k => `role-row-${k}`))
+  })
+
   it('opens a role in the pane in place of the register, by the URL, and back again', async () => {
     const w = mountRegister(api, project({ canManageMembers: true }), { editable: true })
     await flushPromises()

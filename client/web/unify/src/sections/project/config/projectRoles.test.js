@@ -6,6 +6,7 @@ import {
   listCaps,
   orderRoles,
   resetSection,
+  roleHoldsCaps,
   ROLE_KEYS,
   roleLook,
   sameCapabilities,
@@ -253,5 +254,16 @@ describe('userCan', () => {
     expect(userCan(roles, '1', 'setup.connections', 'edit')).toBe(true)
     expect(userCan(roles, '9', 'setup', 'read')).toBe(false)
     expect(userCan(undefined, '2', 'setup', 'read')).toBe(false)
+  })
+
+  it('finds a role by the capabilities it holds anywhere', () => {
+    const builder = {
+      role: 'builder',
+      capabilities: { setup: ['read'], 'build.dataLayer': ['edit'] },
+    }
+    expect(roleHoldsCaps(builder, [])).toBe(true)
+    expect(roleHoldsCaps(builder, ['read', 'edit'])).toBe(true)
+    expect(roleHoldsCaps(builder, ['grant'])).toBe(false)
+    expect(roleHoldsCaps({ role: 'organisation-owner', capabilities: {} }, ['grant'])).toBe(true)
   })
 })
