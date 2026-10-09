@@ -90,17 +90,13 @@
           :value="shownRoles"
           data-key="role"
           row-hover
-          :row-class="r => ['cursor-pointer transition-opacity', !matchesFilter(r) && 'opacity-40']"
+          :row-class="rowClass"
           data-test-id="roles-table"
           @row-click="open($event.data.role)"
         >
           <Column :header="$t('project.console.roles.columns.role')" style="min-width: 13rem">
             <template #body="{ data: r }">
-              <div
-                class="flex items-start gap-3 min-w-0"
-                :data-test-id="`role-row-${r.role}`"
-                :data-dimmed="!matchesFilter(r) || undefined"
-              >
+              <div class="flex items-start gap-3 min-w-0" :data-test-id="`role-row-${r.role}`">
                 <span
                   class="w-8 h-8 rounded-lg grid place-items-center shrink-0"
                   :class="hue(roleLook(r.role).hue).solid"
@@ -145,7 +141,11 @@
                 :text="chipText(chipFor(r.capabilities, stage))"
                 :tooltip="chipTooltip(r.capabilities, stage)"
                 class="rounded-md border px-2 py-1"
-                :class="shadeOf(chipFor(r.capabilities, stage))"
+                :class="[
+                  shadeOf(chipFor(r.capabilities, stage)),
+                  cellMatches(r, stage) && 'ring-2 ring-primary',
+                ]"
+                :data-highlighted="cellMatches(r, stage) || undefined"
                 :test-id="`role-cell-${r.role}-${stage}`"
               />
             </template>
@@ -195,9 +195,6 @@
           :icon="roleLook(r.role).icon"
           :hue="roleLook(r.role).hue"
           clickable
-          class="transition-opacity"
-          :class="{ 'opacity-40': !matchesFilter(r) }"
-          :data-dimmed="!matchesFilter(r) || undefined"
           @click="open(r.role)"
           :data-test-id="`role-row-${r.role}`"
         >
@@ -240,7 +237,7 @@
                 :icon="stageByKey(stage)?.icon"
                 :text="chipText(chipFor(r.capabilities, stage))"
                 :tooltip="chipTooltip(r.capabilities, stage)"
-                :highlighted="stageFilter === stage"
+                :highlighted="cellMatches(r, stage)"
                 :test-id="`role-chip-${r.role}-${stage}`"
               />
             </div>
@@ -388,9 +385,9 @@ const shownRoles = computed(() => {
   )
 })
 
-// Who can …, in …: a capability and a stage, each optional. A role that
-// matches stays in full, the rest are dimmed; the stage asked about is
-// marked on every card and as a column of the list.
+// Who can …, in …: a capability and a stage, each optional. Every role's
+// stage that answers it is ringed, and the stage asked about is marked as a
+// column of the list.
 const ANY = '-'
 const capFilter = ref(ANY)
 const stageFilter = ref(ANY)
@@ -411,12 +408,14 @@ const stageOptions = computed(() => [
     icon: stageByKey(stage)?.icon,
   })),
 ])
-const matchesFilter = r =>
-  roleCan(
-    r,
-    capFilter.value === ANY ? '' : capFilter.value,
-    stageFilter.value === ANY ? '' : stageFilter.value,
-  )
+// Whether a role's stage answers the filter: the stage asked about, where
+// the role may do the capability asked about.
+const cellMatches = (r, stage) =>
+  filtering.value &&
+  (stageFilter.value === ANY || stageFilter.value === stage) &&
+  roleCan(r, capFilter.value === ANY ? '' : capFilter.value, stage)
+
+const rowClass = () => 'cursor-pointer'
 
 // What the list says of a role nobody holds.
 const nobodyNote = r =>

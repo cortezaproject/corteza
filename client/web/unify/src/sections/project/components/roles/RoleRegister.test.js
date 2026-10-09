@@ -112,32 +112,31 @@ describe('RoleRegister', () => {
     expect(w.find('[data-test-id="companion-banner"]').exists()).toBe(false)
   })
 
-  it('dims the roles that cannot do what the filter asks, where it asks', async () => {
+  it('rings the stages where a role may do what the filter asks', async () => {
     const w = mountRegister(api, project(), { editable: true })
     await flushPromises()
-    const shown = () =>
+    const ringed = role =>
       w
-        .findAll('[data-test-id^="role-row-"]:not([data-dimmed])')
-        .map(r => r.attributes('data-test-id'))
+        .findAll(`[data-test-id^="role-chip-${role}-"][data-highlighted]`)
+        .map(c => c.attributes('data-test-id').replace(`role-chip-${role}-`, ''))
     const pick = async (id, value) => {
-      const select = w
-        .findAllComponents(IconSelect)
-        .find(c => c.vm.$attrs['data-test-id'] === id)
+      const select = w.findAllComponents(IconSelect).find(c => c.vm.$attrs['data-test-id'] === id)
       select.vm.$emit('update:modelValue', value)
       await flushPromises()
     }
 
-    await pick('roles-filter-cap', 'edit')
-    expect(shown()).toEqual(['role-row-organisation-owner', 'role-row-builder'])
+    expect(ringed('builder')).toEqual([])
 
-    await pick('roles-filter-stage', 'setup')
-    expect(shown()).toEqual(['role-row-organisation-owner'])
-    expect(w.find('[data-test-id="role-chip-builder-setup"]').attributes('data-highlighted')).toBe(
-      'true',
-    )
+    await pick('roles-filter-cap', 'edit')
+    expect(ringed('builder')).toEqual(['context', 'build'])
+    expect(ringed('project-owner')).toEqual([])
+
+    await pick('roles-filter-stage', 'build')
+    expect(ringed('builder')).toEqual(['build'])
 
     await w.find('[data-test-id="roles-filter-clear"]').trigger('click')
-    expect(shown()).toEqual(ROLE_KEYS.map(k => `role-row-${k}`))
+    expect(ringed('builder')).toEqual([])
+    expect(w.findAll('[data-dimmed]')).toHaveLength(0)
   })
 
   it('opens a role in the pane in place of the register, by the URL, and back again', async () => {
