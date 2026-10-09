@@ -66,7 +66,7 @@
         data-key="moduleID"
         row-hover
         :row-class="() => 'cursor-pointer'"
-        :pt="{ column: { headerCell: { class: LIST_HEADER } } }"
+        :pt="LIST_PT"
         data-test-id="dl-table"
         @row-click="open($event.data.moduleID)"
       >
@@ -216,7 +216,7 @@
 
 <script setup>
 import RecordMissing from '../shared/RecordMissing.vue'
-import { CARD_WIDTH } from '../../config/projects'
+import { CARD_WIDTH, LIST_PT } from '../../config/projects'
 import { compose, NoID } from '@planetcrust/human-js'
 import { components, hue, isHue } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, watch } from 'vue'
@@ -300,10 +300,6 @@ const linkedModules = m =>
 // Fields a card names before it says how many more there are, so cards keep
 // one height whatever a module holds.
 const CARD_FIELDS = 5
-
-// The list's header cells, styled like the resource lists'.
-const LIST_HEADER =
-  'bg-emphasis text-muted-color font-semibold uppercase text-sm tracking-wide whitespace-nowrap'
 
 // Record counts by module ID, read after the modules so the cards never wait
 // on them; a module whose count failed has none.

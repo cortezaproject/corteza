@@ -82,6 +82,7 @@
       class="bg-surface border border-surface rounded-xl overflow-hidden"
     >
       <DataTable
+        :pt="LIST_PT"
         :value="shown"
         data-key="id"
         :row-hover="canManage"
@@ -257,7 +258,7 @@
 </template>
 
 <script setup>
-import { CARD_WIDTH } from '../../config/projects'
+import { CARD_WIDTH, LIST_PT } from '../../config/projects'
 import { components, hue, useConfirmDelete, useRBACStore } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'

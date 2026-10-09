@@ -67,6 +67,7 @@
       class="bg-surface border border-surface rounded-xl overflow-hidden"
     >
       <DataTable
+        :pt="LIST_PT"
         :value="rows"
         data-key="id"
         :row-hover="editorOpen"
@@ -184,7 +185,7 @@
 
 <script setup>
 import { openInNewTab } from '../../utils/newTab'
-import { CARD_WIDTH } from '../../config/projects'
+import { CARD_WIDTH, LIST_PT } from '../../config/projects'
 import { NoID } from '@planetcrust/human-js'
 import { components, hue, useApplicationsStore } from '@planetcrust/human-vue'
 import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from 'vue'

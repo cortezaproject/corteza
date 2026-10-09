@@ -104,7 +104,7 @@
             {{ $t('project.console.members.title') }}
           </span>
         </div>
-        <DataTable :value="store.orgMembers" data-test-id="members-table">
+        <DataTable :pt="LIST_PT" :value="store.orgMembers" data-test-id="members-table">
           <Column :header="$t('project.console.members.columns.name')">
             <template #body="{ data }">
               <div class="flex items-center gap-3">
@@ -228,6 +228,7 @@ import StatusPill from '../components/StatusPill.vue'
 import {
   DEFAULT_PROJECT_COLOR,
   DEFAULT_PROJECT_ICON,
+  LIST_PT,
   PROJECT_ICONS,
   projectColor,
   projectIcon,

@@ -56,6 +56,7 @@
       class="bg-surface border border-surface rounded-xl overflow-hidden"
     >
       <DataTable
+        :pt="LIST_PT"
         :value="rows"
         data-key="agentID"
         row-hover
@@ -179,7 +180,7 @@
 
 <script setup>
 import { openInNewTab } from '../../utils/newTab'
-import { CARD_WIDTH } from '../../config/projects'
+import { CARD_WIDTH, LIST_PT } from '../../config/projects'
 import { components, hue } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'

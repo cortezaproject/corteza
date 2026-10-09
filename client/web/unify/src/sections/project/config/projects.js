@@ -34,6 +34,17 @@ export const projectTile = project => hue(projectColor(project)).solid
 // are exactly this wide.
 export const CARD_WIDTH = 391
 
+// The header cells of every console list, styled like the resource lists':
+// pass as a DataTable's `pt`.
+export const LIST_PT = {
+  column: {
+    headerCell: {
+      class:
+        'bg-emphasis text-muted-color font-semibold uppercase text-sm tracking-wide whitespace-nowrap',
+    },
+  },
+}
+
 // When a project last changed: the latest of its own row and of the last
 // action recorded on it.
 export const lastChangeOf = (project, lastAction = '') =>

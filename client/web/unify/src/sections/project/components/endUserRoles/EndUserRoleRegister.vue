@@ -43,6 +43,7 @@
       class="bg-surface border border-surface rounded-xl overflow-hidden"
     >
       <DataTable
+        :pt="LIST_PT"
         :value="shown"
         data-key="roleID"
         row-hover
@@ -205,7 +206,7 @@
 </template>
 
 <script setup>
-import { CARD_WIDTH } from '../../config/projects'
+import { CARD_WIDTH, LIST_PT } from '../../config/projects'
 import MarkdownText from '@/components/MarkdownText.vue'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 import { components, hue, useConfirmDelete } from '@planetcrust/human-vue'
