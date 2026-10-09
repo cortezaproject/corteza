@@ -130,6 +130,13 @@
         <template #title>
           <span data-test-id="dl-card-name">{{ m.name }}</span>
         </template>
+        <p
+          v-if="m.meta?.description"
+          class="mb-2 text-sm text-muted-color whitespace-normal break-words"
+          data-test-id="dl-card-description"
+        >
+          {{ m.meta.description }}
+        </p>
         <div
           v-if="userFields(m).length"
           class="flex flex-wrap gap-1.5"
@@ -250,7 +257,9 @@ const modules = ref([])
 const query = ref('')
 
 const shown = computed(() =>
-  modules.value.filter(m => textMatches(query.value, m.name, fieldExcerpt(m, Infinity))),
+  modules.value.filter(m =>
+    textMatches(query.value, m.name, m.meta?.description, fieldExcerpt(m, Infinity)),
+  ),
 )
 const loading = ref(true)
 const failed = ref(false)
