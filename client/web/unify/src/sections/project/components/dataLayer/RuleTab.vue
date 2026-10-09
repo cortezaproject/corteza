@@ -51,6 +51,9 @@
       <span class="min-w-0 flex flex-col">
         <span class="text-sm font-semibold text-color whitespace-normal break-words">
           {{ label(row.field) }}
+          <span v-if="row.field.isRequired" class="text-red-500" data-test-id="dl-rules-required">
+            *
+          </span>
         </span>
         <span class="text-xs text-muted-color font-mono whitespace-normal break-words">
           {{ row.field.name }}
