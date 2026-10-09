@@ -85,3 +85,7 @@ With PrimeVue registered globally, `is="button"` resolves to the `Button` compon
 ### PrimeVue `Select` shows `''` as nothing chosen
 
 An option whose value is `''` ("None", "Not unique") renders an empty box when selected. Give "none" a value of its own and map it back to `''` on the way out.
+
+### A shared popup `Menu` will not reopen from another trigger's click
+
+One `<Menu popup>` serving several buttons (a row's Add menu) closes itself on a click elsewhere, and that click is the next trigger's: calling `show()` in the handler, even after `nextTick`, is undone by the menu's own outside-click handler. Call `show(event, target)` in a `setTimeout` so it runs after the click has finished.
