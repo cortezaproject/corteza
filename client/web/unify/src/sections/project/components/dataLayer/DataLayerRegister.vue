@@ -72,15 +72,18 @@
         <Column :header="$t('project.console.dataLayer.columns.module')">
           <template #body="{ data: m }">
             <div class="flex items-center gap-3 min-w-0" :data-test-id="`dl-row-${m.moduleID}`">
-              <span class="w-8 h-8 rounded-lg grid place-items-center shrink-0" :class="tile">
-                <i class="pi pi-database" />
+              <span
+                class="w-8 h-8 rounded-lg grid place-items-center shrink-0"
+                :class="hue(identityOf(m).hue).solid"
+              >
+                <i :class="identityOf(m).icon" />
               </span>
               <div class="min-w-0">
                 <div class="text-sm font-semibold text-color whitespace-normal break-words">
                   {{ m.name }}
                 </div>
                 <div class="text-xs text-muted-color whitespace-normal break-words">
-                  {{ fieldExcerpt(m) || $t('project.console.dataLayer.noFieldsShort') }}
+                  {{ fieldExcerpt(m, Infinity) || $t('project.console.dataLayer.noFieldsShort') }}
                 </div>
               </div>
             </div>
@@ -89,6 +92,13 @@
         <Column :header="$t('project.console.dataLayer.columns.fields')">
           <template #body="{ data: m }">
             <span class="text-sm text-color whitespace-nowrap">{{ fieldCountOf(m) }}</span>
+          </template>
+        </Column>
+        <Column :header="$t('project.console.dataLayer.columns.records')">
+          <template #body="{ data: m }">
+            <span class="text-sm text-color whitespace-nowrap" data-test-id="dl-row-records">
+              {{ recordsOf(m) }}
+            </span>
           </template>
         </Column>
         <Column :header="$t('project.console.dataLayer.columns.kinds')">
@@ -110,9 +120,9 @@
       <CCard
         v-for="m in shown"
         :key="m.moduleID"
-        icon="pi pi-database"
-        hue="indigo"
-        :subtitle="$t('project.console.dataLayer.module')"
+        :icon="identityOf(m).icon"
+        :hue="identityOf(m).hue"
+        :subtitle="m.handle || $t('project.console.dataLayer.module')"
         clickable
         :data-test-id="`dl-card-${m.moduleID}`"
         @click="open(m.moduleID)"
@@ -120,21 +130,44 @@
         <template #title>
           <span data-test-id="dl-card-name">{{ m.name }}</span>
         </template>
-        <span data-test-id="dl-card-excerpt">
-          {{ fieldExcerpt(m) || $t('project.console.dataLayer.noFields') }}
-        </span>
-        <template #chips>
-          <CPill variant="outline" data-test-id="dl-card-kinds">{{ kindsOf(m) }}</CPill>
-          <CPill
-            variant="outline"
-            :tone="relationCount(m) ? 'blue' : 'plain'"
-            data-test-id="dl-card-relations"
+        <div
+          v-if="userFields(m).length"
+          class="flex flex-wrap gap-1.5"
+          data-test-id="dl-card-fields"
+        >
+          <span
+            v-for="f in userFields(m)"
+            :key="f.name"
+            class="inline-flex items-center gap-1 rounded-md border border-surface px-1.5 py-0.5 text-xs text-color whitespace-normal break-words"
+            :title="kindLabelKey(f.kind) ? $t(kindLabelKey(f.kind)) : f.kind"
+            data-test-id="dl-card-field"
           >
-            {{ relationsOf(m) }}
+            <i :class="kindIcon(f.kind)" class="text-[0.7rem] text-muted-color" />
+            {{ f.label || f.name }}
+            <span v-if="f.isRequired" class="text-red-500" aria-hidden="true">*</span>
+          </span>
+        </div>
+        <span v-else data-test-id="dl-card-excerpt">
+          {{ $t('project.console.dataLayer.noFields') }}
+        </span>
+        <template v-if="relationTargets(m, modules).length" #chips>
+          <CPill
+            v-for="r in relationTargets(m, modules)"
+            :key="r.field"
+            variant="outline"
+            tone="blue"
+            icon="pi pi-link"
+            data-test-id="dl-card-relation"
+          >
+            {{
+              r.field === r.target
+                ? $t('project.console.dataLayer.relationToSame', r)
+                : $t('project.console.dataLayer.relationTo', r)
+            }}
           </CPill>
         </template>
         <template #meta>
-          <span data-test-id="dl-card-count">{{ fieldCountOf(m) }}</span>
+          <span data-test-id="dl-card-count">{{ footerOf(m) }}</span>
         </template>
       </CCard>
     </CCardGrid>
@@ -162,7 +195,7 @@
 import RecordMissing from '../shared/RecordMissing.vue'
 import { CARD_WIDTH } from '../../config/projects'
 import { compose, NoID } from '@planetcrust/human-js'
-import { components, hue } from '@planetcrust/human-vue'
+import { components, hue, isHue } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useOpenRecord } from '../../composables/useOpenRecord'
@@ -170,9 +203,13 @@ import { textMatches } from '../../config/registerFilters'
 import {
   fieldExcerpt,
   kindCount,
+  kindIcon,
+  kindLabelKey,
+  moduleIdentity,
   newModulePayload,
   nextModuleNumber,
   relationCount,
+  relationTargets,
   sortModules,
   userFields,
 } from '../../config/dataLayer'
@@ -206,8 +243,6 @@ const $ComposeAPI = inject('$ComposeAPI')
 const $toast = inject('$toast', null)
 const { openId, open, close } = useOpenRecord()
 
-const tile = hue('indigo').solid
-
 const namespaceID = computed(() => String(props.project.config?.namespaceID || ''))
 const hasNamespace = computed(() => !!namespaceID.value && namespaceID.value !== NoID)
 
@@ -227,6 +262,36 @@ const fieldCountOf = m => {
   const n = userFields(m).length
   return t('project.console.dataLayer.fieldCount', { count: n }, n)
 }
+const identityOf = m => moduleIdentity(m, isHue)
+
+// Record counts by module ID, read after the modules so the cards never wait
+// on them; a module whose count failed has none.
+const recordCounts = ref({})
+
+const recordsOf = m => {
+  const n = recordCounts.value[m.moduleID]
+  return n === undefined ? '' : t('project.console.dataLayer.recordCount', { count: n }, n)
+}
+
+const footerOf = m => [fieldCountOf(m), recordsOf(m)].filter(Boolean).join(' · ')
+
+const loadRecordCounts = () =>
+  Promise.all(
+    modules.value.map(async ({ moduleID }) => {
+      try {
+        const { filter } = await $ComposeAPI.recordList({
+          namespaceID: namespaceID.value,
+          moduleID,
+          limit: 1,
+          incTotal: true,
+        })
+        recordCounts.value = { ...recordCounts.value, [moduleID]: filter?.total ?? 0 }
+      } catch {
+        // A count that cannot be read is left off the card.
+      }
+    }),
+  )
+
 const kindsOf = m => t('project.console.dataLayer.kindCount', { count: kindCount(m) }, kindCount(m))
 const relationsOf = m =>
   t('project.console.dataLayer.relations', { count: relationCount(m) }, relationCount(m))
@@ -249,6 +314,7 @@ const load = async () => {
       limit: 1000,
     })
     modules.value = sortModules((set || []).map(raw => new compose.Module(raw)))
+    loadRecordCounts()
   } catch (err) {
     failed.value = true
     $toast?.toastErrorHandler(t('project.console.dataLayer.loadFailed'))(err)

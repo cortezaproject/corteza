@@ -14,11 +14,14 @@ import {
   kindIcon,
   kindLabelKey,
   moduleHandleFor,
+  moduleIdentity,
+  DEFAULT_MODULE_ICON,
   moduleSnapshot,
   newModulePayload,
   nextModuleNumber,
   relabelledFieldName,
   relationCount,
+  relationTargets,
   sortModules,
   toIdentifier,
   userFields,
@@ -286,5 +289,50 @@ describe('field key on relabel', () => {
     expect(relabelledFieldName(a, '!!!', m, { hasRecords: false, defaultLabel: 'New field' })).toBe(
       'NewField',
     )
+  })
+})
+
+describe('relation targets', () => {
+  it('names each Record field and the module it points at, skipping unset targets', () => {
+    const modules = [{ moduleID: '42', name: 'Counsellor' }]
+    expect(relationTargets(student, modules)).toEqual([
+      { field: 'Counsellor', target: 'Counsellor' },
+    ])
+  })
+
+  it('falls back to the target ID when the module is not listed', () => {
+    expect(relationTargets(student, [])).toEqual([{ field: 'Counsellor', target: '42' }])
+  })
+})
+
+describe('module identity', () => {
+  const isHue = h => ['teal', 'indigo'].includes(h)
+
+  it('uses the stored icon and hue', () => {
+    const m = { moduleID: '1', name: 'Ticket', meta: { ui: { icon: 'pi pi-star', hue: 'teal' } } }
+    expect(moduleIdentity(m, isHue)).toEqual({ icon: 'pi pi-star', hue: 'teal' })
+  })
+
+  it('ignores a stored icon or hue that is not one', () => {
+    const m = { moduleID: '1', name: 'Ticket', meta: { ui: { icon: 'fa fa-star', hue: 'nope' } } }
+    const { icon, hue } = moduleIdentity(m, isHue)
+    expect(icon).toBe('pi pi-ticket')
+    expect(hue).not.toBe('nope')
+  })
+
+  it('guesses the icon from the name or handle', () => {
+    expect(moduleIdentity({ name: 'Customer' }).icon).toBe('pi pi-user')
+    expect(moduleIdentity({ name: 'Ticket message' }).icon).toBe('pi pi-comments')
+    expect(moduleIdentity({ name: 'X', handle: 'kb_article' }).icon).toBe('pi pi-book')
+    expect(moduleIdentity({ name: 'Widget' }).icon).toBe(DEFAULT_MODULE_ICON)
+  })
+
+  it('gives a module the same hue in every version, and spreads hues across modules', () => {
+    const hueOf = handle =>
+      moduleIdentity({ moduleID: String(Math.random()), handle, name: 'M' }).hue
+    expect(hueOf('customer')).toBe(hueOf('customer'))
+    const hues = new Set(['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'].map(hueOf))
+    expect(hues.size).toBeGreaterThan(3)
+    expect(hues.has('red')).toBe(false)
   })
 })

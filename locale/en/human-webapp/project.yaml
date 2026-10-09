@@ -3136,6 +3136,9 @@ console:
     fieldCount: 'No fields | 1 field | {count} fields'
     kindCount: 'No field types | 1 field type | {count} field types'
     relations: 'No relations | 1 relation | {count} relations'
+    recordCount: 'No records | 1 record | {count} records'
+    relationTo: '{field} → {target}'
+    relationToSame: '→ {target}'
     noFields: No fields yet — nothing can be stored against this module.
     noFieldsShort: No fields yet
     empty: No modules yet.
@@ -3151,6 +3154,7 @@ console:
     columns:
       module: Module
       fields: Fields
+      records: Records
       kinds: Field types
       relations: Relations
     field:

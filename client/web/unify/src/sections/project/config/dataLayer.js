@@ -60,6 +60,69 @@ export const kindCount = module => new Set(userFields(module).map(f => f.kind)).
 
 const fieldLabel = f => f.label || f.name
 
+// A Record field's target as `{ field, target }` labels, one per relation,
+// the target named by its module (its ID when the module is not in `modules`).
+export const relationTargets = (module, modules = []) =>
+  userFields(module)
+    .filter(isRelation)
+    .map(f => {
+      const id = targetModuleID(f)
+      const target = modules.find(m => String(m.moduleID) === id)
+      return { field: fieldLabel(f), target: target?.name || id }
+    })
+
+// Module icons by a word in the module's name or handle; the first match
+// wins, so a "Ticket message" is a message.
+const MODULE_ICON_WORDS = [
+  [/customer|client|contact|person|people|member|user|employee|applicant|student/, 'pi pi-user'],
+  [/team|group|department/, 'pi pi-users'],
+  [/message|comment|note|reply|conversation|chat/, 'pi pi-comments'],
+  [/ticket|case|incident|issue|request/, 'pi pi-ticket'],
+  [/article|knowledge|doc|page|policy|guide/, 'pi pi-book'],
+  [/order|cart|purchase|sale/, 'pi pi-shopping-cart'],
+  [/product|item|inventory|stock|asset/, 'pi pi-box'],
+  [/invoice|payment|refund|expense|budget|price/, 'pi pi-wallet'],
+  [/event|meeting|booking|appointment|shift|leave/, 'pi pi-calendar'],
+  [/task|todo|action/, 'pi pi-check-square'],
+  [/project|deal|opportunity|lead/, 'pi pi-briefcase'],
+  [/company|account|organi[sz]ation|supplier|vendor/, 'pi pi-building'],
+  [/location|address|site|place/, 'pi pi-map-marker'],
+  [/email|mail/, 'pi pi-envelope'],
+]
+
+export const DEFAULT_MODULE_ICON = 'pi pi-database'
+
+// Hues a module without a stored one is given; red is left out, it reads as
+// an error.
+const MODULE_HUES = [
+  'indigo',
+  'teal',
+  'violet',
+  'orange',
+  'blue',
+  'emerald',
+  'rose',
+  'amber',
+  'purple',
+  'green',
+]
+
+const hashOf = text => [...text].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7)
+
+// A module's icon and hue: its stored `meta.ui.icon` / `meta.ui.hue` when
+// set, otherwise an icon guessed from its name and a hue drawn from its
+// handle, which every version of the project shares.
+export const moduleIdentity = (module, isHue = () => false) => {
+  const ui = module?.meta?.ui || {}
+  const words = `${module?.name || ''} ${module?.handle || ''}`.toLowerCase()
+  const guessed = MODULE_ICON_WORDS.find(([re]) => re.test(words))?.[1] || DEFAULT_MODULE_ICON
+  const seed = String(module?.handle || module?.name || module?.moduleID || '')
+  return {
+    icon: typeof ui.icon === 'string' && ui.icon.startsWith('pi pi-') ? ui.icon : guessed,
+    hue: isHue(ui.hue) ? ui.hue : MODULE_HUES[hashOf(seed) % MODULE_HUES.length],
+  }
+}
+
 // The first `max` field labels joined, with a trailing ellipsis when there
 // are more; empty when the module has no fields.
 export const fieldExcerpt = (module, max = 5) => {
