@@ -1,17 +1,19 @@
 <template>
-  <CPill variant="outline" tone="plain" :icon="kindIcon(kind)" data-test-id="dl-kind-chip">
+  <span
+    class="inline-flex items-center gap-1 rounded-md border border-surface px-1.5 py-0.5 text-xs text-color whitespace-nowrap"
+    data-test-id="dl-kind-chip"
+  >
+    <i :class="kindIcon(kind)" class="text-[0.7rem] text-muted-color" />
     {{ kindLabelKey(kind) ? $t(kindLabelKey(kind)) : kind }}
-  </CPill>
+  </span>
 </template>
 
 <script setup>
-import { components } from '@planetcrust/human-vue'
 import { kindIcon, kindLabelKey } from '../../config/dataLayer'
 
-// A module field's kind as a bordered chip with its icon.
+// A module field's kind as a chip with its icon, drawn like the field chips
+// on a module's card.
 defineProps({
   kind: { type: String, required: true },
 })
-
-const { CPill } = components
 </script>
