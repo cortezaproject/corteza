@@ -3139,6 +3139,7 @@ console:
     recordCount: 'No records | 1 record | {count} records'
     relationTo: '{field} → {target}'
     relationToSame: '→ {target}'
+    moreFields: '+{count} more'
     moduleIcon: Icon
     moduleColor: Colour
     identityReset: Reset icon and colour

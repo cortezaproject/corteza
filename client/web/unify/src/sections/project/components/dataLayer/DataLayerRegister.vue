@@ -130,33 +130,46 @@
         <template #title>
           <span data-test-id="dl-card-name">{{ m.name }}</span>
         </template>
-        <p
-          v-if="m.meta?.description"
-          class="mb-2 text-sm text-muted-color whitespace-normal break-words"
-          data-test-id="dl-card-description"
-        >
-          {{ m.meta.description }}
-        </p>
-        <div
-          v-if="userFields(m).length"
-          class="flex flex-wrap gap-1.5"
-          data-test-id="dl-card-fields"
-        >
-          <span
-            v-for="f in userFields(m)"
-            :key="f.name"
-            class="inline-flex items-center gap-1 rounded-md border border-surface px-1.5 py-0.5 text-xs text-color whitespace-normal break-words"
-            :title="kindLabelKey(f.kind) ? $t(kindLabelKey(f.kind)) : f.kind"
-            data-test-id="dl-card-field"
+        <div class="h-full flex flex-col gap-3">
+          <p
+            v-if="m.meta?.description"
+            class="text-sm text-muted-color whitespace-normal break-words"
+            data-test-id="dl-card-description"
           >
-            <i :class="kindIcon(f.kind)" class="text-[0.7rem] text-muted-color" />
-            {{ f.label || f.name }}
-            <span v-if="f.isRequired" class="text-red-500" aria-hidden="true">*</span>
+            {{ m.meta.description }}
+          </p>
+          <div
+            v-if="userFields(m).length"
+            class="mt-auto flex flex-wrap gap-1.5"
+            data-test-id="dl-card-fields"
+          >
+            <span
+              v-for="f in userFields(m).slice(0, CARD_FIELDS)"
+              :key="f.name"
+              class="inline-flex items-center gap-1 rounded-md border border-surface px-1.5 py-0.5 text-xs text-color whitespace-normal break-words"
+              :title="kindLabelKey(f.kind) ? $t(kindLabelKey(f.kind)) : f.kind"
+              data-test-id="dl-card-field"
+            >
+              <i :class="kindIcon(f.kind)" class="text-[0.7rem] text-muted-color" />
+              {{ f.label || f.name }}
+              <span v-if="f.isRequired" class="text-red-500" aria-hidden="true">*</span>
+            </span>
+            <span
+              v-if="userFields(m).length > CARD_FIELDS"
+              class="inline-flex items-center rounded-md bg-emphasis px-1.5 py-0.5 text-xs font-semibold text-muted-color"
+              data-test-id="dl-card-more-fields"
+            >
+              {{
+                $t('project.console.dataLayer.moreFields', {
+                  count: userFields(m).length - CARD_FIELDS,
+                })
+              }}
+            </span>
+          </div>
+          <span v-else class="mt-auto" data-test-id="dl-card-excerpt">
+            {{ $t('project.console.dataLayer.noFields') }}
           </span>
         </div>
-        <span v-else data-test-id="dl-card-excerpt">
-          {{ $t('project.console.dataLayer.noFields') }}
-        </span>
         <template v-if="relationTargets(m, modules).length" #chips>
           <CPill
             v-for="r in relationTargets(m, modules)"
@@ -272,6 +285,10 @@ const fieldCountOf = m => {
   return t('project.console.dataLayer.fieldCount', { count: n }, n)
 }
 const identityOf = m => moduleIdentity(m, isHue)
+
+// Fields a card names before it says how many more there are, so cards keep
+// one height whatever a module holds.
+const CARD_FIELDS = 5
 
 // Record counts by module ID, read after the modules so the cards never wait
 // on them; a module whose count failed has none.
