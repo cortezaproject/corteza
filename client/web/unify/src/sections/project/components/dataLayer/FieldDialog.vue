@@ -10,13 +10,9 @@
     data-test-id="dl-field-dialog"
     @update:visible="$event || $emit('close')"
   >
-    <div v-if="field" class="flex flex-col gap-5">
-      <div class="grid gap-4 md:grid-cols-2">
-        <FormField
-          :id="`${uid}-label`"
-          :label="$t('project.console.dataLayer.field.label')"
-          :hint="$t('project.console.dataLayer.field.key', { name: field.name })"
-        >
+    <div v-if="field" class="flex flex-col gap-8">
+      <div class="grid gap-x-4 gap-y-6 md:grid-cols-2">
+        <FormField :id="`${uid}-label`" :label="$t('project.console.dataLayer.field.label')">
           <InputText
             :id="`${uid}-label`"
             v-model="d.label"
@@ -153,8 +149,8 @@
         </div>
       </FormField>
 
-      <div class="flex flex-col gap-4">
-        <div class="flex flex-col gap-4">
+      <div class="flex flex-col gap-8">
+        <div class="flex flex-col gap-6">
           <FormField
             v-if="DEFAULT_KINDS.includes(d.kind)"
             :id="`${uid}-default`"
@@ -195,7 +191,7 @@
           </FormField>
         </div>
 
-        <div class="flex flex-col gap-5 border-t border-surface pt-4" data-test-id="dl-field-rules">
+        <div class="flex flex-col gap-6 border-t border-surface pt-6" data-test-id="dl-field-rules">
           <FieldRules
             v-for="tab in RULE_TABS"
             :key="tab"
@@ -210,6 +206,7 @@
     <template #footer>
       <div class="flex items-center gap-2 w-full">
         <Button
+          size="small"
           v-if="!isNew"
           :label="$t('project.console.dataLayer.field.delete')"
           icon="pi pi-trash"
@@ -220,6 +217,7 @@
         />
         <span class="flex-1" />
         <Button
+          size="small"
           :label="$t('project.console.dataLayer.field.cancel')"
           severity="secondary"
           variant="text"
@@ -227,6 +225,7 @@
           @click="$emit('close')"
         />
         <Button
+          size="small"
           :label="$t('project.console.dataLayer.field.apply')"
           icon="pi pi-check"
           :disabled="!d.label.trim()"

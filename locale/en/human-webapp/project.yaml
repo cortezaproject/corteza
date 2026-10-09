@@ -3168,7 +3168,6 @@ console:
       options: Options
       optionsPlaceholder: Add an option
       delete: Delete field
-      key: Stored as {name}
       edit: Edit the field {label}
       boolYes: 'Yes'
       boolNo: 'No'
