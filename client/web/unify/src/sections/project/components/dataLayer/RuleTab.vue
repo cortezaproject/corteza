@@ -13,7 +13,7 @@
           <i v-if="i < flow.length - 1" class="pi pi-angle-right text-xs text-muted-color" />
         </li>
       </ol>
-      <p class="text-sm text-muted-color max-w-3xl whitespace-normal break-words">
+      <p class="text-sm text-muted-color whitespace-normal break-words">
         {{ $t(`project.console.dataLayer.rules.${tab}.intro`) }}
       </p>
     </div>
