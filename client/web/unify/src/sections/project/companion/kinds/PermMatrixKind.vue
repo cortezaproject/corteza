@@ -42,7 +42,7 @@
         <span
           v-for="cap in caps"
           :key="cap"
-          class="w-20 flex flex-col items-center gap-1 text-center leading-tight"
+          class="w-32 shrink-0 inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
         >
           <i :class="CAP_ICON[cap]" class="text-xs" aria-hidden="true" />
           {{ capName(cap) }}
@@ -92,12 +92,8 @@
           >
             <div class="flex-1 min-w-0 flex items-center gap-2 flex-wrap">
               <span class="text-sm text-color">{{ section.label }}</span>
-              <StatusPill :tone="section.own ? 'draft' : 'neutral'">
-                {{
-                  section.own
-                    ? $t('project.console.roles.matrix.ownRule')
-                    : $t('project.console.roles.matrix.inherits')
-                }}
+              <StatusPill v-if="section.own" tone="draft">
+                {{ $t('project.console.roles.matrix.ownRule') }}
               </StatusPill>
               <Button
                 v-if="section.own && !readonly"
@@ -129,7 +125,9 @@
       </template>
     </div>
 
-    <p class="text-xs text-muted-color" data-test-id="companion-perm-note">{{ note }}</p>
+    <p v-if="note" class="text-xs text-muted-color" data-test-id="companion-perm-note">
+      {{ note }}
+    </p>
   </div>
 </template>
 

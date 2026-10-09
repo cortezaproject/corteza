@@ -24,7 +24,7 @@
       </template>
     </RecordHeader>
 
-    <div class="p-5 flex flex-col gap-5 max-w-6xl">
+    <div class="p-5 flex flex-col gap-5 max-w-5xl">
       <p class="text-sm text-muted-color" data-test-id="role-panel-kind">
         {{
           role.implicit
@@ -75,7 +75,6 @@
           :tabs="[]"
           :caps="CAPS"
           :rows="rows"
-          :note="note"
           :readonly="!canEditMatrix || saving"
           @expand="expand"
           @toggle="toggle"
@@ -105,7 +104,7 @@ import {
   toggleCap,
 } from '../../config/projectRoles'
 import { flowByKey } from '../../companion/flows'
-import { isRequiredRole, permNote, permRows } from '../../companion/flows/roles'
+import { isRequiredRole, permRows } from '../../companion/flows/roles'
 import PermMatrixKind from '../../companion/kinds/PermMatrixKind.vue'
 import { useConsoleStore } from '../../stores/console'
 import { relativeTime } from '../../utils/time'
@@ -180,7 +179,6 @@ const dirty = computed(() => !!added.value.length || !!removed.value.length || m
 useUnsavedGuard(dirty)
 
 const rows = computed(() => permRows(words, t, capabilities.value, open.value))
-const note = computed(() => permNote(t, words, props.role?.role, capabilities.value))
 
 const nobodyText = computed(() =>
   props.role.implicit

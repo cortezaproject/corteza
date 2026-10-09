@@ -549,7 +549,6 @@ console:
       expand: Show the sections of {stage}
       collapse: Hide the sections of {stage}
       ownRule: Own rule
-      inherits: Inherits
       reset: Reset
       resetHint: Drop this section's own rule so it inherits {stage} again
       toggle: '{cap} in {area}'
