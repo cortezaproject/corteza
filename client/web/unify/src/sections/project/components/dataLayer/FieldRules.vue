@@ -62,73 +62,30 @@
       />
     </div>
 
-    <div v-if="params.preset" class="flex items-end gap-2 flex-wrap" data-test-id="dl-rules-params">
-      <FormField
-        v-for="p in presetParams(params.preset)"
-        :id="`${uid}-${p}`"
-        :key="p"
-        :label="$t(`project.console.dataLayer.rules.validation.params.${p}`)"
-      >
-        <InputNumber
-          v-model="params[p]"
-          :input-id="`${uid}-${p}`"
-          size="small"
-          :max-fraction-digits="6"
-          :data-test-id="`dl-rules-param-${p}`"
-        />
-      </FormField>
-      <FormField
-        v-if="presetOther(params.preset)"
-        :id="`${uid}-other`"
-        :label="$t(`project.console.dataLayer.rules.validation.params.${params.preset}`)"
-      >
-        <Select
-          v-model="params.other"
-          :input-id="`${uid}-other`"
-          :options="otherOptions"
-          option-label="label"
-          option-value="value"
-          size="small"
-          class="min-w-48"
-          :placeholder="$t('project.console.dataLayer.rules.validation.params.noOther')"
-          data-test-id="dl-rules-param-other"
-        />
-      </FormField>
-      <Button
-        :label="$t('project.console.dataLayer.rules.add')"
-        icon="pi pi-check"
-        size="small"
-        :disabled="!paramsComplete"
-        data-test-id="dl-rules-param-add"
-        @click="addPreset(params.preset)"
-      />
-      <Button
-        :label="$t('project.console.dataLayer.rules.cancel')"
-        size="small"
-        severity="secondary"
-        variant="text"
-        @click="resetParams"
-      />
-    </div>
+    <PresetParams
+      v-if="params.preset"
+      :field="field"
+      :module="module"
+      :preset="params.preset"
+      @add="addValidator"
+      @cancel="resetParams"
+    />
   </section>
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref, useId } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { computed, reactive, ref } from 'vue'
 import {
   addRule,
   fieldRules,
-  otherFieldsFor,
   presetOther,
   presetParams,
   presetsFor,
   removeRule,
   setRule,
   transformExpr,
-  validatorTest,
 } from '../../config/dataLayerRules'
-import FormField from '../shared/FormField.vue'
+import PresetParams from './PresetParams.vue'
 import RuleCard from './RuleCard.vue'
 
 // One rule step of a field in its dialog: the field's sanitizers, validators
@@ -139,37 +96,14 @@ const props = defineProps({
   field: { type: Object, required: true },
   module: { type: Object, required: true },
   tab: { type: String, required: true },
-  // A preset (or 'custom') to start on when the section opens.
-  start: { type: String, default: '' },
 })
-
-const { t } = useI18n()
-const uid = `dl-field-rules-${useId()}`
 
 const rules = computed(() => fieldRules(props.field, props.tab, { required: false }))
 const presets = computed(() => presetsFor(props.tab, props.field))
 
-const label = f => f.label || f.name
-
-const params = reactive({ preset: '', min: null, max: null, other: '' })
-const resetParams = () => Object.assign(params, { preset: '', min: null, max: null, other: '' })
-
-const otherOptions = computed(() =>
-  params.preset
-    ? otherFieldsFor(params.preset, props.field, props.module).map(f => ({
-        value: f.name,
-        label: label(f),
-      }))
-    : [],
-)
-
-const paramsComplete = computed(() => {
-  if (!params.preset) return false
-  const nums = presetParams(params.preset)
-  if (nums.some(p => params[p] == null)) return false
-  if (nums.length === 2 && params.min > params.max) return false
-  return !presetOther(params.preset) || !!params.other
-})
+// The validator preset whose values are being asked for.
+const params = reactive({ preset: '' })
+const resetParams = () => (params.preset = '')
 
 // A preset with parameters asks for them first; the rest are added at once.
 const pickPreset = p => {
@@ -182,18 +116,12 @@ const pickPreset = p => {
 }
 
 const addPreset = p => {
-  const f = props.field
-  if (props.tab !== 'validation') {
-    addRule(f, props.tab, transformExpr(p))
-  } else {
-    const { min, max, other } = params
-    const otherField = (props.module.fields || []).find(x => x.name === other)
-    const words = { label: label(f), min, max, other: otherField ? label(otherField) : '' }
-    addRule(f, 'validation', {
-      test: validatorTest(p, f, { min, max, other }),
-      error: t(`project.console.dataLayer.rules.validation.errors.${p}`, words),
-    })
-  }
+  addRule(props.field, props.tab, transformExpr(p))
+  resetParams()
+}
+
+const addValidator = rule => {
+  addRule(props.field, 'validation', rule)
   resetParams()
 }
 
@@ -215,11 +143,6 @@ const saveRule = (r, entry) => {
   setRule(props.field, props.tab, r.index, entry)
   editing.value = null
 }
-
-onMounted(() => {
-  if (props.start === 'custom') startCustom()
-  else if (props.start) pickPreset(props.start)
-})
 
 const deleteRule = r => {
   removeRule(props.field, props.tab, r.index)

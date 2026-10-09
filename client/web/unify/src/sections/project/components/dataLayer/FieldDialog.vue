@@ -202,7 +202,6 @@
             :field="ruleField"
             :module="module"
             :tab="tab"
-            :start="startRule?.tab === tab ? startRule.preset : ''"
           />
         </div>
       </div>
@@ -274,8 +273,6 @@ const props = defineProps({
   module: { type: Object, default: () => ({ fields: [] }) },
   // A field just added: no Delete, and Cancel drops it.
   isNew: { type: Boolean, default: false },
-  // `{ tab, preset }` to start a rule on as the dialog opens; preset may be 'custom'.
-  startRule: { type: Object, default: null },
 })
 
 const emit = defineEmits(['apply', 'delete', 'close'])

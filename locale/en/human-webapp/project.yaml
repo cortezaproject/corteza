@@ -3219,6 +3219,7 @@ console:
       add: Add rule
       addCustom: Custom expression…
       addShort: Add
+      addTitle: '{step} · {what} · {label}'
       custom: Custom
       edit: Edit this expression
       delete: Delete this rule

@@ -84,8 +84,7 @@
           icon="pi pi-plus"
           size="small"
           severity="secondary"
-          variant="text"
-          class="!py-0.5 !px-2"
+          variant="outlined"
           aria-haspopup="true"
           data-test-id="dl-rules-row-add"
           @click.stop="openMenu($event, row.field)"
@@ -117,15 +116,15 @@ import KindChip from './KindChip.vue'
 // One rule tab of a module: where the step sits between entry and storage,
 // what it does, and every field as a row with its rules of this step as
 // chips. A row's Add menu adds a preset that needs nothing more straight to
-// the field; one with parameters, or a custom expression, opens the field's
-// dialog started on it. Rules are edited in that dialog, which a row opens.
+// the field; one with parameters, or a custom expression, opens a dialog
+// asking for just that rule. A row opens the field's own dialog.
 const props = defineProps({
   module: { type: Object, required: true },
   tab: { type: String, required: true },
   editable: { type: Boolean, default: false },
 })
 
-const emit = defineEmits(['open'])
+const emit = defineEmits(['open', 'add-rule'])
 
 const { CPill } = components
 const { t } = useI18n()
@@ -157,10 +156,12 @@ const rows = computed(() =>
   userFields(props.module).map(field => ({ field, rules: fieldRules(field, props.tab) })),
 )
 
+// A rule's chip names its preset without the ellipsis its Add button carries.
 const chipOf = r =>
-  r.preset
+  (r.preset
     ? t(`project.console.dataLayer.rules.${props.tab}.presets.${r.preset}`)
     : t('project.console.dataLayer.rules.custom')
+  ).replace(/…$/, '')
 
 // A custom rule's expression, and a validator's message, on hover.
 const tooltipOf = r =>
@@ -203,7 +204,8 @@ const menuItems = computed(() => {
       t(`project.console.dataLayer.rules.${props.tab}.presets.${p}`),
       needsMore(p),
     ),
-    command: () => (needsMore(p) ? emit('open', f, { tab: props.tab, preset: p }) : addNow(f, p)),
+    command: () =>
+      needsMore(p) ? emit('add-rule', f, { tab: props.tab, preset: p }) : addNow(f, p),
   })
   return [
     ...(props.tab === 'validation' && !f.isRequired
@@ -218,7 +220,7 @@ const menuItems = computed(() => {
     {
       label: t('project.console.dataLayer.rules.addCustom'),
       icon: 'pi pi-code',
-      command: () => emit('open', f, { tab: props.tab, preset: 'custom' }),
+      command: () => emit('add-rule', f, { tab: props.tab, preset: 'custom' }),
     },
   ]
 })

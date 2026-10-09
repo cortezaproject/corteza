@@ -146,9 +146,18 @@
           :module="draft.module"
           :tab="tab"
           :editable="canEdit"
-          @open="(f, start) => openField(f, start)"
+          @open="openField"
+          @add-rule="(f, start) => (ruleDialog = { field: f, ...start })"
         />
       </section>
+      <RuleDialog
+        :field="ruleDialog?.field || null"
+        :module="draft.module"
+        :tab="ruleDialog?.tab || ''"
+        :preset="ruleDialog?.preset || ''"
+        @add="addFromRow"
+        @close="ruleDialog = null"
+      />
       <FieldDialog
         :field="editingField"
         :modules="modules"
@@ -156,7 +165,6 @@
         :unique-mode="editingField ? uniqueMode(draft.module, editingField) : ''"
         @apply="applyField(editingField, $event)"
         :is-new="!!editingField && fresh === editing"
-        :start-rule="startRule"
         @delete="removeField(editingField)"
         @close="closeField"
       />
@@ -171,6 +179,7 @@ import { computed, inject, ref, toRaw, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRecordSave } from '../../composables/useRecordSave'
 import {
+  addRule,
   RULE_TABS,
   renameInRules,
   ruleCount,
@@ -202,6 +211,7 @@ import RecordTabs from '../shared/RecordTabs.vue'
 import StatusPill from '../StatusPill.vue'
 import FieldDialog from './FieldDialog.vue'
 import FieldRow from './FieldRow.vue'
+import RuleDialog from './RuleDialog.vue'
 import RuleTab from './RuleTab.vue'
 
 // One module of the Data Layer: its name, colour, description and icon,
@@ -403,7 +413,6 @@ const applyField = (field, d) => {
   if (f.kind === 'Select') f.options.options = withSelectOptions(f, d.options)
   if (DEFAULT_KINDS.includes(f.kind)) f.defaultValue = defaultValueFor(d.default)
   fresh.value = ''
-  startRule.value = null
   editing.value = ''
 }
 
@@ -424,16 +433,20 @@ const removeField = f =>
 // without Apply drops it.
 const fresh = ref('')
 
-// The rule a rule tab's Add menu asked the dialog to start on.
-const startRule = ref(null)
+// The single rule a rule tab's Add menu is asking values for, if any.
+const ruleDialog = ref(null)
 
-const openField = (f, start = null) => {
-  startRule.value = start
+const addFromRow = rule => {
+  const { field, tab } = ruleDialog.value
+  addRule(field, tab, rule)
+  ruleDialog.value = null
+}
+
+const openField = f => {
   editing.value = keyOf(f)
 }
 
 const closeField = () => {
-  startRule.value = null
   if (fresh.value && fresh.value === editing.value) {
     const at = indexOf(editingField.value)
     if (at >= 0) draft.value.module.fields.splice(at, 1)
