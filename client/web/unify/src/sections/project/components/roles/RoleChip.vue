@@ -1,47 +1,33 @@
 <template>
   <span
-    v-tooltip.top="tooltip"
-    class="inline-flex items-center gap-1.5 rounded-md border border-surface bg-surface px-2 py-0.5 text-xs whitespace-nowrap"
-    :class="chip.tone === 'grey' ? 'text-muted-color' : 'text-color'"
+    class="flex flex-col gap-1 min-w-0 rounded-md border px-2 py-1.5 text-xs transition-colors"
+    :class="[shadeOf(chip), highlighted && 'ring-2 ring-primary']"
     :data-test-id="testId"
+    :data-highlighted="highlighted || undefined"
   >
-    <i v-if="icon" :class="icon" class="text-xs text-muted-color" aria-hidden="true" />
-    <span class="font-semibold">{{ label }}</span>
-    <span v-if="chip.full || chip.none" class="font-medium text-muted-color">{{ text }}</span>
-    <span v-else class="inline-flex items-center gap-1.5 text-muted-color">
-      <i
-        v-for="cap in chip.caps"
-        :key="cap"
-        :class="CAP_ICON[cap]"
-        class="text-xs"
-        role="img"
-        :aria-label="$t(capLabelKey(cap))"
-        :data-test-id="`role-chip-cap-${cap}`"
-      />
+    <span class="flex items-start gap-1.5 min-w-0">
+      <i v-if="icon" :class="icon" class="text-xs mt-0.5 opacity-75" aria-hidden="true" />
+      <span class="font-semibold whitespace-normal break-words leading-tight">
+        {{ label }}
+      </span>
     </span>
-    <span
-      v-if="chip.overrides"
-      class="rounded-full bg-emphasis px-1.5 text-xs font-bold text-color"
-      data-test-id="role-chip-overrides"
-    >
-      +{{ chip.overrides }}
-    </span>
+    <StageCaps :chip="chip" :text="text" :tooltip="tooltip" />
   </span>
 </template>
 
 <script setup>
-import { CAP_ICON, capLabelKey } from '../../config/projectRoles'
+import StageCaps from './StageCaps.vue'
+import { shadeOf } from './stageShade'
 
-// One stage on a role row, drawn like a step of the stage bar: the stage's
-// icon and name, what the role may do there as an
-// icon per capability (Full or None in words), muted when it only reads, and the
-// count of sections that carry their own rule.
+// One stage in a role card's fixed grid: the stage's icon and name, then what
+// the role may do there, shaded by how much that is; ringed when the filter asks about this stage.
 defineProps({
   chip: { type: Object, required: true },
   label: { type: String, required: true },
   icon: { type: String, default: '' },
   text: { type: String, required: true },
   tooltip: { type: String, default: '' },
+  highlighted: { type: Boolean, default: false },
   testId: { type: String, default: undefined },
 })
 </script>

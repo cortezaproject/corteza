@@ -8,6 +8,7 @@ import ConfirmationService from 'primevue/confirmationservice'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ROLE_KEYS } from '../../config/projectRoles'
 import { useCompanionStore } from '../../stores/companion'
+import IconSelect from '../shared/IconSelect.vue'
 import RoleRegister from './RoleRegister.vue'
 
 const BUILDER = {
@@ -111,22 +112,31 @@ describe('RoleRegister', () => {
     expect(w.find('[data-test-id="companion-banner"]').exists()).toBe(false)
   })
 
-  it('dims the roles without the capabilities picked in the legend', async () => {
+  it('dims the roles that cannot do what the filter asks, where it asks', async () => {
     const w = mountRegister(api, project(), { editable: true })
     await flushPromises()
     const shown = () =>
       w
         .findAll('[data-test-id^="role-row-"]:not([data-dimmed])')
         .map(r => r.attributes('data-test-id'))
+    const pick = async (id, value) => {
+      const select = w
+        .findAllComponents(IconSelect)
+        .find(c => c.vm.$attrs['data-test-id'] === id)
+      select.vm.$emit('update:modelValue', value)
+      await flushPromises()
+    }
 
-    await w.find('[data-test-id="roles-legend-edit"]').trigger('click')
+    await pick('roles-filter-cap', 'edit')
     expect(shown()).toEqual(['role-row-organisation-owner', 'role-row-builder'])
 
-    await w.find('[data-test-id="roles-legend-grant"]').trigger('click')
+    await pick('roles-filter-stage', 'setup')
     expect(shown()).toEqual(['role-row-organisation-owner'])
+    expect(w.find('[data-test-id="role-chip-builder-setup"]').attributes('data-highlighted')).toBe(
+      'true',
+    )
 
-    await w.find('[data-test-id="roles-legend-edit"]').trigger('click')
-    await w.find('[data-test-id="roles-legend-grant"]').trigger('click')
+    await w.find('[data-test-id="roles-filter-clear"]').trigger('click')
     expect(shown()).toEqual(ROLE_KEYS.map(k => `role-row-${k}`))
   })
 

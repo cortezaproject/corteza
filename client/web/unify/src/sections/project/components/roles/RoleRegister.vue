@@ -39,28 +39,46 @@
     </CEmptyState>
 
     <template v-else>
-      <div
-        v-tooltip.bottom="$t('project.console.roles.capFilter')"
-        class="flex items-center gap-1.5 flex-wrap"
-        data-test-id="roles-legend"
-      >
-        <button
-          v-for="cap in CAPS"
-          :key="cap"
-          type="button"
-          class="inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-xs whitespace-nowrap transition-colors"
-          :class="
-            capFilter.includes(cap)
-              ? 'border-primary bg-emphasis text-color'
-              : 'border-surface bg-surface text-muted-color hover:bg-emphasis'
-          "
-          :aria-pressed="capFilter.includes(cap)"
-          :data-test-id="`roles-legend-${cap}`"
-          @click="toggleCap(cap)"
+      <div class="flex items-center gap-x-4 gap-y-2 flex-wrap" data-test-id="roles-filter">
+        <div class="flex items-center gap-2 flex-wrap text-sm text-color">
+          <span>{{ $t('project.console.roles.filter.whoCan') }}</span>
+          <IconSelect
+            v-model="capFilter"
+            :options="capOptions"
+            size="small"
+            class="min-w-44"
+            :aria-label="$t('project.console.roles.filter.capLabel')"
+            data-test-id="roles-filter-cap"
+          />
+          <span>{{ $t('project.console.roles.filter.in') }}</span>
+          <IconSelect
+            v-model="stageFilter"
+            :options="stageOptions"
+            size="small"
+            class="min-w-44"
+            :aria-label="$t('project.console.roles.filter.stageLabel')"
+            data-test-id="roles-filter-stage"
+          />
+          <Button
+            v-if="filtering"
+            :label="$t('project.console.roles.filter.clear')"
+            icon="pi pi-times"
+            size="small"
+            severity="secondary"
+            variant="text"
+            data-test-id="roles-filter-clear"
+            @click="clearFilter"
+          />
+        </div>
+        <div
+          class="ml-auto flex items-center gap-3 flex-wrap text-xs text-muted-color"
+          data-test-id="roles-legend"
         >
-          <i :class="CAP_ICON[cap]" class="text-xs" aria-hidden="true" />
-          <span class="font-semibold">{{ capName(cap) }}</span>
-        </button>
+          <span v-for="cap in CAPS" :key="cap" class="inline-flex items-center gap-1">
+            <i :class="CAP_ICON[cap]" class="text-xs" aria-hidden="true" />
+            {{ capName(cap) }}
+          </span>
+        </div>
       </div>
 
       <div
@@ -76,7 +94,7 @@
           data-test-id="roles-table"
           @row-click="open($event.data.role)"
         >
-          <Column :header="$t('project.console.roles.columns.role')" style="min-width: 15rem">
+          <Column :header="$t('project.console.roles.columns.role')" style="min-width: 13rem">
             <template #body="{ data: r }">
               <div
                 class="flex items-start gap-3 min-w-0"
@@ -101,24 +119,30 @@
                     <StatusPill v-if="r.customised" tone="governance" icon="pi pi-sliders-h">
                       {{ $t('project.console.roles.customised') }}
                     </StatusPill>
+                    <span v-if="r.updatedAt" class="whitespace-nowrap">
+                      · {{ relativeTime(r.updatedAt, locale) }}
+                    </span>
                   </span>
                 </div>
               </div>
             </template>
           </Column>
-          <Column :header="$t('project.console.roles.columns.capabilities')">
+          <Column
+            v-for="stage in STAGE_KEYS"
+            :key="stage"
+            :header="stageName(stage)"
+            :header-class="stageFilter === stage ? '!text-color' : ''"
+            :body-class="stageFilter === stage ? 'bg-emphasis' : ''"
+          >
             <template #body="{ data: r }">
-              <div class="flex flex-wrap gap-1.5">
-                <RoleChip
-                  v-for="stage in STAGE_KEYS"
-                  :key="stage"
-                  :chip="chipFor(r.capabilities, stage)"
-                  :label="stageName(stage)"
-                  :icon="stageByKey(stage)?.icon"
-                  :text="chipText(chipFor(r.capabilities, stage))"
-                  :tooltip="chipTooltip(r.capabilities, stage)"
-                />
-              </div>
+              <StageCaps
+                :chip="chipFor(r.capabilities, stage)"
+                :text="chipText(chipFor(r.capabilities, stage))"
+                :tooltip="chipTooltip(r.capabilities, stage)"
+                class="rounded-md border px-2 py-1"
+                :class="shadeOf(chipFor(r.capabilities, stage))"
+                :test-id="`role-cell-${r.role}-${stage}`"
+              />
             </template>
           </Column>
           <Column :header="$t('project.console.roles.columns.members')">
@@ -139,19 +163,14 @@
                 class="flex items-center gap-1.5 text-xs whitespace-normal break-words"
                 :class="isRequiredRole(r.role) ? [WARN, 'font-semibold'] : 'text-muted-color'"
               >
-                <i
+                <span
                   v-if="isRequiredRole(r.role)"
-                  class="pi pi-exclamation-triangle text-xs"
-                  aria-hidden="true"
-                />
+                  class="w-7 h-7 rounded-full grid place-items-center shrink-0"
+                  :class="hue('amber').bg"
+                >
+                  <i class="pi pi-exclamation-triangle text-sm" aria-hidden="true" />
+                </span>
                 {{ nobodyNote(r) }}
-              </span>
-            </template>
-          </Column>
-          <Column :header="$t('project.console.roles.columns.updated')">
-            <template #body="{ data: r }">
-              <span v-if="r.updatedAt" class="text-xs text-muted-color whitespace-nowrap">
-                {{ relativeTime(r.updatedAt, locale) }}
               </span>
             </template>
           </Column>
@@ -204,16 +223,19 @@
           {{ $t(roleBlurbKey(r.role)) }}
 
           <template #chips>
-            <RoleChip
-              v-for="stage in STAGE_KEYS"
-              :key="stage"
-              :chip="chipFor(r.capabilities, stage)"
-              :label="stageName(stage)"
-              :icon="stageByKey(stage)?.icon"
-              :text="chipText(chipFor(r.capabilities, stage))"
-              :tooltip="chipTooltip(r.capabilities, stage)"
-              :test-id="`role-chip-${r.role}-${stage}`"
-            />
+            <div class="w-full grid grid-cols-3 gap-1.5" :data-test-id="`role-stages-${r.role}`">
+              <RoleChip
+                v-for="stage in STAGE_KEYS"
+                :key="stage"
+                :chip="chipFor(r.capabilities, stage)"
+                :label="stageName(stage)"
+                :icon="stageByKey(stage)?.icon"
+                :text="chipText(chipFor(r.capabilities, stage))"
+                :tooltip="chipTooltip(r.capabilities, stage)"
+                :highlighted="stageFilter === stage"
+                :test-id="`role-chip-${r.role}-${stage}`"
+              />
+            </div>
           </template>
 
           <template #footer>
@@ -231,18 +253,26 @@
                 :data-test-id="`role-holders-${r.role}`"
               />
               <p
-                v-else-if="isRequiredRole(r.role)"
-                class="flex items-center gap-1.5 font-semibold"
-                :class="WARN"
-                :data-test-id="`role-nobody-required-${r.role}`"
+                v-else
+                class="min-h-7 flex items-center gap-2"
+                :class="isRequiredRole(r.role) && [WARN, 'font-semibold']"
+                :data-test-id="
+                  isRequiredRole(r.role)
+                    ? `role-nobody-required-${r.role}`
+                    : !r.implicit
+                      ? `role-unused-${r.role}`
+                      : undefined
+                "
               >
-                <i class="pi pi-exclamation-triangle text-xs" />
-                {{ $t('project.console.roles.nobodyRequired') }}
+                <span
+                  v-if="isRequiredRole(r.role)"
+                  class="w-7 h-7 rounded-full grid place-items-center shrink-0"
+                  :class="hue('amber').bg"
+                >
+                  <i class="pi pi-exclamation-triangle text-sm" aria-hidden="true" />
+                </span>
+                {{ nobodyNote(r) }}
               </p>
-              <p v-else-if="!r.implicit" :data-test-id="`role-unused-${r.role}`">
-                {{ $t('project.console.roles.optionalUnused') }}
-              </p>
-              <p v-else>{{ $t('project.console.roles.nobody') }}</p>
             </div>
             <span
               v-if="r.updatedAt"
@@ -281,7 +311,7 @@ import { useOpenRecord } from '../../composables/useOpenRecord'
 import { useRoleText } from '../../composables/useRoleText'
 import {
   CAP_ICON,
-  roleHoldsCaps,
+  roleCan,
   CAPS,
   holderCount,
   isUntouchedRoster,
@@ -294,7 +324,10 @@ import { stageByKey } from '../../config/stages'
 import { useConsoleStore } from '../../stores/console'
 import SectionLead from '../shared/SectionLead.vue'
 import StatusPill from '../StatusPill.vue'
+import IconSelect from '../shared/IconSelect.vue'
 import RoleChip from './RoleChip.vue'
+import StageCaps from './StageCaps.vue'
+import { shadeOf } from './stageShade'
 import RecordMissing from '../shared/RecordMissing.vue'
 import RolePanel from './RolePanel.vue'
 import CompanionBanner from '../../companion/CompanionBanner.vue'
@@ -347,14 +380,35 @@ const shownRoles = computed(() => {
   )
 })
 
-// Capabilities picked in the legend; a role holding them all stays in full,
-// the rest are dimmed.
-const capFilter = ref([])
-const toggleCap = cap =>
-  (capFilter.value = capFilter.value.includes(cap)
-    ? capFilter.value.filter(c => c !== cap)
-    : [...capFilter.value, cap])
-const matchesFilter = r => roleHoldsCaps(r, capFilter.value)
+// Who can …, in …: a capability and a stage, each optional. A role that
+// matches stays in full, the rest are dimmed; the stage asked about is
+// marked on every card and as a column of the list.
+const ANY = '-'
+const capFilter = ref(ANY)
+const stageFilter = ref(ANY)
+const filtering = computed(() => capFilter.value !== ANY || stageFilter.value !== ANY)
+const clearFilter = () => {
+  capFilter.value = ANY
+  stageFilter.value = ANY
+}
+const capOptions = computed(() => [
+  { value: ANY, label: t('project.console.roles.filter.anyCap'), icon: 'pi pi-circle' },
+  ...CAPS.map(cap => ({ value: cap, label: capName(cap), icon: CAP_ICON[cap] })),
+])
+const stageOptions = computed(() => [
+  { value: ANY, label: t('project.console.roles.filter.anywhere'), icon: 'pi pi-globe' },
+  ...STAGE_KEYS.map(stage => ({
+    value: stage,
+    label: stageName(stage),
+    icon: stageByKey(stage)?.icon,
+  })),
+])
+const matchesFilter = r =>
+  roleCan(
+    r,
+    capFilter.value === ANY ? '' : capFilter.value,
+    stageFilter.value === ANY ? '' : stageFilter.value,
+  )
 
 // What the list says of a role nobody holds.
 const nobodyNote = r =>

@@ -519,7 +519,14 @@ console:
       edit: Edit
       request: Request approval
       grant: Grant approval
-    capFilter: Highlight the roles that may do this anywhere in the project
+    filter:
+      whoCan: Who can
+      in: in
+      anyCap: do anything
+      anywhere: anywhere
+      capLabel: What the role may do
+      stageLabel: Where in the project
+      clear: Clear
     full: Full
     none: None
     nothing: nothing
@@ -541,9 +548,7 @@ console:
       remove: Remove {name} from {role}
     columns:
       role: Role
-      capabilities: What it may do
       members: Members
-      updated: Last change
     panel:
       members: Members · {count}
       matrix: Capabilities

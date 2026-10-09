@@ -74,13 +74,16 @@ export const areaCaps = (capabilities, area) =>
     ? sectionCaps(capabilities, stageOfArea(area), area.split('.')[1])
     : { caps: sortCaps(capabilities?.[area]), own: true }
 
-// Whether a role holds every one of `caps` on some area of the project;
-// Organisation Owner holds everything.
-export const roleHoldsCaps = (role, caps) =>
-  role.role === 'organisation-owner' ||
-  (caps || []).every(cap =>
-    Object.values(role.capabilities || {}).some(held => (held || []).includes(cap)),
-  )
+// Whether a role may do `cap` somewhere on `stage`, through the stage or a
+// section's own rule; an empty `cap` asks for any capability, an empty
+// `stage` for anywhere. Organisation Owner may do everything.
+export const roleCan = (role, cap, stage) => {
+  if (!cap && !stage) return true
+  if (role.role === 'organisation-owner') return true
+  return Object.entries(role.capabilities || {})
+    .filter(([area]) => !stage || stageOfArea(area) === stage)
+    .some(([, held]) => (cap ? (held || []).includes(cap) : (held || []).length > 0))
+}
 
 // Whether the user holds `cap` on `area` through any of their roles; holding
 // Organisation Owner allows everything.

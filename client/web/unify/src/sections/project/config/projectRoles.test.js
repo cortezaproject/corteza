@@ -6,7 +6,7 @@ import {
   listCaps,
   orderRoles,
   resetSection,
-  roleHoldsCaps,
+  roleCan,
   capEverywhere,
   setCapEverywhere,
   ROLE_KEYS,
@@ -258,15 +258,18 @@ describe('userCan', () => {
     expect(userCan(undefined, '2', 'setup', 'read')).toBe(false)
   })
 
-  it('finds a role by the capabilities it holds anywhere', () => {
+  it('finds a role by what it may do, anywhere or on one stage', () => {
     const builder = {
       role: 'builder',
       capabilities: { setup: ['read'], 'build.dataLayer': ['edit'] },
     }
-    expect(roleHoldsCaps(builder, [])).toBe(true)
-    expect(roleHoldsCaps(builder, ['read', 'edit'])).toBe(true)
-    expect(roleHoldsCaps(builder, ['grant'])).toBe(false)
-    expect(roleHoldsCaps({ role: 'organisation-owner', capabilities: {} }, ['grant'])).toBe(true)
+    expect(roleCan(builder, '', '')).toBe(true)
+    expect(roleCan(builder, 'edit', '')).toBe(true)
+    expect(roleCan(builder, 'edit', 'build')).toBe(true)
+    expect(roleCan(builder, 'edit', 'setup')).toBe(false)
+    expect(roleCan(builder, '', 'govern')).toBe(false)
+    expect(roleCan(builder, 'grant', '')).toBe(false)
+    expect(roleCan({ role: 'organisation-owner', capabilities: {} }, 'grant', 'comply')).toBe(true)
   })
 
   it('gives or takes a capability on every stage and own-rule section', () => {
