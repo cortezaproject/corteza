@@ -53,7 +53,7 @@
       />
     </div>
 
-    <CCardGrid :card-width="CARD_WIDTH" v-if="loading" loading />
+    <CCardGrid v-if="loading" loading />
 
     <CEmptyState v-else-if="failed" data-test-id="ca-failed">
       {{ $t(`${BASE}.loadFailed`) }}
@@ -73,7 +73,7 @@
       {{ $t('project.console.register.none') }}
     </CEmptyState>
 
-    <CCardGrid :card-width="CARD_WIDTH" v-else data-test-id="ca-grid">
+    <CCardGrid v-else data-test-id="ca-grid">
       <CCard
         v-for="c in rows"
         :key="c.applicationID"
@@ -141,7 +141,6 @@
 </template>
 
 <script setup>
-import { CARD_WIDTH } from '../../config/projects'
 import { components } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'

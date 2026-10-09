@@ -30,10 +30,6 @@ export const projectColor = project => project?.meta?.color || DEFAULT_PROJECT_C
 
 export const projectTile = project => hue(projectColor(project)).solid
 
-// How wide a project card is on the landing; every console register's cards
-// are exactly this wide.
-export const CARD_WIDTH = 391
-
 // The header cells of every console list, styled like the resource lists':
 // pass as a DataTable's `pt`.
 export const LIST_PT = {

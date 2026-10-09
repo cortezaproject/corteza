@@ -22,7 +22,7 @@
 
     <CompanionBanner :flow="FLOW" :project="project" />
 
-    <CCardGrid :card-width="CARD_WIDTH" v-if="loading" loading :skeletons="6" />
+    <CCardGrid v-if="loading" loading :skeletons="6" />
 
     <CEmptyState v-else-if="failed" data-test-id="roles-failed">
       {{ $t('project.console.roles.loadFailed') }}
@@ -57,7 +57,7 @@
         </button>
       </div>
 
-      <CCardGrid :card-width="CARD_WIDTH" data-test-id="roles-card">
+      <CCardGrid data-test-id="roles-card">
         <CCard
           v-for="r in shownRoles"
           :key="r.role"
@@ -182,7 +182,6 @@ import {
   roleLook,
   STAGE_KEYS,
 } from '../../config/projectRoles'
-import { CARD_WIDTH } from '../../config/projects'
 import { relativeTime } from '../../utils/time'
 import { stageByKey } from '../../config/stages'
 import { useConsoleStore } from '../../stores/console'

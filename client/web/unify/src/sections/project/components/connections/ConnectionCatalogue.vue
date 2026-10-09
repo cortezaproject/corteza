@@ -19,7 +19,7 @@
       <span>{{ $t(`${BASE}.readOnly`) }}</span>
     </p>
 
-    <CCardGrid v-if="loading" :card-width="CARD_WIDTH" loading />
+    <CCardGrid v-if="loading" loading />
 
     <CEmptyState v-else-if="failed" data-test-id="cc-failed">
       {{ $t(`${BASE}.loadFailed`) }}
@@ -37,7 +37,7 @@
       </div>
     </CEmptyState>
 
-    <CCardGrid v-else :card-width="CARD_WIDTH" data-test-id="cc-grid">
+    <CCardGrid v-else data-test-id="cc-grid">
       <CCard
         v-for="e in permitted"
         :key="connectorID(e)"
@@ -140,7 +140,6 @@ import ConnectorLogo from '../../../admin/views/system/Connection/ConnectorLogo.
 import { connectorTagLabel } from '../../../admin/views/system/Connection/tags'
 import { useAreaCapability } from '../../composables/useAreaCapability'
 import { connectorID, connectorName, permittedConnectors } from '../../config/connections'
-import { CARD_WIDTH } from '../../config/projects'
 import SectionLead from '../shared/SectionLead.vue'
 
 // Build › Connections: the connectors Setup › Connections permits, as cards
