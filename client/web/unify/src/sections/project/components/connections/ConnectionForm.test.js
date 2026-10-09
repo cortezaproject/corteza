@@ -87,26 +87,41 @@ describe('ConnectionForm', () => {
     api.configuredConnectionEnable = vi.fn().mockResolvedValue({})
   })
 
-  it('starts on the suggested name and the provider sign-in', () => {
+  it('starts on the suggested name and the provider sign-in, ready to submit', () => {
     const w = mountForm()
     expect(w.find('[data-test-id="cs-name"]').element.value).toBe('Gmail')
-    expect(w.find('[data-test-id="cs-sign-in"]').exists()).toBe(true)
-    expect(w.find('[data-test-id="cs-save"]').exists()).toBe(false)
+    expect(w.vm.oauth).toBe(true)
+    expect(w.vm.submitLabel).toBe('project.console.connections.setup.signIn')
+    expect(w.vm.dirty).toBe(true)
+    expect(w.vm.canSubmit).toBe(true)
   })
 
   it('starts on the service account key when the provider sign-in is not set up', () => {
     const w = mountForm({ oauthReady: false })
-    expect(w.find('[data-test-id="cs-sign-in"]').exists()).toBe(false)
-    expect(w.find('[data-test-id="cs-save"]').exists()).toBe(true)
+    expect(w.vm.oauth).toBe(false)
+    expect(w.vm.submitLabel).toBe('project.console.connections.setup.saveAndConnect')
     expect(w.find(`[data-test-id="cs-method-${OAUTH}"]`).text()).toContain(
       'setup.signInUnavailable',
     )
   })
 
+  it('has nothing to submit for a saved connection until a field changes', async () => {
+    const cc = {
+      configurationID: '70',
+      name: 'Support',
+      status: 'active',
+      config: { authMethod: 'service_account', params: [{ name: 'key', value: 'k' }] },
+    }
+    const w = mountForm({ cc })
+    expect(w.vm.dirty).toBe(false)
+    await w.find('#cs-name').setValue('Support desk')
+    expect(w.vm.dirty).toBe(true)
+  })
+
   it('saves a key in this project, checks it and enables it once it works', async () => {
     const w = mountForm({ oauthReady: false })
     await w.find('#cs-param-key').setValue('s3cret')
-    await w.find('[data-test-id="cs-save"]').trigger('click')
+    await w.vm.submit()
     await flushPromises()
 
     expect(api.connectionConfigure).toHaveBeenCalledWith({
@@ -122,6 +137,10 @@ describe('ConnectionForm', () => {
     expect(api.configuredConnectionEnable).toHaveBeenCalledWith({ connectionID: '70' })
     expect(w.emitted('ready')).toHaveLength(1)
     expect(toast.toastSuccess).toHaveBeenCalled()
+
+    // Moved onto what it saved, the form has nothing more to submit.
+    await w.setProps({ cc: w.emitted('changed')[0][0] })
+    expect(w.vm.dirty).toBe(false)
   })
 
   it('says what the check found wrong and leaves the connection off', async () => {
@@ -130,7 +149,7 @@ describe('ConnectionForm', () => {
       auth: { ok: false, message: 'bad key' },
     })
     const w = mountForm({ oauthReady: false })
-    await w.find('[data-test-id="cs-save"]').trigger('click')
+    await w.vm.submit()
     await flushPromises()
 
     expect(w.find('[data-test-id="cs-problems"]').text()).toContain('bad key')
@@ -148,24 +167,11 @@ describe('ConnectionForm', () => {
   it('keeps a saved connection when its check cannot run, and says why', async () => {
     api.configuredConnectionCheck = vi.fn().mockRejectedValue(new Error('timeout'))
     const w = mountForm({ oauthReady: false })
-    await w.find('[data-test-id="cs-save"]').trigger('click')
+    await w.vm.submit()
     await flushPromises()
 
     expect(w.find('[data-test-id="cs-problems"]').text()).toContain('timeout')
     expect(toast.toastDanger).not.toHaveBeenCalled()
     expect(w.emitted('changed')).toHaveLength(1)
-  })
-
-  it('offers checking and deleting a saved one, and only checking when it may not be changed', () => {
-    const cc = { configurationID: '70', name: 'Support', status: 'active', config: {} }
-    let w = mountForm({ cc })
-    expect(w.find('[data-test-id="cs-check"]').exists()).toBe(true)
-    expect(w.find('[data-test-id="cs-delete"]').exists()).toBe(true)
-
-    w = mountForm({ cc, canEdit: false })
-    expect(w.find('[data-test-id="cs-check"]').exists()).toBe(true)
-    expect(w.find('[data-test-id="cs-delete"]').exists()).toBe(false)
-    expect(w.find('[data-test-id="cs-save"]').exists()).toBe(false)
-    expect(w.find('[data-test-id="cs-sign-in"]').exists()).toBe(false)
   })
 })

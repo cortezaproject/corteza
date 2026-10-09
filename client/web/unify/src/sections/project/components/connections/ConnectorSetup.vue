@@ -1,14 +1,51 @@
 <template>
   <div class="flex flex-col" data-test-id="cs-setup">
     <RecordHeader
-      :title="connectorName(entry)"
-      :subtitle="provider"
-      :back-label="$t(`${BASE}.back`)"
+      :title="headerTitle"
+      :subtitle="headerSubtitle"
+      :back-label="toCards ? $t(`${BASE}.allConnections`) : $t(`${BASE}.back`)"
       back-test-id="cs-back"
-      @back="$emit('back')"
+      :editable="!!form && canEdit"
+      :savable="!!form && canEdit"
+      :save-label="formRef?.submitLabel"
+      :save-test-id="formRef?.oauth ? 'cs-sign-in' : 'cs-save'"
+      :can-save="!!formRef?.canSubmit && !formRef?.busy"
+      :dirty="!!formRef?.dirty"
+      :status="headerStatus"
+      :saved-at="savedAt"
+      :deletable="!!form && !!formRef?.editing && canEdit"
+      :delete-label="$t(`${BASE}.delete`)"
+      @back="goBack"
+      @save="formRef?.submit()"
+      @delete="formRef?.remove()"
     >
       <template #tile>
         <ConnectorLogo :icon="entry.connection?.meta?.icon" :name="connectorName(entry)" />
+      </template>
+      <template v-if="form && formRef?.editing" #actions>
+        <Button
+          v-if="formRef?.oauth && formRef?.signedIn && !formRef?.dirty"
+          :label="$t(`${BASE}.signInAgain`, { provider })"
+          icon="pi pi-sign-in"
+          size="small"
+          severity="secondary"
+          variant="outlined"
+          :loading="formRef?.busy === 'connect'"
+          :disabled="!!formRef?.busy"
+          data-test-id="cs-sign-in-again"
+          @click="formRef?.signInAgain()"
+        />
+        <Button
+          :label="$t(`${BASE}.check`)"
+          icon="pi pi-verified"
+          size="small"
+          severity="secondary"
+          variant="outlined"
+          :loading="formRef?.busy === 'check'"
+          :disabled="!!formRef?.busy"
+          data-test-id="cs-check"
+          @click="formRef?.check()"
+        />
       </template>
     </RecordHeader>
 
@@ -67,6 +104,7 @@
 
       <ConnectionForm
         v-else-if="form"
+        ref="formRef"
         :connection="entry.connection"
         :cc="form === 'new' ? null : form"
         :project-i-d="projectID"
@@ -74,8 +112,6 @@
         :oauth-ready="!signInMissing"
         :suggested-name="newConnectionName(connectorName(entry), connections)"
         :can-edit="canEdit"
-        :backable="connections.length > 0"
-        @back="form = null"
         @changed="onChanged"
         @ready="form = null"
         @deleted="onDeleted"
@@ -213,9 +249,41 @@ watch(
   },
 )
 
+const formRef = ref(null)
+const savedAt = ref(null)
+// "Saved" belongs to the connection that was saved: it stays while a new one
+// becomes the saved one, and goes when another opens.
+watch(
+  () => (form.value === 'new' ? 'new' : form.value?.configurationID || ''),
+  (now, was) => {
+    if (was === 'new' && now) return
+    savedAt.value = null
+  },
+)
+
+// With a connection open and others to go back to, back goes to the cards.
+const toCards = computed(() => !!form.value && connections.value.length > 0)
+const goBack = () => (toCards.value ? (form.value = null) : emit('back'))
+
+const connectorLine = computed(() =>
+  [connectorName(props.entry), provider.value].filter(Boolean).join(' · '),
+)
+const headerTitle = computed(() => {
+  if (form.value === 'new') return t(`${BASE}.newTitle`)
+  if (form.value) return form.value.name
+  return connectorName(props.entry)
+})
+const headerSubtitle = computed(() => (form.value ? connectorLine.value : provider.value))
+
+const headerStatus = computed(() => {
+  if (['save', 'connect'].includes(formRef.value?.busy)) return 'saving'
+  return savedAt.value ? 'saved' : 'idle'
+})
+
 // A save keeps the form on what was saved, so a new connection becomes the
 // saved one it is now.
 const onChanged = async saved => {
+  savedAt.value = new Date()
   await load()
   emit('refresh')
   if (form.value && saved?.configurationID) {

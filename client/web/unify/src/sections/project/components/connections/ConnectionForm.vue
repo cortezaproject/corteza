@@ -1,23 +1,13 @@
 <template>
   <div class="flex flex-col gap-4 max-w-3xl" data-test-id="cs-form">
-    <div class="flex items-center gap-2">
-      <Button
-        v-if="backable"
-        :label="$t(`${BASE}.allConnections`)"
-        icon="pi pi-arrow-left"
-        severity="secondary"
-        variant="text"
-        size="small"
-        class="-ml-3"
-        data-test-id="cs-form-back"
-        @click="$emit('back')"
-      />
-    </div>
-
-    <h3 v-if="!editing" class="text-base font-semibold text-color">
-      {{ $t(`${BASE}.newTitle`) }}
-    </h3>
-
+    <p
+      v-if="problems.length"
+      class="flex items-start gap-2 text-sm text-amber-700 dark:text-amber-400 whitespace-normal break-words"
+      data-test-id="cs-problems"
+    >
+      <i class="pi pi-exclamation-triangle mt-0.5" />
+      <span>{{ problems.join(' · ') }}</span>
+    </p>
     <CFormGroup :label="$t(`${BASE}.name`)" input-id="cs-name" required>
       <InputText
         id="cs-name"
@@ -122,62 +112,6 @@
           : $t(`${BASE}.signInHelp`, { provider })
       }}
     </p>
-
-    <p
-      v-if="problems.length"
-      class="flex items-start gap-2 text-sm text-amber-700 dark:text-amber-400 whitespace-normal break-words"
-      data-test-id="cs-problems"
-    >
-      <i class="pi pi-exclamation-triangle mt-0.5" />
-      <span>{{ problems.join(' · ') }}</span>
-    </p>
-
-    <div class="flex flex-wrap items-center gap-2">
-      <Button
-        v-if="canEdit && oauth"
-        :label="
-          signedIn(cc)
-            ? $t(`${BASE}.signInAgain`, { provider })
-            : $t(`${BASE}.signIn`, { provider })
-        "
-        icon="pi pi-sign-in"
-        :loading="busy === 'connect'"
-        :disabled="!!busy || !name.trim()"
-        data-test-id="cs-sign-in"
-        @click="connect"
-      />
-      <Button
-        v-else-if="canEdit"
-        :label="$t(`${BASE}.saveAndConnect`)"
-        icon="pi pi-check"
-        :loading="busy === 'save'"
-        :disabled="!!busy || !name.trim()"
-        data-test-id="cs-save"
-        @click="save"
-      />
-      <Button
-        v-if="editing"
-        :label="$t(`${BASE}.check`)"
-        icon="pi pi-verified"
-        severity="secondary"
-        variant="outlined"
-        :loading="busy === 'check'"
-        :disabled="!!busy"
-        data-test-id="cs-check"
-        @click="check"
-      />
-      <Button
-        v-if="editing && canEdit"
-        :label="$t(`${BASE}.delete`)"
-        icon="pi pi-trash"
-        severity="danger"
-        variant="text"
-        class="ml-auto"
-        :disabled="!!busy"
-        data-test-id="cs-delete"
-        @click="confirmRemove"
-      />
-    </div>
   </div>
 </template>
 
@@ -197,12 +131,13 @@ import {
   signedIn,
 } from '../../config/connectionSetup'
 
-// One of this project's connections of a connector, new or saved, edited in
-// place: its name, how it signs in, and the parameters that way needs. Signing
-// in with the provider saves it, opens the provider's sign-in and enables it
-// once a check passes; any other way saves, checks and enables it in one go. A
-// saved one can be checked again or deleted. `ready` tells the host a
-// connection now works, `changed` that something about it was saved.
+// The fields of one of this project's connections of a connector, new or
+// saved: its name, how it signs in, and the parameters that way needs. Its
+// actions are the host's header's to show and run: `submit` signs in with the
+// provider (saving it, opening the provider's sign-in and enabling it once a
+// check passes) or, any other way, saves, checks and enables it in one go;
+// `signInAgain`, `check` and `remove` act on a saved one. `ready` tells the host
+// a connection now works, `changed` that something about it was saved.
 const props = defineProps({
   connection: { type: Object, required: true },
   cc: { type: Object, default: null },
@@ -211,10 +146,9 @@ const props = defineProps({
   oauthReady: { type: Boolean, default: true },
   suggestedName: { type: String, default: '' },
   canEdit: { type: Boolean, default: false },
-  backable: { type: Boolean, default: true },
 })
 
-const emit = defineEmits(['back', 'ready', 'changed', 'deleted'])
+const emit = defineEmits(['ready', 'changed', 'deleted'])
 
 const BASE = 'project.console.connections.setup'
 
@@ -234,12 +168,18 @@ const values = reactive({})
 const busy = ref('')
 const problems = ref([])
 
+// What the fields held when the form opened or last saved.
+const snapshot = ref('')
+const current = () => JSON.stringify({ name: name.value, method: method.value, values })
+const keep = () => (snapshot.value = current())
+
 const reset = () => {
   name.value = props.cc?.name || props.suggestedName
   method.value = defaultAuthMethod(props.connection, props.cc, { oauthReady: props.oauthReady })
   Object.keys(values).forEach(k => delete values[k])
   Object.assign(values, initialParams(props.connection, props.cc?.config?.params || []))
   problems.value = []
+  keep()
 }
 
 // The connection this form just saved. The host moves the form onto it, which
@@ -313,6 +253,7 @@ const checkAndEnable = async (configurationID, { alreadyActive = false } = {}) =
 
 const finish = async (saved, ok) => {
   justSaved.value = saved?.configurationID || ''
+  keep()
   emit('changed', saved)
   if (ok) {
     $toast?.toastSuccess(t(`${BASE}.connected`, { name: saved?.name || name.value }))
@@ -422,7 +363,7 @@ const check = async () => {
   }
 }
 
-const confirmRemove = () =>
+const remove = () =>
   confirmDelete({
     header: props.cc.name,
     message: t(`${BASE}.deleteConfirm`),
@@ -438,4 +379,31 @@ const confirmRemove = () =>
       }
     },
   })
+
+// A new connection, a change, or a provider sign-in still to do is something
+// to submit.
+const dirty = computed(
+  () => !editing.value || snapshot.value !== current() || (oauth.value && !signedIn(props.cc)),
+)
+
+const submitLabel = computed(() => {
+  if (!oauth.value) return t(`${BASE}.saveAndConnect`)
+  return t(`${BASE}.signIn`, { provider: props.provider })
+})
+
+const submit = () => (oauth.value ? connect() : save())
+
+defineExpose({
+  submit,
+  signInAgain: connect,
+  check,
+  remove,
+  busy,
+  dirty,
+  editing,
+  oauth,
+  submitLabel,
+  canSubmit: computed(() => !!name.value.trim()),
+  signedIn: computed(() => signedIn(props.cc)),
+})
 </script>

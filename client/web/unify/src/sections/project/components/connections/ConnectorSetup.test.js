@@ -11,10 +11,26 @@ import { auth, connector } from './fixtures'
 
 const OAUTH = 'oauth2_authorization_code'
 
+// The form, exposing what the header shows and runs.
+const formCalls = { submit: vi.fn(), check: vi.fn(), remove: vi.fn(), signInAgain: vi.fn() }
 const FormStub = {
   name: 'ConnectionForm',
   props: ['connection', 'cc', 'projectID', 'provider', 'oauthReady', 'suggestedName', 'canEdit'],
-  emits: ['back', 'ready', 'changed', 'deleted'],
+  emits: ['ready', 'changed', 'deleted'],
+  setup(props, { expose }) {
+    expose({
+      ...formCalls,
+      busy: '',
+      dirty: true,
+      oauth: false,
+      signedIn: false,
+      canSubmit: true,
+      submitLabel: 'Save and connect',
+      get editing() {
+        return !!props.cc?.configurationID
+      },
+    })
+  },
   template: '<div data-test-id="form-stub" />',
 }
 
@@ -43,7 +59,17 @@ describe('ConnectorSetup', () => {
       {
         props: { entry, projectID: '11', canEdit: true, ...props },
         global: {
-          stubs: { ConnectionForm: FormStub, ConnectionAuthSetup: true, ProgressSpinner: true },
+          stubs: {
+            ConnectionForm: FormStub,
+            ConnectionAuthSetup: true,
+            ProgressSpinner: true,
+            Button: {
+              props: ['label', 'disabled'],
+              emits: ['click'],
+              template:
+                '<button :disabled="disabled" @click="$emit(\'click\')">{{ label }}</button>',
+            },
+          },
         },
       },
     )
@@ -67,8 +93,7 @@ describe('ConnectorSetup', () => {
       projectID: '11',
       limit: 200,
     })
-    expect(w.find('[data-test-id="record-title"]').text()).toBe('Gmail')
-    expect(w.find('[data-test-id="record-subtitle"]').text()).toMatch(/google/i)
+    expect(w.find('[data-test-id="record-subtitle"]').text()).toMatch(/^Gmail · google$/i)
     const form = w.findComponent(FormStub)
     expect(form.exists()).toBe(true)
     expect(form.props()).toMatchObject({ cc: null, suggestedName: 'Gmail', oauthReady: true })
@@ -95,9 +120,51 @@ describe('ConnectorSetup', () => {
     await w.find('[data-test-id="cs-connection-8"]').trigger('click')
     expect(w.findComponent(FormStub).props('cc').configurationID).toBe('8')
 
-    await w.findComponent(FormStub).vm.$emit('back')
+    await w.find('[data-test-id="cs-back"]').trigger('click')
+    await flushPromises()
     await w.find('[data-test-id="cs-new"]').trigger('click')
     expect(w.findComponent(FormStub).props()).toMatchObject({ cc: null, suggestedName: 'Gmail' })
+  })
+
+  it("puts the open connection's actions in the header, and back goes to the cards first", async () => {
+    Object.values(formCalls).forEach(f => f.mockClear())
+    api.configuredConnectionList = vi.fn().mockResolvedValue({
+      set: [cc('7', 'Support box', 'active', { authMethod: 'service_account' })],
+    })
+    const w = mountSetup(gmail())
+    await flushPromises()
+
+    await w.find('[data-test-id="cs-connection-7"]').trigger('click')
+    await flushPromises()
+    expect(w.find('[data-test-id="record-title"]').text()).toBe('Support box')
+    expect(w.find('[data-test-id="record-subtitle"]').text()).toMatch(/^Gmail · /)
+
+    await w.find('[data-test-id="cs-save"]').trigger('click')
+    expect(formCalls.submit).toHaveBeenCalled()
+    await w.find('[data-test-id="cs-check"]').trigger('click')
+    expect(formCalls.check).toHaveBeenCalled()
+    await w.find('[data-test-id="record-delete"]').trigger('click')
+    expect(formCalls.remove).toHaveBeenCalled()
+
+    await w.find('[data-test-id="cs-back"]').trigger('click')
+    await flushPromises()
+    expect(w.findComponent(FormStub).exists()).toBe(false)
+    expect(w.emitted('back')).toBeUndefined()
+
+    await w.find('[data-test-id="cs-back"]').trigger('click')
+    expect(w.emitted('back')).toHaveLength(1)
+  })
+
+  it('names a new connection in the header and offers neither check nor delete', async () => {
+    const w = mountSetup(gmail())
+    await flushPromises()
+
+    expect(w.find('[data-test-id="record-title"]').text()).toBe(
+      'project.console.connections.setup.newTitle',
+    )
+    expect(w.find('[data-test-id="cs-save"]').exists()).toBe(true)
+    expect(w.find('[data-test-id="cs-check"]').exists()).toBe(false)
+    expect(w.find('[data-test-id="record-delete"]').exists()).toBe(false)
   })
 
   it('opens on the cards, with nothing to add, when it may not be changed', async () => {
