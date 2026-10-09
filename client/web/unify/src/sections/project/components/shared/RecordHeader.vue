@@ -1,6 +1,6 @@
 <template>
   <div
-    class="flex items-start gap-3 px-5 py-4 border-b border-surface bg-emphasis flex-wrap"
+    class="flex items-start gap-3 px-3 py-3 sm:px-5 sm:py-4 border-b border-surface bg-emphasis flex-wrap"
     data-test-id="record-header"
   >
     <div class="h-10 flex items-center gap-3 shrink-0">
@@ -31,13 +31,13 @@
       </div>
       <div
         v-if="subtitle"
-        class="text-sm text-muted-color whitespace-normal break-words"
+        class="max-sm:hidden text-sm text-muted-color whitespace-normal break-words"
         data-test-id="record-subtitle"
       >
         {{ subtitle }}
       </div>
     </div>
-    <div class="min-h-10 flex items-center gap-3 flex-wrap">
+    <div class="min-h-10 ml-auto flex items-center justify-end gap-3 flex-wrap">
       <slot name="tags" />
       <ReadOnlyPill />
       <template v-if="editable">
@@ -119,7 +119,8 @@ import { useI18n } from 'vue-i18n'
 // save status (saving, saved at, or failed with a retry), extra actions, Save
 // when `savable` (on while `dirty` and `canSave`) and delete. Retry is a
 // `save` when the header holds Save, a `retry` for a caller with its own. The
-// `title` slot stands in for the plain title.
+// `title` slot stands in for the plain title. Below sm the description is left
+// to the pane below, and the tags and actions stay right-aligned when they wrap.
 const props = defineProps({
   title: { type: String, required: true },
   subtitle: { type: String, default: '' },

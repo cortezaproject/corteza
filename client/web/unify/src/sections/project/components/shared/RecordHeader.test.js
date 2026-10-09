@@ -31,6 +31,16 @@ describe('RecordHeader', () => {
     expect(w.find('[data-test-id="record-subtitle"]').text()).toBe('How personal data is handled')
   })
 
+  // Below sm the pane below holds the description, and what sits on the right
+  // stays right-aligned when it wraps under the title.
+  it('drops the description and keeps the actions right-aligned below sm', () => {
+    const w = mountHeader({ subtitle: 'How personal data is handled' })
+    expect(w.get('[data-test-id="record-subtitle"]').classes()).toContain('max-sm:hidden')
+    expect(w.get('[data-test-id="record-header"]').element.lastElementChild.className).toMatch(
+      /\bml-auto\b.*\bjustify-end\b/,
+    )
+  })
+
   it('leaves the second line out when the item adds nothing', () => {
     expect(mountHeader({}).find('[data-test-id="record-subtitle"]').exists()).toBe(false)
   })
