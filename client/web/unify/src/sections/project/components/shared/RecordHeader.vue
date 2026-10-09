@@ -15,12 +15,14 @@
         :data-test-id="backTestId"
         @click="$emit('back')"
       />
-      <span
-        class="w-10 h-10 rounded-lg grid place-items-center shrink-0 text-lg"
-        :class="hue(tileTint).solid"
-      >
-        <i :class="tileIcon" />
-      </span>
+      <slot name="tile">
+        <span
+          class="w-10 h-10 rounded-lg grid place-items-center shrink-0 text-lg"
+          :class="hue(tileTint).solid"
+        >
+          <i :class="tileIcon" />
+        </span>
+      </slot>
     </div>
     <div class="flex-1 min-w-48 min-h-10 flex flex-col justify-center">
       <div
@@ -119,8 +121,9 @@ import { useI18n } from 'vue-i18n'
 // save status (saving, saved at, or failed with a retry), extra actions, Save
 // when `savable` (on while `dirty` and `canSave`) and delete. Retry is a
 // `save` when the header holds Save, a `retry` for a caller with its own. The
-// `title` slot stands in for the plain title. Below sm the description is left
-// to the pane below, and the tags and actions stay right-aligned when they wrap.
+// `title` slot stands in for the plain title and the `tile` slot for the tile.
+// Below sm the description is left to the pane below, and the tags and actions
+// stay right-aligned when they wrap.
 const props = defineProps({
   title: { type: String, required: true },
   subtitle: { type: String, default: '' },

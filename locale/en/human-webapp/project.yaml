@@ -3343,25 +3343,68 @@ console:
       none: There are no connectors to choose from yet. An administrator can add or build connectors in Admin › Connections.
       loadFailed: The connectors this project may use could not be loaded
       saveFailed: The list of connectors this project may use could not be saved
+    setup:
+      back: Back to Connections
+      connections: Connections in this project
+      newConnection: New connection
+      none: This project has no connection of this connector yet.
+      loadFailed: This project's connections of this connector could not be loaded
+      allConnections: All connections
+      newTitle: New connection
+      name: Name
+      signInWith: Sign in with
+      methods:
+        oauth: '{provider} account'
+        oauthHint: Sign in once with a {provider} account; the connection acts as that account.
+        serviceAccount: Service account key
+        serviceAccountHint: Paste a key once; every run uses that same shared key.
+      signInUnavailable: Signing in with {provider} is not set up on this instance yet.
+      signInHelp: Signing in opens {provider} in a new window. Once you allow access there, the connection is checked and ready to use.
+      signedInHelp: This connection is signed in with {provider}. Sign in again to switch account or to renew its access.
+      signIn: Sign in with {provider}
+      signInAgain: Sign in with {provider} again
+      saveAndConnect: Save and connect
+      check: Check connection
+      checkPassed: The connection works
+      checkFailed: The connection could not be checked
+      delete: Delete connection
+      deleteConfirm: Delete this connection? TAQ automations that use it stop working until they use another one.
+      deleteFailed: The connection could not be deleted
+      saveFailed: The connection could not be saved
+      connected: '{name} is connected and ready to use'
+      popupBlocked: The browser blocked the sign-in window. Allow pop-ups for this site and try again.
+      signInCancelled: Signing in with {provider} did not finish, so the connection is not signed in yet.
+      problems:
+        connectivity: Could not reach the service
+        auth: Sign-in was refused
+        probe: The test request failed
+      states:
+        connected: Connected
+        signIn: Not signed in
+        unfinished: Not working yet
+      stateHints:
+        connected: Ready for this project's TAQ automations.
+        signIn: Open it and sign in with {provider} to finish.
+        unfinished: Its last check did not pass. Open it to check it again or fix its details.
+      signInMissing:
+        title: Signing in with {provider} is not set up on this instance yet
+        admin: Register this instance with {provider} once, and every project can then sign in with a {provider} account.
+        others: An administrator registers this instance with {provider} once. Until then, connect with a service account key if this connector offers one.
+        action: Set up {provider} sign-in
     catalogue:
       count: 'No connector permitted | 1 connector permitted | {count} connectors permitted'
       configured: 'No connection set up yet | 1 connection set up | {count} connections set up'
       setUp: Set up
-      add: Add connection
       view: View connections
       noDescription: No description given for this connector.
-      missingTag: Uninstalled
-      missing: An administrator has uninstalled this connector. No new connection can be set up and the existing ones cannot be used until it is installed again; ask an administrator, or remove its connections here and take it off the list in Setup › Connections.
+      missingTag: Removed
+      missing: An administrator has removed this connector from the instance. No new connection can be set up and the existing ones cannot be used until it is back; ask an administrator, or delete its connections here and remove it from the project in Setup › Connections.
       readOnly: Only a project role allowed to edit Build › Connections can set up, change or delete this project's connections.
       loadFailed: The connectors this project may use could not be loaded
       empty:
         title: This project may not connect to any external system yet.
-        body: The systems a project may connect to are ticked in Setup › Connections. Tick the ones this project needs there, then come back here to set each one up with its credentials.
+        body: The systems a project may connect to are added in Setup › Connections. Add the ones this project needs there, then come back here to set each one up.
         link: Open Setup › Connections
-      dialog:
-        title: '{name} connections'
-        lead: The connections set up here belong to this project version. Its TAQ automations can choose them in their steps and triggers; automations outside the project cannot.
-        close: Close
   sections:
     members: Project roles and members
     gates: Approval Gates

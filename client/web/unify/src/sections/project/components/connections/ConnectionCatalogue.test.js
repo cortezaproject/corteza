@@ -8,22 +8,17 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import ConnectionCatalogue from './ConnectionCatalogue.vue'
 import { auth, connector, rolesWith } from './fixtures'
 
-const PanelStub = {
-  name: 'ConfiguredConnectionsPanel',
-  props: ['connection', 'projectID', 'readOnly'],
-  emits: ['changed'],
-  template: '<div data-test-id="panel-stub" />',
+const SetupStub = {
+  name: 'ConnectorSetup',
+  props: ['entry', 'projectID', 'canEdit'],
+  emits: ['back', 'refresh'],
+  template: '<div data-test-id="setup-stub" />',
 }
 
 const ButtonStub = {
   props: ['label'],
   emits: ['click'],
   template: '<button @click="$emit(\'click\', $event)">{{ label }}</button>',
-}
-
-const DialogStub = {
-  props: ['visible', 'header'],
-  template: '<div v-if="visible" data-test-id="dialog-stub"><slot /><slot name="footer" /></div>',
 }
 
 const RouterLinkStub = {
@@ -39,9 +34,9 @@ const mountCatalogue = (api, props = {}) =>
       props: { project: { projectID: '11', rootProjectID: '10' }, editable: true, ...props },
       global: {
         stubs: {
-          ConfiguredConnectionsPanel: PanelStub,
+          ConnectorSetup: SetupStub,
           Button: ButtonStub,
-          Dialog: DialogStub,
+          ProgressSpinner: true,
           RouterLink: RouterLinkStub,
         },
       },
@@ -83,22 +78,54 @@ describe('ConnectionCatalogue', () => {
       'project.console.connections.catalogue.setUp',
     )
     expect(w.find('[data-test-id="cc-card-open-3"]').text()).toBe(
-      'project.console.connections.catalogue.add',
+      'project.console.connections.catalogue.view',
     )
   })
 
-  it("opens the connector's connections of this project and recounts after a change", async () => {
+  it('opens a connector in the pane, recounts after a change and goes back to the cards', async () => {
     const w = mountCatalogue(api)
     await flushPromises()
 
     await w.find('[data-test-id="cc-card-open-2"]').trigger('click')
-    const panel = w.findComponent(PanelStub)
-    expect(panel.props()).toMatchObject({ projectID: '11', readOnly: false })
-    expect(panel.props('connection').connectionID).toBe('2')
+    await flushPromises()
+    expect(w.vm.$router.currentRoute.value.query).toEqual({ record: '2' })
+    const setup = w.findComponent(SetupStub)
+    expect(setup.props()).toMatchObject({ projectID: '11', canEdit: true })
+    expect(setup.props('entry').connection.connectionID).toBe('2')
+    expect(w.find('[data-test-id="cc-grid"]').exists()).toBe(false)
 
-    panel.vm.$emit('changed')
+    setup.vm.$emit('refresh')
     await flushPromises()
     expect(api.projectListConnections).toHaveBeenCalledTimes(2)
+
+    setup.vm.$emit('back')
+    await flushPromises()
+    expect(w.vm.$router.currentRoute.value.query).toEqual({})
+    expect(w.find('[data-test-id="cc-grid"]').exists()).toBe(true)
+  })
+
+  it('opens straight on a connector named in the URL, without the cards in between', async () => {
+    let resolve
+    api.projectListConnections = vi.fn(() => new Promise(r => (resolve = r)))
+    const w = mountCatalogue(api)
+    await w.vm.$router.push({ query: { record: '2' } })
+    await flushPromises()
+
+    expect(w.find('[data-test-id="cc-register"]').exists()).toBe(false)
+    expect(w.find('[data-test-id="cs-loading"]').exists()).toBe(true)
+
+    resolve({ set: [connector('2', 'GitHub', { permitted: true })] })
+    await flushPromises()
+    expect(w.findComponent(SetupStub).props('entry').connection.connectionID).toBe('2')
+  })
+
+  it('says so when the connector named in the URL is not one this project may use', async () => {
+    const w = mountCatalogue(api)
+    await w.vm.$router.push({ query: { record: '1' } })
+    await flushPromises()
+
+    expect(w.findComponent(SetupStub).exists()).toBe(false)
+    expect(w.find('[data-test-id="cc-register"]').exists()).toBe(false)
   })
 
   it('points to Setup › Connections while nothing is permitted', async () => {
@@ -136,6 +163,7 @@ describe('ConnectionCatalogue', () => {
     expect(w.find('[data-test-id="cc-read-only"]').exists()).toBe(true)
     expect(w.find('[data-test-id="cc-card-open-2"]').exists()).toBe(false)
     await w.find('[data-test-id="cc-card-open-3"]').trigger('click')
-    expect(w.findComponent(PanelStub).props('readOnly')).toBe(true)
+    await flushPromises()
+    expect(w.findComponent(SetupStub).props('canEdit')).toBe(false)
   })
 })

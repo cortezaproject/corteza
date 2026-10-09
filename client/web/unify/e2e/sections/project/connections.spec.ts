@@ -1,14 +1,15 @@
 import { expect, test, type Browser, type Page } from '@playwright/test'
 
 // Contract under test: a project's connectors (dev/gotchas/project.md,
-// Connections). The project owner permits an installed connector in Setup ›
-// Connections; a builder, who is no administrator, sets up the project's own
-// connection of it in Build › Connections; the TAQ builder offers that
-// project's automations its own connections and not another project's.
+// Connections). The project owner adds a connector to the project in Setup ›
+// Connections; a builder, who is no administrator, opens it in Build ›
+// Connections and sets up the project's own connection of it in the pane; the
+// TAQ builder offers that project's automations its own connections and not
+// another project's.
 //
-// Two draft projects, a builder user and the connections are made through the
-// API and deleted again in `afterAll`. The spec skips when the stack has no
-// installed GitHub connector.
+// A local connector with an API key and one operation, two draft projects, a
+// builder user and the connections are made through the API and deleted again
+// in `afterAll`.
 
 const BASE_URL = process.env.E2E_BASE_URL || 'http://localhost:5173'
 const STORAGE_STATE = 'e2e/.auth/state.json'
@@ -17,6 +18,7 @@ const PASSWORD = 'E2e-Strong-Passw0rd!'
 const BUILDER_EMAIL = `e2e-conn-builder-${STAMP}@local.dev`
 const MINE = `e2e-mine-${STAMP}`
 const THEIRS = `e2e-theirs-${STAMP}`
+const CONNECTOR = `E2E Connector ${STAMP}`
 
 async function settled(page: Page) {
   await page.goto('/projects')
@@ -60,16 +62,35 @@ async function signInAsBuilder(browser: Browser): Promise<Page> {
 }
 
 test.describe.serial('a project connects to the connectors it permits', () => {
-  let github = ''
+  let connector = ''
   let projectID = ''
   let otherID = ''
   let builderID = ''
 
   test.beforeAll(async ({ browser }) => {
     await asAdmin(browser, async page => {
-      const { set = [] } = await api(page, '$SystemAPI', 'connectionList', { status: ['active'] })
-      github = (set.find((c: any) => c.handle === 'github') || {}).connectionID || ''
-      if (!github) return
+      const c = await api(page, '$SystemAPI', 'connectionCreate', {
+        handle: `e2e_conn_connector_${STAMP}`,
+        meta: { short: CONNECTOR, description: 'A connector made for one e2e run.' },
+        service: {
+          baseURL: { value: 'https://example.invalid' },
+          protocol: 'https',
+          contentType: 'application/json',
+          auth: {
+            method: 'apikey',
+            params: { key: { value: '{{apikey}}', authHeader: 'X-Api-Key' } },
+          },
+        },
+        operations: [
+          {
+            handle: 'ping',
+            meta: { short: 'Ping', description: 'Calls the service once.' },
+            steps: [{ type: 'http', http: { method: 'GET', path: { value: '/ping' } } }],
+          },
+        ],
+      })
+      connector = c.connectionID
+      await api(page, '$SystemAPI', 'connectionEnable', { connectionID: connector })
 
       const p = await api(page, '$SystemAPI', 'projectCreate', {
         handle: `e2e_conn_${STAMP}`,
@@ -98,10 +119,10 @@ test.describe.serial('a project connects to the connectors it permits', () => {
       // Another project's enabled connection of the same connector.
       await api(page, '$SystemAPI', 'projectSetConnections', {
         projectID: otherID,
-        connectionIDs: [github],
+        connectionIDs: [connector],
       })
       const theirs = await api(page, '$SystemAPI', 'connectionConfigure', {
-        connectionID: github,
+        connectionID: connector,
         projectID: otherID,
         name: THEIRS,
         config: { params: [] },
@@ -129,68 +150,63 @@ test.describe.serial('a project connects to the connectors it permits', () => {
       if (builderID) {
         await api(page, '$SystemAPI', 'userDelete', { userID: builderID }).catch(() => {})
       }
+      if (connector) {
+        await api(page, '$SystemAPI', 'connectionDelete', { connectionID: connector }).catch(
+          () => {},
+        )
+      }
     }).catch(() => {
       // Teardown is best-effort: e2e- leftovers are noise, not a failure.
     })
   })
 
-  test('the project owner permits GitHub in Setup › Connections', async ({ page }) => {
-    test.skip(!github, 'no installed GitHub connector on this stack')
-
+  test('the project owner adds the connector in Setup › Connections', async ({ page }) => {
     await page.goto(`/projects/${projectID}/setup/connections`)
-    const row = page.locator(`[data-test-id="cp-row-${github}"]`)
-    await expect(row).toBeVisible({ timeout: 30000 })
+    const add = page.locator(`[data-test-id="cp-add-${connector}"]`)
+    await expect(add).toBeVisible({ timeout: 30000 })
 
-    await row.locator('input').check()
-    await expect(row).toContainText('Permitted')
+    await add.click()
+    await expect(page.locator(`[data-test-id="cp-remove-${connector}"]`)).toBeVisible()
     await expect(page.locator('[data-test-id="cp-count"]')).toContainText('1 of')
   })
 
   test('a builder may not change the permits', async ({ browser }) => {
-    test.skip(!github, 'no installed GitHub connector on this stack')
-
     const page = await signInAsBuilder(browser)
     try {
       await page.goto(`/projects/${projectID}/setup/connections`)
-      await expect(page.locator(`[data-test-id="cp-row-${github}"]`)).toBeVisible({
+      await expect(page.locator(`[data-test-id="cp-row-${connector}"]`)).toBeVisible({
         timeout: 30000,
       })
       await expect(page.locator('[data-test-id="cp-read-only"]')).toBeVisible()
-      await expect(page.locator(`[data-test-id="cp-row-${github}"] input`)).toBeDisabled()
+      await expect(page.locator(`[data-test-id="cp-row-${connector}"] button`)).toHaveCount(0)
     } finally {
       await page.context().close()
     }
   })
 
-  test("a builder sets up the project's own GitHub connection in Build", async ({ browser }) => {
-    test.skip(!github, 'no installed GitHub connector on this stack')
-
+  test("a builder sets up the project's own connection in Build, in the pane", async ({
+    browser,
+  }) => {
     const page = await signInAsBuilder(browser)
     try {
       await page.goto(`/projects/${projectID}/build/connections`)
-      const open = page.locator(`[data-test-id="cc-card-open-${github}"]`)
+      const open = page.locator(`[data-test-id="cc-card-open-${connector}"]`)
       await expect(open).toBeVisible({ timeout: 30000 })
       await expect(page.locator('[data-test-id^="cc-card-open-"]')).toHaveCount(1)
 
+      // With no connection yet, the connector opens on the form for the first.
       await open.click()
-      const dialog = page.locator('[data-test-id="cc-dialog"]')
-      await dialog.locator('[data-test-id="cc-create"]').click()
+      await expect(page).toHaveURL(new RegExp(`[?&]record=${connector}`))
+      await expect(page.locator('[data-test-id="record-title"]')).toHaveText(CONNECTOR)
+      const form = page.locator('[data-test-id="cs-form"]')
+      await expect(form).toBeVisible()
+      await page.locator('#cs-name').fill(MINE)
+      await page.locator('#cs-param-apikey').fill('e2e-not-a-real-key')
+      await page.locator('[data-test-id="cs-save"]').click()
 
-      // The editor is a dialog of its own, above the connections one.
-      const editor = page.getByRole('dialog', { name: 'Connection' })
-      await editor.locator('#ccName').fill(MINE)
-      await editor
-        .locator('#param-apikey input, input#param-apikey')
-        .first()
-        .fill('e2e-not-a-real-key')
-      await editor.getByRole('button', { name: 'Save' }).click()
-
-      // Saved, it is listed. The editor's Enable checks the credentials first,
-      // which a made-up key fails, so the builder enables it through their own
-      // API session instead.
-      await expect(dialog.getByRole('row').filter({ hasText: MINE })).toBeVisible({
-        timeout: 30000,
-      })
+      // Saved, it is checked: a made-up key at a made-up host fails, and the
+      // form says why. The builder enables it through their own API session.
+      await expect(page.locator('[data-test-id="cs-problems"]')).toBeVisible({ timeout: 30000 })
       const { set = [] } = await api(page, '$SystemAPI', 'configuredConnectionList', { projectID })
       const mine = set.find((cc: any) => cc.name === MINE)
       expect(mine, 'the connection is saved with the project').toBeTruthy()
@@ -198,13 +214,13 @@ test.describe.serial('a project connects to the connectors it permits', () => {
         connectionID: mine.configurationID,
       })
 
-      // Closing the dialog leaves the section as it was: its header, and no
-      // list state written into the URL.
-      await expect(async () => {
-        await page.keyboard.press('Escape')
-        await expect(dialog).toBeHidden({ timeout: 1000 })
-      }).toPass({ timeout: 15000 })
-      await expect(dialog).toBeHidden()
+      await page.locator('[data-test-id="cs-form-back"]').click()
+      await expect(
+        page.locator(`[data-test-id="cs-connection-${mine.configurationID}"]`),
+      ).toBeVisible()
+
+      // Back leaves the section as it was: its header, and nothing in the URL.
+      await page.locator('[data-test-id="cs-back"]').click()
       await expect(page.locator('[data-test-id="pane-header"] h2')).toHaveText('Connections')
       expect(new URL(page.url()).search).toBe('')
     } finally {
@@ -213,8 +229,6 @@ test.describe.serial('a project connects to the connectors it permits', () => {
   })
 
   test('a TAQ of the project is offered only its own connection', async ({ page }) => {
-    test.skip(!github, 'no installed GitHub connector on this stack')
-
     await page.goto(`/taq/builder?projectID=${projectID}`)
     await page.getByRole('button', { name: 'Add Trigger' }).click()
     const firstTrigger = page.getByRole('dialog').locator('.node-item').first()
@@ -224,10 +238,7 @@ test.describe.serial('a project connects to the connectors it permits', () => {
     await page.locator('.edge-button button').first().click()
     const picker = page.getByRole('dialog')
     await expect(picker.locator('.node-item').first()).toBeVisible({ timeout: 30000 })
-    await picker
-      .getByRole('button', { name: /GitHub/i })
-      .first()
-      .click()
+    await picker.getByRole('button', { name: CONNECTOR }).first().click()
     await picker.locator('.node-item').first().click()
 
     const configuration = page.getByText('Select Configuration', { exact: true })

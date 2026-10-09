@@ -1,5 +1,25 @@
 <template>
-  <div class="p-5 flex flex-col gap-4" data-test-id="cc-register">
+  <ConnectorSetup
+    v-if="openEntry"
+    :entry="openEntry"
+    :project-i-d="projectID"
+    :can-edit="canEdit"
+    @back="close"
+    @refresh="refresh"
+  />
+
+  <div v-else-if="openID && loading" class="flex justify-center py-10" data-test-id="cs-loading">
+    <ProgressSpinner />
+  </div>
+
+  <RecordMissing
+    v-else-if="openID"
+    :back-label="$t('project.console.connections.setup.back')"
+    back-test-id="cs-back"
+    @back="close"
+  />
+
+  <div v-else class="p-5 flex flex-col gap-4" data-test-id="cc-register">
     <SectionLead :text="lead">
       <span
         v-if="!loading && !failed"
@@ -93,9 +113,7 @@
         <template v-if="e.configured || (!e.missing && canEdit)" #buttons>
           <Button
             :label="actionLabel(e)"
-            :icon="
-              canEdit && !e.missing ? (e.configured ? 'pi pi-plus' : 'pi pi-cog') : 'pi pi-eye'
-            "
+            :icon="canEdit && !e.missing && !e.configured ? 'pi pi-cog' : 'pi pi-arrow-right'"
             size="small"
             :outlined="!!e.configured || !canEdit || e.missing"
             :data-test-id="`cc-card-open-${connectorID(e)}`"
@@ -104,40 +122,6 @@
         </template>
       </CCard>
     </CCardGrid>
-
-    <Dialog
-      v-model:visible="dialogOpen"
-      modal
-      :header="$t(`${BASE}.dialog.title`, { name: active ? connectorName(active) : '' })"
-      :style="{ width: '60rem' }"
-      :breakpoints="{ '1199px': '75vw', '575px': '95vw' }"
-      data-test-id="cc-dialog"
-      @after-hide="active = null"
-    >
-      <div v-if="active" class="flex flex-col gap-3">
-        <p class="text-sm text-muted-color whitespace-normal break-words">
-          {{ $t(`${BASE}.dialog.lead`) }}
-        </p>
-        <div class="h-[26rem] min-h-0">
-          <ConfiguredConnectionsPanel
-            :connection="active.connection"
-            :projectID="projectID"
-            :read-only="!canEdit"
-            :can-create="!active.missing"
-            @changed="refresh"
-          />
-        </div>
-      </div>
-      <template #footer>
-        <Button
-          :label="$t(`${BASE}.dialog.close`)"
-          severity="secondary"
-          text
-          data-test-id="cc-dialog-close"
-          @click="dialogOpen = false"
-        />
-      </template>
-    </Dialog>
   </div>
 </template>
 
@@ -145,8 +129,8 @@
 import { CARD_COLUMNS, CARD_MIN_WIDTH } from '../../config/projects'
 import { components } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import ConfiguredConnectionsPanel from '../../../admin/views/system/Connection/ConfiguredConnectionsPanel.vue'
 import ConnectorLogo from '../../../admin/views/system/Connection/ConnectorLogo.vue'
 import { connectorTagLabel } from '../../../admin/views/system/Connection/tags'
 import { useAreaCapability } from '../../composables/useAreaCapability'
@@ -157,14 +141,17 @@ import {
   connectorTags,
   permittedConnectors,
 } from '../../config/connections'
+import RecordMissing from '../shared/RecordMissing.vue'
 import SectionLead from '../shared/SectionLead.vue'
+import ConnectorSetup from './ConnectorSetup.vue'
 
 // Build › Connections: the connectors Setup › Connections permits, as cards
 // with how many configured connections this version has of each. A card
-// opens its connector's connections of this project: set up, authorised,
-// checked, enabled and deleted there. A permitted connector an administrator
-// uninstalled shows as a warning and cannot be set up. Changing anything
-// takes a draft and Edit on Build › Connections.
+// opens its connector in the pane (`?record=<connectorID>`), where this
+// project's connections of it are set up, signed in, checked and deleted. A
+// permitted connector an administrator uninstalled shows as a warning and
+// cannot be set up. Changing anything takes a draft and Edit on Build ›
+// Connections.
 const props = defineProps({
   project: { type: Object, required: true },
   editable: { type: Boolean, default: false },
@@ -183,8 +170,8 @@ const $toast = inject('$toast', null)
 const list = ref([])
 const loading = ref(true)
 const failed = ref(false)
-const active = ref(null)
-const dialogOpen = ref(false)
+const route = useRoute()
+const router = useRouter()
 
 const projectID = computed(() => String(props.project.projectID))
 const mayEdit = useAreaCapability(() => props.project, 'build.connections', 'edit')
@@ -197,10 +184,8 @@ const setupLink = computed(() => ({
   params: { projectId: projectID.value, stage: 'setup', section: 'connections' },
 }))
 
-const actionLabel = e => {
-  if (!canEdit.value || e.missing) return t(`${BASE}.view`)
-  return e.configured ? t(`${BASE}.add`) : t(`${BASE}.setUp`)
-}
+const actionLabel = e =>
+  canEdit.value && !e.missing && !e.configured ? t(`${BASE}.setUp`) : t(`${BASE}.view`)
 
 const fetchList = async () => {
   const { set = [] } = await $SystemAPI.projectListConnections({ projectID: projectID.value })
@@ -220,13 +205,21 @@ const load = async () => {
   }
 }
 
-// Reads the counts again after a change in the dialog.
+// Reads the counts again after a change to an open connector.
 const refresh = () => fetchList().catch(() => {})
 
-const open = e => {
-  active.value = e
-  dialogOpen.value = true
+const openID = computed(() => String(route.query.record || ''))
+const openEntry = computed(() =>
+  openID.value ? permitted.value.find(e => connectorID(e) === openID.value) || null : null,
+)
+
+const withRecord = id => {
+  const { record: _r, ...query } = route.query
+  return id ? { ...query, record: id } : query
 }
+
+const open = e => router.push({ query: withRecord(connectorID(e)) })
+const close = () => router.push({ query: withRecord(null) })
 
 onMounted(load)
 </script>
