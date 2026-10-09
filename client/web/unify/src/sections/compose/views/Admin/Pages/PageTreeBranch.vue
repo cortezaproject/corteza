@@ -27,7 +27,7 @@
         />
         <span
           class="whitespace-normal break-words"
-          :class="{ 'text-muted-color': !node.data.visible && !node.data.isRecordPage }"
+          :class="{ 'text-muted-color': !node.data.visible }"
           data-test-id="page-tree-title"
         >
           {{ node.label }}
@@ -40,7 +40,7 @@
           {{ node.data.description }}
         </span>
 
-        <!-- A record page wears its module -->
+        <!-- A record page wears its module; a page left out of the menu, Hidden -->
         <Tag
           v-if="node.data.isRecordPage"
           :value="tree.recordPageLabel(node.data)"
@@ -50,8 +50,8 @@
           class="text-xs leading-none py-1 shrink-0"
         />
         <Tag
-          v-else-if="!node.data.visible"
-          v-tooltip.bottom="$t('page.list.hiddenTooltip')"
+          v-if="!node.data.visible"
+          v-tooltip.bottom="tree.hiddenTooltip ?? $t('page.list.hiddenTooltip')"
           :value="$t('page.notVisible')"
           icon="pi pi-eye-slash"
           severity="secondary"

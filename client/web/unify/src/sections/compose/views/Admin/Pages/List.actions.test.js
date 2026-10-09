@@ -209,6 +209,19 @@ describe('page tree actions', () => {
     expect(tag.find('span.pi-eye-slash').exists()).toBe(true)
   })
 
+  it('marks a hidden record page Hidden after its module tag', async () => {
+    tree = [page('201', { moduleID: '301', visible: false }), page('202', { moduleID: '301' })]
+    await mountList()
+
+    const tagsOf = id =>
+      wrapper
+        .get(`[data-test-id="page-tree-node"][data-key="${id}"]`)
+        .findAllComponents(Tag)
+        .map(t => t.text())
+    expect(tagsOf('201')).toEqual(['page.list.recordPageOf:{"module":"Leads"}', 'page.notVisible'])
+    expect(tagsOf('202')).toEqual(['page.list.recordPageOf:{"module":"Leads"}'])
+  })
+
   it('renders every level with its key, parent and depth on the row', async () => {
     tree = [page('101', { children: [page('102', { selfID: '101' })] }), page('103')]
     await mountList()

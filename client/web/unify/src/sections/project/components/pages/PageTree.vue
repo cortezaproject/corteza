@@ -118,6 +118,8 @@ provide('pageTree', {
       ? t('page.list.recordPageOf', { module: moduleName(page) })
       : t('page.list.recordPage'),
   recordModuleName: moduleName,
+  // The tree's hint says what Hidden means, once
+  hiddenTooltip: '',
 })
 </script>
 

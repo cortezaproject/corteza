@@ -84,6 +84,9 @@
       <p class="text-xs text-muted-color" data-test-id="pg-tree-hint">
         {{ $t(`${BASE}.${canMove ? 'treeHintDrag' : 'treeHint'}`) }}
       </p>
+      <p class="text-xs text-muted-color" data-test-id="pg-tree-visibility">
+        {{ $t(`${BASE}.treeVisibility`) }}
+      </p>
       <PageTree
         :tree="tree"
         :modules="modulesByID"

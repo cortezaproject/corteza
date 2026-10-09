@@ -834,8 +834,9 @@ drive(
       (await page.raw.locator(rowOf(detail)).getAttribute('data-parent')) === list,
     )
     check(
-      'module tag, worded as Compose words it',
-      (await rowTag(page.raw.locator(rowOf(detail)))) === 'Assessment · Record page',
+      'module tag, worded as Compose words it, then Hidden',
+      (await rowTag(page.raw.locator(rowOf(detail)))) === 'Assessment · Record page Hidden',
+      await rowTag(page.raw.locator(rowOf(detail))),
     )
     check(
       'every page has a grip on the draft',
