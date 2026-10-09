@@ -130,6 +130,28 @@ export const toggleCap = (capabilities, area, cap) => {
   return { ...(capabilities || {}), [area]: next }
 }
 
+// Whether every stage, and every section with its own rule, holds `cap`.
+export const capEverywhere = (capabilities, cap) =>
+  Object.keys(capabilities || {}).length > 0 &&
+  STAGE_KEYS.every(stage =>
+    [stage, ...overridesOf(capabilities, stage).map(s => sectionArea(stage, s))].every(area =>
+      areaCaps(capabilities, area).caps.includes(cap),
+    ),
+  )
+
+// Gives `cap` to, or takes it from, every stage and every section with its
+// own rule.
+export const setCapEverywhere = (capabilities, cap, on) => {
+  const next = { ...(capabilities || {}) }
+  STAGE_KEYS.forEach(stage => {
+    ;[stage, ...overridesOf(capabilities, stage).map(s => sectionArea(stage, s))].forEach(area => {
+      const caps = areaCaps(capabilities, area).caps.filter(c => c !== cap)
+      next[area] = on ? sortCaps([...caps, cap]) : caps
+    })
+  })
+  return next
+}
+
 // Drops a section's own rule so it inherits its stage again.
 export const resetSection = (capabilities, area) => {
   const next = { ...(capabilities || {}) }

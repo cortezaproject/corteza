@@ -18,28 +18,35 @@
       @save="save"
     >
       <template #tags>
+        <StatusPill
+          v-if="role.implicit"
+          v-tooltip.bottom="$t('project.console.roles.implicit')"
+          tone="neutral"
+          data-test-id="role-panel-kind"
+        >
+          {{ $t('project.console.roles.implicitTag') }}
+        </StatusPill>
+        <StatusPill v-else tone="neutral" data-test-id="role-panel-kind">
+          {{ $t('project.console.roles.standard') }}
+        </StatusPill>
         <StatusPill v-if="role.customised" tone="governance" icon="pi pi-sliders-h">
           {{ $t('project.console.roles.customised') }}
         </StatusPill>
+        <span
+          v-if="role.updatedAt && !savedAt"
+          class="text-xs text-muted-color whitespace-nowrap"
+          data-test-id="role-panel-updated"
+        >
+          {{ $t('project.console.card.updated', { when: relativeTime(role.updatedAt, locale) }) }}
+        </span>
       </template>
     </RecordHeader>
 
     <div class="p-5 flex flex-col gap-5 max-w-5xl">
-      <p class="text-sm text-muted-color" data-test-id="role-panel-kind">
-        {{
-          role.implicit
-            ? `${$t('project.console.roles.implicitTag')} · ${$t('project.console.roles.implicit')}`
-            : $t('project.console.roles.standard')
-        }}
-      </p>
-
-      <section
-        class="border border-surface rounded-lg bg-surface p-3 flex flex-col gap-2"
+      <CFormGroup
+        :label="$t('project.console.roles.panel.members', { count: holders.length })"
         data-test-id="role-panel-members"
       >
-        <span class="text-sm font-semibold text-color">
-          {{ $t('project.console.roles.memberCount', { count: holders.length }, holders.length) }}
-        </span>
         <div class="flex flex-wrap items-center gap-1.5">
           <HolderPill
             v-for="id in holders"
@@ -65,26 +72,24 @@
             @select="add"
           />
         </div>
-      </section>
+      </CFormGroup>
 
-      <section class="flex flex-col gap-2" data-test-id="role-panel-matrix">
-        <span class="text-sm font-semibold text-color">
-          {{ $t('project.console.roles.panel.matrix') }}
-        </span>
+      <CFormGroup
+        :label="$t('project.console.roles.panel.matrix')"
+        data-test-id="role-panel-matrix"
+      >
         <PermMatrixKind
           :tabs="[]"
           :caps="CAPS"
           :rows="rows"
           :readonly="!canEditMatrix || saving"
+          bulk
+          @bulk="bulk"
           @expand="expand"
           @toggle="toggle"
           @reset="reset"
         />
-      </section>
-
-      <p v-if="role.updatedAt" class="text-xs text-muted-color" data-test-id="role-panel-updated">
-        {{ $t('project.console.card.updated', { when: relativeTime(role.updatedAt, locale) }) }}
-      </p>
+      </CFormGroup>
     </div>
   </div>
 </template>
@@ -92,15 +97,19 @@
 <script setup>
 import { components } from '@planetcrust/human-vue'
 import { computed, inject, ref, watch } from 'vue'
+import { useConfirm } from 'primevue/useconfirm'
 import { useI18n } from 'vue-i18n'
 import { useRoleText } from '../../composables/useRoleText'
 import { useUnsavedGuard } from '../../composables/useUnsavedGuard'
 import {
+  CAP_ICON,
   CAPS,
   resetSection,
   roleBlurbKey,
   roleLook,
   sameCapabilities,
+  capEverywhere,
+  setCapEverywhere,
   toggleCap,
 } from '../../config/projectRoles'
 import { flowByKey } from '../../companion/flows'
@@ -133,7 +142,7 @@ const $toast = inject('$toast', null)
 const store = useConsoleStore()
 const words = useRoleText()
 const clone = v => JSON.parse(JSON.stringify(v))
-const { roleName } = words
+const { roleName, capName } = words
 
 const saving = ref(false)
 const savedAt = ref(null)
@@ -208,6 +217,30 @@ const expand = area =>
     : [...open.value, area])
 
 const toggle = (area, cap) => (capabilities.value = toggleCap(capabilities.value, area, cap))
+// A column header gives its capability to every area, or takes it from all
+// of them when every area already has it, once confirmed.
+const confirm = useConfirm()
+const bulk = cap => {
+  const on = !capEverywhere(capabilities.value, cap)
+  const names = { cap: capName(cap), role: roleName(props.role.role) }
+  const key = on ? 'grant' : 'revoke'
+  confirm.require({
+    header: t(`project.console.roles.matrix.bulkConfirm.${key}.header`, names),
+    message: t(`project.console.roles.matrix.bulkConfirm.${key}.message`, names),
+    icon: CAP_ICON[cap],
+    rejectProps: {
+      label: t('project.console.roles.matrix.bulkConfirm.cancel'),
+      severity: 'secondary',
+      variant: 'text',
+    },
+    acceptProps: {
+      label: t(`project.console.roles.matrix.bulkConfirm.${key}.accept`, names),
+      'data-test-id': 'role-bulk-confirm',
+    },
+    accept: () => (capabilities.value = setCapEverywhere(capabilities.value, cap, on)),
+  })
+}
+
 const reset = area => (capabilities.value = resetSection(capabilities.value, area))
 
 const save = async () => {

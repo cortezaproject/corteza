@@ -7,6 +7,8 @@ import {
   orderRoles,
   resetSection,
   roleHoldsCaps,
+  capEverywhere,
+  setCapEverywhere,
   ROLE_KEYS,
   roleLook,
   sameCapabilities,
@@ -265,5 +267,18 @@ describe('userCan', () => {
     expect(roleHoldsCaps(builder, ['read', 'edit'])).toBe(true)
     expect(roleHoldsCaps(builder, ['grant'])).toBe(false)
     expect(roleHoldsCaps({ role: 'organisation-owner', capabilities: {} }, ['grant'])).toBe(true)
+  })
+
+  it('gives or takes a capability on every stage and own-rule section', () => {
+    const caps = { ...BUILDER, 'build.dataLayer': ['read'] }
+    expect(capEverywhere(caps, 'read')).toBe(true)
+    expect(capEverywhere(caps, 'edit')).toBe(false)
+    const on = setCapEverywhere(caps, 'edit', true)
+    expect(capEverywhere(on, 'edit')).toBe(true)
+    expect(on['build.dataLayer']).toEqual(['read', 'edit'])
+    const off = setCapEverywhere(on, 'read', false)
+    expect(off.setup).toEqual(['edit'])
+    expect(off['build.dataLayer']).toEqual(['edit'])
+    expect(off.build).toEqual(['edit', 'request'])
   })
 })

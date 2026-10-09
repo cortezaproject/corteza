@@ -227,9 +227,7 @@ export const permRows = (words, t, capabilities, open) =>
     return {
       area: stage,
       label: words.stageName(stage),
-      note: own
-        ? t(`${BASE}.perms.someOwn`, { total, own }, own)
-        : t(`${BASE}.perms.allInherit`, { count: total }),
+      note: own ? t(`${BASE}.perms.someOwn`, { total, own }, own) : '',
       open: open.includes(stage),
       caps: areaCaps(capabilities, stage).caps,
       sections: sectionsOf(stage).map(section => {

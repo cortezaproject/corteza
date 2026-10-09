@@ -39,14 +39,28 @@
         <span class="flex-1 uppercase tracking-wide">
           {{ $t('project.console.roles.matrix.area') }}
         </span>
-        <span
-          v-for="cap in caps"
-          :key="cap"
-          class="w-32 shrink-0 inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
-        >
-          <i :class="CAP_ICON[cap]" class="text-xs" aria-hidden="true" />
-          {{ capName(cap) }}
-        </span>
+        <template v-for="cap in caps" :key="cap">
+          <button
+            v-if="bulk && !readonly"
+            v-tooltip.top="bulkLabel(cap)"
+            type="button"
+            class="w-32 shrink-0 inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md py-1 hover:bg-surface hover:text-color"
+            :aria-label="bulkLabel(cap)"
+            :data-test-id="`companion-cap-head-${cap}`"
+            @click="$emit('bulk', cap)"
+          >
+            <i :class="CAP_ICON[cap]" class="text-xs" aria-hidden="true" />
+            {{ capName(cap) }}
+          </button>
+          <span
+            v-else
+            class="w-32 shrink-0 inline-flex items-center justify-center gap-1.5 whitespace-nowrap py-1"
+            :data-test-id="`companion-cap-head-${cap}`"
+          >
+            <i :class="CAP_ICON[cap]" class="text-xs" aria-hidden="true" />
+            {{ capName(cap) }}
+          </span>
+        </template>
       </div>
 
       <template v-for="row in rows" :key="row.area">
@@ -57,13 +71,15 @@
             :icon="row.open ? 'pi pi-chevron-down' : 'pi pi-chevron-right'"
             size="small"
             severity="secondary"
-            variant="outlined"
+            variant="text"
+            rounded
             :data-test-id="`companion-expand-${row.area}`"
             @click="$emit('expand', row.area)"
           />
           <div class="flex-1 min-w-0">
             <div class="text-sm font-semibold text-color">{{ row.label }}</div>
             <div
+              v-if="row.note"
               class="text-xs text-muted-color"
               :data-test-id="`companion-stage-note-${row.area}`"
             >
@@ -150,9 +166,11 @@ defineProps({
   rows: { type: Array, required: true },
   note: { type: String, default: '' },
   readonly: { type: Boolean, default: false },
+  // A capability's column header sets it across the matrix.
+  bulk: { type: Boolean, default: false },
 })
 
-defineEmits(['select', 'expand', 'toggle', 'reset'])
+defineEmits(['select', 'expand', 'toggle', 'reset', 'bulk'])
 
 const ON = hue('slate').solid + ' border-transparent'
 
@@ -161,6 +179,8 @@ const { capName } = useRoleText()
 
 const expandLabel = row =>
   t(`project.console.roles.matrix.${row.open ? 'collapse' : 'expand'}`, { stage: row.label })
+
+const bulkLabel = cap => t('project.console.roles.matrix.bulk', { cap: capName(cap) })
 
 const toggleLabel = (cap, area) =>
   t('project.console.roles.matrix.toggle', { cap: capName(cap), area })

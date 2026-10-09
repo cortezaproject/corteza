@@ -6,13 +6,13 @@
     :aria-checked="on"
     :disabled="disabled"
     :aria-label="label"
-    class="inline-flex items-center justify-center w-32 shrink-0 h-7 rounded-md border transition-colors disabled:cursor-default"
+    class="inline-flex items-center justify-center w-32 shrink-0 h-9 rounded-md border transition-colors disabled:cursor-default"
     :class="classes"
     :data-test-id="testId"
     :data-state="state"
     @click="$emit('toggle')"
   >
-    <i :class="CAP_ICON[cap]" class="text-sm" aria-hidden="true" />
+    <i :class="CAP_ICON[cap]" class="text-base" aria-hidden="true" />
   </button>
 </template>
 

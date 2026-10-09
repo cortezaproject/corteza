@@ -540,7 +540,8 @@ console:
       search: 'Search people to add to {role}…'
       remove: Remove {name} from {role}
     panel:
-      matrix: What this role may do
+      members: Members · {count}
+      matrix: Capabilities
       save: Save changes
       back: All roles
       saveFailed: The changes to this role could not be saved
@@ -549,6 +550,17 @@ console:
       expand: Show the sections of {stage}
       collapse: Hide the sections of {stage}
       ownRule: Own rule
+      bulk: Set {cap} on every stage and section
+      bulkConfirm:
+        cancel: Keep as it is
+        grant:
+          header: Give {cap} everywhere?
+          message: '{role} gets {cap} on every stage, and on every section that has its own rule. Nothing is saved until you save the role.'
+          accept: Give {cap} everywhere
+        revoke:
+          header: Remove {cap} everywhere?
+          message: '{role} loses {cap} on every stage, and on every section that has its own rule. Nothing is saved until you save the role.'
+          accept: Remove {cap} everywhere
       reset: Reset
       resetHint: Drop this section's own rule so it inherits {stage} again
       toggle: '{cap} in {area}'
@@ -646,7 +658,6 @@ console:
       perms:
         areas: 'No areas | 1 area | {count} areas'
         none: No access
-        allInherit: '{count} sections · all inherit the stage'
         someOwn: '{total} sections · {own} with its own rule | {total} sections · {own} with their own rule'
         may: '{role} may — {parts}'
         noAccess: '{role} currently has no access to anything on this project.'
