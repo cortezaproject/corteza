@@ -50,3 +50,12 @@ func (svc *configuredConnection) projectConnector(ctx context.Context, projectID
 
 	return conn, nil
 }
+
+// keepServerOwnedConfig puts back what only the server writes into a
+// configuration: the credential an authorisation linked, the DAL connection
+// enabling provisioned and the discovered resources.
+func keepServerOwnedConfig(cfg *types.ConfiguredConnectionConfig, stored types.ConfiguredConnectionConfig) {
+	cfg.CredentialID = stored.CredentialID
+	cfg.DalConnectionID = stored.DalConnectionID
+	cfg.Discovery = stored.Discovery
+}

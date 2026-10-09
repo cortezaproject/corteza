@@ -155,6 +155,29 @@ func TestConfiguredConnection_BuilderInTheirDraft(t *testing.T) {
 		require.Equal(t, "notAllowedToRead", errType(err), "nor link their own account to it")
 	})
 
+	t.Run("cannot choose the credential, DAL connection or discovery", func(t *testing.T) {
+		cc, err := svc.Create(ctx, &types.ConfiguredConnection{
+			ProjectID: draft.ID, ConnectionID: github.ID, Name: "borrowed",
+			Config: types.ConfiguredConnectionConfig{CredentialID: 4242, DalConnectionID: 4343},
+		})
+		require.NoError(t, err)
+		require.Zero(t, cc.Config.CredentialID, "a credential is linked only by authorising")
+		require.Zero(t, cc.Config.DalConnectionID, "a DAL connection is provisioned only by enabling")
+
+		stored, err := loadConfiguredConnection(ctx, s, cc.ID)
+		require.NoError(t, err)
+		stored.Config.CredentialID = 777
+		require.NoError(t, store.UpdateConfiguredConnection(ctx, s, stored))
+
+		upd := stored.Clone()
+		upd.Config.CredentialID = 4242
+		upd.Config.DalConnectionID = 4343
+		res, err := svc.Update(ctx, upd)
+		require.NoError(t, err)
+		require.Equal(t, uint64(777), res.Config.CredentialID, "an update keeps the linked credential")
+		require.Zero(t, res.Config.DalConnectionID)
+	})
+
 	t.Run("removes its own", func(t *testing.T) {
 		reg, err := cred_registry.New(s, zap.NewNop())
 		require.NoError(t, err)

@@ -138,6 +138,7 @@ func (svc *configuredConnection) beforeCreate(ctx context.Context, new *types.Co
 
 	new.Connection = *conn
 	new.CreatedBy = a.GetIdentityFromContext(ctx).Identity()
+	keepServerOwnedConfig(&new.Config, types.ConfiguredConnectionConfig{})
 
 	if new.Status == "" {
 		new.Status = "draft"
@@ -187,7 +188,9 @@ func (svc *configuredConnection) Update(ctx context.Context, upd *types.Configur
 		// Assign changed values
 		res.Name = upd.Name
 		res.UpdatedAt = now()
+		stored := res.Config
 		res.Config = upd.Config
+		keepServerOwnedConfig(&res.Config, stored)
 
 		if err = store.UpdateConfiguredConnection(ctx, svc.store, res); err != nil {
 			return
