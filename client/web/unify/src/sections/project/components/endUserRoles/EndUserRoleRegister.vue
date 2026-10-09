@@ -28,7 +28,7 @@
       </template>
     </RegisterToolbar>
 
-    <CCardGrid v-if="loading" loading />
+    <CCardGrid :min-width="CARD_MIN_WIDTH" :max-columns="CARD_COLUMNS" v-if="loading" loading />
 
     <CEmptyState v-else-if="failed" data-test-id="eur-failed">
       {{ $t(`${BASE}.loadFailed`) }}
@@ -97,7 +97,12 @@
       </DataTable>
     </div>
 
-    <CCardGrid v-else data-test-id="eur-grid">
+    <CCardGrid
+      :min-width="CARD_MIN_WIDTH"
+      :max-columns="CARD_COLUMNS"
+      v-else
+      data-test-id="eur-grid"
+    >
       <CCard
         v-for="r in shown"
         :key="r.roleID"
@@ -206,7 +211,7 @@
 </template>
 
 <script setup>
-import { LIST_PT } from '../../config/projects'
+import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
 import MarkdownText from '@/components/MarkdownText.vue'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 import { components, hue, useConfirmDelete } from '@planetcrust/human-vue'

@@ -69,7 +69,7 @@
       </template>
     </RegisterToolbar>
 
-    <CCardGrid v-if="loading" loading />
+    <CCardGrid :min-width="CARD_MIN_WIDTH" :max-columns="CARD_COLUMNS" v-if="loading" loading />
 
     <CEmptyState v-else-if="failed" data-test-id="au-failed">
       {{ $t(`${BASE}.loadFailed`) }}
@@ -148,7 +148,12 @@
       </DataTable>
     </div>
 
-    <CCardGrid v-else data-test-id="au-grid">
+    <CCardGrid
+      :min-width="CARD_MIN_WIDTH"
+      :max-columns="CARD_COLUMNS"
+      v-else
+      data-test-id="au-grid"
+    >
       <CCard
         v-for="a in rows"
         :key="a.id"
@@ -215,7 +220,7 @@
 
 <script setup>
 import { openInNewTab } from '../../utils/newTab'
-import { LIST_PT } from '../../config/projects'
+import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
 import { NoID } from '@planetcrust/human-js'
 import { components, hue, useApplicationsStore } from '@planetcrust/human-vue'
 import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from 'vue'

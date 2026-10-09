@@ -41,7 +41,7 @@
 
     <CompanionBanner :flow="FLOW" :project="project" />
 
-    <CCardGrid v-if="loading" loading />
+    <CCardGrid :min-width="CARD_MIN_WIDTH" :max-columns="CARD_COLUMNS" v-if="loading" loading />
 
     <CEmptyState v-else-if="failed" data-test-id="cb-failed">
       {{ $t('project.console.chatbots.loadFailed') }}
@@ -116,7 +116,12 @@
       </DataTable>
     </div>
 
-    <CCardGrid v-else data-test-id="cb-grid">
+    <CCardGrid
+      :min-width="CARD_MIN_WIDTH"
+      :max-columns="CARD_COLUMNS"
+      v-else
+      data-test-id="cb-grid"
+    >
       <CCard
         v-for="c in rows"
         :key="c.chatbotID"
@@ -185,7 +190,7 @@
 
 <script setup>
 import { openInNewTab } from '../../utils/newTab'
-import { LIST_PT } from '../../config/projects'
+import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
 import { components, hue } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'

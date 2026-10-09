@@ -45,7 +45,7 @@
 
     <CompanionBanner :flow="FLOW" :project="project" />
 
-    <CCardGrid v-if="loading" loading />
+    <CCardGrid :min-width="CARD_MIN_WIDTH" :max-columns="CARD_COLUMNS" v-if="loading" loading />
 
     <CEmptyState v-else-if="failed" data-test-id="dl-failed">
       {{ $t('project.console.dataLayer.loadFailed') }}
@@ -144,7 +144,12 @@
       </DataTable>
     </div>
 
-    <CCardGrid v-else data-test-id="dl-grid">
+    <CCardGrid
+      :min-width="CARD_MIN_WIDTH"
+      :max-columns="CARD_COLUMNS"
+      v-else
+      data-test-id="dl-grid"
+    >
       <CCard
         v-for="m in shown"
         :key="m.moduleID"
@@ -216,7 +221,7 @@
 
 <script setup>
 import RecordMissing from '../shared/RecordMissing.vue'
-import { LIST_PT } from '../../config/projects'
+import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
 import { compose, NoID } from '@planetcrust/human-js'
 import { components, hue, isHue } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, watch } from 'vue'

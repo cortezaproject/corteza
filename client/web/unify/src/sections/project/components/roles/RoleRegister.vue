@@ -22,7 +22,13 @@
 
     <CompanionBanner :flow="FLOW" :project="project" />
 
-    <CCardGrid v-if="loading" loading :skeletons="6" />
+    <CCardGrid
+      :min-width="CARD_MIN_WIDTH"
+      :max-columns="CARD_COLUMNS"
+      v-if="loading"
+      loading
+      :skeletons="6"
+    />
 
     <CEmptyState v-else-if="failed" data-test-id="roles-failed">
       {{ $t('project.console.roles.loadFailed') }}
@@ -57,7 +63,7 @@
         </button>
       </div>
 
-      <CCardGrid data-test-id="roles-card">
+      <CCardGrid :min-width="CARD_MIN_WIDTH" :max-columns="CARD_COLUMNS" data-test-id="roles-card">
         <CCard
           v-for="r in shownRoles"
           :key="r.role"
@@ -167,6 +173,7 @@
 </template>
 
 <script setup>
+import { CARD_COLUMNS, CARD_MIN_WIDTH } from '../../config/projects'
 import { components, hue } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'

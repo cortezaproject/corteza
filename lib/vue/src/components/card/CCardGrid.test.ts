@@ -24,6 +24,13 @@ describe('CCardGrid', () => {
     )
   })
 
+  it('caps the columns at maxColumns', () => {
+    const w = mount(CCardGrid, { props: { minWidth: 380, maxColumns: 4 } })
+    expect(w.classes()).toContain('c-card-grid-capped')
+    expect(w.attributes('style')).toContain('--c-card-cols: 4')
+    expect(mount(CCardGrid).classes()).not.toContain('c-card-grid-capped')
+  })
+
   it('makes every card exactly cardWidth wide when given one', () => {
     const style = mount(CCardGrid, { props: { cardWidth: 391 } }).attributes('style')
     expect(style).toContain('grid-template-columns: repeat(auto-fill, min(100%, 391px))')

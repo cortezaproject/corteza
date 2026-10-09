@@ -19,7 +19,7 @@
       <span>{{ $t(`${BASE}.readOnly`) }}</span>
     </p>
 
-    <CCardGrid v-if="loading" loading />
+    <CCardGrid :min-width="CARD_MIN_WIDTH" :max-columns="CARD_COLUMNS" v-if="loading" loading />
 
     <CEmptyState v-else-if="failed" data-test-id="cc-failed">
       {{ $t(`${BASE}.loadFailed`) }}
@@ -37,7 +37,12 @@
       </div>
     </CEmptyState>
 
-    <CCardGrid v-else data-test-id="cc-grid">
+    <CCardGrid
+      :min-width="CARD_MIN_WIDTH"
+      :max-columns="CARD_COLUMNS"
+      v-else
+      data-test-id="cc-grid"
+    >
       <CCard
         v-for="e in permitted"
         :key="connectorID(e)"
@@ -137,6 +142,7 @@
 </template>
 
 <script setup>
+import { CARD_COLUMNS, CARD_MIN_WIDTH } from '../../config/projects'
 import { components } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'

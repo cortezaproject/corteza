@@ -30,6 +30,11 @@ export const projectColor = project => project?.meta?.color || DEFAULT_PROJECT_C
 
 export const projectTile = project => hue(projectColor(project)).solid
 
+// The project and console register card grids: cards at least this wide, and
+// at most this many to a row, stretching to fill it.
+export const CARD_MIN_WIDTH = 380
+export const CARD_COLUMNS = 4
+
 // The header cells of every console list, styled like the resource lists':
 // pass as a DataTable's `pt`.
 export const LIST_PT = {

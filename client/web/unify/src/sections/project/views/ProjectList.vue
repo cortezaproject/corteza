@@ -78,13 +78,23 @@
 
         <!-- Only the cards scroll; the tabs, lead and toolbar stay. -->
         <div class="flex-1 min-h-0 overflow-y-auto" data-test-id="landing-scroll">
-          <CCardGrid v-if="loading" loading />
+          <CCardGrid
+            :min-width="CARD_MIN_WIDTH"
+            :max-columns="CARD_COLUMNS"
+            v-if="loading"
+            loading
+          />
 
           <CEmptyState v-else-if="!projects.length" data-test-id="landing-empty">
             {{ $t('project.console.landing.empty') }}
           </CEmptyState>
 
-          <CCardGrid v-if="!loading" data-test-id="project-grid">
+          <CCardGrid
+            :min-width="CARD_MIN_WIDTH"
+            :max-columns="CARD_COLUMNS"
+            v-if="!loading"
+            data-test-id="project-grid"
+          >
             <ProjectCard
               v-for="p in projects"
               :key="p.projectID"
@@ -221,6 +231,8 @@ import ScopeSegment from '../components/ScopeSegment.vue'
 import { useRoleText } from '../composables/useRoleText'
 import StatusPill from '../components/StatusPill.vue'
 import {
+  CARD_COLUMNS,
+  CARD_MIN_WIDTH,
   DEFAULT_PROJECT_COLOR,
   DEFAULT_PROJECT_ICON,
   LIST_PT,
