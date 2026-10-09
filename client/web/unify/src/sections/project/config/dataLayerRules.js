@@ -109,23 +109,34 @@ const KEY = { sanitization: 'sanitizers', validation: 'validators', formatting: 
 
 const listOf = (field, tab) => field.expressions?.[KEY[tab]] || []
 
-// Every rule of `tab` on `module`, field by field in field order. A rule is
-// a preset when its expression is one, custom otherwise; on Validation a
-// required field leads its own rules with a `required` rule.
-export const rulesOf = (module, tab) =>
-  userFields(module).flatMap(field => {
-    const own = listOf(field, tab).map((entry, index) => {
-      if (tab !== 'validation') {
-        return { field, index, expr: entry, preset: transformPreset(entry), params: {} }
-      }
-      const { preset, params } = validatorPreset(entry?.test || '', field)
-      return { field, index, expr: entry?.test || '', error: entry?.error || '', preset, params }
-    })
-    if (tab === 'validation' && field.isRequired) {
-      own.unshift({ field, index: -1, expr: '', preset: 'required', params: {}, required: true })
+// The rules of `tab` on one field. A rule is a preset when its expression is
+// one, custom otherwise; on Validation a required field leads with a
+// `required` rule unless `required` is false.
+export const fieldRules = (field, tab, { required = true } = {}) => {
+  const own = listOf(field, tab).map((entry, index) => {
+    if (tab !== 'validation') {
+      return { field, index, expr: entry, preset: transformPreset(entry), params: {} }
     }
-    return own
+    const { preset, params } = validatorPreset(entry?.test || '', field)
+    return { field, index, expr: entry?.test || '', error: entry?.error || '', preset, params }
   })
+  if (required && tab === 'validation' && field.isRequired) {
+    own.unshift({ field, index: -1, expr: '', preset: 'required', params: {}, required: true })
+  }
+  return own
+}
+
+// Every rule of `tab` on `module`, field by field in field order.
+export const rulesOf = (module, tab) => userFields(module).flatMap(field => fieldRules(field, tab))
+
+// A field's rule lists as `{ sanitizers, validators, formatters }`, copied.
+export const ruleListsOf = field =>
+  Object.fromEntries(
+    Object.values(KEY).map(key => [
+      key,
+      JSON.parse(JSON.stringify(field?.expressions?.[key] || [])),
+    ]),
+  )
 
 export const ruleCount = (module, tab) => rulesOf(module, tab).length
 

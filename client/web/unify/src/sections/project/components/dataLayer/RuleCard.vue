@@ -5,7 +5,7 @@
     :data-preset="rule.preset || 'custom'"
   >
     <div class="flex flex-col gap-1.5 flex-1 min-w-0">
-      <div class="flex items-center gap-2 flex-wrap">
+      <div v-if="!compact" class="flex items-center gap-2 flex-wrap">
         <span class="text-sm font-semibold text-color whitespace-normal break-words">
           {{ fieldLabel }}
         </span>
@@ -129,6 +129,8 @@ const props = defineProps({
   module: { type: Object, required: true },
   editable: { type: Boolean, default: false },
   editing: { type: Boolean, default: false },
+  // Inside a field's own dialog: the field is not named again.
+  compact: { type: Boolean, default: false },
 })
 
 const emit = defineEmits(['edit', 'cancel', 'save', 'delete'])

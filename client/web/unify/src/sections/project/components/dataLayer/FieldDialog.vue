@@ -191,6 +191,16 @@
           </FormField>
         </div>
 
+        <div class="flex flex-col gap-5 border-t border-surface pt-4" data-test-id="dl-field-rules">
+          <FieldRules
+            v-for="tab in RULE_TABS"
+            :key="tab"
+            :field="ruleField"
+            :module="module"
+            :tab="tab"
+          />
+        </div>
+
         <p class="text-xs text-muted-color whitespace-normal break-words">
           {{ $t('project.console.dataLayer.field.key', { name: field.name }) }}
         </p>
@@ -244,9 +254,10 @@ import {
   selectOptions,
   targetModuleID,
 } from '../../config/dataLayer'
-import { UNIQUE_MODES } from '../../config/dataLayerRules'
+import { RULE_TABS, ruleListsOf, UNIQUE_MODES } from '../../config/dataLayerRules'
 import FormField from '../shared/FormField.vue'
 import IconSelect from '../shared/IconSelect.vue'
+import FieldRules from './FieldRules.vue'
 
 // One field of a module in a dialog: label, kind, target module, required,
 // multiple, uniqueness, Select options (typed as labels, each value made from
@@ -258,6 +269,8 @@ const props = defineProps({
   field: { type: Object, default: null },
   modules: { type: Array, default: () => [] },
   uniqueMode: { type: String, default: '' },
+  // The module the field is on, for the fields a rule can point at.
+  module: { type: Object, default: () => ({ fields: [] }) },
   // A field just added: no Delete, and Cancel drops it.
   isNew: { type: Boolean, default: false },
 })
@@ -282,6 +295,7 @@ const copyOf = f => ({
   options: selectOptions(f).map(o => ({ ...o, editValue: false })),
   default: defaultOf(f) || (['Bool', 'Select'].includes(f?.kind) ? NONE : ''),
   calculated: calculatedOf(f),
+  rules: ruleListsOf(f),
 })
 
 const d = ref(copyOf(props.field))
@@ -304,6 +318,15 @@ watch(
     if (!listed && d.value.default === NONE) d.value.default = ''
   },
 )
+
+// The field as its rules read it: its key, and the label and kind as edited,
+// over the dialog's copy of its rule lists.
+const ruleField = computed(() => ({
+  name: props.field?.name || '',
+  label: d.value.label,
+  kind: d.value.kind,
+  expressions: d.value.rules,
+}))
 
 const addOption = () => {
   const text = newOption.value.trim()

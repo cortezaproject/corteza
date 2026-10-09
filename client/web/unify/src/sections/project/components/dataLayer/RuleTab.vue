@@ -18,178 +18,83 @@
       </p>
     </div>
 
-    <p
-      v-if="!rules.length && !pending"
-      class="px-4 py-3 border-t border-surface text-sm text-muted-color"
-      data-test-id="dl-rules-empty"
+    <div
+      class="hidden md:grid gap-x-4 px-4 py-3 border-y border-surface bg-emphasis text-muted-color font-semibold uppercase text-sm tracking-wide md:grid-cols-[minmax(10rem,1.3fr)_minmax(8rem,0.8fr)_minmax(16rem,3fr)]"
+      data-test-id="dl-rules-header"
     >
-      {{ $t(`project.console.dataLayer.rules.${tab}.empty`) }}
-    </p>
-
-    <RuleCard
-      v-for="r in rules"
-      :key="`${r.field.name}-${r.required ? 'required' : r.index}`"
-      :rule="r"
-      :tab="tab"
-      :module="module"
-      :editable="editable"
-      :editing="editing === keyOf(r)"
-      @edit="editing = keyOf(r)"
-      @cancel="editing = ''"
-      @save="saveRule(r, $event)"
-      @delete="deleteRule(r)"
-    />
-
-    <RuleCard
-      v-if="pending"
-      :rule="pending"
-      :tab="tab"
-      :module="module"
-      editable
-      editing
-      @cancel="pending = null"
-      @save="addCustom($event)"
-    />
+      <span>{{ $t('project.console.dataLayer.field.columns.field') }}</span>
+      <span>{{ $t('project.console.dataLayer.field.columns.kind') }}</span>
+      <span>{{ $t(`project.console.dataLayer.rules.${tab}.title`) }}</span>
+    </div>
 
     <div
-      v-if="editable && fields.length"
-      class="flex flex-col gap-3 px-4 py-3 border-t border-surface"
-      data-test-id="dl-rules-add"
+      v-for="row in rows"
+      :key="row.field.name"
+      :role="editable ? 'button' : undefined"
+      :tabindex="editable ? 0 : undefined"
+      class="grid gap-x-4 gap-y-2 px-4 py-4 min-h-16 items-center border-b border-surface last:border-b-0 md:grid-cols-[minmax(10rem,1.3fr)_minmax(8rem,0.8fr)_minmax(16rem,3fr)]"
+      :class="
+        editable
+          ? 'cursor-pointer hover:bg-emphasis focus-visible:outline-none focus-visible:bg-emphasis'
+          : ''
+      "
+      :aria-label="
+        editable
+          ? $t('project.console.dataLayer.field.edit', { label: label(row.field) })
+          : undefined
+      "
+      :data-test-id="`dl-rules-row-${row.field.name}`"
+      @click="editable && $emit('open', row.field)"
+      @keydown.enter.self.prevent="editable && $emit('open', row.field)"
+      @keydown.space.self.prevent="editable && $emit('open', row.field)"
     >
-      <div class="flex items-center gap-2 flex-wrap">
-        <label :for="`${uid}-field`" class="text-sm text-muted-color">
-          {{ $t('project.console.dataLayer.rules.addFor') }}
-        </label>
-        <Select
-          v-model="addField"
-          :input-id="`${uid}-field`"
-          :options="fieldOptions"
-          option-label="label"
-          option-value="value"
-          size="small"
-          class="min-w-48"
-          data-test-id="dl-rules-field"
-        />
-        <Button
-          v-if="tab === 'validation' && target && !target.isRequired"
-          :label="$t('project.console.dataLayer.rules.validation.presets.required')"
-          icon="pi pi-plus"
-          size="small"
-          severity="secondary"
-          data-test-id="dl-rules-add-required"
-          @click="setRequired(true)"
-        />
-        <Button
-          v-for="p in presets"
-          :key="p"
-          :label="$t(`project.console.dataLayer.rules.${tab}.presets.${p}`)"
-          icon="pi pi-plus"
-          size="small"
-          :severity="params.preset === p ? undefined : 'secondary'"
-          :data-test-id="`dl-rules-add-${p}`"
-          @click="pickPreset(p)"
-        />
-        <Button
-          :label="$t('project.console.dataLayer.rules.addCustom')"
-          icon="pi pi-code"
-          size="small"
-          severity="secondary"
-          variant="outlined"
-          data-test-id="dl-rules-add-custom"
-          @click="startCustom"
-        />
-      </div>
-
-      <div
-        v-if="params.preset"
-        class="flex items-end gap-2 flex-wrap"
-        data-test-id="dl-rules-params"
-      >
-        <FormField
-          v-for="p in presetParams(params.preset)"
-          :id="`${uid}-${p}`"
-          :key="p"
-          :label="$t(`project.console.dataLayer.rules.validation.params.${p}`)"
+      <span class="min-w-0 flex flex-col">
+        <span class="text-sm font-semibold text-color whitespace-normal break-words">
+          {{ label(row.field) }}
+        </span>
+        <span class="text-xs text-muted-color font-mono whitespace-normal break-words">
+          {{ row.field.name }}
+        </span>
+      </span>
+      <span><KindChip :kind="row.field.kind" /></span>
+      <span class="min-w-0 flex flex-wrap items-center gap-1.5">
+        <CPill
+          v-for="r in row.rules"
+          :key="r.required ? 'required' : r.index"
+          v-tooltip.bottom="tooltipOf(r)"
+          :tone="r.preset ? 'violet' : 'orange'"
+          :icon="r.preset ? '' : 'pi pi-code'"
+          data-test-id="dl-rules-chip"
         >
-          <InputNumber
-            v-model="params[p]"
-            :input-id="`${uid}-${p}`"
-            size="small"
-            :max-fraction-digits="6"
-            :data-test-id="`dl-rules-param-${p}`"
-          />
-        </FormField>
-        <FormField
-          v-if="presetOther(params.preset)"
-          :id="`${uid}-other`"
-          :label="$t(`project.console.dataLayer.rules.validation.params.${params.preset}`)"
-        >
-          <Select
-            v-model="params.other"
-            :input-id="`${uid}-other`"
-            :options="otherOptions"
-            option-label="label"
-            option-value="value"
-            size="small"
-            class="min-w-48"
-            :placeholder="$t('project.console.dataLayer.rules.validation.params.noOther')"
-            data-test-id="dl-rules-param-other"
-          />
-        </FormField>
-        <Button
-          :label="$t('project.console.dataLayer.rules.add')"
-          icon="pi pi-check"
-          size="small"
-          :disabled="!paramsComplete"
-          data-test-id="dl-rules-param-add"
-          @click="addPreset(params.preset)"
-        />
-        <Button
-          :label="$t('project.console.dataLayer.rules.cancel')"
-          size="small"
-          severity="secondary"
-          variant="text"
-          @click="resetParams"
-        />
-      </div>
+          {{ chipOf(r) }}
+        </CPill>
+        <span v-if="!row.rules.length" class="text-sm text-muted-color">—</span>
+      </span>
     </div>
   </div>
 </template>
 
 <script setup>
-import { computed, reactive, ref, useId, watch } from 'vue'
+import { components } from '@planetcrust/human-vue'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { userFields } from '../../config/dataLayer'
-import {
-  addRule,
-  otherFieldsFor,
-  presetOther,
-  presetParams,
-  presetsFor,
-  removeRule,
-  rulesOf,
-  setRule,
-  transformExpr,
-  validatorTest,
-} from '../../config/dataLayerRules'
-import FormField from '../shared/FormField.vue'
-import RuleCard from './RuleCard.vue'
+import { fieldRules } from '../../config/dataLayerRules'
+import KindChip from './KindChip.vue'
 
 // One rule tab of a module: where the step sits between entry and storage,
-// what it does, the rules field by field, and an add bar that offers the
-// presets that suit the chosen field, a Custom expression, and on Validation
-// the field's Required flag. Each change is made on `module` and announced
-// with `change`; the record saves it.
+// what it does, and every field as a row with its rules of this step as
+// chips. Rules are edited in the field's dialog, which a row opens.
 const props = defineProps({
   module: { type: Object, required: true },
   tab: { type: String, required: true },
   editable: { type: Boolean, default: false },
 })
 
-const emit = defineEmits(['change'])
+defineEmits(['open'])
 
+const { CPill } = components
 const { t } = useI18n()
-const uid = `dl-rules-${useId()}`
 
 // One path a value takes on every tab, so the steps stay put and only the
 // tab's own step is highlighted.
@@ -208,124 +113,18 @@ const flow = computed(() =>
   FLOW.map(key => ({ key, icon: ICONS[key], on: key === ACTIVE[props.tab] })),
 )
 
-const fields = computed(() => userFields(props.module))
-const rules = computed(() => rulesOf(props.module, props.tab))
-
 const label = f => f.label || f.name
-const fieldOptions = computed(() => fields.value.map(f => ({ value: f.name, label: label(f) })))
 
-const addField = ref('')
-watch(
-  fields,
-  list => {
-    if (!list.some(f => f.name === addField.value)) addField.value = list[0]?.name || ''
-  },
-  { immediate: true },
+const rows = computed(() =>
+  userFields(props.module).map(field => ({ field, rules: fieldRules(field, props.tab) })),
 )
 
-const target = computed(() => fields.value.find(f => f.name === addField.value) || null)
-const presets = computed(() => presetsFor(props.tab, target.value))
+const chipOf = r =>
+  r.preset
+    ? t(`project.console.dataLayer.rules.${props.tab}.presets.${r.preset}`)
+    : t('project.console.dataLayer.rules.custom')
 
-// --- presets ------------------------------------------------------------------
-
-const params = reactive({ preset: '', min: null, max: null, other: '' })
-
-const resetParams = () => Object.assign(params, { preset: '', min: null, max: null, other: '' })
-
-watch(addField, resetParams)
-watch(() => props.tab, resetParams)
-
-const otherOptions = computed(() =>
-  params.preset && target.value
-    ? otherFieldsFor(params.preset, target.value, props.module).map(f => ({
-        value: f.name,
-        label: label(f),
-      }))
-    : [],
-)
-
-const paramsComplete = computed(() => {
-  if (!params.preset) return false
-  const nums = presetParams(params.preset)
-  if (nums.some(p => params[p] == null)) return false
-  if (nums.length === 2 && params.min > params.max) return false
-  return !presetOther(params.preset) || !!params.other
-})
-
-// A preset with parameters asks for them first; the rest are added at once.
-const pickPreset = p => {
-  if (props.tab === 'validation' && (presetParams(p).length || presetOther(p))) {
-    resetParams()
-    params.preset = p
-    return
-  }
-  addPreset(p)
-}
-
-const addPreset = p => {
-  const f = target.value
-  if (!f) return
-  if (props.tab !== 'validation') {
-    addRule(f, props.tab, transformExpr(p))
-  } else {
-    const { min, max, other } = params
-    const otherField = fields.value.find(x => x.name === other)
-    const words = { label: label(f), min, max, other: otherField ? label(otherField) : '' }
-    addRule(f, 'validation', {
-      test: validatorTest(p, f, { min, max, other }),
-      error: t(`project.console.dataLayer.rules.validation.errors.${p}`, words),
-    })
-  }
-  resetParams()
-  emit('change')
-}
-
-const setRequired = on => {
-  if (!target.value) return
-  target.value.isRequired = on
-  emit('change')
-}
-
-// --- custom rules -------------------------------------------------------------
-
-const keyOf = r => `${r.field.name}-${r.index}`
-const editing = ref('')
-const pending = ref(null)
-
-watch(
-  () => props.tab,
-  () => {
-    editing.value = ''
-    pending.value = null
-  },
-)
-
-const startCustom = () => {
-  if (!target.value) return
-  resetParams()
-  editing.value = ''
-  pending.value = { field: target.value, index: -2, expr: '', error: '', preset: '', params: {} }
-}
-
-const addCustom = entry => {
-  addRule(pending.value.field, props.tab, entry)
-  pending.value = null
-  emit('change')
-}
-
-const saveRule = (r, entry) => {
-  setRule(r.field, props.tab, r.index, entry)
-  editing.value = ''
-  emit('change')
-}
-
-const deleteRule = r => {
-  if (r.required) {
-    r.field.isRequired = false
-  } else {
-    removeRule(r.field, props.tab, r.index)
-  }
-  editing.value = ''
-  emit('change')
-}
+// A custom rule's expression, and a validator's message, on hover.
+const tooltipOf = r =>
+  [r.preset ? '' : r.expr, r.required ? '' : r.error].filter(Boolean).join(' — ') || null
 </script>

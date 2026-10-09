@@ -140,11 +140,19 @@
             @open="editing = keyOf(f)"
           />
         </div>
-        <RuleTab v-else role="tabpanel" :module="draft.module" :tab="tab" :editable="canEdit" />
+        <RuleTab
+          v-else
+          role="tabpanel"
+          :module="draft.module"
+          :tab="tab"
+          :editable="canEdit"
+          @open="editing = keyOf($event)"
+        />
       </section>
       <FieldDialog
         :field="editingField"
         :modules="modules"
+        :module="draft.module"
         :unique-mode="editingField ? uniqueMode(draft.module, editingField) : ''"
         @apply="applyField(editingField, $event)"
         :is-new="!!editingField && fresh === editing"
@@ -383,6 +391,9 @@ const applyField = (field, d) => {
     setKind(f, d.kind)
     f = draft.value.module.fields[at]
   }
+  const { value, ...expressions } = f.expressions || {}
+  const calculated = d.calculated.trim()
+  f.expressions = { ...expressions, ...d.rules, ...(calculated ? { value: calculated } : {}) }
   if (d.label !== f.label) setLabel(f, d.label)
   if (f.kind === 'Record') setTarget(f, d.moduleID)
   if (allowsMulti(f.kind)) setMulti(f, d.isMulti)
@@ -390,8 +401,6 @@ const applyField = (field, d) => {
   if (d.unique !== uniqueMode(draft.value.module, f)) setUnique(f, d.unique)
   if (f.kind === 'Select') f.options.options = withSelectOptions(f, d.options)
   if (DEFAULT_KINDS.includes(f.kind)) f.defaultValue = defaultValueFor(d.default)
-  const { value, ...expressions } = f.expressions || {}
-  f.expressions = d.calculated.trim() ? { ...expressions, value: d.calculated.trim() } : expressions
   fresh.value = ''
   editing.value = ''
 }

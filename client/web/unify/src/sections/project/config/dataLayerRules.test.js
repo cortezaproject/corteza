@@ -3,6 +3,7 @@ import { compose } from '@planetcrust/human-js'
 import { moduleSnapshot, withKind } from './dataLayer'
 import {
   addRule,
+  fieldRules,
   isCompleteRule,
   otherFieldsFor,
   presetsFor,
@@ -10,6 +11,7 @@ import {
   renameInRules,
   ruleCount,
   rulesOf,
+  ruleListsOf,
   setUniqueMode,
   uniqueMode,
   validatorTest,
@@ -220,5 +222,46 @@ describe('uniqueness', () => {
     const rule = { strict: true, constraints: [{ attribute: 'Name', modifier: 'case-sensitive' }] }
     const m = moduleWith([{ name: 'Name', kind: 'String' }], { recordDeDup: { rules: [rule] } })
     expect(uniqueMode(m, m.fields[0])).toBe('exact')
+  })
+})
+
+describe("one field's rules", () => {
+  const field = () => ({
+    name: 'code',
+    kind: 'String',
+    isRequired: true,
+    expressions: {
+      sanitizers: ['trim(value)', 'value + "!"'],
+      validators: [{ test: 'value == "x"', error: 'No x' }],
+    },
+  })
+
+  it('reads presets and custom rules of one step', () => {
+    expect(fieldRules(field(), 'sanitization').map(r => r.preset || 'custom')).toEqual([
+      'trim',
+      'custom',
+    ])
+  })
+
+  it('leads validation with Required, unless asked not to', () => {
+    expect(fieldRules(field(), 'validation').map(r => r.preset || 'custom')).toEqual([
+      'required',
+      'custom',
+    ])
+    expect(fieldRules(field(), 'validation', { required: false })).toHaveLength(1)
+  })
+
+  it('copies the rule lists, so editing the copy leaves the field alone', () => {
+    const f = field()
+    const lists = ruleListsOf(f)
+    expect(lists).toEqual({
+      sanitizers: ['trim(value)', 'value + "!"'],
+      validators: [{ test: 'value == "x"', error: 'No x' }],
+      formatters: [],
+    })
+    lists.validators[0].error = 'changed'
+    addRule({ expressions: lists }, 'sanitization', 'toUpper(value)')
+    expect(f.expressions.validators[0].error).toBe('No x')
+    expect(f.expressions.sanitizers).toHaveLength(2)
   })
 })

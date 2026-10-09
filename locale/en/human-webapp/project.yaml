@@ -3218,7 +3218,6 @@ console:
         stored: Stored
         format: Format
         shown: Shown
-      addFor: Add for
       add: Add rule
       addCustom: Custom expression…
       custom: Custom
@@ -3229,7 +3228,8 @@ console:
       sanitization:
         verb: Clean
         intro: Cleans each value before it is checked and stored. What a sanitizer produces is what gets saved, so it changes the data, not just how it looks.
-        empty: No sanitizers yet — values are stored exactly as they are entered.
+        title: Sanitize
+        hint: Cleans the value before it is checked and stored, so it changes what is saved.
         exprPlaceholder: An expression over value, for example trim(value)
         presets:
           trim: Trim spaces
@@ -3243,7 +3243,8 @@ console:
       validation:
         verb: Refuse when
         intro: Checked on every save, after sanitization. Each rule states when a value is refused, and the person saving sees its message. A rule checks a value only when it is saved with one, so a rule cannot require a value; Required does that.
-        empty: No validation rules yet — any value of the field's type is accepted.
+        title: Validate
+        hint: Refuses a save when a rule matches, showing its message.
         exprPlaceholder: True when the value is refused, for example value == "n/a"
         errorPlaceholder: The message the person saving sees
         requiredError: '{label} is required'
@@ -3277,7 +3278,8 @@ console:
       formatting:
         verb: Show
         intro: Changes only how a value is shown. Formatting runs when a record is read, so the stored value, filters and exports keep what was saved.
-        empty: No formatters yet — values are shown as they are stored.
+        title: Format
+        hint: Changes only how the value is shown; what is stored stays as it is.
         exprPlaceholder: An expression over value, for example toUpper(value)
         presets:
           upper: Uppercase
