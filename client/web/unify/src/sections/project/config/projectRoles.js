@@ -30,6 +30,12 @@ export const roleBlurbKey = role => `project.roles.${role}.blurb`
 // Capabilities in canonical order, with their short forms.
 export const CAPS = ['read', 'edit', 'request', 'grant']
 export const CAP_ABBR = { read: 'R', edit: 'E', request: 'RA', grant: 'GA' }
+export const CAP_ICON = {
+  read: 'pi pi-eye',
+  edit: 'pi pi-pencil',
+  request: 'pi pi-send',
+  grant: 'pi pi-verified',
+}
 export const capLabelKey = cap => `project.console.roles.caps.${cap}`
 
 // Areas a capability applies to: the six stages, and any of their sections

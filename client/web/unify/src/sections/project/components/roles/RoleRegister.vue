@@ -40,9 +40,7 @@
             data-test-id="roles-legend"
           >
             <span v-for="cap in CAPS" :key="cap" class="inline-flex items-center gap-1.5">
-              <span class="rounded bg-emphasis px-1.5 py-0.5 font-bold text-color">
-                {{ CAP_ABBR[cap] }}
-              </span>
+              <i :class="CAP_ICON[cap]" class="text-xs" aria-hidden="true" />
               {{ capName(cap) }}
             </span>
           </div>
@@ -163,7 +161,7 @@ import { useI18n } from 'vue-i18n'
 import { useOpenRecord } from '../../composables/useOpenRecord'
 import { useRoleText } from '../../composables/useRoleText'
 import {
-  CAP_ABBR,
+  CAP_ICON,
   CAPS,
   holderCount,
   isUntouchedRoster,
