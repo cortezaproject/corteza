@@ -87,7 +87,7 @@
       "t": "2026-09-28"
     },
     "client/web/unify/e2e/sections/app/public.spec.ts": {
-      "h": "6f435e91e685",
+      "h": "b2744cd1d9d0",
       "doc": "client/web/unify/e2e/e2e.intent.md",
       "t": "2026-10-12"
     },
@@ -721,6 +721,11 @@
       "doc": "client/web/unify/src/sections/app/app.intent.md",
       "t": "2026-10-07"
     },
+    "client/web/unify/src/sections/app/components/CustomAppBuilder.vue": {
+      "h": "7113571a51e8",
+      "doc": "client/web/unify/src/sections/app/app.intent.md",
+      "t": "2026-10-12"
+    },
     "client/web/unify/src/sections/app/components/CustomAppDeclaration.vue": {
       "h": "0cd2567433ed",
       "doc": "client/web/unify/src/sections/app/app.intent.md",
@@ -735,6 +740,11 @@
       "h": "edebfdaa808f",
       "doc": "client/web/unify/src/sections/app/app.intent.md",
       "t": "2026-10-06"
+    },
+    "client/web/unify/src/sections/app/components/CustomAppPublicAccess.vue": {
+      "h": "4dcd494bc2e9",
+      "doc": "client/web/unify/src/sections/app/app.intent.md",
+      "t": "2026-10-12"
     },
     "client/web/unify/src/sections/app/components/CustomAppSnippets.vue": {
       "h": "825213801f27",
@@ -770,6 +780,16 @@
       "h": "5d8a03ede366",
       "doc": "client/web/unify/src/sections/app/app.intent.md",
       "t": "2026-09-23"
+    },
+    "client/web/unify/src/sections/app/publicAccess.js": {
+      "h": "5a8695c7fbb0",
+      "doc": "client/web/unify/src/sections/app/app.intent.md",
+      "t": "2026-10-12"
+    },
+    "client/web/unify/src/sections/app/publicAccess.test.js": {
+      "h": "f1d3c0610030",
+      "doc": "client/web/unify/src/sections/app/app.intent.md",
+      "t": "2026-10-12"
     },
     "client/web/unify/src/sections/app/remote.js": {
       "h": "9defc9f6d339",
@@ -3112,12 +3132,12 @@
       "t": "2026-09-14"
     },
     "lib/js/src/system/types/application.test.ts": {
-      "h": "d9fca8c93e81",
+      "h": "540e5956ff31",
       "doc": "lib/js/src/system/system.intent.md",
-      "t": "2026-09-23"
+      "t": "2026-10-12"
     },
     "lib/js/src/system/types/application.ts": {
-      "h": "ff8b600dbf81",
+      "h": "1f646b884ac0",
       "doc": "lib/js/src/system/system.intent.md",
       "t": "2026-10-12"
     },

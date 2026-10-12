@@ -18,12 +18,14 @@ describe('system Application', () => {
       },
       sourceMeta: { size: 7520, namespace: 'crm', modules: ['Lead'] },
       canManageSourceOnApplication: true,
+      canManagePublicOnApplication: true,
     })
 
     const copy = app.clone()
     expect(copy.unify?.kind).to.equal('custom')
     expect(copy.sourceMeta).to.deep.equal({ size: 7520, namespace: 'crm', modules: ['Lead'] })
     expect(copy.canManageSourceOnApplication).to.equal(true)
+    expect(copy.canManagePublicOnApplication).to.equal(true)
   })
 
   // Owner IDs are 64-bit; as a number the last digits are lost.
@@ -37,5 +39,6 @@ describe('system Application', () => {
     expect(app.unify?.kind).to.equal('')
     expect(app.sourceMeta).to.deep.equal({ size: 0 })
     expect(app.canManageSourceOnApplication).to.equal(false)
+    expect(app.canManagePublicOnApplication).to.equal(false)
   })
 })

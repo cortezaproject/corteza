@@ -257,6 +257,40 @@ test.describe.serial('public custom apps', () => {
     expect(out[2]).toMatch(/Too many requests/)
   })
 
+  test('the editor shows the link and what visitors can do, and switches it off', async ({
+    page,
+    browser,
+  }) => {
+    const { id, key } = made.apps.form
+
+    await signedIn(browser, async editor => {
+      await editor.goto(`/admin/system/applications/${id}`)
+      const section = editor.locator('[data-test-id="custom-app-public-section"]')
+      await expect(section).toBeVisible({ timeout: 20000 })
+      await expect(section.locator('[data-test-id="custom-app-public-link"]')).toContainText(
+        `/p/${key}`,
+      )
+
+      const contacts = section.locator('[data-test-id="custom-app-public-module-e2e_contacts"]')
+      await expect(
+        contacts.locator('[data-test-id="custom-app-public-op-e2e_contacts-create"]'),
+      ).toHaveAttribute('data-allowed', 'true')
+      await expect(contacts.locator('[data-test-id="custom-app-public-gap"]')).toHaveCount(0)
+
+      const save = section.locator('[data-test-id="custom-app-public-save"]')
+      await expect(save).toBeDisabled()
+      await section.locator('[data-test-id="custom-app-public-enabled"]').click()
+      await expect(save).toBeEnabled()
+      await save.click()
+      await expect(save).toBeDisabled({ timeout: 10000 })
+    })
+
+    await page.goto(`/p/${key}`)
+    await expect(page.locator('[data-test-id="public-notice"]')).toContainText(
+      'This page is not available',
+    )
+  })
+
   test('a replaced or switched-off link opens nothing', async ({ page, browser }) => {
     const { id, key: old } = made.apps.probe
 

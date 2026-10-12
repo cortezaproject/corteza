@@ -9,6 +9,47 @@ consent:
   runAccept: Allow this app to run them
   runHeader: This app wants to run automations
   runMessage: '{name} wants to run {automations}. They run as you, with your own permissions, and may change data the app itself cannot reach. Nothing runs until you allow it.'
+publicAccess:
+  title: Public access
+  enabled: Anyone with the link can open this app
+  enabledDescription: Visitors do not sign in. Everything they do runs as the user chosen below, within what the page declares.
+  runAs: Visitors run as
+  runAsDescription: Every visitor gets exactly this user's permissions on the modules the page declares. Pick a user made for this, with only the rights the page needs; you must be allowed to impersonate them.
+  runAsPlaceholder: Choose the user visitors run as
+  limits: Visitor limits
+  limitsDescription: How many calls one visitor's connection may make each minute, and how many of those may change data. Calls over the limit are refused until the minute is over.
+  callsPerMinute: calls a minute
+  writesPerMinute: changes a minute
+  link: Public link
+  linkDescription: Share this address. Replacing it stops every copy of the old one from working.
+  copy: Copy link
+  copied: Link copied
+  open: Open as a visitor
+  regenerate: Replace link
+  regenerateConfirm: Every copy of the current link stops working, wherever it was shared. Visitors will need the new one.
+  save: Save public access
+  saved: Public access saved
+  saveError: Public access could not be saved
+  loadError: Public access could not be loaded
+  checkError: What visitors may do could not be checked
+  checklist: What visitors can do
+  checklistDescription: Checked as the user visitors run as, for each module the saved page declares. Red marks something the page declares it does but that user may not.
+  checklistNeedsRunAs: Choose the user visitors run as to see what they will be able to do.
+  checklistEmpty: The saved page declares no modules, so visitors reach no data.
+  module: Module
+  op:
+    read: Read
+    list: List
+    create: Create
+    update: Change
+    delete: Delete
+  gap:
+    missing: '{name} cannot be read at all by the user visitors run as, so every call to it is refused.'
+    read: 'The user visitors run as may not read records in {name}.'
+    write: 'The page changes records in {name}, but the user visitors run as may neither create nor change them there.'
+    delete: 'The page deletes records in {name}, but the user visitors run as may not.'
+    fields: 'In {name}, the user visitors run as may not fill these fields, so values sent for them are refused: {fields}'
+    others: 'Everything visitors send to {name} is owned by the user they run as, and that user may {rights} records it owns, so every visitor may {rights} what other visitors sent. Take those rights away from the owner or creator role for this module, or run as a user they do not apply to.'
 public:
   poweredBy: 'Powered by Human · what you send on this page goes to {name}'
   unavailable: This page is not available. The link may have been replaced or switched off by whoever shared it.

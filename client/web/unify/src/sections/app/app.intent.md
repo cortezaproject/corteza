@@ -15,6 +15,7 @@ touched-by:
 tests:
   - client/web/unify/src/sections/app/bridge.test.js
   - client/web/unify/src/sections/app/remote.test.js
+  - client/web/unify/src/sections/app/publicAccess.test.js
   - client/web/unify/e2e/sections/app/public.spec.ts
   - client/web/unify/e2e/sections/app/app.spec.ts
   - client/web/unify/e2e/sections/app/gotchas.spec.ts
@@ -105,6 +106,20 @@ a survey, a contact form, a small portal.
 - A visitor is never asked anything before a change: pressing the page's own
   button is the agreement, and the shell's footer names whose data it is
   ("Powered by Human · what you send on this page goes to <application>").
+- The settings are set in the page editors' Public access group
+  (`components/CustomAppPublicAccess.vue`, in `CustomAppBuilder.vue`), for
+  whoever holds `public.manage`. Beside them it shows what the run-as user —
+  or the one being picked — may do with each module the stored page declares,
+  checked as that user on the server, and names every right the page needs and
+  that user lacks: reading, creating or changing where it writes, deleting
+  where it deletes, and each field it cannot fill (`publicAccess.js`).
+  Everything a visitor sends is owned and created by the run-as user, so what
+  contextual roles such as owner or creator let that user do with its own
+  records, every visitor may do with everybody's; the checklist says so where
+  the page writes. Rights on records are checked module-wide, against a record
+  that stands for any in the module — a record with no ID is a wildcard rules
+  do not match the way they match a real one. Checking
+  a user other than the stored one needs the right to impersonate them.
 - A deleted, disabled or non-custom application is not public whatever its
   settings say.
 - Ruling: what operates a live application works on a published project
@@ -210,6 +225,9 @@ added there first.
   data read lazily from `window.SAMPLE`) because the page usually carries its
   own copy too.
 - `bridge.test.js` — host allowlist, reshaping, error texts.
+- `components/CustomAppPublicAccess.vue` — the Public access group of the page
+  editors; `publicAccess.js` turns the server's check into the checklist and
+  its gaps; `publicAccess.test.js`.
 - `remote.js` — the public shell's end of the bridge: data calls go to the
   server bridge and come back shaped by `host.js`; `remote.test.js`.
 - `preview.js` — who sees a switched-off custom app; `preview.test.js`.

@@ -22,6 +22,15 @@
       </CFormGroup>
     </div>
 
+    <section
+      v-if="application.canManagePublicOnApplication && application.applicationID"
+      class="flex flex-col gap-3 border-t border-surface pt-4"
+      data-test-id="custom-app-public-section"
+    >
+      <h3 class="m-0 text-base font-semibold">{{ $t('app.publicAccess.title') }}</h3>
+      <CustomAppPublicAccess :application="application" />
+    </section>
+
     <Message v-if="problem" severity="warn" :closable="false">
       {{ problem }}
     </Message>
@@ -79,6 +88,7 @@ import { components } from '@planetcrust/human-vue'
 import CustomAppDeclaration from './CustomAppDeclaration.vue'
 import CustomAppSnippets from './CustomAppSnippets.vue'
 import CustomAppPreview from './CustomAppPreview.vue'
+import CustomAppPublicAccess from './CustomAppPublicAccess.vue'
 import { bridgeAssist } from '../hints'
 
 const { CCodeEditor } = components
