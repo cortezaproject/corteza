@@ -1,4 +1,5 @@
 export { default as CEditorSection } from './CEditorSection.vue'
 export { default as CEditorSectionAnchor } from './CEditorSectionAnchor.vue'
 export { default as CEditorSections } from './CEditorSections.vue'
+export { default as CEditorToolbar } from './CEditorToolbar.vue'
 export { useEditorSection } from './context'

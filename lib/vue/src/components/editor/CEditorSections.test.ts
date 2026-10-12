@@ -165,4 +165,35 @@ describe('CEditorSections', () => {
     await nextTick()
     expect(current(w)).toBe('user')
   })
+
+  it('keeps a toolbar outside the scroller the sections scroll in', async () => {
+    const WithToolbar = defineComponent({
+      setup() {
+        return () =>
+          h(CEditorSections, null, {
+            toolbar: () => h('button', { 'data-test-id': 'save' }, 'Save'),
+            default: () =>
+              ['info', 'roles', 'avatar'].map(t =>
+                h(CEditorSection, { key: t, id: t, title: t }, () => t),
+              ),
+          })
+      },
+    })
+    const w = mount(WithToolbar, { attachTo: document.body })
+    await nextTick()
+    await nextTick()
+
+    const toolbar = w.find('[data-editor-sections-toolbar]')
+    const scroller = w.find('[data-editor-sections-scroller]')
+    expect(toolbar.find('[data-test-id="save"]').exists()).toBe(true)
+    expect(scroller.find('[data-test-id="save"]').exists()).toBe(false)
+    expect(scroller.findAll('[data-editor-section]')).toHaveLength(3)
+    expect(items(w)).toEqual(['info', 'roles', 'avatar'])
+  })
+
+  it('renders no toolbar or scroller of its own without a toolbar', async () => {
+    const w = await mountStack(['info', 'roles', 'avatar'])
+    expect(w.find('[data-editor-sections-toolbar]').exists()).toBe(false)
+    expect(w.find('[data-editor-sections-scroller]').exists()).toBe(false)
+  })
 })

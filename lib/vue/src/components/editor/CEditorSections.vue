@@ -1,8 +1,14 @@
 <template>
-  <div ref="root" class="flex gap-6 min-w-0" data-editor-sections>
+  <div
+    ref="root"
+    class="flex gap-6 min-w-0"
+    :class="{ 'h-full min-h-0': $slots.toolbar }"
+    data-editor-sections
+  >
     <nav
       v-if="showRail"
-      class="hidden md:flex flex-col gap-0.5 w-64 shrink-0 self-start sticky top-4 md:top-6 max-h-full overflow-y-auto bg-surface border border-surface rounded-xl p-2"
+      class="hidden md:flex flex-col gap-1.5 w-64 shrink-0 self-start max-h-full overflow-y-auto bg-surface border border-surface rounded-xl p-2"
+      :class="{ 'sticky top-4 md:top-6': !$slots.toolbar }"
       :aria-label="$t('general.editor.sections')"
       data-editor-sections-rail
     >
@@ -33,10 +39,21 @@
 
     <div
       class="flex-1 min-w-0 flex flex-col gap-4"
-      :class="{ 'max-w-[1024px] mx-auto': !showRail }"
+      :class="{ 'max-w-[1024px] mx-auto': !showRail, 'min-h-0': $slots.toolbar }"
       data-editor-sections-content
     >
-      <slot />
+      <template v-if="$slots.toolbar">
+        <div class="shrink-0" data-editor-sections-toolbar>
+          <slot name="toolbar" />
+        </div>
+        <div
+          class="flex-1 min-h-0 overflow-y-auto flex flex-col gap-4"
+          data-editor-sections-scroller
+        >
+          <slot />
+        </div>
+      </template>
+      <slot v-else />
     </div>
   </div>
 </template>
@@ -48,10 +65,11 @@ import { editorSectionsKey, type EditorSectionEntry } from './context'
 // An editor's stack of CEditorSection cards with a sticky rail beside it
 // (md and up) that names each section, jumps to it and marks the one in view.
 // The rail shows from `minSections` sections; without it the stack keeps the
-// 1024px form width CViewContainer uses. "In view" is measured against the
-// nearest scrolling ancestor, so the stack works inside a scrolling tab panel
-// as well as in a page, or inside a scroller of the content's own (a grid
-// whose rows are CEditorSectionAnchor blocks).
+// 1024px form width CViewContainer uses. With a `toolbar` slot the stack
+// fills its parent's height: the toolbar (a CEditorToolbar) stays put above
+// the sections, which scroll on their own. "In view" is measured against the
+// nearest scrolling ancestor of the sections, so the stack works in a page, in
+// a scrolling tab panel and under a toolbar alike.
 const props = defineProps({
   minSections: { type: Number, default: 3 },
 })
