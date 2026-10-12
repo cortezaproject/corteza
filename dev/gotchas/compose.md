@@ -80,3 +80,9 @@ The record report puts records with no dimension value in their own row with `di
 - A `"type": "custom"` series without axes needs `"coordinateSystem": "none"`, or echarts throws `xAxis "0" not found`. Text a custom series draws itself takes no theme: give its colour in `itemPayload` (`withThemeText`).
 - The `@echarts-x` custom series are demo code: read the source before offering one. Their `barRange` printed every label with `℃` in `#333`, their `violin` drew density only for values 0 to 10, and `segmentedDoughnut` prints `{c}` raw. `barRange` and `violin` are ours (`lib/vue/.../chart/customSeries.ts`); a word cloud lays out on a canvas, so jsdom tests cannot draw it.
 - Creating a record needs `record.value.update` on each field written (`corteza::compose:module-field/<ns>/<mod>/*`), not just `record.create` on the module. Without it the service says only `invalid record value input`; the per-field `updateDenied` set is wrapped in the error (`errors.As(err, &*RecordValueErrorSet)`, see `withValueIssues` in `compose/agentic/record_handler.go`).
+
+### A page block's ID is only unique within its page
+
+The server numbers blocks 1, 2, 3… per page (`server/compose/service/page.go`, create and update), so block `2` exists on every page. Anything keyed by block ID alone — browser storage, a DOM id, a cache — collides across pages.
+
+**How to apply:** key by page ID and block ID together; an unsaved block is `0`/NoID and has neither.
