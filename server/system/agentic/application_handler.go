@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	a "github.com/crusttech/human/server/pkg/auth"
 	"github.com/crusttech/human/server/pkg/filter"
@@ -233,6 +234,76 @@ type applicationSourcePayload struct {
 	ApplicationID string                          `json:"applicationID"`
 	Source        string                          `json:"source"`
 	SourceMeta    *sysTypes.ApplicationSourceMeta `json:"sourceMeta,omitempty"`
+	Offset        int                             `json:"offset"`
+	NextOffset    *int                            `json:"nextOffset,omitempty"`
+}
+
+// sourcePartBudget is the encoded size one source part may reach, leaving the
+// rest of the result cap for the payload around it.
+const sourcePartBudget = toolkit.MaxResultBytes - 16*1024
+
+// sourcePart cuts the part of source that starts at offset: the longest run,
+// of at most length bytes when length is positive, whose JSON encoding fits in
+// budget. next is where the following part starts, or -1 after the last one.
+// Cuts fall on character boundaries; an offset inside a character starts at
+// that character.
+func sourcePart(source string, offset, length, budget int) (part string, start, next int, err error) {
+	if offset < 0 || offset > len(source) || (offset == len(source) && offset > 0) {
+		return "", 0, 0, fmt.Errorf("offset %d is outside the page, which is %d bytes", offset, len(source))
+	}
+	for offset > 0 && !utf8.RuneStart(source[offset]) {
+		offset--
+	}
+
+	end, cost := offset, 0
+	for end < len(source) {
+		r, size := utf8.DecodeRuneInString(source[end:])
+		c := encodedRuneLen(r, size)
+		if end > offset && (cost+c > budget || (length > 0 && end+size-offset > length)) {
+			break
+		}
+		cost += c
+		end += size
+	}
+
+	next = -1
+	if end < len(source) {
+		next = end
+	}
+	return source[offset:end], offset, next, nil
+}
+
+// encodedRuneLen is how many bytes encoding/json writes for one rune, HTML
+// escaping included.
+func encodedRuneLen(r rune, size int) int {
+	switch {
+	case r == utf8.RuneError && size == 1:
+		return 6
+	case r == '<', r == '>', r == '&', r == '\u2028', r == '\u2029':
+		return 6
+	case r == '"', r == '\\', r == '\n', r == '\r', r == '\t':
+		return 2
+	case r < 0x20:
+		return 6
+	}
+	return size
+}
+
+// intArg reads an optional whole, non-negative number.
+func intArg(args map[string]any, key string) (int, error) {
+	switch v := args[key].(type) {
+	case nil:
+		return 0, nil
+	case float64:
+		if v >= 0 && v == float64(int(v)) {
+			return int(v), nil
+		}
+	case string:
+		if n, err := strconv.Atoi(v); err == nil && n >= 0 {
+			return n, nil
+		}
+	}
+	return 0, fmt.Errorf("%s must be a whole number of bytes, 0 or more", key)
 }
 
 func (h *applicationHandler) sourceGet(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
@@ -258,11 +329,30 @@ func (h *applicationHandler) sourceGet(ctx context.Context, req mcp.CallToolRequ
 		return nil, toolkit.Errf("application source read", sysService.ApplicationErrNotAllowedToRead())
 	}
 
-	return toolkit.JSONResult(applicationSourcePayload{
+	offset, err := intArg(args, "offset")
+	if err != nil {
+		return nil, err
+	}
+	length, err := intArg(args, "length")
+	if err != nil {
+		return nil, err
+	}
+
+	part, start, next, err := sourcePart(app.Source, offset, length, sourcePartBudget)
+	if err != nil {
+		return nil, err
+	}
+
+	payload := applicationSourcePayload{
 		ApplicationID: strconv.FormatUint(app.ID, 10),
-		Source:        app.Source,
+		Source:        part,
 		SourceMeta:    app.SourceMeta,
-	})
+		Offset:        start,
+	}
+	if next >= 0 {
+		payload.NextOffset = &next
+	}
+	return toolkit.JSONResult(payload)
 }
 
 func (h *applicationHandler) sourceSet(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {

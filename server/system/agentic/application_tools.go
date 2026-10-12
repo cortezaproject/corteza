@@ -116,9 +116,14 @@ func (h *applicationHandler) register() {
 					"way to see it. Call it before patching with system_application_source_set, so "+
 					"'old_string' is copied from what is actually stored rather than from what you believe "+
 					"you wrote. "+
+					"A page too large for one result comes back in parts: while more remains the result "+
+					"carries 'nextOffset' — call again with 'offset' set to it until it is absent, and join "+
+					"the parts in order. A page that fits comes back whole in one call. "+
 					"Needs 'access' on the application, the same grant that lets a user open it.",
 			),
 			mcp.WithString("application", mcp.Required(), mcp.Description("Exact application name, or an application ID as a string to prevent precision loss.")),
+			mcp.WithNumber("offset", mcp.Description("Byte offset to read from: the 'nextOffset' of the previous part. Omit to start at the beginning.")),
+			mcp.WithNumber("length", mcp.Description("Most bytes this part may hold. Omit for as much as one result holds.")),
 			hmcp.InGroup(hmcp.GroupConfiguring),
 			hmcp.WithRisk(hmcp.RiskRead),
 		),

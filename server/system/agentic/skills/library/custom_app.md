@@ -395,6 +395,8 @@ copied exactly from what came back, with `new_string`. Somebody may have edited 
 the source tool returns rather than what you remember sending.
 `old_string` must match exactly once, so include the surrounding lines. Sending
 the whole file again is right only for a rewrite.
+A page too large for one result comes back in parts: while the result carries
+`nextOffset`, call again with `offset` set to it, and join the parts in order.
 
 ## On a compose page
 

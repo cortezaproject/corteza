@@ -727,11 +727,13 @@ Set the order applications appear in in the app selector. The applications you l
 
 <Badge type="tip" text="Reads" /> Listed under `/api/mcp/configuring`.
 
-Read a custom application's HTML back, exactly as stored, with the meta the app view reads instead of the document: hash, byte size, and the namespace and modules the app is allowed to query. Neither system_application_lookup nor the listing carries the source — this is the only way to see it. Call it before patching with system_application_source_set, so 'old_string' is copied from what is actually stored rather than from what you believe you wrote. Needs 'access' on the application, the same grant that lets a user open it.
+Read a custom application's HTML back, exactly as stored, with the meta the app view reads instead of the document: hash, byte size, and the namespace and modules the app is allowed to query. Neither system_application_lookup nor the listing carries the source — this is the only way to see it. Call it before patching with system_application_source_set, so 'old_string' is copied from what is actually stored rather than from what you believe you wrote. A page too large for one result comes back in parts: while more remains the result carries 'nextOffset' — call again with 'offset' set to it until it is absent, and join the parts in order. A page that fits comes back whole in one call. Needs 'access' on the application, the same grant that lets a user open it.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
 | `application` | string | Yes | Exact application name, or an application ID as a string to prevent precision loss. |
+| `length` | number |  | Most bytes this part may hold. Omit for as much as one result holds. |
+| `offset` | number |  | Byte offset to read from: the 'nextOffset' of the previous part. Omit to start at the beginning. |
 
 ### `system_application_source_set` {#system_application_source_set}
 
@@ -1149,12 +1151,14 @@ Look up one application by name or ID, or list and filter applications. Scoped t
 
 <Badge type="tip" text="Reads" /> Listed under `/api/mcp/project`.
 
-Read a custom application's HTML back, exactly as stored, with the meta the app view reads instead of the document: hash, byte size, and the namespace and modules the app is allowed to query. Scoped to a project: links what it creates to the project and refuses anything the project does not own. Neither system_project_application_lookup nor the listing carries the source — this is the only way to see it. Call it before patching with system_project_application_source_set, so 'old_string' is copied from what is actually stored rather than from what you believe you wrote. Needs 'access' on the application, the same grant that lets a user open it.
+Read a custom application's HTML back, exactly as stored, with the meta the app view reads instead of the document: hash, byte size, and the namespace and modules the app is allowed to query. Scoped to a project: links what it creates to the project and refuses anything the project does not own. Neither system_project_application_lookup nor the listing carries the source — this is the only way to see it. Call it before patching with system_project_application_source_set, so 'old_string' is copied from what is actually stored rather than from what you believe you wrote. A page too large for one result comes back in parts: while more remains the result carries 'nextOffset' — call again with 'offset' set to it until it is absent, and join the parts in order. A page that fits comes back whole in one call. Needs 'access' on the application, the same grant that lets a user open it.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
 | `application` | string | Yes | Exact application name, or an application ID as a string to prevent precision loss. |
 | `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+| `length` | number |  | Most bytes this part may hold. Omit for as much as one result holds. |
+| `offset` | number |  | Byte offset to read from: the 'nextOffset' of the previous part. Omit to start at the beginning. |
 
 ### `system_project_application_source_set` {#system_project_application_source_set}
 

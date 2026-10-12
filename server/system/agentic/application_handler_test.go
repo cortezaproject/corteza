@@ -3,8 +3,10 @@ package agentic
 import (
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	hmcp "github.com/crusttech/human/server/pkg/mcpkit"
+	"github.com/crusttech/human/server/pkg/mcpkit/toolkit"
 	"github.com/crusttech/human/server/system/agentic/skills"
 	sysService "github.com/crusttech/human/server/system/service"
 	sysTypes "github.com/crusttech/human/server/system/types"
@@ -150,4 +152,89 @@ func TestTheSkillsBridgeSnippetSurvivesTheSourceGuard(t *testing.T) {
 			"this test is asserting nothing until it is")
 
 	require.NoError(t, sysService.CheckApplicationSource("<script>\n"+snippet+"\n</script>", nil, sysService.ApplicationSourceMaxSize))
+}
+
+// Read part by part, a page comes back whole, each part fits one result
+// however much of it encoding/json escapes, and no part splits a character.
+func TestSourcePartsJoinBackAndFitOneResult(t *testing.T) {
+	for name, source := range map[string]string{
+		"escaped":   strings.Repeat("<a href=\"x\">&</a>\n", 60*1024),
+		"multibyte": strings.Repeat("čšž—😀", 50*1024),
+		"plain":     strings.Repeat("x", 3*1024*1024),
+	} {
+		t.Run(name, func(t *testing.T) {
+			var (
+				joined strings.Builder
+				offset = 0
+				parts  = 0
+			)
+			for {
+				part, start, next, err := sourcePart(source, offset, 0, sourcePartBudget)
+				require.NoError(t, err)
+				require.Equal(t, offset, start)
+				require.True(t, utf8.ValidString(part))
+
+				res, err := toolkit.JSONResult(applicationSourcePayload{Source: part, SourceMeta: &sysTypes.ApplicationSourceMeta{}})
+				require.NoError(t, err, "part %d at %d", parts, offset)
+				require.NotNil(t, res)
+
+				joined.WriteString(part)
+				parts++
+				if next < 0 {
+					break
+				}
+				require.Greater(t, next, offset)
+				offset = next
+			}
+			require.Equal(t, source, joined.String())
+			require.Greater(t, parts, 1)
+		})
+	}
+}
+
+func TestSourcePartWholeWhenItFits(t *testing.T) {
+	part, start, next, err := sourcePart(sampleApp, 0, 0, sourcePartBudget)
+	require.NoError(t, err)
+	assert.Equal(t, sampleApp, part)
+	assert.Equal(t, 0, start)
+	assert.Equal(t, -1, next)
+
+	part, _, next, err = sourcePart("", 0, 0, sourcePartBudget)
+	require.NoError(t, err)
+	assert.Equal(t, "", part)
+	assert.Equal(t, -1, next)
+}
+
+func TestSourcePartLengthAndOffsets(t *testing.T) {
+	part, _, next, err := sourcePart("abcdef", 1, 2, sourcePartBudget)
+	require.NoError(t, err)
+	assert.Equal(t, "bc", part)
+	assert.Equal(t, 3, next)
+
+	// an offset inside a character starts at that character
+	part, start, _, err := sourcePart("ač", 2, 0, sourcePartBudget)
+	require.NoError(t, err)
+	assert.Equal(t, 1, start)
+	assert.Equal(t, "č", part)
+
+	// a length shorter than the character still returns it
+	part, _, next, err = sourcePart("čx", 0, 1, sourcePartBudget)
+	require.NoError(t, err)
+	assert.Equal(t, "č", part)
+	assert.Equal(t, 2, next)
+
+	_, _, _, err = sourcePart("abc", 3, 0, sourcePartBudget)
+	assert.ErrorContains(t, err, "outside the page")
+	_, _, _, err = sourcePart("abc", -1, 0, sourcePartBudget)
+	assert.ErrorContains(t, err, "outside the page")
+}
+
+func TestSourceGetDeclaresItsRangeArguments(t *testing.T) {
+	reg := &stubRegistrar{}
+	ApplicationHandler(reg)
+	get, ok := reg.byName("system_application_source_get")
+	require.True(t, ok)
+	for _, arg := range []string{"application", "offset", "length"} {
+		assert.Containsf(t, get.InputSchema.Properties, arg, "system_application_source_get must declare %q", arg)
+	}
 }
