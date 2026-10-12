@@ -18,7 +18,7 @@
           :description="$t('compose.settings.editor.group.governanceDescription')"
           data-test-id="compose-settings-governance"
         >
-          <CInputSwitch
+          <CInputToggleCard
             v-model="settings['compose.namespace.governed-only']"
             :label="$t('compose.settings.editor.governance.governed-only.label')"
             :description="$t('compose.settings.editor.governance.governed-only.description')"
@@ -101,11 +101,11 @@
             {{ $t('compose.settings.editor.ui.sidebar.title') }}
           </h5>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-            <CInputSwitch
+            <CInputToggleCard
               v-model="sidebar.hideNamespaceList"
               :label="$t('compose.settings.editor.ui.sidebar.hide-namespace-list')"
             />
-            <CInputSwitch
+            <CInputToggleCard
               v-model="sidebar.hideNamespaceListLink"
               :label="$t('compose.settings.editor.ui.sidebar.hide-namespace-list-link')"
             />
@@ -118,27 +118,27 @@
             {{ $t('compose.settings.editor.ui.record-toolbar.title') }}
           </h5>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <CInputSwitch
+            <CInputToggleCard
               v-model="recordToolbar.hideSubmit"
               :label="$t('compose.settings.editor.ui.record-toolbar.hide-submit')"
             />
-            <CInputSwitch
+            <CInputToggleCard
               v-model="recordToolbar.hideDelete"
               :label="$t('compose.settings.editor.ui.record-toolbar.hide-delete')"
             />
-            <CInputSwitch
+            <CInputToggleCard
               v-model="recordToolbar.hideEdit"
               :label="$t('compose.settings.editor.ui.record-toolbar.hide-edit')"
             />
-            <CInputSwitch
+            <CInputToggleCard
               v-model="recordToolbar.hideNew"
               :label="$t('compose.settings.editor.ui.record-toolbar.hide-new')"
             />
-            <CInputSwitch
+            <CInputToggleCard
               v-model="recordToolbar.hideClone"
               :label="$t('compose.settings.editor.ui.record-toolbar.hide-clone')"
             />
-            <CInputSwitch
+            <CInputToggleCard
               v-model="recordToolbar.hideBack"
               :label="$t('compose.settings.editor.ui.record-toolbar.hide-back')"
             />

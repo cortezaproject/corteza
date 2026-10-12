@@ -43,7 +43,7 @@
     <!-- Edit Dialog -->
     <Dialog v-model:visible="modal.open" :header="modal.title" modal class="w-full max-w-3xl">
       <div class="flex flex-col gap-4">
-        <CInputSwitch
+        <CInputToggleCard
           v-model="modal.data.enabled"
           :label="$t('system.code-snippets.editor.code-snippets.enabled')"
         />

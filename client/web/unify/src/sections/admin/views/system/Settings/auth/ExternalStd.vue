@@ -1,6 +1,6 @@
 <template>
   <div class="flex flex-col gap-4">
-    <CInputSwitch
+    <CInputToggleCard
       v-model="model.enabled"
       :label="$t('system.settings.editor.external.standard.enabled')"
     />

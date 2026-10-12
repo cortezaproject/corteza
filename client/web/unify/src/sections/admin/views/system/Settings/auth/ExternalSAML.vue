@@ -1,6 +1,6 @@
 <template>
   <div class="flex flex-col gap-4">
-    <CInputSwitch
+    <CInputToggleCard
       v-model="model.enabled"
       :label="$t('system.settings.editor.external.saml.enabled')"
     />
@@ -30,7 +30,7 @@
 
     <Divider />
 
-    <CInputSwitch
+    <CInputToggleCard
       v-model="model['sign-requests']"
       :label="$t('system.settings.editor.external.saml.requests.sign-requests')"
       :description="$t('system.settings.editor.external.saml.desc.requests.sign-requests')"

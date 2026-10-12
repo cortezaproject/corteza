@@ -55,16 +55,16 @@
               />
             </CFormGroup>
 
-            <CFormGroup :label="$t('automation.workflows.editor.info.enabled')">
-              <ToggleSwitch v-model="workflow.enabled" />
-            </CFormGroup>
+            <CInputToggleCard
+              v-model="workflow.enabled"
+              :label="$t('automation.workflows.editor.info.enabled')"
+            />
 
-            <CFormGroup
+            <CInputToggleCard
+              v-model="workflow.trace"
               :label="$t('automation.workflows.editor.info.trace')"
               :description="$t('automation.workflows.editor.info.traceHint')"
-            >
-              <ToggleSwitch v-model="workflow.trace" />
-            </CFormGroup>
+            />
           </div>
         </CEditorSection>
 

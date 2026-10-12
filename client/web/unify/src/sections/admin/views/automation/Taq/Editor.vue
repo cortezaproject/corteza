@@ -57,9 +57,11 @@
               />
             </CFormGroup>
 
-            <CFormGroup :label="$t('automation.taq.editor.info.enabled')">
-              <ToggleSwitch v-model="taq.enabled" :disabled="!canEdit" />
-            </CFormGroup>
+            <CInputToggleCard
+              v-model="taq.enabled"
+              :label="$t('automation.taq.editor.info.enabled')"
+              :disabled="!canEdit"
+            />
           </div>
         </CEditorSection>
 

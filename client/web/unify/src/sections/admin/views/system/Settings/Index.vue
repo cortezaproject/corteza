@@ -18,32 +18,32 @@
           :description="$t('system.settings.editor.auth.internal.description')"
         >
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <CInputSwitch
+            <CInputToggleCard
               v-model="settings['auth.internal.enabled']"
               :label="$t('system.settings.editor.auth.internal.enabled')"
             />
 
-            <CInputSwitch
+            <CInputToggleCard
               v-model="settings['auth.internal.password-reset.enabled']"
               :label="$t('system.settings.editor.auth.internal.password-reset.enabled')"
             />
 
-            <CInputSwitch
+            <CInputToggleCard
               v-model="settings['auth.internal.signup.email-confirmation-required']"
               :label="$t('system.settings.editor.auth.internal.signup.email-confirmation-required')"
             />
 
-            <CInputSwitch
+            <CInputToggleCard
               v-model="settings['auth.internal.signup.enabled']"
               :label="$t('system.settings.editor.auth.internal.signup.enabled')"
             />
 
-            <CInputSwitch
+            <CInputToggleCard
               v-model="settings['auth.internal.profile-avatar.enabled']"
               :label="$t('system.settings.editor.auth.internal.profile-avatar.enabled')"
             />
 
-            <CInputSwitch
+            <CInputToggleCard
               v-model="settings['auth.internal.split-credentials-check']"
               :label="
                 $t('system.settings.editor.auth.internal.signup.split-credentials-check.label')
@@ -169,7 +169,7 @@
           :description="$t('system.settings.editor.auth.mfa.description')"
         >
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-            <CInputSwitch
+            <CInputToggleCard
               v-model="settings['auth.multi-factor.email-otp.enabled']"
               :label="$t('system.settings.editor.auth.mfa.emailOTP.enabled')"
               @update:modelValue="onEmailOtpToggle"
@@ -188,7 +188,7 @@
               </InputGroup>
             </CFormGroup>
 
-            <CInputSwitch
+            <CInputToggleCard
               v-if="settings['auth.multi-factor.email-otp.enabled']"
               v-model="settings['auth.multi-factor.email-otp.enforced']"
               :label="$t('system.settings.editor.auth.mfa.emailOTP.enforced')"
@@ -198,7 +198,7 @@
           <Divider />
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <CInputSwitch
+            <CInputToggleCard
               v-model="settings['auth.multi-factor.totp.enabled']"
               :label="$t('system.settings.editor.auth.mfa.TOTP.enabled')"
               @update:modelValue="onTotpToggle"
@@ -215,7 +215,7 @@
               />
             </CFormGroup>
 
-            <CInputSwitch
+            <CInputToggleCard
               v-if="settings['auth.multi-factor.totp.enabled']"
               v-model="settings['auth.multi-factor.totp.enforced']"
               :label="$t('system.settings.editor.auth.mfa.TOTP.enforced')"
@@ -251,7 +251,7 @@
           "
         >
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <CInputSwitch
+            <CInputToggleCard
               v-model="settings['auth.internal.send-user-invite-email.enabled']"
               :label="$t('system.settings.editor.auth.internal.send-user-invite-email.enabled')"
               :description="
@@ -285,7 +285,7 @@
           :description="$t('system.settings.editor.auth.auto-logout.description')"
         >
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <CInputSwitch
+            <CInputToggleCard
               v-model="settings['auth.auto-logout.enabled']"
               :label="$t('system.settings.editor.auth.auto-logout.enabled.label')"
               :description="$t('system.settings.editor.auth.auto-logout.enabled.description')"
@@ -318,7 +318,7 @@
                 severity="primary"
                 @click="newOIDC"
               />
-              <CInputSwitch
+              <CInputToggleCard
                 v-model="external.enabled"
                 :label="$t('system.settings.editor.external.enabled')"
               />

@@ -174,16 +174,11 @@
       <div v-if="modalFilter" class="flex flex-col gap-4">
         <CFilterParamsEditor :filter="modalFilter" />
 
-        <div class="flex items-center gap-3">
-          <ToggleSwitch
-            id="modalFilterEnabled"
-            v-model="modalFilter.enabled"
-            :disabled="!canEdit"
-          />
-          <label for="modalFilterEnabled" class="font-medium text-primary cursor-pointer">
-            {{ $t('system.apigw.editor.filters.enabled') }}
-          </label>
-        </div>
+        <CInputToggleCard
+          v-model="modalFilter.enabled"
+          :label="$t('system.apigw.editor.filters.enabled')"
+          :disabled="!canEdit"
+        />
       </div>
 
       <template #footer>

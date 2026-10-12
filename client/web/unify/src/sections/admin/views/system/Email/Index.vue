@@ -84,7 +84,7 @@
               >
                 <InputText v-model="server.tlsServerName" class="w-full" />
               </CFormGroup>
-              <CInputSwitch
+              <CInputToggleCard
                 v-model="server.tlsInsecure"
                 :label="$t('system.email.editor.server.tlsInsecure.label')"
                 :description="$t('system.email.editor.server.tlsInsecure.description')"

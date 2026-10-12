@@ -22,18 +22,12 @@
           />
         </CFormGroup>
 
-        <CFormGroup :label="$t('system.apigw.settings.proxy.label')">
-          <div class="flex items-center gap-3">
-            <ToggleSwitch
-              id="proxyFollow"
-              v-model="proxyFollowRedirects"
-              @change="onSettingsChanged"
-            />
-            <label for="proxyFollow" class="cursor-pointer">
-              {{ $t('system.apigw.settings.proxy.follow') }}
-            </label>
-          </div>
-        </CFormGroup>
+        <CInputToggleCard
+          v-model="proxyFollowRedirects"
+          :label="$t('system.apigw.settings.proxy.label')"
+          :description="$t('system.apigw.settings.proxy.follow')"
+          @update:model-value="onSettingsChanged"
+        />
       </div>
 
       <div class="flex justify-end mt-4">
