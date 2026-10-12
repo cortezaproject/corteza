@@ -314,6 +314,12 @@ paths:
                   description: Search by namespace slug
                   schema:
                     type: string
+                - name: disabled
+                  in: query
+                  required: false
+                  description: Exclude (0), include (1) or return only (2) disabled namespaces; omitted, all are returned
+                  schema:
+                    type: string
                 - name: limit
                   in: query
                   required: false

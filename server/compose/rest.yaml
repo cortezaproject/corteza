@@ -31,6 +31,10 @@ endpoints:
               name: slug
               required: false
               title: Search by namespace slug
+            - type: string
+              name: disabled
+              required: false
+              title: Exclude (0), include (1) or return only (2) disabled namespaces; omitted, all are returned
             - type: uint
               name: limit
               title: Limit

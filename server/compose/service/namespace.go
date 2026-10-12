@@ -15,6 +15,7 @@ import (
 	"github.com/crusttech/human/server/pkg/envoyx"
 	"github.com/crusttech/human/server/pkg/errors"
 	"github.com/crusttech/human/server/pkg/eventbus"
+	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/crusttech/human/server/pkg/handle"
 	"github.com/crusttech/human/server/pkg/label"
 	"github.com/crusttech/human/server/pkg/locale"
@@ -226,6 +227,22 @@ func (svc *namespace) onDelete(ctx context.Context, s store.Storer, res *types.N
 	return nil
 }
 
+// matchesDisabled applies a namespace filter's Disabled state; nil keeps all.
+func matchesDisabled(state *filter.State, ns *types.Namespace) bool {
+	if state == nil {
+		return true
+	}
+
+	switch *state {
+	case filter.StateExcluded:
+		return ns.Enabled
+	case filter.StateExclusive:
+		return !ns.Enabled
+	default:
+		return true
+	}
+}
+
 // search fn() orchestrates pages search, namespace preload and check
 func (svc namespace) Find(ctx context.Context, filter types.NamespaceFilter) (set types.NamespaceSet, f types.NamespaceFilter, err error) {
 	var (
@@ -238,7 +255,7 @@ func (svc namespace) Find(ctx context.Context, filter types.NamespaceFilter) (se
 			return false, nil
 		}
 
-		return true, nil
+		return matchesDisabled(filter.Disabled, res), nil
 	}
 
 	err = func() error {

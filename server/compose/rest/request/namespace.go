@@ -49,6 +49,11 @@ type (
 		// Search by namespace slug
 		Slug string
 
+		// Disabled GET parameter
+		//
+		// Exclude (0), include (1) or return only (2) disabled namespaces; omitted, all are returned
+		Disabled string
+
 		// Limit GET parameter
 		//
 		// Limit
@@ -265,6 +270,7 @@ func (r NamespaceList) Auditable() map[string]interface{} {
 	return map[string]interface{}{
 		"query":      r.Query,
 		"slug":       r.Slug,
+		"disabled":   r.Disabled,
 		"limit":      r.Limit,
 		"incTotal":   r.IncTotal,
 		"labels":     r.Labels,
@@ -281,6 +287,11 @@ func (r NamespaceList) GetQuery() string {
 // Auditable returns all auditable/loggable parameters
 func (r NamespaceList) GetSlug() string {
 	return r.Slug
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r NamespaceList) GetDisabled() string {
+	return r.Disabled
 }
 
 // Auditable returns all auditable/loggable parameters
@@ -323,6 +334,12 @@ func (r *NamespaceList) Fill(req *http.Request) (err error) {
 		}
 		if val, ok := tmp["slug"]; ok && len(val) > 0 {
 			r.Slug, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+		if val, ok := tmp["disabled"]; ok && len(val) > 0 {
+			r.Disabled, err = val[0], nil
 			if err != nil {
 				return err
 			}

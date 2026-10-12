@@ -121,7 +121,7 @@ export default class Compose {
 
   // List namespaces
   async namespaceList(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
-    const { query, slug, limit, incTotal, labels, pageCursor, sort } = (a as KV) || {}
+    const { query, slug, disabled, limit, incTotal, labels, pageCursor, sort } = (a as KV) || {}
     const cfg: AxiosRequestConfig = {
       ...extra,
       method: 'get',
@@ -130,6 +130,7 @@ export default class Compose {
     cfg.params = {
       query,
       slug,
+      disabled,
       limit,
       incTotal,
       labels,

@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"strconv"
 	"time"
 
 	automationTypes "github.com/crusttech/human/server/automation/types"
@@ -18,6 +19,7 @@ import (
 	"github.com/crusttech/human/server/pkg/api"
 	"github.com/crusttech/human/server/pkg/corredor"
 	"github.com/crusttech/human/server/pkg/envoyx"
+	"github.com/crusttech/human/server/pkg/errors"
 	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/crusttech/human/server/pkg/locale"
 	"github.com/crusttech/human/server/pkg/rbac"
@@ -118,6 +120,16 @@ func (ctrl Namespace) makeFilter(ctx context.Context, r *request.NamespaceList) 
 	}
 
 	f.IncTotal = r.IncTotal
+
+	if r.Disabled != "" {
+		v, err := strconv.ParseUint(r.Disabled, 10, 8)
+		if err != nil || v > uint64(filter.StateExclusive) {
+			return f, errors.InvalidData("invalid disabled filter %q: want 0, 1 or 2", r.Disabled)
+		}
+
+		state := filter.State(v)
+		f.Disabled = &state
+	}
 
 	if f.Sorting, err = filter.NewSorting(r.Sort); err != nil {
 		return f, err

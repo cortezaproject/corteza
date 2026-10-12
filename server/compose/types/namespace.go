@@ -23,6 +23,11 @@ type (
 
 		Deleted filter.State `json:"deleted"`
 
+		// Disabled narrows by the enabled flag the usual way (excluded,
+		// inclusive, exclusive). Nil keeps every namespace, so a caller that
+		// never asks sees disabled ones as before.
+		Disabled *filter.State `json:"disabled,omitempty"`
+
 		// Check fn is called by store backend for each resource found function can
 		// modify the resource and return false if store should not return it
 		//

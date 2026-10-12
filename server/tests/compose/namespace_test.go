@@ -3,8 +3,10 @@ package compose
 import (
 	"context"
 	"fmt"
+	"io"
 	"net/http"
 	"net/url"
+	"strings"
 	"testing"
 	"time"
 
@@ -15,6 +17,7 @@ import (
 	"github.com/crusttech/human/server/pkg/rand"
 	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/tests/helpers"
+	"github.com/steinfletcher/apitest"
 	jsonpath "github.com/steinfletcher/apitest-jsonpath"
 	"github.com/stretchr/testify/require"
 )
@@ -87,6 +90,66 @@ func TestNamespaceList(t *testing.T) {
 		Expect(t).
 		Status(http.StatusOK).
 		Assert(helpers.AssertNoErrors).
+		End()
+}
+
+func TestNamespaceList_filterDisabled(t *testing.T) {
+	h := newHelper(t)
+	h.clearNamespaces()
+
+	helpers.AllowMe(h, types.ComponentRbacResource(), "namespaces.search")
+	helpers.AllowMe(h, types.NamespaceRbacResource(0), "read")
+
+	on := h.makeNamespace("ns_enabled")
+	on.Enabled = true
+	h.noError(store.UpdateComposeNamespace(context.Background(), service.DefaultStore, on))
+	h.makeNamespace("ns_disabled")
+
+	list := func(disabled string) *apitest.Response {
+		req := h.apiInit().Get("/namespace/")
+		if disabled != "" {
+			req = req.Query("disabled", disabled)
+		}
+		return req.Expect(t)
+	}
+
+	// Callers that never ask keep seeing disabled namespaces.
+	list("").
+		Status(http.StatusOK).
+		Assert(helpers.AssertNoErrors).
+		Assert(jsonpath.Len(`$.response.set`, 2)).
+		End()
+
+	list("0").
+		Status(http.StatusOK).
+		Assert(helpers.AssertNoErrors).
+		Assert(jsonpath.Len(`$.response.set`, 1)).
+		Assert(jsonpath.Equal(`$.response.set[0].name`, "ns_enabled")).
+		End()
+
+	list("1").
+		Status(http.StatusOK).
+		Assert(jsonpath.Len(`$.response.set`, 2)).
+		End()
+
+	list("2").
+		Status(http.StatusOK).
+		Assert(helpers.AssertNoErrors).
+		Assert(jsonpath.Len(`$.response.set`, 1)).
+		Assert(jsonpath.Equal(`$.response.set[0].name`, "ns_disabled")).
+		End()
+
+	list("3").
+		Assert(func(rsp *http.Response, _ *http.Request) error {
+			bb, err := io.ReadAll(rsp.Body)
+			if err != nil {
+				return err
+			}
+			if !strings.Contains(string(bb), `invalid disabled filter "3": want 0, 1 or 2`) {
+				return fmt.Errorf("expected the invalid filter error, got: %s", bb)
+			}
+			return nil
+		}).
 		End()
 }
 
