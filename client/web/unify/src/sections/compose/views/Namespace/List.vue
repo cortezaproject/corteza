@@ -48,6 +48,17 @@
               test-id="namespace-view"
               @update:model-value="viewMode = $event"
             />
+            <Divider layout="vertical" class="!mx-1 !my-0 h-6" />
+            <Button
+              :label="$t('general.filter.label')"
+              icon="pi pi-filter"
+              severity="secondary"
+              size="small"
+              outlined
+              :badge="filterBadge"
+              data-test-id="namespace-filter"
+              @click="toggleFilterMenu"
+            />
             <CInputSearch
               v-model="query"
               :placeholder="$t('namespace.searchPlaceholder')"
@@ -58,7 +69,14 @@
         </template>
       </Card>
 
-      <div v-if="areNamespacesVisible" class="flex-1 overflow-auto min-h-0 min-w-0">
+      <div
+        v-if="projectsReady && !areNamespacesVisible"
+        class="flex items-center justify-center p-4 text-muted-color"
+        data-test-id="namespace-grid-empty"
+      >
+        {{ $t('general.resourceList.noItems') }}
+      </div>
+      <div v-else class="flex-1 overflow-auto min-h-0 min-w-0">
         <CCardGrid v-if="!projectsReady" class="py-2" loading />
         <CCardGrid v-else class="py-2" data-test-id="namespace-grid">
           <CCard
@@ -140,6 +158,7 @@
       :fields="namespaceFields"
       :items="namespaceList"
       :filter="filter"
+      :filter-defaults="filterDefaults"
       :sorting="sorting"
       :pagination="pagination"
       :loading="loading"
@@ -163,12 +182,25 @@
       @update:filter="onFilterUpdate"
     >
       <template #filter>
-        <ScopeSegment
-          :model-value="viewMode"
-          :options="viewModeOptions"
-          test-id="namespace-view"
-          @update:model-value="viewMode = $event"
-        />
+        <div class="flex items-center gap-2">
+          <ScopeSegment
+            :model-value="viewMode"
+            :options="viewModeOptions"
+            test-id="namespace-view"
+            @update:model-value="viewMode = $event"
+          />
+          <Divider layout="vertical" class="!mx-1 !my-0 h-6" />
+          <Button
+            :label="$t('general.filter.label')"
+            icon="pi pi-filter"
+            severity="secondary"
+            size="small"
+            outlined
+            :badge="filterBadge"
+            data-test-id="namespace-filter"
+            @click="toggleFilterMenu"
+          />
+        </div>
       </template>
 
       <template #header>
@@ -236,6 +268,18 @@
     </CResourceList>
   </CViewContainer>
 
+  <!-- One status filter for both modes -->
+  <Popover ref="filterMenu">
+    <div class="p-2 w-64">
+      <CResourceStatusFilter
+        :filter="filter"
+        :states="NAMESPACE_STATES"
+        all
+        @update:filter="onFilterUpdate"
+      />
+    </div>
+  </Popover>
+
   <!-- One popup shared by every card's actions button -->
   <Menu ref="cardMenuRef" :model="cardMenuItems" popup>
     <template #item="{ item, props: menuProps }">
@@ -266,7 +310,7 @@ import {
 } from '@planetcrust/human-vue'
 import ScopeSegment from '@/sections/project/components/ScopeSegment.vue'
 import { relativeTime } from '@/sections/project/utils/time'
-import { computed, inject, ref } from 'vue'
+import { computed, inject, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 const {
@@ -276,6 +320,7 @@ const {
   CPermissionsButton,
   CPill,
   CResourceList,
+  CResourceStatusFilter,
   CRouterLinkButton,
   CViewContainer,
 } = components
@@ -313,10 +358,40 @@ const query = ref('')
 const normalizedQuery = computed(() => (query.value || '').trim().toUpperCase())
 
 const isNamespaceVisible = namespace => {
+  if (!matchesStatus(namespace)) return false
   const q = normalizedQuery.value
   if (!q) return true
   return (namespace.slug + namespace.name).toUpperCase().indexOf(q) > -1
 }
+
+// The status filter, shared by both modes: the list sends `disabled` to the
+// server, the cards apply it to the store's set the same way ('0' hides
+// disabled namespaces, '2' shows only them).
+const NAMESPACE_STATES = ['disabled']
+
+function matchesStatus(namespace) {
+  switch (String(filter.disabled)) {
+    case '0':
+      return !!namespace.enabled
+    case '2':
+      return !namespace.enabled
+    default:
+      return true
+  }
+}
+
+const filterMenu = ref()
+function toggleFilterMenu(event) {
+  filterMenu.value.toggle(event)
+}
+
+// Each mode has its own Filter button; an open popover would lose its anchor.
+watch(viewMode, () => filterMenu.value?.hide())
+
+// Marks the Filter button while it shows something other than the default.
+const filterBadge = computed(() =>
+  String(filter.disabled) === String(filterDefaults.disabled) ? undefined : '1',
+)
 
 const sortedNamespaces = computed(() =>
   [...namespaceStore.set].sort((a, b) =>
@@ -399,13 +474,14 @@ const {
   items: namespaceList,
   loading,
   filter,
+  filterDefaults,
   sorting,
   pagination,
   handleSort,
   handlePageChange,
   filterList,
 } = useResourceList(params => $ComposeAPI.namespaceListCancellable(params), {
-  filter: { query: '' },
+  filter: { query: '', disabled: '0' },
   pagination: { limit: 50 },
 })
 
