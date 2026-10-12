@@ -229,6 +229,10 @@ export function getTheme(theme: Theme) {
           }
         }
 
+        .p-panel-content-wrapper {
+          min-width: 0;
+        }
+
         .p-panel-content {
           padding: 0.25rem 0.75rem 0.75rem 0.75rem !important;
         }
