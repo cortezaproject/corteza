@@ -32,6 +32,10 @@ Generated service wrappers own the transaction, so an event dispatched from a ha
 
 In-memory SQLite (`TxRetryLimit: -1`) runs `Tx` bodies without a transaction. The role filter's `id IN ((SELECT …))` matches one row on SQLite, so `SearchRoles(RoleFilter{Resource})` returns one role there. goqu binds a value-bearing expression as different placeholders in SELECT and GROUP BY, which Postgres rejects and SQLite accepts — group by a subquery alias (`custom_stats.go`). `'id' IN multiField` never matches on SQLite. Check such paths against the dev server.
 
+### MySQL: unbounded Text is 64 KB, and an index needs a length
+
+A DAL `Text` with no length is `TEXT` on MySQL — 65,535 bytes, and anything longer fails with "Data too long" under the default strict mode — while Postgres, SQLite and MSSQL store it unbounded. A column that must hold more gets a MySQL-only upgrade fix (`fix_2026_10_12_widenSourceOnApplicationsForMysql`). An unbounded Text inside an index fails table creation with Error 1170, which kept a fresh MySQL from booting until `role_members.rel_resource` got a length; give any indexed Text one. Check MySQL with Docker `mysql:8.0` on a spare port: `INTEGRATION_DSN=mysql://root:pw@tcp(127.0.0.1:PORT)/db?collation=utf8mb4_general_ci` for `server/tests`, `RDBMS_MYSQL_DSN` for `store/tests` and `upgrade_fixes_mysql_test.go`, each on a database of its own.
+
 ### Generated action errors are all KindInternal
 
 `*_actions.gen.go` constructors (`NamespaceErrNotFound()` and the rest) are `errors.KindInternal`, with the real kind in their `type` meta; `errors.IsNotFound(err)` is false for all of them. Classify by `MetaValue("type")` first (`mcp.ClassifyError` does). They also carry no meta, so a `{{name}}` in their translation shows literally unless the value is attached with `.Apply(errors.Meta("name", v))`. `store.ErrNotUniqueOn` names the constraint on Postgres only.
