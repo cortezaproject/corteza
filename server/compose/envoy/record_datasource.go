@@ -11,11 +11,14 @@ import (
 	"github.com/crusttech/human/server/pkg/dal"
 	"github.com/crusttech/human/server/pkg/envoyx"
 	"github.com/crusttech/human/server/pkg/envoyx/datasource"
+	"github.com/crusttech/human/server/pkg/errors"
 	"github.com/crusttech/human/server/pkg/filter"
+	"github.com/crusttech/human/server/pkg/logger"
 	"github.com/crusttech/human/server/store"
 	systemTypes "github.com/crusttech/human/server/system/types"
 	"github.com/modern-go/reflect2"
 	"github.com/spf13/cast"
+	"go.uber.org/zap"
 )
 
 type (
@@ -515,6 +518,14 @@ func mkRecordRefWrap(ctx context.Context, s store.Storer, f *types.ModuleField) 
 
 	var relMod *types.Module
 	relMod, err = s.LookupComposeModuleByID(ctx, relModID)
+	if errors.IsNotFound(err) {
+		// The field exports its record IDs unresolved
+		logger.Default().Warn("skipping record reference resolution: referenced module not found",
+			zap.String("field", f.Name),
+			zap.Uint64("moduleID", relModID),
+		)
+		return refModWrap{}, nil
+	}
 	if err != nil {
 		return
 	}
@@ -532,10 +543,26 @@ func mkRecordRefWrap(ctx context.Context, s store.Storer, f *types.ModuleField) 
 	}
 
 	if f.Options.String("recordLabelField") != "" {
+		// A two-level label needs labelField to be a Record field on the
+		// referenced module; without that chain the first level is used
 		nestedRef := wrap.modLvl1.Fields.FindByName(f.Options.String("labelField"))
-		nestedModID := nestedRef.Options.UInt64("moduleID")
+		if nestedRef == nil || nestedRef.Options.UInt64("moduleID") == 0 {
+			logger.Default().Warn("skipping nested record reference resolution: labelField is not a record field on the referenced module",
+				zap.String("field", f.Name),
+				zap.String("labelField", f.Options.String("labelField")),
+				zap.Uint64("relatedModuleID", relMod.ID),
+			)
+			return
+		}
 
-		wrap.modLvl2, err = s.LookupComposeModuleByID(ctx, nestedModID)
+		wrap.modLvl2, err = s.LookupComposeModuleByID(ctx, nestedRef.Options.UInt64("moduleID"))
+		if errors.IsNotFound(err) {
+			logger.Default().Warn("skipping nested record reference resolution: nested module not found",
+				zap.String("field", f.Name),
+				zap.Uint64("nestedModuleID", nestedRef.Options.UInt64("moduleID")),
+			)
+			return wrap, nil
+		}
 		if err != nil {
 			return
 		}
