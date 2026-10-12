@@ -114,6 +114,7 @@
       :title="dialog.title"
       :lead="dialog.lead"
       :note-label="dialog.noteLabel"
+      :initial="dialog.initial"
       :confirm-label="dialog.confirmLabel"
       :icon="dialog.icon"
       :required="dialog.required"

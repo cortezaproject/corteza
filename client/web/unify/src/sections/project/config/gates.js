@@ -65,7 +65,7 @@ export const GATE_STATE_TONE = {
 }
 
 export const GATE_STATE_ICON = {
-  'not-requested': 'pi pi-circle',
+  'not-requested': 'pi pi-flag',
   awaiting: 'pi pi-clock',
   signed: 'pi pi-check-circle',
   'sent-back': 'pi pi-reply',

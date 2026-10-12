@@ -55,7 +55,7 @@
           class="bg-surface rounded-xl border"
           :class="openStep === step.key ? 'border-primary' : 'border-surface'"
           :data-test-id="`publish-step-${step.key}`"
-          :data-state="step.done ? 'done' : 'open'"
+          :data-state="step.done ? 'done' : step.care ? 'care' : 'open'"
         >
           <button
             type="button"
@@ -69,9 +69,11 @@
               :class="
                 step.done
                   ? DONE
-                  : openStep === step.key
-                    ? 'bg-primary text-primary-contrast'
-                    : 'bg-emphasis text-muted-color'
+                  : step.care
+                    ? CARE
+                    : openStep === step.key
+                      ? 'bg-primary text-primary-contrast'
+                      : 'bg-emphasis text-muted-color'
               "
             >
               <i v-if="step.done" class="pi pi-check text-xs" />
@@ -81,7 +83,17 @@
               <span class="text-base font-semibold text-color">{{ step.title }}</span>
               <span class="text-sm text-muted-color">{{ step.sub }}</span>
             </span>
-            <StatusPill :tone="step.done ? 'live' : step.blocking ? 'blocked' : 'neutral'">
+            <StatusPill
+              :tone="
+                step.done
+                  ? 'live'
+                  : step.blocking
+                    ? 'blocked'
+                    : step.care
+                      ? 'governance'
+                      : 'neutral'
+              "
+            >
               {{ step.badge }}
             </StatusPill>
             <i
@@ -126,6 +138,21 @@
                   </StatusPill>
                 </div>
               </div>
+              <p
+                v-if="!first && otherChanges"
+                class="flex items-center gap-2 flex-wrap text-sm text-muted-color"
+                data-test-id="publish-other-changes"
+              >
+                {{ otherChangesText }}
+                <Button
+                  :label="$t(`${P}.changes.openLog`)"
+                  icon="pi pi-history"
+                  size="small"
+                  severity="secondary"
+                  variant="text"
+                  @click="$router.push(changelogRoute)"
+                />
+              </p>
             </template>
 
             <!-- 2 · Bring the data across -->
@@ -219,14 +246,22 @@
               <ul class="flex flex-col gap-1.5 text-sm text-color list-disc pl-5">
                 <li v-for="(line, i) in goLiveLines" :key="i">{{ line }}</li>
               </ul>
-              <p v-if="blockedBy" class="text-sm" :class="WARN" data-test-id="publish-blocked">
-                {{ blockedBy }}
-              </p>
+              <ul
+                v-if="blockers.length"
+                class="flex flex-col gap-1 text-sm"
+                :class="WARN"
+                data-test-id="publish-blocked"
+              >
+                <li v-for="b in blockers" :key="b" class="flex items-start gap-2">
+                  <i class="pi pi-lock text-xs mt-1" aria-hidden="true" />
+                  <span>{{ b }}</span>
+                </li>
+              </ul>
               <div>
                 <Button
                   :label="$t(`${P}.goLive.publish`, { version: versionLabel })"
                   icon="pi pi-cloud-upload"
-                  :disabled="!!blockedBy"
+                  :disabled="blockers.length > 0"
                   :loading="publishing"
                   data-test-id="publish-go-live"
                   @click="goLive"
@@ -268,6 +303,7 @@ import {
   mappingsFor,
   needsCare,
   newFieldsOf,
+  otherConfigChanges,
 } from '../../config/publish'
 import { stageByKey } from '../../config/stages'
 import { readableError } from '../../companion/shell'
@@ -288,6 +324,7 @@ const props = defineProps({
 defineOptions({ inheritAttrs: false })
 
 const P = 'project.console.publishFlow'
+const LOG_PAGE = 50
 const G = 'project.console.gates'
 
 const OP_ICON = { added: 'pi pi-plus', removed: 'pi pi-minus', changed: 'pi pi-sync' }
@@ -295,6 +332,7 @@ const OP_TONE = { added: hue('green').text, removed: hue('red').text, changed: h
 const AUTO_ICON = { copy: 'pi pi-copy', cast: 'pi pi-sync', default: 'pi pi-circle' }
 const LIVE = [hue('teal').bg, hue('teal').text].join(' ')
 const DONE = [hue('teal').bg, hue('teal').text].join(' ')
+const CARE = [hue('amber').bg, hue('amber').text].join(' ')
 const WARN = hue('red').text
 
 const { CEmptyState, CTypeChip } = components
@@ -324,10 +362,22 @@ const gateView = computed(() => store.gatesFor(props.project))
 const gates = computed(() => gateView.value?.gates || [])
 const toRequest = computed(() => gates.value.filter(g => !['signed', 'awaiting'].includes(g.state)))
 
+// Configuration changes the change log holds beyond the data structure the
+// plan compares: policies, gates, roles, pages and the rest. Read from the
+// log's first page, so a full page reads as "at least".
+const log = ref([])
+
 const load = async () => {
   if (!isDraft.value) return (loading.value = false)
   try {
-    const [p] = await Promise.all([store.loadPlan(props.project), store.loadGates(props.project)])
+    const [p] = await Promise.all([
+      store.loadPlan(props.project),
+      store.loadGates(props.project),
+      store
+        .loadChangelog(props.project)
+        .then(set => (log.value = set))
+        .catch(() => {}),
+    ])
     plan.value = p || { changes: [], suggestedMappings: [] }
   } catch {
     failed.value = true
@@ -364,11 +414,23 @@ const lostText = c =>
     : t(`${P}.data.lostModule`, { module: c.name, records: c.records || 0 })
 
 const automaticText = computed(() => {
-  const n = op => automatic.value.filter(d => d.op === op).length
-  return automatic.value.length
-    ? t(`${P}.data.automatic`, { copy: n('copy'), cast: n('cast'), empty: n('default') })
-    : t(`${P}.data.nothing`)
+  if (!automatic.value.length) return t(`${P}.data.nothing`)
+  const parts = ['copy', 'cast', 'default']
+    .map(op => [op, automatic.value.filter(d => d.op === op).length])
+    .filter(([, n]) => n)
+    .map(([op, n]) => t(`${P}.data.automaticParts.${op}`, { count: n }, n))
+  return t(`${P}.data.automatic`, { parts: parts.join(', ') })
 })
+
+const otherChanges = computed(() => otherConfigChanges(log.value).length)
+
+const otherChangesText = computed(() =>
+  t(
+    `${P}.changes.${log.value.length >= LOG_PAGE ? 'otherAtLeast' : 'other'}`,
+    { count: otherChanges.value },
+    otherChanges.value,
+  ),
+)
 
 const sectionIcon = g =>
   stageByKey(g.stage)?.sections.find(s => s.key === g.section)?.icon || stageByKey(g.stage)?.icon
@@ -397,7 +459,8 @@ const steps = computed(() => {
         ? t(`${P}.changes.firstSub`)
         : t(`${P}.changes.sub`, { count: changes.length, care }, changes.length),
       badge: t(`${P}.changes.badge`, { count: changes.length }, changes.length),
-      done: true,
+      done: !care,
+      care: !!care,
     },
     {
       key: 'data',
@@ -422,18 +485,20 @@ const steps = computed(() => {
       n: 4,
       title: t(`${P}.goLive.title`),
       sub: t(`${P}.goLive.sub`),
-      badge: blockedBy.value ? t(`${P}.goLive.locked`) : t(`${P}.goLive.ready`),
+      badge: blockers.value.length ? t(`${P}.goLive.locked`) : t(`${P}.goLive.ready`),
       done: false,
     },
   ]
 })
 
-const blockedBy = computed(() => {
-  if (!props.project.canPublishProject) return t(`${P}.goLive.noRight`)
-  if (!decided.value) return t(`${P}.goLive.needData`)
-  if (!gateView.value?.ready) return t(`${P}.goLive.needGates`)
-  return ''
-})
+// Everything standing between the draft and going live, each on its own.
+const blockers = computed(() =>
+  [
+    !props.project.canPublishProject && t(`${P}.goLive.noRight`),
+    !decided.value && t(`${P}.goLive.needData`),
+    !gateView.value?.ready && t(`${P}.goLive.needGates`),
+  ].filter(Boolean),
+)
 
 const lead = computed(() =>
   first.value

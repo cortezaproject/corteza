@@ -22,15 +22,12 @@
       <StatusPill
         v-if="view"
         class="ml-auto"
-        :tone="view.ready ? 'live' : 'blocked'"
-        :icon="view.ready ? 'pi pi-check' : 'pi pi-lock'"
+        :tone="readiness.tone"
+        :icon="readiness.icon"
+        :data-state="readiness.key"
         data-test-id="gates-ready"
       >
-        {{
-          view.ready
-            ? $t('project.console.gates.readiness.ready')
-            : $t('project.console.gates.readiness.blocked')
-        }}
+        {{ $t(`project.console.gates.readiness.${readiness.key}`) }}
       </StatusPill>
     </div>
 
@@ -51,7 +48,7 @@
     <template v-else-if="view">
       <section class="flex flex-col gap-3" data-test-id="gates-readiness">
         <PartHeading
-          :title="$t('project.console.gates.readiness.title')"
+          :title="$t(`project.console.gates.readiness.${isDraft ? 'title' : 'titlePublished'}`)"
           :text="readinessNote"
           data-test-id="gates-readiness-note"
         />
@@ -287,8 +284,20 @@ const railInto = n => {
   return [signed ? hue('teal').border : 'border-surface', n === 3 ? 'invisible lg:visible' : '']
 }
 
+const isDraft = computed(() => props.project.status === 'draft')
+
+// The toolbar pill: whether the gates let this draft publish, or that a
+// version past its draft already went live.
+const readiness = computed(() => {
+  if (!isDraft.value) return { key: 'published', tone: 'live', icon: 'pi pi-check-circle' }
+  return view.value?.ready
+    ? { key: 'ready', tone: 'live', icon: 'pi pi-check' }
+    : { key: 'blocked', tone: 'blocked', icon: 'pi pi-lock' }
+})
+
 const readinessNote = computed(() => {
   if (!view.value) return ''
+  if (!isDraft.value) return t(`${BASE}.readiness.publishedNote`)
   if (view.value.ready) return t(`${BASE}.readiness.allSigned`)
   const open = view.value.gates.filter(g => g.state !== 'signed').length
   return t(`${BASE}.readiness.unsigned`, { count: open }, open)

@@ -7,6 +7,7 @@ import {
   mappingsFor,
   needsCare,
   newFieldsOf,
+  otherConfigChanges,
 } from './publish'
 
 const plan = {
@@ -79,5 +80,16 @@ describe('publish plan', () => {
 
     const [kept] = mappingsFor(plan, { 'ticket.phone': 'drop' })
     expect(kept.fields.find(f => f.targetField === 'phoneNumber').op).toBe('default')
+  })
+
+  it('counts the configuration changes the plan does not compare', () => {
+    const log = [
+      { resource: 'corteza::compose:module/1/2', action: 'update' },
+      { resource: 'corteza::system:project-policy/3', action: 'update' },
+      { resource: 'corteza::system:project/4', action: 'updateGates' },
+      { resource: 'corteza::system:project/4', action: 'raiseGateRequest' },
+      { resource: 'corteza::system:project/4', action: 'createRevision' },
+    ]
+    expect(otherConfigChanges(log).map(e => e.action)).toEqual(['update', 'updateGates'])
   })
 })

@@ -13,29 +13,24 @@
       </span>
     </SectionLead>
 
-    <ScopeSegment
-      v-model="scope"
-      class="self-start"
-      :options="scopeOptions"
-      test-id="approvals-scope"
-    />
-
     <RegisterToolbar
       v-model:query="query"
       v-model:filter="filter"
       :filters="filterSpecs"
       :search-placeholder="$t(`${INBOX}.search`)"
-      :shown="$t('project.console.register.shown', { shown: shown.length, total: scoped.length })"
+      :shown="
+        loading
+          ? ''
+          : $t('project.console.register.shown', { shown: shown.length, total: scoped.length })
+      "
       test-id="approvals"
-    />
+    >
+      <template #actions>
+        <ScopeSegment v-model="scope" :options="scopeOptions" test-id="approvals-scope" />
+      </template>
+    </RegisterToolbar>
 
-    <CCardGrid
-      v-if="loading"
-      :min-width="CARD_MIN_WIDTH"
-      :max-columns="CARD_COLUMNS"
-      loading
-      :skeletons="3"
-    />
+    <CCardGrid v-if="loading" :min-width="CARD_MIN_WIDTH" :max-columns="2" loading :skeletons="2" />
 
     <CEmptyState v-else-if="failed" data-test-id="approvals-failed">
       {{ $t(`${INBOX}.loadFailed`) }}
@@ -145,7 +140,7 @@ import {
   waitsOn,
   WINDOWS,
 } from '../../config/approvals'
-import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
+import { CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
 import { textMatches } from '../../config/registerFilters'
 import { stageByKey } from '../../config/stages'
 import { useConsoleStore } from '../../stores/console'

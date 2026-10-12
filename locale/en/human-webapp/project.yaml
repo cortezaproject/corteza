@@ -52,7 +52,8 @@ console:
   readOnlyShort: Read-only
   placeholder: This section is not built yet. What it will hold is described above.
   changeLog:
-    lead: 'Every configuration change recorded against {version} of this project, most recent first. Published versions are read-only; open the draft to make changes.'
+    lead: 'Every configuration change recorded against {version} of this project, most recent first.'
+    leadReadOnly: 'Every configuration change recorded against {version} of this project, most recent first. This version is read-only; open the draft to make changes.'
     search: Search the change log…
     loadFailed: The change log could not be loaded.
     empty: Nothing has been recorded against this version yet.
@@ -62,6 +63,9 @@ console:
     entryNoName: '{verb} a {kind}'
     delta: '"{key}": {before} → {after}'
     changed: '"{key}" changed'
+    field:
+      added: 'Field "{name}" added'
+      removed: 'Field "{name}" removed'
     filters:
       area: Section
       anyArea: Any section
@@ -110,6 +114,7 @@ console:
       unarchive: Project unarchived
       updateGates: Approval gates changed
       raiseGateRequest: Sign-off requested
+      editGateRequest: Sign-off request edited
       signGateRequest: Gate signed
       sendBackGateRequest: Sign-off request sent back
       addMember: Member added
@@ -123,6 +128,9 @@ console:
       createEndUser: End-user added
       publish: Version published
       createRevision: New draft started
+    member:
+      addMember: 'Added "{name}" as {roles}'
+      removeMember: 'Removed "{name}" from {roles}'
   publishFlow:
     lead: '{version} replaces {live} as the live project. Check what changes, decide what happens to the live data, get every gate signed, then put it live.'
     leadFirst: '{version} is the first version of this project. Get every gate signed, then put it live.'
@@ -153,6 +161,9 @@ console:
       none: Nothing this version holds differs from the live version.
       care: Needs care
       careRecords: 'Needs care · {count} record | Needs care · {count} records'
+      other: 'The change log also holds {count} other configuration change — policies, gates, roles, pages and the like. | The change log also holds {count} other configuration changes — policies, gates, roles, pages and the like.'
+      otherAtLeast: 'The change log also holds at least {count} other configuration changes — policies, gates, roles, pages and the like.'
+      openLog: Open the change log
     data:
       title: Bring the data across
       sub: Some live data has nowhere to go — decide what happens to it
@@ -165,7 +176,11 @@ console:
       drop: Let the data go
       lostField: 'The field "{field}" in "{module}" is gone from this version. {records} records hold a value in it.'
       lostModule: 'The module "{module}" is gone from this version, with its {records} records.'
-      automatic: 'Everything else is carried over on its own: {copy} fields copied as they are, {cast} converted to their new type, {empty} new fields start empty.'
+      automatic: 'Everything else is carried over on its own: {parts}.'
+      automaticParts:
+        copy: '{count} field copied as it is | {count} fields copied as they are'
+        cast: '{count} field converted to its new type | {count} fields converted to their new type'
+        default: '{count} new field starts empty | {count} new fields start empty'
       nothing: No live data needs carrying over.
       auto:
         copy: '"{module}" › "{field}" copied as it is'
@@ -276,6 +291,9 @@ console:
       noGate: This stage carries no gate, so nothing in it needs a signature before publishing.
       ready: Ready to publish
       blocked: Publishing blocked
+      published: Published
+      titlePublished: Sign-off at publication
+      publishedNote: This version went live with the sign-offs below. Changes go into a new draft, which collects its own.
       allSigned: Every gate is signed for this version as it stands. Publishing is not blocked by its gates.
       unsigned: 'This version cannot be published while {count} gate is unsigned. | This version cannot be published while {count} gates are unsigned.'
     list:
@@ -323,9 +341,10 @@ console:
       sentBack: Sent back by {name} · {when}
       lapsedSigned: Signed by {names}, but the version has changed since. Request it again.
       lapsedOpen: Requested by {name}, but the version has changed since. Request it again.
-      never: Never requested on this version
     actions:
       raise: Request approval
+      edit: Edit request
+      save: Save the request
       sign: Sign off
       back: Send back
     dialog:
@@ -334,6 +353,10 @@ console:
       raise:
         title: Request approval on {gate}
         lead: Every role that signs this gate is asked to review the version as it stands now. A change to the version before they sign means asking again.
+        note: What changed, and why it is ready for sign-off
+      edit:
+        title: Edit the request on {gate}
+        lead: The signers see the note as you save it; the change log keeps the note it replaces.
         note: What changed, and why it is ready for sign-off
       sign:
         title: Sign off {gate}
@@ -398,7 +421,7 @@ console:
         required: Required
         gates: '{count} gate | {count} gates'
       gates:
-        riskUngated: Context and Govern carry the risk and oversight decisions — leaving either ungated means a high-risk change can publish unreviewed.
+        riskUngated: '"{context}" and "{govern}" carry the risk and oversight decisions — leaving either ungated means a high-risk change can publish unreviewed.'
         count: '{count} stage gated | {count} stages gated'
       steps:
         regime:
@@ -411,6 +434,7 @@ console:
           subtitle: Which stages carry a gate
           title: Which gates does this version carry?
           blurb: Filled in from the {regime} regime. Switch on each stage that needs a signature before this version ships.
+          blurbOwn: The gates this version carries now. Switch on each stage that needs a signature before this version ships.
         settings:
           label: Signing
           subtitle: Who signs, who asks, what is kept
@@ -481,10 +505,10 @@ console:
     insights: Insights
   version:
     label: Version
-    current: Current
-    active: Current
+    current: Live
+    active: Live
     draft: Draft
-    archive: Archive
+    archive: Archived
   topbar:
     operations: Operations
     versions: Versions
@@ -519,7 +543,7 @@ console:
       active: Live
       published: Live
       archived: Archived
-      deprecated: Superseded
+      deprecated: Archived
       suspended: Suspended
   members:
     title: Project members

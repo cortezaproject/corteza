@@ -1,3 +1,5 @@
+import { typeOf } from './changelog'
+
 // Publishing a draft: what its deployment plan changes, grouped the way the
 // console is, what happens to the live data, and the mappings publish is sent.
 // The plan is the server's: changes (op, kind, name, module, detail, risk,
@@ -87,3 +89,19 @@ export const mappingsFor = (plan, decisions) =>
       }),
     }
   })
+
+// Change log entries the plan does not compare — everything but the data
+// structure, the sign-off traffic and the draft's own start.
+const PLAN_TYPES = ['compose:module', 'compose:module-field']
+const NOT_CONFIG = [
+  'raiseGateRequest',
+  'editGateRequest',
+  'signGateRequest',
+  'sendBackGateRequest',
+  'createRevision',
+]
+
+export const otherConfigChanges = entries =>
+  (entries || []).filter(
+    e => !PLAN_TYPES.includes(typeOf(e.resource)) && !NOT_CONFIG.includes(e.action),
+  )

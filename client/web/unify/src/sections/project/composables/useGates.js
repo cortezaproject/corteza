@@ -30,12 +30,14 @@ export function useGates(project, editable) {
 
   const stateLabel = state => t(`${BASE}.states.${state}`)
 
-  // How far a gate's signatures have come: progress while a request stands,
-  // otherwise how many it needs.
+  // How far a gate's signatures have come against the quorum: progress while
+  // a request stands, otherwise how many it needs.
   const signedLine = g => {
     const of = g.signatories.length
-    if (['awaiting', 'signed'].includes(g.state))
-      return t(`${BASE}.progress`, { n: (g.request?.signatures || []).length, of })
+    if (['awaiting', 'signed'].includes(g.state)) {
+      const n = Math.min((g.request?.signatures || []).length, g.needed)
+      return t(`${BASE}.progress`, { n, of: g.needed })
+    }
     return t(`${BASE}.needs`, { n: g.needed, of }, g.needed)
   }
 
@@ -81,9 +83,10 @@ export function useGates(project, editable) {
     })
   }
 
-  // The line saying who brought a gate to its state, and when. `beside`
-  // leaves out what signatory chips next to it already show: who signed, and
-  // whose signature is still waited on.
+  // The line saying who brought a gate to its state, and when; nothing for a
+  // gate never requested, which its state pill already says. `beside` leaves
+  // out what signatory chips next to it already show: who signed, and whose
+  // signature is still waited on.
   const metaOf = (g, { beside = false } = {}) => {
     const r = g.request
     const signers = () => [...new Set((r.signatures || []).map(s => userName(s.by)))].join(', ')
@@ -110,14 +113,24 @@ export function useGates(project, editable) {
       return r.status === 'signed'
         ? t(`${BASE}.meta.lapsedSigned`, { names: signers() })
         : t(`${BASE}.meta.lapsedOpen`, { name: userName(r.requestedBy) })
-    return t(`${BASE}.meta.never`)
+    return ''
   }
 
   // What the viewer may do on a gate now: raise a request on a draft when it
-  // is not waiting or signed, and sign or send back one they can answer.
+  // is not waiting or signed, edit the note of their own open request, and
+  // sign or send back one they can answer.
   const actionsFor = g => {
     if (!editable() || !view.value) return []
     const out = []
+    const raises = canRaise({ settings: view.value.settings, roles: roles.value, userID: me.value })
+    if (g.state === 'awaiting' && raises && String(g.request?.requestedBy) === String(me.value)) {
+      out.push({
+        key: 'edit',
+        label: t(`${BASE}.actions.edit`),
+        icon: 'pi pi-pencil',
+        secondary: true,
+      })
+    }
     if (
       g.state === 'awaiting' &&
       canSign({ gate: g, request: g.request, roles: roles.value, userID: me.value })
@@ -130,10 +143,7 @@ export function useGates(project, editable) {
         secondary: true,
       })
     }
-    if (
-      !['awaiting', 'signed'].includes(g.state) &&
-      canRaise({ settings: view.value.settings, roles: roles.value, userID: me.value })
-    ) {
+    if (!['awaiting', 'signed'].includes(g.state) && raises) {
       out.push({ key: 'raise', label: t(`${BASE}.actions.raise`), icon: 'pi pi-send' })
     }
     return out
@@ -143,6 +153,7 @@ export function useGates(project, editable) {
 
   const DIALOGS = {
     raise: { icon: 'pi pi-send', required: false },
+    edit: { icon: 'pi pi-pencil', required: false },
     sign: { icon: 'pi pi-check' },
     back: { icon: 'pi pi-reply', required: true, danger: true },
   }
@@ -163,7 +174,8 @@ export function useGates(project, editable) {
       title: t(`${BASE}.dialog.${action}.title`, { gate: gateTitle(g.key) }),
       lead: t(`${BASE}.dialog.${action}.lead`),
       noteLabel: t(`${BASE}.dialog.${action}.note`),
-      confirmLabel: t(`${BASE}.actions.${action}`),
+      confirmLabel: t(`${BASE}.actions.${action === 'edit' ? 'save' : action}`),
+      initial: action === 'edit' ? g.request?.note || '' : '',
       icon: d.icon,
       required: action === 'sign' ? evidence === 'required' : !!d.required,
       danger: !!d.danger,
@@ -174,7 +186,7 @@ export function useGates(project, editable) {
     const g = dialog.gate
     busy.value = true
     try {
-      if (dialog.action === 'raise') await store.raiseGate(project(), g.key, note)
+      if (['raise', 'edit'].includes(dialog.action)) await store.raiseGate(project(), g.key, note)
       if (dialog.action === 'sign') await store.signGate(project(), g.request.id, note)
       if (dialog.action === 'back') await store.sendBackGate(project(), g.request.id, note)
       dialog.open = false

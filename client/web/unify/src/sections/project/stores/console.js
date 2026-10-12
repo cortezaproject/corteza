@@ -307,7 +307,12 @@ export const useConsoleStore = defineStore('project-console', () => {
       ...(before ? { beforeActionID: before } : {}),
       limit: 50,
     })
-    await ensureUsers(set.map(e => String(e.actorID)).filter(id => id && id !== '0'))
+    const members = set.flatMap(e =>
+      (e.delta || []).filter(d => d.key === 'member').flatMap(d => d.new || []),
+    )
+    await ensureUsers(
+      [...set.map(e => String(e.actorID)), ...members.map(String)].filter(id => id && id !== '0'),
+    )
     return set
   }
 

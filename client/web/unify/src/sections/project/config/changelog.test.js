@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { areaKey, deltaLines, nameOf, passes, typeOf } from './changelog'
+import { areaKey, deltaLines, memberOf, nameOf, passes, typeOf } from './changelog'
 
 const entry = over => ({
   resource: 'corteza::system:project-policy/12',
@@ -43,6 +43,49 @@ describe('change log entries', () => {
       ['body', true],
     ])
     expect(lines[0]).toMatchObject({ before: 'Draft', after: 'Acceptable use' })
+  })
+
+  it('names a module field by its name, without IDs or keys that did not change', () => {
+    const lines = deltaLines(
+      entry({
+        resource: 'corteza::compose:module/1/2',
+        delta: [
+          { key: 'fields.phone.label', old: ['Phone'], new: ['Phone number'] },
+          { key: 'fields.phone.fieldID', old: ['1'], new: ['2'] },
+          { key: 'fields.phone.options', old: [null], new: [null] },
+          { key: 'fields.title.name', old: ['title'] },
+          { key: 'fields.title.label', old: ['Title'] },
+          { key: 'fields.summary.name', new: ['summary'] },
+          { key: 'fields.summary.kind', new: ['String'] },
+        ],
+      }),
+    )
+    expect(lines.map(l => [l.key, l.field, l.before, l.after])).toEqual([
+      ['"phone" › label', undefined, 'Phone', 'Phone number'],
+      ['title', 'removed', undefined, undefined],
+      ['summary', 'added', undefined, undefined],
+    ])
+  })
+
+  it('names a field logged by its position through its name key', () => {
+    const lines = deltaLines(
+      entry({ delta: [{ key: 'fields.1.name', old: ['phone'], new: ['contactPhone'] }] }),
+    )
+    expect(lines[0]).toMatchObject({ key: '"contactPhone" › name', before: 'phone' })
+  })
+
+  it('reads who a membership change was about', () => {
+    const added = entry({
+      resource: 'corteza::system:project/1',
+      action: 'addMember',
+      delta: [
+        { key: 'member', new: ['9'] },
+        { key: 'role', new: ['builder'] },
+      ],
+    })
+    expect(memberOf(added)).toEqual({ userID: '9', roles: ['builder'] })
+    expect(deltaLines(added)).toEqual([])
+    expect(memberOf(entry())).toBe(null)
   })
 
   it('filters by section and person', () => {

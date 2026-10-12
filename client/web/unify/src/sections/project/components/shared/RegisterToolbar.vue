@@ -6,13 +6,16 @@
       :data-test-id="`${testId}-toolbar`"
     >
       <div class="flex flex-wrap items-center justify-between gap-3">
-        <div class="w-full sm:w-auto sm:flex-1 min-w-0" :data-test-id="`${testId}-toolbar-actions`">
+        <div
+          class="w-full sm:w-auto sm:shrink-0 min-w-0"
+          :data-test-id="`${testId}-toolbar-actions`"
+        >
           <div class="flex flex-wrap gap-2">
             <slot name="actions" />
           </div>
         </div>
         <div
-          class="w-full sm:w-auto flex-1 flex items-center justify-end gap-2"
+          class="w-full sm:w-auto sm:min-w-80 flex-1 flex items-center justify-end gap-2"
           :data-test-id="`${testId}-toolbar-tools`"
         >
           <div v-if="filters.length" class="flex min-w-0">

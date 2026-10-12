@@ -9,7 +9,7 @@
       type="button"
       role="tab"
       :aria-selected="modelValue === option.key"
-      class="flex items-center gap-2 h-8 px-3 rounded-md text-sm font-medium transition-colors"
+      class="flex items-center gap-2 h-8 px-3 rounded-md text-sm font-medium whitespace-nowrap transition-colors"
       :class="
         modelValue === option.key
           ? 'bg-surface text-color shadow-sm'

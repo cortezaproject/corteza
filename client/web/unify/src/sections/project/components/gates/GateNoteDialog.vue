@@ -50,12 +50,13 @@ import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 
 // The note a gate action is taken with, written in Markdown: why a request
 // is raised, what a signer recorded, or what has to change when it is sent
-// back.
+// back. `initial` is the note an edit starts from.
 const props = defineProps({
   visible: { type: Boolean, default: false },
   title: { type: String, required: true },
   lead: { type: String, default: '' },
   noteLabel: { type: String, required: true },
+  initial: { type: String, default: '' },
   confirmLabel: { type: String, required: true },
   icon: { type: String, default: '' },
   required: { type: Boolean, default: false },
@@ -70,7 +71,7 @@ const note = ref('')
 watch(
   () => props.visible,
   open => {
-    if (open) note.value = ''
+    if (open) note.value = props.initial
   },
   { immediate: true },
 )

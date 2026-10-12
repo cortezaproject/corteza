@@ -36,6 +36,7 @@ const AREA = {
 const PROJECT_AREA = {
   updateGates: ['setup', 'gates'],
   raiseGateRequest: ['setup', 'gates'],
+  editGateRequest: ['setup', 'gates'],
   signGateRequest: ['setup', 'gates'],
   sendBackGateRequest: ['setup', 'gates'],
   addMember: ['setup', 'members'],
@@ -72,27 +73,88 @@ export const nameOf = entry => {
 }
 
 // One line per changed key: its name and the value before and after. A value
-// too long to read in a line says only that it changed.
+// too long to read in a line says only that it changed. Bookkeeping, IDs and
+// keys whose value did not change are left out. A module's fields are named
+// ("phone" › label), and a field that came or went is one line for the whole
+// field (`field: 'added' | 'removed'`).
 const LONG = 80
+
+const BOOKKEEPING = ['updatedAt', 'updatedBy', 'createdAt', 'createdBy', 'deletedAt', 'deletedBy']
 
 const show = v => {
   const list = [].concat(v ?? [])
   return list.length === 1 ? String(list[0] ?? '') : list.map(String).join(', ')
 }
 
-export const deltaLines = entry =>
-  (entry.delta || [])
-    .filter(d => !['updatedAt', 'updatedBy', 'createdAt', 'createdBy'].includes(d.key))
-    .map(d => {
-      const before = show(d.old)
-      const after = show(d.new)
-      return {
-        key: d.key,
-        long: before.length > LONG || after.length > LONG,
-        before,
-        after,
-      }
+const isBookkeeping = key => {
+  const last = key.split('.').pop()
+  return BOOKKEEPING.includes(last) || /ID$/.test(last) || /IDs$/.test(last)
+}
+
+// A module field's key split into the field and the rest. Fields are keyed
+// by name; entries logged before that keyed them by position, named through
+// their own "name" key where it changed.
+const FIELD = /^fields\.([^.]+)\.(.+)$/
+
+const positionNames = delta => {
+  const out = {}
+  for (const d of delta) {
+    const m = /^fields\.(\d+)\.name$/.exec(d.key)
+    if (m) out[m[1]] = show(d.new) || show(d.old)
+  }
+  return out
+}
+
+// Keys the console words itself rather than listing: who a membership change
+// was about and which roles.
+export const MEMBER_KEYS = ['member', 'role']
+
+export const deltaLines = entry => {
+  const delta = entry.delta || []
+  const byPosition = positionNames(delta)
+  const lines = delta
+    .filter(d => !isBookkeeping(d.key) && !MEMBER_KEYS.includes(d.key))
+    .map(d => ({ key: d.key, before: show(d.old), after: show(d.new) }))
+    .filter(d => d.before !== d.after)
+
+  const out = []
+  const fields = {}
+  for (const l of lines) {
+    const m = FIELD.exec(l.key)
+    if (!m || (/^\d+$/.test(m[1]) && !byPosition[m[1]])) {
+      out.push(l)
+      continue
+    }
+    const name = byPosition[m[1]] || m[1]
+    if (!fields[name]) out.push((fields[name] = { field: name, lines: [] }))
+    fields[name].lines.push({ ...l, key: `"${name}" › ${m[2]}` })
+  }
+
+  return out
+    .flatMap(l => {
+      if (!l.field) return [l]
+      if (l.lines.every(x => !x.before)) return [{ key: l.field, field: 'added' }]
+      if (l.lines.every(x => !x.after)) return [{ key: l.field, field: 'removed' }]
+      return l.lines
     })
+    .map(d => ({
+      ...d,
+      long: (d.before || '').length > LONG || (d.after || '').length > LONG,
+    }))
+}
+
+// Who a membership entry was about and the roles given or taken, when the
+// log recorded them.
+export const memberOf = entry => {
+  const delta = entry.delta || []
+  const member = delta.find(d => d.key === 'member')
+  const role = delta.find(d => d.key === 'role')
+  if (!member) return null
+  return {
+    userID: show(member.new),
+    roles: [].concat(role?.new ?? role?.old ?? []).map(String),
+  }
+}
 
 // Filters: by section and by who made the change.
 export const passes = (entry, filter) =>

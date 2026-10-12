@@ -1,13 +1,19 @@
 <template>
   <div class="p-5 flex flex-col gap-4" data-test-id="changelog">
-    <SectionLead :text="$t(`${C}.lead`, { version: versionLabel })" />
+    <SectionLead
+      :text="$t(`${C}.${isDraft ? 'lead' : 'leadReadOnly'}`, { version: versionLabel })"
+    />
 
     <RegisterToolbar
       v-model:query="query"
       v-model:filter="filter"
       :filters="filterSpecs"
       :search-placeholder="$t(`${C}.search`)"
-      :shown="$t('project.console.register.shown', { shown: shown.length, total: entries.length })"
+      :shown="
+        loading
+          ? ''
+          : $t('project.console.register.shown', { shown: shown.length, total: entries.length })
+      "
       test-id="changelog"
     />
 
@@ -47,7 +53,10 @@
               :key="d.key"
               class="text-xs text-muted-color whitespace-normal break-words"
             >
-              <template v-if="d.long">{{ $t(`${C}.changed`, { key: d.key }) }}</template>
+              <template v-if="d.field">
+                {{ $t(`${C}.field.${d.field}`, { name: d.key }) }}
+              </template>
+              <template v-else-if="d.long">{{ $t(`${C}.changed`, { key: d.key }) }}</template>
               <template v-else>
                 {{
                   $t(`${C}.delta`, { key: d.key, before: d.before || '—', after: d.after || '—' })
@@ -88,6 +97,7 @@ import {
   areaOf,
   deltaLines,
   isProjectAction,
+  memberOf,
   nameOf,
   passes,
   typeOf,
@@ -114,7 +124,7 @@ const PAGE = 50
 const { CEmptyState, CTypeChip } = components
 const { t, te, locale } = useI18n()
 const store = useConsoleStore()
-const { stageName, sectionName } = useRoleText()
+const { stageName, sectionName, roleName } = useRoleText()
 
 const entries = ref([])
 const loading = ref(true)
@@ -123,6 +133,7 @@ const failed = ref(false)
 const more = ref(false)
 
 const versionLabel = computed(() => labelOf(props.project))
+const isDraft = computed(() => props.project.status === 'draft')
 
 const load = async () => {
   try {
@@ -167,9 +178,17 @@ const areaIcon = e => {
   return s?.sections.find(x => x.key === section)?.icon || s?.icon || 'pi pi-circle'
 }
 
-// What happened, in words: the project's own actions by name, anything else
-// as a verb, a kind and the name the log gave it.
+// What happened, in words: the project's own actions by name, a membership
+// change with who and which roles, anything else as a verb, a kind and the
+// name the log gave it.
 const what = e => {
+  const member = memberOf(e)
+  if (isProjectAction(e) && member) {
+    return t(`${C}.member.${e.action}`, {
+      name: userName(member.userID),
+      roles: member.roles.map(roleName).join(', '),
+    })
+  }
   if (isProjectAction(e)) {
     const key = `${C}.project.${e.action}`
     return te(key) ? t(key) : e.description

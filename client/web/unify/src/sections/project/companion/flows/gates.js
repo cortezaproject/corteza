@@ -115,9 +115,13 @@ export const gateRows = (t, words, draft) => {
   })
 }
 
-const gatesNote = (t, draft) => {
+const gatesNote = (t, words, draft) => {
   const keys = draftKeys(draft)
-  if (!keys.includes('context') || !keys.includes('govern')) return t(`${BASE}.gates.riskUngated`)
+  if (!keys.includes('context') || !keys.includes('govern'))
+    return t(`${BASE}.gates.riskUngated`, {
+      context: words.stageName('context'),
+      govern: words.stageName('govern'),
+    })
   return t(`${BASE}.gates.count`, { count: keys.length }, keys.length)
 }
 
@@ -197,6 +201,13 @@ export const checkRows = (t, words, draft) => {
   ]
 }
 
+// Whether the gates switched on are the regime's own preset, rather than a
+// set saved or changed by hand.
+const fromRegime = draft => {
+  const preset = REGIMES.find(r => r.key === draft.regime)
+  return !!preset && orderGateKeys(preset.keys).join() === draftKeys(draft).join()
+}
+
 // One step as the shell renders it.
 export const buildStep = (n, { draft, set, t, words }) => {
   const step = STEPS[n - 1] || 'checks'
@@ -214,11 +225,11 @@ export const buildStep = (n, { draft, set, t, words }) => {
   if (step === 'gates')
     return {
       ...base,
-      blurb: t(`${BASE}.steps.gates.blurb`, {
-        regime: t(`${GATES}.regimes.${draft.regime}.label`),
-      }),
+      blurb: fromRegime(draft)
+        ? t(`${BASE}.steps.gates.blurb`, { regime: t(`${GATES}.regimes.${draft.regime}.label`) })
+        : t(`${BASE}.steps.gates.blurbOwn`),
       kind: 'switches',
-      props: { switches: gateRows(t, words, draft), note: gatesNote(t, draft) },
+      props: { switches: gateRows(t, words, draft), note: gatesNote(t, words, draft) },
       on: {
         toggle: key => set(toggleGate(draft, key)),
       },

@@ -216,7 +216,7 @@ drive('an active project reads read-only and offers the change log', async page 
   await page.open(`${P}/${ACTIVE}/build/pages`, { until: '[data-test-id="read-only-note"]' })
   check(
     'topbar names v1 as current',
-    (await page.text('[data-test-id="topbar-version"]')).includes('v1 · Current'),
+    (await page.text('[data-test-id="topbar-version"]')).includes('v1 · Live'),
   )
   check('publish gone', (await count(page, '[data-test-id="stage-publish"]')) === 0)
   check('change log offered', await visible(page, '[data-test-id="stage-changelog"]'))
@@ -371,7 +371,7 @@ drive('the topbar names the open version, and Operations opens the live one', as
   expectPath(page, `${P}/${CHAIN_LIVE}/operations/overview`)
   check(
     'button names the live version',
-    (await page.text('[data-test-id="topbar-version"]')).trim() === 'v1 · Current',
+    (await page.text('[data-test-id="topbar-version"]')).trim() === 'v1 · Live',
     await page.text('[data-test-id="topbar-version"]'),
   )
   await page.click('[data-test-id="version-picker"]', { until: '[data-test-id="stage-bar"]' })
@@ -381,7 +381,7 @@ drive('the topbar names the open version, and Operations opens the live one', as
   expectPath(page, `${P}/${CHAIN_LIVE}/setup/members`)
   check(
     'picking v1 renames the button',
-    (await page.text('[data-test-id="topbar-version"]')).trim() === 'v1 · Current',
+    (await page.text('[data-test-id="topbar-version"]')).trim() === 'v1 · Live',
   )
 })
 

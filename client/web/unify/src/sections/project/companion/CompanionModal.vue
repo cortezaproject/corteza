@@ -321,7 +321,7 @@ const PT = {
 
 const TILE = hue('purple').solid
 const ACCENT = hue('purple').text
-const APPLY = hue('slate').solid
+const APPLY = TILE
 const HINT = hue('red').text
 const WHY_OPEN = hue('purple').bg
 const GATED = 'bg-emphasis text-muted-color cursor-not-allowed'

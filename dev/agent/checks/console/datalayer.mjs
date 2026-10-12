@@ -670,10 +670,7 @@ drive('a published version shows its modules with no write controls', async page
     (await page.raw.locator(`button${tid('dl-field-label')}`).count()) === 0,
   )
   check('no save status', (await count(page, tid('record-status'))) === 0)
-  check(
-    'version chip reads Current',
-    (await text(page, tid('dl-record-version'))) === 'v1 · Current',
-  )
+  check('version chip reads Live', (await text(page, tid('dl-record-version'))) === 'v1 · Live')
   check('fields still listed', (await text(page, fieldRow('Score'))).includes('Score'))
   check(
     'unique toggles are disabled',

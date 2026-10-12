@@ -32,18 +32,19 @@
           />
           <Select
             v-else-if="f.type === 'select'"
-            :model-value="f.value"
-            :options="f.options"
+            :model-value="f.value === '' ? NONE : f.value"
+            :options="selectOptions(f)"
             option-label="label"
             option-value="value"
             option-disabled="disabled"
             :placeholder="f.placeholder"
             :input-id="inputId(f)"
+            :pt="WRAP"
             size="small"
             fluid
             class="w-full"
             data-test-id="companion-field-select"
-            @update:model-value="change(f, $event)"
+            @update:model-value="change(f, $event === NONE ? '' : $event)"
           />
           <MultiSelect
             v-else-if="f.type === 'multiselect'"
@@ -152,6 +153,18 @@ const ERROR = hue('red').text
 const WARN = hue('amber')
 
 const inputId = f => `companion-field-${f.key}-input`
+
+// A select's empty option ("any role", "per category") stands for '' — a
+// value the select itself reads as nothing chosen, so it rides on a stand-in.
+const NONE = '\u0000none'
+
+const selectOptions = f => (f.options || []).map(o => (o.value === '' ? { ...o, value: NONE } : o))
+
+// Long option labels wrap instead of ending in an ellipsis.
+const WRAP = {
+  label: { class: 'whitespace-normal break-words' },
+  option: { class: 'whitespace-normal break-words' },
+}
 
 const change = (f, value) => emit('change', f.key, value)
 </script>
