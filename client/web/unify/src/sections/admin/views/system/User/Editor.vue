@@ -16,177 +16,183 @@
     @submit="handleSubmit"
     class="flex flex-col h-full"
   >
-    <CViewContainer scroll gap="5">
-      <div v-if="isEdit" class="flex flex-wrap items-center justify-end gap-2">
-        <Tag
-          v-if="userState"
-          :value="$t(`general.resourceList.state.${userState}`)"
-          :severity="USER_STATE_SEVERITY[userState]"
-          data-testid="user-state"
-          class="mr-auto"
-        />
-        <Button
-          v-if="canSetPassword"
-          :label="$t('system.users.editor.password.set')"
-          icon="pi pi-key"
-          severity="info"
-          size="small"
-          outlined
-          @click="passwordDialogVisible = true"
-        />
-        <Button
-          v-if="canImpersonate"
-          :label="$t('system.users.editor.info.impersonate')"
-          icon="pi pi-user"
-          severity="help"
-          size="small"
-          outlined
-          data-testid="user-impersonate"
-          @click="confirmImpersonate"
-        />
-        <span
-          v-if="user.canUpdateUser"
-          v-tooltip.bottom="
-            isSelf ? $t('system.users.editor.info.revokeOwnSessionsDisabled') : null
-          "
-          class="inline-flex"
-        >
+    <CViewContainer scroll gap="5" width="sections">
+      <CEditorSections>
+        <div v-if="isEdit" class="flex flex-wrap items-center justify-end gap-2">
+          <Tag
+            v-if="userState"
+            :value="$t(`general.resourceList.state.${userState}`)"
+            :severity="USER_STATE_SEVERITY[userState]"
+            data-testid="user-state"
+            class="mr-auto"
+          />
           <Button
-            :label="$t('system.users.editor.info.revokeAllSession')"
-            icon="pi pi-sign-out"
-            severity="warn"
+            v-if="canSetPassword"
+            :label="$t('system.users.editor.password.set')"
+            icon="pi pi-key"
+            severity="info"
             size="small"
             outlined
-            :disabled="revoking || isSelf"
-            @click="confirmRevokeSessions"
+            @click="passwordDialogVisible = true"
           />
-        </span>
-        <Button
-          v-if="!user.suspendedAt && user.canSuspendUser"
-          :label="$t('system.users.editor.info.suspend')"
-          icon="pi pi-pause"
-          severity="danger"
-          size="small"
-          outlined
-          :disabled="suspending"
-          @click="confirmSuspend"
-        />
-        <Button
-          v-else-if="user.suspendedAt && user.canUnsuspendUser"
-          :label="$t('system.users.editor.info.unsuspend')"
-          icon="pi pi-play"
-          severity="success"
-          size="small"
-          outlined
-          :disabled="suspending"
-          @click="confirmUnsuspend"
-        />
-
-        <CPermissionsButton
-          v-if="user.canGrant"
-          v-tooltip.bottom="$t('general.label.permissions')"
-          :resource="`corteza::system:user/${user.userID}`"
-          :title="user.name || user.handle || user.email || user.userID"
-          :target="user.name || user.handle || user.email || user.userID"
-        />
-      </div>
-
-      <Panel
-        :header="$t('system.users.editor.info.title')"
-        toggleable
-        :collapsed="false"
-        class="shadow"
-      >
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <CFormGroup name="email" :label="$t('system.users.editor.info.email')" required>
-            <InputText
-              id="email"
-              name="email"
-              v-model="user.email"
-              type="email"
-              :disabled="!canEdit"
+          <Button
+            v-if="canImpersonate"
+            :label="$t('system.users.editor.info.impersonate')"
+            icon="pi pi-user"
+            severity="help"
+            size="small"
+            outlined
+            data-testid="user-impersonate"
+            @click="confirmImpersonate"
+          />
+          <span
+            v-if="user.canUpdateUser"
+            v-tooltip.bottom="
+              isSelf ? $t('system.users.editor.info.revokeOwnSessionsDisabled') : null
+            "
+            class="inline-flex"
+          >
+            <Button
+              :label="$t('system.users.editor.info.revokeAllSession')"
+              icon="pi pi-sign-out"
+              severity="warn"
+              size="small"
+              outlined
+              :disabled="revoking || isSelf"
+              @click="confirmRevokeSessions"
             />
-          </CFormGroup>
+          </span>
+          <Button
+            v-if="!user.suspendedAt && user.canSuspendUser"
+            :label="$t('system.users.editor.info.suspend')"
+            icon="pi pi-pause"
+            severity="danger"
+            size="small"
+            outlined
+            :disabled="suspending"
+            @click="confirmSuspend"
+          />
+          <Button
+            v-else-if="user.suspendedAt && user.canUnsuspendUser"
+            :label="$t('system.users.editor.info.unsuspend')"
+            icon="pi pi-play"
+            severity="success"
+            size="small"
+            outlined
+            :disabled="suspending"
+            @click="confirmUnsuspend"
+          />
 
-          <CFormGroup name="name" :label="$t('system.users.editor.info.name')">
-            <InputText id="name" name="name" v-model="user.name" :disabled="!canEdit" />
-          </CFormGroup>
-
-          <CFormGroup name="handle" :label="$t('system.users.editor.info.handle')">
-            <InputText id="handle" name="handle" v-model="user.handle" :disabled="!canEdit" />
-          </CFormGroup>
-
-          <CFormGroup name="userGroupID" :label="$t('system.users.editor.info.userGroup.label')">
-            <CInputUserGroup
-              id="userGroupID"
-              v-model="user.userGroupID"
-              :clearable="false"
-              class="w-full"
-              :disabled="!canEdit"
-            />
-          </CFormGroup>
+          <CPermissionsButton
+            v-if="user.canGrant"
+            v-tooltip.bottom="$t('general.label.permissions')"
+            :resource="`corteza::system:user/${user.userID}`"
+            :title="user.name || user.handle || user.email || user.userID"
+            :target="user.name || user.handle || user.email || user.userID"
+          />
         </div>
 
-        <!-- Corredor scripts bound to this slot of the user editor -->
-        <CManualScriptButtons
+        <CEditorSection
+          id="info"
+          icon="pi pi-id-card"
+          :title="$t('system.users.editor.info.title')"
+          :description="$t('system.users.editor.info.description')"
+        >
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <CFormGroup name="email" :label="$t('system.users.editor.info.email')" required>
+              <InputText
+                id="email"
+                name="email"
+                v-model="user.email"
+                type="email"
+                :disabled="!canEdit"
+              />
+            </CFormGroup>
+
+            <CFormGroup name="name" :label="$t('system.users.editor.info.name')">
+              <InputText id="name" name="name" v-model="user.name" :disabled="!canEdit" />
+            </CFormGroup>
+
+            <CFormGroup name="handle" :label="$t('system.users.editor.info.handle')">
+              <InputText id="handle" name="handle" v-model="user.handle" :disabled="!canEdit" />
+            </CFormGroup>
+
+            <CFormGroup name="userGroupID" :label="$t('system.users.editor.info.userGroup.label')">
+              <CInputUserGroup
+                id="userGroupID"
+                v-model="user.userGroupID"
+                :clearable="false"
+                class="w-full"
+                :disabled="!canEdit"
+              />
+            </CFormGroup>
+          </div>
+
+          <!-- Corredor scripts bound to this slot of the user editor -->
+          <CManualScriptButtons
+            v-if="isEdit"
+            resource-type="system:user"
+            ui-page="user/editor"
+            ui-slot="infoFooter"
+            container-class="flex flex-wrap justify-end gap-2 mt-4"
+            @click="handleScriptButton"
+          />
+        </CEditorSection>
+
+        <CEditorSection
           v-if="isEdit"
-          resource-type="system:user"
-          ui-page="user/editor"
-          ui-slot="infoFooter"
-          container-class="flex flex-wrap justify-end gap-2 mt-4"
-          @click="handleScriptButton"
-        />
-      </Panel>
+          id="security"
+          icon="pi pi-shield"
+          :title="$t('system.users.editor.security.title')"
+          :description="$t('system.users.editor.security.description')"
+        >
+          <UserSecurity
+            :user="user"
+            @script="handleScriptButton"
+            :disabled="!canEdit"
+            @update:mfa="(key, val) => (user.meta.securityPolicy.mfa[key] = val)"
+          />
+        </CEditorSection>
 
-      <Panel
-        v-if="isEdit"
-        :header="$t('system.users.editor.security.title')"
-        toggleable
-        class="shadow"
-      >
-        <UserSecurity
-          :user="user"
-          @script="handleScriptButton"
-          :disabled="!canEdit"
-          @update:mfa="(key, val) => (user.meta.securityPolicy.mfa[key] = val)"
-        />
-      </Panel>
+        <CEditorSection
+          v-if="isEdit"
+          id="roles"
+          icon="pi pi-users"
+          :title="$t('system.users.editor.roles.title')"
+          :description="$t('system.users.editor.roles.description')"
+        >
+          <UserRoles
+            :user="user"
+            v-model:membershipIDs="membershipIDs"
+            :initialMembershipIDs="initialMembershipIDs"
+            :disabled="!canEdit"
+          />
+        </CEditorSection>
 
-      <Panel
-        v-if="isEdit"
-        :header="$t('system.users.editor.roles.title')"
-        toggleable
-        class="shadow"
-      >
-        <UserRoles
-          :user="user"
-          v-model:membershipIDs="membershipIDs"
-          :initialMembershipIDs="initialMembershipIDs"
-          :disabled="!canEdit"
-        />
-      </Panel>
+        <CEditorSection
+          v-if="isEdit"
+          id="avatar"
+          icon="pi pi-image"
+          :title="$t('system.users.editor.avatar.title')"
+          :description="$t('system.users.editor.avatar.description')"
+        >
+          <UserAvatar :user="user" :disabled="!canEdit" @update:user="u => (user = u)" />
+        </CEditorSection>
 
-      <Panel
-        v-if="isEdit"
-        :header="$t('system.users.editor.avatar.title')"
-        toggleable
-        class="shadow"
-      >
-        <UserAvatar :user="user" :disabled="!canEdit" @update:user="u => (user = u)" />
-      </Panel>
+        <CEditorSection
+          v-if="isEdit"
+          id="externalAuth"
+          icon="pi pi-link"
+          :title="$t('system.users.editor.externalAuth.title')"
+          :description="$t('system.users.editor.externalAuth.description')"
+        >
+          <UserExternalAuth ref="externalAuthRef" :userID="user.userID" />
+        </CEditorSection>
 
-      <Panel
-        v-if="isEdit"
-        :header="$t('system.users.editor.externalAuth.title')"
-        toggleable
-        class="shadow"
-      >
-        <UserExternalAuth ref="externalAuthRef" :userID="user.userID" />
-      </Panel>
-
-      <Message v-if="!canEdit" severity="warn" :closable="false">
-        {{ $t('general.editor.readOnly') }}
-      </Message>
+        <Message v-if="!canEdit" severity="warn" :closable="false">
+          {{ $t('general.editor.readOnly') }}
+        </Message>
+      </CEditorSections>
     </CViewContainer>
 
     <CEditorActions :back-to="{ name: 'system.users' }">
@@ -233,7 +239,14 @@ import { system } from '@planetcrust/human-js'
 import { components, resourceState, useDraftGuard, useUserStore } from '@planetcrust/human-vue'
 import { useConfirm } from 'primevue/useconfirm'
 
-const { CInputDelete, CInputUserGroup, CManualScriptButtons, CViewContainer } = components
+const {
+  CEditorSection,
+  CEditorSections,
+  CInputDelete,
+  CInputUserGroup,
+  CManualScriptButtons,
+  CViewContainer,
+} = components
 
 import UserSecurity from '@/sections/admin/components/User/UserSecurity.vue'
 import UserPasswordDialog from '@/sections/admin/components/User/UserPasswordDialog.vue'

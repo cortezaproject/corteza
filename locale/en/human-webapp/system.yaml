@@ -1417,6 +1417,7 @@ users:
       bgColor: Background color
       color: Text color
       colorPicker: Choose a color
+      description: The picture or initials shown next to this user across the application.
       hasAvatar: Current avatar
       initial:
         backgroundColor: Background color
@@ -1434,6 +1435,7 @@ users:
       title: Manage external auth providers
       type: Type
     externalAuth:
+      description: External identity providers this user has linked for signing in.
       empty: This user has no password and no linked external sign-in provider yet.
       remove: Remove
       title: Sign-in methods
@@ -1444,6 +1446,7 @@ users:
       delete: Delete
       deleteConfirm: Are you sure you want to delete this user?
       deletedAt: Deleted at
+      description: "The person's email address, display name, handle and the user group they belong to."
       email: Email
       handle: Handle
       id: ID
@@ -1504,12 +1507,14 @@ users:
     roles:
       add: Add
       count: roles
+      description: The roles this user is a member of, which decide what they are allowed to do.
       empty: No roles assigned to this user yet.
       placeholder: Select a role to add
       remove: Remove
       title: Role membership
       unnamed: Unnamed role
     security:
+      description: Multi-factor authentication requirements for signing in.
       title: Multi-factor authentication
     title:
       create: Create user
