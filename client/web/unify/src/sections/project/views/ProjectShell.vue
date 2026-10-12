@@ -45,6 +45,7 @@
       :stages="STAGES"
       :current="stageKey"
       :can-publish="isDraft"
+      :signoff="signoff"
       @select="goStage"
     />
 
@@ -75,6 +76,8 @@
               />
             </template>
           </PaneHeader>
+
+          <GateLine v-if="showGateLine" :project="project" :editable="isDraft" :stage="stageKey" />
 
           <div id="pane-toolbar" />
         </div>
@@ -135,6 +138,7 @@ import StageBar from '../components/StageBar.vue'
 import TopbarActions from '../components/TopbarActions.vue'
 import ViewMenu from '../components/ViewMenu.vue'
 import CompanionModal from '../companion/CompanionModal.vue'
+import GateLine from '../components/gates/GateLine.vue'
 import { useViewMode } from '../composables/useViewMode'
 import {
   itemIsOpen,
@@ -142,6 +146,7 @@ import {
   sectionHasViews,
   sectionIsChainWide,
 } from '../config/sectionBodies'
+import { stageSignoff } from '../config/gates'
 import { projectIcon, projectTile } from '../config/projects'
 import { STAGES, stageByKey, subOf } from '../config/stages'
 import {
@@ -184,6 +189,29 @@ const versions = computed(() => store.versionsFor(project.value))
 const version = computed(() => (project.value ? toVersion(project.value) : null))
 const members = computed(() => store.membersFor(project.value))
 const isDraft = computed(() => version.value?.state === 'draft')
+
+// Each stage's approval-gate standing on the open version, read again on
+// every section switch so an edit elsewhere that lapsed a sign-off shows;
+// the roles say what the viewer may do on a gate.
+const signoff = computed(() => stageSignoff(store.gatesFor(project.value)?.gates))
+
+watch(
+  () => [project.value?.projectID, stageKey.value, sectionKey.value],
+  ([id]) => {
+    if (!id || stageKey.value === 'operations') return
+    store.loadGates(project.value).catch(() => {})
+    store.loadRoles(project.value).catch(() => {})
+  },
+  { immediate: true },
+)
+
+// The gate line sits on every stage's sections but Approval Gates, which
+// lists them all.
+const showGateLine = computed(
+  () =>
+    STAGES.some(s => s.key === stageKey.value) &&
+    !(stageKey.value === 'setup' && sectionKey.value === 'gates'),
+)
 const isOperations = computed(() => stageKey.value === 'operations')
 const versionState = computed(() =>
   version.value?.state === 'active'

@@ -51,6 +51,214 @@ console:
   readOnly: '{version} is {state} and cannot be edited. Switch to the draft version from the version picker to make changes.'
   readOnlyShort: Read-only
   placeholder: This section is not built yet. What it will hold is described above.
+  gates:
+    lead: Nothing on {project} reaches production until every gate below is signed for the version as it stands. Who may ask for a sign-off and who may give one is set on each role in "Project roles and members".
+    counts: '{signed} of {total} gates signed'
+    loadFailed: The approval gates could not be loaded.
+    actionFailed: That did not go through. Try again, or reload the page.
+    progress: '{n} of {of} signed'
+    needs: 'Needs {n} signature | Needs {n} of {of} signatures'
+    panel:
+      back: All gates
+      covers: What this gate covers
+      requests: Requests
+      requestsLead: Every request raised on this gate on this version, newest first.
+      noRequests: Nobody has requested approval on this gate yet.
+      signers: Who signs
+      nobody: Nobody holds this role yet
+      rules: How it is signed
+    line:
+      title: '{gate} gate'
+      all: All gates
+    readiness:
+      title: Publication readiness
+      noGate: This stage carries no gate, so nothing in it needs a signature before publishing.
+      ready: Ready to publish
+      blocked: Publishing blocked
+      allSigned: Every gate is signed for this version as it stands. Publishing is not blocked by its gates.
+      unsigned: 'This version cannot be published while {count} gate is unsigned. | This version cannot be published while {count} gates are unsigned.'
+    list:
+      title: Gates on this version
+    catalogue:
+      setup:
+        blurb: Who may configure this project, and the infrastructure and providers it runs on. Signed before any version that changes access or where data is held.
+        basis: ISO 42001 5.1 · 5.3 · AI Act Art. 26(2)
+      context:
+        blurb: The stated purpose, the policies, and the data this system is permitted to learn from.
+        basis: ISO 42001 6.1.2 · AI Act Art. 9 · Art. 10
+      build:
+        blurb: The system as built — modules, agents, pages, and the access each of them holds.
+        basis: ISO 42001 8.3 · A.6.2 · AI Act Art. 11 · Annex IV
+      govern:
+        blurb: Risk scenarios, monitoring rules, and the human oversight actually designed into operation.
+        basis: ISO 42001 6.1.3 · AI Act Art. 9 · Art. 14
+      manage:
+        blurb: Operation — incidents, tasks, and the post-market monitoring that reports on them.
+        basis: ISO 42001 9.1 · 10.2 · AI Act Art. 72
+      comply:
+        blurb: The conformity record itself — the declaration, the technical documentation, and the residual risk somebody has to accept in writing.
+        basis: ISO 42001 9.2 · 9.3 · AI Act Art. 43 · Art. 47
+    states:
+      not-requested: Not requested
+      awaiting: Awaiting sign-off
+      signed: Signed
+      sent-back: Sent back
+      lapsed: Changed since requested
+      none: No gate
+    signatory:
+      signed: '{role} · signed by {name}'
+      held: '{role} · {names}'
+      nobody: '{role} · nobody holds this role'
+      tip:
+        signed: '{name} signed for {role} on {when}.'
+        waiting: 'Waiting on {role}. {names} can sign it from this card.'
+        nobody: 'Nobody holds {role}, so {gate} cannot be signed. Give somebody the role in "Project roles and members".'
+        idle: '{role} ({names}) signs {gate}, once somebody requests approval.'
+    meta:
+      signed: Signed by {names} · {when}
+      signedAt: Signed {when}
+      requested: Requested by {name} · {when}
+      awaiting: 'Requested by {name} · waiting on {roles}'
+      sentBack: Sent back by {name} · {when}
+      lapsedSigned: Signed by {names}, but the version has changed since. Request it again.
+      lapsedOpen: Requested by {name}, but the version has changed since. Request it again.
+      never: Never requested on this version
+    actions:
+      raise: Request approval
+      sign: Sign off
+      back: Send back
+    dialog:
+      optional: '{label} (optional)'
+      cancel: Cancel
+      raise:
+        title: Request approval on {gate}
+        lead: Every role that signs this gate is asked to review the version as it stands now. A change to the version before they sign means asking again.
+        note: What changed, and why it is ready for sign-off
+      sign:
+        title: Sign off {gate}
+        lead: Your signature counts for every role on this gate that you hold. It records that you reviewed the version as it stands now.
+        note: Your note, kept with the signature
+      back:
+        title: Send {gate} back
+        lead: The request closes, and whoever raised it sees what you wrote. They raise it again once it is dealt with.
+        note: What has to change before this gate can be signed
+    settings:
+      signatory:
+        label: Who signs a gate
+        hint: The roles appropriate to each category — the Data Protection Officer on anything holding personal data, the executive authority on Setup and Comply — or one project role on every gate.
+        perCategory: Roles appropriate to each category
+        one: '{role} signs every gate'
+      quorum:
+        label: Quorum
+        hint: How many of a gate's named roles must sign before it opens.
+        all: All named roles sign
+        two: Two of the named roles sign
+        one: Any one named role signs
+      requester:
+        label: Who may ask for sign-off
+        hint: Every role holding "Request approval", or one named role. Requesting is a capability on "Project roles and members"; this narrows it for gates.
+        any: Any role with "Request approval"
+      evidence:
+        label: Recorded at sign-off
+        hint: The signer's note is what an auditor reads — a bare signature proves the click, not the review.
+        required: A note from the signer, required
+        optional: A note from the signer, optional
+        none: Nothing beyond the signature
+      lapse:
+        label: When a sign-off lapses
+        hint: A signature on a version that has since changed is not a signature on what would ship.
+        change: Lapses on any change to the version
+        90d: Lapses 90 days after signing
+        never: Does not lapse
+    regimes:
+      publication:
+        label: Publication gate only
+        note: One sign-off on the conformity record before the project goes live. Defensible for a limited-risk internal system with a single accountable owner.
+      category:
+        label: Category gates
+        note: Each of the six categories is signed by the roles that own it. The ISO 42001 baseline, and what an auditor looks for first.
+    requests:
+      progress: '{n} of {of} signed'
+      by: Requested by {name} · {when}
+      signature: 'signed by {name} · {when}'
+      sentBack: Sent back by {name} · {when}
+      status:
+        signed: Signed
+        sent-back: Sent back
+    companion:
+      applyLabel: Save the gates
+      result: The gates are saved on this version. Anything signed before has to be requested again.
+      apply:
+        save: 'Save {count} gate | Save {count} gates'
+      tags:
+        suggested: Suggested
+        required: Required
+        gates: '{count} gate | {count} gates'
+      gates:
+        riskUngated: Context and Govern carry the risk and oversight decisions — leaving either ungated means a high-risk change can publish unreviewed.
+        count: '{count} stage gated | {count} stages gated'
+      steps:
+        regime:
+          label: Regime
+          subtitle: How much has to be signed
+          title: What has to be signed before this ships?
+          blurb: Pick the regime closest to what this project carries. It fills in the gates; every one can be changed on the next step.
+        gates:
+          label: Gates
+          subtitle: Which stages carry a gate
+          title: Which gates does this version carry?
+          blurb: Filled in from the {regime} regime. Switch on each stage that needs a signature before this version ships.
+        settings:
+          label: Signing
+          subtitle: Who signs, who asks, what is kept
+          title: Who signs, who asks, and what is recorded
+          blurb: These apply to every gate. Splitting asking from signing is the part an auditor checks first — the person who asks for sign-off must not be the one who gives it.
+        checks:
+          label: Checks
+          subtitle: What the set leaves open
+          title: What this set leaves open
+          blurb: Read-only. The gates checked against who actually holds the signing roles on this project, and what those roles may do.
+      why:
+        regime:
+          title: Why the regime comes before the gates
+          plain: A gate is only worth having if somebody would otherwise publish without it. Choosing the regime first keeps the set proportionate — six gates on a two-person internal tool is theatre, and one gate on a high-risk system is negligence.
+          plainExtra: Nothing is locked in. The next step shows every gate the regime turned on, and you can add or remove any of them.
+          technical: Each regime is a preset over the gate set saved on the version. Picking one replaces the stages switched on by hand; the Comply gate is in every regime.
+        gates:
+          title: Why the Comply gate cannot be switched off
+          plain: Somebody has to accept the residual risk of the system in writing, and that acceptance is the one record every regime asks for by name. The other gates say who reviewed the work; this one says who answers for it.
+          plainExtra: Gate the stages whose changes somebody has to answer for. Gating everything on a small project is how sign-off becomes a formality.
+          technical: A gate is a stage, signed by the roles appropriate to it unless one role is named for every gate.
+        settings:
+          title: Why the quorum matters more than the names
+          plain: One signature is a decision; two is a control. Where a change can affect somebody outside the organisation, the second signature is what stops one person being both the author and the authority.
+          plainExtra: Lapsing on change is the quiet one — without it, a gate signed last month can carry a system nobody has reviewed since.
+          technical: The quorum is counted per request against the gate's named roles. One signature fills every named role the signer holds; the person who raised the request never signs it. A sign-off lapses when the version's fingerprint moves, after 90 days, or never.
+        checks:
+          title: Why these are checked before saving
+          plain: A gate whose signatory nobody holds can never be answered, so nothing in that category could ever publish. Signing is a capability, not a job title.
+          plainExtra: Fix a gap on "Project roles and members" — give the role "Grant approval" on the stage, or give somebody the role.
+          technical: The checks read the roles' matrices and holders as they stand. The server enforces the same rules when somebody signs.
+      checks:
+        segregation:
+          label: Separation of duties
+          ok: Asking and signing are held by different roles
+          bad: '{roles} may both ask for and give sign-off'
+          note: 'ISO 42001 A.3.2 and AI Act Art. 14: the person who asks for sign-off must not be the person who gives it. The person who raised a request can never sign it, whatever roles they hold.'
+        held:
+          label: Signing roles held
+          ok: Every signing role has somebody holding it
+          bad: '{roles} — nobody holds this'
+          note: A gate whose signatory nobody holds cannot be answered, so nothing it covers can ever publish.
+        grant:
+          label: Grant approval
+          ok: Every signatory may grant on the area it signs
+          on: '{role} on {area}'
+          note: Signing is a capability, not a job title. Give the role "Grant approval" on "Project roles and members".
+        conformity:
+          label: Conformity record
+          value: 'Gated · {roles}'
+          note: 'AI Act Art. 43 and Art. 47: the declaration and the technical documentation are signed before the system is placed on the market.'
   views:
     cards: Cards
     list: List

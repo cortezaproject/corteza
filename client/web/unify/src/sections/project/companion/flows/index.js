@@ -4,6 +4,7 @@ import agents from './agents'
 import { BLOCK_FLOWS } from './blocks'
 import chatbots from './chatbots'
 import dataLayer from './dataLayer'
+import gates from './gates'
 import pages from './pages'
 import roles from './roles'
 import thisPage from './thisPage'
@@ -22,7 +23,7 @@ import thisPage from './thisPage'
 // a flow it launched that has applied, and the apply context) is the draft
 // once that flow is back.
 export const FLOWS = Object.fromEntries(
-  [roles, dataLayer, agents, chatbots, pages, thisPage, ...BLOCK_FLOWS].map(f => [f.key, f]),
+  [roles, gates, dataLayer, agents, chatbots, pages, thisPage, ...BLOCK_FLOWS].map(f => [f.key, f]),
 )
 
 export const flowByKey = key => FLOWS[key] || null

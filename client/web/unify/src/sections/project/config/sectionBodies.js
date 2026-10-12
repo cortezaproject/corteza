@@ -10,6 +10,7 @@ const riskScenarios = defineAsyncComponent(
 const BODIES = {
   setup: {
     members: defineAsyncComponent(() => import('../components/roles/RoleRegister.vue')),
+    gates: defineAsyncComponent(() => import('../components/gates/GateRegister.vue')),
     connections: defineAsyncComponent(
       () => import('../components/connections/ConnectionPermits.vue'),
     ),

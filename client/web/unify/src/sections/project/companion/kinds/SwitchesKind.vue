@@ -18,6 +18,7 @@
         </span>
         <ToggleSwitch
           :model-value="s.on"
+          :disabled="s.locked"
           :input-id="`companion-switch-${s.key}-input`"
           class="shrink-0"
           data-test-id="companion-switch-toggle"
@@ -73,9 +74,9 @@ import { components, hue } from '@planetcrust/human-vue'
 
 // Step kind `switches`: one row per on/off decision, with what it does and a
 // tag; a switch that is on may carry one `input` (a `select` or a text box)
-// that belongs to it.
+// that belongs to it. A `locked` switch cannot be turned.
 defineProps({
-  // [{ key, label, note, tag, on, input: { key, type, label, value, options, placeholder, error } }]
+  // [{ key, label, note, tag, on, locked, input: { key, type, label, value, options, placeholder, error } }]
   switches: { type: Array, required: true },
   note: { type: String, default: '' },
 })

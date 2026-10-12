@@ -1,0 +1,147 @@
+import { areaCaps, roleCan, STAGE_KEYS } from './projectRoles'
+
+// Approval gates: which stages of a version need sign-off before it can be
+// published, and who signs each; a gate key is a stage. The server owns the
+// rules; these mirror them so the companion can show a gate set before it is
+// saved.
+
+export const REQUIRED_GATE = 'comply'
+
+// The roles appropriate to each stage.
+const SIGNATORIES = {
+  setup: ['executive-authority', 'governance-owner'],
+  context: ['governance-owner', 'data-protection-officer'],
+  build: ['governance-owner'],
+  govern: ['governance-owner', 'executive-authority'],
+  manage: ['governance-owner'],
+  comply: ['executive-authority', 'governance-owner', 'data-protection-officer'],
+}
+
+// Regimes: a preset gate set each.
+export const REGIMES = [
+  { key: 'publication', keys: [REQUIRED_GATE] },
+  { key: 'category', keys: [...STAGE_KEYS] },
+]
+
+export const DEFAULT_REGIME = 'category'
+
+export const QUORUMS = ['all', 'two', 'one']
+export const EVIDENCE = ['required', 'optional', 'none']
+export const LAPSES = ['change', '90d', 'never']
+
+export const DEFAULT_SETTINGS = {
+  keys: [...STAGE_KEYS],
+  signatory: '',
+  quorum: 'all',
+  requester: '',
+  evidence: 'required',
+  lapse: 'change',
+}
+
+export const stageOfGate = key => String(key)
+
+// Keys deduplicated, comply added, in stage order.
+export const orderGateKeys = keys => {
+  const set = new Set([...(keys || []), REQUIRED_GATE])
+  return STAGE_KEYS.filter(stage => set.has(stage))
+}
+
+export const signatoriesOf = (key, settings) =>
+  settings?.signatory ? [settings.signatory] : [...(SIGNATORIES[key] || [])]
+
+export const neededOf = (count, quorum) =>
+  quorum === 'one' ? Math.min(1, count) : quorum === 'two' ? Math.min(2, count) : count
+
+// The regime a gate set reads as, so the companion opens where the project is.
+export const regimeOf = keys => (orderGateKeys(keys).length <= 1 ? 'publication' : 'category')
+
+// A gate's state as a pill tone and icon.
+export const GATE_STATE_TONE = {
+  'not-requested': 'neutral',
+  awaiting: 'governance',
+  signed: 'live',
+  'sent-back': 'blocked',
+  lapsed: 'blocked',
+}
+
+export const GATE_STATE_ICON = {
+  'not-requested': 'pi pi-circle',
+  awaiting: 'pi pi-clock',
+  signed: 'pi pi-check-circle',
+  'sent-back': 'pi pi-reply',
+  lapsed: 'pi pi-history',
+}
+
+// The roles that may raise requests: the one named, else every role with
+// Request approval somewhere.
+export const requesterRoles = (settings, roles) =>
+  settings?.requester
+    ? [settings.requester]
+    : (roles || []).filter(r => !r.implicit && roleCan(r, 'request', '')).map(r => r.role)
+
+// Whether a role has Grant approval on a gate's stage.
+const grants = (role, key) =>
+  role?.role === 'organisation-owner' || areaCaps(role?.capabilities, key).caps.includes('grant')
+
+const holderIDs = (roles, role) => (roles || []).find(r => r.role === role)?.userIDs || []
+
+// What a gate set leaves open, against the roles as they stand: requesters
+// who also sign, signing roles nobody holds, and signatories without Grant
+// approval on the area they sign.
+export const gateChecks = (settings, roles) => {
+  const keys = orderGateKeys(settings?.keys)
+  const requesters = requesterRoles(settings, roles)
+  const signing = [...new Set(keys.flatMap(k => signatoriesOf(k, settings)))]
+
+  const overlap = signing.filter(r => requesters.includes(r))
+  const unheld = signing.filter(r => !holderIDs(roles, r).length)
+  const noGrant = keys.flatMap(key =>
+    signatoriesOf(key, settings)
+      .filter(role => {
+        const r = (roles || []).find(x => x.role === role)
+        return !r || !grants(r, key)
+      })
+      .map(role => ({ role, key })),
+  )
+
+  return { overlap, unheld, noGrant, conformity: signatoriesOf(REQUIRED_GATE, settings) }
+}
+
+// Whether `userID` may sign the open request `request` on gate `gate` now:
+// not its requester, holding a signatory role not yet on it with Grant
+// approval on the gate's area. Organisation owners hold every role.
+export const canSign = ({ gate, request, roles, userID }) => {
+  if (!request || request.status !== 'open' || String(request.requestedBy) === String(userID)) {
+    return false
+  }
+  const signed = (request.signatures || []).map(s => s.role)
+  const owner = holderIDs(roles, 'organisation-owner').includes(String(userID))
+  return (gate?.signatories || []).some(role => {
+    if (signed.includes(role)) return false
+    if (owner) return true
+    const r = (roles || []).find(x => x.role === role)
+    return !!r && r.userIDs.includes(String(userID)) && grants(r, gate.key)
+  })
+}
+
+// Whether `userID` may raise a request under these settings.
+export const canRaise = ({ settings, roles, userID }) => {
+  const id = String(userID)
+  if (holderIDs(roles, 'organisation-owner').includes(id)) return true
+  return requesterRoles(settings, roles).some(role => holderIDs(roles, role).includes(id))
+}
+
+// Each stage's gate standing, or 'none' while it carries no gate.
+export const stageSignoff = gates =>
+  Object.fromEntries(
+    STAGE_KEYS.map(stage => [stage, (gates || []).find(g => g.key === stage)?.state || 'none']),
+  )
+
+// The stepper circle of a stage state: its icon, or the stage's own when
+// nothing has happened on it yet.
+export const STEP_ICON = {
+  signed: 'pi pi-check',
+  awaiting: 'pi pi-clock',
+  'sent-back': 'pi pi-reply',
+  lapsed: 'pi pi-history',
+}

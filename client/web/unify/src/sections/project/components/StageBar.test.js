@@ -17,17 +17,21 @@ const mountBar = props =>
 const stateOf = (wrapper, key) =>
   wrapper.get(`[data-test-id="stage-${key}"]`).attributes('data-state')
 
-// Steps before the current one read as done, except Setup, which stays
-// editable throughout; the trailing button follows the version's state.
+// A step reads done once every approval gate on its stage is signed, and
+// carries a mark while one waits; the trailing button follows the version's
+// state.
 describe('StageBar', () => {
-  it('marks earlier steps done and later ones ahead, never Setup', () => {
-    const wrapper = mountBar({ current: 'govern' })
-    expect(stateOf(wrapper, 'setup')).toBe('ahead')
-    expect(stateOf(wrapper, 'context')).toBe('done')
-    expect(stateOf(wrapper, 'build')).toBe('done')
+  it('marks a step done by its sign-off, not by its position', () => {
+    const wrapper = mountBar({
+      current: 'govern',
+      signoff: { setup: 'signed', context: 'awaiting', build: 'not-requested', comply: 'signed' },
+    })
+    expect(stateOf(wrapper, 'setup')).toBe('done')
+    expect(stateOf(wrapper, 'context')).toBe('ahead')
+    expect(stateOf(wrapper, 'build')).toBe('ahead')
     expect(stateOf(wrapper, 'govern')).toBe('active')
-    expect(stateOf(wrapper, 'manage')).toBe('ahead')
-    expect(stateOf(wrapper, 'comply')).toBe('ahead')
+    expect(stateOf(wrapper, 'comply')).toBe('done')
+    expect(wrapper.get('[data-test-id="stage-context"] i').classes()).toContain('pi-clock')
   })
 
   // Steps 1–3 and 4–6 sit in two panels; the one holding the current step is
@@ -69,7 +73,7 @@ describe('StageBar', () => {
   // Below lg the phases give way to one row of six step circles, the current
   // step named under them; the circles carry the same states and emit alike.
   it('offers the six steps as a compact row naming the current one', async () => {
-    const wrapper = mountBar({ current: 'build' })
+    const wrapper = mountBar({ current: 'build', signoff: { context: 'signed' } })
     const compact = wrapper.get('[data-test-id="stage-compact"]')
     const circles = compact.findAll('[data-test-id^="stage-compact-"]')
     expect(circles.map(c => c.attributes('data-state'))).toEqual([

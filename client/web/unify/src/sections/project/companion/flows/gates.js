@@ -1,0 +1,284 @@
+import { STAGE_KEYS } from '../../config/projectRoles'
+import {
+  DEFAULT_REGIME,
+  DEFAULT_SETTINGS,
+  EVIDENCE,
+  gateChecks,
+  LAPSES,
+  orderGateKeys,
+  QUORUMS,
+  REGIMES,
+  regimeOf,
+  REQUIRED_GATE,
+} from '../../config/gates'
+
+// Flow 1.2, Approval Gates: a regime picks a gate set, the gates are switched
+// on or off by stage, the settings say who signs and how, and the
+// last step reads what the set leaves open against the project's roles.
+// Applying saves the gate set on the draft.
+
+const BASE = 'project.console.gates.companion'
+const GATES = 'project.console.gates'
+
+const SETTING_KEYS = ['signatory', 'quorum', 'requester', 'evidence', 'lapse']
+const ASSIGNABLE = [
+  'project-owner',
+  'builder',
+  'governance-owner',
+  'executive-authority',
+  'data-protection-officer',
+]
+
+const settingsOf = view => ({ ...DEFAULT_SETTINGS, ...(view?.settings || {}) })
+
+// The draft as it opens: the version's gate set and settings, and the roles
+// to check them against.
+export const seedDraft = (view, roles, previous = {}) => {
+  const live = settingsOf(view)
+  const keys = previous.keys || orderGateKeys(live.keys)
+  return {
+    regime: previous.regime || regimeOf(keys) || DEFAULT_REGIME,
+    keys,
+    ...Object.fromEntries(SETTING_KEYS.map(k => [k, previous[k] ?? live[k] ?? ''])),
+    roles: roles || [],
+    live,
+  }
+}
+
+// The gate set the draft holds, comply always in it.
+export const draftKeys = draft => orderGateKeys(draft.keys)
+
+export const draftSettings = draft => ({
+  keys: draftKeys(draft),
+  ...Object.fromEntries(SETTING_KEYS.map(k => [k, draft[k] || ''])),
+})
+
+// --- edits ---------------------------------------------------------------------
+
+export const pickRegime = key => {
+  const regime = REGIMES.find(r => r.key === key)
+  return regime ? { regime: key, keys: orderGateKeys(regime.keys) } : {}
+}
+
+export const toggleGate = (draft, key) => {
+  if (key === REQUIRED_GATE) return {}
+  const keys = draftKeys(draft)
+  return {
+    keys: orderGateKeys(keys.includes(key) ? keys.filter(k => k !== key) : [...keys, key]),
+  }
+}
+
+// Whether applying would change the version's gates.
+export const changed = draft => {
+  const next = draftSettings(draft)
+  const live = { ...settingsOf({ settings: draft.live }), keys: orderGateKeys(draft.live?.keys) }
+  return (
+    next.keys.join() !== live.keys.join() || SETTING_KEYS.some(k => next[k] !== (live[k] || ''))
+  )
+}
+
+// --- steps ---------------------------------------------------------------------
+
+export const STEPS = ['regime', 'gates', 'settings', 'checks']
+
+const why = (t, step) => ({
+  title: t(`${BASE}.why.${step}.title`),
+  plain: [t(`${BASE}.why.${step}.plain`), t(`${BASE}.why.${step}.plainExtra`)],
+  technical: [t(`${BASE}.why.${step}.technical`)],
+})
+
+const regimeCards = (t, draft) =>
+  REGIMES.map(r => ({
+    key: r.key,
+    label: t(`${GATES}.regimes.${r.key}.label`),
+    note: t(`${GATES}.regimes.${r.key}.note`),
+    tag:
+      r.key === DEFAULT_REGIME
+        ? t(`${BASE}.tags.suggested`)
+        : t(`${BASE}.tags.gates`, { count: r.keys.length }, r.keys.length),
+    tone: r.key === DEFAULT_REGIME ? 'suggested' : 'neutral',
+    on: draft.regime === r.key,
+  }))
+
+export const gateRows = (t, words, draft) => {
+  const keys = draftKeys(draft)
+  return STAGE_KEYS.map(stage => {
+    const required = stage === REQUIRED_GATE
+    return {
+      key: stage,
+      label: words.stageName(stage),
+      note: `${t(`${GATES}.catalogue.${stage}.blurb`)} ${t(`${GATES}.catalogue.${stage}.basis`)}`,
+      tag: required ? t(`${BASE}.tags.required`) : '',
+      on: keys.includes(stage),
+      locked: required,
+    }
+  })
+}
+
+const gatesNote = (t, draft) => {
+  const keys = draftKeys(draft)
+  if (!keys.includes('context') || !keys.includes('govern')) return t(`${BASE}.gates.riskUngated`)
+  return t(`${BASE}.gates.count`, { count: keys.length }, keys.length)
+}
+
+const option = (value, label) => ({ value, label })
+
+const settingFields = (t, words, draft) => {
+  const roleOptions = ASSIGNABLE.map(r => option(r, words.roleName(r)))
+  const field = (key, options) => ({
+    key,
+    type: 'select',
+    label: t(`${GATES}.settings.${key}.label`),
+    hint: t(`${GATES}.settings.${key}.hint`),
+    value: draft[key] || '',
+    options,
+  })
+  return [
+    field('signatory', [option('', t(`${GATES}.settings.signatory.perCategory`)), ...roleOptions]),
+    field(
+      'quorum',
+      QUORUMS.map(q => option(q, t(`${GATES}.settings.quorum.${q}`))),
+    ),
+    field('requester', [option('', t(`${GATES}.settings.requester.any`)), ...roleOptions]),
+    field(
+      'evidence',
+      EVIDENCE.map(e => option(e, t(`${GATES}.settings.evidence.${e}`))),
+    ),
+    field(
+      'lapse',
+      LAPSES.map(l => option(l, t(`${GATES}.settings.lapse.${l}`))),
+    ),
+  ]
+}
+
+export const checkRows = (t, words, draft) => {
+  const settings = draftSettings(draft)
+  const { overlap, unheld, noGrant, conformity } = gateChecks(settings, draft.roles)
+  const names = list => list.map(words.roleName).join(', ')
+  const C = `${BASE}.checks`
+  return [
+    {
+      key: 'segregation',
+      label: t(`${C}.segregation.label`),
+      value: overlap.length
+        ? t(`${C}.segregation.bad`, { roles: names(overlap) })
+        : t(`${C}.segregation.ok`),
+      note: t(`${C}.segregation.note`),
+      ok: !overlap.length,
+    },
+    {
+      key: 'held',
+      label: t(`${C}.held.label`),
+      value: unheld.length ? t(`${C}.held.bad`, { roles: names(unheld) }) : t(`${C}.held.ok`),
+      note: t(`${C}.held.note`),
+      ok: !unheld.length,
+    },
+    {
+      key: 'grant',
+      label: t(`${C}.grant.label`),
+      value: noGrant.length
+        ? noGrant
+            .slice(0, 3)
+            .map(g =>
+              t(`${C}.grant.on`, { role: words.roleName(g.role), area: words.stageName(g.key) }),
+            )
+            .join(' · ')
+        : t(`${C}.grant.ok`),
+      note: t(`${C}.grant.note`),
+      ok: !noGrant.length,
+    },
+    {
+      key: 'conformity',
+      label: t(`${C}.conformity.label`),
+      value: t(`${C}.conformity.value`, { roles: names(conformity) }),
+      note: t(`${C}.conformity.note`),
+      ok: true,
+    },
+  ]
+}
+
+// One step as the shell renders it.
+export const buildStep = (n, { draft, set, t, words }) => {
+  const step = STEPS[n - 1] || 'checks'
+  const text = key => t(`${BASE}.steps.${step}.${key}`)
+  const base = { title: text('title'), blurb: text('blurb'), why: why(t, step), gate: false }
+
+  if (step === 'regime')
+    return {
+      ...base,
+      kind: 'cards',
+      props: { cards: regimeCards(t, draft) },
+      on: { toggle: key => set(pickRegime(key)) },
+    }
+
+  if (step === 'gates')
+    return {
+      ...base,
+      blurb: t(`${BASE}.steps.gates.blurb`, {
+        regime: t(`${GATES}.regimes.${draft.regime}.label`),
+      }),
+      kind: 'switches',
+      props: { switches: gateRows(t, words, draft), note: gatesNote(t, draft) },
+      on: {
+        toggle: key => set(toggleGate(draft, key)),
+      },
+    }
+
+  if (step === 'settings')
+    return {
+      ...base,
+      kind: 'fields',
+      props: { fields: settingFields(t, words, draft) },
+      on: { change: (key, value) => set({ [key]: value ?? '' }) },
+    }
+
+  return {
+    ...base,
+    kind: 'checks',
+    props: { rows: checkRows(t, words, draft) },
+    on: {},
+  }
+}
+
+export default {
+  key: '1.2',
+  stage: 'setup',
+  section: 'gates',
+  icon: 'pi pi-check-circle',
+  steps: STEPS.map(key => ({
+    label: `${BASE}.steps.${key}.label`,
+    subtitle: `${BASE}.steps.${key}.subtitle`,
+  })),
+  applyLabel: `${BASE}.applyLabel`,
+  result: `${BASE}.result`,
+
+  available: ({ editable }) => !!editable,
+
+  async seed({ project, consoleStore }, previous) {
+    const [view, roles] = await Promise.all([
+      consoleStore.loadGates(project),
+      consoleStore.loadRoles(project),
+    ])
+    return seedDraft(view, roles, previous)
+  },
+
+  build: buildStep,
+
+  rebase(draft, { project, consoleStore }) {
+    const fresh = seedDraft(consoleStore.gatesFor(project), consoleStore.rolesFor(project), draft)
+    return { ...draft, live: fresh.live, roles: fresh.roles }
+  },
+
+  // One step: save the gate set, and put the old one back to undo it.
+  applySteps(draft, { project, consoleStore, t }) {
+    if (!changed(draft)) return []
+    const previous = { ...settingsOf({ settings: draft.live }) }
+    return [
+      {
+        label: t(`${BASE}.apply.save`, { count: draftKeys(draft).length }, draftKeys(draft).length),
+        run: () => consoleStore.updateGates(project, draftSettings(draft)),
+        undo: () => consoleStore.updateGates(project, previous),
+      },
+    ]
+  },
+}

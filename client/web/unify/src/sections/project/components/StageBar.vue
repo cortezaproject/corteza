@@ -12,14 +12,14 @@
             type="button"
             class="w-10 h-10 rounded-full grid place-items-center shrink-0 text-base border"
             :class="circleClass(i)"
-            :title="$t(stage.labelKey)"
-            :aria-label="$t(stage.labelKey)"
+            :title="titleOf(stage, $t)"
+            :aria-label="titleOf(stage, $t)"
             :aria-current="isActive(i) ? 'step' : undefined"
             :data-test-id="`stage-compact-${stage.key}`"
             :data-state="stateOf(i)"
             @click="$emit('select', stage.key)"
           >
-            <i :class="isDone(i) ? 'pi pi-check' : stage.icon" />
+            <i :class="iconOf(i)" />
           </button>
         </template>
       </div>
@@ -75,7 +75,7 @@
                 ? 'bg-surface border-surface shadow-sm'
                 : 'border-transparent hover:bg-surface hover:shadow-sm'
             "
-            :title="$t(stage.labelKey)"
+            :title="titleOf(stage, $t)"
             :data-test-id="`stage-${stage.key}`"
             :data-state="stateOf(i)"
             @click="$emit('select', stage.key)"
@@ -84,7 +84,7 @@
               class="w-9 h-9 rounded-full grid place-items-center shrink-0 text-base border"
               :class="circleClass(i)"
             >
-              <i :class="isDone(i) ? 'pi pi-check' : stage.icon" />
+              <i :class="iconOf(i)" />
             </span>
             <span class="flex flex-col items-start min-w-0 leading-tight">
               <span class="text-xs font-bold tracking-wider" :class="stepClass(i)">
@@ -127,18 +127,23 @@
 </template>
 
 <script setup>
+import { hue } from '@planetcrust/human-vue'
 import { computed } from 'vue'
+import { STEP_ICON } from '../config/gates'
 
 // The six-step stage bar in its two phases: Define & Build (steps 1–3) and
-// Govern & Assure (4–6), the current step's phase tinted. Steps before the
-// current one read as done, except Setup, which is never "finished" — it
-// stays editable throughout. The trailing button is Publish while the open
+// Govern & Assure (4–6), the current step's phase tinted. A step reads done
+// once every approval gate on its stage is signed for the open version, and
+// shows a waiting, sent-back or changed mark while one is not; `signoff`
+// holds each stage's state. The trailing button is Publish while the open
 // version is a draft, Change log otherwise. Below lg the phases give way to
 // a single row of step circles, and below sm the button keeps only its icon.
 const props = defineProps({
   stages: { type: Array, required: true },
   current: { type: String, default: '' },
   canPublish: { type: Boolean, default: false },
+  // { [stage]: signed | awaiting | sent-back | lapsed | not-requested | none }
+  signoff: { type: Object, default: () => ({}) },
 })
 
 defineEmits(['select'])
@@ -163,15 +168,32 @@ const phases = computed(() =>
 
 const isActive = i => props.current === props.stages[i].key
 
-const isDone = i => i > 0 && i < currentIndex.value
+const signoffOf = i => props.signoff?.[props.stages[i].key] || ''
+
+const isDone = i => signoffOf(i) === 'signed'
 
 const stateOf = i => (isActive(i) ? 'active' : isDone(i) ? 'done' : 'ahead')
+
+const iconOf = i => STEP_ICON[signoffOf(i)] || props.stages[i].icon
+
+const titleOf = (stage, t) => {
+  const state = props.signoff?.[stage.key]
+  return state && state !== 'none'
+    ? `${t(stage.labelKey)} · ${t(`project.console.gates.states.${state}`)}`
+    : t(stage.labelKey)
+}
+
+const MARKED = {
+  awaiting: [hue('amber').bg, hue('amber').text, hue('amber').border].join(' '),
+  'sent-back': [hue('rose').bg, hue('rose').text, hue('rose').border].join(' '),
+  lapsed: [hue('rose').bg, hue('rose').text, hue('rose').border].join(' '),
+}
 
 const circleClass = i => {
   if (isActive(i)) return 'bg-primary text-primary-contrast border-transparent'
   if (isDone(i))
     return 'bg-teal-50 text-teal-700 border-teal-200 dark:bg-teal-950/40 dark:text-teal-300 dark:border-teal-800/60'
-  return 'bg-surface text-muted-color border-surface'
+  return MARKED[signoffOf(i)] || 'bg-surface text-muted-color border-surface'
 }
 
 const stepClass = i =>
@@ -184,5 +206,5 @@ const labelClass = i =>
       ? 'font-medium text-color'
       : 'font-medium text-muted-color'
 
-const railClass = i => (isDone(i) || isActive(i) ? 'border-teal-600' : 'border-surface')
+const railClass = i => (isDone(i - 1) && isDone(i) ? 'border-teal-600' : 'border-surface')
 </script>

@@ -94,6 +94,7 @@ export const useConsoleStore = defineStore('project-console', () => {
   const membersByRoot = ref({})
   const rolesByRoot = ref({})
   const endUserRolesByVersion = ref({})
+  const gatesByVersion = ref({})
   const privacyByRoot = ref({})
   const noticeByRoot = ref({})
   const users = ref([])
@@ -253,6 +254,48 @@ export const useConsoleStore = defineStore('project-console', () => {
   async function resetRole(project, role) {
     await $SystemAPI.projectResetRole({ projectID: rootOf(project), role })
     await loadRoles(project)
+  }
+
+  // Approval gates of one version: its gate set, each gate's standing and
+  // every request raised against it.
+  const gatesFor = computed(
+    () => project => gatesByVersion.value[String(project?.projectID || '')] || null,
+  )
+
+  const keepGates = (project, view) => {
+    gatesByVersion.value[String(project.projectID)] = view
+    return view
+  }
+
+  async function loadGates(project) {
+    const view = await $SystemAPI.projectGates({ projectID: project.projectID })
+    const ids = (view.requests || []).flatMap(r => [
+      r.requestedBy,
+      r.sentBackBy,
+      ...(r.signatures || []).map(s => s.by),
+    ])
+    await ensureUsers(ids.filter(id => id && id !== '0').map(String))
+    return keepGates(project, view)
+  }
+
+  async function updateGates(project, settings) {
+    const view = await $SystemAPI.projectUpdateGates({ projectID: project.projectID, ...settings })
+    return keepGates(project, view)
+  }
+
+  async function raiseGate(project, gate, note) {
+    await $SystemAPI.projectRaiseGateRequest({ projectID: project.projectID, gate, note })
+    return loadGates(project)
+  }
+
+  async function signGate(project, requestID, note) {
+    await $SystemAPI.projectSignGateRequest({ projectID: project.projectID, requestID, note })
+    return loadGates(project)
+  }
+
+  async function sendBackGate(project, requestID, note) {
+    await $SystemAPI.projectSendBackGateRequest({ projectID: project.projectID, requestID, note })
+    return loadGates(project)
   }
 
   // End-user roles: system roles of one version (not the chain), each with
@@ -550,6 +593,7 @@ export const useConsoleStore = defineStore('project-console', () => {
     userById,
     membersFor,
     rolesFor,
+    gatesFor,
     endUserRolesFor,
     ownerRolesFor,
     ownerRoleOf,
@@ -572,6 +616,11 @@ export const useConsoleStore = defineStore('project-console', () => {
     removeMember,
     updateRole,
     resetRole,
+    loadGates,
+    updateGates,
+    raiseGate,
+    signGate,
+    sendBackGate,
     loadEndUserRoles,
     createEndUserRole,
     updateEndUserRole,
