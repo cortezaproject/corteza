@@ -111,8 +111,8 @@ var (
 			"monitoringRules", "residualRisk",
 		},
 		ProjectStageManage: {
-			"overview", "board", "activity", "incidents", "features", "privacy", "tasks", "reviews", "reports",
-			"backlog",
+			"overview", "board", "activity", "incidents", "features", "privacy", "tasks", "reviews", "approvals",
+			"reports", "backlog",
 		},
 		ProjectStageComply: {"euAiAct", "iso42001", "uk", "gdpr"},
 	}

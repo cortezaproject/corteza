@@ -8316,6 +8316,34 @@ paths:
                         application/json:
                             schema:
                                 type: object
+    /system/projects/{projectID}/approvals:
+        get:
+            operationId: project.approvals
+            summary: List the gate requests the caller may see, on one version or every version of the project
+            tags:
+                - Projects
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: allVersions
+                  in: query
+                  required: false
+                  description: List every version of the project rather than the one named
+                  schema:
+                    type: boolean
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
     /system/projects/{projectID}/archive:
         post:
             operationId: project.archive

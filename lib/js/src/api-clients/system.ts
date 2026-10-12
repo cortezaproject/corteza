@@ -13818,6 +13818,48 @@ export default class System {
     return `/projects/${projectID}/gates`
   }
 
+  // List the gate requests the caller may see, on one version or every version of the project
+  async projectApprovals(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID, allVersions } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.projectApprovalsEndpoint({
+        projectID,
+      }),
+    }
+    cfg.params = {
+      allVersions,
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectApprovalsCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectApprovals(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectApprovalsEndpoint(a: KV): string {
+    const { projectID } = a || {}
+    return `/projects/${projectID}/approvals`
+  }
+
   // Set the approval gates of a draft version
   async projectUpdateGates(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
     const { projectID, keys, signatory, quorum, requester, evidence, lapse } = (a as KV) || {}

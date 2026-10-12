@@ -171,6 +171,83 @@ func (svc *project) gateView(ctx context.Context, p *types.Project) (*types.Proj
 	return out, nil
 }
 
+// Approvals lists the gate requests the caller may see, newest first: on the
+// version named, or with allVersions on every version of its chain. A caller
+// sees the requests they raised and those addressed to a role they hold;
+// organisation owners see them all.
+func (svc *project) Approvals(ctx context.Context, projectID uint64, allVersions bool) ([]*types.ProjectApprovalItem, error) {
+	p, err := svc.loadGated(ctx, projectID, &projectActionProps{})
+	if err != nil {
+		return nil, err
+	}
+
+	versions := types.ProjectSet{p}
+	if allVersions {
+		if versions, err = svc.ListRevisions(ctx, projectID); err != nil {
+			return nil, err
+		}
+	}
+
+	c, err := svc.gateCallerOn(ctx, p)
+	if err != nil {
+		return nil, err
+	}
+
+	out := make([]*types.ProjectApprovalItem, 0)
+	for _, v := range versions {
+		if v.DeletedAt != nil || len(v.Approvals.Requests) == 0 {
+			continue
+		}
+
+		g := v.Config.GateSet()
+		fp := ""
+		if v.Status == types.ProjectStatusDraft {
+			if fp, err = svc.versionFingerprint(ctx, v); err != nil {
+				return nil, err
+			}
+		}
+
+		for _, r := range v.Approvals.Requests {
+			if !slices.Contains(types.ProjectStages, r.Gate) {
+				continue
+			}
+			signatories := g.Signatories(r.Gate)
+			if !c.full && r.RequestedBy != c.id && !slices.ContainsFunc(signatories, c.holds) {
+				continue
+			}
+
+			state := r.Status
+			if r.Status == types.GateRequestOpen {
+				switch {
+				case v.Status != types.ProjectStatusDraft:
+					state = types.GateRequestClosed
+				case r.Fingerprint != fp:
+					state = types.GateRequestLapsed
+				}
+			}
+
+			out = append(out, &types.ProjectApprovalItem{
+				ProjectApproval: r,
+				State:           state,
+				VersionID:       v.ID,
+				Revision:        v.Revision,
+				VersionStatus:   v.Status,
+				Signatories:     signatories,
+				Needed:          g.Needed(len(signatories)),
+			})
+		}
+	}
+
+	slices.SortStableFunc(out, func(a, b *types.ProjectApprovalItem) int {
+		if a.RequestedAt == nil || b.RequestedAt == nil {
+			return 0
+		}
+		return b.RequestedAt.Compare(*a.RequestedAt)
+	})
+
+	return out, nil
+}
+
 // UpdateGates sets a draft's gate set. Taking edit on Setup's gates section.
 func (svc *project) UpdateGates(ctx context.Context, projectID uint64, g types.ProjectGates) (view *types.ProjectGateView, err error) {
 	var aProps = &projectActionProps{project: &types.Project{ID: projectID}}

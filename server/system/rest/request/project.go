@@ -423,6 +423,18 @@ type (
 		ProjectID uint64 `json:",string"`
 	}
 
+	ProjectApprovals struct {
+		// ProjectID PATH parameter
+		//
+		// Project ID
+		ProjectID uint64 `json:",string"`
+
+		// AllVersions GET parameter
+		//
+		// List every version of the project rather than the one named
+		AllVersions bool
+	}
+
 	ProjectUpdateGates struct {
 		// ProjectID PATH parameter
 		//
@@ -2467,6 +2479,59 @@ func (r ProjectGates) GetProjectID() uint64 {
 
 // Fill processes request and fills internal variables
 func (r *ProjectGates) Fill(req *http.Request) (err error) {
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "projectID")
+		r.ProjectID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewProjectApprovals request
+func NewProjectApprovals() *ProjectApprovals {
+	return &ProjectApprovals{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectApprovals) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"projectID":   r.ProjectID,
+		"allVersions": r.AllVersions,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectApprovals) GetProjectID() uint64 {
+	return r.ProjectID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectApprovals) GetAllVersions() bool {
+	return r.AllVersions
+}
+
+// Fill processes request and fills internal variables
+func (r *ProjectApprovals) Fill(req *http.Request) (err error) {
+
+	{
+		// GET params
+		tmp := req.URL.Query()
+
+		if val, ok := tmp["allVersions"]; ok && len(val) > 0 {
+			r.AllVersions, err = payload.ParseBool(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+	}
 
 	{
 		var val string

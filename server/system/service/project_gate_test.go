@@ -640,3 +640,58 @@ func TestGateTransitionsAreLogged(t *testing.T) {
 		[]string{"updateGates", "raiseGateRequest", "sendBackGateRequest", "raiseGateRequest", "signGateRequest"},
 		log.names())
 }
+
+// TestApprovalsInboxShowsWhatTheCallerMaySee — requests the caller raised or
+// that name a role they hold; organisation owners see all; every version of
+// the chain on request, an unanswerable one closed.
+func TestApprovalsInboxShowsWhatTheCallerMaySee(t *testing.T) {
+	svc, s, draft, p := newGateDraft(t, "gates-inbox")
+	ctx := context.Background()
+	admin := a.SetIdentityToContext(context.Background(), a.Authenticated(nextID(), withBypassRole(t)))
+
+	_, err := svc.RaiseGateRequest(asUser(p.builder), draft.ID, "setup", "access set")
+	require.NoError(t, err)
+	_, err = svc.RaiseGateRequest(asUser(p.gov), draft.ID, "context", "policies drafted")
+	require.NoError(t, err)
+
+	gates := func(ctx context.Context, all bool) []string {
+		items, err := svc.Approvals(ctx, draft.ID, all)
+		require.NoError(t, err)
+		out := make([]string, len(items))
+		for i, it := range items {
+			out[i] = it.Gate + ":" + it.State
+		}
+		return out
+	}
+
+	require.Equal(t, []string{"setup:open"}, gates(asUser(p.builder), false), "the builder raised Setup and signs nothing")
+	require.ElementsMatch(t, []string{"setup:open", "context:open"}, gates(asUser(p.gov), false), "raised Context, signs Setup")
+	require.Equal(t, []string{"context:open"}, gates(asUser(p.dpo), false), "the DPO signs Context only")
+	require.Empty(t, gates(asUser(p.owner), false), "the project owner neither raised nor signs either")
+	require.Len(t, gates(admin, false), 2, "organisation owners see everything")
+
+	// The live parent carries an open request from before it was published:
+	// nothing can answer it now.
+	live, err := loadProject(ctx, s, draft.ParentRevisionID)
+	require.NoError(t, err)
+	live.Approvals.Requests = []*types.ProjectApproval{{
+		ID: "old", Gate: "comply", Status: types.GateRequestOpen, RequestedBy: p.builder, RequestedAt: now(),
+	}}
+	require.NoError(t, store.UpdateProject(ctx, s, live))
+
+	require.Equal(t, []string{"setup:open"}, gates(asUser(p.builder), false), "one version unless asked")
+	all, err := svc.Approvals(asUser(p.builder), draft.ID, true)
+	require.NoError(t, err)
+	require.Len(t, all, 2)
+	byGate := map[string]*types.ProjectApprovalItem{}
+	for _, it := range all {
+		byGate[it.Gate] = it
+	}
+	require.Equal(t, types.GateRequestClosed, byGate["comply"].State)
+	require.Equal(t, live.ID, byGate["comply"].VersionID)
+	require.Equal(t, draft.ID, byGate["setup"].VersionID)
+
+	// A change to the draft leaves its open requests unanswerable as they stand.
+	require.NoError(t, store.CreateProjectPolicy(ctx, s, &types.ProjectPolicy{ID: nextID(), ProjectID: draft.ID, Title: "New"}))
+	require.Equal(t, []string{"setup:lapsed"}, gates(asUser(p.builder), false))
+}

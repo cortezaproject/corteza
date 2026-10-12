@@ -384,7 +384,8 @@
       "project updateGates": "projectUpdateGates",
       "project raiseGateRequest": "projectRaiseGateRequest",
       "project signGateRequest": "projectSignGateRequest",
-      "project sendBackGateRequest": "projectSendBackGateRequest"
+      "project sendBackGateRequest": "projectSendBackGateRequest",
+      "project approvals": "projectApprovals"
     },
     "compose": {
       "namespace list": "findNamespaces",

@@ -2330,6 +2330,13 @@ export default class GeneratedSystemHelper {
     return this.SystemAPI.projectGates(args, extra)
   }
 
+  // List the gate requests the caller may see, on one version or every version of the project
+  async projectApprovals(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'projectID')
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    return this.SystemAPI.projectApprovals(args, extra)
+  }
+
   // Set the approval gates of a draft version
   async projectUpdateGates(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
     const args = argsOf(a, 'projectID')

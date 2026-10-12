@@ -18,7 +18,11 @@ const (
 	GateLapse90d    = "90d"
 	GateLapseNever  = "never"
 
-	GateRequestOpen     = "open"
+	GateRequestOpen = "open"
+	// An open request that can no longer be answered: its version changed
+	// after it was raised, or is no longer a draft.
+	GateRequestLapsed   = "lapsed"
+	GateRequestClosed   = "closed"
 	GateRequestSigned   = "signed"
 	GateRequestSentBack = "sent-back"
 
@@ -43,6 +47,19 @@ type (
 		Needed      int                 `json:"needed"`
 		State       string              `json:"state"`
 		Request     *ProjectApproval    `json:"request,omitempty"`
+	}
+
+	// ProjectApprovalItem is one request as an approvals inbox lists it: the
+	// request, the version it was raised on and who signs its gate there.
+	ProjectApprovalItem struct {
+		*ProjectApproval
+		// The request's standing: open, signed, sent-back, lapsed or closed.
+		State         string              `json:"state"`
+		VersionID     uint64              `json:"versionID,string"`
+		Revision      int                 `json:"revision"`
+		VersionStatus ProjectStatus       `json:"versionStatus"`
+		Signatories   []ProjectMemberRole `json:"signatories"`
+		Needed        int                 `json:"needed"`
 	}
 
 	// ProjectGateView is a version's gates, their settings and every request

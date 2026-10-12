@@ -76,6 +76,7 @@ type (
 		CreateEndUser(ctx context.Context, projectID uint64, name, email string, roleIDs []uint64, privacyAccepted bool) (*types.User, error)
 
 		Gates(ctx context.Context, projectID uint64) (*types.ProjectGateView, error)
+		Approvals(ctx context.Context, projectID uint64, allVersions bool) ([]*types.ProjectApprovalItem, error)
 		UpdateGates(ctx context.Context, projectID uint64, g types.ProjectGates) (*types.ProjectGateView, error)
 		RaiseGateRequest(ctx context.Context, projectID uint64, gate, note string) (*types.ProjectGateView, error)
 		SignGateRequest(ctx context.Context, projectID uint64, requestID, note string) (*types.ProjectGateView, error)
@@ -292,6 +293,14 @@ func (ctrl *Project) ListRevisions(ctx context.Context, r *request.ProjectListRe
 
 func (ctrl *Project) Gates(ctx context.Context, r *request.ProjectGates) (interface{}, error) {
 	return ctrl.svc.Gates(ctx, r.ProjectID)
+}
+
+func (ctrl *Project) Approvals(ctx context.Context, r *request.ProjectApprovals) (interface{}, error) {
+	set, err := ctrl.svc.Approvals(ctx, r.ProjectID, r.AllVersions)
+	if err != nil {
+		return nil, err
+	}
+	return map[string]any{"set": set}, nil
 }
 
 func (ctrl *Project) UpdateGates(ctx context.Context, r *request.ProjectUpdateGates) (interface{}, error) {

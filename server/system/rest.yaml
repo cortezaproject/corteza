@@ -5394,6 +5394,15 @@ endpoints:
         parameters:
           path:
             - { type: uint64, name: projectID, required: true, title: Project ID }
+      - name: approvals
+        method: GET
+        title: List the gate requests the caller may see, on one version or every version of the project
+        path: '/{projectID}/approvals'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+          get:
+            - { type: bool, name: allVersions, title: List every version of the project rather than the one named }
       - name: updateGates
         method: PUT
         title: Set the approval gates of a draft version
