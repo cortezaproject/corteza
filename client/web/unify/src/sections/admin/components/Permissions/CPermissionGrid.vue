@@ -10,7 +10,7 @@
   </div>
 
   <div v-else class="flex flex-col h-full">
-    <div class="p-4 flex-1 flex flex-col min-h-0">
+    <CEditorSections class="p-4 flex-1 min-h-0">
       <Card
         class="shadow flex-1 flex flex-col min-h-0"
         :pt="{
@@ -75,7 +75,13 @@
               </div>
             </div>
 
-            <div v-for="type in sortedTypes" :key="type">
+            <CEditorSectionAnchor
+              v-for="type in sortedTypes"
+              :id="type"
+              :key="type"
+              :title="getTranslation(type)"
+              class="scroll-mt-16"
+            >
               <!-- Resource type header -->
               <div class="flex border-b bg-emphasis sticky top-0 z-10">
                 <div class="w-1/3 p-3 text-sm font-semibold text-primary">
@@ -137,11 +143,11 @@
                   <div v-if="roles.length < 8" class="w-32 border-l p-3" />
                 </div>
               </div>
-            </div>
+            </CEditorSectionAnchor>
           </div>
         </template>
       </Card>
-    </div>
+    </CEditorSections>
 
     <CEditorActions>
       <Button
@@ -238,7 +244,7 @@ import { useI18n } from 'vue-i18n'
 import { components, useUnsavedGuard } from '@planetcrust/human-vue'
 import { kebabCase } from 'lodash-es'
 
-const { CInputRole, CInputUser } = components
+const { CEditorSectionAnchor, CEditorSections, CInputRole, CInputUser } = components
 
 const { t, te } = useI18n()
 
