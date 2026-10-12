@@ -3974,6 +3974,48 @@ export default class System {
     return `/application/${applicationID}/public`
   }
 
+  // What the user a public custom application runs as may do with each module it declares
+  async applicationPublicCheck(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { applicationID, runAs } = (a as KV) || {}
+    if (!applicationID) {
+      throw Error('field applicationID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.applicationPublicCheckEndpoint({
+        applicationID,
+      }),
+    }
+    cfg.params = {
+      runAs,
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  applicationPublicCheckCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.applicationPublicCheck(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  applicationPublicCheckEndpoint(a: KV): string {
+    const { applicationID } = a || {}
+    return `/application/${applicationID}/public/check`
+  }
+
   // Open a custom application to anyone with its link, or close it again
   async applicationPublicSet(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
     const { applicationID, enabled, runAs, callsPerMinute, writesPerMinute, regenerate } =

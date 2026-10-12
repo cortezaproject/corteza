@@ -47,6 +47,7 @@ type (
 		CanDeleteApplication(context.Context, *types.Application) bool
 		CanManageSourceOnApplication(context.Context, *types.Application) bool
 		CanManagePublicOnApplication(context.Context, *types.Application) bool
+		CanImpersonateUser(context.Context, *types.User) bool
 	}
 
 	applicationPayload struct {
@@ -261,6 +262,41 @@ func (ctrl *Application) PublicSet(ctx context.Context, r *request.ApplicationPu
 	}
 
 	return publicPayload(app), nil
+}
+
+// PublicCheck answers what the user an application runs as — or the one named
+// instead, who the caller may impersonate — may do with each module its page
+// declares.
+func (ctrl *Application) PublicCheck(ctx context.Context, r *request.ApplicationPublicCheck) (interface{}, error) {
+	app, err := ctrl.application.FindByID(ctx, r.ApplicationID)
+	if err != nil {
+		return nil, err
+	}
+
+	if !ctrl.ac.CanManagePublicOnApplication(ctx, app) {
+		return nil, service.ApplicationErrNotAllowedToManagePublic()
+	}
+
+	runAs := r.RunAs
+	stored := uint64(0)
+	if app.Public != nil {
+		stored = app.Public.RunAs
+	}
+	if runAs == 0 {
+		runAs = stored
+	}
+	if runAs == 0 {
+		return nil, service.ApplicationErrPublicRunAsMissing()
+	}
+
+	if runAs != stored && runAs != auth.GetIdentityFromContext(ctx).Identity() {
+		if !ctrl.ac.CanImpersonateUser(ctx, &types.User{ID: runAs}) {
+			return nil, service.ApplicationErrNotAllowedToSetPublicRunAs()
+		}
+	}
+
+	as := service.ImpersonateServiceAccount(ctx, service.DefaultStore, runAs)
+	return customapp.Check(as, app.SourceMeta), nil
 }
 
 func publicPayload(app *types.Application) *applicationPublicPayload {

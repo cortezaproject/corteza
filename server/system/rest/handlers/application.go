@@ -25,6 +25,7 @@ type (
 		SourceRead(context.Context, *request.ApplicationSourceRead) (interface{}, error)
 		SourceSet(context.Context, *request.ApplicationSourceSet) (interface{}, error)
 		PublicRead(context.Context, *request.ApplicationPublicRead) (interface{}, error)
+		PublicCheck(context.Context, *request.ApplicationPublicCheck) (interface{}, error)
 		PublicSet(context.Context, *request.ApplicationPublicSet) (interface{}, error)
 		Link(context.Context, *request.ApplicationLink) (interface{}, error)
 		Unlink(context.Context, *request.ApplicationUnlink) (interface{}, error)
@@ -46,6 +47,7 @@ type (
 		SourceRead    func(http.ResponseWriter, *http.Request)
 		SourceSet     func(http.ResponseWriter, *http.Request)
 		PublicRead    func(http.ResponseWriter, *http.Request)
+		PublicCheck   func(http.ResponseWriter, *http.Request)
 		PublicSet     func(http.ResponseWriter, *http.Request)
 		Link          func(http.ResponseWriter, *http.Request)
 		Unlink        func(http.ResponseWriter, *http.Request)
@@ -151,6 +153,22 @@ func NewApplication(h ApplicationAPI) *Application {
 			}
 
 			value, err := h.PublicRead(r.Context(), params)
+			if err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			api.Send(w, r, value)
+		},
+		PublicCheck: func(w http.ResponseWriter, r *http.Request) {
+			defer r.Body.Close()
+			params := request.NewApplicationPublicCheck()
+			if err := params.Fill(r); err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			value, err := h.PublicCheck(r.Context(), params)
 			if err != nil {
 				api.Send(w, r, err)
 				return
@@ -346,6 +364,7 @@ func (h Application) MountRoutes(r chi.Router, middlewares ...func(http.Handler)
 		r.Get("/application/{applicationID}/source", h.SourceRead)
 		r.Put("/application/{applicationID}/source", h.SourceSet)
 		r.Get("/application/{applicationID}/public", h.PublicRead)
+		r.Get("/application/{applicationID}/public/check", h.PublicCheck)
 		r.Put("/application/{applicationID}/public", h.PublicSet)
 		r.Post("/application/{applicationID}/project", h.Link)
 		r.Delete("/application/{applicationID}/project", h.Unlink)

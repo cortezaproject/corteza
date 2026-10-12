@@ -7,10 +7,13 @@ import (
 	"testing"
 	"time"
 
+	composeTypes "github.com/crusttech/human/server/compose/types"
+	"github.com/crusttech/human/server/pkg/id"
 	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/system/service"
 	"github.com/crusttech/human/server/system/types"
 	"github.com/crusttech/human/server/tests/helpers"
+	"github.com/steinfletcher/apitest"
 	jsonpath "github.com/steinfletcher/apitest-jsonpath"
 )
 
@@ -231,3 +234,73 @@ func TestApplicationPublicSet_keyLifecycle(t *testing.T) {
 }
 
 func ptrTime(t time.Time) *time.Time { return &t }
+
+// The check is what the run-as user may do with each declared module and
+// field, read as that user; checking somebody else needs the right to
+// impersonate them.
+func TestApplicationPublicCheck(t *testing.T) {
+	h := newHelper(t)
+	ctx := context.Background()
+	app := h.repoMakeCustomApplication()
+	h.createUser(h.cUser)
+	h.createRoleMember(h.cUser.ID, h.roleID)
+	helpers.AllowMe(h, types.ApplicationRbacResource(0), "read", "public.manage")
+
+	slug := "ns_" + rs()
+	ns := &composeTypes.Namespace{ID: id.Next(), Name: slug, Slug: slug, CreatedAt: time.Now()}
+	h.noError(store.CreateComposeNamespace(ctx, service.DefaultStore, ns))
+	mod := &composeTypes.Module{ID: id.Next(), NamespaceID: ns.ID, Name: "Leads", Handle: "leads", CreatedAt: time.Now()}
+	h.noError(store.CreateComposeModule(ctx, service.DefaultStore, mod))
+	field := &composeTypes.ModuleField{ID: id.Next(), NamespaceID: ns.ID, ModuleID: mod.ID, Name: "email", Kind: "Email", Label: "Email", CreatedAt: time.Now()}
+	h.noError(store.CreateComposeModuleField(ctx, service.DefaultStore, field))
+
+	app.SourceMeta = &types.ApplicationSourceMeta{
+		Namespace: slug, NamespaceID: ns.ID,
+		Modules: []string{"leads"}, ModuleIDs: map[string]string{"leads": fmt.Sprintf("%d", mod.ID)},
+		Writes: []string{"leads"},
+	}
+	app.Public = &types.ApplicationPublic{RunAs: h.cUser.ID}
+	h.noError(store.UpdateApplication(ctx, service.DefaultStore, app))
+
+	check := func() *apitest.Response {
+		return h.apiInit().
+			Get(fmt.Sprintf("/application/%d/public/check", app.ID)).
+			Header("Accept", "application/json").
+			Expect(t).
+			Status(http.StatusOK).
+			Assert(helpers.AssertNoErrors)
+	}
+
+	check().
+		Assert(jsonpath.Equal(`$.response[0].handle`, "leads")).
+		Assert(jsonpath.Equal(`$.response[0].missing`, true)).
+		End()
+
+	helpers.AllowMe(h, composeTypes.NamespaceRbacResource(0), "read")
+	helpers.AllowMe(h, composeTypes.ModuleRbacResource(0, 0), "read", "record.create")
+
+	check().
+		Assert(jsonpath.NotPresent(`$.response[0].missing`)).
+		Assert(jsonpath.Equal(`$.response[0].writes`, true)).
+		Assert(jsonpath.Equal(`$.response[0].create`, true)).
+		Assert(jsonpath.Equal(`$.response[0].list`, false)).
+		Assert(jsonpath.Equal(`$.response[0].fields[0].name`, "email")).
+		Assert(jsonpath.Equal(`$.response[0].fields[0].write`, false)).
+		End()
+
+	helpers.AllowMe(h, composeTypes.ModuleFieldRbacResource(0, 0, 0), "record.value.update")
+
+	check().
+		Assert(jsonpath.Equal(`$.response[0].fields[0].write`, true)).
+		End()
+
+	other := h.createUserWithEmail(h.randEmail())
+	h.apiInit().
+		Get(fmt.Sprintf("/application/%d/public/check", app.ID)).
+		Query("runAs", fmt.Sprintf("%d", other.ID)).
+		Header("Accept", "application/json").
+		Expect(t).
+		Status(http.StatusOK).
+		Assert(helpers.AssertError("application.errors.notAllowedToSetPublicRunAs")).
+		End()
+}

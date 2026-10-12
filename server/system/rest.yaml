@@ -1758,6 +1758,22 @@ endpoints:
               required: true
               title: Application ID
 
+      - name: publicCheck
+        method: GET
+        title: What the user a public custom application runs as may do with each module it declares
+        path: '/{applicationID}/public/check'
+        parameters:
+          path:
+            - type: uint64
+              name: applicationID
+              required: true
+              title: Application ID
+          get:
+            - type: uint64
+              name: runAs
+              required: false
+              title: Check this user instead of the stored one; one the caller may impersonate
+
       - name: publicSet
         method: PUT
         title: Open a custom application to anyone with its link, or close it again

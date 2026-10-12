@@ -387,7 +387,8 @@
       "project sendBackGateRequest": "projectSendBackGateRequest",
       "project approvals": "projectApprovals",
       "application publicRead": "applicationPublicRead",
-      "application publicSet": "applicationPublicSet"
+      "application publicSet": "applicationPublicSet",
+      "application publicCheck": "applicationPublicCheck"
     },
     "compose": {
       "namespace list": "findNamespaces",

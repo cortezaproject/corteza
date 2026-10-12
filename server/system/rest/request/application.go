@@ -259,6 +259,18 @@ type (
 		ApplicationID uint64 `json:",string"`
 	}
 
+	ApplicationPublicCheck struct {
+		// ApplicationID PATH parameter
+		//
+		// Application ID
+		ApplicationID uint64 `json:",string"`
+
+		// RunAs GET parameter
+		//
+		// Check this user instead of the stored one; one the caller may impersonate
+		RunAs uint64 `json:",string"`
+	}
+
 	ApplicationPublicSet struct {
 		// ApplicationID PATH parameter
 		//
@@ -1310,6 +1322,59 @@ func (r ApplicationPublicRead) GetApplicationID() uint64 {
 
 // Fill processes request and fills internal variables
 func (r *ApplicationPublicRead) Fill(req *http.Request) (err error) {
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "applicationID")
+		r.ApplicationID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewApplicationPublicCheck request
+func NewApplicationPublicCheck() *ApplicationPublicCheck {
+	return &ApplicationPublicCheck{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ApplicationPublicCheck) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"applicationID": r.ApplicationID,
+		"runAs":         r.RunAs,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ApplicationPublicCheck) GetApplicationID() uint64 {
+	return r.ApplicationID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ApplicationPublicCheck) GetRunAs() uint64 {
+	return r.RunAs
+}
+
+// Fill processes request and fills internal variables
+func (r *ApplicationPublicCheck) Fill(req *http.Request) (err error) {
+
+	{
+		// GET params
+		tmp := req.URL.Query()
+
+		if val, ok := tmp["runAs"]; ok && len(val) > 0 {
+			r.RunAs, err = payload.ParseUint64(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+	}
 
 	{
 		var val string

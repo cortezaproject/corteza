@@ -1738,6 +1738,36 @@ paths:
                         application/json:
                             schema:
                                 type: object
+    /system/application/{applicationID}/public/check:
+        get:
+            operationId: application.publicCheck
+            summary: What the user a public custom application runs as may do with each module it declares
+            tags:
+                - Applications
+            parameters:
+                - name: applicationID
+                  in: path
+                  required: true
+                  description: Application ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: runAs
+                  in: query
+                  required: false
+                  description: Check this user instead of the stored one; one the caller may impersonate
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
     /system/application/{applicationID}/source:
         get:
             operationId: application.sourceRead

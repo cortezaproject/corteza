@@ -709,6 +709,13 @@ export default class GeneratedSystemHelper {
     return this.SystemAPI.applicationPublicRead(args, extra)
   }
 
+  // What the user a public custom application runs as may do with each module it declares
+  async applicationPublicCheck(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'applicationID')
+    args.applicationID = await this.resolveRef('application', args.applicationID, args)
+    return this.SystemAPI.applicationPublicCheck(args, extra)
+  }
+
   // Open a custom application to anyone with its link, or close it again
   async applicationPublicSet(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
     const args = argsOf(a, 'applicationID')
