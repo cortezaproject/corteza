@@ -360,10 +360,10 @@ general:
     description: Draws a thin border around the block on the page.
     show: Show border
   collapsible:
-    description: Viewers can fold the block down to its header with the arrow on the right; the blocks below it move up. Each viewer's choice is remembered in their browser.
+    description: Viewers can fold the block down to its header.
     label: Collapsible
     startCollapsed: Start collapsed
-    startCollapsedDescription: Viewers who have not folded or unfolded the block themselves first see only its header.
+    startCollapsedDescription: Viewers first see only the header.
   customCSSClass:
     description: Used to reference the block in Custom CSS (.custom-class)
     invalid-state: Can contain only letters, numbers, underscores and dashes. Must end with letter or number. Use spaces to separate multiple classes
@@ -445,7 +445,7 @@ general:
       performance:
         condition: Using visibility conditions will impact performance
   wrap: Display block as a card
-  wrapDescription: Shows the block on a card background; off, it sits directly on the page.
+  wrapDescription: Shows the block on a card background.
 geometry:
   addFeed: Add feed
   addSource: Add source
