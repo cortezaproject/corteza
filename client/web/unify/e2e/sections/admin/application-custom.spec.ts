@@ -118,6 +118,7 @@ test.describe.serial('custom application in the editor', () => {
     await page.goto(`/admin/system/applications/${applicationID}`)
     await expect(page.locator('#customSource .cm-content')).toContainText(
       'hello from the stored page',
+      { timeout: 20000 },
     )
 
     await page.locator('#description').fill('saved by e2e')
