@@ -43,23 +43,25 @@
               </div>
               <TabPanels class="flex-1 min-h-0 p-0">
                 <TabPanel value="config" class="h-full p-4 flex flex-col gap-4 overflow-auto">
-                  <General
-                    :chatbot="chatbot"
-                    :is-create="isCreate"
-                    :disabled="!canEdit"
-                    @regenerate-key="handleRegenerateKey"
-                  />
-                  <Scenarios
-                    :scenarios="chatbot.scenarios"
-                    :agents="agents"
-                    :handoff="chatbot.handoff"
-                    :disabled="!canEdit"
-                  />
-                  <Styling
-                    :styling="chatbot.styling"
-                    :chatbot-id="chatbot.chatbotID"
-                    :disabled="!canEdit"
-                  />
+                  <CEditorSections>
+                    <General
+                      :chatbot="chatbot"
+                      :is-create="isCreate"
+                      :disabled="!canEdit"
+                      @regenerate-key="handleRegenerateKey"
+                    />
+                    <Scenarios
+                      :scenarios="chatbot.scenarios"
+                      :agents="agents"
+                      :handoff="chatbot.handoff"
+                      :disabled="!canEdit"
+                    />
+                    <Styling
+                      :styling="chatbot.styling"
+                      :chatbot-id="chatbot.chatbotID"
+                      :disabled="!canEdit"
+                    />
+                  </CEditorSections>
                 </TabPanel>
                 <TabPanel value="sessions" class="h-full overflow-hidden p-0 flex flex-col">
                   <CChatbotInbox
@@ -125,7 +127,7 @@ import Styling from './Editor/Styling.vue'
 import Scenarios from './Editor/Scenarios.vue'
 import Preview from './Editor/Preview.vue'
 
-const { CInputDelete, CViewContainer } = components
+const { CEditorSections, CInputDelete, CViewContainer } = components
 
 const route = useRoute()
 const router = useRouter()

@@ -1,5 +1,10 @@
 <template>
-  <Panel :header="$t('chatbot.editor.panels.general')" toggleable>
+  <CEditorSection
+    id="general"
+    icon="pi pi-id-card"
+    :title="$t('chatbot.editor.panels.general')"
+    :description="$t('chatbot.editor.panels.generalDescription')"
+  >
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
       <CFormGroup
         :label="$t('chatbot.editor.name.label')"
@@ -129,7 +134,7 @@
         <InputText v-model="chatbot.sessionTTL" placeholder="2h" :disabled="disabled" />
       </CFormGroup>
     </div>
-  </Panel>
+  </CEditorSection>
 </template>
 
 <script setup>
@@ -138,7 +143,7 @@ import { computed, inject } from 'vue'
 import { useConfirm } from 'primevue/useconfirm'
 import { useI18n } from 'vue-i18n'
 
-const { CInputToggleCard } = components
+const { CEditorSection, CInputToggleCard } = components
 
 const props = defineProps({
   chatbot: { type: Object, required: true },

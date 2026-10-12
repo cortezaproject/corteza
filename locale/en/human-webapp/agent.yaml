@@ -102,10 +102,15 @@ editor:
     label: Agent Response Limit
   panels:
     access: Access
+    accessDescription: The namespace the agent works in, the tools it may call and the TAQs and workflows it may start.
     behavior: Behavior
+    behaviorDescription: The system prompt that instructs the agent and the guardrails it must follow.
     execution: Execution
+    executionDescription: The LLM provider and model the agent runs on, with its temperature, token limits, iteration cap and timeout.
     general: General
+    generalDescription: "The agent's name, handle, description, status, labels and the roles that see it in their sidebar."
     knowledgeBase: Knowledge Base
+    knowledgeBaseDescription: The knowledge bases the agent searches for context when it answers.
   provider:
     help: The LLM provider to use for this agent
     label: LLM Provider

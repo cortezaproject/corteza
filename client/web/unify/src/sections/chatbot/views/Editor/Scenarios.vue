@@ -1,5 +1,10 @@
 <template>
-  <Panel :header="$t('chatbot.editor.panels.scenarios')" toggleable>
+  <CEditorSection
+    id="scenarios"
+    icon="pi pi-sitemap"
+    :title="$t('chatbot.editor.panels.scenarios')"
+    :description="$t('chatbot.editor.panels.scenariosDescription')"
+  >
     <p class="text-xs text-muted-color mb-3">
       {{ $t('chatbot.editor.scenarios.description') }}
     </p>
@@ -337,7 +342,7 @@
         </template>
       </div>
     </Fieldset>
-  </Panel>
+  </CEditorSection>
 </template>
 
 <script setup>
@@ -345,7 +350,7 @@ import { components } from '@planetcrust/human-vue'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-const { CInputTAQ, CInputToggleCard, CInputUser, CRichTextInput } = components
+const { CEditorSection, CInputTAQ, CInputToggleCard, CInputUser, CRichTextInput } = components
 const { t } = useI18n()
 
 const AUTOMATION_PREFIX = 'corteza::automation:ng-automation/'

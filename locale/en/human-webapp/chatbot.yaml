@@ -35,10 +35,13 @@ editor:
     help: Only these origins can load the widget. Use * to allow all.
   panels:
     general: General
+    generalDescription: "The chatbot's name, handle, description, whether it is enabled, its embed snippet, widget key, session lifetime and allowed origins."
     handoff: Handoff (preview)
     origins: Allowed origins
     scenarios: Journey
+    scenariosDescription: The journey of steps a visitor moves through, the agent that answers them and the handoff to a person.
     styling: Styling
+    stylingDescription: "How the chat widget looks on the embedding page: its title, logo and launcher button."
   preview:
     description: Live preview of the widget as it would appear in the bottom-right corner of an embedding page.
     requestFailed: 'Error: {reason}'

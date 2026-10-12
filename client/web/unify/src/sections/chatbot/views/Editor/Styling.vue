@@ -1,5 +1,10 @@
 <template>
-  <Panel :header="$t('chatbot.editor.panels.styling')" toggleable>
+  <CEditorSection
+    id="styling"
+    icon="pi pi-palette"
+    :title="$t('chatbot.editor.panels.styling')"
+    :description="$t('chatbot.editor.panels.stylingDescription')"
+  >
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
       <CFormGroup
         :label="$t('chatbot.editor.styling.title.label')"
@@ -216,7 +221,7 @@
         </div>
       </div>
     </Fieldset>
-  </Panel>
+  </CEditorSection>
 </template>
 
 <script setup>
@@ -224,7 +229,7 @@ import { computed, inject } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { components, useFileUpload } from '@planetcrust/human-vue'
 
-const { CInputColorPicker, CFileDropZone, CInputToggleCard } = components
+const { CEditorSection, CFileDropZone, CInputColorPicker, CInputToggleCard } = components
 
 const props = defineProps({
   styling: { type: Object, required: true },

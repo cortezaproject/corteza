@@ -50,373 +50,401 @@
 
               <TabPanels class="flex-1 min-h-0 p-0">
                 <TabPanel value="config" class="h-full p-4 flex flex-col gap-4 overflow-auto">
-                  <Panel :header="$t('agent.editor.panels.general')" toggleable>
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <CFormGroup
-                        name="name"
-                        :label="$t('agent.editor.name.label')"
-                        :description="$t('agent.editor.name.help')"
-                        input-id="name"
-                        required
-                      >
-                        <InputText
-                          id="name"
+                  <CEditorSections>
+                    <CEditorSection
+                      id="general"
+                      icon="pi pi-id-card"
+                      :title="$t('agent.editor.panels.general')"
+                      :description="$t('agent.editor.panels.generalDescription')"
+                    >
+                      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <CFormGroup
                           name="name"
-                          v-model="agent.meta.short"
-                          :disabled="!canEdit"
-                        />
-                      </CFormGroup>
-                      <CFormGroup
-                        :label="$t('agent.editor.handle.label')"
-                        :description="$t('agent.editor.handle.help')"
-                        input-id="handle"
-                      >
-                        <InputText id="handle" v-model="agent.handle" :disabled="!canEdit" />
-                      </CFormGroup>
-                      <CFormGroup
-                        class="md:col-span-2"
-                        :label="$t('agent.editor.sidebarRoles.label')"
-                        :description="$t('agent.editor.sidebarRoles.help')"
-                        input-id="sidebarRoles"
-                      >
-                        <CInputRole
-                          id="sidebarRoles"
-                          v-model="agent.meta.sidebarRoles"
-                          :multiple="true"
-                          :disabled="!canEdit"
-                        />
-                      </CFormGroup>
-                      <CFormGroup
-                        class="md:col-span-2"
-                        :label="$t('agent.editor.description.label')"
-                        :description="$t('agent.editor.description.help')"
-                        input-id="description"
-                      >
-                        <Textarea
-                          id="description"
-                          v-model="agent.meta.description"
-                          rows="3"
-                          autoResize
-                          :disabled="!canEdit"
-                        />
-                      </CFormGroup>
-                      <CFormGroup
-                        :label="$t('agent.editor.status.label')"
-                        :description="$t('agent.editor.status.help')"
-                        input-id="status"
-                      >
-                        <Select
-                          id="status"
-                          v-model="agent.status"
-                          :options="statusOptions"
-                          optionLabel="label"
-                          optionValue="value"
-                          :disabled="!canEdit"
-                        />
-                      </CFormGroup>
-                      <CFormGroup
-                        :label="$t('agent.editor.labels.label')"
-                        :description="$t('agent.editor.labels.help')"
-                      >
-                        <CInputLabel
-                          v-model="agent.labels"
-                          :placeholder="$t('agent.editor.labels.placeholder')"
-                          :create-label="$t('agent.editor.labels.createNew')"
-                          :create-dialog-label="$t('agent.editor.labels.dialogCreate')"
-                          :name-label="$t('agent.editor.labels.name')"
-                          :save-btn-label="$t('general.label.save')"
-                          :cancel-btn-label="$t('general.label.cancel')"
-                          :disabled="!canEdit"
-                        />
-                      </CFormGroup>
-                    </div>
-                  </Panel>
-
-                  <Panel :header="$t('agent.editor.panels.execution')" toggleable>
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <CFormGroup
-                        name="llmProvider"
-                        :label="$t('agent.editor.provider.label')"
-                        :description="$t('agent.editor.provider.help')"
-                        input-id="provider"
-                        required
-                      >
-                        <CInputLLM
-                          id="provider"
-                          v-model="agent.execution.model.llmProviderID"
-                          resolve-sole
-                          @update:model-value="revalidateField('llmProvider')"
-                          @resolved="onProviderResolved"
-                          :disabled="!canEdit"
-                        />
-                      </CFormGroup>
-                      <CFormGroup
-                        name="llmModel"
-                        :label="$t('agent.editor.model.label')"
-                        :description="$t('agent.editor.model.help')"
-                        input-id="model"
-                        required
-                      >
-                        <CInputModel
-                          id="model"
-                          v-model="agent.execution.model.model"
-                          :llmProviderID="effectiveProviderID"
-                          @update:model-value="revalidateField('llmModel')"
-                          :disabled="!canEdit"
-                        />
-                      </CFormGroup>
-                      <CInputToggleCard
-                        :model-value="temperatureEnabled"
-                        @update:model-value="toggleTemperature"
-                        :disabled="!canEdit"
-                      >
-                        <template #label>
-                          {{ $t('agent.editor.temperature.label') }}
-                          <span v-if="temperatureEnabled">
-                            ({{ agent.execution.model.temperature }})
-                          </span>
-                        </template>
-                        <template #description>
-                          {{ $t('agent.editor.temperature.help') }}
-                          <Slider
-                            v-if="temperatureEnabled"
-                            id="temperature"
-                            v-model="agent.execution.model.temperature"
-                            :min="0"
-                            :max="1"
-                            :step="0.1"
-                            class="w-full mt-3"
-                            @click.stop.prevent
+                          :label="$t('agent.editor.name.label')"
+                          :description="$t('agent.editor.name.help')"
+                          input-id="name"
+                          required
+                        >
+                          <InputText
+                            id="name"
+                            name="name"
+                            v-model="agent.meta.short"
                             :disabled="!canEdit"
                           />
-                        </template>
-                      </CInputToggleCard>
-
-                      <!-- Execution limits -->
-                      <div class="md:col-span-2">
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                          <CFormGroup
-                            :label="$t('agent.editor.contextWindow.label')"
-                            :description="$t('agent.editor.contextWindow.help')"
-                            input-id="contextWindow"
-                          >
-                            <TokenLimitInput
-                              v-model="agent.execution.limits.contextWindow"
-                              input-id="contextWindow"
-                              :presets="CONTEXT_WINDOW_PRESETS"
-                              :disabled="!canEdit"
-                            />
-                          </CFormGroup>
-                          <CFormGroup
-                            :label="$t('agent.editor.outputTokens.label')"
-                            :description="$t('agent.editor.outputTokens.help')"
-                            input-id="outputTokens"
-                          >
-                            <TokenLimitInput
-                              v-model="agent.execution.limits.outputTokens"
-                              input-id="outputTokens"
-                              :presets="OUTPUT_TOKEN_PRESETS"
-                              :disabled="!canEdit"
-                            />
-                          </CFormGroup>
-                          <CFormGroup
-                            :label="$t('agent.editor.maxIterations.label')"
-                            :description="$t('agent.editor.maxIterations.help')"
-                            input-id="maxIterations"
-                          >
-                            <InputNumber
-                              id="maxIterations"
-                              v-model="agent.execution.limits.maxIterations"
-                              mode="decimal"
-                              :useGrouping="false"
-                              :min="1"
-                              :max="50"
-                              :disabled="!canEdit"
-                              fluid
-                            />
-                          </CFormGroup>
-                          <CFormGroup
-                            :label="$t('agent.editor.timeout.label')"
-                            :description="$t('agent.editor.timeout.help')"
-                            input-id="timeout"
-                          >
-                            <InputText
-                              id="timeout"
-                              v-model="agent.execution.limits.timeout"
-                              placeholder="30s"
-                              :disabled="!canEdit"
-                              fluid
-                            />
-                          </CFormGroup>
-                        </div>
-                      </div>
-                    </div>
-                  </Panel>
-
-                  <Panel :header="$t('agent.editor.panels.behavior')" toggleable>
-                    <div class="grid grid-cols-1 gap-4">
-                      <CFormGroup
-                        name="systemPrompt"
-                        :label="$t('agent.editor.systemPrompt.label')"
-                        :description="$t('agent.editor.systemPrompt.help')"
-                        required
-                      >
-                        <Textarea
-                          id="systemPrompt"
-                          name="systemPrompt"
-                          v-model="agent.behavior.systemPrompt"
-                          rows="6"
-                          autoResize
-                          :disabled="!canEdit"
-                        />
-                      </CFormGroup>
-
-                      <!-- Guardrails -->
-                      <CFormGroup
-                        :label="$t('agent.editor.guardrails.label')"
-                        :description="$t('agent.editor.guardrails.help')"
-                      >
-                        <template #actions>
-                          <Button
-                            :label="$t('agent.editor.guardrails.add')"
-                            icon="pi pi-plus"
-                            severity="secondary"
-                            size="small"
-                            @click="addGuardrail"
+                        </CFormGroup>
+                        <CFormGroup
+                          :label="$t('agent.editor.handle.label')"
+                          :description="$t('agent.editor.handle.help')"
+                          input-id="handle"
+                        >
+                          <InputText id="handle" v-model="agent.handle" :disabled="!canEdit" />
+                        </CFormGroup>
+                        <CFormGroup
+                          class="md:col-span-2"
+                          :label="$t('agent.editor.sidebarRoles.label')"
+                          :description="$t('agent.editor.sidebarRoles.help')"
+                          input-id="sidebarRoles"
+                        >
+                          <CInputRole
+                            id="sidebarRoles"
+                            v-model="agent.meta.sidebarRoles"
+                            :multiple="true"
+                            :disabled="!canEdit"
                           />
-                        </template>
-                        <CFormList v-model="agent.behavior.guardrails" :disabled="!canEdit">
-                          <template #row="{ index }">
-                            <InputText
-                              v-model="agent.behavior.guardrails[index]"
-                              size="small"
-                              class="w-full"
-                              :placeholder="$t('agent.editor.guardrails.placeholder')"
+                        </CFormGroup>
+                        <CFormGroup
+                          class="md:col-span-2"
+                          :label="$t('agent.editor.description.label')"
+                          :description="$t('agent.editor.description.help')"
+                          input-id="description"
+                        >
+                          <Textarea
+                            id="description"
+                            v-model="agent.meta.description"
+                            rows="3"
+                            autoResize
+                            :disabled="!canEdit"
+                          />
+                        </CFormGroup>
+                        <CFormGroup
+                          :label="$t('agent.editor.status.label')"
+                          :description="$t('agent.editor.status.help')"
+                          input-id="status"
+                        >
+                          <Select
+                            id="status"
+                            v-model="agent.status"
+                            :options="statusOptions"
+                            optionLabel="label"
+                            optionValue="value"
+                            :disabled="!canEdit"
+                          />
+                        </CFormGroup>
+                        <CFormGroup
+                          :label="$t('agent.editor.labels.label')"
+                          :description="$t('agent.editor.labels.help')"
+                        >
+                          <CInputLabel
+                            v-model="agent.labels"
+                            :placeholder="$t('agent.editor.labels.placeholder')"
+                            :create-label="$t('agent.editor.labels.createNew')"
+                            :create-dialog-label="$t('agent.editor.labels.dialogCreate')"
+                            :name-label="$t('agent.editor.labels.name')"
+                            :save-btn-label="$t('general.label.save')"
+                            :cancel-btn-label="$t('general.label.cancel')"
+                            :disabled="!canEdit"
+                          />
+                        </CFormGroup>
+                      </div>
+                    </CEditorSection>
+
+                    <CEditorSection
+                      id="execution"
+                      icon="pi pi-microchip-ai"
+                      :title="$t('agent.editor.panels.execution')"
+                      :description="$t('agent.editor.panels.executionDescription')"
+                    >
+                      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <CFormGroup
+                          name="llmProvider"
+                          :label="$t('agent.editor.provider.label')"
+                          :description="$t('agent.editor.provider.help')"
+                          input-id="provider"
+                          required
+                        >
+                          <CInputLLM
+                            id="provider"
+                            v-model="agent.execution.model.llmProviderID"
+                            resolve-sole
+                            @update:model-value="revalidateField('llmProvider')"
+                            @resolved="onProviderResolved"
+                            :disabled="!canEdit"
+                          />
+                        </CFormGroup>
+                        <CFormGroup
+                          name="llmModel"
+                          :label="$t('agent.editor.model.label')"
+                          :description="$t('agent.editor.model.help')"
+                          input-id="model"
+                          required
+                        >
+                          <CInputModel
+                            id="model"
+                            v-model="agent.execution.model.model"
+                            :llmProviderID="effectiveProviderID"
+                            @update:model-value="revalidateField('llmModel')"
+                            :disabled="!canEdit"
+                          />
+                        </CFormGroup>
+                        <CInputToggleCard
+                          :model-value="temperatureEnabled"
+                          @update:model-value="toggleTemperature"
+                          :disabled="!canEdit"
+                        >
+                          <template #label>
+                            {{ $t('agent.editor.temperature.label') }}
+                            <span v-if="temperatureEnabled">
+                              ({{ agent.execution.model.temperature }})
+                            </span>
+                          </template>
+                          <template #description>
+                            {{ $t('agent.editor.temperature.help') }}
+                            <Slider
+                              v-if="temperatureEnabled"
+                              id="temperature"
+                              v-model="agent.execution.model.temperature"
+                              :min="0"
+                              :max="1"
+                              :step="0.1"
+                              class="w-full mt-3"
+                              @click.stop.prevent
                               :disabled="!canEdit"
                             />
                           </template>
-                        </CFormList>
-                      </CFormGroup>
-                    </div>
-                  </Panel>
+                        </CInputToggleCard>
 
-                  <Panel :header="$t('agent.editor.panels.knowledgeBase')" toggleable>
-                    <div class="flex flex-col gap-3">
-                      <CFormGroup
-                        :label="$t('agent.editor.knowledgeBases.label')"
-                        :description="$t('agent.editor.knowledgeBases.help')"
-                      >
-                        <CInputKnowledgeBase
-                          v-model="agent.behavior.knowledgeBases"
-                          :placeholder="$t('agent.editor.knowledgeBases.placeholder')"
-                          :create-label="$t('agent.editor.knowledgeBases.createNew')"
-                          :create-dialog-label="$t('agent.editor.knowledgeBases.dialogCreate')"
-                          :edit-label="$t('agent.editor.knowledgeBases.dialogEdit')"
-                          :title-label="$t('agent.editor.knowledgeBases.title')"
-                          :description-label="$t('agent.editor.knowledgeBases.description')"
-                          :description-help="$t('agent.editor.knowledgeBases.descriptionHelp')"
-                          :compose-context-label="$t('agent.editor.knowledgeBases.composeContext')"
-                          :namespace-placeholder="
-                            $t('agent.editor.knowledgeBases.namespacePlaceholder')
-                          "
-                          :modules-placeholder="
-                            $t('agent.editor.knowledgeBases.modulesPlaceholder')
-                          "
-                          :add-namespace-label="$t('agent.editor.knowledgeBases.addNamespace')"
-                          :save-label="$t('general.label.save')"
-                          :cancel-label="$t('general.label.cancel')"
-                          :disabled="!canEdit"
-                        />
-                      </CFormGroup>
-                    </div>
-                  </Panel>
-                  <!-- Four statements about what this agent may reach, all of
+                        <!-- Execution limits -->
+                        <div class="md:col-span-2">
+                          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <CFormGroup
+                              :label="$t('agent.editor.contextWindow.label')"
+                              :description="$t('agent.editor.contextWindow.help')"
+                              input-id="contextWindow"
+                            >
+                              <TokenLimitInput
+                                v-model="agent.execution.limits.contextWindow"
+                                input-id="contextWindow"
+                                :presets="CONTEXT_WINDOW_PRESETS"
+                                :disabled="!canEdit"
+                              />
+                            </CFormGroup>
+                            <CFormGroup
+                              :label="$t('agent.editor.outputTokens.label')"
+                              :description="$t('agent.editor.outputTokens.help')"
+                              input-id="outputTokens"
+                            >
+                              <TokenLimitInput
+                                v-model="agent.execution.limits.outputTokens"
+                                input-id="outputTokens"
+                                :presets="OUTPUT_TOKEN_PRESETS"
+                                :disabled="!canEdit"
+                              />
+                            </CFormGroup>
+                            <CFormGroup
+                              :label="$t('agent.editor.maxIterations.label')"
+                              :description="$t('agent.editor.maxIterations.help')"
+                              input-id="maxIterations"
+                            >
+                              <InputNumber
+                                id="maxIterations"
+                                v-model="agent.execution.limits.maxIterations"
+                                mode="decimal"
+                                :useGrouping="false"
+                                :min="1"
+                                :max="50"
+                                :disabled="!canEdit"
+                                fluid
+                              />
+                            </CFormGroup>
+                            <CFormGroup
+                              :label="$t('agent.editor.timeout.label')"
+                              :description="$t('agent.editor.timeout.help')"
+                              input-id="timeout"
+                            >
+                              <InputText
+                                id="timeout"
+                                v-model="agent.execution.limits.timeout"
+                                placeholder="30s"
+                                :disabled="!canEdit"
+                                fluid
+                              />
+                            </CFormGroup>
+                          </div>
+                        </div>
+                      </div>
+                    </CEditorSection>
+
+                    <CEditorSection
+                      id="behavior"
+                      icon="pi pi-comment"
+                      :title="$t('agent.editor.panels.behavior')"
+                      :description="$t('agent.editor.panels.behaviorDescription')"
+                    >
+                      <div class="grid grid-cols-1 gap-4">
+                        <CFormGroup
+                          name="systemPrompt"
+                          :label="$t('agent.editor.systemPrompt.label')"
+                          :description="$t('agent.editor.systemPrompt.help')"
+                          required
+                        >
+                          <Textarea
+                            id="systemPrompt"
+                            name="systemPrompt"
+                            v-model="agent.behavior.systemPrompt"
+                            rows="6"
+                            autoResize
+                            :disabled="!canEdit"
+                          />
+                        </CFormGroup>
+
+                        <!-- Guardrails -->
+                        <CFormGroup
+                          :label="$t('agent.editor.guardrails.label')"
+                          :description="$t('agent.editor.guardrails.help')"
+                        >
+                          <template #actions>
+                            <Button
+                              :label="$t('agent.editor.guardrails.add')"
+                              icon="pi pi-plus"
+                              severity="secondary"
+                              size="small"
+                              @click="addGuardrail"
+                            />
+                          </template>
+                          <CFormList v-model="agent.behavior.guardrails" :disabled="!canEdit">
+                            <template #row="{ index }">
+                              <InputText
+                                v-model="agent.behavior.guardrails[index]"
+                                size="small"
+                                class="w-full"
+                                :placeholder="$t('agent.editor.guardrails.placeholder')"
+                                :disabled="!canEdit"
+                              />
+                            </template>
+                          </CFormList>
+                        </CFormGroup>
+                      </div>
+                    </CEditorSection>
+
+                    <CEditorSection
+                      id="knowledgeBase"
+                      icon="pi pi-book"
+                      :title="$t('agent.editor.panels.knowledgeBase')"
+                      :description="$t('agent.editor.panels.knowledgeBaseDescription')"
+                    >
+                      <div class="flex flex-col gap-3">
+                        <CFormGroup
+                          :label="$t('agent.editor.knowledgeBases.label')"
+                          :description="$t('agent.editor.knowledgeBases.help')"
+                        >
+                          <CInputKnowledgeBase
+                            v-model="agent.behavior.knowledgeBases"
+                            :placeholder="$t('agent.editor.knowledgeBases.placeholder')"
+                            :create-label="$t('agent.editor.knowledgeBases.createNew')"
+                            :create-dialog-label="$t('agent.editor.knowledgeBases.dialogCreate')"
+                            :edit-label="$t('agent.editor.knowledgeBases.dialogEdit')"
+                            :title-label="$t('agent.editor.knowledgeBases.title')"
+                            :description-label="$t('agent.editor.knowledgeBases.description')"
+                            :description-help="$t('agent.editor.knowledgeBases.descriptionHelp')"
+                            :compose-context-label="
+                              $t('agent.editor.knowledgeBases.composeContext')
+                            "
+                            :namespace-placeholder="
+                              $t('agent.editor.knowledgeBases.namespacePlaceholder')
+                            "
+                            :modules-placeholder="
+                              $t('agent.editor.knowledgeBases.modulesPlaceholder')
+                            "
+                            :add-namespace-label="$t('agent.editor.knowledgeBases.addNamespace')"
+                            :save-label="$t('general.label.save')"
+                            :cancel-label="$t('general.label.cancel')"
+                            :disabled="!canEdit"
+                          />
+                        </CFormGroup>
+                      </div>
+                    </CEditorSection>
+                    <!-- Four statements about what this agent may reach, all of
                        them stored under access: the namespace it is confined
                        to, the tools it holds, and the two kinds of automation
                        it may set off. The namespace leads because it bounds the
                        three below it. -->
-                  <Panel :header="$t('agent.editor.panels.access')" toggleable>
-                    <div class="flex flex-col gap-3">
-                      <CFormGroup
-                        :label="$t('agent.editor.tools.worksIn.label')"
-                        :description="$t('agent.editor.tools.worksIn.help')"
-                      />
-
-                      <div class="max-w-lg">
-                        <CInputNamespace
-                          :model-value="agentNamespaceID"
-                          :placeholder="$t('agent.editor.tools.worksIn.placeholder')"
-                          :disabled="!canEdit"
-                          @update:model-value="setAgentNamespace"
+                    <CEditorSection
+                      id="access"
+                      icon="pi pi-shield"
+                      :title="$t('agent.editor.panels.access')"
+                      :description="$t('agent.editor.panels.accessDescription')"
+                    >
+                      <div class="flex flex-col gap-3">
+                        <CFormGroup
+                          :label="$t('agent.editor.tools.worksIn.label')"
+                          :description="$t('agent.editor.tools.worksIn.help')"
                         />
-                      </div>
 
-                      <!-- A narrowing written against the old namespace names
+                        <div class="max-w-lg">
+                          <CInputNamespace
+                            :model-value="agentNamespaceID"
+                            :placeholder="$t('agent.editor.tools.worksIn.placeholder')"
+                            :disabled="!canEdit"
+                            @update:model-value="setAgentNamespace"
+                          />
+                        </div>
+
+                        <!-- A narrowing written against the old namespace names
                            nothing the agent can still reach. It is dropped
                            rather than left to deny the tool everything in
                            silence. -->
-                      <Message
-                        v-if="clearedNarrowings"
-                        severity="warn"
-                        :closable="false"
-                        class="!my-0"
-                        data-testid="narrowings-cleared"
-                      >
-                        {{ $t('agent.editor.tools.worksIn.cleared', clearedNarrowings) }}
-                      </Message>
+                        <Message
+                          v-if="clearedNarrowings"
+                          severity="warn"
+                          :closable="false"
+                          class="!my-0"
+                          data-testid="narrowings-cleared"
+                        >
+                          {{ $t('agent.editor.tools.worksIn.cleared', clearedNarrowings) }}
+                        </Message>
 
-                      <Divider class="my-4" />
+                        <Divider class="my-4" />
 
-                      <CFormGroup
-                        :label="$t('agent.editor.tools.label')"
-                        :description="$t('agent.editor.tools.help')"
-                      >
-                        <!-- Beside the thing it edits. Under the description it
+                        <CFormGroup
+                          :label="$t('agent.editor.tools.label')"
+                          :description="$t('agent.editor.tools.help')"
+                        >
+                          <!-- Beside the thing it edits. Under the description it
                              read as the first item of the summary below it. -->
-                        <template #actions>
-                          <Button
-                            :label="$t('agent.editor.tools.configureTools')"
-                            icon="pi pi-sliders-h"
-                            severity="secondary"
-                            size="small"
-                            :loading="loadingTools"
-                            :disabled="!canEdit || toolsFailed"
-                            data-testid="browse-tools"
-                            @click="toolDialogOpen = true"
-                          />
-                        </template>
-                      </CFormGroup>
+                          <template #actions>
+                            <Button
+                              :label="$t('agent.editor.tools.configureTools')"
+                              icon="pi pi-sliders-h"
+                              severity="secondary"
+                              size="small"
+                              :loading="loadingTools"
+                              :disabled="!canEdit || toolsFailed"
+                              data-testid="browse-tools"
+                              @click="toolDialogOpen = true"
+                            />
+                          </template>
+                        </CFormGroup>
 
-                      <AgentToolDialog
-                        v-model:visible="toolDialogOpen"
-                        :tools="availableTools"
-                        :grants="agent.access.tools"
-                        :namespaces="agent.access.allow || []"
-                        :modules="scopeModules"
-                        :disabled="!canEdit"
-                        @apply="onToolsApplied"
-                      />
+                        <AgentToolDialog
+                          v-model:visible="toolDialogOpen"
+                          :tools="availableTools"
+                          :grants="agent.access.tools"
+                          :namespaces="agent.access.allow || []"
+                          :modules="scopeModules"
+                          :disabled="!canEdit"
+                          @apply="onToolsApplied"
+                        />
 
-                      <!-- The summary counts what the agent holds against the
+                        <!-- The summary counts what the agent holds against the
                            list of tools that exist, so it can only be read once
                            that list is in. Without the guard a configured agent
                            reads as holding nothing for as long as the fetch
                            takes, and for good if it fails. -->
-                      <Message
-                        v-if="toolsFailed"
-                        severity="warn"
-                        :closable="false"
-                        class="!my-0"
-                        data-testid="tools-load-failed"
-                      >
-                        {{ $t('agent.editor.tools.loadFailed') }}
-                      </Message>
+                        <Message
+                          v-if="toolsFailed"
+                          severity="warn"
+                          :closable="false"
+                          class="!my-0"
+                          data-testid="tools-load-failed"
+                        >
+                          {{ $t('agent.editor.tools.loadFailed') }}
+                        </Message>
 
-                      <span v-else-if="!toolsLoaded" class="text-sm text-muted-color">
-                        {{ $t('general.label.loading') }}
-                      </span>
+                        <span v-else-if="!toolsLoaded" class="text-sm text-muted-color">
+                          {{ $t('general.label.loading') }}
+                        </span>
 
-                      <!-- A readout, bounded the way the pickers below it are:
+                        <!-- A readout, bounded the way the pickers below it are:
                            loose text under a button, between two framed
                            controls, reads as something that has come adrift.
 
@@ -425,184 +453,185 @@
                            of it changes or destroys something. A subject is one
                            row, each group sums to it, and the whole agent's is
                            the ruled row at the foot. -->
-                      <div
-                        v-else-if="toolSummary.total"
-                        class="w-fit max-w-xl overflow-hidden rounded-border border border-surface text-sm"
-                        data-testid="tool-summary"
-                      >
-                        <!-- Sized by its content rather than by the box, so a
+                        <div
+                          v-else-if="toolSummary.total"
+                          class="w-fit max-w-xl overflow-hidden rounded-border border border-surface text-sm"
+                          data-testid="tool-summary"
+                        >
+                          <!-- Sized by its content rather than by the box, so a
                              count sits beside the subject it belongs to however
                              few rows there are. -->
-                        <table>
-                          <thead>
-                            <tr class="text-muted-color">
-                              <!-- The subject column heads itself: every cell
+                          <table>
+                            <thead>
+                              <tr class="text-muted-color">
+                                <!-- The subject column heads itself: every cell
                                    under it names one. -->
-                              <th class="border-b border-surface pl-4" />
-                              <!-- The glyph alone heads the column; what it
+                                <th class="border-b border-surface pl-4" />
+                                <!-- The glyph alone heads the column; what it
                                    counts is the sentence the dialog's own rows
                                    carry, so the two read as one notation. -->
-                              <th
-                                v-for="col in SUMMARY_COLUMNS"
-                                :key="col"
-                                scope="col"
-                                class="border-b border-surface pb-2 pt-4 text-center font-normal"
-                                :class="[columnClass(col), columnLit(col)]"
-                                :aria-label="columnLabel(col)"
-                                @mouseenter="litColumn = col"
-                                @mouseleave="litColumn = null"
-                              >
-                                <i
-                                  v-tooltip.top="columnLabel(col)"
-                                  :class="[columnIcon(col), columnColour(col)]"
-                                  class="text-base"
-                                />
-                              </th>
-                            </tr>
-                          </thead>
+                                <th
+                                  v-for="col in SUMMARY_COLUMNS"
+                                  :key="col"
+                                  scope="col"
+                                  class="border-b border-surface pb-2 pt-4 text-center font-normal"
+                                  :class="[columnClass(col), columnLit(col)]"
+                                  :aria-label="columnLabel(col)"
+                                  @mouseenter="litColumn = col"
+                                  @mouseleave="litColumn = null"
+                                >
+                                  <i
+                                    v-tooltip.top="columnLabel(col)"
+                                    :class="[columnIcon(col), columnColour(col)]"
+                                    class="text-base"
+                                  />
+                                </th>
+                              </tr>
+                            </thead>
 
-                          <tbody>
-                            <tr
-                              v-for="subject in toolSummary.subjects"
-                              :key="subject.key"
-                              class="hover:bg-emphasis"
-                              :data-testid="`tool-summary-${subject.key}`"
-                            >
-                              <th
-                                scope="row"
-                                class="py-2 pl-4 pr-2 text-left font-normal text-color"
+                            <tbody>
+                              <tr
+                                v-for="subject in toolSummary.subjects"
+                                :key="subject.key"
+                                class="hover:bg-emphasis"
+                                :data-testid="`tool-summary-${subject.key}`"
                               >
-                                {{ subject.label }}
-                              </th>
-                              <!-- A subject with nothing in one column has no
+                                <th
+                                  scope="row"
+                                  class="py-2 pl-4 pr-2 text-left font-normal text-color"
+                                >
+                                  {{ subject.label }}
+                                </th>
+                                <!-- A subject with nothing in one column has no
                                    count there, and a dash says so without
                                    putting a number in the eye's way. -->
-                              <td
-                                v-for="col in SUMMARY_COLUMNS"
-                                :key="col"
-                                class="py-2 text-center tabular-nums"
-                                :class="[
-                                  columnClass(col),
-                                  columnLit(col),
-                                  subject[col] ? 'text-color' : 'text-muted-color',
-                                ]"
-                              >
-                                {{ count(subject[col]) }}
-                              </td>
-                            </tr>
-                          </tbody>
+                                <td
+                                  v-for="col in SUMMARY_COLUMNS"
+                                  :key="col"
+                                  class="py-2 text-center tabular-nums"
+                                  :class="[
+                                    columnClass(col),
+                                    columnLit(col),
+                                    subject[col] ? 'text-color' : 'text-muted-color',
+                                  ]"
+                                >
+                                  {{ count(subject[col]) }}
+                                </td>
+                              </tr>
+                            </tbody>
 
-                          <!-- One subject is its own total, and a row
+                            <!-- One subject is its own total, and a row
                                restating the row above it is noise. -->
-                          <tfoot v-if="toolSummary.subjects.length > 1">
-                            <tr class="font-medium text-color" data-testid="tool-summary-total">
-                              <th
-                                scope="row"
-                                class="border-t border-surface pb-4 pl-4 pr-2 pt-3 text-left font-medium"
-                              >
-                                {{ $t('agent.editor.tools.summary.allTools') }}
-                              </th>
-                              <td
-                                v-for="col in SUMMARY_COLUMNS"
-                                :key="col"
-                                class="border-t border-surface pb-4 pt-3 text-center tabular-nums"
-                                :class="[
-                                  columnClass(col),
-                                  columnLit(col),
-                                  toolSummary.totals[col] ? '' : 'text-muted-color',
-                                ]"
-                              >
-                                {{ count(toolSummary.totals[col]) }}
-                              </td>
-                            </tr>
-                          </tfoot>
-                        </table>
-                      </div>
+                            <tfoot v-if="toolSummary.subjects.length > 1">
+                              <tr class="font-medium text-color" data-testid="tool-summary-total">
+                                <th
+                                  scope="row"
+                                  class="border-t border-surface pb-4 pl-4 pr-2 pt-3 text-left font-medium"
+                                >
+                                  {{ $t('agent.editor.tools.summary.allTools') }}
+                                </th>
+                                <td
+                                  v-for="col in SUMMARY_COLUMNS"
+                                  :key="col"
+                                  class="border-t border-surface pb-4 pt-3 text-center tabular-nums"
+                                  :class="[
+                                    columnClass(col),
+                                    columnLit(col),
+                                    toolSummary.totals[col] ? '' : 'text-muted-color',
+                                  ]"
+                                >
+                                  {{ count(toolSummary.totals[col]) }}
+                                </td>
+                              </tr>
+                            </tfoot>
+                          </table>
+                        </div>
 
-                      <div
-                        v-else
-                        class="max-w-lg rounded-border border border-surface bg-emphasis p-3 text-sm text-muted-color"
-                      >
-                        {{ $t('agent.editor.tools.summary.inheritsHelp') }}
-                      </div>
+                        <div
+                          v-else
+                          class="max-w-lg rounded-border border border-surface bg-emphasis p-3 text-sm text-muted-color"
+                        >
+                          {{ $t('agent.editor.tools.summary.inheritsHelp') }}
+                        </div>
 
-                      <Divider class="my-4" />
+                        <Divider class="my-4" />
 
-                      <!-- TAQs -->
-                      <CFormGroup
-                        :label="$t('agent.editor.taqs.label')"
-                        :description="$t('agent.editor.taqs.help')"
-                      />
-
-                      <div class="max-w-lg">
-                        <CInputTAQ
-                          v-model="taqPickerSelection"
-                          :placeholder="$t('agent.editor.taqs.selectPlaceholder')"
-                          @update:model-value="onTaqPickerSelect"
-                          :disabled="!canEdit"
+                        <!-- TAQs -->
+                        <CFormGroup
+                          :label="$t('agent.editor.taqs.label')"
+                          :description="$t('agent.editor.taqs.help')"
                         />
-                      </div>
 
-                      <CFormItemList
-                        v-if="agent.access.taqs?.length"
-                        :items="agent.access.taqs"
-                        item-key="id"
-                        @remove="(_, idx) => removeTaq(idx)"
-                        :disabled="!canEdit"
-                      >
-                        <template #default="{ item, index }">
-                          <span class="font-medium text-color text-sm truncate block">
-                            {{ loadedTaqNames[item.id] || $t('general.label.loading') }}
-                          </span>
-                          <InputText
-                            v-model="agent.access.taqs[index].description"
-                            class="w-full mt-1"
-                            size="small"
-                            :placeholder="$t('agent.editor.taqs.descriptionPlaceholder')"
+                        <div class="max-w-lg">
+                          <CInputTAQ
+                            v-model="taqPickerSelection"
+                            :placeholder="$t('agent.editor.taqs.selectPlaceholder')"
+                            @update:model-value="onTaqPickerSelect"
                             :disabled="!canEdit"
                           />
-                        </template>
-                      </CFormItemList>
+                        </div>
 
-                      <Divider class="my-4" />
-
-                      <!-- Workflows -->
-                      <CFormGroup
-                        :label="$t('agent.editor.workflows.label')"
-                        :description="$t('agent.editor.workflows.help')"
-                      />
-
-                      <div class="max-w-lg">
-                        <CInputWorkflow
-                          v-model="workflowPickerSelection"
-                          :placeholder="$t('agent.editor.workflows.selectPlaceholder')"
-                          @update:model-value="onWorkflowPickerSelect"
+                        <CFormItemList
+                          v-if="agent.access.taqs?.length"
+                          :items="agent.access.taqs"
+                          item-key="id"
+                          @remove="(_, idx) => removeTaq(idx)"
                           :disabled="!canEdit"
-                        />
-                      </div>
+                        >
+                          <template #default="{ item, index }">
+                            <span class="font-medium text-color text-sm truncate block">
+                              {{ loadedTaqNames[item.id] || $t('general.label.loading') }}
+                            </span>
+                            <InputText
+                              v-model="agent.access.taqs[index].description"
+                              class="w-full mt-1"
+                              size="small"
+                              :placeholder="$t('agent.editor.taqs.descriptionPlaceholder')"
+                              :disabled="!canEdit"
+                            />
+                          </template>
+                        </CFormItemList>
 
-                      <CFormItemList
-                        v-if="agent.access.workflows?.length"
-                        :items="agent.access.workflows"
-                        item-key="id"
-                        @remove="(_, idx) => removeWorkflow(idx)"
-                        :disabled="!canEdit"
-                      >
-                        <template #default="{ item, index }">
-                          <span class="font-medium text-color text-sm truncate block">
-                            {{ loadedWorkflowNames[item.id] || $t('general.label.loading') }}
-                          </span>
-                          <InputText
-                            v-model="agent.access.workflows[index].description"
-                            class="w-full mt-1"
-                            size="small"
-                            :placeholder="$t('agent.editor.workflows.descriptionPlaceholder')"
+                        <Divider class="my-4" />
+
+                        <!-- Workflows -->
+                        <CFormGroup
+                          :label="$t('agent.editor.workflows.label')"
+                          :description="$t('agent.editor.workflows.help')"
+                        />
+
+                        <div class="max-w-lg">
+                          <CInputWorkflow
+                            v-model="workflowPickerSelection"
+                            :placeholder="$t('agent.editor.workflows.selectPlaceholder')"
+                            @update:model-value="onWorkflowPickerSelect"
                             :disabled="!canEdit"
                           />
-                        </template>
-                      </CFormItemList>
-                    </div>
-                  </Panel>
+                        </div>
+
+                        <CFormItemList
+                          v-if="agent.access.workflows?.length"
+                          :items="agent.access.workflows"
+                          item-key="id"
+                          @remove="(_, idx) => removeWorkflow(idx)"
+                          :disabled="!canEdit"
+                        >
+                          <template #default="{ item, index }">
+                            <span class="font-medium text-color text-sm truncate block">
+                              {{ loadedWorkflowNames[item.id] || $t('general.label.loading') }}
+                            </span>
+                            <InputText
+                              v-model="agent.access.workflows[index].description"
+                              class="w-full mt-1"
+                              size="small"
+                              :placeholder="$t('agent.editor.workflows.descriptionPlaceholder')"
+                              :disabled="!canEdit"
+                            />
+                          </template>
+                        </CFormItemList>
+                      </div>
+                    </CEditorSection>
+                  </CEditorSections>
                 </TabPanel>
 
                 <TabPanel value="exec" class="h-full p-0 overflow-hidden">
@@ -786,6 +815,8 @@ const {
   CInputNamespace,
   CInputLabel,
   CConversationTabs,
+  CEditorSection,
+  CEditorSections,
   CViewContainer,
 } = components
 
