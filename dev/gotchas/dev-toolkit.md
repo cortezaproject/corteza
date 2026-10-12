@@ -147,3 +147,9 @@ A loop exercising one control against one resource hits domain rules after the f
 `land` rebases onto whatever main holds at that moment, and peers land in between. A change that removes or renames an export passes every check in its worktree and still breaks a file a peer landed minutes earlier (a removed `CARD_WIDTH` took Setup › Connections down with "does not provide an export named"). Vite reports it only in the browser.
 
 **How to apply:** after `land`, grep main for the removed name and load the pages that import the module; or remove the export in a later commit, once nothing on main uses it.
+
+### `pagebuild.py` drops a block's `meta`
+
+`build_blocks` copies only kind, title, xywh, style and options, so `meta` in a spec (`collapsible`, `customID`, `visibility`, `hidden`) never reaches the page.
+
+**How to apply:** set meta through the page builder (a `drive.mjs` check ticking the General tab works), or `api.sh` the page after building it.
