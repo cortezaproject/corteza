@@ -89,7 +89,7 @@ Opening `/workflow/:id/edit` needs the application's `read` and `access`, `appli
 - `*Undelete` handlers return `{success:{message:"OK"}}`, not the resource.
 - `PUT /system/users/{id}` is optimistically locked: GET, patch and PUT in one go.
 - `api.sh` always sends JSON, so multipart uploads take curl with the `/api` prefix and `-F upload=@file`; a tiny synthetic PNG fails `failedToProcessImage` as plain text. Settings attachments are not tracked and stay on disk after delete.
-- `api.sh` shows an error's English message; the webapp gets the translation from `locale/en/human-server/` (`Accept-Language: en` with JSON), and a missing string shows as the raw key.
+- `api.sh` shows an error's English message; the webapp gets the translation from `locale/en/human-server/` (`Accept-Language: en` with JSON), and a missing string shows as the raw key. A new error needs its string there too — `api.sh` shows `project.errors.<key>` until it has one. The strings are embedded at build: after an edit, `make -C server/pkg/locale` and touch a `.go` file so the watcher rebuilds.
 - The OpenAPI documents and Swagger UI are at `/api/docs/`; `/docs/` answers the SPA with 200.
 - The server CLI prints to stderr.
 
