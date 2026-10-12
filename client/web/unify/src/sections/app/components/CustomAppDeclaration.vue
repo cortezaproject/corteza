@@ -311,10 +311,15 @@ const askOptions = computed(() =>
 )
 const stored = value => (value === 'once' ? '' : value || '')
 
-const handleOf = id => modules.value.find(m => m.moduleID === id)?.handle || ''
+const moduleOf = id => modules.value.find(m => m.moduleID === id)
+const handleOf = id => moduleOf(id)?.handle || ''
 
+// Labelled as the module picker labels them.
 const writeOptions = computed(() =>
-  moduleIDs.value.map(moduleID => ({ value: moduleID, label: handleOf(moduleID) || moduleID })),
+  moduleIDs.value.map(moduleID => {
+    const module = moduleOf(moduleID)
+    return { value: moduleID, label: module?.name || module?.handle || moduleID }
+  }),
 )
 
 // The value as the pickers stand, by name. A bound namespace is not part of

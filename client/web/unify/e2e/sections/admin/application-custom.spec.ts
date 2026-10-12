@@ -307,6 +307,8 @@ test.describe.serial('custom application in the editor', () => {
     await page.locator('[data-test-id="custom-writes"]').click()
     const module = page.getByRole('option').first()
     test.skip(!(await module.count()), 'no module was declared to change')
+    // Named as the module picker names it, not by handle.
+    await expect(module).toHaveText(MODULE_NAME)
     await module.click()
     await page.keyboard.press('Escape')
     await expect(page.getByRole('option')).toHaveCount(0)
