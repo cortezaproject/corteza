@@ -293,6 +293,7 @@ edit:
       year: Year
     gaugeSteps: Steps
     label: Dimensions
+    labelDescription: The field the records are grouped by, with how its values are bucketed and labelled.
     options:
       label: Options
     optionsPicker:
@@ -346,6 +347,7 @@ edit:
       end: End angle
       start: Start angle
     cumulative: Cumulative
+    description: The values each group adds up, with how each one is aggregated and drawn.
     fieldLabel: Field
     fieldPlaceholder: Select metric field
     fillArea: Fill area below the line
@@ -415,12 +417,14 @@ edit:
       triangle: Triangle
     title: Metrics
   module:
+    description: The module whose records this chart reads, and the filter that narrows them.
     label: Module
     placeholder: Pick a module
     title: Data Source
   title: Chart builder
   toolbox:
     label: Tools
+    labelDescription: The tools shown with the chart, such as saving it as an image.
     saveAsImage:
       description: Show a button on the chart that downloads it as a PNG image.
       label: Show "Save as Image" button
@@ -483,6 +487,7 @@ general:
   value: Value
 description: Description
 generalSettings: General settings
+generalSettingsDescription: "The chart's name, handle, description, color scheme and whether it animates."
 handle: Handle
 import: 'Import chart(s):'
 list:

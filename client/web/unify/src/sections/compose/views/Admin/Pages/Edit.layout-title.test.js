@@ -67,6 +67,8 @@ vi.mock('@planetcrust/human-vue', () => ({
   }),
   components: {
     CViewContainer: { name: 'CViewContainer', template: '<div><slot /></div>' },
+    CEditorSections: { name: 'CEditorSections', template: '<div><slot /></div>' },
+    CEditorSection: { name: 'CEditorSection', template: '<div><slot /></div>' },
     CInputDelete: { template: '<div />' },
     CInputToggleCard: { props: ['modelValue'], template: '<div />' },
     CFileDropZone: { template: '<div />' },
@@ -169,13 +171,12 @@ async function mountEdit() {
         teleport: true,
         Teleport: true,
         ...GLOBAL_COMPONENTS,
-        // Render their slots: the layouts list lives inside both.
+        // Render its slot: the layouts list lives inside the form.
         Form: {
           name: 'Form',
           props: ['resolver', 'initialValues'],
           template: '<div><slot /></div>',
         },
-        Panel: { name: 'Panel', props: ['header', 'toggleable'], template: '<div><slot /></div>' },
         InputGroup: { name: 'InputGroup', template: '<div><slot /></div>' },
         InputGroupAddon: { name: 'InputGroupAddon', template: '<div><slot /></div>' },
         CFormList: FormListStub,

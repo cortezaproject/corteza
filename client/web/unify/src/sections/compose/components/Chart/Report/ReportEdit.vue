@@ -1,7 +1,11 @@
 <template>
   <div class="flex flex-col gap-4">
-    <!-- Configure source module -->
-    <Panel :header="$t('chart.edit.module.title')" toggleable>
+    <CEditorSection
+      id="module"
+      icon="pi pi-database"
+      :title="$t('chart.edit.module.title')"
+      :description="$t('chart.edit.module.description')"
+    >
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <CFormGroup name="moduleID" :label="$t('chart.edit.module.label')" required>
           <Select
@@ -56,10 +60,15 @@
           />
         </CFormGroup>
       </div>
-    </Panel>
+    </CEditorSection>
 
-    <!-- Configure report dimensions -->
-    <Panel v-if="module" :header="$t('chart.edit.dimension.label')" toggleable>
+    <CEditorSection
+      v-if="module"
+      id="dimensions"
+      icon="pi pi-th-large"
+      :title="$t('chart.edit.dimension.label')"
+      :description="$t('chart.edit.dimension.labelDescription')"
+    >
       <div v-for="(d, i) in dimensions" :key="i">
         <template v-if="usesDimensionsField">
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -121,22 +130,24 @@
 
         <slot name="dimension-options" :index="i" :dimension="d" :field="getField(d)" />
       </div>
-    </Panel>
+    </CEditorSection>
 
-    <!-- Configure report metrics -->
-    <Panel v-if="module" :header="$t('chart.edit.metric.title')" toggleable>
-      <template #header="{ id, class: titleClass }">
-        <div class="flex items-center gap-2">
-          <span :id="id" :class="titleClass">{{ $t('chart.edit.metric.title') }}</span>
-          <Button
-            v-if="canAddMetric"
-            :label="$t('chart.edit.metric.add')"
-            icon="pi pi-plus"
-            severity="secondary"
-            size="small"
-            @click="addMetric"
-          />
-        </div>
+    <CEditorSection
+      v-if="module"
+      id="metrics"
+      icon="pi pi-calculator"
+      :title="$t('chart.edit.metric.title')"
+      :description="$t('chart.edit.metric.description')"
+    >
+      <template #actions>
+        <Button
+          v-if="canAddMetric"
+          :label="$t('chart.edit.metric.add')"
+          icon="pi pi-plus"
+          severity="secondary"
+          size="small"
+          @click="addMetric"
+        />
       </template>
 
       <div class="flex flex-col gap-3">
@@ -225,7 +236,7 @@
           />
         </Panel>
       </div>
-    </Panel>
+    </CEditorSection>
 
     <template v-if="hasAxis">
       <slot name="y-axis" :report="report" />
@@ -299,8 +310,11 @@
 import { computed, inject, ref, toRaw } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { compose } from '@planetcrust/human-js'
+import { components } from '@planetcrust/human-vue'
 import { useExpressionScope } from '@/sections/compose/composables/useExpressionScope'
 import { missingChartInputs } from '../../../lib/charts'
+
+const { CEditorSection } = components
 
 const { t } = useI18n()
 

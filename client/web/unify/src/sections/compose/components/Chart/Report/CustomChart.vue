@@ -1,21 +1,21 @@
 <template>
   <div class="flex flex-col gap-4" data-testid="custom-chart-editor">
-    <Panel toggleable>
-      <template #header="{ id, class: titleClass }">
-        <div class="flex flex-wrap items-center gap-2">
-          <span :id="id" :class="titleClass">{{ $t('chart.edit.custom.reports.title') }}</span>
-          <Button
-            :label="$t('chart.edit.custom.report.add')"
-            icon="pi pi-plus"
-            severity="secondary"
-            size="small"
-            data-testid="custom-chart-add-report"
-            @click="addReport"
-          />
-        </div>
+    <CEditorSection
+      id="reports"
+      icon="pi pi-database"
+      :title="$t('chart.edit.custom.reports.title')"
+      :description="$t('chart.edit.custom.reports.description')"
+    >
+      <template #actions>
+        <Button
+          :label="$t('chart.edit.custom.report.add')"
+          icon="pi pi-plus"
+          severity="secondary"
+          size="small"
+          data-testid="custom-chart-add-report"
+          @click="addReport"
+        />
       </template>
-
-      <p class="text-sm text-muted-color mb-4">{{ $t('chart.edit.custom.reports.description') }}</p>
 
       <div class="flex flex-col gap-3">
         <CustomReport
@@ -29,12 +29,15 @@
           @remove="reports.splice(i, 1)"
         />
       </div>
-    </Panel>
+    </CEditorSection>
 
-    <Panel :header="$t('chart.edit.custom.option.title')" toggleable>
+    <CEditorSection
+      id="option"
+      icon="pi pi-code"
+      :title="$t('chart.edit.custom.option.title')"
+      :description="$t('chart.edit.custom.option.description')"
+    >
       <div class="flex flex-col gap-4">
-        <p class="text-sm text-muted-color">{{ $t('chart.edit.custom.option.description') }}</p>
-
         <div class="flex flex-col gap-2">
           <span class="font-medium text-muted-color text-sm uppercase tracking-wide">
             {{ $t('chart.edit.custom.starter.label') }}
@@ -144,7 +147,7 @@
           </div>
         </div>
       </div>
-    </Panel>
+    </CEditorSection>
   </div>
 </template>
 
@@ -171,7 +174,7 @@ import {
   parseCustomOption,
 } from '../../../lib/custom-chart'
 
-const { CCodeEditor } = components
+const { CCodeEditor, CEditorSection } = components
 
 const { t } = useI18n()
 const confirm = useConfirm()

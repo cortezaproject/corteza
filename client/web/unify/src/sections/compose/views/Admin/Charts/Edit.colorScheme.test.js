@@ -71,6 +71,8 @@ vi.mock('@planetcrust/human-vue', () => ({
   useRBACStore: () => ({ can: (...a) => can(...a) }),
   components: {
     CViewContainer: { name: 'CViewContainer', template: '<div><slot /></div>' },
+    CEditorSections: { name: 'CEditorSections', template: '<div><slot /></div>' },
+    CEditorSection: { name: 'CEditorSection', template: '<div><slot /></div>' },
     CInputDelete: {
       name: 'CInputDelete',
       emits: ['confirm'],
@@ -157,7 +159,6 @@ function mountEditor(namespace = { namespaceID: 'N1', slug: 'ns' }) {
         teleport: true,
         Teleport: true,
         Form: passthrough('Form'),
-        Panel: passthrough('Panel'),
         Card: passthrough('Card'),
         CFormGroup: passthrough('CFormGroup'),
         CEditorActions: passthrough('CEditorActions'),

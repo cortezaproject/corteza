@@ -74,6 +74,8 @@ vi.mock('@planetcrust/human-vue', () => ({
   }),
   components: {
     CViewContainer: { name: 'CViewContainer', template: '<div><slot /></div>' },
+    CEditorSections: { name: 'CEditorSections', template: '<div><slot /></div>' },
+    CEditorSection: { name: 'CEditorSection', template: '<div><slot /></div>' },
     CInputDelete: { template: '<div />' },
     CInputToggleCard: { props: ['modelValue'], template: '<div />' },
     CFileDropZone: { template: '<div />' },
@@ -186,7 +188,7 @@ async function mountEdit() {
         teleport: true,
         Teleport: true,
         ...GLOBAL_COMPONENTS,
-        ...Object.fromEntries([passthrough('Panel'), passthrough('InputGroup')]),
+        ...Object.fromEntries([passthrough('InputGroup')]),
         InputGroupAddon: { name: 'InputGroupAddon', template: '<div><slot /></div>' },
         Form: {
           name: 'Form',

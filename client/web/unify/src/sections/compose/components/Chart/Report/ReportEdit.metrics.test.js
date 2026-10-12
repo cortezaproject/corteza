@@ -31,6 +31,12 @@ const PanelStub = {
     </div>`,
 }
 
+// An editor section card: its header actions, then its body.
+const SectionStub = {
+  name: 'CEditorSection',
+  template: '<section class="section"><slot name="actions" /><slot /></section>',
+}
+
 const ButtonStub = {
   name: 'Button',
   props: { label: { type: String, default: '' } },
@@ -51,7 +57,12 @@ function mountEditor(editor, chart, metricCount) {
     },
     global: {
       provide: { reportDraft: report },
-      stubs: { Panel: PanelStub, Button: ButtonStub, NumberFormatting: true },
+      stubs: {
+        CEditorSection: SectionStub,
+        Panel: PanelStub,
+        Button: ButtonStub,
+        NumberFormatting: true,
+      },
       mocks: { $t: k => k },
       config: { warnHandler: () => {} },
     },
@@ -89,7 +100,7 @@ describe('metrics per chart type', () => {
 describe('metric panels', () => {
   it('keep their own collapsed state when a metric above them is removed', async () => {
     const { wrapper, report } = mountEditor(GenericChart, new compose.Chart(), 2)
-    const metricPanels = () => wrapper.findAll('.panel .panel')
+    const metricPanels = () => wrapper.findAll('.section .panel')
 
     await metricPanels()[0].find('.toggle').trigger('click')
     expect(metricPanels().map(p => p.attributes('data-collapsed'))).toEqual(['true', 'false'])
