@@ -14,6 +14,7 @@ import (
 	"github.com/crusttech/human/server/pkg/eventbus"
 	"github.com/crusttech/human/server/pkg/handle"
 	"github.com/crusttech/human/server/pkg/label"
+	"github.com/crusttech/human/server/pkg/revisions"
 	"github.com/crusttech/human/server/pkg/scope"
 	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/system/service/dml"
@@ -640,8 +641,18 @@ func (svc *project) onAddMember(ctx context.Context, aProps *projectActionProps,
 		return
 	}
 	forgetProjectAccess(m.ProjectID)
+	aProps.setDiff(memberChange(m.UserID, nil, []any{string(m.Role)}))
 
 	return m, nil
+}
+
+// memberChange is the change log's record of a membership change: who, and
+// the roles taken away (old) or given (new).
+func memberChange(userID uint64, old, new []any) []*revisions.Change {
+	return []*revisions.Change{
+		{Key: "member", New: []any{strconv.FormatUint(userID, 10)}},
+		{Key: "role", Old: old, New: new},
+	}
 }
 
 // onRemoveMember takes one role from a user, or every role when role is empty.
@@ -679,13 +690,16 @@ func (svc *project) onRemoveMember(ctx context.Context, aProps *projectActionPro
 		}
 	}
 
+	taken := make([]any, 0, len(rows))
 	for _, m := range rows {
 		m.DeletedAt = now()
 		if err = store.UpdateProjectMember(ctx, svc.store, m); err != nil {
 			return err
 		}
+		taken = append(taken, string(m.Role))
 	}
 	forgetProjectAccess(p.RootProjectID())
+	aProps.setDiff(memberChange(userID, taken, nil))
 
 	return nil
 }

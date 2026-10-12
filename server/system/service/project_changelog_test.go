@@ -95,8 +95,66 @@ func TestChangelogListsConfigurationChanges(t *testing.T) {
 	require.Equal(t, []uint64{10, 8}, ids(twice), "a repeat right after the same entry is left out")
 }
 
+// Two members added in a row are two entries, each naming its member, and the
+// namespace copied when a draft is branched is not an entry of its own.
+func TestChangelogKeepsDistinctMembersAndSkipsBranching(t *testing.T) {
+	svc, s := newTestProjectRevisionService(t)
+	log := &memoryActionlog{}
+	svc.actionlog = log
+	p := seedRevisionProject(t, s, "changelog-members")
+
+	for i, user := range []uint64{nextID(), nextID()} {
+		_, err := svc.AddMember(context.Background(), &types.ProjectMember{
+			ProjectID: p.ID, UserID: user, Role: types.ProjectMemberRoleBuilder,
+		})
+		require.NoError(t, err)
+		log.actions[i].ID = uint64(i + 1)
+		log.actions[i].ResourceRevisionID = p.ID
+	}
+	log.actions = append(log.actions, &actionlog.Action{
+		ID: 3, ResourceRevisionID: p.ID, Resource: "corteza::compose:namespace/3", Action: "clone",
+		Description: "cloned {namespace}",
+	})
+
+	all, err := svc.Changelog(context.Background(), p.ID, 0, 0)
+	require.NoError(t, err)
+	require.Len(t, all, 2)
+	for _, e := range all {
+		require.Equal(t, "addMember", e.Action)
+		require.Equal(t, "member", e.Delta[0].Key)
+		require.Equal(t, []any{"builder"}, e.Delta[1].New)
+	}
+	require.NotEqual(t, all[0].Delta[0].New, all[1].Delta[0].New)
+}
+
 // A project's own actions are recorded against the version they act on.
 func TestProjectActionsAreAttributedToTheirVersion(t *testing.T) {
 	var r actionlog.ProjectResourcer = types.Project{ID: 42}
 	require.Equal(t, uint64(42), r.ProjectRef())
+}
+
+// Branching a draft is logged on the new draft, and publishing on the version
+// that went live.
+func TestBranchAndPublishAreLoggedOnTheirVersion(t *testing.T) {
+	svc, s := newTestProjectRevisionService(t)
+	svc.services.dalSvc = fakeProjectPublishDeps{}
+	svc.services.dalConns = fakeProjectPublishDeps{}
+	svc.services.recordSvc = &countingRecordSvc{}
+	log := &recordingActionlog{}
+	svc.actionlog = log
+	ctx := context.Background()
+
+	root := seedRevisionProject(t, s, "changelog-branch")
+	draft, err := svc.CreateRevision(ctx, root.ID)
+	require.NoError(t, err)
+	approveDraft(t, svc, s, draft)
+	_, err = svc.Publish(ctx, draft.ID, types.PublishRequest{Confirm: true, DiscardRecords: true})
+	require.NoError(t, err)
+
+	names := log.names()
+	require.Equal(t, "createRevision", names[0])
+	require.Equal(t, "publish", names[len(names)-1])
+	for _, a := range []*actionlog.Action{log.recorded[0], log.recorded[len(log.recorded)-1]} {
+		require.Equal(t, draft.ID, a.ResourceRevisionID, a.Action)
+	}
 }

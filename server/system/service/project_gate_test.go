@@ -402,6 +402,8 @@ func TestGateRequesterSetting(t *testing.T) {
 
 func TestGateRequestsDoNotPileUp(t *testing.T) {
 	svc, _, draft, p := newGateDraft(t, "gates-one-open")
+	log := &recordingActionlog{}
+	svc.actionlog = log
 
 	_, err := svc.RaiseGateRequest(asUser(p.builder), draft.ID, "setup", "first")
 	require.NoError(t, err)
@@ -410,6 +412,10 @@ func TestGateRequestsDoNotPileUp(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, view.Requests, 1, "raising over one's own open request rewrites its note")
 	require.Equal(t, "first, reworded", view.Requests[0].Note)
+	require.Equal(t, []string{"raiseGateRequest", "editGateRequest"}, log.names())
+	edit := log.recorded[1].Delta[0]
+	require.Equal(t, []any{"first"}, edit.Old, "the edit keeps the note it replaced")
+	require.Equal(t, []any{"first, reworded"}, edit.New)
 
 	_, err = svc.RaiseGateRequest(asUser(p.gov), draft.ID, "setup", "mine too")
 	require.ErrorContains(t, err, "already has an open request")
@@ -449,7 +455,7 @@ func TestGateEvidence(t *testing.T) {
 	stored, err := loadProject(ctx, s, draft.ID)
 	require.NoError(t, err)
 	require.Len(t, stored.Approvals.Requests, 2, "the retired request stays on the record")
-	require.Equal(t, types.GateRequestSentBack, stored.Approvals.Requests[0].Status)
+	require.Equal(t, types.GateRequestLapsed, stored.Approvals.Requests[0].Status, "retired as lapsed, not as somebody's send-back")
 }
 
 func TestGateSendBack(t *testing.T) {
@@ -694,4 +700,14 @@ func TestApprovalsInboxShowsWhatTheCallerMaySee(t *testing.T) {
 	// A change to the draft leaves its open requests unanswerable as they stand.
 	require.NoError(t, store.CreateProjectPolicy(ctx, s, &types.ProjectPolicy{ID: nextID(), ProjectID: draft.ID, Title: "New"}))
 	require.Equal(t, []string{"setup:lapsed"}, gates(asUser(p.builder), false))
+
+	// Raising again retires the lapsed request; a signature that a later
+	// change outdates lapses with it, in the inbox as on the gate.
+	signGate(t, svc, draft.ID, p, "setup")
+	require.Equal(t, []string{"setup:signed", "setup:lapsed"}, gates(asUser(p.builder), false))
+	require.NoError(t, store.CreateProjectPolicy(ctx, s, &types.ProjectPolicy{ID: nextID(), ProjectID: draft.ID, Title: "Newer"}))
+	require.Equal(t, []string{"setup:lapsed", "setup:lapsed"}, gates(asUser(p.builder), false))
+	view, err := svc.Gates(ctx, draft.ID)
+	require.NoError(t, err)
+	require.Equal(t, types.GateStateLapsed, gateOf(view, "setup").State)
 }

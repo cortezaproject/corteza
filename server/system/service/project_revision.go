@@ -45,6 +45,14 @@ func SetProjectRevisionDeps(
 // project, verified against a user holding no roles at all. Every entry point
 // in this file now names the permission it needs.
 func (svc *project) CreateRevision(ctx context.Context, projectID uint64) (rev *types.Project, err error) {
+	aProps := &projectActionProps{project: &types.Project{ID: projectID}}
+	if rev, err = svc.createRevision(ctx, projectID); err == nil {
+		aProps.setProject(rev)
+	}
+	return rev, svc.recordAction(ctx, aProps, ProjectActionCreateRevision, err)
+}
+
+func (svc *project) createRevision(ctx context.Context, projectID uint64) (rev *types.Project, err error) {
 	defer forgetProjectAccess(projectID)
 
 	var parent *types.Project
@@ -481,7 +489,15 @@ func (svc *project) DeploymentPlan(ctx context.Context, projectID uint64) (*type
 // to ship it). Neither implies the other, which is exactly
 // why an executive authority who approves nothing else and a release engineer
 // who reviews nothing can both exist.
-func (svc *project) Publish(ctx context.Context, projectID uint64, req types.PublishRequest) (*types.Project, error) {
+func (svc *project) Publish(ctx context.Context, projectID uint64, req types.PublishRequest) (p *types.Project, err error) {
+	aProps := &projectActionProps{project: &types.Project{ID: projectID}}
+	if p, err = svc.publish(ctx, projectID, req); err == nil {
+		aProps.setProject(p)
+	}
+	return p, svc.recordAction(ctx, aProps, ProjectActionPublish, err)
+}
+
+func (svc *project) publish(ctx context.Context, projectID uint64, req types.PublishRequest) (*types.Project, error) {
 	if !req.Confirm {
 		return nil, fmt.Errorf("publish requires confirm=true")
 	}

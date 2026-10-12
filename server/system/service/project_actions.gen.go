@@ -29,6 +29,7 @@ type (
 		filter  *types.ProjectFilter
 		diff    []*revisions.Change
 		old     json.RawMessage
+		before  any
 	}
 
 	projectAction struct {
@@ -101,6 +102,15 @@ func (p *projectActionProps) setDiff(diff []*revisions.Change) *projectActionPro
 // This function is auto-generated.
 func (p *projectActionProps) setOld(v any) *projectActionProps {
 	p.old, _ = json.Marshal(v)
+	return p
+}
+
+// setBefore is the state an update is diffed against, when the one the
+// update loaded holds less than the resource it changes.
+//
+// This function is auto-generated.
+func (p *projectActionProps) setBefore(v any) *projectActionProps {
+	p.before = v
 	return p
 }
 
@@ -459,6 +469,25 @@ func ProjectActionRaiseGateRequest(props ...*projectActionProps) *projectAction 
 	return a
 }
 
+// ProjectActionEditGateRequest returns "system:project.editGateRequest" action
+//
+// This function is auto-generated.
+func ProjectActionEditGateRequest(props ...*projectActionProps) *projectAction {
+	a := &projectAction{
+		timestamp: time.Now(),
+		resource:  "system:project",
+		action:    "editGateRequest",
+		log:       "edited a gate request on {{project}}",
+		severity:  actionlog.Notice,
+	}
+
+	if len(props) > 0 {
+		a.props = props[0]
+	}
+
+	return a
+}
+
 // ProjectActionSignGateRequest returns "system:project.signGateRequest" action
 //
 // This function is auto-generated.
@@ -620,6 +649,44 @@ func ProjectActionRemoveMember(props ...*projectActionProps) *projectAction {
 		resource:  "system:project",
 		action:    "removeMember",
 		log:       "removed member from {{project}}",
+		severity:  actionlog.Notice,
+	}
+
+	if len(props) > 0 {
+		a.props = props[0]
+	}
+
+	return a
+}
+
+// ProjectActionCreateRevision returns "system:project.createRevision" action
+//
+// This function is auto-generated.
+func ProjectActionCreateRevision(props ...*projectActionProps) *projectAction {
+	a := &projectAction{
+		timestamp: time.Now(),
+		resource:  "system:project",
+		action:    "createRevision",
+		log:       "created a new draft of {{project}}",
+		severity:  actionlog.Notice,
+	}
+
+	if len(props) > 0 {
+		a.props = props[0]
+	}
+
+	return a
+}
+
+// ProjectActionPublish returns "system:project.publish" action
+//
+// This function is auto-generated.
+func ProjectActionPublish(props ...*projectActionProps) *projectAction {
+	a := &projectAction{
+		timestamp: time.Now(),
+		resource:  "system:project",
+		action:    "publish",
+		log:       "published {{project}}",
 		severity:  actionlog.Notice,
 	}
 
@@ -2135,6 +2202,9 @@ func ProjectErrConnectorInUse(mm ...*projectActionProps) *errors.Error {
 // This function is auto-generated.
 func (svc project) recordAction(ctx context.Context, props *projectActionProps, actionFn func(...*projectActionProps) *projectAction, err error, diff ...any) error {
 	if len(diff) == 2 && diff[0] != nil {
+		if props.before != nil {
+			diff[0] = props.before
+		}
 		props.setDiff(actionlog.DiffResourceState(diff[0], diff[1]))
 		props.setOld(diff[0])
 	}

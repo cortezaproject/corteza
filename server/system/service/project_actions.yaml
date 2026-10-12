@@ -61,6 +61,9 @@ actions:
   - action: raiseGateRequest
     log: 'requested gate sign-off on {{project}}'
 
+  - action: editGateRequest
+    log: 'edited a gate request on {{project}}'
+
   - action: signGateRequest
     log: 'signed a gate request on {{project}}'
 
@@ -88,6 +91,12 @@ actions:
 
   - action: removeMember
     log: 'removed member from {{project}}'
+
+  - action: createRevision
+    log: 'created a new draft of {{project}}'
+
+  - action: publish
+    log: 'published {{project}}'
 
   - action: listRoles
     log: 'listed roles of {{project}}'

@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	a "github.com/crusttech/human/server/pkg/auth"
+	"github.com/crusttech/human/server/pkg/revisions"
 	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/system/types"
 )
@@ -207,7 +208,8 @@ func (svc *project) Approvals(ctx context.Context, projectID uint64, allVersions
 			}
 		}
 
-		for _, r := range v.Approvals.Requests {
+		for i := len(v.Approvals.Requests) - 1; i >= 0; i-- {
+			r := v.Approvals.Requests[i]
 			if !slices.Contains(types.ProjectStages, r.Gate) {
 				continue
 			}
@@ -217,13 +219,14 @@ func (svc *project) Approvals(ctx context.Context, projectID uint64, allVersions
 			}
 
 			state := r.Status
-			if r.Status == types.GateRequestOpen {
-				switch {
-				case v.Status != types.ProjectStatusDraft:
-					state = types.GateRequestClosed
-				case r.Fingerprint != fp:
-					state = types.GateRequestLapsed
-				}
+			switch {
+			case r.Status == types.GateRequestOpen && v.Status != types.ProjectStatusDraft:
+				state = types.GateRequestClosed
+			case r.Status == types.GateRequestOpen && r.Fingerprint != fp:
+				state = types.GateRequestLapsed
+			case r.Status == types.GateRequestSigned && v.Status == types.ProjectStatusDraft &&
+				g.GateState(r, fp, *now()) == types.GateStateLapsed:
+				state = types.GateRequestLapsed
 			}
 
 			out = append(out, &types.ProjectApprovalItem{
@@ -286,10 +289,14 @@ func (svc *project) UpdateGates(ctx context.Context, projectID uint64, g types.P
 }
 
 // RaiseGateRequest asks for sign-off on one gate of a draft, against the
-// draft as it stands. Raising again over the caller's own open request
-// replaces its note; anybody else's open request has to be answered first.
+// draft as it stands. Raising again over the caller's own open request edits
+// its note, recorded with the note before and after; anybody else's open
+// request has to be answered first.
 func (svc *project) RaiseGateRequest(ctx context.Context, projectID uint64, gate, note string) (view *types.ProjectGateView, err error) {
-	var aProps = &projectActionProps{project: &types.Project{ID: projectID}}
+	var (
+		aProps = &projectActionProps{project: &types.Project{ID: projectID}}
+		action = ProjectActionRaiseGateRequest
+	)
 
 	err = func() error {
 		p, err := svc.loadGatedDraft(ctx, projectID, aProps)
@@ -327,15 +334,15 @@ func (svc *project) RaiseGateRequest(ctx context.Context, projectID uint64, gate
 			if latest.RequestedBy != c.id {
 				return ProjectErrGateRequestOpen()
 			}
+			action = ProjectActionEditGateRequest
+			aProps.setDiff([]*revisions.Change{{Key: "note", Old: []any{latest.Note}, New: []any{note}}})
 			latest.Note = note
 			return svc.saveApprovals(ctx, p, &view)
 		case types.GateStateLapsed:
 			// An open request on a version that has since changed is retired:
 			// its signatures cover something that would no longer ship.
 			if latest.Status == types.GateRequestOpen {
-				latest.Status = types.GateRequestSentBack
-				latest.SentBackAt = now()
-				latest.SentBackNote = "The version changed after this request was raised."
+				latest.Status = types.GateRequestLapsed
 			}
 		}
 
@@ -352,7 +359,7 @@ func (svc *project) RaiseGateRequest(ctx context.Context, projectID uint64, gate
 		return svc.saveApprovals(ctx, p, &view)
 	}()
 
-	return view, svc.recordAction(ctx, aProps, ProjectActionRaiseGateRequest, err)
+	return view, svc.recordAction(ctx, aProps, action, err)
 }
 
 // SignGateRequest signs an open request for every named role the caller may

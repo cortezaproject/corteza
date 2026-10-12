@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"encoding/json"
 	"slices"
 	"strings"
 	"time"
@@ -39,6 +40,10 @@ var changelogSkippedActions = []string{"lookup", "search", "list", "read", "memb
 // the project is configured.
 var changelogData = []string{"corteza::compose:record", "compose:record"}
 
+// changelogBranching is the copy made when a new draft is branched: the new
+// draft records it once, as its own creation.
+var changelogBranching = []string{"corteza::compose:namespace", "compose:namespace"}
+
 // changelogKeeps reports whether an action belongs in a version's change log: it
 // went through, and it changed configuration rather than read it or touched
 // the application's records.
@@ -51,19 +56,33 @@ func changelogKeeps(a *actionlog.Action) bool {
 			return false
 		}
 	}
+	if a.Action == "clone" {
+		for _, prefix := range changelogBranching {
+			if strings.HasPrefix(a.Resource, prefix) {
+				return false
+			}
+		}
+	}
 	return true
 }
 
 // repeats reports whether a is the entry just kept again: the same action on
-// the same resource, recorded within seconds of it. Some writes record
-// themselves twice.
+// the same resource with the same change, recorded within seconds of it. Some
+// writes record themselves twice.
 func repeats(kept []*ProjectChangelogEntry, a *actionlog.Action) bool {
 	if len(kept) == 0 {
 		return false
 	}
 	last := kept[len(kept)-1]
 	return last.Resource == a.Resource && last.Action == a.Action &&
-		last.Description == a.Description && last.Timestamp.Sub(a.Timestamp).Abs() < 5*time.Second
+		last.Description == a.Description && sameDelta(last.Delta, a.Delta) &&
+		last.Timestamp.Sub(a.Timestamp).Abs() < 5*time.Second
+}
+
+func sameDelta(a, b []*revisions.Change) bool {
+	x, _ := json.Marshal(a)
+	y, _ := json.Marshal(b)
+	return string(x) == string(y)
 }
 
 // Changelog lists the configuration changes recorded against a version,

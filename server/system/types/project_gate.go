@@ -19,8 +19,8 @@ const (
 	GateLapseNever  = "never"
 
 	GateRequestOpen = "open"
-	// An open request that can no longer be answered: its version changed
-	// after it was raised, or is no longer a draft.
+	// A request that no longer counts: its version changed after it was
+	// raised or signed, or is no longer a draft.
 	GateRequestLapsed   = "lapsed"
 	GateRequestClosed   = "closed"
 	GateRequestSigned   = "signed"
@@ -192,6 +192,8 @@ func (g ProjectGates) GateState(r *ProjectApproval, fingerprint string, now time
 	switch r.Status {
 	case GateRequestSentBack:
 		return GateStateSentBack
+	case GateRequestLapsed:
+		return GateStateLapsed
 	case GateRequestOpen:
 		if r.Fingerprint != fingerprint {
 			return GateStateLapsed
