@@ -9186,6 +9186,51 @@ export default class System {
     return `/configured-connections/${connectionID}/sheet-tabs`
   }
 
+  // Get the upcoming events of a Google calendar
+  async configuredConnectionCalendarEvents(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { connectionID, calendarId } = (a as KV) || {}
+    if (!connectionID) {
+      throw Error('field connectionID is empty')
+    }
+    if (!calendarId) {
+      throw Error('field calendarId is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.configuredConnectionCalendarEventsEndpoint({
+        connectionID,
+      }),
+    }
+    cfg.params = {
+      calendarId,
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  configuredConnectionCalendarEventsCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.configuredConnectionCalendarEvents(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  configuredConnectionCalendarEventsEndpoint(a: KV): string {
+    const { connectionID } = a || {}
+    return `/configured-connections/${connectionID}/calendar-events`
+  }
+
   // List available MCP tools
   async mcpListTools(extra: AxiosRequestConfig = {}): Promise<KV> {
     const cfg: AxiosRequestConfig = {

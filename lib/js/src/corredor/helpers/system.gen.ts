@@ -1548,6 +1548,16 @@ export default class GeneratedSystemHelper {
     return this.SystemAPI.configuredConnectionSheetTabs(args, extra)
   }
 
+  // Get the upcoming events of a Google calendar
+  async configuredConnectionCalendarEvents(
+    a: IdArgs = {},
+    extra: AxiosRequestConfig = {},
+  ): Promise<KV> {
+    const args = argsOf(a, 'connectionID')
+    args.connectionID = await this.resolveRef('configuredConnection', args.connectionID, args)
+    return this.SystemAPI.configuredConnectionCalendarEvents(args, extra)
+  }
+
   // List available MCP tools
   mcpListTools(extra: AxiosRequestConfig = {}): Promise<KV> {
     return this.SystemAPI.mcpListTools(extra)

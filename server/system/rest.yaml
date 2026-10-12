@@ -3809,7 +3809,7 @@ endpoints:
             - { type: 'uint64', name: 'connectionID', required: true, title: 'Connection ID' }
           get:
             - { type: 'string', name: 'spreadsheetId', required: true, title: 'Spreadsheet ID' }
-s      - name: calendarEvents
+      - name: calendarEvents
         method: GET
         title: Get the upcoming events of a Google calendar
         path: '/{connectionID}/calendar-events'

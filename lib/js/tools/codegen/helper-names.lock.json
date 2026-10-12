@@ -381,7 +381,8 @@
       "chartColorScheme update": "updateChartColorScheme",
       "chartColorScheme delete": "deleteChartColorScheme",
       "project listConnections": "projectListConnections",
-      "project setConnections": "projectSetConnections"
+      "project setConnections": "projectSetConnections",
+      "configuredConnection calendarEvents": "configuredConnectionCalendarEvents"
     },
     "compose": {
       "namespace list": "findNamespaces",
