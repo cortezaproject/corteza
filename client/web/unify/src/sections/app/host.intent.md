@@ -21,9 +21,17 @@ tests:
 
 ## Intention
 
-Every call a custom page makes reaches Human here, and is answered or refused
-here, whatever the page asks. The sandbox around it, and what a page declares,
-are `app.intent.md`.
+Every call a custom page makes reaches Human here and is answered or refused,
+whatever the page asks. Its data calls — the records, modules, files,
+automations and users of the table below — are answered by one server bridge,
+`server/system/customapp/bridge.go`, for every shell that shows a page: as the
+signed-in viewer (`POST /api/system/application/bridge`, with the declaration
+the shell resolved) or, for a page opened by its public link, as that app's
+run-as user. The server is the gate, so a caller that skips the page meets
+the same rules; the shell shapes what comes back (`remote.js` with the
+functions in `host.js`) and does what only it can: ask the viewer, show
+Human's own dialogs, open records, mount chatbots. The sandbox around it, and
+what a page declares, are `app.intent.md`.
 
 ## Transport
 
@@ -75,7 +83,8 @@ call with it.
 | `prompt`         | `{message, title?, value?}`                            | the text, or `null` when dismissed                             |
 | `title`          | `{text}`                                               | `true` — the block or top bar shows it                         |
 
-Rules the host enforces, whatever the app asks:
+Rules the bridge enforces, whatever the app asks — on the server for data
+calls, in the shell for its own:
 
 - `module` must be one of `sourceMeta.modules`, in `sourceMeta.namespace`;
   anything else is refused with `module "<x>" is not declared for this app`.
@@ -149,7 +158,9 @@ createdAt, updatedAt}` — `values` is a plain object keyed by field name,
 - `automation.run` follows the writes' story: declared; agreed as
   `askAutomations` says, in a Human dialog of its own; run as the viewer through the endpoints a
   page's automation button uses. Input is flat strings, numbers and booleans;
-  on a record page the record goes along.
+  on a record page the record goes along — the shell sends which record
+  beside the call, outside what the page can set, and the server reads it as
+  the caller; a public page is shown on none.
 - `chatbot.open` mounts the declared chatbot's own widget in the shell
   (`mountChatbot`), under its settings: enabled, this site's origin allowed,
   and readable by the viewer. It goes when the page does.
@@ -181,31 +192,30 @@ createdAt, updatedAt}` — `values` is a plain object keyed by field name,
   block then sends `refetch-records`.
 - No owner change.
 
-## Public apps
+## The two shells
 
-A page opened by its public link (`app.intent.md`, Public) has no viewer, so
-its data calls are answered by the server bridge, `customapp/bridge.go`, and
-not by API calls from the shell. The page sees the same contract either way.
+The page sees the same contract wherever it runs; what differs is who it runs
+as and what is around it.
 
-- The server is the gate and the shell does the shaping. The bridge resolves
-  the module, refuses what the page did not declare, runs the call as `runAs`
-  and answers with the record the store holds plus `refs`; `remote.js` turns
-  that into the table's results with the functions above (`reshapeRecord`,
-  `toStoreValues`, `recordIDFor`, …), so a value reads the same in both.
-  Everything the rules above refuse by declaration, ID shape or size, the
-  bridge refuses too: a visitor can call it without the page.
-- `refs` are made on the server, as `runAs`, by the rule above — a reference's
-  target module is read for labels whether it is declared or not.
-- A change is declaration and then `runAs`'s permissions; there is nobody to
-  agree, so `askWrites`, `askDeletes` and `askAutomations` play no part.
-- Not offered to a public page: `records.open` and `navigate` (there is no
-  Human around it) — refused by name. `user` answers `null`. `chatbot.open`
-  opens the declared chatbot's public widget. `download`, `resize`, `title`,
-  `toast`, `confirm`, `prompt`, `theme` and `context` are the public shell's
-  own, as here; `context` answers `{public: true}`.
-- Each visitor address gets a number of calls a minute, and of writes among
-  them, from the app's public settings; over it, the call is refused with
-  `too many requests` and HTTP 429.
+- Signed in, every call runs as the viewer. Before a change the shell asks as
+  `askWrites`, `askDeletes` and `askAutomations` say — after refusing an
+  undeclared change itself, so nobody is asked about one — and only then sends
+  it. The declaration travels with each call, as the shell resolved it: an
+  application's stored one, a Custom block's options, or what an editor's
+  Preview holds unsaved. The page cannot reach the shell to change it, and a
+  viewer who sends their own gains nothing beyond their own permissions.
+- Opened by its public link (`app.intent.md`, Public), the page has no viewer:
+  calls run as the run-as user, and a change is declaration and then that
+  user's permissions, with nobody to ask. `records.open` and `navigate` are
+  refused by name (there is no Human around it), `user` answers `null`,
+  `context` answers `{public: true}`; `download`, `resize`, `title`, `toast`,
+  `confirm`, `prompt` and `theme` are the public shell's own. Each visitor
+  address gets a number of calls a minute, and of writes among them, from the
+  app's public settings; over it the call is refused with `too many requests`
+  and HTTP 429.
+- `refs` are made on the server, as whoever the call runs as, by the rule
+  above — a reference's target module is read for labels whether it is
+  declared or not.
 
 ## Events
 

@@ -205,10 +205,11 @@ every frame is an opaque origin of its own.
 
 ## Bridge
 
-The app talks to Human only through the bridge: one `MessagePort`, calls
-answered or refused by `host.js`. The transport, the contract version, every
-operation and the rule each is held to are `host.intent.md`; an operation is
-added there first.
+The app talks to Human only through the bridge: one `MessagePort` to the
+shell, whose data calls go on to one server bridge as the viewer or as a public
+app's run-as user. The transport, the contract version, every operation and
+the rule each is held to are `host.intent.md`; an operation is added there
+first.
 
 ## Map
 
@@ -222,20 +223,22 @@ added there first.
 - `components/CustomAppDeclaration.vue` — the declaration fields, shared by
   the application editor and the block configurator; holds IDs in its pickers
   and gives names back, and when the viewer is asked, `once` stored as nothing.
-- `host.js` — the host script serialised into the outer frame: port handshake,
-  operation dispatch, allowlist, value reshaping, the consent gate. Pure
-  functions, unit-tested.
+- `host.js` — the host script serialised into the outer frame (port
+  handshake), the shell's own operations, value reshaping and the declaration
+  checks a shell makes before asking anybody. Pure functions, unit-tested.
 - `bridge.js` — the in-page bridge prefixed to the app source. The same text
   the MCP skill hands an app's author, so a page written to the skill needs
   nothing added; it is idempotent (`window.human = window.human || …`, sample
   data read lazily from `window.SAMPLE`) because the page usually carries its
   own copy too.
-- `bridge.test.js` — host allowlist, reshaping, error texts.
+- `bridge.test.js` — the documents, the shell's operations, reshaping, error
+  texts.
 - `components/CustomAppPublicAccess.vue` — the Public access group of the page
   editors; `publicAccess.js` turns the server's check into the checklist and
   its gaps; `publicAccess.test.js`.
-- `remote.js` — the public shell's end of the bridge: data calls go to the
-  server bridge and come back shaped by `host.js`; `remote.test.js`.
+- `remote.js` — every shell's end of the data calls: asks the viewer where
+  there is one, sends the call to the server bridge, shapes the answer with
+  `host.js`; `remote.test.js`.
 - `preview.js` — who sees a switched-off custom app; `preview.test.js`.
 - `hints.js` — what the two page editors suggest inside JavaScript (a
   `<script>` or an `on…` attribute) and show on hover: every bridge call with
@@ -267,11 +270,11 @@ added there first.
 A custom app that breaks in Human is sorted by what broke, and each kind has
 one home. A gotcha with no test in that home is not written down anywhere else.
 
-| Kind                                                                     | Fixed in                                                                         | Pinned by                                                                                                                                                                   |
-| ------------------------------------------------------------------------ | -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| API shape — what the store returns (a false Bool as nothing, `"12.5"`)   | the bridge (`host.js`); a change to an existing shape is a new contract version  | a probe in `e2e/sections/app/gotchas.spec.ts`                                                                                                                               |
-| Sandbox — what the frame blocks (network, storage, dialogs, new windows) | the deploy guard (`checkApplicationSource`), refusing with what to write instead | a case in `application_handler_test.go`                                                                                                                                     |
-| Data — what a namespace holds (empty modules, invented Select values)    | a rule in the `custom_app` skill, read before the page is written                | the skill shape test (`server/system/agentic/skills`) and `server/tests/mcp/skills_test.go`, plus a hand review of the skill against the tools it names — never a model run |
+| Kind                                                                     | Fixed in                                                                                                                 | Pinned by                                                                                                                                                                   |
+| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| API shape — what the store returns (a false Bool as nothing, `"12.5"`)   | the bridge (shape in `host.js`, rules in `customapp/bridge.go`); a change to an existing shape is a new contract version | a probe in `e2e/sections/app/gotchas.spec.ts`                                                                                                                               |
+| Sandbox — what the frame blocks (network, storage, dialogs, new windows) | the deploy guard (`checkApplicationSource`), refusing with what to write instead                                         | a case in `application_handler_test.go`                                                                                                                                     |
+| Data — what a namespace holds (empty modules, invented Select values)    | a rule in the `custom_app` skill, read before the page is written                                                        | the skill shape test (`server/system/agentic/skills`) and `server/tests/mcp/skills_test.go`, plus a hand review of the skill against the tools it names — never a model run |
 
 The skill carries only what neither the bridge nor the guard can absorb; when
 one of them takes a gotcha over, its line leaves the skill.

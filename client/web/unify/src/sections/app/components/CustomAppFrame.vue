@@ -56,7 +56,7 @@
 // One custom app's HTML in the two-frame sandbox, with the host end of its
 // bridge. Shared by the app view and the compose Custom block; see
 // app.intent.md for the boundary it keeps.
-import { getThemeVariables, useUserStore } from '@planetcrust/human-vue'
+import { getThemeVariables } from '@planetcrust/human-vue'
 import { inject, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useConfirm } from 'primevue/useconfirm'
 import { useI18n } from 'vue-i18n'
@@ -68,10 +68,10 @@ import {
   buildOuterDocument,
   consentGate,
   cspInner,
-  dispatch,
   hostScriptSource,
   inOwnProject,
 } from '../host'
+import { dispatchRemote } from '../remote'
 
 const props = defineProps({
   source: { type: String, required: true },
@@ -99,10 +99,7 @@ const router = useRouter()
 
 const $Auth = inject('$Auth')
 const $ComposeAPI = inject('$ComposeAPI')
-const $AutomationAPI = inject('$AutomationAPI')
 const $SystemAPI = inject('$SystemAPI')
-
-const userStore = useUserStore()
 
 // What the app itself said went wrong, shown over the page it half drew.
 const failure = ref('')
@@ -120,9 +117,6 @@ const namespaceProjectID = ref('0')
 const moduleIDs = ref({})
 // Each declared module's name, keyed by handle: what a consent prompt calls it.
 const moduleNames = ref({})
-// Each declared module's fields, keyed by module ID: they type the values and
-// say which of them are user or record references.
-const moduleFields = ref({})
 // The bridge contract the page was written against.
 const version = ref(1)
 
@@ -180,40 +174,6 @@ function userInfo() {
     name: user.name || user.username || user.email || '',
     email: user.email || '',
   }
-}
-
-// The names behind a set of user IDs.
-async function userLabels(ids) {
-  const wanted = [...new Set(ids)].filter(id => id && id !== '0')
-  if (!wanted.length) return {}
-
-  await userStore.resolveUsers(wanted).catch(() => {})
-
-  const out = {}
-  for (const id of wanted) {
-    const user = userStore.findByID(id)
-    if (user) out[id] = user.name || user.username || user.email || id
-  }
-  return out
-}
-
-// User IDs a listing carries, mapped to the name a person would see.
-async function refs(records) {
-  const ids = new Set()
-
-  for (const record of records) {
-    const fields = (moduleFields.value[record.moduleID] || [])
-      .filter(field => field.kind === 'User')
-      .map(field => field.name)
-    for (const id of [record.ownedBy, record.createdBy]) {
-      if (id && id !== '0') ids.add(id)
-    }
-    for (const { name, value } of record.values || []) {
-      if (fields.includes(name) && value) ids.add(value)
-    }
-  }
-
-  return userLabels([...ids])
 }
 
 // Declared module handles as a viewer reads them, by name where it is known.
@@ -287,52 +247,6 @@ const askToDelete = consentGate(
     }),
 )
 
-// Runs a declared workflow or TAQ by handle, as the viewer, through the same
-// endpoints a page's automation button uses. The record the app is shown on
-// goes along, the way a button on a record page sends it.
-async function runAutomation(handle, input) {
-  const where = props.context || {}
-  if (where.recordID && where.moduleID) {
-    const record = await $ComposeAPI
-      .recordRead({
-        namespaceID: namespaceID.value,
-        moduleID: where.moduleID,
-        recordID: where.recordID,
-      })
-      .catch(() => null)
-    if (record) input = { record: { '@type': 'ComposeRecord', '@value': record }, ...input }
-  }
-
-  const listed = await $AutomationAPI
-    .ngAutomationList({ query: handle, limit: 50 })
-    .catch(() => ({}))
-  const taqs = Array.isArray(listed) ? listed : listed?.set || []
-  const taq = inOwnProject(taqs, handle, namespaceProjectID.value)
-  if (taq) {
-    await $AutomationAPI.ngAutomationExec({ automationID: taq.automationID, input, wait: true })
-    return { ok: true }
-  }
-
-  const { set: workflows = [] } = await $AutomationAPI
-    .workflowList({ query: handle, limit: 50 })
-    .catch(() => ({}))
-  const workflow = inOwnProject(workflows, handle, namespaceProjectID.value)
-  if (!workflow) throw new Error(`there is no automation "${handle}" this viewer can run`)
-
-  const { set: triggers = [] } = await $AutomationAPI
-    .triggerList({ workflowID: workflow.workflowID, eventType: 'onManual' })
-    .catch(() => ({}))
-  if (!triggers.length) throw new Error(`workflow "${handle}" has no manual trigger to start it`)
-
-  await $AutomationAPI.workflowExec({
-    workflowID: workflow.workflowID,
-    stepID: triggers[0].stepID || '0',
-    input,
-    wait: true,
-  })
-  return { ok: true }
-}
-
 // Chatbots the app opened, by handle. Each is Human's own widget, mounted in
 // the shell rather than the sandbox, under the chatbot's own settings — it
 // must be enabled and allow this site's origin. They go when the app does.
@@ -404,32 +318,6 @@ const TOASTS = {
   error: (m, title) => $toast?.toastDanger?.(m, title || props.name || undefined),
 }
 
-// Stores a file for a record's File field, as the viewer, the way the
-// record editor's upload does: one multipart request.
-async function uploadFile({ moduleID, recordID, field, file }) {
-  const form = new FormData()
-  form.append('recordID', recordID)
-  form.append('fieldName', field)
-  form.append('upload', new Blob([file.data], { type: file.type }), file.name)
-  const url = $ComposeAPI.recordUploadEndpoint({ namespaceID: namespaceID.value, moduleID })
-  // Unset, so the browser writes the multipart boundary itself rather than
-  // the client's JSON default going out with a form body.
-  const { data } = await $ComposeAPI
-    .api()
-    .post(url, form, { headers: { 'Content-Type': undefined } })
-  if (data?.error) throw new Error(data.error.message || 'the file could not be stored')
-  return data.response
-}
-
-async function searchUsers(query, limit) {
-  const { set = [] } = await $SystemAPI.userList({ query, limit }).catch(() => ({}))
-  return set.map(u => ({
-    userID: u.userID,
-    name: u.name || u.username || u.email || u.userID,
-    email: u.email || '',
-  }))
-}
-
 // A record in Human's own record view: over the page, in the namespace's
 // record modal, when the app is shown on a page of that namespace; on its own
 // page otherwise.
@@ -467,8 +355,21 @@ function notify(event, payload) {
 
 defineExpose({ notify })
 
+// One data call of the page, answered by the server bridge as the viewer, with
+// the declaration as this frame resolved it and the record the page is shown
+// on, which an automation it runs gets as its record input.
+function call(op, args) {
+  const { moduleID, recordID } = props.context || {}
+  return $SystemAPI.applicationBridge({
+    op,
+    args,
+    meta: { ...sourceMeta.value, namespaceID: namespaceID.value, moduleIDs: moduleIDs.value },
+    where: moduleID && recordID ? { moduleID, recordID } : undefined,
+  })
+}
+
 const ctx = {
-  compose: $ComposeAPI,
+  call,
   consent: askToChangeRecords,
   get meta() {
     return sourceMeta.value
@@ -482,9 +383,6 @@ const ctx = {
   get version() {
     return version.value
   },
-  fields: moduleID => moduleFields.value[moduleID] || [],
-  refs,
-  userLabels,
   user: userInfo,
   theme: themeInfo,
   // A plain copy: what the host hands over is posted to the frame, and a
@@ -497,15 +395,9 @@ const ctx = {
   ask,
   setTitle: text => emit('title', text),
   openRecord,
-  uploadFile,
-  searchUsers,
   openChatbot,
   closeChatbot,
   changed: () => emit('changed'),
-  runAutomation,
-  attachment: attachmentID =>
-    $ComposeAPI.attachmentRead({ kind: 'record', namespaceID: namespaceID.value, attachmentID }),
-  fileData,
   // The sandbox blocks a download of its own, so the shell hands the file over.
   download: (name, text) => {
     const url = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }))
@@ -550,7 +442,7 @@ async function onMessage(event) {
   if (data.type !== 'human:call') return
 
   try {
-    reply({ id: data.id, result: await dispatch(data.op, data.args || {}, ctx) })
+    reply({ id: data.id, result: await dispatchRemote(data.op, data.args || {}, ctx) })
   } catch (error) {
     reply({ id: data.id, error: error?.message || String(error) })
   }
@@ -573,7 +465,6 @@ async function resolveDeclared(meta) {
 
     moduleIDs.value[handle] = module.moduleID
     moduleNames.value[handle] = module.name || handle
-    moduleFields.value[module.moduleID] = module.fields || []
   }
 }
 
@@ -619,25 +510,6 @@ async function moduleIDByHandle(handle) {
     })
     .catch(() => ({}))
   return set[0]?.moduleID || ''
-}
-
-// A record attachment as a data: URL, fetched by the shell through the
-// attachment's signed address, so the sandbox needs no network for it.
-async function fileData(attachmentID) {
-  const { url } = await $ComposeAPI.attachmentRead({
-    kind: 'record',
-    namespaceID: namespaceID.value,
-    attachmentID,
-  })
-  const response = await fetch(`${$ComposeAPI.baseURL}${url}`)
-  if (!response.ok) throw new Error(`the file could not be read (HTTP ${response.status})`)
-  const blob = await response.blob()
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onload = () => resolve(reader.result)
-    reader.onerror = () => reject(new Error('the file could not be read'))
-    reader.readAsDataURL(blob)
-  })
 }
 
 // Opens a page of the namespace the app reads, in the shell, as the viewer:
@@ -690,11 +562,12 @@ async function build() {
   namespaceProjectID.value = '0'
   moduleIDs.value = {}
   moduleNames.value = {}
-  moduleFields.value = {}
   version.value = bridgeVersion(props.source)
 
   await resolveDeclared(sourceMeta.value)
 
+  // A new page reads its modules afresh.
+  ctx.modules = null
   outerDocument.value = buildOuterDocument({
     source: props.source,
     bridgeScript: BRIDGE_SCRIPT,

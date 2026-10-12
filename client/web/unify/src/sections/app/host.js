@@ -73,9 +73,6 @@ export const NO_PEER_CONNECTIONS = `(function () {
   })
 })()`
 
-// The most records one call may ask for.
-export const MAX_LIMIT = 500
-
 // The bridge contract a page gets when it names none. See app.intent.md, Bridge.
 export const BRIDGE_VERSION = 2
 
@@ -92,9 +89,6 @@ export function downloadName(name) {
     .slice(0, 120)
   return cleaned || 'download.txt'
 }
-
-// The most referenced records one call resolves into `refs`.
-export const MAX_REFS = 500
 
 // The contract a page was written against, read from the handshake its own copy
 // of the bridge sends. The shell prefixes its copy to every page, so the
@@ -225,85 +219,10 @@ ${source}`
 </html>`
 }
 
-// The largest file `files.read` hands an app, as a data: URL.
-export const MAX_FILE = 5 * 1024 * 1024
-
-// The one record a call names. It is written into the request path, so
-// anything but digits could walk that path to another endpoint (`../`).
-export function recordIDFor(args, refusal) {
-  const id =
-    args.recordID === undefined || args.recordID === null ? '' : String(args.recordID).trim()
-  if (!id) throw new Error(refusal)
-  if (!/^[0-9]+$/.test(id)) throw new Error(`"${id}" is not a record ID`)
-  return id
-}
-
-// A File field of a declared module, which is the only way an app names a
-// file: what it may read is what a record it may read holds.
-export function fileFieldFor(ctx, args = {}) {
-  const recordID = recordIDFor(args, 'a file is read from a record; name it with recordID')
-  const moduleID = moduleIDFor(ctx, args.module)
-  const field = fieldsFor(ctx, moduleID).find(f => f.name === args.field)
-  if (!field) throw new Error(`module "${args.module}" has no field "${args.field}"`)
-  if (field.kind !== 'File')
-    throw new Error(`field "${args.field}" is a ${field.kind} field, not a File field`)
-  return { moduleID, field: field.name, recordID }
-}
-
-async function fileIDs(ctx, moduleID, recordID, field) {
-  const record = await ctx.compose.recordRead({ namespaceID: ctx.namespaceID, moduleID, recordID })
-  return (record.values || [])
-    .filter(v => v.name === field && v.value && v.value !== '0')
-    .map(v => String(v.value))
-}
-
-export function describeFile(attachment = {}) {
-  const original = attachment.meta?.original || {}
-  return {
-    attachmentID: attachment.attachmentID,
-    name: attachment.name || '',
-    mimetype: original.mimetype || '',
-    size: Number(original.size) || 0,
-  }
-}
-
-// What an app hands an automation, as the typed envelopes the exec endpoints
-// read: a flat object of strings, numbers and booleans, nothing nested.
-export function automationInput(input) {
-  if (input === undefined || input === null) return {}
-  if (typeof input !== 'object' || Array.isArray(input)) {
-    throw new Error('an automation input is an object of named values')
-  }
-
-  const out = {}
-  for (const [name, value] of Object.entries(input)) {
-    switch (typeof value) {
-      case 'string':
-        out[name] = { '@type': 'String', '@value': value }
-        break
-      case 'number':
-        out[name] = { '@type': Number.isInteger(value) ? 'Integer' : 'Float', '@value': value }
-        break
-      case 'boolean':
-        out[name] = { '@type': 'Boolean', '@value': value }
-        break
-      default:
-        throw new Error(`input "${name}" is not a string, number or boolean`)
-    }
-  }
-  return out
-}
-
 const TOAST_SEVERITIES = ['info', 'success', 'warn', 'error']
 
 // The longest text an app puts in front of the viewer in Human's own chrome.
 export const MAX_TEXT = 500
-
-// The most users one search hands back.
-export const MAX_USERS = 50
-
-// The largest file an app uploads, decoded.
-export const MAX_UPLOAD = 10 * 1024 * 1024
 
 // Text an app shows in Human's chrome: plain, one value, bounded. Optional
 // text may be empty; required text is refused when it is.
@@ -344,20 +263,6 @@ export function allowDelete(meta, module) {
     return `module "${module}" is not one this app may delete records from`
   }
   return allowModule(meta, module)
-}
-
-// A file handed over as a data: URL, decoded and bounded, with a name reduced
-// to one file name.
-export function dataURLFile(dataURL, name) {
-  const m = /^data:([^;,]*)(;base64)?,(.*)$/s.exec(String(dataURL || ''))
-  if (!m) throw new Error('a file is uploaded as a data: URL')
-  const bytes = m[2] ? atob(m[3]) : decodeURIComponent(m[3])
-  if (bytes.length > MAX_UPLOAD) {
-    throw new Error(`an upload is at most ${MAX_UPLOAD} bytes; this one is ${bytes.length}`)
-  }
-  const data = new Uint8Array(bytes.length)
-  for (let i = 0; i < bytes.length; i++) data[i] = bytes.charCodeAt(i)
-  return { name: downloadName(name || 'file'), type: m[1] || 'application/octet-stream', data }
 }
 
 // Where `navigate` may take the viewer, as the app named it: a page of the
@@ -432,92 +337,6 @@ function typedValue(kind, value) {
   }
 }
 
-// The field whose value stands in for a referenced record: the one the
-// reference names, else the target's first field — what the webapp's viewers
-// and the MCP tools show in its place.
-export function labelFieldOf(module, named) {
-  const fields = module?.fields || []
-  return (named && fields.find(f => f.name === named)) || fields[0] || null
-}
-
-// Every record a set of records points at, grouped by the module it lives in.
-export function referenceTargets(fields, records) {
-  const targets = {}
-
-  for (const field of fields || []) {
-    if (field.kind !== 'Record') continue
-    const moduleID = field.options?.moduleID
-    if (!moduleID || moduleID === '0') continue
-
-    const target = (targets[moduleID] ||= {
-      ids: new Set(),
-      labelField: field.options?.labelField || '',
-      recordLabelField: field.options?.recordLabelField || '',
-    })
-
-    for (const record of records || []) {
-      for (const { name, value } of record?.values || []) {
-        if (name === field.name && value && value !== '0') target.ids.add(value)
-      }
-    }
-  }
-
-  return targets
-}
-
-// Labels for the records `targets` names, two levels deep when a label is
-// itself a reference. Runs as the viewer: a record they may not read stays
-// unlabelled, which reads the same as it did before.
-export async function recordLabels(compose, namespaceID, targets) {
-  const out = {}
-  let budget = MAX_REFS
-
-  const load = async (moduleID, ids) => {
-    const wanted = [...ids].slice(0, budget)
-    if (!wanted.length) return { module: null, records: [] }
-    budget -= wanted.length
-
-    const module = await compose.moduleRead({ namespaceID, moduleID }).catch(() => null)
-    if (!module) return { module: null, records: [] }
-
-    const { set = [] } = await compose
-      .recordList({ namespaceID, moduleID, recordID: wanted, limit: wanted.length })
-      .catch(() => ({}))
-    return { module, records: set }
-  }
-
-  const valueOf = (record, name) =>
-    (record.values || []).find(v => v.name === name && v.value !== '' && v.value != null)?.value
-
-  for (const [moduleID, target] of Object.entries(targets || {})) {
-    if (!target.ids.size || budget <= 0) continue
-
-    const { module, records } = await load(moduleID, target.ids)
-    const field = labelFieldOf(module, target.labelField)
-    if (!field) continue
-
-    let nested = {}
-    if (field.kind === 'Record' && field.options?.moduleID) {
-      const ids = new Set(records.map(r => valueOf(r, field.name)).filter(Boolean))
-      const inner = await load(field.options.moduleID, ids)
-      const innerField = labelFieldOf(inner.module, target.recordLabelField)
-      if (innerField && innerField.kind !== 'Record') {
-        for (const r of inner.records) {
-          const label = valueOf(r, innerField.name)
-          if (label) nested[r.recordID] = label
-        }
-      }
-    }
-
-    for (const record of records) {
-      const value = valueOf(record, field.name)
-      if (value) out[record.recordID] = nested[value] || value
-    }
-  }
-
-  return out
-}
-
 // Whether the app may change records in this module: the refusal text, or null.
 // Reading is not enough — changing is declared on its own.
 export function allowWrite(meta, module) {
@@ -562,12 +381,6 @@ export function allowModule(meta, module) {
   return null
 }
 
-export function capLimit(limit) {
-  const asked = Number(limit)
-  if (!Number.isFinite(asked) || asked <= 0) return undefined
-  return Math.min(Math.floor(asked), MAX_LIMIT)
-}
-
 function moduleIDFor(ctx, module) {
   const refusal = allowModule(ctx.meta, module)
   if (refusal) throw new Error(refusal)
@@ -577,32 +390,6 @@ function moduleIDFor(ctx, module) {
     throw new Error(`module "${module}" was not found in namespace "${ctx.meta?.namespace}"`)
   }
   return moduleID
-}
-
-// A breakdown grouped by a reference comes back keyed by the target's bare ID;
-// these are the labels a person would see in their place.
-export async function dimensionRefs(ctx, moduleID, dimension, rows) {
-  const field = (ctx.fields?.(moduleID) || []).find(f => f.name === dimension)
-  if (!field) return {}
-
-  const ids = new Set(
-    (Array.isArray(rows) ? rows : []).map(row => row?.dimension_0).filter(id => id && id !== '0'),
-  )
-  if (!ids.size) return {}
-
-  if (field.kind === 'User') return ctx.userLabels ? ctx.userLabels([...ids]) : {}
-
-  if (field.kind === 'Record' && field.options?.moduleID) {
-    return recordLabels(ctx.compose, ctx.namespaceID, {
-      [field.options.moduleID]: {
-        ids,
-        labelField: field.options.labelField || '',
-        recordLabelField: field.options.recordLabelField || '',
-      },
-    })
-  }
-
-  return {}
 }
 
 // A field as an app needs to read it: what to call it, what it holds, and the
@@ -629,46 +416,11 @@ export function describeField(field) {
   return out
 }
 
-function writableModuleIDFor(ctx, module) {
-  const refusal = allowWrite(ctx.meta, module)
-  if (refusal) throw new Error(refusal)
-  return moduleIDFor(ctx, module)
-}
-
-// The viewer is asked, in Human, before this app changes records, as its
-// declaration says; the app can neither draw that question nor answer it.
-async function agreed(ctx, module) {
-  if (!ctx.consent) return
-  if (!(await ctx.consent(module))) {
-    throw new Error('the person using this app did not agree to it changing records')
-  }
-}
-
-function fieldsFor(ctx, moduleID) {
-  return ctx.fields?.(moduleID) || []
-}
-
-// User and record labels together. A reference is part of the declared record
-// it sits on, and Human's own viewers show its label there, so a target module
-// the app did not declare is still labelled — only the label, and only what the
-// viewer may read.
-async function refsFor(ctx, fields, records) {
-  const users = ctx.refs ? await ctx.refs(records) : {}
-  const labels = await recordLabels(ctx.compose, ctx.namespaceID, referenceTargets(fields, records))
-  return { ...users, ...labels }
-}
-
-// Every operation an app can reach. Runs in the shell, as the viewer, under
-// the viewer's permissions.
+// The shell's own operations: what an app asks of Human around it. Its data
+// calls go to the server bridge (remote.js), which answers them as the viewer
+// or as a public app's run-as user.
 // Operations after which what the rest of the page shows may be stale.
-const CHANGES = [
-  'records.create',
-  'records.update',
-  'records.delete',
-  'files.upload',
-  'automation.run',
-  'refresh',
-]
+const CHANGES = ['refresh']
 
 // Runs one operation and, once one that changes data has succeeded, tells the
 // host, which brings the rest of the page up to date.
@@ -680,100 +432,6 @@ export async function dispatch(op, args = {}, ctx) {
 
 async function runOperation(op, args = {}, ctx) {
   switch (op) {
-    case 'records.list': {
-      const moduleID = moduleIDFor(ctx, args.module)
-      const { set = [], filter = {} } = await ctx.compose.recordList({
-        namespaceID: ctx.namespaceID,
-        moduleID,
-        query: args.filter,
-        sort: args.sort,
-        limit: capLimit(args.limit),
-        pageCursor: args.pageCursor,
-      })
-      const fields = fieldsFor(ctx, moduleID)
-      return {
-        records: set.map(r => reshapeRecord(r, fields, ctx.version)),
-        refs: await refsFor(ctx, fields, set),
-        nextPageCursor: filter.nextPage || null,
-      }
-    }
-
-    case 'records.read': {
-      const moduleID = moduleIDFor(ctx, args.module)
-      const record = await ctx.compose.recordRead({
-        namespaceID: ctx.namespaceID,
-        moduleID,
-        recordID: recordIDFor(args, 'records.read needs the recordID of the record to read'),
-      })
-      const fields = fieldsFor(ctx, moduleID)
-      return {
-        record: reshapeRecord(record, fields, ctx.version),
-        refs: await refsFor(ctx, fields, [record]),
-      }
-    }
-
-    case 'records.report': {
-      const moduleID = moduleIDFor(ctx, args.module)
-      // One field is grouped by, and the API calls it `dimension` — which is
-      // also what an author reading the module through the tools is shown. The
-      // plural is taken too, because the operation reads like it takes several.
-      const dimension = args.dimension ?? args.dimensions
-      if (!dimension) throw new Error('a report needs a `dimension`: the field to group by')
-
-      const rows = await ctx.compose.recordReport({
-        namespaceID: ctx.namespaceID,
-        moduleID,
-        metrics: args.metrics,
-        dimensions: dimension,
-        filter: args.filter,
-      })
-
-      // Contract 1 was handed the rows as they come; from 2 a breakdown by a
-      // reference carries the labels too, the way a listing does.
-      if (ctx.version < 2) return rows
-
-      return { rows, refs: await dimensionRefs(ctx, moduleID, dimension, rows) }
-    }
-
-    case 'records.create': {
-      const moduleID = writableModuleIDFor(ctx, args.module)
-      await agreed(ctx, args.module)
-      const record = await ctx.compose.recordCreate({
-        namespaceID: ctx.namespaceID,
-        moduleID,
-        values: toStoreValues(args.values, fieldsFor(ctx, moduleID)),
-      })
-      return { record: reshapeRecord(record, fieldsFor(ctx, moduleID), ctx.version) }
-    }
-
-    case 'records.update': {
-      const moduleID = writableModuleIDFor(ctx, args.module)
-      // The endpoint behind this changes every record a filter matches, so one
-      // record is named here and nothing else can widen it.
-      const recordID = recordIDFor(
-        args,
-        'records.update needs the recordID of the one record to change',
-      )
-      await agreed(ctx, args.module)
-
-      const values = toStoreValues(args.values, fieldsFor(ctx, moduleID))
-      if (!values.length) throw new Error('records.update needs at least one value to change')
-
-      await ctx.compose.recordPatch({
-        namespaceID: ctx.namespaceID,
-        moduleID,
-        recordID: [recordID],
-        values,
-      })
-
-      const record = await ctx.compose.recordRead({
-        namespaceID: ctx.namespaceID,
-        moduleID,
-        recordID,
-      })
-      return { record: reshapeRecord(record, fieldsFor(ctx, moduleID), ctx.version) }
-    }
-
     case 'download': {
       const text = String(args.text ?? '')
       if (text.length > MAX_DOWNLOAD) {
@@ -783,42 +441,6 @@ async function runOperation(op, args = {}, ctx) {
       }
       ctx.download(downloadName(args.name), text)
       return true
-    }
-
-    case 'files.list': {
-      const { moduleID, field, recordID } = fileFieldFor(ctx, args)
-      const ids = await fileIDs(ctx, moduleID, recordID, field)
-      return Promise.all(ids.map(async id => describeFile(await ctx.attachment(id))))
-    }
-
-    case 'files.read': {
-      const { moduleID, field, recordID } = fileFieldFor(ctx, args)
-      const ids = await fileIDs(ctx, moduleID, recordID, field)
-      const id = args.attachmentID ? String(args.attachmentID) : ids[0]
-      if (!id) throw new Error(`field "${field}" of record ${recordID} holds no file`)
-      if (!ids.includes(id)) {
-        throw new Error(`file ${id} is not one field "${field}" of record ${recordID} holds`)
-      }
-
-      const file = describeFile(await ctx.attachment(id))
-      if (file.size > MAX_FILE) {
-        throw new Error(`a file read is at most ${MAX_FILE} bytes; ${file.name} is ${file.size}`)
-      }
-      return { ...file, dataURL: await ctx.fileData(id) }
-    }
-
-    case 'automation.run': {
-      const name = String(args.automation || '').trim()
-      if (!name)
-        throw new Error('automation.run needs the handle of an automation the app declared')
-      if (!(ctx.meta?.automations || []).includes(name)) {
-        throw new Error(`automation "${name}" is not declared for this app`)
-      }
-      const input = automationInput(args.input)
-      if (!(await ctx.consentToRun())) {
-        throw new Error('the viewer did not allow this app to run automations')
-      }
-      return ctx.runAutomation(name, input)
     }
 
     case 'refresh':
@@ -864,53 +486,6 @@ async function runOperation(op, args = {}, ctx) {
       return true
     }
 
-    case 'records.delete': {
-      const refusal = allowDelete(ctx.meta, args.module)
-      if (refusal) throw new Error(refusal)
-      const recordID = recordIDFor(args, 'records.delete removes one record; name it with recordID')
-      const moduleID = moduleIDFor(ctx, args.module)
-      if (!(await ctx.consentToDelete())) {
-        throw new Error('the person using this app did not agree to it deleting records')
-      }
-      await ctx.compose.recordDelete({
-        namespaceID: ctx.namespaceID,
-        moduleID,
-        recordID,
-      })
-      return true
-    }
-
-    case 'files.upload': {
-      const moduleID = writableModuleIDFor(ctx, args.module)
-      const { field, recordID } = fileFieldFor(ctx, args)
-      const file = dataURLFile(args.dataURL, args.name)
-      await agreed(ctx, args.module)
-
-      const attachment = await ctx.uploadFile({ moduleID, recordID, field, file })
-
-      // The upload stores the file; the record holds it only once the field
-      // names it — beside what a multi-value field held, instead of what a
-      // single one did.
-      const spec = fieldsFor(ctx, moduleID).find(f => f.name === field)
-      const multi = !!(spec?.isMulti ?? spec?.multi)
-      const held = multi ? await fileIDs(ctx, moduleID, recordID, field) : []
-      await ctx.compose.recordPatch({
-        namespaceID: ctx.namespaceID,
-        moduleID,
-        recordID: [recordID],
-        values: [...held, attachment.attachmentID].map(value => ({ name: field, value })),
-      })
-      return describeFile(attachment)
-    }
-
-    case 'users.search': {
-      const query = String(args.query || '').trim()
-      if (query.length < 2)
-        throw new Error('users.search needs at least two characters to look for')
-      const limit = Math.min(Math.max(Number(args.limit) || 10, 1), MAX_USERS)
-      return ctx.searchUsers(query, limit)
-    }
-
     case 'chatbot.open':
     case 'chatbot.close': {
       const name = String(args.chatbot || '').trim()
@@ -926,20 +501,6 @@ async function runOperation(op, args = {}, ctx) {
     case 'navigate':
       await ctx.navigate(navigationTarget(args))
       return true
-
-    case 'modules': {
-      // What the app declared, as it stands now: the labels and the options a
-      // Select holds today, rather than the ones its author copied in.
-      return (ctx.meta?.modules || []).map(handle => {
-        const moduleID = ctx.moduleIDs?.[handle]
-        return {
-          handle,
-          moduleID,
-          writable: (ctx.meta?.writes || []).includes(handle),
-          fields: fieldsFor(ctx, moduleID).map(describeField),
-        }
-      })
-    }
 
     case 'user':
       return ctx.user()

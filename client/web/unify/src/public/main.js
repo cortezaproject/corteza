@@ -173,6 +173,7 @@ async function start() {
   root.replaceChildren(frame, footer)
 
   const ctx = {
+    public: true,
     version: bridgeVersion(app.source || ''),
     meta: {
       modules: app.modules,
