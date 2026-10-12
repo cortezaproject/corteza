@@ -1,0 +1,105 @@
+/* The public shell's own chrome: the frame, a footer, toasts and a dialog. */
+html,
+body {
+  margin: 0;
+  height: 100%;
+  font-family: system-ui, sans-serif;
+  background: var(--human-bg, #fff);
+  color: #1f2937;
+}
+
+html.dark body {
+  color: #e5e7eb;
+}
+
+#public-app {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.public-frame {
+  flex: 1;
+  width: 100%;
+  border: 0;
+}
+
+.public-footer {
+  padding: 0.5rem 1rem;
+  font-size: 0.75rem;
+  text-align: center;
+  opacity: 0.7;
+  overflow-wrap: anywhere;
+}
+
+.public-notice {
+  max-width: 32rem;
+  margin: 4rem auto;
+  padding: 0 1rem;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.public-toast {
+  position: fixed;
+  top: 1rem;
+  right: 1rem;
+  max-width: 24rem;
+  padding: 0.75rem 1rem;
+  border-radius: 0.375rem;
+  background: #1f2937;
+  color: #fff;
+  overflow-wrap: anywhere;
+}
+
+.public-toast-error {
+  background: var(--human-danger, #b91c1c);
+}
+
+.public-toast-success {
+  background: var(--human-success, #15803d);
+}
+
+.public-dialog {
+  max-width: 28rem;
+  border: 0;
+  border-radius: 0.5rem;
+  padding: 1.25rem;
+}
+
+.public-dialog h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+}
+
+.public-dialog p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.public-dialog input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.4rem;
+}
+
+.public-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.public-dialog button {
+  padding: 0.4rem 0.9rem;
+  border: 0;
+  border-radius: 0.375rem;
+  background: var(--human-primary, #2563eb);
+  color: #fff;
+  cursor: pointer;
+}
+
+.public-dialog button.secondary {
+  background: transparent;
+  color: inherit;
+}

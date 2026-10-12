@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="%BASE_URL%icon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="stylesheet" href="%BASE_URL%custom.css" />
+    <title>%VITE_APP_TITLE%</title>
+  </head>
+  <!-- A custom application opened by its public link: no sign-in, none of the
+       webapp's plugins. See src/sections/app/app.intent.md, Public. -->
+  <body>
+    <noscript>
+      <strong>JavaScript is disabled in your browser!</strong>
+    </noscript>
+    <div id="public-app"></div>
+    <script src="%BASE_URL%config.js" type="text/javascript"></script>
+    <script type="module" src="/src/public/main.js"></script>
+  </body>
+</html>

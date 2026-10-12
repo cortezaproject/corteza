@@ -5,10 +5,14 @@ owner: fe
 depends-on:
   - client/web/unify/src/sections/app/bridge.js
   - client/web/unify/src/sections/app/components/CustomAppFrame.vue
+  - server/system/customapp/bridge.go
 touched-by:
   - client/web/unify/src/sections/compose/components/PageBlocks/Blocks/CustomBlock.vue
+  - client/web/unify/src/public/main.js
 tests:
   - client/web/unify/src/sections/app/bridge.test.js
+  - client/web/unify/src/sections/app/remote.test.js
+  - client/web/unify/e2e/sections/app/public.spec.ts
   - client/web/unify/e2e/sections/app/gotchas.spec.ts
   - client/web/unify/e2e/sections/compose/custom-block.spec.ts
 ---
@@ -176,6 +180,32 @@ createdAt, updatedAt}` — `values` is a plain object keyed by field name,
   `files.upload`, `automation.run`) or `refresh` tells the host; a Custom
   block then sends `refetch-records`.
 - No owner change.
+
+## Public apps
+
+A page opened by its public link (`app.intent.md`, Public) has no viewer, so
+its data calls are answered by the server bridge, `customapp/bridge.go`, and
+not by API calls from the shell. The page sees the same contract either way.
+
+- The server is the gate and the shell does the shaping. The bridge resolves
+  the module, refuses what the page did not declare, runs the call as `runAs`
+  and answers with the record the store holds plus `refs`; `remote.js` turns
+  that into the table's results with the functions above (`reshapeRecord`,
+  `toStoreValues`, `recordIDFor`, …), so a value reads the same in both.
+  Everything the rules above refuse by declaration, ID shape or size, the
+  bridge refuses too: a visitor can call it without the page.
+- `refs` are made on the server, as `runAs`, by the rule above — a reference's
+  target module is read for labels whether it is declared or not.
+- A change is declaration and then `runAs`'s permissions; there is nobody to
+  agree, so `askWrites`, `askDeletes` and `askAutomations` play no part.
+- Not offered to a public page: `records.open` and `navigate` (there is no
+  Human around it) — refused by name. `user` answers `null`. `chatbot.open`
+  opens the declared chatbot's public widget. `download`, `resize`, `title`,
+  `toast`, `confirm`, `prompt`, `theme` and `context` are the public shell's
+  own, as here; `context` answers `{public: true}`.
+- Each visitor address gets a number of calls a minute, and of writes among
+  them, from the app's public settings; over it, the call is refused with
+  `too many requests` and HTTP 429.
 
 ## Events
 

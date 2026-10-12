@@ -58,6 +58,21 @@ function watchLibSources() {
   }
 }
 
+// A public link (`/p/<key>`) is the second entry, public.html; the Go server
+// answers it the same way in a build.
+function publicLinks() {
+  return {
+    name: 'human:public-links',
+    apply: 'serve',
+    configureServer(server) {
+      server.middlewares.use((req, _res, next) => {
+        if (/^\/p\/[^/?]+\/?(\?.*)?$/.test(req.url || '')) req.url = '/public.html'
+        next()
+      })
+    },
+  }
+}
+
 // Where vite serves the app. strictPort is what makes it honest: without it a
 // busy port is answered by silently taking the next one, while .env.e2e,
 // playwright, dev_ui_verify and the agent toolkit all keep naming the port that
@@ -91,6 +106,10 @@ export default defineConfig(({ mode }) => {
       assetsDir: '_assets',
 
       rollupOptions: {
+        input: {
+          main: fileURLToPath(new URL('./index.html', import.meta.url)),
+          public: fileURLToPath(new URL('./public.html', import.meta.url)),
+        },
         output: {
           // Split the large, stable, eagerly-loaded shared vendors out of the
           // app entry chunk so they cache independently across deploys and the
@@ -114,7 +133,7 @@ export default defineConfig(({ mode }) => {
 
     server: isDevelopment ? devServer(mode) : {},
 
-    plugins: [vue(), vueDevTools(), ...(isDevelopment ? [watchLibSources()] : [])],
+    plugins: [vue(), vueDevTools(), publicLinks(), ...(isDevelopment ? [watchLibSources()] : [])],
     resolve: {
       alias: {
         '@': fileURLToPath(new URL('./src', import.meta.url)),

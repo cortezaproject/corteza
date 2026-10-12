@@ -8,10 +8,14 @@ depends-on:
   - client/web/unify/src/utils/appReachable.js
   - client/web/unify/src/router/sectionAccess.js
   - server/system/rest/application.go
+  - server/system/customapp/bridge.go
 touched-by:
   - client/web/unify/src/sections/index.js
+  - client/web/unify/src/public/main.js
 tests:
   - client/web/unify/src/sections/app/bridge.test.js
+  - client/web/unify/src/sections/app/remote.test.js
+  - client/web/unify/e2e/sections/app/public.spec.ts
   - client/web/unify/e2e/sections/app/app.spec.ts
   - client/web/unify/e2e/sections/app/gotchas.spec.ts
 ---
@@ -72,6 +76,37 @@ not contain them.
   falls back to looking them up, which does need `namespaces.search`. The same
   fallback carries an application brought in from another instance, whose
   stored IDs name nothing here: what it declared by name still does.
+
+## Public
+
+An application may also be opened by anyone with its link, logged in or not —
+a survey, a contact form, a small portal.
+
+- Its public settings are `enabled`, the user it runs as (`runAs`) and two
+  limits per visitor address a minute (calls, and writes among them). They and
+  the key are read and changed only through the application's own public
+  endpoints, under `public.manage`; they never travel with the application,
+  since the application list reaches every user.
+- The link is `/p/<key>`. The key is random and is made when the app is first
+  made public; regenerating it ends every link given out before. Switching
+  public off answers every old link the same way an unknown key is answered.
+- `runAs` is a user whoever sets it may impersonate — the rule a chatbot
+  scenario's run-as follows, because every visitor gets exactly that user's
+  rights within what the page declares. It is checked again whenever the
+  settings change, the user setting them included.
+- A visitor's every data call runs on the server, in the bridge
+  (`server/system/customapp/bridge.go`), as `runAs`, held to what the page
+  declares. A visitor who is logged in runs as `runAs` too: the page behaves
+  the same for everyone, and nothing in it ever touches a viewer's session.
+- The page is shown by its own small document, `public.html`, not by this
+  section: the webapp mounts only for a signed-in user. It uses the same two
+  frames and the same documents (`host.js`), and answers the page with the
+  dispatcher in `remote.js`.
+- A visitor is never asked anything before a change: pressing the page's own
+  button is the agreement, and the shell's footer names whose data it is
+  ("Powered by Human · what you send on this page goes to <application>").
+- A deleted, disabled or non-custom application is not public whatever its
+  settings say.
 
 ## What a page declares
 
@@ -169,6 +204,8 @@ added there first.
   data read lazily from `window.SAMPLE`) because the page usually carries its
   own copy too.
 - `bridge.test.js` — host allowlist, reshaping, error texts.
+- `remote.js` — the public shell's end of the bridge: data calls go to the
+  server bridge and come back shaped by `host.js`; `remote.test.js`.
 - `preview.js` — who sees a switched-off custom app; `preview.test.js`.
 - `hints.js` — what the two page editors suggest inside JavaScript (a
   `<script>` or an `on…` attribute) and show on hover: every bridge call with

@@ -54,6 +54,13 @@ func MakeWebappServer(log *zap.Logger, httpSrvOpt options.HttpServerOpt, authOpt
 		log.Error("could not preload application index HTML", zap.Error(err))
 	}
 
+	// A custom application opened by its public link has a page of its own:
+	// the webapp itself mounts only for a signed-in user.
+	publicHTML, err := modifyPageHTML("", "public.html", httpSrvOpt.WebappBaseDir, httpSrvOpt.BaseUrl)
+	if err != nil {
+		log.Error("could not preload the public application page", zap.Error(err))
+	}
+
 	// Serves static files directly from FS
 	return func(r chi.Router) {
 		fs := http.StripPrefix(
@@ -71,7 +78,17 @@ func MakeWebappServer(log *zap.Logger, httpSrvOpt options.HttpServerOpt, authOpt
 			sentryUrl:           webappSentryUrl,
 			settings:            service.CurrentSettings,
 		})
+		r.Get(webBaseUrl+"p/{key}", servePage(publicHTML))
 		r.Get(webBaseUrl+"*", serveIndex(httpSrvOpt, rootIndexHTML, fs))
+	}
+}
+
+// servePage answers with one preloaded page, never cached.
+func servePage(page []byte) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		_, _ = w.Write(page)
 	}
 }
 
@@ -146,9 +163,9 @@ func serveConfig(r chi.Router, config webappConfig) {
 
 		snippetScripts := ""
 		for _, snippet := range codeSnippets {
-            if snippet.Enabled {
-                snippetScripts += snippet.Script
-            }
+			if snippet.Enabled {
+				snippetScripts += snippet.Script
+			}
 		}
 
 		doc, err := html.Parse(strings.NewReader(snippetScripts))
@@ -195,7 +212,11 @@ if (snippetScripts !== null) {
 // It replaces value for href in <base> tag with the virtual location of the web app
 // This is controlled with HTTP_WEBAPP_BASE_URL
 func modifyIndexHTML(app, dir, baseHref string) ([]byte, error) {
-	if fh, err := os.Open(path.Join(dir, app, "index.html")); err != nil {
+	return modifyPageHTML(app, "index.html", dir, baseHref)
+}
+
+func modifyPageHTML(app, name, dir, baseHref string) ([]byte, error) {
+	if fh, err := os.Open(path.Join(dir, app, name)); err != nil {
 		return nil, err
 	} else if buf, err := io.ReadAll(fh); err != nil {
 		return nil, err

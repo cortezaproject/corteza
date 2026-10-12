@@ -9,6 +9,14 @@ consent:
   runAccept: Allow this app to run them
   runHeader: This app wants to run automations
   runMessage: '{name} wants to run {automations}. They run as you, with your own permissions, and may change data the app itself cannot reach. Nothing runs until you allow it.'
+public:
+  poweredBy: 'Powered by Human · what you send on this page goes to {name}'
+  unavailable: This page is not available. The link may have been replaced or switched off by whoever shared it.
+  failed: 'This page stopped working because of an error in it: {message}'
+  navigated: This page tried to open another address, so it was closed. Reload to start it again.
+  tooMany: Too many requests from your connection in the last minute. Wait a minute and try again.
+  ok: OK
+  cancel: Cancel
 declaration:
   ask: When the viewer is asked
   askMode:
