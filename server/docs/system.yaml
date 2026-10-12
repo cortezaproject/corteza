@@ -1672,6 +1672,72 @@ paths:
                         application/json:
                             schema:
                                 type: object
+    /system/application/{applicationID}/public:
+        get:
+            operationId: application.publicRead
+            summary: Read who may open a custom application by its public link, and as whom
+            tags:
+                - Applications
+            parameters:
+                - name: applicationID
+                  in: path
+                  required: true
+                  description: Application ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+        put:
+            operationId: application.publicSet
+            summary: Open a custom application to anyone with its link, or close it again
+            tags:
+                - Applications
+            parameters:
+                - name: applicationID
+                  in: path
+                  required: true
+                  description: Application ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            requestBody:
+                required: false
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                callsPerMinute:
+                                    type: integer
+                                    description: Calls one visitor address may make a minute (default 30)
+                                enabled:
+                                    type: boolean
+                                    description: Whether anyone with the link may open the application
+                                regenerate:
+                                    type: boolean
+                                    description: Replace the link's key, so every link given out before stops working
+                                runAs:
+                                    type: string
+                                    format: uint64
+                                    description: User every visitor runs as; one the caller may impersonate
+                                writesPerMinute:
+                                    type: integer
+                                    description: Of those, calls that change data (default 10)
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
     /system/application/{applicationID}/source:
         get:
             operationId: application.sourceRead

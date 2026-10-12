@@ -28,6 +28,8 @@ type (
 		Unify      *ApplicationUnify                `json:"unify,omitempty"`
 		Source     string                           `json:"-"`
 		SourceMeta *ApplicationSourceMeta           `json:"sourceMeta,omitempty"`
+		Public     *ApplicationPublic               `json:"-"`
+		PublicKey  string                           `json:"-"`
 		OwnerID    uint64                           `json:"ownerID,string"`
 		CreatedAt  time.Time                        `json:"createdAt,omitempty"`
 		UpdatedAt  *time.Time                       `json:"updatedAt,omitempty"`
@@ -72,6 +74,15 @@ type (
 		UpdatedAt      *time.Time        `json:"updatedAt,omitempty"`
 		UpdatedBy      uint64            `json:"updatedBy,string,omitempty"`
 	}
+
+	ApplicationPublic struct {
+		Enabled         bool       `json:"enabled"`
+		RunAs           uint64     `json:"runAs,string,omitempty"`
+		CallsPerMinute  int        `json:"callsPerMinute"`
+		WritesPerMinute int        `json:"writesPerMinute"`
+		UpdatedAt       *time.Time `json:"updatedAt,omitempty"`
+		UpdatedBy       uint64     `json:"updatedBy,string,omitempty"`
+	}
 )
 
 func (r Application) Clone() *Application {
@@ -86,6 +97,10 @@ func (r Application) Clone() *Application {
 
 	if r.SourceMeta != nil {
 		dup.SourceMeta = r.SourceMeta.Clone()
+	}
+
+	if r.Public != nil {
+		dup.Public = r.Public.Clone()
 	}
 
 	if r.UpdatedAt != nil {
@@ -394,6 +409,51 @@ func (r ApplicationSourceMeta) Diff(cmp *ApplicationSourceMeta) []*revisions.Cha
 func (r *ApplicationSourceMeta) Scan(src any) error          { return sql.ParseJSON(src, r) }
 func (r ApplicationSourceMeta) Value() (driver.Value, error) { return json.Marshal(r) }
 
+func (r ApplicationPublic) Clone() *ApplicationPublic {
+	dup := r
+	if r.UpdatedAt != nil {
+		v := *r.UpdatedAt
+		dup.UpdatedAt = &v
+	}
+
+	return &dup
+}
+
+func (r ApplicationPublic) Diff(cmp *ApplicationPublic) []*revisions.Change {
+	out := make([]*revisions.Change, 0)
+	if cmp == nil {
+		cmp = &ApplicationPublic{}
+	}
+	if r.Enabled != cmp.Enabled {
+		out = append(out, &revisions.Change{Key: "enabled", Old: []any{cmp.Enabled}, New: []any{r.Enabled}})
+	}
+
+	if r.RunAs != cmp.RunAs {
+		out = append(out, &revisions.Change{Key: "runAs", Old: []any{cmp.RunAs}, New: []any{r.RunAs}})
+	}
+
+	if r.CallsPerMinute != cmp.CallsPerMinute {
+		out = append(out, &revisions.Change{Key: "callsPerMinute", Old: []any{cmp.CallsPerMinute}, New: []any{r.CallsPerMinute}})
+	}
+
+	if r.WritesPerMinute != cmp.WritesPerMinute {
+		out = append(out, &revisions.Change{Key: "writesPerMinute", Old: []any{cmp.WritesPerMinute}, New: []any{r.WritesPerMinute}})
+	}
+
+	if !reflect.DeepEqual(r.UpdatedAt, cmp.UpdatedAt) {
+		out = append(out, &revisions.Change{Key: "updatedAt", Old: []any{cmp.UpdatedAt}, New: []any{r.UpdatedAt}})
+	}
+
+	if r.UpdatedBy != cmp.UpdatedBy {
+		out = append(out, &revisions.Change{Key: "updatedBy", Old: []any{cmp.UpdatedBy}, New: []any{r.UpdatedBy}})
+	}
+
+	return out
+}
+
+func (r *ApplicationPublic) Scan(src any) error          { return sql.ParseJSON(src, r) }
+func (r ApplicationPublic) Value() (driver.Value, error) { return json.Marshal(r) }
+
 func ParseApplicationMeta(ss []string) (p ApplicationMeta, err error) {
 	if len(ss) == 0 {
 		return
@@ -409,6 +469,13 @@ func ParseApplicationUnify(ss []string) (p ApplicationUnify, err error) {
 }
 
 func ParseApplicationSourceMeta(ss []string) (p ApplicationSourceMeta, err error) {
+	if len(ss) == 0 {
+		return
+	}
+	return p, json.Unmarshal([]byte(ss[0]), &p)
+}
+
+func ParseApplicationPublic(ss []string) (p ApplicationPublic, err error) {
 	if len(ss) == 0 {
 		return
 	}

@@ -34,6 +34,7 @@ type (
 		Flag(ctx context.Context, app *types.Application, ownedBy uint64, f string) error
 		Unflag(ctx context.Context, app *types.Application, ownedBy uint64, f string) error
 		SetSource(ctx context.Context, app *types.Application, source string, meta *types.ApplicationSourceMeta) error
+		SetPublic(ctx context.Context, app *types.Application, settings *types.ApplicationPublic, regenerate bool) (*types.Application, error)
 		Link(ctx context.Context, ID uint64, projectID uint64) (*types.Application, error)
 		Unlink(ctx context.Context, ID uint64) (*types.Application, error)
 	}
@@ -45,6 +46,7 @@ type (
 		CanUpdateApplication(context.Context, *types.Application) bool
 		CanDeleteApplication(context.Context, *types.Application) bool
 		CanManageSourceOnApplication(context.Context, *types.Application) bool
+		CanManagePublicOnApplication(context.Context, *types.Application) bool
 	}
 
 	applicationPayload struct {
@@ -55,6 +57,7 @@ type (
 		CanUpdateApplication         bool `json:"canUpdateApplication"`
 		CanDeleteApplication         bool `json:"canDeleteApplication"`
 		CanManageSourceOnApplication bool `json:"canManageSourceOnApplication"`
+		CanManagePublicOnApplication bool `json:"canManagePublicOnApplication"`
 	}
 
 	// The one response that carries a custom application's HTML.
@@ -62,6 +65,14 @@ type (
 		ApplicationID uint64                       `json:"applicationID,string"`
 		Source        string                       `json:"source"`
 		SourceMeta    *types.ApplicationSourceMeta `json:"sourceMeta,omitempty"`
+	}
+
+	// The public settings and the key of the link, to whoever may change them;
+	// the list and read payloads never carry either.
+	applicationPublicPayload struct {
+		ApplicationID uint64 `json:"applicationID,string"`
+		*types.ApplicationPublic
+		Key string `json:"key,omitempty"`
 	}
 
 	applicationSetPayload struct {
@@ -220,6 +231,46 @@ func (ctrl *Application) SourceSet(ctx context.Context, r *request.ApplicationSo
 	return ctrl.makePayload(ctx, app, err)
 }
 
+func (ctrl *Application) PublicRead(ctx context.Context, r *request.ApplicationPublicRead) (interface{}, error) {
+	app, err := ctrl.application.FindByID(ctx, r.ApplicationID)
+	if err != nil {
+		return nil, err
+	}
+
+	if !ctrl.ac.CanManagePublicOnApplication(ctx, app) {
+		return nil, service.ApplicationErrNotAllowedToManagePublic()
+	}
+
+	return publicPayload(app), nil
+}
+
+func (ctrl *Application) PublicSet(ctx context.Context, r *request.ApplicationPublicSet) (interface{}, error) {
+	app, err := ctrl.application.FindByID(ctx, r.ApplicationID)
+	if err != nil {
+		return nil, err
+	}
+
+	app, err = ctrl.application.SetPublic(ctx, app, &types.ApplicationPublic{
+		Enabled:         r.Enabled,
+		RunAs:           r.RunAs,
+		CallsPerMinute:  r.CallsPerMinute,
+		WritesPerMinute: r.WritesPerMinute,
+	}, r.Regenerate)
+	if err != nil {
+		return nil, err
+	}
+
+	return publicPayload(app), nil
+}
+
+func publicPayload(app *types.Application) *applicationPublicPayload {
+	settings := app.Public
+	if settings == nil {
+		settings = &types.ApplicationPublic{}
+	}
+	return &applicationPublicPayload{ApplicationID: app.ID, ApplicationPublic: settings, Key: app.PublicKey}
+}
+
 func (ctrl *Application) Link(ctx context.Context, r *request.ApplicationLink) (interface{}, error) {
 	app, err := ctrl.application.Link(ctx, r.ApplicationID, r.ProjectID)
 	return ctrl.makePayload(ctx, app, err)
@@ -314,6 +365,7 @@ func (ctrl Application) makePayload(ctx context.Context, m *types.Application, e
 		CanDeleteApplication: ctrl.ac.CanDeleteApplication(ctx, m),
 
 		CanManageSourceOnApplication: ctrl.ac.CanManageSourceOnApplication(ctx, m),
+		CanManagePublicOnApplication: ctrl.ac.CanManagePublicOnApplication(ctx, m),
 	}, nil
 }
 

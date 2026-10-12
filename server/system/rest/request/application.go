@@ -252,6 +252,45 @@ type (
 		AskAutomations string
 	}
 
+	ApplicationPublicRead struct {
+		// ApplicationID PATH parameter
+		//
+		// Application ID
+		ApplicationID uint64 `json:",string"`
+	}
+
+	ApplicationPublicSet struct {
+		// ApplicationID PATH parameter
+		//
+		// Application ID
+		ApplicationID uint64 `json:",string"`
+
+		// Enabled POST parameter
+		//
+		// Whether anyone with the link may open the application
+		Enabled bool
+
+		// RunAs POST parameter
+		//
+		// User every visitor runs as; one the caller may impersonate
+		RunAs uint64 `json:",string"`
+
+		// CallsPerMinute POST parameter
+		//
+		// Calls one visitor address may make a minute (default 30)
+		CallsPerMinute int
+
+		// WritesPerMinute POST parameter
+		//
+		// Of those, calls that change data (default 10)
+		WritesPerMinute int
+
+		// Regenerate POST parameter
+		//
+		// Replace the link's key, so every link given out before stops working
+		Regenerate bool
+	}
+
 	ApplicationLink struct {
 		// ApplicationID PATH parameter
 		//
@@ -1231,6 +1270,204 @@ func (r *ApplicationSourceSet) Fill(req *http.Request) (err error) {
 
 		if val, ok := req.Form["askAutomations"]; ok && len(val) > 0 {
 			r.AskAutomations, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+	}
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "applicationID")
+		r.ApplicationID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewApplicationPublicRead request
+func NewApplicationPublicRead() *ApplicationPublicRead {
+	return &ApplicationPublicRead{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ApplicationPublicRead) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"applicationID": r.ApplicationID,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ApplicationPublicRead) GetApplicationID() uint64 {
+	return r.ApplicationID
+}
+
+// Fill processes request and fills internal variables
+func (r *ApplicationPublicRead) Fill(req *http.Request) (err error) {
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "applicationID")
+		r.ApplicationID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewApplicationPublicSet request
+func NewApplicationPublicSet() *ApplicationPublicSet {
+	return &ApplicationPublicSet{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ApplicationPublicSet) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"applicationID":   r.ApplicationID,
+		"enabled":         r.Enabled,
+		"runAs":           r.RunAs,
+		"callsPerMinute":  r.CallsPerMinute,
+		"writesPerMinute": r.WritesPerMinute,
+		"regenerate":      r.Regenerate,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ApplicationPublicSet) GetApplicationID() uint64 {
+	return r.ApplicationID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ApplicationPublicSet) GetEnabled() bool {
+	return r.Enabled
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ApplicationPublicSet) GetRunAs() uint64 {
+	return r.RunAs
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ApplicationPublicSet) GetCallsPerMinute() int {
+	return r.CallsPerMinute
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ApplicationPublicSet) GetWritesPerMinute() int {
+	return r.WritesPerMinute
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ApplicationPublicSet) GetRegenerate() bool {
+	return r.Regenerate
+}
+
+// Fill processes request and fills internal variables
+func (r *ApplicationPublicSet) Fill(req *http.Request) (err error) {
+
+	if strings.HasPrefix(strings.ToLower(req.Header.Get("content-type")), "application/json") {
+		err = json.NewDecoder(req.Body).Decode(r)
+
+		switch {
+		case err == io.EOF:
+			err = nil
+		case err != nil:
+			return fmt.Errorf("error parsing http request body: %w", err)
+		}
+	}
+
+	{
+		// Caching 32MB to memory, the rest to disk
+		if err = req.ParseMultipartForm(32 << 20); err != nil && err != http.ErrNotMultipart {
+			return err
+		} else if err == nil {
+			// Multipart params
+
+			if val, ok := req.MultipartForm.Value["enabled"]; ok && len(val) > 0 {
+				r.Enabled, err = payload.ParseBool(val[0]), nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["runAs"]; ok && len(val) > 0 {
+				r.RunAs, err = payload.ParseUint64(val[0]), nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["callsPerMinute"]; ok && len(val) > 0 {
+				r.CallsPerMinute, err = payload.ParseInt(val[0]), nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["writesPerMinute"]; ok && len(val) > 0 {
+				r.WritesPerMinute, err = payload.ParseInt(val[0]), nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["regenerate"]; ok && len(val) > 0 {
+				r.Regenerate, err = payload.ParseBool(val[0]), nil
+				if err != nil {
+					return err
+				}
+			}
+		}
+	}
+
+	{
+		if err = req.ParseForm(); err != nil {
+			return err
+		}
+
+		// POST params
+
+		if val, ok := req.Form["enabled"]; ok && len(val) > 0 {
+			r.Enabled, err = payload.ParseBool(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["runAs"]; ok && len(val) > 0 {
+			r.RunAs, err = payload.ParseUint64(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["callsPerMinute"]; ok && len(val) > 0 {
+			r.CallsPerMinute, err = payload.ParseInt(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["writesPerMinute"]; ok && len(val) > 0 {
+			r.WritesPerMinute, err = payload.ParseInt(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["regenerate"]; ok && len(val) > 0 {
+			r.Regenerate, err = payload.ParseBool(val[0]), nil
 			if err != nil {
 				return err
 			}

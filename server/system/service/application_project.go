@@ -282,6 +282,9 @@ func (svc *project) cloneProjectApplications(ctx context.Context, s store.Storer
 		cp.CreatedAt = *now()
 		cp.UpdatedAt, cp.DeletedAt = nil, nil
 		cp.Flags = nil
+		// A key names one application; the copy takes the outgoing one's
+		// when it goes live (swapApplications).
+		cp.PublicKey = ""
 
 		if cp.Unify != nil {
 			cp.Unify.Home = false
@@ -310,7 +313,7 @@ func (svc *project) cloneProjectApplications(ctx context.Context, s store.Storer
 // swapApplications hands the live custom applications over to the revision
 // going live: each incoming application's declaration takes the live slug,
 // and one matched by name to an outgoing application takes its enabled state,
-// order and home flag while the outgoing one is disabled.
+// order, home flag and public link key while the outgoing one is disabled.
 func (svc *project) swapApplications(ctx context.Context, s store.Storer, parent, draft *types.Project, live *composeTypes.Namespace) error {
 	outgoing, _, err := store.SearchApplications(ctx, s, types.ApplicationFilter{
 		ProjectID: parent.ID,
@@ -343,6 +346,12 @@ func (svc *project) swapApplications(ctx context.Context, s store.Storer, parent
 			if in.Unify != nil && out.Unify != nil {
 				in.Unify.Home = out.Unify.Home
 				out.Unify.Home = false
+			}
+
+			// The public link follows the application going live. The
+			// outgoing one lets go of the key first: it is unique.
+			if out.PublicKey != "" {
+				in.PublicKey, out.PublicKey = out.PublicKey, ""
 			}
 
 			out.Enabled = false

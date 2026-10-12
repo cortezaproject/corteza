@@ -3887,6 +3887,51 @@ func (s *Store) LookupApplicationByID(ctx context.Context, id uint64) (_ *system
 	return aux.decode()
 }
 
+// LookupApplicationByPublicKey searches for application by its public link key
+//
+// It returns only valid applications (not deleted)
+//
+// This function is auto-generated
+func (s *Store) LookupApplicationByPublicKey(ctx context.Context, publicKey string) (_ *systemType.Application, err error) {
+	var (
+		rows       *sql.Rows
+		aux        = new(auxApplication)
+		lookupExpr = []goqu.Expression{
+			goqu.I("public_key").Eq(publicKey),
+			stateNilComparison(s.Dialect, "deleted_at", filter.StateExcluded),
+		}
+	)
+
+	lookup := applicationSelectQuery(s.Dialect.GOQU()).Where(lookupExpr...).Limit(1)
+
+	rows, err = s.Query(ctx, lookup)
+	if err != nil {
+		return
+	}
+
+	defer func() {
+		closeError := rows.Close()
+		if err == nil {
+			// return error from close
+			err = closeError
+		}
+	}()
+
+	if err = rows.Err(); err != nil {
+		return
+	}
+
+	if !rows.Next() {
+		return nil, store.ErrNotFound.Stack(1)
+	}
+
+	if err = aux.scan(rows); err != nil {
+		return
+	}
+
+	return aux.decode()
+}
+
 // sortableApplicationFields returns all Application columns flagged as sortable
 //
 // # Notes
@@ -3992,6 +4037,36 @@ func (s *Store) collectApplicationCursorValues(res *systemType.Application, cc .
 //
 // This function is auto-generated
 func (s *Store) checkApplicationConstraints(ctx context.Context, res *systemType.Application) (err error) {
+	err = func() (err error) {
+
+		// handling string type as default
+		if len(res.PublicKey) == 0 {
+			// skip check on empty values
+			return nil
+		}
+
+		if res.DeletedAt != nil {
+			// skip check if value is not nil
+			return nil
+		}
+
+		ex, err := s.LookupApplicationByPublicKey(ctx, res.PublicKey)
+		if err == nil && ex != nil && ex.ID != res.ID {
+			// Named, not a bare "not unique": a resource can have several
+			// unique constraints and the database raises its own violations
+			// too, so the message has to say which one this is.
+			return store.ErrNotUniqueOn("systemType.Application", "PublicKey")
+		} else if !errors.IsNotFound(err) {
+			return err
+		}
+
+		return nil
+	}()
+
+	if err != nil {
+		return
+	}
+
 	return nil
 }
 

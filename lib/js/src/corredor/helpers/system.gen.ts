@@ -702,6 +702,20 @@ export default class GeneratedSystemHelper {
     return this.SystemAPI.applicationSourceSet(args, extra)
   }
 
+  // Read who may open a custom application by its public link, and as whom
+  async applicationPublicRead(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'applicationID')
+    args.applicationID = await this.resolveRef('application', args.applicationID, args)
+    return this.SystemAPI.applicationPublicRead(args, extra)
+  }
+
+  // Open a custom application to anyone with its link, or close it again
+  async applicationPublicSet(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'applicationID')
+    args.applicationID = await this.resolveRef('application', args.applicationID, args)
+    return this.SystemAPI.applicationPublicSet(args, extra)
+  }
+
   // Link a custom application to a draft project version
   async applicationLink(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
     const args = argsOf(a, 'applicationID')

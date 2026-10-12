@@ -58,6 +58,17 @@ _applicationDefs: {
 				{ name: "UpdatedAt", type: "time.Time", ptr: true, json: "updatedAt,omitempty" },
 				{ name: "UpdatedBy", type: "uint64", json: "updatedBy,string,omitempty" },
 			]}
+			// Whether anyone with the public link may open a custom app, the user
+			// every visitor runs as, and how many calls (and writes among them)
+			// one visitor address gets a minute.
+			ApplicationPublic: { name: "ApplicationPublic", fields: [
+				{ name: "Enabled", type: "bool", json: "enabled" },
+				{ name: "RunAs", type: "uint64", json: "runAs,string,omitempty" },
+				{ name: "CallsPerMinute", type: "int", json: "callsPerMinute" },
+				{ name: "WritesPerMinute", type: "int", json: "writesPerMinute" },
+				{ name: "UpdatedAt", type: "time.Time", ptr: true, json: "updatedAt,omitempty" },
+				{ name: "UpdatedBy", type: "uint64", json: "updatedBy,string,omitempty" },
+			]}
 		}
 
 application: {
@@ -121,6 +132,24 @@ application: {
 				// a camel-cased key would export and never import again.
 				envoy: { yaml: { identKeyEncode: "sourcemeta" } }
 			}
+			// Public settings and the key of the public link. Never serialized
+			// with the resource, which every user lists, and never exported: the
+			// run-as user and the key mean nothing on another instance.
+			public: {
+				type: _applicationDefs.ApplicationPublic
+				ptr: true
+				dal: { type: "JSON", defaultEmptyObject: true }
+				omitSetter: true
+				omitGetter: true
+				json: "-"
+				envoy: { yaml: { omitEncoder: true } }
+			}
+			public_key: {
+				goType: "string"
+				dal: { length: 128 }
+				json: "-"
+				envoy: { yaml: { omitEncoder: true } }
+			}
 			owner_id:   {
 				schema.AttributeUserRef,
 				storeIdent: "rel_owner",
@@ -142,6 +171,13 @@ application: {
 
 		indexes: {
 			"primary": { attribute: "id" }
+			// Global: one key names one application wherever it was given out.
+			// A project revision's copy holds none until it is published, when
+			// it takes the outgoing application's (swapApplications).
+			"unique_public_key": {
+				fields: [{ attribute: "public_key" }]
+				predicate: "public_key != '' AND deleted_at IS NULL"
+			}
 		}
 	}
 
@@ -190,6 +226,8 @@ application: {
 				description: "Delete application"
 			"source.manage":
 				description: "Replace the HTML source of a custom application"
+			"public.manage":
+				description: "Open a custom application to anyone with its link, and choose who it runs as"
 		}
 	}
 
@@ -240,6 +278,20 @@ application: {
 					{name: "meta", goType: "*types.ApplicationSourceMeta"},
 				]
 				results: [
+					{name: "err", goType: "error"},
+				]
+			},
+			{
+				name:   "SetPublic"
+				cap:    "write"
+				action: "PublicSet"
+				args: [
+					{name: "app", goType: "*types.Application"},
+					{name: "settings", goType: "*types.ApplicationPublic"},
+					{name: "regenerate", goType: "bool"},
+				]
+				results: [
+					{name: "out", goType: "*types.Application"},
 					{name: "err", goType: "error"},
 				]
 			},
@@ -298,6 +350,15 @@ application: {
 						searches for role by ID
 
 						It returns role even if deleted or suspended
+						"""
+				}, {
+					fields: ["public_key"]
+					nullConstraint: ["deleted_at"]
+					constraintCheck: true
+					description: """
+						searches for application by its public link key
+
+						It returns only valid applications (not deleted)
 						"""
 				},
 			]

@@ -510,6 +510,25 @@ func ApplicationActionSourceSet(props ...*applicationActionProps) *applicationAc
 	return a
 }
 
+// ApplicationActionPublicSet returns "system:application.publicSet" action
+//
+// This function is auto-generated.
+func ApplicationActionPublicSet(props ...*applicationActionProps) *applicationAction {
+	a := &applicationAction{
+		timestamp: time.Now(),
+		resource:  "system:application",
+		action:    "publicSet",
+		log:       "changed who may open application {{application}} by its public link",
+		severity:  actionlog.Notice,
+	}
+
+	if len(props) > 0 {
+		a.props = props[0]
+	}
+
+	return a
+}
+
 // ApplicationActionLink returns "system:application.link" action
 //
 // This function is auto-generated.
@@ -1032,6 +1051,170 @@ func ApplicationErrInvalidAsk(mm ...*applicationActionProps) *errors.Error {
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
 		errors.Meta(locale.ErrorMetaKey{}, "application.errors.invalidAsk"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ApplicationErrNotAllowedToManagePublic returns "system:application.notAllowedToManagePublic" as *errors.Error
+//
+// This function is auto-generated.
+func ApplicationErrNotAllowedToManagePublic(mm ...*applicationActionProps) *errors.Error {
+	var p = &applicationActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("not allowed to change who may open this application by its public link", nil),
+
+		errors.Meta("type", "notAllowedToManagePublic"),
+		errors.Meta("resource", "system:application"),
+
+		// action log entry; no formatting, it will be applied inside recordAction fn.
+		errors.Meta(applicationLogMetaKey{}, "failed to change the public settings of {{application.name}}; insufficient permissions"),
+		errors.Meta(applicationPropsMetaKey{}, p),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "application.errors.notAllowedToManagePublic"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ApplicationErrPublicRunAsMissing returns "system:application.publicRunAsMissing" as *errors.Error
+//
+// This function is auto-generated.
+func ApplicationErrPublicRunAsMissing(mm ...*applicationActionProps) *errors.Error {
+	var p = &applicationActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("a public application needs the user every visitor runs as (runAs)", nil),
+
+		errors.Meta("type", "publicRunAsMissing"),
+		errors.Meta("resource", "system:application"),
+
+		errors.Meta(applicationPropsMetaKey{}, p),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "application.errors.publicRunAsMissing"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ApplicationErrPublicRunAsInvalid returns "system:application.publicRunAsInvalid" as *errors.Error
+//
+// This function is auto-generated.
+func ApplicationErrPublicRunAsInvalid(mm ...*applicationActionProps) *errors.Error {
+	var p = &applicationActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("the user a public application runs as must exist and not be suspended or deleted", nil),
+
+		errors.Meta("type", "publicRunAsInvalid"),
+		errors.Meta("resource", "system:application"),
+
+		errors.Meta(applicationPropsMetaKey{}, p),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "application.errors.publicRunAsInvalid"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ApplicationErrNotAllowedToSetPublicRunAs returns "system:application.notAllowedToSetPublicRunAs" as *errors.Error
+//
+// This function is auto-generated.
+func ApplicationErrNotAllowedToSetPublicRunAs(mm ...*applicationActionProps) *errors.Error {
+	var p = &applicationActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("a public application may only run as yourself or a user you may impersonate", nil),
+
+		errors.Meta("type", "notAllowedToSetPublicRunAs"),
+		errors.Meta("resource", "system:application"),
+
+		// action log entry; no formatting, it will be applied inside recordAction fn.
+		errors.Meta(applicationLogMetaKey{}, "failed to change the public settings of {{application.name}}; may not impersonate the run-as user"),
+		errors.Meta(applicationPropsMetaKey{}, p),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "application.errors.notAllowedToSetPublicRunAs"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ApplicationErrPublicLimitsInvalid returns "system:application.publicLimitsInvalid" as *errors.Error
+//
+// This function is auto-generated.
+func ApplicationErrPublicLimitsInvalid(mm ...*applicationActionProps) *errors.Error {
+	var p = &applicationActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("callsPerMinute must be between 1 and 600, and writesPerMinute between 0 and callsPerMinute", nil),
+
+		errors.Meta("type", "publicLimitsInvalid"),
+		errors.Meta("resource", "system:application"),
+
+		errors.Meta(applicationPropsMetaKey{}, p),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "application.errors.publicLimitsInvalid"),
 
 		errors.StackSkip(1),
 	)

@@ -302,6 +302,23 @@ func (svc *application) SetSource(ctx context.Context, app *types.Application, s
 	return svc.recordAction(ctx, aProps, ApplicationActionSourceSet, err)
 }
 
+func (svc *application) SetPublic(ctx context.Context, app *types.Application, settings *types.ApplicationPublic, regenerate bool) (out *types.Application, err error) {
+	var (
+		aProps = &applicationActionProps{}
+	)
+
+	err = func() (err error) {
+		if err = svc.checkScope(ctx, scope.CapWrite); err != nil {
+			return err
+		}
+
+		out, err = svc.onSetPublic(ctx, aProps, app, settings, regenerate)
+		return err
+	}()
+
+	return out, svc.recordAction(ctx, aProps, ApplicationActionPublicSet, err)
+}
+
 func (svc *application) Link(ctx context.Context, ID uint64, projectID uint64) (app *types.Application, err error) {
 	var (
 		aProps = &applicationActionProps{}

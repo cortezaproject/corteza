@@ -24,6 +24,8 @@ type (
 		Update(context.Context, *request.ApplicationUpdate) (interface{}, error)
 		SourceRead(context.Context, *request.ApplicationSourceRead) (interface{}, error)
 		SourceSet(context.Context, *request.ApplicationSourceSet) (interface{}, error)
+		PublicRead(context.Context, *request.ApplicationPublicRead) (interface{}, error)
+		PublicSet(context.Context, *request.ApplicationPublicSet) (interface{}, error)
 		Link(context.Context, *request.ApplicationLink) (interface{}, error)
 		Unlink(context.Context, *request.ApplicationUnlink) (interface{}, error)
 		Upload(context.Context, *request.ApplicationUpload) (interface{}, error)
@@ -43,6 +45,8 @@ type (
 		Update        func(http.ResponseWriter, *http.Request)
 		SourceRead    func(http.ResponseWriter, *http.Request)
 		SourceSet     func(http.ResponseWriter, *http.Request)
+		PublicRead    func(http.ResponseWriter, *http.Request)
+		PublicSet     func(http.ResponseWriter, *http.Request)
 		Link          func(http.ResponseWriter, *http.Request)
 		Unlink        func(http.ResponseWriter, *http.Request)
 		Upload        func(http.ResponseWriter, *http.Request)
@@ -131,6 +135,38 @@ func NewApplication(h ApplicationAPI) *Application {
 			}
 
 			value, err := h.SourceSet(r.Context(), params)
+			if err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			api.Send(w, r, value)
+		},
+		PublicRead: func(w http.ResponseWriter, r *http.Request) {
+			defer r.Body.Close()
+			params := request.NewApplicationPublicRead()
+			if err := params.Fill(r); err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			value, err := h.PublicRead(r.Context(), params)
+			if err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			api.Send(w, r, value)
+		},
+		PublicSet: func(w http.ResponseWriter, r *http.Request) {
+			defer r.Body.Close()
+			params := request.NewApplicationPublicSet()
+			if err := params.Fill(r); err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			value, err := h.PublicSet(r.Context(), params)
 			if err != nil {
 				api.Send(w, r, err)
 				return
@@ -309,6 +345,8 @@ func (h Application) MountRoutes(r chi.Router, middlewares ...func(http.Handler)
 		r.Put("/application/{applicationID}", h.Update)
 		r.Get("/application/{applicationID}/source", h.SourceRead)
 		r.Put("/application/{applicationID}/source", h.SourceSet)
+		r.Get("/application/{applicationID}/public", h.PublicRead)
+		r.Put("/application/{applicationID}/public", h.PublicSet)
 		r.Post("/application/{applicationID}/project", h.Link)
 		r.Delete("/application/{applicationID}/project", h.Unlink)
 		r.Post("/application/upload", h.Upload)

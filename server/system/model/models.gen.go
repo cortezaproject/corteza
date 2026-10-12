@@ -679,6 +679,20 @@ var Application = &dal.Model{
 		},
 
 		&dal.Attribute{
+			Ident: "Public",
+			Type: &dal.TypeJSON{
+				DefaultValue: "{}",
+			},
+			Store: &dal.CodecAlias{Ident: "public"},
+		},
+
+		&dal.Attribute{
+			Ident: "PublicKey",
+			Type:  &dal.TypeText{Length: 128},
+			Store: &dal.CodecAlias{Ident: "public_key"},
+		},
+
+		&dal.Attribute{
 			Ident: "OwnerID",
 			Type: &dal.TypeRef{HasDefault: true,
 				DefaultValue: 0,
@@ -720,6 +734,18 @@ var Application = &dal.Model{
 			Fields: []*dal.IndexField{
 				{
 					AttributeIdent: "ID",
+				},
+			},
+		},
+
+		&dal.Index{
+			Ident:     "applications_uniquePublicKey",
+			Type:      "BTREE",
+			Unique:    true,
+			Predicate: "public_key != '' AND deleted_at IS NULL",
+			Fields: []*dal.IndexField{
+				{
+					AttributeIdent: "PublicKey",
 				},
 			},
 		},

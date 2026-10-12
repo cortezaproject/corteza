@@ -65,6 +65,9 @@ actions:
   - action: sourceSet
     log: 'replaced source of application {{application}}'
 
+  - action: publicSet
+    log: 'changed who may open application {{application}} by its public link'
+
   - action: link
     log: 'linked {{application}} to a project'
 
@@ -126,6 +129,26 @@ errors:
 
   - error: invalidAsk
     message: 'when the viewer is asked must be once, always or never'
+    severity: warning
+
+  - error: notAllowedToManagePublic
+    message: 'not allowed to change who may open this application by its public link'
+    log: 'failed to change the public settings of {{application.name}}; insufficient permissions'
+
+  - error: publicRunAsMissing
+    message: 'a public application needs the user every visitor runs as (runAs)'
+    severity: warning
+
+  - error: publicRunAsInvalid
+    message: 'the user a public application runs as must exist and not be suspended or deleted'
+    severity: warning
+
+  - error: notAllowedToSetPublicRunAs
+    message: 'a public application may only run as yourself or a user you may impersonate'
+    log: 'failed to change the public settings of {{application.name}}; may not impersonate the run-as user'
+
+  - error: publicLimitsInvalid
+    message: 'callsPerMinute must be between 1 and 600, and writesPerMinute between 0 and callsPerMinute'
     severity: warning
 
   - error: notCustom

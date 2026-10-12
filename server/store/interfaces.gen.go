@@ -198,6 +198,7 @@ type (
 		DeleteApplicationByID(ctx context.Context, id uint64) error
 		TruncateApplications(ctx context.Context) error
 		LookupApplicationByID(ctx context.Context, id uint64) (*systemType.Application, error)
+		LookupApplicationByPublicKey(ctx context.Context, publicKey string) (*systemType.Application, error)
 		ReorderApplications(ctx context.Context, order []uint64) error
 	}
 
@@ -1504,6 +1505,15 @@ func TruncateApplications(ctx context.Context, s Applications) error {
 // This function is auto-generated
 func LookupApplicationByID(ctx context.Context, s Applications, id uint64) (*systemType.Application, error) {
 	return s.LookupApplicationByID(ctx, id)
+}
+
+// LookupApplicationByPublicKey searches for application by its public link key
+//
+// It returns only valid applications (not deleted)
+//
+// This function is auto-generated
+func LookupApplicationByPublicKey(ctx context.Context, s Applications, publicKey string) (*systemType.Application, error) {
+	return s.LookupApplicationByPublicKey(ctx, publicKey)
 }
 
 // ReorderApplications

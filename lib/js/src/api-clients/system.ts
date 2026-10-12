@@ -3935,6 +3935,91 @@ export default class System {
     return `/application/${applicationID}/source`
   }
 
+  // Read who may open a custom application by its public link, and as whom
+  async applicationPublicRead(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { applicationID } = (a as KV) || {}
+    if (!applicationID) {
+      throw Error('field applicationID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.applicationPublicReadEndpoint({
+        applicationID,
+      }),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  applicationPublicReadCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.applicationPublicRead(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  applicationPublicReadEndpoint(a: KV): string {
+    const { applicationID } = a || {}
+    return `/application/${applicationID}/public`
+  }
+
+  // Open a custom application to anyone with its link, or close it again
+  async applicationPublicSet(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { applicationID, enabled, runAs, callsPerMinute, writesPerMinute, regenerate } =
+      (a as KV) || {}
+    if (!applicationID) {
+      throw Error('field applicationID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'put',
+      url: this.applicationPublicSetEndpoint({
+        applicationID,
+      }),
+    }
+    cfg.data = {
+      enabled,
+      runAs,
+      callsPerMinute,
+      writesPerMinute,
+      regenerate,
+    }
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  applicationPublicSetCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.applicationPublicSet(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  applicationPublicSetEndpoint(a: KV): string {
+    const { applicationID } = a || {}
+    return `/application/${applicationID}/public`
+  }
+
   // Link a custom application to a draft project version
   async applicationLink(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
     const { applicationID, projectID } = (a as KV) || {}

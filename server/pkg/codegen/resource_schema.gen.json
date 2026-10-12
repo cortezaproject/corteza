@@ -83,6 +83,15 @@
   "updatedAt": "time.Time",
   "updatedBy": "uint64"
 },
+  "-": {
+  "enabled": "bool",
+  "runAs": "uint64",
+  "callsPerMinute": "int",
+  "writesPerMinute": "int",
+  "updatedAt": "time.Time",
+  "updatedBy": "uint64"
+},
+  "-": "string",
   "ownerID": "uint64",
   "createdAt": "time.Time",
   "updatedAt": "time.Time",

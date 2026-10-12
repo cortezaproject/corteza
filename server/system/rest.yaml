@@ -1747,6 +1747,49 @@ endpoints:
               required: false
               title: When the viewer is asked before the app runs automations — once, always or never
 
+      - name: publicRead
+        method: GET
+        title: Read who may open a custom application by its public link, and as whom
+        path: '/{applicationID}/public'
+        parameters:
+          path:
+            - type: uint64
+              name: applicationID
+              required: true
+              title: Application ID
+
+      - name: publicSet
+        method: PUT
+        title: Open a custom application to anyone with its link, or close it again
+        path: '/{applicationID}/public'
+        parameters:
+          path:
+            - type: uint64
+              name: applicationID
+              required: true
+              title: Application ID
+          post:
+            - name: enabled
+              type: bool
+              required: false
+              title: Whether anyone with the link may open the application
+            - name: runAs
+              type: uint64
+              required: false
+              title: User every visitor runs as; one the caller may impersonate
+            - name: callsPerMinute
+              type: int
+              required: false
+              title: Calls one visitor address may make a minute (default 30)
+            - name: writesPerMinute
+              type: int
+              required: false
+              title: Of those, calls that change data (default 10)
+            - name: regenerate
+              type: bool
+              required: false
+              title: Replace the link's key, so every link given out before stops working
+
       - name: link
         method: POST
         title: Link a custom application to a draft project version

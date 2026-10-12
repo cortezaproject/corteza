@@ -73,6 +73,10 @@ var (
 		fix_2026_10_05_renameFederationNodeSyncModuleColumn,
 		fix_2026_09_30_recreateProjectMembers,
 		fix_2026_10_05_recreateProjectPrivacyNotices,
+		// Before the tables are verified: the model's unique_public_key index
+		// is created then, and needs its column.
+		fix_2026_10_12_addPublicOnApplications,
+		fix_2026_10_12_addPublicKeyOnApplications,
 	}
 
 	fixesPost = append([]func(context.Context, *Store) error{
@@ -460,6 +464,19 @@ func fix_2026_08_24_addMetaOnApplications(ctx context.Context, s *Store) error {
 func fix_2026_10_08_addDescriptionOnChatbots(ctx context.Context, s *Store) error {
 	return addColumn(ctx, s, systemModel.Chatbot.Ident,
 		&dal.Attribute{Ident: "description", Type: &dal.TypeText{HasDefault: true, DefaultValue: ""}},
+	)
+}
+
+// A custom application may be opened by its public link: its settings and the
+// link's key. Existing rows are not public.
+func fix_2026_10_12_addPublicOnApplications(ctx context.Context, s *Store) error {
+	return addColumn(ctx, s, systemModel.Application.Ident, systemModel.Application.Attributes.FindByIdent("Public"))
+}
+
+func fix_2026_10_12_addPublicKeyOnApplications(ctx context.Context, s *Store) error {
+	// The model's attribute carries no default and the column is NOT NULL.
+	return addColumn(ctx, s, systemModel.Application.Ident,
+		&dal.Attribute{Ident: "public_key", Type: &dal.TypeText{Length: 128, HasDefault: true, DefaultValue: ""}},
 	)
 }
 

@@ -104,6 +104,7 @@ Every operation is denied unless a role is granted it.
 | `update` | Update application |
 | `delete` | Delete application |
 | `source.manage` | Replace the HTML source of a custom application |
+| `public.manage` | Open a custom application to anyone with its link, and choose who it runs as |
 
 ## Apigw Route
 

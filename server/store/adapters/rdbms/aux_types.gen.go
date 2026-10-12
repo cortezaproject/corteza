@@ -130,6 +130,8 @@ type (
 		Unify      *systemType.ApplicationUnify      `db:"unify"`
 		Source     string                            `db:"source"`
 		SourceMeta *systemType.ApplicationSourceMeta `db:"source_meta"`
+		Public     *systemType.ApplicationPublic     `db:"public"`
+		PublicKey  string                            `db:"public_key"`
 		OwnerID    uint64                            `db:"owner_id"`
 		CreatedAt  time.Time                         `db:"created_at"`
 		UpdatedAt  *time.Time                        `db:"updated_at"`
@@ -1697,6 +1699,8 @@ func (aux *auxApplication) encode(res *systemType.Application) (_ error) {
 	aux.Unify = res.Unify
 	aux.Source = res.Source
 	aux.SourceMeta = res.SourceMeta
+	aux.Public = res.Public
+	aux.PublicKey = res.PublicKey
 	aux.OwnerID = res.OwnerID
 	aux.CreatedAt = res.CreatedAt
 	aux.UpdatedAt = res.UpdatedAt
@@ -1719,6 +1723,8 @@ func (aux auxApplication) decode() (res *systemType.Application, _ error) {
 	res.Unify = aux.Unify
 	res.Source = aux.Source
 	res.SourceMeta = aux.SourceMeta
+	res.Public = aux.Public
+	res.PublicKey = aux.PublicKey
 	res.OwnerID = aux.OwnerID
 	res.CreatedAt = aux.CreatedAt
 	res.UpdatedAt = aux.UpdatedAt
@@ -1741,6 +1747,8 @@ func (aux *auxApplication) scan(row scanner) error {
 		&aux.Unify,
 		&aux.Source,
 		&aux.SourceMeta,
+		&aux.Public,
+		&aux.PublicKey,
 		&aux.OwnerID,
 		&aux.CreatedAt,
 		&aux.UpdatedAt,

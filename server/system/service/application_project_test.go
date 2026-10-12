@@ -216,6 +216,8 @@ func TestCustomApplicationsFollowBranchAndPublish(t *testing.T) {
 	board := seedProjectApp(t, s, root.ID, "Board", root.Config.NamespaceID, root.Handle,
 		map[string]uint64{"orders": orders.ID, "zz_gone": gone})
 	board.Unify.Home = true
+	board.Public = &types.ApplicationPublic{Enabled: true, RunAs: 7, CallsPerMinute: 30, WritesPerMinute: 10}
+	board.PublicKey = "board-link"
 	require.NoError(t, store.UpdateApplication(ctx, s, board))
 	shared := seedProjectApp(t, s, 0, "Shared", 0, "", nil)
 
@@ -242,6 +244,8 @@ func TestCustomApplicationsFollowBranchAndPublish(t *testing.T) {
 	require.Equal(t, []string{"orders"}, cp.SourceMeta.Modules, "a module with no copy is dropped")
 	require.Equal(t, map[string]string{"orders": idStr(draftMods[0].ID)}, cp.SourceMeta.ModuleIDs)
 	require.Equal(t, []string{"orders"}, cp.SourceMeta.Writes)
+	require.Equal(t, board.Public.RunAs, cp.Public.RunAs, "the public settings travel with the copy")
+	require.Empty(t, cp.PublicKey, "the link's key stays with the live application until publish")
 
 	parent := loadApp(t, s, board.ID)
 	require.Equal(t, root.Config.NamespaceID, parent.SourceMeta.NamespaceID, "the parent's declaration is untouched")
@@ -258,10 +262,12 @@ func TestCustomApplicationsFollowBranchAndPublish(t *testing.T) {
 	require.Equal(t, draft.Config.NamespaceID, incoming.SourceMeta.NamespaceID)
 	require.True(t, incoming.Enabled, "the copy takes the outgoing application's state")
 	require.True(t, incoming.Unify.Home)
+	require.Equal(t, "board-link", incoming.PublicKey, "the public link follows the application going live")
 
 	outgoing := loadApp(t, s, board.ID)
 	require.False(t, outgoing.Enabled, "the outgoing application is retired")
 	require.False(t, outgoing.Unify.Home)
+	require.Empty(t, outgoing.PublicKey)
 
 	require.True(t, loadApp(t, s, shared.ID).Enabled, "an application outside the project is left alone")
 }

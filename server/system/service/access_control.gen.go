@@ -205,6 +205,11 @@ func (svc accessControl) List() (out []map[string]string) {
 			"op":   "source.manage",
 		},
 		{
+			"type": types.ApplicationResourceType,
+			"any":  types.ApplicationRbacResource(0),
+			"op":   "public.manage",
+		},
+		{
 			"type": types.ApigwRouteResourceType,
 			"any":  types.ApigwRouteRbacResource(0),
 			"op":   "read",
@@ -1362,6 +1367,13 @@ func (svc accessControl) CanDeleteApplication(ctx context.Context, r *types.Appl
 // This function is auto-generated
 func (svc accessControl) CanManageSourceOnApplication(ctx context.Context, r *types.Application) bool {
 	return svc.can(ctx, "source.manage", r)
+}
+
+// CanManagePublicOnApplication checks if current user can open a custom application to anyone with its link, and choose who it runs as
+//
+// This function is auto-generated
+func (svc accessControl) CanManagePublicOnApplication(ctx context.Context, r *types.Application) bool {
+	return svc.can(ctx, "public.manage", r)
 }
 
 // CanReadApigwRoute checks if current user can read api gateway route
@@ -3197,6 +3209,7 @@ func rbacResourceOperations(r string) map[string]bool {
 			"update":        true,
 			"delete":        true,
 			"source.manage": true,
+			"public.manage": true,
 		}
 	case types.ApigwRouteResourceType:
 		return map[string]bool{
