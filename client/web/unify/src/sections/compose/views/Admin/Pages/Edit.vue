@@ -49,7 +49,7 @@
     @submit="handleSubmit"
     class="flex flex-col h-full"
   >
-    <CViewContainer class="flex-1 min-h-0">
+    <CViewContainer width="sections" class="flex-1 min-h-0">
       <CEditorSections>
         <template v-if="isEdit && page?.canGrant" #toolbar>
           <CEditorToolbar>

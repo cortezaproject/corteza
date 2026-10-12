@@ -81,14 +81,14 @@ describe('CEditorSection', () => {
 })
 
 describe('CEditorSections', () => {
-  it('lists every section in document order once there are three', async () => {
-    const w = await mountStack(['info', 'security', 'roles'])
+  it('lists every section in document order once there are two', async () => {
+    const w = await mountStack(['info', 'security'])
     expect(rail(w).exists()).toBe(true)
-    expect(items(w)).toEqual(['info', 'security', 'roles'])
+    expect(items(w)).toEqual(['info', 'security'])
   })
 
-  it('shows no rail below three sections and keeps the form width', async () => {
-    const w = await mountStack(['info', 'security'])
+  it('shows no rail for a single section and keeps the form width', async () => {
+    const w = await mountStack(['info'])
     expect(rail(w).exists()).toBe(false)
     expect(w.find('[data-editor-sections-content]').classes()).toContain('max-w-[1024px]')
   })

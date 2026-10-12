@@ -71,7 +71,7 @@ import { editorSectionsKey, type EditorSectionEntry } from './context'
 // nearest scrolling ancestor of the sections, so the stack works in a page, in
 // a scrolling tab panel and under a toolbar alike.
 const props = defineProps({
-  minSections: { type: Number, default: 3 },
+  minSections: { type: Number, default: 2 },
 })
 
 // Distance below the scroller's top edge at which a section counts as current.

@@ -8,7 +8,7 @@
   </div>
 
   <div v-else-if="session" class="flex flex-col h-full">
-    <CViewContainer scroll>
+    <CViewContainer scroll width="sections">
       <CEditorSections>
         <CEditorSection
           id="info"
