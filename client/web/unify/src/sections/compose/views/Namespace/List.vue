@@ -76,7 +76,7 @@
               </span>
             </template>
             <template v-if="!namespace.enabled" #aside>
-              <CPill tone="neutral" data-test-id="namespace-card-disabled">
+              <CPill tone="amber" icon="pi pi-ban" data-test-id="namespace-card-disabled">
                 {{ $t('namespace.card.disabled') }}
               </CPill>
             </template>
