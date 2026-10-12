@@ -183,8 +183,10 @@ const showHeader = computed(() => {
   return $slots.title || props.block.title || showHeaderActions.value
 })
 
+// 'modal' and 'fullscreen' both open the dialog. Anything else is off, '' as
+// stored by the builder and 'disabled' as its select spells it.
 const magnifyOption = computed(() => props.block.options?.magnifyOption || '')
-const showMagnifyButton = computed(() => !!magnifyOption.value)
+const showMagnifyButton = computed(() => ['modal', 'fullscreen'].includes(magnifyOption.value))
 
 // The page grid this block sits on, when it does; it moves the blocks below
 // out of the way. The builder edits the authored layout and never folds.

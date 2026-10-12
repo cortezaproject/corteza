@@ -267,3 +267,23 @@ describe('PageBlock collapsing', () => {
     expect(calls).toEqual([])
   })
 })
+
+// The builder's select spells off as 'disabled' and stores ''; a page written
+// through the API or MCP may carry either.
+describe('PageBlock magnify button', () => {
+  const magnifyButtons = w =>
+    w.findAll('button-stub').filter(b => b.attributes('icon') === 'pi pi-search-plus')
+
+  for (const [option, shown] of [
+    ['', false],
+    ['disabled', false],
+    ['modal', true],
+    ['fullscreen', true],
+  ]) {
+    it(`${shown ? 'shows' : 'hides'} the button for ${JSON.stringify(option)}`, () => {
+      const w = mountBlock({ title: 'T', options: { magnifyOption: option } })
+
+      expect(magnifyButtons(w)).toHaveLength(shown ? 1 : 0)
+    })
+  }
+})
