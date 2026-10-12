@@ -9,7 +9,10 @@ let guard = null
 
 vi.mock('@planetcrust/human-vue', () => ({
   components: {
-    CEditorSections: { name: 'CEditorSections', template: '<div><slot /></div>' },
+    CEditorSections: {
+      name: 'CEditorSections',
+      template: '<div><slot name="toolbar" /><slot /></div>',
+    },
     CEditorSectionAnchor: { name: 'CEditorSectionAnchor', template: '<div><slot /></div>' },
     CInputRole: { name: 'CInputRole', props: ['modelValue'], template: '<div />' },
     CInputUser: { name: 'CInputUser', props: ['modelValue'], template: '<div />' },

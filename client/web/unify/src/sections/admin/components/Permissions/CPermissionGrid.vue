@@ -14,127 +14,125 @@
       <!-- Permission grid: the role bar stays put, the resource type cards scroll
            below it. The label column has a fixed width so the role columns line
            up across the bar and the cards whether or not a scrollbar shows. -->
-      <div class="flex shrink-0 bg-surface border border-surface rounded-xl">
-        <div class="w-96 shrink-0 px-4 py-3 flex items-center text-sm text-muted-color">
-          {{ $t('permissions.ui.click-on-cell-to-cycle') }}
-        </div>
-        <div class="flex">
-          <div
-            v-for="role in roles"
-            :key="role.ID"
-            class="w-48 flex flex-col items-center justify-center px-3 py-3 border-l border-surface cursor-pointer group"
-            @click="hideRole(role)"
-          >
-            <span
-              v-for="(n, index) in role.name"
-              :key="index"
-              :title="n"
-              class="text-center text-primary text-sm font-semibold max-w-full whitespace-normal break-words"
-            >
-              {{ n }}
-            </span>
-            <span
-              class="text-xs mt-1"
-              :class="role.mode === 'edit' ? 'text-primary' : 'text-muted-color'"
-            >
-              {{ $t(`permissions.ui.${role.mode === 'edit' ? 'edit' : 'evaluate'}.title`) }}
-            </span>
-
-            <span
-              v-if="role.inactive"
-              class="text-xs mt-1 px-1.5 py-0.5 rounded-full border border-surface text-muted-color"
-              :title="$t('permissions.ui.inactive.tooltip')"
-            >
-              {{ $t('permissions.ui.inactive.label') }}
-            </span>
-
-            <i
-              class="pi pi-times text-muted-color text-xs mt-1 opacity-0 group-hover:opacity-100 transition-opacity"
-            />
+      <template #toolbar>
+        <div class="flex bg-surface border border-surface rounded-xl">
+          <div class="w-96 shrink-0 px-4 py-3 flex items-center text-sm text-muted-color">
+            {{ $t('permissions.ui.click-on-cell-to-cycle') }}
           </div>
-
-          <div
-            v-if="roles.length < 8"
-            class="w-32 flex items-center justify-center gap-2 px-3 py-3 border-l border-surface cursor-pointer rounded-r-xl hover:bg-emphasis"
-            @click="addDialogVisible = true"
-          >
-            <i class="pi pi-plus text-primary" />
-            <span class="text-primary text-sm font-medium">
-              {{ $t('permissions.ui.add.label') }}
-            </span>
-          </div>
-        </div>
-      </div>
-
-      <div class="flex-1 min-h-0 overflow-y-auto flex flex-col gap-4">
-        <CEditorSectionAnchor
-          v-for="type in sortedTypes"
-          :id="type"
-          :key="type"
-          :title="getTranslation(type)"
-          class="shrink-0 bg-surface border border-surface rounded-xl overflow-hidden"
-        >
-          <!-- Resource type -->
-          <div class="flex items-center gap-2 px-4 py-3 border-b border-surface">
-            <span class="text-base font-semibold text-color">{{ getTranslation(type) }}</span>
-            <span class="text-xs text-muted-color tabular-nums">
-              {{ permissions[type].ops.length }}
-            </span>
-          </div>
-
-          <!-- Operation rows -->
-          <div
-            v-for="operation in permissions[type].ops"
-            :key="`${type}-${operation}`"
-            class="flex border-b border-surface last:border-b-0 hover:bg-emphasis transition-colors"
-          >
+          <div class="flex">
             <div
-              class="w-96 shrink-0 px-4 py-2.5 flex items-center text-sm text-color"
-              :title="getTranslation(type, operation)"
+              v-for="role in roles"
+              :key="role.ID"
+              class="w-48 flex flex-col items-center justify-center px-3 py-3 border-l border-surface cursor-pointer group"
+              @click="hideRole(role)"
             >
-              {{ getTranslation(type, operation) }}
-            </div>
-            <div class="flex">
-              <div
-                v-for="role in roles"
-                :key="role.ID"
-                class="w-48 flex items-center justify-center border-l border-surface py-2.5 text-lg"
-                :class="{
-                  'cursor-pointer hover:bg-highlight': isEditable(role),
-                  'cursor-not-allowed bg-emphasis': !isEditable(role),
-                  'bg-amber-500/15': checkChange(role.ID, permissions[type].any, operation),
-                }"
-                :title="
-                  getRuleTooltip(
-                    ruleAccess(role.ID, permissions[type].any, operation) === 'unknown-context',
-                    !!role.userID,
-                  )
-                "
-                @click="
-                  isEditable(role)
-                    ? ruleChange(role.ID, permissions[type].any, operation)
-                    : undefined
-                "
+              <span
+                v-for="(n, index) in role.name"
+                :key="index"
+                :title="n"
+                class="text-center text-primary text-sm font-semibold max-w-full whitespace-normal break-words"
               >
-                <i
-                  v-if="ruleAccess(role.ID, permissions[type].any, operation) === 'unknown-context'"
-                  class="pi pi-question text-muted-color"
-                />
-                <i
-                  v-else-if="ruleAccess(role.ID, permissions[type].any, operation) === 'allow'"
-                  class="pi pi-check text-green-500"
-                />
-                <i
-                  v-else-if="ruleAccess(role.ID, permissions[type].any, operation) === 'deny'"
-                  class="pi pi-times text-red-500"
-                />
-              </div>
+                {{ n }}
+              </span>
+              <span
+                class="text-xs mt-1"
+                :class="role.mode === 'edit' ? 'text-primary' : 'text-muted-color'"
+              >
+                {{ $t(`permissions.ui.${role.mode === 'edit' ? 'edit' : 'evaluate'}.title`) }}
+              </span>
 
-              <div v-if="roles.length < 8" class="w-32 border-l border-surface" />
+              <span
+                v-if="role.inactive"
+                class="text-xs mt-1 px-1.5 py-0.5 rounded-full border border-surface text-muted-color"
+                :title="$t('permissions.ui.inactive.tooltip')"
+              >
+                {{ $t('permissions.ui.inactive.label') }}
+              </span>
+
+              <i
+                class="pi pi-times text-muted-color text-xs mt-1 opacity-0 group-hover:opacity-100 transition-opacity"
+              />
+            </div>
+
+            <div
+              v-if="roles.length < 8"
+              class="w-32 flex items-center justify-center gap-2 px-3 py-3 border-l border-surface cursor-pointer rounded-r-xl hover:bg-emphasis"
+              @click="addDialogVisible = true"
+            >
+              <i class="pi pi-plus text-primary" />
+              <span class="text-primary text-sm font-medium">
+                {{ $t('permissions.ui.add.label') }}
+              </span>
             </div>
           </div>
-        </CEditorSectionAnchor>
-      </div>
+        </div>
+      </template>
+
+      <CEditorSectionAnchor
+        v-for="type in sortedTypes"
+        :id="type"
+        :key="type"
+        :title="getTranslation(type)"
+        class="shrink-0 bg-surface border border-surface rounded-xl overflow-hidden"
+      >
+        <!-- Resource type -->
+        <div class="flex items-center gap-2 px-4 py-3 border-b border-surface">
+          <span class="text-base font-semibold text-color">{{ getTranslation(type) }}</span>
+          <span class="text-xs text-muted-color tabular-nums">
+            {{ permissions[type].ops.length }}
+          </span>
+        </div>
+
+        <!-- Operation rows -->
+        <div
+          v-for="operation in permissions[type].ops"
+          :key="`${type}-${operation}`"
+          class="flex border-b border-surface last:border-b-0 hover:bg-emphasis transition-colors"
+        >
+          <div
+            class="w-96 shrink-0 px-4 py-2.5 flex items-center text-sm text-color"
+            :title="getTranslation(type, operation)"
+          >
+            {{ getTranslation(type, operation) }}
+          </div>
+          <div class="flex">
+            <div
+              v-for="role in roles"
+              :key="role.ID"
+              class="w-48 flex items-center justify-center border-l border-surface py-2.5 text-lg"
+              :class="{
+                'cursor-pointer hover:bg-highlight': isEditable(role),
+                'cursor-not-allowed bg-emphasis': !isEditable(role),
+                'bg-amber-500/15': checkChange(role.ID, permissions[type].any, operation),
+              }"
+              :title="
+                getRuleTooltip(
+                  ruleAccess(role.ID, permissions[type].any, operation) === 'unknown-context',
+                  !!role.userID,
+                )
+              "
+              @click="
+                isEditable(role) ? ruleChange(role.ID, permissions[type].any, operation) : undefined
+              "
+            >
+              <i
+                v-if="ruleAccess(role.ID, permissions[type].any, operation) === 'unknown-context'"
+                class="pi pi-question text-muted-color"
+              />
+              <i
+                v-else-if="ruleAccess(role.ID, permissions[type].any, operation) === 'allow'"
+                class="pi pi-check text-green-500"
+              />
+              <i
+                v-else-if="ruleAccess(role.ID, permissions[type].any, operation) === 'deny'"
+                class="pi pi-times text-red-500"
+              />
+            </div>
+
+            <div v-if="roles.length < 8" class="w-32 border-l border-surface" />
+          </div>
+        </div>
+      </CEditorSectionAnchor>
     </CEditorSections>
 
     <CEditorActions>
