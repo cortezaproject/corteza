@@ -90,3 +90,7 @@ An option whose value is `''` ("None", "Not unique") renders an empty box when s
 ### A shared popup `Menu` will not reopen from another trigger's click
 
 One `<Menu popup>` serving several buttons (a row's Add menu) closes itself on a click elsewhere, and that click is the next trigger's: calling `show()` in the handler, even after `nextTick`, is undone by the menu's own outside-click handler. Call `show(event, target)` in a `setTimeout` so it runs after the click has finished.
+
+### The webapp never mounts for a visitor who is not signed in
+
+`setupAndAuthenticate` hands an anonymous browser to the auth flow before anything mounts, so no route of the SPA can serve a public page. A page for visitors is a second Vite entry with its own HTML (`public.html`, `src/public/`), built into the same dist; the Go webapp server needs a route for it (`/p/{key}` in `pkg/webapp/serve.go`) and Vite a dev rewrite (`publicLinks` in `vite.config.js`). Import from `lib/vue` by file path there, not the package root, or the whole component library comes along.
