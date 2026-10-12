@@ -14,16 +14,18 @@
     @submit="handleSubmit"
     class="flex flex-col h-full"
   >
-    <CViewContainer scroll width="sections">
+    <CViewContainer class="flex-1 min-h-0" width="sections">
       <CEditorSections>
-        <div v-if="isEdit && canGrant" class="flex justify-end gap-2 shrink-0">
-          <CPermissionsButton
-            v-tooltip.bottom="$t('general.label.permissions')"
-            :resource="`corteza::system:dal-connection/${dataSource.connectionID}`"
-            :title="dataSource.meta?.name || dataSource.handle"
-            :target="dataSource.meta?.name || dataSource.handle"
-          />
-        </div>
+        <template v-if="isEdit && canGrant" #toolbar>
+          <CEditorToolbar>
+            <CPermissionsButton
+              v-tooltip.bottom="$t('general.label.permissions')"
+              :resource="`corteza::system:dal-connection/${dataSource.connectionID}`"
+              :title="dataSource.meta?.name || dataSource.handle"
+              :target="dataSource.meta?.name || dataSource.handle"
+            />
+          </CEditorToolbar>
+        </template>
 
         <CEditorSection
           id="basic"
@@ -278,6 +280,7 @@ import { kebabCase } from 'lodash-es'
 const {
   CEditorSection,
   CEditorSections,
+  CEditorToolbar,
   CInputDelete,
   CInputLocation,
   CInputToggleCard,

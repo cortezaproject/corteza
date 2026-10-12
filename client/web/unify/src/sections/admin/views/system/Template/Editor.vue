@@ -14,17 +14,19 @@
     @submit="handleSubmit"
     class="flex flex-col h-full"
   >
-    <CViewContainer scroll width="sections">
+    <CViewContainer class="flex-1 min-h-0" width="sections">
       <CEditorSections>
-        <div v-if="isEdit" class="flex justify-end gap-2">
-          <CPermissionsButton
-            v-if="template.canGrant"
-            v-tooltip.bottom="$t('general.label.permissions')"
-            :resource="`corteza::system:template/${template.templateID}`"
-            :title="template.meta?.short || template.handle || template.templateID"
-            :target="template.meta?.short || template.handle || template.templateID"
-          />
-        </div>
+        <template v-if="isEdit" #toolbar>
+          <CEditorToolbar>
+            <CPermissionsButton
+              v-if="template.canGrant"
+              v-tooltip.bottom="$t('general.label.permissions')"
+              :resource="`corteza::system:template/${template.templateID}`"
+              :title="template.meta?.short || template.handle || template.templateID"
+              :target="template.meta?.short || template.handle || template.templateID"
+            />
+          </CEditorToolbar>
+        </template>
 
         <CEditorSection
           id="basic"
@@ -200,6 +202,7 @@ const {
   CCodeEditor,
   CEditorSection,
   CEditorSections,
+  CEditorToolbar,
   CInputDelete,
   CInputToggleCard,
   CViewContainer,

@@ -16,54 +16,56 @@
     @submit="handleSubmit"
     class="flex flex-col h-full"
   >
-    <CViewContainer scroll>
+    <CViewContainer class="flex-1 min-h-0">
       <CEditorSections>
-        <div v-if="isEdit" class="flex justify-end gap-2">
-          <Button
-            v-if="!role.archivedAt && role.canUpdateRole && !role.isSystem && !role.isClosed"
-            :label="$t('system.roles.editor.info.archive')"
-            icon="pi pi-box"
-            severity="secondary"
-            size="small"
-            outlined
-            :disabled="saving"
-            @click="confirmArchive"
-          />
-          <Button
-            v-if="role.archivedAt && role.canDeleteRole && !role.isSystem && !role.isClosed"
-            :label="$t('system.roles.editor.info.unarchive')"
-            icon="pi pi-box"
-            severity="secondary"
-            size="small"
-            outlined
-            :disabled="saving"
-            @click="confirmUnarchive"
-          />
-          <Button
-            v-if="role.canGrant"
-            :label="$t('system.roles.editor.clone.title')"
-            icon="pi pi-copy"
-            severity="secondary"
-            size="small"
-            outlined
-            @click="showCloneDialog = true"
-          />
-          <CPermissionsButton
-            v-if="role.canGrant"
-            v-tooltip.bottom="$t('general.label.permissions')"
-            :resource="`corteza::system:role/${role.roleID}`"
-            :title="role.name || role.handle || role.roleID"
-            :target="role.name || role.handle || role.roleID"
-          />
+        <template v-if="isEdit" #toolbar>
+          <CEditorToolbar>
+            <Button
+              v-if="!role.archivedAt && role.canUpdateRole && !role.isSystem && !role.isClosed"
+              :label="$t('system.roles.editor.info.archive')"
+              icon="pi pi-box"
+              severity="secondary"
+              size="small"
+              outlined
+              :disabled="saving"
+              @click="confirmArchive"
+            />
+            <Button
+              v-if="role.archivedAt && role.canDeleteRole && !role.isSystem && !role.isClosed"
+              :label="$t('system.roles.editor.info.unarchive')"
+              icon="pi pi-box"
+              severity="secondary"
+              size="small"
+              outlined
+              :disabled="saving"
+              @click="confirmUnarchive"
+            />
+            <Button
+              v-if="role.canGrant"
+              :label="$t('system.roles.editor.clone.title')"
+              icon="pi pi-copy"
+              severity="secondary"
+              size="small"
+              outlined
+              @click="showCloneDialog = true"
+            />
+            <CPermissionsButton
+              v-if="role.canGrant"
+              v-tooltip.bottom="$t('general.label.permissions')"
+              :resource="`corteza::system:role/${role.roleID}`"
+              :title="role.name || role.handle || role.roleID"
+              :target="role.name || role.handle || role.roleID"
+            />
 
-          <!-- Corredor scripts bound to this slot of the role editor -->
-          <CManualScriptButtons
-            resource-type="system:role"
-            ui-page="role/editor"
-            ui-slot="toolbar"
-            @click="handleScriptButton"
-          />
-        </div>
+            <!-- Corredor scripts bound to this slot of the role editor -->
+            <CManualScriptButtons
+              resource-type="system:role"
+              ui-page="role/editor"
+              ui-slot="toolbar"
+              @click="handleScriptButton"
+            />
+          </CEditorToolbar>
+        </template>
 
         <CEditorSection
           id="info"
@@ -220,6 +222,7 @@ import RolePermissionClone from '@/sections/admin/components/Role/RolePermission
 const {
   CEditorSection,
   CEditorSections,
+  CEditorToolbar,
   CInputDelete,
   CInputToggleCard,
   CManualScriptButtons,

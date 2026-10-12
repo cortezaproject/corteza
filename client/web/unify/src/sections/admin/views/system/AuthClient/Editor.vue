@@ -14,17 +14,19 @@
     @submit="handleSubmit"
     class="flex flex-col h-full"
   >
-    <CViewContainer scroll width="sections">
+    <CViewContainer class="flex-1 min-h-0" width="sections">
       <CEditorSections>
-        <div v-if="isEdit" class="flex justify-end gap-2 shrink-0">
-          <CPermissionsButton
-            v-if="authClient.canGrant"
-            v-tooltip.bottom="$t('general.label.permissions')"
-            :resource="`corteza::system:auth-client/${authClient.authClientID}`"
-            :title="authClient.meta?.name || authClient.handle || authClient.authClientID"
-            :target="authClient.meta?.name || authClient.handle || authClient.authClientID"
-          />
-        </div>
+        <template v-if="isEdit" #toolbar>
+          <CEditorToolbar>
+            <CPermissionsButton
+              v-if="authClient.canGrant"
+              v-tooltip.bottom="$t('general.label.permissions')"
+              :resource="`corteza::system:auth-client/${authClient.authClientID}`"
+              :title="authClient.meta?.name || authClient.handle || authClient.authClientID"
+              :target="authClient.meta?.name || authClient.handle || authClient.authClientID"
+            />
+          </CEditorToolbar>
+        </template>
 
         <!-- Info -->
         <CEditorSection
@@ -447,6 +449,7 @@ import axios from 'axios'
 const {
   CEditorSection,
   CEditorSections,
+  CEditorToolbar,
   CInputDateTime,
   CInputDelete,
   CInputRole,

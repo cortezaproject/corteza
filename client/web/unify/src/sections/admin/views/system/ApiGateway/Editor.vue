@@ -14,16 +14,18 @@
     @submit="handleSubmit"
     class="flex flex-col h-full"
   >
-    <CViewContainer scroll>
+    <CViewContainer class="flex-1 min-h-0">
       <CEditorSections>
-        <div v-if="isEdit && route_.canGrant" class="flex justify-end gap-2 shrink-0">
-          <CPermissionsButton
-            v-tooltip.bottom="$t('general.label.permissions')"
-            :resource="`corteza::system:apigw-route/${route_.routeID}`"
-            :title="route_.endpoint || route_.routeID"
-            :target="route_.endpoint || route_.routeID"
-          />
-        </div>
+        <template v-if="isEdit && route_.canGrant" #toolbar>
+          <CEditorToolbar>
+            <CPermissionsButton
+              v-tooltip.bottom="$t('general.label.permissions')"
+              :resource="`corteza::system:apigw-route/${route_.routeID}`"
+              :title="route_.endpoint || route_.routeID"
+              :target="route_.endpoint || route_.routeID"
+            />
+          </CEditorToolbar>
+        </template>
         <!-- Route info panel -->
         <CEditorSection
           id="info"
@@ -232,8 +234,14 @@ import { components, useConfirmDelete, useDraftGuard } from '@planetcrust/human-
 import { NoID } from '@planetcrust/human-js'
 import CFilterParamsEditor from '@/sections/admin/components/ApiGateway/CFilterParamsEditor.vue'
 
-const { CEditorSection, CEditorSections, CInputDelete, CInputToggleCard, CViewContainer } =
-  components
+const {
+  CEditorSection,
+  CEditorSections,
+  CEditorToolbar,
+  CInputDelete,
+  CInputToggleCard,
+  CViewContainer,
+} = components
 
 const vueRoute = useRoute()
 const router = useRouter()

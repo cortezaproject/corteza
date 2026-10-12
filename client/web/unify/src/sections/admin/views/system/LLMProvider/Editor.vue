@@ -14,36 +14,38 @@
     @submit="handleSubmit"
     class="flex flex-col h-full"
   >
-    <CViewContainer scroll>
+    <CViewContainer class="flex-1 min-h-0">
       <CEditorSections>
-        <div v-if="isEdit" class="flex justify-end items-center">
-          <Tag
-            :value="$t(`system.llmProviders.editor.info.statusOptions.${llmProvider.status}`)"
-            :severity="
-              llmProvider.status === 'active'
-                ? 'success'
-                : llmProvider.status === 'unauthorized'
-                  ? 'danger'
-                  : 'warn'
-            "
-            :icon="
-              llmProvider.status === 'active'
-                ? 'pi pi-check-circle'
-                : llmProvider.status === 'unauthorized'
-                  ? 'pi pi-times-circle'
-                  : 'pi pi-pause-circle'
-            "
-          />
-          <Divider layout="vertical" />
-          <Button
-            :label="$t('system.llmProviders.editor.info.updateKey')"
-            icon="pi pi-key"
-            severity="secondary"
-            size="small"
-            outlined
-            @click="openApiKeyDialog"
-          />
-        </div>
+        <template v-if="isEdit" #toolbar>
+          <CEditorToolbar>
+            <Tag
+              :value="$t(`system.llmProviders.editor.info.statusOptions.${llmProvider.status}`)"
+              :severity="
+                llmProvider.status === 'active'
+                  ? 'success'
+                  : llmProvider.status === 'unauthorized'
+                    ? 'danger'
+                    : 'warn'
+              "
+              :icon="
+                llmProvider.status === 'active'
+                  ? 'pi pi-check-circle'
+                  : llmProvider.status === 'unauthorized'
+                    ? 'pi pi-times-circle'
+                    : 'pi pi-pause-circle'
+              "
+            />
+            <Divider layout="vertical" />
+            <Button
+              :label="$t('system.llmProviders.editor.info.updateKey')"
+              icon="pi pi-key"
+              severity="secondary"
+              size="small"
+              outlined
+              @click="openApiKeyDialog"
+            />
+          </CEditorToolbar>
+        </template>
 
         <CEditorSection
           id="basic"
@@ -187,7 +189,7 @@ import { useI18n } from 'vue-i18n'
 import { system } from '@planetcrust/human-js'
 import { components, useDraftGuard } from '@planetcrust/human-vue'
 
-const { CEditorSection, CEditorSections, CInputDelete, CViewContainer } = components
+const { CEditorSection, CEditorSections, CEditorToolbar, CInputDelete, CViewContainer } = components
 
 const route = useRoute()
 const router = useRouter()

@@ -49,18 +49,20 @@
     @submit="handleSubmit"
     class="flex flex-col h-full"
   >
-    <CViewContainer scroll>
+    <CViewContainer class="flex-1 min-h-0">
       <CEditorSections>
-        <div v-if="isEdit && page?.canGrant" class="flex justify-end">
-          <CPermissionsButton
-            :resource="`corteza::compose:page/${page.namespaceID}/${page.pageID}`"
-            :title="page.title || page.handle || page.pageID"
-            :target="page.title || page.handle || page.pageID"
-            v-tooltip.bottom="$t('general.label.permissions')"
-            severity="secondary"
-            size="small"
-          />
-        </div>
+        <template v-if="isEdit && page?.canGrant" #toolbar>
+          <CEditorToolbar>
+            <CPermissionsButton
+              :resource="`corteza::compose:page/${page.namespaceID}/${page.pageID}`"
+              :title="page.title || page.handle || page.pageID"
+              :target="page.title || page.handle || page.pageID"
+              v-tooltip.bottom="$t('general.label.permissions')"
+              severity="secondary"
+              size="small"
+            />
+          </CEditorToolbar>
+        </template>
 
         <CEditorSection
           id="general"
@@ -795,6 +797,7 @@ import { computed, inject, nextTick, onMounted, ref, watch } from 'vue'
 const {
   CEditorSection,
   CEditorSections,
+  CEditorToolbar,
   CInputDelete,
   CInputToggleCard,
   CFileDropZone,

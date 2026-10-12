@@ -20,28 +20,29 @@
     class="flex flex-col h-full"
     @submit="handleSubmit"
   >
-    <CViewContainer scroll width="list">
+    <CViewContainer class="flex-1 min-h-0" width="list">
       <CEditorSections>
-        <!-- Actions above cards -->
-        <div v-if="isEdit" class="flex justify-end gap-2">
-          <Button
-            v-if="namespace?.canExportCharts"
-            :label="$t('general.label.export')"
-            icon="pi pi-download"
-            size="small"
-            severity="secondary"
-            outlined
-            @click="exportChart"
-          />
-          <CPermissionsButton
-            v-if="chart.canGrant"
-            :resource="`corteza::compose:chart/${namespace.namespaceID}/${chart.chartID}`"
-            :title="chart.name || chart.handle || chart.chartID"
-            :target="chart.name || chart.handle || chart.chartID"
-            v-tooltip.bottom="$t('general.label.permissions')"
-            outlined
-          />
-        </div>
+        <template v-if="isEdit" #toolbar>
+          <CEditorToolbar>
+            <Button
+              v-if="namespace?.canExportCharts"
+              :label="$t('general.label.export')"
+              icon="pi pi-download"
+              size="small"
+              severity="secondary"
+              outlined
+              @click="exportChart"
+            />
+            <CPermissionsButton
+              v-if="chart.canGrant"
+              :resource="`corteza::compose:chart/${namespace.namespaceID}/${chart.chartID}`"
+              :title="chart.name || chart.handle || chart.chartID"
+              :target="chart.name || chart.handle || chart.chartID"
+              v-tooltip.bottom="$t('general.label.permissions')"
+              outlined
+            />
+          </CEditorToolbar>
+        </template>
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
           <!-- Left column: Settings -->
@@ -367,8 +368,14 @@ import { evaluatePlacementFilter, usesRecordVariables } from '../../../lib/recor
 import ChartTranslator from '../../../components/Admin/Chart/ChartTranslator.vue'
 import * as Reports from '../../../components/Chart/Report/index.js'
 
-const { CEditorSection, CEditorSections, CInputDelete, CInputColorPicker, CViewContainer } =
-  components
+const {
+  CEditorSection,
+  CEditorSections,
+  CEditorToolbar,
+  CInputDelete,
+  CInputColorPicker,
+  CViewContainer,
+} = components
 
 const { t } = useI18n()
 const router = useRouter()

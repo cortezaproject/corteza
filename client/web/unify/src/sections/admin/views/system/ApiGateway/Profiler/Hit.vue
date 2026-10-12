@@ -4,16 +4,19 @@
   </Teleport>
 
   <div class="flex flex-col h-full">
-    <CViewContainer scroll>
+    <CViewContainer class="flex-1 min-h-0">
       <CEditorSections>
-        <div class="flex items-center gap-2">
-          <Button
-            icon="pi pi-arrow-left"
-            :label="$t('general.label.back')"
-            severity="secondary"
-            @click="$router.go(-1)"
-          />
-        </div>
+        <template #toolbar>
+          <CEditorToolbar>
+            <Button
+              icon="pi pi-arrow-left"
+              :label="$t('general.label.back')"
+              severity="secondary"
+              class="mr-auto"
+              @click="$router.go(-1)"
+            />
+          </CEditorToolbar>
+        </template>
 
         <div v-if="loading" class="flex items-center justify-center p-8">
           <ProgressSpinner />
@@ -66,7 +69,7 @@ import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { components } from '@planetcrust/human-vue'
 
-const { CEditorSection, CEditorSections, CViewContainer } = components
+const { CEditorSection, CEditorSections, CEditorToolbar, CViewContainer } = components
 const route = useRoute()
 const $SystemAPI = inject('$SystemAPI')
 const $toast = inject('$toast')

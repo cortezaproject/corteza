@@ -16,17 +16,19 @@
     @submit="handleSubmit"
     class="flex flex-col h-full"
   >
-    <CViewContainer scroll width="sections">
+    <CViewContainer class="flex-1 min-h-0" width="sections">
       <CEditorSections>
-        <div v-if="isEdit" class="flex justify-end gap-2 shrink-0">
-          <CPermissionsButton
-            v-if="userGroup.canGrant"
-            v-tooltip.bottom="$t('general.label.permissions')"
-            :resource="`corteza::system:user-group/${userGroup.userGroupID}`"
-            :title="userGroup.meta?.short || userGroup.handle || userGroup.userGroupID"
-            :target="userGroup.meta?.short || userGroup.handle || userGroup.userGroupID"
-          />
-        </div>
+        <template v-if="isEdit" #toolbar>
+          <CEditorToolbar>
+            <CPermissionsButton
+              v-if="userGroup.canGrant"
+              v-tooltip.bottom="$t('general.label.permissions')"
+              :resource="`corteza::system:user-group/${userGroup.userGroupID}`"
+              :title="userGroup.meta?.short || userGroup.handle || userGroup.userGroupID"
+              :target="userGroup.meta?.short || userGroup.handle || userGroup.userGroupID"
+            />
+          </CEditorToolbar>
+        </template>
         <CEditorSection
           id="info"
           icon="pi pi-id-card"
@@ -219,6 +221,7 @@ import { userGroupDeleteBlockers } from '@/sections/admin/components/UserGroup/d
 const {
   CEditorSection,
   CEditorSections,
+  CEditorToolbar,
   CInputDelete,
   CInputUserGroup,
   CManualScriptButtons,

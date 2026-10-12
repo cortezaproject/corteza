@@ -14,17 +14,19 @@
     @submit="handleSubmit"
     class="flex flex-col h-full"
   >
-    <CViewContainer scroll width="sections">
+    <CViewContainer class="flex-1 min-h-0" width="sections">
       <CEditorSections>
-        <div v-if="isEdit" class="flex justify-end gap-2 shrink-0">
-          <CPermissionsButton
-            v-if="application.canGrant"
-            v-tooltip.bottom="$t('general.label.permissions')"
-            :resource="`corteza::system:application/${application.applicationID}`"
-            :title="application.name || application.applicationID"
-            :target="application.name || application.applicationID"
-          />
-        </div>
+        <template v-if="isEdit" #toolbar>
+          <CEditorToolbar>
+            <CPermissionsButton
+              v-if="application.canGrant"
+              v-tooltip.bottom="$t('general.label.permissions')"
+              :resource="`corteza::system:application/${application.applicationID}`"
+              :title="application.name || application.applicationID"
+              :target="application.name || application.applicationID"
+            />
+          </CEditorToolbar>
+        </template>
         <CEditorSection
           id="info"
           icon="pi pi-id-card"
@@ -241,6 +243,7 @@ import { useCustomAppSource } from '@/sections/app/customAppSource'
 const {
   CEditorSection,
   CEditorSections,
+  CEditorToolbar,
   CFileDropZone,
   CInputDelete,
   CInputToggleCard,

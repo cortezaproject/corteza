@@ -16,17 +16,19 @@
     @submit="handleSubmit"
     class="flex flex-col h-full"
   >
-    <CViewContainer scroll>
+    <CViewContainer class="flex-1 min-h-0">
       <CEditorSections>
-        <div v-if="isEdit" class="flex justify-end gap-2 shrink-0">
-          <CPermissionsButton
-            v-if="workflow.canGrant"
-            v-tooltip.bottom="$t('general.label.permissions')"
-            :resource="`corteza::automation:workflow/${workflow.workflowID}`"
-            :title="workflow.meta?.name || workflow.handle || workflow.workflowID"
-            :target="workflow.meta?.name || workflow.handle || workflow.workflowID"
-          />
-        </div>
+        <template v-if="isEdit" #toolbar>
+          <CEditorToolbar>
+            <CPermissionsButton
+              v-if="workflow.canGrant"
+              v-tooltip.bottom="$t('general.label.permissions')"
+              :resource="`corteza::automation:workflow/${workflow.workflowID}`"
+              :title="workflow.meta?.name || workflow.handle || workflow.workflowID"
+              :target="workflow.meta?.name || workflow.handle || workflow.workflowID"
+            />
+          </CEditorToolbar>
+        </template>
         <CEditorSection
           id="info"
           icon="pi pi-id-card"
@@ -118,7 +120,7 @@ import { automation } from '@planetcrust/human-js'
 import { components, useDraftGuard } from '@planetcrust/human-vue'
 import { useWorkflowStore } from '@planetcrust/human-vue'
 
-const { CEditorSection, CEditorSections, CInputDelete, CViewContainer } = components
+const { CEditorSection, CEditorSections, CEditorToolbar, CInputDelete, CViewContainer } = components
 
 const route = useRoute()
 const router = useRouter()

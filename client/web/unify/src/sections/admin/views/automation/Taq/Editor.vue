@@ -16,17 +16,19 @@
     @submit="handleSubmit"
     class="flex flex-col h-full"
   >
-    <CViewContainer scroll>
+    <CViewContainer class="flex-1 min-h-0">
       <CEditorSections>
-        <div v-if="isEdit" class="flex justify-end gap-2 shrink-0">
-          <CPermissionsButton
-            v-if="taq.canGrant"
-            v-tooltip.bottom="$t('general.label.permissions')"
-            :resource="`corteza::automation:ng-automation/${taq.automationID}`"
-            :title="taq.meta?.short || taq.handle || taq.automationID"
-            :target="taq.meta?.short || taq.handle || taq.automationID"
-          />
-        </div>
+        <template v-if="isEdit" #toolbar>
+          <CEditorToolbar>
+            <CPermissionsButton
+              v-if="taq.canGrant"
+              v-tooltip.bottom="$t('general.label.permissions')"
+              :resource="`corteza::automation:ng-automation/${taq.automationID}`"
+              :title="taq.meta?.short || taq.handle || taq.automationID"
+              :target="taq.meta?.short || taq.handle || taq.automationID"
+            />
+          </CEditorToolbar>
+        </template>
 
         <CEditorSection
           id="info"
@@ -146,7 +148,7 @@ import { automation } from '@planetcrust/human-js'
 import { components, filters, useDraftGuard } from '@planetcrust/human-vue'
 import { useAutomationStore } from '@planetcrust/human-vue'
 
-const { CEditorSection, CEditorSections, CInputDelete, CViewContainer } = components
+const { CEditorSection, CEditorSections, CEditorToolbar, CInputDelete, CViewContainer } = components
 const { locFullDateTime } = filters
 
 const route = useRoute()

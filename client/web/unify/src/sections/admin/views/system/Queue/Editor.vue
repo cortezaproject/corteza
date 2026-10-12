@@ -14,16 +14,18 @@
     @submit="handleSubmit"
     class="flex flex-col h-full"
   >
-    <CViewContainer scroll>
+    <CViewContainer class="flex-1 min-h-0">
       <CEditorSections>
-        <div v-if="isEdit && queue.canGrant" class="flex justify-end gap-2 shrink-0">
-          <CPermissionsButton
-            v-tooltip.bottom="$t('general.label.permissions')"
-            :resource="`corteza::system:queue/${queue.queueID}`"
-            :title="queue.queue"
-            :target="queue.queue"
-          />
-        </div>
+        <template v-if="isEdit && queue.canGrant" #toolbar>
+          <CEditorToolbar>
+            <CPermissionsButton
+              v-tooltip.bottom="$t('general.label.permissions')"
+              :resource="`corteza::system:queue/${queue.queueID}`"
+              :title="queue.queue"
+              :target="queue.queue"
+            />
+          </CEditorToolbar>
+        </template>
         <CEditorSection
           id="info"
           icon="pi pi-inbox"
@@ -106,7 +108,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { components, useDraftGuard } from '@planetcrust/human-vue'
 
-const { CEditorSection, CEditorSections, CInputDelete, CViewContainer } = components
+const { CEditorSection, CEditorSections, CEditorToolbar, CInputDelete, CViewContainer } = components
 
 const route = useRoute()
 const router = useRouter()

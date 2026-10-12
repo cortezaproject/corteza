@@ -8,19 +8,21 @@
   </div>
 
   <div v-else class="flex flex-col h-full">
-    <CViewContainer scroll gap="5">
+    <CViewContainer class="flex-1 min-h-0">
       <CEditorSections>
-        <div class="flex justify-end gap-2">
-          <Button
-            :label="$t('system.email.editor.server.testSmtpConfigs.button')"
-            icon="pi pi-bolt"
-            severity="secondary"
-            size="small"
-            outlined
-            :loading="testing"
-            @click="handleTestSmtp"
-          />
-        </div>
+        <template #toolbar>
+          <CEditorToolbar>
+            <Button
+              :label="$t('system.email.editor.server.testSmtpConfigs.button')"
+              icon="pi pi-bolt"
+              severity="secondary"
+              size="small"
+              outlined
+              :loading="testing"
+              @click="handleTestSmtp"
+            />
+          </CEditorToolbar>
+        </template>
 
         <CEditorSection
           id="server"
@@ -112,7 +114,7 @@ import { useI18n } from 'vue-i18n'
 import { components } from '@planetcrust/human-vue'
 import { trimServer } from './trimServer'
 
-const { CEditorSection, CEditorSections, CViewContainer } = components
+const { CEditorSection, CEditorSections, CEditorToolbar, CViewContainer } = components
 const { t } = useI18n()
 
 const $toast = inject('$toast')
