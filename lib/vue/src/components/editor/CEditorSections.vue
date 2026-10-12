@@ -2,7 +2,7 @@
   <div ref="root" class="flex gap-6 min-w-0" data-editor-sections>
     <nav
       v-if="showRail"
-      class="hidden md:flex flex-col gap-0.5 w-48 shrink-0 self-start sticky top-4 md:top-6 max-h-full overflow-y-auto"
+      class="hidden md:flex flex-col gap-0.5 w-64 shrink-0 self-start sticky top-4 md:top-6 max-h-full overflow-y-auto bg-surface border border-surface rounded-xl p-2"
       :aria-label="$t('general.editor.sections')"
       data-editor-sections-rail
     >
@@ -10,18 +10,24 @@
         v-for="section in sections"
         :key="section.id"
         type="button"
-        class="w-full flex items-center gap-2.5 py-1.5 px-2.5 rounded-md text-left text-sm transition-colors border-l-2"
+        class="w-full flex items-center gap-3 min-h-10 py-1.5 px-2 rounded-lg border text-left text-sm transition-colors"
         :class="
           section.id === activeID
-            ? 'bg-emphasis font-semibold text-color border-primary'
-            : 'text-muted-color hover:bg-emphasis border-transparent'
+            ? 'bg-emphasis border-surface font-semibold text-color'
+            : 'border-transparent text-muted-color hover:bg-emphasis'
         "
         :aria-current="section.id === activeID ? 'true' : undefined"
         :data-editor-sections-item="section.id"
         @click="jump(section.id)"
       >
-        <i v-if="section.icon" :class="section.icon" class="text-xs shrink-0" />
-        <span class="min-w-0 whitespace-normal break-words">{{ section.title }}</span>
+        <span
+          v-if="section.icon"
+          class="w-7 h-7 rounded-md grid place-items-center shrink-0 text-xs"
+          :class="section.id === activeID ? 'bg-primary text-primary-contrast' : 'bg-emphasis'"
+        >
+          <i :class="section.icon" />
+        </span>
+        <span class="min-w-0 whitespace-normal break-words leading-tight">{{ section.title }}</span>
       </button>
     </nav>
 

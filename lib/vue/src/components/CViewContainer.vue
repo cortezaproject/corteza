@@ -33,7 +33,7 @@ const props = defineProps({
   },
 })
 
-const CAP = { list: 'max-w-[1440px]', form: 'max-w-[1024px]', sections: 'max-w-[1264px]' }
+const CAP = { list: 'max-w-[1440px]', form: 'max-w-[1024px]', sections: 'max-w-[1296px]' }
 
 const column = computed(() => {
   const width = props.width ?? (props.scroll ? 'form' : 'list')
