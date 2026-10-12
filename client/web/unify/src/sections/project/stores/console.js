@@ -299,6 +299,18 @@ export const useConsoleStore = defineStore('project-console', () => {
     return loadGates(project)
   }
 
+  // The configuration changes recorded against a version, newest first; a
+  // page older than `before` (an action ID) when given.
+  async function loadChangelog(project, before = '') {
+    const { set = [] } = await $SystemAPI.projectChangelog({
+      projectID: project.projectID,
+      ...(before ? { beforeActionID: before } : {}),
+      limit: 50,
+    })
+    await ensureUsers(set.map(e => String(e.actorID)).filter(id => id && id !== '0'))
+    return set
+  }
+
   // What publishing a draft would change, and the mappings it suggests.
   const loadPlan = project => $SystemAPI.projectGetDeploymentPlan({ projectID: project.projectID })
 
@@ -659,6 +671,7 @@ export const useConsoleStore = defineStore('project-console', () => {
     loadGates,
     loadApprovals,
     loadPlan,
+    loadChangelog,
     publish,
     updateGates,
     raiseGate,

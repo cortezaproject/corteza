@@ -2,6 +2,17 @@
   <div class="p-5 flex flex-col gap-4" data-test-id="publish-page">
     <SectionLead :text="lead" />
 
+    <Button
+      class="self-start"
+      :label="$t(`${P}.changelog`)"
+      icon="pi pi-history"
+      size="small"
+      severity="secondary"
+      variant="text"
+      data-test-id="publish-changelog"
+      @click="$router.push(changelogRoute)"
+    />
+
     <CEmptyState v-if="!isDraft && !published" data-test-id="publish-not-draft">
       {{ $t(`${P}.notDraft`) }}
     </CEmptyState>
@@ -477,6 +488,11 @@ const receiptText = computed(() =>
 const liveRoute = computed(() => ({
   name: 'project.stage',
   params: { projectId: String(props.project.projectID), stage: 'operations' },
+}))
+
+const changelogRoute = computed(() => ({
+  name: 'project.stage',
+  params: { projectId: String(props.project.projectID), stage: 'changelog', section: 'changelog' },
 }))
 
 const inboxRoute = computed(() => ({

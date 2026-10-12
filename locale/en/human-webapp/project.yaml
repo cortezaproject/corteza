@@ -51,9 +51,82 @@ console:
   readOnly: '{version} is {state} and cannot be edited. Switch to the draft version from the version picker to make changes.'
   readOnlyShort: Read-only
   placeholder: This section is not built yet. What it will hold is described above.
+  changeLog:
+    lead: 'Every configuration change recorded against {version} of this project, most recent first. Published versions are read-only; open the draft to make changes.'
+    search: Search the change log…
+    loadFailed: The change log could not be loaded.
+    empty: Nothing has been recorded against this version yet.
+    noMatch: No changes match these filters.
+    more: Show older changes
+    entry: '{verb} {kind} "{name}"'
+    entryNoName: '{verb} a {kind}'
+    delta: '"{key}": {before} → {after}'
+    changed: '"{key}" changed'
+    filters:
+      area: Section
+      anyArea: Any section
+      actor: Changed by
+      anyone: Anyone
+    verbs:
+      create: Created
+      update: Changed
+      delete: Deleted
+      undelete: Restored
+      archive: Archived
+      unarchive: Unarchived
+      publish: Published
+      memberAdd: Added a member to
+      memberRemove: Removed a member from
+      regenerateKey: Regenerated the widget key of
+    types:
+      system:
+        project-policy: policy
+        project-sensitive-data: sensitive data entry
+        project-fria-scenario: risk scenario
+        project-risk-framework: risk framework
+        agent: agent
+        knowledge-base: knowledge base
+        chatbot: chatbot
+        role: end-user role
+        application: custom web app
+        user: end-user
+      compose:
+        module: module
+        module-field: field
+        page: page
+        page-layout: page layout
+        chart: chart
+        namespace: namespace
+      automation:
+        ng-automation: TAQ automation
+        workflow: workflow
+        trigger: workflow trigger
+    project:
+      create: Project created
+      update: Project details changed
+      delete: Project deleted
+      undelete: Project restored
+      archive: Project archived
+      unarchive: Project unarchived
+      updateGates: Approval gates changed
+      raiseGateRequest: Sign-off requested
+      signGateRequest: Gate signed
+      sendBackGateRequest: Sign-off request sent back
+      addMember: Member added
+      removeMember: Member removed
+      updateRole: Project role permissions changed
+      resetRole: Project role permissions reset
+      setConnections: Connections changed
+      savePrivacyNotice: Privacy notice draft saved
+      publishPrivacyNotice: Privacy notice published
+      recordPrivacyAcceptance: Privacy notice acceptance recorded
+      createEndUser: End-user added
+      publish: Version published
+      createRevision: New draft started
   publishFlow:
     lead: '{version} replaces {live} as the live project. Check what changes, decide what happens to the live data, get every gate signed, then put it live.'
     leadFirst: '{version} is the first version of this project. Get every gate signed, then put it live.'
+    changelog: See what was changed in this version
     notDraft: Only a draft can be published. Open the draft from the version button to publish it.
     loadFailed: What this version would change could not be loaded.
     failed: Publishing did not go through. Nothing was changed.

@@ -49,6 +49,9 @@ const BODIES = {
   publish: {
     publish: defineAsyncComponent(() => import('../components/publish/PublishPage.vue')),
   },
+  changelog: {
+    changelog: defineAsyncComponent(() => import('../components/changelog/ChangelogPage.vue')),
+  },
   operations: { approvals },
 }
 
