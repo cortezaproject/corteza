@@ -8,6 +8,7 @@ import (
 	cmpService "github.com/crusttech/human/server/compose/service"
 	cmpTypes "github.com/crusttech/human/server/compose/types"
 	"github.com/crusttech/human/server/pkg/auth"
+	sysService "github.com/crusttech/human/server/system/service"
 	"github.com/crusttech/human/server/system/types"
 )
 
@@ -114,4 +115,34 @@ func Check(ctx context.Context, meta *types.ApplicationSourceMeta) []ModuleAcces
 	}
 
 	return out
+}
+
+// CheckFor is Check run as the user an application's visitors run as — or as
+// runAs instead, when it is not zero — for a caller who may change the
+// application's public settings. Checking somebody other than the stored user
+// needs the right to impersonate them, as naming them would.
+func CheckFor(ctx context.Context, app *types.Application, runAs uint64) ([]ModuleAccess, error) {
+	ac := sysService.DefaultAccessControl
+	if !ac.CanManagePublicOnApplication(ctx, app) {
+		return nil, sysService.ApplicationErrNotAllowedToManagePublic()
+	}
+
+	stored := uint64(0)
+	if app.Public != nil {
+		stored = app.Public.RunAs
+	}
+	if runAs == 0 {
+		runAs = stored
+	}
+	if runAs == 0 {
+		return nil, sysService.ApplicationErrPublicRunAsMissing()
+	}
+
+	if runAs != stored && runAs != auth.GetIdentityFromContext(ctx).Identity() {
+		if !ac.CanImpersonateUser(ctx, &types.User{ID: runAs}) {
+			return nil, sysService.ApplicationErrNotAllowedToSetPublicRunAs()
+		}
+	}
+
+	return Check(sysService.ImpersonateServiceAccount(ctx, sysService.DefaultStore, runAs), app.SourceMeta), nil
 }

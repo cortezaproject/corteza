@@ -47,7 +47,6 @@ type (
 		CanDeleteApplication(context.Context, *types.Application) bool
 		CanManageSourceOnApplication(context.Context, *types.Application) bool
 		CanManagePublicOnApplication(context.Context, *types.Application) bool
-		CanImpersonateUser(context.Context, *types.User) bool
 	}
 
 	applicationPayload struct {
@@ -273,30 +272,7 @@ func (ctrl *Application) PublicCheck(ctx context.Context, r *request.Application
 		return nil, err
 	}
 
-	if !ctrl.ac.CanManagePublicOnApplication(ctx, app) {
-		return nil, service.ApplicationErrNotAllowedToManagePublic()
-	}
-
-	runAs := r.RunAs
-	stored := uint64(0)
-	if app.Public != nil {
-		stored = app.Public.RunAs
-	}
-	if runAs == 0 {
-		runAs = stored
-	}
-	if runAs == 0 {
-		return nil, service.ApplicationErrPublicRunAsMissing()
-	}
-
-	if runAs != stored && runAs != auth.GetIdentityFromContext(ctx).Identity() {
-		if !ctrl.ac.CanImpersonateUser(ctx, &types.User{ID: runAs}) {
-			return nil, service.ApplicationErrNotAllowedToSetPublicRunAs()
-		}
-	}
-
-	as := service.ImpersonateServiceAccount(ctx, service.DefaultStore, runAs)
-	return customapp.Check(as, app.SourceMeta), nil
+	return customapp.CheckFor(ctx, app, r.RunAs)
 }
 
 func publicPayload(app *types.Application) *applicationPublicPayload {
