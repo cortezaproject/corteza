@@ -96,3 +96,7 @@ One `<Menu popup>` serving several buttons (a row's Add menu) closes itself on a
 ### The webapp never mounts for a visitor who is not signed in
 
 `setupAndAuthenticate` hands an anonymous browser to the auth flow before anything mounts, so no route of the SPA can serve a public page. A page for visitors is a second Vite entry with its own HTML (`public.html`, `src/public/`), built into the same dist; the Go webapp server needs a route for it (`/p/{key}` in `pkg/webapp/serve.go`) and Vite a dev rewrite (`publicLinks` in `vite.config.js`). Import from `lib/vue` by file path there, not the package root, or the whole component library comes along.
+
+### A PrimeVue `Select` shows nothing for an option valued `''`
+
+`Select` reads `''` as nothing chosen, so an option like "Any role" with value `''` never shows as selected and the field renders empty. Give that option a stand-in value and map it back on change, the way the companion's `FieldsKind.vue` does (`NONE`).

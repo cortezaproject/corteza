@@ -140,6 +140,10 @@ Writes (`PATCH /settings/`) use the kebab `kv:` name (`ui.main-logo`), reads (`/
 - A `required` flag in `rest.yaml` is enforced only by the generated JS client; the Go parser accepts the absence.
 - `id.ID.Value()` and `id.StringifySlice` return JSON-quoted strings (`"\"123\""`), fit for logs and JSON only; a filter built from them matches nothing on SQLite and fails the query on PostgreSQL. Use `id.String(i.Num())`.
 
+### An update's action-log diff starts from the row the wrapper loaded
+
+The generated `Update` clones `old` straight after `load<X>`, before a hand-written `onUpdate` loads anything else, so state loaded there (a module's fields) is missing from the "before" side and reads as new. `onUpdate` hands the full state over with `aProps.setBefore(...)`. Lists are diffed by position (`fields.1.label`); a type that implements `actionlog.DiffStater` is diffed in its own shape instead (`Module.DiffState` keys fields by name).
+
 ## Tests
 
 - Integration suites under `server/tests/` truncate tables between tests and use in-memory SQLite unless `INTEGRATION_DSN` is set (then `go test -p 1`). Run with `LOCALE_DEVELOPMENT_MODE=true LOCALE_PATH=<repo>/locale`; a primary can hide a bad `LOCALE_PATH` with a gitignored `pkg/locale/src/en/`, so a suite green there can fail in a worktree with `could not find en in loaded languages`. With no locale loaded, `AssertError` compares the translation key.
