@@ -20,6 +20,10 @@ import CInputSheetRow from './CInputSheetRow.vue'
 import CInputSheetGrid from './CInputSheetGrid.vue'
 import CInputWorksheet from './CInputWorksheet.vue'
 import CInputWorksheetName from './CInputWorksheetName.vue'
+import CInputCalendarEvent from './CInputCalendarEvent.vue'
+import CInputTimezone from './CInputTimezone.vue'
+import CInputCalendarLocation from './CInputCalendarLocation.vue'
+import CInputCalendarDateTime from './CInputCalendarDateTime.vue'
 
 /**
  * Maps input.type (from API function definition segments) to Vue component.
@@ -74,6 +78,18 @@ export const INPUT_REGISTRY: Record<string, Component> = {
 
   // Google Sheets worksheet picker that emits the tab name
   WorksheetName: CInputWorksheetName,
+
+  // Google Calendar event picker scoped to the chosen calendar (value = event id)
+  CalendarEvent: CInputCalendarEvent,
+
+  // IANA time-zone picker (value = zone name, e.g. "Asia/Dhaka")
+  Timezone: CInputTimezone,
+
+  // Google Calendar location: place/address search emitting plain text
+  CalendarLocation: CInputCalendarLocation,
+
+  // Google Calendar date-time: native datetime-local, typeable, wall-clock value
+  CalendarDateTime: CInputCalendarDateTime,
 
   // Booleans
   Boolean: CInputSwitch,

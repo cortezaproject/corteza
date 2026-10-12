@@ -150,6 +150,18 @@ type (
 		// Spreadsheet ID
 		SpreadsheetId string
 	}
+
+	ConfiguredConnectionCalendarEvents struct {
+		// ConnectionID PATH parameter
+		//
+		// Connection ID
+		ConnectionID uint64 `json:",string"`
+
+		// CalendarId GET parameter
+		//
+		// Calendar ID
+		CalendarId string
+	}
 )
 
 // NewConfiguredConnectionList request
@@ -577,6 +589,59 @@ func (r *ConfiguredConnectionSheetTabs) Fill(req *http.Request) (err error) {
 
 		if val, ok := tmp["spreadsheetId"]; ok && len(val) > 0 {
 			r.SpreadsheetId, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+	}
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "connectionID")
+		r.ConnectionID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewConfiguredConnectionCalendarEvents request
+func NewConfiguredConnectionCalendarEvents() *ConfiguredConnectionCalendarEvents {
+	return &ConfiguredConnectionCalendarEvents{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ConfiguredConnectionCalendarEvents) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"connectionID": r.ConnectionID,
+		"calendarId":   r.CalendarId,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ConfiguredConnectionCalendarEvents) GetConnectionID() uint64 {
+	return r.ConnectionID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ConfiguredConnectionCalendarEvents) GetCalendarId() string {
+	return r.CalendarId
+}
+
+// Fill processes request and fills internal variables
+func (r *ConfiguredConnectionCalendarEvents) Fill(req *http.Request) (err error) {
+
+	{
+		// GET params
+		tmp := req.URL.Query()
+
+		if val, ok := tmp["calendarId"]; ok && len(val) > 0 {
+			r.CalendarId, err = val[0], nil
 			if err != nil {
 				return err
 			}

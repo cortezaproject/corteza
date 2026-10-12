@@ -1004,6 +1004,17 @@ func operationToFunction(conn types.Connection, ccs []types.ConfiguredConnection
 		}
 	}
 
+	// Google Calendar: the eventId input becomes a picker scoped to the chosen
+	// calendar (calendarId is already a Select of discovered calendars), and the
+	// RFC3339 time inputs become date-time pickers.
+	if strings.Contains(conn.Service.BaseURL.Value, "googleapis.com/calendar") {
+		setInputTypeByArgument(segments, "eventId", "CalendarEvent")
+		setInputTypeByArgument(segments, "startTime", "CalendarDateTime")
+		setInputTypeByArgument(segments, "endTime", "CalendarDateTime")
+		setInputTypeByArgument(segments, "timeZone", "Timezone")
+		setInputTypeByArgument(segments, "location", "CalendarLocation")
+	}
+
 	icon := constructIcon(op.Meta.Icon, conn.Meta.Icon)
 
 	return atypes.ConstructFunction{
@@ -1109,6 +1120,13 @@ func operationToFunction(conn types.Connection, ccs []types.ConfiguredConnection
 				injectSheetRowVars(ctx, cc.ID, vars)
 			}
 
+			// Google Calendar: attendees arrive as a list of emails, but the API
+			// wants attendee objects; wrap each so flat {{attendees}} renders
+			// [{"email":"a@b.com"}, …]. The flat template engine cannot iterate.
+			if strings.Contains(baseURL, "googleapis.com/calendar") {
+				wrapCalendarAttendees(vars)
+			}
+
 			if dbg, _ := json.Marshal(vars); dbg != nil {
 				fmt.Printf("[DEBUG] connector vars before template resolution: %s\n", string(dbg))
 			}
@@ -1159,6 +1177,13 @@ func operationToFunction(conn types.Connection, ccs []types.ConfiguredConnection
 						return nil, err
 					}
 
+					// Google Calendar update: send only the fields the user filled
+					// so a PATCH leaves the rest of the event untouched. The flat
+					// template cannot omit empty fields, so build the body here.
+					if op.Handle == "update-event" {
+						payload = buildCalendarUpdateBody(vars)
+					}
+
 					statusCode, outHeaders, body, err := execute(ctx, step.HTTP.Method, path, headers, payload)
 					if err != nil {
 						return nil, fmt.Errorf("operation execution failed: %w", err)
@@ -1181,6 +1206,13 @@ func operationToFunction(conn types.Connection, ccs []types.ConfiguredConnection
 								}
 							}
 						}
+					}
+
+					// Google Calendar add-attendees: merge the event's fetched
+					// attendees with the new ones so the PATCH appends rather
+					// than replaces the guest list.
+					if op.Handle == "add-attendees-to-event" {
+						vars["mergedAttendees"] = mergeCalendarAttendees(vars["existingAttendees"], vars["attendees"])
 					}
 				}
 			}
@@ -1223,7 +1255,7 @@ func operationToFunction(conn types.Connection, ccs []types.ConfiguredConnection
 // buildHTTPRequest resolves templates in path, query params, headers, and body
 // for a single HTTP operation, returning the final path, headers, and payload.
 func buildHTTPRequest(http types.ConnectionHTTPAction, in *expr.Vars, vars map[string]any) (path string, headers map[string][]string, payload []byte, err error) {
-	if path, err = resolveTemplate(http.Path, vars); err != nil {
+	if path, err = resolveTemplatePath(http.Path, vars); err != nil {
 		return "", nil, nil, fmt.Errorf("path: %w", err)
 	}
 
@@ -1309,10 +1341,31 @@ func checkHTTPResponse(statusCode int, headers map[string][]string, body []byte)
 	}
 }
 
-// resolveTemplate interpolates values and omits missing optional placeholders
+// resolveTemplate interpolates values and omits missing optional placeholders.
 func resolveTemplate(tpl types.ConnectionTemplate, vars map[string]any) (string, error) {
+	return resolveTemplateEscaped(tpl, vars, nil)
+}
+
+// resolveTemplatePath resolves a URL-path template, percent-encoding each
+// substituted value so an id containing reserved characters (e.g. a calendarId
+// like "en.bd#holiday@…") cannot break the request URL. Template literals — the
+// path separators and any "?query" tail — are left untouched.
+func resolveTemplatePath(tpl types.ConnectionTemplate, vars map[string]any) (string, error) {
+	return resolveTemplateEscaped(tpl, vars, url.PathEscape)
+}
+
+// resolveTemplateEscaped interpolates values and omits missing optional
+// placeholders. When escape is non-nil it is applied to each substituted value.
+func resolveTemplateEscaped(tpl types.ConnectionTemplate, vars map[string]any, escape func(string) string) (string, error) {
 	if tpl.Value == "" {
 		return "", nil
+	}
+
+	esc := func(s string) string {
+		if escape != nil {
+			return escape(s)
+		}
+		return s
 	}
 
 	// Build metadata lookup
@@ -1349,17 +1402,17 @@ func resolveTemplate(tpl types.ConnectionTemplate, vars map[string]any) (string,
 
 			switch s := raw.(type) {
 			case string:
-				return s
+				return esc(s)
 			default:
 				b, _ := json.Marshal(s)
-				return string(b)
+				return esc(string(b))
 			}
 		}
 
 		// Not provided — consult placeholder metadata
 		if p, ok := meta[name]; ok {
 			if !p.Required {
-				return p.Default
+				return esc(p.Default)
 			}
 		}
 
@@ -1880,7 +1933,7 @@ func (svc *configuredConnection) syncGoogleDiscovery(ctx context.Context, cc *ty
 	if strings.Contains(baseURL, "googleapis.com/calendar") {
 		calWrapper := google.NewWrapper("https://www.googleapis.com/calendar/v3", cc.ID)
 		_, _, calBody, err := calWrapper.Run(ctx, "GET",
-			"/users/me/calendarList?fields=items(id,summary)&maxResults=250",
+			"/users/me/calendarList?fields=items(id,summary,accessRole)&maxResults=250",
 			nil, nil)
 		if err != nil {
 			svc.services.logger.Warn("google discovery: calendarList unavailable",
@@ -1890,8 +1943,9 @@ func (svc *configuredConnection) syncGoogleDiscovery(ctx context.Context, cc *ty
 
 		var calResp struct {
 			Items []struct {
-				ID      string `json:"id"`
-				Summary string `json:"summary"`
+				ID         string `json:"id"`
+				Summary    string `json:"summary"`
+				AccessRole string `json:"accessRole"`
 			} `json:"items"`
 		}
 		if err := json.Unmarshal(calBody, &calResp); err != nil {
@@ -1900,6 +1954,12 @@ func (svc *configuredConnection) syncGoogleDiscovery(ctx context.Context, cc *ty
 
 		calendars := make([]atypes.SelectItem, 0, len(calResp.Items))
 		for _, c := range calResp.Items {
+			// Only writable calendars — read-only ones (holidays, subscribed
+			// feeds) 403 on any create/update/delete, so they must not be
+			// offered as a target for calendar operations.
+			if c.AccessRole != "owner" && c.AccessRole != "writer" {
+				continue
+			}
 			calendars = append(calendars, atypes.SelectItem{Value: c.ID, Label: c.Summary})
 		}
 		calsJSON, _ := json.Marshal(calendars)
@@ -2101,6 +2161,123 @@ func setParamAggregateByName(params atypes.ParamSet, name string) {
 	}
 }
 
+// wrapCalendarAttendees converts the attendees argument (a list, or a comma-
+// separated string, of email addresses) into Google Calendar attendee objects,
+// so a flat {{attendees}} placeholder renders [{"email":"a@b.com"}, …]. It
+// always sets the key — an empty list when none — so the body stays valid JSON.
+func wrapCalendarAttendees(vars map[string]any) {
+	vars["attendees"] = attendeeObjects(extractAttendeeEmails(vars["attendees"]))
+}
+
+// mergeCalendarAttendees combines the event's current attendees with the
+// incoming ones into a deduplicated list of attendee objects, so a PATCH
+// appends guests rather than replacing them. Either side may be attendee
+// objects (with an "email" field) or plain emails.
+func mergeCalendarAttendees(existing, incoming any) []map[string]string {
+	emails := append(extractAttendeeEmails(existing), extractAttendeeEmails(incoming)...)
+	return attendeeObjects(emails)
+}
+
+// buildCalendarUpdateBody assembles the update-event PATCH body from only the
+// fields the user filled in, so a partial update leaves everything else on the
+// event untouched (events.patch merges; omitted fields are unchanged). Sending
+// empty strings would instead clear those fields, which the flat body template
+// cannot avoid.
+func buildCalendarUpdateBody(vars map[string]any) []byte {
+	body := map[string]any{}
+	if v := strings.TrimSpace(varString(vars["summary"])); v != "" {
+		body["summary"] = v
+	}
+	if v := strings.TrimSpace(varString(vars["description"])); v != "" {
+		body["description"] = v
+	}
+	if v := strings.TrimSpace(varString(vars["location"])); v != "" {
+		body["location"] = v
+	}
+
+	tz := strings.TrimSpace(varString(vars["timeZone"]))
+	if v := strings.TrimSpace(varString(vars["startTime"])); v != "" {
+		start := map[string]any{"dateTime": v}
+		if tz != "" {
+			start["timeZone"] = tz
+		}
+		body["start"] = start
+	}
+	if v := strings.TrimSpace(varString(vars["endTime"])); v != "" {
+		end := map[string]any{"dateTime": v}
+		if tz != "" {
+			end["timeZone"] = tz
+		}
+		body["end"] = end
+	}
+
+	if atts := attendeeObjects(extractAttendeeEmails(vars["attendees"])); len(atts) > 0 {
+		body["attendees"] = atts
+	}
+
+	out, _ := json.Marshal(body)
+	return out
+}
+
+// attendeeObjects turns a list of emails into deduplicated Google Calendar
+// attendee objects, dropping blanks.
+func attendeeObjects(emails []string) []map[string]string {
+	seen := make(map[string]bool)
+	out := make([]map[string]string, 0, len(emails))
+	for _, e := range emails {
+		if e = strings.TrimSpace(e); e != "" && !seen[e] {
+			seen[e] = true
+			out = append(out, map[string]string{"email": e})
+		}
+	}
+	return out
+}
+
+// extractAttendeeEmails pulls email strings from an attendees value that may be
+// a list of {email:…} objects, a list of strings, a comma-separated string, or
+// an expr slice/typed value.
+func extractAttendeeEmails(v any) []string {
+	switch t := v.(type) {
+	case nil:
+		return nil
+	case string:
+		return strings.Split(t, ",")
+	case []string:
+		return t
+	}
+
+	var items []any
+	switch t := v.(type) {
+	case []any:
+		items = t
+	case []map[string]string:
+		for _, m := range t {
+			items = append(items, m)
+		}
+	default:
+		if s, ok := v.(interface{ Slice() []any }); ok {
+			items = s.Slice()
+		} else if g, ok := v.(interface{ Get() any }); ok {
+			return extractAttendeeEmails(g.Get())
+		}
+	}
+
+	out := make([]string, 0, len(items))
+	for _, it := range items {
+		switch e := it.(type) {
+		case string:
+			out = append(out, e)
+		case map[string]any:
+			if em, ok := e["email"].(string); ok {
+				out = append(out, em)
+			}
+		case map[string]string:
+			out = append(out, e["email"])
+		}
+	}
+	return out
+}
+
 // setInputTypeByArgument overrides the input Type for the segment element that
 // binds the given argument. Used to swap a generic input for a specialized one.
 func setInputTypeByArgument(segments []atypes.ConstructSegment, argument, typ string) {
@@ -2268,7 +2445,7 @@ func injectDiscoveredOptions(segments []atypes.ConstructSegment, discovery map[s
 						el.Input.Label = "Sheet / Tab"
 						el.Input.Description = "The sheet tab to add the row to."
 					}
-				case "calendarId":
+				case "calendarId", "destinationCalendarId":
 					var calendars []atypes.SelectItem
 					if raw, ok := discovery["calendars"]; ok {
 						_ = json.Unmarshal(raw, &calendars)
@@ -2421,6 +2598,61 @@ func (svc *configuredConnection) SheetTabs(ctx context.Context, ID uint64, sprea
 		})
 	}
 	return tabs, nil
+}
+
+// CalendarEvents returns the upcoming events of the given calendar as
+// { label, value } items (value = event id). The builder uses it to render the
+// eventId input as a picker scoped to the chosen calendar.
+func (svc *configuredConnection) CalendarEvents(ctx context.Context, ID uint64, calendarID string) ([]atypes.SelectItem, error) {
+	if calendarID == "" {
+		return nil, errors.InvalidData("calendarId is required")
+	}
+
+	cc, err := loadConfiguredConnection(ctx, svc.store, ID)
+	if err != nil {
+		return nil, err
+	}
+
+	ensureCredential(ctx, svc.store, cc, &cc.Connection)
+
+	w := google.NewWrapper("https://www.googleapis.com/calendar/v3", cc.ID)
+	path := "/calendars/" + url.PathEscape(calendarID) +
+		"/events?singleEvents=true&orderBy=startTime&maxResults=250" +
+		"&timeMin=" + url.QueryEscape(now().UTC().Format(time.RFC3339)) +
+		"&fields=items%28id%2Csummary%2Cstart%28date%2CdateTime%29%29"
+	_, _, body, err := w.Run(ctx, "GET", path, nil, nil)
+	if err != nil {
+		return nil, fmt.Errorf("could not read calendar events: %w", err)
+	}
+
+	var resp struct {
+		Items []struct {
+			ID      string `json:"id"`
+			Summary string `json:"summary"`
+			Start   struct {
+				Date     string `json:"date"`
+				DateTime string `json:"dateTime"`
+			} `json:"start"`
+		} `json:"items"`
+	}
+	if err := json.Unmarshal(body, &resp); err != nil {
+		return nil, err
+	}
+
+	events := make([]atypes.SelectItem, 0, len(resp.Items))
+	for _, e := range resp.Items {
+		label := e.Summary
+		if label == "" {
+			label = "(no title)"
+		}
+		if when := e.Start.DateTime; when != "" {
+			label += " — " + when
+		} else if e.Start.Date != "" {
+			label += " — " + e.Start.Date
+		}
+		events = append(events, atypes.SelectItem{Label: label, Value: e.ID})
+	}
+	return events, nil
 }
 
 // StartDiscoveryRefreshLoop starts a background goroutine that periodically

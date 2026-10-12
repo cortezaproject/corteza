@@ -3282,6 +3282,34 @@ paths:
                         application/json:
                             schema:
                                 type: object
+    /system/configured-connections/{connectionID}/calendar-events:
+        get:
+            operationId: configuredConnection.calendarEvents
+            summary: Get the upcoming events of a Google calendar
+            tags:
+                - Configured Connections
+            parameters:
+                - name: connectionID
+                  in: path
+                  required: true
+                  description: Connection ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: calendarId
+                  in: query
+                  required: true
+                  description: Calendar ID
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
     /system/configured-connections/{connectionID}/check:
         post:
             operationId: configuredConnection.check

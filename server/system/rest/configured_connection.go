@@ -43,6 +43,7 @@ type (
 		RefreshDiscovery(ctx context.Context, ID uint64) (map[string]any, error)
 		SheetColumns(ctx context.Context, ID uint64, spreadsheetID, tab string) ([]string, error)
 		SheetTabs(ctx context.Context, ID uint64, spreadsheetID string) ([]atypes.SelectItem, error)
+		CalendarEvents(ctx context.Context, ID uint64, calendarID string) ([]atypes.SelectItem, error)
 	}
 )
 
@@ -102,6 +103,10 @@ func (ctrl ConfiguredConnection) SheetColumns(ctx context.Context, r *request.Co
 
 func (ctrl ConfiguredConnection) SheetTabs(ctx context.Context, r *request.ConfiguredConnectionSheetTabs) (interface{}, error) {
 	return ctrl.configuredConnection.SheetTabs(ctx, r.ConnectionID, r.SpreadsheetId)
+}
+
+func (ctrl ConfiguredConnection) CalendarEvents(ctx context.Context, r *request.ConfiguredConnectionCalendarEvents) (interface{}, error) {
+	return ctrl.configuredConnection.CalendarEvents(ctx, r.ConnectionID, r.CalendarId)
 }
 
 func (ctrl ConfiguredConnection) makeFilterPayload(ctx context.Context, set types.ConfiguredConnectionSet, f types.ConfiguredConnectionFilter, err error) (*configuredConnectionSetPayload, error) {

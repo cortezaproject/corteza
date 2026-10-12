@@ -17,6 +17,14 @@ branch:
   inclusive: All matches
   inclusiveHint: Takes every path whose condition is true
   noCondition: No condition set
+calendarEvent:
+  loadError: Failed to load events
+  loading: Loading events…
+  pick: Select an event
+calendarLocation:
+  loadError: Failed to search places
+  pick: Search for a place or address
+  searching: Searching…
 canvas:
   runAs: Run as
 cards:
@@ -185,6 +193,8 @@ runModal:
 save: Save
 saveAndRun: Save & Run
 selectTrigger: Select Trigger
+timezone:
+  pick: Select a time zone
 title: TAQ Builder
 toast:
   error:
