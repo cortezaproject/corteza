@@ -18,6 +18,7 @@ import (
 	"github.com/crusttech/human/server/pkg/options"
 	"github.com/crusttech/human/server/pkg/webapp"
 	systemRest "github.com/crusttech/human/server/system/rest"
+	publicAppRest "github.com/crusttech/human/server/system/rest/publicapp"
 	widgetRest "github.com/crusttech/human/server/system/rest/widget"
 	"github.com/crusttech/human/server/system/scim"
 	systemService "github.com/crusttech/human/server/system/service"
@@ -115,6 +116,10 @@ func (app *HumanApp) mountHttpRoutes(r chi.Router) {
 				systemService.DefaultChatbotSession,
 			).WithSessionLimit(app.Opt.Agentic.WidgetSessionsPerMinute)
 			widgetCtrl.MountRoutes(r)
+
+			// Public custom applications (/api/public/v1/apps/{key}/*): no token,
+			// every call runs as the application's run-as user.
+			publicAppRest.New(systemService.DefaultStore).MountRoutes(r)
 			// MCP tool surface (/api/mcp). Both middlewares are needed and they
 			// do different jobs: HttpTokenValidator rejects a token minted for
 			// another scope, HttpAuthenticatedOnly rejects a caller with no
