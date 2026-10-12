@@ -65,6 +65,7 @@ Traps in the unify webapp, lib/vue, Vue 3, PrimeVue, Tailwind, CodeMirror and i1
 - **OS notifications** cannot show in headless Chromium; replace `window.Notification` via `addInitScript`. The human's browser runs as their own account, so look that account up before sending them a test notification.
 - **`CustomAppDeclaration` bound to a namespace emits no `namespace`.** With the `namespace` prop the value it emits leaves the slug out, so comparing it to the stored `sourceMeta` always differs and saving it stores no namespace. `useCustomAppSource({ namespace })` (`sections/app/customAppSource.js`) leaves a bound namespace out of the comparison and adds it on save.
 - **Playwright's `getByTestId` reads `data-testid`; the webapp writes `data-test-id`.** No `testIdAttribute` is configured, so locate with `[data-test-id="…"]`.
+- **Editor cards are `CEditorSection`, not `Panel`.** e2e finds one by `getByRole('region', { name: <title> })`, which works because the section is `aria-labelledby` its title. The rail measures against the nearest scroller of the first section, and a jump lands under sticky headers only with a `scroll-mt-*` on the section. In a jsdom test every rect is 0, so before any mocked layout the last section is the current one: assert on a middle one.
 
 ### `workflowCreate` in the JS client refuses what REST accepts
 
