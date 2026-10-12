@@ -1182,7 +1182,7 @@ func ApplicationErrSourceTooLarge(mm ...*applicationActionProps) *errors.Error {
 	var e = errors.New(
 		errors.KindInternal,
 
-		p.Format("application source exceeds the size limit", nil),
+		p.Format("application source exceeds the size limit (unify.sourceMaxSize KB, 4096 when unset)", nil),
 
 		errors.Meta("type", "sourceTooLarge"),
 		errors.Meta("resource", "system:application"),

@@ -292,6 +292,10 @@ applications:
         description: Name used in the application selector
         label: Name
       pinned: Pinned
+      sourceMaxSize:
+        description: The largest page this custom app may store, in KB. Leave it empty for the default of 4096 KB (4 MB).
+        label: Page size limit (KB)
+        placeholder: '4096'
       title: App selector
       url:
         customDescription: Set for you — a custom app opens at its own address.

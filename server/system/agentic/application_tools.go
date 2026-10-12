@@ -68,7 +68,8 @@ func (h *applicationHandler) register() {
 					`"config" (free-form configuration string), "icon" and "logo" (URLs), "iconID" and "logoID" `+
 					`(attachment IDs as strings), "kind" ("custom" for an application whose UI is one HTML `+
 					`document, shown by the app view at /app/<applicationID>; with no "url" of your own the `+
-					`server sets it to app/<applicationID>). Example: `+
+					`server sets it to app/<applicationID>), "sourceMaxSize" (a custom application's source cap in `+
+					`KB; 0 or absent means 4096, i.e. 4 MB). Example: `+
 					`{"name":"Reports","listed":true,"url":"/compose/ns/reports"}`)),
 			hmcp.InGroup(hmcp.GroupConfiguring),
 			hmcp.WithRisk(hmcp.RiskWrite),
@@ -145,7 +146,7 @@ func (h *applicationHandler) register() {
 					"custom_app skill with system_skill_lookup before writing one.",
 			),
 			mcp.WithString("application", mcp.Required(), mcp.Description("Exact application name, or an application ID as a string to prevent precision loss.")),
-			mcp.WithString("source", mcp.Description("The whole HTML document, replacing whatever is stored. Capped at 256 KB; aim well under that. Cannot be combined with old_string.")),
+			mcp.WithString("source", mcp.Description("The whole HTML document, replacing whatever is stored. Capped at the application's unify.sourceMaxSize (KB; 4 MB when unset); aim well under that. Cannot be combined with old_string.")),
 			mcp.WithString("old_string", mcp.Description("Patch mode: the exact text to replace, whitespace included. It must occur exactly once in the stored source — read it with system_application_source_get first.")),
 			mcp.WithString("new_string", mcp.Description("Patch mode: what old_string becomes. Pass an empty string to delete the matched text. Required whenever old_string is given.")),
 			mcp.WithString("namespace", mcp.Description("Handle of the compose namespace the app reads from. Omit in patch mode to keep the stored one.")),

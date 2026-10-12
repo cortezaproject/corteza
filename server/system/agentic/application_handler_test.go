@@ -149,5 +149,5 @@ func TestTheSkillsBridgeSnippetSurvivesTheSourceGuard(t *testing.T) {
 		"the bridge snippet was not found in the custom_app skill as an indented block; "+
 			"this test is asserting nothing until it is")
 
-	require.NoError(t, sysService.CheckApplicationSource("<script>\n"+snippet+"\n</script>", nil))
+	require.NoError(t, sysService.CheckApplicationSource("<script>\n"+snippet+"\n</script>", nil, sysService.ApplicationSourceMaxSize))
 }

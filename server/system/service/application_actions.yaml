@@ -145,7 +145,7 @@ errors:
     severity: warning
 
   - error: sourceTooLarge
-    message: 'application source exceeds the size limit'
+    message: 'application source exceeds the size limit (unify.sourceMaxSize KB, 4096 when unset)'
     severity: warning
 
   - error: notAllowedToUpdate

@@ -231,6 +231,39 @@ test.describe.serial('custom application in the editor', () => {
     expect(after.source).not.toContain('example.com')
   })
 
+  // The page size limit is the application's own, set beside its address; empty
+  // is the server default.
+  test('the page size limit is set in the editor', async ({ page }) => {
+    test.skip(!applicationID, 'the application was not created')
+    await page.goto(`/admin/system/applications/${applicationID}`)
+    await page.locator('#customSource .cm-content').waitFor({ timeout: 20000 })
+
+    const limit = page.locator('#unifySourceMaxSize')
+    await expect(limit).toHaveValue('')
+    await limit.fill('1')
+    await limit.blur()
+    await saveButton(page).click()
+
+    await expect
+      .poll(async () => (await api(page, 'applicationRead', { applicationID })).unify.sourceMaxSize)
+      .toBe(1)
+
+    // A page above it is refused.
+    await expect(
+      api(page, 'applicationSourceSet', { applicationID, source: `<p>${'x'.repeat(2048)}</p>` }),
+    ).rejects.toThrow()
+
+    await page.reload()
+    await expect(limit).toHaveValue('1')
+    await limit.fill('')
+    await limit.blur()
+    await saveButton(page).click()
+
+    await expect
+      .poll(async () => (await api(page, 'applicationRead', { applicationID })).unify.sourceMaxSize)
+      .toBeFalsy()
+  })
+
   // What the app may reach is set here, by hand, not only through the API.
   test('what the app reads and changes is set in the editor', async ({ page }) => {
     test.skip(!applicationID, 'the application was not created')

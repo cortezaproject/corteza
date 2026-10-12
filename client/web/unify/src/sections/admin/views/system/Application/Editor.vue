@@ -101,6 +101,24 @@
             <InputText v-else id="unifyUrl" v-model="application.unify.url" :disabled="!canEdit" />
           </CFormGroup>
 
+          <CFormGroup
+            v-if="isCustom"
+            :label="$t('system.applications.editor.unify.sourceMaxSize.label')"
+            :description="$t('system.applications.editor.unify.sourceMaxSize.description')"
+            input-id="unifySourceMaxSize"
+          >
+            <InputNumber
+              v-model="application.unify.sourceMaxSize"
+              input-id="unifySourceMaxSize"
+              :min="1"
+              :use-grouping="false"
+              :placeholder="$t('system.applications.editor.unify.sourceMaxSize.placeholder')"
+              :disabled="!canEdit"
+              data-test-id="unify-source-max-size"
+              class="w-full"
+            />
+          </CFormGroup>
+
           <CInputToggleCard
             v-model="application.unify.listed"
             :label="$t('system.applications.editor.unify.listed')"

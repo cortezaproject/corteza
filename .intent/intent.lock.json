@@ -52,9 +52,9 @@
       "t": "2026-07-24"
     },
     "client/web/unify/e2e/sections/admin/application-custom.spec.ts": {
-      "h": "d93523a824cf",
+      "h": "4e4efe76083d",
       "doc": "client/web/unify/e2e/e2e.intent.md",
-      "t": "2026-10-07"
+      "t": "2026-10-12"
     },
     "client/web/unify/e2e/sections/admin/corredor-admin-slots.spec.ts": {
       "h": "e4aec6b04acd",
@@ -437,9 +437,9 @@
       "t": "2026-08-13"
     },
     "client/web/unify/src/sections/admin/views/system/Application/Editor.vue": {
-      "h": "5c519a20c777",
+      "h": "ce80afb659ae",
       "doc": "client/web/unify/src/sections/admin/views/system/Application/Editor.intent.md",
-      "t": "2026-10-07"
+      "t": "2026-10-12"
     },
     "client/web/unify/src/sections/admin/views/system/Application/List.vue": {
       "h": "f311fd02e2f5",
@@ -3077,9 +3077,9 @@
       "t": "2026-09-23"
     },
     "lib/js/src/system/types/application.ts": {
-      "h": "2583368782e3",
+      "h": "ff8b600dbf81",
       "doc": "lib/js/src/system/system.intent.md",
-      "t": "2026-10-07"
+      "t": "2026-10-12"
     },
     "lib/js/src/system/types/authClient.ts": {
       "h": "8edca48cfb88",

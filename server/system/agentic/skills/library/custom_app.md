@@ -147,7 +147,8 @@ closed. Do not stop to ask; a page that does most of it is worth more than a
 question.
 
 - Keep it under 60 KB. Deploying sends the whole file as one tool argument, and
-  the hard limit is 256 KB.
+  the server refuses a page above the application's `unify.sourceMaxSize` (in
+  KB; 4 MB when unset).
 
 ## The bridge
 

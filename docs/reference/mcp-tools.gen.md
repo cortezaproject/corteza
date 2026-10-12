@@ -674,7 +674,7 @@ Create an application, adding an entry to this instance's app selector. 'name' i
 | --- | --- | --- | --- |
 | `name` | string | Yes | Administrative name of the application, shown in admin listings. |
 | `enabled` | boolean |  | Whether the application is active. Defaults to false, which hides it from every user regardless of the unify block. |
-| `unify` | string |  | App selector configuration, as a JSON object. Keys: "name" (label in the selector, falls back to the application name), "listed" (boolean, whether users see it), "url" (where it opens), "config" (free-form configuration string), "icon" and "logo" (URLs), "iconID" and "logoID" (attachment IDs as strings), "kind" ("custom" for an application whose UI is one HTML document, shown by the app view at /app/&lt;applicationID>; with no "url" of your own the server sets it to app/&lt;applicationID>). Example: {"name":"Reports","listed":true,"url":"/compose/ns/reports"} |
+| `unify` | string |  | App selector configuration, as a JSON object. Keys: "name" (label in the selector, falls back to the application name), "listed" (boolean, whether users see it), "url" (where it opens), "config" (free-form configuration string), "icon" and "logo" (URLs), "iconID" and "logoID" (attachment IDs as strings), "kind" ("custom" for an application whose UI is one HTML document, shown by the app view at /app/&lt;applicationID>; with no "url" of your own the server sets it to app/&lt;applicationID>), "sourceMaxSize" (a custom application's source cap in KB; 0 or absent means 4096, i.e. 4 MB). Example: {"name":"Reports","listed":true,"url":"/compose/ns/reports"} |
 
 ### `system_application_delete` {#system_application_delete}
 
@@ -753,7 +753,7 @@ Store the HTML of a custom application — the whole document the app view rende
 | `new_string` | string |  | Patch mode: what old_string becomes. Pass an empty string to delete the matched text. Required whenever old_string is given. |
 | `old_string` | string |  | Patch mode: the exact text to replace, whitespace included. It must occur exactly once in the stored source — read it with system_application_source_get first. |
 | `origins` | string |  | JSON array of exact https origins the page may load scripts, styles, fonts and images from besides https://cdnjs.cloudflare.com, e.g. ["https://cdn.jsdelivr.net","https://fonts.googleapis.com","https://fonts.gstatic.com"]. Scheme and host only, no path and no wildcard; a stylesheet's fonts need their own origin listed too. fetch and XMLHttpRequest stay blocked whatever is listed. Omit in patch mode to keep the stored list. |
-| `source` | string |  | The whole HTML document, replacing whatever is stored. Capped at 256 KB; aim well under that. Cannot be combined with old_string. |
+| `source` | string |  | The whole HTML document, replacing whatever is stored. Capped at the application's unify.sourceMaxSize (KB; 4 MB when unset); aim well under that. Cannot be combined with old_string. |
 | `writes` | string |  | JSON array of the declared module handles the app may also create and change records in, e.g. ["Lead"]; every one must be in modules too. Leave it out for a read-only app. Each viewer is asked in Human before the app changes anything (see ask_writes), and changes run with that viewer's own permissions. Omit in patch mode to keep the stored list. |
 
 ### `system_application_undelete` {#system_application_undelete}
@@ -1105,7 +1105,7 @@ Create an application, adding an entry to this instance's app selector. Scoped t
 | `name` | string | Yes | Administrative name of the application, shown in admin listings. |
 | `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
 | `enabled` | boolean |  | Whether the application is active. Defaults to false, which hides it from every user regardless of the unify block. |
-| `unify` | string |  | App selector configuration, as a JSON object. Keys: "name" (label in the selector, falls back to the application name), "listed" (boolean, whether users see it), "url" (where it opens), "config" (free-form configuration string), "icon" and "logo" (URLs), "iconID" and "logoID" (attachment IDs as strings), "kind" ("custom" for an application whose UI is one HTML document, shown by the app view at /app/&lt;applicationID>; with no "url" of your own the server sets it to app/&lt;applicationID>). Example: {"name":"Reports","listed":true,"url":"/compose/ns/reports"} |
+| `unify` | string |  | App selector configuration, as a JSON object. Keys: "name" (label in the selector, falls back to the application name), "listed" (boolean, whether users see it), "url" (where it opens), "config" (free-form configuration string), "icon" and "logo" (URLs), "iconID" and "logoID" (attachment IDs as strings), "kind" ("custom" for an application whose UI is one HTML document, shown by the app view at /app/&lt;applicationID>; with no "url" of your own the server sets it to app/&lt;applicationID>), "sourceMaxSize" (a custom application's source cap in KB; 0 or absent means 4096, i.e. 4 MB). Example: {"name":"Reports","listed":true,"url":"/compose/ns/reports"} |
 
 ### `system_project_application_delete` {#system_project_application_delete}
 
@@ -1176,7 +1176,7 @@ Store the HTML of a custom application — the whole document the app view rende
 | `new_string` | string |  | Patch mode: what old_string becomes. Pass an empty string to delete the matched text. Required whenever old_string is given. |
 | `old_string` | string |  | Patch mode: the exact text to replace, whitespace included. It must occur exactly once in the stored source — read it with system_project_application_source_get first. |
 | `origins` | string |  | JSON array of exact https origins the page may load scripts, styles, fonts and images from besides https://cdnjs.cloudflare.com, e.g. ["https://cdn.jsdelivr.net","https://fonts.googleapis.com","https://fonts.gstatic.com"]. Scheme and host only, no path and no wildcard; a stylesheet's fonts need their own origin listed too. fetch and XMLHttpRequest stay blocked whatever is listed. Omit in patch mode to keep the stored list. |
-| `source` | string |  | The whole HTML document, replacing whatever is stored. Capped at 256 KB; aim well under that. Cannot be combined with old_string. |
+| `source` | string |  | The whole HTML document, replacing whatever is stored. Capped at the application's unify.sourceMaxSize (KB; 4 MB when unset); aim well under that. Cannot be combined with old_string. |
 | `writes` | string |  | JSON array of the declared module handles the app may also create and change records in, e.g. ["Lead"]; every one must be in modules too. Leave it out for a read-only app. Each viewer is asked in Human before the app changes anything (see ask_writes), and changes run with that viewer's own permissions. Omit in patch mode to keep the stored list. |
 
 ### `system_project_application_undelete` {#system_project_application_undelete}

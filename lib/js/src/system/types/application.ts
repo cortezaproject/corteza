@@ -25,6 +25,8 @@ interface Unify {
   kind?: string
   // The instance-wide home application; at most one holds it.
   home?: boolean
+  // A custom application's source cap in KB; unset means the server default.
+  sourceMaxSize?: number
 }
 
 // What is known about a custom application's source without loading it.

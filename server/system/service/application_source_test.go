@@ -4,6 +4,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/crusttech/human/server/system/types"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -18,7 +20,7 @@ window.human = window.human || (() => { return {} })()
 </body></html>`
 
 func TestApplicationSourceAcceptsAPlainDocument(t *testing.T) {
-	require.NoError(t, CheckApplicationSource(sampleApp, nil))
+	require.NoError(t, CheckApplicationSource(sampleApp, nil, ApplicationSourceMaxSize))
 }
 
 func TestApplicationSourceRefusesWhatTheSandboxCannotRun(t *testing.T) {
@@ -61,7 +63,7 @@ func TestApplicationSourceRefusesWhatTheSandboxCannotRun(t *testing.T) {
 
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			err := CheckApplicationSource(c.source, nil)
+			err := CheckApplicationSource(c.source, nil, ApplicationSourceMaxSize)
 			require.Error(t, err)
 			assert.Contains(t, err.Error(), c.message)
 		})
@@ -72,8 +74,8 @@ func TestApplicationSourceRefusesWhatTheSandboxCannotRun(t *testing.T) {
 // function, and refusing it would send the caller looking for a call it never
 // wrote.
 func TestApplicationSourceAllowsIdentifiersThatOnlyEndInARefusedName(t *testing.T) {
-	require.NoError(t, CheckApplicationSource(`<script>const prefetch = () => {}; prefetch()</script>`, nil))
-	require.NoError(t, CheckApplicationSource(`<script>function importRows () {}</script>`, nil))
+	require.NoError(t, CheckApplicationSource(`<script>const prefetch = () => {}; prefetch()</script>`, nil, ApplicationSourceMaxSize))
+	require.NoError(t, CheckApplicationSource(`<script>function importRows () {}</script>`, nil, ApplicationSourceMaxSize))
 }
 
 // What only looks like a refused call is the page's own: a method of that name
@@ -92,12 +94,12 @@ func TestApplicationSourceAllowsWhatOnlyResemblesARefusal(t *testing.T) {
 		`<a href="javascript:void(0)">Toggle</a>`,
 		`<a name="top"></a>`,
 	} {
-		require.NoError(t, CheckApplicationSource(source, nil), source)
+		require.NoError(t, CheckApplicationSource(source, nil, ApplicationSourceMaxSize), source)
 	}
 }
 
 func TestApplicationSourceRefusesAnEmptyDocument(t *testing.T) {
-	err := CheckApplicationSource("   \n\t ", nil)
+	err := CheckApplicationSource("   \n\t ", nil, ApplicationSourceMaxSize)
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "empty")
 }
@@ -107,11 +109,25 @@ func TestApplicationSourceRefusesAnEmptyDocument(t *testing.T) {
 func TestApplicationSourceRefusesOverTheSizeCap(t *testing.T) {
 	oversize := "<html>" + strings.Repeat("x", ApplicationSourceMaxSize) + "</html>"
 
-	err := CheckApplicationSource(oversize, nil)
+	err := CheckApplicationSource(oversize, nil, ApplicationSourceMaxSize)
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "the limit is")
 
-	require.NoError(t, CheckApplicationSource("<html>"+strings.Repeat("x", ApplicationSourceMaxSize-20)+"</html>", nil))
+	require.NoError(t, CheckApplicationSource("<html>"+strings.Repeat("x", ApplicationSourceMaxSize-20)+"</html>", nil, ApplicationSourceMaxSize))
+}
+
+func TestCheckApplicationSourceHoldsTheGivenCap(t *testing.T) {
+	page := "<html>" + strings.Repeat("x", 2000) + "</html>"
+
+	require.ErrorContains(t, CheckApplicationSource(page, nil, 1024), "the limit is 1024")
+	require.NoError(t, CheckApplicationSource(page, nil, len(page)))
+}
+
+func TestApplicationSourceLimit(t *testing.T) {
+	assert.Equal(t, ApplicationSourceMaxSize, ApplicationSourceLimit(&types.Application{}))
+	assert.Equal(t, ApplicationSourceMaxSize, ApplicationSourceLimit(&types.Application{Unify: &types.ApplicationUnify{}}))
+	assert.Equal(t, 4*1024*1024, ApplicationSourceMaxSize)
+	assert.Equal(t, 512*1024, ApplicationSourceLimit(&types.Application{Unify: &types.ApplicationUnify{SourceMaxSize: 512}}))
 }
 
 // The skill hands out a bridge snippet that every custom app pastes in. If the
@@ -137,12 +153,12 @@ func TestNormalizeSourceOrigins(t *testing.T) {
 func TestCheckApplicationSourceAdmitsListedOrigins(t *testing.T) {
 	origins := []string{"https://fonts.googleapis.com", "https://img.test"}
 
-	require.NoError(t, CheckApplicationSource(`<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter">`, origins))
-	require.NoError(t, CheckApplicationSource(`<img src="https://img.test/logo.png">`, origins))
-	require.NoError(t, CheckApplicationSource(`<style>@import url("https://fonts.googleapis.com/css2?family=Inter");</style>`, origins))
+	require.NoError(t, CheckApplicationSource(`<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter">`, origins, ApplicationSourceMaxSize))
+	require.NoError(t, CheckApplicationSource(`<img src="https://img.test/logo.png">`, origins, ApplicationSourceMaxSize))
+	require.NoError(t, CheckApplicationSource(`<style>@import url("https://fonts.googleapis.com/css2?family=Inter");</style>`, origins, ApplicationSourceMaxSize))
 
-	require.ErrorContains(t, CheckApplicationSource(`<img src="https://other.test/x.png">`, origins), "allowed origins")
-	require.ErrorContains(t, CheckApplicationSource(`<script src="https://img.test.evil.example/x.js"></script>`, origins), "allowed origins")
+	require.ErrorContains(t, CheckApplicationSource(`<img src="https://other.test/x.png">`, origins, ApplicationSourceMaxSize), "allowed origins")
+	require.ErrorContains(t, CheckApplicationSource(`<script src="https://img.test.evil.example/x.js"></script>`, origins, ApplicationSourceMaxSize), "allowed origins")
 	// fetch stays closed whatever is listed.
-	require.ErrorContains(t, CheckApplicationSource(`<script>fetch("https://img.test/x")</script>`, origins), "connect-src")
+	require.ErrorContains(t, CheckApplicationSource(`<script>fetch("https://img.test/x")</script>`, origins, ApplicationSourceMaxSize), "connect-src")
 }

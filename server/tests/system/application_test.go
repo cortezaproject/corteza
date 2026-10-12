@@ -744,6 +744,67 @@ func TestApplicationSourceSet_tooLarge(t *testing.T) {
 		End()
 }
 
+// An application's unify.sourceMaxSize (KB) replaces the default cap.
+func TestApplicationSourceSet_ownLimit(t *testing.T) {
+	h := newHelper(t)
+	app := h.repoMakeCustomApplication()
+	app.Unify.SourceMaxSize = 1
+	h.a.NoError(store.UpdateApplication(context.Background(), service.DefaultStore, app))
+	helpers.AllowMe(h, types.ApplicationRbacResource(0), "read", "source.manage")
+
+	page := func(size int) string {
+		return "<html>" + strings.Repeat("x", size-len("<html></html>")) + "</html>"
+	}
+
+	h.apiInit().
+		Put(fmt.Sprintf("/application/%d/source", app.ID)).
+		Header("Accept", "application/json").
+		FormData("source", page(1025)).
+		Expect(t).
+		Status(http.StatusOK).
+		Assert(helpers.AssertError("application.errors.sourceTooLarge")).
+		End()
+
+	h.apiInit().
+		Put(fmt.Sprintf("/application/%d/source", app.ID)).
+		Header("Accept", "application/json").
+		FormData("source", page(1024)).
+		Expect(t).
+		Status(http.StatusOK).
+		Assert(helpers.AssertNoErrors).
+		End()
+}
+
+// A source well past 64 KB is stored and read back whole: on MySQL that needs
+// the column widened from TEXT.
+func TestApplicationSourceSet_largeRoundTrip(t *testing.T) {
+	h := newHelper(t)
+	app := h.repoMakeCustomApplication()
+	helpers.AllowMe(h, types.ApplicationRbacResource(0), "read", "access", "source.manage")
+
+	src := "<html><body>" + strings.Repeat("<p>row</p>\n", 12*1024) + "</body></html>"
+	h.a.Greater(len(src), 100*1024)
+
+	h.apiInit().
+		Put(fmt.Sprintf("/application/%d/source", app.ID)).
+		Header("Accept", "application/json").
+		FormData("source", src).
+		Expect(t).
+		Status(http.StatusOK).
+		Assert(helpers.AssertNoErrors).
+		Assert(jsonpath.Equal(`$.response.sourceMeta.size`, float64(len(src)))).
+		End()
+
+	h.apiInit().
+		Get(fmt.Sprintf("/application/%d/source", app.ID)).
+		Header("Accept", "application/json").
+		Expect(t).
+		Status(http.StatusOK).
+		Assert(helpers.AssertNoErrors).
+		Assert(jsonpath.Equal(`$.response.source`, src)).
+		End()
+}
+
 // The source round-trips through its own endpoint, its meta rides the resource,
 // and neither the read nor the list payload ever carries the HTML.
 func TestApplicationSourceSetAndRead(t *testing.T) {

@@ -40,8 +40,21 @@ type (
 // shown by the app view in a sandbox, rather than a shell section or a link.
 const ApplicationKindCustom = "custom"
 
-// ApplicationSourceMaxSize caps the HTML a custom application may hold.
-const ApplicationSourceMaxSize = 256 * 1024
+// ApplicationSourceMaxSize caps the HTML a custom application may hold when
+// its unify block sets no sourceMaxSize.
+const ApplicationSourceMaxSize = 4 * 1024 * 1024
+
+// CustomBlockSourceMaxSize caps the HTML a compose page's Custom block holds.
+const CustomBlockSourceMaxSize = 256 * 1024
+
+// ApplicationSourceLimit is the size in bytes an application's source may
+// reach: its unify.sourceMaxSize (KB) or ApplicationSourceMaxSize.
+func ApplicationSourceLimit(app *types.Application) int {
+	if app.Unify != nil && app.Unify.SourceMaxSize > 0 {
+		return app.Unify.SourceMaxSize * 1024
+	}
+	return ApplicationSourceMaxSize
+}
 
 // ApplicationAskModes are when a custom page's viewer is asked before it
 // changes records, deletes them or runs automations: once per open page (empty
@@ -243,7 +256,8 @@ func (svc *application) onSetSource(ctx context.Context, aProps *applicationActi
 		return ApplicationErrNotCustom()
 	}
 
-	if len(source) > ApplicationSourceMaxSize {
+	limit := ApplicationSourceLimit(app)
+	if len(source) > limit {
 		return ApplicationErrSourceTooLarge()
 	}
 
@@ -255,7 +269,7 @@ func (svc *application) onSetSource(ctx context.Context, aProps *applicationActi
 		return err
 	}
 
-	if err = CheckApplicationSource(source, meta.Origins); err != nil {
+	if err = CheckApplicationSource(source, meta.Origins, limit); err != nil {
 		return err
 	}
 

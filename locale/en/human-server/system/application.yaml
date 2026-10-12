@@ -17,7 +17,7 @@ errors:
   notCustom: This application is not a custom app, so it has no page to store. Make it a custom app and save it first.
   notFound: application not found
   notLinkable: Only a custom application can belong to a project.
-  sourceTooLarge: The page is larger than the size limit.
+  sourceTooLarge: The page is larger than the application's source size limit, set in its editor (4 MB unless changed).
   staleData: Someone else, or a workflow, changed this application after you opened it. Refresh to see the latest version.
   undeclaredWrite: A module the app may change must also be one it reads. Add it to the modules it reads.
   unknownAutomation: An automation this app declares is not a workflow or TAQ of the app's project.

@@ -23,6 +23,9 @@ _applicationDefs: {
 				// The instance-wide home application: `/` opens it on entry for a
 				// user who has not picked their own. At most one application holds it.
 				{ name: "Home", type: "bool", json: "home,omitempty" },
+				// The cap, in KB, on a custom application's HTML source; 0 means
+				// the default.
+				{ name: "SourceMaxSize", type: "int", json: "sourceMaxSize,omitempty" },
 			]}
 			// What the app view needs to know about the source without loading
 			// it: the launcher payload carries this, never the HTML itself.

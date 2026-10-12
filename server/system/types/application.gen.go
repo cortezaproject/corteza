@@ -41,16 +41,17 @@ type (
 	}
 
 	ApplicationUnify struct {
-		Name   string `json:"name,omitempty"`
-		Listed bool   `json:"listed"`
-		Url    string `json:"url"`
-		Config string `json:"config"`
-		Icon   string `json:"icon,omitempty"`
-		IconID uint64 `json:"iconID,string"`
-		Logo   string `json:"logo,omitempty"`
-		LogoID uint64 `json:"logoID,string"`
-		Kind   string `json:"kind,omitempty"`
-		Home   bool   `json:"home,omitempty"`
+		Name          string `json:"name,omitempty"`
+		Listed        bool   `json:"listed"`
+		Url           string `json:"url"`
+		Config        string `json:"config"`
+		Icon          string `json:"icon,omitempty"`
+		IconID        uint64 `json:"iconID,string"`
+		Logo          string `json:"logo,omitempty"`
+		LogoID        uint64 `json:"logoID,string"`
+		Kind          string `json:"kind,omitempty"`
+		Home          bool   `json:"home,omitempty"`
+		SourceMaxSize int    `json:"sourceMaxSize,omitempty"`
 	}
 
 	ApplicationSourceMeta struct {
@@ -259,6 +260,10 @@ func (r ApplicationUnify) Diff(cmp *ApplicationUnify) []*revisions.Change {
 
 	if r.Home != cmp.Home {
 		out = append(out, &revisions.Change{Key: "home", Old: []any{cmp.Home}, New: []any{r.Home}})
+	}
+
+	if r.SourceMaxSize != cmp.SourceMaxSize {
+		out = append(out, &revisions.Change{Key: "sourceMaxSize", Old: []any{cmp.SourceMaxSize}, New: []any{r.SourceMaxSize}})
 	}
 
 	return out

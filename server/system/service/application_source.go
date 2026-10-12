@@ -82,15 +82,15 @@ func originAllowed(raw string, origins []string) bool {
 // surface as a blank frame in front of a user, minutes after this call
 // returned success, so they are refused here where the wording can say what to
 // write instead.
-func CheckApplicationSource(source string, origins []string) error {
+func CheckApplicationSource(source string, origins []string, maxSize int) error {
 	if strings.TrimSpace(source) == "" {
 		return fmt.Errorf("the source is empty; a custom application is one whole HTML document")
 	}
 
-	if len(source) > ApplicationSourceMaxSize {
+	if len(source) > maxSize {
 		return fmt.Errorf(
 			"the source is %d bytes and the limit is %d; keep a custom application to a single document with inline script, well under that",
-			len(source), ApplicationSourceMaxSize,
+			len(source), maxSize,
 		)
 	}
 

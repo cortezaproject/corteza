@@ -33,6 +33,10 @@ how it presents in the unified shell (display name, URL, listed flag, logo).
   (`'custom'`, its own HTML page). A custom app's URL is shown locked at
   `app/<applicationID>` — the server stores exactly that on every update, and
   creating one saves twice, since only the second save has an ID to put in it.
+- Page size limit (custom kind): `unify.sourceMaxSize` in KB, empty for the
+  server default of 4096 KB. It is saved with the application, so a page above
+  the new limit is refused from the next page save on; anyone who may update
+  the application may change it, here or over MCP.
 - Custom app panel (custom kind, edit only): open the stored app in a new tab; what its page
   declares — namespace, the modules it reads, changes and deletes from, the automations it
   may run, when the viewer is asked before each of those three, the chatbots
