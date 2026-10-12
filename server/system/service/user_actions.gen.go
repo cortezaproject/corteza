@@ -30,6 +30,7 @@ type (
 		filter   *types.UserFilter
 		diff     []*revisions.Change
 		old      json.RawMessage
+		before   any
 	}
 
 	userAction struct {
@@ -110,6 +111,15 @@ func (p *userActionProps) setDiff(diff []*revisions.Change) *userActionProps {
 // This function is auto-generated.
 func (p *userActionProps) setOld(v any) *userActionProps {
 	p.old, _ = json.Marshal(v)
+	return p
+}
+
+// setBefore is the state an update is diffed against, when the one the
+// update loaded holds less than the resource it changes.
+//
+// This function is auto-generated.
+func (p *userActionProps) setBefore(v any) *userActionProps {
+	p.before = v
 	return p
 }
 
@@ -1484,6 +1494,9 @@ func UserErrNotAllowedToDeleteAvatar(mm ...*userActionProps) *errors.Error {
 // This function is auto-generated.
 func (svc user) recordAction(ctx context.Context, props *userActionProps, actionFn func(...*userActionProps) *userAction, err error, diff ...any) error {
 	if len(diff) == 2 && diff[0] != nil {
+		if props.before != nil {
+			diff[0] = props.before
+		}
 		props.setDiff(actionlog.DiffResourceState(diff[0], diff[1]))
 		props.setOld(diff[0])
 	}

@@ -29,6 +29,7 @@ type (
 		filter   *types.ReminderFilter
 		diff     []*revisions.Change
 		old      json.RawMessage
+		before   any
 	}
 
 	reminderAction struct {
@@ -101,6 +102,15 @@ func (p *reminderActionProps) setDiff(diff []*revisions.Change) *reminderActionP
 // This function is auto-generated.
 func (p *reminderActionProps) setOld(v any) *reminderActionProps {
 	p.old, _ = json.Marshal(v)
+	return p
+}
+
+// setBefore is the state an update is diffed against, when the one the
+// update loaded holds less than the resource it changes.
+//
+// This function is auto-generated.
+func (p *reminderActionProps) setBefore(v any) *reminderActionProps {
+	p.before = v
 	return p
 }
 
@@ -796,6 +806,9 @@ func ReminderErrStaleData(mm ...*reminderActionProps) *errors.Error {
 // This function is auto-generated.
 func (svc reminder) recordAction(ctx context.Context, props *reminderActionProps, actionFn func(...*reminderActionProps) *reminderAction, err error, diff ...any) error {
 	if len(diff) == 2 && diff[0] != nil {
+		if props.before != nil {
+			diff[0] = props.before
+		}
 		props.setDiff(actionlog.DiffResourceState(diff[0], diff[1]))
 		props.setOld(diff[0])
 	}

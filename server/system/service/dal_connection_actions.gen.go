@@ -29,6 +29,7 @@ type (
 		search     *types.DalConnectionFilter
 		diff       []*revisions.Change
 		old        json.RawMessage
+		before     any
 	}
 
 	dalConnectionAction struct {
@@ -101,6 +102,15 @@ func (p *dalConnectionActionProps) setDiff(diff []*revisions.Change) *dalConnect
 // This function is auto-generated.
 func (p *dalConnectionActionProps) setOld(v any) *dalConnectionActionProps {
 	p.old, _ = json.Marshal(v)
+	return p
+}
+
+// setBefore is the state an update is diffed against, when the one the
+// update loaded holds less than the resource it changes.
+//
+// This function is auto-generated.
+func (p *dalConnectionActionProps) setBefore(v any) *dalConnectionActionProps {
+	p.before = v
 	return p
 }
 
@@ -921,6 +931,9 @@ func DalConnectionErrInvalidHandle(mm ...*dalConnectionActionProps) *errors.Erro
 // This function is auto-generated.
 func (svc dalConnection) recordAction(ctx context.Context, props *dalConnectionActionProps, actionFn func(...*dalConnectionActionProps) *dalConnectionAction, err error, diff ...any) error {
 	if len(diff) == 2 && diff[0] != nil {
+		if props.before != nil {
+			diff[0] = props.before
+		}
 		props.setDiff(actionlog.DiffResourceState(diff[0], diff[1]))
 		props.setOld(diff[0])
 	}

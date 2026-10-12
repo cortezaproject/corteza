@@ -29,6 +29,7 @@ type (
 		search *types.TenantFilter
 		diff   []*revisions.Change
 		old    json.RawMessage
+		before any
 	}
 
 	tenantAction struct {
@@ -101,6 +102,15 @@ func (p *tenantActionProps) setDiff(diff []*revisions.Change) *tenantActionProps
 // This function is auto-generated.
 func (p *tenantActionProps) setOld(v any) *tenantActionProps {
 	p.old, _ = json.Marshal(v)
+	return p
+}
+
+// setBefore is the state an update is diffed against, when the one the
+// update loaded holds less than the resource it changes.
+//
+// This function is auto-generated.
+func (p *tenantActionProps) setBefore(v any) *tenantActionProps {
+	p.before = v
 	return p
 }
 
@@ -1211,6 +1221,9 @@ func TenantErrUserAlreadyInTenant(mm ...*tenantActionProps) *errors.Error {
 // This function is auto-generated.
 func (svc tenant) recordAction(ctx context.Context, props *tenantActionProps, actionFn func(...*tenantActionProps) *tenantAction, err error, diff ...any) error {
 	if len(diff) == 2 && diff[0] != nil {
+		if props.before != nil {
+			diff[0] = props.before
+		}
 		props.setDiff(actionlog.DiffResourceState(diff[0], diff[1]))
 		props.setOld(diff[0])
 	}

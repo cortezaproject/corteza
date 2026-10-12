@@ -31,6 +31,7 @@ type (
 		node   *types.Node
 		diff   []*revisions.Change
 		old    json.RawMessage
+		before any
 	}
 
 	exposedModuleAction struct {
@@ -119,6 +120,15 @@ func (p *exposedModuleActionProps) setDiff(diff []*revisions.Change) *exposedMod
 // This function is auto-generated.
 func (p *exposedModuleActionProps) setOld(v any) *exposedModuleActionProps {
 	p.old, _ = json.Marshal(v)
+	return p
+}
+
+// setBefore is the state an update is diffed against, when the one the
+// update loaded holds less than the resource it changes.
+//
+// This function is auto-generated.
+func (p *exposedModuleActionProps) setBefore(v any) *exposedModuleActionProps {
+	p.before = v
 	return p
 }
 
@@ -854,6 +864,9 @@ func ExposedModuleErrInvalidHandle(mm ...*exposedModuleActionProps) *errors.Erro
 // This function is auto-generated.
 func (svc exposedModule) recordAction(ctx context.Context, props *exposedModuleActionProps, actionFn func(...*exposedModuleActionProps) *exposedModuleAction, err error, diff ...any) error {
 	if len(diff) == 2 && diff[0] != nil {
+		if props.before != nil {
+			diff[0] = props.before
+		}
 		props.setDiff(actionlog.DiffResourceState(diff[0], diff[1]))
 		props.setOld(diff[0])
 	}

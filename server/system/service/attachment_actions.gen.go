@@ -31,6 +31,7 @@ type (
 		filter     *types.AttachmentFilter
 		diff       []*revisions.Change
 		old        json.RawMessage
+		before     any
 	}
 
 	attachmentAction struct {
@@ -119,6 +120,15 @@ func (p *attachmentActionProps) setDiff(diff []*revisions.Change) *attachmentAct
 // This function is auto-generated.
 func (p *attachmentActionProps) setOld(v any) *attachmentActionProps {
 	p.old, _ = json.Marshal(v)
+	return p
+}
+
+// setBefore is the state an update is diffed against, when the one the
+// update loaded holds less than the resource it changes.
+//
+// This function is auto-generated.
+func (p *attachmentActionProps) setBefore(v any) *attachmentActionProps {
+	p.before = v
 	return p
 }
 
@@ -800,6 +810,9 @@ func AttachmentErrInvalidAvatarGenerateFontFile(mm ...*attachmentActionProps) *e
 // This function is auto-generated.
 func (svc attachment) recordAction(ctx context.Context, props *attachmentActionProps, actionFn func(...*attachmentActionProps) *attachmentAction, err error, diff ...any) error {
 	if len(diff) == 2 && diff[0] != nil {
+		if props.before != nil {
+			diff[0] = props.before
+		}
 		props.setDiff(actionlog.DiffResourceState(diff[0], diff[1]))
 		props.setOld(diff[0])
 	}

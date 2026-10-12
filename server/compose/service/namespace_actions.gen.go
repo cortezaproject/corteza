@@ -29,6 +29,7 @@ type (
 		filter        *types.NamespaceFilter
 		diff          []*revisions.Change
 		old           json.RawMessage
+		before        any
 	}
 
 	namespaceAction struct {
@@ -101,6 +102,15 @@ func (p *namespaceActionProps) setDiff(diff []*revisions.Change) *namespaceActio
 // This function is auto-generated.
 func (p *namespaceActionProps) setOld(v any) *namespaceActionProps {
 	p.old, _ = json.Marshal(v)
+	return p
+}
+
+// setBefore is the state an update is diffed against, when the one the
+// update loaded holds less than the resource it changes.
+//
+// This function is auto-generated.
+func (p *namespaceActionProps) setBefore(v any) *namespaceActionProps {
+	p.before = v
 	return p
 }
 
@@ -1108,6 +1118,9 @@ func NamespaceErrNotAllowedToUndelete(mm ...*namespaceActionProps) *errors.Error
 // This function is auto-generated.
 func (svc namespace) recordAction(ctx context.Context, props *namespaceActionProps, actionFn func(...*namespaceActionProps) *namespaceAction, err error, diff ...any) error {
 	if len(diff) == 2 && diff[0] != nil {
+		if props.before != nil {
+			diff[0] = props.before
+		}
 		props.setDiff(actionlog.DiffResourceState(diff[0], diff[1]))
 		props.setOld(diff[0])
 	}

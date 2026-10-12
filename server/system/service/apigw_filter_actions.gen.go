@@ -27,6 +27,7 @@ type (
 		search *types.ApigwFilterFilter
 		diff   []*revisions.Change
 		old    json.RawMessage
+		before any
 	}
 
 	apigwFilterAction struct {
@@ -83,6 +84,15 @@ func (p *apigwFilterActionProps) setDiff(diff []*revisions.Change) *apigwFilterA
 // This function is auto-generated.
 func (p *apigwFilterActionProps) setOld(v any) *apigwFilterActionProps {
 	p.old, _ = json.Marshal(v)
+	return p
+}
+
+// setBefore is the state an update is diffed against, when the one the
+// update loaded holds less than the resource it changes.
+//
+// This function is auto-generated.
+func (p *apigwFilterActionProps) setBefore(v any) *apigwFilterActionProps {
+	p.before = v
 	return p
 }
 
@@ -554,6 +564,9 @@ func ApigwFilterErrAsyncRouteTooManyAfterFilters(mm ...*apigwFilterActionProps) 
 // This function is auto-generated.
 func (svc apigwFilter) recordAction(ctx context.Context, props *apigwFilterActionProps, actionFn func(...*apigwFilterActionProps) *apigwFilterAction, err error, diff ...any) error {
 	if len(diff) == 2 && diff[0] != nil {
+		if props.before != nil {
+			diff[0] = props.before
+		}
 		props.setDiff(actionlog.DiffResourceState(diff[0], diff[1]))
 		props.setOld(diff[0])
 	}

@@ -29,6 +29,7 @@ type (
 		filter     *types.AuthClientFilter
 		diff       []*revisions.Change
 		old        json.RawMessage
+		before     any
 	}
 
 	authClientAction struct {
@@ -101,6 +102,15 @@ func (p *authClientActionProps) setDiff(diff []*revisions.Change) *authClientAct
 // This function is auto-generated.
 func (p *authClientActionProps) setOld(v any) *authClientActionProps {
 	p.old, _ = json.Marshal(v)
+	return p
+}
+
+// setBefore is the state an update is diffed against, when the one the
+// update loaded holds less than the resource it changes.
+//
+// This function is auto-generated.
+func (p *authClientActionProps) setBefore(v any) *authClientActionProps {
+	p.before = v
 	return p
 }
 
@@ -1045,6 +1055,9 @@ func AuthClientErrNotAllowedToUndelete(mm ...*authClientActionProps) *errors.Err
 // This function is auto-generated.
 func (svc authClient) recordAction(ctx context.Context, props *authClientActionProps, actionFn func(...*authClientActionProps) *authClientAction, err error, diff ...any) error {
 	if len(diff) == 2 && diff[0] != nil {
+		if props.before != nil {
+			diff[0] = props.before
+		}
 		props.setDiff(actionlog.DiffResourceState(diff[0], diff[1]))
 		props.setOld(diff[0])
 	}

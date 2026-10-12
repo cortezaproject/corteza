@@ -29,6 +29,7 @@ type (
 		filter  *types.SessionFilter
 		diff    []*revisions.Change
 		old     json.RawMessage
+		before  any
 	}
 
 	sessionAction struct {
@@ -101,6 +102,15 @@ func (p *sessionActionProps) setDiff(diff []*revisions.Change) *sessionActionPro
 // This function is auto-generated.
 func (p *sessionActionProps) setOld(v any) *sessionActionProps {
 	p.old, _ = json.Marshal(v)
+	return p
+}
+
+// setBefore is the state an update is diffed against, when the one the
+// update loaded holds less than the resource it changes.
+//
+// This function is auto-generated.
+func (p *sessionActionProps) setBefore(v any) *sessionActionProps {
+	p.before = v
 	return p
 }
 
@@ -654,6 +664,9 @@ func SessionErrNotAllowedToManage(mm ...*sessionActionProps) *errors.Error {
 // This function is auto-generated.
 func (svc session) recordAction(ctx context.Context, props *sessionActionProps, actionFn func(...*sessionActionProps) *sessionAction, err error, diff ...any) error {
 	if len(diff) == 2 && diff[0] != nil {
+		if props.before != nil {
+			diff[0] = props.before
+		}
 		props.setDiff(actionlog.DiffResourceState(diff[0], diff[1]))
 		props.setOld(diff[0])
 	}

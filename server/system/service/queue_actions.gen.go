@@ -29,6 +29,7 @@ type (
 		search *types.QueueFilter
 		diff   []*revisions.Change
 		old    json.RawMessage
+		before any
 	}
 
 	queueAction struct {
@@ -101,6 +102,15 @@ func (p *queueActionProps) setDiff(diff []*revisions.Change) *queueActionProps {
 // This function is auto-generated.
 func (p *queueActionProps) setOld(v any) *queueActionProps {
 	p.old, _ = json.Marshal(v)
+	return p
+}
+
+// setBefore is the state an update is diffed against, when the one the
+// update loaded holds less than the resource it changes.
+//
+// This function is auto-generated.
+func (p *queueActionProps) setBefore(v any) *queueActionProps {
+	p.before = v
 	return p
 }
 
@@ -869,6 +879,9 @@ func QueueErrNotAllowedToReadFrom(mm ...*queueActionProps) *errors.Error {
 // This function is auto-generated.
 func (svc queue) recordAction(ctx context.Context, props *queueActionProps, actionFn func(...*queueActionProps) *queueAction, err error, diff ...any) error {
 	if len(diff) == 2 && diff[0] != nil {
+		if props.before != nil {
+			diff[0] = props.before
+		}
 		props.setDiff(actionlog.DiffResourceState(diff[0], diff[1]))
 		props.setOld(diff[0])
 	}

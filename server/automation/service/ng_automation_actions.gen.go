@@ -30,6 +30,7 @@ type (
 		filter       *types.NgAutomationFilter
 		diff         []*revisions.Change
 		old          json.RawMessage
+		before       any
 	}
 
 	ngAutomationAction struct {
@@ -110,6 +111,15 @@ func (p *ngAutomationActionProps) setDiff(diff []*revisions.Change) *ngAutomatio
 // This function is auto-generated.
 func (p *ngAutomationActionProps) setOld(v any) *ngAutomationActionProps {
 	p.old, _ = json.Marshal(v)
+	return p
+}
+
+// setBefore is the state an update is diffed against, when the one the
+// update loaded holds less than the resource it changes.
+//
+// This function is auto-generated.
+func (p *ngAutomationActionProps) setBefore(v any) *ngAutomationActionProps {
+	p.before = v
 	return p
 }
 
@@ -1231,6 +1241,9 @@ func NgAutomationErrMaximumCallStackSizeExceeded(mm ...*ngAutomationActionProps)
 // This function is auto-generated.
 func (svc ngAutomation) recordAction(ctx context.Context, props *ngAutomationActionProps, actionFn func(...*ngAutomationActionProps) *ngAutomationAction, err error, diff ...any) error {
 	if len(diff) == 2 && diff[0] != nil {
+		if props.before != nil {
+			diff[0] = props.before
+		}
 		props.setDiff(actionlog.DiffResourceState(diff[0], diff[1]))
 		props.setOld(diff[0])
 	}

@@ -208,6 +208,7 @@ func (svc *module) onUpdate(ctx context.Context, s store.Storer, upd *types.Modu
 	}
 
 	old := res.Clone()
+	aProps.setBefore(old)
 
 	// Highest validatorID per field before the update, so newly-added field
 	// validators can be assigned the next free ID (rather than 0).

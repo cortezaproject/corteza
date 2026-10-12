@@ -26,6 +26,7 @@ type (
 		settings *types.SettingValue
 		diff     []*revisions.Change
 		old      json.RawMessage
+		before   any
 	}
 
 	settingsAction struct {
@@ -74,6 +75,15 @@ func (p *settingsActionProps) setDiff(diff []*revisions.Change) *settingsActionP
 // This function is auto-generated.
 func (p *settingsActionProps) setOld(v any) *settingsActionProps {
 	p.old, _ = json.Marshal(v)
+	return p
+}
+
+// setBefore is the state an update is diffed against, when the one the
+// update loaded holds less than the resource it changes.
+//
+// This function is auto-generated.
+func (p *settingsActionProps) setBefore(v any) *settingsActionProps {
+	p.before = v
 	return p
 }
 
@@ -467,6 +477,9 @@ func SettingsErrInvalidPasswordMinSpecialCharCount(mm ...*settingsActionProps) *
 // This function is auto-generated.
 func (svc settings) recordAction(ctx context.Context, props *settingsActionProps, actionFn func(...*settingsActionProps) *settingsAction, err error, diff ...any) error {
 	if len(diff) == 2 && diff[0] != nil {
+		if props.before != nil {
+			diff[0] = props.before
+		}
 		props.setDiff(actionlog.DiffResourceState(diff[0], diff[1]))
 		props.setOld(diff[0])
 	}

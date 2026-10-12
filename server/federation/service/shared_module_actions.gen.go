@@ -29,6 +29,7 @@ type (
 		node    *types.Node
 		diff    []*revisions.Change
 		old     json.RawMessage
+		before  any
 	}
 
 	sharedModuleAction struct {
@@ -101,6 +102,15 @@ func (p *sharedModuleActionProps) setDiff(diff []*revisions.Change) *sharedModul
 // This function is auto-generated.
 func (p *sharedModuleActionProps) setOld(v any) *sharedModuleActionProps {
 	p.old, _ = json.Marshal(v)
+	return p
+}
+
+// setBefore is the state an update is diffed against, when the one the
+// update loaded holds less than the resource it changes.
+//
+// This function is auto-generated.
+func (p *sharedModuleActionProps) setBefore(v any) *sharedModuleActionProps {
+	p.before = v
 	return p
 }
 
@@ -742,6 +752,9 @@ func SharedModuleErrInvalidHandle(mm ...*sharedModuleActionProps) *errors.Error 
 // This function is auto-generated.
 func (svc sharedModule) recordAction(ctx context.Context, props *sharedModuleActionProps, actionFn func(...*sharedModuleActionProps) *sharedModuleAction, err error, diff ...any) error {
 	if len(diff) == 2 && diff[0] != nil {
+		if props.before != nil {
+			diff[0] = props.before
+		}
 		props.setDiff(actionlog.DiffResourceState(diff[0], diff[1]))
 		props.setOld(diff[0])
 	}

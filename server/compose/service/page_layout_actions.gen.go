@@ -29,6 +29,7 @@ type (
 		namespace  *types.Namespace
 		diff       []*revisions.Change
 		old        json.RawMessage
+		before     any
 	}
 
 	pageLayoutAction struct {
@@ -101,6 +102,15 @@ func (p *pageLayoutActionProps) setDiff(diff []*revisions.Change) *pageLayoutAct
 // This function is auto-generated.
 func (p *pageLayoutActionProps) setOld(v any) *pageLayoutActionProps {
 	p.old, _ = json.Marshal(v)
+	return p
+}
+
+// setBefore is the state an update is diffed against, when the one the
+// update loaded holds less than the resource it changes.
+//
+// This function is auto-generated.
+func (p *pageLayoutActionProps) setBefore(v any) *pageLayoutActionProps {
+	p.before = v
 	return p
 }
 
@@ -971,6 +981,9 @@ func PageLayoutErrNotAllowedToUndelete(mm ...*pageLayoutActionProps) *errors.Err
 // This function is auto-generated.
 func (svc pageLayout) recordAction(ctx context.Context, props *pageLayoutActionProps, actionFn func(...*pageLayoutActionProps) *pageLayoutAction, err error, diff ...any) error {
 	if len(diff) == 2 && diff[0] != nil {
+		if props.before != nil {
+			diff[0] = props.before
+		}
 		props.setDiff(actionlog.DiffResourceState(diff[0], diff[1]))
 		props.setOld(diff[0])
 	}

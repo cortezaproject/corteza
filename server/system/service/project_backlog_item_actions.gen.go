@@ -29,6 +29,7 @@ type (
 		filter             *types.ProjectBacklogItemFilter
 		diff               []*revisions.Change
 		old                json.RawMessage
+		before             any
 	}
 
 	projectBacklogItemAction struct {
@@ -101,6 +102,15 @@ func (p *projectBacklogItemActionProps) setDiff(diff []*revisions.Change) *proje
 // This function is auto-generated.
 func (p *projectBacklogItemActionProps) setOld(v any) *projectBacklogItemActionProps {
 	p.old, _ = json.Marshal(v)
+	return p
+}
+
+// setBefore is the state an update is diffed against, when the one the
+// update loaded holds less than the resource it changes.
+//
+// This function is auto-generated.
+func (p *projectBacklogItemActionProps) setBefore(v any) *projectBacklogItemActionProps {
+	p.before = v
 	return p
 }
 
@@ -806,6 +816,9 @@ func ProjectBacklogItemErrNotAllowedToDelete(mm ...*projectBacklogItemActionProp
 // This function is auto-generated.
 func (svc projectBacklogItem) recordAction(ctx context.Context, props *projectBacklogItemActionProps, actionFn func(...*projectBacklogItemActionProps) *projectBacklogItemAction, err error, diff ...any) error {
 	if len(diff) == 2 && diff[0] != nil {
+		if props.before != nil {
+			diff[0] = props.before
+		}
 		props.setDiff(actionlog.DiffResourceState(diff[0], diff[1]))
 		props.setOld(diff[0])
 	}

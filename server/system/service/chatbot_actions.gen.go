@@ -29,6 +29,7 @@ type (
 		filter  *types.ChatbotFilter
 		diff    []*revisions.Change
 		old     json.RawMessage
+		before  any
 	}
 
 	chatbotAction struct {
@@ -101,6 +102,15 @@ func (p *chatbotActionProps) setDiff(diff []*revisions.Change) *chatbotActionPro
 // This function is auto-generated.
 func (p *chatbotActionProps) setOld(v any) *chatbotActionProps {
 	p.old, _ = json.Marshal(v)
+	return p
+}
+
+// setBefore is the state an update is diffed against, when the one the
+// update loaded holds less than the resource it changes.
+//
+// This function is auto-generated.
+func (p *chatbotActionProps) setBefore(v any) *chatbotActionProps {
+	p.before = v
 	return p
 }
 
@@ -814,6 +824,9 @@ func ChatbotErrInvalidHandle(mm ...*chatbotActionProps) *errors.Error {
 // This function is auto-generated.
 func (svc chatbot) recordAction(ctx context.Context, props *chatbotActionProps, actionFn func(...*chatbotActionProps) *chatbotAction, err error, diff ...any) error {
 	if len(diff) == 2 && diff[0] != nil {
+		if props.before != nil {
+			diff[0] = props.before
+		}
 		props.setDiff(actionlog.DiffResourceState(diff[0], diff[1]))
 		props.setOld(diff[0])
 	}

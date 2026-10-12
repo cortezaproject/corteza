@@ -27,6 +27,7 @@ type (
 		credentials *types.Credential
 		diff        []*revisions.Change
 		old         json.RawMessage
+		before      any
 	}
 
 	credentialsAction struct {
@@ -83,6 +84,15 @@ func (p *credentialsActionProps) setDiff(diff []*revisions.Change) *credentialsA
 // This function is auto-generated.
 func (p *credentialsActionProps) setOld(v any) *credentialsActionProps {
 	p.old, _ = json.Marshal(v)
+	return p
+}
+
+// setBefore is the state an update is diffed against, when the one the
+// update loaded holds less than the resource it changes.
+//
+// This function is auto-generated.
+func (p *credentialsActionProps) setBefore(v any) *credentialsActionProps {
+	p.before = v
 	return p
 }
 
@@ -427,6 +437,9 @@ func CredentialsErrNotAllowedToManage(mm ...*credentialsActionProps) *errors.Err
 // This function is auto-generated.
 func (svc credentials) recordAction(ctx context.Context, props *credentialsActionProps, actionFn func(...*credentialsActionProps) *credentialsAction, err error, diff ...any) error {
 	if len(diff) == 2 && diff[0] != nil {
+		if props.before != nil {
+			diff[0] = props.before
+		}
 		props.setDiff(actionlog.DiffResourceState(diff[0], diff[1]))
 		props.setOld(diff[0])
 	}

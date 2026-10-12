@@ -29,6 +29,7 @@ type (
 		filter        *types.ProjectReviewFilter
 		diff          []*revisions.Change
 		old           json.RawMessage
+		before        any
 	}
 
 	projectReviewAction struct {
@@ -101,6 +102,15 @@ func (p *projectReviewActionProps) setDiff(diff []*revisions.Change) *projectRev
 // This function is auto-generated.
 func (p *projectReviewActionProps) setOld(v any) *projectReviewActionProps {
 	p.old, _ = json.Marshal(v)
+	return p
+}
+
+// setBefore is the state an update is diffed against, when the one the
+// update loaded holds less than the resource it changes.
+//
+// This function is auto-generated.
+func (p *projectReviewActionProps) setBefore(v any) *projectReviewActionProps {
+	p.before = v
 	return p
 }
 
@@ -742,6 +752,9 @@ func ProjectReviewErrNotAllowedToDelete(mm ...*projectReviewActionProps) *errors
 // This function is auto-generated.
 func (svc projectReview) recordAction(ctx context.Context, props *projectReviewActionProps, actionFn func(...*projectReviewActionProps) *projectReviewAction, err error, diff ...any) error {
 	if len(diff) == 2 && diff[0] != nil {
+		if props.before != nil {
+			diff[0] = props.before
+		}
 		props.setDiff(actionlog.DiffResourceState(diff[0], diff[1]))
 		props.setOld(diff[0])
 	}

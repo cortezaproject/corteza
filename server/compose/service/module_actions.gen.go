@@ -29,6 +29,7 @@ type (
 		namespace *types.Namespace
 		diff      []*revisions.Change
 		old       json.RawMessage
+		before    any
 	}
 
 	moduleAction struct {
@@ -101,6 +102,15 @@ func (p *moduleActionProps) setDiff(diff []*revisions.Change) *moduleActionProps
 // This function is auto-generated.
 func (p *moduleActionProps) setOld(v any) *moduleActionProps {
 	p.old, _ = json.Marshal(v)
+	return p
+}
+
+// setBefore is the state an update is diffed against, when the one the
+// update loaded holds less than the resource it changes.
+//
+// This function is auto-generated.
+func (p *moduleActionProps) setBefore(v any) *moduleActionProps {
+	p.before = v
 	return p
 }
 
@@ -1155,6 +1165,9 @@ func ModuleErrDedupConfigurationInvalidMissingConstraint(mm ...*moduleActionProp
 // This function is auto-generated.
 func (svc module) recordAction(ctx context.Context, props *moduleActionProps, actionFn func(...*moduleActionProps) *moduleAction, err error, diff ...any) error {
 	if len(diff) == 2 && diff[0] != nil {
+		if props.before != nil {
+			diff[0] = props.before
+		}
 		props.setDiff(actionlog.DiffResourceState(diff[0], diff[1]))
 		props.setOld(diff[0])
 	}

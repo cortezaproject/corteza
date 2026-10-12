@@ -23,9 +23,10 @@ import (
 
 type (
 	accessControlActionProps struct {
-		rule *rbac.Rule
-		diff []*revisions.Change
-		old  json.RawMessage
+		rule   *rbac.Rule
+		diff   []*revisions.Change
+		old    json.RawMessage
+		before any
 	}
 
 	accessControlAction struct {
@@ -74,6 +75,15 @@ func (p *accessControlActionProps) setDiff(diff []*revisions.Change) *accessCont
 // This function is auto-generated.
 func (p *accessControlActionProps) setOld(v any) *accessControlActionProps {
 	p.old, _ = json.Marshal(v)
+	return p
+}
+
+// setBefore is the state an update is diffed against, when the one the
+// update loaded holds less than the resource it changes.
+//
+// This function is auto-generated.
+func (p *accessControlActionProps) setBefore(v any) *accessControlActionProps {
+	p.before = v
 	return p
 }
 
@@ -277,6 +287,9 @@ func AccessControlErrNotAllowedToSetPermissions(mm ...*accessControlActionProps)
 // This function is auto-generated.
 func (svc accessControl) recordAction(ctx context.Context, props *accessControlActionProps, actionFn func(...*accessControlActionProps) *accessControlAction, err error, diff ...any) error {
 	if len(diff) == 2 && diff[0] != nil {
+		if props.before != nil {
+			diff[0] = props.before
+		}
 		props.setDiff(actionlog.DiffResourceState(diff[0], diff[1]))
 		props.setOld(diff[0])
 	}

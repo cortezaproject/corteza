@@ -30,6 +30,7 @@ type (
 		mailHeader     *types.MailMessageHeader
 		diff           []*revisions.Change
 		old            json.RawMessage
+		before         any
 	}
 
 	sinkAction struct {
@@ -110,6 +111,15 @@ func (p *sinkActionProps) setDiff(diff []*revisions.Change) *sinkActionProps {
 // This function is auto-generated.
 func (p *sinkActionProps) setOld(v any) *sinkActionProps {
 	p.old, _ = json.Marshal(v)
+	return p
+}
+
+// setBefore is the state an update is diffed against, when the one the
+// update loaded holds less than the resource it changes.
+//
+// This function is auto-generated.
+func (p *sinkActionProps) setBefore(v any) *sinkActionProps {
+	p.before = v
 	return p
 }
 
@@ -845,6 +855,9 @@ func SinkErrProcessingError(mm ...*sinkActionProps) *errors.Error {
 // This function is auto-generated.
 func (svc sink) recordAction(ctx context.Context, props *sinkActionProps, actionFn func(...*sinkActionProps) *sinkAction, err error, diff ...any) error {
 	if len(diff) == 2 && diff[0] != nil {
+		if props.before != nil {
+			diff[0] = props.before
+		}
 		props.setDiff(actionlog.DiffResourceState(diff[0], diff[1]))
 		props.setOld(diff[0])
 	}

@@ -149,6 +149,20 @@ func (m Module) Clone() *Module {
 	return c
 }
 
+// DiffState is the module as the action log diffs it: its fields keyed by
+// name, so a removed or renamed field does not shift the ones after it.
+func (m Module) DiffState() any {
+	type plain Module
+	fields := make(map[string]*ModuleField, len(m.Fields))
+	for _, f := range m.Fields {
+		fields[f.Name] = f
+	}
+	return struct {
+		*plain
+		Fields map[string]*ModuleField `json:"fields"`
+	}{(*plain)(&m), fields}
+}
+
 // Dict exposes module attributes for RBAC contextual role evaluation.
 func (m Module) Dict() map[string]interface{} {
 	return projectaccess.DictOfData(projectaccess.InNamespace(m.ProjectID, m.NamespaceID), map[string]interface{}{

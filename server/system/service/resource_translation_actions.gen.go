@@ -29,6 +29,7 @@ type (
 		filter              *types.ResourceTranslationFilter
 		diff                []*revisions.Change
 		old                 json.RawMessage
+		before              any
 	}
 
 	resourceTranslationAction struct {
@@ -101,6 +102,15 @@ func (p *resourceTranslationActionProps) setDiff(diff []*revisions.Change) *reso
 // This function is auto-generated.
 func (p *resourceTranslationActionProps) setOld(v any) *resourceTranslationActionProps {
 	p.old, _ = json.Marshal(v)
+	return p
+}
+
+// setBefore is the state an update is diffed against, when the one the
+// update loaded holds less than the resource it changes.
+//
+// This function is auto-generated.
+func (p *resourceTranslationActionProps) setBefore(v any) *resourceTranslationActionProps {
+	p.before = v
 	return p
 }
 
@@ -669,6 +679,9 @@ func ResourceTranslationErrNotAllowedToManage(mm ...*resourceTranslationActionPr
 // This function is auto-generated.
 func (svc resourceTranslation) recordAction(ctx context.Context, props *resourceTranslationActionProps, actionFn func(...*resourceTranslationActionProps) *resourceTranslationAction, err error, diff ...any) error {
 	if len(diff) == 2 && diff[0] != nil {
+		if props.before != nil {
+			diff[0] = props.before
+		}
 		props.setDiff(actionlog.DiffResourceState(diff[0], diff[1]))
 		props.setOld(diff[0])
 	}

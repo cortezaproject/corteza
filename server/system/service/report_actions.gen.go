@@ -29,6 +29,7 @@ type (
 		filter *types.ReportFilter
 		diff   []*revisions.Change
 		old    json.RawMessage
+		before any
 	}
 
 	reportAction struct {
@@ -101,6 +102,15 @@ func (p *reportActionProps) setDiff(diff []*revisions.Change) *reportActionProps
 // This function is auto-generated.
 func (p *reportActionProps) setOld(v any) *reportActionProps {
 	p.old, _ = json.Marshal(v)
+	return p
+}
+
+// setBefore is the state an update is diffed against, when the one the
+// update loaded holds less than the resource it changes.
+//
+// This function is auto-generated.
+func (p *reportActionProps) setBefore(v any) *reportActionProps {
+	p.before = v
 	return p
 }
 
@@ -913,6 +923,9 @@ func ReportErrInvalidHandle(mm ...*reportActionProps) *errors.Error {
 // This function is auto-generated.
 func (svc report) recordAction(ctx context.Context, props *reportActionProps, actionFn func(...*reportActionProps) *reportAction, err error, diff ...any) error {
 	if len(diff) == 2 && diff[0] != nil {
+		if props.before != nil {
+			diff[0] = props.before
+		}
 		props.setDiff(actionlog.DiffResourceState(diff[0], diff[1]))
 		props.setOld(diff[0])
 	}

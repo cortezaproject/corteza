@@ -29,8 +29,9 @@ type (
 	{{- range $prop := $.Props }}
 		{{ $prop.Name }} {{ $prop.Type }}
 	{{- end }}
-		diff []*revisions.Change
-		old  json.RawMessage
+		diff   []*revisions.Change
+		old    json.RawMessage
+		before any
 	}
 
 {{ if $.Actions }}
@@ -90,6 +91,16 @@ func (p *{{ $.Service }}ActionProps) setOld(v any) *{{ $.Service }}ActionProps {
     return p
 }
 
+
+// setBefore is the state an update is diffed against, when the one the
+// update loaded holds less than the resource it changes.
+//
+// This function is auto-generated.
+//
+func (p *{{ $.Service }}ActionProps) setBefore(v any) *{{ $.Service }}ActionProps {
+    p.before = v
+    return p
+}
 
 // Serialize converts {{ $.Service }}ActionProps to actionlog.Meta
 //
@@ -336,6 +347,9 @@ func {{ camelCase "" $.Service "Err" $e.Error }}(mm ... *{{ $.Service }}ActionPr
 //
 func (svc {{ $.Service }}) recordAction(ctx context.Context, props *{{ $.Service }}ActionProps, actionFn func(... *{{ $.Service }}ActionProps) *{{ $.Service }}Action, err error, diff ...any) error {
 	if len(diff) == 2 && diff[0] != nil {
+		if props.before != nil {
+			diff[0] = props.before
+		}
 		props.setDiff(actionlog.DiffResourceState(diff[0], diff[1]))
 		props.setOld(diff[0])
 	}

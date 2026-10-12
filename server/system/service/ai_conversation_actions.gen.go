@@ -29,6 +29,7 @@ type (
 		filter         *types.AiConversationFilter
 		diff           []*revisions.Change
 		old            json.RawMessage
+		before         any
 	}
 
 	aiConversationAction struct {
@@ -101,6 +102,15 @@ func (p *aiConversationActionProps) setDiff(diff []*revisions.Change) *aiConvers
 // This function is auto-generated.
 func (p *aiConversationActionProps) setOld(v any) *aiConversationActionProps {
 	p.old, _ = json.Marshal(v)
+	return p
+}
+
+// setBefore is the state an update is diffed against, when the one the
+// update loaded holds less than the resource it changes.
+//
+// This function is auto-generated.
+func (p *aiConversationActionProps) setBefore(v any) *aiConversationActionProps {
+	p.before = v
 	return p
 }
 
@@ -710,6 +720,9 @@ func AiConversationErrNotAllowedToDelete(mm ...*aiConversationActionProps) *erro
 // This function is auto-generated.
 func (svc aiConversation) recordAction(ctx context.Context, props *aiConversationActionProps, actionFn func(...*aiConversationActionProps) *aiConversationAction, err error, diff ...any) error {
 	if len(diff) == 2 && diff[0] != nil {
+		if props.before != nil {
+			diff[0] = props.before
+		}
 		props.setDiff(actionlog.DiffResourceState(diff[0], diff[1]))
 		props.setOld(diff[0])
 	}

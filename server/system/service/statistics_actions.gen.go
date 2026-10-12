@@ -22,8 +22,9 @@ import (
 
 type (
 	statisticsActionProps struct {
-		diff []*revisions.Change
-		old  json.RawMessage
+		diff   []*revisions.Change
+		old    json.RawMessage
+		before any
 	}
 
 	statisticsAction struct {
@@ -65,6 +66,15 @@ func (p *statisticsActionProps) setDiff(diff []*revisions.Change) *statisticsAct
 // This function is auto-generated.
 func (p *statisticsActionProps) setOld(v any) *statisticsActionProps {
 	p.old, _ = json.Marshal(v)
+	return p
+}
+
+// setBefore is the state an update is diffed against, when the one the
+// update loaded holds less than the resource it changes.
+//
+// This function is auto-generated.
+func (p *statisticsActionProps) setBefore(v any) *statisticsActionProps {
+	p.before = v
 	return p
 }
 
@@ -233,6 +243,9 @@ func StatisticsErrNotAllowedToReadStatistics(mm ...*statisticsActionProps) *erro
 // This function is auto-generated.
 func (svc statistics) recordAction(ctx context.Context, props *statisticsActionProps, actionFn func(...*statisticsActionProps) *statisticsAction, err error, diff ...any) error {
 	if len(diff) == 2 && diff[0] != nil {
+		if props.before != nil {
+			diff[0] = props.before
+		}
 		props.setDiff(actionlog.DiffResourceState(diff[0], diff[1]))
 		props.setOld(diff[0])
 	}

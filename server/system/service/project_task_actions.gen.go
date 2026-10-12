@@ -29,6 +29,7 @@ type (
 		filter      *types.ProjectTaskFilter
 		diff        []*revisions.Change
 		old         json.RawMessage
+		before      any
 	}
 
 	projectTaskAction struct {
@@ -101,6 +102,15 @@ func (p *projectTaskActionProps) setDiff(diff []*revisions.Change) *projectTaskA
 // This function is auto-generated.
 func (p *projectTaskActionProps) setOld(v any) *projectTaskActionProps {
 	p.old, _ = json.Marshal(v)
+	return p
+}
+
+// setBefore is the state an update is diffed against, when the one the
+// update loaded holds less than the resource it changes.
+//
+// This function is auto-generated.
+func (p *projectTaskActionProps) setBefore(v any) *projectTaskActionProps {
+	p.before = v
 	return p
 }
 
@@ -742,6 +752,9 @@ func ProjectTaskErrNotAllowedToDelete(mm ...*projectTaskActionProps) *errors.Err
 // This function is auto-generated.
 func (svc projectTask) recordAction(ctx context.Context, props *projectTaskActionProps, actionFn func(...*projectTaskActionProps) *projectTaskAction, err error, diff ...any) error {
 	if len(diff) == 2 && diff[0] != nil {
+		if props.before != nil {
+			diff[0] = props.before
+		}
 		props.setDiff(actionlog.DiffResourceState(diff[0], diff[1]))
 		props.setOld(diff[0])
 	}

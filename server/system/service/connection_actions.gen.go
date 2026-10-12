@@ -29,6 +29,7 @@ type (
 		filter     *types.ConnectionFilter
 		diff       []*revisions.Change
 		old        json.RawMessage
+		before     any
 	}
 
 	connectionAction struct {
@@ -101,6 +102,15 @@ func (p *connectionActionProps) setDiff(diff []*revisions.Change) *connectionAct
 // This function is auto-generated.
 func (p *connectionActionProps) setOld(v any) *connectionActionProps {
 	p.old, _ = json.Marshal(v)
+	return p
+}
+
+// setBefore is the state an update is diffed against, when the one the
+// update loaded holds less than the resource it changes.
+//
+// This function is auto-generated.
+func (p *connectionActionProps) setBefore(v any) *connectionActionProps {
+	p.before = v
 	return p
 }
 
@@ -871,6 +881,9 @@ func ConnectionErrNotAllowedToUndelete(mm ...*connectionActionProps) *errors.Err
 // This function is auto-generated.
 func (svc connection) recordAction(ctx context.Context, props *connectionActionProps, actionFn func(...*connectionActionProps) *connectionAction, err error, diff ...any) error {
 	if len(diff) == 2 && diff[0] != nil {
+		if props.before != nil {
+			diff[0] = props.before
+		}
 		props.setDiff(actionlog.DiffResourceState(diff[0], diff[1]))
 		props.setOld(diff[0])
 	}

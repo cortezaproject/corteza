@@ -31,6 +31,7 @@ type (
 		filter    *types.UserGroupFilter
 		diff      []*revisions.Change
 		old       json.RawMessage
+		before    any
 	}
 
 	userGroupAction struct {
@@ -119,6 +120,15 @@ func (p *userGroupActionProps) setDiff(diff []*revisions.Change) *userGroupActio
 // This function is auto-generated.
 func (p *userGroupActionProps) setOld(v any) *userGroupActionProps {
 	p.old, _ = json.Marshal(v)
+	return p
+}
+
+// setBefore is the state an update is diffed against, when the one the
+// update loaded holds less than the resource it changes.
+//
+// This function is auto-generated.
+func (p *userGroupActionProps) setBefore(v any) *userGroupActionProps {
+	p.before = v
 	return p
 }
 
@@ -1305,6 +1315,9 @@ func UserGroupErrNotAllowedToManageMembers(mm ...*userGroupActionProps) *errors.
 // This function is auto-generated.
 func (svc userGroup) recordAction(ctx context.Context, props *userGroupActionProps, actionFn func(...*userGroupActionProps) *userGroupAction, err error, diff ...any) error {
 	if len(diff) == 2 && diff[0] != nil {
+		if props.before != nil {
+			diff[0] = props.before
+		}
 		props.setDiff(actionlog.DiffResourceState(diff[0], diff[1]))
 		props.setOld(diff[0])
 	}

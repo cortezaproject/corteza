@@ -36,6 +36,7 @@ type (
 		valueErrors   *types.RecordValueErrorSet
 		diff          []*revisions.Change
 		old           json.RawMessage
+		before        any
 	}
 
 	recordAction struct {
@@ -164,6 +165,15 @@ func (p *recordActionProps) setDiff(diff []*revisions.Change) *recordActionProps
 // This function is auto-generated.
 func (p *recordActionProps) setOld(v any) *recordActionProps {
 	p.old, _ = json.Marshal(v)
+	return p
+}
+
+// setBefore is the state an update is diffed against, when the one the
+// update loaded holds less than the resource it changes.
+//
+// This function is auto-generated.
+func (p *recordActionProps) setBefore(v any) *recordActionProps {
+	p.before = v
 	return p
 }
 
@@ -2075,6 +2085,9 @@ func RecordErrValueInput(mm ...*recordActionProps) *errors.Error {
 // This function is auto-generated.
 func (svc record) recordAction(ctx context.Context, props *recordActionProps, actionFn func(...*recordActionProps) *recordAction, err error, diff ...any) error {
 	if len(diff) == 2 && diff[0] != nil {
+		if props.before != nil {
+			diff[0] = props.before
+		}
 		props.setDiff(actionlog.DiffResourceState(diff[0], diff[1]))
 		props.setOld(diff[0])
 	}

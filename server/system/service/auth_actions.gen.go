@@ -30,6 +30,7 @@ type (
 		user        *types.User
 		diff        []*revisions.Change
 		old         json.RawMessage
+		before      any
 	}
 
 	authAction struct {
@@ -110,6 +111,15 @@ func (p *authActionProps) setDiff(diff []*revisions.Change) *authActionProps {
 // This function is auto-generated.
 func (p *authActionProps) setOld(v any) *authActionProps {
 	p.old, _ = json.Marshal(v)
+	return p
+}
+
+// setBefore is the state an update is diffed against, when the one the
+// update loaded holds less than the resource it changes.
+//
+// This function is auto-generated.
+func (p *authActionProps) setBefore(v any) *authActionProps {
+	p.before = v
 	return p
 }
 
@@ -1954,6 +1964,9 @@ func AuthErrDisabledSendUserInviteEmail(mm ...*authActionProps) *errors.Error {
 // This function is auto-generated.
 func (svc auth) recordAction(ctx context.Context, props *authActionProps, actionFn func(...*authActionProps) *authAction, err error, diff ...any) error {
 	if len(diff) == 2 && diff[0] != nil {
+		if props.before != nil {
+			diff[0] = props.before
+		}
 		props.setDiff(actionlog.DiffResourceState(diff[0], diff[1]))
 		props.setOld(diff[0])
 	}

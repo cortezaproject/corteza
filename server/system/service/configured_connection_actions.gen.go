@@ -29,6 +29,7 @@ type (
 		filter     *types.ConfiguredConnectionFilter
 		diff       []*revisions.Change
 		old        json.RawMessage
+		before     any
 	}
 
 	configuredConnectionAction struct {
@@ -101,6 +102,15 @@ func (p *configuredConnectionActionProps) setDiff(diff []*revisions.Change) *con
 // This function is auto-generated.
 func (p *configuredConnectionActionProps) setOld(v any) *configuredConnectionActionProps {
 	p.old, _ = json.Marshal(v)
+	return p
+}
+
+// setBefore is the state an update is diffed against, when the one the
+// update loaded holds less than the resource it changes.
+//
+// This function is auto-generated.
+func (p *configuredConnectionActionProps) setBefore(v any) *configuredConnectionActionProps {
+	p.before = v
 	return p
 }
 
@@ -884,6 +894,9 @@ func ConfiguredConnectionErrProjectNotFound(mm ...*configuredConnectionActionPro
 // This function is auto-generated.
 func (svc configuredConnection) recordAction(ctx context.Context, props *configuredConnectionActionProps, actionFn func(...*configuredConnectionActionProps) *configuredConnectionAction, err error, diff ...any) error {
 	if len(diff) == 2 && diff[0] != nil {
+		if props.before != nil {
+			diff[0] = props.before
+		}
 		props.setDiff(actionlog.DiffResourceState(diff[0], diff[1]))
 		props.setOld(diff[0])
 	}

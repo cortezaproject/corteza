@@ -31,6 +31,7 @@ type (
 		filter              *types.DalSchemaAlterationFilter
 		diff                []*revisions.Change
 		old                 json.RawMessage
+		before              any
 	}
 
 	dalSchemaAlterationAction struct {
@@ -119,6 +120,15 @@ func (p *dalSchemaAlterationActionProps) setDiff(diff []*revisions.Change) *dalS
 // This function is auto-generated.
 func (p *dalSchemaAlterationActionProps) setOld(v any) *dalSchemaAlterationActionProps {
 	p.old, _ = json.Marshal(v)
+	return p
+}
+
+// setBefore is the state an update is diffed against, when the one the
+// update loaded holds less than the resource it changes.
+//
+// This function is auto-generated.
+func (p *dalSchemaAlterationActionProps) setBefore(v any) *dalSchemaAlterationActionProps {
+	p.before = v
 	return p
 }
 
@@ -520,6 +530,9 @@ func DalSchemaAlterationErrNotAllowedToManage(mm ...*dalSchemaAlterationActionPr
 // This function is auto-generated.
 func (svc dalSchemaAlteration) recordAction(ctx context.Context, props *dalSchemaAlterationActionProps, actionFn func(...*dalSchemaAlterationActionProps) *dalSchemaAlterationAction, err error, diff ...any) error {
 	if len(diff) == 2 && diff[0] != nil {
+		if props.before != nil {
+			diff[0] = props.before
+		}
 		props.setDiff(actionlog.DiffResourceState(diff[0], diff[1]))
 		props.setOld(diff[0])
 	}

@@ -29,6 +29,7 @@ type (
 		filter         *types.ProjectPrivacyFilter
 		diff           []*revisions.Change
 		old            json.RawMessage
+		before         any
 	}
 
 	projectPrivacyAction struct {
@@ -101,6 +102,15 @@ func (p *projectPrivacyActionProps) setDiff(diff []*revisions.Change) *projectPr
 // This function is auto-generated.
 func (p *projectPrivacyActionProps) setOld(v any) *projectPrivacyActionProps {
 	p.old, _ = json.Marshal(v)
+	return p
+}
+
+// setBefore is the state an update is diffed against, when the one the
+// update loaded holds less than the resource it changes.
+//
+// This function is auto-generated.
+func (p *projectPrivacyActionProps) setBefore(v any) *projectPrivacyActionProps {
+	p.before = v
 	return p
 }
 
@@ -742,6 +752,9 @@ func ProjectPrivacyErrNotAllowedToDelete(mm ...*projectPrivacyActionProps) *erro
 // This function is auto-generated.
 func (svc projectPrivacy) recordAction(ctx context.Context, props *projectPrivacyActionProps, actionFn func(...*projectPrivacyActionProps) *projectPrivacyAction, err error, diff ...any) error {
 	if len(diff) == 2 && diff[0] != nil {
+		if props.before != nil {
+			diff[0] = props.before
+		}
 		props.setDiff(actionlog.DiffResourceState(diff[0], diff[1]))
 		props.setOld(diff[0])
 	}

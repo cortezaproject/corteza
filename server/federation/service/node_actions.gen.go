@@ -28,6 +28,7 @@ type (
 		filter     *types.NodeFilter
 		diff       []*revisions.Change
 		old        json.RawMessage
+		before     any
 	}
 
 	nodeAction struct {
@@ -92,6 +93,15 @@ func (p *nodeActionProps) setDiff(diff []*revisions.Change) *nodeActionProps {
 // This function is auto-generated.
 func (p *nodeActionProps) setOld(v any) *nodeActionProps {
 	p.old, _ = json.Marshal(v)
+	return p
+}
+
+// setBefore is the state an update is diffed against, when the one the
+// update loaded holds less than the resource it changes.
+//
+// This function is auto-generated.
+func (p *nodeActionProps) setBefore(v any) *nodeActionProps {
+	p.before = v
 	return p
 }
 
@@ -913,6 +923,9 @@ func NodeErrStaleData(mm ...*nodeActionProps) *errors.Error {
 // This function is auto-generated.
 func (svc node) recordAction(ctx context.Context, props *nodeActionProps, actionFn func(...*nodeActionProps) *nodeAction, err error, diff ...any) error {
 	if len(diff) == 2 && diff[0] != nil {
+		if props.before != nil {
+			diff[0] = props.before
+		}
 		props.setDiff(actionlog.DiffResourceState(diff[0], diff[1]))
 		props.setOld(diff[0])
 	}

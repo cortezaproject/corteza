@@ -29,6 +29,7 @@ type (
 		search        *types.KnowledgeBaseFilter
 		diff          []*revisions.Change
 		old           json.RawMessage
+		before        any
 	}
 
 	knowledgeBaseAction struct {
@@ -101,6 +102,15 @@ func (p *knowledgeBaseActionProps) setDiff(diff []*revisions.Change) *knowledgeB
 // This function is auto-generated.
 func (p *knowledgeBaseActionProps) setOld(v any) *knowledgeBaseActionProps {
 	p.old, _ = json.Marshal(v)
+	return p
+}
+
+// setBefore is the state an update is diffed against, when the one the
+// update loaded holds less than the resource it changes.
+//
+// This function is auto-generated.
+func (p *knowledgeBaseActionProps) setBefore(v any) *knowledgeBaseActionProps {
+	p.before = v
 	return p
 }
 
@@ -739,6 +749,9 @@ func KnowledgeBaseErrInvalidHandle(mm ...*knowledgeBaseActionProps) *errors.Erro
 // This function is auto-generated.
 func (svc knowledgeBase) recordAction(ctx context.Context, props *knowledgeBaseActionProps, actionFn func(...*knowledgeBaseActionProps) *knowledgeBaseAction, err error, diff ...any) error {
 	if len(diff) == 2 && diff[0] != nil {
+		if props.before != nil {
+			diff[0] = props.before
+		}
 		props.setDiff(actionlog.DiffResourceState(diff[0], diff[1]))
 		props.setOld(diff[0])
 	}

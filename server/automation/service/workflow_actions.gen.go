@@ -30,6 +30,7 @@ type (
 		filter   *types.WorkflowFilter
 		diff     []*revisions.Change
 		old      json.RawMessage
+		before   any
 	}
 
 	workflowAction struct {
@@ -110,6 +111,15 @@ func (p *workflowActionProps) setDiff(diff []*revisions.Change) *workflowActionP
 // This function is auto-generated.
 func (p *workflowActionProps) setOld(v any) *workflowActionProps {
 	p.old, _ = json.Marshal(v)
+	return p
+}
+
+// setBefore is the state an update is diffed against, when the one the
+// update loaded holds less than the resource it changes.
+//
+// This function is auto-generated.
+func (p *workflowActionProps) setBefore(v any) *workflowActionProps {
+	p.before = v
 	return p
 }
 
@@ -1117,6 +1127,9 @@ func WorkflowErrMaximumCallStackSizeExceeded(mm ...*workflowActionProps) *errors
 // This function is auto-generated.
 func (svc workflow) recordAction(ctx context.Context, props *workflowActionProps, actionFn func(...*workflowActionProps) *workflowAction, err error, diff ...any) error {
 	if len(diff) == 2 && diff[0] != nil {
+		if props.before != nil {
+			diff[0] = props.before
+		}
 		props.setDiff(actionlog.DiffResourceState(diff[0], diff[1]))
 		props.setOld(diff[0])
 	}

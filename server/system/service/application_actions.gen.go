@@ -29,6 +29,7 @@ type (
 		filter      *types.ApplicationFilter
 		diff        []*revisions.Change
 		old         json.RawMessage
+		before      any
 	}
 
 	applicationAction struct {
@@ -101,6 +102,15 @@ func (p *applicationActionProps) setDiff(diff []*revisions.Change) *applicationA
 // This function is auto-generated.
 func (p *applicationActionProps) setOld(v any) *applicationActionProps {
 	p.old, _ = json.Marshal(v)
+	return p
+}
+
+// setBefore is the state an update is diffed against, when the one the
+// update loaded holds less than the resource it changes.
+//
+// This function is auto-generated.
+func (p *applicationActionProps) setBefore(v any) *applicationActionProps {
+	p.before = v
 	return p
 }
 
@@ -1565,6 +1575,9 @@ func ApplicationErrNotAllowedToManageFlagGlobal(mm ...*applicationActionProps) *
 // This function is auto-generated.
 func (svc application) recordAction(ctx context.Context, props *applicationActionProps, actionFn func(...*applicationActionProps) *applicationAction, err error, diff ...any) error {
 	if len(diff) == 2 && diff[0] != nil {
+		if props.before != nil {
+			diff[0] = props.before
+		}
 		props.setDiff(actionlog.DiffResourceState(diff[0], diff[1]))
 		props.setOld(diff[0])
 	}

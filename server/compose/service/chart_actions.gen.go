@@ -29,6 +29,7 @@ type (
 		namespace *types.Namespace
 		diff      []*revisions.Change
 		old       json.RawMessage
+		before    any
 	}
 
 	chartAction struct {
@@ -101,6 +102,15 @@ func (p *chartActionProps) setDiff(diff []*revisions.Change) *chartActionProps {
 // This function is auto-generated.
 func (p *chartActionProps) setOld(v any) *chartActionProps {
 	p.old, _ = json.Marshal(v)
+	return p
+}
+
+// setBefore is the state an update is diffed against, when the one the
+// update loaded holds less than the resource it changes.
+//
+// This function is auto-generated.
+func (p *chartActionProps) setBefore(v any) *chartActionProps {
+	p.before = v
 	return p
 }
 
@@ -980,6 +990,9 @@ func ChartErrNotAllowedToUndelete(mm ...*chartActionProps) *errors.Error {
 // This function is auto-generated.
 func (svc chart) recordAction(ctx context.Context, props *chartActionProps, actionFn func(...*chartActionProps) *chartAction, err error, diff ...any) error {
 	if len(diff) == 2 && diff[0] != nil {
+		if props.before != nil {
+			diff[0] = props.before
+		}
 		props.setDiff(actionlog.DiffResourceState(diff[0], diff[1]))
 		props.setOld(diff[0])
 	}

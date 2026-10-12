@@ -29,6 +29,7 @@ type (
 		filter  *types.TriggerFilter
 		diff    []*revisions.Change
 		old     json.RawMessage
+		before  any
 	}
 
 	triggerAction struct {
@@ -101,6 +102,15 @@ func (p *triggerActionProps) setDiff(diff []*revisions.Change) *triggerActionPro
 // This function is auto-generated.
 func (p *triggerActionProps) setOld(v any) *triggerActionProps {
 	p.old, _ = json.Marshal(v)
+	return p
+}
+
+// setBefore is the state an update is diffed against, when the one the
+// update loaded holds less than the resource it changes.
+//
+// This function is auto-generated.
+func (p *triggerActionProps) setBefore(v any) *triggerActionProps {
+	p.before = v
 	return p
 }
 
@@ -869,6 +879,9 @@ func TriggerErrNotAllowedToUndelete(mm ...*triggerActionProps) *errors.Error {
 // This function is auto-generated.
 func (svc trigger) recordAction(ctx context.Context, props *triggerActionProps, actionFn func(...*triggerActionProps) *triggerAction, err error, diff ...any) error {
 	if len(diff) == 2 && diff[0] != nil {
+		if props.before != nil {
+			diff[0] = props.before
+		}
 		props.setDiff(actionlog.DiffResourceState(diff[0], diff[1]))
 		props.setOld(diff[0])
 	}

@@ -29,6 +29,7 @@ type (
 		filter *types.AgentFilter
 		diff   []*revisions.Change
 		old    json.RawMessage
+		before any
 	}
 
 	agentAction struct {
@@ -101,6 +102,15 @@ func (p *agentActionProps) setDiff(diff []*revisions.Change) *agentActionProps {
 // This function is auto-generated.
 func (p *agentActionProps) setOld(v any) *agentActionProps {
 	p.old, _ = json.Marshal(v)
+	return p
+}
+
+// setBefore is the state an update is diffed against, when the one the
+// update loaded holds less than the resource it changes.
+//
+// This function is auto-generated.
+func (p *agentActionProps) setBefore(v any) *agentActionProps {
+	p.before = v
 	return p
 }
 
@@ -761,6 +771,9 @@ func AgentErrMissingName(mm ...*agentActionProps) *errors.Error {
 // This function is auto-generated.
 func (svc agent) recordAction(ctx context.Context, props *agentActionProps, actionFn func(...*agentActionProps) *agentAction, err error, diff ...any) error {
 	if len(diff) == 2 && diff[0] != nil {
+		if props.before != nil {
+			diff[0] = props.before
+		}
 		props.setDiff(actionlog.DiffResourceState(diff[0], diff[1]))
 		props.setOld(diff[0])
 	}

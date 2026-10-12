@@ -29,6 +29,7 @@ type (
 		filter  *types.ModuleMappingFilter
 		diff    []*revisions.Change
 		old     json.RawMessage
+		before  any
 	}
 
 	moduleMappingAction struct {
@@ -101,6 +102,15 @@ func (p *moduleMappingActionProps) setDiff(diff []*revisions.Change) *moduleMapp
 // This function is auto-generated.
 func (p *moduleMappingActionProps) setOld(v any) *moduleMappingActionProps {
 	p.old, _ = json.Marshal(v)
+	return p
+}
+
+// setBefore is the state an update is diffed against, when the one the
+// update loaded holds less than the resource it changes.
+//
+// This function is auto-generated.
+func (p *moduleMappingActionProps) setBefore(v any) *moduleMappingActionProps {
+	p.before = v
 	return p
 }
 
@@ -625,6 +635,9 @@ func ModuleMappingErrNotAllowedToMap(mm ...*moduleMappingActionProps) *errors.Er
 // This function is auto-generated.
 func (svc moduleMapping) recordAction(ctx context.Context, props *moduleMappingActionProps, actionFn func(...*moduleMappingActionProps) *moduleMappingAction, err error, diff ...any) error {
 	if len(diff) == 2 && diff[0] != nil {
+		if props.before != nil {
+			diff[0] = props.before
+		}
 		props.setDiff(actionlog.DiffResourceState(diff[0], diff[1]))
 		props.setOld(diff[0])
 	}
