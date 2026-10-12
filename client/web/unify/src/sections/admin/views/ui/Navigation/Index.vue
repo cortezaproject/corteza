@@ -16,78 +16,47 @@
           :title="$t('ui.settings.editor.topbar.title')"
           :description="$t('ui.settings.editor.topbar.description')"
         >
-          <div class="flex flex-col gap-3 mb-4">
-            <div class="flex items-center gap-2">
-              <Checkbox v-model="topbar.hideAppSelector" :binary="true" inputId="hideAppSelector" />
-              <label for="hideAppSelector">
-                {{ $t('ui.settings.editor.topbar.app-selector.hide') }}
-              </label>
-            </div>
-            <div class="flex items-center gap-2">
-              <Checkbox v-model="hideDrafts" :binary="true" inputId="hideDrafts" />
-              <label for="hideDrafts">
-                {{ $t('ui.settings.editor.topbar.drafts.hide') }}
-              </label>
-            </div>
-            <div class="flex items-center gap-2">
-              <Checkbox
-                v-model="topbar.hideNotifications"
-                :binary="true"
-                inputId="hideNotifications"
-              />
-              <label for="hideNotifications">
-                {{ $t('ui.settings.editor.topbar.notifications.hide') }}
-              </label>
-            </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-4">
+            <CInputToggleCard
+              v-model="topbar.hideAppSelector"
+              :label="$t('ui.settings.editor.topbar.app-selector.hide')"
+            />
+            <CInputToggleCard
+              v-model="hideDrafts"
+              :label="$t('ui.settings.editor.topbar.drafts.hide')"
+            />
+            <CInputToggleCard
+              v-model="topbar.hideNotifications"
+              :label="$t('ui.settings.editor.topbar.notifications.hide')"
+            />
 
-            <div v-if="$Settings.get('discovery.enabled', false)" class="flex items-center gap-2">
-              <Checkbox v-model="hideSearch" :binary="true" inputId="hideSearch" />
-              <label for="hideSearch">
-                {{ $t('ui.settings.editor.topbar.search.hide') }}
-              </label>
-            </div>
+            <CInputToggleCard
+              v-if="$Settings.get('discovery.enabled', false)"
+              v-model="hideSearch"
+              :label="$t('ui.settings.editor.topbar.search.hide')"
+            />
 
-            <div class="flex items-center gap-2">
-              <Checkbox v-model="topbar.hideProfile" :binary="true" inputId="hideProfile" />
-              <label for="hideProfile">
-                {{ $t('ui.settings.editor.topbar.profile.hide') }}
-              </label>
-            </div>
+            <CInputToggleCard
+              v-model="topbar.hideProfile"
+              :label="$t('ui.settings.editor.topbar.profile.hide')"
+            />
           </div>
 
           <Fieldset :legend="$t('ui.settings.editor.topbar.profile.title')" class="mb-4">
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
               <div class="flex flex-col gap-3">
-                <div class="flex items-center gap-2">
-                  <Checkbox
-                    v-model="topbar.hideProfileLink"
-                    :binary="true"
-                    inputId="hideProfileLink"
-                  />
-                  <label for="hideProfileLink">
-                    {{ $t('ui.settings.editor.topbar.profile.hide-profile-link') }}
-                  </label>
-                </div>
-                <div class="flex items-center gap-2">
-                  <Checkbox
-                    v-model="topbar.hideChangePasswordLink"
-                    :binary="true"
-                    inputId="hideChangePwLink"
-                  />
-                  <label for="hideChangePwLink">
-                    {{ $t('ui.settings.editor.topbar.profile.hide-change-password-link') }}
-                  </label>
-                </div>
-                <div class="flex items-center gap-2">
-                  <Checkbox
-                    v-model="topbar.hideThemeSelector"
-                    :binary="true"
-                    inputId="hideThemeSelector"
-                  />
-                  <label for="hideThemeSelector">
-                    {{ $t('ui.settings.editor.topbar.profile.hide-theme-selector') }}
-                  </label>
-                </div>
+                <CInputToggleCard
+                  v-model="topbar.hideProfileLink"
+                  :label="$t('ui.settings.editor.topbar.profile.hide-profile-link')"
+                />
+                <CInputToggleCard
+                  v-model="topbar.hideChangePasswordLink"
+                  :label="$t('ui.settings.editor.topbar.profile.hide-change-password-link')"
+                />
+                <CInputToggleCard
+                  v-model="topbar.hideThemeSelector"
+                  :label="$t('ui.settings.editor.topbar.profile.hide-theme-selector')"
+                />
               </div>
 
               <CFormGroup
