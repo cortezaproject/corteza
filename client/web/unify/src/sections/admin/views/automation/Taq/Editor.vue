@@ -17,83 +17,87 @@
     class="flex flex-col h-full"
   >
     <CViewContainer scroll>
-      <div v-if="isEdit" class="flex justify-end gap-2 shrink-0">
-        <CPermissionsButton
-          v-if="taq.canGrant"
-          v-tooltip.bottom="$t('general.label.permissions')"
-          :resource="`corteza::automation:ng-automation/${taq.automationID}`"
-          :title="taq.meta?.short || taq.handle || taq.automationID"
-          :target="taq.meta?.short || taq.handle || taq.automationID"
-        />
-      </div>
+      <CEditorSections>
+        <div v-if="isEdit" class="flex justify-end gap-2 shrink-0">
+          <CPermissionsButton
+            v-if="taq.canGrant"
+            v-tooltip.bottom="$t('general.label.permissions')"
+            :resource="`corteza::automation:ng-automation/${taq.automationID}`"
+            :title="taq.meta?.short || taq.handle || taq.automationID"
+            :target="taq.meta?.short || taq.handle || taq.automationID"
+          />
+        </div>
 
-      <Panel
-        :header="$t('automation.taq.editor.info.title')"
-        toggleable
-        :collapsed="false"
-        class="shadow"
-      >
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <CFormGroup name="name" :label="$t('automation.taq.editor.info.name')" required>
-            <InputText id="name" name="name" v-model="taq.meta.short" :disabled="!canEdit" />
-          </CFormGroup>
+        <CEditorSection
+          id="info"
+          icon="pi pi-id-card"
+          :title="$t('automation.taq.editor.info.title')"
+          :description="$t('automation.taq.editor.info.sectionDescription')"
+        >
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <CFormGroup name="name" :label="$t('automation.taq.editor.info.name')" required>
+              <InputText id="name" name="name" v-model="taq.meta.short" :disabled="!canEdit" />
+            </CFormGroup>
 
-          <CFormGroup name="handle" :label="$t('automation.taq.editor.info.handle')">
-            <InputText id="handle" name="handle" v-model="taq.handle" :disabled="!canEdit" />
-          </CFormGroup>
+            <CFormGroup name="handle" :label="$t('automation.taq.editor.info.handle')">
+              <InputText id="handle" name="handle" v-model="taq.handle" :disabled="!canEdit" />
+            </CFormGroup>
 
-          <CFormGroup
-            name="description"
-            :label="$t('automation.taq.editor.info.description')"
-            class="md:col-span-2"
-          >
-            <Textarea
-              id="description"
+            <CFormGroup
               name="description"
-              v-model="taq.meta.description"
-              rows="3"
-              :disabled="!canEdit"
-            />
-          </CFormGroup>
+              :label="$t('automation.taq.editor.info.description')"
+              class="md:col-span-2"
+            >
+              <Textarea
+                id="description"
+                name="description"
+                v-model="taq.meta.description"
+                rows="3"
+                :disabled="!canEdit"
+              />
+            </CFormGroup>
 
-          <CFormGroup :label="$t('automation.taq.editor.info.enabled')">
-            <ToggleSwitch v-model="taq.enabled" :disabled="!canEdit" />
-          </CFormGroup>
-        </div>
-      </Panel>
-
-      <Panel
-        v-if="isEdit"
-        :header="$t('automation.taq.editor.meta.title')"
-        toggleable
-        :collapsed="true"
-        class="shadow"
-      >
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div class="flex flex-col gap-1">
-            <span class="text-xs text-muted-color">{{ $t('automation.taq.editor.meta.id') }}</span>
-            <span class="font-mono text-sm">{{ taq.automationID }}</span>
+            <CFormGroup :label="$t('automation.taq.editor.info.enabled')">
+              <ToggleSwitch v-model="taq.enabled" :disabled="!canEdit" />
+            </CFormGroup>
           </div>
+        </CEditorSection>
 
-          <div class="flex flex-col gap-1">
-            <span class="text-xs text-muted-color">
-              {{ $t('automation.taq.editor.meta.createdAt') }}
-            </span>
-            <span>{{ locFullDateTime(taq.createdAt) }}</span>
+        <CEditorSection
+          v-if="isEdit"
+          id="meta"
+          icon="pi pi-info-circle"
+          :title="$t('automation.taq.editor.meta.title')"
+          :description="$t('automation.taq.editor.meta.description')"
+        >
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="flex flex-col gap-1">
+              <span class="text-xs text-muted-color">
+                {{ $t('automation.taq.editor.meta.id') }}
+              </span>
+              <span class="font-mono text-sm">{{ taq.automationID }}</span>
+            </div>
+
+            <div class="flex flex-col gap-1">
+              <span class="text-xs text-muted-color">
+                {{ $t('automation.taq.editor.meta.createdAt') }}
+              </span>
+              <span>{{ locFullDateTime(taq.createdAt) }}</span>
+            </div>
+
+            <div v-if="taq.updatedAt" class="flex flex-col gap-1">
+              <span class="text-xs text-muted-color">
+                {{ $t('automation.taq.editor.meta.updatedAt') }}
+              </span>
+              <span>{{ locFullDateTime(taq.updatedAt) }}</span>
+            </div>
           </div>
+        </CEditorSection>
 
-          <div v-if="taq.updatedAt" class="flex flex-col gap-1">
-            <span class="text-xs text-muted-color">
-              {{ $t('automation.taq.editor.meta.updatedAt') }}
-            </span>
-            <span>{{ locFullDateTime(taq.updatedAt) }}</span>
-          </div>
-        </div>
-      </Panel>
-
-      <Message v-if="!canEdit" severity="warn" :closable="false">
-        {{ $t('general.editor.readOnly') }}
-      </Message>
+        <Message v-if="!canEdit" severity="warn" :closable="false">
+          {{ $t('general.editor.readOnly') }}
+        </Message>
+      </CEditorSections>
     </CViewContainer>
 
     <CEditorActions :back-to="{ name: 'automation.taq' }">
@@ -140,7 +144,7 @@ import { automation } from '@planetcrust/human-js'
 import { components, filters, useDraftGuard } from '@planetcrust/human-vue'
 import { useAutomationStore } from '@planetcrust/human-vue'
 
-const { CInputDelete, CViewContainer } = components
+const { CEditorSection, CEditorSections, CInputDelete, CViewContainer } = components
 const { locFullDateTime } = filters
 
 const route = useRoute()

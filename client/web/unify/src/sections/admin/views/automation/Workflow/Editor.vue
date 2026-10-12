@@ -17,64 +17,67 @@
     class="flex flex-col h-full"
   >
     <CViewContainer scroll>
-      <div v-if="isEdit" class="flex justify-end gap-2 shrink-0">
-        <CPermissionsButton
-          v-if="workflow.canGrant"
-          v-tooltip.bottom="$t('general.label.permissions')"
-          :resource="`corteza::automation:workflow/${workflow.workflowID}`"
-          :title="workflow.meta?.name || workflow.handle || workflow.workflowID"
-          :target="workflow.meta?.name || workflow.handle || workflow.workflowID"
-        />
-      </div>
-      <Panel
-        :header="$t('automation.workflows.editor.info.title')"
-        toggleable
-        :collapsed="false"
-        class="shadow"
-      >
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <CFormGroup name="name" :label="$t('automation.workflows.editor.info.name')" required>
-            <InputText id="name" name="name" v-model="workflow.meta.name" />
-          </CFormGroup>
-
-          <CFormGroup name="handle" :label="$t('automation.workflows.editor.info.handle')">
-            <InputText id="handle" name="handle" v-model="workflow.handle" />
-          </CFormGroup>
-
-          <CFormGroup
-            name="description"
-            :label="$t('automation.workflows.editor.info.description')"
-            class="md:col-span-2"
-          >
-            <Textarea
-              id="description"
-              name="description"
-              v-model="workflow.meta.description"
-              rows="3"
-            />
-          </CFormGroup>
-
-          <CFormGroup :label="$t('automation.workflows.editor.info.enabled')">
-            <ToggleSwitch v-model="workflow.enabled" />
-          </CFormGroup>
-
-          <CFormGroup
-            :label="$t('automation.workflows.editor.info.trace')"
-            :description="$t('automation.workflows.editor.info.traceHint')"
-          >
-            <ToggleSwitch v-model="workflow.trace" />
-          </CFormGroup>
+      <CEditorSections>
+        <div v-if="isEdit" class="flex justify-end gap-2 shrink-0">
+          <CPermissionsButton
+            v-if="workflow.canGrant"
+            v-tooltip.bottom="$t('general.label.permissions')"
+            :resource="`corteza::automation:workflow/${workflow.workflowID}`"
+            :title="workflow.meta?.name || workflow.handle || workflow.workflowID"
+            :target="workflow.meta?.name || workflow.handle || workflow.workflowID"
+          />
         </div>
-      </Panel>
+        <CEditorSection
+          id="info"
+          icon="pi pi-id-card"
+          :title="$t('automation.workflows.editor.info.title')"
+          :description="$t('automation.workflows.editor.info.sectionDescription')"
+        >
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <CFormGroup name="name" :label="$t('automation.workflows.editor.info.name')" required>
+              <InputText id="name" name="name" v-model="workflow.meta.name" />
+            </CFormGroup>
 
-      <Panel
-        v-if="isEdit"
-        :header="$t('automation.workflows.editor.triggers.title')"
-        toggleable
-        class="shadow"
-      >
-        <WorkflowTriggers :triggers="triggers" />
-      </Panel>
+            <CFormGroup name="handle" :label="$t('automation.workflows.editor.info.handle')">
+              <InputText id="handle" name="handle" v-model="workflow.handle" />
+            </CFormGroup>
+
+            <CFormGroup
+              name="description"
+              :label="$t('automation.workflows.editor.info.description')"
+              class="md:col-span-2"
+            >
+              <Textarea
+                id="description"
+                name="description"
+                v-model="workflow.meta.description"
+                rows="3"
+              />
+            </CFormGroup>
+
+            <CFormGroup :label="$t('automation.workflows.editor.info.enabled')">
+              <ToggleSwitch v-model="workflow.enabled" />
+            </CFormGroup>
+
+            <CFormGroup
+              :label="$t('automation.workflows.editor.info.trace')"
+              :description="$t('automation.workflows.editor.info.traceHint')"
+            >
+              <ToggleSwitch v-model="workflow.trace" />
+            </CFormGroup>
+          </div>
+        </CEditorSection>
+
+        <CEditorSection
+          v-if="isEdit"
+          id="triggers"
+          icon="pi pi-bolt"
+          :title="$t('automation.workflows.editor.triggers.title')"
+          :description="$t('automation.workflows.editor.triggers.description')"
+        >
+          <WorkflowTriggers :triggers="triggers" />
+        </CEditorSection>
+      </CEditorSections>
     </CViewContainer>
 
     <CEditorActions :back-to="{ name: 'automation.workflows' }">
@@ -115,7 +118,7 @@ import { automation } from '@planetcrust/human-js'
 import { components, useDraftGuard } from '@planetcrust/human-vue'
 import { useWorkflowStore } from '@planetcrust/human-vue'
 
-const { CInputDelete, CViewContainer } = components
+const { CEditorSection, CEditorSections, CInputDelete, CViewContainer } = components
 
 const route = useRoute()
 const router = useRouter()

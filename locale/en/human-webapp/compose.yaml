@@ -23,7 +23,9 @@ settings:
         label: Only allow governed projects
     group:
       general: General
+      generalDescription: The largest file size and the allowed file types for attachments on pages, on records and for icons.
       governance: Governance
+      governanceDescription: Whether new namespaces may only be created inside a governed project.
       record-toolbar: Record Toolbar
       ui: UI
     label:
@@ -38,6 +40,7 @@ settings:
       toolbar-new: Show New button in record toolbar
     title: Compose settings
     ui:
+      description: Which links the sidebar shows and which buttons the record toolbar shows on record pages.
       record-toolbar:
         hide-back: Hide back link
         hide-clone: Hide clone button

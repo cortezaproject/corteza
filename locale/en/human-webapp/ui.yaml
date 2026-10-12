@@ -5,6 +5,7 @@ settings:
     human-studio:
       colorPicker: Choose a color
       custom-css: Custom CSS
+      description: The logos, colours and custom CSS of each theme, set separately for the light, dark and general themes.
       iconLogo:
         title: Icon
         uploader:
@@ -56,6 +57,7 @@ settings:
         apiKey:
           label: API Key
           placeholder: Enter your API key
+        description: The service that looks up addresses and places when someone searches for a location on a map, and its API key.
         provider:
           description: Select the provider to use for location search in maps
           label: Provider
@@ -69,6 +71,7 @@ settings:
     topbar:
       app-selector:
         hide: Hide menu
+      description: 'What the top bar shows: the app selector, drafts, search, notifications, profile menu, help links and page buttons.'
       drafts:
         hide: Hide drafts
       general: General

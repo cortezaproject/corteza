@@ -9,93 +9,98 @@
 
   <div v-else class="flex flex-col h-full">
     <CViewContainer scroll gap="5">
-      <Panel
-        :header="$t('ui.settings.editor.human-studio.title')"
-        toggleable
-        :collapsed="false"
-        class="shadow"
-        :pt="{ content: { style: 'padding: 0 !important' } }"
-      >
-        <Tabs value="light">
-          <TabList>
-            <Tab v-for="theme in themes" :key="theme.id" :value="theme.id">
-              {{ theme.title }}
-            </Tab>
-          </TabList>
+      <CEditorSections>
+        <CEditorSection
+          id="theming"
+          icon="pi pi-palette"
+          :title="$t('ui.settings.editor.human-studio.title')"
+          :description="$t('ui.settings.editor.human-studio.description')"
+          flush
+        >
+          <Tabs value="light">
+            <TabList>
+              <Tab v-for="theme in themes" :key="theme.id" :value="theme.id">
+                {{ theme.title }}
+              </Tab>
+            </TabList>
 
-          <TabPanels>
-            <TabPanel v-for="theme in themes" :key="theme.id" :value="theme.id">
-              <!-- Logos for this theme, previewed on its sidebar colour -->
-              <div v-if="theme.logos" class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-                <CFormGroup
-                  v-for="kind in logoKinds"
-                  :key="kind"
-                  :label="$t(`ui.settings.editor.human-studio.${kind}Logo.title`)"
-                  :description="$t(`ui.settings.editor.human-studio.logo.previewSurface.${kind}`)"
-                >
-                  <CFileDropZone
-                    accept="image/*"
-                    :uploading="theme.logos[kind].uploading"
-                    :error="theme.logos[kind].error"
-                    :preview-url="theme.logos[kind].url || inheritedSlot(theme, kind)?.url"
-                    :preview-style="{ backgroundColor: '#' + theme.variables[logoSurface[kind]] }"
-                    :clearable="theme.logos[kind].custom"
-                    :drop-label="
-                      $t(`ui.settings.editor.human-studio.${kind}Logo.uploader.instructions`)
-                    "
-                    :uploading-label="
-                      $t(`ui.settings.editor.human-studio.${kind}Logo.uploader.uploading`)
-                    "
+            <TabPanels>
+              <TabPanel v-for="theme in themes" :key="theme.id" :value="theme.id">
+                <!-- Logos for this theme, previewed on its sidebar colour -->
+                <div v-if="theme.logos" class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                  <CFormGroup
+                    v-for="kind in logoKinds"
+                    :key="kind"
                     :label="$t(`ui.settings.editor.human-studio.${kind}Logo.title`)"
-                    compact
-                    preview-max-width="100%"
-                    preview-max-height="200px"
-                    @select="onLogoSelect(theme.logos[kind], $event)"
-                    @clear="onLogoClear(theme.logos[kind])"
-                  />
-                </CFormGroup>
-              </div>
-
-              <!-- Color variables for light/dark tabs only -->
-              <div v-if="theme.id !== 'general'" class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
-                <CFormGroup
-                  v-for="key in themeVariableKeys"
-                  :key="key"
-                  :label="$t(`ui.settings.editor.human-studio.theme.variables.${key}.label`)"
-                  :description="
-                    $t(`ui.settings.editor.human-studio.theme.variables.${key}.description`)
-                  "
-                >
-                  <div class="flex items-center gap-2">
-                    <CInputColorPicker
-                      :model-value="'#' + (theme.variables[key] || '')"
-                      :default-value="'#' + (theme.defaultVariables[key] || '')"
-                      show-text
-                      @update:model-value="
-                        theme.variables[key] = $event.replace(/^#/, '').substring(0, 6)
+                    :description="$t(`ui.settings.editor.human-studio.logo.previewSurface.${kind}`)"
+                  >
+                    <CFileDropZone
+                      accept="image/*"
+                      :uploading="theme.logos[kind].uploading"
+                      :error="theme.logos[kind].error"
+                      :preview-url="theme.logos[kind].url || inheritedSlot(theme, kind)?.url"
+                      :preview-style="{ backgroundColor: '#' + theme.variables[logoSurface[kind]] }"
+                      :clearable="theme.logos[kind].custom"
+                      :drop-label="
+                        $t(`ui.settings.editor.human-studio.${kind}Logo.uploader.instructions`)
                       "
+                      :uploading-label="
+                        $t(`ui.settings.editor.human-studio.${kind}Logo.uploader.uploading`)
+                      "
+                      :label="$t(`ui.settings.editor.human-studio.${kind}Logo.title`)"
+                      compact
+                      preview-max-width="100%"
+                      preview-max-height="200px"
+                      @select="onLogoSelect(theme.logos[kind], $event)"
+                      @clear="onLogoClear(theme.logos[kind])"
                     />
-                    <Button
-                      icon="pi pi-undo"
-                      severity="secondary"
-                      text
-                      rounded
-                      size="small"
-                      :title="$t('ui.settings.editor.human-studio.label.default')"
-                      @click="theme.variables[key] = theme.defaultVariables[key]"
-                    />
-                  </div>
-                </CFormGroup>
-              </div>
+                  </CFormGroup>
+                </div>
 
-              <!-- Custom CSS for all tabs -->
-              <CFormGroup :label="$t('ui.settings.editor.human-studio.custom-css')">
-                <Textarea v-model="theme.customCSS" rows="16" class="w-full font-mono text-sm" />
-              </CFormGroup>
-            </TabPanel>
-          </TabPanels>
-        </Tabs>
-      </Panel>
+                <!-- Color variables for light/dark tabs only -->
+                <div
+                  v-if="theme.id !== 'general'"
+                  class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6"
+                >
+                  <CFormGroup
+                    v-for="key in themeVariableKeys"
+                    :key="key"
+                    :label="$t(`ui.settings.editor.human-studio.theme.variables.${key}.label`)"
+                    :description="
+                      $t(`ui.settings.editor.human-studio.theme.variables.${key}.description`)
+                    "
+                  >
+                    <div class="flex items-center gap-2">
+                      <CInputColorPicker
+                        :model-value="'#' + (theme.variables[key] || '')"
+                        :default-value="'#' + (theme.defaultVariables[key] || '')"
+                        show-text
+                        @update:model-value="
+                          theme.variables[key] = $event.replace(/^#/, '').substring(0, 6)
+                        "
+                      />
+                      <Button
+                        icon="pi pi-undo"
+                        severity="secondary"
+                        text
+                        rounded
+                        size="small"
+                        :title="$t('ui.settings.editor.human-studio.label.default')"
+                        @click="theme.variables[key] = theme.defaultVariables[key]"
+                      />
+                    </div>
+                  </CFormGroup>
+                </div>
+
+                <!-- Custom CSS for all tabs -->
+                <CFormGroup :label="$t('ui.settings.editor.human-studio.custom-css')">
+                  <Textarea v-model="theme.customCSS" rows="16" class="w-full font-mono text-sm" />
+                </CFormGroup>
+              </TabPanel>
+            </TabPanels>
+          </Tabs>
+        </CEditorSection>
+      </CEditorSections>
     </CViewContainer>
 
     <CEditorActions>
@@ -120,7 +125,8 @@ import {
   useFileUpload,
 } from '@planetcrust/human-vue'
 
-const { CFileDropZone, CInputColorPicker, CViewContainer } = components
+const { CEditorSection, CEditorSections, CFileDropZone, CInputColorPicker, CViewContainer } =
+  components
 
 const { t } = useI18n()
 

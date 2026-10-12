@@ -9,39 +9,41 @@
 
   <div v-else class="flex flex-col h-full">
     <CViewContainer scroll gap="5">
-      <Panel
-        :header="$t('ui.settings.editor.location.geosearch.title')"
-        toggleable
-        :collapsed="false"
-        class="shadow"
-      >
-        <div class="flex flex-col gap-4">
-          <CFormGroup
-            :label="$t('ui.settings.editor.location.geosearch.provider.label')"
-            :description="$t('ui.settings.editor.location.geosearch.provider.description')"
-          >
-            <Select
-              v-model="location.geoSearchProvider"
-              :options="providerOptions"
-              option-label="text"
-              option-value="value"
-              class="w-full md:w-1/2"
-              @change="location.geoSearchApiKey = ''"
-            />
-          </CFormGroup>
+      <CEditorSections>
+        <CEditorSection
+          id="geosearch"
+          icon="pi pi-map-marker"
+          :title="$t('ui.settings.editor.location.geosearch.title')"
+          :description="$t('ui.settings.editor.location.geosearch.description')"
+        >
+          <div class="flex flex-col gap-4">
+            <CFormGroup
+              :label="$t('ui.settings.editor.location.geosearch.provider.label')"
+              :description="$t('ui.settings.editor.location.geosearch.provider.description')"
+            >
+              <Select
+                v-model="location.geoSearchProvider"
+                :options="providerOptions"
+                option-label="text"
+                option-value="value"
+                class="w-full md:w-1/2"
+                @change="location.geoSearchApiKey = ''"
+              />
+            </CFormGroup>
 
-          <CFormGroup
-            :label="$t('ui.settings.editor.location.geosearch.apiKey.label')"
-            v-if="requiresApiKey"
-          >
-            <InputText
-              v-model="location.geoSearchApiKey"
-              :placeholder="$t('ui.settings.editor.location.geosearch.apiKey.placeholder')"
-              class="w-full md:w-1/2"
-            />
-          </CFormGroup>
-        </div>
-      </Panel>
+            <CFormGroup
+              :label="$t('ui.settings.editor.location.geosearch.apiKey.label')"
+              v-if="requiresApiKey"
+            >
+              <InputText
+                v-model="location.geoSearchApiKey"
+                :placeholder="$t('ui.settings.editor.location.geosearch.apiKey.placeholder')"
+                class="w-full md:w-1/2"
+              />
+            </CFormGroup>
+          </div>
+        </CEditorSection>
+      </CEditorSections>
     </CViewContainer>
 
     <CEditorActions>
@@ -60,7 +62,7 @@ import { computed, inject, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { components } from '@planetcrust/human-vue'
 
-const { CViewContainer } = components
+const { CEditorSection, CEditorSections, CViewContainer } = components
 const { t } = useI18n()
 
 const $toast = inject('$toast')

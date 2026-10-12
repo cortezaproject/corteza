@@ -56,7 +56,9 @@ sessions:
       createdByUserName: Created by - Name
       delete: Delete
       deletedAt: Deleted at
+      description: 'Read-only details of this workflow run: its status, the workflow and event that started it, who started it and when.'
       error: Error
+      errorDescription: The error this workflow run stopped with.
       eventType: Event type
       id: ID
       openWorkflow: Open workflow
@@ -128,9 +130,11 @@ taq:
       invalidHandle: Should be at least 2 characters long. Can contain only letters, numbers, underscores and dots. Must end with letter or number
       name: Name
       openBuilder: Open in Builder
+      sectionDescription: "This TAQ's name, handle and description, and whether it is enabled to run."
       title: Basic information
     meta:
       createdAt: Created at
+      description: 'Read-only details of this TAQ: its ID and when it was created and last updated.'
       id: ID
       title: Details
       updatedAt: Updated at
@@ -161,6 +165,7 @@ workflows:
       invalid-handle-characters: Should be at least 2 characters long. Can contain only letters, numbers, underscores and dots. Must end with letter or number
       name: Name
       openBuilder: Open builder
+      sectionDescription: "This workflow's name, handle and description, whether it is enabled, and whether its runs are traced for debugging."
       title: Basic information
       trace: Trace
       traceHint: Enable trace logging for debugging
@@ -176,6 +181,7 @@ workflows:
         constraints: Constraints
         eventType: Event
         resourceType: Resource
+      description: The events on resources that start this workflow, with the constraints each trigger checks first.
       empty: No triggers configured
       title: Triggers
   list:

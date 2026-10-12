@@ -9,81 +9,89 @@
 
   <div v-else-if="session" class="flex flex-col h-full">
     <CViewContainer scroll>
-      <Panel :header="$t('automation.sessions.editor.info.title')" toggleable :collapsed="false">
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div class="flex flex-col gap-1">
-            <span class="text-xs text-muted-color">
-              {{ $t('automation.sessions.editor.info.id') }}
-            </span>
-            <span class="font-mono text-sm">{{ session.sessionID }}</span>
-          </div>
-
-          <div class="flex flex-col gap-1">
-            <span class="text-xs text-muted-color">
-              {{ $t('automation.sessions.editor.info.workflowID') }}
-            </span>
-            <span class="font-mono text-sm">{{ session.workflowID }}</span>
-          </div>
-
-          <div class="flex flex-col gap-1">
-            <span class="text-xs text-muted-color">
-              {{ $t('automation.sessions.editor.info.status') }}
-            </span>
-            <Tag
-              :value="session.status"
-              :severity="statusSeverity(session.status)"
-              class="self-start"
-            />
-          </div>
-
-          <div class="flex flex-col gap-1">
-            <span class="text-xs text-muted-color">
-              {{ $t('automation.sessions.editor.info.createdAt') }}
-            </span>
-            <span>{{ locFullDateTime(session.createdAt) }}</span>
-          </div>
-
-          <div v-if="session.completedAt" class="flex flex-col gap-1">
-            <span class="text-xs text-muted-color">
-              {{ $t('automation.sessions.editor.info.completedAt') }}
-            </span>
-            <span>{{ locFullDateTime(session.completedAt) }}</span>
-          </div>
-
-          <div v-if="session.createdBy" class="flex flex-col gap-1">
-            <span class="text-xs text-muted-color">
-              {{ $t('automation.sessions.editor.info.createdByUserName') }}
-            </span>
-            <span class="font-mono text-sm">{{ createdByName }}</span>
-          </div>
-
-          <div v-if="session.eventType" class="flex flex-col gap-1">
-            <span class="text-xs text-muted-color">
-              {{ $t('automation.sessions.editor.info.eventType') }}
-            </span>
-            <span class="font-mono text-sm">{{ session.eventType }}</span>
-          </div>
-
-          <div v-if="session.resourceType" class="flex flex-col gap-1">
-            <span class="text-xs text-muted-color">
-              {{ $t('automation.sessions.editor.info.resourceType') }}
-            </span>
-            <span class="font-mono text-sm">{{ session.resourceType }}</span>
-          </div>
-        </div>
-      </Panel>
-
-      <Panel
-        v-if="session.error"
-        :header="$t('automation.sessions.editor.info.error')"
-        toggleable
-        :collapsed="false"
-      >
-        <pre
-          class="text-sm text-red-500 whitespace-pre-wrap break-all font-mono bg-highlight rounded p-3"
-          >{{ session.error }}</pre
+      <CEditorSections>
+        <CEditorSection
+          id="info"
+          icon="pi pi-info-circle"
+          :title="$t('automation.sessions.editor.info.title')"
+          :description="$t('automation.sessions.editor.info.description')"
         >
-      </Panel>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="flex flex-col gap-1">
+              <span class="text-xs text-muted-color">
+                {{ $t('automation.sessions.editor.info.id') }}
+              </span>
+              <span class="font-mono text-sm">{{ session.sessionID }}</span>
+            </div>
+
+            <div class="flex flex-col gap-1">
+              <span class="text-xs text-muted-color">
+                {{ $t('automation.sessions.editor.info.workflowID') }}
+              </span>
+              <span class="font-mono text-sm">{{ session.workflowID }}</span>
+            </div>
+
+            <div class="flex flex-col gap-1">
+              <span class="text-xs text-muted-color">
+                {{ $t('automation.sessions.editor.info.status') }}
+              </span>
+              <Tag
+                :value="session.status"
+                :severity="statusSeverity(session.status)"
+                class="self-start"
+              />
+            </div>
+
+            <div class="flex flex-col gap-1">
+              <span class="text-xs text-muted-color">
+                {{ $t('automation.sessions.editor.info.createdAt') }}
+              </span>
+              <span>{{ locFullDateTime(session.createdAt) }}</span>
+            </div>
+
+            <div v-if="session.completedAt" class="flex flex-col gap-1">
+              <span class="text-xs text-muted-color">
+                {{ $t('automation.sessions.editor.info.completedAt') }}
+              </span>
+              <span>{{ locFullDateTime(session.completedAt) }}</span>
+            </div>
+
+            <div v-if="session.createdBy" class="flex flex-col gap-1">
+              <span class="text-xs text-muted-color">
+                {{ $t('automation.sessions.editor.info.createdByUserName') }}
+              </span>
+              <span class="font-mono text-sm">{{ createdByName }}</span>
+            </div>
+
+            <div v-if="session.eventType" class="flex flex-col gap-1">
+              <span class="text-xs text-muted-color">
+                {{ $t('automation.sessions.editor.info.eventType') }}
+              </span>
+              <span class="font-mono text-sm">{{ session.eventType }}</span>
+            </div>
+
+            <div v-if="session.resourceType" class="flex flex-col gap-1">
+              <span class="text-xs text-muted-color">
+                {{ $t('automation.sessions.editor.info.resourceType') }}
+              </span>
+              <span class="font-mono text-sm">{{ session.resourceType }}</span>
+            </div>
+          </div>
+        </CEditorSection>
+
+        <CEditorSection
+          v-if="session.error"
+          id="error"
+          icon="pi pi-exclamation-triangle"
+          :title="$t('automation.sessions.editor.info.error')"
+          :description="$t('automation.sessions.editor.info.errorDescription')"
+        >
+          <pre
+            class="text-sm text-red-500 whitespace-pre-wrap break-all font-mono bg-highlight rounded p-3"
+            >{{ session.error }}</pre
+          >
+        </CEditorSection>
+      </CEditorSections>
     </CViewContainer>
 
     <CEditorActions :back-to="{ name: 'automation.sessions' }">
@@ -118,7 +126,7 @@ import { useI18n } from 'vue-i18n'
 import { components, filters } from '@planetcrust/human-vue'
 
 const { locFullDateTime } = filters
-const { CViewContainer } = components
+const { CEditorSection, CEditorSections, CViewContainer } = components
 
 const route = useRoute()
 const router = useRouter()
