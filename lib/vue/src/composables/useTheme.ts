@@ -212,19 +212,25 @@ export function getTheme(theme: Theme) {
         background-color: var(--p-content-background);
       }
 
+      /* Collapsible sub-blocks inside a CEditorSection card */
       .p-panel {
         border-radius: var(--p-card-border-radius);
+        box-shadow: none;
         .p-panel-header {
-          padding: 0.5rem 0.5rem 0.5rem 1rem !important;
+          padding: 0.375rem 0.375rem 0.375rem 0.75rem !important;
 
           .p-panel-title {
-            font-size: 1.25rem;
+            font-size: 1rem;
             font-weight: 600;
           }
+
+          .p-panel-toggle-button {
+            color: var(--p-text-muted-color);
+          }
         }
-  
+
         .p-panel-content {
-          padding: 0.5rem 1rem 1rem 1rem !important;
+          padding: 0.25rem 0.75rem 0.75rem 0.75rem !important;
         }
       }
 

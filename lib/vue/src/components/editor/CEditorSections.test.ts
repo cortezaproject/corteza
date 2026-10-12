@@ -1,0 +1,127 @@
+import { describe, it, expect, vi } from 'vitest'
+import { defineComponent, h, nextTick, ref } from 'vue'
+import { mount } from '@vue/test-utils'
+import CEditorSection from './CEditorSection.vue'
+import CEditorSections from './CEditorSections.vue'
+
+const rect = (top: number) =>
+  ({ top, bottom: top + 100, left: 0, right: 0, width: 0, height: 100, x: 0, y: top }) as DOMRect
+
+// A scrolling container around the stack, with one section per title.
+const Harness = defineComponent({
+  props: { titles: { type: Array as () => string[], required: true } },
+  setup(props) {
+    return () =>
+      h('div', { style: 'overflow-y: auto', 'data-test-id': 'scroller' }, [
+        h(CEditorSections, null, () =>
+          props.titles.map(t =>
+            h(CEditorSection, { key: t, id: t, title: t, icon: `pi pi-${t}` }, () => `${t} body`),
+          ),
+        ),
+      ])
+  },
+})
+
+const mountStack = async (titles: string[]) => {
+  const w = mount(Harness, { props: { titles }, attachTo: document.body })
+  await nextTick()
+  await nextTick()
+  return w
+}
+
+const rail = (w: ReturnType<typeof mount>) => w.find('[data-editor-sections-rail]')
+const items = (w: ReturnType<typeof mount>) =>
+  w.findAll('[data-editor-sections-item]').map(b => b.attributes('data-editor-sections-item'))
+const current = (w: ReturnType<typeof mount>) =>
+  w.find('[data-editor-sections-item][aria-current="true"]').attributes('data-editor-sections-item')
+
+// Places each section's top at the given offset from the scroller's top (0).
+const layout = (w: ReturnType<typeof mount>, tops: Record<string, number>) => {
+  w.find('[data-test-id="scroller"]').element.getBoundingClientRect = () => rect(0)
+  for (const [id, top] of Object.entries(tops)) {
+    w.find(`[data-editor-section="${id}"]`).element.getBoundingClientRect = () => rect(top)
+  }
+}
+
+const scroll = async (w: ReturnType<typeof mount>) => {
+  await w.find('[data-test-id="scroller"]').trigger('scroll')
+  await nextTick()
+}
+
+describe('CEditorSection', () => {
+  it('renders the header parts and the body', () => {
+    const w = mount(CEditorSection, {
+      props: { id: 'info', title: 'Info', description: 'Name and email', icon: 'pi pi-user' },
+      slots: { default: () => 'fields', actions: () => h('button', 'Add') },
+    })
+    expect(w.attributes('id')).toBe('section-info')
+    expect(w.find('[data-section-part="title"]').text()).toBe('Info')
+    expect(w.find('[data-section-part="description"]').text()).toBe('Name and email')
+    expect(w.find('[data-section-part="icon"] i').classes()).toEqual(['pi', 'pi-user'])
+    expect(w.find('[data-section-part="actions"]').text()).toBe('Add')
+    expect(w.find('[data-section-part="body"]').text()).toBe('fields')
+  })
+
+  it('leaves out the parts it is given nothing for', () => {
+    const w = mount(CEditorSection, { props: { id: 'bare', title: 'Bare' } })
+    for (const part of ['icon', 'description', 'actions']) {
+      expect(w.find(`[data-section-part="${part}"]`).exists(), part).toBe(false)
+    }
+  })
+})
+
+describe('CEditorSections', () => {
+  it('lists every section in document order once there are three', async () => {
+    const w = await mountStack(['info', 'security', 'roles'])
+    expect(rail(w).exists()).toBe(true)
+    expect(items(w)).toEqual(['info', 'security', 'roles'])
+  })
+
+  it('shows no rail below three sections and keeps the form width', async () => {
+    const w = await mountStack(['info', 'security'])
+    expect(rail(w).exists()).toBe(false)
+    expect(w.find('[data-editor-sections-content]').classes()).toContain('max-w-[1024px]')
+  })
+
+  it('drops a section from the rail when it unmounts', async () => {
+    const w = await mountStack(['info', 'security', 'roles', 'avatar'])
+    await w.setProps({ titles: ['info', 'roles', 'avatar'] })
+    await nextTick()
+    expect(items(w)).toEqual(['info', 'roles', 'avatar'])
+  })
+
+  it('scrolls to a section picked in the rail and marks it', async () => {
+    const w = await mountStack(['info', 'security', 'roles'])
+    const el = w.find('[data-editor-section="roles"]').element
+    el.scrollIntoView = vi.fn()
+    await w.find('[data-editor-sections-item="roles"]').trigger('click')
+    expect(el.scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' })
+    expect(current(w)).toBe('roles')
+  })
+
+  it('marks the last section whose top has passed the scroller top', async () => {
+    const w = await mountStack(['info', 'security', 'roles'])
+    layout(w, { info: -400, security: 40, roles: 600 })
+    await scroll(w)
+    expect(current(w)).toBe('security')
+
+    layout(w, { info: -900, security: -500, roles: 20 })
+    await scroll(w)
+    expect(current(w)).toBe('roles')
+  })
+
+  it('keeps a picked section marked until the reader scrolls by hand', async () => {
+    const w = await mountStack(['info', 'security', 'roles'])
+    w.find('[data-editor-section="security"]').element.scrollIntoView = vi.fn()
+    await w.find('[data-editor-sections-item="security"]').trigger('click')
+
+    // Mid smooth-scroll the first section is still at the top.
+    layout(w, { info: -100, security: 300, roles: 800 })
+    await scroll(w)
+    expect(current(w)).toBe('security')
+
+    await w.find('[data-test-id="scroller"]').trigger('wheel')
+    await scroll(w)
+    expect(current(w)).toBe('info')
+  })
+})

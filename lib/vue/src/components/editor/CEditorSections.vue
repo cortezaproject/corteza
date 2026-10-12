@@ -1,0 +1,147 @@
+<template>
+  <div ref="root" class="flex items-start gap-6 min-w-0" data-editor-sections>
+    <nav
+      v-if="showRail"
+      class="hidden md:flex flex-col gap-0.5 w-48 shrink-0 sticky top-4 md:top-6"
+      :aria-label="$t('general.editor.sections')"
+      data-editor-sections-rail
+    >
+      <button
+        v-for="section in sections"
+        :key="section.id"
+        type="button"
+        class="w-full flex items-center gap-2.5 py-1.5 px-2.5 rounded-md text-left text-sm transition-colors border-l-2"
+        :class="
+          section.id === activeID
+            ? 'bg-emphasis font-semibold text-color border-primary'
+            : 'text-muted-color hover:bg-emphasis border-transparent'
+        "
+        :aria-current="section.id === activeID ? 'true' : undefined"
+        :data-editor-sections-item="section.id"
+        @click="jump(section.id)"
+      >
+        <i v-if="section.icon" :class="section.icon" class="text-xs shrink-0" />
+        <span class="min-w-0 whitespace-normal break-words">{{ section.title }}</span>
+      </button>
+    </nav>
+
+    <div
+      class="flex-1 min-w-0 flex flex-col gap-4"
+      :class="{ 'max-w-[1024px] mx-auto': !showRail }"
+      data-editor-sections-content
+    >
+      <slot />
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, shallowRef } from 'vue'
+import { editorSectionsKey, type EditorSectionEntry } from './context'
+
+// An editor's stack of CEditorSection cards with a sticky rail beside it
+// (md and up) that names each section, jumps to it and marks the one in view.
+// The rail shows from `minSections` sections; without it the stack keeps the
+// 1024px form width CViewContainer uses. "In view" is measured against the
+// nearest scrolling ancestor, so the stack works inside a scrolling tab panel
+// as well as in a page.
+const props = defineProps({
+  minSections: { type: Number, default: 3 },
+})
+
+// Distance below the scroller's top edge at which a section counts as current.
+const OFFSET = 96
+
+const root = ref<HTMLElement | null>(null)
+const sections = shallowRef<EditorSectionEntry[]>([])
+const activeID = ref<string | null>(null)
+
+const showRail = computed(() => sections.value.length >= props.minSections)
+
+let scroller: HTMLElement | null = null
+// A section picked in the rail stays current until the reader scrolls by hand,
+// so a short last section reached at the scroll end is still the one marked.
+let pickedID: string | null = null
+
+const domOrder = (a: EditorSectionEntry, b: EditorSectionEntry) => {
+  if (!a.el.value || !b.el.value) return 0
+  return a.el.value.compareDocumentPosition(b.el.value) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1
+}
+
+provide(editorSectionsKey, {
+  register(entry) {
+    const rest = sections.value.filter(s => s.id !== entry.id)
+    sections.value = [...rest, entry].sort(domOrder)
+    nextTick(update)
+  },
+  unregister(id) {
+    sections.value = sections.value.filter(s => s.id !== id)
+    if (activeID.value === id) activeID.value = null
+    nextTick(update)
+  },
+})
+
+const findScroller = (el: HTMLElement | null): HTMLElement | null => {
+  for (let node = el?.parentElement; node; node = node.parentElement) {
+    const { overflowY } = getComputedStyle(node)
+    if (overflowY === 'auto' || overflowY === 'scroll') return node
+  }
+  return null
+}
+
+const atEnd = () => {
+  const s = scroller ?? document.scrollingElement
+  if (!s) return false
+  return s.scrollHeight > s.clientHeight && s.scrollTop + s.clientHeight >= s.scrollHeight - 2
+}
+
+function update() {
+  const list = sections.value
+  if (!list.length) {
+    activeID.value = null
+    return
+  }
+
+  const top = (scroller ? scroller.getBoundingClientRect().top : 0) + OFFSET
+  let current = list[0].id
+  for (const s of list) {
+    if (s.el.value && s.el.value.getBoundingClientRect().top <= top) current = s.id
+  }
+  if (atEnd()) current = list[list.length - 1].id
+
+  if (pickedID) {
+    if (current === pickedID || !list.some(s => s.id === pickedID)) pickedID = null
+    else return
+  }
+  activeID.value = current
+}
+
+function jump(id: string) {
+  const entry = sections.value.find(s => s.id === id)
+  if (!entry?.el.value) return
+  pickedID = id
+  activeID.value = id
+  entry.el.value.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
+
+const release = () => {
+  pickedID = null
+}
+
+const target = () => scroller ?? window
+const MANUAL = ['wheel', 'touchstart', 'keydown'] as const
+
+onMounted(() => {
+  scroller = findScroller(root.value)
+  target().addEventListener('scroll', update, { passive: true })
+  MANUAL.forEach(e => target().addEventListener(e, release, { passive: true }))
+  update()
+})
+
+onBeforeUnmount(() => {
+  target().removeEventListener('scroll', update)
+  MANUAL.forEach(e => target().removeEventListener(e, release))
+})
+
+defineExpose({ activeID, jump })
+</script>
