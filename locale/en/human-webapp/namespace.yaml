@@ -54,9 +54,9 @@ manage:
   list-view: Back to namespace list
   table:
     columns:
+      description: Description
       enabled: Enabled
       name: Name
-      slug: Short name
   title: Manage namespaces
   toolbar:
     buttons:

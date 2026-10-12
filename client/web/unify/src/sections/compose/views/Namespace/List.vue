@@ -70,12 +70,9 @@
             :data-test-id="`namespace-card-${namespace.namespaceID}`"
             @click="openNamespace(namespace)"
           >
-            <template v-if="namespace.slug" #subtitle>
-              <span
-                class="font-mono whitespace-normal break-words"
-                data-test-id="namespace-card-slug"
-              >
-                {{ namespace.slug }}
+            <template v-if="namespace.meta?.subtitle" #subtitle>
+              <span class="whitespace-normal break-words" data-test-id="namespace-card-subtitle">
+                {{ namespace.meta.subtitle }}
               </span>
             </template>
             <template v-if="!namespace.enabled" #aside>
@@ -212,12 +209,25 @@
             class="font-bold shrink-0 mr-1 !w-10 !h-10 !text-sm"
           />
           <div class="flex flex-col min-w-0">
-            <span class="truncate text-sm">{{ data.name || '—' }}</span>
-            <span v-if="data.meta?.description" class="text-xs text-muted-color truncate max-w-md">
-              {{ data.meta.description }}
+            <span class="text-sm whitespace-normal break-words">{{ data.name || '—' }}</span>
+            <span
+              v-if="data.meta?.subtitle"
+              class="text-xs text-muted-color whitespace-normal break-words"
+              data-test-id="namespace-row-subtitle"
+            >
+              {{ data.meta.subtitle }}
             </span>
           </div>
         </div>
+      </template>
+
+      <template #body-description="{ data }">
+        <span
+          class="text-sm text-muted-color whitespace-normal break-words"
+          data-test-id="namespace-row-description"
+        >
+          {{ data.meta?.description }}
+        </span>
       </template>
 
       <template #body-changedAt="{ data }">
@@ -378,9 +388,9 @@ const namespaceFields = [
     style: 'max-width: 32rem;',
   },
   {
-    key: 'slug',
-    sortable: true,
-    header: t('namespace.manage.table.columns.slug'),
+    key: 'description',
+    header: t('namespace.manage.table.columns.description'),
+    style: 'max-width: 32rem;',
   },
   changedAtField(t('general.columns.changedAt')),
 ]
