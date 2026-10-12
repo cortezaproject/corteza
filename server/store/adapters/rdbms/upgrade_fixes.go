@@ -95,6 +95,7 @@ var (
 		fix_2026_08_24_addMetaOnComposeCharts,
 		fix_2026_09_22_addSourceOnApplications,
 		fix_2026_09_22_addSourceMetaOnApplications,
+		fix_2026_10_12_widenSourceOnApplicationsForMysql,
 		fix_2026_09_25_moveAgentServiceAccountOntoChatbotScenarios,
 		fix_2026_09_25_dropInvocationOnAgents,
 		fix_2026_10_01_dropGlobalUniqueHandleOnKnowledgeBases,
@@ -478,6 +479,40 @@ func fix_2026_09_22_addSourceOnApplications(ctx context.Context, s *Store) error
 
 func fix_2026_09_22_addSourceMetaOnApplications(ctx context.Context, s *Store) error {
 	return addColumn(ctx, s, systemModel.Application.Ident, systemModel.Application.Attributes.FindByIdent("SourceMeta"))
+}
+
+// Widens applications.source to LONGTEXT on MySQL, where the model's unbounded
+// Text is a TEXT column holding at most 64 KB — less than a custom
+// application's source may be.
+func fix_2026_10_12_widenSourceOnApplicationsForMysql(ctx context.Context, s *Store) error {
+	if !strings.HasPrefix(s.DB.DriverName(), "mysql") {
+		return nil
+	}
+
+	tbl, err := s.DataDefiner.TableLookup(ctx, systemModel.Application.Ident)
+	if err != nil {
+		if errors.IsNotFound(err) {
+			return nil
+		}
+		return err
+	}
+
+	col := tbl.ColumnByIdent("source")
+	if col == nil || strings.ToLower(col.Type.Name) != "text" {
+		return nil
+	}
+
+	null := "NOT NULL"
+	if col.Type.Null {
+		null = "NULL"
+	}
+
+	query := fmt.Sprintf("ALTER TABLE %s MODIFY COLUMN source LONGTEXT %s", systemModel.Application.Ident, null)
+	if _, err = s.DB.ExecContext(ctx, query); err != nil {
+		return fmt.Errorf("failed to widen %s.source: %w", systemModel.Application.Ident, err)
+	}
+
+	return nil
 }
 
 func fix_2026_05_00_addSourceOnConnections(ctx context.Context, s *Store) (err error) {
