@@ -358,6 +358,10 @@ file:
 general:
   border:
     show: Show border
+  collapsible:
+    description: Viewers can fold a collapsible block down to its header with the arrow on the right of the header; the blocks below it move up. Each viewer's choice is remembered in their browser.
+    label: Collapsible
+    startCollapsed: Start collapsed
   customCSSClass:
     description: Used to reference the block in Custom CSS (.custom-class)
     invalid-state: Can contain only letters, numbers, underscores and dashes. Must end with letter or number. Use spaces to separate multiple classes
@@ -379,7 +383,9 @@ general:
     and: And
     back: Back
     cancel: Cancel
+    collapse: Collapse block
     edit: Edit
+    expand: Expand block
     general: General
     import: Import
     magnify: Magnify block

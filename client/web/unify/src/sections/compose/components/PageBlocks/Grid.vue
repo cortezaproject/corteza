@@ -67,11 +67,12 @@
 </template>
 
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
 import { GridStack } from 'gridstack'
 import 'gridstack/dist/gridstack.min.css'
 import ProgressSpinner from 'primevue/progressspinner'
 import { resolveBlock } from './registry'
+import { foldLayout } from './fold'
 
 const COLS = 48
 
@@ -170,9 +171,15 @@ function initGrid() {
   grid = GridStack.init(opts, gridEl.value)
 
   grid.on('change', onGridChange)
+  takeBaseline()
+  applyFolds()
 }
 
 function onGridChange(_event, items) {
+  if (applyingFolds) return
+  if (!props.editable && grid && grid.getColumn() !== baselineColumn) {
+    applyFolds()
+  }
   if (props.editable && Array.isArray(items)) {
     for (const item of items) {
       const block = props.blocks.find(b => getBlockId(b) === item.id)
@@ -193,10 +200,83 @@ function rebuildLayout() {
     const id = getBlockId(block)
     if (!id) continue
     const el = gridEl.value.querySelector(`.grid-stack-item[gs-id="${CSS.escape(id)}"]`)
-    if (el) grid.makeWidget(el)
+    if (!el) continue
+    // From the block, not the element: gridstack has written a folded
+    // geometry onto the element's attributes. The narrow layout keeps its own
+    // order and position.
+    const [x, y, w, h] = block.xywh || []
+    const geometry = grid.getColumn() === COLS ? { x, y, w, h } : { h }
+    grid.makeWidget(el, props.editable ? undefined : geometry)
   }
   grid.commit()
+  takeBaseline()
+  applyFolds()
 }
+
+// Blocks folded to their header, by grid ID, with the rows each keeps. Blocks
+// report themselves through `pageBlockFold`; the builder edits the authored
+// geometry, so nothing folds there.
+const folds = new Map()
+let baseline = []
+let baselineColumn = COLS
+let applyingFolds = false
+
+// The multi-column layout with nothing folded, as gridstack settled it. A grid
+// that starts narrow has not laid that out yet; the blocks' own geometry
+// stands in.
+function takeBaseline() {
+  if (!grid || props.editable) return
+  baseline =
+    grid.getColumn() === COLS
+      ? grid.engine.nodes.map(n => ({ id: n.id, x: n.x, y: n.y, w: n.w, h: n.h }))
+      : visibleBlocks.value.map(b => {
+          const [x = 0, y = 0, w = 24, h = 18] = b.xywh || []
+          return { id: getBlockId(b), x, y, w, h }
+        })
+}
+
+function applyFolds() {
+  if (!grid || props.editable) return
+  applyingFolds = true
+  baselineColumn = grid.getColumn()
+  grid.batchUpdate()
+
+  if (baselineColumn === COLS) {
+    const target = foldLayout(baseline, folds)
+    const moves = grid.engine.nodes
+      .map(n => ({ n, t: target.get(n.id) }))
+      .filter(({ n, t }) => t && (t.x !== n.x || t.y !== n.y || t.w !== n.w || t.h !== n.h))
+    // Gridstack pushes away whatever an update lands on, so blocks give up
+    // room top-down before any takes it back bottom-up.
+    const rising = moves.filter(({ n, t }) => t.y < n.y || (t.y === n.y && t.h <= n.h))
+    const falling = moves.filter(m => !rising.includes(m))
+    rising.sort((a, b) => a.t.y - b.t.y)
+    falling.sort((a, b) => b.t.y - a.t.y)
+    for (const { n, t } of [...rising, ...falling]) grid.update(n.el, t)
+  } else {
+    // The narrow layout is one compacted column: refit heights and repack.
+    for (const n of grid.engine.nodes) {
+      const full = baseline.find(b => b.id === n.id)?.h ?? n.h
+      const h = folds.has(n.id) ? Math.min(folds.get(n.id), full) : full
+      if (h !== n.h) grid.update(n.el, { h })
+    }
+    grid.compact('list')
+  }
+
+  grid.commit()
+  applyingFolds = false
+}
+
+provide('pageBlockFold', {
+  editable: computed(() => props.editable),
+  set(block, rows) {
+    const id = getBlockId(block)
+    if (!id || (rows ? folds.get(id) === rows : !folds.has(id))) return
+    if (rows) folds.set(id, rows)
+    else folds.delete(id)
+    applyFolds()
+  },
+})
 
 onMounted(() => {
   // Defer init until v-for children are in the DOM so gridstack picks them up.

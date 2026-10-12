@@ -1,7 +1,9 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, beforeEach } from 'vitest'
+import { nextTick } from 'vue'
 import { mount } from '@vue/test-utils'
 
 import PageBlock from './PageBlock.vue'
+import { foldedRows } from '../fold'
 
 // A block's title and description are author-typed templates, the way its
 // prefilter is — the card chrome, the magnify dialog header and the iframe's
@@ -120,5 +122,124 @@ describe('PageBlock custom CSS hooks', () => {
     const w = mountBlock({ kind: 'Content', blockID: '0', meta: { tempID: 'abc' } })
 
     expect(root(w).attributes('id')).toBeUndefined()
+  })
+})
+
+// A collapsible block folds to its header from a chevron in the header. The
+// viewer's choice outlives the page in this browser; the grid around it is
+// told how many rows the block keeps, so it can move the blocks below.
+describe('PageBlock collapsing', () => {
+  const FoldCardStub = {
+    name: 'FoldCardStub',
+    props: ['pt'],
+    template: `<div class="card" :class="pt?.root?.class">
+      <div class="card-title"><slot name="title" /></div>
+      <div class="card-content" :class="pt?.content?.class"><slot name="content" /></div>
+      <div class="card-footer"><slot name="footer" /></div>
+    </div>`,
+  }
+
+  const ButtonStub = {
+    name: 'ButtonStub',
+    props: ['icon'],
+    emits: ['click'],
+    template: `<button :data-icon="icon" @click="$emit('click')" />`,
+  }
+
+  function mountFolding(block, { editable = false, footer = false } = {}) {
+    const calls = []
+    const fold = { editable: { value: editable }, set: (b, rows) => calls.push([b.blockID, rows]) }
+    const w = mount(PageBlock, {
+      props: { block },
+      slots: { default: '<p class="body">body</p>', ...(footer ? { footer: 'foot' } : {}) },
+      global: {
+        stubs: { Card: FoldCardStub, Dialog: DialogStub, Button: ButtonStub },
+        directives: { tooltip: {} },
+        provide: { $Auth: { user: USER }, pageBlockFold: fold },
+        mocks: { $t: k => k },
+      },
+    })
+    return { w, calls }
+  }
+
+  const toggle = w => w.find('[data-test-id="block-collapse"]')
+  const isFolded = w => w.get('.card-content').classes().includes('hidden')
+  const key = id => `compose.pageBlock.${id}.collapsed`
+
+  beforeEach(() => window.localStorage.clear())
+
+  it('offers no toggle on a block that is not collapsible', () => {
+    const { w } = mountFolding({ blockID: '1', title: 'T', meta: {} })
+
+    expect(toggle(w).exists()).toBe(false)
+    expect(isFolded(w)).toBe(false)
+  })
+
+  it('folds to the header and back, keeping the content mounted', async () => {
+    const { w, calls } = mountFolding({ blockID: '1', title: 'T', meta: { collapsible: true } })
+
+    expect(isFolded(w)).toBe(false)
+    expect(toggle(w).attributes('data-icon')).toBe('pi pi-chevron-up')
+
+    await toggle(w).trigger('click')
+    await nextTick()
+
+    expect(isFolded(w)).toBe(true)
+    expect(w.find('.body').exists()).toBe(true)
+    expect(toggle(w).attributes('data-icon')).toBe('pi pi-chevron-down')
+    expect(calls.at(-1)).toEqual(['1', foldedRows(0)])
+
+    await toggle(w).trigger('click')
+
+    expect(isFolded(w)).toBe(false)
+    expect(calls.at(-1)).toEqual(['1', 0])
+  })
+
+  it('drops the footer while folded', async () => {
+    const { w } = mountFolding(
+      { blockID: '1', title: 'T', meta: { collapsible: true, startCollapsed: true } },
+      { footer: true },
+    )
+
+    expect(w.get('.card-footer').text()).toBe('')
+  })
+
+  it('starts folded when the author says so, and tells the grid', async () => {
+    const { w, calls } = mountFolding({
+      blockID: '1',
+      title: 'T',
+      meta: { collapsible: true, startCollapsed: true },
+    })
+    await nextTick()
+
+    expect(isFolded(w)).toBe(true)
+    expect(calls).toEqual([['1', foldedRows(0)]])
+  })
+
+  it("remembers the viewer's choice over the author's start state", async () => {
+    const block = { blockID: '7', title: 'T', meta: { collapsible: true, startCollapsed: true } }
+    const first = mountFolding(block).w
+    await toggle(first).trigger('click')
+
+    expect(window.localStorage.getItem(key('7'))).toBe('0')
+    expect(isFolded(mountFolding(block).w)).toBe(false)
+  })
+
+  it('does not remember the choice for an unsaved block', async () => {
+    const { w } = mountFolding({ blockID: '0', title: 'T', meta: { collapsible: true } })
+    await toggle(w).trigger('click')
+
+    expect(window.localStorage.length).toBe(0)
+  })
+
+  it('never folds in the builder', () => {
+    const { w, calls } = mountFolding(
+      { blockID: '1', title: 'T', meta: { collapsible: true, startCollapsed: true } },
+      { editable: true },
+    )
+
+    expect(toggle(w).exists()).toBe(false)
+    expect(isFolded(w)).toBe(false)
+    expect(calls).toEqual([])
   })
 })

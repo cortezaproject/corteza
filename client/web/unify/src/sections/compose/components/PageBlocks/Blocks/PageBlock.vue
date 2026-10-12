@@ -1,5 +1,11 @@
 <template>
-  <Card :id="elementID" class="h-full overflow-hidden" :pt="cardPt">
+  <Card
+    :id="elementID"
+    ref="cardRef"
+    class="overflow-hidden"
+    :class="collapsed ? 'h-auto' : 'h-full'"
+    :pt="cardPt"
+  >
     <template v-if="showHeader" #title>
       <div class="flex items-center gap-2">
         <div class="flex-1 truncate">
@@ -29,6 +35,23 @@
             class="p-1 border-0"
             @click="magnified = true"
           />
+          <Button
+            v-if="canCollapse"
+            v-tooltip.bottom="
+              $t(collapsed ? 'block.general.label.expand' : 'block.general.label.collapse')
+            "
+            :icon="collapsed ? 'pi pi-chevron-down' : 'pi pi-chevron-up'"
+            :aria-expanded="!collapsed"
+            :aria-label="
+              $t(collapsed ? 'block.general.label.expand' : 'block.general.label.collapse')
+            "
+            text
+            severity="secondary"
+            size="small"
+            class="p-1 border-0"
+            data-test-id="block-collapse"
+            @click="toggleCollapsed"
+          />
         </div>
       </div>
     </template>
@@ -40,7 +63,7 @@
     <template #content>
       <slot />
     </template>
-    <template v-if="$slots.footer" #footer>
+    <template v-if="$slots.footer && !collapsed" #footer>
       <slot name="footer" />
     </template>
   </Card>
@@ -93,9 +116,10 @@
 </template>
 
 <script setup>
-import { computed, inject, ref, useSlots, watch, onBeforeUnmount } from 'vue'
+import { computed, inject, nextTick, ref, useSlots, watch, onBeforeUnmount, onMounted } from 'vue'
 import { NoID } from '@planetcrust/human-js'
 import { interpolateDisplayString } from '../../../lib/record-filter'
+import { foldedRows, readFolded, writeFolded } from '../fold'
 
 defineOptions({ inheritAttrs: false })
 
@@ -162,20 +186,63 @@ const showHeader = computed(() => {
 const magnifyOption = computed(() => props.block.options?.magnifyOption || '')
 const showMagnifyButton = computed(() => !!magnifyOption.value)
 
+// The page grid this block sits on, when it does; it moves the blocks below
+// out of the way. The builder edits the authored layout and never folds.
+const fold = inject('pageBlockFold', null)
+
+const savedBlockID = computed(() => {
+  const { blockID } = props.block
+  return blockID && blockID !== NoID ? blockID : undefined
+})
+
+const canCollapse = computed(() => !!props.block.meta?.collapsible && !fold?.editable.value)
+
+const collapsed = ref(false)
+
+function initialCollapsed() {
+  if (!canCollapse.value) return false
+  const stored = savedBlockID.value ? readFolded(savedBlockID.value) : undefined
+  return stored ?? !!props.block.meta?.startCollapsed
+}
+
+collapsed.value = initialCollapsed()
+watch(canCollapse, () => {
+  collapsed.value = initialCollapsed()
+})
+
+function toggleCollapsed() {
+  collapsed.value = !collapsed.value
+  if (savedBlockID.value) writeFolded(savedBlockID.value, collapsed.value)
+}
+
+const cardRef = ref(null)
+
+// Tells the grid how many rows the block keeps: its header's, folded.
+function reportFold() {
+  if (!fold) return
+  if (!collapsed.value) {
+    fold.set(props.block, 0)
+    return
+  }
+  nextTick(() => {
+    const el = cardRef.value?.$el
+    if (collapsed.value && el) fold.set(props.block, foldedRows(el.offsetHeight))
+  })
+}
+
+watch(collapsed, reportFold)
+onMounted(() => {
+  if (collapsed.value) reportFold()
+})
+
 const showHeaderActions = computed(() => {
-  return props.block.options?.showRefresh || showMagnifyButton.value
+  return props.block.options?.showRefresh || showMagnifyButton.value || canCollapse.value
 })
 
 // The block root's custom-CSS hooks. The author's ID from the configurator,
 // falling back to the block's own ID — which an unsaved block does not have, and
 // several NoID blocks in the builder would all answer to the same id.
-const elementID = computed(() => {
-  const customID = props.block.meta?.customID
-  if (customID) return customID
-
-  const { blockID } = props.block
-  return blockID && blockID !== NoID ? blockID : undefined
-})
+const elementID = computed(() => props.block.meta?.customID || savedBlockID.value)
 
 const cardPt = computed(() => ({
   root: {
@@ -191,8 +258,15 @@ const cardPt = computed(() => ({
     ],
   },
   body: { class: 'p-0 flex-1 flex flex-col overflow-hidden gap-0' },
-  caption: { class: ['pl-3 py-2 pr-2 border-b border-surface gap-1', headerTextClass.value] },
-  content: { class: 'p-0 flex-1 flex flex-col overflow-hidden' },
+  caption: {
+    class: [
+      'pl-3 py-2 pr-2 gap-1',
+      collapsed.value ? '' : 'border-b border-surface',
+      headerTextClass.value,
+    ],
+  },
+  // Folded content stays mounted, so the block keeps what it loaded.
+  content: { class: ['p-0 flex-1 flex flex-col overflow-hidden', collapsed.value ? 'hidden' : ''] },
 }))
 
 const refreshRate = computed(() => props.block.options?.refreshRate || 0)
@@ -213,6 +287,7 @@ watch(
 
 onBeforeUnmount(() => {
   if (interval) clearInterval(interval)
+  if (collapsed.value) fold?.set(props.block, 0)
 })
 </script>
 

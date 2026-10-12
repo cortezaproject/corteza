@@ -392,6 +392,35 @@
               </div>
             </div>
 
+            <!-- Collapsible -->
+            <div class="flex flex-col gap-2">
+              <div class="flex items-center gap-4">
+                <div class="flex items-center gap-2">
+                  <Checkbox
+                    v-model="editingBlock.meta.collapsible"
+                    binary
+                    input-id="blockCollapsible"
+                  />
+                  <label for="blockCollapsible" class="text-sm">
+                    {{ $t('block.general.collapsible.label') }}
+                  </label>
+                </div>
+                <div v-if="editingBlock.meta.collapsible" class="flex items-center gap-2">
+                  <Checkbox
+                    v-model="editingBlock.meta.startCollapsed"
+                    binary
+                    input-id="blockStartCollapsed"
+                  />
+                  <label for="blockStartCollapsed" class="text-sm">
+                    {{ $t('block.general.collapsible.startCollapsed') }}
+                  </label>
+                </div>
+              </div>
+              <small class="text-muted-color">
+                {{ $t('block.general.collapsible.description') }}
+              </small>
+            </div>
+
             <!-- Refresh rate -->
             <template v-if="editingBlock.options?.showRefresh !== undefined">
               <Divider />

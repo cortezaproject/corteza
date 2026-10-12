@@ -31,6 +31,10 @@ interface PageBlockMeta {
   tempID?: string
   customID?: string
   customCSSClass?: string
+  // The viewer can fold the block down to its header; startCollapsed is how
+  // it first appears to a viewer who has not toggled it.
+  collapsible?: boolean
+  startCollapsed?: boolean
   visibility: Visibility
 }
 
@@ -78,6 +82,8 @@ export class PageBlock {
     tempID: undefined,
     customID: undefined,
     customCSSClass: undefined,
+    collapsible: false,
+    startCollapsed: false,
     visibility: {
       expression: '',
       roles: [],
