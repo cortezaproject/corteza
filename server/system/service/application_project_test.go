@@ -197,6 +197,42 @@ func TestLinkAndUnlinkACustomApplication(t *testing.T) {
 	require.Zero(t, loadApp(t, s, fromLive.ID).ProjectID)
 }
 
+// A published version's application can still be operated by its public
+// settings — its link switched off and on again, its key replaced, its limits
+// changed — while who visitors run as is a change only a draft makes.
+func TestPublicSettingsOperateALiveApplication(t *testing.T) {
+	ctx := context.Background()
+	s := newGuardStore(t)
+	svc := newProjectApplicationService(s)
+
+	runAs := &types.User{ID: nextID(), Email: "visitor@example.com", CreatedAt: *now()}
+	other := &types.User{ID: nextID(), Email: "other@example.com", CreatedAt: *now()}
+	require.NoError(t, store.CreateUser(ctx, s, runAs, other))
+
+	live := seedGuardedProject(t, s, types.ProjectStatusActive)
+	app := seedProjectApp(t, s, live.project.ID, "Live", live.ns.ID, live.ns.Slug, map[string]uint64{"orders": live.module})
+	app.Public = &types.ApplicationPublic{Enabled: true, RunAs: runAs.ID, CallsPerMinute: 30, WritesPerMinute: 10}
+	app.PublicKey = "live-link"
+	require.NoError(t, store.UpdateApplication(ctx, s, app))
+
+	off, err := svc.SetPublic(ctx, app, &types.ApplicationPublic{RunAs: runAs.ID}, false)
+	require.NoError(t, err, "switching the link off")
+	require.False(t, off.Public.Enabled)
+
+	on, err := svc.SetPublic(ctx, app, &types.ApplicationPublic{Enabled: true, RunAs: runAs.ID, CallsPerMinute: 5, WritesPerMinute: 1}, true)
+	require.NoError(t, err, "switching it on again, with a new key and new limits")
+	require.True(t, on.Public.Enabled)
+	require.Equal(t, 5, on.Public.CallsPerMinute)
+	require.NotEqual(t, "live-link", on.PublicKey)
+
+	_, err = svc.SetPublic(ctx, app, &types.ApplicationPublic{Enabled: true, RunAs: other.ID}, false)
+	require.Equal(t, "projectLocked", errType(err), "another run-as user is for a draft")
+
+	closed := seedProjectApp(t, s, live.project.ID, "Never public", live.ns.ID, live.ns.Slug, map[string]uint64{"orders": live.module})
+	_, err = svc.SetPublic(ctx, closed, &types.ApplicationPublic{Enabled: true, RunAs: runAs.ID}, false)
+	require.Equal(t, "projectLocked", errType(err), "naming a run-as user for the first time is for a draft")
+}
+
 // A branch copies the version's applications onto the draft's namespace and
 // modules; publishing hands the copies the live slug and the parent's state.
 func TestCustomApplicationsFollowBranchAndPublish(t *testing.T) {

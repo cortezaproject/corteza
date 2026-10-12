@@ -47,10 +47,6 @@ func (svc *application) onSetPublic(ctx context.Context, aProps *applicationActi
 		return nil, ApplicationErrNotAllowedToManagePublic()
 	}
 
-	if err = svc.guard(ctx, app); err != nil {
-		return nil, err
-	}
-
 	if app.Unify == nil || app.Unify.Kind != ApplicationKindCustom {
 		return nil, ApplicationErrNotCustom()
 	}
@@ -73,6 +69,16 @@ func (svc *application) onSetPublic(ctx context.Context, aProps *applicationActi
 
 	if next.Enabled && next.RunAs == 0 {
 		return nil, ApplicationErrPublicRunAsMissing()
+	}
+
+	// Operating a live app — switching its link off or on again, replacing
+	// the key, changing the limits — works on a published project version
+	// too; who visitors run as was approved with the version, and changing it
+	// is for a draft.
+	if !operatingOnly(app.Public, next) {
+		if err = svc.guard(ctx, app); err != nil {
+			return nil, err
+		}
 	}
 
 	if next.RunAs != 0 {
@@ -98,6 +104,11 @@ func (svc *application) onSetPublic(ctx context.Context, aProps *applicationActi
 	}
 
 	return app, nil
+}
+
+// operatingOnly tells whether a change keeps who visitors run as.
+func operatingOnly(current *types.ApplicationPublic, next types.ApplicationPublic) bool {
+	return current != nil && current.RunAs != 0 && next.RunAs == current.RunAs
 }
 
 // checkPublicRunAs refuses a run-as user who cannot sign in, and one the

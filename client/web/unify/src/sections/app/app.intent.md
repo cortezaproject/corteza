@@ -107,6 +107,12 @@ a survey, a contact form, a small portal.
   ("Powered by Human · what you send on this page goes to <application>").
 - A deleted, disabled or non-custom application is not public whatever its
   settings say.
+- Ruling: what operates a live application works on a published project
+  version too — switching its link off or on again, replacing the key,
+  changing the limits — because an app open to the internet needs a stop that
+  does not wait for a release. Who visitors run as was approved with the
+  version; naming another user, or one for the first time, is a draft's
+  change. Suspending the run-as user also stops every app that runs as them.
 
 ## What a page declares
 
