@@ -1924,6 +1924,41 @@ paths:
                         application/json:
                             schema:
                                 type: object
+    /system/application/bridge:
+        post:
+            operationId: application.bridge
+            summary: Answer one call of a custom app's page as the signed-in viewer, held to what the page declares
+            tags:
+                - Applications
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                args:
+                                    type: object
+                                    description: The operation's arguments
+                                meta:
+                                    type: object
+                                    description: What the page declares, resolved to IDs
+                                op:
+                                    type: string
+                                    description: The bridge operation
+                                where:
+                                    type: object
+                                    description: The record the page is shown on, as {moduleID, recordID}; an automation it runs gets it as its record input
+                            required:
+                                - meta
+                                - op
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
     /system/application/reorder:
         post:
             operationId: application.reorder

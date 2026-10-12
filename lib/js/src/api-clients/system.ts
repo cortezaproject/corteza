@@ -3935,6 +3935,50 @@ export default class System {
     return `/application/${applicationID}/source`
   }
 
+  // Answer one call of a custom app&#x27;s page as the signed-in viewer, held to what the page declares
+  async applicationBridge(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { op, args, meta, where } = (a as KV) || {}
+    if (!op) {
+      throw Error('field op is empty')
+    }
+    if (!meta) {
+      throw Error('field meta is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: this.applicationBridgeEndpoint(),
+    }
+    cfg.data = {
+      op,
+      args,
+      meta,
+      where,
+    }
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  applicationBridgeCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.applicationBridge(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  applicationBridgeEndpoint(): string {
+    return '/application/bridge'
+  }
+
   // Read who may open a custom application by its public link, and as whom
   async applicationPublicRead(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
     const { applicationID } = (a as KV) || {}

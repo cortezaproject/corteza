@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"net/url"
 	"regexp"
 	"slices"
@@ -19,6 +20,7 @@ import (
 	"github.com/crusttech/human/server/pkg/expr"
 	"github.com/crusttech/human/server/pkg/filter"
 
+	cmpAuto "github.com/crusttech/human/server/compose/automation"
 	cmpService "github.com/crusttech/human/server/compose/service"
 	cmpTypes "github.com/crusttech/human/server/compose/types"
 	sysService "github.com/crusttech/human/server/system/service"
@@ -109,9 +111,22 @@ type (
 	}
 )
 
+// Where is the record a page is shown on, as the shell showing it says: a
+// Custom block on a record page. A public page is shown on none.
+type Where struct {
+	ModuleID uint64 `json:"moduleID,string,omitempty"`
+	RecordID uint64 `json:"recordID,string,omitempty"`
+}
+
 // Run answers one bridge call as the identity already on ctx, held to what the
 // page declares.
 func Run(ctx context.Context, meta *types.ApplicationSourceMeta, op string, raw json.RawMessage) (any, error) {
+	return RunAt(ctx, meta, op, raw, Where{})
+}
+
+// RunAt is Run for a page shown on a record: an automation it runs gets that
+// record as its `record` input, read as the identity on ctx.
+func RunAt(ctx context.Context, meta *types.ApplicationSourceMeta, op string, raw json.RawMessage, where Where) (any, error) {
 	if meta == nil {
 		meta = &types.ApplicationSourceMeta{}
 	}
@@ -123,7 +138,7 @@ func Run(ctx context.Context, meta *types.ApplicationSourceMeta, op string, raw 
 		}
 	}
 
-	b := &bridge{meta: meta}
+	b := &bridge{meta: meta, where: where}
 
 	switch op {
 	case "modules":
@@ -153,12 +168,13 @@ func Run(ctx context.Context, meta *types.ApplicationSourceMeta, op string, raw 
 	case "user":
 		return nil, nil
 	default:
-		return nil, fmt.Errorf("operation %q is not available to a public app", op)
+		return nil, fmt.Errorf("operation %q is not available to an app here", op)
 	}
 }
 
 type bridge struct {
-	meta *types.ApplicationSourceMeta
+	meta  *types.ApplicationSourceMeta
+	where Where
 }
 
 // moduleID resolves a declared module through the IDs stored with the page;
@@ -250,7 +266,7 @@ func (b *bridge) list(ctx context.Context, a args) (any, error) {
 // for the most.
 func capLimit(raw json.RawMessage) uint {
 	asked, err := strconv.ParseFloat(strings.Trim(string(raw), `" `), 64)
-	if err != nil || asked <= 0 || asked > MaxLimit {
+	if err != nil || !(asked >= 1 && asked <= MaxLimit) {
 		return MaxLimit
 	}
 	return uint(asked)
@@ -742,7 +758,7 @@ func (b *bridge) runAutomation(ctx context.Context, a args) (any, error) {
 	if !slices.Contains(b.meta.Automations, handle) {
 		return nil, fmt.Errorf("automation %q is not declared for this app", handle)
 	}
-	input, err := automationInput(a.Input)
+	input, err := automationInput(a.Input, b.shownOn(ctx))
 	if err != nil {
 		return nil, err
 	}
@@ -801,7 +817,7 @@ func (b *bridge) runAutomation(ctx context.Context, a args) (any, error) {
 
 // automationInput is what a page hands an automation: a flat object of
 // strings, numbers and booleans, nothing nested.
-func automationInput(raw json.RawMessage) (*expr.Vars, error) {
+func automationInput(raw json.RawMessage, record *cmpTypes.Record) (*expr.Vars, error) {
 	values := map[string]expr.TypedValue{}
 
 	raw = bytes.TrimSpace(raw)
@@ -844,7 +860,30 @@ func automationInput(raw json.RawMessage) (*expr.Vars, error) {
 		}
 	}
 
+	// The record the page is shown on goes along, unless the page named an
+	// input of its own so.
+	if _, named := values["record"]; record != nil && !named {
+		tv, err := cmpAuto.NewComposeRecord(record)
+		if err != nil {
+			return nil, err
+		}
+		values["record"] = tv
+	}
+
 	return expr.NewVars(values)
+}
+
+// shownOn is the record the page is shown on, as the identity may read it, or
+// nil.
+func (b *bridge) shownOn(ctx context.Context) *cmpTypes.Record {
+	if b.where.RecordID == 0 || b.where.ModuleID == 0 || b.meta.NamespaceID == 0 {
+		return nil
+	}
+	rec, _, err := cmpService.DefaultRecord.FindByID(ctx, b.meta.NamespaceID, b.where.ModuleID, b.where.RecordID)
+	if err != nil {
+		return nil
+	}
+	return rec
 }
 
 func (b *bridge) searchUsers(ctx context.Context, a args) (any, error) {
@@ -854,7 +893,7 @@ func (b *bridge) searchUsers(ctx context.Context, a args) (any, error) {
 	}
 
 	limit := 10
-	if asked, err := strconv.ParseFloat(strings.Trim(string(a.Limit), `" `), 64); err == nil && asked != 0 {
+	if asked, err := strconv.ParseFloat(strings.Trim(string(a.Limit), `" `), 64); err == nil && asked != 0 && !math.IsNaN(asked) {
 		limit = int(max(min(asked, MaxUsers), 1))
 	}
 

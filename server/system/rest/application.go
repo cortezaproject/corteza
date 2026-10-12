@@ -2,6 +2,8 @@ package rest
 
 import (
 	"context"
+	"encoding/json"
+	"fmt"
 	"strconv"
 
 	"github.com/crusttech/human/server/pkg/api"
@@ -261,6 +263,31 @@ func (ctrl *Application) PublicSet(ctx context.Context, r *request.ApplicationPu
 	}
 
 	return publicPayload(app), nil
+}
+
+// Bridge answers one call of a custom app's page for the signed-in viewer, as
+// them. The declaration comes from the shell showing the page — an
+// application's stored one, a Custom block's options, or the one an editor's
+// Preview holds — since the page itself cannot reach the shell; whatever a
+// viewer sends, the call stays within their own permissions.
+func (ctrl *Application) Bridge(ctx context.Context, r *request.ApplicationBridge) (interface{}, error) {
+	if !auth.GetIdentityFromContext(ctx).Valid() {
+		return nil, service.ApplicationErrNotAllowedToRead()
+	}
+
+	meta := &types.ApplicationSourceMeta{}
+	if err := json.Unmarshal(r.Meta, meta); err != nil {
+		return nil, fmt.Errorf("the page's declaration could not be read: %w", err)
+	}
+
+	where := customapp.Where{}
+	if len(r.Where) > 0 {
+		if err := json.Unmarshal(r.Where, &where); err != nil {
+			return nil, fmt.Errorf("where the page is shown could not be read: %w", err)
+		}
+	}
+
+	return customapp.RunAt(ctx, meta, r.Op, r.Args, where)
 }
 
 // PublicCheck answers what the user an application runs as — or the one named

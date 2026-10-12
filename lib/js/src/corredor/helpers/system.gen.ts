@@ -702,6 +702,12 @@ export default class GeneratedSystemHelper {
     return this.SystemAPI.applicationSourceSet(args, extra)
   }
 
+  // Answer one call of a custom app's page as the signed-in viewer, held to what the page declares
+  applicationBridge(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    return this.SystemAPI.applicationBridge(args, extra)
+  }
+
   // Read who may open a custom application by its public link, and as whom
   async applicationPublicRead(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
     const args = argsOf(a, 'applicationID')

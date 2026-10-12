@@ -1747,6 +1747,29 @@ endpoints:
               required: false
               title: When the viewer is asked before the app runs automations — once, always or never
 
+      - name: bridge
+        method: POST
+        title: Answer one call of a custom app's page as the signed-in viewer, held to what the page declares
+        path: '/bridge'
+        parameters:
+          post:
+            - name: op
+              type: string
+              required: true
+              title: The bridge operation
+            - name: args
+              type: json.RawMessage
+              required: false
+              title: The operation's arguments
+            - name: meta
+              type: json.RawMessage
+              required: true
+              title: What the page declares, resolved to IDs
+            - name: where
+              type: json.RawMessage
+              required: false
+              title: The record the page is shown on, as {moduleID, recordID}; an automation it runs gets it as its record input
+
       - name: publicRead
         method: GET
         title: Read who may open a custom application by its public link, and as whom

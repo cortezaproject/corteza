@@ -252,6 +252,28 @@ type (
 		AskAutomations string
 	}
 
+	ApplicationBridge struct {
+		// Op POST parameter
+		//
+		// The bridge operation
+		Op string
+
+		// Args POST parameter
+		//
+		// The operation's arguments
+		Args json.RawMessage
+
+		// Meta POST parameter
+		//
+		// What the page declares, resolved to IDs
+		Meta json.RawMessage
+
+		// Where POST parameter
+		//
+		// The record the page is shown on, as {moduleID, recordID}; an automation it runs gets it as its record input
+		Where json.RawMessage
+	}
+
 	ApplicationPublicRead struct {
 		// ApplicationID PATH parameter
 		//
@@ -1298,6 +1320,131 @@ func (r *ApplicationSourceSet) Fill(req *http.Request) (err error) {
 			return err
 		}
 
+	}
+
+	return err
+}
+
+// NewApplicationBridge request
+func NewApplicationBridge() *ApplicationBridge {
+	return &ApplicationBridge{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ApplicationBridge) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"op":    r.Op,
+		"args":  r.Args,
+		"meta":  r.Meta,
+		"where": r.Where,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ApplicationBridge) GetOp() string {
+	return r.Op
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ApplicationBridge) GetArgs() json.RawMessage {
+	return r.Args
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ApplicationBridge) GetMeta() json.RawMessage {
+	return r.Meta
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ApplicationBridge) GetWhere() json.RawMessage {
+	return r.Where
+}
+
+// Fill processes request and fills internal variables
+func (r *ApplicationBridge) Fill(req *http.Request) (err error) {
+
+	if strings.HasPrefix(strings.ToLower(req.Header.Get("content-type")), "application/json") {
+		err = json.NewDecoder(req.Body).Decode(r)
+
+		switch {
+		case err == io.EOF:
+			err = nil
+		case err != nil:
+			return fmt.Errorf("error parsing http request body: %w", err)
+		}
+	}
+
+	{
+		// Caching 32MB to memory, the rest to disk
+		if err = req.ParseMultipartForm(32 << 20); err != nil && err != http.ErrNotMultipart {
+			return err
+		} else if err == nil {
+			// Multipart params
+
+			if val, ok := req.MultipartForm.Value["op"]; ok && len(val) > 0 {
+				r.Op, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["args"]; ok && len(val) > 0 {
+				r.Args, err = json.RawMessage(val[0]), nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["meta"]; ok && len(val) > 0 {
+				r.Meta, err = json.RawMessage(val[0]), nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["where"]; ok && len(val) > 0 {
+				r.Where, err = json.RawMessage(val[0]), nil
+				if err != nil {
+					return err
+				}
+			}
+		}
+	}
+
+	{
+		if err = req.ParseForm(); err != nil {
+			return err
+		}
+
+		// POST params
+
+		if val, ok := req.Form["op"]; ok && len(val) > 0 {
+			r.Op, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["args"]; ok && len(val) > 0 {
+			r.Args, err = json.RawMessage(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["meta"]; ok && len(val) > 0 {
+			r.Meta, err = json.RawMessage(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["where"]; ok && len(val) > 0 {
+			r.Where, err = json.RawMessage(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
 	}
 
 	return err
