@@ -2,10 +2,12 @@ package service
 
 import (
 	"context"
+	"strings"
 	"testing"
 
 	"github.com/crusttech/human/server/compose/types"
 	"github.com/crusttech/human/server/store"
+	systemService "github.com/crusttech/human/server/system/service"
 	"github.com/stretchr/testify/require"
 )
 
@@ -36,6 +38,12 @@ func TestCheckCustomBlocks(t *testing.T) {
 	require.NoError(t, check(custom(map[string]any{"source": "<p>hi</p>"})))
 
 	require.ErrorContains(t, check(custom(map[string]any{})), "block 2 (Custom): the source is empty")
+
+	// held to a custom application's default cap
+	page := func(size int) string { return "<p>" + strings.Repeat("x", size-len("<p></p>")) + "</p>" }
+	require.NoError(t, check(custom(map[string]any{"source": page(300 * 1024)})))
+	require.NoError(t, check(custom(map[string]any{"source": page(systemService.ApplicationSourceMaxSize)})))
+	require.ErrorContains(t, check(custom(map[string]any{"source": page(systemService.ApplicationSourceMaxSize + 1)})), "the limit is")
 	require.ErrorContains(t, check(custom(map[string]any{"source": "<script>fetch('/x')</script>"})), "connect-src 'none'")
 
 	// HTML of its own is checked even beside an application.

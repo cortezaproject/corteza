@@ -44,9 +44,6 @@ const ApplicationKindCustom = "custom"
 // its unify block sets no sourceMaxSize.
 const ApplicationSourceMaxSize = 4 * 1024 * 1024
 
-// CustomBlockSourceMaxSize caps the HTML a compose page's Custom block holds.
-const CustomBlockSourceMaxSize = 256 * 1024
-
 // ApplicationSourceLimit is the size in bytes an application's source may
 // reach: its unify.sourceMaxSize (KB) or ApplicationSourceMaxSize.
 func ApplicationSourceLimit(app *types.Application) int {

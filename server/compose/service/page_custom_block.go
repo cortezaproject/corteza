@@ -38,7 +38,7 @@ func checkCustomBlocks(ctx context.Context, s store.ComposeModules, namespaceID 
 			return fail(err)
 		}
 
-		if err = systemService.CheckApplicationSource(source, origins, systemService.CustomBlockSourceMaxSize); err != nil {
+		if err = systemService.CheckApplicationSource(source, origins, systemService.ApplicationSourceMaxSize); err != nil {
 			return fail(err)
 		}
 
