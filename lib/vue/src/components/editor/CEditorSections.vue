@@ -1,8 +1,8 @@
 <template>
-  <div ref="root" class="flex items-start gap-6 min-w-0" data-editor-sections>
+  <div ref="root" class="flex gap-6 min-w-0" data-editor-sections>
     <nav
       v-if="showRail"
-      class="hidden md:flex flex-col gap-0.5 w-48 shrink-0 sticky top-4 md:top-6"
+      class="hidden md:flex flex-col gap-0.5 w-48 shrink-0 self-start sticky top-4 md:top-6 max-h-full overflow-y-auto"
       :aria-label="$t('general.editor.sections')"
       data-editor-sections-rail
     >
@@ -44,7 +44,8 @@ import { editorSectionsKey, type EditorSectionEntry } from './context'
 // The rail shows from `minSections` sections; without it the stack keeps the
 // 1024px form width CViewContainer uses. "In view" is measured against the
 // nearest scrolling ancestor, so the stack works inside a scrolling tab panel
-// as well as in a page.
+// as well as in a page, or inside a scroller of the content's own (a grid
+// whose rows are CEditorSectionAnchor blocks).
 const props = defineProps({
   minSections: { type: Number, default: 3 },
 })
@@ -72,7 +73,10 @@ provide(editorSectionsKey, {
   register(entry) {
     const rest = sections.value.filter(s => s.id !== entry.id)
     sections.value = [...rest, entry].sort(domOrder)
-    nextTick(update)
+    nextTick(() => {
+      bind()
+      update()
+    })
   },
   unregister(id) {
     sections.value = sections.value.filter(s => s.id !== id)
@@ -128,20 +132,34 @@ const release = () => {
   pickedID = null
 }
 
-const target = () => scroller ?? window
 const MANUAL = ['wheel', 'touchstart', 'keydown'] as const
+let bound: HTMLElement | Window | null = null
+
+// Listens on the scroller around the sections: the nearest scrolling ancestor
+// of the first one, which is the page's unless the content scrolls itself.
+function bind() {
+  const first = sections.value[0]?.el.value
+  scroller = (first && findScroller(first)) || findScroller(root.value)
+  const next = scroller ?? window
+  if (next === bound) return
+  unbind()
+  next.addEventListener('scroll', update, { passive: true })
+  MANUAL.forEach(e => next.addEventListener(e, release, { passive: true }))
+  bound = next
+}
+
+function unbind() {
+  bound?.removeEventListener('scroll', update)
+  MANUAL.forEach(e => bound?.removeEventListener(e, release))
+  bound = null
+}
 
 onMounted(() => {
-  scroller = findScroller(root.value)
-  target().addEventListener('scroll', update, { passive: true })
-  MANUAL.forEach(e => target().addEventListener(e, release, { passive: true }))
+  bind()
   update()
 })
 
-onBeforeUnmount(() => {
-  target().removeEventListener('scroll', update)
-  MANUAL.forEach(e => target().removeEventListener(e, release))
-})
+onBeforeUnmount(unbind)
 
 defineExpose({ activeID, jump })
 </script>

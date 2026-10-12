@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest'
 import { defineComponent, h, nextTick, ref } from 'vue'
 import { mount } from '@vue/test-utils'
 import CEditorSection from './CEditorSection.vue'
+import CEditorSectionAnchor from './CEditorSectionAnchor.vue'
 import CEditorSections from './CEditorSections.vue'
 
 const rect = (top: number) =>
@@ -55,11 +56,20 @@ describe('CEditorSection', () => {
       slots: { default: () => 'fields', actions: () => h('button', 'Add') },
     })
     expect(w.attributes('id')).toBe('section-info')
+    expect(w.attributes('aria-labelledby')).toBe('section-info-title')
+    expect(w.find('[data-section-part="title"]').attributes('id')).toBe('section-info-title')
     expect(w.find('[data-section-part="title"]').text()).toBe('Info')
     expect(w.find('[data-section-part="description"]').text()).toBe('Name and email')
     expect(w.find('[data-section-part="icon"] i').classes()).toEqual(['pi', 'pi-user'])
     expect(w.find('[data-section-part="actions"]').text()).toBe('Add')
     expect(w.find('[data-section-part="body"]').text()).toBe('fields')
+  })
+
+  it('pads the body unless flush', () => {
+    const padded = mount(CEditorSection, { props: { id: 'a', title: 'A' } })
+    expect(padded.find('[data-section-part="body"]').classes()).toContain('p-4')
+    const flush = mount(CEditorSection, { props: { id: 'b', title: 'B', flush: true } })
+    expect(flush.find('[data-section-part="body"]').classes()).not.toContain('p-4')
   })
 
   it('leaves out the parts it is given nothing for', () => {
@@ -123,5 +133,36 @@ describe('CEditorSections', () => {
     await w.find('[data-test-id="scroller"]').trigger('wheel')
     await scroll(w)
     expect(current(w)).toBe('info')
+  })
+
+  it('follows a scroller inside the content holding anchor blocks', async () => {
+    // The page does not scroll; a grid inside the stack does.
+    const Grid = defineComponent({
+      setup() {
+        return () =>
+          h(CEditorSections, null, () =>
+            h('div', { style: 'overflow-y: auto', 'data-test-id': 'grid' }, [
+              ...['system', 'user', 'role'].map(t =>
+                h(CEditorSectionAnchor, { key: t, id: t, title: t }, () => `${t} rows`),
+              ),
+            ]),
+          )
+      },
+    })
+    const w = mount(Grid, { attachTo: document.body })
+    await nextTick()
+    await nextTick()
+    expect(items(w)).toEqual(['system', 'user', 'role'])
+
+    const grid = w.find('[data-test-id="grid"]')
+    // The grid starts 200px down the page; user is 30px into it.
+    grid.element.getBoundingClientRect = () => rect(200)
+    const tops: Record<string, number> = { system: -700, user: 230, role: 600 }
+    for (const [id, top] of Object.entries(tops)) {
+      w.find(`[data-editor-section="${id}"]`).element.getBoundingClientRect = () => rect(top)
+    }
+    await grid.trigger('scroll')
+    await nextTick()
+    expect(current(w)).toBe('user')
   })
 })
