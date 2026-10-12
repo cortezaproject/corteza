@@ -717,10 +717,13 @@ defineExpose({ focus, clear, editor, allEmojis })
 
 .c-rich-text-input .rt-editor-content {
   height: 100%;
+  display: flex;
+  flex-direction: column;
 }
 
+/* Fills the body's min-height, so a click anywhere in the box lands in the text. */
 .c-rich-text-input .rt-editor-content .tiptap {
-  height: 100%;
+  flex: 1;
   outline: none;
 }
 

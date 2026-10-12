@@ -7,10 +7,10 @@ import CFieldEditor from './CFieldEditor.vue'
 vi.mock('./registry', () => ({
   resolveFieldEditor: () =>
     defineComponent({
-      props: ['field', 'modelValue', 'disabled', 'namespace'],
+      props: ['field', 'modelValue', 'disabled', 'namespace', 'richTextMinHeight'],
       emits: ['update:modelValue'],
       template:
-        '<input data-testid="sub-editor" :value="modelValue" :disabled="disabled || undefined" @input="$emit(\'update:modelValue\', $event.target.value)"/>',
+        '<input data-testid="sub-editor" :data-min-height="richTextMinHeight" :value="modelValue" :disabled="disabled || undefined" @input="$emit(\'update:modelValue\', $event.target.value)"/>',
     }),
 }))
 
@@ -143,5 +143,36 @@ describe('CFieldEditor', () => {
       await wrapper.find('[data-testid="sub-editor"]').setValue('new')
       expect(wrapper.emitted('update:modelValue')![0]).toEqual(['new'])
     })
+  })
+})
+
+// A full record form gives a rich text field room; every other place a field
+// editor appears (inline, filters, bulk edit) leaves it compact.
+describe('CFieldEditor rich text height', () => {
+  const heights = (w: Awaited<ReturnType<typeof mountEditor>>) =>
+    w.findAll('[data-testid="sub-editor"]').map(e => e.attributes('data-min-height'))
+
+  it('hands the height to a String editor', async () => {
+    const w = await mountEditor({ field: field(), richTextMinHeight: '8rem' })
+    expect(heights(w)).toEqual(['8rem'])
+  })
+
+  it('hands it to every entry of a multi-value String field', async () => {
+    const w = await mountEditor({
+      field: field({ isMulti: true }),
+      modelValue: ['a', 'b'],
+      richTextMinHeight: '8rem',
+    })
+    expect(heights(w)).toEqual(['8rem', '8rem'])
+  })
+
+  it('keeps it off the editors of other kinds', async () => {
+    const w = await mountEditor({ field: field({ kind: 'Number' }), richTextMinHeight: '8rem' })
+    expect(heights(w)).toEqual([undefined])
+  })
+
+  it('passes nothing when the form asks for nothing', async () => {
+    const w = await mountEditor({ field: field() })
+    expect(heights(w)).toEqual([undefined])
   })
 })

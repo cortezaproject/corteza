@@ -3,6 +3,7 @@
     v-if="field.options?.useRichTextEditor"
     :model-value="modelValue"
     :hide-toolbar="disabled"
+    :min-body-height="richTextMinHeight || undefined"
     class="w-full"
     @update:model-value="$emit('update:modelValue', $event)"
   />
@@ -38,6 +39,12 @@ defineProps({
   disabled: {
     type: Boolean,
     default: false,
+  },
+  // The rich text body's starting height, for a form with room to give it;
+  // left empty, the editor keeps its compact default.
+  richTextMinHeight: {
+    type: String,
+    default: '',
   },
 })
 

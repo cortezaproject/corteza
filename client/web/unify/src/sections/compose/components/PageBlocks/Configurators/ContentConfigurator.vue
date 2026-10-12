@@ -1,6 +1,6 @@
 <template>
   <div class="flex flex-col gap-3">
-    <CRichTextInput v-model="body" class="w-full" />
+    <CRichTextInput v-model="body" min-body-height="min(20rem, 40vh)" class="w-full" />
 
     <CExpressionHint :scope="scope" :insertable="false" />
   </div>

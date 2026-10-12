@@ -18,6 +18,7 @@
         :namespace="namespace"
         :model-value="entry.value"
         :disabled="disabled"
+        v-bind="stringEditorProps"
         class="flex-1"
         @update:model-value="updateValue(entry.id, $event)"
       />
@@ -49,6 +50,7 @@
     :namespace="namespace"
     :model-value="singleValue"
     :disabled="disabled"
+    v-bind="stringEditorProps"
     @update:model-value="$emit('update:modelValue', $event)"
   />
 </template>
@@ -91,11 +93,25 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
+  // A rich text field's starting height, for a full record form; inline,
+  // filter and bulk editors leave it empty and stay compact.
+  richTextMinHeight: {
+    type: String,
+    default: '',
+  },
 })
 
 const emit = defineEmits(['update:modelValue'])
 
 const editorComponent = computed(() => resolveFieldEditor(props.field.kind))
+
+// Only the String editor knows richTextMinHeight; any other kind would wear it
+// as a stray attribute.
+const stringEditorProps = computed(() =>
+  props.field.kind === 'String' && props.richTextMinHeight
+    ? { richTextMinHeight: props.richTextMinHeight }
+    : {},
+)
 
 // When the editor absorbs the full multi-value array itself (not per-entry)
 const multiAbsorbing = computed(() => {

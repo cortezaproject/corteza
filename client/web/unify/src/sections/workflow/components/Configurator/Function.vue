@@ -121,7 +121,7 @@
               <c-rich-text-input
                 v-else-if="a.input.type === 'richtext'"
                 v-model="a.value"
-                min-body-height="6rem"
+                min-body-height="min(12rem, 30vh)"
                 @update:modelValue="emitChange"
               />
 

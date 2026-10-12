@@ -1,16 +1,15 @@
 <template>
   <div class="configurator-section">
     <CFormGroup :label="$t('steps.content.configurator.content-label')">
-      <div class="content-rte-wrap">
-        <c-rich-text-input
-          v-model="label"
-          :labels="{
-            urlPlaceholder: $t('steps.content.configurator.urlPlaceholder'),
-            ok: $t('steps.content.configurator.ok'),
-          }"
-          @input="$emit('update-value', $event)"
-        />
-      </div>
+      <c-rich-text-input
+        v-model="label"
+        min-body-height="min(12.5rem, 35vh)"
+        :labels="{
+          urlPlaceholder: $t('steps.content.configurator.urlPlaceholder'),
+          ok: $t('steps.content.configurator.ok'),
+        }"
+        @input="$emit('update-value', $event)"
+      />
     </CFormGroup>
   </div>
 </template>
@@ -40,11 +39,3 @@ export default {
   },
 }
 </script>
-
-<style scoped>
-.content-rte-wrap :deep(.ProseMirror),
-.content-rte-wrap :deep(.ql-editor),
-.content-rte-wrap :deep([contenteditable='true']) {
-  min-height: 200px;
-}
-</style>

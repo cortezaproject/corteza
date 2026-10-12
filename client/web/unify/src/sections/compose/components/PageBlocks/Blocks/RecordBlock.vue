@@ -103,6 +103,7 @@
                       :field="field"
                       :namespace="namespace"
                       :model-value="getFieldValue(field)"
+                      rich-text-min-height="min(8rem, 25vh)"
                       @update:model-value="setFieldValue(field, $event)"
                     />
                     <Message v-if="invalid" severity="error" size="small" variant="simple">
@@ -183,6 +184,7 @@
                     :field="field"
                     :namespace="namespace"
                     :model-value="getFieldValue(field)"
+                    rich-text-min-height="min(8rem, 25vh)"
                     @update:model-value="setFieldValue(field, $event)"
                   />
                   <Message v-if="invalid" severity="error" size="small" variant="simple">
