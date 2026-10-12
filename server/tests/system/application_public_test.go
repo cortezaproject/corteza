@@ -288,6 +288,13 @@ func TestApplicationPublicCheck(t *testing.T) {
 		Assert(jsonpath.Equal(`$.response[0].fields[0].write`, false)).
 		End()
 
+	helpers.AllowMe(h, composeTypes.RecordRbacResource(0, 0, 0), "read")
+
+	check().
+		Assert(jsonpath.Equal(`$.response[0].read`, true)).
+		Assert(jsonpath.Equal(`$.response[0].update`, false)).
+		End()
+
 	helpers.AllowMe(h, composeTypes.ModuleFieldRbacResource(0, 0, 0), "record.value.update")
 
 	check().

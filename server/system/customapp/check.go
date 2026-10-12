@@ -7,6 +7,7 @@ import (
 
 	cmpService "github.com/crusttech/human/server/compose/service"
 	cmpTypes "github.com/crusttech/human/server/compose/types"
+	"github.com/crusttech/human/server/pkg/auth"
 	"github.com/crusttech/human/server/system/types"
 )
 
@@ -32,6 +33,14 @@ type (
 		Update bool `json:"update"`
 		Delete bool `json:"delete"`
 
+		// What the identity may do with a record it owns and created — every
+		// record a visitor sends is one — beyond the module-wide rights:
+		// contextual roles such as owner or creator hand every visitor what
+		// other visitors sent.
+		OwnRead   bool `json:"ownRead"`
+		OwnUpdate bool `json:"ownUpdate"`
+		OwnDelete bool `json:"ownDelete"`
+
 		Fields []FieldAccess `json:"fields"`
 	}
 
@@ -42,6 +51,11 @@ type (
 		Write bool   `json:"write"`
 	}
 )
+
+// probeRecordID stands for "a record in this module": a record with no ID is
+// the module-wide wildcard resource, which rules on records do not match the
+// way they match a real one.
+const probeRecordID = uint64(1) << 62
 
 // Check answers, for every module a page declares, what the identity on ctx
 // may do with its records and fields: the checks the bridge's calls meet, run
@@ -55,6 +69,7 @@ func Check(ctx context.Context, meta *types.ApplicationSourceMeta) []ModuleAcces
 
 	ac := cmpService.DefaultAccessControl
 	b := &bridge{meta: meta}
+	me := auth.GetIdentityFromContext(ctx).Identity()
 
 	for _, handle := range meta.Modules {
 		row := ModuleAccess{
@@ -74,12 +89,17 @@ func Check(ctx context.Context, meta *types.ApplicationSourceMeta) []ModuleAcces
 		row.ModuleID = strconv.FormatUint(m.ID, 10)
 		row.Name = m.Name
 
-		inModule := &cmpTypes.Record{NamespaceID: m.NamespaceID, ModuleID: m.ID}
+		inModule := &cmpTypes.Record{ID: probeRecordID, NamespaceID: m.NamespaceID, ModuleID: m.ID}
 		row.Read = ac.CanReadModule(ctx, m) && ac.CanReadRecord(ctx, inModule)
 		row.List = ac.CanSearchRecordsOnModule(ctx, m)
 		row.Create = ac.CanCreateRecordOnModule(ctx, m)
 		row.Update = ac.CanUpdateRecord(ctx, inModule)
 		row.Delete = ac.CanDeleteRecord(ctx, inModule)
+
+		own := &cmpTypes.Record{ID: probeRecordID, NamespaceID: m.NamespaceID, ModuleID: m.ID, OwnedBy: me, CreatedBy: me}
+		row.OwnRead = !row.Read && ac.CanReadModule(ctx, m) && ac.CanReadRecord(ctx, own)
+		row.OwnUpdate = !row.Update && ac.CanUpdateRecord(ctx, own)
+		row.OwnDelete = !row.Delete && ac.CanDeleteRecord(ctx, own)
 
 		for _, f := range m.Fields {
 			row.Fields = append(row.Fields, FieldAccess{
