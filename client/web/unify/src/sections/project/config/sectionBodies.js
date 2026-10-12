@@ -46,6 +46,9 @@ const BODIES = {
     riskScenarios,
   },
   manage: { approvals },
+  publish: {
+    publish: defineAsyncComponent(() => import('../components/publish/PublishPage.vue')),
+  },
   operations: { approvals },
 }
 

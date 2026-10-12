@@ -51,6 +51,79 @@ console:
   readOnly: '{version} is {state} and cannot be edited. Switch to the draft version from the version picker to make changes.'
   readOnlyShort: Read-only
   placeholder: This section is not built yet. What it will hold is described above.
+  publishFlow:
+    lead: '{version} replaces {live} as the live project. Check what changes, decide what happens to the live data, get every gate signed, then put it live.'
+    leadFirst: '{version} is the first version of this project. Get every gate signed, then put it live.'
+    notDraft: Only a draft can be published. Open the draft from the version button to publish it.
+    loadFailed: What this version would change could not be loaded.
+    failed: Publishing did not go through. Nothing was changed.
+    kinds:
+      module: Module
+      field: Field
+      page: Page
+      page-layout: Page layout
+      chart: Chart
+      automation: Automation
+      workflow: Workflow
+      agent: Agent
+      knowledge-base: Knowledge base
+      chatbot: Chatbot
+      app: Custom web app
+      role: End-user role
+      connection: Connection
+    changes:
+      title: What changes
+      sub: '{count} change · {care} need care | {count} changes · {care} need care'
+      firstSub: The first version — everything in it goes live
+      badge: 'No changes | 1 change | {count} changes'
+      first: This is the first version of the project, so there is no live version to compare it with. Everything in it goes live.
+      none: Nothing this version holds differs from the live version.
+      care: Needs care
+      careRecords: 'Needs care · {count} record | Needs care · {count} records'
+    data:
+      title: Bring the data across
+      sub: Some live data has nowhere to go — decide what happens to it
+      subNone: Every field is accounted for
+      decided: Decided
+      needed: Your decision needed
+      first: A first version has no live data to carry over.
+      choose: Choose what happens to it
+      carry: 'Carry it into "{field}"'
+      drop: Let the data go
+      lostField: 'The field "{field}" in "{module}" is gone from this version. {records} records hold a value in it.'
+      lostModule: 'The module "{module}" is gone from this version, with its {records} records.'
+      automatic: 'Everything else is carried over on its own: {copy} fields copied as they are, {cast} converted to their new type, {empty} new fields start empty.'
+      nothing: No live data needs carrying over.
+      auto:
+        copy: '"{module}" › "{field}" copied as it is'
+        cast: '"{module}" › "{field}" converted to its new type; a value that does not convert is left empty'
+        default: '"{module}" › "{field}" is new and starts empty'
+    approval:
+      title: Get it approved
+      sub: Every approval gate is signed for this version as it stands
+      badge: '{n} of {of} signed'
+      request: 'Request approval on {count} gate | Request approval on {count} gates'
+      inbox: Open "Manage › Approvals"
+      dialogTitle: Request approval
+      dialogLead: 'One request is raised on each of: {gates}. Their signers are asked to review this version as it stands.'
+    goLive:
+      title: Go live
+      sub: What happens the moment you publish
+      ready: Ready
+      locked: Locked
+      publish: Publish {version}
+      firstLive: '{version} becomes the live project.'
+      replaces: '{version} becomes the live project, and {live} is archived — still readable, no longer in use.'
+      data: The live data is carried over as decided in step 2.
+      readOnly: The published version can no longer be edited; changes go into a new draft.
+      noRight: You do not have the right to publish this project.
+      needData: Decide what happens to the live data in step 2 first.
+      needGates: Every approval gate has to be signed first (step 3).
+    receipt:
+      title: '{version} is live'
+      first: This is now the live version of the project.
+      replaced: '{live} is archived, and its data has been carried over.'
+      open: Open the live project
   approvals:
     lead:
       one: The approval-gate requests raised on this version that you may see — the ones you sent, and the ones addressed to a role you hold. Open one to sign it or send it back.

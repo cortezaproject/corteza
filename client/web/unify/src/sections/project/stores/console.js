@@ -299,6 +299,21 @@ export const useConsoleStore = defineStore('project-console', () => {
     return loadGates(project)
   }
 
+  // What publishing a draft would change, and the mappings it suggests.
+  const loadPlan = project => $SystemAPI.projectGetDeploymentPlan({ projectID: project.projectID })
+
+  // Publishes a draft; its chain is read again so the version picker follows.
+  async function publish(project, { mappings = [], discardRecords = false } = {}) {
+    const raw = await $SystemAPI.projectPublish({
+      projectID: project.projectID,
+      confirm: true,
+      mappings,
+      discardRecords,
+    })
+    await fetchProject(project.projectID)
+    return raw
+  }
+
   // Gate requests the user may see: of one version, or with `all` of every
   // version of its project.
   const approvalsKey = (project, all) => `${project?.projectID || ''}:${all ? 'all' : 'one'}`
@@ -643,6 +658,8 @@ export const useConsoleStore = defineStore('project-console', () => {
     resetRole,
     loadGates,
     loadApprovals,
+    loadPlan,
+    publish,
     updateGates,
     raiseGate,
     signGate,
