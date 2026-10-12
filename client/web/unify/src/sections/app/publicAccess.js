@@ -5,11 +5,14 @@
 // does there, so a missing right reads as a gap rather than a fact. Reading is
 // needed where the page only reads: a module it writes to may be a form's.
 export function operations(m) {
+  const writesBlocked = !!m.writes && !m.create && !m.update
   return [
     { name: 'read', allowed: !!m.read, needed: !m.writes },
     { name: 'list', allowed: !!m.list, needed: false },
-    { name: 'create', allowed: !!m.create, needed: !!m.writes },
-    { name: 'update', allowed: !!m.update, needed: !!m.writes },
+    // A page that writes needs to create or to change, not both: a form only
+    // creates, an editor of existing records only changes.
+    { name: 'create', allowed: !!m.create, needed: writesBlocked },
+    { name: 'update', allowed: !!m.update, needed: writesBlocked },
     { name: 'delete', allowed: !!m.delete, needed: !!m.deletes },
   ]
 }

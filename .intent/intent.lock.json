@@ -782,12 +782,12 @@
       "t": "2026-09-23"
     },
     "client/web/unify/src/sections/app/publicAccess.js": {
-      "h": "4cafcc8a3494",
+      "h": "6d15987ea5ea",
       "doc": "client/web/unify/src/sections/app/app.intent.md",
       "t": "2026-10-12"
     },
     "client/web/unify/src/sections/app/publicAccess.test.js": {
-      "h": "a9dc85a39ff7",
+      "h": "f6469576e00b",
       "doc": "client/web/unify/src/sections/app/app.intent.md",
       "t": "2026-10-12"
     },

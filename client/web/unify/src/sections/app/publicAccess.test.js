@@ -13,6 +13,8 @@ describe('public access checklist', () => {
     })
     expect(ops.find(o => o.name === 'create').needed).toBe(false)
     expect(operations({ writes: true }).find(o => o.name === 'create').needed).toBe(true)
+    const form = operations({ writes: true, create: true })
+    expect(form.find(o => o.name === 'update').needed).toBe(false)
     expect(operations({ deletes: true }).find(o => o.name === 'delete').needed).toBe(true)
   })
 
