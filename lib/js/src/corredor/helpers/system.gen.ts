@@ -2357,6 +2357,13 @@ export default class GeneratedSystemHelper {
     return this.SystemAPI.projectGates(args, extra)
   }
 
+  // List the configuration changes recorded against a project version, newest first
+  async projectChangelog(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'projectID')
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    return this.SystemAPI.projectChangelog(args, extra)
+  }
+
   // List the gate requests the caller may see, on one version or every version of the project
   async projectApprovals(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
     const args = argsOf(a, 'projectID')

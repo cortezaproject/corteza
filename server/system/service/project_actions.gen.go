@@ -497,6 +497,82 @@ func ProjectActionSendBackGateRequest(props ...*projectActionProps) *projectActi
 	return a
 }
 
+// ProjectActionSavePrivacyNotice returns "system:project.savePrivacyNotice" action
+//
+// This function is auto-generated.
+func ProjectActionSavePrivacyNotice(props ...*projectActionProps) *projectAction {
+	a := &projectAction{
+		timestamp: time.Now(),
+		resource:  "system:project",
+		action:    "savePrivacyNotice",
+		log:       "saved the privacy notice draft of {{project}}",
+		severity:  actionlog.Notice,
+	}
+
+	if len(props) > 0 {
+		a.props = props[0]
+	}
+
+	return a
+}
+
+// ProjectActionPublishPrivacyNotice returns "system:project.publishPrivacyNotice" action
+//
+// This function is auto-generated.
+func ProjectActionPublishPrivacyNotice(props ...*projectActionProps) *projectAction {
+	a := &projectAction{
+		timestamp: time.Now(),
+		resource:  "system:project",
+		action:    "publishPrivacyNotice",
+		log:       "published the privacy notice of {{project}}",
+		severity:  actionlog.Notice,
+	}
+
+	if len(props) > 0 {
+		a.props = props[0]
+	}
+
+	return a
+}
+
+// ProjectActionRecordPrivacyAcceptance returns "system:project.recordPrivacyAcceptance" action
+//
+// This function is auto-generated.
+func ProjectActionRecordPrivacyAcceptance(props ...*projectActionProps) *projectAction {
+	a := &projectAction{
+		timestamp: time.Now(),
+		resource:  "system:project",
+		action:    "recordPrivacyAcceptance",
+		log:       "recorded an end-user's privacy notice acceptance on {{project}}",
+		severity:  actionlog.Notice,
+	}
+
+	if len(props) > 0 {
+		a.props = props[0]
+	}
+
+	return a
+}
+
+// ProjectActionCreateEndUser returns "system:project.createEndUser" action
+//
+// This function is auto-generated.
+func ProjectActionCreateEndUser(props ...*projectActionProps) *projectAction {
+	a := &projectAction{
+		timestamp: time.Now(),
+		resource:  "system:project",
+		action:    "createEndUser",
+		log:       "added an end-user to {{project}}",
+		severity:  actionlog.Notice,
+	}
+
+	if len(props) > 0 {
+		a.props = props[0]
+	}
+
+	return a
+}
+
 // ProjectActionSearchMembers returns "system:project.searchMembers" action
 //
 // This function is auto-generated.

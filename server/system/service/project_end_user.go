@@ -48,11 +48,19 @@ func (svc *project) ListPrivacyNotices(ctx context.Context, projectID uint64) (t
 // current privacy notice version, with a note on how (a signed paper copy),
 // or withdraws their acceptance of it. An acceptance already recorded keeps
 // its date and method. A withdrawal returns nil.
-func (svc *project) SetPrivacyNotice(ctx context.Context, projectID, userID uint64, accepted bool, note string) (*types.ProjectPrivacyNotice, error) {
+func (svc *project) SetPrivacyNotice(ctx context.Context, projectID, userID uint64, accepted bool, note string) (out *types.ProjectPrivacyNotice, err error) {
+	aProps := &projectActionProps{project: &types.Project{ID: projectID}}
+	out, err = svc.setPrivacyNotice(ctx, projectID, userID, accepted, note, aProps)
+	return out, svc.recordAction(ctx, aProps, ProjectActionRecordPrivacyAcceptance, err)
+}
+
+func (svc *project) setPrivacyNotice(ctx context.Context, projectID, userID uint64, accepted bool, note string, aProps *projectActionProps) (*types.ProjectPrivacyNotice, error) {
 	p, err := svc.readableProject(ctx, projectID)
 	if err != nil {
 		return nil, err
 	}
+
+	aProps.setProject(p)
 
 	if ok, err := svc.canManageEndUsers(ctx, p); err != nil {
 		return nil, err
@@ -94,11 +102,19 @@ func (svc *project) SetPrivacyNotice(ctx context.Context, projectID, userID uint
 // roles must be this version's own. privacyAccepted records on their behalf
 // that they accepted the current privacy notice version, when there is one.
 // Creating the user takes the caller's user.create.
-func (svc *project) CreateEndUser(ctx context.Context, projectID uint64, name, email string, roleIDs []uint64, privacyAccepted bool) (*types.User, error) {
+func (svc *project) CreateEndUser(ctx context.Context, projectID uint64, name, email string, roleIDs []uint64, privacyAccepted bool) (out *types.User, err error) {
+	aProps := &projectActionProps{project: &types.Project{ID: projectID}}
+	out, err = svc.createEndUser(ctx, projectID, name, email, roleIDs, privacyAccepted, aProps)
+	return out, svc.recordAction(ctx, aProps, ProjectActionCreateEndUser, err)
+}
+
+func (svc *project) createEndUser(ctx context.Context, projectID uint64, name, email string, roleIDs []uint64, privacyAccepted bool, aProps *projectActionProps) (*types.User, error) {
 	p, err := svc.readableProject(ctx, projectID)
 	if err != nil {
 		return nil, err
 	}
+
+	aProps.setProject(p)
 
 	if len(roleIDs) == 0 {
 		return nil, ProjectErrEndUserRolesMissing()

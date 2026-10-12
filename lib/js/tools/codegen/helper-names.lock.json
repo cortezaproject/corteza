@@ -389,7 +389,8 @@
       "application publicRead": "applicationPublicRead",
       "application publicSet": "applicationPublicSet",
       "application publicCheck": "applicationPublicCheck",
-      "application bridge": "applicationBridge"
+      "application bridge": "applicationBridge",
+      "project changelog": "projectChangelog"
     },
     "compose": {
       "namespace list": "findNamespaces",

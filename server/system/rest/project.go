@@ -77,6 +77,7 @@ type (
 
 		Gates(ctx context.Context, projectID uint64) (*types.ProjectGateView, error)
 		Approvals(ctx context.Context, projectID uint64, allVersions bool) ([]*types.ProjectApprovalItem, error)
+		Changelog(ctx context.Context, projectID, beforeActionID uint64, limit uint) ([]*service.ProjectChangelogEntry, error)
 		UpdateGates(ctx context.Context, projectID uint64, g types.ProjectGates) (*types.ProjectGateView, error)
 		RaiseGateRequest(ctx context.Context, projectID uint64, gate, note string) (*types.ProjectGateView, error)
 		SignGateRequest(ctx context.Context, projectID uint64, requestID, note string) (*types.ProjectGateView, error)
@@ -293,6 +294,14 @@ func (ctrl *Project) ListRevisions(ctx context.Context, r *request.ProjectListRe
 
 func (ctrl *Project) Gates(ctx context.Context, r *request.ProjectGates) (interface{}, error) {
 	return ctrl.svc.Gates(ctx, r.ProjectID)
+}
+
+func (ctrl *Project) Changelog(ctx context.Context, r *request.ProjectChangelog) (interface{}, error) {
+	set, err := ctrl.svc.Changelog(ctx, r.ProjectID, r.BeforeActionID, r.Limit)
+	if err != nil {
+		return nil, err
+	}
+	return map[string]any{"set": set}, nil
 }
 
 func (ctrl *Project) Approvals(ctx context.Context, r *request.ProjectApprovals) (interface{}, error) {

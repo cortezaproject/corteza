@@ -8497,6 +8497,42 @@ paths:
                         application/json:
                             schema:
                                 type: object
+    /system/projects/{projectID}/changelog:
+        get:
+            operationId: project.changelog
+            summary: List the configuration changes recorded against a project version, newest first
+            tags:
+                - Projects
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: beforeActionID
+                  in: query
+                  required: false
+                  description: Only changes older than this action
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: limit
+                  in: query
+                  required: false
+                  description: How many changes to return (default 50, at most 200)
+                  schema:
+                    type: integer
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
     /system/projects/{projectID}/connections:
         get:
             operationId: project.listConnections

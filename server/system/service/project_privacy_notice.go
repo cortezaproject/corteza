@@ -30,11 +30,19 @@ func (svc *project) PrivacyNotice(ctx context.Context, projectID uint64) (*types
 
 // SavePrivacyNoticeDraft writes the title and text of the draft version,
 // starting the next numbered version when there is no draft.
-func (svc *project) SavePrivacyNoticeDraft(ctx context.Context, projectID uint64, title, body string) (*types.ProjectPrivacyNoticeVersion, error) {
+func (svc *project) SavePrivacyNoticeDraft(ctx context.Context, projectID uint64, title, body string) (out *types.ProjectPrivacyNoticeVersion, err error) {
+	aProps := &projectActionProps{project: &types.Project{ID: projectID}}
+	out, err = svc.savePrivacyNoticeDraft(ctx, projectID, title, body, aProps)
+	return out, svc.recordAction(ctx, aProps, ProjectActionSavePrivacyNotice, err)
+}
+
+func (svc *project) savePrivacyNoticeDraft(ctx context.Context, projectID uint64, title, body string, aProps *projectActionProps) (*types.ProjectPrivacyNoticeVersion, error) {
 	p, err := svc.noticeManageableProject(ctx, projectID)
 	if err != nil {
 		return nil, err
 	}
+
+	aProps.setProject(p)
 
 	if title = strings.TrimSpace(title); title == "" {
 		return nil, ProjectErrPrivacyNoticeTitleMissing()
@@ -73,11 +81,19 @@ func (svc *project) SavePrivacyNoticeDraft(ctx context.Context, projectID uint64
 
 // PublishPrivacyNotice publishes the draft version, which makes it the
 // current notice every end-user accepts.
-func (svc *project) PublishPrivacyNotice(ctx context.Context, projectID uint64) (*types.ProjectPrivacyNoticeVersion, error) {
+func (svc *project) PublishPrivacyNotice(ctx context.Context, projectID uint64) (out *types.ProjectPrivacyNoticeVersion, err error) {
+	aProps := &projectActionProps{project: &types.Project{ID: projectID}}
+	out, err = svc.publishPrivacyNotice(ctx, projectID, aProps)
+	return out, svc.recordAction(ctx, aProps, ProjectActionPublishPrivacyNotice, err)
+}
+
+func (svc *project) publishPrivacyNotice(ctx context.Context, projectID uint64, aProps *projectActionProps) (*types.ProjectPrivacyNoticeVersion, error) {
 	p, err := svc.noticeManageableProject(ctx, projectID)
 	if err != nil {
 		return nil, err
 	}
+
+	aProps.setProject(p)
 
 	st, err := privacyNoticeState(ctx, svc.store, p)
 	if err != nil {

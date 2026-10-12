@@ -423,6 +423,23 @@ type (
 		ProjectID uint64 `json:",string"`
 	}
 
+	ProjectChangelog struct {
+		// ProjectID PATH parameter
+		//
+		// Project ID
+		ProjectID uint64 `json:",string"`
+
+		// BeforeActionID GET parameter
+		//
+		// Only changes older than this action
+		BeforeActionID uint64 `json:",string"`
+
+		// Limit GET parameter
+		//
+		// How many changes to return (default 50, at most 200)
+		Limit uint
+	}
+
 	ProjectApprovals struct {
 		// ProjectID PATH parameter
 		//
@@ -2479,6 +2496,71 @@ func (r ProjectGates) GetProjectID() uint64 {
 
 // Fill processes request and fills internal variables
 func (r *ProjectGates) Fill(req *http.Request) (err error) {
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "projectID")
+		r.ProjectID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewProjectChangelog request
+func NewProjectChangelog() *ProjectChangelog {
+	return &ProjectChangelog{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectChangelog) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"projectID":      r.ProjectID,
+		"beforeActionID": r.BeforeActionID,
+		"limit":          r.Limit,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectChangelog) GetProjectID() uint64 {
+	return r.ProjectID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectChangelog) GetBeforeActionID() uint64 {
+	return r.BeforeActionID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectChangelog) GetLimit() uint {
+	return r.Limit
+}
+
+// Fill processes request and fills internal variables
+func (r *ProjectChangelog) Fill(req *http.Request) (err error) {
+
+	{
+		// GET params
+		tmp := req.URL.Query()
+
+		if val, ok := tmp["beforeActionID"]; ok && len(val) > 0 {
+			r.BeforeActionID, err = payload.ParseUint64(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+		if val, ok := tmp["limit"]; ok && len(val) > 0 {
+			r.Limit, err = payload.ParseUint(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+	}
 
 	{
 		var val string

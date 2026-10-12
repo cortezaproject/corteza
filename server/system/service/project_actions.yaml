@@ -67,6 +67,18 @@ actions:
   - action: sendBackGateRequest
     log: 'sent a gate request back on {{project}}'
 
+  - action: savePrivacyNotice
+    log: 'saved the privacy notice draft of {{project}}'
+
+  - action: publishPrivacyNotice
+    log: 'published the privacy notice of {{project}}'
+
+  - action: recordPrivacyAcceptance
+    log: "recorded an end-user's privacy notice acceptance on {{project}}"
+
+  - action: createEndUser
+    log: 'added an end-user to {{project}}'
+
   - action: searchMembers
     log: 'searched members of {{project}}'
     severity: info

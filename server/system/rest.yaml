@@ -5481,6 +5481,16 @@ endpoints:
         parameters:
           path:
             - { type: uint64, name: projectID, required: true, title: Project ID }
+      - name: changelog
+        method: GET
+        title: List the configuration changes recorded against a project version, newest first
+        path: '/{projectID}/changelog'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+          get:
+            - { type: uint64, name: beforeActionID, title: Only changes older than this action }
+            - { type: uint, name: limit, title: 'How many changes to return (default 50, at most 200)' }
       - name: approvals
         method: GET
         title: List the gate requests the caller may see, on one version or every version of the project

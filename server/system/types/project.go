@@ -53,3 +53,7 @@ func (r Project) Dict() map[string]interface{} {
 		"status": r.Status,
 	})
 }
+
+// ProjectRef is the version an action on this project is recorded against:
+// the project row itself, since every version is its own row.
+func (r Project) ProjectRef() uint64 { return r.ID }
