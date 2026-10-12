@@ -37,8 +37,25 @@ const memberCount = async (page, role) =>
   (await count(page, tid(`role-holders-${role}`)))
     ? (await page.text(`${tid(`role-holders-${role}`)} [data-avatar-part="label"]`)).trim()
     : '0 members'
-const chip = async (page, role, stage) =>
-  (await page.text(tid(`role-chip-${role}-${stage}`))).replace(/\s+/g, ' ')
+// A stage chip as "<Stage> <caps>": its name, then the abbreviation of each
+// capability icon it shows, or its words (None) when it shows none.
+const ABBR = { read: 'R', edit: 'E', request: 'RA', grant: 'GA' }
+const chip = async (page, role, stage) => {
+  const sel = tid(`role-chip-${role}-${stage}`)
+  await page.raw.locator(sel).first().waitFor()
+  return page.raw
+    .locator(sel)
+    .first()
+    .evaluate((el, abbr) => {
+      const caps = [...el.querySelectorAll('[data-test-id^="role-chip-cap-"]')].map(
+        i => abbr[i.getAttribute('data-test-id').replace('role-chip-cap-', '')],
+      )
+      const label = el.querySelector('.font-semibold')?.textContent.trim() || ''
+      const words = caps.length ? caps : ['None']
+      const more = el.querySelector('[data-test-id="role-chip-overrides"]')?.textContent.trim()
+      return [label, ...words, ...(more ? [more] : [])].join(' ').replace(/\s+/g, ' ')
+    }, ABBR)
+}
 const cellIs = (cell, state) => `${tid(`companion-cell-${cell}`)}[data-state="${state}"]`
 const state = (page, area, cap) =>
   page.raw.locator(tid(`companion-cell-${area}-${cap}`)).getAttribute('data-state')
@@ -164,7 +181,7 @@ drive('a matrix cell saves, survives a reload and marks the role customised', as
   await apply(page)
   check('Companion closed', (await count(page, tid('companion'))) === 0)
   await page.open(path(), { until: tid('role-chip-builder-build') })
-  check('Build reads Full after reload', (await chip(page, 'builder', 'build')) === 'Build Full')
+  check('Build reads Full after reload', (await chip(page, 'builder', 'build')) === 'Build R E RA GA')
   check('Customised shows', (await count(page, tid('role-customised-builder'))) === 1)
 })
 
@@ -253,7 +270,7 @@ drive('a role card opens in the pane; Save keeps changes, back asks first', asyn
   check('saved: still on the role', (await count(page, tid('role-panel'))) === 1)
   await back()
   check('saved: the card counts the holder', (await memberCount(page, 'builder')) !== before)
-  check('saved: Build chip gains GA', (await chip(page, 'builder', 'build')) === 'Build Full')
+  check('saved: Build chip gains GA', (await chip(page, 'builder', 'build')) === 'Build R E RA GA')
 
   await openPanel()
   await page.click(tid(`role-panel-remove-${USER}`), { settle: 0 })

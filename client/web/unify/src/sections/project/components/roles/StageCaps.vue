@@ -4,7 +4,7 @@
     class="inline-flex items-center gap-1.5 text-xs whitespace-nowrap"
     :data-test-id="testId"
   >
-    <span v-if="chip.full || chip.none" class="font-medium">{{ text }}</span>
+    <span v-if="chip.none" class="font-medium">{{ text }}</span>
     <template v-else>
       <i
         v-for="cap in chip.caps"
@@ -29,8 +29,9 @@
 <script setup>
 import { CAP_ICON, capLabelKey } from '../../config/projectRoles'
 
-// What a role may do on one stage: Full or None in words, otherwise an icon
-// per capability in the colour around it, and the count of sections with a rule of their own.
+// What a role may do on one stage: an icon per capability in the colour
+// around it, None in words when it may do nothing, and after them the count
+// of sections with a rule of their own.
 defineProps({
   chip: { type: Object, required: true },
   text: { type: String, required: true },
