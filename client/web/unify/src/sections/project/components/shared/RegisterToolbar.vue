@@ -2,7 +2,7 @@
   <Teleport :to="paneToolbar" :disabled="!paneToolbar" defer>
     <div
       class="flex flex-col gap-2"
-      :class="{ 'border-t border-surface px-3 py-3 lg:px-5': paneToolbar }"
+      :class="{ 'border-b border-surface px-3 py-3 lg:px-5': paneToolbar }"
       :data-test-id="`${testId}-toolbar`"
     >
       <div class="flex flex-wrap items-center justify-between gap-3">
