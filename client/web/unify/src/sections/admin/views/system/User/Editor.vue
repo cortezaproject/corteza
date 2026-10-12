@@ -16,81 +16,83 @@
     @submit="handleSubmit"
     class="flex flex-col h-full"
   >
-    <CViewContainer scroll gap="5" width="sections">
+    <CViewContainer width="sections" class="flex-1 min-h-0">
       <CEditorSections>
-        <div v-if="isEdit" class="flex flex-wrap items-center justify-end gap-2">
-          <Tag
-            v-if="userState"
-            :value="$t(`general.resourceList.state.${userState}`)"
-            :severity="USER_STATE_SEVERITY[userState]"
-            data-testid="user-state"
-            class="mr-auto"
-          />
-          <Button
-            v-if="canSetPassword"
-            :label="$t('system.users.editor.password.set')"
-            icon="pi pi-key"
-            severity="info"
-            size="small"
-            outlined
-            @click="passwordDialogVisible = true"
-          />
-          <Button
-            v-if="canImpersonate"
-            :label="$t('system.users.editor.info.impersonate')"
-            icon="pi pi-user"
-            severity="help"
-            size="small"
-            outlined
-            data-testid="user-impersonate"
-            @click="confirmImpersonate"
-          />
-          <span
-            v-if="user.canUpdateUser"
-            v-tooltip.bottom="
-              isSelf ? $t('system.users.editor.info.revokeOwnSessionsDisabled') : null
-            "
-            class="inline-flex"
-          >
+        <template v-if="isEdit" #toolbar>
+          <CEditorToolbar>
+            <Tag
+              v-if="userState"
+              :value="$t(`general.resourceList.state.${userState}`)"
+              :severity="USER_STATE_SEVERITY[userState]"
+              data-testid="user-state"
+              class="mr-auto"
+            />
             <Button
-              :label="$t('system.users.editor.info.revokeAllSession')"
-              icon="pi pi-sign-out"
-              severity="warn"
+              v-if="canSetPassword"
+              :label="$t('system.users.editor.password.set')"
+              icon="pi pi-key"
+              severity="info"
               size="small"
               outlined
-              :disabled="revoking || isSelf"
-              @click="confirmRevokeSessions"
+              @click="passwordDialogVisible = true"
             />
-          </span>
-          <Button
-            v-if="!user.suspendedAt && user.canSuspendUser"
-            :label="$t('system.users.editor.info.suspend')"
-            icon="pi pi-pause"
-            severity="danger"
-            size="small"
-            outlined
-            :disabled="suspending"
-            @click="confirmSuspend"
-          />
-          <Button
-            v-else-if="user.suspendedAt && user.canUnsuspendUser"
-            :label="$t('system.users.editor.info.unsuspend')"
-            icon="pi pi-play"
-            severity="success"
-            size="small"
-            outlined
-            :disabled="suspending"
-            @click="confirmUnsuspend"
-          />
+            <Button
+              v-if="canImpersonate"
+              :label="$t('system.users.editor.info.impersonate')"
+              icon="pi pi-user"
+              severity="help"
+              size="small"
+              outlined
+              data-testid="user-impersonate"
+              @click="confirmImpersonate"
+            />
+            <span
+              v-if="user.canUpdateUser"
+              v-tooltip.bottom="
+                isSelf ? $t('system.users.editor.info.revokeOwnSessionsDisabled') : null
+              "
+              class="inline-flex"
+            >
+              <Button
+                :label="$t('system.users.editor.info.revokeAllSession')"
+                icon="pi pi-sign-out"
+                severity="warn"
+                size="small"
+                outlined
+                :disabled="revoking || isSelf"
+                @click="confirmRevokeSessions"
+              />
+            </span>
+            <Button
+              v-if="!user.suspendedAt && user.canSuspendUser"
+              :label="$t('system.users.editor.info.suspend')"
+              icon="pi pi-pause"
+              severity="danger"
+              size="small"
+              outlined
+              :disabled="suspending"
+              @click="confirmSuspend"
+            />
+            <Button
+              v-else-if="user.suspendedAt && user.canUnsuspendUser"
+              :label="$t('system.users.editor.info.unsuspend')"
+              icon="pi pi-play"
+              severity="success"
+              size="small"
+              outlined
+              :disabled="suspending"
+              @click="confirmUnsuspend"
+            />
 
-          <CPermissionsButton
-            v-if="user.canGrant"
-            v-tooltip.bottom="$t('general.label.permissions')"
-            :resource="`corteza::system:user/${user.userID}`"
-            :title="user.name || user.handle || user.email || user.userID"
-            :target="user.name || user.handle || user.email || user.userID"
-          />
-        </div>
+            <CPermissionsButton
+              v-if="user.canGrant"
+              v-tooltip.bottom="$t('general.label.permissions')"
+              :resource="`corteza::system:user/${user.userID}`"
+              :title="user.name || user.handle || user.email || user.userID"
+              :target="user.name || user.handle || user.email || user.userID"
+            />
+          </CEditorToolbar>
+        </template>
 
         <CEditorSection
           id="info"
@@ -242,6 +244,7 @@ import { useConfirm } from 'primevue/useconfirm'
 const {
   CEditorSection,
   CEditorSections,
+  CEditorToolbar,
   CInputDelete,
   CInputUserGroup,
   CManualScriptButtons,
