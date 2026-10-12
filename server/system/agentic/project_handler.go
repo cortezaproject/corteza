@@ -185,26 +185,24 @@ type projectDetail struct {
 	RootProjectID    string     `json:"rootProjectID"`
 	ParentRevisionID string     `json:"parentRevisionID,omitempty"`
 	NamespaceID      string     `json:"namespaceID"`
-	ApprovalStatus   string     `json:"approvalStatus"`
 	CreatedAt        time.Time  `json:"createdAt"`
 	UpdatedAt        *time.Time `json:"updatedAt,omitempty"`
 }
 
 func newProjectDetail(p *sysTypes.Project) projectDetail {
 	d := projectDetail{
-		ProjectID:      fmt.Sprintf("%d", p.ID),
-		Handle:         p.Handle,
-		Name:           p.Meta.Short,
-		Description:    p.Meta.Description,
-		Icon:           p.Meta.Icon,
-		Color:          p.Meta.Color,
-		Status:         string(p.Status),
-		Revision:       p.Revision,
-		RootProjectID:  fmt.Sprintf("%d", p.RootProjectID()),
-		NamespaceID:    fmt.Sprintf("%d", p.Config.NamespaceID),
-		ApprovalStatus: string(p.ApprovalStatus),
-		CreatedAt:      p.CreatedAt,
-		UpdatedAt:      p.UpdatedAt,
+		ProjectID:     fmt.Sprintf("%d", p.ID),
+		Handle:        p.Handle,
+		Name:          p.Meta.Short,
+		Description:   p.Meta.Description,
+		Icon:          p.Meta.Icon,
+		Color:         p.Meta.Color,
+		Status:        string(p.Status),
+		Revision:      p.Revision,
+		RootProjectID: fmt.Sprintf("%d", p.RootProjectID()),
+		NamespaceID:   fmt.Sprintf("%d", p.Config.NamespaceID),
+		CreatedAt:     p.CreatedAt,
+		UpdatedAt:     p.UpdatedAt,
 	}
 	if p.ParentRevisionID != 0 {
 		d.ParentRevisionID = fmt.Sprintf("%d", p.ParentRevisionID)

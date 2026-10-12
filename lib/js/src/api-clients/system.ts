@@ -13779,17 +13779,154 @@ export default class System {
     return `/projects/${projectID}/revisions`
   }
 
-  // Submit a draft revision for publish approval
-  async projectRequestApproval(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
-    const { projectID, note } = (a as KV) || {}
+  // List a version&#x27;s approval gates, their state and the requests raised against them
+  async projectGates(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID } = (a as KV) || {}
     if (!projectID) {
       throw Error('field projectID is empty')
     }
     const cfg: AxiosRequestConfig = {
       ...extra,
-      method: 'post',
-      url: this.projectRequestApprovalEndpoint({
+      method: 'get',
+      url: this.projectGatesEndpoint({
         projectID,
+      }),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectGatesCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectGates(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectGatesEndpoint(a: KV): string {
+    const { projectID } = a || {}
+    return `/projects/${projectID}/gates`
+  }
+
+  // Set the approval gates of a draft version
+  async projectUpdateGates(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID, keys, signatory, quorum, requester, evidence, lapse } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    if (!keys) {
+      throw Error('field keys is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'put',
+      url: this.projectUpdateGatesEndpoint({
+        projectID,
+      }),
+    }
+    cfg.data = {
+      keys,
+      signatory,
+      quorum,
+      requester,
+      evidence,
+      lapse,
+    }
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectUpdateGatesCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectUpdateGates(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectUpdateGatesEndpoint(a: KV): string {
+    const { projectID } = a || {}
+    return `/projects/${projectID}/gates`
+  }
+
+  // Ask for sign-off on one approval gate of a draft version
+  async projectRaiseGateRequest(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID, gate, note } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    if (!gate) {
+      throw Error('field gate is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: this.projectRaiseGateRequestEndpoint({
+        projectID,
+      }),
+    }
+    cfg.data = {
+      gate,
+      note,
+    }
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectRaiseGateRequestCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectRaiseGateRequest(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectRaiseGateRequestEndpoint(a: KV): string {
+    const { projectID } = a || {}
+    return `/projects/${projectID}/gates/requests`
+  }
+
+  // Sign an open gate request for every named role the caller holds
+  async projectSignGateRequest(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID, requestID, note } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    if (!requestID) {
+      throw Error('field requestID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: this.projectSignGateRequestEndpoint({
+        projectID,
+        requestID,
       }),
     }
     cfg.data = {
@@ -13800,7 +13937,7 @@ export default class System {
       .then(result => stdResolve(result))
   }
 
-  projectRequestApprovalCancellable(
+  projectSignGateRequestCancellable(
     a: KV,
     extra: AxiosRequestConfig = {},
   ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
@@ -13808,29 +13945,36 @@ export default class System {
     const options = { ...extra, cancelToken: cancelTokenSource.token }
 
     return {
-      response: () => this.projectRequestApproval(a, options),
+      response: () => this.projectSignGateRequest(a, options),
       cancel: () => {
         cancelTokenSource.cancel()
       },
     }
   }
 
-  projectRequestApprovalEndpoint(a: KV): string {
-    const { projectID } = a || {}
-    return `/projects/${projectID}/approval/request`
+  projectSignGateRequestEndpoint(a: KV): string {
+    const { projectID, requestID } = a || {}
+    return `/projects/${projectID}/gates/requests/${requestID}/sign`
   }
 
-  // Approve a draft revision for publishing
-  async projectGrantApproval(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
-    const { projectID, note } = (a as KV) || {}
+  // Send an open gate request back to its requester
+  async projectSendBackGateRequest(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID, requestID, note } = (a as KV) || {}
     if (!projectID) {
       throw Error('field projectID is empty')
+    }
+    if (!requestID) {
+      throw Error('field requestID is empty')
+    }
+    if (!note) {
+      throw Error('field note is empty')
     }
     const cfg: AxiosRequestConfig = {
       ...extra,
       method: 'post',
-      url: this.projectGrantApprovalEndpoint({
+      url: this.projectSendBackGateRequestEndpoint({
         projectID,
+        requestID,
       }),
     }
     cfg.data = {
@@ -13841,7 +13985,7 @@ export default class System {
       .then(result => stdResolve(result))
   }
 
-  projectGrantApprovalCancellable(
+  projectSendBackGateRequestCancellable(
     a: KV,
     extra: AxiosRequestConfig = {},
   ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
@@ -13849,57 +13993,16 @@ export default class System {
     const options = { ...extra, cancelToken: cancelTokenSource.token }
 
     return {
-      response: () => this.projectGrantApproval(a, options),
+      response: () => this.projectSendBackGateRequest(a, options),
       cancel: () => {
         cancelTokenSource.cancel()
       },
     }
   }
 
-  projectGrantApprovalEndpoint(a: KV): string {
-    const { projectID } = a || {}
-    return `/projects/${projectID}/approval/grant`
-  }
-
-  // Send a draft revision back instead of approving it
-  async projectRejectApproval(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
-    const { projectID, note } = (a as KV) || {}
-    if (!projectID) {
-      throw Error('field projectID is empty')
-    }
-    const cfg: AxiosRequestConfig = {
-      ...extra,
-      method: 'post',
-      url: this.projectRejectApprovalEndpoint({
-        projectID,
-      }),
-    }
-    cfg.data = {
-      note,
-    }
-    return this.api()
-      .request(cfg)
-      .then(result => stdResolve(result))
-  }
-
-  projectRejectApprovalCancellable(
-    a: KV,
-    extra: AxiosRequestConfig = {},
-  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
-    const cancelTokenSource = axios.CancelToken.source()
-    const options = { ...extra, cancelToken: cancelTokenSource.token }
-
-    return {
-      response: () => this.projectRejectApproval(a, options),
-      cancel: () => {
-        cancelTokenSource.cancel()
-      },
-    }
-  }
-
-  projectRejectApprovalEndpoint(a: KV): string {
-    const { projectID } = a || {}
-    return `/projects/${projectID}/approval/reject`
+  projectSendBackGateRequestEndpoint(a: KV): string {
+    const { projectID, requestID } = a || {}
+    return `/projects/${projectID}/gates/requests/${requestID}/send-back`
   }
 
   // Compute deployment plan (diff, risk, suggested mapping) for a draft revision

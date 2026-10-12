@@ -1,0 +1,637 @@
+package service
+
+import (
+	"context"
+	"testing"
+	"time"
+
+	composeTypes "github.com/crusttech/human/server/compose/types"
+	a "github.com/crusttech/human/server/pkg/auth"
+	"github.com/crusttech/human/server/pkg/filter"
+	"github.com/crusttech/human/server/store"
+	"github.com/crusttech/human/server/system/types"
+	"github.com/stretchr/testify/require"
+)
+
+// gatePeople are members holding every role a default gate set needs, plus a
+// builder to raise requests.
+type gatePeople struct {
+	builder, exec, gov, dpo, owner uint64
+}
+
+func seedGatePeople(t *testing.T, s store.Storer, rootID uint64) gatePeople {
+	t.Helper()
+	p := gatePeople{builder: nextID(), exec: nextID(), gov: nextID(), dpo: nextID(), owner: nextID()}
+	seedProjectMember(t, s, rootID, p.builder, types.ProjectMemberRoleBuilder)
+	seedProjectMember(t, s, rootID, p.exec, types.ProjectMemberRoleExecutiveAuthority)
+	seedProjectMember(t, s, rootID, p.gov, types.ProjectMemberRoleGovernanceOwner)
+	seedProjectMember(t, s, rootID, p.dpo, types.ProjectMemberRoleDataProtectionOfficer)
+	seedProjectMember(t, s, rootID, p.owner, types.ProjectMemberRoleProjectOwner)
+	return p
+}
+
+// signGate raises gate as the builder and has every signer who can sign it do
+// so. Returns the request as it stands afterwards.
+func signGate(t *testing.T, svc *project, draftID uint64, p gatePeople, gate string) *types.ProjectApproval {
+	t.Helper()
+
+	view, err := svc.RaiseGateRequest(asUser(p.builder), draftID, gate, "ready")
+	require.NoError(t, err)
+	r := gateOf(view, gate).Request
+
+	for _, signer := range []uint64{p.exec, p.gov, p.dpo} {
+		view, err = svc.SignGateRequest(asUser(signer), draftID, r.ID, "reviewed")
+		if err != nil {
+			require.ErrorContains(t, err, "none of your project roles signs this gate")
+			continue
+		}
+		if gateOf(view, gate).State == types.GateStateSigned {
+			break
+		}
+	}
+
+	return gateOf(view, gate).Request
+}
+
+func gateOf(v *types.ProjectGateView, key string) *types.ProjectGate {
+	for _, g := range v.Gates {
+		if g.Key == key {
+			return g
+		}
+	}
+	return nil
+}
+
+// approveDraft signs every gate on a draft, with the members the default gate
+// set needs.
+func approveDraft(t *testing.T, svc *project, s store.Storer, draft *types.Project) {
+	t.Helper()
+
+	p := seedGatePeople(t, s, draft.RootProjectID())
+	view, err := svc.Gates(context.Background(), draft.ID)
+	require.NoError(t, err)
+
+	for _, g := range view.Gates {
+		r := signGate(t, svc, draft.ID, p, g.Key)
+		require.Equal(t, types.GateRequestSigned, r.Status, "gate %s", g.Key)
+	}
+
+	view, err = svc.Gates(context.Background(), draft.ID)
+	require.NoError(t, err)
+	require.True(t, view.Ready)
+}
+
+func newGateDraft(t *testing.T, handle string) (*project, store.Storer, *types.Project, gatePeople) {
+	t.Helper()
+	svc, s := newTestProjectRevisionService(t)
+	root := seedRevisionProject(t, s, handle)
+	draft, err := svc.CreateRevision(context.Background(), root.ID)
+	require.NoError(t, err)
+	return svc, s, draft, seedGatePeople(t, s, root.ID)
+}
+
+// TestDefaultGateSetIsSignableOutOfTheBox — the default role matrices grant
+// approval wherever the gate catalogue names a signatory, so a project on
+// defaults can sign every gate.
+func TestDefaultGateSetIsSignableOutOfTheBox(t *testing.T) {
+	svc, _, draft, p := newGateDraft(t, "gates-defaults")
+
+	view, err := svc.Gates(context.Background(), draft.ID)
+	require.NoError(t, err)
+	require.Equal(t,
+		[]string{"setup", "context", "build", "build.dataLayer", "govern", "manage", "comply"},
+		gateKeys(view))
+	require.False(t, view.Ready)
+
+	for _, key := range gateKeys(view) {
+		r := signGate(t, svc, draft.ID, p, key)
+		require.Equal(t, types.GateRequestSigned, r.Status, "gate %s", key)
+	}
+
+	view, err = svc.Gates(context.Background(), draft.ID)
+	require.NoError(t, err)
+	require.True(t, view.Ready)
+
+	dl := gateOf(view, "build.dataLayer")
+	require.Equal(t, []types.ProjectMemberRole{types.ProjectMemberRoleDataProtectionOfficer}, dl.Signatories)
+	require.Equal(t, p.dpo, dl.Request.Signatures[0].By)
+}
+
+func gateKeys(v *types.ProjectGateView) []string {
+	out := make([]string, len(v.Gates))
+	for i, g := range v.Gates {
+		out[i] = g.Key
+	}
+	return out
+}
+
+// TestPublishRequiresEveryGateSigned — one unsigned gate holds the version
+// back, and a first publish is no exception.
+func TestPublishRequiresEveryGateSigned(t *testing.T) {
+	svc, s := newTestProjectRevisionService(t)
+	svc.services.dalSvc = fakeProjectPublishDeps{}
+	svc.services.dalConns = fakeProjectPublishDeps{}
+	svc.services.recordSvc = fakeProjectPublishDeps{}
+	ctx := context.Background()
+
+	root := seedRevisionProject(t, s, "gates-publish")
+	draft, err := svc.CreateRevision(ctx, root.ID)
+	require.NoError(t, err)
+	p := seedGatePeople(t, s, root.ID)
+
+	_, err = svc.Publish(ctx, draft.ID, types.PublishRequest{Confirm: true, DiscardRecords: true})
+	require.ErrorContains(t, err, "every approval gate")
+
+	view, err := svc.Gates(ctx, draft.ID)
+	require.NoError(t, err)
+	for _, key := range gateKeys(view) {
+		if key != types.GateRequiredKey {
+			signGate(t, svc, draft.ID, p, key)
+		}
+	}
+
+	_, err = svc.Publish(ctx, draft.ID, types.PublishRequest{Confirm: true, DiscardRecords: true})
+	require.ErrorContains(t, err, "every approval gate", "the conformity gate is still unsigned")
+
+	signGate(t, svc, draft.ID, p, types.GateRequiredKey)
+	_, err = svc.Publish(ctx, draft.ID, types.PublishRequest{Confirm: true, DiscardRecords: true})
+	require.NoError(t, err)
+}
+
+func TestFirstPublishNeedsItsGatesSigned(t *testing.T) {
+	svc, s := newTestProjectRevisionService(t)
+	ctx := context.Background()
+
+	nsID := nextID()
+	require.NoError(t, store.CreateComposeNamespace(ctx, s, &composeTypes.Namespace{
+		ID: nsID, Slug: "ns-gates-first", Name: "namespace",
+	}))
+	draft := &types.Project{
+		ID:     nextID(),
+		Handle: "gates-first",
+		Status: types.ProjectStatusDraft,
+		Config: types.ProjectConfig{NamespaceID: nsID},
+	}
+	require.NoError(t, store.CreateProject(ctx, s, draft))
+
+	_, err := svc.Publish(ctx, draft.ID, types.PublishRequest{Confirm: true})
+	require.Error(t, err, "a first publish is still a publish")
+
+	approveDraft(t, svc, s, draft)
+
+	live, err := svc.Publish(ctx, draft.ID, types.PublishRequest{Confirm: true})
+	require.NoError(t, err)
+	require.Equal(t, types.ProjectStatusActive, live.Status)
+}
+
+// TestGateRequesterNeverSigns — the person who asked cannot answer, whatever
+// they hold; organisation owners included.
+func TestGateRequesterNeverSigns(t *testing.T) {
+	svc, s, draft, p := newGateDraft(t, "gates-two-people")
+	bypassRoleID := withBypassRole(t)
+	admin := a.SetIdentityToContext(context.Background(), a.Authenticated(nextID(), bypassRoleID))
+	otherAdmin := a.SetIdentityToContext(context.Background(), a.Authenticated(nextID(), bypassRoleID))
+	_ = s
+
+	view, err := svc.RaiseGateRequest(asUser(p.gov), draft.ID, "govern", "mine")
+	require.NoError(t, err)
+	r := gateOf(view, "govern").Request
+
+	_, err = svc.SignGateRequest(asUser(p.gov), draft.ID, r.ID, "also mine")
+	require.ErrorContains(t, err, "cannot sign it")
+	_, err = svc.SendBackGateRequest(asUser(p.gov), draft.ID, r.ID, "still mine")
+	require.ErrorContains(t, err, "cannot sign it")
+
+	view, err = svc.RaiseGateRequest(admin, draft.ID, "comply", "admin asks")
+	require.NoError(t, err)
+	r = gateOf(view, "comply").Request
+
+	_, err = svc.SignGateRequest(admin, draft.ID, r.ID, "admin signs")
+	require.ErrorContains(t, err, "cannot sign it", "organisation owners keep the two-person rule")
+
+	// Another organisation owner holds every role, so one signature fills the
+	// whole gate.
+	view, err = svc.SignGateRequest(otherAdmin, draft.ID, r.ID, "reviewed")
+	require.NoError(t, err)
+	require.Equal(t, types.GateStateSigned, gateOf(view, "comply").State)
+	require.Len(t, gateOf(view, "comply").Request.Signatures, 3)
+}
+
+// TestGateSignerNeedsTheRoleAndGrant — a signature counts only from somebody
+// holding one of the gate's named roles, with Grant approval on its area in
+// the project's own matrix.
+func TestGateSignerNeedsTheRoleAndGrant(t *testing.T) {
+	svc, _, draft, p := newGateDraft(t, "gates-signer")
+
+	// Governance owner is named on Setup; take its grant there away.
+	_, err := svc.UpdateRole(asUser(p.owner), draft.ID, types.ProjectMemberRoleGovernanceOwner, types.ProjectRoleMatrix{
+		"setup":  {types.ProjectCapabilityRead},
+		"comply": {types.ProjectCapabilityGrant},
+	})
+	require.NoError(t, err)
+
+	view, err := svc.RaiseGateRequest(asUser(p.builder), draft.ID, "setup", "")
+	require.NoError(t, err)
+	r := gateOf(view, "setup").Request
+
+	_, err = svc.SignGateRequest(asUser(p.owner), draft.ID, r.ID, "x")
+	require.ErrorContains(t, err, "none of your project roles", "project owner is not a Setup signatory")
+	_, err = svc.SignGateRequest(asUser(nextID()), draft.ID, r.ID, "x")
+	require.ErrorContains(t, err, "none of your project roles", "a non-member holds no role")
+
+	_, err = svc.SignGateRequest(asUser(p.gov), draft.ID, r.ID, "x")
+	require.ErrorContains(t, err, "none of your project roles", "holding the role without grant is not enough")
+
+	view, err = svc.SignGateRequest(asUser(p.exec), draft.ID, r.ID, "x")
+	require.NoError(t, err)
+	require.Equal(t, types.GateStateAwaiting, gateOf(view, "setup").State, "one of two named roles")
+}
+
+// TestGateSignatureFillsEveryRoleTheSignerHolds — a person holding two named
+// roles signs once for both.
+func TestGateSignatureFillsEveryRoleTheSignerHolds(t *testing.T) {
+	svc, s, draft, p := newGateDraft(t, "gates-many-roles")
+
+	both := nextID()
+	seedProjectMember(t, s, draft.RootProjectID(), both, types.ProjectMemberRoleExecutiveAuthority)
+	seedProjectMember(t, s, draft.RootProjectID(), both, types.ProjectMemberRoleGovernanceOwner)
+
+	view, err := svc.RaiseGateRequest(asUser(p.builder), draft.ID, "comply", "")
+	require.NoError(t, err)
+	r := gateOf(view, "comply").Request
+
+	view, err = svc.SignGateRequest(asUser(both), draft.ID, r.ID, "both of mine")
+	require.NoError(t, err)
+	g := gateOf(view, "comply")
+	require.Len(t, g.Request.Signatures, 2)
+	require.Equal(t, types.GateStateAwaiting, g.State, "the DPO has not signed")
+
+	_, err = svc.SignGateRequest(asUser(p.exec), draft.ID, r.ID, "again")
+	require.ErrorContains(t, err, "none of your project roles", "a signed role cannot be signed twice")
+
+	view, err = svc.SignGateRequest(asUser(p.dpo), draft.ID, r.ID, "fine")
+	require.NoError(t, err)
+	require.Equal(t, types.GateStateSigned, gateOf(view, "comply").State)
+}
+
+func TestGateQuorum(t *testing.T) {
+	for _, tc := range []struct {
+		quorum  string
+		signers int
+	}{
+		{types.GateQuorumOne, 1},
+		{types.GateQuorumTwo, 2},
+		{types.GateQuorumAll, 3},
+	} {
+		t.Run(tc.quorum, func(t *testing.T) {
+			svc, _, draft, p := newGateDraft(t, "gates-quorum-"+tc.quorum)
+
+			_, err := svc.UpdateGates(asUser(p.owner), draft.ID, types.ProjectGates{
+				Keys: []string{"comply"}, Quorum: tc.quorum,
+			})
+			require.NoError(t, err)
+
+			view, err := svc.RaiseGateRequest(asUser(p.builder), draft.ID, "comply", "")
+			require.NoError(t, err)
+			r := gateOf(view, "comply").Request
+			require.Equal(t, tc.signers, gateOf(view, "comply").Needed)
+
+			for i, signer := range []uint64{p.exec, p.gov, p.dpo}[:tc.signers] {
+				view, err = svc.SignGateRequest(asUser(signer), draft.ID, r.ID, "ok")
+				require.NoError(t, err)
+				want := types.GateStateAwaiting
+				if i == tc.signers-1 {
+					want = types.GateStateSigned
+				}
+				require.Equal(t, want, gateOf(view, "comply").State, "after %d signatures", i+1)
+			}
+		})
+	}
+}
+
+// TestGateSetIsTheDraftsOwn — written on the draft, validated, with comply
+// always in it, and only by someone who may edit Setup's gates.
+func TestGateSetIsTheDraftsOwn(t *testing.T) {
+	svc, s, draft, p := newGateDraft(t, "gates-set")
+	ctx := context.Background()
+
+	_, err := svc.UpdateGates(asUser(p.builder), draft.ID, types.ProjectGates{Keys: []string{"build"}})
+	require.ErrorContains(t, err, "not allowed to set the approval gates", "builder reads Setup only")
+
+	view, err := svc.UpdateGates(asUser(p.owner), draft.ID, types.ProjectGates{
+		Keys: []string{"build.agents", "setup", "build.agents"},
+	})
+	require.NoError(t, err)
+	require.Equal(t, []string{"setup", "build.agents", "comply"}, gateKeys(view), "ordered, deduplicated, comply added")
+	require.Equal(t, types.GateQuorumAll, view.Settings.Quorum)
+	require.Equal(t, []types.ProjectMemberRole{types.ProjectMemberRoleGovernanceOwner}, gateOf(view, "build.agents").Signatories)
+
+	for _, bad := range []types.ProjectGates{
+		{Keys: []string{"build.nope"}},
+		{Keys: []string{"setup"}, Quorum: "most"},
+		{Keys: []string{"setup"}, Lapse: "soon"},
+		{Keys: []string{"setup"}, Evidence: "photo"},
+		{Keys: []string{"setup"}, Signatory: types.ProjectMemberRoleOrganisationOwner},
+		{Keys: []string{"setup"}, Requester: "intern"},
+	} {
+		_, err = svc.UpdateGates(asUser(p.owner), draft.ID, bad)
+		require.ErrorContains(t, err, "invalid approval gates", "%+v", bad)
+	}
+
+	// One named signatory takes over every gate.
+	view, err = svc.UpdateGates(asUser(p.owner), draft.ID, types.ProjectGates{
+		Keys: []string{"setup"}, Signatory: types.ProjectMemberRoleExecutiveAuthority,
+	})
+	require.NoError(t, err)
+	for _, g := range view.Gates {
+		require.Equal(t, []types.ProjectMemberRole{types.ProjectMemberRoleExecutiveAuthority}, g.Signatories)
+	}
+
+	// A client cannot slip a gate set in through the generic update.
+	upd, err := loadProject(ctx, s, draft.ID)
+	require.NoError(t, err)
+	upd.Config.Gates = &types.ProjectGates{Keys: []string{"comply"}, Quorum: types.GateQuorumOne}
+	_, err = svc.Update(ctx, upd)
+	require.NoError(t, err)
+	view, err = svc.Gates(ctx, draft.ID)
+	require.NoError(t, err)
+	require.Equal(t, []string{"setup", "comply"}, gateKeys(view))
+	require.Equal(t, types.GateQuorumAll, view.Settings.Quorum)
+}
+
+func TestGatesChangeOnlyOnADraft(t *testing.T) {
+	svc, s, draft, p := newGateDraft(t, "gates-live")
+	ctx := context.Background()
+
+	live, err := loadProject(ctx, s, draft.ParentRevisionID)
+	require.NoError(t, err)
+
+	_, err = svc.UpdateGates(asUser(p.owner), live.ID, types.ProjectGates{Keys: []string{"comply"}})
+	require.Error(t, err)
+	_, err = svc.RaiseGateRequest(asUser(p.builder), live.ID, "comply", "")
+	require.Error(t, err)
+
+	_, err = svc.Gates(ctx, live.ID)
+	require.NoError(t, err, "a live version's gates can still be read")
+}
+
+func TestGateRequesterSetting(t *testing.T) {
+	svc, _, draft, p := newGateDraft(t, "gates-requester")
+
+	_, err := svc.RaiseGateRequest(asUser(p.exec), draft.ID, "setup", "")
+	require.ErrorContains(t, err, "not allowed to request", "executive authority holds request nowhere")
+
+	_, err = svc.UpdateGates(asUser(p.owner), draft.ID, types.ProjectGates{
+		Keys: []string{"setup"}, Requester: types.ProjectMemberRoleGovernanceOwner,
+	})
+	require.NoError(t, err)
+
+	_, err = svc.RaiseGateRequest(asUser(p.builder), draft.ID, "setup", "")
+	require.ErrorContains(t, err, "not allowed to request", "only the named role may raise")
+	_, err = svc.RaiseGateRequest(asUser(p.gov), draft.ID, "setup", "")
+	require.NoError(t, err)
+
+	_, err = svc.RaiseGateRequest(asUser(p.gov), draft.ID, "govern", "")
+	require.ErrorContains(t, err, "does not carry that gate")
+}
+
+func TestGateRequestsDoNotPileUp(t *testing.T) {
+	svc, _, draft, p := newGateDraft(t, "gates-one-open")
+
+	_, err := svc.RaiseGateRequest(asUser(p.builder), draft.ID, "setup", "first")
+	require.NoError(t, err)
+
+	view, err := svc.RaiseGateRequest(asUser(p.builder), draft.ID, "setup", "first, reworded")
+	require.NoError(t, err)
+	require.Len(t, view.Requests, 1, "raising over one's own open request rewrites its note")
+	require.Equal(t, "first, reworded", view.Requests[0].Note)
+
+	_, err = svc.RaiseGateRequest(asUser(p.gov), draft.ID, "setup", "mine too")
+	require.ErrorContains(t, err, "already has an open request")
+
+	signGate(t, svc, draft.ID, p, "context")
+	_, err = svc.RaiseGateRequest(asUser(p.builder), draft.ID, "context", "again")
+	require.ErrorContains(t, err, "already signed")
+}
+
+func TestGateEvidence(t *testing.T) {
+	svc, s, draft, p := newGateDraft(t, "gates-evidence")
+	ctx := context.Background()
+
+	view, err := svc.RaiseGateRequest(asUser(p.builder), draft.ID, "setup", "")
+	require.NoError(t, err)
+	r := gateOf(view, "setup").Request
+
+	_, err = svc.SignGateRequest(asUser(p.exec), draft.ID, r.ID, "  ")
+	require.ErrorContains(t, err, "a note is required", "the default records a note at sign-off")
+
+	_, err = svc.UpdateGates(asUser(p.owner), draft.ID, types.ProjectGates{
+		Keys: []string{"setup"}, Evidence: types.GateEvidenceNone,
+	})
+	require.NoError(t, err)
+
+	// The gate set moved the fingerprint, so the open request has to be raised again.
+	_, err = svc.SignGateRequest(asUser(p.exec), draft.ID, r.ID, "x")
+	require.ErrorContains(t, err, "changed after this request was raised")
+
+	view, err = svc.RaiseGateRequest(asUser(p.builder), draft.ID, "setup", "")
+	require.NoError(t, err)
+	r = gateOf(view, "setup").Request
+	view, err = svc.SignGateRequest(asUser(p.exec), draft.ID, r.ID, "dropped")
+	require.NoError(t, err)
+	require.Empty(t, gateOf(view, "setup").Request.Signatures[0].Note)
+
+	stored, err := loadProject(ctx, s, draft.ID)
+	require.NoError(t, err)
+	require.Len(t, stored.Approvals.Requests, 2, "the retired request stays on the record")
+	require.Equal(t, types.GateRequestSentBack, stored.Approvals.Requests[0].Status)
+}
+
+func TestGateSendBack(t *testing.T) {
+	svc, _, draft, p := newGateDraft(t, "gates-send-back")
+
+	view, err := svc.RaiseGateRequest(asUser(p.builder), draft.ID, "govern", "")
+	require.NoError(t, err)
+	r := gateOf(view, "govern").Request
+
+	_, err = svc.SendBackGateRequest(asUser(p.gov), draft.ID, r.ID, "")
+	require.ErrorContains(t, err, "a note is required")
+	_, err = svc.SendBackGateRequest(asUser(p.owner), draft.ID, r.ID, "no")
+	require.ErrorContains(t, err, "none of your project roles", "only someone who could sign may send back")
+
+	view, err = svc.SendBackGateRequest(asUser(p.gov), draft.ID, r.ID, "scenario 3 has no control")
+	require.NoError(t, err)
+	g := gateOf(view, "govern")
+	require.Equal(t, types.GateStateSentBack, g.State)
+	require.Equal(t, p.gov, g.Request.SentBackBy)
+
+	_, err = svc.SignGateRequest(asUser(p.exec), draft.ID, r.ID, "x")
+	require.ErrorContains(t, err, "no longer open")
+
+	view, err = svc.RaiseGateRequest(asUser(p.builder), draft.ID, "govern", "control added")
+	require.NoError(t, err)
+	require.Equal(t, types.GateStateAwaiting, gateOf(view, "govern").State)
+}
+
+// countingRecordSvc reports a record total the test can move. It stands in for
+// ordinary use of the LIVE project: records piling up in the parent is the one
+// thing the deployment plan reads that nobody publishing has touched.
+type countingRecordSvc struct {
+	fakeProjectPublishDeps
+	total uint
+}
+
+func (c *countingRecordSvc) Search(context.Context, composeTypes.RecordFilter) (composeTypes.RecordSet, composeTypes.RecordFilter, error) {
+	return nil, composeTypes.RecordFilter{Paging: filter.Paging{Total: c.total}}, nil
+}
+
+// TestSignOffLapsesWhenTheDraftChanges — editing the draft retires its
+// signatures, the Context registers and the role matrices included; using the
+// live parent does not.
+func TestSignOffLapsesWhenTheDraftChanges(t *testing.T) {
+	svc, s := newTestProjectRevisionService(t)
+	records := &countingRecordSvc{}
+	svc.services.dalSvc = fakeProjectPublishDeps{}
+	svc.services.dalConns = fakeProjectPublishDeps{}
+	svc.services.recordSvc = records
+	ctx := context.Background()
+
+	root := seedRevisionProject(t, s, "gates-lapse")
+	require.NoError(t, store.CreateComposeModule(ctx, s, &composeTypes.Module{
+		ID: nextID(), NamespaceID: root.Config.NamespaceID, ProjectID: root.ID, Handle: "customers", Name: "Customers",
+	}))
+
+	draft, err := svc.CreateRevision(ctx, root.ID)
+	require.NoError(t, err)
+	dropped, _, err := store.SearchComposeModules(ctx, s, composeTypes.ModuleFilter{NamespaceID: draft.Config.NamespaceID})
+	require.NoError(t, err)
+	require.NoError(t, store.DeleteComposeModule(ctx, s, dropped[0]))
+
+	records.total = 2
+	p := seedGatePeople(t, s, root.ID)
+	_, err = svc.UpdateGates(asUser(p.owner), draft.ID, types.ProjectGates{Keys: []string{"comply"}})
+	require.NoError(t, err)
+	signGate(t, svc, draft.ID, p, "comply")
+
+	state := func() string {
+		view, err := svc.Gates(ctx, draft.ID)
+		require.NoError(t, err)
+		return gateOf(view, "comply").State
+	}
+	require.Equal(t, types.GateStateSigned, state())
+
+	records.total = 4171
+	require.Equal(t, types.GateStateSigned, state(), "records arriving in the LIVE parent do not retire a sign-off")
+
+	require.NoError(t, store.CreateProjectPolicy(ctx, s, &types.ProjectPolicy{
+		ID: nextID(), ProjectID: draft.ID, Title: "Acceptable use",
+	}))
+	require.Equal(t, types.GateStateLapsed, state(), "a policy on the draft is part of what was signed")
+
+	_, err = svc.Publish(ctx, draft.ID, types.PublishRequest{Confirm: true, DiscardRecords: true})
+	require.ErrorContains(t, err, "every approval gate")
+
+	signGate(t, svc, draft.ID, p, "comply")
+	require.Equal(t, types.GateStateSigned, state(), "raising again after a lapse is the way out")
+
+	_, err = svc.UpdateRole(asUser(p.owner), draft.ID, types.ProjectMemberRoleBuilder, types.ProjectRoleMatrix{
+		"build": {types.ProjectCapabilityRead, types.ProjectCapabilityRequest},
+	})
+	require.NoError(t, err)
+	require.Equal(t, types.GateStateLapsed, state(), "who may do what is part of what was signed")
+
+	signGate(t, svc, draft.ID, p, "comply")
+	_, err = svc.Publish(ctx, draft.ID, types.PublishRequest{Confirm: true, DiscardRecords: true})
+	require.NoError(t, err)
+}
+
+func TestSignOffLapseSettings(t *testing.T) {
+	ctx := context.Background()
+
+	for _, tc := range []struct {
+		lapse          string
+		afterEdit, old string
+	}{
+		{types.GateLapseChange, types.GateStateLapsed, types.GateStateSigned},
+		{types.GateLapseNever, types.GateStateSigned, types.GateStateSigned},
+		{types.GateLapse90d, types.GateStateSigned, types.GateStateLapsed},
+	} {
+		t.Run(tc.lapse, func(t *testing.T) {
+			svc, s, draft, p := newGateDraft(t, "gates-lapse-"+tc.lapse)
+
+			_, err := svc.UpdateGates(asUser(p.owner), draft.ID, types.ProjectGates{
+				Keys: []string{"comply"}, Lapse: tc.lapse,
+			})
+			require.NoError(t, err)
+			signGate(t, svc, draft.ID, p, "comply")
+
+			require.NoError(t, store.CreateProjectPolicy(ctx, s, &types.ProjectPolicy{
+				ID: nextID(), ProjectID: draft.ID, Title: "Edited after sign-off",
+			}))
+			view, err := svc.Gates(ctx, draft.ID)
+			require.NoError(t, err)
+			require.Equal(t, tc.afterEdit, gateOf(view, "comply").State, "after an edit")
+
+			stored, err := loadProject(ctx, s, draft.ID)
+			require.NoError(t, err)
+			signedAt := time.Now().Add(-91 * 24 * time.Hour)
+			stored.Approvals.Requests[0].SignedAt = &signedAt
+			stored.Approvals.Requests[0].Fingerprint, err = svc.versionFingerprint(ctx, stored)
+			require.NoError(t, err)
+			require.NoError(t, store.UpdateProject(ctx, s, stored))
+
+			view, err = svc.Gates(ctx, draft.ID)
+			require.NoError(t, err)
+			require.Equal(t, tc.old, gateOf(view, "comply").State, "91 days after signing")
+		})
+	}
+}
+
+// TestBranchKeepsTheGatesNotTheSignOffs — a new draft carries its parent's
+// gate set and starts with nothing signed.
+func TestBranchKeepsTheGatesNotTheSignOffs(t *testing.T) {
+	svc, s, draft, p := newGateDraft(t, "gates-branch")
+	svc.services.dalSvc = fakeProjectPublishDeps{}
+	svc.services.dalConns = fakeProjectPublishDeps{}
+	svc.services.recordSvc = fakeProjectPublishDeps{}
+	ctx := context.Background()
+	_ = s
+
+	_, err := svc.UpdateGates(asUser(p.owner), draft.ID, types.ProjectGates{Keys: []string{"govern"}})
+	require.NoError(t, err)
+	signGate(t, svc, draft.ID, p, "govern")
+	signGate(t, svc, draft.ID, p, "comply")
+	_, err = svc.Publish(ctx, draft.ID, types.PublishRequest{Confirm: true, DiscardRecords: true})
+	require.NoError(t, err)
+
+	next, err := svc.CreateRevision(ctx, draft.ID)
+	require.NoError(t, err)
+	view, err := svc.Gates(ctx, next.ID)
+	require.NoError(t, err)
+	require.Equal(t, []string{"govern", "comply"}, gateKeys(view))
+	require.Empty(t, view.Requests)
+	require.False(t, view.Ready)
+}
+
+// TestGateTransitionsAreLogged — the action log is the history of who asked,
+// who signed and who sent back.
+func TestGateTransitionsAreLogged(t *testing.T) {
+	svc, _, draft, p := newGateDraft(t, "gates-log")
+	log := &recordingActionlog{}
+	svc.actionlog = log
+
+	_, err := svc.UpdateGates(asUser(p.owner), draft.ID, types.ProjectGates{Keys: []string{"comply"}, Quorum: types.GateQuorumOne})
+	require.NoError(t, err)
+	view, err := svc.RaiseGateRequest(asUser(p.builder), draft.ID, "comply", "please")
+	require.NoError(t, err)
+	_, err = svc.SendBackGateRequest(asUser(p.gov), draft.ID, gateOf(view, "comply").Request.ID, "not yet")
+	require.NoError(t, err)
+	view, err = svc.RaiseGateRequest(asUser(p.builder), draft.ID, "comply", "fixed")
+	require.NoError(t, err)
+	_, err = svc.SignGateRequest(asUser(p.gov), draft.ID, gateOf(view, "comply").Request.ID, "good")
+	require.NoError(t, err)
+
+	require.Equal(t,
+		[]string{"updateGates", "raiseGateRequest", "sendBackGateRequest", "raiseGateRequest", "signGateRequest"},
+		log.names())
+}

@@ -142,12 +142,13 @@ var (
 			ProjectStageManage:  capsR,
 			ProjectStageComply:  capsR,
 		},
+		// Grant wherever the gate catalogue names the role a signatory.
 		ProjectMemberRoleGovernanceOwner: {
-			ProjectStageSetup:   capsR,
-			ProjectStageContext: capsRER,
-			ProjectStageBuild:   capsR,
+			ProjectStageSetup:   capsRG,
+			ProjectStageContext: capsRERG,
+			ProjectStageBuild:   capsRG,
 			ProjectStageGovern:  capsRERG,
-			ProjectStageManage:  capsRER,
+			ProjectStageManage:  capsRERG,
 			ProjectStageComply:  capsRERG,
 		},
 		ProjectMemberRoleExecutiveAuthority: {
@@ -160,8 +161,9 @@ var (
 		},
 		ProjectMemberRoleDataProtectionOfficer: {
 			ProjectStageSetup:   capsR,
-			ProjectStageContext: capsRR,
+			ProjectStageContext: capsRRG,
 			ProjectStageBuild:   capsR,
+			"build.dataLayer":   capsRG,
 			ProjectStageGovern:  capsRRG,
 			ProjectStageManage:  capsR,
 			ProjectStageComply:  capsRERG,

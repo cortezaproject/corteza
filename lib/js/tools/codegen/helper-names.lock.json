@@ -298,9 +298,6 @@
       "project graph": "projectGraph",
       "project createRevision": "projectCreateRevision",
       "project listRevisions": "projectListRevisions",
-      "project requestApproval": "projectRequestApproval",
-      "project grantApproval": "projectGrantApproval",
-      "project rejectApproval": "projectRejectApproval",
       "project getDeploymentPlan": "projectGetDeploymentPlan",
       "project publish": "projectPublish",
       "projectAiSystem list": "findProjectAiSystems",
@@ -382,7 +379,12 @@
       "chartColorScheme delete": "deleteChartColorScheme",
       "project listConnections": "projectListConnections",
       "project setConnections": "projectSetConnections",
-      "configuredConnection calendarEvents": "configuredConnectionCalendarEvents"
+      "configuredConnection calendarEvents": "configuredConnectionCalendarEvents",
+      "project gates": "projectGates",
+      "project updateGates": "projectUpdateGates",
+      "project raiseGateRequest": "projectRaiseGateRequest",
+      "project signGateRequest": "projectSignGateRequest",
+      "project sendBackGateRequest": "projectSendBackGateRequest"
     },
     "compose": {
       "namespace list": "findNamespaces",

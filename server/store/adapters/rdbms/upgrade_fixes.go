@@ -87,7 +87,6 @@ var (
 		fix_2026_07_30_dropGlobalUniqueHandleOnChatbots,
 		fix_2026_07_30_addArchivedAtOnProjects,
 		fix_2026_07_30_backfillProjectRefOnComposeResources,
-		fix_2026_07_31_addApprovalOnProjects,
 		fix_2026_08_06_addCreatedByOnComposeNamespace,
 		fix_2026_08_14_addPrimaryLayoutToLayoutlessPages,
 		fix_2026_10_08_disableCortezaOnlyApplications,
@@ -101,6 +100,7 @@ var (
 		fix_2026_10_01_dropGlobalUniqueHandleOnKnowledgeBases,
 		fix_2026_10_03_dropUniqueProjectUserOnProjectMembers,
 		fix_2026_10_08_addDescriptionOnChatbots,
+		fix_2026_10_12_replaceApprovalWithGatesOnProjects,
 	}, actionlogFixes...)
 
 	// actionlog-only additive column fixes. Shared here so both the main Upgrade
@@ -1955,68 +1955,6 @@ func fix_2026_07_30_addArchivedAtOnProjects(ctx context.Context, s *Store) error
 	return err
 }
 
-// fix_2026_07_31_addApprovalOnProjects gives the publish approval cycle a home
-// on the revision row, so publishing is refused unless the row says approved.
-//
-// Existing rows come back as drafts (the zero value of the new column), which
-// is the safe reading: nothing that was never reviewed should be publishable
-// because it predates the review. Already-live revisions are unaffected --
-// publish only ever looks at a draft.
-func fix_2026_07_31_addApprovalOnProjects(ctx context.Context, s *Store) error {
-	// The three text columns carry a DDL default even though the model does
-	// not: they are NOT NULL, and postgres refuses to add a NOT NULL column to
-	// a table that already has rows unless it is told what those rows should
-	// say. 'draft' is the honest answer for every existing project -- nothing
-	// that predates the gate was ever reviewed.
-	cols := []*dal.Attribute{{
-		Ident: "ApprovalStatus",
-		Type:  &dal.TypeText{Length: 32, HasDefault: true, DefaultValue: "draft"},
-		Store: &dal.CodecAlias{Ident: "approval_status"},
-	}, {
-		Ident: "ApprovalPlan",
-		Type:  &dal.TypeText{Length: 64, HasDefault: true, DefaultValue: ""},
-		Store: &dal.CodecAlias{Ident: "approval_plan"},
-	}, {
-		Ident: "ApprovalNote",
-		Type:  &dal.TypeText{HasDefault: true, DefaultValue: ""},
-		Store: &dal.CodecAlias{Ident: "approval_note"},
-	}, {
-		Ident: "ApprovalSubmittedBy",
-		Type:  &dal.TypeID{HasDefault: true, DefaultValue: 0},
-		Store: &dal.CodecAlias{Ident: "approval_submitted_by"},
-	}, {
-		Ident: "ApprovalSubmittedAt",
-		Type:  &dal.TypeTimestamp{Nullable: true, Timezone: true, Precision: -1},
-		Store: &dal.CodecAlias{Ident: "approval_submitted_at"},
-	}, {
-		Ident: "ApprovalDecidedBy",
-		Type:  &dal.TypeID{HasDefault: true, DefaultValue: 0},
-		Store: &dal.CodecAlias{Ident: "approval_decided_by"},
-	}, {
-		Ident: "ApprovalDecidedAt",
-		Type:  &dal.TypeTimestamp{Nullable: true, Timezone: true, Precision: -1},
-		Store: &dal.CodecAlias{Ident: "approval_decided_at"},
-	}}
-
-	// Skipped wholesale on a store that has not created the table yet -- the
-	// same guard the archived_at fix carries, for the same reason: a fresh
-	// install builds the table from the model, which already has the columns.
-	if _, err := s.DataDefiner.TableLookup(ctx, "projects"); err != nil {
-		if errors.IsNotFound(err) {
-			return nil
-		}
-		return err
-	}
-
-	for _, col := range cols {
-		if err := addColumn(ctx, s, "projects", col); err != nil {
-			return err
-		}
-	}
-
-	return nil
-}
-
 // fix_2026_07_30_backfillProjectRefOnComposeResources aligns every compose
 // resource with the project its namespace belongs to.
 //
@@ -2410,4 +2348,24 @@ func fix_2026_09_30_recreateProjectMembers(ctx context.Context, s *Store) error 
 
 	s.log(ctx).Info("dropping project_members table with per-user role presets")
 	return dropTable(ctx, s, "project_members")
+}
+
+// fix_2026_10_12_replaceApprovalWithGatesOnProjects swaps the single publish
+// approval for gate sign-off requests: the approval_* columns go, and the
+// approvals column holding a version's requests comes in. Old approvals are
+// not carried over; every draft starts with its gates unsigned.
+func fix_2026_10_12_replaceApprovalWithGatesOnProjects(ctx context.Context, s *Store) error {
+	if err := dropColumns(ctx, s, "projects",
+		"approval_status", "approval_plan", "approval_note",
+		"approval_submitted_by", "approval_submitted_at",
+		"approval_decided_by", "approval_decided_at",
+	); err != nil {
+		return err
+	}
+
+	return addColumn(ctx, s, "projects", &dal.Attribute{
+		Ident: "Approvals",
+		Type:  &dal.TypeJSON{DefaultValue: "{}"},
+		Store: &dal.CodecAlias{Ident: "approvals"},
+	})
 }

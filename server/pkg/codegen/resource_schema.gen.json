@@ -959,7 +959,15 @@
 },
   "restoreNamespaceOnUnarchive": "bool",
   "roles": "map[ProjectMemberRole]ProjectRoleMatrix",
-  "rolesChangedAt": "map[ProjectMemberRole]time.Time"
+  "rolesChangedAt": "map[ProjectMemberRole]time.Time",
+  "gates": {
+  "keys": "string",
+  "signatory": "ProjectMemberRole",
+  "quorum": "string",
+  "requester": "ProjectMemberRole",
+  "evidence": "string",
+  "lapse": "string"
+}
 },
   "meta": {
   "short": "string",
@@ -972,13 +980,9 @@
   "parentRevisionID": "uint64",
   "revision": "int",
   "archivedAt": "time.Time",
-  "approvalStatus": "ProjectApprovalStatus",
-  "approvalPlan": "string",
-  "approvalNote": "string",
-  "approvalSubmittedBy": "uint64",
-  "approvalSubmittedAt": "time.Time",
-  "approvalDecidedBy": "uint64",
-  "approvalDecidedAt": "time.Time",
+  "approvals": {
+  "requests": "*ProjectApproval"
+},
   "createdAt": "time.Time",
   "updatedAt": "time.Time",
   "deletedAt": "time.Time",

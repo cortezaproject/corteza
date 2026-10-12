@@ -1,0 +1,44 @@
+package agentic
+
+import (
+	"context"
+
+	hmcp "github.com/crusttech/human/server/pkg/mcpkit"
+	"github.com/crusttech/human/server/pkg/mcpkit/toolkit"
+	"github.com/mark3labs/mcp-go/mcp"
+)
+
+func (h *projectHandler) registerGates() {
+	h.reg.RegisterTool(
+		mcp.NewTool("system_project_gate_lookup",
+			mcp.WithDescription(
+				"List a project version's approval gates: the console's Setup › Approval Gates. Each gate is an area "+
+					"(a stage, or '<stage>.<section>') with the roles that sign it ('signatories'), how many must sign "+
+					"('needed'), its 'state' (not-requested, awaiting, signed, sent-back, lapsed) and its latest request. "+
+					"'ready' says whether every gate is signed for the version as it stands, which publishing requires. "+
+					"'settings' carries the quorum, who may raise requests, whether signers leave a note and when a "+
+					"sign-off lapses; 'requests' is every request raised, newest first. Read only: setting the gates, "+
+					"raising a request and signing are done by people in the console.",
+			),
+			mcp.WithString("projectID", mcp.Required(), mcp.Description("Project ID as a string: the version whose gates to list.")),
+			hmcp.InGroup(hmcp.GroupProject),
+			hmcp.WithRisk(hmcp.RiskRead),
+		),
+		"Lookup project approval gates",
+		h.gateLookup,
+	)
+}
+
+func (h *projectHandler) gateLookup(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	_, projectID, err := recordArgs(req)
+	if err != nil {
+		return nil, err
+	}
+
+	view, err := projectGates(ctx, projectID)
+	if err != nil {
+		return nil, toolkit.Errf("project gate lookup", err)
+	}
+
+	return toolkit.JSONResult(view)
+}

@@ -416,39 +416,98 @@ type (
 		ProjectID uint64 `json:",string"`
 	}
 
-	ProjectRequestApproval struct {
+	ProjectGates struct {
+		// ProjectID PATH parameter
+		//
+		// Project ID
+		ProjectID uint64 `json:",string"`
+	}
+
+	ProjectUpdateGates struct {
 		// ProjectID PATH parameter
 		//
 		// Project ID
 		ProjectID uint64 `json:",string"`
 
+		// Keys POST parameter
+		//
+		// Gated areas: a stage, or <stage>.<section>; comply is always included
+		Keys []string
+
+		// Signatory POST parameter
+		//
+		// Project role that signs every gate; empty for the roles appropriate to each category
+		Signatory string
+
+		// Quorum POST parameter
+		//
+		// How many named roles a request needs: all, two or one
+		Quorum string
+
+		// Requester POST parameter
+		//
+		// Project role that may raise requests; empty for any role with Request approval
+		Requester string
+
+		// Evidence POST parameter
+		//
+		// Approver note at sign-off: required, optional or none
+		Evidence string
+
+		// Lapse POST parameter
+		//
+		// When a sign-off lapses: change, 90d or never
+		Lapse string
+	}
+
+	ProjectRaiseGateRequest struct {
+		// ProjectID PATH parameter
+		//
+		// Project ID
+		ProjectID uint64 `json:",string"`
+
+		// Gate POST parameter
+		//
+		// Gate key
+		Gate string
+
 		// Note POST parameter
 		//
-		// Why this revision is ready to go live
+		// What changed and why it is ready for sign-off
 		Note string
 	}
 
-	ProjectGrantApproval struct {
+	ProjectSignGateRequest struct {
 		// ProjectID PATH parameter
 		//
 		// Project ID
 		ProjectID uint64 `json:",string"`
 
+		// RequestID PATH parameter
+		//
+		// Request ID
+		RequestID string
+
 		// Note POST parameter
 		//
-		// Reviewer note recorded with the approval
+		// Approver note recorded with the signature
 		Note string
 	}
 
-	ProjectRejectApproval struct {
+	ProjectSendBackGateRequest struct {
 		// ProjectID PATH parameter
 		//
 		// Project ID
 		ProjectID uint64 `json:",string"`
 
+		// RequestID PATH parameter
+		//
+		// Request ID
+		RequestID string
+
 		// Note POST parameter
 		//
-		// What has to change before this can go live
+		// What has to change before the gate can be signed
 		Note string
 	}
 
@@ -2389,31 +2448,351 @@ func (r *ProjectListRevisions) Fill(req *http.Request) (err error) {
 	return err
 }
 
-// NewProjectRequestApproval request
-func NewProjectRequestApproval() *ProjectRequestApproval {
-	return &ProjectRequestApproval{}
+// NewProjectGates request
+func NewProjectGates() *ProjectGates {
+	return &ProjectGates{}
 }
 
 // Auditable returns all auditable/loggable parameters
-func (r ProjectRequestApproval) Auditable() map[string]interface{} {
+func (r ProjectGates) Auditable() map[string]interface{} {
 	return map[string]interface{}{
 		"projectID": r.ProjectID,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectGates) GetProjectID() uint64 {
+	return r.ProjectID
+}
+
+// Fill processes request and fills internal variables
+func (r *ProjectGates) Fill(req *http.Request) (err error) {
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "projectID")
+		r.ProjectID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewProjectUpdateGates request
+func NewProjectUpdateGates() *ProjectUpdateGates {
+	return &ProjectUpdateGates{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectUpdateGates) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"projectID": r.ProjectID,
+		"keys":      r.Keys,
+		"signatory": r.Signatory,
+		"quorum":    r.Quorum,
+		"requester": r.Requester,
+		"evidence":  r.Evidence,
+		"lapse":     r.Lapse,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectUpdateGates) GetProjectID() uint64 {
+	return r.ProjectID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectUpdateGates) GetKeys() []string {
+	return r.Keys
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectUpdateGates) GetSignatory() string {
+	return r.Signatory
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectUpdateGates) GetQuorum() string {
+	return r.Quorum
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectUpdateGates) GetRequester() string {
+	return r.Requester
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectUpdateGates) GetEvidence() string {
+	return r.Evidence
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectUpdateGates) GetLapse() string {
+	return r.Lapse
+}
+
+// Fill processes request and fills internal variables
+func (r *ProjectUpdateGates) Fill(req *http.Request) (err error) {
+
+	if strings.HasPrefix(strings.ToLower(req.Header.Get("content-type")), "application/json") {
+		err = json.NewDecoder(req.Body).Decode(r)
+
+		switch {
+		case err == io.EOF:
+			err = nil
+		case err != nil:
+			return fmt.Errorf("error parsing http request body: %w", err)
+		}
+	}
+
+	{
+		// Caching 32MB to memory, the rest to disk
+		if err = req.ParseMultipartForm(32 << 20); err != nil && err != http.ErrNotMultipart {
+			return err
+		} else if err == nil {
+			// Multipart params
+
+			if val, ok := req.MultipartForm.Value["signatory"]; ok && len(val) > 0 {
+				r.Signatory, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["quorum"]; ok && len(val) > 0 {
+				r.Quorum, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["requester"]; ok && len(val) > 0 {
+				r.Requester, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["evidence"]; ok && len(val) > 0 {
+				r.Evidence, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["lapse"]; ok && len(val) > 0 {
+				r.Lapse, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+		}
+	}
+
+	{
+		if err = req.ParseForm(); err != nil {
+			return err
+		}
+
+		// POST params
+
+		//if val, ok := req.Form["keys[]"]; ok && len(val) > 0  {
+		//    r.Keys, err = val, nil
+		//    if err != nil {
+		//        return err
+		//    }
+		//}
+
+		if val, ok := req.Form["signatory"]; ok && len(val) > 0 {
+			r.Signatory, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["quorum"]; ok && len(val) > 0 {
+			r.Quorum, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["requester"]; ok && len(val) > 0 {
+			r.Requester, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["evidence"]; ok && len(val) > 0 {
+			r.Evidence, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["lapse"]; ok && len(val) > 0 {
+			r.Lapse, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+	}
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "projectID")
+		r.ProjectID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewProjectRaiseGateRequest request
+func NewProjectRaiseGateRequest() *ProjectRaiseGateRequest {
+	return &ProjectRaiseGateRequest{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRaiseGateRequest) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"projectID": r.ProjectID,
+		"gate":      r.Gate,
 		"note":      r.Note,
 	}
 }
 
 // Auditable returns all auditable/loggable parameters
-func (r ProjectRequestApproval) GetProjectID() uint64 {
+func (r ProjectRaiseGateRequest) GetProjectID() uint64 {
 	return r.ProjectID
 }
 
 // Auditable returns all auditable/loggable parameters
-func (r ProjectRequestApproval) GetNote() string {
+func (r ProjectRaiseGateRequest) GetGate() string {
+	return r.Gate
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRaiseGateRequest) GetNote() string {
 	return r.Note
 }
 
 // Fill processes request and fills internal variables
-func (r *ProjectRequestApproval) Fill(req *http.Request) (err error) {
+func (r *ProjectRaiseGateRequest) Fill(req *http.Request) (err error) {
+
+	if strings.HasPrefix(strings.ToLower(req.Header.Get("content-type")), "application/json") {
+		err = json.NewDecoder(req.Body).Decode(r)
+
+		switch {
+		case err == io.EOF:
+			err = nil
+		case err != nil:
+			return fmt.Errorf("error parsing http request body: %w", err)
+		}
+	}
+
+	{
+		// Caching 32MB to memory, the rest to disk
+		if err = req.ParseMultipartForm(32 << 20); err != nil && err != http.ErrNotMultipart {
+			return err
+		} else if err == nil {
+			// Multipart params
+
+			if val, ok := req.MultipartForm.Value["gate"]; ok && len(val) > 0 {
+				r.Gate, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["note"]; ok && len(val) > 0 {
+				r.Note, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+		}
+	}
+
+	{
+		if err = req.ParseForm(); err != nil {
+			return err
+		}
+
+		// POST params
+
+		if val, ok := req.Form["gate"]; ok && len(val) > 0 {
+			r.Gate, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["note"]; ok && len(val) > 0 {
+			r.Note, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+	}
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "projectID")
+		r.ProjectID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewProjectSignGateRequest request
+func NewProjectSignGateRequest() *ProjectSignGateRequest {
+	return &ProjectSignGateRequest{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectSignGateRequest) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"projectID": r.ProjectID,
+		"requestID": r.RequestID,
+		"note":      r.Note,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectSignGateRequest) GetProjectID() uint64 {
+	return r.ProjectID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectSignGateRequest) GetRequestID() string {
+	return r.RequestID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectSignGateRequest) GetNote() string {
+	return r.Note
+}
+
+// Fill processes request and fills internal variables
+func (r *ProjectSignGateRequest) Fill(req *http.Request) (err error) {
 
 	if strings.HasPrefix(strings.ToLower(req.Header.Get("content-type")), "application/json") {
 		err = json.NewDecoder(req.Body).Decode(r)
@@ -2467,36 +2846,48 @@ func (r *ProjectRequestApproval) Fill(req *http.Request) (err error) {
 			return err
 		}
 
+		val = chi.URLParam(req, "requestID")
+		r.RequestID, err = val, nil
+		if err != nil {
+			return err
+		}
+
 	}
 
 	return err
 }
 
-// NewProjectGrantApproval request
-func NewProjectGrantApproval() *ProjectGrantApproval {
-	return &ProjectGrantApproval{}
+// NewProjectSendBackGateRequest request
+func NewProjectSendBackGateRequest() *ProjectSendBackGateRequest {
+	return &ProjectSendBackGateRequest{}
 }
 
 // Auditable returns all auditable/loggable parameters
-func (r ProjectGrantApproval) Auditable() map[string]interface{} {
+func (r ProjectSendBackGateRequest) Auditable() map[string]interface{} {
 	return map[string]interface{}{
 		"projectID": r.ProjectID,
+		"requestID": r.RequestID,
 		"note":      r.Note,
 	}
 }
 
 // Auditable returns all auditable/loggable parameters
-func (r ProjectGrantApproval) GetProjectID() uint64 {
+func (r ProjectSendBackGateRequest) GetProjectID() uint64 {
 	return r.ProjectID
 }
 
 // Auditable returns all auditable/loggable parameters
-func (r ProjectGrantApproval) GetNote() string {
+func (r ProjectSendBackGateRequest) GetRequestID() string {
+	return r.RequestID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectSendBackGateRequest) GetNote() string {
 	return r.Note
 }
 
 // Fill processes request and fills internal variables
-func (r *ProjectGrantApproval) Fill(req *http.Request) (err error) {
+func (r *ProjectSendBackGateRequest) Fill(req *http.Request) (err error) {
 
 	if strings.HasPrefix(strings.ToLower(req.Header.Get("content-type")), "application/json") {
 		err = json.NewDecoder(req.Body).Decode(r)
@@ -2550,85 +2941,8 @@ func (r *ProjectGrantApproval) Fill(req *http.Request) (err error) {
 			return err
 		}
 
-	}
-
-	return err
-}
-
-// NewProjectRejectApproval request
-func NewProjectRejectApproval() *ProjectRejectApproval {
-	return &ProjectRejectApproval{}
-}
-
-// Auditable returns all auditable/loggable parameters
-func (r ProjectRejectApproval) Auditable() map[string]interface{} {
-	return map[string]interface{}{
-		"projectID": r.ProjectID,
-		"note":      r.Note,
-	}
-}
-
-// Auditable returns all auditable/loggable parameters
-func (r ProjectRejectApproval) GetProjectID() uint64 {
-	return r.ProjectID
-}
-
-// Auditable returns all auditable/loggable parameters
-func (r ProjectRejectApproval) GetNote() string {
-	return r.Note
-}
-
-// Fill processes request and fills internal variables
-func (r *ProjectRejectApproval) Fill(req *http.Request) (err error) {
-
-	if strings.HasPrefix(strings.ToLower(req.Header.Get("content-type")), "application/json") {
-		err = json.NewDecoder(req.Body).Decode(r)
-
-		switch {
-		case err == io.EOF:
-			err = nil
-		case err != nil:
-			return fmt.Errorf("error parsing http request body: %w", err)
-		}
-	}
-
-	{
-		// Caching 32MB to memory, the rest to disk
-		if err = req.ParseMultipartForm(32 << 20); err != nil && err != http.ErrNotMultipart {
-			return err
-		} else if err == nil {
-			// Multipart params
-
-			if val, ok := req.MultipartForm.Value["note"]; ok && len(val) > 0 {
-				r.Note, err = val[0], nil
-				if err != nil {
-					return err
-				}
-			}
-		}
-	}
-
-	{
-		if err = req.ParseForm(); err != nil {
-			return err
-		}
-
-		// POST params
-
-		if val, ok := req.Form["note"]; ok && len(val) > 0 {
-			r.Note, err = val[0], nil
-			if err != nil {
-				return err
-			}
-		}
-	}
-
-	{
-		var val string
-		// path params
-
-		val = chi.URLParam(req, "projectID")
-		r.ProjectID, err = payload.ParseUint64(val), nil
+		val = chi.URLParam(req, "requestID")
+		r.RequestID, err = val, nil
 		if err != nil {
 			return err
 		}

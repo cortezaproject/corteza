@@ -18,30 +18,24 @@ import (
 
 type (
 	Project struct {
-		ID                  uint64                           `json:"projectID,string"`
-		TenantID            uint64                           `json:"tenantID,string,omitempty"`
-		Handle              string                           `json:"handle"`
-		Status              ProjectStatus                    `json:"status"`
-		Config              ProjectConfig                    `json:"config"`
-		Meta                ProjectMeta                      `json:"meta"`
-		ProjectID           uint64                           `json:"rootProjectID,string,omitempty"`
-		ParentRevisionID    uint64                           `json:"parentRevisionID,string,omitempty"`
-		Revision            int                              `json:"revision,omitempty"`
-		ArchivedAt          *time.Time                       `json:"archivedAt,omitempty"`
-		ApprovalStatus      ProjectApprovalStatus            `json:"approvalStatus"`
-		ApprovalPlan        string                           `json:"approvalPlan,omitempty"`
-		ApprovalNote        string                           `json:"approvalNote,omitempty"`
-		ApprovalSubmittedBy uint64                           `json:"approvalSubmittedBy,string,omitempty"`
-		ApprovalSubmittedAt *time.Time                       `json:"approvalSubmittedAt,omitempty"`
-		ApprovalDecidedBy   uint64                           `json:"approvalDecidedBy,string,omitempty"`
-		ApprovalDecidedAt   *time.Time                       `json:"approvalDecidedAt,omitempty"`
-		CreatedAt           time.Time                        `json:"createdAt,omitempty"`
-		UpdatedAt           *time.Time                       `json:"updatedAt,omitempty"`
-		DeletedAt           *time.Time                       `json:"deletedAt,omitempty"`
-		CreatedBy           uint64                           `json:"createdBy,string"`
-		UpdatedBy           uint64                           `json:"updatedBy,string,omitempty"`
-		DeletedBy           uint64                           `json:"deletedBy,string,omitempty"`
-		Labels              map[string]labelTypes.LabelValue `json:"labels,omitempty"`
+		ID               uint64                           `json:"projectID,string"`
+		TenantID         uint64                           `json:"tenantID,string,omitempty"`
+		Handle           string                           `json:"handle"`
+		Status           ProjectStatus                    `json:"status"`
+		Config           ProjectConfig                    `json:"config"`
+		Meta             ProjectMeta                      `json:"meta"`
+		ProjectID        uint64                           `json:"rootProjectID,string,omitempty"`
+		ParentRevisionID uint64                           `json:"parentRevisionID,string,omitempty"`
+		Revision         int                              `json:"revision,omitempty"`
+		ArchivedAt       *time.Time                       `json:"archivedAt,omitempty"`
+		Approvals        ProjectApprovals                 `json:"approvals"`
+		CreatedAt        time.Time                        `json:"createdAt,omitempty"`
+		UpdatedAt        *time.Time                       `json:"updatedAt,omitempty"`
+		DeletedAt        *time.Time                       `json:"deletedAt,omitempty"`
+		CreatedBy        uint64                           `json:"createdBy,string"`
+		UpdatedBy        uint64                           `json:"updatedBy,string,omitempty"`
+		DeletedBy        uint64                           `json:"deletedBy,string,omitempty"`
+		Labels           map[string]labelTypes.LabelValue `json:"labels,omitempty"`
 	}
 
 	ProjectConfig struct {
@@ -51,6 +45,42 @@ type (
 		RestoreNamespaceOnUnarchive bool                                    `json:"restoreNamespaceOnUnarchive,omitempty"`
 		Roles                       map[ProjectMemberRole]ProjectRoleMatrix `json:"roles,omitempty"`
 		RolesChangedAt              map[ProjectMemberRole]time.Time         `json:"rolesChangedAt,omitempty"`
+		Gates                       *ProjectGates                           `json:"gates,omitempty"`
+	}
+
+	ProjectGates struct {
+		Keys      []string          `json:"keys"`
+		Signatory ProjectMemberRole `json:"signatory,omitempty"`
+		Quorum    string            `json:"quorum"`
+		Requester ProjectMemberRole `json:"requester,omitempty"`
+		Evidence  string            `json:"evidence"`
+		Lapse     string            `json:"lapse"`
+	}
+
+	ProjectApprovals struct {
+		Requests []*ProjectApproval `json:"requests,omitempty"`
+	}
+
+	ProjectApproval struct {
+		ID           string                      `json:"id"`
+		Gate         string                      `json:"gate"`
+		Status       string                      `json:"status"`
+		Note         string                      `json:"note,omitempty"`
+		RequestedBy  uint64                      `json:"requestedBy,string"`
+		RequestedAt  *time.Time                  `json:"requestedAt,omitempty"`
+		Fingerprint  string                      `json:"fingerprint,omitempty"`
+		Signatures   []*ProjectApprovalSignature `json:"signatures,omitempty"`
+		SignedAt     *time.Time                  `json:"signedAt,omitempty"`
+		SentBackBy   uint64                      `json:"sentBackBy,string,omitempty"`
+		SentBackAt   *time.Time                  `json:"sentBackAt,omitempty"`
+		SentBackNote string                      `json:"sentBackNote,omitempty"`
+	}
+
+	ProjectApprovalSignature struct {
+		Role ProjectMemberRole `json:"role"`
+		By   uint64            `json:"by,string"`
+		At   *time.Time        `json:"at,omitempty"`
+		Note string            `json:"note,omitempty"`
 	}
 
 	ProjectResourceManagement struct {
@@ -80,8 +110,6 @@ type (
 
 	ProjectStatus string
 
-	ProjectApprovalStatus string
-
 	ProjectMemberRole string
 
 	ProjectCapability string
@@ -98,15 +126,7 @@ func (r Project) Clone() *Project {
 		dup.ArchivedAt = &v
 	}
 
-	if r.ApprovalSubmittedAt != nil {
-		v := *r.ApprovalSubmittedAt
-		dup.ApprovalSubmittedAt = &v
-	}
-
-	if r.ApprovalDecidedAt != nil {
-		v := *r.ApprovalDecidedAt
-		dup.ApprovalDecidedAt = &v
-	}
+	dup.Approvals = *r.Approvals.Clone()
 
 	if r.UpdatedAt != nil {
 		v := *r.UpdatedAt
@@ -174,32 +194,9 @@ func (r Project) Diff(cmp *Project) []*revisions.Change {
 		out = append(out, &revisions.Change{Key: "archivedAt", Old: []any{cmp.ArchivedAt}, New: []any{r.ArchivedAt}})
 	}
 
-	if !reflect.DeepEqual(r.ApprovalStatus, cmp.ApprovalStatus) {
-		out = append(out, &revisions.Change{Key: "approvalStatus", Old: []any{cmp.ApprovalStatus}, New: []any{r.ApprovalStatus}})
-	}
-
-	if r.ApprovalPlan != cmp.ApprovalPlan {
-		out = append(out, &revisions.Change{Key: "approvalPlan", Old: []any{cmp.ApprovalPlan}, New: []any{r.ApprovalPlan}})
-	}
-
-	if r.ApprovalNote != cmp.ApprovalNote {
-		out = append(out, &revisions.Change{Key: "approvalNote", Old: []any{cmp.ApprovalNote}, New: []any{r.ApprovalNote}})
-	}
-
-	if r.ApprovalSubmittedBy != cmp.ApprovalSubmittedBy {
-		out = append(out, &revisions.Change{Key: "approvalSubmittedBy", Old: []any{cmp.ApprovalSubmittedBy}, New: []any{r.ApprovalSubmittedBy}})
-	}
-
-	if !reflect.DeepEqual(r.ApprovalSubmittedAt, cmp.ApprovalSubmittedAt) {
-		out = append(out, &revisions.Change{Key: "approvalSubmittedAt", Old: []any{cmp.ApprovalSubmittedAt}, New: []any{r.ApprovalSubmittedAt}})
-	}
-
-	if r.ApprovalDecidedBy != cmp.ApprovalDecidedBy {
-		out = append(out, &revisions.Change{Key: "approvalDecidedBy", Old: []any{cmp.ApprovalDecidedBy}, New: []any{r.ApprovalDecidedBy}})
-	}
-
-	if !reflect.DeepEqual(r.ApprovalDecidedAt, cmp.ApprovalDecidedAt) {
-		out = append(out, &revisions.Change{Key: "approvalDecidedAt", Old: []any{cmp.ApprovalDecidedAt}, New: []any{r.ApprovalDecidedAt}})
+	for _, c := range r.Approvals.Diff(&cmp.Approvals) {
+		c.Key = "approvals." + c.Key
+		out = append(out, c)
 	}
 
 	if !reflect.DeepEqual(r.CreatedAt, cmp.CreatedAt) {
@@ -257,6 +254,10 @@ func (r ProjectConfig) Clone() *ProjectConfig {
 		}
 	}
 
+	if r.Gates != nil {
+		dup.Gates = r.Gates.Clone()
+	}
+
 	return &dup
 }
 
@@ -290,11 +291,211 @@ func (r ProjectConfig) Diff(cmp *ProjectConfig) []*revisions.Change {
 		out = append(out, &revisions.Change{Key: "rolesChangedAt", Old: []any{cmp.RolesChangedAt}, New: []any{r.RolesChangedAt}})
 	}
 
+	if (r.Gates == nil) != (cmp.Gates == nil) {
+		out = append(out, &revisions.Change{Key: "gates", Old: []any{cmp.Gates}, New: []any{r.Gates}})
+	} else if r.Gates != nil {
+		for _, c := range r.Gates.Diff(cmp.Gates) {
+			c.Key = "gates." + c.Key
+			out = append(out, c)
+		}
+	}
+
 	return out
 }
 
 func (r *ProjectConfig) Scan(src any) error          { return sql.ParseJSON(src, r) }
 func (r ProjectConfig) Value() (driver.Value, error) { return json.Marshal(r) }
+
+func (r ProjectGates) Clone() *ProjectGates {
+	dup := r
+	if r.Keys != nil {
+		dup.Keys = make([]string, len(r.Keys))
+		copy(dup.Keys, r.Keys)
+	}
+
+	return &dup
+}
+
+func (r ProjectGates) Diff(cmp *ProjectGates) []*revisions.Change {
+	out := make([]*revisions.Change, 0)
+	if cmp == nil {
+		cmp = &ProjectGates{}
+	}
+	if !reflect.DeepEqual(r.Keys, cmp.Keys) {
+		out = append(out, &revisions.Change{Key: "keys", Old: []any{cmp.Keys}, New: []any{r.Keys}})
+	}
+
+	if !reflect.DeepEqual(r.Signatory, cmp.Signatory) {
+		out = append(out, &revisions.Change{Key: "signatory", Old: []any{cmp.Signatory}, New: []any{r.Signatory}})
+	}
+
+	if r.Quorum != cmp.Quorum {
+		out = append(out, &revisions.Change{Key: "quorum", Old: []any{cmp.Quorum}, New: []any{r.Quorum}})
+	}
+
+	if !reflect.DeepEqual(r.Requester, cmp.Requester) {
+		out = append(out, &revisions.Change{Key: "requester", Old: []any{cmp.Requester}, New: []any{r.Requester}})
+	}
+
+	if r.Evidence != cmp.Evidence {
+		out = append(out, &revisions.Change{Key: "evidence", Old: []any{cmp.Evidence}, New: []any{r.Evidence}})
+	}
+
+	if r.Lapse != cmp.Lapse {
+		out = append(out, &revisions.Change{Key: "lapse", Old: []any{cmp.Lapse}, New: []any{r.Lapse}})
+	}
+
+	return out
+}
+
+func (r *ProjectGates) Scan(src any) error          { return sql.ParseJSON(src, r) }
+func (r ProjectGates) Value() (driver.Value, error) { return json.Marshal(r) }
+
+func (r ProjectApprovals) Clone() *ProjectApprovals {
+	dup := r
+	if r.Requests != nil {
+		dup.Requests = make([]*ProjectApproval, len(r.Requests))
+		copy(dup.Requests, r.Requests)
+	}
+
+	return &dup
+}
+
+func (r ProjectApprovals) Diff(cmp *ProjectApprovals) []*revisions.Change {
+	out := make([]*revisions.Change, 0)
+	if cmp == nil {
+		cmp = &ProjectApprovals{}
+	}
+	if !reflect.DeepEqual(r.Requests, cmp.Requests) {
+		out = append(out, &revisions.Change{Key: "requests", Old: []any{cmp.Requests}, New: []any{r.Requests}})
+	}
+
+	return out
+}
+
+func (r *ProjectApprovals) Scan(src any) error          { return sql.ParseJSON(src, r) }
+func (r ProjectApprovals) Value() (driver.Value, error) { return json.Marshal(r) }
+
+func (r ProjectApproval) Clone() *ProjectApproval {
+	dup := r
+	if r.RequestedAt != nil {
+		v := *r.RequestedAt
+		dup.RequestedAt = &v
+	}
+
+	if r.Signatures != nil {
+		dup.Signatures = make([]*ProjectApprovalSignature, len(r.Signatures))
+		copy(dup.Signatures, r.Signatures)
+	}
+
+	if r.SignedAt != nil {
+		v := *r.SignedAt
+		dup.SignedAt = &v
+	}
+
+	if r.SentBackAt != nil {
+		v := *r.SentBackAt
+		dup.SentBackAt = &v
+	}
+
+	return &dup
+}
+
+func (r ProjectApproval) Diff(cmp *ProjectApproval) []*revisions.Change {
+	out := make([]*revisions.Change, 0)
+	if cmp == nil {
+		cmp = &ProjectApproval{}
+	}
+	if r.ID != cmp.ID {
+		out = append(out, &revisions.Change{Key: "id", Old: []any{cmp.ID}, New: []any{r.ID}})
+	}
+
+	if r.Gate != cmp.Gate {
+		out = append(out, &revisions.Change{Key: "gate", Old: []any{cmp.Gate}, New: []any{r.Gate}})
+	}
+
+	if r.Status != cmp.Status {
+		out = append(out, &revisions.Change{Key: "status", Old: []any{cmp.Status}, New: []any{r.Status}})
+	}
+
+	if r.Note != cmp.Note {
+		out = append(out, &revisions.Change{Key: "note", Old: []any{cmp.Note}, New: []any{r.Note}})
+	}
+
+	if r.RequestedBy != cmp.RequestedBy {
+		out = append(out, &revisions.Change{Key: "requestedBy", Old: []any{cmp.RequestedBy}, New: []any{r.RequestedBy}})
+	}
+
+	if !reflect.DeepEqual(r.RequestedAt, cmp.RequestedAt) {
+		out = append(out, &revisions.Change{Key: "requestedAt", Old: []any{cmp.RequestedAt}, New: []any{r.RequestedAt}})
+	}
+
+	if r.Fingerprint != cmp.Fingerprint {
+		out = append(out, &revisions.Change{Key: "fingerprint", Old: []any{cmp.Fingerprint}, New: []any{r.Fingerprint}})
+	}
+
+	if !reflect.DeepEqual(r.Signatures, cmp.Signatures) {
+		out = append(out, &revisions.Change{Key: "signatures", Old: []any{cmp.Signatures}, New: []any{r.Signatures}})
+	}
+
+	if !reflect.DeepEqual(r.SignedAt, cmp.SignedAt) {
+		out = append(out, &revisions.Change{Key: "signedAt", Old: []any{cmp.SignedAt}, New: []any{r.SignedAt}})
+	}
+
+	if r.SentBackBy != cmp.SentBackBy {
+		out = append(out, &revisions.Change{Key: "sentBackBy", Old: []any{cmp.SentBackBy}, New: []any{r.SentBackBy}})
+	}
+
+	if !reflect.DeepEqual(r.SentBackAt, cmp.SentBackAt) {
+		out = append(out, &revisions.Change{Key: "sentBackAt", Old: []any{cmp.SentBackAt}, New: []any{r.SentBackAt}})
+	}
+
+	if r.SentBackNote != cmp.SentBackNote {
+		out = append(out, &revisions.Change{Key: "sentBackNote", Old: []any{cmp.SentBackNote}, New: []any{r.SentBackNote}})
+	}
+
+	return out
+}
+
+func (r *ProjectApproval) Scan(src any) error          { return sql.ParseJSON(src, r) }
+func (r ProjectApproval) Value() (driver.Value, error) { return json.Marshal(r) }
+
+func (r ProjectApprovalSignature) Clone() *ProjectApprovalSignature {
+	dup := r
+	if r.At != nil {
+		v := *r.At
+		dup.At = &v
+	}
+
+	return &dup
+}
+
+func (r ProjectApprovalSignature) Diff(cmp *ProjectApprovalSignature) []*revisions.Change {
+	out := make([]*revisions.Change, 0)
+	if cmp == nil {
+		cmp = &ProjectApprovalSignature{}
+	}
+	if !reflect.DeepEqual(r.Role, cmp.Role) {
+		out = append(out, &revisions.Change{Key: "role", Old: []any{cmp.Role}, New: []any{r.Role}})
+	}
+
+	if r.By != cmp.By {
+		out = append(out, &revisions.Change{Key: "by", Old: []any{cmp.By}, New: []any{r.By}})
+	}
+
+	if !reflect.DeepEqual(r.At, cmp.At) {
+		out = append(out, &revisions.Change{Key: "at", Old: []any{cmp.At}, New: []any{r.At}})
+	}
+
+	if r.Note != cmp.Note {
+		out = append(out, &revisions.Change{Key: "note", Old: []any{cmp.Note}, New: []any{r.Note}})
+	}
+
+	return out
+}
+
+func (r *ProjectApprovalSignature) Scan(src any) error          { return sql.ParseJSON(src, r) }
+func (r ProjectApprovalSignature) Value() (driver.Value, error) { return json.Marshal(r) }
 
 func (r ProjectResourceManagement) Clone() *ProjectResourceManagement {
 	dup := r
@@ -442,13 +643,6 @@ const (
 )
 
 const (
-	ProjectApprovalStatusDraft     ProjectApprovalStatus = "draft"
-	ProjectApprovalStatusSubmitted ProjectApprovalStatus = "submitted"
-	ProjectApprovalStatusApproved  ProjectApprovalStatus = "approved"
-	ProjectApprovalStatusRejected  ProjectApprovalStatus = "rejected"
-)
-
-const (
 	ProjectMemberRoleOrganisationOwner     ProjectMemberRole = "organisation-owner"
 	ProjectMemberRoleProjectOwner          ProjectMemberRole = "project-owner"
 	ProjectMemberRoleBuilder               ProjectMemberRole = "builder"
@@ -472,6 +666,13 @@ func ParseProjectConfig(ss []string) (p ProjectConfig, err error) {
 }
 
 func ParseProjectMeta(ss []string) (p ProjectMeta, err error) {
+	if len(ss) == 0 {
+		return
+	}
+	return p, json.Unmarshal([]byte(ss[0]), &p)
+}
+
+func ParseProjectApprovals(ss []string) (p ProjectApprovals, err error) {
 	if len(ss) == 0 {
 		return
 	}

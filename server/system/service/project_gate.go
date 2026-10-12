@@ -1,0 +1,403 @@
+package service
+
+import (
+	"context"
+	"slices"
+	"strconv"
+	"strings"
+
+	a "github.com/crusttech/human/server/pkg/auth"
+	"github.com/crusttech/human/server/store"
+	"github.com/crusttech/human/server/system/types"
+)
+
+// Approval gates: which areas of a version need sign-off before it can be
+// published, and the requests that collect that sign-off.
+//
+// The gate set lives in the version's Config, so a draft inherits its parent's
+// and changing it is itself a change somebody signs. Requests live on the
+// version row: each names a gate, is raised against the version's fingerprint,
+// and collects one signature per named role. A signer must hold the role --
+// organisation owners hold every role -- and the role must have Grant approval
+// on the gate's area. The person who raised a request never signs it.
+
+// gateCaller is who the caller is on a version's chain.
+type gateCaller struct {
+	id    uint64
+	full  bool
+	roles []types.ProjectMemberRole
+	root  *types.Project
+}
+
+func (c gateCaller) holds(r types.ProjectMemberRole) bool {
+	return c.full || slices.Contains(c.roles, r)
+}
+
+func (svc *project) gateCallerOn(ctx context.Context, p *types.Project) (c gateCaller, err error) {
+	ident := a.GetIdentityFromContext(ctx)
+	c.id = ident.Identity()
+
+	if c.root, err = chainRoot(ctx, svc.store, p); err != nil {
+		return
+	}
+	if c.id == 0 {
+		return
+	}
+	if holdsBypassRole(ident.Roles()) {
+		c.full = true
+		return
+	}
+
+	rows, err := projectMemberRows(ctx, svc.store, c.root.ID, c.id)
+	if err != nil {
+		return
+	}
+	for _, m := range rows {
+		c.roles = append(c.roles, m.Role)
+	}
+	return
+}
+
+// access is the caller's capabilities, from the roles they hold.
+func (c gateCaller) access() types.ProjectAccess {
+	acc := types.ProjectAccess{Full: c.full}
+	for _, r := range c.roles {
+		m, _ := c.root.Config.RoleMatrix(r)
+		acc.Matrices = append(acc.Matrices, m)
+	}
+	return acc
+}
+
+// signsAs are the roles the caller may sign gate key as on settings g, among
+// those not yet on r.
+func (c gateCaller) signsAs(g types.ProjectGates, key string, r *types.ProjectApproval) []types.ProjectMemberRole {
+	var out []types.ProjectMemberRole
+	for _, role := range g.Signatories(key) {
+		if r != nil && r.Signed(role) {
+			continue
+		}
+		if !c.holds(role) {
+			continue
+		}
+		m, _ := c.root.Config.RoleMatrix(role)
+		if !c.full && !m.Allows(key, types.ProjectCapabilityGrant) {
+			continue
+		}
+		out = append(out, role)
+	}
+	return out
+}
+
+// loadGated loads a version for a gate operation; the caller must be able to
+// read it.
+func (svc *project) loadGated(ctx context.Context, projectID uint64, aProps *projectActionProps) (*types.Project, error) {
+	p, err := loadProject(ctx, svc.store, projectID)
+	if err != nil {
+		return nil, err
+	}
+
+	aProps.setProject(p)
+
+	if !svc.ac.CanReadProject(ctx, p) {
+		return nil, ProjectErrNotAllowedToRead()
+	}
+	if p.DeletedAt != nil {
+		return nil, ProjectErrNotFound()
+	}
+
+	return p, nil
+}
+
+// loadGatedDraft is loadGated for operations that change a version: only a
+// draft has anything left to sign.
+func (svc *project) loadGatedDraft(ctx context.Context, projectID uint64, aProps *projectActionProps) (*types.Project, error) {
+	p, err := svc.loadGated(ctx, projectID, aProps)
+	if err != nil {
+		return nil, err
+	}
+	if p.Status != types.ProjectStatusDraft {
+		return nil, ProjectErrInvalidStatus()
+	}
+	return p, nil
+}
+
+// Gates is a version's gates, where each stands and every request raised.
+func (svc *project) Gates(ctx context.Context, projectID uint64) (*types.ProjectGateView, error) {
+	p, err := svc.loadGated(ctx, projectID, &projectActionProps{})
+	if err != nil {
+		return nil, err
+	}
+
+	return svc.gateView(ctx, p)
+}
+
+func (svc *project) gateView(ctx context.Context, p *types.Project) (*types.ProjectGateView, error) {
+	fp, err := svc.versionFingerprint(ctx, p)
+	if err != nil {
+		return nil, err
+	}
+
+	g := p.Config.GateSet()
+	out := &types.ProjectGateView{
+		Settings: g,
+		Gates:    make([]*types.ProjectGate, 0, len(g.Keys)),
+		Requests: make([]*types.ProjectApproval, 0, len(p.Approvals.Requests)),
+		Ready:    true,
+	}
+
+	t := *now()
+	for _, key := range g.Keys {
+		stage, section, _ := strings.Cut(key, ".")
+		signatories := g.Signatories(key)
+		r := p.Approvals.Latest(key)
+		gate := &types.ProjectGate{
+			Key:         key,
+			Stage:       stage,
+			Section:     section,
+			Required:    key == types.GateRequiredKey,
+			Signatories: signatories,
+			Needed:      g.Needed(len(signatories)),
+			State:       g.GateState(r, fp, t),
+			Request:     r,
+		}
+		if gate.State != types.GateStateSigned {
+			out.Ready = false
+		}
+		out.Gates = append(out.Gates, gate)
+	}
+
+	for i := len(p.Approvals.Requests) - 1; i >= 0; i-- {
+		out.Requests = append(out.Requests, p.Approvals.Requests[i])
+	}
+
+	return out, nil
+}
+
+// UpdateGates sets a draft's gate set. Taking edit on Setup's gates section.
+func (svc *project) UpdateGates(ctx context.Context, projectID uint64, g types.ProjectGates) (view *types.ProjectGateView, err error) {
+	var aProps = &projectActionProps{project: &types.Project{ID: projectID}}
+
+	err = func() error {
+		p, err := svc.loadGatedDraft(ctx, projectID, aProps)
+		if err != nil {
+			return err
+		}
+
+		c, err := svc.gateCallerOn(ctx, p)
+		if err != nil {
+			return err
+		}
+		if !c.access().Can(types.ProjectStageSetup+".gates", types.ProjectCapabilityEdit) {
+			return ProjectErrNotAllowedToEditGates()
+		}
+
+		norm, ok := g.Normalize()
+		if !ok {
+			return ProjectErrInvalidGates()
+		}
+
+		p.Config.Gates = &norm
+		p.UpdatedAt = now()
+		p.UpdatedBy = c.id
+		if err = store.UpdateProject(ctx, svc.store, p); err != nil {
+			return err
+		}
+
+		view, err = svc.gateView(ctx, p)
+		return err
+	}()
+
+	return view, svc.recordAction(ctx, aProps, ProjectActionUpdateGates, err)
+}
+
+// RaiseGateRequest asks for sign-off on one gate of a draft, against the
+// draft as it stands. Raising again over the caller's own open request
+// replaces its note; anybody else's open request has to be answered first.
+func (svc *project) RaiseGateRequest(ctx context.Context, projectID uint64, gate, note string) (view *types.ProjectGateView, err error) {
+	var aProps = &projectActionProps{project: &types.Project{ID: projectID}}
+
+	err = func() error {
+		p, err := svc.loadGatedDraft(ctx, projectID, aProps)
+		if err != nil {
+			return err
+		}
+
+		g := p.Config.GateSet()
+		if !slices.Contains(g.Keys, gate) {
+			return ProjectErrGateNotInSet()
+		}
+
+		c, err := svc.gateCallerOn(ctx, p)
+		if err != nil {
+			return err
+		}
+		if g.Requester != "" {
+			if !c.holds(g.Requester) {
+				return ProjectErrNotAllowedToRequestApproval()
+			}
+		} else if !c.access().CanAnywhere(types.ProjectCapabilityRequest) {
+			return ProjectErrNotAllowedToRequestApproval()
+		}
+
+		fp, err := svc.versionFingerprint(ctx, p)
+		if err != nil {
+			return err
+		}
+
+		latest := p.Approvals.Latest(gate)
+		switch g.GateState(latest, fp, *now()) {
+		case types.GateStateSigned:
+			return ProjectErrGateAlreadySigned()
+		case types.GateStateAwaiting:
+			if latest.RequestedBy != c.id {
+				return ProjectErrGateRequestOpen()
+			}
+			latest.Note = note
+			return svc.saveApprovals(ctx, p, &view)
+		case types.GateStateLapsed:
+			// An open request on a version that has since changed is retired:
+			// its signatures cover something that would no longer ship.
+			if latest.Status == types.GateRequestOpen {
+				latest.Status = types.GateRequestSentBack
+				latest.SentBackAt = now()
+				latest.SentBackNote = "The version changed after this request was raised."
+			}
+		}
+
+		p.Approvals.Requests = append(p.Approvals.Requests, &types.ProjectApproval{
+			ID:          strconv.FormatUint(nextID(), 10),
+			Gate:        gate,
+			Status:      types.GateRequestOpen,
+			Note:        note,
+			RequestedBy: c.id,
+			RequestedAt: now(),
+			Fingerprint: fp,
+		})
+
+		return svc.saveApprovals(ctx, p, &view)
+	}()
+
+	return view, svc.recordAction(ctx, aProps, ProjectActionRaiseGateRequest, err)
+}
+
+// SignGateRequest signs an open request for every named role the caller may
+// sign it as. The gate opens once the quorum is met.
+func (svc *project) SignGateRequest(ctx context.Context, projectID uint64, requestID, note string) (view *types.ProjectGateView, err error) {
+	var aProps = &projectActionProps{project: &types.Project{ID: projectID}}
+
+	err = func() error {
+		p, r, c, g, err := svc.answerable(ctx, projectID, requestID, aProps)
+		if err != nil {
+			return err
+		}
+
+		roles := c.signsAs(g, r.Gate, r)
+		if len(roles) == 0 {
+			return ProjectErrNotAllowedToSignGate()
+		}
+		if g.Evidence == types.GateEvidenceRequired && strings.TrimSpace(note) == "" {
+			return ProjectErrGateNoteRequired()
+		}
+		if g.Evidence == types.GateEvidenceNone {
+			note = ""
+		}
+
+		for _, role := range roles {
+			r.Signatures = append(r.Signatures, &types.ProjectApprovalSignature{
+				Role: role,
+				By:   c.id,
+				At:   now(),
+				Note: note,
+			})
+		}
+
+		if len(r.Signatures) >= g.Needed(len(g.Signatories(r.Gate))) {
+			r.Status = types.GateRequestSigned
+			r.SignedAt = now()
+		}
+
+		return svc.saveApprovals(ctx, p, &view)
+	}()
+
+	return view, svc.recordAction(ctx, aProps, ProjectActionSignGateRequest, err)
+}
+
+// SendBackGateRequest returns an open request to its requester with what has
+// to change. Anyone who could sign it may send it back.
+func (svc *project) SendBackGateRequest(ctx context.Context, projectID uint64, requestID, note string) (view *types.ProjectGateView, err error) {
+	var aProps = &projectActionProps{project: &types.Project{ID: projectID}}
+
+	err = func() error {
+		p, r, c, g, err := svc.answerable(ctx, projectID, requestID, aProps)
+		if err != nil {
+			return err
+		}
+
+		if len(c.signsAs(g, r.Gate, nil)) == 0 {
+			return ProjectErrNotAllowedToSignGate()
+		}
+		if strings.TrimSpace(note) == "" {
+			return ProjectErrGateNoteRequired()
+		}
+
+		r.Status = types.GateRequestSentBack
+		r.SentBackBy = c.id
+		r.SentBackAt = now()
+		r.SentBackNote = note
+
+		return svc.saveApprovals(ctx, p, &view)
+	}()
+
+	return view, svc.recordAction(ctx, aProps, ProjectActionSendBackGateRequest, err)
+}
+
+// answerable is the shared front half of signing and sending back: an open
+// request on a draft that has not changed since, answered by someone other
+// than its requester.
+func (svc *project) answerable(ctx context.Context, projectID uint64, requestID string, aProps *projectActionProps) (
+	p *types.Project, r *types.ProjectApproval, c gateCaller, g types.ProjectGates, err error,
+) {
+	if p, err = svc.loadGatedDraft(ctx, projectID, aProps); err != nil {
+		return
+	}
+
+	if r = p.Approvals.Find(requestID); r == nil {
+		err = ProjectErrGateRequestNotFound()
+		return
+	}
+	if r.Status != types.GateRequestOpen {
+		err = ProjectErrGateRequestNotOpen()
+		return
+	}
+
+	g = p.Config.GateSet()
+	if !slices.Contains(g.Keys, r.Gate) {
+		err = ProjectErrGateNotInSet()
+		return
+	}
+
+	if c, err = svc.gateCallerOn(ctx, p); err != nil {
+		return
+	}
+	if r.RequestedBy == c.id {
+		err = ProjectErrCannotApproveOwnRequest()
+		return
+	}
+
+	fp, err := svc.versionFingerprint(ctx, p)
+	if err != nil {
+		return
+	}
+	if fp != r.Fingerprint {
+		err = ProjectErrGateRequestChanged()
+	}
+	return
+}
+
+func (svc *project) saveApprovals(ctx context.Context, p *types.Project, view **types.ProjectGateView) (err error) {
+	if err = store.UpdateProject(ctx, svc.store, p); err != nil {
+		return
+	}
+	*view, err = svc.gateView(ctx, p)
+	return
+}

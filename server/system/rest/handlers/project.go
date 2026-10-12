@@ -46,9 +46,11 @@ type (
 		Graph(context.Context, *request.ProjectGraph) (interface{}, error)
 		CreateRevision(context.Context, *request.ProjectCreateRevision) (interface{}, error)
 		ListRevisions(context.Context, *request.ProjectListRevisions) (interface{}, error)
-		RequestApproval(context.Context, *request.ProjectRequestApproval) (interface{}, error)
-		GrantApproval(context.Context, *request.ProjectGrantApproval) (interface{}, error)
-		RejectApproval(context.Context, *request.ProjectRejectApproval) (interface{}, error)
+		Gates(context.Context, *request.ProjectGates) (interface{}, error)
+		UpdateGates(context.Context, *request.ProjectUpdateGates) (interface{}, error)
+		RaiseGateRequest(context.Context, *request.ProjectRaiseGateRequest) (interface{}, error)
+		SignGateRequest(context.Context, *request.ProjectSignGateRequest) (interface{}, error)
+		SendBackGateRequest(context.Context, *request.ProjectSendBackGateRequest) (interface{}, error)
 		GetDeploymentPlan(context.Context, *request.ProjectGetDeploymentPlan) (interface{}, error)
 		Publish(context.Context, *request.ProjectPublish) (interface{}, error)
 	}
@@ -82,9 +84,11 @@ type (
 		Graph                  func(http.ResponseWriter, *http.Request)
 		CreateRevision         func(http.ResponseWriter, *http.Request)
 		ListRevisions          func(http.ResponseWriter, *http.Request)
-		RequestApproval        func(http.ResponseWriter, *http.Request)
-		GrantApproval          func(http.ResponseWriter, *http.Request)
-		RejectApproval         func(http.ResponseWriter, *http.Request)
+		Gates                  func(http.ResponseWriter, *http.Request)
+		UpdateGates            func(http.ResponseWriter, *http.Request)
+		RaiseGateRequest       func(http.ResponseWriter, *http.Request)
+		SignGateRequest        func(http.ResponseWriter, *http.Request)
+		SendBackGateRequest    func(http.ResponseWriter, *http.Request)
 		GetDeploymentPlan      func(http.ResponseWriter, *http.Request)
 		Publish                func(http.ResponseWriter, *http.Request)
 	}
@@ -524,15 +528,15 @@ func NewProject(h ProjectAPI) *Project {
 
 			api.Send(w, r, value)
 		},
-		RequestApproval: func(w http.ResponseWriter, r *http.Request) {
+		Gates: func(w http.ResponseWriter, r *http.Request) {
 			defer r.Body.Close()
-			params := request.NewProjectRequestApproval()
+			params := request.NewProjectGates()
 			if err := params.Fill(r); err != nil {
 				api.Send(w, r, err)
 				return
 			}
 
-			value, err := h.RequestApproval(r.Context(), params)
+			value, err := h.Gates(r.Context(), params)
 			if err != nil {
 				api.Send(w, r, err)
 				return
@@ -540,15 +544,15 @@ func NewProject(h ProjectAPI) *Project {
 
 			api.Send(w, r, value)
 		},
-		GrantApproval: func(w http.ResponseWriter, r *http.Request) {
+		UpdateGates: func(w http.ResponseWriter, r *http.Request) {
 			defer r.Body.Close()
-			params := request.NewProjectGrantApproval()
+			params := request.NewProjectUpdateGates()
 			if err := params.Fill(r); err != nil {
 				api.Send(w, r, err)
 				return
 			}
 
-			value, err := h.GrantApproval(r.Context(), params)
+			value, err := h.UpdateGates(r.Context(), params)
 			if err != nil {
 				api.Send(w, r, err)
 				return
@@ -556,15 +560,47 @@ func NewProject(h ProjectAPI) *Project {
 
 			api.Send(w, r, value)
 		},
-		RejectApproval: func(w http.ResponseWriter, r *http.Request) {
+		RaiseGateRequest: func(w http.ResponseWriter, r *http.Request) {
 			defer r.Body.Close()
-			params := request.NewProjectRejectApproval()
+			params := request.NewProjectRaiseGateRequest()
 			if err := params.Fill(r); err != nil {
 				api.Send(w, r, err)
 				return
 			}
 
-			value, err := h.RejectApproval(r.Context(), params)
+			value, err := h.RaiseGateRequest(r.Context(), params)
+			if err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			api.Send(w, r, value)
+		},
+		SignGateRequest: func(w http.ResponseWriter, r *http.Request) {
+			defer r.Body.Close()
+			params := request.NewProjectSignGateRequest()
+			if err := params.Fill(r); err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			value, err := h.SignGateRequest(r.Context(), params)
+			if err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			api.Send(w, r, value)
+		},
+		SendBackGateRequest: func(w http.ResponseWriter, r *http.Request) {
+			defer r.Body.Close()
+			params := request.NewProjectSendBackGateRequest()
+			if err := params.Fill(r); err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			value, err := h.SendBackGateRequest(r.Context(), params)
 			if err != nil {
 				api.Send(w, r, err)
 				return
@@ -637,9 +673,11 @@ func (h Project) MountRoutes(r chi.Router, middlewares ...func(http.Handler) htt
 		r.Get("/projects/{projectID}/graph", h.Graph)
 		r.Post("/projects/{projectID}/revision", h.CreateRevision)
 		r.Get("/projects/{projectID}/revisions", h.ListRevisions)
-		r.Post("/projects/{projectID}/approval/request", h.RequestApproval)
-		r.Post("/projects/{projectID}/approval/grant", h.GrantApproval)
-		r.Post("/projects/{projectID}/approval/reject", h.RejectApproval)
+		r.Get("/projects/{projectID}/gates", h.Gates)
+		r.Put("/projects/{projectID}/gates", h.UpdateGates)
+		r.Post("/projects/{projectID}/gates/requests", h.RaiseGateRequest)
+		r.Post("/projects/{projectID}/gates/requests/{requestID}/sign", h.SignGateRequest)
+		r.Post("/projects/{projectID}/gates/requests/{requestID}/send-back", h.SendBackGateRequest)
 		r.Get("/projects/{projectID}/publish", h.GetDeploymentPlan)
 		r.Post("/projects/{projectID}/publish", h.Publish)
 	})

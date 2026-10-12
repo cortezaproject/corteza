@@ -2323,25 +2323,39 @@ export default class GeneratedSystemHelper {
     return this.SystemAPI.projectListRevisions(args, extra)
   }
 
-  // Submit a draft revision for publish approval
-  async projectRequestApproval(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+  // List a version's approval gates, their state and the requests raised against them
+  async projectGates(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
     const args = argsOf(a, 'projectID')
     args.projectID = await this.resolveRef('project', args.projectID, args)
-    return this.SystemAPI.projectRequestApproval(args, extra)
+    return this.SystemAPI.projectGates(args, extra)
   }
 
-  // Approve a draft revision for publishing
-  async projectGrantApproval(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+  // Set the approval gates of a draft version
+  async projectUpdateGates(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
     const args = argsOf(a, 'projectID')
     args.projectID = await this.resolveRef('project', args.projectID, args)
-    return this.SystemAPI.projectGrantApproval(args, extra)
+    return this.SystemAPI.projectUpdateGates(args, extra)
   }
 
-  // Send a draft revision back instead of approving it
-  async projectRejectApproval(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+  // Ask for sign-off on one approval gate of a draft version
+  async projectRaiseGateRequest(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
     const args = argsOf(a, 'projectID')
     args.projectID = await this.resolveRef('project', args.projectID, args)
-    return this.SystemAPI.projectRejectApproval(args, extra)
+    return this.SystemAPI.projectRaiseGateRequest(args, extra)
+  }
+
+  // Sign an open gate request for every named role the caller holds
+  async projectSignGateRequest(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    return this.SystemAPI.projectSignGateRequest(args, extra)
+  }
+
+  // Send an open gate request back to its requester
+  async projectSendBackGateRequest(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    return this.SystemAPI.projectSendBackGateRequest(args, extra)
   }
 
   // Compute deployment plan (diff, risk, suggested mapping) for a draft revision

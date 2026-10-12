@@ -173,10 +173,10 @@ func (svc *project) onCreate(ctx context.Context, new *types.Project) error {
 	// the publish flow -- no deployment plan, no record migration, and a
 	// namespace that was never swapped into place.
 	new.Status = types.ProjectStatusDraft
-	// Stated rather than left as the zero value: a project starts unreviewed,
-	// and publish (which refuses anything but "approved") should be reading a
-	// row that says so out loud.
-	new.ApprovalStatus = types.ProjectApprovalStatusDraft
+	// A project starts with no sign-offs and the default gate set; both are
+	// written by the gate endpoints alone.
+	new.Approvals = types.ProjectApprovals{}
+	new.Config.Gates = nil
 	new.ArchivedAt = nil
 	// Never shelved, so there is nothing for an unarchive to restore. Cleared
 	// rather than trusted: config arrives from the client wholesale.
@@ -363,6 +363,9 @@ func (svc *project) beforeUpdate(ctx context.Context, upd, res *types.Project) e
 	// Role matrices are written by the role endpoints alone.
 	upd.Config.Roles = res.Config.Roles
 	upd.Config.RolesChangedAt = res.Config.RolesChangedAt
+
+	// The gate set is written by the gates endpoint alone.
+	upd.Config.Gates = res.Config.Gates
 
 	// Permitted connectors are written by the connector endpoint alone.
 	upd.Config.ResourceManagement.Connections = res.Config.ResourceManagement.Connections

@@ -325,6 +325,7 @@ func TestLookupContract(t *testing.T) {
 		// without their text; one version's text is asked for by number.
 		"system_project_end_user_notice_lookup": true,
 		"system_project_governance_lookup":      true,
+		"system_project_gate_lookup":            true,
 		// Computed from RBAC traces of the version's resources, which RBAC
 		// answers from memory with no cursor; cut at 'limit' per role and
 		// reported as truncated, narrowed by 'role' and 'kind'.
@@ -342,6 +343,7 @@ func TestLookupContract(t *testing.T) {
 		"system_project_member_role_lookup":     true,
 		"system_project_end_user_notice_lookup": true,
 		"system_project_governance_lookup":      true,
+		"system_project_gate_lookup":            true,
 		// Same reason as above: one setting and compiled-in tables, narrowed by family.
 		"compose_chart_color_scheme_lookup":        true,
 		"system_project_chart_color_scheme_lookup": true,

@@ -75,9 +75,11 @@ type (
 		AcceptPrivacyNotice(ctx context.Context, projectID, versionID uint64) (*types.ProjectPrivacyNotice, error)
 		CreateEndUser(ctx context.Context, projectID uint64, name, email string, roleIDs []uint64, privacyAccepted bool) (*types.User, error)
 
-		RequestApproval(ctx context.Context, projectID uint64, note string) (*types.Project, error)
-		GrantApproval(ctx context.Context, projectID uint64, note string) (*types.Project, error)
-		RejectApproval(ctx context.Context, projectID uint64, note string) (*types.Project, error)
+		Gates(ctx context.Context, projectID uint64) (*types.ProjectGateView, error)
+		UpdateGates(ctx context.Context, projectID uint64, g types.ProjectGates) (*types.ProjectGateView, error)
+		RaiseGateRequest(ctx context.Context, projectID uint64, gate, note string) (*types.ProjectGateView, error)
+		SignGateRequest(ctx context.Context, projectID uint64, requestID, note string) (*types.ProjectGateView, error)
+		SendBackGateRequest(ctx context.Context, projectID uint64, requestID, note string) (*types.ProjectGateView, error)
 
 		Archive(ctx context.Context, projectID uint64) (*types.Project, error)
 		Unarchive(ctx context.Context, projectID uint64) (*types.Project, error)
@@ -288,19 +290,31 @@ func (ctrl *Project) ListRevisions(ctx context.Context, r *request.ProjectListRe
 	return ctrl.makeFilterPayload(ctx, set, types.ProjectFilter{}, nil)
 }
 
-func (ctrl *Project) RequestApproval(ctx context.Context, r *request.ProjectRequestApproval) (interface{}, error) {
-	p, err := ctrl.svc.RequestApproval(ctx, r.ProjectID, r.Note)
-	return ctrl.makePayload(ctx, p, err)
+func (ctrl *Project) Gates(ctx context.Context, r *request.ProjectGates) (interface{}, error) {
+	return ctrl.svc.Gates(ctx, r.ProjectID)
 }
 
-func (ctrl *Project) GrantApproval(ctx context.Context, r *request.ProjectGrantApproval) (interface{}, error) {
-	p, err := ctrl.svc.GrantApproval(ctx, r.ProjectID, r.Note)
-	return ctrl.makePayload(ctx, p, err)
+func (ctrl *Project) UpdateGates(ctx context.Context, r *request.ProjectUpdateGates) (interface{}, error) {
+	return ctrl.svc.UpdateGates(ctx, r.ProjectID, types.ProjectGates{
+		Keys:      r.Keys,
+		Signatory: types.ProjectMemberRole(r.Signatory),
+		Quorum:    r.Quorum,
+		Requester: types.ProjectMemberRole(r.Requester),
+		Evidence:  r.Evidence,
+		Lapse:     r.Lapse,
+	})
 }
 
-func (ctrl *Project) RejectApproval(ctx context.Context, r *request.ProjectRejectApproval) (interface{}, error) {
-	p, err := ctrl.svc.RejectApproval(ctx, r.ProjectID, r.Note)
-	return ctrl.makePayload(ctx, p, err)
+func (ctrl *Project) RaiseGateRequest(ctx context.Context, r *request.ProjectRaiseGateRequest) (interface{}, error) {
+	return ctrl.svc.RaiseGateRequest(ctx, r.ProjectID, r.Gate, r.Note)
+}
+
+func (ctrl *Project) SignGateRequest(ctx context.Context, r *request.ProjectSignGateRequest) (interface{}, error) {
+	return ctrl.svc.SignGateRequest(ctx, r.ProjectID, r.RequestID, r.Note)
+}
+
+func (ctrl *Project) SendBackGateRequest(ctx context.Context, r *request.ProjectSendBackGateRequest) (interface{}, error) {
+	return ctrl.svc.SendBackGateRequest(ctx, r.ProjectID, r.RequestID, r.Note)
 }
 
 func (ctrl *Project) GetDeploymentPlan(ctx context.Context, r *request.ProjectGetDeploymentPlan) (interface{}, error) {

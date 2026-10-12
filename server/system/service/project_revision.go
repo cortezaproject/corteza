@@ -172,15 +172,13 @@ func (svc *project) CreateRevision(ctx context.Context, projectID uint64) (rev *
 		Revision:         newRevision,
 		Handle:           revHandle,
 		Status:           types.ProjectStatusDraft,
-		// A branch inherits the parent's resources, not its approval: the
-		// parent was approved for what IT shipped. Spelled out because the
-		// parent's Meta and Config ARE copied two lines down, and a reader has
-		// to be able to see that the approval deliberately is not.
-		ApprovalStatus: types.ProjectApprovalStatusDraft,
-		Meta:           parent.Meta,
-		Config:         parent.Config,
-		CreatedAt:      *now(),
-		CreatedBy:      a.GetIdentityFromContext(ctx).Identity(),
+		// A branch inherits the parent's resources and gate set, not its
+		// sign-offs: the parent was signed for what IT shipped. Approvals are
+		// left at their zero value for that reason.
+		Meta:      parent.Meta,
+		Config:    parent.Config,
+		CreatedAt: *now(),
+		CreatedBy: a.GetIdentityFromContext(ctx).Identity(),
 	}
 	rev.Config.NamespaceID = clonedNs.ID
 
@@ -477,10 +475,10 @@ func (svc *project) DeploymentPlan(ctx context.Context, projectID uint64) (*type
 // Publish migrates records from the parent namespace to the draft, flips statuses,
 // and soft-deletes the old namespace. The request must carry confirm=true.
 //
-// TWO independent gates stand in front of it, and they answer different
-// questions: the revision must be APPROVED (a second person agreed the change
-// is sound -- see project_approval.go) and the caller must hold project.publish
-// (they are allowed to ship it). Neither implies the other, which is exactly
+// TWO independent checks stand in front of it, and they answer different
+// questions: every approval gate on the revision must be SIGNED (see
+// project_gate.go) and the caller must hold project.publish (they are allowed
+// to ship it). Neither implies the other, which is exactly
 // why an executive authority who approves nothing else and a release engineer
 // who reviews nothing can both exist.
 func (svc *project) Publish(ctx context.Context, projectID uint64, req types.PublishRequest) (*types.Project, error) {
@@ -512,27 +510,17 @@ func (svc *project) Publish(ctx context.Context, projectID uint64, req types.Pub
 		return nil, fmt.Errorf("only draft projects can be published")
 	}
 
-	// The approval gate. A first publish is included on purpose: it has no
-	// parent to diff against, so its plan is empty -- and an empty plan says
-	// nothing about risk. The very first version of a project is the one that
-	// puts a brand new AI system in front of real users, so if anything needs a
-	// second pair of eyes it is that one.
-	if draft.ApprovalStatus != types.ProjectApprovalStatusApproved {
-		return nil, ProjectErrNotApproved()
-	}
-
-	// ...and the approval has to still be about THIS revision. The fingerprint
-	// was taken when it was granted (see approvalFingerprint, which explains at
-	// length what it deliberately leaves out so that ordinary use of the live
-	// project cannot expire an approval). Recomputing it here, rather than
-	// retiring approvals from a write hook, means nothing anywhere else in the
-	// system has to remember that publish approvals exist.
-	fingerprint, err := svc.approvalFingerprint(ctx, draft)
+	// The approval gates. A first publish is included on purpose: it puts a
+	// brand new AI system in front of real users, so if anything needs
+	// sign-off it is that one. Each gate's standing is recomputed against the
+	// draft as it is now, so a signature on something that has since changed
+	// does not count.
+	gates, err := svc.gateView(ctx, draft)
 	if err != nil {
 		return nil, err
 	}
-	if fingerprint != draft.ApprovalPlan {
-		return nil, ProjectErrApprovalStale()
+	if !gates.Ready {
+		return nil, ProjectErrGatesUnsigned()
 	}
 
 	// First publish: a project with no parent revision has no prior namespace to

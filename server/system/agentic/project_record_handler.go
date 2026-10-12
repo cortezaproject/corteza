@@ -49,6 +49,9 @@ var (
 	listProjectRoles = func(ctx context.Context, projectID uint64) (sysTypes.ProjectRoleSet, error) {
 		return sysService.DefaultProject.ListRoles(ctx, projectID)
 	}
+	projectGates = func(ctx context.Context, projectID uint64) (*sysTypes.ProjectGateView, error) {
+		return sysService.DefaultProject.Gates(ctx, projectID)
+	}
 	findUsers = func(ctx context.Context, ids []string) (sysTypes.UserSet, error) {
 		uu, _, err := sysService.DefaultUser.Find(ctx, sysTypes.UserFilter{UserID: ids})
 		return uu, err

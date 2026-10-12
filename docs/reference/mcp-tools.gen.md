@@ -1516,6 +1516,16 @@ Set which of a version's end-user roles a person holds, or record on their behal
 | `privacyNoticeNote` | string |  | With privacyNoticeAccepted true: how the acceptance was given, for example "signed paper copy". Shown beside the acceptance. |
 | `roles` | string |  | JSON array of the version's end-user roles, each an ID (as a string), a handle or a name: ["Agent","Supervisor"]. system_project_role_lookup lists them; a role of another project, or a global one, is refused. Omit to keep the roles as they are. |
 
+### `system_project_gate_lookup` {#system_project_gate_lookup}
+
+<Badge type="tip" text="Reads" /> Listed under `/api/mcp/project`.
+
+List a project version's approval gates: the console's Setup › Approval Gates. Each gate is an area (a stage, or '&lt;stage>.&lt;section>') with the roles that sign it ('signatories'), how many must sign ('needed'), its 'state' (not-requested, awaiting, signed, sent-back, lapsed) and its latest request. 'ready' says whether every gate is signed for the version as it stands, which publishing requires. 'settings' carries the quorum, who may raise requests, whether signers leave a note and when a sign-off lapses; 'requests' is every request raised, newest first. Read only: setting the gates, raising a request and signing are done by people in the console.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `projectID` | string | Yes | Project ID as a string: the version whose gates to list. |
+
 ### `system_project_governance_lookup` {#system_project_governance_lookup}
 
 <Badge type="tip" text="Reads" /> Listed under `/api/mcp/project`.

@@ -4,197 +4,20 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"sort"
 	"strconv"
 	"strings"
 
 	composeTypes "github.com/crusttech/human/server/compose/types"
-	a "github.com/crusttech/human/server/pkg/auth"
 	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/system/types"
 )
 
-// The publish approval cycle: draft -> submitted -> approved | rejected.
+// versionFingerprint is the shape a gate request is raised against.
 //
-// Server state, not the browser's: it survives a reload, a second user sees a
-// submitted request, and the submitter cannot approve their own work. On a
-// compliance product the approval is the point -- it is the record that a human
-// other than the author agreed to put this revision in front of real users.
-//
-// Submitting takes the request capability on any area; deciding takes grant on
-// comply, the stage that owns the publication gate. Both are read off the
-// caller's roles on the chain ROOT (see callerAccess), so a role granted on a
-// project applies to every revision of it.
-
-// RequestApproval submits a draft revision for review.
-//
-// Allowed from any state but "already waiting on somebody else": an approved
-// revision that has since been edited has to come back through here (that is
-// what the fingerprint mismatch in Publish tells its owner to do), and a
-// rejected one obviously does. The one refusal is re-submitting a request that
-// is already open -- unless the caller is the person who opened it, who is
-// simply amending their own note rather than jumping a queue.
-func (svc *project) RequestApproval(ctx context.Context, projectID uint64, note string) (p *types.Project, err error) {
-	var aProps = &projectActionProps{project: &types.Project{ID: projectID}}
-
-	err = func() error {
-		if p, err = svc.loadApprovable(ctx, projectID, aProps); err != nil {
-			return err
-		}
-
-		acc, err := svc.callerAccess(ctx, p)
-		if err != nil {
-			return err
-		}
-		if !acc.CanAnywhere(types.ProjectCapabilityRequest) {
-			return ProjectErrNotAllowedToRequestApproval()
-		}
-
-		me := a.GetIdentityFromContext(ctx).Identity()
-		if p.ApprovalStatus == types.ProjectApprovalStatusSubmitted && p.ApprovalSubmittedBy != me {
-			return ProjectErrApprovalAlreadyRequested()
-		}
-
-		p.ApprovalStatus = types.ProjectApprovalStatusSubmitted
-		p.ApprovalNote = note
-		p.ApprovalSubmittedBy = me
-		p.ApprovalSubmittedAt = now()
-		// The previous cycle's decision goes with the request that answered it.
-		// Leaving the fingerprint behind would be the dangerous half: Publish
-		// compares against it, so a stale one is a live approval nobody granted.
-		p.ApprovalPlan = ""
-		p.ApprovalDecidedBy = 0
-		p.ApprovalDecidedAt = nil
-
-		return store.UpdateProject(ctx, svc.store, p)
-	}()
-
-	return p, svc.recordAction(ctx, aProps, ProjectActionRequestApproval, err)
-}
-
-// GrantApproval approves a submitted revision for publishing, binding the
-// approval to the plan it was granted against.
-func (svc *project) GrantApproval(ctx context.Context, projectID uint64, note string) (p *types.Project, err error) {
-	var aProps = &projectActionProps{project: &types.Project{ID: projectID}}
-
-	err = func() error {
-		if p, err = svc.decidable(ctx, projectID, aProps); err != nil {
-			return err
-		}
-
-		// The fingerprint is taken HERE, not at publish time, because it is the
-		// statement of what was reviewed. Publish recomputes it and compares.
-		fp, err := svc.approvalFingerprint(ctx, p)
-		if err != nil {
-			return err
-		}
-
-		p.ApprovalStatus = types.ProjectApprovalStatusApproved
-		p.ApprovalPlan = fp
-		p.ApprovalNote = note
-		p.ApprovalDecidedBy = a.GetIdentityFromContext(ctx).Identity()
-		p.ApprovalDecidedAt = now()
-
-		return store.UpdateProject(ctx, svc.store, p)
-	}()
-
-	return p, svc.recordAction(ctx, aProps, ProjectActionGrantApproval, err)
-}
-
-// RejectApproval sends a submitted revision back instead of approving it.
-func (svc *project) RejectApproval(ctx context.Context, projectID uint64, note string) (p *types.Project, err error) {
-	var aProps = &projectActionProps{project: &types.Project{ID: projectID}}
-
-	err = func() error {
-		if p, err = svc.decidable(ctx, projectID, aProps); err != nil {
-			return err
-		}
-
-		p.ApprovalStatus = types.ProjectApprovalStatusRejected
-		p.ApprovalNote = note
-		p.ApprovalDecidedBy = a.GetIdentityFromContext(ctx).Identity()
-		p.ApprovalDecidedAt = now()
-		// No fingerprint on a rejection: there is nothing being held valid.
-		p.ApprovalPlan = ""
-
-		return store.UpdateProject(ctx, svc.store, p)
-	}()
-
-	return p, svc.recordAction(ctx, aProps, ProjectActionRejectApproval, err)
-}
-
-// loadApprovable loads the revision the approval cycle is about and refuses the
-// states in which the question does not arise.
-func (svc *project) loadApprovable(ctx context.Context, projectID uint64, aProps *projectActionProps) (*types.Project, error) {
-	p, err := loadProject(ctx, svc.store, projectID)
-	if err != nil {
-		return nil, err
-	}
-
-	aProps.setProject(p)
-
-	// Reading the project is the floor for taking part in its review at all --
-	// the capability check below is about which part, not about whether the
-	// caller may see the thing they are deciding on.
-	if !svc.ac.CanReadProject(ctx, p) {
-		return nil, ProjectErrNotAllowedToRead()
-	}
-
-	// loadProject returns deleted rows by design (see project.cue's lookup).
-	if p.DeletedAt != nil {
-		return nil, ProjectErrNotFound()
-	}
-
-	// Only a draft is a candidate for publishing, so only a draft has anything
-	// to approve. Approving a live revision would leave an approval standing
-	// against something already shipped.
-	if p.Status != types.ProjectStatusDraft {
-		return nil, ProjectErrInvalidStatus()
-	}
-
-	return p, nil
-}
-
-// decidable is the shared front half of granting and rejecting: the same
-// capability, the same open-request requirement, and the same two-person rule.
-func (svc *project) decidable(ctx context.Context, projectID uint64, aProps *projectActionProps) (*types.Project, error) {
-	p, err := svc.loadApprovable(ctx, projectID, aProps)
-	if err != nil {
-		return nil, err
-	}
-
-	acc, err := svc.callerAccess(ctx, p)
-	if err != nil {
-		return nil, err
-	}
-	if !acc.Can(types.ProjectStageComply, types.ProjectCapabilityGrant) {
-		return nil, ProjectErrNotAllowedToGrantApproval()
-	}
-
-	// A decision always answers a request: without this, an Approve button
-	// could act on a revision nobody put up for review, and the audit trail
-	// would carry an approval with no request behind it.
-	if p.ApprovalStatus != types.ProjectApprovalStatusSubmitted {
-		return nil, ProjectErrApprovalNotRequested()
-	}
-
-	// Two people minimum for anything going live. This is the whole reason the
-	// submitter is recorded on the row: the person who wrote the change cannot
-	// also be the person who signs it off, however many capabilities they hold.
-	// Rejecting is refused for the same reason -- a decision is a decision, and
-	// a submitter who wants their request back simply re-submits it, which
-	// resets the cycle without ever producing a review nobody performed.
-	if p.ApprovalSubmittedBy == a.GetIdentityFromContext(ctx).Identity() {
-		return nil, ProjectErrCannotApproveOwnRequest()
-	}
-
-	return p, nil
-}
-
-// approvalFingerprint is the shape a publish approval is granted against.
-//
-// The invalidation rule is "approving states that THIS revision, as it stands,
-// is fit to ship" -- so the approval has to die when the revision changes, and
+// The invalidation rule is "signing states that THIS revision, as it stands,
+// is fit to ship" -- so a signature has to die when the revision changes, and
 // only then. That "only then" is the hard half, because the deployment plan is
 // computed from LIVE data on both sides: the parent is the running project, and
 // someone adding a record to it between approval and publish must not retire an
@@ -217,7 +40,7 @@ func (svc *project) decidable(ctx context.Context, projectID uint64, aProps *pro
 // telling the approver the revision had changed when nobody had touched it.
 // Plan.Risk is excluded for the same reason it is redundant -- it is derived
 // from the per-change risks, which are all here.
-func (svc *project) approvalFingerprint(ctx context.Context, draft *types.Project) (string, error) {
+func (svc *project) versionFingerprint(ctx context.Context, draft *types.Project) (string, error) {
 	lines := make([]string, 0, 64)
 
 	// -- what the revision contains -----------------------------------------
@@ -260,6 +83,13 @@ func (svc *project) approvalFingerprint(ctx context.Context, draft *types.Projec
 			lines = append(lines, "fld\x1f"+byID[f.ModuleID]+"\x1f"+f.Name+"\x1f"+f.Kind)
 		}
 	}
+
+	// -- what the revision states and how it is governed ---------------------
+	gov, err := svc.governanceLines(ctx, draft)
+	if err != nil {
+		return "", err
+	}
+	lines = append(lines, gov...)
 
 	// -- what publishing would change ---------------------------------------
 	if draft.ParentRevisionID != 0 {
@@ -305,4 +135,93 @@ func (svc *project) approvalFingerprint(ctx context.Context, draft *types.Projec
 	}
 
 	return hex.EncodeToString(h.Sum(nil)), nil
+}
+
+// governanceLines are the parts of a revision the project graph does not
+// enumerate: its Context registers, its Setup config and gate set, and the
+// role matrices on the chain root that decide who may sign it. Each row is
+// hashed by content; timestamps and authorship are left out so saving an
+// unchanged record does not move the fingerprint.
+func (svc *project) governanceLines(ctx context.Context, draft *types.Project) ([]string, error) {
+	var lines []string
+
+	add := func(kind string, v any) error {
+		raw, err := json.Marshal(v)
+		if err != nil {
+			return err
+		}
+		var m map[string]any
+		if err = json.Unmarshal(raw, &m); err != nil {
+			return err
+		}
+		for _, k := range []string{"createdAt", "updatedAt", "deletedAt", "createdBy", "updatedBy", "deletedBy"} {
+			delete(m, k)
+		}
+		raw, err = json.Marshal(m)
+		if err != nil {
+			return err
+		}
+		lines = append(lines, kind+"\x1f"+string(raw))
+		return nil
+	}
+
+	policies, _, err := store.SearchProjectPolicys(ctx, svc.store, types.ProjectPolicyFilter{ProjectID: draft.ID})
+	if err != nil {
+		return nil, err
+	}
+	for _, r := range policies {
+		if err = add("pol", r); err != nil {
+			return nil, err
+		}
+	}
+
+	sdr, _, err := store.SearchProjectSensitiveDatas(ctx, svc.store, types.ProjectSensitiveDataFilter{ProjectID: draft.ID})
+	if err != nil {
+		return nil, err
+	}
+	for _, r := range sdr {
+		if err = add("sdr", r); err != nil {
+			return nil, err
+		}
+	}
+
+	scenarios, _, err := store.SearchProjectFriaScenarios(ctx, svc.store, types.ProjectFriaScenarioFilter{ProjectID: draft.ID})
+	if err != nil {
+		return nil, err
+	}
+	for _, r := range scenarios {
+		if err = add("scn", r); err != nil {
+			return nil, err
+		}
+	}
+
+	frameworks, _, err := store.SearchProjectRiskFrameworks(ctx, svc.store, types.ProjectRiskFrameworkFilter{ProjectID: draft.ID})
+	if err != nil {
+		return nil, err
+	}
+	for _, r := range frameworks {
+		if err = add("rfw", r); err != nil {
+			return nil, err
+		}
+	}
+
+	if err = add("res", draft.Config.ResourceManagement); err != nil {
+		return nil, err
+	}
+	if err = add("gates", draft.Config.GateSet()); err != nil {
+		return nil, err
+	}
+
+	root, err := chainRoot(ctx, svc.store, draft)
+	if err != nil {
+		return nil, err
+	}
+	for _, r := range types.ProjectMemberRoles {
+		m, _ := root.Config.RoleMatrix(r)
+		if err = add("role\x1f"+string(r), m); err != nil {
+			return nil, err
+		}
+	}
+
+	return lines, nil
 }

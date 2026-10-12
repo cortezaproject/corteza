@@ -14,19 +14,6 @@ _projectDefs: {
 				{ident: "ProjectStatusDeprecated", value: "deprecated"},
 	]}
 
-	// Where a revision stands in the publish approval cycle. Deliberately a
-	// separate axis from ProjectStatus: status says what the revision IS
-	// (draft/active/deprecated), approval says whether anyone has agreed to put
-	// it live. Until 2026-07-31 the whole cycle lived in a browser ref, so it
-	// did not survive a reload, a second user never saw a submitted request,
-	// and the server published on confirm=true alone.
-	ProjectApprovalStatus: {name: "ProjectApprovalStatus", values: [
-					{ident: "ProjectApprovalStatusDraft", value:     "draft"},
-					{ident: "ProjectApprovalStatusSubmitted", value: "submitted"},
-					{ident: "ProjectApprovalStatusApproved", value:  "approved"},
-					{ident: "ProjectApprovalStatusRejected", value:  "rejected"},
-	]}
-
 	// The six project roles. organisation-owner is implicit: its holders are
 	// the members of the bypass roles and it is never stored as a membership.
 	ProjectMemberRole: {name: "ProjectMemberRole", values: [
@@ -66,6 +53,57 @@ _projectDefs: {
 				// When each role's matrix was last changed or reset. Held on the
 				// chain root and written only by the role endpoints.
 				{name: "RolesChangedAt", goType: "map[ProjectMemberRole]time.Time", json: "rolesChangedAt,omitempty"},
+				// The version's approval gates; nil carries the default set.
+				// Written only by the gates endpoint.
+				{name: "Gates", goType: "*ProjectGates", json: "gates,omitempty"},
+	]}
+
+	// Which areas a version gates, and how a gate is signed.
+	ProjectGates: {name: "ProjectGates", fields: [
+		// A stage, or "<stage>.<section>"; comply is always present.
+		{name: "Keys", slice: true, type: "string", json: "keys"},
+		// The project role that signs every gate; empty for each gate's own.
+		{name: "Signatory", goType: "ProjectMemberRole", json: "signatory,omitempty"},
+		// all | two | one
+		{name: "Quorum", type: "string", json: "quorum"},
+		// The project role that may raise requests; empty for any role with
+		// Request approval.
+		{name: "Requester", goType: "ProjectMemberRole", json: "requester,omitempty"},
+		// required | optional | none: the approver's note at sign-off.
+		{name: "Evidence", type: "string", json: "evidence"},
+		// change | 90d | never
+		{name: "Lapse", type: "string", json: "lapse"},
+	]}
+
+	// The sign-off requests raised against a version's gates.
+	ProjectApprovals: {name: "ProjectApprovals", fields: [
+		{name: "Requests", goType: "[]*ProjectApproval", json: "requests,omitempty"},
+	]}
+
+	ProjectApproval: {name: "ProjectApproval", fields: [
+		{name: "ID", type: "string", json: "id"},
+		{name: "Gate", type: "string", json: "gate"},
+		// open | signed | sent-back
+		{name: "Status", type: "string", json: "status"},
+		{name: "Note", type: "string", json: "note,omitempty"},
+		{name: "RequestedBy", type: "uint64", json: "requestedBy,string"},
+		{name: "RequestedAt", type: "time.Time", ptr: true, json: "requestedAt,omitempty"},
+		// The version's fingerprint when the request was raised; a change
+		// to the version moves it.
+		{name: "Fingerprint", type: "string", json: "fingerprint,omitempty"},
+		{name: "Signatures", goType: "[]*ProjectApprovalSignature", json: "signatures,omitempty"},
+		{name: "SignedAt", type: "time.Time", ptr: true, json: "signedAt,omitempty"},
+		{name: "SentBackBy", type: "uint64", json: "sentBackBy,string,omitempty"},
+		{name: "SentBackAt", type: "time.Time", ptr: true, json: "sentBackAt,omitempty"},
+		{name: "SentBackNote", type: "string", json: "sentBackNote,omitempty"},
+	]}
+
+	// One role's signature on a request.
+	ProjectApprovalSignature: {name: "ProjectApprovalSignature", fields: [
+		{name: "Role", goType: "ProjectMemberRole", json: "role"},
+		{name: "By", type: "uint64", json: "by,string"},
+		{name: "At", type: "time.Time", ptr: true, json: "at,omitempty"},
+		{name: "Note", type: "string", json: "note,omitempty"},
 	]}
 
 	ProjectResourceManagement: {name: "ProjectResourceManagement", fields: [
@@ -181,62 +219,15 @@ project: {
 			// guess at when the project comes back off the shelf.
 			archived_at: schema.SortableTimestampNilField
 
-			// Publish approval. Server-owned, exactly like status and for the
-			// same reason: it is the gate on going live, so a client that could
-			// write it could approve its own revision by sending a field.
-			// None of these appear in updateFields below.
-			//
-			// History is NOT kept here -- one row holds the CURRENT standing of
-			// the current cycle, and every transition is written to the action
-			// log (requestApproval/grantApproval/rejectApproval), which is where
-			// "who approved revision 3, and when" is answered.
-			approval_status: {
-				type: _projectDefs.ProjectApprovalStatus
-				dal: {length: 32}
+			// Gate sign-off requests. Server-owned: they ARE the publish gate,
+			// so none of it is in updateFields; the gate endpoints alone write
+			// it, and every transition is in the action log.
+			approvals: {
+				type: _projectDefs.ProjectApprovals
+				dal: {type: "JSON", defaultEmptyObject: true}
 				omitSetter: true
 				omitGetter: true
 			}
-			// Fingerprint of the deployment plan the approval was granted
-			// against -- see approvalFingerprint. Publishing recomputes it and
-			// refuses on mismatch, which is how an approval is invalidated by
-			// further edits without a single write hook anywhere.
-			approval_plan: {
-				goType: "string"
-				json:   "approvalPlan,omitempty"
-				dal: {type: "Text", length: 64}
-				omitSetter: true
-				omitGetter: true
-			}
-			// Why it was submitted, granted or (most usefully) rejected. One
-			// note per cycle: a decision replaces the request's note, since the
-			// decision is what the revision's owner has to act on.
-			approval_note: {
-				goType: "string"
-				json:   "approvalNote,omitempty"
-				dal: {type: "Text"}
-				omitSetter: true
-				omitGetter: true
-			}
-			// Plain ID rather than schema.AttributeUserRef: the ref type exists
-			// for envoy's reference filtering and projects are envoy-omitted, so
-			// it would buy nothing and only make the column's type harder to
-			// state in the upgrade fix.
-			approval_submitted_by: {
-				goType: "uint64"
-				json:   "approvalSubmittedBy,string,omitempty"
-				dal: {type: "ID", default: 0}
-				omitSetter: true
-				omitGetter: true
-			}
-			approval_submitted_at: schema.SortableTimestampNilField
-			approval_decided_by: {
-				goType: "uint64"
-				json:   "approvalDecidedBy,string,omitempty"
-				dal: {type: "ID", default: 0}
-				omitSetter: true
-				omitGetter: true
-			}
-			approval_decided_at: schema.SortableTimestampNilField
 
 			created_at: schema.SortableTimestampNowField
 			updated_at:  schema.SortableTimestampNilField
@@ -412,11 +403,9 @@ project: {
 		// data. Archiving, the one status change a user legitimately makes, is
 		// its own field and its own pair of endpoints.
 		//
-		// The approval_* fields are absent for the same reason, and it is a
-		// sharper one: they ARE the publish gate, so a client that could send
-		// approvalStatus could approve its own revision without a second person
-		// ever seeing it. They move only through RequestApproval/GrantApproval/
-		// RejectApproval.
+		// Approvals are absent for the same reason, and it is a sharper one:
+		// they ARE the publish gate, so a client that could send them could
+		// sign its own version without a second person ever seeing it.
 		updateFields: ["Handle", "Config", "Meta", "UpdatedBy"]
 
 		hooks: {

@@ -3,11 +3,6 @@ import { IsOf } from '../../guards'
 
 export type ProjectStatus = 'draft' | 'active' | 'published' | 'archived' | 'suspended'
 
-// Where a revision stands in the publish approval cycle — a separate axis from
-// ProjectStatus, which says what the revision IS rather than whether anyone has
-// agreed to put it live.
-export type ProjectApprovalStatus = 'draft' | 'submitted' | 'approved' | 'rejected'
-
 // organisation-owner is implicit: held through the bypass roles, never a
 // membership row.
 export type ProjectMemberRole =
@@ -122,18 +117,6 @@ export class Project {
   // directly. Set means archived.
   public archivedAt?: Date = undefined
 
-  // Server-owned publish approval, like status: the backend refuses to publish
-  // anything not 'approved' here. approvalPlan fingerprints the deployment plan
-  // the approval was granted against; publish recomputes it and sends the
-  // revision back for re-approval on a mismatch.
-  public approvalStatus: ProjectApprovalStatus = 'draft'
-  public approvalPlan = ''
-  public approvalNote = ''
-  public approvalSubmittedBy = NoID
-  public approvalSubmittedAt?: Date = undefined
-  public approvalDecidedBy = NoID
-  public approvalDecidedAt?: Date = undefined
-
   constructor(p?: PartialProject) {
     this.apply(p)
   }
@@ -149,22 +132,10 @@ export class Project {
       'updatedBy',
       'rootProjectID',
       'parentRevisionID',
-      'approvalSubmittedBy',
-      'approvalDecidedBy',
     )
-    Apply(this, p, String, 'handle', 'status', 'approvalStatus', 'approvalPlan', 'approvalNote')
+    Apply(this, p, String, 'handle', 'status')
     Apply(this, p, Number, 'revision')
-    Apply(
-      this,
-      p,
-      ISO8601Date,
-      'createdAt',
-      'updatedAt',
-      'deletedAt',
-      'archivedAt',
-      'approvalSubmittedAt',
-      'approvalDecidedAt',
-    )
+    Apply(this, p, ISO8601Date, 'createdAt', 'updatedAt', 'deletedAt', 'archivedAt')
 
     // An original revision carries no rootProjectID; it is its own root.
     if (this.rootProjectID === NoID) {

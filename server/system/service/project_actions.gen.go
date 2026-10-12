@@ -421,15 +421,15 @@ func ProjectActionUnarchive(props ...*projectActionProps) *projectAction {
 	return a
 }
 
-// ProjectActionRequestApproval returns "system:project.requestApproval" action
+// ProjectActionUpdateGates returns "system:project.updateGates" action
 //
 // This function is auto-generated.
-func ProjectActionRequestApproval(props ...*projectActionProps) *projectAction {
+func ProjectActionUpdateGates(props ...*projectActionProps) *projectAction {
 	a := &projectAction{
 		timestamp: time.Now(),
 		resource:  "system:project",
-		action:    "requestApproval",
-		log:       "requested publish approval for {{project}}",
+		action:    "updateGates",
+		log:       "set the approval gates of {{project}}",
 		severity:  actionlog.Notice,
 	}
 
@@ -440,15 +440,15 @@ func ProjectActionRequestApproval(props ...*projectActionProps) *projectAction {
 	return a
 }
 
-// ProjectActionGrantApproval returns "system:project.grantApproval" action
+// ProjectActionRaiseGateRequest returns "system:project.raiseGateRequest" action
 //
 // This function is auto-generated.
-func ProjectActionGrantApproval(props ...*projectActionProps) *projectAction {
+func ProjectActionRaiseGateRequest(props ...*projectActionProps) *projectAction {
 	a := &projectAction{
 		timestamp: time.Now(),
 		resource:  "system:project",
-		action:    "grantApproval",
-		log:       "granted publish approval for {{project}}",
+		action:    "raiseGateRequest",
+		log:       "requested gate sign-off on {{project}}",
 		severity:  actionlog.Notice,
 	}
 
@@ -459,15 +459,34 @@ func ProjectActionGrantApproval(props ...*projectActionProps) *projectAction {
 	return a
 }
 
-// ProjectActionRejectApproval returns "system:project.rejectApproval" action
+// ProjectActionSignGateRequest returns "system:project.signGateRequest" action
 //
 // This function is auto-generated.
-func ProjectActionRejectApproval(props ...*projectActionProps) *projectAction {
+func ProjectActionSignGateRequest(props ...*projectActionProps) *projectAction {
 	a := &projectAction{
 		timestamp: time.Now(),
 		resource:  "system:project",
-		action:    "rejectApproval",
-		log:       "rejected publish approval for {{project}}",
+		action:    "signGateRequest",
+		log:       "signed a gate request on {{project}}",
+		severity:  actionlog.Notice,
+	}
+
+	if len(props) > 0 {
+		a.props = props[0]
+	}
+
+	return a
+}
+
+// ProjectActionSendBackGateRequest returns "system:project.sendBackGateRequest" action
+//
+// This function is auto-generated.
+func ProjectActionSendBackGateRequest(props ...*projectActionProps) *projectAction {
+	a := &projectAction{
+		timestamp: time.Now(),
+		resource:  "system:project",
+		action:    "sendBackGateRequest",
+		log:       "sent a gate request back on {{project}}",
 		severity:  actionlog.Notice,
 	}
 
@@ -1094,6 +1113,40 @@ func ProjectErrNotAllowedToPublish(mm ...*projectActionProps) *errors.Error {
 	return e
 }
 
+// ProjectErrNotAllowedToEditGates returns "system:project.notAllowedToEditGates" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectErrNotAllowedToEditGates(mm ...*projectActionProps) *errors.Error {
+	var p = &projectActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("not allowed to set the approval gates of this project", nil),
+
+		errors.Meta("type", "notAllowedToEditGates"),
+		errors.Meta("resource", "system:project"),
+
+		// action log entry; no formatting, it will be applied inside recordAction fn.
+		errors.Meta(projectLogMetaKey{}, "failed to set the approval gates of {{project.handle}}; insufficient permissions"),
+		errors.Meta(projectPropsMetaKey{}, p),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project.errors.notAllowedToEditGates"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
 // ProjectErrNotAllowedToRequestApproval returns "system:project.notAllowedToRequestApproval" as *errors.Error
 //
 // This function is auto-generated.
@@ -1106,13 +1159,13 @@ func ProjectErrNotAllowedToRequestApproval(mm ...*projectActionProps) *errors.Er
 	var e = errors.New(
 		errors.KindInternal,
 
-		p.Format("not allowed to request publish approval for this project", nil),
+		p.Format("not allowed to request sign-off on this gate", nil),
 
 		errors.Meta("type", "notAllowedToRequestApproval"),
 		errors.Meta("resource", "system:project"),
 
 		// action log entry; no formatting, it will be applied inside recordAction fn.
-		errors.Meta(projectLogMetaKey{}, "failed to request publish approval for {{project.handle}}; insufficient permissions"),
+		errors.Meta(projectLogMetaKey{}, "failed to request gate sign-off on {{project.handle}}; insufficient permissions"),
 		errors.Meta(projectPropsMetaKey{}, p),
 
 		// translation namespace & key
@@ -1128,10 +1181,10 @@ func ProjectErrNotAllowedToRequestApproval(mm ...*projectActionProps) *errors.Er
 	return e
 }
 
-// ProjectErrNotAllowedToGrantApproval returns "system:project.notAllowedToGrantApproval" as *errors.Error
+// ProjectErrNotAllowedToSignGate returns "system:project.notAllowedToSignGate" as *errors.Error
 //
 // This function is auto-generated.
-func ProjectErrNotAllowedToGrantApproval(mm ...*projectActionProps) *errors.Error {
+func ProjectErrNotAllowedToSignGate(mm ...*projectActionProps) *errors.Error {
 	var p = &projectActionProps{}
 	if len(mm) > 0 {
 		p = mm[0]
@@ -1140,18 +1193,18 @@ func ProjectErrNotAllowedToGrantApproval(mm ...*projectActionProps) *errors.Erro
 	var e = errors.New(
 		errors.KindInternal,
 
-		p.Format("not allowed to decide publish approval for this project", nil),
+		p.Format("none of your project roles signs this gate with Grant approval on its area", nil),
 
-		errors.Meta("type", "notAllowedToGrantApproval"),
+		errors.Meta("type", "notAllowedToSignGate"),
 		errors.Meta("resource", "system:project"),
 
 		// action log entry; no formatting, it will be applied inside recordAction fn.
-		errors.Meta(projectLogMetaKey{}, "failed to decide publish approval for {{project.handle}}; insufficient permissions"),
+		errors.Meta(projectLogMetaKey{}, "failed to sign a gate on {{project.handle}}; insufficient permissions"),
 		errors.Meta(projectPropsMetaKey{}, p),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
-		errors.Meta(locale.ErrorMetaKey{}, "project.errors.notAllowedToGrantApproval"),
+		errors.Meta(locale.ErrorMetaKey{}, "project.errors.notAllowedToSignGate"),
 
 		errors.StackSkip(1),
 	)
@@ -1174,7 +1227,7 @@ func ProjectErrCannotApproveOwnRequest(mm ...*projectActionProps) *errors.Error 
 	var e = errors.New(
 		errors.KindInternal,
 
-		p.Format("the person who submitted a revision for approval cannot decide it; a second reviewer has to", nil),
+		p.Format("the person who raised a gate request cannot sign it or send it back; a second person has to", nil),
 
 		errors.Meta("type", "cannotApproveOwnRequest"),
 		errors.Meta("resource", "system:project"),
@@ -1194,10 +1247,10 @@ func ProjectErrCannotApproveOwnRequest(mm ...*projectActionProps) *errors.Error 
 	return e
 }
 
-// ProjectErrApprovalNotRequested returns "system:project.approvalNotRequested" as *errors.Error
+// ProjectErrInvalidGates returns "system:project.invalidGates" as *errors.Error
 //
 // This function is auto-generated.
-func ProjectErrApprovalNotRequested(mm ...*projectActionProps) *errors.Error {
+func ProjectErrInvalidGates(mm ...*projectActionProps) *errors.Error {
 	var p = &projectActionProps{}
 	if len(mm) > 0 {
 		p = mm[0]
@@ -1206,16 +1259,16 @@ func ProjectErrApprovalNotRequested(mm ...*projectActionProps) *errors.Error {
 	var e = errors.New(
 		errors.KindInternal,
 
-		p.Format("this revision has not been submitted for approval", nil),
+		p.Format("invalid approval gates: a gate is a stage or <stage>.<section>, quorum is all, two or one, evidence is required, optional or none, lapse is change, 90d or never, and a named role must be a project role other than organisation owner", nil),
 
-		errors.Meta("type", "approvalNotRequested"),
+		errors.Meta("type", "invalidGates"),
 		errors.Meta("resource", "system:project"),
 
 		errors.Meta(projectPropsMetaKey{}, p),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
-		errors.Meta(locale.ErrorMetaKey{}, "project.errors.approvalNotRequested"),
+		errors.Meta(locale.ErrorMetaKey{}, "project.errors.invalidGates"),
 
 		errors.StackSkip(1),
 	)
@@ -1226,10 +1279,10 @@ func ProjectErrApprovalNotRequested(mm ...*projectActionProps) *errors.Error {
 	return e
 }
 
-// ProjectErrApprovalAlreadyRequested returns "system:project.approvalAlreadyRequested" as *errors.Error
+// ProjectErrGateNotInSet returns "system:project.gateNotInSet" as *errors.Error
 //
 // This function is auto-generated.
-func ProjectErrApprovalAlreadyRequested(mm ...*projectActionProps) *errors.Error {
+func ProjectErrGateNotInSet(mm ...*projectActionProps) *errors.Error {
 	var p = &projectActionProps{}
 	if len(mm) > 0 {
 		p = mm[0]
@@ -1238,16 +1291,16 @@ func ProjectErrApprovalAlreadyRequested(mm ...*projectActionProps) *errors.Error
 	var e = errors.New(
 		errors.KindInternal,
 
-		p.Format("this revision is already waiting for a decision", nil),
+		p.Format("this version does not carry that gate", nil),
 
-		errors.Meta("type", "approvalAlreadyRequested"),
+		errors.Meta("type", "gateNotInSet"),
 		errors.Meta("resource", "system:project"),
 
 		errors.Meta(projectPropsMetaKey{}, p),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
-		errors.Meta(locale.ErrorMetaKey{}, "project.errors.approvalAlreadyRequested"),
+		errors.Meta(locale.ErrorMetaKey{}, "project.errors.gateNotInSet"),
 
 		errors.StackSkip(1),
 	)
@@ -1258,10 +1311,10 @@ func ProjectErrApprovalAlreadyRequested(mm ...*projectActionProps) *errors.Error
 	return e
 }
 
-// ProjectErrNotApproved returns "system:project.notApproved" as *errors.Error
+// ProjectErrGateRequestNotFound returns "system:project.gateRequestNotFound" as *errors.Error
 //
 // This function is auto-generated.
-func ProjectErrNotApproved(mm ...*projectActionProps) *errors.Error {
+func ProjectErrGateRequestNotFound(mm ...*projectActionProps) *errors.Error {
 	var p = &projectActionProps{}
 	if len(mm) > 0 {
 		p = mm[0]
@@ -1270,16 +1323,16 @@ func ProjectErrNotApproved(mm ...*projectActionProps) *errors.Error {
 	var e = errors.New(
 		errors.KindInternal,
 
-		p.Format("this revision has not been approved for publishing", nil),
+		p.Format("no such gate request on this version", nil),
 
-		errors.Meta("type", "notApproved"),
+		errors.Meta("type", "gateRequestNotFound"),
 		errors.Meta("resource", "system:project"),
 
 		errors.Meta(projectPropsMetaKey{}, p),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
-		errors.Meta(locale.ErrorMetaKey{}, "project.errors.notApproved"),
+		errors.Meta(locale.ErrorMetaKey{}, "project.errors.gateRequestNotFound"),
 
 		errors.StackSkip(1),
 	)
@@ -1290,10 +1343,10 @@ func ProjectErrNotApproved(mm ...*projectActionProps) *errors.Error {
 	return e
 }
 
-// ProjectErrApprovalStale returns "system:project.approvalStale" as *errors.Error
+// ProjectErrGateRequestNotOpen returns "system:project.gateRequestNotOpen" as *errors.Error
 //
 // This function is auto-generated.
-func ProjectErrApprovalStale(mm ...*projectActionProps) *errors.Error {
+func ProjectErrGateRequestNotOpen(mm ...*projectActionProps) *errors.Error {
 	var p = &projectActionProps{}
 	if len(mm) > 0 {
 		p = mm[0]
@@ -1302,16 +1355,176 @@ func ProjectErrApprovalStale(mm ...*projectActionProps) *errors.Error {
 	var e = errors.New(
 		errors.KindInternal,
 
-		p.Format("the revision changed after it was approved; submit it for approval again", nil),
+		p.Format("this gate request is no longer open", nil),
 
-		errors.Meta("type", "approvalStale"),
+		errors.Meta("type", "gateRequestNotOpen"),
 		errors.Meta("resource", "system:project"),
 
 		errors.Meta(projectPropsMetaKey{}, p),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
-		errors.Meta(locale.ErrorMetaKey{}, "project.errors.approvalStale"),
+		errors.Meta(locale.ErrorMetaKey{}, "project.errors.gateRequestNotOpen"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ProjectErrGateRequestOpen returns "system:project.gateRequestOpen" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectErrGateRequestOpen(mm ...*projectActionProps) *errors.Error {
+	var p = &projectActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("this gate already has an open request", nil),
+
+		errors.Meta("type", "gateRequestOpen"),
+		errors.Meta("resource", "system:project"),
+
+		errors.Meta(projectPropsMetaKey{}, p),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project.errors.gateRequestOpen"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ProjectErrGateAlreadySigned returns "system:project.gateAlreadySigned" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectErrGateAlreadySigned(mm ...*projectActionProps) *errors.Error {
+	var p = &projectActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("this gate is already signed for the version as it stands", nil),
+
+		errors.Meta("type", "gateAlreadySigned"),
+		errors.Meta("resource", "system:project"),
+
+		errors.Meta(projectPropsMetaKey{}, p),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project.errors.gateAlreadySigned"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ProjectErrGateRequestChanged returns "system:project.gateRequestChanged" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectErrGateRequestChanged(mm ...*projectActionProps) *errors.Error {
+	var p = &projectActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("the version changed after this request was raised; raise it again so the signatures cover what would ship", nil),
+
+		errors.Meta("type", "gateRequestChanged"),
+		errors.Meta("resource", "system:project"),
+
+		errors.Meta(projectPropsMetaKey{}, p),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project.errors.gateRequestChanged"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ProjectErrGateNoteRequired returns "system:project.gateNoteRequired" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectErrGateNoteRequired(mm ...*projectActionProps) *errors.Error {
+	var p = &projectActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("a note is required", nil),
+
+		errors.Meta("type", "gateNoteRequired"),
+		errors.Meta("resource", "system:project"),
+
+		errors.Meta(projectPropsMetaKey{}, p),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project.errors.gateNoteRequired"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ProjectErrGatesUnsigned returns "system:project.gatesUnsigned" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectErrGatesUnsigned(mm ...*projectActionProps) *errors.Error {
+	var p = &projectActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("every approval gate on this version has to be signed before it can be published", nil),
+
+		errors.Meta("type", "gatesUnsigned"),
+		errors.Meta("resource", "system:project"),
+
+		errors.Meta(projectPropsMetaKey{}, p),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project.errors.gatesUnsigned"),
 
 		errors.StackSkip(1),
 	)

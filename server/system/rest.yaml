@@ -5384,37 +5384,65 @@ endpoints:
         parameters:
           path:
             - { type: uint64, name: projectID, required: true, title: Project ID }
-      # The publish approval cycle. Three POSTs rather than one transition
-      # endpoint taking an action name: each one answers to a different
-      # capability (requestApproval vs grantApproval) and the RBAC/capability
-      # check belongs at the entry point, not behind a switch on a body field.
-      - name: requestApproval
-        method: POST
-        title: Submit a draft revision for publish approval
-        path: '/{projectID}/approval/request'
+      # Approval gates: the gate set a version carries and the sign-off
+      # requests raised against it. Raising, signing and sending back are
+      # separate POSTs because each answers to a different capability.
+      - name: gates
+        method: GET
+        title: List a version's approval gates, their state and the requests raised against them
+        path: '/{projectID}/gates'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+      - name: updateGates
+        method: PUT
+        title: Set the approval gates of a draft version
+        path: '/{projectID}/gates'
         parameters:
           path:
             - { type: uint64, name: projectID, required: true, title: Project ID }
           post:
-            - { type: string, name: note, title: Why this revision is ready to go live }
-      - name: grantApproval
+            - {
+                type: '[]string',
+                name: keys,
+                required: true,
+                title: 'Gated areas: a stage, or <stage>.<section>; comply is always included',
+              }
+            - { type: string, name: signatory, title: 'Project role that signs every gate; empty for the roles appropriate to each category' }
+            - { type: string, name: quorum, title: 'How many named roles a request needs: all, two or one' }
+            - { type: string, name: requester, title: 'Project role that may raise requests; empty for any role with Request approval' }
+            - { type: string, name: evidence, title: 'Approver note at sign-off: required, optional or none' }
+            - { type: string, name: lapse, title: 'When a sign-off lapses: change, 90d or never' }
+      - name: raiseGateRequest
         method: POST
-        title: Approve a draft revision for publishing
-        path: '/{projectID}/approval/grant'
+        title: Ask for sign-off on one approval gate of a draft version
+        path: '/{projectID}/gates/requests'
         parameters:
           path:
             - { type: uint64, name: projectID, required: true, title: Project ID }
           post:
-            - { type: string, name: note, title: Reviewer note recorded with the approval }
-      - name: rejectApproval
+            - { type: string, name: gate, required: true, title: Gate key }
+            - { type: string, name: note, title: What changed and why it is ready for sign-off }
+      - name: signGateRequest
         method: POST
-        title: Send a draft revision back instead of approving it
-        path: '/{projectID}/approval/reject'
+        title: Sign an open gate request for every named role the caller holds
+        path: '/{projectID}/gates/requests/{requestID}/sign'
         parameters:
           path:
             - { type: uint64, name: projectID, required: true, title: Project ID }
+            - { type: string, name: requestID, required: true, title: Request ID }
           post:
-            - { type: string, name: note, title: What has to change before this can go live }
+            - { type: string, name: note, title: Approver note recorded with the signature }
+      - name: sendBackGateRequest
+        method: POST
+        title: Send an open gate request back to its requester
+        path: '/{projectID}/gates/requests/{requestID}/send-back'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+            - { type: string, name: requestID, required: true, title: Request ID }
+          post:
+            - { type: string, name: note, required: true, title: What has to change before the gate can be signed }
       - name: getDeploymentPlan
         method: GET
         title: Compute deployment plan (diff, risk, suggested mapping) for a draft revision

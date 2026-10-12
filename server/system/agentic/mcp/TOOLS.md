@@ -15,7 +15,7 @@ rather than to Human, and are added to the MCP server directly
 (`pkg/mcpkit/server.go`, `registerMetaTools`). A `tools/list` returns them
 too, so a live listing is two longer than this table.
 
-## Registered tools (260)
+## Registered tools (261)
 
 | Tool | Group | Risk | Surface |
 |---|---|---|---|
@@ -152,6 +152,7 @@ too, so a live listing is two longer than this table.
 | `system_project_end_user_notice_update` | project | write | both |
 | `system_project_end_user_remove` | project | destructive | both |
 | `system_project_end_user_update` | project | write | both |
+| `system_project_gate_lookup` | project | read | both |
 | `system_project_governance_lookup` | project | read | both |
 | `system_project_governance_update` | project | write | both |
 | `system_project_knowledge_base_create` | project | write | both |
@@ -296,8 +297,8 @@ Present in the table above, but not on every instance.
 | group | configuring, project | 6 |
 | group | configuring, project, usage | 1 |
 | group | configuring, usage | 4 |
-| group | project | 129 |
+| group | project | 130 |
 | group | usage | 22 |
 | risk | destructive | 45 |
-| risk | read | 72 |
+| risk | read | 73 |
 | risk | write | 143 |

@@ -8316,102 +8316,6 @@ paths:
                         application/json:
                             schema:
                                 type: object
-    /system/projects/{projectID}/approval/grant:
-        post:
-            operationId: project.grantApproval
-            summary: Approve a draft revision for publishing
-            tags:
-                - Projects
-            parameters:
-                - name: projectID
-                  in: path
-                  required: true
-                  description: Project ID
-                  schema:
-                    type: string
-                    format: uint64
-                    description: 64-bit integer as a string
-            requestBody:
-                required: false
-                content:
-                    application/json:
-                        schema:
-                            type: object
-                            properties:
-                                note:
-                                    type: string
-                                    description: Reviewer note recorded with the approval
-            responses:
-                "200":
-                    description: The result under "response", or the failure under "error".
-                    content:
-                        application/json:
-                            schema:
-                                type: object
-    /system/projects/{projectID}/approval/reject:
-        post:
-            operationId: project.rejectApproval
-            summary: Send a draft revision back instead of approving it
-            tags:
-                - Projects
-            parameters:
-                - name: projectID
-                  in: path
-                  required: true
-                  description: Project ID
-                  schema:
-                    type: string
-                    format: uint64
-                    description: 64-bit integer as a string
-            requestBody:
-                required: false
-                content:
-                    application/json:
-                        schema:
-                            type: object
-                            properties:
-                                note:
-                                    type: string
-                                    description: What has to change before this can go live
-            responses:
-                "200":
-                    description: The result under "response", or the failure under "error".
-                    content:
-                        application/json:
-                            schema:
-                                type: object
-    /system/projects/{projectID}/approval/request:
-        post:
-            operationId: project.requestApproval
-            summary: Submit a draft revision for publish approval
-            tags:
-                - Projects
-            parameters:
-                - name: projectID
-                  in: path
-                  required: true
-                  description: Project ID
-                  schema:
-                    type: string
-                    format: uint64
-                    description: 64-bit integer as a string
-            requestBody:
-                required: false
-                content:
-                    application/json:
-                        schema:
-                            type: object
-                            properties:
-                                note:
-                                    type: string
-                                    description: Why this revision is ready to go live
-            responses:
-                "200":
-                    description: The result under "response", or the failure under "error".
-                    content:
-                        application/json:
-                            schema:
-                                type: object
     /system/projects/{projectID}/archive:
         post:
             operationId: project.archive
@@ -8842,6 +8746,193 @@ paths:
                                 vulnerableGroupsNotes:
                                     type: string
                                     description: Vulnerable group notes
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/projects/{projectID}/gates:
+        get:
+            operationId: project.gates
+            summary: List a version's approval gates, their state and the requests raised against them
+            tags:
+                - Projects
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+        put:
+            operationId: project.updateGates
+            summary: Set the approval gates of a draft version
+            tags:
+                - Projects
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                evidence:
+                                    type: string
+                                    description: 'Approver note at sign-off: required, optional or none'
+                                keys:
+                                    type: array
+                                    items:
+                                        type: string
+                                    description: 'Gated areas: a stage, or <stage>.<section>; comply is always included'
+                                lapse:
+                                    type: string
+                                    description: 'When a sign-off lapses: change, 90d or never'
+                                quorum:
+                                    type: string
+                                    description: 'How many named roles a request needs: all, two or one'
+                                requester:
+                                    type: string
+                                    description: Project role that may raise requests; empty for any role with Request approval
+                                signatory:
+                                    type: string
+                                    description: Project role that signs every gate; empty for the roles appropriate to each category
+                            required:
+                                - keys
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/projects/{projectID}/gates/requests:
+        post:
+            operationId: project.raiseGateRequest
+            summary: Ask for sign-off on one approval gate of a draft version
+            tags:
+                - Projects
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                gate:
+                                    type: string
+                                    description: Gate key
+                                note:
+                                    type: string
+                                    description: What changed and why it is ready for sign-off
+                            required:
+                                - gate
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/projects/{projectID}/gates/requests/{requestID}/send-back:
+        post:
+            operationId: project.sendBackGateRequest
+            summary: Send an open gate request back to its requester
+            tags:
+                - Projects
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: requestID
+                  in: path
+                  required: true
+                  description: Request ID
+                  schema:
+                    type: string
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                note:
+                                    type: string
+                                    description: What has to change before the gate can be signed
+                            required:
+                                - note
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/projects/{projectID}/gates/requests/{requestID}/sign:
+        post:
+            operationId: project.signGateRequest
+            summary: Sign an open gate request for every named role the caller holds
+            tags:
+                - Projects
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: requestID
+                  in: path
+                  required: true
+                  description: Request ID
+                  schema:
+                    type: string
+            requestBody:
+                required: false
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                note:
+                                    type: string
+                                    description: Approver note recorded with the signature
             responses:
                 "200":
                     description: The result under "response", or the failure under "error".
