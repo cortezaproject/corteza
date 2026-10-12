@@ -2,10 +2,11 @@
 // declares, from what the server checked as the user visitors run as.
 
 // The checks a module's row shows; `needed` marks what the page declares it
-// does there, so a missing right reads as a gap rather than a fact.
+// does there, so a missing right reads as a gap rather than a fact. Reading is
+// needed where the page only reads: a module it writes to may be a form's.
 export function operations(m) {
   return [
-    { name: 'read', allowed: !!m.read, needed: true },
+    { name: 'read', allowed: !!m.read, needed: !m.writes },
     { name: 'list', allowed: !!m.list, needed: false },
     { name: 'create', allowed: !!m.create, needed: !!m.writes },
     { name: 'update', allowed: !!m.update, needed: !!m.writes },
@@ -19,7 +20,9 @@ export function gaps(m, t) {
   if (m.missing) return [t('app.publicAccess.gap.missing', { name })]
 
   const out = []
-  if (!m.read) out.push(t('app.publicAccess.gap.read', { name }))
+  // A module the page writes to may be write-only, a form's; one it only
+  // reads is declared for reading.
+  if (!m.read && !m.writes) out.push(t('app.publicAccess.gap.read', { name }))
   if (m.writes && !m.create && !m.update) out.push(t('app.publicAccess.gap.write', { name }))
   if (m.deletes && !m.delete) out.push(t('app.publicAccess.gap.delete', { name }))
   if (m.writes) {

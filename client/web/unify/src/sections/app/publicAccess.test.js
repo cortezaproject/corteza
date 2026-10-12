@@ -40,13 +40,16 @@ describe('public access checklist', () => {
     ])
   })
 
-  it('needs create or change for writes, delete for deletes, read always', () => {
+  it('needs create or change for writes, delete for deletes, read where it only reads', () => {
     const m = { handle: 'x', read: false, writes: true, deletes: true, fields: [] }
     expect(gaps(m, t).map(g => g.split(' ')[0])).toEqual([
-      'app.publicAccess.gap.read',
       'app.publicAccess.gap.write',
       'app.publicAccess.gap.delete',
     ])
+    expect(gaps({ handle: 'x', read: false, fields: [] }, t).map(g => g.split(' ')[0])).toEqual([
+      'app.publicAccess.gap.read',
+    ])
+    expect(operations({ writes: true }).find(o => o.name === 'read').needed).toBe(false)
     expect(gaps({ handle: 'x', read: true, update: true, writes: true, fields: [] }, t)).toEqual([])
   })
 

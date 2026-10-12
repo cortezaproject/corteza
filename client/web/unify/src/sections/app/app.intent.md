@@ -111,7 +111,8 @@ a survey, a contact form, a small portal.
   whoever holds `public.manage`. Beside them it shows what the run-as user —
   or the one being picked — may do with each module the stored page declares,
   checked as that user on the server, and names every right the page needs and
-  that user lacks: reading, creating or changing where it writes, deleting
+  that user lacks: reading where it only reads (a module it writes to may be
+  a form's, write-only), creating or changing where it writes, deleting
   where it deletes, and each field it cannot fill (`publicAccess.js`).
   Everything a visitor sends is owned and created by the run-as user, so what
   contextual roles such as owner or creator let that user do with its own
