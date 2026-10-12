@@ -51,6 +51,61 @@ console:
   readOnly: '{version} is {state} and cannot be edited. Switch to the draft version from the version picker to make changes.'
   readOnlyShort: Read-only
   placeholder: This section is not built yet. What it will hold is described above.
+  approvals:
+    lead:
+      one: The approval-gate requests raised on this version that you may see — the ones you sent, and the ones addressed to a role you hold. Open one to sign it or send it back.
+      all: The approval-gate requests raised on every version of this project that you may see — the ones you sent, and the ones addressed to a role you hold. Open one to sign it or send it back.
+    count: 'No requests | 1 request | {count} requests'
+    search: Search requests…
+    loadFailed: The requests could not be loaded.
+    empty: Nothing to show. You have not sent a request, and none is addressed to a role you hold.
+    noMatch: No requests match these filters.
+    back: All requests
+    openGate: Open the gate
+    request: Request
+    facts: Details
+    you: you
+    or: ' or '
+    waitsOnYou: Waiting on you
+    lapsedNote: The version changed after this request was raised, so it can no longer be signed. Request approval again from the gate.
+    scopes:
+      all: Everything I can see
+      sent: Sent by me
+      mine: For my roles
+      wait: Waiting on me
+    columns:
+      gate: Gate
+      note: Request
+      version: Version
+      by: Sent by
+      at: Sent
+      status: Status
+    any:
+      gate: Any gate
+      version: Any version
+      status: Any status
+      window: Any date
+    windows:
+      week: Last 7 days
+      month: Last 30 days
+      quarter: Last 90 days
+    states:
+      open: Awaiting sign-off
+      signed: Signed
+      sent-back: Sent back
+      lapsed: Changed since requested
+      closed: Closed
+    version:
+      draft: v{n} · Draft
+      live: v{n} · Live
+      archive: v{n} · Archived
+    role:
+      signed: 'Signed by {name} · {when}'
+      awaiting: 'Awaiting · {names}'
+      nobody: Nobody holds this role, so it cannot be signed
+      sentBack: Sent back by {name}
+      unsigned: Not signed
+      shared: Any one holder can decide
   gates:
     lead: Nothing on {project} reaches production until every gate below is signed for the version as it stands. Who may ask for a sign-off and who may give one is set on each role in "Project roles and members".
     counts: '{signed} of {total} gates signed'
@@ -185,6 +240,8 @@ console:
       status:
         signed: Signed
         sent-back: Sent back
+        lapsed: Changed since requested
+        closed: Closed · the version is no longer a draft
     companion:
       applyLabel: Save the gates
       result: The gates are saved on this version. Anything signed before has to be requested again.
@@ -3661,6 +3718,7 @@ console:
     privacy: Privacy
     tasks: Tasks
     reviews: Reviews
+    approvals: Approvals
     reports: Reports
     backlog: Backlog
     euAiAct: EU AI Act
@@ -3710,6 +3768,7 @@ console:
     privacy: Requests and obligations about personal data.
     tasks: Work that has to happen, assigned and dated.
     reviews: Periodic checks that what was promised is still true.
+    approvals: Gate requests raised on this project, and where each one stands.
     reports: Reports generated from what this project records.
     backlog: Everything filed but not yet scheduled.
     euAiAct: Every report this project owes under the EU AI Act, generated from what is already recorded in Policies, Build, Govern and Manage.

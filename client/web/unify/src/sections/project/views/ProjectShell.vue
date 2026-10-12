@@ -150,6 +150,7 @@ import {
   sectionHasViews,
   sectionIsChainWide,
 } from '../config/sectionBodies'
+import { rolesHeldBy, waitsOn } from '../config/approvals'
 import { stageSignoff } from '../config/gates'
 import { projectIcon, projectTile } from '../config/projects'
 import { STAGES, stageByKey, subOf } from '../config/stages'
@@ -202,9 +203,11 @@ const signoff = computed(() => stageSignoff(store.gatesFor(project.value)?.gates
 watch(
   () => [project.value?.projectID, stageKey.value, sectionKey.value],
   ([id]) => {
-    if (!id || stageKey.value === 'operations') return
-    store.loadGates(project.value).catch(() => {})
+    if (!id) return
     store.loadRoles(project.value).catch(() => {})
+    if (['manage', 'operations'].includes(stageKey.value))
+      store.loadApprovals(project.value, stageKey.value === 'operations').catch(() => {})
+    if (stageKey.value !== 'operations') store.loadGates(project.value).catch(() => {})
   },
   { immediate: true },
 )
@@ -274,8 +277,22 @@ const viewOptions = computed(() => [
 
 const hasManageNav = key => key === 'manage' || key === 'operations'
 
+// Manage's badges: what each category holds, and how many gate requests wait
+// on this person — in this version, or under Operations in every version.
+const approvalsWaiting = computed(() => {
+  const items = store.approvalsFor(project.value, isOperations.value)
+  if (!items) return 0
+  const me = rolesHeldBy(store.rolesFor(project.value), store.currentUserID)
+  return items.filter(r => waitsOn(r, store.currentUserID, me)).length
+})
+
 const counts = computed(() =>
-  hasManageNav(stageKey.value) ? store.manageCounts(project.value) : {},
+  hasManageNav(stageKey.value)
+    ? {
+        ...store.manageCounts(project.value),
+        ...(approvalsWaiting.value ? { approvals: approvalsWaiting.value } : {}),
+      }
+    : {},
 )
 
 // The project's compose namespace, opened by ID.

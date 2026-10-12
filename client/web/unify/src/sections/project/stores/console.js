@@ -95,6 +95,7 @@ export const useConsoleStore = defineStore('project-console', () => {
   const rolesByRoot = ref({})
   const endUserRolesByVersion = ref({})
   const gatesByVersion = ref({})
+  const approvalsByKey = ref({})
   const privacyByRoot = ref({})
   const noticeByRoot = ref({})
   const users = ref([])
@@ -296,6 +297,29 @@ export const useConsoleStore = defineStore('project-console', () => {
   async function sendBackGate(project, requestID, note) {
     await $SystemAPI.projectSendBackGateRequest({ projectID: project.projectID, requestID, note })
     return loadGates(project)
+  }
+
+  // Gate requests the user may see: of one version, or with `all` of every
+  // version of its project.
+  const approvalsKey = (project, all) => `${project?.projectID || ''}:${all ? 'all' : 'one'}`
+
+  const approvalsFor = computed(
+    () => (project, all) => approvalsByKey.value[approvalsKey(project, all)] || null,
+  )
+
+  async function loadApprovals(project, all) {
+    const { set = [] } = await $SystemAPI.projectApprovals({
+      projectID: project.projectID,
+      allVersions: !!all,
+    })
+    const ids = set.flatMap(r => [
+      r.requestedBy,
+      r.sentBackBy,
+      ...(r.signatures || []).map(s => s.by),
+    ])
+    await ensureUsers(ids.filter(id => id && id !== '0').map(String))
+    approvalsByKey.value[approvalsKey(project, all)] = set
+    return set
   }
 
   // End-user roles: system roles of one version (not the chain), each with
@@ -594,6 +618,7 @@ export const useConsoleStore = defineStore('project-console', () => {
     membersFor,
     rolesFor,
     gatesFor,
+    approvalsFor,
     endUserRolesFor,
     ownerRolesFor,
     ownerRoleOf,
@@ -617,6 +642,7 @@ export const useConsoleStore = defineStore('project-console', () => {
     updateRole,
     resetRole,
     loadGates,
+    loadApprovals,
     updateGates,
     raiseGate,
     signGate,

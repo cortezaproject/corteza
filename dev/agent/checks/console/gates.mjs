@@ -293,3 +293,62 @@ drive('a section raises its gate from the gate line', async page => {
     (await page.raw.locator(`${tid('stage-comply')} .pi-clock`).count()) === 1,
   )
 })
+
+drive('Manage › Approvals lists what waits on you and signs it', async page => {
+  asUser(S.email, 'POST', `/system/projects/${S.projectID}/gates/requests`, {
+    gate: 'build',
+    note: 'Build changed again',
+  })
+  await page.open(`/projects/${S.projectID}/manage/approvals`, {
+    until: '[data-test-id^="approval-card-"]',
+  })
+  check(
+    'the menu badge counts one waiting',
+    (await page.text(tid('section-count-approvals'))).trim() === '1',
+  )
+  check(
+    'it opens on Waiting on me',
+    (await page.raw.locator(tid('approvals-scope-wait')).getAttribute('aria-selected')) === 'true',
+  )
+  const cards = page.raw.locator('[data-test-id^="approval-card-"]')
+  check('one request waits on the organisation owner', (await cards.count()) === 1)
+
+  await cards.first().click()
+  await page.raw.locator(tid('approval-panel-back')).waitFor()
+  await page.click(tid('approval-sign'), { until: tid('gate-note-dialog') })
+  await page.raw.locator(tid('gate-note-input')).fill('Checked the build')
+  await page.click(tid('gate-note-confirm'), { settle: 0 })
+  await page.raw
+    .locator('[data-test-id^="gate-request-"][data-status="signed"]')
+    .waitFor({ timeout: 10000 })
+  check(
+    'the panel shows it signed',
+    (await page.raw.locator('[data-test-id^="gate-request-"][data-status="signed"]').count()) === 1,
+  )
+  await page.click(tid('approval-panel-back'), { until: tid('approvals-inbox') })
+  await page.raw.waitForFunction(
+    () => !document.querySelector('[data-test-id="section-count-approvals"]'),
+    null,
+    { timeout: 10000 },
+  )
+  check(
+    'nothing waits any more',
+    (await page.raw.locator(tid('section-count-approvals')).count()) === 0,
+  )
+})
+
+drive('Operations lists the requests of every version', async page => {
+  await page.open(`/projects/${S.projectID}/operations/approvals`, {
+    until: tid('approvals-inbox'),
+  })
+  await page.click(tid('approvals-scope-all'), { until: '[data-test-id^="approval-card-"]' })
+  check(
+    'the lead names every version',
+    (await page.text(tid('section-lead'))).includes('every version'),
+  )
+  check(
+    'every request this person may see is listed',
+    (await page.raw.locator('[data-test-id^="approval-card-"]').count()) ===
+      api('GET', `/system/projects/${S.projectID}/approvals?allVersions=true`).set.length,
+  )
+})

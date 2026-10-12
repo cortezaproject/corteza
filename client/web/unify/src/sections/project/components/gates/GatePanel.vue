@@ -52,44 +52,13 @@
           <CEmptyState v-if="!requests.length" data-test-id="gate-panel-no-requests">
             {{ $t(`${BASE}.panel.noRequests`) }}
           </CEmptyState>
-          <div
+          <RequestEntry
             v-for="(r, n) in requests"
             :key="r.id"
-            class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-3"
-            :class="n > 0 && 'opacity-80'"
-            :data-test-id="`gate-request-${r.id}`"
-            :data-status="r.status"
-          >
-            <div class="flex items-center gap-2 flex-wrap">
-              <i class="pi pi-send text-xs text-muted-color" aria-hidden="true" />
-              <span class="text-xs text-muted-color">{{ requestedLine(r) }}</span>
-              <StatusPill class="ml-auto" :tone="requestTone(r)" :icon="requestIcon(r)">
-                {{ requestStatus(r) }}
-              </StatusPill>
-            </div>
-            <MarkdownText v-if="r.note" class="text-sm text-color" :source="r.note" />
-            <div v-for="s in r.signatures || []" :key="s.role" class="flex items-start gap-2">
-              <i class="pi pi-check-circle text-xs mt-1 shrink-0" :class="OK" aria-hidden="true" />
-              <div class="min-w-0 flex flex-col gap-0.5">
-                <span class="flex items-center gap-1.5 flex-wrap text-xs text-muted-color">
-                  <CTypeChip :icon="roleLook(s.role).icon">{{ roleName(s.role) }}</CTypeChip>
-                  {{ signatureLine(s) }}
-                </span>
-                <MarkdownText v-if="s.note" class="text-sm text-color" :source="s.note" />
-              </div>
-            </div>
-            <div v-if="r.status === 'sent-back'" class="flex items-start gap-2">
-              <i class="pi pi-reply text-xs mt-1 shrink-0" :class="WARN" aria-hidden="true" />
-              <div class="min-w-0 flex flex-col gap-0.5">
-                <span class="text-xs font-medium" :class="WARN">{{ sentBackLine(r) }}</span>
-                <MarkdownText
-                  v-if="r.sentBackNote"
-                  class="text-sm text-color"
-                  :source="r.sentBackNote"
-                />
-              </div>
-            </div>
-          </div>
+            :request="r"
+            :needed="gate.needed"
+            :faded="n > 0"
+          />
         </section>
       </div>
 
@@ -168,7 +137,7 @@ import PartHeading from '../shared/PartHeading.vue'
 import RecordHeader from '../shared/RecordHeader.vue'
 import StatusPill from '../StatusPill.vue'
 import GateNoteDialog from './GateNoteDialog.vue'
-import MarkdownText from '@/components/MarkdownText.vue'
+import RequestEntry from './RequestEntry.vue'
 
 // One approval gate open in the Approval Gates pane: what it covers, every
 // request raised on it with who signed for which role, who signs it and the
@@ -183,11 +152,10 @@ defineEmits(['close'])
 
 const BASE = 'project.console.gates'
 
-const { CEmptyState, CTypeChip } = components
+const { CEmptyState } = components
 const { t } = useI18n()
 const { roleName } = useRoleText()
 
-const OK = hue('green').text
 const WARN = hue('red').text
 const SIGNATORY_TONE = { signed: hue('green').text, waiting: hue('amber').text, nobody: WARN }
 
@@ -196,7 +164,6 @@ const {
   busy,
   dialog,
   userName,
-  when,
   gateTitle,
   stateLabel,
   signedLine,
@@ -247,22 +214,4 @@ const rules = computed(() => {
     },
   ]
 })
-
-const requestStatus = r =>
-  r.status === 'open'
-    ? t(`${BASE}.requests.progress`, { n: (r.signatures || []).length, of: props.gate.needed })
-    : t(`${BASE}.requests.status.${r.status}`)
-
-const requestTone = r => ({ open: 'governance', signed: 'live', 'sent-back': 'blocked' })[r.status]
-const requestIcon = r =>
-  ({ open: 'pi pi-clock', signed: 'pi pi-check-circle', 'sent-back': 'pi pi-reply' })[r.status]
-
-const requestedLine = r =>
-  t(`${BASE}.requests.by`, { name: userName(r.requestedBy), when: when(r.requestedAt) })
-
-const signatureLine = s =>
-  t(`${BASE}.requests.signature`, { name: userName(s.by), when: when(s.at) })
-
-const sentBackLine = r =>
-  t(`${BASE}.requests.sentBack`, { name: userName(r.sentBackBy), when: when(r.sentBackAt) })
 </script>

@@ -1,5 +1,7 @@
 import { defineAsyncComponent } from 'vue'
 
+const approvals = defineAsyncComponent(() => import('../components/approvals/ApprovalsInbox.vue'))
+
 const riskScenarios = defineAsyncComponent(
   () => import('../components/risk/RiskScenarioRegister.vue'),
 )
@@ -43,6 +45,8 @@ const BODIES = {
   govern: {
     riskScenarios,
   },
+  manage: { approvals },
+  operations: { approvals },
 }
 
 export const sectionBody = (stage, section) => BODIES[stage]?.[section] || null
@@ -53,6 +57,8 @@ const VIEWS = {
   context: ['policies', 'sensitiveData', 'riskScenarios'],
   build: ['dataLayer', 'automations', 'agents', 'chatbots', 'roles', 'users'],
   govern: ['riskScenarios'],
+  manage: ['approvals'],
+  operations: ['approvals'],
 }
 
 export const sectionHasViews = (stage, section) => !!VIEWS[stage]?.includes(section)

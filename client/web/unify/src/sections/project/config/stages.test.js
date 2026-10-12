@@ -83,6 +83,7 @@ describe('STAGES', () => {
         'privacy',
         'tasks',
         'reviews',
+        'approvals',
         'reports',
         'backlog',
       ],

@@ -43,6 +43,7 @@ const MANAGE_SECTIONS = [
   section('privacy', 'pi-shield', 'purple', 'categories'),
   section('tasks', 'pi-check-square', 'green', 'categories'),
   section('reviews', 'pi-refresh', 'orange', 'categories'),
+  section('approvals', 'pi-check-circle', 'green', 'categories'),
   section('reports', 'pi-chart-bar', 'blue', 'reporting'),
   section('backlog', 'pi-th-large', 'amber', 'reporting'),
 ]
