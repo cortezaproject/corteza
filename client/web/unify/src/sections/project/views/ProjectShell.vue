@@ -58,27 +58,32 @@
         @select-sub="goSub"
       />
 
-      <div
-        class="flex-1 min-w-0 min-h-0 flex flex-col bg-surface border border-surface rounded-xl rounded-t-none lg:rounded-t-xl overflow-hidden"
-        data-test-id="section-pane"
-      >
-        <PaneHeader
+      <div class="flex-1 min-w-0 min-h-0 flex flex-col gap-2 lg:gap-3" data-test-id="section-pane">
+        <!-- The section's header band and its register toolbar stay put; the body scrolls -->
+        <div
           v-if="section && !itemOpen"
-          :icon="section.icon"
-          :tint="section.hue"
-          :title="$t(section.labelKey)"
+          class="shrink-0 bg-surface border border-surface rounded-xl rounded-t-none lg:rounded-t-xl overflow-hidden"
+          data-test-id="pane-top"
         >
-          <template v-if="showViews && !phone" #actions>
-            <ScopeSegment
-              :model-value="view"
-              :options="viewOptions"
-              test-id="view"
-              @update:model-value="setView"
-            />
-          </template>
-        </PaneHeader>
+          <PaneHeader :icon="section.icon" :tint="section.hue" :title="$t(section.labelKey)">
+            <template v-if="showViews && !phone" #actions>
+              <ScopeSegment
+                :model-value="view"
+                :options="viewOptions"
+                test-id="view"
+                @update:model-value="setView"
+              />
+            </template>
+          </PaneHeader>
 
-        <div class="flex-1 overflow-auto">
+          <div id="pane-toolbar" />
+        </div>
+
+        <div
+          class="flex-1 min-h-0 overflow-auto bg-surface border border-surface rounded-xl"
+          :class="{ 'rounded-t-none lg:rounded-t-xl': !section || itemOpen }"
+          data-test-id="pane-body"
+        >
           <component
             :is="body"
             v-if="section && body"
@@ -196,6 +201,9 @@ provide(
       : null,
   ),
 )
+
+// A register's toolbar renders into the header card, outside the scrolling body.
+provide('projectPaneToolbar', '#pane-toolbar')
 
 // Cards or list, per register; the toggle hides while an item is open.
 const { mode: view, setMode: setView } = useViewMode(sectionKey)

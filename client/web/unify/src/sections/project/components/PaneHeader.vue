@@ -1,6 +1,6 @@
 <template>
   <div
-    class="flex flex-wrap items-center gap-3 px-3 py-3 lg:px-5 lg:py-4 border-b border-surface bg-emphasis"
+    class="flex flex-wrap items-center gap-3 px-3 py-3 lg:px-5 lg:py-4 bg-emphasis"
     data-test-id="pane-header"
   >
     <span
@@ -27,7 +27,8 @@
 import { hue } from '@planetcrust/human-vue'
 import ReadOnlyPill from './shared/ReadOnlyPill.vue'
 
-// Main-pane header band: the section's solid hue tile, its title with its
+// Main-pane header band, the first band of the pane's header card (the bands
+// under it draw their own top border): the section's solid hue tile, its title with its
 // description under it, then its count, a read-only pill on a version that
 // cannot be edited, and its actions on the right. The section
 // body fills the description and count (see SectionLead). When the title

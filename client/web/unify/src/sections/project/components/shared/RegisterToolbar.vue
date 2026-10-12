@@ -1,111 +1,117 @@
 <template>
-  <div class="flex flex-col gap-2" :data-test-id="`${testId}-toolbar`">
-    <div class="flex flex-wrap items-center justify-between gap-3">
-      <div class="w-full sm:w-auto sm:flex-1 min-w-0" :data-test-id="`${testId}-toolbar-actions`">
-        <div class="flex flex-wrap gap-2">
-          <slot name="actions" />
+  <Teleport :to="paneToolbar" :disabled="!paneToolbar" defer>
+    <div
+      class="flex flex-col gap-2"
+      :class="{ 'border-t border-surface px-3 py-3 lg:px-5': paneToolbar }"
+      :data-test-id="`${testId}-toolbar`"
+    >
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="w-full sm:w-auto sm:flex-1 min-w-0" :data-test-id="`${testId}-toolbar-actions`">
+          <div class="flex flex-wrap gap-2">
+            <slot name="actions" />
+          </div>
         </div>
-      </div>
-      <div
-        class="w-full sm:w-auto flex-1 flex items-center justify-end gap-2"
-        :data-test-id="`${testId}-toolbar-tools`"
-      >
-        <div v-if="filters.length" class="flex min-w-0">
-          <Button
-            :label="$t('general.filter.label')"
-            icon="pi pi-filter"
-            severity="secondary"
-            size="small"
-            outlined
-            :data-test-id="`${testId}-filter`"
-            @click="panel.toggle($event)"
-          />
-        </div>
-        <slot name="tools" />
-        <CInputSearch
-          :model-value="query"
-          :placeholder="searchPlaceholder"
-          size="small"
-          class="flex-1 min-w-0 max-w-xl"
-          :data-test-id="`${testId}-search`"
-          @update:model-value="$emit('update:query', $event)"
-        />
-      </div>
-    </div>
-
-    <div class="flex items-center flex-wrap gap-2" :data-test-id="`${testId}-chips`">
-      <Chip
-        v-for="chip in chips"
-        :key="chip.key"
-        removable
-        class="text-sm rounded-border"
-        :data-test-id="`${testId}-chip-${chip.key}`"
-        @remove="clear([chip.key])"
-      >
-        <span class="font-semibold text-primary">{{ chip.label }}</span>
-        <span>{{ chip.value }}</span>
-      </Chip>
-      <Button
-        v-if="chips.length"
-        :label="$t('general.resourceList.filter.reset')"
-        icon="pi pi-filter-slash"
-        severity="secondary"
-        text
-        size="small"
-        :data-test-id="`${testId}-reset`"
-        @click="clear(chips.map(c => c.key))"
-      />
-      <span class="ml-auto text-xs text-muted-color" :data-test-id="`${testId}-shown`">
-        {{ shown }}
-      </span>
-    </div>
-
-    <Popover ref="panel">
-      <div class="flex flex-col gap-4 p-2 w-72" :data-test-id="`${testId}-filter-panel`">
-        <CFormGroup
-          v-for="f in filters"
-          :key="f.key"
-          :label="f.label"
-          :input-id="`${testId}-filter-${f.key}`"
+        <div
+          class="w-full sm:w-auto flex-1 flex items-center justify-end gap-2"
+          :data-test-id="`${testId}-toolbar-tools`"
         >
-          <MultiSelect
-            v-if="f.multiple"
-            :model-value="filter[f.key]"
-            :input-id="`${testId}-filter-${f.key}`"
-            :options="f.options"
-            option-label="label"
-            option-value="value"
-            :placeholder="f.all"
+          <div v-if="filters.length" class="flex min-w-0">
+            <Button
+              :label="$t('general.filter.label')"
+              icon="pi pi-filter"
+              severity="secondary"
+              size="small"
+              outlined
+              :data-test-id="`${testId}-filter`"
+              @click="panel.toggle($event)"
+            />
+          </div>
+          <slot name="tools" />
+          <CInputSearch
+            :model-value="query"
+            :placeholder="searchPlaceholder"
             size="small"
-            class="w-full"
-            :data-test-id="`${testId}-filter-${f.key}`"
-            @update:model-value="set(f.key, $event)"
-          >
-            <template #option="{ option }">
-              <IconLabel :icon="option.icon" :label="option.label" :count="option.count" />
-            </template>
-          </MultiSelect>
-          <IconSelect
-            v-else
-            :model-value="filter[f.key]"
-            :input-id="`${testId}-filter-${f.key}`"
-            :options="f.options"
-            :placeholder="f.all"
-            show-clear
-            size="small"
-            class="w-full"
-            :data-test-id="`${testId}-filter-${f.key}`"
-            @update:model-value="set(f.key, $event)"
+            class="flex-1 min-w-0 max-w-xl"
+            :data-test-id="`${testId}-search`"
+            @update:model-value="$emit('update:query', $event)"
           />
-        </CFormGroup>
+        </div>
       </div>
-    </Popover>
-  </div>
+
+      <div class="flex items-center flex-wrap gap-2" :data-test-id="`${testId}-chips`">
+        <Chip
+          v-for="chip in chips"
+          :key="chip.key"
+          removable
+          class="text-sm rounded-border"
+          :data-test-id="`${testId}-chip-${chip.key}`"
+          @remove="clear([chip.key])"
+        >
+          <span class="font-semibold text-primary">{{ chip.label }}</span>
+          <span>{{ chip.value }}</span>
+        </Chip>
+        <Button
+          v-if="chips.length"
+          :label="$t('general.resourceList.filter.reset')"
+          icon="pi pi-filter-slash"
+          severity="secondary"
+          text
+          size="small"
+          :data-test-id="`${testId}-reset`"
+          @click="clear(chips.map(c => c.key))"
+        />
+        <span class="ml-auto text-xs text-muted-color" :data-test-id="`${testId}-shown`">
+          {{ shown }}
+        </span>
+      </div>
+
+      <Popover ref="panel">
+        <div class="flex flex-col gap-4 p-2 w-72" :data-test-id="`${testId}-filter-panel`">
+          <CFormGroup
+            v-for="f in filters"
+            :key="f.key"
+            :label="f.label"
+            :input-id="`${testId}-filter-${f.key}`"
+          >
+            <MultiSelect
+              v-if="f.multiple"
+              :model-value="filter[f.key]"
+              :input-id="`${testId}-filter-${f.key}`"
+              :options="f.options"
+              option-label="label"
+              option-value="value"
+              :placeholder="f.all"
+              size="small"
+              class="w-full"
+              :data-test-id="`${testId}-filter-${f.key}`"
+              @update:model-value="set(f.key, $event)"
+            >
+              <template #option="{ option }">
+                <IconLabel :icon="option.icon" :label="option.label" :count="option.count" />
+              </template>
+            </MultiSelect>
+            <IconSelect
+              v-else
+              :model-value="filter[f.key]"
+              :input-id="`${testId}-filter-${f.key}`"
+              :options="f.options"
+              :placeholder="f.all"
+              show-clear
+              size="small"
+              class="w-full"
+              :data-test-id="`${testId}-filter-${f.key}`"
+              @update:model-value="set(f.key, $event)"
+            />
+          </CFormGroup>
+        </div>
+      </Popover>
+    </div>
+  </Teleport>
 </template>
 
 <script setup>
 import { components } from '@planetcrust/human-vue'
-import { computed, ref } from 'vue'
+import { computed, inject, ref } from 'vue'
 import { clearKeys, filterChips } from '../../config/registerFilters'
 import IconLabel from './IconLabel.vue'
 import IconSelect from './IconSelect.vue'
@@ -115,7 +121,10 @@ import IconSelect from './IconSelect.vue'
 // chips underneath, with Reset and the shown count. `filters` are specs as
 // config/registerFilters.js describes; an option shows its `icon` and
 // `count` when it has them. Below sm the actions and the tools take a row
-// each.
+// each. Inside the project shell it renders into the pane's header card, so it
+// stays put while the register scrolls.
+const paneToolbar = inject('projectPaneToolbar', null)
+
 const props = defineProps({
   filters: { type: Array, default: () => [] },
   filter: { type: Object, default: () => ({}) },
