@@ -14,369 +14,397 @@
     @submit="handleSubmit"
     class="flex flex-col h-full"
   >
-    <CViewContainer scroll>
-      <div v-if="isEdit" class="flex justify-end gap-2 shrink-0">
-        <CPermissionsButton
-          v-if="authClient.canGrant"
-          v-tooltip.bottom="$t('general.label.permissions')"
-          :resource="`corteza::system:auth-client/${authClient.authClientID}`"
-          :title="authClient.meta?.name || authClient.handle || authClient.authClientID"
-          :target="authClient.meta?.name || authClient.handle || authClient.authClientID"
-        />
-      </div>
+    <CViewContainer scroll width="sections">
+      <CEditorSections>
+        <div v-if="isEdit" class="flex justify-end gap-2 shrink-0">
+          <CPermissionsButton
+            v-if="authClient.canGrant"
+            v-tooltip.bottom="$t('general.label.permissions')"
+            :resource="`corteza::system:auth-client/${authClient.authClientID}`"
+            :title="authClient.meta?.name || authClient.handle || authClient.authClientID"
+            :target="authClient.meta?.name || authClient.handle || authClient.authClientID"
+          />
+        </div>
 
-      <!-- Info -->
-      <Panel
-        :header="$t('system.authclients.editor.info.title')"
-        toggleable
-        :collapsed="false"
-        class="shadow"
-      >
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <CFormGroup name="name" :label="$t('system.authclients.editor.info.name')" required>
-            <InputText id="name" name="name" v-model="authClient.meta.name" :disabled="!canEdit" />
-          </CFormGroup>
-
-          <CFormGroup name="handle" :label="$t('system.authclients.editor.info.handle.label')">
-            <InputText id="handle" name="handle" v-model="authClient.handle" :disabled="!canEdit" />
-          </CFormGroup>
-
-          <CFormGroup
-            :label="$t('system.authclients.editor.info.redirectURI')"
-            class="md:col-span-2"
-          >
-            <template #actions>
-              <Button
-                :label="$t('general.label.add')"
-                icon="pi pi-plus"
-                severity="secondary"
-                size="small"
-                @click="addURI"
-              />
-            </template>
-            <CFormList
-              v-model="redirectURIs"
-              :columns="[{ label: $t('system.authclients.editor.info.uri'), width: '1fr' }]"
-              @change="syncRedirectURIs"
-              :disabled="!canEdit"
-            >
-              <template #row="{ index }">
-                <InputText
-                  v-model="redirectURIs[index]"
-                  size="small"
-                  class="w-full"
-                  :placeholder="$t('system.authclients.editor.info.redirectURIPlaceholder')"
-                  @update:modelValue="syncRedirectURIs"
-                  :disabled="!canEdit"
-                />
-              </template>
-            </CFormList>
-          </CFormGroup>
-
-          <CFormGroup
-            v-if="isEdit"
-            :label="$t('system.authclients.editor.info.secret')"
-            class="md:col-span-2"
-          >
-            <div class="flex items-center gap-2">
+        <!-- Info -->
+        <CEditorSection
+          id="info"
+          icon="pi pi-id-card"
+          :title="$t('system.authclients.editor.info.title')"
+          :description="$t('system.authclients.editor.info.description')"
+        >
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <CFormGroup name="name" :label="$t('system.authclients.editor.info.name')" required>
               <InputText
-                :value="secretVisible ? secret : '••••••••••••••••'"
-                readonly
-                class="flex-1"
-                :type="secretVisible ? 'text' : 'password'"
+                id="name"
+                name="name"
+                v-model="authClient.meta.name"
                 :disabled="!canEdit"
               />
-              <Button
-                :icon="secretVisible ? 'pi pi-eye-slash' : 'pi pi-eye'"
-                text
-                rounded
-                size="small"
-                severity="secondary"
-                @click="secretVisible ? hideSecret() : showSecret()"
+            </CFormGroup>
+
+            <CFormGroup name="handle" :label="$t('system.authclients.editor.info.handle.label')">
+              <InputText
+                id="handle"
+                name="handle"
+                v-model="authClient.handle"
+                :disabled="!canEdit"
               />
-              <Button
-                icon="pi pi-refresh"
-                text
-                rounded
-                size="small"
-                severity="warning"
-                :title="$t('system.authclients.editor.info.regenerateSecret')"
-                @click="regenerateSecret"
-              />
-            </div>
-          </CFormGroup>
+            </CFormGroup>
 
-          <CFormGroup :label="$t('system.authclients.editor.info.validGrant')">
-            <div class="flex flex-col gap-2">
-              <div v-for="opt in grantOptions" :key="opt.value" class="flex items-center gap-2">
-                <RadioButton
-                  v-model="authClient.validGrant"
-                  :inputId="`grant-${opt.value}`"
-                  :value="opt.value"
-                  :disabled="!canEdit"
-                />
-                <label :for="`grant-${opt.value}`" class="cursor-pointer">{{ opt.label }}</label>
-              </div>
-            </div>
-          </CFormGroup>
-
-          <CFormGroup :label="$t('system.authclients.editor.info.scope')">
-            <div class="flex flex-col gap-2">
-              <div class="flex items-center gap-2">
-                <Checkbox
-                  inputId="scope-profile"
-                  v-model="scopeProfile"
-                  :binary="true"
-                  :disabled="!canEdit"
-                />
-                <label for="scope-profile" class="cursor-pointer">
-                  {{ $t('system.authclients.editor.info.profile') }}
-                </label>
-              </div>
-              <div class="flex items-center gap-2">
-                <Checkbox
-                  inputId="scope-api"
-                  v-model="scopeApi"
-                  :binary="true"
-                  :disabled="!canEdit"
-                />
-                <label for="scope-api" class="cursor-pointer">
-                  {{ $t('system.authclients.editor.info.api') }}
-                </label>
-              </div>
-              <div class="flex items-center gap-2">
-                <Checkbox
-                  inputId="scope-openid"
-                  v-model="scopeOpenid"
-                  :binary="true"
-                  :disabled="!canEdit"
-                />
-                <label for="scope-openid" class="cursor-pointer">
-                  {{ $t('system.authclients.editor.info.openid') }}
-                </label>
-              </div>
-              <div class="flex items-center gap-2">
-                <Checkbox
-                  inputId="scope-discovery"
-                  v-model="scopeDiscovery"
-                  :binary="true"
-                  :disabled="!canEdit"
-                />
-                <label for="scope-discovery" class="cursor-pointer">
-                  {{ $t('system.authclients.editor.info.discovery') }}
-                </label>
-              </div>
-            </div>
-          </CFormGroup>
-
-          <CFormGroup
-            :label="$t('system.authclients.editor.info.validFrom')"
-            :description="$t('system.authclients.editor.info.validFromDescription')"
-          >
-            <CInputDateTime v-model="authClient.validFrom" value-type="date" :disabled="!canEdit" />
-          </CFormGroup>
-
-          <CFormGroup
-            :label="$t('system.authclients.editor.info.expiresAt')"
-            :description="$t('system.authclients.editor.info.expiresAtDescription')"
-          >
-            <CInputDateTime v-model="authClient.expiresAt" value-type="date" :disabled="!canEdit" />
-          </CFormGroup>
-
-          <CInputToggleCard
-            v-model="authClient.enabled"
-            :label="$t('system.authclients.editor.info.enabled.label')"
-            :description="$t('system.authclients.editor.info.enabled.description')"
-            :disabled="!canEdit"
-          />
-
-          <CInputToggleCard
-            v-model="authClient.trusted"
-            :label="$t('system.authclients.editor.info.trusted.label')"
-            :description="$t('system.authclients.editor.info.trusted.description')"
-            :disabled="!canEdit"
-          />
-        </div>
-      </Panel>
-
-      <!-- Security -->
-      <Panel
-        :header="$t('system.authclients.editor.tabs.security')"
-        toggleable
-        :collapsed="false"
-        class="shadow"
-      >
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <CFormGroup
-            :label="$t('system.authclients.editor.info.security.permittedRoles.label')"
-            :description="$t('system.authclients.editor.info.security.permittedRoles.description')"
-          >
-            <CInputRole
-              :placeholder="$t('system.authclients.editor.info.security.selectRole')"
-              clear-on-select
-              filter-context-roles
-              @select="role => addRoleToList('permittedRoles', role)"
-              :disabled="!canEdit"
-            />
-            <CFormItemList
-              :items="permittedRoles"
-              item-key="roleID"
-              @remove="role => removeRoleFromList('permittedRoles', role)"
-              :disabled="!canEdit"
-            >
-              <template #default="{ item }">
-                <span class="text-muted-color font-medium">
-                  {{ item.name || item.handle || item.roleID }}
-                </span>
-              </template>
-            </CFormItemList>
-          </CFormGroup>
-
-          <CFormGroup
-            :label="$t('system.authclients.editor.info.security.prohibitedRoles.label')"
-            :description="$t('system.authclients.editor.info.security.prohibitedRoles.description')"
-          >
-            <CInputRole
-              :placeholder="$t('system.authclients.editor.info.security.selectRole')"
-              clear-on-select
-              filter-context-roles
-              @select="role => addRoleToList('prohibitedRoles', role)"
-              :disabled="!canEdit"
-            />
-            <CFormItemList
-              :items="prohibitedRoles"
-              item-key="roleID"
-              @remove="role => removeRoleFromList('prohibitedRoles', role)"
-              :disabled="!canEdit"
-            >
-              <template #default="{ item }">
-                <span class="text-muted-color font-medium">
-                  {{ item.name || item.handle || item.roleID }}
-                </span>
-              </template>
-            </CFormItemList>
-          </CFormGroup>
-
-          <CFormGroup
-            :label="$t('system.authclients.editor.info.security.forcedRoles.label')"
-            :description="$t('system.authclients.editor.info.security.forcedRoles.description')"
-          >
-            <CInputRole
-              :placeholder="$t('system.authclients.editor.info.security.selectRole')"
-              clear-on-select
-              filter-context-roles
-              @select="role => addRoleToList('forcedRoles', role)"
-              :disabled="!canEdit"
-            />
-            <CFormItemList
-              :items="forcedRoles"
-              item-key="roleID"
-              @remove="role => removeRoleFromList('forcedRoles', role)"
-              :disabled="!canEdit"
-            >
-              <template #default="{ item }">
-                <span class="text-muted-color font-medium">
-                  {{ item.name || item.handle || item.roleID }}
-                </span>
-              </template>
-            </CFormItemList>
-          </CFormGroup>
-
-          <CFormGroup
-            v-if="authClient.validGrant === 'client_credentials'"
-            :label="$t('system.authclients.editor.info.security.impersonateUser.label')"
-            :description="$t('system.authclients.editor.info.security.impersonateUser.description')"
-          >
-            <CInputUser
-              v-model="authClient.security.impersonateUser"
-              :placeholder="
-                $t('system.authclients.editor.info.security.impersonateUser.placeholder')
-              "
-              class="w-full"
-              :disabled="!canEdit"
-            />
-          </CFormGroup>
-
-          <CFormGroup :label="$t('system.authclients.editor.info.security.defaultUserGroup.label')">
-            <CInputUserGroup
-              v-model="authClient.security.userGroup"
-              :placeholder="
-                $t('system.authclients.editor.info.security.defaultUserGroup.placeholder')
-              "
-              class="w-full"
-              :disabled="!canEdit"
-            />
-          </CFormGroup>
-        </div>
-      </Panel>
-
-      <!-- Developer (only meaningful for client_credentials) -->
-      <Panel
-        v-if="isEdit && authClient.validGrant === 'client_credentials'"
-        :header="$t('system.authclients.editor.tabs.developer')"
-        toggleable
-        :collapsed="false"
-        class="shadow"
-      >
-        <div class="flex flex-col gap-6">
-          <CFormGroup :label="$t('system.authclients.editor.info.curl')">
-            <template #actions>
-              <Button
-                icon="pi pi-copy"
-                text
-                size="small"
-                severity="secondary"
-                @click="copyToClipboard(curlExample)"
-              />
-            </template>
-            <Textarea
-              :value="curlExample"
-              readonly
-              rows="3"
-              class="font-mono text-sm"
-              :disabled="!canEdit"
-            />
-          </CFormGroup>
-
-          <div class="flex flex-col gap-2">
             <CFormGroup
-              v-if="tokenRequest.token"
-              :label="$t('system.authclients.editor.info.accessToken')"
+              :label="$t('system.authclients.editor.info.redirectURI')"
+              class="md:col-span-2"
             >
+              <template #actions>
+                <Button
+                  :label="$t('general.label.add')"
+                  icon="pi pi-plus"
+                  severity="secondary"
+                  size="small"
+                  @click="addURI"
+                />
+              </template>
+              <CFormList
+                v-model="redirectURIs"
+                :columns="[{ label: $t('system.authclients.editor.info.uri'), width: '1fr' }]"
+                @change="syncRedirectURIs"
+                :disabled="!canEdit"
+              >
+                <template #row="{ index }">
+                  <InputText
+                    v-model="redirectURIs[index]"
+                    size="small"
+                    class="w-full"
+                    :placeholder="$t('system.authclients.editor.info.redirectURIPlaceholder')"
+                    @update:modelValue="syncRedirectURIs"
+                    :disabled="!canEdit"
+                  />
+                </template>
+              </CFormList>
+            </CFormGroup>
+
+            <CFormGroup
+              v-if="isEdit"
+              :label="$t('system.authclients.editor.info.secret')"
+              class="md:col-span-2"
+            >
+              <div class="flex items-center gap-2">
+                <InputText
+                  :value="secretVisible ? secret : '••••••••••••••••'"
+                  readonly
+                  class="flex-1"
+                  :type="secretVisible ? 'text' : 'password'"
+                  :disabled="!canEdit"
+                />
+                <Button
+                  :icon="secretVisible ? 'pi pi-eye-slash' : 'pi pi-eye'"
+                  text
+                  rounded
+                  size="small"
+                  severity="secondary"
+                  @click="secretVisible ? hideSecret() : showSecret()"
+                />
+                <Button
+                  icon="pi pi-refresh"
+                  text
+                  rounded
+                  size="small"
+                  severity="warning"
+                  :title="$t('system.authclients.editor.info.regenerateSecret')"
+                  @click="regenerateSecret"
+                />
+              </div>
+            </CFormGroup>
+
+            <CFormGroup :label="$t('system.authclients.editor.info.validGrant')">
+              <div class="flex flex-col gap-2">
+                <div v-for="opt in grantOptions" :key="opt.value" class="flex items-center gap-2">
+                  <RadioButton
+                    v-model="authClient.validGrant"
+                    :inputId="`grant-${opt.value}`"
+                    :value="opt.value"
+                    :disabled="!canEdit"
+                  />
+                  <label :for="`grant-${opt.value}`" class="cursor-pointer">{{ opt.label }}</label>
+                </div>
+              </div>
+            </CFormGroup>
+
+            <CFormGroup :label="$t('system.authclients.editor.info.scope')">
+              <div class="flex flex-col gap-2">
+                <div class="flex items-center gap-2">
+                  <Checkbox
+                    inputId="scope-profile"
+                    v-model="scopeProfile"
+                    :binary="true"
+                    :disabled="!canEdit"
+                  />
+                  <label for="scope-profile" class="cursor-pointer">
+                    {{ $t('system.authclients.editor.info.profile') }}
+                  </label>
+                </div>
+                <div class="flex items-center gap-2">
+                  <Checkbox
+                    inputId="scope-api"
+                    v-model="scopeApi"
+                    :binary="true"
+                    :disabled="!canEdit"
+                  />
+                  <label for="scope-api" class="cursor-pointer">
+                    {{ $t('system.authclients.editor.info.api') }}
+                  </label>
+                </div>
+                <div class="flex items-center gap-2">
+                  <Checkbox
+                    inputId="scope-openid"
+                    v-model="scopeOpenid"
+                    :binary="true"
+                    :disabled="!canEdit"
+                  />
+                  <label for="scope-openid" class="cursor-pointer">
+                    {{ $t('system.authclients.editor.info.openid') }}
+                  </label>
+                </div>
+                <div class="flex items-center gap-2">
+                  <Checkbox
+                    inputId="scope-discovery"
+                    v-model="scopeDiscovery"
+                    :binary="true"
+                    :disabled="!canEdit"
+                  />
+                  <label for="scope-discovery" class="cursor-pointer">
+                    {{ $t('system.authclients.editor.info.discovery') }}
+                  </label>
+                </div>
+              </div>
+            </CFormGroup>
+
+            <CFormGroup
+              :label="$t('system.authclients.editor.info.validFrom')"
+              :description="$t('system.authclients.editor.info.validFromDescription')"
+            >
+              <CInputDateTime
+                v-model="authClient.validFrom"
+                value-type="date"
+                :disabled="!canEdit"
+              />
+            </CFormGroup>
+
+            <CFormGroup
+              :label="$t('system.authclients.editor.info.expiresAt')"
+              :description="$t('system.authclients.editor.info.expiresAtDescription')"
+            >
+              <CInputDateTime
+                v-model="authClient.expiresAt"
+                value-type="date"
+                :disabled="!canEdit"
+              />
+            </CFormGroup>
+
+            <CInputToggleCard
+              v-model="authClient.enabled"
+              :label="$t('system.authclients.editor.info.enabled.label')"
+              :description="$t('system.authclients.editor.info.enabled.description')"
+              :disabled="!canEdit"
+            />
+
+            <CInputToggleCard
+              v-model="authClient.trusted"
+              :label="$t('system.authclients.editor.info.trusted.label')"
+              :description="$t('system.authclients.editor.info.trusted.description')"
+              :disabled="!canEdit"
+            />
+          </div>
+        </CEditorSection>
+
+        <!-- Security -->
+        <CEditorSection
+          id="security"
+          icon="pi pi-shield"
+          :title="$t('system.authclients.editor.tabs.security')"
+          :description="$t('system.authclients.editor.tabs.securityDescription')"
+        >
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <CFormGroup
+              :label="$t('system.authclients.editor.info.security.permittedRoles.label')"
+              :description="
+                $t('system.authclients.editor.info.security.permittedRoles.description')
+              "
+            >
+              <CInputRole
+                :placeholder="$t('system.authclients.editor.info.security.selectRole')"
+                clear-on-select
+                filter-context-roles
+                @select="role => addRoleToList('permittedRoles', role)"
+                :disabled="!canEdit"
+              />
+              <CFormItemList
+                :items="permittedRoles"
+                item-key="roleID"
+                @remove="role => removeRoleFromList('permittedRoles', role)"
+                :disabled="!canEdit"
+              >
+                <template #default="{ item }">
+                  <span class="text-muted-color font-medium">
+                    {{ item.name || item.handle || item.roleID }}
+                  </span>
+                </template>
+              </CFormItemList>
+            </CFormGroup>
+
+            <CFormGroup
+              :label="$t('system.authclients.editor.info.security.prohibitedRoles.label')"
+              :description="
+                $t('system.authclients.editor.info.security.prohibitedRoles.description')
+              "
+            >
+              <CInputRole
+                :placeholder="$t('system.authclients.editor.info.security.selectRole')"
+                clear-on-select
+                filter-context-roles
+                @select="role => addRoleToList('prohibitedRoles', role)"
+                :disabled="!canEdit"
+              />
+              <CFormItemList
+                :items="prohibitedRoles"
+                item-key="roleID"
+                @remove="role => removeRoleFromList('prohibitedRoles', role)"
+                :disabled="!canEdit"
+              >
+                <template #default="{ item }">
+                  <span class="text-muted-color font-medium">
+                    {{ item.name || item.handle || item.roleID }}
+                  </span>
+                </template>
+              </CFormItemList>
+            </CFormGroup>
+
+            <CFormGroup
+              :label="$t('system.authclients.editor.info.security.forcedRoles.label')"
+              :description="$t('system.authclients.editor.info.security.forcedRoles.description')"
+            >
+              <CInputRole
+                :placeholder="$t('system.authclients.editor.info.security.selectRole')"
+                clear-on-select
+                filter-context-roles
+                @select="role => addRoleToList('forcedRoles', role)"
+                :disabled="!canEdit"
+              />
+              <CFormItemList
+                :items="forcedRoles"
+                item-key="roleID"
+                @remove="role => removeRoleFromList('forcedRoles', role)"
+                :disabled="!canEdit"
+              >
+                <template #default="{ item }">
+                  <span class="text-muted-color font-medium">
+                    {{ item.name || item.handle || item.roleID }}
+                  </span>
+                </template>
+              </CFormItemList>
+            </CFormGroup>
+
+            <CFormGroup
+              v-if="authClient.validGrant === 'client_credentials'"
+              :label="$t('system.authclients.editor.info.security.impersonateUser.label')"
+              :description="
+                $t('system.authclients.editor.info.security.impersonateUser.description')
+              "
+            >
+              <CInputUser
+                v-model="authClient.security.impersonateUser"
+                :placeholder="
+                  $t('system.authclients.editor.info.security.impersonateUser.placeholder')
+                "
+                class="w-full"
+                :disabled="!canEdit"
+              />
+            </CFormGroup>
+
+            <CFormGroup
+              :label="$t('system.authclients.editor.info.security.defaultUserGroup.label')"
+            >
+              <CInputUserGroup
+                v-model="authClient.security.userGroup"
+                :placeholder="
+                  $t('system.authclients.editor.info.security.defaultUserGroup.placeholder')
+                "
+                class="w-full"
+                :disabled="!canEdit"
+              />
+            </CFormGroup>
+          </div>
+        </CEditorSection>
+
+        <!-- Developer (only meaningful for client_credentials) -->
+        <CEditorSection
+          v-if="isEdit && authClient.validGrant === 'client_credentials'"
+          id="developer"
+          icon="pi pi-code"
+          :title="$t('system.authclients.editor.tabs.developer')"
+          :description="$t('system.authclients.editor.tabs.developerDescription')"
+        >
+          <div class="flex flex-col gap-6">
+            <CFormGroup :label="$t('system.authclients.editor.info.curl')">
               <template #actions>
                 <Button
                   icon="pi pi-copy"
                   text
                   size="small"
                   severity="secondary"
-                  @click="copyToClipboard(tokenRequest.token)"
+                  @click="copyToClipboard(curlExample)"
                 />
               </template>
               <Textarea
-                :value="tokenRequest.token"
+                :value="curlExample"
                 readonly
-                rows="4"
+                rows="3"
                 class="font-mono text-sm"
                 :disabled="!canEdit"
               />
             </CFormGroup>
-            <div>
-              <Button
-                :label="$t('system.authclients.editor.info.generateAccessToken')"
-                severity="secondary"
-                :loading="tokenRequest.loading"
-                @click="generateToken"
-              />
-              <p v-if="tokenRequest.error" class="text-red-500 text-sm mt-2">
-                {{ tokenRequest.error }}
-              </p>
+
+            <div class="flex flex-col gap-2">
+              <CFormGroup
+                v-if="tokenRequest.token"
+                :label="$t('system.authclients.editor.info.accessToken')"
+              >
+                <template #actions>
+                  <Button
+                    icon="pi pi-copy"
+                    text
+                    size="small"
+                    severity="secondary"
+                    @click="copyToClipboard(tokenRequest.token)"
+                  />
+                </template>
+                <Textarea
+                  :value="tokenRequest.token"
+                  readonly
+                  rows="4"
+                  class="font-mono text-sm"
+                  :disabled="!canEdit"
+                />
+              </CFormGroup>
+              <div>
+                <Button
+                  :label="$t('system.authclients.editor.info.generateAccessToken')"
+                  severity="secondary"
+                  :loading="tokenRequest.loading"
+                  @click="generateToken"
+                />
+                <p v-if="tokenRequest.error" class="text-red-500 text-sm mt-2">
+                  {{ tokenRequest.error }}
+                </p>
+              </div>
             </div>
           </div>
-        </div>
-      </Panel>
-      <Message v-if="!canEdit" severity="warn" :closable="false">
-        {{ $t('general.editor.readOnly') }}
-      </Message>
+        </CEditorSection>
+        <Message v-if="!canEdit" severity="warn" :closable="false">
+          {{ $t('general.editor.readOnly') }}
+        </Message>
+      </CEditorSections>
     </CViewContainer>
 
     <CEditorActions :back-to="{ name: 'system.authClients' }">
@@ -417,6 +445,8 @@ import { components, useDraftGuard } from '@planetcrust/human-vue'
 import axios from 'axios'
 
 const {
+  CEditorSection,
+  CEditorSections,
   CInputDateTime,
   CInputDelete,
   CInputRole,

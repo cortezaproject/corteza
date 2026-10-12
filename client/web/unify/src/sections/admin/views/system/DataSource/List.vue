@@ -4,27 +4,28 @@
   </Teleport>
 
   <CViewContainer class="flex flex-col gap-4">
-    <Panel toggleable :collapsed="false" class="shrink-0">
-      <template #header>
-        <div class="flex items-center gap-2 flex-1">
-          <span class="font-medium">
-            {{ $t('system.data-sources.primary.title') }}
-          </span>
-          <Button
-            v-if="primaryConnection"
-            v-tooltip.bottom="$t('general.label.edit')"
-            icon="pi pi-pencil"
-            text
-            rounded
-            size="small"
-            @click="
-              $router.push({
-                name: 'system.dataSources.edit',
-                params: { connectionID: primaryConnection.connectionID },
-              })
-            "
-          />
-        </div>
+    <CEditorSection
+      id="primary"
+      icon="pi pi-database"
+      :title="$t('system.data-sources.primary.title')"
+      :description="$t('system.data-sources.primary.description')"
+      class="shrink-0"
+    >
+      <template #actions>
+        <Button
+          v-if="primaryConnection"
+          v-tooltip.bottom="$t('general.label.edit')"
+          icon="pi pi-pencil"
+          text
+          rounded
+          size="small"
+          @click="
+            $router.push({
+              name: 'system.dataSources.edit',
+              params: { connectionID: primaryConnection.connectionID },
+            })
+          "
+        />
       </template>
 
       <div v-if="loadingPrimary" class="flex items-center justify-center py-4">
@@ -61,7 +62,7 @@
       <div v-else class="text-muted-color text-sm py-2">
         {{ $t('general.resourceList.noItems') }}
       </div>
-    </Panel>
+    </CEditorSection>
 
     <div class="flex-1 min-h-0">
       <CResourceList
@@ -172,7 +173,7 @@ import {
   useResourceList,
 } from '@planetcrust/human-vue'
 
-const { CResourceList, CResourceStatusFilter, CViewContainer } = components
+const { CEditorSection, CResourceList, CResourceStatusFilter, CViewContainer } = components
 
 const { t } = useI18n()
 const { confirmDelete } = useConfirmDelete()

@@ -15,108 +15,119 @@
     class="flex flex-col h-full"
   >
     <CViewContainer scroll>
-      <div v-if="isEdit" class="flex justify-end items-center">
-        <Tag
-          :value="$t(`system.llmProviders.editor.info.statusOptions.${llmProvider.status}`)"
-          :severity="
-            llmProvider.status === 'active'
-              ? 'success'
-              : llmProvider.status === 'unauthorized'
-                ? 'danger'
-                : 'warn'
-          "
-          :icon="
-            llmProvider.status === 'active'
-              ? 'pi pi-check-circle'
-              : llmProvider.status === 'unauthorized'
-                ? 'pi pi-times-circle'
-                : 'pi pi-pause-circle'
-          "
-        />
-        <Divider layout="vertical" />
-        <Button
-          :label="$t('system.llmProviders.editor.info.updateKey')"
-          icon="pi pi-key"
-          severity="secondary"
-          size="small"
-          outlined
-          @click="openApiKeyDialog"
-        />
-      </div>
-
-      <Panel :header="$t('system.llmProviders.editor.tabs.basic')" toggleable :collapsed="false">
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <CFormGroup name="short" :label="$t('system.llmProviders.editor.info.short')">
-            <InputText
-              id="short"
-              name="short"
-              v-model="llmProvider.meta.short"
-              :disabled="!canEdit"
-            />
-          </CFormGroup>
-
-          <CFormGroup name="handle" :label="$t('system.llmProviders.editor.info.handle')">
-            <InputText
-              id="handle"
-              name="handle"
-              v-model="llmProvider.handle"
-              :disabled="!canEdit"
-            />
-          </CFormGroup>
-
-          <CFormGroup
-            :label="$t('system.llmProviders.editor.info.description')"
-            input-id="description"
-            class="md:col-span-2"
-          >
-            <Textarea
-              id="description"
-              v-model="llmProvider.meta.description"
-              rows="3"
-              auto-resize
-              :disabled="!canEdit"
-            />
-          </CFormGroup>
-
-          <Divider class="md:col-span-2" />
-
-          <CFormGroup
-            name="provider"
-            :label="$t('system.llmProviders.editor.info.provider')"
-            required
-          >
-            <Select
-              id="provider"
-              name="provider"
-              v-model="llmProvider.provider"
-              :options="providerOptions"
-              option-label="label"
-              option-value="value"
-              :disabled="!canEdit"
-            />
-          </CFormGroup>
-
-          <CFormGroup
-            :label="$t('system.llmProviders.editor.config.promptURL')"
-            :description="$t('system.llmProviders.editor.config.promptURLHelp')"
-            input-id="promptURL"
-          >
-            <InputText id="promptURL" v-model="llmProvider.config.promptURL" :disabled="!canEdit" />
-          </CFormGroup>
-
-          <CFormGroup
-            v-if="!isEdit"
-            name="apiKey"
-            :label="$t('system.llmProviders.editor.info.apiKey')"
-            required
-          >
-            <InputText id="apiKey" name="apiKey" v-model="apiKey" :disabled="!canEdit" />
-          </CFormGroup>
+      <CEditorSections>
+        <div v-if="isEdit" class="flex justify-end items-center">
+          <Tag
+            :value="$t(`system.llmProviders.editor.info.statusOptions.${llmProvider.status}`)"
+            :severity="
+              llmProvider.status === 'active'
+                ? 'success'
+                : llmProvider.status === 'unauthorized'
+                  ? 'danger'
+                  : 'warn'
+            "
+            :icon="
+              llmProvider.status === 'active'
+                ? 'pi pi-check-circle'
+                : llmProvider.status === 'unauthorized'
+                  ? 'pi pi-times-circle'
+                  : 'pi pi-pause-circle'
+            "
+          />
+          <Divider layout="vertical" />
+          <Button
+            :label="$t('system.llmProviders.editor.info.updateKey')"
+            icon="pi pi-key"
+            severity="secondary"
+            size="small"
+            outlined
+            @click="openApiKeyDialog"
+          />
         </div>
-      </Panel>
-      <Message v-if="!canEdit" severity="warn" :closable="false">
-        {{ $t('general.editor.readOnly') }}
-      </Message>
+
+        <CEditorSection
+          id="basic"
+          icon="pi pi-sparkles"
+          :title="$t('system.llmProviders.editor.tabs.basic')"
+          :description="$t('system.llmProviders.editor.tabs.basicDescription')"
+        >
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <CFormGroup name="short" :label="$t('system.llmProviders.editor.info.short')">
+              <InputText
+                id="short"
+                name="short"
+                v-model="llmProvider.meta.short"
+                :disabled="!canEdit"
+              />
+            </CFormGroup>
+
+            <CFormGroup name="handle" :label="$t('system.llmProviders.editor.info.handle')">
+              <InputText
+                id="handle"
+                name="handle"
+                v-model="llmProvider.handle"
+                :disabled="!canEdit"
+              />
+            </CFormGroup>
+
+            <CFormGroup
+              :label="$t('system.llmProviders.editor.info.description')"
+              input-id="description"
+              class="md:col-span-2"
+            >
+              <Textarea
+                id="description"
+                v-model="llmProvider.meta.description"
+                rows="3"
+                auto-resize
+                :disabled="!canEdit"
+              />
+            </CFormGroup>
+
+            <Divider class="md:col-span-2" />
+
+            <CFormGroup
+              name="provider"
+              :label="$t('system.llmProviders.editor.info.provider')"
+              required
+            >
+              <Select
+                id="provider"
+                name="provider"
+                v-model="llmProvider.provider"
+                :options="providerOptions"
+                option-label="label"
+                option-value="value"
+                :disabled="!canEdit"
+              />
+            </CFormGroup>
+
+            <CFormGroup
+              :label="$t('system.llmProviders.editor.config.promptURL')"
+              :description="$t('system.llmProviders.editor.config.promptURLHelp')"
+              input-id="promptURL"
+            >
+              <InputText
+                id="promptURL"
+                v-model="llmProvider.config.promptURL"
+                :disabled="!canEdit"
+              />
+            </CFormGroup>
+
+            <CFormGroup
+              v-if="!isEdit"
+              name="apiKey"
+              :label="$t('system.llmProviders.editor.info.apiKey')"
+              required
+            >
+              <InputText id="apiKey" name="apiKey" v-model="apiKey" :disabled="!canEdit" />
+            </CFormGroup>
+          </div>
+        </CEditorSection>
+        <Message v-if="!canEdit" severity="warn" :closable="false">
+          {{ $t('general.editor.readOnly') }}
+        </Message>
+      </CEditorSections>
     </CViewContainer>
 
     <CEditorActions :back-to="{ name: 'system.llmProviders' }">
@@ -176,7 +187,7 @@ import { useI18n } from 'vue-i18n'
 import { system } from '@planetcrust/human-js'
 import { components, useDraftGuard } from '@planetcrust/human-vue'
 
-const { CInputDelete, CViewContainer } = components
+const { CEditorSection, CEditorSections, CInputDelete, CViewContainer } = components
 
 const route = useRoute()
 const router = useRouter()

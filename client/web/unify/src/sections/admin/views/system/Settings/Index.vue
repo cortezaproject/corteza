@@ -8,367 +8,384 @@
   </div>
 
   <div v-else class="flex flex-col h-full">
-    <CViewContainer scroll>
-      <!-- Internal Authentication -->
-      <Panel
-        :header="$t('system.settings.editor.auth.internal.title')"
-        toggleable
-        :collapsed="false"
-        class="shadow"
-      >
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <CInputSwitch
-            v-model="settings['auth.internal.enabled']"
-            :label="$t('system.settings.editor.auth.internal.enabled')"
-          />
-
-          <CInputSwitch
-            v-model="settings['auth.internal.password-reset.enabled']"
-            :label="$t('system.settings.editor.auth.internal.password-reset.enabled')"
-          />
-
-          <CInputSwitch
-            v-model="settings['auth.internal.signup.email-confirmation-required']"
-            :label="$t('system.settings.editor.auth.internal.signup.email-confirmation-required')"
-          />
-
-          <CInputSwitch
-            v-model="settings['auth.internal.signup.enabled']"
-            :label="$t('system.settings.editor.auth.internal.signup.enabled')"
-          />
-
-          <CInputSwitch
-            v-model="settings['auth.internal.profile-avatar.enabled']"
-            :label="$t('system.settings.editor.auth.internal.profile-avatar.enabled')"
-          />
-
-          <CInputSwitch
-            v-model="settings['auth.internal.split-credentials-check']"
-            :label="$t('system.settings.editor.auth.internal.signup.split-credentials-check.label')"
-            :description="
-              $t('system.settings.editor.auth.internal.signup.split-credentials-check.description')
-            "
-          />
-        </div>
-      </Panel>
-
-      <!-- Password Constraints -->
-      <Panel
-        :header="$t('system.settings.editor.auth.internal.password-constraints.title')"
-        toggleable
-        :collapsed="false"
-        class="shadow"
-      >
-        <Message v-if="!passwordSecurityEnabled" severity="warn" :closable="false" class="mb-4">
-          {{ $t('system.settings.editor.auth.internal.password-constraints.ignored-security') }}
-        </Message>
-
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <CFormGroup
-            :label="$t('system.settings.editor.auth.internal.password-constraints.min-length')"
-            :description="
-              $t('system.settings.editor.auth.internal.password-constraints.min-length-description')
-            "
-          >
-            <InputNumber
-              v-model="settings['auth.internal.password-constraints.min-length']"
-              :min="8"
-              placeholder="8"
-              class="w-full"
-            />
-          </CFormGroup>
-
-          <CFormGroup
-            :label="$t('system.settings.editor.auth.internal.password-constraints.min-num-count')"
-            :description="
-              $t(
-                'system.settings.editor.auth.internal.password-constraints.min-num-count-description',
-              )
-            "
-          >
-            <InputNumber
-              v-model="settings['auth.internal.password-constraints.min-num-count']"
-              :min="0"
-              placeholder="0"
-              class="w-full"
-            />
-          </CFormGroup>
-
-          <CFormGroup
-            :label="
-              $t('system.settings.editor.auth.internal.password-constraints.min-upper-case-length')
-            "
-            :description="
-              $t(
-                'system.settings.editor.auth.internal.password-constraints.min-upper-case-description',
-              )
-            "
-          >
-            <InputNumber
-              v-model="settings['auth.internal.password-constraints.min-upper-case']"
-              :min="0"
-              placeholder="0"
-              class="w-full"
-            />
-          </CFormGroup>
-
-          <CFormGroup
-            :label="
-              $t('system.settings.editor.auth.internal.password-constraints.min-lower-case-length')
-            "
-            :description="
-              $t(
-                'system.settings.editor.auth.internal.password-constraints.min-lower-case-description',
-              )
-            "
-          >
-            <InputNumber
-              v-model="settings['auth.internal.password-constraints.min-lower-case']"
-              :min="0"
-              placeholder="0"
-              class="w-full"
-            />
-          </CFormGroup>
-
-          <CFormGroup
-            :label="
-              $t('system.settings.editor.auth.internal.password-constraints.min-special-count')
-            "
-            :description="
-              $t(
-                'system.settings.editor.auth.internal.password-constraints.min-special-count-description',
-              )
-            "
-          >
-            <InputNumber
-              v-model="settings['auth.internal.password-constraints.min-special-count']"
-              :min="0"
-              placeholder="0"
-              class="w-full"
-            />
-          </CFormGroup>
-        </div>
-      </Panel>
-
-      <!-- Multi-factor authentication -->
-      <Panel
-        :header="$t('system.settings.editor.auth.mfa.title')"
-        toggleable
-        :collapsed="false"
-        class="shadow"
-      >
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-          <CInputSwitch
-            v-model="settings['auth.multi-factor.email-otp.enabled']"
-            :label="$t('system.settings.editor.auth.mfa.emailOTP.enabled')"
-            @update:modelValue="onEmailOtpToggle"
-          />
-
-          <CFormGroup
-            :label="$t('system.settings.editor.auth.mfa.emailOTP.expires.label')"
-            :description="$t('system.settings.editor.auth.mfa.emailOTP.expires.description')"
-          >
-            <InputGroup>
-              <InputNumber
-                v-model="settings['auth.multi-factor.email-otp.expires']"
-                placeholder="60"
-              />
-              <InputGroupAddon>{{ $t('general.label.seconds') }}</InputGroupAddon>
-            </InputGroup>
-          </CFormGroup>
-
-          <CInputSwitch
-            v-if="settings['auth.multi-factor.email-otp.enabled']"
-            v-model="settings['auth.multi-factor.email-otp.enforced']"
-            :label="$t('system.settings.editor.auth.mfa.emailOTP.enforced')"
-          />
-        </div>
-
-        <Divider />
-
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <CInputSwitch
-            v-model="settings['auth.multi-factor.totp.enabled']"
-            :label="$t('system.settings.editor.auth.mfa.TOTP.enabled')"
-            @update:modelValue="onTotpToggle"
-          />
-
-          <CFormGroup
-            :label="$t('system.settings.editor.auth.mfa.TOTP.issuer.label')"
-            :description="$t('system.settings.editor.auth.mfa.TOTP.issuer.description')"
-          >
-            <InputText
-              v-model="settings['auth.multi-factor.totp.issuer']"
-              placeholder="Human"
-              class="w-full"
-            />
-          </CFormGroup>
-
-          <CInputSwitch
-            v-if="settings['auth.multi-factor.totp.enabled']"
-            v-model="settings['auth.multi-factor.totp.enforced']"
-            :label="$t('system.settings.editor.auth.mfa.TOTP.enforced')"
-          />
-        </div>
-      </Panel>
-
-      <!-- Authentication email sender mail -->
-      <Panel
-        :header="$t('system.settings.editor.auth.mail.title')"
-        toggleable
-        :collapsed="false"
-        class="shadow"
-      >
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <CFormGroup :label="$t('system.settings.editor.auth.mail.from-address')">
-            <InputText v-model="settings['auth.mail.from-address']" type="email" class="w-full" />
-          </CFormGroup>
-
-          <CFormGroup :label="$t('system.settings.editor.auth.mail.from-name')">
-            <InputText v-model="settings['auth.mail.from-name']" class="w-full" />
-          </CFormGroup>
-        </div>
-      </Panel>
-
-      <!-- Invite email -->
-      <Panel
-        :header="$t('system.settings.editor.auth.internal.send-user-invite-email.title')"
-        toggleable
-        :collapsed="false"
-        class="shadow"
-      >
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <CInputSwitch
-            v-model="settings['auth.internal.send-user-invite-email.enabled']"
-            :label="$t('system.settings.editor.auth.internal.send-user-invite-email.enabled')"
-            :description="
-              $t('system.settings.editor.auth.internal.send-user-invite-email.description')
-            "
-          />
-
-          <CFormGroup
-            :label="$t('system.settings.editor.auth.internal.send-user-invite-email.expires.label')"
-            :description="
-              $t('system.settings.editor.auth.internal.send-user-invite-email.expires.description')
-            "
-          >
-            <InputGroup>
-              <InputNumber v-model="settings['auth.internal.send-user-invite-email.expires']" />
-              <InputGroupAddon>{{ $t('general.label.hours') }}</InputGroupAddon>
-            </InputGroup>
-          </CFormGroup>
-        </div>
-      </Panel>
-
-      <!-- Auto logout -->
-      <Panel
-        :header="$t('system.settings.editor.auth.auto-logout.title')"
-        toggleable
-        :collapsed="false"
-        class="shadow"
-      >
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <CInputSwitch
-            v-model="settings['auth.auto-logout.enabled']"
-            :label="$t('system.settings.editor.auth.auto-logout.enabled.label')"
-            :description="$t('system.settings.editor.auth.auto-logout.enabled.description')"
-          />
-
-          <CFormGroup
-            :label="$t('system.settings.editor.auth.auto-logout.timeout.label')"
-            :description="$t('system.settings.editor.auth.auto-logout.timeout.description')"
-          >
-            <InputGroup>
-              <InputNumber v-model="settings['auth.auto-logout.timeout']" />
-              <InputGroupAddon>{{ $t('general.label.seconds') }}</InputGroupAddon>
-            </InputGroup>
-          </CFormGroup>
-        </div>
-      </Panel>
-
-      <!-- External Authentication Providers -->
-      <Panel
-        :header="$t('system.settings.editor.external.title')"
-        toggleable
-        :collapsed="false"
-        class="shadow"
-      >
-        <div class="flex flex-col gap-4">
-          <div class="flex items-center justify-between flex-wrap gap-2">
-            <Button
-              :label="$t('system.settings.editor.external.oidc.add')"
-              icon="pi pi-plus"
-              severity="primary"
-              @click="newOIDC"
-            />
+    <CViewContainer scroll width="sections">
+      <CEditorSections>
+        <!-- Internal Authentication -->
+        <CEditorSection
+          id="internal"
+          icon="pi pi-sign-in"
+          :title="$t('system.settings.editor.auth.internal.title')"
+          :description="$t('system.settings.editor.auth.internal.description')"
+        >
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <CInputSwitch
-              v-model="external.enabled"
-              :label="$t('system.settings.editor.external.enabled')"
+              v-model="settings['auth.internal.enabled']"
+              :label="$t('system.settings.editor.auth.internal.enabled')"
+            />
+
+            <CInputSwitch
+              v-model="settings['auth.internal.password-reset.enabled']"
+              :label="$t('system.settings.editor.auth.internal.password-reset.enabled')"
+            />
+
+            <CInputSwitch
+              v-model="settings['auth.internal.signup.email-confirmation-required']"
+              :label="$t('system.settings.editor.auth.internal.signup.email-confirmation-required')"
+            />
+
+            <CInputSwitch
+              v-model="settings['auth.internal.signup.enabled']"
+              :label="$t('system.settings.editor.auth.internal.signup.enabled')"
+            />
+
+            <CInputSwitch
+              v-model="settings['auth.internal.profile-avatar.enabled']"
+              :label="$t('system.settings.editor.auth.internal.profile-avatar.enabled')"
+            />
+
+            <CInputSwitch
+              v-model="settings['auth.internal.split-credentials-check']"
+              :label="
+                $t('system.settings.editor.auth.internal.signup.split-credentials-check.label')
+              "
+              :description="
+                $t(
+                  'system.settings.editor.auth.internal.signup.split-credentials-check.description',
+                )
+              "
+            />
+          </div>
+        </CEditorSection>
+
+        <!-- Password Constraints -->
+        <CEditorSection
+          id="passwordConstraints"
+          icon="pi pi-key"
+          :title="$t('system.settings.editor.auth.internal.password-constraints.title')"
+          :description="$t('system.settings.editor.auth.internal.password-constraints.description')"
+        >
+          <Message v-if="!passwordSecurityEnabled" severity="warn" :closable="false" class="mb-4">
+            {{ $t('system.settings.editor.auth.internal.password-constraints.ignored-security') }}
+          </Message>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <CFormGroup
+              :label="$t('system.settings.editor.auth.internal.password-constraints.min-length')"
+              :description="
+                $t(
+                  'system.settings.editor.auth.internal.password-constraints.min-length-description',
+                )
+              "
+            >
+              <InputNumber
+                v-model="settings['auth.internal.password-constraints.min-length']"
+                :min="8"
+                placeholder="8"
+                class="w-full"
+              />
+            </CFormGroup>
+
+            <CFormGroup
+              :label="$t('system.settings.editor.auth.internal.password-constraints.min-num-count')"
+              :description="
+                $t(
+                  'system.settings.editor.auth.internal.password-constraints.min-num-count-description',
+                )
+              "
+            >
+              <InputNumber
+                v-model="settings['auth.internal.password-constraints.min-num-count']"
+                :min="0"
+                placeholder="0"
+                class="w-full"
+              />
+            </CFormGroup>
+
+            <CFormGroup
+              :label="
+                $t(
+                  'system.settings.editor.auth.internal.password-constraints.min-upper-case-length',
+                )
+              "
+              :description="
+                $t(
+                  'system.settings.editor.auth.internal.password-constraints.min-upper-case-description',
+                )
+              "
+            >
+              <InputNumber
+                v-model="settings['auth.internal.password-constraints.min-upper-case']"
+                :min="0"
+                placeholder="0"
+                class="w-full"
+              />
+            </CFormGroup>
+
+            <CFormGroup
+              :label="
+                $t(
+                  'system.settings.editor.auth.internal.password-constraints.min-lower-case-length',
+                )
+              "
+              :description="
+                $t(
+                  'system.settings.editor.auth.internal.password-constraints.min-lower-case-description',
+                )
+              "
+            >
+              <InputNumber
+                v-model="settings['auth.internal.password-constraints.min-lower-case']"
+                :min="0"
+                placeholder="0"
+                class="w-full"
+              />
+            </CFormGroup>
+
+            <CFormGroup
+              :label="
+                $t('system.settings.editor.auth.internal.password-constraints.min-special-count')
+              "
+              :description="
+                $t(
+                  'system.settings.editor.auth.internal.password-constraints.min-special-count-description',
+                )
+              "
+            >
+              <InputNumber
+                v-model="settings['auth.internal.password-constraints.min-special-count']"
+                :min="0"
+                placeholder="0"
+                class="w-full"
+              />
+            </CFormGroup>
+          </div>
+        </CEditorSection>
+
+        <!-- Multi-factor authentication -->
+        <CEditorSection
+          id="mfa"
+          icon="pi pi-shield"
+          :title="$t('system.settings.editor.auth.mfa.title')"
+          :description="$t('system.settings.editor.auth.mfa.description')"
+        >
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+            <CInputSwitch
+              v-model="settings['auth.multi-factor.email-otp.enabled']"
+              :label="$t('system.settings.editor.auth.mfa.emailOTP.enabled')"
+              @update:modelValue="onEmailOtpToggle"
+            />
+
+            <CFormGroup
+              :label="$t('system.settings.editor.auth.mfa.emailOTP.expires.label')"
+              :description="$t('system.settings.editor.auth.mfa.emailOTP.expires.description')"
+            >
+              <InputGroup>
+                <InputNumber
+                  v-model="settings['auth.multi-factor.email-otp.expires']"
+                  placeholder="60"
+                />
+                <InputGroupAddon>{{ $t('general.label.seconds') }}</InputGroupAddon>
+              </InputGroup>
+            </CFormGroup>
+
+            <CInputSwitch
+              v-if="settings['auth.multi-factor.email-otp.enabled']"
+              v-model="settings['auth.multi-factor.email-otp.enforced']"
+              :label="$t('system.settings.editor.auth.mfa.emailOTP.enforced')"
             />
           </div>
 
-          <CResourceTable
-            :items="providerItems"
-            :fields="providerFields"
-            :action-items="getProviderActions"
-            primary-key="tag"
-          >
-            <template #body-enabled="{ data }">
-              <Checkbox
-                :model-value="data.enabled"
-                :binary="true"
-                @update:model-value="data.enable($event)"
+          <Divider />
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <CInputSwitch
+              v-model="settings['auth.multi-factor.totp.enabled']"
+              :label="$t('system.settings.editor.auth.mfa.TOTP.enabled')"
+              @update:modelValue="onTotpToggle"
+            />
+
+            <CFormGroup
+              :label="$t('system.settings.editor.auth.mfa.TOTP.issuer.label')"
+              :description="$t('system.settings.editor.auth.mfa.TOTP.issuer.description')"
+            >
+              <InputText
+                v-model="settings['auth.multi-factor.totp.issuer']"
+                placeholder="Human"
+                class="w-full"
               />
-            </template>
+            </CFormGroup>
 
-            <template #body-provider="{ data }">
-              <span :class="{ 'line-through opacity-40': data.deleted }">
-                {{ data.provider || data.tag }}
-              </span>
-            </template>
-
-            <template #body-info="{ data }">
-              <span :class="{ 'line-through opacity-40': data.deleted }">
-                {{ data.info }}
-              </span>
-            </template>
-          </CResourceTable>
-        </div>
-      </Panel>
-
-      <!-- Auth background -->
-      <Panel
-        :header="$t('system.settings.editor.bgScreen.title')"
-        toggleable
-        :collapsed="false"
-        class="shadow"
-      >
-        <div class="flex flex-col gap-6">
-          <CFormGroup :label="$t('system.settings.editor.bgScreen.image.uploader.label')">
-            <CFileDropZone
-              accept="image/*"
-              :uploading="bgUploading"
-              :error="bgUploadError"
-              :preview-url="bgImageUrl"
-              :clearable="bgImageIsCustom"
-              compact
-              preview-max-width="100%"
-              preview-max-height="200px"
-              @select="onBgImageSelect"
-              @clear="onBgImageClear"
+            <CInputSwitch
+              v-if="settings['auth.multi-factor.totp.enabled']"
+              v-model="settings['auth.multi-factor.totp.enforced']"
+              :label="$t('system.settings.editor.auth.mfa.TOTP.enforced')"
             />
-          </CFormGroup>
+          </div>
+        </CEditorSection>
 
-          <CFormGroup :label="$t('system.settings.editor.bgScreen.image.editor.label')">
-            <Textarea
-              v-model="settings['auth.ui.styles']"
-              rows="16"
-              class="w-full font-mono text-sm"
+        <!-- Authentication email sender mail -->
+        <CEditorSection
+          id="mail"
+          icon="pi pi-envelope"
+          :title="$t('system.settings.editor.auth.mail.title')"
+          :description="$t('system.settings.editor.auth.mail.description')"
+        >
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <CFormGroup :label="$t('system.settings.editor.auth.mail.from-address')">
+              <InputText v-model="settings['auth.mail.from-address']" type="email" class="w-full" />
+            </CFormGroup>
+
+            <CFormGroup :label="$t('system.settings.editor.auth.mail.from-name')">
+              <InputText v-model="settings['auth.mail.from-name']" class="w-full" />
+            </CFormGroup>
+          </div>
+        </CEditorSection>
+
+        <!-- Invite email -->
+        <CEditorSection
+          id="inviteEmail"
+          icon="pi pi-send"
+          :title="$t('system.settings.editor.auth.internal.send-user-invite-email.title')"
+          :description="
+            $t('system.settings.editor.auth.internal.send-user-invite-email.sectionDescription')
+          "
+        >
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <CInputSwitch
+              v-model="settings['auth.internal.send-user-invite-email.enabled']"
+              :label="$t('system.settings.editor.auth.internal.send-user-invite-email.enabled')"
+              :description="
+                $t('system.settings.editor.auth.internal.send-user-invite-email.description')
+              "
             />
-          </CFormGroup>
-        </div>
-      </Panel>
 
+            <CFormGroup
+              :label="
+                $t('system.settings.editor.auth.internal.send-user-invite-email.expires.label')
+              "
+              :description="
+                $t(
+                  'system.settings.editor.auth.internal.send-user-invite-email.expires.description',
+                )
+              "
+            >
+              <InputGroup>
+                <InputNumber v-model="settings['auth.internal.send-user-invite-email.expires']" />
+                <InputGroupAddon>{{ $t('general.label.hours') }}</InputGroupAddon>
+              </InputGroup>
+            </CFormGroup>
+          </div>
+        </CEditorSection>
+
+        <!-- Auto logout -->
+        <CEditorSection
+          id="autoLogout"
+          icon="pi pi-clock"
+          :title="$t('system.settings.editor.auth.auto-logout.title')"
+          :description="$t('system.settings.editor.auth.auto-logout.description')"
+        >
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <CInputSwitch
+              v-model="settings['auth.auto-logout.enabled']"
+              :label="$t('system.settings.editor.auth.auto-logout.enabled.label')"
+              :description="$t('system.settings.editor.auth.auto-logout.enabled.description')"
+            />
+
+            <CFormGroup
+              :label="$t('system.settings.editor.auth.auto-logout.timeout.label')"
+              :description="$t('system.settings.editor.auth.auto-logout.timeout.description')"
+            >
+              <InputGroup>
+                <InputNumber v-model="settings['auth.auto-logout.timeout']" />
+                <InputGroupAddon>{{ $t('general.label.seconds') }}</InputGroupAddon>
+              </InputGroup>
+            </CFormGroup>
+          </div>
+        </CEditorSection>
+
+        <!-- External Authentication Providers -->
+        <CEditorSection
+          id="externalProviders"
+          icon="pi pi-globe"
+          :title="$t('system.settings.editor.external.title')"
+          :description="$t('system.settings.editor.external.description')"
+        >
+          <div class="flex flex-col gap-4">
+            <div class="flex items-center justify-between flex-wrap gap-2">
+              <Button
+                :label="$t('system.settings.editor.external.oidc.add')"
+                icon="pi pi-plus"
+                severity="primary"
+                @click="newOIDC"
+              />
+              <CInputSwitch
+                v-model="external.enabled"
+                :label="$t('system.settings.editor.external.enabled')"
+              />
+            </div>
+
+            <CResourceTable
+              :items="providerItems"
+              :fields="providerFields"
+              :action-items="getProviderActions"
+              primary-key="tag"
+            >
+              <template #body-enabled="{ data }">
+                <Checkbox
+                  :model-value="data.enabled"
+                  :binary="true"
+                  @update:model-value="data.enable($event)"
+                />
+              </template>
+
+              <template #body-provider="{ data }">
+                <span :class="{ 'line-through opacity-40': data.deleted }">
+                  {{ data.provider || data.tag }}
+                </span>
+              </template>
+
+              <template #body-info="{ data }">
+                <span :class="{ 'line-through opacity-40': data.deleted }">
+                  {{ data.info }}
+                </span>
+              </template>
+            </CResourceTable>
+          </div>
+        </CEditorSection>
+
+        <!-- Auth background -->
+        <CEditorSection
+          id="background"
+          icon="pi pi-image"
+          :title="$t('system.settings.editor.bgScreen.title')"
+          :description="$t('system.settings.editor.bgScreen.description')"
+        >
+          <div class="flex flex-col gap-6">
+            <CFormGroup :label="$t('system.settings.editor.bgScreen.image.uploader.label')">
+              <CFileDropZone
+                accept="image/*"
+                :uploading="bgUploading"
+                :error="bgUploadError"
+                :preview-url="bgImageUrl"
+                :clearable="bgImageIsCustom"
+                compact
+                preview-max-width="100%"
+                preview-max-height="200px"
+                @select="onBgImageSelect"
+                @clear="onBgImageClear"
+              />
+            </CFormGroup>
+
+            <CFormGroup :label="$t('system.settings.editor.bgScreen.image.editor.label')">
+              <Textarea
+                v-model="settings['auth.ui.styles']"
+                rows="16"
+                class="w-full font-mono text-sm"
+              />
+            </CFormGroup>
+          </div>
+        </CEditorSection>
+      </CEditorSections>
       <!-- Provider editor dialog -->
       <Dialog
         v-model:visible="modal.open"
@@ -417,7 +434,8 @@ import ExternalStd from './auth/ExternalStd.vue'
 import ExternalOIDC from './auth/ExternalOIDC.vue'
 import ExternalSAML from './auth/ExternalSAML.vue'
 
-const { CFileDropZone, CResourceTable, CViewContainer } = components
+const { CEditorSection, CEditorSections, CFileDropZone, CResourceTable, CViewContainer } =
+  components
 
 const { t } = useI18n()
 

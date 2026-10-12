@@ -14,215 +14,228 @@
     @submit="handleSubmit"
     class="flex flex-col h-full"
   >
-    <CViewContainer scroll>
-      <div v-if="isEdit && canGrant" class="flex justify-end gap-2 shrink-0">
-        <CPermissionsButton
-          v-tooltip.bottom="$t('general.label.permissions')"
-          :resource="`corteza::system:dal-connection/${dataSource.connectionID}`"
-          :title="dataSource.meta?.name || dataSource.handle"
-          :target="dataSource.meta?.name || dataSource.handle"
-        />
-      </div>
-
-      <Panel :header="$t('system.data-sources.editor.basic.title')" toggleable :collapsed="false">
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <CFormGroup
-            name="name"
-            :label="$t('system.data-sources.editor.basic.form.name.label')"
-            required
-          >
-            <InputText
-              id="name"
-              name="name"
-              v-model="dataSource.meta.name"
-              :placeholder="$t('system.data-sources.editor.basic.form.name.placeholder')"
-              :disabled="!canEdit"
-            />
-          </CFormGroup>
-
-          <CFormGroup
-            name="handle"
-            :label="$t('system.data-sources.editor.basic.form.handle.label')"
-          >
-            <InputText
-              id="handle"
-              name="handle"
-              v-model="dataSource.handle"
-              :placeholder="$t('system.data-sources.editor.basic.form.handle.placeholder')"
-              :disabled="!canEdit"
-            />
-          </CFormGroup>
-
-          <CFormGroup
-            :label="$t('system.data-sources.editor.basic.form.location-name.label')"
-            :description="$t('system.data-sources.editor.basic.form.location-name.description')"
-            input-id="locationName"
-          >
-            <InputText
-              id="locationName"
-              v-model="dataSource.meta.location.properties.name"
-              :placeholder="$t('system.data-sources.editor.basic.form.location-name.placeholder')"
-              :disabled="!canEdit"
-            />
-          </CFormGroup>
-
-          <CFormGroup
-            :label="$t('system.data-sources.editor.basic.form.location-geometry.label')"
-            :description="$t('system.data-sources.editor.basic.form.location-geometry.description')"
-            input-id="locationCoords"
-          >
-            <CInputLocation
-              :model-value="locationPoint"
-              :dialog-header="
-                dataSource.meta?.name ||
-                $t('system.data-sources.editor.basic.form.location-geometry.label')
-              "
-              @update:model-value="onLocationUpdate"
-              :disabled="!canEdit"
-            />
-          </CFormGroup>
-
-          <CFormGroup
-            :label="$t('system.data-sources.editor.basic.form.ownership.label')"
-            :description="$t('system.data-sources.editor.basic.form.ownership.description')"
-            input-id="ownership"
-          >
-            <InputText
-              id="ownership"
-              v-model="dataSource.meta.ownership"
-              :placeholder="$t('system.data-sources.editor.basic.form.ownership.placeholder')"
-              :disabled="!canEdit"
-            />
-          </CFormGroup>
+    <CViewContainer scroll width="sections">
+      <CEditorSections>
+        <div v-if="isEdit && canGrant" class="flex justify-end gap-2 shrink-0">
+          <CPermissionsButton
+            v-tooltip.bottom="$t('general.label.permissions')"
+            :resource="`corteza::system:dal-connection/${dataSource.connectionID}`"
+            :title="dataSource.meta?.name || dataSource.handle"
+            :target="dataSource.meta?.name || dataSource.handle"
+          />
         </div>
-      </Panel>
 
-      <Panel
-        v-if="isEdit && dataSource.meta.properties"
-        :header="$t('system.data-sources.editor.properties.title')"
-        toggleable
-        :collapsed="false"
-      >
-        <small class="block text-muted-color mb-4">
-          {{ $t('system.data-sources.editor.properties.intro') }}
-        </small>
-        <div class="flex flex-col">
-          <template v-for="(prop, index) in propertyKeys" :key="prop">
-            <Divider v-if="index > 0" class="my-4" />
-            <div class="flex flex-col gap-3">
-              <CInputToggleCard
-                v-model="dataSource.meta.properties[prop].enabled"
-                :label="
-                  $t(`system.data-sources.editor.properties.form.${kebabCase(prop)}.checkbox.label`)
-                "
-                :description="
-                  $t(
-                    `system.data-sources.editor.properties.form.${kebabCase(prop)}.checkbox.description`,
-                  )
-                "
+        <CEditorSection
+          id="basic"
+          icon="pi pi-database"
+          :title="$t('system.data-sources.editor.basic.title')"
+          :description="$t('system.data-sources.editor.basic.description')"
+        >
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <CFormGroup
+              name="name"
+              :label="$t('system.data-sources.editor.basic.form.name.label')"
+              required
+            >
+              <InputText
+                id="name"
+                name="name"
+                v-model="dataSource.meta.name"
+                :placeholder="$t('system.data-sources.editor.basic.form.name.placeholder')"
                 :disabled="!canEdit"
               />
-              <CFormGroup
-                :label="
-                  $t(`system.data-sources.editor.properties.form.${kebabCase(prop)}.notes.label`)
+            </CFormGroup>
+
+            <CFormGroup
+              name="handle"
+              :label="$t('system.data-sources.editor.basic.form.handle.label')"
+            >
+              <InputText
+                id="handle"
+                name="handle"
+                v-model="dataSource.handle"
+                :placeholder="$t('system.data-sources.editor.basic.form.handle.placeholder')"
+                :disabled="!canEdit"
+              />
+            </CFormGroup>
+
+            <CFormGroup
+              :label="$t('system.data-sources.editor.basic.form.location-name.label')"
+              :description="$t('system.data-sources.editor.basic.form.location-name.description')"
+              input-id="locationName"
+            >
+              <InputText
+                id="locationName"
+                v-model="dataSource.meta.location.properties.name"
+                :placeholder="$t('system.data-sources.editor.basic.form.location-name.placeholder')"
+                :disabled="!canEdit"
+              />
+            </CFormGroup>
+
+            <CFormGroup
+              :label="$t('system.data-sources.editor.basic.form.location-geometry.label')"
+              :description="
+                $t('system.data-sources.editor.basic.form.location-geometry.description')
+              "
+              input-id="locationCoords"
+            >
+              <CInputLocation
+                :model-value="locationPoint"
+                :dialog-header="
+                  dataSource.meta?.name ||
+                  $t('system.data-sources.editor.basic.form.location-geometry.label')
                 "
-                :description="
-                  $t(
-                    `system.data-sources.editor.properties.form.${kebabCase(prop)}.notes.description`,
-                  )
-                "
-                :input-id="`${prop}Notes`"
-                class="ml-2"
-              >
-                <Textarea
-                  :id="`${prop}Notes`"
-                  v-model="dataSource.meta.properties[prop].notes"
-                  rows="3"
-                  autoResize
+                @update:model-value="onLocationUpdate"
+                :disabled="!canEdit"
+              />
+            </CFormGroup>
+
+            <CFormGroup
+              :label="$t('system.data-sources.editor.basic.form.ownership.label')"
+              :description="$t('system.data-sources.editor.basic.form.ownership.description')"
+              input-id="ownership"
+            >
+              <InputText
+                id="ownership"
+                v-model="dataSource.meta.ownership"
+                :placeholder="$t('system.data-sources.editor.basic.form.ownership.placeholder')"
+                :disabled="!canEdit"
+              />
+            </CFormGroup>
+          </div>
+        </CEditorSection>
+
+        <CEditorSection
+          v-if="isEdit && dataSource.meta.properties"
+          id="properties"
+          icon="pi pi-verified"
+          :title="$t('system.data-sources.editor.properties.title')"
+          :description="$t('system.data-sources.editor.properties.description')"
+        >
+          <small class="block text-muted-color mb-4">
+            {{ $t('system.data-sources.editor.properties.intro') }}
+          </small>
+          <div class="flex flex-col">
+            <template v-for="(prop, index) in propertyKeys" :key="prop">
+              <Divider v-if="index > 0" class="my-4" />
+              <div class="flex flex-col gap-3">
+                <CInputToggleCard
+                  v-model="dataSource.meta.properties[prop].enabled"
+                  :label="
+                    $t(
+                      `system.data-sources.editor.properties.form.${kebabCase(prop)}.checkbox.label`,
+                    )
+                  "
+                  :description="
+                    $t(
+                      `system.data-sources.editor.properties.form.${kebabCase(prop)}.checkbox.description`,
+                    )
+                  "
                   :disabled="!canEdit"
                 />
-              </CFormGroup>
-            </div>
-          </template>
-        </div>
-      </Panel>
+                <CFormGroup
+                  :label="
+                    $t(`system.data-sources.editor.properties.form.${kebabCase(prop)}.notes.label`)
+                  "
+                  :description="
+                    $t(
+                      `system.data-sources.editor.properties.form.${kebabCase(prop)}.notes.description`,
+                    )
+                  "
+                  :input-id="`${prop}Notes`"
+                  class="ml-2"
+                >
+                  <Textarea
+                    :id="`${prop}Notes`"
+                    v-model="dataSource.meta.properties[prop].notes"
+                    rows="3"
+                    autoResize
+                    :disabled="!canEdit"
+                  />
+                </CFormGroup>
+              </div>
+            </template>
+          </div>
+        </CEditorSection>
 
-      <Panel
-        v-if="isEdit && canManageDal"
-        :header="$t('system.data-sources.editor.dal.title')"
-        toggleable
-        :collapsed="false"
-      >
-        <div class="flex flex-col">
-          <template v-if="dataSource.issues?.length">
-            <Message
-              v-for="issue in dataSource.issues"
-              :key="issue.issue"
-              severity="error"
-              :closable="false"
-              class="mb-3"
+        <CEditorSection
+          v-if="isEdit && canManageDal"
+          id="dal"
+          icon="pi pi-cog"
+          :title="$t('system.data-sources.editor.dal.title')"
+          :description="$t('system.data-sources.editor.dal.description')"
+        >
+          <div class="flex flex-col">
+            <template v-if="dataSource.issues?.length">
+              <Message
+                v-for="issue in dataSource.issues"
+                :key="issue.issue"
+                severity="error"
+                :closable="false"
+                class="mb-3"
+              >
+                {{ issue.issue }}
+              </Message>
+            </template>
+
+            <CFormGroup
+              :label="$t('system.data-sources.editor.dal.form.model-ident.label')"
+              :description="
+                $t('system.data-sources.editor.dal.form.model-ident.description', {
+                  interpolation: { prefix: '{{{', suffix: '}}}' },
+                })
+              "
+              input-id="modelIdent"
             >
-              {{ issue.issue }}
-            </Message>
-          </template>
+              <InputText
+                id="modelIdent"
+                v-model="dataSource.config.dal.modelIdent"
+                :placeholder="$t('system.data-sources.editor.dal.form.model-ident.placeholder')"
+                :disabled="!canEdit"
+              />
+            </CFormGroup>
 
-          <CFormGroup
-            :label="$t('system.data-sources.editor.dal.form.model-ident.label')"
-            :description="
-              $t('system.data-sources.editor.dal.form.model-ident.description', {
-                interpolation: { prefix: '{{{', suffix: '}}}' },
-              })
-            "
-            input-id="modelIdent"
-          >
-            <InputText
-              id="modelIdent"
-              v-model="dataSource.config.dal.modelIdent"
-              :placeholder="$t('system.data-sources.editor.dal.form.model-ident.placeholder')"
-              :disabled="!canEdit"
-            />
-          </CFormGroup>
+            <Divider class="my-4" />
 
-          <Divider class="my-4" />
+            <CFormGroup
+              :label="$t('system.data-sources.editor.dal.form.type.label')"
+              :description="$t('system.data-sources.editor.dal.form.type.description')"
+              input-id="dalType"
+            >
+              <InputText
+                id="dalType"
+                v-model="dataSource.config.dal.type"
+                :placeholder="$t('system.data-sources.editor.dal.form.type.placeholder')"
+                :disabled="!canEdit"
+              />
+            </CFormGroup>
 
-          <CFormGroup
-            :label="$t('system.data-sources.editor.dal.form.type.label')"
-            :description="$t('system.data-sources.editor.dal.form.type.description')"
-            input-id="dalType"
-          >
-            <InputText
-              id="dalType"
-              v-model="dataSource.config.dal.type"
-              :placeholder="$t('system.data-sources.editor.dal.form.type.placeholder')"
-              :disabled="!canEdit"
-            />
-          </CFormGroup>
+            <Divider class="my-4" />
 
-          <Divider class="my-4" />
-
-          <CFormGroup
-            name="dalParams"
-            :label="$t('system.data-sources.editor.dal.form.params.label')"
-            :description="$t('system.data-sources.editor.dal.form.params.description')"
-          >
-            <Textarea
-              id="dalParams"
+            <CFormGroup
               name="dalParams"
-              v-model="rawDalParams"
-              rows="5"
-              autoResize
-              class="font-mono text-sm"
-              :placeholder="$t('system.data-sources.editor.dal.form.params.placeholder')"
-              @blur="parseDalParams"
-              :disabled="!canEdit"
-            />
-          </CFormGroup>
-        </div>
-      </Panel>
+              :label="$t('system.data-sources.editor.dal.form.params.label')"
+              :description="$t('system.data-sources.editor.dal.form.params.description')"
+            >
+              <Textarea
+                id="dalParams"
+                name="dalParams"
+                v-model="rawDalParams"
+                rows="5"
+                autoResize
+                class="font-mono text-sm"
+                :placeholder="$t('system.data-sources.editor.dal.form.params.placeholder')"
+                @blur="parseDalParams"
+                :disabled="!canEdit"
+              />
+            </CFormGroup>
+          </div>
+        </CEditorSection>
 
-      <Message v-if="!canEdit" severity="warn" :closable="false">
-        {{ $t('system.data-sources.editor.dal.no-access-warning') }}
-      </Message>
+        <Message v-if="!canEdit" severity="warn" :closable="false">
+          {{ $t('system.data-sources.editor.dal.no-access-warning') }}
+        </Message>
+      </CEditorSections>
     </CViewContainer>
 
     <CEditorActions :back-to="{ name: 'system.dataSources' }">
@@ -262,7 +275,14 @@ import { system } from '@planetcrust/human-js'
 import { components, useDraftGuard, useRBACStore } from '@planetcrust/human-vue'
 import { kebabCase } from 'lodash-es'
 
-const { CInputDelete, CInputLocation, CInputToggleCard, CViewContainer } = components
+const {
+  CEditorSection,
+  CEditorSections,
+  CInputDelete,
+  CInputLocation,
+  CInputToggleCard,
+  CViewContainer,
+} = components
 
 const route = useRoute()
 const rbac = useRBACStore()

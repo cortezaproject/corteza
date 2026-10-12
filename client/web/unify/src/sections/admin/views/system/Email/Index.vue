@@ -9,83 +9,90 @@
 
   <div v-else class="flex flex-col h-full">
     <CViewContainer scroll gap="5">
-      <div class="flex justify-end gap-2">
-        <Button
-          :label="$t('system.email.editor.server.testSmtpConfigs.button')"
-          icon="pi pi-bolt"
-          severity="secondary"
-          size="small"
-          outlined
-          :loading="testing"
-          @click="handleTestSmtp"
-        />
-      </div>
-
-      <Panel
-        :header="$t('system.email.editor.server.title')"
-        toggleable
-        :collapsed="false"
-        class="shadow"
-      >
-        <div class="flex flex-col gap-4">
-          <!-- Host : Port -->
-          <CFormGroup
-            :label="$t('system.email.editor.server.host.label')"
-            :description="$t('system.email.editor.server.host.description')"
-          >
-            <InputGroup>
-              <InputText v-model="server.host" placeholder="host.domain.tld" class="flex-1" />
-              <InputGroupAddon>:</InputGroupAddon>
-              <InputNumber v-model="server.port" :use-grouping="false" class="w-24" />
-            </InputGroup>
-          </CFormGroup>
-
-          <Divider />
-
-          <!-- User / Password -->
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <CFormGroup
-              :label="$t('system.email.editor.server.user.label')"
-              :description="$t('system.email.editor.server.user.description')"
-            >
-              <InputText v-model="server.user" autocomplete="off" class="w-full" />
-            </CFormGroup>
-            <CFormGroup
-              :label="$t('system.email.editor.server.password.label')"
-              :description="$t('system.email.editor.server.password.description')"
-            >
-              <InputText v-model="server.pass" type="password" autocomplete="off" class="w-full" />
-            </CFormGroup>
-          </div>
-
-          <Divider />
-
-          <!-- From address -->
-          <CFormGroup
-            :label="$t('system.email.editor.server.from.label')"
-            :description="$t('system.email.editor.server.from.description')"
-          >
-            <InputText v-model="server.from" type="email" class="w-full" />
-          </CFormGroup>
-
-          <Divider />
-
-          <!-- TLS -->
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <CFormGroup
-              :label="$t('system.email.editor.server.tlsServerName.label')"
-              :description="$t('system.email.editor.server.tlsServerName.description')"
-            >
-              <InputText v-model="server.tlsServerName" class="w-full" />
-            </CFormGroup>
-            <CInputSwitch
-              v-model="server.tlsInsecure"
-              :label="$t('system.email.editor.server.tlsInsecure.label')"
-              :description="$t('system.email.editor.server.tlsInsecure.description')"
-            />
-          </div>
+      <CEditorSections>
+        <div class="flex justify-end gap-2">
+          <Button
+            :label="$t('system.email.editor.server.testSmtpConfigs.button')"
+            icon="pi pi-bolt"
+            severity="secondary"
+            size="small"
+            outlined
+            :loading="testing"
+            @click="handleTestSmtp"
+          />
         </div>
-      </Panel>
+
+        <CEditorSection
+          id="server"
+          icon="pi pi-server"
+          :title="$t('system.email.editor.server.title')"
+          :description="$t('system.email.editor.server.description')"
+        >
+          <div class="flex flex-col gap-4">
+            <!-- Host : Port -->
+            <CFormGroup
+              :label="$t('system.email.editor.server.host.label')"
+              :description="$t('system.email.editor.server.host.description')"
+            >
+              <InputGroup>
+                <InputText v-model="server.host" placeholder="host.domain.tld" class="flex-1" />
+                <InputGroupAddon>:</InputGroupAddon>
+                <InputNumber v-model="server.port" :use-grouping="false" class="w-24" />
+              </InputGroup>
+            </CFormGroup>
+
+            <Divider />
+
+            <!-- User / Password -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <CFormGroup
+                :label="$t('system.email.editor.server.user.label')"
+                :description="$t('system.email.editor.server.user.description')"
+              >
+                <InputText v-model="server.user" autocomplete="off" class="w-full" />
+              </CFormGroup>
+              <CFormGroup
+                :label="$t('system.email.editor.server.password.label')"
+                :description="$t('system.email.editor.server.password.description')"
+              >
+                <InputText
+                  v-model="server.pass"
+                  type="password"
+                  autocomplete="off"
+                  class="w-full"
+                />
+              </CFormGroup>
+            </div>
+
+            <Divider />
+
+            <!-- From address -->
+            <CFormGroup
+              :label="$t('system.email.editor.server.from.label')"
+              :description="$t('system.email.editor.server.from.description')"
+            >
+              <InputText v-model="server.from" type="email" class="w-full" />
+            </CFormGroup>
+
+            <Divider />
+
+            <!-- TLS -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <CFormGroup
+                :label="$t('system.email.editor.server.tlsServerName.label')"
+                :description="$t('system.email.editor.server.tlsServerName.description')"
+              >
+                <InputText v-model="server.tlsServerName" class="w-full" />
+              </CFormGroup>
+              <CInputSwitch
+                v-model="server.tlsInsecure"
+                :label="$t('system.email.editor.server.tlsInsecure.label')"
+                :description="$t('system.email.editor.server.tlsInsecure.description')"
+              />
+            </div>
+          </div>
+        </CEditorSection>
+      </CEditorSections>
     </CViewContainer>
 
     <CEditorActions>
@@ -105,7 +112,7 @@ import { useI18n } from 'vue-i18n'
 import { components } from '@planetcrust/human-vue'
 import { trimServer } from './trimServer'
 
-const { CViewContainer } = components
+const { CEditorSection, CEditorSections, CViewContainer } = components
 const { t } = useI18n()
 
 const $toast = inject('$toast')

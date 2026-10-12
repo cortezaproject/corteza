@@ -14,164 +14,182 @@
     @submit="handleSubmit"
     class="flex flex-col h-full"
   >
-    <CViewContainer scroll>
-      <div v-if="isEdit" class="flex justify-end gap-2 shrink-0">
-        <CPermissionsButton
-          v-if="application.canGrant"
-          v-tooltip.bottom="$t('general.label.permissions')"
-          :resource="`corteza::system:application/${application.applicationID}`"
-          :title="application.name || application.applicationID"
-          :target="application.name || application.applicationID"
-        />
-      </div>
-      <Panel :header="$t('system.applications.editor.info.title')" toggleable :collapsed="false">
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <CFormGroup
-            name="name"
-            :label="$t('system.applications.editor.info.name')"
-            required
-            class="md:col-span-2"
-          >
-            <InputText id="name" name="name" v-model="application.name" :disabled="!canEdit" />
-          </CFormGroup>
-
-          <CFormGroup
-            :label="$t('system.applications.editor.info.description')"
-            input-id="description"
-            class="md:col-span-2"
-          >
-            <Textarea
-              id="description"
-              v-model="application.meta.description"
-              rows="3"
-              autoResize
-              :disabled="!canEdit"
-            />
-          </CFormGroup>
-
-          <CInputToggleCard
-            v-model="application.enabled"
-            :label="$t('system.applications.editor.info.enabled')"
-            :description="$t('system.applications.editor.info.enabledDescription')"
-            :disabled="!canEdit"
+    <CViewContainer scroll width="sections">
+      <CEditorSections>
+        <div v-if="isEdit" class="flex justify-end gap-2 shrink-0">
+          <CPermissionsButton
+            v-if="application.canGrant"
+            v-tooltip.bottom="$t('general.label.permissions')"
+            :resource="`corteza::system:application/${application.applicationID}`"
+            :title="application.name || application.applicationID"
+            :target="application.name || application.applicationID"
           />
         </div>
-      </Panel>
+        <CEditorSection
+          id="info"
+          icon="pi pi-id-card"
+          :title="$t('system.applications.editor.info.title')"
+          :description="$t('system.applications.editor.info.sectionDescription')"
+        >
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <CFormGroup
+              name="name"
+              :label="$t('system.applications.editor.info.name')"
+              required
+              class="md:col-span-2"
+            >
+              <InputText id="name" name="name" v-model="application.name" :disabled="!canEdit" />
+            </CFormGroup>
 
-      <Panel :header="$t('system.applications.editor.unify.title')" toggleable :collapsed="false">
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <CFormGroup
-            :label="$t('system.applications.editor.unify.kind.label')"
-            :description="$t('system.applications.editor.unify.kind.description')"
-            input-id="unifyKind"
-            class="md:col-span-2"
-          >
-            <SelectButton
-              id="unifyKind"
-              v-model="kindModel"
-              :options="kindOptions"
-              option-label="label"
-              option-value="value"
-              :allow-empty="false"
+            <CFormGroup
+              :label="$t('system.applications.editor.info.description')"
+              input-id="description"
+              class="md:col-span-2"
+            >
+              <Textarea
+                id="description"
+                v-model="application.meta.description"
+                rows="3"
+                autoResize
+                :disabled="!canEdit"
+              />
+            </CFormGroup>
+
+            <CInputToggleCard
+              v-model="application.enabled"
+              :label="$t('system.applications.editor.info.enabled')"
+              :description="$t('system.applications.editor.info.enabledDescription')"
               :disabled="!canEdit"
-            />
-          </CFormGroup>
-
-          <CFormGroup
-            :label="$t('system.applications.editor.unify.name.label')"
-            input-id="unifyName"
-          >
-            <InputText id="unifyName" v-model="application.unify.name" :disabled="!canEdit" />
-          </CFormGroup>
-
-          <CFormGroup
-            :label="$t('system.applications.editor.unify.url.label')"
-            :description="
-              isCustom ? $t('system.applications.editor.unify.url.customDescription') : ''
-            "
-            input-id="unifyUrl"
-          >
-            <InputText
-              v-if="isCustom"
-              id="unifyUrl"
-              :model-value="customUrl"
-              :placeholder="$t('system.applications.editor.unify.url.customPlaceholder')"
-              disabled
-            />
-            <InputText v-else id="unifyUrl" v-model="application.unify.url" :disabled="!canEdit" />
-          </CFormGroup>
-
-          <CFormGroup
-            v-if="isCustom"
-            :label="$t('system.applications.editor.unify.sourceMaxSize.label')"
-            :description="$t('system.applications.editor.unify.sourceMaxSize.description')"
-            input-id="unifySourceMaxSize"
-          >
-            <InputNumber
-              v-model="application.unify.sourceMaxSize"
-              input-id="unifySourceMaxSize"
-              :min="1"
-              :use-grouping="false"
-              :placeholder="$t('system.applications.editor.unify.sourceMaxSize.placeholder')"
-              :disabled="!canEdit"
-              data-test-id="unify-source-max-size"
-              class="w-full"
-            />
-          </CFormGroup>
-
-          <CInputToggleCard
-            v-model="application.unify.listed"
-            :label="$t('system.applications.editor.unify.listed')"
-            :description="$t('system.applications.editor.unify.listedDescription')"
-            class="self-start"
-            :disabled="!canEdit"
-          />
-
-          <CInputToggleCard
-            v-model="application.unify.home"
-            :label="$t('system.applications.editor.unify.home')"
-            :description="$t('system.applications.editor.unify.homeDescription')"
-            class="self-start"
-            :disabled="!canEdit || !canSetHome"
-          />
-
-          <div class="flex flex-col gap-2">
-            <CFileDropZone
-              accept="image/*"
-              :uploading="logoUploading"
-              :error="logoError"
-              :preview-url="logoPreviewUrl"
-              :clearable="isCustomLogo"
-              :drop-label="$t('system.applications.editor.unify.logo.placeholder')"
-              :label="$t('system.applications.editor.unify.logo.label')"
-              compact
-              preview-max-width="100%"
-              preview-max-height="200px"
-              @select="onLogoSelect"
-              @clear="onLogoClear"
             />
           </div>
-        </div>
-      </Panel>
-      <Panel
-        v-if="isEdit && isCustom"
-        :header="$t('system.applications.editor.custom.title')"
-        toggleable
-        :collapsed="false"
-      >
-        <CustomAppBuilder
-          v-model:draft="draftSource"
-          v-model:declaration="declaration"
-          :application="application"
-          :source="source"
-          :problem="sourceProblem"
-          :editable="canEditSource"
-        />
-      </Panel>
+        </CEditorSection>
 
-      <Message v-if="!canEdit" severity="warn" :closable="false">
-        {{ $t('general.editor.readOnly') }}
-      </Message>
+        <CEditorSection
+          id="unify"
+          icon="pi pi-th-large"
+          :title="$t('system.applications.editor.unify.title')"
+          :description="$t('system.applications.editor.unify.description')"
+        >
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <CFormGroup
+              :label="$t('system.applications.editor.unify.kind.label')"
+              :description="$t('system.applications.editor.unify.kind.description')"
+              input-id="unifyKind"
+              class="md:col-span-2"
+            >
+              <SelectButton
+                id="unifyKind"
+                v-model="kindModel"
+                :options="kindOptions"
+                option-label="label"
+                option-value="value"
+                :allow-empty="false"
+                :disabled="!canEdit"
+              />
+            </CFormGroup>
+
+            <CFormGroup
+              :label="$t('system.applications.editor.unify.name.label')"
+              input-id="unifyName"
+            >
+              <InputText id="unifyName" v-model="application.unify.name" :disabled="!canEdit" />
+            </CFormGroup>
+
+            <CFormGroup
+              :label="$t('system.applications.editor.unify.url.label')"
+              :description="
+                isCustom ? $t('system.applications.editor.unify.url.customDescription') : ''
+              "
+              input-id="unifyUrl"
+            >
+              <InputText
+                v-if="isCustom"
+                id="unifyUrl"
+                :model-value="customUrl"
+                :placeholder="$t('system.applications.editor.unify.url.customPlaceholder')"
+                disabled
+              />
+              <InputText
+                v-else
+                id="unifyUrl"
+                v-model="application.unify.url"
+                :disabled="!canEdit"
+              />
+            </CFormGroup>
+
+            <CFormGroup
+              v-if="isCustom"
+              :label="$t('system.applications.editor.unify.sourceMaxSize.label')"
+              :description="$t('system.applications.editor.unify.sourceMaxSize.description')"
+              input-id="unifySourceMaxSize"
+            >
+              <InputNumber
+                v-model="application.unify.sourceMaxSize"
+                input-id="unifySourceMaxSize"
+                :min="1"
+                :use-grouping="false"
+                :placeholder="$t('system.applications.editor.unify.sourceMaxSize.placeholder')"
+                :disabled="!canEdit"
+                data-test-id="unify-source-max-size"
+                class="w-full"
+              />
+            </CFormGroup>
+
+            <CInputToggleCard
+              v-model="application.unify.listed"
+              :label="$t('system.applications.editor.unify.listed')"
+              :description="$t('system.applications.editor.unify.listedDescription')"
+              class="self-start"
+              :disabled="!canEdit"
+            />
+
+            <CInputToggleCard
+              v-model="application.unify.home"
+              :label="$t('system.applications.editor.unify.home')"
+              :description="$t('system.applications.editor.unify.homeDescription')"
+              class="self-start"
+              :disabled="!canEdit || !canSetHome"
+            />
+
+            <div class="flex flex-col gap-2">
+              <CFileDropZone
+                accept="image/*"
+                :uploading="logoUploading"
+                :error="logoError"
+                :preview-url="logoPreviewUrl"
+                :clearable="isCustomLogo"
+                :drop-label="$t('system.applications.editor.unify.logo.placeholder')"
+                :label="$t('system.applications.editor.unify.logo.label')"
+                compact
+                preview-max-width="100%"
+                preview-max-height="200px"
+                @select="onLogoSelect"
+                @clear="onLogoClear"
+              />
+            </div>
+          </div>
+        </CEditorSection>
+        <CEditorSection
+          v-if="isEdit && isCustom"
+          id="custom"
+          icon="pi pi-code"
+          :title="$t('system.applications.editor.custom.title')"
+          :description="$t('system.applications.editor.custom.description')"
+        >
+          <CustomAppBuilder
+            v-model:draft="draftSource"
+            v-model:declaration="declaration"
+            :application="application"
+            :source="source"
+            :problem="sourceProblem"
+            :editable="canEditSource"
+          />
+        </CEditorSection>
+
+        <Message v-if="!canEdit" severity="warn" :closable="false">
+          {{ $t('general.editor.readOnly') }}
+        </Message>
+      </CEditorSections>
     </CViewContainer>
 
     <CEditorActions :back-to="{ name: 'system.applications' }">
@@ -220,7 +238,14 @@ import { appIconMap } from '@/utils/appIcons'
 import CustomAppBuilder from '@/sections/app/components/CustomAppBuilder.vue'
 import { useCustomAppSource } from '@/sections/app/customAppSource'
 
-const { CFileDropZone, CInputDelete, CInputToggleCard, CViewContainer } = components
+const {
+  CEditorSection,
+  CEditorSections,
+  CFileDropZone,
+  CInputDelete,
+  CInputToggleCard,
+  CViewContainer,
+} = components
 
 const route = useRoute()
 const router = useRouter()

@@ -5,49 +5,57 @@
 
   <div class="flex flex-col h-full">
     <CViewContainer scroll>
-      <div class="flex items-center gap-2">
-        <Button
-          icon="pi pi-arrow-left"
-          :label="$t('general.label.back')"
-          severity="secondary"
-          @click="$router.go(-1)"
-        />
-      </div>
-
-      <div v-if="loading" class="flex items-center justify-center p-8">
-        <ProgressSpinner />
-      </div>
-
-      <Panel v-else-if="hit" :header="$t('system.apigw.profiler.hit.title')" class="shadow">
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <CFormGroup :label="$t('system.apigw.profiler.hit.columns.hitID')">
-            <span class="font-mono text-sm">{{ hit.hitID }}</span>
-          </CFormGroup>
-          <CFormGroup :label="$t('system.apigw.profiler.hit.columns.status')">
-            <Tag
-              :value="String(hit.status || '')"
-              :severity="hit.status >= 200 && hit.status < 300 ? 'success' : 'warn'"
-            />
-          </CFormGroup>
-          <CFormGroup :label="$t('system.apigw.profiler.hit.columns.time')">
-            <span>{{ hit.ts ? new Date(hit.ts).toLocaleString() : '' }}</span>
-          </CFormGroup>
-          <CFormGroup :label="$t('system.apigw.profiler.hit.request')" class="md:col-span-2">
-            <pre class="text-xs bg-emphasis p-3 rounded-lg overflow-auto max-h-64">{{
-              JSON.stringify(hit.request, null, 2)
-            }}</pre>
-          </CFormGroup>
-          <CFormGroup :label="$t('system.apigw.profiler.hit.response')" class="md:col-span-2">
-            <pre class="text-xs bg-emphasis p-3 rounded-lg overflow-auto max-h-64">{{
-              JSON.stringify(hit.response, null, 2)
-            }}</pre>
-          </CFormGroup>
+      <CEditorSections>
+        <div class="flex items-center gap-2">
+          <Button
+            icon="pi pi-arrow-left"
+            :label="$t('general.label.back')"
+            severity="secondary"
+            @click="$router.go(-1)"
+          />
         </div>
-      </Panel>
 
-      <div v-else class="text-center p-8 text-muted-color">
-        {{ $t('general.notFound') }}
-      </div>
+        <div v-if="loading" class="flex items-center justify-center p-8">
+          <ProgressSpinner />
+        </div>
+
+        <CEditorSection
+          v-else-if="hit"
+          id="hit"
+          icon="pi pi-server"
+          :title="$t('system.apigw.profiler.hit.title')"
+          :description="$t('system.apigw.profiler.hit.description')"
+        >
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <CFormGroup :label="$t('system.apigw.profiler.hit.columns.hitID')">
+              <span class="font-mono text-sm">{{ hit.hitID }}</span>
+            </CFormGroup>
+            <CFormGroup :label="$t('system.apigw.profiler.hit.columns.status')">
+              <Tag
+                :value="String(hit.status || '')"
+                :severity="hit.status >= 200 && hit.status < 300 ? 'success' : 'warn'"
+              />
+            </CFormGroup>
+            <CFormGroup :label="$t('system.apigw.profiler.hit.columns.time')">
+              <span>{{ hit.ts ? new Date(hit.ts).toLocaleString() : '' }}</span>
+            </CFormGroup>
+            <CFormGroup :label="$t('system.apigw.profiler.hit.request')" class="md:col-span-2">
+              <pre class="text-xs bg-emphasis p-3 rounded-lg overflow-auto max-h-64">{{
+                JSON.stringify(hit.request, null, 2)
+              }}</pre>
+            </CFormGroup>
+            <CFormGroup :label="$t('system.apigw.profiler.hit.response')" class="md:col-span-2">
+              <pre class="text-xs bg-emphasis p-3 rounded-lg overflow-auto max-h-64">{{
+                JSON.stringify(hit.response, null, 2)
+              }}</pre>
+            </CFormGroup>
+          </div>
+        </CEditorSection>
+
+        <div v-else class="text-center p-8 text-muted-color">
+          {{ $t('general.notFound') }}
+        </div>
+      </CEditorSections>
     </CViewContainer>
   </div>
 </template>
@@ -58,7 +66,7 @@ import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { components } from '@planetcrust/human-vue'
 
-const { CViewContainer } = components
+const { CEditorSection, CEditorSections, CViewContainer } = components
 const route = useRoute()
 const $SystemAPI = inject('$SystemAPI')
 const $toast = inject('$toast')

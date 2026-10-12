@@ -113,7 +113,6 @@
                     :header="$t('system.connections.editor.configurations.resources')"
                     toggleable
                     :collapsed="false"
-                    class="shadow"
                   >
                     <CFormGroup name="resources">
                       <Textarea
@@ -132,7 +131,6 @@
                     :header="$t('system.connections.editor.configurations.operations')"
                     toggleable
                     :collapsed="false"
-                    class="shadow"
                   >
                     <CFormGroup name="operations">
                       <Textarea

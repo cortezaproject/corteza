@@ -17,147 +17,156 @@
     class="flex flex-col h-full"
   >
     <CViewContainer scroll>
-      <div v-if="isEdit" class="flex justify-end gap-2">
-        <Button
-          v-if="!role.archivedAt && role.canUpdateRole && !role.isSystem && !role.isClosed"
-          :label="$t('system.roles.editor.info.archive')"
-          icon="pi pi-box"
-          severity="secondary"
-          size="small"
-          outlined
-          :disabled="saving"
-          @click="confirmArchive"
-        />
-        <Button
-          v-if="role.archivedAt && role.canDeleteRole && !role.isSystem && !role.isClosed"
-          :label="$t('system.roles.editor.info.unarchive')"
-          icon="pi pi-box"
-          severity="secondary"
-          size="small"
-          outlined
-          :disabled="saving"
-          @click="confirmUnarchive"
-        />
-        <Button
-          v-if="role.canGrant"
-          :label="$t('system.roles.editor.clone.title')"
-          icon="pi pi-copy"
-          severity="secondary"
-          size="small"
-          outlined
-          @click="showCloneDialog = true"
-        />
-        <CPermissionsButton
-          v-if="role.canGrant"
-          v-tooltip.bottom="$t('general.label.permissions')"
-          :resource="`corteza::system:role/${role.roleID}`"
-          :title="role.name || role.handle || role.roleID"
-          :target="role.name || role.handle || role.roleID"
-        />
+      <CEditorSections>
+        <div v-if="isEdit" class="flex justify-end gap-2">
+          <Button
+            v-if="!role.archivedAt && role.canUpdateRole && !role.isSystem && !role.isClosed"
+            :label="$t('system.roles.editor.info.archive')"
+            icon="pi pi-box"
+            severity="secondary"
+            size="small"
+            outlined
+            :disabled="saving"
+            @click="confirmArchive"
+          />
+          <Button
+            v-if="role.archivedAt && role.canDeleteRole && !role.isSystem && !role.isClosed"
+            :label="$t('system.roles.editor.info.unarchive')"
+            icon="pi pi-box"
+            severity="secondary"
+            size="small"
+            outlined
+            :disabled="saving"
+            @click="confirmUnarchive"
+          />
+          <Button
+            v-if="role.canGrant"
+            :label="$t('system.roles.editor.clone.title')"
+            icon="pi pi-copy"
+            severity="secondary"
+            size="small"
+            outlined
+            @click="showCloneDialog = true"
+          />
+          <CPermissionsButton
+            v-if="role.canGrant"
+            v-tooltip.bottom="$t('general.label.permissions')"
+            :resource="`corteza::system:role/${role.roleID}`"
+            :title="role.name || role.handle || role.roleID"
+            :target="role.name || role.handle || role.roleID"
+          />
 
-        <!-- Corredor scripts bound to this slot of the role editor -->
-        <CManualScriptButtons
-          resource-type="system:role"
-          ui-page="role/editor"
-          ui-slot="toolbar"
-          @click="handleScriptButton"
-        />
-      </div>
-
-      <Panel :header="$t('system.roles.editor.info.title')" toggleable :collapsed="false">
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <CFormGroup name="name" :label="$t('system.roles.editor.info.name')" required>
-            <InputText
-              id="name"
-              name="name"
-              v-model="role.name"
-              :disabled="!canEdit || role.isClosed"
-            />
-          </CFormGroup>
-
-          <CFormGroup name="handle" :label="$t('system.roles.editor.info.handle')">
-            <InputText
-              id="handle"
-              name="handle"
-              v-model="role.handle"
-              :disabled="!canEdit || role.isClosed"
-            />
-          </CFormGroup>
-
-          <CFormGroup
-            name="description"
-            :label="$t('system.roles.editor.info.description')"
-            class="md:col-span-2"
-          >
-            <Textarea
-              id="description"
-              name="description"
-              v-model="role.meta.description"
-              rows="3"
-              :disabled="!canEdit || role.isClosed"
-            />
-          </CFormGroup>
-
-          <CInputToggleCard
-            v-if="!role.isClosed"
-            v-model="isContextual"
-            :disabled="!canEdit"
-            :label="$t('system.roles.editor.info.context.label')"
-            :description="$t('system.roles.editor.info.context.description')"
-            class="self-start"
+          <!-- Corredor scripts bound to this slot of the role editor -->
+          <CManualScriptButtons
+            resource-type="system:role"
+            ui-page="role/editor"
+            ui-slot="toolbar"
+            @click="handleScriptButton"
           />
         </div>
-      </Panel>
 
-      <Panel
-        v-if="isContextual && !role.isClosed"
-        :header="$t('system.roles.editor.info.context.title')"
-        toggleable
-        :collapsed="false"
-      >
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <CFormGroup
-            :label="$t('system.roles.editor.info.context.expression-label')"
-            class="md:col-span-2"
-          >
-            <InputText v-model="role.meta.context.expr" :disabled="!canEdit" />
-          </CFormGroup>
-          <CFormGroup
-            :label="$t('system.roles.editor.info.context.resource-types-label')"
-            class="md:col-span-2"
-          >
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
-              <div v-for="rt in resourceTypes" :key="rt.value" class="flex items-center gap-2">
-                <Checkbox
-                  :inputId="rt.value"
-                  v-model="role.meta.context.resourceTypes"
-                  :value="rt.value"
-                  :disabled="!canEdit"
-                />
-                <label :for="rt.value" class="cursor-pointer text-sm">{{ rt.label }}</label>
+        <CEditorSection
+          id="info"
+          icon="pi pi-id-card"
+          :title="$t('system.roles.editor.info.title')"
+          :description="$t('system.roles.editor.info.sectionDescription')"
+        >
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <CFormGroup name="name" :label="$t('system.roles.editor.info.name')" required>
+              <InputText
+                id="name"
+                name="name"
+                v-model="role.name"
+                :disabled="!canEdit || role.isClosed"
+              />
+            </CFormGroup>
+
+            <CFormGroup name="handle" :label="$t('system.roles.editor.info.handle')">
+              <InputText
+                id="handle"
+                name="handle"
+                v-model="role.handle"
+                :disabled="!canEdit || role.isClosed"
+              />
+            </CFormGroup>
+
+            <CFormGroup
+              name="description"
+              :label="$t('system.roles.editor.info.description')"
+              class="md:col-span-2"
+            >
+              <Textarea
+                id="description"
+                name="description"
+                v-model="role.meta.description"
+                rows="3"
+                :disabled="!canEdit || role.isClosed"
+              />
+            </CFormGroup>
+
+            <CInputToggleCard
+              v-if="!role.isClosed"
+              v-model="isContextual"
+              :disabled="!canEdit"
+              :label="$t('system.roles.editor.info.context.label')"
+              :description="$t('system.roles.editor.info.context.description')"
+              class="self-start"
+            />
+          </div>
+        </CEditorSection>
+
+        <CEditorSection
+          v-if="isContextual && !role.isClosed"
+          id="context"
+          icon="pi pi-code"
+          :title="$t('system.roles.editor.info.context.title')"
+          :description="$t('system.roles.editor.info.context.sectionDescription')"
+        >
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <CFormGroup
+              :label="$t('system.roles.editor.info.context.expression-label')"
+              class="md:col-span-2"
+            >
+              <InputText v-model="role.meta.context.expr" :disabled="!canEdit" />
+            </CFormGroup>
+            <CFormGroup
+              :label="$t('system.roles.editor.info.context.resource-types-label')"
+              class="md:col-span-2"
+            >
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+                <div v-for="rt in resourceTypes" :key="rt.value" class="flex items-center gap-2">
+                  <Checkbox
+                    :inputId="rt.value"
+                    v-model="role.meta.context.resourceTypes"
+                    :value="rt.value"
+                    :disabled="!canEdit"
+                  />
+                  <label :for="rt.value" class="cursor-pointer text-sm">{{ rt.label }}</label>
+                </div>
               </div>
-            </div>
-          </CFormGroup>
-        </div>
-      </Panel>
+            </CFormGroup>
+          </div>
+        </CEditorSection>
 
-      <Panel
-        v-if="isEdit && !isContextual && !role.isClosed"
-        :header="$t('system.roles.editor.members.title')"
-        toggleable
-        :collapsed="false"
-      >
-        <RoleMembers
-          :role="role"
-          :initialMemberIDs="initialMemberIDs"
-          v-model:memberIDs="memberIDs"
-          :disabled="!canEdit"
-        />
-      </Panel>
+        <CEditorSection
+          v-if="isEdit && !isContextual && !role.isClosed"
+          id="members"
+          icon="pi pi-users"
+          :title="$t('system.roles.editor.members.title')"
+          :description="$t('system.roles.editor.members.description')"
+        >
+          <RoleMembers
+            :role="role"
+            :initialMemberIDs="initialMemberIDs"
+            v-model:memberIDs="memberIDs"
+            :disabled="!canEdit"
+          />
+        </CEditorSection>
 
-      <Message v-if="!canEdit" severity="warn" :closable="false">
-        {{ $t('general.editor.readOnly') }}
-      </Message>
+        <Message v-if="!canEdit" severity="warn" :closable="false">
+          {{ $t('general.editor.readOnly') }}
+        </Message>
+      </CEditorSections>
     </CViewContainer>
 
     <CEditorActions :back-to="{ name: 'system.roles' }">
@@ -208,7 +217,14 @@ import { components, useDraftGuard } from '@planetcrust/human-vue'
 import RoleMembers from '@/sections/admin/components/Role/RoleMembers.vue'
 import RolePermissionClone from '@/sections/admin/components/Role/RolePermissionClone.vue'
 
-const { CInputDelete, CInputToggleCard, CManualScriptButtons, CViewContainer } = components
+const {
+  CEditorSection,
+  CEditorSections,
+  CInputDelete,
+  CInputToggleCard,
+  CManualScriptButtons,
+  CViewContainer,
+} = components
 
 const route = useRoute()
 const router = useRouter()

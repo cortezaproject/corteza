@@ -16,126 +16,149 @@
     @submit="handleSubmit"
     class="flex flex-col h-full"
   >
-    <CViewContainer scroll>
-      <div v-if="isEdit" class="flex justify-end gap-2 shrink-0">
-        <CPermissionsButton
-          v-if="userGroup.canGrant"
-          v-tooltip.bottom="$t('general.label.permissions')"
-          :resource="`corteza::system:user-group/${userGroup.userGroupID}`"
-          :title="userGroup.meta?.short || userGroup.handle || userGroup.userGroupID"
-          :target="userGroup.meta?.short || userGroup.handle || userGroup.userGroupID"
-        />
-      </div>
-      <Panel :header="$t('system.user-groups.editor.info.title')" toggleable :collapsed="false">
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <CFormGroup name="name" :label="$t('system.user-groups.editor.info.meta.short')" required>
-            <InputText id="name" name="name" v-model="userGroup.meta.short" :disabled="!canEdit" />
-          </CFormGroup>
-
-          <CFormGroup name="handle" :label="$t('system.user-groups.editor.info.handle')">
-            <InputText id="handle" name="handle" v-model="userGroup.handle" :disabled="!canEdit" />
-          </CFormGroup>
-
-          <CFormGroup
-            name="description"
-            :label="$t('system.user-groups.editor.info.meta.description')"
-            class="md:col-span-2"
-          >
-            <Textarea
-              id="description"
-              name="description"
-              v-model="userGroup.meta.description"
-              rows="3"
-              :disabled="!canEdit"
-            />
-          </CFormGroup>
-
-          <!-- Parent hierarchy (non-root groups) -->
-          <CFormGroup
-            v-if="!userGroup.isRoot"
-            :label="$t('system.user-groups.editor.info.parents.title')"
-            class="md:col-span-2"
-          >
-            <template #actions>
-              <Button
-                icon="pi pi-plus"
-                :label="$t('general.label.add')"
-                severity="secondary"
-                size="small"
-                @click="addParent"
-              />
-            </template>
-            <p class="text-sm text-muted-color">
-              {{ $t('system.user-groups.editor.info.parents.description') }}
-            </p>
-            <CFormList
-              v-if="userGroup.config?.path"
-              v-model="userGroup.config.path"
-              :min-items="1"
-              :empty-message="$t('system.user-groups.editor.info.parents.empty')"
-              :columns="[
-                {
-                  label: $t('system.user-groups.editor.info.parents.parent.label'),
-                  tooltip: $t('system.user-groups.editor.info.parents.parent.tooltip'),
-                  width: '1fr',
-                },
-                {
-                  label: $t('system.user-groups.editor.info.parents.name.label'),
-                  tooltip: $t('system.user-groups.editor.info.parents.name.tooltip'),
-                  width: '1fr',
-                },
-              ]"
-              :disabled="!canEdit"
+    <CViewContainer scroll width="sections">
+      <CEditorSections>
+        <div v-if="isEdit" class="flex justify-end gap-2 shrink-0">
+          <CPermissionsButton
+            v-if="userGroup.canGrant"
+            v-tooltip.bottom="$t('general.label.permissions')"
+            :resource="`corteza::system:user-group/${userGroup.userGroupID}`"
+            :title="userGroup.meta?.short || userGroup.handle || userGroup.userGroupID"
+            :target="userGroup.meta?.short || userGroup.handle || userGroup.userGroupID"
+          />
+        </div>
+        <CEditorSection
+          id="info"
+          icon="pi pi-id-card"
+          :title="$t('system.user-groups.editor.info.title')"
+          :description="$t('system.user-groups.editor.info.description')"
+        >
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <CFormGroup
+              name="name"
+              :label="$t('system.user-groups.editor.info.meta.short')"
+              required
             >
-              <template #row="{ item }">
-                <CInputUserGroup
-                  v-model="item.selfID"
-                  class="w-full"
-                  :placeholder="$t('system.user-groups.editor.info.parents.parent.placeholder')"
-                  :disabled="!canEdit"
-                />
-                <InputText
-                  v-model="item.name"
-                  :placeholder="$t('system.user-groups.editor.info.parents.name.placeholder')"
-                  class="w-full"
-                  :disabled="!canEdit"
+              <InputText
+                id="name"
+                name="name"
+                v-model="userGroup.meta.short"
+                :disabled="!canEdit"
+              />
+            </CFormGroup>
+
+            <CFormGroup name="handle" :label="$t('system.user-groups.editor.info.handle')">
+              <InputText
+                id="handle"
+                name="handle"
+                v-model="userGroup.handle"
+                :disabled="!canEdit"
+              />
+            </CFormGroup>
+
+            <CFormGroup
+              name="description"
+              :label="$t('system.user-groups.editor.info.meta.description')"
+              class="md:col-span-2"
+            >
+              <Textarea
+                id="description"
+                name="description"
+                v-model="userGroup.meta.description"
+                rows="3"
+                :disabled="!canEdit"
+              />
+            </CFormGroup>
+
+            <!-- Parent hierarchy (non-root groups) -->
+            <CFormGroup
+              v-if="!userGroup.isRoot"
+              :label="$t('system.user-groups.editor.info.parents.title')"
+              class="md:col-span-2"
+            >
+              <template #actions>
+                <Button
+                  icon="pi pi-plus"
+                  :label="$t('general.label.add')"
+                  severity="secondary"
+                  size="small"
+                  @click="addParent"
                 />
               </template>
-            </CFormList>
-          </CFormGroup>
-        </div>
+              <p class="text-sm text-muted-color">
+                {{ $t('system.user-groups.editor.info.parents.description') }}
+              </p>
+              <CFormList
+                v-if="userGroup.config?.path"
+                v-model="userGroup.config.path"
+                :min-items="1"
+                :empty-message="$t('system.user-groups.editor.info.parents.empty')"
+                :columns="[
+                  {
+                    label: $t('system.user-groups.editor.info.parents.parent.label'),
+                    tooltip: $t('system.user-groups.editor.info.parents.parent.tooltip'),
+                    width: '1fr',
+                  },
+                  {
+                    label: $t('system.user-groups.editor.info.parents.name.label'),
+                    tooltip: $t('system.user-groups.editor.info.parents.name.tooltip'),
+                    width: '1fr',
+                  },
+                ]"
+                :disabled="!canEdit"
+              >
+                <template #row="{ item }">
+                  <CInputUserGroup
+                    v-model="item.selfID"
+                    class="w-full"
+                    :placeholder="$t('system.user-groups.editor.info.parents.parent.placeholder')"
+                    :disabled="!canEdit"
+                  />
+                  <InputText
+                    v-model="item.name"
+                    :placeholder="$t('system.user-groups.editor.info.parents.name.placeholder')"
+                    class="w-full"
+                    :disabled="!canEdit"
+                  />
+                </template>
+              </CFormList>
+            </CFormGroup>
+          </div>
 
-        <CManualScriptButtons
+          <CManualScriptButtons
+            v-if="isEdit"
+            resource-type="system:user-group"
+            ui-page="user-group/editor"
+            ui-slot="infoFooter"
+            container-class="flex flex-wrap justify-end gap-2 mt-4"
+            @click="handleScriptButton"
+          />
+        </CEditorSection>
+
+        <CEditorSection
           v-if="isEdit"
-          resource-type="system:user-group"
-          ui-page="user-group/editor"
-          ui-slot="infoFooter"
-          container-class="flex flex-wrap justify-end gap-2 mt-4"
-          @click="handleScriptButton"
-        />
-      </Panel>
+          id="members"
+          icon="pi pi-users"
+          :title="$t('system.user-groups.editor.members.title')"
+          :description="$t('system.user-groups.editor.members.description')"
+        >
+          <UserGroupMembers :userGroup="userGroup" />
+        </CEditorSection>
 
-      <Panel
-        v-if="isEdit"
-        :header="$t('system.user-groups.editor.members.title')"
-        toggleable
-        class="shadow"
-      >
-        <UserGroupMembers :userGroup="userGroup" />
-      </Panel>
+        <CEditorSection
+          v-if="isEdit"
+          id="roles"
+          icon="pi pi-sitemap"
+          :title="$t('system.user-groups.editor.roles.title')"
+          :description="$t('system.user-groups.editor.roles.description')"
+        >
+          <UserGroupRoles :userGroupID="userGroup.userGroupID" />
+        </CEditorSection>
 
-      <Panel
-        v-if="isEdit"
-        :header="$t('system.user-groups.editor.roles.title')"
-        toggleable
-        class="shadow"
-      >
-        <UserGroupRoles :userGroupID="userGroup.userGroupID" />
-      </Panel>
-
-      <Message v-if="!canEdit" severity="warn" :closable="false">
-        {{ $t('general.editor.readOnly') }}
-      </Message>
+        <Message v-if="!canEdit" severity="warn" :closable="false">
+          {{ $t('general.editor.readOnly') }}
+        </Message>
+      </CEditorSections>
     </CViewContainer>
 
     <CEditorActions :back-to="{ name: 'system.userGroups' }">
@@ -193,7 +216,14 @@ import UserGroupRoles from '@/sections/admin/components/UserGroup/UserGroupRoles
 import UserGroupDeleteBlocked from '@/sections/admin/components/UserGroup/UserGroupDeleteBlocked.vue'
 import { userGroupDeleteBlockers } from '@/sections/admin/components/UserGroup/deleteBlockers'
 
-const { CInputDelete, CInputUserGroup, CManualScriptButtons, CViewContainer } = components
+const {
+  CEditorSection,
+  CEditorSections,
+  CInputDelete,
+  CInputUserGroup,
+  CManualScriptButtons,
+  CViewContainer,
+} = components
 
 const route = useRoute()
 const router = useRouter()

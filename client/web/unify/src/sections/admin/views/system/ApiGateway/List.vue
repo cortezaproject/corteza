@@ -5,7 +5,12 @@
 
   <CViewContainer class="flex flex-col gap-4">
     <!-- Profiler & Proxy Settings -->
-    <Panel :header="$t('system.apigw.settings.title')" toggleable :collapsed="false">
+    <CEditorSection
+      id="settings"
+      icon="pi pi-sliders-h"
+      :title="$t('system.apigw.settings.title')"
+      :description="$t('system.apigw.settings.description')"
+    >
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <CFormGroup :label="$t('system.apigw.settings.profiler.label')">
           <SelectButton
@@ -40,7 +45,7 @@
           @click="saveSettings"
         />
       </div>
-    </Panel>
+    </CEditorSection>
     <CResourceList
       ref="resourceListRef"
       primary-key="routeID"
@@ -160,7 +165,7 @@ import {
   useResourceList,
 } from '@planetcrust/human-vue'
 
-const { CResourceList, CResourceStatusFilter, CViewContainer } = components
+const { CEditorSection, CResourceList, CResourceStatusFilter, CViewContainer } = components
 
 const { t } = useI18n()
 const { confirmDelete } = useConfirmDelete()

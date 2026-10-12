@@ -15,53 +15,60 @@
     class="flex flex-col h-full"
   >
     <CViewContainer scroll>
-      <div v-if="isEdit && queue.canGrant" class="flex justify-end gap-2 shrink-0">
-        <CPermissionsButton
-          v-tooltip.bottom="$t('general.label.permissions')"
-          :resource="`corteza::system:queue/${queue.queueID}`"
-          :title="queue.queue"
-          :target="queue.queue"
-        />
-      </div>
-      <Panel :header="$t('system.queues.editor.info.title')" toggleable :collapsed="false">
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <CFormGroup name="queue" :label="$t('system.queues.editor.info.name')" required>
-            <InputText id="queue" name="queue" v-model="queue.queue" :disabled="!canEdit" />
-          </CFormGroup>
-
-          <CFormGroup name="consumer" :label="$t('system.queues.editor.info.consumer')" required>
-            <Select
-              id="consumer"
-              v-model="queue.consumer"
-              :options="consumerOptions"
-              option-label="label"
-              option-value="value"
-              :disabled="!canEdit"
-            />
-          </CFormGroup>
-
-          <CFormGroup
-            name="pollDelay"
-            :label="$t('system.queues.editor.info.poll_delay')"
-            :description="
-              queue.meta.poll_delay
-                ? $t('system.queues.editor.info.poll_delay_set')
-                : $t('system.queues.editor.info.poll_delay_empty')
-            "
-          >
-            <InputText
-              id="pollDelay"
-              name="pollDelay"
-              v-model="queue.meta.poll_delay"
-              placeholder="1h / 1m15s / 1h90s"
-              :disabled="!canEdit"
-            />
-          </CFormGroup>
+      <CEditorSections>
+        <div v-if="isEdit && queue.canGrant" class="flex justify-end gap-2 shrink-0">
+          <CPermissionsButton
+            v-tooltip.bottom="$t('general.label.permissions')"
+            :resource="`corteza::system:queue/${queue.queueID}`"
+            :title="queue.queue"
+            :target="queue.queue"
+          />
         </div>
-      </Panel>
-      <Message v-if="!canEdit" severity="warn" :closable="false">
-        {{ $t('general.editor.readOnly') }}
-      </Message>
+        <CEditorSection
+          id="info"
+          icon="pi pi-inbox"
+          :title="$t('system.queues.editor.info.title')"
+          :description="$t('system.queues.editor.info.description')"
+        >
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <CFormGroup name="queue" :label="$t('system.queues.editor.info.name')" required>
+              <InputText id="queue" name="queue" v-model="queue.queue" :disabled="!canEdit" />
+            </CFormGroup>
+
+            <CFormGroup name="consumer" :label="$t('system.queues.editor.info.consumer')" required>
+              <Select
+                id="consumer"
+                v-model="queue.consumer"
+                :options="consumerOptions"
+                option-label="label"
+                option-value="value"
+                :disabled="!canEdit"
+              />
+            </CFormGroup>
+
+            <CFormGroup
+              name="pollDelay"
+              :label="$t('system.queues.editor.info.poll_delay')"
+              :description="
+                queue.meta.poll_delay
+                  ? $t('system.queues.editor.info.poll_delay_set')
+                  : $t('system.queues.editor.info.poll_delay_empty')
+              "
+            >
+              <InputText
+                id="pollDelay"
+                name="pollDelay"
+                v-model="queue.meta.poll_delay"
+                placeholder="1h / 1m15s / 1h90s"
+                :disabled="!canEdit"
+              />
+            </CFormGroup>
+          </div>
+        </CEditorSection>
+        <Message v-if="!canEdit" severity="warn" :closable="false">
+          {{ $t('general.editor.readOnly') }}
+        </Message>
+      </CEditorSections>
     </CViewContainer>
 
     <CEditorActions :back-to="{ name: 'system.queues' }">
@@ -99,7 +106,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { components, useDraftGuard } from '@planetcrust/human-vue'
 
-const { CInputDelete, CViewContainer } = components
+const { CEditorSection, CEditorSections, CInputDelete, CViewContainer } = components
 
 const route = useRoute()
 const router = useRouter()

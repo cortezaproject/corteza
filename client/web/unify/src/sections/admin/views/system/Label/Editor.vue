@@ -4,119 +4,136 @@
   </Teleport>
 
   <div class="flex flex-col h-full">
-    <CViewContainer scroll>
-      <!-- Namespaces with this label -->
-      <Panel :header="$t('system.labels.editor.namespaces.title')" toggleable>
-        <CResourceTable
-          primary-key="namespaceID"
-          :fields="nsFields"
-          :items="nsItems"
-          :loading="nsLoading"
-          :empty-message="$t('system.labels.editor.namespaces.empty')"
-          :action-items="getNsActions"
-          :row-class="() => 'cursor-pointer'"
-          @row-click="
-            ({ data }) => openInNewTab('compose', `namespace/${data.slug || data.namespaceID}`)
-          "
+    <CViewContainer scroll width="sections">
+      <CEditorSections>
+        <!-- Namespaces with this label -->
+        <CEditorSection
+          id="namespaces"
+          icon="pi pi-box"
+          :title="$t('system.labels.editor.namespaces.title')"
+          :description="$t('system.labels.editor.namespaces.description')"
         >
-          <template #header>
-            <div class="flex gap-2">
-              <Button
-                :label="$t('system.labels.editor.namespaces.create')"
-                icon="pi pi-plus"
-                size="small"
-                @click="showNsDialog = true"
-              />
+          <CResourceTable
+            primary-key="namespaceID"
+            :fields="nsFields"
+            :items="nsItems"
+            :loading="nsLoading"
+            :empty-message="$t('system.labels.editor.namespaces.empty')"
+            :action-items="getNsActions"
+            :row-class="() => 'cursor-pointer'"
+            @row-click="
+              ({ data }) => openInNewTab('compose', `namespace/${data.slug || data.namespaceID}`)
+            "
+          >
+            <template #header>
+              <div class="flex gap-2">
+                <Button
+                  :label="$t('system.labels.editor.namespaces.create')"
+                  icon="pi pi-plus"
+                  size="small"
+                  @click="showNsDialog = true"
+                />
 
-              <CPermissionsButton
-                v-if="canGrantCompose"
-                v-tooltip.bottom="$t('general.label.permissions')"
-                resource="corteza::compose:namespace/*"
+                <CPermissionsButton
+                  v-if="canGrantCompose"
+                  v-tooltip.bottom="$t('general.label.permissions')"
+                  resource="corteza::compose:namespace/*"
+                />
+              </div>
+            </template>
+            <template #body-enabled="{ data }">
+              <Tag
+                :value="data.enabled ? $t('general.label.enabled') : $t('general.label.disabled')"
+                :severity="data.enabled ? 'success' : 'secondary'"
               />
-            </div>
-          </template>
-          <template #body-enabled="{ data }">
-            <Tag
-              :value="data.enabled ? $t('general.label.enabled') : $t('general.label.disabled')"
-              :severity="data.enabled ? 'success' : 'secondary'"
-            />
-          </template>
-        </CResourceTable>
-      </Panel>
+            </template>
+          </CResourceTable>
+        </CEditorSection>
 
-      <!-- Agents with this label -->
-      <Panel :header="$t('system.labels.editor.agents.title')" toggleable>
-        <CResourceTable
-          primary-key="agentID"
-          :fields="agentFields"
-          :items="agentItems"
-          :loading="agentLoading"
-          :empty-message="$t('system.labels.editor.agents.empty')"
-          :action-items="getAgentActions"
-          :row-class="() => 'cursor-pointer'"
-          @row-click="({ data }) => openInNewTab('agentic', `${data.agentID}/edit`)"
+        <!-- Agents with this label -->
+        <CEditorSection
+          id="agents"
+          icon="pi pi-microchip-ai"
+          :title="$t('system.labels.editor.agents.title')"
+          :description="$t('system.labels.editor.agents.description')"
         >
-          <template #header>
-            <div class="flex gap-2">
-              <Button
-                :label="$t('system.labels.editor.agents.create')"
-                icon="pi pi-plus"
-                size="small"
-                @click="showAgentDialog = true"
-              />
+          <CResourceTable
+            primary-key="agentID"
+            :fields="agentFields"
+            :items="agentItems"
+            :loading="agentLoading"
+            :empty-message="$t('system.labels.editor.agents.empty')"
+            :action-items="getAgentActions"
+            :row-class="() => 'cursor-pointer'"
+            @row-click="({ data }) => openInNewTab('agentic', `${data.agentID}/edit`)"
+          >
+            <template #header>
+              <div class="flex gap-2">
+                <Button
+                  :label="$t('system.labels.editor.agents.create')"
+                  icon="pi pi-plus"
+                  size="small"
+                  @click="showAgentDialog = true"
+                />
 
-              <CPermissionsButton
-                v-if="canGrantSystem"
-                v-tooltip.bottom="$t('general.label.permissions')"
-                resource="corteza::system:agent/*"
-              />
-            </div>
-          </template>
-          <template #body-name="{ data }">
-            {{ data.meta?.short || data.handle || '—' }}
-          </template>
-        </CResourceTable>
-      </Panel>
+                <CPermissionsButton
+                  v-if="canGrantSystem"
+                  v-tooltip.bottom="$t('general.label.permissions')"
+                  resource="corteza::system:agent/*"
+                />
+              </div>
+            </template>
+            <template #body-name="{ data }">
+              {{ data.meta?.short || data.handle || '—' }}
+            </template>
+          </CResourceTable>
+        </CEditorSection>
 
-      <!-- TAQ Automations with this label -->
-      <Panel :header="$t('system.labels.editor.automations.title')" toggleable>
-        <CResourceTable
-          primary-key="automationID"
-          :fields="taqFields"
-          :items="taqItems"
-          :loading="taqLoading"
-          :empty-message="$t('system.labels.editor.automations.empty')"
-          :action-items="getTaqActions"
-          :row-class="() => 'cursor-pointer'"
-          @row-click="({ data }) => openInNewTab('taq', `builder/${data.automationID}`)"
+        <!-- TAQ Automations with this label -->
+        <CEditorSection
+          id="automations"
+          icon="pi pi-bolt"
+          :title="$t('system.labels.editor.automations.title')"
+          :description="$t('system.labels.editor.automations.description')"
         >
-          <template #header>
-            <div class="flex gap-2">
-              <Button
-                :label="$t('system.labels.editor.automations.create')"
-                icon="pi pi-plus"
-                size="small"
-                @click="showTaqDialog = true"
-              />
+          <CResourceTable
+            primary-key="automationID"
+            :fields="taqFields"
+            :items="taqItems"
+            :loading="taqLoading"
+            :empty-message="$t('system.labels.editor.automations.empty')"
+            :action-items="getTaqActions"
+            :row-class="() => 'cursor-pointer'"
+            @row-click="({ data }) => openInNewTab('taq', `builder/${data.automationID}`)"
+          >
+            <template #header>
+              <div class="flex gap-2">
+                <Button
+                  :label="$t('system.labels.editor.automations.create')"
+                  icon="pi pi-plus"
+                  size="small"
+                  @click="showTaqDialog = true"
+                />
 
-              <CPermissionsButton
-                v-if="canGrantAutomation"
-                v-tooltip.bottom="$t('general.label.permissions')"
-                resource="corteza::automation:ng-automation/*"
+                <CPermissionsButton
+                  v-if="canGrantAutomation"
+                  v-tooltip.bottom="$t('general.label.permissions')"
+                  resource="corteza::automation:ng-automation/*"
+                />
+              </div>
+            </template>
+            <template #body-name="{ data }">
+              {{ data.meta?.short || data.handle || '—' }}
+            </template>
+            <template #body-enabled="{ data }">
+              <Tag
+                :value="data.enabled ? $t('general.label.enabled') : $t('general.label.disabled')"
+                :severity="data.enabled ? 'success' : 'secondary'"
               />
-            </div>
-          </template>
-          <template #body-name="{ data }">
-            {{ data.meta?.short || data.handle || '—' }}
-          </template>
-          <template #body-enabled="{ data }">
-            <Tag
-              :value="data.enabled ? $t('general.label.enabled') : $t('general.label.disabled')"
-              :severity="data.enabled ? 'success' : 'secondary'"
-            />
-          </template>
-        </CResourceTable>
-      </Panel>
+            </template>
+          </CResourceTable>
+        </CEditorSection>
+      </CEditorSections>
     </CViewContainer>
 
     <CEditorActions :back-to="{ name: 'system.labels' }" />
@@ -244,7 +261,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { components, useConfirmDelete, usePermissions, useRBACStore } from '@planetcrust/human-vue'
 
-const { CResourceTable, CViewContainer } = components
+const { CEditorSection, CEditorSections, CResourceTable, CViewContainer } = components
 
 const { t } = useI18n()
 const route = useRoute()

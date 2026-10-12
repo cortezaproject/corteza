@@ -9,11 +9,11 @@
 
   <div v-else class="flex flex-col h-full">
     <CViewContainer scroll>
-      <Panel
-        :header="$t('system.code-snippets.editor.title')"
-        toggleable
-        :collapsed="false"
-        class="shadow"
+      <CEditorSection
+        id="snippets"
+        icon="pi pi-code"
+        :title="$t('system.code-snippets.editor.title')"
+        :description="$t('system.code-snippets.editor.description')"
       >
         <CResourceTable
           :items="codeSnippets"
@@ -37,7 +37,7 @@
             />
           </template>
         </CResourceTable>
-      </Panel>
+      </CEditorSection>
     </CViewContainer>
 
     <!-- Edit Dialog -->
@@ -94,7 +94,7 @@ import { inject, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { components } from '@planetcrust/human-vue'
 
-const { CResourceTable, CViewContainer } = components
+const { CEditorSection, CResourceTable, CViewContainer } = components
 const { t } = useI18n()
 
 const $toast = inject('$toast')

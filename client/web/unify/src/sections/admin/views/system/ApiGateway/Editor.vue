@@ -15,142 +15,152 @@
     class="flex flex-col h-full"
   >
     <CViewContainer scroll>
-      <div v-if="isEdit && route_.canGrant" class="flex justify-end gap-2 shrink-0">
-        <CPermissionsButton
-          v-tooltip.bottom="$t('general.label.permissions')"
-          :resource="`corteza::system:apigw-route/${route_.routeID}`"
-          :title="route_.endpoint || route_.routeID"
-          :target="route_.endpoint || route_.routeID"
-        />
-      </div>
-      <!-- Route info panel -->
-      <Panel :header="$t('system.apigw.editor.info.title')" toggleable :collapsed="false">
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <CFormGroup
-            name="endpoint"
-            :label="$t('system.apigw.editor.info.endpoint')"
-            required
-            class="md:col-span-2"
-          >
-            <InputText
-              id="endpoint"
+      <CEditorSections>
+        <div v-if="isEdit && route_.canGrant" class="flex justify-end gap-2 shrink-0">
+          <CPermissionsButton
+            v-tooltip.bottom="$t('general.label.permissions')"
+            :resource="`corteza::system:apigw-route/${route_.routeID}`"
+            :title="route_.endpoint || route_.routeID"
+            :target="route_.endpoint || route_.routeID"
+          />
+        </div>
+        <!-- Route info panel -->
+        <CEditorSection
+          id="info"
+          icon="pi pi-id-card"
+          :title="$t('system.apigw.editor.info.title')"
+          :description="$t('system.apigw.editor.info.sectionDescription')"
+        >
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <CFormGroup
               name="endpoint"
-              v-model="route_.endpoint"
-              placeholder="/api/v1/..."
+              :label="$t('system.apigw.editor.info.endpoint')"
+              required
+              class="md:col-span-2"
+            >
+              <InputText
+                id="endpoint"
+                name="endpoint"
+                v-model="route_.endpoint"
+                placeholder="/api/v1/..."
+                :disabled="!canEdit"
+              />
+            </CFormGroup>
+
+            <CFormGroup :label="$t('system.apigw.editor.info.method')" input-id="method">
+              <Select
+                id="method"
+                v-model="route_.method"
+                :options="methodOptions"
+                option-label="label"
+                option-value="value"
+                :disabled="!canEdit"
+              />
+            </CFormGroup>
+
+            <CInputToggleCard
+              v-model="route_.enabled"
+              :label="$t('system.apigw.editor.info.enabled')"
+              :description="$t('system.apigw.editor.info.enabledDescription')"
+              class="self-end"
               :disabled="!canEdit"
             />
-          </CFormGroup>
 
-          <CFormGroup :label="$t('system.apigw.editor.info.method')" input-id="method">
-            <Select
-              id="method"
-              v-model="route_.method"
-              :options="methodOptions"
-              option-label="label"
-              option-value="value"
+            <CFormGroup
+              :label="$t('system.apigw.editor.info.description')"
+              input-id="description"
+              class="md:col-span-2"
+            >
+              <Textarea
+                id="description"
+                v-model="route_.meta.description"
+                rows="2"
+                :disabled="!canEdit"
+              />
+            </CFormGroup>
+
+            <CInputToggleCard
+              v-model="route_.meta.async"
+              :label="$t('system.apigw.editor.info.async')"
+              :description="$t('system.apigw.editor.info.asyncDescription')"
+              class="self-start"
               :disabled="!canEdit"
             />
-          </CFormGroup>
-
-          <CInputToggleCard
-            v-model="route_.enabled"
-            :label="$t('system.apigw.editor.info.enabled')"
-            :description="$t('system.apigw.editor.info.enabledDescription')"
-            class="self-end"
-            :disabled="!canEdit"
-          />
-
-          <CFormGroup
-            :label="$t('system.apigw.editor.info.description')"
-            input-id="description"
-            class="md:col-span-2"
-          >
-            <Textarea
-              id="description"
-              v-model="route_.meta.description"
-              rows="2"
-              :disabled="!canEdit"
-            />
-          </CFormGroup>
-
-          <CInputToggleCard
-            v-model="route_.meta.async"
-            :label="$t('system.apigw.editor.info.async')"
-            :description="$t('system.apigw.editor.info.asyncDescription')"
-            class="self-start"
-            :disabled="!canEdit"
-          />
-        </div>
-      </Panel>
-
-      <!-- Filters panel -->
-      <Panel
-        v-if="isEdit"
-        :header="$t('system.apigw.editor.filters.title')"
-        toggleable
-        :collapsed="false"
-        :pt="{ content: { style: 'padding: 0 !important' } }"
-      >
-        <!-- Step tabs: Prefilter / Processer / Postfilter -->
-        <Tabs v-model:value="activeStep">
-          <TabList>
-            <Tab v-for="step in steps" :key="step" :value="step">
-              {{ $t(`system.apigw.editor.filters.step_title.${step}`) }}
-            </Tab>
-          </TabList>
-        </Tabs>
-
-        <div class="p-3">
-          <!-- Add filter dropdown for current step -->
-          <div class="mb-3">
-            <Button
-              :label="$t('system.apigw.editor.filters.addFilter')"
-              icon="pi pi-plus"
-              icon-pos="right"
-              size="small"
-              :disabled="!addFilterMenuItems.length"
-              @click="toggleAddFilterMenu"
-            />
-            <Menu ref="addFilterMenu" :model="addFilterMenuItems" popup />
           </div>
+        </CEditorSection>
 
-          <!-- Filter list for current step -->
-          <CFormItemList
-            :items="filtersForStep"
-            :loading="filtersLoading"
-            :empty-message="$t('system.apigw.editor.filters.list.noFilters')"
-            item-key="ref"
-            draggable
-            @remove="filter => onRemoveFilter(filter)"
-            @reorder="onReorderFilters"
-            :disabled="!canEdit"
-          >
-            <template #default="{ item: filter }">
-              <button
-                type="button"
-                class="flex items-center gap-3 w-full text-left bg-transparent border-0 p-0 cursor-pointer"
-                @click="openFilterModal(filter)"
-              >
-                <span>
-                  {{ filter.label || filter.ref || filter.kind }}
-                </span>
-                <Tag
-                  :value="
-                    filter.enabled
-                      ? $t('system.apigw.editor.filters.enabled')
-                      : $t('system.apigw.editor.filters.disabled')
-                  "
-                  :severity="filter.enabled ? 'success' : 'secondary'"
-                  class="text-xs"
+        <!-- Filters panel -->
+        <CEditorSection
+          v-if="isEdit"
+          id="filters"
+          icon="pi pi-filter"
+          :title="$t('system.apigw.editor.filters.title')"
+          :description="$t('system.apigw.editor.filters.description')"
+          flush
+        >
+          <div>
+            <!-- Step tabs: Prefilter / Processer / Postfilter -->
+            <Tabs v-model:value="activeStep">
+              <TabList>
+                <Tab v-for="step in steps" :key="step" :value="step">
+                  {{ $t(`system.apigw.editor.filters.step_title.${step}`) }}
+                </Tab>
+              </TabList>
+            </Tabs>
+
+            <div class="p-3">
+              <!-- Add filter dropdown for current step -->
+              <div class="mb-3">
+                <Button
+                  :label="$t('system.apigw.editor.filters.addFilter')"
+                  icon="pi pi-plus"
+                  icon-pos="right"
+                  size="small"
+                  :disabled="!addFilterMenuItems.length"
+                  @click="toggleAddFilterMenu"
                 />
-              </button>
-            </template>
-          </CFormItemList>
-        </div>
-      </Panel>
-      <Message v-if="!canEdit" severity="warn" :closable="false">
-        {{ $t('general.editor.readOnly') }}
-      </Message>
+                <Menu ref="addFilterMenu" :model="addFilterMenuItems" popup />
+              </div>
+
+              <!-- Filter list for current step -->
+              <CFormItemList
+                :items="filtersForStep"
+                :loading="filtersLoading"
+                :empty-message="$t('system.apigw.editor.filters.list.noFilters')"
+                item-key="ref"
+                draggable
+                @remove="filter => onRemoveFilter(filter)"
+                @reorder="onReorderFilters"
+                :disabled="!canEdit"
+              >
+                <template #default="{ item: filter }">
+                  <button
+                    type="button"
+                    class="flex items-center gap-3 w-full text-left bg-transparent border-0 p-0 cursor-pointer"
+                    @click="openFilterModal(filter)"
+                  >
+                    <span>
+                      {{ filter.label || filter.ref || filter.kind }}
+                    </span>
+                    <Tag
+                      :value="
+                        filter.enabled
+                          ? $t('system.apigw.editor.filters.enabled')
+                          : $t('system.apigw.editor.filters.disabled')
+                      "
+                      :severity="filter.enabled ? 'success' : 'secondary'"
+                      class="text-xs"
+                    />
+                  </button>
+                </template>
+              </CFormItemList>
+            </div>
+          </div>
+        </CEditorSection>
+        <Message v-if="!canEdit" severity="warn" :closable="false">
+          {{ $t('general.editor.readOnly') }}
+        </Message>
+      </CEditorSections>
     </CViewContainer>
 
     <!-- Filter config modal -->
@@ -227,7 +237,8 @@ import { components, useConfirmDelete, useDraftGuard } from '@planetcrust/human-
 import { NoID } from '@planetcrust/human-js'
 import CFilterParamsEditor from '@/sections/admin/components/ApiGateway/CFilterParamsEditor.vue'
 
-const { CInputDelete, CInputToggleCard, CViewContainer } = components
+const { CEditorSection, CEditorSections, CInputDelete, CInputToggleCard, CViewContainer } =
+  components
 
 const vueRoute = useRoute()
 const router = useRouter()

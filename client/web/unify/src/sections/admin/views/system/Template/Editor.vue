@@ -14,135 +14,148 @@
     @submit="handleSubmit"
     class="flex flex-col h-full"
   >
-    <CViewContainer scroll>
-      <div v-if="isEdit" class="flex justify-end gap-2">
-        <CPermissionsButton
-          v-if="template.canGrant"
-          v-tooltip.bottom="$t('general.label.permissions')"
-          :resource="`corteza::system:template/${template.templateID}`"
-          :title="template.meta?.short || template.handle || template.templateID"
-          :target="template.meta?.short || template.handle || template.templateID"
-        />
-      </div>
-
-      <Panel :header="$t('system.templates.editor.tabs.basic')" toggleable :collapsed="false">
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <CFormGroup name="name" :label="$t('system.templates.editor.info.meta.short')" required>
-            <InputText id="name" name="name" v-model="template.meta.short" :disabled="!canEdit" />
-          </CFormGroup>
-
-          <CFormGroup name="handle" :label="$t('system.templates.editor.info.handle')">
-            <InputText id="handle" name="handle" v-model="template.handle" :disabled="!canEdit" />
-          </CFormGroup>
-
-          <CFormGroup :label="$t('system.templates.editor.info.type')" input-id="type">
-            <Select
-              id="type"
-              v-model="template.type"
-              :options="typeOptions"
-              option-label="label"
-              option-value="value"
-              :disabled="!canEdit"
-            />
-          </CFormGroup>
-
-          <CFormGroup :label="$t('system.templates.editor.info.language')" input-id="language">
-            <InputText
-              id="language"
-              v-model="template.language"
-              placeholder="en"
-              :disabled="!canEdit"
-            />
-          </CFormGroup>
-
-          <CFormGroup
-            :label="$t('system.templates.editor.info.meta.description')"
-            input-id="description"
-            class="md:col-span-2"
-          >
-            <Textarea
-              id="description"
-              v-model="template.meta.description"
-              rows="2"
-              :disabled="!canEdit"
-            />
-          </CFormGroup>
-
-          <CInputToggleCard
-            v-model="template.partial"
-            :label="$t('system.templates.editor.info.partial')"
-            :description="$t('system.templates.editor.info.partialDescription')"
-            class="self-start"
-            :disabled="!canEdit"
+    <CViewContainer scroll width="sections">
+      <CEditorSections>
+        <div v-if="isEdit" class="flex justify-end gap-2">
+          <CPermissionsButton
+            v-if="template.canGrant"
+            v-tooltip.bottom="$t('general.label.permissions')"
+            :resource="`corteza::system:template/${template.templateID}`"
+            :title="template.meta?.short || template.handle || template.templateID"
+            :target="template.meta?.short || template.handle || template.templateID"
           />
         </div>
-      </Panel>
 
-      <Panel :header="$t('system.templates.editor.tabs.content')" toggleable :collapsed="false">
-        <div v-if="!template.partial" class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-          <CFormGroup
-            :label="$t('system.templates.editor.info.headerTemplate')"
-            :description="$t('system.templates.editor.info.headerTemplateDescription')"
-            input-id="headerTemplateID"
-          >
-            <Select
-              id="headerTemplateID"
-              v-model="headerTemplateID"
-              :options="partialOptions"
-              option-label="label"
-              option-value="value"
-              filter
-              show-clear
+        <CEditorSection
+          id="basic"
+          icon="pi pi-id-card"
+          :title="$t('system.templates.editor.tabs.basic')"
+          :description="$t('system.templates.editor.tabs.basicDescription')"
+        >
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <CFormGroup name="name" :label="$t('system.templates.editor.info.meta.short')" required>
+              <InputText id="name" name="name" v-model="template.meta.short" :disabled="!canEdit" />
+            </CFormGroup>
+
+            <CFormGroup name="handle" :label="$t('system.templates.editor.info.handle')">
+              <InputText id="handle" name="handle" v-model="template.handle" :disabled="!canEdit" />
+            </CFormGroup>
+
+            <CFormGroup :label="$t('system.templates.editor.info.type')" input-id="type">
+              <Select
+                id="type"
+                v-model="template.type"
+                :options="typeOptions"
+                option-label="label"
+                option-value="value"
+                :disabled="!canEdit"
+              />
+            </CFormGroup>
+
+            <CFormGroup :label="$t('system.templates.editor.info.language')" input-id="language">
+              <InputText
+                id="language"
+                v-model="template.language"
+                placeholder="en"
+                :disabled="!canEdit"
+              />
+            </CFormGroup>
+
+            <CFormGroup
+              :label="$t('system.templates.editor.info.meta.description')"
+              input-id="description"
+              class="md:col-span-2"
+            >
+              <Textarea
+                id="description"
+                v-model="template.meta.description"
+                rows="2"
+                :disabled="!canEdit"
+              />
+            </CFormGroup>
+
+            <CInputToggleCard
+              v-model="template.partial"
+              :label="$t('system.templates.editor.info.partial')"
+              :description="$t('system.templates.editor.info.partialDescription')"
+              class="self-start"
               :disabled="!canEdit"
             />
-          </CFormGroup>
+          </div>
+        </CEditorSection>
 
-          <CFormGroup
-            :label="$t('system.templates.editor.info.footerTemplate')"
-            :description="$t('system.templates.editor.info.footerTemplateDescription')"
-            input-id="footerTemplateID"
-          >
-            <Select
-              id="footerTemplateID"
-              v-model="footerTemplateID"
-              :options="partialOptions"
-              option-label="label"
-              option-value="value"
-              filter
-              show-clear
-              :disabled="!canEdit"
-            />
-          </CFormGroup>
-        </div>
+        <CEditorSection
+          id="content"
+          icon="pi pi-file-edit"
+          :title="$t('system.templates.editor.tabs.content')"
+          :description="$t('system.templates.editor.tabs.contentDescription')"
+        >
+          <div v-if="!template.partial" class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+            <CFormGroup
+              :label="$t('system.templates.editor.info.headerTemplate')"
+              :description="$t('system.templates.editor.info.headerTemplateDescription')"
+              input-id="headerTemplateID"
+            >
+              <Select
+                id="headerTemplateID"
+                v-model="headerTemplateID"
+                :options="partialOptions"
+                option-label="label"
+                option-value="value"
+                filter
+                show-clear
+                :disabled="!canEdit"
+              />
+            </CFormGroup>
 
-        <div class="flex gap-3">
-          <!-- Toolbox sidebar -->
-          <div class="w-64 shrink-0">
-            <CTemplateToolbox :partials="partials" />
+            <CFormGroup
+              :label="$t('system.templates.editor.info.footerTemplate')"
+              :description="$t('system.templates.editor.info.footerTemplateDescription')"
+              input-id="footerTemplateID"
+            >
+              <Select
+                id="footerTemplateID"
+                v-model="footerTemplateID"
+                :options="partialOptions"
+                option-label="label"
+                option-value="value"
+                filter
+                show-clear
+                :disabled="!canEdit"
+              />
+            </CFormGroup>
           </div>
 
-          <!-- Code editor -->
-          <div class="flex-1 min-w-0 flex flex-col">
-            <CCodeEditor
-              v-model="template.template"
-              :language="editorLanguage"
-              min-height="500px"
-            />
-          </div>
-        </div>
-      </Panel>
+          <div class="flex gap-3">
+            <!-- Toolbox sidebar -->
+            <div class="w-64 shrink-0">
+              <CTemplateToolbox :partials="partials" />
+            </div>
 
-      <Panel
-        v-if="isEdit && !template.partial"
-        :header="$t('system.templates.editor.tabs.preview')"
-        toggleable
-        :collapsed="false"
-      >
-        <CTemplatePreview :template="template" />
-      </Panel>
-      <Message v-if="!canEdit" severity="warn" :closable="false">
-        {{ $t('general.editor.readOnly') }}
-      </Message>
+            <!-- Code editor -->
+            <div class="flex-1 min-w-0 flex flex-col">
+              <CCodeEditor
+                v-model="template.template"
+                :language="editorLanguage"
+                min-height="500px"
+              />
+            </div>
+          </div>
+        </CEditorSection>
+
+        <CEditorSection
+          v-if="isEdit && !template.partial"
+          id="preview"
+          icon="pi pi-eye"
+          :title="$t('system.templates.editor.tabs.preview')"
+          :description="$t('system.templates.editor.tabs.previewDescription')"
+        >
+          <CTemplatePreview :template="template" />
+        </CEditorSection>
+        <Message v-if="!canEdit" severity="warn" :closable="false">
+          {{ $t('general.editor.readOnly') }}
+        </Message>
+      </CEditorSections>
     </CViewContainer>
 
     <CEditorActions :back-to="{ name: 'system.templates' }">
@@ -183,7 +196,14 @@ import { components, useDraftGuard } from '@planetcrust/human-vue'
 import CTemplateToolbox from '@/sections/admin/components/Template/CTemplateToolbox.vue'
 import CTemplatePreview from '@/sections/admin/components/Template/CTemplatePreview.vue'
 
-const { CCodeEditor, CInputDelete, CInputToggleCard, CViewContainer } = components
+const {
+  CCodeEditor,
+  CEditorSection,
+  CEditorSections,
+  CInputDelete,
+  CInputToggleCard,
+  CViewContainer,
+} = components
 
 const route = useRoute()
 const router = useRouter()

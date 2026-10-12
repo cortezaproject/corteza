@@ -55,6 +55,7 @@ apigw:
       addFilter: Add filter
       addHeader: Add header
       create: New Filter
+      description: The prefilters, processers and postfilters this route runs on each request, in the order they run.
       disabled: Disabled
       edit: Edit Filter
       enabled: Enabled
@@ -120,6 +121,7 @@ apigw:
       group: Group
       id: ID
       method: Method
+      sectionDescription: "The route's endpoint, HTTP method and description, and whether it is enabled and runs asynchronously."
       title: Basic information
       tooltip: Endpoint must begin with a slash "/" and can not contain any special characters except for the underscore "_" and hyphen "-"
       updatedAt: Updated at
@@ -194,6 +196,7 @@ apigw:
         hitID: Hit ID
         status: Status
         time: Time
+      description: The status, time, request and response of this one integration gateway request, as recorded by the profiler.
       general:
         URL: Request URL
         duration: Duration
@@ -220,6 +223,7 @@ apigw:
     refreshingIn: Refreshing in {seconds}s
     title: Integration Gateway Profiler
   settings:
+    description: Whether the integration gateway profiler records requests, and whether the proxy follows redirects.
     profiler:
       enabled: Enabled
       global: Enabled globally
@@ -241,6 +245,7 @@ applications:
       enabledDescription: When disabled, users cannot access this application
       id: ID
       name: Name
+      sectionDescription: "The application's name, its description and whether users can open it."
       title: Basic information
       updatedAt: Updated at
       weight: Weight
@@ -252,6 +257,7 @@ applications:
     custom:
       copied: Source copied to the clipboard
       copy: Copy source
+      description: The page this custom app shows, and the declaration of what it may read, change and run in Human.
       saveError: The page could not be saved
       empty: No page yet. Write one here, or have an assistant write it over MCP.
       modules: Modules the app may read
@@ -274,6 +280,7 @@ applications:
       config:
         description: Application configuration (JSON)
         label: Configuration
+      description: "How the application appears in the app selector and what it opens: a section of Human, a link or a custom app."
       home: Home page for everyone
       homeDescription: Opens this application instead of the application list when someone signs in or selects Home, unless they picked their own home page. Only one application can be the home page; turning it on here turns it off on the one that had it.
       kind:
@@ -337,6 +344,7 @@ authclients:
       curl: cURL
       delete: Delete
       deletedAt: Deleted at
+      description: "The client's name, handle, redirect URIs, secret, grant type, scope, validity period and whether it is enabled and trusted."
       discovery: Allow client access to Discovery API on behalf of user
       enabled:
         description: When disabled, the client cannot be used to authenticate users
@@ -408,7 +416,9 @@ authclients:
     tabs:
       basic: Basic Information
       developer: Developer
+      developerDescription: A sample cURL request and an access token for testing this client with the client credentials grant.
       security: Security
+      securityDescription: The roles this client is permitted, prohibited or forced to use, the user it can impersonate and the default user group for new users.
     title:
       create: Create client
       edit: Edit client
@@ -452,6 +462,7 @@ code-snippets:
         enabled: Enabled
         name: Name
         script: Code
+    description: External scripts, such as analytics or chat widgets, added to the pages of the application; each one can be turned on or off.
     title: Code Snippets
 configuredConnections:
   editor:
@@ -625,6 +636,7 @@ connections:
 data-sources:
   editor:
     basic:
+      description: "The data source's name, handle, location and ownership."
       form:
         handle:
           invalid-characters: Should be at least 2 characters long. Can contain only letters, numbers, underscores and dots. Must end with letter or number
@@ -652,6 +664,7 @@ data-sources:
       title: Basic settings
     dal:
       connectivity-issues: Data source issues
+      description: The model identifier, connection type and connection parameters the data access layer uses to reach this data source.
       form:
         model-ident:
           description:
@@ -677,6 +690,7 @@ data-sources:
       sensitivityLevelID:
         hint: Select the highest allowed sensitivity level for this data source
     properties:
+      description: Notes on the data protection controls set up on the underlying data source, recorded for documentation and audit.
       form:
         data-at-rest-encryption:
           checkbox:
@@ -732,6 +746,7 @@ data-sources:
     loading: Loading Data Sources
     title: Data Sources
   primary:
+    description: The data source Human stores its own data in by default, with its name, handle, location and ownership.
     handle: Handle
     location: Location
     name: Name
@@ -741,6 +756,7 @@ data-sources:
 email:
   editor:
     server:
+      description: "The SMTP server Human sends email through: host, port, credentials, sender address and TLS options."
       from:
         description: Default sender address (FROM header) used when sending emails.
         label: Sender address
@@ -773,6 +789,7 @@ labels:
         name: Name
       create: New Agent
       createDialog: Create Agent
+      description: The agents that carry this label, with a shortcut to create a new one.
       empty: No agents with this label
       nameLabel: Name
       namePlaceholder: Agent name...
@@ -783,6 +800,7 @@ labels:
         name: Name
       create: New Automation
       createDialog: Create Automation
+      description: The TAQ automations that carry this label, with a shortcut to create a new one.
       empty: No automations with this label
       nameLabel: Name
       namePlaceholder: Automation name...
@@ -796,6 +814,7 @@ labels:
         name: Name
       create: New Namespace
       createDialog: Create Namespace
+      description: The namespaces that carry this label, with a shortcut to create a new one.
       empty: No namespaces with this label
       nameLabel: Name
       namePlaceholder: Namespace name...
@@ -848,6 +867,7 @@ llmProviders:
       updateKey: Update API Key
     tabs:
       basic: Basic Information
+      basicDescription: "The provider's name, handle, description, provider type, prompt URL and API key."
       config: Default Configuration
     title:
       create: New LLM Provider
@@ -917,6 +937,7 @@ queues:
       createdBy: Created by
       delete: Delete
       deletedAt: Deleted at
+      description: "The queue's name, the consumer that processes its messages and how often the queue is polled."
       dispatchTimeout: Dispatch timeout
       handler: Handler
       invalid-handle-characters: Should be at least 2 characters long. Can contain only letters, numbers, underscores and dots. Must end with letter or number
@@ -968,6 +989,7 @@ roles:
         expression-label: Expression
         label: Contextual role
         resource-types-label: Resource type
+        sectionDescription: The runtime expression and the resource types that decide when this contextual role applies.
         title: Context
       createdAt: Created at
       createdBy: Created by
@@ -978,10 +1000,12 @@ roles:
       invalid-handle-characters: Should be at least 2 characters long. Can contain only letters, numbers, underscores and dots. Must end with letter or number
       name: Role name
       placeholder-handle: handle (a - z, 0 - 9, underscore, dash)
+      sectionDescription: "The role's name, handle and description, and whether it is a contextual role."
       title: Basic information
       unarchive: Unarchive
       unarchiveConfirm: Are you sure you want to unarchive this role?
     members:
+      description: The users who are members of this role and receive its permissions.
       empty: No members in this role
       placeholder: Search and add users...
       remove: Remove member
@@ -1069,6 +1093,7 @@ settings:
   editor:
     auth:
       auto-logout:
+        description: Whether people are signed out automatically after a period of inactivity, and how long that period is.
         enabled:
           description: Automatically log out users after a certain period of inactivity
           label: Enabled
@@ -1077,8 +1102,10 @@ settings:
           label: Timeout
         title: Auto logout
       internal:
+        description: Whether people can sign in with an email and password, reset their password, sign up on their own and upload a profile picture.
         enabled: Internal authentication enabled
         password-constraints:
+          description: The minimum length and the number of digits, upper-case, lower-case and special characters a password must contain.
           ignored-security: The system is configured to ignore password security constraints which are insecure on production deployments. If this is a production deployment, please contact your administrator to update the system configuration (the AUTH_PASSWORD_SECURITY .env variable).
           min-length: Minimum length
           min-length-description: Must be at least 8 characters
@@ -1101,6 +1128,7 @@ settings:
           expires:
             description: How long will the invite token be valid before it expires
             label: Valid for
+          sectionDescription: Whether newly created users receive an invite email, and how long the link in that email stays valid.
           title: Invite email
         signup:
           email-confirmation-required: Signup email confirmation required
@@ -1110,11 +1138,13 @@ settings:
             label: Enable split-credentials check
         title: Internal
       mail:
+        description: The sender address and name used on authentication emails such as password resets, confirmations and invites.
         from-address: Sender's address
         from-name: Sender's name
         title: Authentication email sender mail
         validate-email: Please enter valid email address
       mfa:
+        description: "Second sign-in factors: one-time codes sent by email and authenticator app (TOTP) codes, and whether each one is enforced."
         TOTP:
           enabled: Enable TOTP (time-based one-time password via mobile app)
           enforced: Require all users to use TOTP
@@ -1131,6 +1161,7 @@ settings:
       title: Authentication
       url: URL
     bgScreen:
+      description: The background image and custom CSS styles shown behind the sign-in and other authentication screens.
       image:
         editor:
           label: Custom CSS
@@ -1154,6 +1185,7 @@ settings:
         system-users: System users
       title: Discovery
     external:
+      description: Sign-in through outside identity providers such as SAML, OpenID Connect, Google, GitHub, Facebook and LinkedIn.
       enabled: Enable external authentication
       oidc:
         add: Add an OIDC provider
@@ -1288,8 +1320,11 @@ templates:
     permissions: Permissions
     tabs:
       basic: Basic Information
+      basicDescription: "The template's name, handle, type, language and description, and whether it is a partial used inside other templates."
       content: Content
+      contentDescription: The header and footer templates wrapped around this template and the template source itself.
       preview: Preview
+      previewDescription: A rendered preview of this template with sample values filled in.
     title:
       create: Create template
       edit: Edit template
@@ -1329,6 +1364,7 @@ user-groups:
       createdBy: Created by
       delete: Delete
       deletedAt: Deleted at
+      description: "The user group's name, handle and description, and the parent groups it sits under."
       handle: Handle
       id: ID
       invalid-handle-characters: Should be at least 2 characters long. Can contain only letters, numbers, underscores and dots. Must end with letter or number
@@ -1351,6 +1387,7 @@ user-groups:
       title: Basic information
     members:
       addError: Failed to add member
+      description: The users who belong to this user group.
       empty: No members assigned to this user group yet.
       explainer: Each user belongs to one group. Adding a user here moves them from their current group.
       fetchError: Failed to load members
@@ -1372,6 +1409,7 @@ user-groups:
       add: Add
       addError: Failed to add role
       count: roles
+      description: The roles this user group is a member of, which every user in the group receives.
       empty: No roles assigned to this user group yet.
       explainer: Members of this group, and of every group it reports to, get these roles. Contextual roles cannot be added.
       fetchError: Failed to load roles
