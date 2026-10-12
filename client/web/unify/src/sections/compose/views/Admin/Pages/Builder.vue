@@ -369,56 +369,31 @@
               </CFormGroup>
             </div>
 
-            <!-- Wrap and border -->
-            <div class="flex items-center gap-4">
-              <div class="flex items-center gap-2">
-                <Checkbox
-                  :model-value="editingBlock.style.wrap.kind === 'card'"
-                  binary
-                  input-id="wrapCard"
-                  @update:model-value="editingBlock.style.wrap.kind = $event ? 'card' : 'plain'"
-                />
-                <label for="wrapCard" class="text-sm">{{ $t('block.general.wrap') }}</label>
-              </div>
-              <div class="flex items-center gap-2">
-                <Checkbox
-                  v-model="editingBlock.style.border.enabled"
-                  binary
-                  input-id="borderEnabled"
-                />
-                <label for="borderEnabled" class="text-sm">
-                  {{ $t('block.general.border.show') }}
-                </label>
-              </div>
-            </div>
-
-            <!-- Collapsible -->
-            <div class="flex flex-col gap-2">
-              <div class="flex items-center gap-4">
-                <div class="flex items-center gap-2">
-                  <Checkbox
-                    v-model="editingBlock.meta.collapsible"
-                    binary
-                    input-id="blockCollapsible"
-                  />
-                  <label for="blockCollapsible" class="text-sm">
-                    {{ $t('block.general.collapsible.label') }}
-                  </label>
-                </div>
-                <div v-if="editingBlock.meta.collapsible" class="flex items-center gap-2">
-                  <Checkbox
-                    v-model="editingBlock.meta.startCollapsed"
-                    binary
-                    input-id="blockStartCollapsed"
-                  />
-                  <label for="blockStartCollapsed" class="text-sm">
-                    {{ $t('block.general.collapsible.startCollapsed') }}
-                  </label>
-                </div>
-              </div>
-              <small class="text-muted-color">
-                {{ $t('block.general.collapsible.description') }}
-              </small>
+            <!-- Wrap, border and collapsing -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <CInputToggleCard
+                :model-value="editingBlock.style.wrap.kind === 'card'"
+                :label="$t('block.general.wrap')"
+                :description="$t('block.general.wrapDescription')"
+                @update:model-value="editingBlock.style.wrap.kind = $event ? 'card' : 'plain'"
+              />
+              <CInputToggleCard
+                v-model="editingBlock.style.border.enabled"
+                :label="$t('block.general.border.show')"
+                :description="$t('block.general.border.description')"
+              />
+              <CInputToggleCard
+                v-model="editingBlock.meta.collapsible"
+                :label="$t('block.general.collapsible.label')"
+                :description="$t('block.general.collapsible.description')"
+              />
+              <CInputToggleCard
+                v-model="editingBlock.meta.startCollapsed"
+                :label="$t('block.general.collapsible.startCollapsed')"
+                :description="$t('block.general.collapsible.startCollapsedDescription')"
+                :disabled="!editingBlock.meta.collapsible"
+                :dim="!editingBlock.meta.collapsible"
+              />
             </div>
 
             <!-- Refresh rate -->
@@ -429,26 +404,19 @@
                   :label="$t('block.general.refresh.auto')"
                   :description="$t('block.general.refresh.description')"
                 >
-                  <div class="flex items-center gap-2">
-                    <InputNumber
-                      v-model="editingBlock.options.refreshRate"
-                      :min="0"
-                      suffix=" s"
-                      class="w-full"
-                      @blur="clampRefreshRate"
-                    />
-                  </div>
-                </CFormGroup>
-                <div class="flex items-end gap-2 pb-2">
-                  <Checkbox
-                    v-model="editingBlock.options.showRefresh"
-                    binary
-                    input-id="showRefresh"
+                  <InputNumber
+                    v-model="editingBlock.options.refreshRate"
+                    :min="0"
+                    suffix=" s"
+                    class="w-full"
+                    @blur="clampRefreshRate"
                   />
-                  <label for="showRefresh" class="text-sm">
-                    {{ $t('block.general.refresh.show') }}
-                  </label>
-                </div>
+                </CFormGroup>
+                <CInputToggleCard
+                  v-model="editingBlock.options.showRefresh"
+                  :label="$t('block.general.refresh.show')"
+                  :description="$t('block.general.refresh.showDescription')"
+                />
               </div>
             </template>
 

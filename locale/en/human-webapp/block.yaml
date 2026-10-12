@@ -357,11 +357,13 @@ file:
     width: Width
 general:
   border:
+    description: Draws a thin border around the block on the page.
     show: Show border
   collapsible:
-    description: Viewers can fold a collapsible block down to its header with the arrow on the right of the header; the blocks below it move up. Each viewer's choice is remembered in their browser.
+    description: Viewers can fold the block down to its header with the arrow on the right; the blocks below it move up. Each viewer's choice is remembered in their browser.
     label: Collapsible
     startCollapsed: Start collapsed
+    startCollapsedDescription: Viewers who have not folded or unfolded the block themselves first see only its header.
   customCSSClass:
     description: Used to reference the block in Custom CSS (.custom-class)
     invalid-state: Can contain only letters, numbers, underscores and dashes. Must end with letter or number. Use spaces to separate multiple classes
@@ -411,6 +413,7 @@ general:
     label: Refresh
     rate: seconds
     show: Show refresh button
+    showDescription: Adds a button to the block's header that reloads its content.
   refreshRate: Refresh rate
   refreshRateFootnote: Set the refresh interval in seconds
   showRefresh: Show refresh button
@@ -442,6 +445,7 @@ general:
       performance:
         condition: Using visibility conditions will impact performance
   wrap: Display block as a card
+  wrapDescription: Shows the block on a card background; off, it sits directly on the page.
 geometry:
   addFeed: Add feed
   addSource: Add source
