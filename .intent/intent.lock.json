@@ -4166,6 +4166,11 @@
       "doc": "lib/vue/vue.intent.md",
       "t": "2026-08-13"
     },
+    "lib/vue/src/composables/themeVariables.ts": {
+      "h": "ccc744db1cd1",
+      "doc": "lib/vue/src/composables/composables.intent.md",
+      "t": "2026-10-12"
+    },
     "lib/vue/src/composables/useAgentRouteContextProvider.ts": {
       "h": "cd17fd067b77",
       "doc": "lib/vue/src/composables/composables.intent.md",
@@ -4287,9 +4292,9 @@
       "t": "2026-07-23"
     },
     "lib/vue/src/composables/useTheme.ts": {
-      "h": "6774caec45c0",
+      "h": "45980a8d11e8",
       "doc": "lib/vue/src/composables/composables.intent.md",
-      "t": "2026-10-07"
+      "t": "2026-10-12"
     },
     "lib/vue/src/composables/useUnsavedGuard.test.ts": {
       "h": "c0ad8da139bc",
