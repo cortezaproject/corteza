@@ -159,6 +159,7 @@ var projectBuildKinds = []buildKind{
 		src("system_application_update", "application"), src("system_application_delete", "application"),
 		src("system_application_undelete", "applicationID"),
 		src("system_application_source_get", "application"), src("system_application_source_set", "application"),
+		src("system_application_public_set", "application"), src("system_application_public_check", "application"),
 	}},
 	{resolve: roleInProject, sources: []buildSource{
 		src("system_role_lookup", "role"), noted(src("system_role_create"), roleCreateNote),

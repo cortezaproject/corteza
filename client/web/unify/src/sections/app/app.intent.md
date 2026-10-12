@@ -121,6 +121,11 @@ a survey, a contact form, a small portal.
   that stands for any in the module — a record with no ID is a wildcard rules
   do not match the way they match a real one. Checking
   a user other than the stored one needs the right to impersonate them.
+- Over MCP the same settings and the same check are
+  `system_application_public_set` and `system_application_public_check`, with
+  project forms; both go through the service and `customapp.CheckFor`, so they
+  refuse what the editor refuses. The `custom_app` skill has an assistant show
+  what the check finds missing and ask before granting it.
 - A deleted, disabled or non-custom application is not public whatever its
   settings say.
 - Ruling: what operates a live application works on a published project

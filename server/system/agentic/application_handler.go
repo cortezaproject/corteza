@@ -473,6 +473,132 @@ func (h *applicationHandler) sourceSet(ctx context.Context, req mcp.CallToolRequ
 	})
 }
 
+// applicationPublicResult is what a public app's settings come back as: the
+// settings, and the link they open.
+type applicationPublicResult struct {
+	ApplicationID   string `json:"applicationID"`
+	Enabled         bool   `json:"enabled"`
+	RunAs           string `json:"runAs,omitempty"`
+	CallsPerMinute  int    `json:"callsPerMinute"`
+	WritesPerMinute int    `json:"writesPerMinute"`
+	Link            string `json:"link,omitempty"`
+}
+
+func (h *applicationHandler) publicSet(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	args, err := toolkit.Args(req)
+	if err != nil {
+		return nil, err
+	}
+
+	ref, err := toolkit.ReqRef(args, "application")
+	if err != nil {
+		return nil, err
+	}
+
+	app, err := resolveApplication(ctx, ref, filter.StateExcluded)
+	if err != nil {
+		return nil, err
+	}
+
+	// What is left out keeps what is stored.
+	settings := sysTypes.ApplicationPublic{}
+	if app.Public != nil {
+		settings = *app.Public
+	}
+
+	if v, ok := toolkit.OptBool(args, "enabled"); ok {
+		settings.Enabled = v
+	}
+
+	if runAs, ok := toolkit.OptStr(args, "run_as"); ok && runAs != "" {
+		u, err := sysService.DefaultUser.FindByAny(ctx, runAs)
+		if err != nil {
+			return nil, toolkit.Errf("run_as user lookup", err)
+		}
+		settings.RunAs = u.ID
+	}
+
+	for key, dst := range map[string]*int{"calls_per_minute": &settings.CallsPerMinute, "writes_per_minute": &settings.WritesPerMinute} {
+		if _, ok := args[key]; !ok {
+			continue
+		}
+		if *dst, err = limitArg(args, key); err != nil {
+			return nil, err
+		}
+	}
+
+	regenerate, _ := toolkit.OptBool(args, "regenerate")
+
+	if app, err = sysService.DefaultApplication.SetPublic(ctx, app, &settings, regenerate); err != nil {
+		return nil, toolkit.Errf("application public set", err)
+	}
+
+	return toolkit.JSONResult(publicResult(app))
+}
+
+func (h *applicationHandler) publicCheck(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	args, err := toolkit.Args(req)
+	if err != nil {
+		return nil, err
+	}
+
+	ref, err := toolkit.ReqRef(args, "application")
+	if err != nil {
+		return nil, err
+	}
+
+	app, err := resolveApplication(ctx, ref, filter.StateExcluded)
+	if err != nil {
+		return nil, err
+	}
+
+	var runAs uint64
+	if v, ok := toolkit.OptStr(args, "run_as"); ok && v != "" {
+		u, err := sysService.DefaultUser.FindByAny(ctx, v)
+		if err != nil {
+			return nil, toolkit.Errf("run_as user lookup", err)
+		}
+		runAs = u.ID
+	}
+
+	modules, err := customapp.CheckFor(ctx, app, runAs)
+	if err != nil {
+		return nil, toolkit.Errf("application public check", err)
+	}
+
+	return toolkit.JSONResult(map[string]any{
+		"public":  publicResult(app),
+		"modules": modules,
+	})
+}
+
+func publicResult(app *sysTypes.Application) applicationPublicResult {
+	out := applicationPublicResult{ApplicationID: strconv.FormatUint(app.ID, 10)}
+	if p := app.Public; p != nil {
+		out.Enabled, out.CallsPerMinute, out.WritesPerMinute = p.Enabled, p.CallsPerMinute, p.WritesPerMinute
+		if p.RunAs != 0 {
+			out.RunAs = strconv.FormatUint(p.RunAs, 10)
+		}
+	}
+	out.Link = weburl.PublicApplication(app.PublicKey)
+	return out
+}
+
+// limitArg reads a per-minute limit: a whole number, 1 or more.
+func limitArg(args map[string]any, key string) (int, error) {
+	switch v := args[key].(type) {
+	case float64:
+		if v >= 1 && v == float64(int(v)) {
+			return int(v), nil
+		}
+	case string:
+		if n, err := strconv.Atoi(v); err == nil && n >= 1 {
+			return n, nil
+		}
+	}
+	return 0, fmt.Errorf("%s must be a whole number, 1 or more", key)
+}
+
 func (h *applicationHandler) delete(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 	args, err := toolkit.Args(req)
 	if err != nil {

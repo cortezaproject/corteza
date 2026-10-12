@@ -713,6 +713,32 @@ Look up one application by name or ID, or list and filter applications. An appli
 | `pageCursor` | string |  | Cursor from a previous response, to fetch the next page. |
 | `query` | string |  | List mode only. Case-insensitive substring match against the application name. |
 
+### `system_application_public_check` {#system_application_public_check}
+
+<Badge type="tip" text="Reads" /> Listed under `/api/mcp/configuring`.
+
+What visitors of a public custom application can do: for each module its stored page declares, whether the user they run as may read, list, create, change and delete records there, and which fields that user may read and fill — checked as that user. 'writes'/'deletes' say what the page declares it does; a module the page writes to needs create (a form) or change, and every field it sends needs write. 'ownRead', 'ownUpdate' and 'ownDelete' are rights the user has only on records it owns or created: every record a visitor sends is one, so any of them true means every visitor can reach what other visitors sent. 'missing' means the module cannot be read at all. Pass 'run_as' to check a user before naming them; it needs the right to impersonate them. Show what is missing to the person you work for and ask before granting it with system_permission_grant.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `application` | string | Yes | Exact application name, or an application ID as a string to prevent precision loss. |
+| `run_as` | string |  | Check this user instead of the stored one: ID as a string, email or handle. |
+
+### `system_application_public_set` {#system_application_public_set}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/configuring`.
+
+Open a custom application to anyone with its link — no sign-in — or close it, and choose the user every visitor runs as. Visitors get exactly that user's permissions, within the modules the page declares, so name a user made for this page with only the rights it needs, never a person's own account; you must be allowed to impersonate them. Arguments left out keep what is stored. The result carries the public link, /p/&lt;key>. 'regenerate' replaces the key, so every copy of the old link stops working; 'enabled' false closes the link at once. Both work on a published project version too; choosing another run-as user there is a draft's change. Call system_application_public_check afterwards to see what visitors can actually do, and read the custom_app skill's 'Open to the public' section first.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `application` | string | Yes | Exact application name, or an application ID as a string to prevent precision loss. |
+| `calls_per_minute` | number |  | Calls one visitor address may make a minute, 1–600 (default 30). |
+| `enabled` | boolean |  | Whether anyone with the link may open the application. Opening it needs run_as. |
+| `regenerate` | boolean |  | Replace the link's key: every link given out before stops working. |
+| `run_as` | string |  | The user every visitor runs as: ID as a string, email or handle. One you may impersonate, or yourself. |
+| `writes_per_minute` | number |  | Of those, calls that change data, 1 up to calls_per_minute (default 10). |
+
 ### `system_application_reorder` {#system_application_reorder}
 
 <Badge type="warning" text="Writes" /> Listed under `/api/mcp/configuring`.
@@ -1146,6 +1172,34 @@ Look up one application by name or ID, or list and filter applications. Scoped t
 | `limit` | string |  | Maximum results, default 50, capped at 200. |
 | `pageCursor` | string |  | Cursor from a previous response, to fetch the next page. |
 | `query` | string |  | List mode only. Case-insensitive substring match against the application name. |
+
+### `system_project_application_public_check` {#system_project_application_public_check}
+
+<Badge type="tip" text="Reads" /> Listed under `/api/mcp/project`.
+
+What visitors of a public custom application can do: for each module its stored page declares, whether the user they run as may read, list, create, change and delete records there, and which fields that user may read and fill — checked as that user. Scoped to a project: links what it creates to the project and refuses anything the project does not own. 'writes'/'deletes' say what the page declares it does; a module the page writes to needs create (a form) or change, and every field it sends needs write. 'ownRead', 'ownUpdate' and 'ownDelete' are rights the user has only on records it owns or created: every record a visitor sends is one, so any of them true means every visitor can reach what other visitors sent. 'missing' means the module cannot be read at all. Pass 'run_as' to check a user before naming them; it needs the right to impersonate them. Show what is missing to the person you work for and ask before granting it with system_project_permission_allow.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `application` | string | Yes | Exact application name, or an application ID as a string to prevent precision loss. |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+| `run_as` | string |  | Check this user instead of the stored one: ID as a string, email or handle. |
+
+### `system_project_application_public_set` {#system_project_application_public_set}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
+
+Open a custom application to anyone with its link — no sign-in — or close it, and choose the user every visitor runs as. Scoped to a project: links what it creates to the project and refuses anything the project does not own. Visitors get exactly that user's permissions, within the modules the page declares, so name a user made for this page with only the rights it needs, never a person's own account; you must be allowed to impersonate them. Arguments left out keep what is stored. The result carries the public link, /p/&lt;key>. 'regenerate' replaces the key, so every copy of the old link stops working; 'enabled' false closes the link at once. Both work on a published project version too; choosing another run-as user there is a draft's change. Call system_project_application_public_check afterwards to see what visitors can actually do, and read the custom_app skill's 'Open to the public' section first.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `application` | string | Yes | Exact application name, or an application ID as a string to prevent precision loss. |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+| `calls_per_minute` | number |  | Calls one visitor address may make a minute, 1–600 (default 30). |
+| `enabled` | boolean |  | Whether anyone with the link may open the application. Opening it needs run_as. |
+| `regenerate` | boolean |  | Replace the link's key: every link given out before stops working. |
+| `run_as` | string |  | The user every visitor runs as: ID as a string, email or handle. One you may impersonate, or yourself. |
+| `writes_per_minute` | number |  | Of those, calls that change data, 1 up to calls_per_minute (default 10). |
 
 ### `system_project_application_source_get` {#system_project_application_source_get}
 

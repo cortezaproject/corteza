@@ -7,6 +7,8 @@ triggers:
   - system_application_update
   - system_application_source_set
   - system_application_source_get
+  - system_application_public_set
+  - system_application_public_check
   - compose_module_create
   - compose_namespace_create
   - compose_page_create
@@ -397,6 +399,51 @@ the source tool returns rather than what you remember sending.
 the whole file again is right only for a rewrite.
 A page too large for one result comes back in parts: while the result carries
 `nextOffset`, call again with `offset` set to it, and join the parts in order.
+
+### Open to the public
+
+When the page is for people who do not sign in — a survey, a sign-up or
+contact form, a small portal — deploy it as above, then open it by its public
+link. Every visitor runs as one user you choose, within what the page
+declares.
+
+1. A user for visitors to run as, made for this page and never a person's own:
+   `system_user_create`, a role of its own (`system_role_create`,
+   `system_role_member_add`). You may only name a user you may impersonate.
+2. `system_application_public_set` with `enabled` true and `run_as`, and the
+   limits when the defaults (30 calls and 10 changes per visitor a minute) do
+   not fit. The result carries the link, `/p/<key>`.
+3. `system_application_public_check`: what that user may do with each declared
+   module, checked as them — read, list, create, change, delete — and which
+   fields they may fill. A form needs create and every field it sends; it must
+   not need read or list, which would let one visitor read everybody's answers.
+4. For whatever the check says is missing, show the user the exact rules —
+   resource and operation, as `system_permission_grant` takes them — and **ask
+   before granting**: a rule granted here reaches anyone with the link. Check
+   again afterwards.
+5. Give the user the link.
+
+A public page is written like any other, with three differences: there is no
+viewer (`human.user()` answers null, so nothing greets or picks by it), no Human
+around it (`records.open` and `navigate` are refused, so the page finishes on
+its own, with a thank-you state), and nothing asks before a change (the page's
+own button is the visitor's agreement, so its label says what happens).
+
+Everything a visitor sends is owned and created by the run-as user. When the
+check reports `ownRead`, `ownUpdate` or `ownDelete`, a contextual role such as
+owner or creator lets every visitor reach what other visitors sent: say so to
+the user rather than granting around it.
+
+To stop a public app at once, `system_application_public_set` with `enabled`
+false — it works on a published project version too — or `regenerate` true to
+replace the link everywhere it was shared.
+
+For a project's app the same two tools have a project form,
+`system_project_application_public_set` and
+`system_project_application_public_check`. Choosing who it runs as is a change
+to the draft, carried into the live version when it is published; switching
+the link off and on again, replacing it and the limits work on the live
+version directly.
 
 ## On a compose page
 

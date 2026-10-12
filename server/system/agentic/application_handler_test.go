@@ -98,6 +98,40 @@ func TestApplicationHandlerRegistersTheSourceTools(t *testing.T) {
 	}
 }
 
+func TestApplicationHandlerRegistersThePublicTools(t *testing.T) {
+	reg := &stubRegistrar{}
+	ApplicationHandler(reg)
+
+	set, ok := reg.byName("system_application_public_set")
+	require.True(t, ok)
+	assert.Equal(t, hmcp.RiskWrite, hmcp.RiskOf(set))
+	assert.Equal(t, []hmcp.Group{hmcp.GroupConfiguring}, hmcp.GroupsOf(set))
+	for _, arg := range []string{"application", "enabled", "run_as", "calls_per_minute", "writes_per_minute", "regenerate"} {
+		assert.Containsf(t, set.InputSchema.Properties, arg, "system_application_public_set must declare %q", arg)
+	}
+
+	// A check reads, so a session capped at read can still ask what visitors
+	// would be able to do.
+	check, ok := reg.byName("system_application_public_check")
+	require.True(t, ok)
+	assert.Equal(t, hmcp.RiskRead, hmcp.RiskOf(check))
+	for _, arg := range []string{"application", "run_as"} {
+		assert.Containsf(t, check.InputSchema.Properties, arg, "system_application_public_check must declare %q", arg)
+	}
+}
+
+func TestLimitArg(t *testing.T) {
+	for _, ok := range []any{float64(1), float64(600), "30"} {
+		n, err := limitArg(map[string]any{"x": ok}, "x")
+		require.NoError(t, err)
+		assert.Positive(t, n)
+	}
+	for _, bad := range []any{float64(0), float64(-3), float64(2.5), "ten", nil} {
+		_, err := limitArg(map[string]any{"x": bad}, "x")
+		assert.Errorf(t, err, "%v", bad)
+	}
+}
+
 // indentedBlockContaining returns the run of indented lines holding marker.
 func indentedBlockContaining(body, marker string) string {
 	var block []string
@@ -134,12 +168,14 @@ func TestTheSkillsBridgeSnippetSurvivesTheSourceGuard(t *testing.T) {
 	// The module and namespace tools are what reach the skill before a page
 	// exists: a session modelling for an app it is about to build needs the
 	// rules that say the model comes first. The page tools are how a Custom
-	// block is placed.
+	// block is placed; the public tools open one to visitors.
 	assert.ElementsMatch(t, []string{
 		"system_application_create",
 		"system_application_update",
 		"system_application_source_set",
 		"system_application_source_get",
+		"system_application_public_set",
+		"system_application_public_check",
 		"compose_module_create",
 		"compose_namespace_create",
 		"compose_page_create",

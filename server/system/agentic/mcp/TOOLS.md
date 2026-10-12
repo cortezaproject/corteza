@@ -15,7 +15,7 @@ rather than to Human, and are added to the MCP server directly
 (`pkg/mcpkit/server.go`, `registerMetaTools`). A `tools/list` returns them
 too, so a live listing is two longer than this table.
 
-## Registered tools (261)
+## Registered tools (265)
 
 | Tool | Group | Risk | Surface |
 |---|---|---|---|
@@ -92,6 +92,8 @@ too, so a live listing is two longer than this table.
 | `system_application_delete` | configuring | destructive | both |
 | `system_application_flag` | configuring | write | both |
 | `system_application_lookup` | configuring | read | both |
+| `system_application_public_check` | configuring | read | both |
+| `system_application_public_set` | configuring | write | both |
 | `system_application_reorder` | configuring | write | both |
 | `system_application_source_get` | configuring | read | both |
 | `system_application_source_set` | configuring | write | both |
@@ -124,6 +126,8 @@ too, so a live listing is two longer than this table.
 | `system_project_application_delete` | project | destructive | both |
 | `system_project_application_link` | project | write | both |
 | `system_project_application_lookup` | project | read | both |
+| `system_project_application_public_check` | project | read | both |
+| `system_project_application_public_set` | project | write | both |
 | `system_project_application_source_get` | project | read | both |
 | `system_project_application_source_set` | project | write | both |
 | `system_project_application_undelete` | project | write | both |
@@ -293,12 +297,12 @@ Present in the table above, but not on every instance.
 
 | Dimension | Value | Tools |
 |---|---|---|
-| group | configuring | 98 |
+| group | configuring | 100 |
 | group | configuring, project | 6 |
 | group | configuring, project, usage | 1 |
 | group | configuring, usage | 4 |
-| group | project | 130 |
+| group | project | 132 |
 | group | usage | 22 |
 | risk | destructive | 45 |
-| risk | read | 73 |
-| risk | write | 143 |
+| risk | read | 75 |
+| risk | write | 145 |

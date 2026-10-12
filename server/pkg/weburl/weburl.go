@@ -145,6 +145,15 @@ func CustomApplication(applicationID uint64) string {
 	return idPath(applicationID, "/app/%d")
 }
 
+// PublicApplication is a custom application's public link: the webapp's
+// second entry, public.html, rather than a route of the app itself.
+func PublicApplication(key string) string {
+	if key == "" {
+		return ""
+	}
+	return abs("/p/" + key)
+}
+
 // Project is the project's governance console, which opens on its first stage.
 func Project(projectID uint64) string {
 	return idPath(projectID, "/projects/%d")
