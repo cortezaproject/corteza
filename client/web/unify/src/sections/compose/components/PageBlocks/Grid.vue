@@ -269,6 +269,7 @@ function applyFolds() {
 
 provide('pageBlockFold', {
   editable: computed(() => props.editable),
+  pageID: computed(() => props.page?.pageID),
   set(block, rows) {
     const id = getBlockId(block)
     if (!id || (rows ? folds.get(id) === rows : !folds.has(id))) return

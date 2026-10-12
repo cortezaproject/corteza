@@ -197,11 +197,17 @@ const savedBlockID = computed(() => {
 
 const canCollapse = computed(() => !!props.block.meta?.collapsible && !fold?.editable.value)
 
+// Where the viewer's choice is kept: only for a saved block on a saved page.
+const foldPageID = computed(() => {
+  const pageID = fold?.pageID?.value
+  return savedBlockID.value && pageID && pageID !== NoID ? pageID : undefined
+})
+
 const collapsed = ref(false)
 
 function initialCollapsed() {
   if (!canCollapse.value) return false
-  const stored = savedBlockID.value ? readFolded(savedBlockID.value) : undefined
+  const stored = foldPageID.value ? readFolded(foldPageID.value, savedBlockID.value) : undefined
   return stored ?? !!props.block.meta?.startCollapsed
 }
 
@@ -212,7 +218,7 @@ watch(canCollapse, () => {
 
 function toggleCollapsed() {
   collapsed.value = !collapsed.value
-  if (savedBlockID.value) writeFolded(savedBlockID.value, collapsed.value)
+  if (foldPageID.value) writeFolded(foldPageID.value, savedBlockID.value, collapsed.value)
 }
 
 const cardRef = ref(null)

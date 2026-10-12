@@ -146,9 +146,13 @@ describe('PageBlock collapsing', () => {
     template: `<button :data-icon="icon" @click="$emit('click')" />`,
   }
 
-  function mountFolding(block, { editable = false, footer = false } = {}) {
+  function mountFolding(block, { editable = false, footer = false, pageID = '900' } = {}) {
     const calls = []
-    const fold = { editable: { value: editable }, set: (b, rows) => calls.push([b.blockID, rows]) }
+    const fold = {
+      editable: { value: editable },
+      pageID: { value: pageID },
+      set: (b, rows) => calls.push([b.blockID, rows]),
+    }
     const w = mount(PageBlock, {
       props: { block },
       slots: { default: '<p class="body">body</p>', ...(footer ? { footer: 'foot' } : {}) },
@@ -164,7 +168,7 @@ describe('PageBlock collapsing', () => {
 
   const toggle = w => w.find('[data-test-id="block-collapse"]')
   const isFolded = w => w.get('.card-content').classes().includes('hidden')
-  const key = id => `compose.pageBlock.${id}.collapsed`
+  const key = (pageID, blockID) => `compose.page.${pageID}.block.${blockID}.collapsed`
 
   beforeEach(() => window.localStorage.clear())
 
@@ -221,8 +225,28 @@ describe('PageBlock collapsing', () => {
     const first = mountFolding(block).w
     await toggle(first).trigger('click')
 
-    expect(window.localStorage.getItem(key('7'))).toBe('0')
+    expect(window.localStorage.getItem(key('900', '7'))).toBe('0')
     expect(isFolded(mountFolding(block).w)).toBe(false)
+  })
+
+  // Block IDs count from 1 on every page, so block 2 here is not block 2 there.
+  it("keeps one page's choice off the same block ID on another page", async () => {
+    const block = { blockID: '2', title: 'T', meta: { collapsible: true } }
+    const first = mountFolding(block, { pageID: '900' }).w
+    await toggle(first).trigger('click')
+
+    expect(isFolded(mountFolding(block, { pageID: '900' }).w)).toBe(true)
+    expect(isFolded(mountFolding(block, { pageID: '901' }).w)).toBe(false)
+  })
+
+  it('does not remember the choice off a saved page', async () => {
+    const { w } = mountFolding(
+      { blockID: '2', title: 'T', meta: { collapsible: true } },
+      { pageID: '0' },
+    )
+    await toggle(w).trigger('click')
+
+    expect(window.localStorage.length).toBe(0)
   })
 
   it('does not remember the choice for an unsaved block', async () => {

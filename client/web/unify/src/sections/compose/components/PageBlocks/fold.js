@@ -52,22 +52,23 @@ export function foldLayout(items, folded) {
   return out
 }
 
-// The viewer's own choice per block, kept in this browser. Storage can be
-// missing or refuse (private windows); the block then starts as authored.
-const storageKey = blockID => `compose.pageBlock.${blockID}.collapsed`
+// The viewer's own choice per block, kept in this browser. A block ID is only
+// unique within its page, so the key carries both. Storage can be missing or
+// refuse (private windows); the block then starts as authored.
+const storageKey = (pageID, blockID) => `compose.page.${pageID}.block.${blockID}.collapsed`
 
-export function readFolded(blockID) {
+export function readFolded(pageID, blockID) {
   try {
-    const v = window.localStorage.getItem(storageKey(blockID))
+    const v = window.localStorage.getItem(storageKey(pageID, blockID))
     return v === null ? undefined : v === '1'
   } catch {
     return undefined
   }
 }
 
-export function writeFolded(blockID, collapsed) {
+export function writeFolded(pageID, blockID, collapsed) {
   try {
-    window.localStorage.setItem(storageKey(blockID), collapsed ? '1' : '0')
+    window.localStorage.setItem(storageKey(pageID, blockID), collapsed ? '1' : '0')
   } catch {
     // the choice lasts only as long as the page
   }
