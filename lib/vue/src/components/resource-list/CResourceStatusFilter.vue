@@ -8,7 +8,7 @@
       option-value="value"
       size="small"
       class="w-full"
-      @update:model-value="$emit('update:filter', statusFilter($event, states))"
+      @update:model-value="$emit('update:filter', filterFor($event))"
     />
   </CFormGroup>
 </template>
@@ -30,18 +30,32 @@ const props = defineProps({
     type: Array,
     required: true,
   },
+  // Offers All too: every state included, nothing narrowed out
+  all: {
+    type: Boolean,
+    default: false,
+  },
 })
 
 defineEmits(['update:filter'])
 
 const { t } = useI18n()
 
-const status = computed(() => statusOf(props.filter, props.states))
+const includesEvery = computed(() => props.states.every(s => String(props.filter[s]) === '1'))
+
+const status = computed(() =>
+  props.all && includesEvery.value ? 'all' : statusOf(props.filter, props.states),
+)
 
 const options = computed(() =>
-  ['active', ...props.states].map(value => ({
+  [...(props.all ? ['all'] : []), 'active', ...props.states].map(value => ({
     value,
     label: t(`general.resourceList.state.${value}`),
   })),
 )
+
+function filterFor(value) {
+  if (value === 'all') return Object.fromEntries(props.states.map(s => [s, '1']))
+  return statusFilter(value, props.states)
+}
 </script>

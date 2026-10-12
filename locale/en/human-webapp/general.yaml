@@ -333,6 +333,7 @@ resourceList:
     label: Status
   state:
     active: Active
+    all: All
     archived: Archived
     deleted: Deleted
     disabled: Disabled
