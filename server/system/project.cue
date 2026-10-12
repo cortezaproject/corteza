@@ -60,7 +60,7 @@ _projectDefs: {
 
 	// Which areas a version gates, and how a gate is signed.
 	ProjectGates: {name: "ProjectGates", fields: [
-		// A stage, or "<stage>.<section>"; comply is always present.
+		// Stages; comply is always present.
 		{name: "Keys", slice: true, type: "string", json: "keys"},
 		// The project role that signs every gate; empty for each gate's own.
 		{name: "Signatory", goType: "ProjectMemberRole", json: "signatory,omitempty"},

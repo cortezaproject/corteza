@@ -8803,7 +8803,7 @@ paths:
                                     type: array
                                     items:
                                         type: string
-                                    description: 'Gated areas: a stage, or <stage>.<section>; comply is always included'
+                                    description: Gated stages (setup, context, build, govern, manage, comply); comply is always included
                                 lapse:
                                     type: string
                                     description: 'When a sign-off lapses: change, 90d or never'

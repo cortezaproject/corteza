@@ -2,7 +2,6 @@ package types
 
 import (
 	"slices"
-	"strings"
 	"time"
 )
 
@@ -39,7 +38,6 @@ type (
 	ProjectGate struct {
 		Key         string              `json:"key"`
 		Stage       string              `json:"stage"`
-		Section     string              `json:"section,omitempty"`
 		Required    bool                `json:"required"`
 		Signatories []ProjectMemberRole `json:"signatories"`
 		Needed      int                 `json:"needed"`
@@ -59,8 +57,7 @@ type (
 )
 
 var (
-	// gateSignatories are the roles appropriate to each category, and to the
-	// sections worth gating on their own; any other section takes its stage's.
+	// gateSignatories are the roles appropriate to each stage.
 	gateSignatories = map[string][]ProjectMemberRole{
 		ProjectStageSetup:   {ProjectMemberRoleExecutiveAuthority, ProjectMemberRoleGovernanceOwner},
 		ProjectStageContext: {ProjectMemberRoleGovernanceOwner, ProjectMemberRoleDataProtectionOfficer},
@@ -72,9 +69,6 @@ var (
 			ProjectMemberRoleGovernanceOwner,
 			ProjectMemberRoleDataProtectionOfficer,
 		},
-		"build.dataLayer":  {ProjectMemberRoleDataProtectionOfficer},
-		"build.agents":     {ProjectMemberRoleGovernanceOwner},
-		"context.policies": {ProjectMemberRoleExecutiveAuthority},
 	}
 
 	// GateRequiredKey is the gate no version can drop: the conformity record.
@@ -82,13 +76,10 @@ var (
 )
 
 // DefaultProjectGates is the gate set of a version that has not chosen one:
-// every category, plus the Data Layer.
+// every stage.
 func DefaultProjectGates() ProjectGates {
 	return ProjectGates{
-		Keys: []string{
-			ProjectStageSetup, ProjectStageContext, ProjectStageBuild, "build.dataLayer",
-			ProjectStageGovern, ProjectStageManage, ProjectStageComply,
-		},
+		Keys:     slices.Clone(ProjectStages),
 		Quorum:   GateQuorumAll,
 		Evidence: GateEvidenceRequired,
 		Lapse:    GateLapseChange,
@@ -112,7 +103,7 @@ func (g ProjectGates) Normalize() (ProjectGates, bool) {
 	def := DefaultProjectGates()
 
 	for _, k := range g.Keys {
-		if !ValidProjectArea(k) {
+		if !slices.Contains(ProjectStages, k) {
 			return g, false
 		}
 	}
@@ -144,18 +135,12 @@ func namedRoleValid(r ProjectMemberRole) bool {
 	return r == "" || (r.Valid() && !r.Implicit())
 }
 
-// orderGateKeys deduplicates keys and orders them by stage, each stage before
-// its sections, sections in menu order.
+// orderGateKeys deduplicates keys and orders them by stage.
 func orderGateKeys(keys []string) []string {
 	out := make([]string, 0, len(keys))
 	for _, stage := range ProjectStages {
 		if slices.Contains(keys, stage) {
 			out = append(out, stage)
-		}
-		for _, sec := range ProjectStageSections[stage] {
-			if k := stage + "." + sec; slices.Contains(keys, k) {
-				out = append(out, k)
-			}
 		}
 	}
 	return out
@@ -166,11 +151,7 @@ func (g ProjectGates) Signatories(key string) []ProjectMemberRole {
 	if g.Signatory != "" {
 		return []ProjectMemberRole{g.Signatory}
 	}
-	if rr, ok := gateSignatories[key]; ok {
-		return slices.Clone(rr)
-	}
-	stage, _, _ := strings.Cut(key, ".")
-	return slices.Clone(gateSignatories[stage])
+	return slices.Clone(gateSignatories[key])
 }
 
 // Needed is how many of n named roles must sign under the quorum.

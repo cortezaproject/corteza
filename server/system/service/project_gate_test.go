@@ -99,7 +99,7 @@ func TestDefaultGateSetIsSignableOutOfTheBox(t *testing.T) {
 	view, err := svc.Gates(context.Background(), draft.ID)
 	require.NoError(t, err)
 	require.Equal(t,
-		[]string{"setup", "context", "build", "build.dataLayer", "govern", "manage", "comply"},
+		[]string{"setup", "context", "build", "govern", "manage", "comply"},
 		gateKeys(view))
 	require.False(t, view.Ready)
 
@@ -112,9 +112,11 @@ func TestDefaultGateSetIsSignableOutOfTheBox(t *testing.T) {
 	require.NoError(t, err)
 	require.True(t, view.Ready)
 
-	dl := gateOf(view, "build.dataLayer")
-	require.Equal(t, []types.ProjectMemberRole{types.ProjectMemberRoleDataProtectionOfficer}, dl.Signatories)
-	require.Equal(t, p.dpo, dl.Request.Signatures[0].By)
+	ctxGate := gateOf(view, "context")
+	require.Equal(t, []types.ProjectMemberRole{
+		types.ProjectMemberRoleGovernanceOwner, types.ProjectMemberRoleDataProtectionOfficer,
+	}, ctxGate.Signatories)
+	require.Len(t, ctxGate.Request.Signatures, 2, "the DPO signs Context on the default matrix")
 }
 
 func gateKeys(v *types.ProjectGateView) []string {
@@ -319,15 +321,18 @@ func TestGateSetIsTheDraftsOwn(t *testing.T) {
 	require.ErrorContains(t, err, "not allowed to set the approval gates", "builder reads Setup only")
 
 	view, err := svc.UpdateGates(asUser(p.owner), draft.ID, types.ProjectGates{
-		Keys: []string{"build.agents", "setup", "build.agents"},
+		Keys: []string{"govern", "setup", "govern"},
 	})
 	require.NoError(t, err)
-	require.Equal(t, []string{"setup", "build.agents", "comply"}, gateKeys(view), "ordered, deduplicated, comply added")
+	require.Equal(t, []string{"setup", "govern", "comply"}, gateKeys(view), "ordered, deduplicated, comply added")
 	require.Equal(t, types.GateQuorumAll, view.Settings.Quorum)
-	require.Equal(t, []types.ProjectMemberRole{types.ProjectMemberRoleGovernanceOwner}, gateOf(view, "build.agents").Signatories)
+	require.Equal(t, []types.ProjectMemberRole{
+		types.ProjectMemberRoleGovernanceOwner, types.ProjectMemberRoleExecutiveAuthority,
+	}, gateOf(view, "govern").Signatories)
 
 	for _, bad := range []types.ProjectGates{
 		{Keys: []string{"build.nope"}},
+		{Keys: []string{"build.dataLayer"}},
 		{Keys: []string{"setup"}, Quorum: "most"},
 		{Keys: []string{"setup"}, Lapse: "soon"},
 		{Keys: []string{"setup"}, Evidence: "photo"},

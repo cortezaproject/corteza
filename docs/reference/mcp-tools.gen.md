@@ -1520,7 +1520,7 @@ Set which of a version's end-user roles a person holds, or record on their behal
 
 <Badge type="tip" text="Reads" /> Listed under `/api/mcp/project`.
 
-List a project version's approval gates: the console's Setup › Approval Gates. Each gate is an area (a stage, or '&lt;stage>.&lt;section>') with the roles that sign it ('signatories'), how many must sign ('needed'), its 'state' (not-requested, awaiting, signed, sent-back, lapsed) and its latest request. 'ready' says whether every gate is signed for the version as it stands, which publishing requires. 'settings' carries the quorum, who may raise requests, whether signers leave a note and when a sign-off lapses; 'requests' is every request raised, newest first. Read only: setting the gates, raising a request and signing are done by people in the console.
+List a project version's approval gates: the console's Setup › Approval Gates. Each gate is a stage (setup, context, build, govern, manage, comply) with the roles that sign it ('signatories'), how many must sign ('needed'), its 'state' (not-requested, awaiting, signed, sent-back, lapsed) and its latest request. 'ready' says whether every gate is signed for the version as it stands, which publishing requires. 'settings' carries the quorum, who may raise requests, whether signers leave a note and when a sign-off lapses; 'requests' is every request raised, newest first. Read only: setting the gates, raising a request and signing are done by people in the console.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |

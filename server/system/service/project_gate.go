@@ -147,13 +147,11 @@ func (svc *project) gateView(ctx context.Context, p *types.Project) (*types.Proj
 
 	t := *now()
 	for _, key := range g.Keys {
-		stage, section, _ := strings.Cut(key, ".")
 		signatories := g.Signatories(key)
 		r := p.Approvals.Latest(key)
 		gate := &types.ProjectGate{
 			Key:         key,
-			Stage:       stage,
-			Section:     section,
+			Stage:       key,
 			Required:    key == types.GateRequiredKey,
 			Signatories: signatories,
 			Needed:      g.Needed(len(signatories)),

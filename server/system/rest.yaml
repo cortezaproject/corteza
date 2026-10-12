@@ -5406,7 +5406,7 @@ endpoints:
                 type: '[]string',
                 name: keys,
                 required: true,
-                title: 'Gated areas: a stage, or <stage>.<section>; comply is always included',
+                title: 'Gated stages (setup, context, build, govern, manage, comply); comply is always included',
               }
             - { type: string, name: signatory, title: 'Project role that signs every gate; empty for the roles appropriate to each category' }
             - { type: string, name: quorum, title: 'How many named roles a request needs: all, two or one' }

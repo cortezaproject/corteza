@@ -163,7 +163,6 @@ var (
 			ProjectStageSetup:   capsR,
 			ProjectStageContext: capsRRG,
 			ProjectStageBuild:   capsR,
-			"build.dataLayer":   capsRG,
 			ProjectStageGovern:  capsRRG,
 			ProjectStageManage:  capsR,
 			ProjectStageComply:  capsRERG,

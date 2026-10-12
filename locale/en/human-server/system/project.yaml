@@ -1,17 +1,24 @@
 errors:
-  approvalAlreadyRequested: This revision is already waiting for a decision.
-  approvalNotRequested: This revision hasn't been submitted for approval.
-  approvalStale: This revision changed after it was approved. Submit it for approval again.
-  cannotApproveOwnRequest: You submitted this revision for approval, so someone else has to decide on it.
+  cannotApproveOwnRequest: You raised this request, so someone else has to sign it or send it back.
   connectorInUse: This project still has connections of that connector. Remove them in Build › Connections before you withdraw it.
   connectorNotInstalled: That connector isn't installed. An administrator installs it in Admin › Connections first.
   endUserRoleNotInProject: A role you picked isn't an end-user role of this project version. Reload the page and pick the roles again.
   endUserRolesMissing: Give the user at least one end-user role.
+  gateAlreadySigned: This gate is already signed for the version as it stands.
+  gateNotInSet: This version doesn't carry that gate.
+  gateNoteRequired: Add a note first.
+  gateRequestChanged: The version changed after this request was raised. Request it again so the signatures cover what would ship.
+  gateRequestNotFound: That request isn't on this version. Reload the page.
+  gateRequestNotOpen: This request has already been answered.
+  gateRequestOpen: This gate already has an open request. Wait for it to be answered.
+  gatesUnsigned: Every approval gate on this version has to be signed before it can be published.
   generic: Something went wrong on the server, so the request couldn't be completed. Try again, and contact your administrator if it keeps happening.
   handleNotUnique: Another project already uses this handle.
   implicitRole: The organisation owner role comes from the organisation's super-admin role, so it can't be assigned or edited on a project.
+  invalidGates: Those approval gates can't be saved. Reload the page and try again.
   invalidHandle: This handle isn't valid. A handle has at least 2 characters, starts with a letter, ends with a letter or number, and uses only letters, numbers, underscores, dashes and dots.
   invalidID: The project ID is missing or isn't valid.
+  invalidProjectRoleContext: A project role can only carry the condition Build › Permissions writes for "only their own records" — the person owns the record and holds a role of the same project version. Any other condition would give the role's permissions to people who hold none of the project's roles, so it is refused.
   invalidRole: That role isn't one a project can use.
   invalidRoleCapabilities: Those capabilities aren't valid. An area is a stage (setup, context, build, govern, manage or comply) or a section of one, and a capability is read, edit, request or grant.
   invalidStatus: That project status isn't valid.
@@ -22,22 +29,21 @@ errors:
   notAllowedToCreate: You don't have permission to create projects.
   notAllowedToDelete: You don't have permission to delete this project.
   notAllowedToEditConnections: You don't have permission to change which connectors this project may use.
-  notAllowedToGrantApproval: You don't have permission to approve or reject publishing this project.
+  notAllowedToEditGates: You don't have permission to set the approval gates of this project.
   notAllowedToManageMembers: You don't have permission to manage this project's members.
   notAllowedToPublish: You don't have permission to publish this project.
   notAllowedToRead: You don't have permission to view this project.
-  notAllowedToRequestApproval: You don't have permission to ask for publish approval for this project.
+  notAllowedToRequestApproval: You don't have permission to ask for sign-off on this gate. Requesting takes "Request approval" on "Project roles and members".
   notAllowedToRevise: You don't have permission to create a new revision of this project.
   notAllowedToSearch: You don't have permission to search or list projects.
+  notAllowedToSignGate: None of your project roles signs this gate with "Grant approval" on its stage.
   notAllowedToUpdate: You don't have permission to change this project.
-  notApproved: This revision hasn't been approved for publishing yet.
   notFound: This project doesn't exist or has been deleted.
-  invalidProjectRoleContext: A project role can only carry the condition Build › Permissions writes for "only their own records" — the person owns the record and holds a role of the same project version. Any other condition would give the role's permissions to people who hold none of the project's roles, so it is refused.
-  ruleOutsideProject: A project role's permissions can only name this project version's own modules, pages, agents, chatbots and automations, or resources every project shares. A permission on another project's resources, or on every resource of a kind, is refused.
-  staleData: Someone else changed this project after you opened it. Refresh to see the latest version.
-  privacyNoticeTitleMissing: Give the privacy notice a title.
-  privacyNoticeNoDraft: There is no draft version of the privacy notice to publish. Edit the notice first.
   privacyNoticeBodyMissing: The draft version of the privacy notice has no text to publish.
+  privacyNoticeNoDraft: There is no draft version of the privacy notice to publish. Edit the notice first.
   privacyNoticeNone: This project has no published privacy notice to accept.
   privacyNoticeNotCurrent: Only the current version of the privacy notice can be accepted. A newer version has been published.
   privacyNoticeNotEndUser: Only an end-user of this project accepts its privacy notice.
+  privacyNoticeTitleMissing: Give the privacy notice a title.
+  ruleOutsideProject: A project role's permissions can only name this project version's own modules, pages, agents, chatbots and automations, or resources every project shares. A permission on another project's resources, or on every resource of a kind, is refused.
+  staleData: Someone else changed this project after you opened it. Refresh to see the latest version.

@@ -431,7 +431,7 @@ type (
 
 		// Keys POST parameter
 		//
-		// Gated areas: a stage, or <stage>.<section>; comply is always included
+		// Gated stages (setup, context, build, govern, manage, comply); comply is always included
 		Keys []string
 
 		// Signatory POST parameter

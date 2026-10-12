@@ -1193,7 +1193,7 @@ func ProjectErrNotAllowedToSignGate(mm ...*projectActionProps) *errors.Error {
 	var e = errors.New(
 		errors.KindInternal,
 
-		p.Format("none of your project roles signs this gate with Grant approval on its area", nil),
+		p.Format("none of your project roles signs this gate with \"Grant approval\" on its stage", nil),
 
 		errors.Meta("type", "notAllowedToSignGate"),
 		errors.Meta("resource", "system:project"),
@@ -1259,7 +1259,7 @@ func ProjectErrInvalidGates(mm ...*projectActionProps) *errors.Error {
 	var e = errors.New(
 		errors.KindInternal,
 
-		p.Format("invalid approval gates: a gate is a stage or <stage>.<section>, quorum is all, two or one, evidence is required, optional or none, lapse is change, 90d or never, and a named role must be a project role other than organisation owner", nil),
+		p.Format("invalid approval gates: a gate is a stage (setup, context, build, govern, manage, comply), quorum is all, two or one, evidence is required, optional or none, lapse is change, 90d or never, and a named role must be a project role other than organisation owner", nil),
 
 		errors.Meta("type", "invalidGates"),
 		errors.Meta("resource", "system:project"),
