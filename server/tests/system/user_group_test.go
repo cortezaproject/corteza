@@ -13,6 +13,7 @@ import (
 	"github.com/crusttech/human/server/system/service"
 	"github.com/crusttech/human/server/system/types"
 	"github.com/crusttech/human/server/tests/helpers"
+	jsonpath "github.com/steinfletcher/apitest-jsonpath"
 )
 
 // userGroupTree stores a root group with a child and a grandchild and registers
@@ -176,4 +177,27 @@ func TestUserGroupUpdate_reparent(t *testing.T) {
 	g, err := store.LookupUserGroupByID(context.Background(), service.DefaultStore, grandchild.ID)
 	h.noError(err)
 	h.a.Equal(root.ID, g.Config.Paths[0].SelfID)
+}
+
+// TL;DR: listing user groups by ID returns those groups.
+// Example: the IDs reached the query JSON-quoted ("\"123\""), which matched
+// nothing on SQLite and failed the whole query on PostgreSQL.
+func TestUserGroupList_byID(t *testing.T) {
+	h := newHelper(t)
+	_, child, grandchild := h.userGroupTree()
+	defer func() { _ = rbac.Global().UpdateUserGroups() }()
+
+	helpers.AllowMe(h, types.ComponentRbacResource(), "user-groups.search")
+	helpers.AllowMe(h, types.UserGroupRbacResource(0), "read")
+
+	h.apiInit().
+		Get("/user-groups/").
+		Query("userGroupID", fmt.Sprintf("%d", child.ID)).
+		Query("userGroupID", fmt.Sprintf("%d", grandchild.ID)).
+		Header("Accept", "application/json").
+		Expect(t).
+		Status(http.StatusOK).
+		Assert(helpers.AssertNoErrors).
+		Assert(jsonpath.Len(`$.response.set`, 2)).
+		End()
 }

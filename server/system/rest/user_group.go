@@ -49,6 +49,16 @@ func (UserGroup) New() *UserGroup {
 	}
 }
 
+// userGroupIDs are the requested group IDs as plain decimal strings.
+func userGroupIDs(ii []id.ID) []string {
+	out := make([]string, 0, len(ii))
+	for _, i := range ii {
+		out = append(out, id.String(i.Num()))
+	}
+
+	return out
+}
+
 // makeFilter builds the userGroup search filter from the list request.
 //
 // Companion hook for the generated List controller.
@@ -59,7 +69,7 @@ func (ctrl UserGroup) makeFilter(ctx context.Context, r *request.UserGroupList) 
 			Query:       r.Query,
 			Labels:      r.Labels,
 			MemberID:    r.MemberID,
-			UserGroupID: id.StringifySlice(r.UserGroupID...),
+			UserGroupID: userGroupIDs(r.UserGroupID),
 
 			Archived: filter.State(r.Archived),
 			Deleted:  filter.State(r.Deleted),
