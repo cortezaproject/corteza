@@ -5,8 +5,8 @@ import CEditorSection from './CEditorSection.vue'
 import CEditorSectionAnchor from './CEditorSectionAnchor.vue'
 import CEditorSections from './CEditorSections.vue'
 
-const rect = (top: number) =>
-  ({ top, bottom: top + 100, left: 0, right: 0, width: 0, height: 100, x: 0, y: top }) as DOMRect
+const rect = (top: number, height = 100) =>
+  ({ top, bottom: top + height, left: 0, right: 0, width: 0, height, x: 0, y: top }) as DOMRect
 
 // A scrolling container around the stack, with one section per title.
 const Harness = defineComponent({
@@ -36,11 +36,13 @@ const items = (w: ReturnType<typeof mount>) =>
 const current = (w: ReturnType<typeof mount>) =>
   w.find('[data-editor-sections-item][aria-current="true"]').attributes('data-editor-sections-item')
 
-// Places each section's top at the given offset from the scroller's top (0).
-const layout = (w: ReturnType<typeof mount>, tops: Record<string, number>) => {
-  w.find('[data-test-id="scroller"]').element.getBoundingClientRect = () => rect(0)
-  for (const [id, top] of Object.entries(tops)) {
-    w.find(`[data-editor-section="${id}"]`).element.getBoundingClientRect = () => rect(top)
+// Places each section's top at the given offset from the top of an 800px tall
+// scroller, 100px tall unless given as [top, height].
+const layout = (w: ReturnType<typeof mount>, tops: Record<string, number | [number, number]>) => {
+  w.find('[data-test-id="scroller"]').element.getBoundingClientRect = () => rect(0, 800)
+  for (const [id, at] of Object.entries(tops)) {
+    const [top, height] = typeof at === 'number' ? [at, 100] : at
+    w.find(`[data-editor-section="${id}"]`).element.getBoundingClientRect = () => rect(top, height)
   }
 }
 
@@ -120,6 +122,19 @@ describe('CEditorSections', () => {
     expect(current(w)).toBe('roles')
   })
 
+  it('hands over to the next section once a header scrolls out of view', async () => {
+    const w = await mountStack(['info', 'security', 'roles'])
+    // A tall info card: its header scrolled out, its body still fills the top.
+    layout(w, { info: [-100, 584], security: 500, roles: 900 })
+    await scroll(w)
+    expect(current(w)).toBe('security')
+
+    // No header in view: the card filling it stays current.
+    layout(w, { info: [-60, 904], security: 860, roles: 1200 })
+    await scroll(w)
+    expect(current(w)).toBe('info')
+  })
+
   it('keeps the first card still showing marked at the scroll end', async () => {
     const w = await mountStack(['info', 'security', 'roles'])
     const scroller = w.find('[data-test-id="scroller"]').element
@@ -191,7 +206,7 @@ describe('CEditorSections', () => {
 
     const grid = w.find('[data-test-id="grid"]')
     // The grid starts 200px down the page; user is 30px into it.
-    grid.element.getBoundingClientRect = () => rect(200)
+    grid.element.getBoundingClientRect = () => rect(200, 800)
     const tops: Record<string, number> = { system: -700, user: 230, role: 600 }
     for (const [id, top] of Object.entries(tops)) {
       w.find(`[data-editor-section="${id}"]`).element.getBoundingClientRect = () => rect(top)

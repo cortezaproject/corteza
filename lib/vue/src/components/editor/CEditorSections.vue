@@ -74,10 +74,9 @@ const props = defineProps({
   minSections: { type: Number, default: 2 },
 })
 
-// Depth of the band under the scroller's top edge: the current section is the
-// first one still showing below it, so a card scrolled up into the band hands
-// over to the next.
-const OFFSET = 96
+// How far a section's top may scroll above the scroller's top edge, or sit
+// above its bottom edge, and still count as a header in view.
+const HEADER = 32
 
 const root = ref<HTMLElement | null>(null)
 const sections = shallowRef<EditorSectionEntry[]>([])
@@ -87,7 +86,7 @@ const showRail = computed(() => sections.value.length >= props.minSections)
 
 let scroller: HTMLElement | null = null
 // A section picked in the rail stays current until the reader scrolls by hand,
-// so a short last section that never reaches the top band can still be marked.
+// so a section picked while a lower header is in view is still the one marked.
 let pickedID: string | null = null
 
 const domOrder = (a: EditorSectionEntry, b: EditorSectionEntry) => {
@@ -127,11 +126,17 @@ function update() {
     return
   }
 
-  const top = (scroller ? scroller.getBoundingClientRect().top : 0) + OFFSET
-  const current = (
-    list.find(s => s.el.value && s.el.value.getBoundingClientRect().bottom > top) ??
-    list[list.length - 1]
-  ).id
+  // The first section whose header is in view; while a long section fills the
+  // view with no header showing, that section.
+  const box = scroller?.getBoundingClientRect()
+  const top = (box ? box.top : 0) - HEADER
+  const bottom = (box ? box.bottom : window.innerHeight) - HEADER
+  const tops = list.map(s => s.el.value?.getBoundingClientRect().top ?? -Infinity)
+  const next = tops.findIndex(t => t >= top)
+  let index = list.length - 1
+  if (next === 0) index = 0
+  else if (next > 0) index = tops[next] <= bottom ? next : next - 1
+  const current = list[index].id
 
   if (pickedID) {
     if (current === pickedID || !list.some(s => s.id === pickedID)) pickedID = null
