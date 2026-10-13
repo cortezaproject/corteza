@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 	"github.com/crusttech/human/server/pkg/options"
+	yaml "gopkg.in/yaml.v3"
+	"os"
 	"strconv"
 	"strings"
 	"testing"
@@ -189,31 +191,38 @@ func mentionRenderTest(t *testing.T) (context.Context, store.Storer, *notificati
 	return ctx, s, &notification{store: s, services: &notificationServices{log: zap.NewNop()}}
 }
 
-// TL;DR: an instance without the mention templates gets them on first use,
-// inside the general header and footer; one an admin edited stays as edited.
-func TestNotification_MentionTemplatesCreatedOnce(t *testing.T) {
+// TL;DR: the provisioned mention templates render inside the general email
+// header and footer.
+func TestNotification_MentionProvisionedTemplates(t *testing.T) {
 	ctx, s, svc := mentionRenderTest(t)
-	payload := map[string]interface{}{"Headline": "Ana mentioned you on Account", "Excerpt": "look", "URL": "http://h/x"}
 
-	subject, content, err := svc.renderMentionEmail(ctx, payload)
+	raw, err := os.ReadFile("../../provision/002_templates/notification.yml")
+	require.NoError(t, err)
+	var doc struct {
+		Templates map[string]struct {
+			Type     string `yaml:"type"`
+			Template string `yaml:"template"`
+		} `yaml:"templates"`
+	}
+	require.NoError(t, yaml.Unmarshal(raw, &doc))
+	for handle, def := range doc.Templates {
+		if _, err := store.LookupTemplateByHandle(ctx, s, handle); err == nil {
+			continue
+		}
+		require.NoError(t, store.CreateTemplate(ctx, s, &types.Template{
+			ID: nextID(), Handle: handle, Type: types.DocumentType(def.Type), Template: def.Template, CreatedAt: *now(),
+		}))
+	}
+
+	subject, content, err := svc.renderMentionEmail(ctx, map[string]interface{}{
+		"Headline": "Ana mentioned you on Account", "Excerpt": "look", "URL": "http://h/x",
+	})
 	require.NoError(t, err)
 	require.Equal(t, "Ana mentioned you on Account", subject)
 	require.Contains(t, content, "<header>HEAD</header>")
 	require.Contains(t, content, "FOOT Human</footer>")
+	require.Contains(t, content, "You were mentioned")
 	require.Contains(t, content, `href="http://h/x"`)
-
-	edited, err := store.LookupTemplateByHandle(ctx, s, "notification_mention_content")
-	require.NoError(t, err)
-	edited.Template = `edited {{ .Headline }}`
-	require.NoError(t, store.UpdateTemplate(ctx, s, edited))
-
-	_, content, err = svc.renderMentionEmail(ctx, payload)
-	require.NoError(t, err)
-	require.Equal(t, "edited Ana mentioned you on Account", content)
-
-	all, _, err := store.SearchTemplates(ctx, s, types.TemplateFilter{Handle: "notification_mention_content"})
-	require.NoError(t, err)
-	require.Len(t, all, 1)
 }
 
 // TL;DR: a template picked in the settings renders the mention email body.

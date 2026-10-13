@@ -138,12 +138,41 @@ func baseMarkerMissing(rr types.RoleSet, pp rbac.RuleSet, log *zap.Logger) bool 
 	return false
 }
 
-// provisionPartialTemplates checks if any templates are in the store at all
+// provisionPartialTemplates reports whether the system templates should be
+// imported: into a store with none at all, or one missing a template the
+// config added after the install was made. The import skips every template
+// already there, edited or deleted, so it only ever adds the missing ones.
 func provisionPartialTemplates(ctx context.Context, s store.Storer, log *zap.Logger) bool {
 	set, _, err := store.SearchTemplates(ctx, s, types.TemplateFilter{Deleted: filter.StateInclusive})
 	if err != nil {
 		log.Warn("could not make a partial import of templates", zap.Error(err))
+		return true
 	}
 
-	return err != nil || len(set) == 0
+	return len(set) == 0 || templateMarkerMissing(set, log)
+}
+
+// Handles of system templates added to 002_templates after installs existed.
+// Adding a template there means adding its handle here, or it reaches new
+// installs only.
+var templateMarkers = []string{
+	"notification_mention_subject",
+	"notification_mention_content",
+}
+
+// templateMarkerMissing reports whether a marker template is not in the set.
+func templateMarkerMissing(set types.TemplateSet, log *zap.Logger) bool {
+	held := make(map[string]bool, len(set))
+	for _, t := range set {
+		held[t.Handle] = true
+	}
+
+	for _, h := range templateMarkers {
+		if !held[h] {
+			log.Info("template config carries a template this install has never seen; re-importing it", zap.String("handle", h))
+			return true
+		}
+	}
+
+	return false
 }

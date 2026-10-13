@@ -1,0 +1,21 @@
+templates:
+  notification_mention_subject:
+    type: text/plain
+    meta:
+      short: Comment mention subject
+    template: '{{ .Headline }}'
+
+  notification_mention_content:
+    type: text/html
+    meta:
+      short: Comment mention content
+      description: Body of the email sent about a comment mention still unread after the configured delay
+    template: |-
+      {{template "email_general_header" .}}
+        <h2 style="color: #E56B5B;text-align: center;">You were mentioned</h2>
+        <p>Hello,</p>
+        <p>{{ .Headline }}:</p>
+        {{ if .Excerpt }}<blockquote style="margin: 16px 0; padding: 12px 16px; border-left: 3px solid #E56B5B; background: #F7F8FA; color: #3a393c;">{{ .Excerpt }}</blockquote>{{ end }}
+        {{ if .URL }}<p style="text-align: center; margin: 28px 0;"><a href="{{ .URL }}" style="background: #E56B5B; color: #FFFFFF; padding: 10px 22px; border-radius: 6px; text-decoration: none; display: inline-block;">Open the comment</a></p>{{ end }}
+        <p style="font-size: 12px; color: #71717a;">You get this email because the notification was still unread. You can turn these emails off in your profile.</p>
+      {{template "email_general_footer" .}}

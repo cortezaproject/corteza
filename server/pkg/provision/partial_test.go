@@ -1,6 +1,7 @@
 package provision
 
 import (
+	"os"
 	"testing"
 
 	"github.com/crusttech/human/server/pkg/rbac"
@@ -78,4 +79,31 @@ func Test_baseMarkerMissing(t *testing.T) {
 		}
 		require.True(t, baseMarkerMissing(roles, orphan, zap.NewNop()))
 	})
+}
+
+// A system template added after an install existed reaches it only through
+// this check; a template an admin deleted counts as there, so it is not
+// brought back.
+func Test_templateMarkerMissing(t *testing.T) {
+	complete := types.TemplateSet{{Handle: "email_general_header"}}
+	for _, h := range templateMarkers {
+		complete = append(complete, &types.Template{Handle: h})
+	}
+
+	require.False(t, templateMarkerMissing(complete, zap.NewNop()), "every marker present")
+
+	for i := range templateMarkers {
+		without := append(types.TemplateSet{}, complete[:i+1]...)
+		without = append(without, complete[i+2:]...)
+		require.True(t, templateMarkerMissing(without, zap.NewNop()), "missing %s", templateMarkers[i])
+	}
+}
+
+// Every marker names a template the config actually provisions.
+func Test_templateMarkersAreProvisioned(t *testing.T) {
+	raw, err := os.ReadFile("../../provision/002_templates/notification.yml")
+	require.NoError(t, err)
+	for _, h := range templateMarkers {
+		require.Contains(t, string(raw), "\n  "+h+":\n")
+	}
 }

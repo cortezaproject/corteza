@@ -33,31 +33,6 @@ var (
 	// mentionMailSend sends a mention email
 	mentionMailSend = func(m *gomail.Message) error { return mail.Send(m) }
 
-	// mentionEmailTemplates are created on first use where an instance has
-	// none, so they render inside the general email header and footer and
-	// can be edited under Templates.
-	mentionEmailTemplates = []*types.Template{
-		{
-			Handle:   mentionEmailTemplate + "_subject",
-			Type:     "text/plain",
-			Meta:     types.TemplateMeta{Short: "Comment mention subject"},
-			Template: `{{ .Headline }}`,
-		},
-		{
-			Handle: mentionEmailTemplate + "_content",
-			Type:   "text/html",
-			Meta:   types.TemplateMeta{Short: "Comment mention content"},
-			Template: `{{template "email_general_header" .}}
-  <h2 style="color: #E56B5B;text-align: center;">You were mentioned</h2>
-  <p>Hello,</p>
-  <p>{{ .Headline }}:</p>
-  {{ if .Excerpt }}<blockquote style="margin: 16px 0; padding: 12px 16px; border-left: 3px solid #E56B5B; background: #F7F8FA; color: #3a393c;">{{ .Excerpt }}</blockquote>{{ end }}
-  {{ if .URL }}<p style="text-align: center; margin: 28px 0;"><a href="{{ .URL }}" style="background: #E56B5B; color: #FFFFFF; padding: 10px 22px; border-radius: 6px; text-decoration: none; display: inline-block;">Open the comment</a></p>{{ end }}
-  <p style="font-size: 12px; color: #71717a;">You get this email because the notification was still unread. You can turn these emails off in your profile.</p>
-{{template "email_general_footer" .}}`,
-		},
-	}
-
 	mentionEmailSubjectFallback = htpl.Must(htpl.New("subject").Parse(`{{ .Headline }}`))
 	mentionEmailContentFallback = htpl.Must(htpl.New("content").Parse(
 		`<div style="font-family: Helvetica Neue, Helvetica, Arial, sans-serif; color: #3a393c; font-size: 14px; line-height: 20px; max-width: 640px; margin: 0 auto; padding: 24px;">` +
@@ -245,10 +220,6 @@ func (svc *notification) renderMentionTemplates(ctx context.Context, payload map
 	}
 
 	suCtx := intAuth.SetIdentityToContext(ctx, intAuth.ServiceUser())
-	if err := svc.ensureMentionTemplates(suCtx); err != nil {
-		svc.services.log.Warn("could not create mention email templates", zap.Error(err))
-	}
-
 	renderID := func(id uint64) (string, bool) {
 		r, err := DefaultRenderer.Render(suCtx, id, "text/plain", payload, nil, types.TemplateRenderAux{})
 		if err != nil {
@@ -286,28 +257,6 @@ func (svc *notification) renderMentionTemplates(ctx context.Context, payload map
 
 	content, ok := render(mentionEmailTemplate + "_content")
 	return subject, content, ok
-}
-
-// ensureMentionTemplates creates the mention email templates an instance
-// does not have yet; ones it has, edited or not, are left alone.
-func (svc *notification) ensureMentionTemplates(ctx context.Context) error {
-	for _, def := range mentionEmailTemplates {
-		_, err := store.LookupTemplateByHandle(ctx, svc.store, def.Handle)
-		if err == nil {
-			continue
-		}
-		if !errors.IsNotFound(err) {
-			return err
-		}
-
-		t := *def
-		t.ID = nextID()
-		t.CreatedAt = *now()
-		if err = store.CreateTemplate(ctx, svc.store, &t); err != nil {
-			return err
-		}
-	}
-	return nil
 }
 
 // MentionEmailsEnabled reports whether the instance sends mention emails at all.
