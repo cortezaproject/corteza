@@ -944,7 +944,6 @@ oauthApps:
   intro: Register this instance with a provider once, with the client ID and secret from its developer console, and connections can then sign in with an account there. The endpoints come from the connector library.
   redirectUrl: Redirect URL
   redirectUrlHint: Register this URL in the provider console as the authorized redirect URI.
-  providers: Providers
   add: Add sign-in provider
   empty: No sign-in providers yet.
   credentialsSet: Credentials configured

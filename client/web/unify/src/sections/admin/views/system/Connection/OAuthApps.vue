@@ -47,12 +47,13 @@
         }"
       >
         <template #header>
-          <div class="flex items-center justify-between">
-            <span class="font-medium">{{ $t('system.oauthApps.providers') }}</span>
+          <div class="flex items-center gap-2">
             <Button
               :label="$t('system.oauthApps.add')"
               icon="pi pi-plus"
+              severity="secondary"
               size="small"
+              data-test-id="oauth-app-add"
               @click="openEditor(null)"
             />
           </div>
@@ -67,36 +68,29 @@
           </div>
 
           <div v-else class="flex flex-col gap-2">
-            <div
+            <button
               v-for="app in apps"
               :key="app.handle"
-              class="flex items-center gap-3 rounded-md border border-surface-200 dark:border-surface-700 p-3"
+              type="button"
+              class="flex items-center gap-3 rounded-md border border-surface-200 dark:border-surface-700 p-3 text-left cursor-pointer hover:border-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              :data-test-id="`oauth-app-${app.handle}`"
+              @click="openEditor(app)"
             >
               <span
                 class="flex items-center justify-center w-9 h-9 rounded-md bg-surface-100 dark:bg-surface-800 text-muted-color shrink-0"
               >
                 <i class="pi pi-key" />
               </span>
-              <div class="flex flex-col min-w-0 flex-1">
-                <span class="font-medium capitalize">{{ app.handle }}</span>
-                <span class="text-xs text-muted-color truncate">
+              <span class="flex flex-col min-w-0 flex-1">
+                <span class="font-medium whitespace-normal break-words">
+                  {{ providerLabel(app.handle) }}
+                </span>
+                <span class="text-xs text-muted-color whitespace-normal break-words">
                   {{ $t('system.oauthApps.credentialsSet') }}
                 </span>
-              </div>
-              <Button
-                icon="pi pi-pencil"
-                text
-                severity="secondary"
-                size="small"
-                @click="openEditor(app)"
-              />
-              <CInputDelete
-                :message="$t('system.oauthApps.deleteConfirm')"
-                :header="app.handle"
-                size="small"
-                @confirm="handleDelete(app)"
-              />
-            </div>
+              </span>
+              <i class="pi pi-chevron-right text-xs text-muted-color shrink-0" />
+            </button>
           </div>
         </template>
       </Card>
@@ -134,12 +128,14 @@
 
         <Button
           v-if="selectedProvider?.consoleURL"
-          :label="$t('system.oauthApps.editor.openConsole', { provider: editing.handle })"
+          :label="
+            $t('system.oauthApps.editor.openConsole', { provider: providerLabel(editing.handle) })
+          "
           icon="pi pi-external-link"
           severity="secondary"
           outlined
           size="small"
-          class="self-start capitalize"
+          class="self-start"
           @click="openURL(selectedProvider.consoleURL)"
         />
 
@@ -176,18 +172,18 @@
           v-if="editing.isNew && availableProviders.length"
           v-model="editing.handle"
           :options="availableProviders"
-          option-label="handle"
+          :option-label="p => providerLabel(p.handle)"
           option-value="handle"
           :placeholder="$t('system.oauthApps.editor.selectProvider')"
           class="w-full"
         />
         <InputText
-          v-else
+          v-else-if="editing.isNew"
           v-model="editing.handle"
-          :disabled="!editing.isNew"
           placeholder="google"
           class="w-full"
         />
+        <InputText v-else :model-value="providerLabel(editing.handle)" disabled class="w-full" />
       </CFormGroup>
 
       <CFormGroup :label="$t('system.oauthApps.editor.clientId')" :required="editing.isNew">
@@ -211,19 +207,31 @@
     </div>
 
     <template #footer>
-      <Button
-        :label="$t('general.label.cancel')"
-        severity="secondary"
-        text
-        size="small"
-        @click="modal = false"
-      />
-      <Button
-        :label="$t('general.label.save')"
-        size="small"
-        :loading="saving"
-        @click="handleSave"
-      />
+      <div class="flex items-center gap-2 w-full">
+        <CInputDelete
+          v-if="!editing.isNew"
+          :label="$t('general.label.delete')"
+          :message="$t('system.oauthApps.deleteConfirm')"
+          :header="providerLabel(editing.handle)"
+          size="small"
+          data-test-id="oauth-app-delete"
+          @confirm="handleDelete(editing)"
+        />
+        <Button
+          :label="$t('general.label.cancel')"
+          class="ml-auto"
+          severity="secondary"
+          text
+          size="small"
+          @click="modal = false"
+        />
+        <Button
+          :label="$t('general.label.save')"
+          size="small"
+          :loading="saving"
+          @click="handleSave"
+        />
+      </div>
     </template>
   </Dialog>
 </template>
@@ -232,10 +240,14 @@
 import { computed, inject, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { components } from '@planetcrust/human-vue'
+import { connectorTagLabel } from './tags'
 
 const { CInputDelete, CViewContainer } = components
 
-const { t } = useI18n()
+const { t, te } = useI18n()
+
+// A provider by its readable name ("Google"), not its handle.
+const providerLabel = handle => connectorTagLabel(t, te, handle)
 const $toast = inject('$toast')
 const $SystemAPI = inject('$SystemAPI')
 const $Auth = inject('$Auth')
@@ -366,6 +378,7 @@ async function handleDelete(app) {
   const values = APP_KEYS.map(k => ({ name: `${prefix}${k}`, value: null }))
   try {
     await $SystemAPI.settingsUpdate({ values })
+    modal.value = false
     $toast.toastSuccess(t('system.oauthApps.deleteSuccess'))
     await load()
   } catch (e) {
