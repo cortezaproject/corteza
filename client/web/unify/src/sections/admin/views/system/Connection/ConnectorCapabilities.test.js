@@ -50,22 +50,4 @@ describe('ConnectorCapabilities', () => {
 
     expect(mountCaps({}).find('[data-test-id="connector-capabilities"]').exists()).toBe(false)
   })
-
-  it('shows the first sentence of a description and the rest on More', async () => {
-    const w = mountCaps({
-      operations: [
-        { handle: 'find', meta: { short: 'Find', description: 'Finds mail. Note: ids only.' } },
-        { handle: 'send', meta: { short: 'Send', description: 'Sends mail.' } },
-      ],
-    })
-    const texts = () =>
-      w.findAll('[data-test-id="connector-capability-description"]').map(n => n.text())
-
-    expect(texts()[0]).toBe('Finds mail. system.connections.capabilities.more')
-    expect(texts()[1]).toBe('Sends mail.')
-    expect(w.findAll('[data-test-id="connector-capability-more"]')).toHaveLength(1)
-
-    await w.find('[data-test-id="connector-capability-more"]').trigger('click')
-    expect(texts()[0]).toBe('Finds mail. Note: ids only. system.connections.capabilities.less')
-  })
 })

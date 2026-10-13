@@ -37,20 +37,7 @@
             class="text-xs text-muted-color whitespace-normal break-words"
             data-test-id="connector-capability-description"
           >
-            {{ expanded[item.key] ? item.description : firstSentence(item.description) }}
-            <button
-              v-if="firstSentence(item.description) !== item.description"
-              type="button"
-              class="text-primary hover:underline ml-0.5"
-              data-test-id="connector-capability-more"
-              @click="expanded[item.key] = !expanded[item.key]"
-            >
-              {{
-                expanded[item.key]
-                  ? $t('system.connections.capabilities.less')
-                  : $t('system.connections.capabilities.more')
-              }}
-            </button>
+            {{ item.description }}
           </span>
           <span v-if="item.calls?.length" class="flex items-center gap-1 flex-wrap mt-0.5">
             <CTypeChip v-for="call in item.calls" :key="call" :label="callLabel(call)" />
@@ -63,7 +50,7 @@
 
 <script setup>
 import { components, hue } from '@planetcrust/human-vue'
-import { computed, reactive } from 'vue'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 // What a connector brings: the functions automations can call, the events
@@ -75,13 +62,6 @@ const props = defineProps({
 
 const { CTypeChip } = components
 const { t, te } = useI18n()
-
-// A catalogue description's first sentence; the rest opens on request.
-const firstSentence = text => {
-  const m = String(text || '').match(/^.*?[.!?](?=\s|$)/)
-  return m ? m[0] : String(text || '')
-}
-const expanded = reactive({})
 
 const words = s =>
   String(s || '')
