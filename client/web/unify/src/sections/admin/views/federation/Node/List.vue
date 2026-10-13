@@ -59,16 +59,15 @@
       </template>
 
       <template #body-status="{ data }">
-        <Tag
-          :value="data.status || 'unknown'"
-          :severity="
-            data.status === 'paired'
-              ? 'success'
-              : data.status === 'pair_requested'
-                ? 'warn'
-                : 'secondary'
-          "
-        />
+        <CPill
+          v-if="statusLook[data.status]"
+          :tone="statusLook[data.status].tone"
+          variant="outline"
+          :icon="statusLook[data.status].icon"
+        >
+          {{ $t(`federation.nodes.list.status.${data.status}`) }}
+        </CPill>
+        <span v-else class="text-muted-color">{{ data.status || '-' }}</span>
       </template>
       <template #body-changedAt="{ data }">
         {{ changedAtText(data) }}
@@ -120,7 +119,15 @@ import {
 import { computed, inject, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-const { CResourceList, CViewContainer } = components
+const { CPill, CResourceList, CViewContainer } = components
+
+// How each pairing state looks.
+const statusLook = {
+  pending: { tone: 'slate', icon: 'pi pi-clock' },
+  pair_requested: { tone: 'amber', icon: 'pi pi-arrow-right-arrow-left' },
+  paired: { tone: 'green', icon: 'pi pi-check-circle' },
+  failed: { tone: 'red', icon: 'pi pi-times-circle' },
+}
 
 const { t } = useI18n()
 const $toast = inject('$toast')

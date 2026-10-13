@@ -67,6 +67,11 @@ nodes:
     loading: Loading federated nodes
     new: New Federated Node
     pair: Pair Node
+    status:
+      failed: Pairing failed
+      paired: Paired
+      pair_requested: Pairing requested
+      pending: Not paired yet
     title: Federated Networks
     yaml: YAML
   pair:
