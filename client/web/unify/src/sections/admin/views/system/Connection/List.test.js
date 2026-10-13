@@ -7,6 +7,10 @@ import { flushPromises } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import List from './List.vue'
 
+const confirmRequire = vi.fn()
+const toast = { toastSuccess: vi.fn(), toastDanger: vi.fn(), toastErrorHandler: () => () => {} }
+vi.mock('primevue/useconfirm', () => ({ useConfirm: () => ({ require: confirmRequire }) }))
+
 const ButtonStub = {
   props: ['label'],
   emits: ['click'],
@@ -14,6 +18,12 @@ const ButtonStub = {
 }
 
 const CardStub = { template: '<div><slot name="header" /><slot name="content" /></div>' }
+
+const SelectStub = {
+  props: ['modelValue', 'options'],
+  emits: ['update:modelValue'],
+  template: '<div />',
+}
 
 const catalogue = (id, short, extra = {}) => ({
   connectionID: id,
@@ -28,12 +38,15 @@ const catalogue = (id, short, extra = {}) => ({
 const mountList = api =>
   mountWithContext(
     List,
-    { systemAPI: api },
+    { systemAPI: api, additionalProvides: { $toast: toast } },
     {
       global: {
         stubs: {
           Button: ButtonStub,
           Card: CardStub,
+          Popover: { template: '<div><slot /></div>', methods: { toggle() {} } },
+          Select: { ...SelectStub, name: 'Select' },
+          MultiSelect: { ...SelectStub, name: 'MultiSelect' },
           ProgressSpinner: true,
           Teleport: true,
           CPermissionsButton: true,
@@ -56,7 +69,8 @@ describe('Connection List', () => {
           set: [
             catalogue('1', 'Gmail', { status: 'active', updateAvailable: true }),
             catalogue('2', 'Drive', { status: 'active' }),
-            catalogue('3', 'Tasks'),
+            catalogue('3', 'Tasks', { meta: { short: 'Tasks', tags: ['tasks', 'microsoft'] } }),
+            { connectionID: '9', handle: 'mine', source: 'local', status: 'active', meta: {} },
           ],
           filter: {},
         }),
@@ -71,6 +85,11 @@ describe('Connection List', () => {
     const card = id => w.find(`[data-test-id="connection-card-${id}"]`)
     expect(
       card('1')
+        .findAll('button')
+        .map(b => b.text()),
+    ).toEqual(['system.connections.list.update', 'system.connections.list.setUp'])
+    expect(
+      card('2')
         .findAll('button')
         .map(b => b.text()),
     ).toEqual(['system.connections.list.setUp'])
@@ -92,12 +111,69 @@ describe('Connection List', () => {
     const w = mountList(api)
     await flushPromises()
 
-    const card = w.find('[data-test-id="connection-card-3"]')
+    const card = w.find('[data-test-id="connection-card-2"]')
     expect(card.find('[data-card-part="subtitle"]').text()).toMatch(
       /^(Google|system\.connections\.tags\.google)$/,
     )
     const chips = card.findAllComponents({ name: 'CTypeChip' }).map(c => c.text())
     expect(chips).toHaveLength(1)
     expect(chips[0]).toMatch(/^(Email|system\.connections\.tags\.email)$/)
+  })
+
+  it('updates a connector only once the confirmation is accepted', async () => {
+    api.api = vi.fn().mockReturnValue({ post: vi.fn().mockResolvedValue({}) })
+    const w = mountList(api)
+    await flushPromises()
+
+    confirmRequire.mockClear()
+    await w.find('[data-test-id="connection-update"]').trigger('click')
+    expect(confirmRequire).toHaveBeenCalledTimes(1)
+    expect(api.api).not.toHaveBeenCalled()
+
+    confirmRequire.mock.calls[0][0].accept()
+    await flushPromises()
+    expect(api.api().post).toHaveBeenCalledWith('/connections/1/resync')
+    expect(toast.toastDanger).not.toHaveBeenCalled()
+    expect(toast.toastSuccess).toHaveBeenCalledTimes(1)
+  })
+
+  it('filters the cards by state, provider and category', async () => {
+    const w = mountList(api)
+    await flushPromises()
+
+    const shown = () =>
+      w
+        .findAll('[data-test-id^="connection-card-"], [data-test-id^="connection-custom-"]')
+        .map(n => n.attributes('data-test-id').replace(/^connection-(card|custom)-/, ''))
+    const set = async (name, value) => {
+      w.findComponent({ name }).vm.$emit('update:modelValue', value)
+      await flushPromises()
+    }
+    const multi = i => w.findAllComponents({ name: 'MultiSelect' })[i]
+
+    expect(shown()).toEqual(['1', '2', '3', '9'])
+    expect(multi(0).props('options')).toHaveLength(2)
+
+    await set('Select', 'updateAvailable')
+    expect(shown()).toEqual(['1'])
+    expect(w.find('[data-test-id="connection-filter"]').text()).toBe(
+      'system.connections.list.filter.labelCount',
+    )
+
+    await set('Select', 'notInstalled')
+    expect(shown()).toEqual(['3'])
+
+    await set('Select', 'custom')
+    expect(shown()).toEqual(['9'])
+
+    await set('Select', 'all')
+    multi(1).vm.$emit('update:modelValue', ['tasks'])
+    await flushPromises()
+    expect(shown()).toEqual(['3'])
+
+    multi(1).vm.$emit('update:modelValue', [])
+    multi(0).vm.$emit('update:modelValue', [multi(0).props('options')[0]])
+    await flushPromises()
+    expect(shown()).toEqual(['1', '2'])
   })
 })

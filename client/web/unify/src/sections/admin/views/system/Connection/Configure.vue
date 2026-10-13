@@ -44,9 +44,9 @@
                 :outlined="!connection.updateAvailable"
                 data-test-id="configure-resync"
                 size="small"
-                :loading="resyncing"
+                :loading="resyncing || updating === connection.connectionID"
                 v-tooltip.bottom="$t('system.connections.resync.hint')"
-                @click="handleResync"
+                @click="connection.updateAvailable ? confirmUpdate(connection) : handleResync()"
               />
               <Button
                 v-if="oauthAppHandle"
@@ -110,6 +110,7 @@ import { components, useRBACStore } from '@planetcrust/human-vue'
 import ConfiguredConnectionsPanel from './ConfiguredConnectionsPanel.vue'
 import ConnectionAuthSetup from './ConnectionAuthSetup.vue'
 import { connectorTagLabel } from './tags'
+import { useConnectorUpdate } from './useConnectorUpdate'
 
 const { CInputDelete, CPill, CViewContainer } = components
 
@@ -161,6 +162,7 @@ function handleAuthSaved() {
 }
 
 const resyncing = ref(false)
+const { updating, confirmUpdate } = useConnectorUpdate(() => loadConnection())
 
 // Re-import the connector definition from the catalog and refresh its automation
 // functions live. Typed client method isn't generated, so call the axios instance.

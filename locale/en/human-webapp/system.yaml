@@ -549,6 +549,9 @@ connections:
   configurePage:
     noConfigured: No configured connections yet.
     title: Configure connection
+  update:
+    confirmTitle: 'Update {name}?'
+    confirm: '{name} is replaced with its latest version from the connector library. Its configured connections stay, and automations that use them switch to the new version straight away.'
   resync:
     button: Sync
     hint: Re-import the latest connector definition from the library.
@@ -623,7 +626,19 @@ connections:
     updateAvailable: Update available
     uninstall: Uninstall
     uninstallConfirm: Remove this connection? Delete its configured connections first if any remain.
-    noConnectors: No connectors match your search.
+    noConnectors: No connectors match your search or filter.
+    filter:
+      labelCount: 'Filter ({count})'
+      state: Show
+      provider: Provider
+      category: Category
+      any: Any
+      states:
+        all: All connectors
+        installed: Installed
+        updateAvailable: Update available
+        notInstalled: Not installed
+        custom: Custom connections
     noDescription: No description given for this connector.
     resourcePlural: connections
     resourceSingle: connection
