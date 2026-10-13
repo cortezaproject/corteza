@@ -84,41 +84,14 @@
       </template>
 
       <template #body-startsOn="{ data }">
-        <div v-if="triggersOf(data).length" class="flex flex-wrap items-center gap-1">
-          <CTypeChip
-            v-for="trg in triggersOf(data).slice(0, 2)"
-            :key="trg.triggerID"
-            class="whitespace-nowrap"
-            v-tooltip.bottom="triggerLabel(trg)"
-            :icon="triggerIcon(trg)"
-            :label="triggerShortLabel(trg)"
-          />
-          <span
-            v-if="triggersOf(data).length > 2"
-            v-tooltip.bottom="triggersOf(data).slice(2).map(triggerLabel).join('\n')"
-            class="text-xs text-muted-color"
-          >
-            +{{ triggersOf(data).length - 2 }}
-          </span>
-        </div>
-        <span v-else class="text-muted-color">-</span>
+        <TriggerChips :triggers="triggersOf(data)" />
       </template>
 
       <template #body-runsAs="{ data }">
-        <div v-if="runsAs(data)" class="flex items-center gap-2">
-          <CAvatar
-            :name="runsAs(data).name || runsAs(data).email"
-            :src="userAvatarSrc($SystemAPI.baseURL, runsAs(data))"
-            tooltip=""
-            :lift="false"
-          />
-          <span class="whitespace-normal break-words">
-            {{ runsAs(data).name || runsAs(data).email }}
-          </span>
-        </div>
-        <span v-else class="text-muted-color">
-          {{ $t('automation.workflows.list.runsAsInvoker') }}
-        </span>
+        <UserBadge
+          :user-i-d="data.runAs"
+          :fallback="$t('automation.workflows.list.runsAsInvoker')"
+        />
       </template>
 
       <template #body-changedAt="{ data }">
@@ -160,15 +133,12 @@ import {
   usePermissions,
   useRBACStore,
   useResourceList,
-  useUserStore,
-  triggerLabel,
-  triggerShortLabel,
-  userAvatarSrc,
 } from '@planetcrust/human-vue'
 import { useWorkflowStore } from '@planetcrust/human-vue'
+import TriggerChips from '@/sections/admin/components/Automation/TriggerChips.vue'
+import UserBadge from '@/sections/admin/components/User/UserBadge.vue'
 
-const { CAvatar, CPill, CResourceList, CResourceStatusFilter, CTypeChip, CViewContainer } =
-  components
+const { CPill, CResourceList, CResourceStatusFilter, CViewContainer } = components
 
 const { t } = useI18n()
 const { confirmDelete } = useConfirmDelete()
@@ -179,7 +149,6 @@ const canCreate = computed(() => rbac.can('automation/', 'workflow.create'))
 
 const $toast = inject('$toast')
 const $AutomationAPI = inject('$AutomationAPI')
-const $SystemAPI = inject('$SystemAPI')
 const workflowStore = useWorkflowStore()
 
 const resourceListRef = ref()
@@ -221,31 +190,15 @@ const {
   pagination: { limit: 50 },
 })
 
-// Enabled triggers and run-as users of the listed workflows, fetched once
-// per page.
-const userStore = useUserStore()
+// Enabled triggers of the listed workflows, fetched once per page.
 const triggers = ref({})
 
 function triggersOf(workflow) {
   return triggers.value[workflow.workflowID] || []
 }
 
-// A manual trigger plays, a scheduled one ticks, an event one fires.
-function triggerIcon({ eventType = '' }) {
-  if (eventType === 'onManual') return 'pi pi-play'
-  if (eventType === 'onInterval' || eventType === 'onTimestamp') return 'pi pi-clock'
-  return 'pi pi-bolt'
-}
-
-// The user a workflow runs as; none means whoever triggers it.
-function runsAs(workflow) {
-  const userID = workflow.runAs
-  return userID && userID !== '0' ? userStore.findByID(userID) : undefined
-}
-
 watch(items, async workflows => {
   const ids = (workflows || []).map(w => w.workflowID)
-  userStore.resolveUsers((workflows || []).map(w => w.runAs).filter(id => id && id !== '0'))
   if (!ids.length) return
 
   try {

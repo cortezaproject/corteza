@@ -104,18 +104,7 @@
       </template>
 
       <template #body-runsAs="{ data }">
-        <div v-if="runsAs(data)" class="flex items-center gap-2">
-          <CAvatar
-            :name="runsAs(data).name || runsAs(data).email"
-            :src="userAvatarSrc($SystemAPI.baseURL, runsAs(data))"
-            tooltip=""
-            :lift="false"
-          />
-          <span class="whitespace-normal break-words">
-            {{ runsAs(data).name || runsAs(data).email }}
-          </span>
-        </div>
-        <span v-else class="text-muted-color">-</span>
+        <UserBadge :user-i-d="data.security?.impersonateUser" />
       </template>
 
       <template #body-changedAt="{ data }">
@@ -147,7 +136,7 @@
 </template>
 
 <script setup>
-import { computed, inject, ref, watch } from 'vue'
+import { computed, inject, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
   changedAtText,
@@ -157,12 +146,10 @@ import {
   usePermissions,
   useRBACStore,
   useResourceList,
-  useUserStore,
-  userAvatarSrc,
 } from '@planetcrust/human-vue'
+import UserBadge from '@/sections/admin/components/User/UserBadge.vue'
 
-const { CAvatar, CPill, CResourceList, CResourceStatusFilter, CTypeChip, CViewContainer } =
-  components
+const { CPill, CResourceList, CResourceStatusFilter, CTypeChip, CViewContainer } = components
 
 const { t } = useI18n()
 const { confirmDelete } = useConfirmDelete()
@@ -217,21 +204,6 @@ const {
 } = useResourceList(params => $SystemAPI.authClientListCancellable({ ...params }), {
   filter: { query: '', deleted: '0' },
   pagination: { limit: 50 },
-})
-
-// Users the listed machine clients act as, fetched once per page.
-const userStore = useUserStore()
-
-// The user a machine client acts as.
-function runsAs(client) {
-  const userID = client.security?.impersonateUser
-  return userID && userID !== '0' ? userStore.findByID(userID) : undefined
-}
-
-watch(items, clients => {
-  userStore.resolveUsers(
-    (clients || []).map(c => c.security?.impersonateUser).filter(id => id && id !== '0'),
-  )
 })
 
 function getActionsMenuItems(item) {
