@@ -22,11 +22,11 @@
         </span>
       </h3>
 
-      <ul class="grid gap-x-4 gap-y-1 grid-cols-1 md:grid-cols-2 xl:grid-cols-3">
+      <ul class="grid gap-2 items-start grid-cols-1 md:grid-cols-2 xl:grid-cols-3">
         <li
           v-for="item in group.items"
           :key="item.key"
-          class="flex flex-col gap-0.5 rounded-md px-2 py-1.5 -mx-2 hover:bg-emphasis min-w-0"
+          class="flex flex-col gap-0.5 rounded-lg border border-surface px-3 py-2 min-w-0"
           data-test-id="connector-capability"
         >
           <span class="text-sm font-medium text-color whitespace-normal break-words">
@@ -35,8 +35,22 @@
           <span
             v-if="item.description"
             class="text-xs text-muted-color whitespace-normal break-words"
+            data-test-id="connector-capability-description"
           >
-            {{ item.description }}
+            {{ expanded[item.key] ? item.description : firstSentence(item.description) }}
+            <button
+              v-if="firstSentence(item.description) !== item.description"
+              type="button"
+              class="text-primary hover:underline ml-0.5"
+              data-test-id="connector-capability-more"
+              @click="expanded[item.key] = !expanded[item.key]"
+            >
+              {{
+                expanded[item.key]
+                  ? $t('system.connections.capabilities.less')
+                  : $t('system.connections.capabilities.more')
+              }}
+            </button>
           </span>
           <span v-if="item.calls?.length" class="flex items-center gap-1 flex-wrap mt-0.5">
             <CTypeChip v-for="call in item.calls" :key="call" :label="callLabel(call)" />
@@ -49,7 +63,7 @@
 
 <script setup>
 import { components, hue } from '@planetcrust/human-vue'
-import { computed } from 'vue'
+import { computed, reactive } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 // What a connector brings: the functions automations can call, the events
@@ -61,6 +75,13 @@ const props = defineProps({
 
 const { CTypeChip } = components
 const { t, te } = useI18n()
+
+// A catalogue description's first sentence; the rest opens on request.
+const firstSentence = text => {
+  const m = String(text || '').match(/^.*?[.!?](?=\s|$)/)
+  return m ? m[0] : String(text || '')
+}
+const expanded = reactive({})
 
 const words = s =>
   String(s || '')

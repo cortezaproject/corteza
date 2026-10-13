@@ -561,6 +561,8 @@ connections:
       title: What it brings
       description: 'What automations can do with {name} once a connection exists.'
   capabilities:
+    more: More
+    less: Less
     functions: Functions
     triggers: Triggers
     resources: Resources
