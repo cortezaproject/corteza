@@ -1,19 +1,17 @@
 <template>
   <div class="flex flex-col gap-4">
-    <CFormGroup :label="$t('system.templates.editor.content.preview.title')">
-      <Message v-if="!canPreview" severity="info" :closable="false">
-        {{ $t('system.templates.editor.content.preview.noDrivers') }}
-      </Message>
-
-      <div
-        v-else
-        class="rounded-lg border border-surface overflow-hidden"
-        data-test-id="template-preview-frame"
+    <section
+      class="rounded-lg border border-surface overflow-hidden"
+      data-test-id="template-preview-frame"
+    >
+      <header
+        class="flex items-center gap-3 flex-wrap px-3 py-2 border-b border-surface bg-emphasis"
+        data-test-id="template-preview-toolbar"
       >
-        <div
-          class="flex items-center gap-3 flex-wrap px-3 py-2 border-b border-surface bg-emphasis"
-          data-test-id="template-preview-toolbar"
-        >
+        <h3 class="m-0 text-sm font-semibold">
+          {{ $t('system.templates.editor.content.preview.title') }}
+        </h3>
+        <template v-if="canPreview">
           <CTypeChip :icon="TYPE_ICON[target]" :label="typeLabel" />
 
           <span
@@ -50,8 +48,14 @@
               @click="openInNewTab"
             />
           </div>
-        </div>
+        </template>
+      </header>
 
+      <Message v-if="!canPreview" severity="info" :closable="false" class="m-3">
+        {{ $t('system.templates.editor.content.preview.noDrivers') }}
+      </Message>
+
+      <template v-else>
         <Message
           v-if="error"
           severity="error"
@@ -86,15 +90,25 @@
           >
           <div v-else class="h-[600px]" />
         </div>
-      </div>
-    </CFormGroup>
+      </template>
+    </section>
 
-    <CFormGroup
+    <section
       v-if="canPreview"
-      :label="$t('system.templates.editor.content.preview.data.title')"
-      :description="$t('system.templates.editor.content.preview.data.description')"
+      class="rounded-lg border border-surface overflow-hidden"
+      data-test-id="template-preview-data"
     >
-      <template #actions>
+      <header
+        class="flex items-start gap-3 flex-wrap px-3 py-2 border-b border-surface bg-emphasis"
+      >
+        <div class="flex flex-col gap-0.5 min-w-0 flex-1">
+          <h3 class="m-0 text-sm font-semibold">
+            {{ $t('system.templates.editor.content.preview.data.title') }}
+          </h3>
+          <p class="m-0 text-sm text-muted-color whitespace-normal break-words">
+            {{ $t('system.templates.editor.content.preview.data.description') }}
+          </p>
+        </div>
         <SelectButton
           v-model="dataMode"
           :options="dataModes"
@@ -102,12 +116,11 @@
           option-value="value"
           :allow-empty="false"
           size="small"
-          class="ml-auto"
           data-test-id="template-preview-data-mode"
         />
-      </template>
+      </header>
 
-      <div v-if="dataMode === 'fields'" class="flex flex-col gap-3">
+      <div v-if="dataMode === 'fields'" class="flex flex-col gap-3 p-3">
         <p
           v-if="!detected.fields.length && !listNames.length"
           class="text-muted-color text-sm m-0"
@@ -165,7 +178,7 @@
         </div>
       </div>
 
-      <div v-else class="flex flex-col gap-2">
+      <div v-else class="flex flex-col gap-2 p-3">
         <CCodeEditor v-model="jsonText" language="json" min-height="200px" />
         <Message
           v-if="jsonError"
@@ -177,13 +190,19 @@
           {{ $t('system.templates.editor.content.preview.invalidJSON') }}
         </Message>
       </div>
-    </CFormGroup>
+    </section>
 
-    <CFormGroup
+    <section
       v-if="canPreview && target === 'application/pdf'"
-      :label="$t('system.templates.editor.content.preview.pdf.title')"
+      class="rounded-lg border border-surface overflow-hidden"
+      data-test-id="template-preview-pdf-settings"
     >
-      <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
+      <header class="px-3 py-2 border-b border-surface bg-emphasis">
+        <h3 class="m-0 text-sm font-semibold">
+          {{ $t('system.templates.editor.content.preview.pdf.title') }}
+        </h3>
+      </header>
+      <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3 p-3">
         <div class="flex flex-col gap-1">
           <label for="preview-pdf-size" class="text-sm text-muted-color">
             {{ $t('system.templates.editor.content.preview.pdf.documentSize') }}
@@ -237,7 +256,7 @@
           />
         </div>
       </div>
-    </CFormGroup>
+    </section>
   </div>
 </template>
 
