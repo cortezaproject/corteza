@@ -9,6 +9,7 @@
       primary-key="llmProviderID"
       :fields="fields"
       :items="items"
+      hide-pagination
       :loading="loading"
       hide-search
       :action-items="getActionsMenuItems"
