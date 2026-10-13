@@ -139,7 +139,7 @@
               />
             </CFormGroup>
 
-            <CTemplatePreview v-if="isEdit && !template.partial" :template="template" />
+            <CTemplatePreview v-if="isEdit" :template="template" />
           </div>
 
           <CTemplateToolbox :partials="partials" />

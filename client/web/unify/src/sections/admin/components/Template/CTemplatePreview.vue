@@ -475,8 +475,8 @@ function optionsPayload() {
 }
 
 async function render() {
-  const { templateID, partial, canUpdate, canPreview, target } = renderInput.value
-  if (!templateID || partial || !canPreview) return
+  const { templateID, canUpdate, canPreview, target } = renderInput.value
+  if (!templateID || !canPreview) return
 
   inflight?.abort()
   const controller = new AbortController()
@@ -489,6 +489,7 @@ async function render() {
     data.draft = {
       template: props.template.template,
       type: props.template.type,
+      partial: !!props.template.partial,
       meta: {
         headerTemplateID: props.template.meta?.headerTemplateID,
         footerTemplateID: props.template.meta?.footerTemplateID,

@@ -1,5 +1,4 @@
 errors:
-  cannotRenderPartial: cannot render partial templates
   generic: Something went wrong on the server, so the request couldn't be completed. Try again, and contact your administrator if it keeps happening.
   invalidHandle: invalid handle
   invalidID: invalid ID

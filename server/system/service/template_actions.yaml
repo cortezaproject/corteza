@@ -70,9 +70,6 @@ errors:
   - error: missingShort
     message: "missing short name"
 
-  - error: cannotRenderPartial
-    message: "cannot render partial templates"
-
   - error: notAllowedToRead
     message: "not allowed to read this template"
     log: "failed to read {{template.handle}}; insufficient permissions"

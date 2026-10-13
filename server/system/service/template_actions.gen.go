@@ -628,38 +628,6 @@ func TemplateErrMissingShort(mm ...*templateActionProps) *errors.Error {
 	return e
 }
 
-// TemplateErrCannotRenderPartial returns "system:template.cannotRenderPartial" as *errors.Error
-//
-// This function is auto-generated.
-func TemplateErrCannotRenderPartial(mm ...*templateActionProps) *errors.Error {
-	var p = &templateActionProps{}
-	if len(mm) > 0 {
-		p = mm[0]
-	}
-
-	var e = errors.New(
-		errors.KindInternal,
-
-		p.Format("cannot render partial templates", nil),
-
-		errors.Meta("type", "cannotRenderPartial"),
-		errors.Meta("resource", "system:template"),
-
-		errors.Meta(templatePropsMetaKey{}, p),
-
-		// translation namespace & key
-		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
-		errors.Meta(locale.ErrorMetaKey{}, "template.errors.cannotRenderPartial"),
-
-		errors.StackSkip(1),
-	)
-
-	if len(mm) > 0 {
-	}
-
-	return e
-}
-
 // TemplateErrNotAllowedToRead returns "system:template.notAllowedToRead" as *errors.Error
 //
 // This function is auto-generated.

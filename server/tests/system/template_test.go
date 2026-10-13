@@ -420,3 +420,35 @@ func TestTemplateRenderPDFTemplateAsHTML(t *testing.T) {
 		Assert(helpers.AssertBody("<h1>Hello, world!</h1>")).
 		End()
 }
+
+func TestTemplateRenderPartial(t *testing.T) {
+	h := newHelper(t)
+	h.clearTemplates()
+	helpers.AllowMe(h, types.ComponentRbacResource(), "templates.search")
+	helpers.AllowMe(h, types.TemplateRbacResource(0), "read")
+	helpers.AllowMe(h, types.TemplateRbacResource(0), "render")
+	helpers.AllowMe(h, types.TemplateRbacResource(0), "update")
+
+	bare := h.repoMakeTemplate("bare_partial", "<b>Hi {{.interpolate}}</b>", "text/html")
+	bare.Partial = true
+	h.a.NoError(store.UpdateTemplate(context.Background(), service.DefaultStore, bare))
+
+	defined := h.repoMakeTemplate("defined_partial", `{{define "greeting"}}<i>Hey {{.interpolate}}</i>{{end}}`, "text/html")
+	defined.Partial = true
+	h.a.NoError(store.UpdateTemplate(context.Background(), service.DefaultStore, defined))
+
+	render := func(ID uint64, body string, want string) {
+		h.apiInit().
+			Post(fmt.Sprintf("/template/%d/render/testing.html", ID)).
+			Header("Accept", "application/json").
+			JSON(body).
+			Expect(t).
+			Status(http.StatusOK).
+			Assert(helpers.AssertBody(want)).
+			End()
+	}
+
+	render(bare.ID, `{"variables": {"interpolate": "you"}}`, "<b>Hi you</b>")
+	render(defined.ID, `{"variables": {"interpolate": "you"}}`, "<i>Hey you</i>")
+	render(defined.ID, `{"variables": {"interpolate": "you"}, "draft": {"template": "{{define \"greeting\"}}<u>Yo {{.interpolate}}</u>{{end}}", "type": "text/html", "partial": true}}`, "<u>Yo you</u>")
+}

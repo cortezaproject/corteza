@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"regexp"
 	"strconv"
 	"strings"
 
@@ -64,6 +65,9 @@ func Renderer(cfg options.TemplateOpt) *template {
 // template
 const documentTypePDFTemplate types.DocumentType = "text/pdf"
 
+// partialDefine matches a partial whose source opens by defining itself
+var partialDefine = regexp.MustCompile(`^\s*\{\{-?\s*define\s+"([^"]+)"`)
+
 func (svc *template) validate(ctx context.Context, t *types.Template) error {
 	if !handle.IsValid(t.Handle) {
 		return TemplateErrInvalidHandle()
@@ -82,10 +86,6 @@ func (svc *template) onRender(ctx context.Context, aProps *templateActionProps, 
 	if tpl == nil {
 		return nil, TemplateErrNotFound()
 	}
-	if tpl.Partial {
-		return nil, TemplateErrCannotRenderPartial()
-	}
-
 	aProps.setTemplate(tpl)
 
 	if !svc.ac.CanRenderTemplate(ctx, tpl) {
@@ -100,6 +100,7 @@ func (svc *template) onRender(ctx context.Context, aProps *templateActionProps, 
 		tpl = tpl.Clone()
 		tpl.Template = aux.Draft.Template
 		tpl.Type = aux.Draft.Type
+		tpl.Partial = aux.Draft.Partial
 		tpl.Meta.HeaderTemplateID = aux.Draft.Meta.HeaderTemplateID
 		tpl.Meta.FooterTemplateID = aux.Draft.Meta.FooterTemplateID
 	}
@@ -126,7 +127,7 @@ func (svc *template) onRender(ctx context.Context, aProps *templateActionProps, 
 	}
 
 	p := &renderer.RendererPayload{
-		Template:     svc.getSource(tpl),
+		Template:     svc.getRenderSource(tpl),
 		TemplateType: sourceType(tpl.Type),
 		TargetType:   types.DocumentType(dstType),
 		Variables:    variables,
@@ -196,6 +197,19 @@ func sourceType(t types.DocumentType) types.DocumentType {
 	return t
 }
 
+// getRenderSource is the source a template renders from: its own, and for a
+// partial written as {{define "name"}}...{{end}} also the call to it, which
+// would otherwise render nothing
+func (svc *template) getRenderSource(tpl *types.Template) io.Reader {
+	if tpl.Partial {
+		if m := partialDefine.FindStringSubmatch(tpl.Template); m != nil {
+			return bytes.NewBufferString(fmt.Sprintf(`%s{{template %q .}}`, tpl.Template, m[1]))
+		}
+	}
+
+	return svc.getSource(tpl)
+}
+
 func (svc *template) getSource(tpl *types.Template) io.Reader {
 	return bytes.NewBuffer([]byte(tpl.Template))
 }
@@ -237,6 +251,11 @@ func (svc *template) getPartials(ctx context.Context, tpl *types.Template) ([]*r
 	}
 
 	for _, t := range set {
+		// A partial rendered on its own defines itself in its source
+		if t.ID == tpl.ID {
+			continue
+		}
+
 		src := t.Template
 		if !strings.HasPrefix(src, "{{define") {
 			src = fmt.Sprintf(`{{define "%s"}}%s{{end}}`, t.Handle, src)
