@@ -187,9 +187,9 @@ workflows:
   list:
     columns:
       actions: ''
-      enabled: Enabled
-      handle: Handle
       name: Name
+      runsAs: Runs as
+      startsOn: Starts on
       state: State
     delete: Delete
     export: Export
@@ -198,10 +198,13 @@ workflows:
         label: Filter workflows list
         placeholder: Search for workflows
     loading: Loading workflows
+    runsAsInvoker: Whoever triggers it
     new: New Workflow
     permissions: Permissions
     rows:
       filters:
         deleted: Deleted
     title: Workflows
+    tracing: Tracing
+    tracingHint: Every run keeps a snapshot of each step's variables, for debugging.
     yaml: YAML

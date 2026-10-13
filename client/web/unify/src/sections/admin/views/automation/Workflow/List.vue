@@ -59,18 +59,66 @@
 
       <template #body-name="{ data }">
         <div class="flex flex-col">
-          <span>{{ data.meta?.name || '—' }}</span>
-          <span v-if="data.meta?.description" class="text-xs text-muted-color truncate max-w-md">
+          <div class="flex flex-wrap items-center gap-2">
+            <span>{{ data.meta?.name || data.handle || '-' }}</span>
+            <CPill v-if="!data.enabled" tone="amber" variant="outline" icon="pi pi-ban">
+              {{ $t('general.label.disabled') }}
+            </CPill>
+            <CPill
+              v-if="data.trace"
+              v-tooltip.bottom="$t('automation.workflows.list.tracingHint')"
+              tone="violet"
+              variant="outline"
+              icon="pi pi-eye"
+            >
+              {{ $t('automation.workflows.list.tracing') }}
+            </CPill>
+          </div>
+          <span
+            v-if="data.meta?.description"
+            class="text-xs text-muted-color whitespace-normal break-words max-w-md"
+          >
             {{ data.meta.description }}
           </span>
         </div>
       </template>
 
-      <template #body-enabled="{ data }">
-        <Tag
-          :value="data.enabled ? $t('general.label.enabled') : $t('general.label.disabled')"
-          :severity="data.enabled ? 'success' : 'secondary'"
-        />
+      <template #body-startsOn="{ data }">
+        <div v-if="triggersOf(data).length" class="flex flex-wrap items-center gap-1">
+          <CTypeChip
+            v-for="trg in triggersOf(data).slice(0, 2)"
+            :key="trg.triggerID"
+            class="whitespace-nowrap"
+            v-tooltip.bottom="triggerLabel(trg)"
+            :icon="triggerIcon(trg)"
+            :label="triggerShortLabel(trg)"
+          />
+          <span
+            v-if="triggersOf(data).length > 2"
+            v-tooltip.bottom="triggersOf(data).slice(2).map(triggerLabel).join('\n')"
+            class="text-xs text-muted-color"
+          >
+            +{{ triggersOf(data).length - 2 }}
+          </span>
+        </div>
+        <span v-else class="text-muted-color">-</span>
+      </template>
+
+      <template #body-runsAs="{ data }">
+        <div v-if="runsAs(data)" class="flex items-center gap-2">
+          <CAvatar
+            :name="runsAs(data).name || runsAs(data).email"
+            :src="userAvatarSrc($SystemAPI.baseURL, runsAs(data))"
+            tooltip=""
+            :lift="false"
+          />
+          <span class="whitespace-normal break-words">
+            {{ runsAs(data).name || runsAs(data).email }}
+          </span>
+        </div>
+        <span v-else class="text-muted-color">
+          {{ $t('automation.workflows.list.runsAsInvoker') }}
+        </span>
       </template>
 
       <template #body-changedAt="{ data }">
@@ -102,7 +150,7 @@
 </template>
 
 <script setup>
-import { computed, inject, ref } from 'vue'
+import { computed, inject, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
   changedAtText,
@@ -112,10 +160,15 @@ import {
   usePermissions,
   useRBACStore,
   useResourceList,
+  useUserStore,
+  triggerLabel,
+  triggerShortLabel,
+  userAvatarSrc,
 } from '@planetcrust/human-vue'
 import { useWorkflowStore } from '@planetcrust/human-vue'
 
-const { CResourceList, CResourceStatusFilter, CViewContainer } = components
+const { CAvatar, CPill, CResourceList, CResourceStatusFilter, CTypeChip, CViewContainer } =
+  components
 
 const { t } = useI18n()
 const { confirmDelete } = useConfirmDelete()
@@ -126,6 +179,7 @@ const canCreate = computed(() => rbac.can('automation/', 'workflow.create'))
 
 const $toast = inject('$toast')
 const $AutomationAPI = inject('$AutomationAPI')
+const $SystemAPI = inject('$SystemAPI')
 const workflowStore = useWorkflowStore()
 
 const resourceListRef = ref()
@@ -142,14 +196,12 @@ const fields = [
     header: t('automation.workflows.list.columns.name'),
   },
   {
-    key: 'handle',
-    sortable: true,
-    header: t('automation.workflows.list.columns.handle'),
+    key: 'startsOn',
+    header: t('automation.workflows.list.columns.startsOn'),
   },
   {
-    key: 'enabled',
-    sortable: false,
-    header: t('automation.workflows.list.columns.enabled'),
+    key: 'runsAs',
+    header: t('automation.workflows.list.columns.runsAs'),
   },
   changedAtField(t('general.columns.changedAt')),
 ]
@@ -167,6 +219,43 @@ const {
 } = useResourceList(params => $AutomationAPI.workflowListCancellable({ ...params }), {
   filter: { query: '', deleted: '0', disabled: '0' },
   pagination: { limit: 50 },
+})
+
+// Enabled triggers and run-as users of the listed workflows, fetched once
+// per page.
+const userStore = useUserStore()
+const triggers = ref({})
+
+function triggersOf(workflow) {
+  return triggers.value[workflow.workflowID] || []
+}
+
+// A manual trigger plays, a scheduled one ticks, an event one fires.
+function triggerIcon({ eventType = '' }) {
+  if (eventType === 'onManual') return 'pi pi-play'
+  if (eventType === 'onInterval' || eventType === 'onTimestamp') return 'pi pi-clock'
+  return 'pi pi-bolt'
+}
+
+// The user a workflow runs as; none means whoever triggers it.
+function runsAs(workflow) {
+  const userID = workflow.runAs
+  return userID && userID !== '0' ? userStore.findByID(userID) : undefined
+}
+
+watch(items, async workflows => {
+  const ids = (workflows || []).map(w => w.workflowID)
+  userStore.resolveUsers((workflows || []).map(w => w.runAs).filter(id => id && id !== '0'))
+  if (!ids.length) return
+
+  try {
+    const { set = [] } = await $AutomationAPI.triggerList({ workflowID: ids, limit: 0 })
+    const byWorkflow = {}
+    for (const trg of set) (byWorkflow[trg.workflowID] ||= []).push(trg)
+    triggers.value = byWorkflow
+  } catch (e) {
+    console.error('Failed to load workflow triggers:', e)
+  }
 })
 
 function getActionsMenuItems(item) {
