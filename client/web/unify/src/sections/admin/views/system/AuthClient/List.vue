@@ -59,18 +59,63 @@
 
       <template #body-name="{ data }">
         <div class="flex flex-col">
-          <span>{{ data.meta?.name || '—' }}</span>
-          <span v-if="data.meta?.description" class="text-xs text-muted-color truncate max-w-md">
+          <div class="flex flex-wrap items-center gap-2">
+            <span>{{ data.meta?.name || data.handle || '-' }}</span>
+            <CPill v-if="!data.enabled" tone="amber" variant="outline" icon="pi pi-ban">
+              {{ $t('general.label.disabled') }}
+            </CPill>
+            <CPill
+              v-if="data.isDefault"
+              v-tooltip.bottom="$t('system.authclients.list.defaultHint')"
+              tone="blue"
+              variant="outline"
+              icon="pi pi-desktop"
+            >
+              {{ $t('system.authclients.list.default') }}
+            </CPill>
+            <CPill
+              v-if="data.trusted"
+              v-tooltip.bottom="$t('system.authclients.list.trustedHint')"
+              tone="emerald"
+              variant="outline"
+              icon="pi pi-verified"
+            >
+              {{ $t('system.authclients.list.trusted') }}
+            </CPill>
+          </div>
+          <span
+            v-if="data.meta?.description"
+            class="text-xs text-muted-color whitespace-normal break-words max-w-lg"
+          >
             {{ data.meta.description }}
           </span>
         </div>
       </template>
 
-      <template #body-enabled="{ data }">
-        <Tag
-          :value="data.enabled ? $t('general.label.enabled') : $t('general.label.disabled')"
-          :severity="data.enabled ? 'success' : 'secondary'"
+      <template #body-validGrant="{ data }">
+        <CTypeChip
+          v-if="grantKinds[data.validGrant]"
+          v-tooltip.bottom="$t(`system.authclients.list.grantHint.${data.validGrant}`)"
+          class="whitespace-nowrap"
+          :icon="grantKinds[data.validGrant].icon"
+          :label="$t(`system.authclients.list.grant.${data.validGrant}`)"
         />
+        <span v-else class="text-muted-color">{{ data.validGrant || '-' }}</span>
+      </template>
+
+      <template #body-runsAs="{ data }">
+        <div v-if="runsAs(data)" class="flex items-center gap-2">
+          <CAvatar
+            :name="runsAs(data).name || runsAs(data).email"
+            :src="userAvatarSrc($SystemAPI.baseURL, runsAs(data))"
+            tooltip=""
+            :lift="false"
+          />
+          <span class="whitespace-normal break-words">
+            {{ runsAs(data).name || runsAs(data).email }}
+          </span>
+        </div>
+        <span v-else class="text-muted-color">-</span>
       </template>
 
       <template #body-changedAt="{ data }">
@@ -102,7 +147,7 @@
 </template>
 
 <script setup>
-import { computed, inject, ref } from 'vue'
+import { computed, inject, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
   changedAtText,
@@ -112,9 +157,12 @@ import {
   usePermissions,
   useRBACStore,
   useResourceList,
+  useUserStore,
+  userAvatarSrc,
 } from '@planetcrust/human-vue'
 
-const { CResourceList, CResourceStatusFilter, CViewContainer } = components
+const { CAvatar, CPill, CResourceList, CResourceStatusFilter, CTypeChip, CViewContainer } =
+  components
 
 const { t } = useI18n()
 const { confirmDelete } = useConfirmDelete()
@@ -140,22 +188,21 @@ const fields = [
     header: t('system.authclients.list.columns.meta.name'),
   },
   {
-    key: 'handle',
-    sortable: true,
-    header: t('system.authclients.list.columns.handle'),
-  },
-  {
-    key: 'enabled',
-    sortable: false,
-    header: t('system.authclients.list.columns.enabled'),
-  },
-  {
     key: 'validGrant',
-    sortable: false,
     header: t('system.authclients.list.columns.validGrant'),
+  },
+  {
+    key: 'runsAs',
+    header: t('system.authclients.list.columns.runsAs'),
   },
   changedAtField(t('general.columns.changedAt')),
 ]
+
+// The grant types a client can have, as the kind of client it makes.
+const grantKinds = {
+  authorization_code: { icon: 'pi pi-sign-in' },
+  client_credentials: { icon: 'pi pi-cog' },
+}
 
 const {
   items,
@@ -170,6 +217,21 @@ const {
 } = useResourceList(params => $SystemAPI.authClientListCancellable({ ...params }), {
   filter: { query: '', deleted: '0' },
   pagination: { limit: 50 },
+})
+
+// Users the listed machine clients act as, fetched once per page.
+const userStore = useUserStore()
+
+// The user a machine client acts as.
+function runsAs(client) {
+  const userID = client.security?.impersonateUser
+  return userID && userID !== '0' ? userStore.findByID(userID) : undefined
+}
+
+watch(items, clients => {
+  userStore.resolveUsers(
+    (clients || []).map(c => c.security?.impersonateUser).filter(id => id && id !== '0'),
+  )
 })
 
 function getActionsMenuItems(item) {

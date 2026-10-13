@@ -425,17 +425,24 @@ authclients:
   list:
     columns:
       actions: ''
-      enabled: Enabled
-      handle: Handle
       meta:
         name: Name
+      runsAs: Runs as
       state: State
       validGrant: Grant type
+    default: Default
+    defaultHint: The client the Human web applications sign in through, named in the server configuration; it cannot be disabled.
     delete: Delete
     filterForm:
       query:
         label: Filter clients list
         placeholder: Search for auth clients
+    grant:
+      authorization_code: Sign-in
+      client_credentials: Machine
+    grantHint:
+      authorization_code: People sign in through this client (grant type authorization_code).
+      client_credentials: A machine authenticates with the client's own credentials (grant type client_credentials).
     loading: Loading clients
     new: New Auth Client
     permissions: Permissions
@@ -443,6 +450,8 @@ authclients:
       filters:
         deleted: Deleted
     title: Auth Clients
+    trusted: Trusted
+    trustedHint: Users signing in are not asked to grant this client access.
     yaml: YAML
 code-snippets:
   editor:
