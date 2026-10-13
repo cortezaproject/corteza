@@ -1416,7 +1416,9 @@ templates:
       basic: Basic Information
       basicDescription: "The template's name, handle, type, language and description, and whether it is a partial used inside other templates."
       content: Content
-      contentDescription: The header and footer templates wrapped around this template, the template source itself, and a live preview that re-renders as you edit.
+      contentDescription: The header and footer templates wrapped around this template and the template source itself.
+      preview: Preview
+      previewDescription: A live preview of this template as you edit it, rendered with the sample data next to it.
     title:
       create: Create template
       edit: Edit template

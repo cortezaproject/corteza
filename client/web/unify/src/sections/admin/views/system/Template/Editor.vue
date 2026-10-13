@@ -130,19 +130,33 @@
             </CFormGroup>
           </div>
 
-          <div class="flex flex-col gap-4 mb-4">
-            <CFormGroup :label="$t('system.templates.editor.content.source')" class="min-w-0">
+          <div class="flex flex-col lg:flex-row gap-3">
+            <!-- Toolbox sidebar -->
+            <div class="lg:w-64 shrink-0">
+              <CTemplateToolbox :partials="partials" />
+            </div>
+
+            <CFormGroup
+              :label="$t('system.templates.editor.content.source')"
+              class="flex-1 min-w-0"
+            >
               <CCodeEditor
                 v-model="template.template"
                 :language="editorLanguage"
-                min-height="400px"
+                min-height="500px"
               />
             </CFormGroup>
-
-            <CTemplatePreview v-if="isEdit" :template="template" />
           </div>
+        </CEditorSection>
 
-          <CTemplateToolbox :partials="partials" />
+        <CEditorSection
+          v-if="isEdit"
+          id="preview"
+          icon="pi pi-eye"
+          :title="$t('system.templates.editor.tabs.preview')"
+          :description="$t('system.templates.editor.tabs.previewDescription')"
+        >
+          <CTemplatePreview :template="template" />
         </CEditorSection>
         <Message v-if="!canEdit" severity="warn" :closable="false">
           {{ $t('general.editor.readOnly') }}

@@ -1,5 +1,5 @@
 <template>
-  <div class="grid grid-cols-1 md:grid-cols-3 gap-3 items-start">
+  <div class="flex flex-col gap-2">
     <Fieldset
       v-for="section in sections"
       v-show="section.items.length"

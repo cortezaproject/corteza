@@ -1,263 +1,264 @@
 <template>
-  <div class="flex flex-col gap-4">
-    <section
-      class="rounded-lg border border-surface overflow-hidden"
-      data-test-id="template-preview-frame"
-    >
-      <header
-        class="flex items-center gap-3 flex-wrap px-3 py-2 border-b border-surface bg-emphasis"
-        data-test-id="template-preview-toolbar"
+  <div class="flex flex-col lg:flex-row gap-3 items-start">
+    <!-- Sample data sidebar -->
+    <div v-if="canPreview" class="w-full lg:w-64 shrink-0 flex flex-col gap-3">
+      <section
+        class="rounded-lg border border-surface overflow-hidden"
+        data-test-id="template-preview-data"
       >
-        <h3 class="m-0 text-sm font-semibold">
-          {{ $t('system.templates.editor.content.preview.title') }}
-        </h3>
-        <template v-if="canPreview">
-          <CTypeChip :icon="TYPE_ICON[target]" :label="typeLabel" />
-
-          <span
-            class="text-sm flex items-center gap-2 min-w-0 whitespace-normal break-words"
-            :class="error ? 'text-red-500' : 'text-muted-color'"
-            data-test-id="template-preview-status"
-          >
-            <i v-if="rendering" class="pi pi-spin pi-spinner" />
-            <i v-else-if="error" class="pi pi-exclamation-circle" />
-            {{ status }}
-          </span>
-
-          <div class="flex items-center gap-1 ml-auto">
-            <Button
-              v-tooltip.bottom="$t('system.templates.editor.content.preview.toolbar.refresh')"
-              :aria-label="$t('system.templates.editor.content.preview.toolbar.refresh')"
-              icon="pi pi-refresh"
-              severity="secondary"
-              text
-              size="small"
-              :disabled="rendering"
-              data-test-id="template-preview-refresh"
-              @click="schedule(0)"
-            />
-            <Button
-              v-tooltip.bottom="$t('system.templates.editor.content.preview.toolbar.openInNewTab')"
-              :aria-label="$t('system.templates.editor.content.preview.toolbar.openInNewTab')"
-              icon="pi pi-external-link"
-              severity="secondary"
-              text
-              size="small"
-              :disabled="!output"
-              data-test-id="template-preview-open"
-              @click="openInNewTab"
-            />
+        <header class="flex flex-col gap-2 px-3 py-2 border-b border-surface bg-emphasis">
+          <div class="flex flex-col gap-0.5 min-w-0">
+            <h3 class="m-0 text-sm font-semibold">
+              {{ $t('system.templates.editor.content.preview.data.title') }}
+            </h3>
+            <p class="m-0 text-sm text-muted-color whitespace-normal break-words">
+              {{ $t('system.templates.editor.content.preview.data.description') }}
+            </p>
           </div>
-        </template>
-      </header>
-
-      <Message v-if="!canPreview" severity="info" :closable="false" class="m-3">
-        {{ $t('system.templates.editor.content.preview.noDrivers') }}
-      </Message>
-
-      <template v-else>
-        <Message
-          v-if="error"
-          severity="error"
-          :closable="false"
-          class="m-3 whitespace-normal break-words"
-          data-test-id="template-preview-error"
-        >
-          {{ error }}
-        </Message>
-
-        <div class="bg-white" :class="{ 'opacity-60': rendering || error }">
-          <iframe
-            v-if="target === 'text/html'"
-            :srcdoc="output"
-            sandbox=""
-            class="w-full h-[600px] block"
-            :title="$t('system.templates.editor.content.preview.title')"
-            data-test-id="template-preview-html"
-          />
-          <iframe
-            v-else-if="target === 'application/pdf' && output"
-            :src="output"
-            class="w-full h-[600px] block"
-            :title="$t('system.templates.editor.content.preview.title')"
-            data-test-id="template-preview-pdf"
-          />
-          <pre
-            v-else-if="target === 'text/plain'"
-            class="h-[600px] overflow-auto p-3 m-0 text-sm text-black whitespace-pre-wrap break-words"
-            data-test-id="template-preview-text"
-            >{{ output }}</pre
-          >
-          <div v-else class="h-[600px]" />
-        </div>
-      </template>
-    </section>
-
-    <section
-      v-if="canPreview"
-      class="rounded-lg border border-surface overflow-hidden"
-      data-test-id="template-preview-data"
-    >
-      <header
-        class="flex items-start gap-3 flex-wrap px-3 py-2 border-b border-surface bg-emphasis"
-      >
-        <div class="flex flex-col gap-0.5 min-w-0 flex-1">
-          <h3 class="m-0 text-sm font-semibold">
-            {{ $t('system.templates.editor.content.preview.data.title') }}
-          </h3>
-          <p class="m-0 text-sm text-muted-color whitespace-normal break-words">
-            {{ $t('system.templates.editor.content.preview.data.description') }}
-          </p>
-        </div>
-        <SelectButton
-          v-model="dataMode"
-          :options="dataModes"
-          option-label="label"
-          option-value="value"
-          :allow-empty="false"
-          size="small"
-          data-test-id="template-preview-data-mode"
-        />
-      </header>
-
-      <div v-if="dataMode === 'fields'" class="flex flex-col gap-3 p-3">
-        <p
-          v-if="!detected.fields.length && !listNames.length"
-          class="text-muted-color text-sm m-0"
-          data-test-id="template-preview-no-variables"
-        >
-          {{
-            $t('system.templates.editor.content.preview.data.noVariables', {
-              example: VARIABLE_EXAMPLE,
-            })
-          }}
-        </p>
-
-        <div
-          v-if="detected.fields.length"
-          class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3"
-        >
-          <CFormGroup
-            v-for="path in detected.fields"
-            :key="path"
-            :input-id="`preview-var-${path}`"
-            class="min-w-0"
-          >
-            <template #label>
-              <span class="font-mono normal-case tracking-normal whitespace-normal break-words">
-                {{ path }}
-              </span>
-            </template>
-            <InputText
-              :id="`preview-var-${path}`"
-              :model-value="valueOf(path)"
-              :placeholder="path.split('.').pop()"
-              :data-test-id="`template-preview-var-${path}`"
-              @update:model-value="setValue(path, $event)"
-            />
-          </CFormGroup>
-        </div>
-
-        <div
-          v-for="name in listNames"
-          :key="name"
-          class="flex items-center gap-3 flex-wrap text-sm"
-          data-test-id="template-preview-list"
-        >
-          <span class="font-mono text-muted-color">{{ name }}</span>
-          <span class="text-muted-color whitespace-normal break-words">
-            {{
-              $t('system.templates.editor.content.preview.data.listNote', {
-                fields: detected.lists[name].join(', ') || '—',
-              })
-            }}
-          </span>
-          <Button
-            :label="$t('system.templates.editor.content.preview.data.editInJSON')"
-            severity="secondary"
-            text
-            size="small"
-            @click="dataMode = 'json'"
-          />
-        </div>
-      </div>
-
-      <div v-else class="flex flex-col gap-2 p-3">
-        <CCodeEditor v-model="jsonText" language="json" min-height="200px" />
-        <Message
-          v-if="jsonError"
-          severity="error"
-          size="small"
-          variant="simple"
-          data-test-id="template-preview-json-error"
-        >
-          {{ $t('system.templates.editor.content.preview.invalidJSON') }}
-        </Message>
-      </div>
-    </section>
-
-    <section
-      v-if="canPreview && target === 'application/pdf'"
-      class="rounded-lg border border-surface overflow-hidden"
-      data-test-id="template-preview-pdf-settings"
-    >
-      <header class="px-3 py-2 border-b border-surface bg-emphasis">
-        <h3 class="m-0 text-sm font-semibold">
-          {{ $t('system.templates.editor.content.preview.pdf.title') }}
-        </h3>
-      </header>
-      <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3 p-3">
-        <CFormGroup
-          :label="$t('system.templates.editor.content.preview.pdf.documentSize')"
-          input-id="preview-pdf-size"
-        >
-          <Select
-            v-model="options.documentSize"
-            input-id="preview-pdf-size"
-            :options="PAGE_SIZES"
-          />
-        </CFormGroup>
-        <CFormGroup :label="$t('system.templates.editor.content.preview.pdf.orientation')">
           <SelectButton
-            v-model="options.orientation"
-            :options="orientations"
+            v-model="dataMode"
+            :options="dataModes"
             option-label="label"
             option-value="value"
             :allow-empty="false"
+            size="small"
+            data-test-id="template-preview-data-mode"
           />
-        </CFormGroup>
-        <CFormGroup
-          :label="$t('system.templates.editor.content.preview.pdf.margin')"
-          input-id="preview-pdf-margin"
-        >
-          <InputNumber
-            v-model="options.margin"
+        </header>
+
+        <div v-if="dataMode === 'fields'" class="flex flex-col gap-3 p-3">
+          <p
+            v-if="!detected.fields.length && !listNames.length"
+            class="text-muted-color text-sm m-0"
+            data-test-id="template-preview-no-variables"
+          >
+            {{
+              $t('system.templates.editor.content.preview.data.noVariables', {
+                example: VARIABLE_EXAMPLE,
+              })
+            }}
+          </p>
+
+          <div v-if="detected.fields.length" class="flex flex-col gap-3">
+            <CFormGroup
+              v-for="path in detected.fields"
+              :key="path"
+              :input-id="`preview-var-${path}`"
+              class="min-w-0"
+            >
+              <template #label>
+                <span class="font-mono normal-case tracking-normal whitespace-normal break-words">
+                  {{ path }}
+                </span>
+              </template>
+              <InputText
+                :id="`preview-var-${path}`"
+                :model-value="valueOf(path)"
+                :placeholder="path.split('.').pop()"
+                :data-test-id="`template-preview-var-${path}`"
+                @update:model-value="setValue(path, $event)"
+              />
+            </CFormGroup>
+          </div>
+
+          <div
+            v-for="name in listNames"
+            :key="name"
+            class="flex items-center gap-3 flex-wrap text-sm"
+            data-test-id="template-preview-list"
+          >
+            <span class="font-mono text-muted-color">{{ name }}</span>
+            <span class="text-muted-color whitespace-normal break-words">
+              {{
+                $t('system.templates.editor.content.preview.data.listNote', {
+                  fields: detected.lists[name].join(', ') || '—',
+                })
+              }}
+            </span>
+            <Button
+              :label="$t('system.templates.editor.content.preview.data.editInJSON')"
+              severity="secondary"
+              text
+              size="small"
+              @click="dataMode = 'json'"
+            />
+          </div>
+        </div>
+
+        <div v-else class="flex flex-col gap-2 p-3">
+          <CCodeEditor v-model="jsonText" language="json" min-height="200px" />
+          <Message
+            v-if="jsonError"
+            severity="error"
+            size="small"
+            variant="simple"
+            data-test-id="template-preview-json-error"
+          >
+            {{ $t('system.templates.editor.content.preview.invalidJSON') }}
+          </Message>
+        </div>
+      </section>
+
+      <section
+        v-if="canPreview && target === 'application/pdf'"
+        class="rounded-lg border border-surface overflow-hidden"
+        data-test-id="template-preview-pdf-settings"
+      >
+        <header class="px-3 py-2 border-b border-surface bg-emphasis">
+          <h3 class="m-0 text-sm font-semibold">
+            {{ $t('system.templates.editor.content.preview.pdf.title') }}
+          </h3>
+        </header>
+        <div class="flex flex-col gap-3 p-3">
+          <CFormGroup
+            :label="$t('system.templates.editor.content.preview.pdf.documentSize')"
+            input-id="preview-pdf-size"
+          >
+            <Select
+              v-model="options.documentSize"
+              input-id="preview-pdf-size"
+              :options="PAGE_SIZES"
+            />
+          </CFormGroup>
+          <CFormGroup :label="$t('system.templates.editor.content.preview.pdf.orientation')">
+            <SelectButton
+              v-model="options.orientation"
+              :options="orientations"
+              option-label="label"
+              option-value="value"
+              :allow-empty="false"
+            />
+          </CFormGroup>
+          <CFormGroup
+            :label="$t('system.templates.editor.content.preview.pdf.margin')"
             input-id="preview-pdf-margin"
-            :min="0"
-            :max="3"
-            :step="0.1"
-            :min-fraction-digits="1"
-            :max-fraction-digits="2"
-            show-buttons
-          />
-        </CFormGroup>
-        <CFormGroup
-          :label="$t('system.templates.editor.content.preview.pdf.contentScale')"
-          input-id="preview-pdf-scale"
-        >
-          <InputNumber
-            v-model="options.contentScale"
+          >
+            <InputNumber
+              v-model="options.margin"
+              input-id="preview-pdf-margin"
+              :min="0"
+              :max="3"
+              :step="0.1"
+              :min-fraction-digits="1"
+              :max-fraction-digits="2"
+              show-buttons
+            />
+          </CFormGroup>
+          <CFormGroup
+            :label="$t('system.templates.editor.content.preview.pdf.contentScale')"
             input-id="preview-pdf-scale"
-            :min="0.1"
-            :max="2"
-            :step="0.1"
-            :min-fraction-digits="1"
-            :max-fraction-digits="2"
-            show-buttons
-          />
-        </CFormGroup>
-      </div>
-    </section>
+          >
+            <InputNumber
+              v-model="options.contentScale"
+              input-id="preview-pdf-scale"
+              :min="0.1"
+              :max="2"
+              :step="0.1"
+              :min-fraction-digits="1"
+              :max-fraction-digits="2"
+              show-buttons
+            />
+          </CFormGroup>
+        </div>
+      </section>
+    </div>
+
+    <div class="w-full flex-1 min-w-0">
+      <section
+        class="rounded-lg border border-surface overflow-hidden"
+        data-test-id="template-preview-frame"
+      >
+        <header
+          class="flex items-center gap-3 flex-wrap px-3 py-2 border-b border-surface bg-emphasis"
+          data-test-id="template-preview-toolbar"
+        >
+          <h3 class="m-0 text-sm font-semibold">
+            {{ $t('system.templates.editor.content.preview.title') }}
+          </h3>
+          <template v-if="canPreview">
+            <CTypeChip :icon="TYPE_ICON[target]" :label="typeLabel" />
+
+            <span
+              class="text-sm flex items-center gap-2 min-w-0 whitespace-normal break-words"
+              :class="error ? 'text-red-500' : 'text-muted-color'"
+              data-test-id="template-preview-status"
+            >
+              <i v-if="rendering" class="pi pi-spin pi-spinner" />
+              <i v-else-if="error" class="pi pi-exclamation-circle" />
+              {{ status }}
+            </span>
+
+            <div class="flex items-center gap-1 ml-auto">
+              <Button
+                v-tooltip.bottom="$t('system.templates.editor.content.preview.toolbar.refresh')"
+                :aria-label="$t('system.templates.editor.content.preview.toolbar.refresh')"
+                icon="pi pi-refresh"
+                severity="secondary"
+                text
+                size="small"
+                :disabled="rendering"
+                data-test-id="template-preview-refresh"
+                @click="schedule(0)"
+              />
+              <Button
+                v-tooltip.bottom="
+                  $t('system.templates.editor.content.preview.toolbar.openInNewTab')
+                "
+                :aria-label="$t('system.templates.editor.content.preview.toolbar.openInNewTab')"
+                icon="pi pi-external-link"
+                severity="secondary"
+                text
+                size="small"
+                :disabled="!output"
+                data-test-id="template-preview-open"
+                @click="openInNewTab"
+              />
+            </div>
+          </template>
+        </header>
+
+        <Message v-if="!canPreview" severity="info" :closable="false" class="m-3">
+          {{ $t('system.templates.editor.content.preview.noDrivers') }}
+        </Message>
+
+        <template v-else>
+          <Message
+            v-if="error"
+            severity="error"
+            :closable="false"
+            class="m-3 whitespace-normal break-words"
+            data-test-id="template-preview-error"
+          >
+            {{ error }}
+          </Message>
+
+          <div class="bg-white" :class="{ 'opacity-60': rendering || error }">
+            <iframe
+              v-if="target === 'text/html'"
+              :srcdoc="output"
+              sandbox=""
+              class="w-full h-[600px] block"
+              :title="$t('system.templates.editor.content.preview.title')"
+              data-test-id="template-preview-html"
+            />
+            <iframe
+              v-else-if="target === 'application/pdf' && output"
+              :src="output"
+              class="w-full h-[600px] block"
+              :title="$t('system.templates.editor.content.preview.title')"
+              data-test-id="template-preview-pdf"
+            />
+            <pre
+              v-else-if="target === 'text/plain'"
+              class="h-[600px] overflow-auto p-3 m-0 text-sm text-black whitespace-pre-wrap break-words"
+              data-test-id="template-preview-text"
+              >{{ output }}</pre
+            >
+            <div v-else class="h-[600px]" />
+          </div>
+        </template>
+      </section>
+    </div>
   </div>
 </template>
 
