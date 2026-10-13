@@ -15,12 +15,17 @@ tests: []
 ## Intention
 
 Browse rendering templates (documents, PDFs, emails), see their type and
-language, and reach the editor, permissions, or delete.
+whether each is a partial, and reach the editor, permissions, or delete.
 
 ## UX capabilities
 
-- Search, sort, paginate via `useResourceList`; status filter (Active /
-  Deleted) in a popover; name column shows `meta.short` with description underneath.
+- Columns: Name, Type, Last change. Search, sort (name, type, last change),
+  paginate via `useResourceList`; status filter (Active / Deleted) in a
+  popover.
+- Name shows `meta.short`, a square "Partial" chip beside it for partials,
+  and the description underneath (wrapped, never truncated).
+- Type is a square type chip (HTML / Plain text / PDF with its icon), never
+  the raw content type.
 - Wildcard permissions button (`template/*`) gated by system `grant`;
   per-row permissions (row `canGrant`) and delete (`canDeleteTemplate`) in
   the action menu.

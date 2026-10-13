@@ -29,6 +29,12 @@ provide/inject (`$SystemAPI`, `$ComposeAPI`, `$Auth`, `$Settings`, `$toast`,
 ## Map of src/
 
 - `components/` — shared components (see its own intent docs)
+- `components/editor/` — `CEditorSections`, the section-card editor: a rail
+  that names and jumps to each section, sitting in the left margin beside the
+  card column (the `CViewContainer` list width) only when the stack is wide
+  enough, hidden otherwise; with `fill` or a toolbar it fills a fixed-height
+  page and scrolls rail, cards and page padding together, the toolbar sticky
+  above the cards and level with the rail
 - `composables/` — reusable composition fns (useResourceList, usePermissions, useTheme, ...)
 - `stores/` — shared Pinia stores (user, record, module, notifications, agent chat, ...)
 - `plugins/` — app bootstrap: auth, human-api, i18n, settings, toast, event-bus, primevue-components, primevue-locale

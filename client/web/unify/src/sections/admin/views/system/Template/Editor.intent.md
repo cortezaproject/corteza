@@ -19,16 +19,23 @@ tests: []
 ## Intention
 
 Author one template: metadata, content (in a code editor with a partials
-toolbox), and composition — header/footer partials for full templates.
+toolbox), composition — header/footer partials for full templates — and a
+live preview of the unsaved draft.
 
 ## UX capabilities
 
 - Basic info: name (`meta.short`, required), handle, content type
-  (html/plain/pdf — drives editor syntax mode), language, partial toggle.
-- Full (non-partial) templates pick header/footer from existing partials and
-  get a live preview panel (edit mode only); partials get neither.
+  (html/plain/pdf — drives editor syntax mode), partial toggle. The language
+  is not edited here; a stored one is kept on save.
+- Content: header/footer pickers (full templates only; empty shows a
+  placeholder, not a clearable "None"), the partials toolbox on the left of
+  the source editor.
+- Preview section (edit mode only, partials included): `CTemplatePreview`
+  renders the unsaved draft as you type — sample data on the left, the
+  rendered output on the right in the template's own type (HTML, plain
+  text, or PDF for `text/pdf`).
 - Per-template permissions button; delete gated by `canDeleteTemplate`;
-  unsaved-changes guard on leave.
+  unsaved-changes guard on leave; the editor opens clean.
 
 ## Routes
 
@@ -42,3 +49,6 @@ toolbox), and composition — header/footer partials for full templates.
   selecting "none" (`NoID`) must delete the key, not store the sentinel.
 - The partial picker excludes the template itself — keep that filter or
   users can self-reference.
+- The preview's draft render needs `update` on the template; the type
+  options come from `components/Template/templateTypes.js`, shared with the
+  list's type chips.
