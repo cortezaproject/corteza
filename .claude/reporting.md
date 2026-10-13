@@ -8,9 +8,10 @@ block is the reply; it does not get wrapped in prose above or below.
 
 ## The block
 
-A status line, then eight sections in this order, **every one of them, every
-time**. A section with nothing in it gets a single `—`. Predictable position is
-the point: an empty `⚠️ NOT DONE` is information, a missing one is a question.
+A status line, nine sections in this order, the footer, and the summary —
+**every one of them, every time**. A section with nothing in it gets a single
+`—`. Predictable position is the point: an empty `⚠️ NOT DONE` is information,
+a missing one is a question.
 
 ```
 ordinary · step 8/9 · verifying
@@ -29,6 +30,11 @@ Restore control for deleted resources
 - repro re-run in browser: deleted row returns to the list
 - vitest unify — 214 passed; teeth proven (reverted the guard → 3 fail)
 
+🎬 DEMO
+- open http://localhost:5176/compose/namespace/crm/admin/modules — Lead module
+- delete a lead, then click Restore in its row → it is back in the list
+- screenshot: dev/mcp/.state/shots/<name>.png
+
 ⚠️ NOT DONE
 - archived roles — non-goal
 
@@ -42,6 +48,9 @@ reproduced at the user's layer before and after; tests proven to bite
 commit the three files — asked below
 
 🔗 wt-alpha · http://localhost:5176 · ~/Human/human-worktrees/wt-alpha · not merged (branch wt-alpha)
+
+📝 SUMMARY
+Added Restore to every resource list's deleted rows; verified in the browser, uncommitted.
 ```
 
 ### Status line
@@ -52,9 +61,9 @@ mid-task turn has to say where in the flow it is without being read.
 
 ### The footer
 
-**One line, last, every time: where the human can go and look.** They should
-never have to ask which port this work is on, or reconstruct it from a slot
-number.
+**One line, every time, just above the summary: where the human can go and
+look.** They should never have to ask which port this work is on, or
+reconstruct it from a slot number.
 
 ```
 🔗 <checkout> · <webapp URL> · <path> · <landed?>
@@ -74,6 +83,32 @@ number.
 
 `dev/agent/worktree.sh list` has the ports; the URL is `http://localhost:<vite>`.
 
+### The demo
+
+**Once the work is ready, the human gets something to try, not just a claim.**
+Ready means ✅ VERIFIED holds the step that proves it — a demo of unverified
+work is a guess with a link.
+
+- **A deep link to the exact screen**, on this checkout's webapp — not the home
+  page and not another checkout's port. Open it with `dev_ui_verify` first: a
+  link the agent never loaded is not a demo.
+- **The data to look at**, by name: the namespace, record or user it shows.
+  Seed it if the screen is empty without it, and leave it in place until the
+  human has seen it (cleanup is offered in ➡️ NEXT, not done before).
+- **What to do and what to see**, two or three steps: "click X → Y happens".
+- **The screenshot** `dev_ui_verify` returned, by path.
+- **Not relevant** — no user-visible surface (tooling, server internals, docs),
+  or the work is not ready yet → `—`. A server-only change demos as the one
+  `dev/agent/api.sh` call that shows it, when there is one.
+
+### The summary
+
+**The last thing in the reply: what this step actually did, in plain words.**
+One or two lines, no bullets — the outcome of this turn and where it stands
+(committed, landed, waiting on a question). It is for the human who reads
+nothing else, so it names no section and repeats no evidence; a mid-task turn
+says what it established, not the whole task.
+
 ### What each section holds
 
 | Section       | Holds                                                                      |
@@ -82,6 +117,7 @@ number.
 | 🔍 FOUND      | What the investigation **established**. Not what was searched.             |
 | 🔧 CHANGED    | Files touched, with `+n −n` on the heading. Nothing else.                  |
 | ✅ VERIFIED   | What was **run** and what it said. Never "should work".                    |
+| 🎬 DEMO       | Link, data, steps and screenshot for the human to try it. See above.       |
 | ⚠️ NOT DONE   | Skipped, deferred, failed, non-goals. Deferred work is queued (AGENTS.md). |
 | 📊 CONFIDENCE | The grade and the rubric line that produced it. See below.                 |
 | ❓ OPEN       | Anything unresolved. Every entry becomes an interview question.            |

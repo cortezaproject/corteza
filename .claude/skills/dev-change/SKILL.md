@@ -34,6 +34,8 @@ What this skill adds to it:
   step 6, however green the suite is.
 - **`⚠️ NOT DONE` holds the second problem** you found and did not fold in,
   queued per AGENTS.md § Deferred work.
+- **`🎬 DEMO` is filled once step 5 is green** and the change has a surface the
+  human can see. Called by `/dev-task`, leave it to step 9 there.
 
 ## 1. Orient
 

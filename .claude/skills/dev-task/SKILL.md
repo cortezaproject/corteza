@@ -144,9 +144,13 @@ Anything that fails goes back to step 7 or further.
   output; a task that half worked reports as one.
 - **Queue what you are not doing** before writing the report (AGENTS.md
   § Deferred work).
+- **Stage the demo** (`.claude/reporting.md` § The demo) whenever the change
+  has a surface the human can see: a deep link opened through `dev_ui_verify`,
+  the data it shows, the steps, the screenshot.
 - **Remove what you created**: `dev/agent/cleanup.sh` or `dev_fixture_cleanup`
   for the ledger, by hand for anything else; `worktree.sh rm` drops a
-  worktree's whole database.
+  worktree's whole database. Data the demo shows stays until the human has
+  seen it; offer its cleanup in `➡️ NEXT`.
 - **Write down what surprised you**, in the repo (`dev/gotchas/`), where the
   next session finds it — and correct an entry that turned out wrong.
 
