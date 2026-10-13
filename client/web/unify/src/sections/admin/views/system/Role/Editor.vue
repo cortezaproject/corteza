@@ -17,7 +17,7 @@
     class="flex flex-col h-full"
   >
     <CViewContainer width="sections" class="flex-1 min-h-0">
-      <CEditorSections>
+      <CEditorSections fill>
         <template v-if="isEdit" #toolbar>
           <CEditorToolbar>
             <Button

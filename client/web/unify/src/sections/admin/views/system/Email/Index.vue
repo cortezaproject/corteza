@@ -9,7 +9,7 @@
 
   <div v-else class="flex flex-col h-full">
     <CViewContainer class="flex-1 min-h-0">
-      <CEditorSections>
+      <CEditorSections fill>
         <template #toolbar>
           <CEditorToolbar>
             <Button

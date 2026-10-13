@@ -15,7 +15,7 @@
     class="flex flex-col h-full"
   >
     <CViewContainer class="flex-1 min-h-0" width="sections">
-      <CEditorSections>
+      <CEditorSections fill>
         <template v-if="isEdit && canGrant" #toolbar>
           <CEditorToolbar>
             <CPermissionsButton
