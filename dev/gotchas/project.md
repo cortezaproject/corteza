@@ -19,9 +19,9 @@ Publish's record migration reports value-level rejections in `ValueError`, not `
 
 The flags are RBAC-only, so they advertise deletes and edits that `project.errors.locked` then refuses on a non-draft project.
 
-## A resource type without both member lists denies everyone
+## A resource type without every member list denies everyone
 
-`project-member` and `project-builder` read `resource.projectMembers` / `resource.projectBuilders` from the type's `Dict()`. A type in `roles.yaml` whose `Dict()` lacks either key makes the expression fail, which denies and logs a warning on every check. `TestProjectMemberRoleTypesExposeMembers` reads the types from `roles.yaml`.
+The contextual roles read `resource.projectMembers`, `resource.projectBuilders`, `resource.projectContextEditors` and `resource.projectSetupEditors` from the type's `Dict()`. A type in `roles.yaml` whose `Dict()` lacks one of them makes the expression fail, which denies and logs a warning on every check. Go through `pkg/projectaccess` (`Dict`, `DictOfData`), which writes all four; `TestProjectMemberRoleTypesExposeMembers` reads the types from `roles.yaml`.
 
 ## Copy agents with `Clone()`
 
