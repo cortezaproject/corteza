@@ -109,7 +109,7 @@ Human IDs exceed 2^53, so any decode into `any` or JavaScript rounds them; `reje
 
 ### Provisioning never corrects an existing install
 
-A full import runs only on a store with zero RBAC rules. `provisionPartialBase` re-imports `000_base` only when a `baseMarkers` entry is missing, every import uses `OnConflictSkip`, and a listed directory that is missing is logged as an error and skipped while the later ones still import. Only `contextRoleTypes` fills new resource types into existing roles. A change to an existing install's rules, rows or roles needs a migration or a widened gate.
+A full import runs only on a store with zero RBAC rules. `provisionPartialBase` re-imports `000_base` only when a `baseMarkers` entry is missing, `002_templates` comes back only when a `templateMarkers` handle is missing (a new system template needs its handle there), every import uses `OnConflictSkip`, and a listed directory that is missing is logged as an error and skipped while the later ones still import. Only `contextRoleTypes` fills new resource types into existing roles. A change to an existing install's rules, rows or roles needs a migration or a widened gate.
 
 ### `/version` answers before the store upgrade finishes
 
