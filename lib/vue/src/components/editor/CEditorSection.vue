@@ -9,7 +9,9 @@
     <header class="flex items-start gap-3 px-4 py-3 border-b border-surface">
       <span
         v-if="icon"
-        class="w-8 h-8 rounded-lg grid place-items-center shrink-0 bg-emphasis text-muted-color"
+        class="w-8 h-8 rounded-lg grid place-items-center shrink-0 transition-colors"
+        :class="current ? 'bg-primary text-primary-contrast' : 'bg-emphasis text-muted-color'"
+        :data-current="current || undefined"
         data-section-part="icon"
       >
         <i :class="icon" />
@@ -50,7 +52,8 @@ import { computed, ref } from 'vue'
 import { useEditorSection } from './context'
 
 // One titled card of an editor: icon, title, one-line description, then the
-// body. Inside a CEditorSections it also lists itself in the section rail.
+// body. Inside a CEditorSections it also lists itself in the section rail,
+// and its icon takes the rail's current colours while it is the section in view.
 // `flush` drops the body padding, for a body that opens with tabs or a table
 // running edge to edge.
 const props = defineProps({
@@ -64,5 +67,5 @@ const props = defineProps({
 const el = ref<HTMLElement | null>(null)
 const domId = computed(() => `section-${props.id}`)
 
-useEditorSection(props, el)
+const current = useEditorSection(props, el)
 </script>

@@ -120,6 +120,28 @@ describe('CEditorSections', () => {
     expect(current(w)).toBe('roles')
   })
 
+  it('marks the icon of the card the rail marks current', async () => {
+    const w = await mountStack(['info', 'security', 'roles'])
+    const marked = () =>
+      w
+        .findAll('[data-section-part="icon"][data-current]')
+        .map(i => i.element.closest('[data-editor-section]')?.getAttribute('data-editor-section'))
+
+    layout(w, { info: -400, security: 40, roles: 600 })
+    await scroll(w)
+    expect(marked()).toEqual(['security'])
+    expect(w.find('#section-security [data-section-part="icon"]').classes()).toContain('bg-primary')
+
+    layout(w, { info: -900, security: -500, roles: 20 })
+    await scroll(w)
+    expect(marked()).toEqual(['roles'])
+  })
+
+  it('marks no card icon while no rail shows', async () => {
+    const w = await mountStack(['info'])
+    expect(w.find('[data-section-part="icon"]').attributes('data-current')).toBeUndefined()
+  })
+
   it('keeps a picked section marked until the reader scrolls by hand', async () => {
     const w = await mountStack(['info', 'security', 'roles'])
     w.find('[data-editor-section="security"]').element.scrollIntoView = vi.fn()

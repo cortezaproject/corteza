@@ -1,4 +1,12 @@
-import { inject, onBeforeUnmount, onMounted, watch, type InjectionKey, type Ref } from 'vue'
+import {
+  computed,
+  inject,
+  onBeforeUnmount,
+  onMounted,
+  watch,
+  type InjectionKey,
+  type Ref,
+} from 'vue'
 
 export interface EditorSectionEntry {
   id: string
@@ -10,18 +18,21 @@ export interface EditorSectionEntry {
 export interface EditorSectionsContext {
   register: (entry: EditorSectionEntry) => void
   unregister: (id: string) => void
+  // The section marked current in the rail; null while no rail shows.
+  currentID: Readonly<Ref<string | null>>
 }
 
 export const editorSectionsKey: InjectionKey<EditorSectionsContext> = Symbol('editorSections')
 
 // Lists the element in the rail of the enclosing CEditorSections, if any, for
-// as long as the calling component is mounted.
+// as long as the calling component is mounted, and says whether it is the
+// section the rail marks current.
 export function useEditorSection(
   props: { id: string; title: string; icon?: string },
   el: Ref<HTMLElement | null>,
 ) {
   const ctx = inject(editorSectionsKey, null)
-  if (!ctx) return
+  if (!ctx) return computed(() => false)
 
   const register = () =>
     ctx.register({ id: props.id, title: props.title, icon: props.icon || undefined, el })
@@ -29,4 +40,6 @@ export function useEditorSection(
   onMounted(register)
   watch(() => [props.title, props.icon], register)
   onBeforeUnmount(() => ctx.unregister(props.id))
+
+  return computed(() => ctx.currentID.value === props.id)
 }

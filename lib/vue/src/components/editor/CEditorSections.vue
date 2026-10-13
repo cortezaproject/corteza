@@ -107,6 +107,7 @@ provide(editorSectionsKey, {
     if (activeID.value === id) activeID.value = null
     nextTick(update)
   },
+  currentID: computed(() => (showRail.value ? activeID.value : null)),
 })
 
 const findScroller = (el: HTMLElement | null): HTMLElement | null => {
