@@ -20,27 +20,12 @@
                 :icon="connection.meta?.icon"
                 :name="connection.meta?.short || connection.handle"
               />
-              <div class="flex flex-col gap-0.5 min-w-0">
-                <span
-                  v-if="connection?.meta?.description"
-                  class="text-sm text-muted-color whitespace-normal break-words"
-                >
-                  {{ connection.meta.description }}
-                </span>
-                <span
-                  v-if="installedFor"
-                  class="text-xs text-muted-color whitespace-normal break-words"
-                  data-test-id="configure-installed-for"
-                >
-                  {{ $t('system.connections.list.installedForProject') }}
-                  <router-link
-                    :to="{ name: 'project.open', params: { projectId: installedFor } }"
-                    class="text-primary hover:underline"
-                  >
-                    {{ installedForName || installedFor }}
-                  </router-link>
-                </span>
-              </div>
+              <span
+                v-if="connection?.meta?.description"
+                class="text-sm text-muted-color whitespace-normal break-words"
+              >
+                {{ connection.meta.description }}
+              </span>
               <CPill
                 v-if="connection?.updateAvailable"
                 tone="amber"
@@ -270,21 +255,6 @@ const setupSteps = computed(() => {
     label: t(`system.connections.steps.${s.key}`, { provider: providerName.value }),
     state: s.done ? 'done' : i === current ? 'current' : 'todo',
   }))
-})
-
-// The project that installed this connector from its Setup › Connections,
-// named once read; an unreadable project shows by its ID.
-const installedFor = computed(() => connection.value?.labels?.installedByProject || '')
-const installedForName = ref('')
-watch(installedFor, async projectID => {
-  installedForName.value = ''
-  if (!projectID) return
-  try {
-    const p = await $SystemAPI.projectRead({ projectID })
-    installedForName.value = p?.meta?.short || p?.handle || ''
-  } catch {
-    installedForName.value = ''
-  }
 })
 
 const providerName = computed(() => connectorTagLabel(t, te, oauthAppHandle.value))

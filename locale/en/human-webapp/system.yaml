@@ -639,7 +639,6 @@ connections:
         label: Including
     install: Install
     installed: Installed
-    installedForProject: 'Installed for the project'
     update: Update
     updateAvailable: Update available
     uninstall: Uninstall
