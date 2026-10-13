@@ -83,7 +83,17 @@ describe('change log entries', () => {
         { key: 'role', new: ['builder'] },
       ],
     })
-    expect(memberOf(added)).toEqual({ userID: '9', roles: ['builder'] })
+    expect(memberOf(added)).toEqual({ userID: '9', roles: ['builder'], roleName: '' })
+    const joined = entry({
+      resource: 'corteza::system:role/5',
+      action: 'memberAdd',
+      delta: [
+        { key: 'member', new: ['9'] },
+        { key: 'roleName', new: ['Readers'] },
+      ],
+    })
+    expect(memberOf(joined)).toMatchObject({ userID: '9', roleName: 'Readers' })
+    expect(deltaLines(joined)).toEqual([])
     expect(deltaLines(added)).toEqual([])
     expect(memberOf(entry())).toBe(null)
   })

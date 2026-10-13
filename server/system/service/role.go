@@ -18,6 +18,7 @@ import (
 	"github.com/crusttech/human/server/pkg/logger"
 	"github.com/crusttech/human/server/pkg/options"
 	"github.com/crusttech/human/server/pkg/rbac"
+	"github.com/crusttech/human/server/pkg/revisions"
 	"github.com/crusttech/human/server/pkg/slice"
 	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/system/service/event"
@@ -884,7 +885,7 @@ func (svc *role) MemberCounts(ctx context.Context, rr types.RoleSet) (map[uint64
 	return store.CountRoleMembers(ctx, svc.store, ids)
 }
 
-func (svc *role) onMemberAdd(ctx context.Context, _ *roleActionProps, roleID, memberID uint64) error {
+func (svc *role) onMemberAdd(ctx context.Context, aProps *roleActionProps, roleID, memberID uint64) error {
 	if roleID == 0 || memberID == 0 {
 		return RoleErrInvalidID()
 	}
@@ -893,6 +894,7 @@ func (svc *role) onMemberAdd(ctx context.Context, _ *roleActionProps, roleID, me
 	if err != nil {
 		return err
 	}
+	aProps.setRole(r)
 
 	if err = svc.guardMembers(ctx, r); err != nil {
 		return err
@@ -906,6 +908,11 @@ func (svc *role) onMemberAdd(ctx context.Context, _ *roleActionProps, roleID, me
 	if err != nil {
 		return err
 	}
+	aProps.setMember(m)
+	aProps.setDiff([]*revisions.Change{
+		{Key: "member", New: []any{strconv.FormatUint(m.ID, 10)}},
+		{Key: "roleName", New: []any{r.Name}},
+	})
 
 	rr, err := svc.memberMirrors(ctx, r)
 	if err != nil {
@@ -933,7 +940,7 @@ func (svc *role) onMemberAdd(ctx context.Context, _ *roleActionProps, roleID, me
 	return nil
 }
 
-func (svc *role) onMemberAddGroup(ctx context.Context, _ *roleActionProps, roleID, userGroupID uint64) error {
+func (svc *role) onMemberAddGroup(ctx context.Context, aProps *roleActionProps, roleID, userGroupID uint64) error {
 	if roleID == 0 || userGroupID == 0 {
 		return RoleErrInvalidID()
 	}
@@ -942,6 +949,7 @@ func (svc *role) onMemberAddGroup(ctx context.Context, _ *roleActionProps, roleI
 	if err != nil {
 		return err
 	}
+	aProps.setRole(r)
 
 	if err = svc.guardMembers(ctx, r); err != nil {
 		return err
@@ -981,7 +989,7 @@ func (svc *role) onMemberAddGroup(ctx context.Context, _ *roleActionProps, roleI
 	return svc.services.rbac.AddGroupRole(id.MustNumID(userGroupID), roleNumIDs(rr)...)
 }
 
-func (svc *role) onMemberRemove(ctx context.Context, _ *roleActionProps, roleID, memberID uint64) error {
+func (svc *role) onMemberRemove(ctx context.Context, aProps *roleActionProps, roleID, memberID uint64) error {
 	if roleID == 0 || memberID == 0 {
 		return RoleErrInvalidID()
 	}
@@ -990,6 +998,7 @@ func (svc *role) onMemberRemove(ctx context.Context, _ *roleActionProps, roleID,
 	if err != nil {
 		return err
 	}
+	aProps.setRole(r)
 
 	if err = svc.guardMembers(ctx, r); err != nil {
 		return err
@@ -1003,6 +1012,11 @@ func (svc *role) onMemberRemove(ctx context.Context, _ *roleActionProps, roleID,
 	if err != nil {
 		return err
 	}
+	aProps.setMember(m)
+	aProps.setDiff([]*revisions.Change{
+		{Key: "member", New: []any{strconv.FormatUint(m.ID, 10)}},
+		{Key: "roleName", New: []any{r.Name}},
+	})
 
 	rr, err := svc.memberMirrors(ctx, r)
 	if err != nil {
@@ -1030,7 +1044,7 @@ func (svc *role) onMemberRemove(ctx context.Context, _ *roleActionProps, roleID,
 	return nil
 }
 
-func (svc *role) onMemberRemoveGroup(ctx context.Context, _ *roleActionProps, roleID, userGroupID uint64) error {
+func (svc *role) onMemberRemoveGroup(ctx context.Context, aProps *roleActionProps, roleID, userGroupID uint64) error {
 	if roleID == 0 || userGroupID == 0 {
 		return RoleErrInvalidID()
 	}
@@ -1039,6 +1053,7 @@ func (svc *role) onMemberRemoveGroup(ctx context.Context, _ *roleActionProps, ro
 	if err != nil {
 		return err
 	}
+	aProps.setRole(r)
 
 	if err = svc.guardMembers(ctx, r); err != nil {
 		return err

@@ -183,6 +183,12 @@ const areaIcon = e => {
 // name the log gave it.
 const what = e => {
   const member = memberOf(e)
+  if (member?.roleName) {
+    return t(`${C}.roleMember.${e.action}`, {
+      name: userName(member.userID),
+      role: member.roleName,
+    })
+  }
   if (isProjectAction(e) && member) {
     return t(`${C}.member.${e.action}`, {
       name: userName(member.userID),

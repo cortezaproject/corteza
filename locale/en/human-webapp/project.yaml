@@ -131,6 +131,9 @@ console:
     member:
       addMember: 'Added "{name}" as {roles}'
       removeMember: 'Removed "{name}" from {roles}'
+    roleMember:
+      memberAdd: 'Added "{name}" to the end-user role "{role}"'
+      memberRemove: 'Removed "{name}" from the end-user role "{role}"'
   publishFlow:
     lead: '{version} replaces {live} as the live project. Check what changes, decide what happens to the live data, get every gate signed, then put it live.'
     leadFirst: '{version} is the first version of this project. Get every gate signed, then put it live.'

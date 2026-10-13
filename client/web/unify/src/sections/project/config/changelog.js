@@ -106,8 +106,8 @@ const positionNames = delta => {
 }
 
 // Keys the console words itself rather than listing: who a membership change
-// was about and which roles.
-export const MEMBER_KEYS = ['member', 'role']
+// was about, and which project roles or which end-user role.
+export const MEMBER_KEYS = ['member', 'role', 'roleName']
 
 export const deltaLines = entry => {
   const delta = entry.delta || []
@@ -149,10 +149,12 @@ export const memberOf = entry => {
   const delta = entry.delta || []
   const member = delta.find(d => d.key === 'member')
   const role = delta.find(d => d.key === 'role')
+  const roleName = delta.find(d => d.key === 'roleName')
   if (!member) return null
   return {
     userID: show(member.new),
     roles: [].concat(role?.new ?? role?.old ?? []).map(String),
+    roleName: show(roleName?.new),
   }
 }
 
