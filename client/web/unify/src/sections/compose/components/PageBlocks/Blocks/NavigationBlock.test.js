@@ -1,4 +1,5 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { nextTick } from 'vue'
 import { mount } from '@vue/test-utils'
 
 vi.mock('./PageBlock.vue', () => ({
@@ -182,5 +183,124 @@ describe('NavigationBlock sub-pages dropdown', () => {
     ])
 
     expect(w.find('.relative').classes()).toContain('bg-primary')
+  })
+})
+
+describe('NavigationBlock on a small screen', () => {
+  const urlItem = label => ({
+    type: 'url',
+    options: { enabled: true, item: { label, url: 'https://example.com' } },
+  })
+  const ITEMS = [urlItem('One'), urlItem('Two'), urlItem('Three'), composeItem('Here', 'P1')]
+
+  // jsdom lays nothing out: every item is `item` px wide, More's wrapper `more`
+  // px, and the row `row` px.
+  const saved = {}
+  function layout({ small = true, item = 100, more = 80, row = 250 } = {}) {
+    window.matchMedia = () => ({
+      matches: small,
+      addEventListener() {},
+      removeEventListener() {},
+    })
+    for (const prop of ['offsetWidth', 'clientWidth']) {
+      saved[prop] = Object.getOwnPropertyDescriptor(HTMLElement.prototype, prop)
+    }
+    Object.defineProperty(HTMLElement.prototype, 'offsetWidth', {
+      configurable: true,
+      get() {
+        if (this.style.display === 'none') return 0
+        if (this.dataset.navIndex !== undefined) return item
+        if (this.firstElementChild?.dataset.testId === 'button-navigation-more') return more
+        return 0
+      },
+    })
+    Object.defineProperty(HTMLElement.prototype, 'clientWidth', {
+      configurable: true,
+      get() {
+        return this.querySelector(':scope > [data-nav-index]') ? row : 0
+      },
+    })
+  }
+
+  afterEach(() => {
+    delete window.matchMedia
+    for (const [prop, descriptor] of Object.entries(saved)) {
+      if (descriptor) Object.defineProperty(HTMLElement.prototype, prop, descriptor)
+      else delete HTMLElement.prototype[prop]
+    }
+  })
+
+  const settle = async () => {
+    for (let i = 0; i < 10; i++) await nextTick()
+  }
+  const shown = w =>
+    w
+      .findAll('[data-nav-index]')
+      .filter(el => el.element.style.display !== 'none')
+      .map(el => el.text())
+  const overflowMenu = w => w.findComponent('[data-test-id="navigation-overflow-menu"]')
+  const overflowLabels = w =>
+    overflowMenu(w)
+      .props('model')
+      .map(i => i.label)
+
+  it('wraps the row and folds nothing on a wide screen', async () => {
+    layout({ small: false })
+    const w = mountBlock({ appearance: 'pills' }, ITEMS)
+    await settle()
+
+    expect(w.find('[data-test-id="button-navigation-more"]').exists()).toBe(false)
+    expect(shown(w)).toEqual(['One', 'Two', 'Three', 'Here'])
+    expect(rowClasses(w)).toContain('flex-wrap')
+  })
+
+  it('keeps the current page and folds the rest under More', async () => {
+    currentPageID = 'P1'
+    layout()
+    const w = mountBlock({ appearance: 'pills' }, ITEMS)
+    await settle()
+
+    expect(rowClasses(w)).toContain('flex-nowrap')
+    expect(shown(w)).toEqual(['Here'])
+    expect(w.find('[data-test-id="button-navigation-more"]').exists()).toBe(true)
+    expect(overflowLabels(w)).toEqual(['One', 'Two', 'Three'])
+  })
+
+  it('leaves every item in the row when they all fit', async () => {
+    layout({ row: 1000 })
+    const w = mountBlock({ appearance: 'pills' }, ITEMS)
+    await settle()
+
+    expect(shown(w)).toEqual(['One', 'Two', 'Three', 'Here'])
+    expect(w.find('[data-test-id="button-navigation-more"]').exists()).toBe(false)
+  })
+
+  it('moves everything into the menu, named after the current page, when not one item fits', async () => {
+    currentPageID = 'P1'
+    layout({ row: 50 })
+    const w = mountBlock({ appearance: 'pills' }, ITEMS)
+    await settle()
+
+    const menuButton = w.find('[data-test-id="button-navigation-menu"]')
+    expect(menuButton.exists()).toBe(true)
+    expect(menuButton.text()).toBe('Here')
+    expect(overflowLabels(w)).toEqual(['One', 'Two', 'Three', 'Here'])
+  })
+
+  it('shows a dropdown under More as a titled group of its entries', async () => {
+    layout({ row: 190 })
+    const dropdown = {
+      type: 'dropdown',
+      options: {
+        enabled: true,
+        item: { label: 'Stock', dropdown: { items: [{ label: 'Warehouse A', url: 'a' }] } },
+      },
+    }
+    const w = mountBlock({ appearance: 'pills' }, [urlItem('One'), dropdown])
+    await settle()
+
+    const group = overflowMenu(w).props('model')[0]
+    expect(group.label).toBe('Stock')
+    expect(group.items.map(i => i.label)).toEqual(['Warehouse A'])
   })
 })

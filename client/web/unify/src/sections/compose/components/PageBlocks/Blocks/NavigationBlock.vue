@@ -7,12 +7,37 @@
       {{ $t('block.navigation.noNavigationItems') }}
     </div>
 
-    <div v-else class="h-full w-full overflow-auto">
-      <div class="flex h-full" :class="navContainerClass">
+    <div
+      v-else
+      ref="container"
+      class="h-full w-full"
+      :class="collapsed ? 'overflow-hidden' : 'overflow-auto'"
+    >
+      <div v-if="collapsed" class="flex h-full items-center px-2">
+        <Button
+          text
+          icon="pi pi-bars"
+          :label="currentItem ? itemLabel(currentItem) : undefined"
+          :aria-label="$t('block.navigation.openMenu')"
+          aria-haspopup="true"
+          data-test-id="button-navigation-menu"
+          class="!justify-start !text-left whitespace-normal break-words"
+          @click="toggleOverflowMenu"
+        />
+      </div>
+
+      <!-- Stays laid out while collapsed so its items can be measured -->
+      <div
+        ref="row"
+        class="flex"
+        :class="[navContainerClass, collapsed ? 'invisible h-0' : 'h-full']"
+      >
         <template v-for="(navItem, index) in navigationItems" :key="`nav-${index}`">
           <!-- Dropdown type -->
           <template v-if="navItem.type === 'dropdown' || isComposeDropdownPage(navItem)">
             <div
+              v-show="!hiddenItems.includes(index)"
+              :data-nav-index="index"
               class="relative flex items-center"
               :class="itemClass(navItem)"
               :style="itemStyle(navItem)"
@@ -41,6 +66,8 @@
           <template v-else>
             <router-link
               v-if="getRouterLink(navItem)"
+              v-show="!hiddenItems.includes(index)"
+              :data-nav-index="index"
               :to="getRouterLink(navItem)"
               :target="selectTargetOption(navItem.options?.item?.target)"
               class="nav-link-item flex items-center justify-center no-underline"
@@ -54,6 +81,8 @@
             </router-link>
             <a
               v-else-if="getHrefLink(navItem)"
+              v-show="!hiddenItems.includes(index)"
+              :data-nav-index="index"
               :href="getHrefLink(navItem)"
               :target="selectTargetOption(navItem.options?.item?.target)"
               class="nav-link-item flex items-center justify-center no-underline text-color"
@@ -68,26 +97,51 @@
             <!-- Text section: non-clickable label -->
             <span
               v-else-if="navItem.type === 'text-section'"
+              v-show="!hiddenItems.includes(index)"
+              :data-nav-index="index"
               class="flex items-center text-sm"
-              :class="paddingClass"
+              :class="[paddingClass, oneLineClass]"
               :style="itemStyle(navItem)"
             >
               {{ navItem.options?.item?.label || '' }}
             </span>
           </template>
         </template>
+
+        <div v-if="hiddenItems.length" class="flex shrink-0 items-center" :class="paddingClass">
+          <Button
+            :label="$t('block.navigation.more', { count: hiddenItems.length })"
+            text
+            icon="pi pi-chevron-down"
+            icon-pos="right"
+            aria-haspopup="true"
+            data-test-id="button-navigation-more"
+            class="!p-0 !font-normal !text-inherit whitespace-nowrap"
+            :style="{ fontSize: 'inherit' }"
+            @click="toggleOverflowMenu"
+          />
+        </div>
       </div>
+
+      <Menu
+        v-if="collapsed || hiddenItems.length"
+        ref="overflowMenu"
+        :model="overflowModel"
+        data-test-id="navigation-overflow-menu"
+        :popup="true"
+      />
     </div>
   </PageBlock>
 </template>
 
 <script setup>
-import { computed, inject, ref } from 'vue'
+import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { NoID } from '@planetcrust/human-js'
 import { usePageStore } from '@planetcrust/human-vue'
 import PageBlock from './PageBlock.vue'
 import { evaluatePrefilter } from '../../../lib/record-filter'
+import { SMALL_SCREEN_QUERY, itemsThatFit } from './navigationOverflow'
 
 const props = defineProps({
   block: { type: Object, required: true },
@@ -112,8 +166,13 @@ const isSmall = computed(() => appearance.value === 'small')
 // Small is a tighter version of the same row, not a third shape.
 const paddingClass = computed(() => (isSmall.value ? 'px-2 py-1 text-xs' : 'px-3 py-2'))
 
+// On a small screen the row stays on one line and what does not fit goes under
+// More, so its items keep their width instead of wrapping their labels.
+const isSmallScreen = ref(false)
+const oneLineClass = computed(() => (isSmallScreen.value ? 'shrink-0 whitespace-nowrap' : ''))
+
 const navContainerClass = computed(() => {
-  const classes = ['gap-1', 'flex-wrap']
+  const classes = ['gap-1', isSmallScreen.value ? 'flex-nowrap' : 'flex-wrap']
   const { alignment, justify } = display.value
 
   if (justify === 'justify') classes.push('justify-around')
@@ -132,7 +191,7 @@ const navContainerClass = computed(() => {
 // The appearance decoration for one item, active state included. Author-set
 // colours are inline styles, so they still win over whatever this returns.
 function itemClass(navItem) {
-  const classes = [paddingClass.value]
+  const classes = [paddingClass.value, oneLineClass.value]
   const active = isActiveItem(navItem)
 
   if (appearance.value === 'tabs') {
@@ -162,6 +221,171 @@ function isActiveItem(navItem) {
 
   return isComposeDropdownPage(navItem) && subPages(pageID).some(p => p.pageID === current)
 }
+
+const container = ref(null)
+const row = ref(null)
+const overflowMenu = ref(null)
+
+// Items folded under More; with collapsed, every item is in the menu instead
+const hiddenItems = ref([])
+const collapsed = ref(false)
+
+const currentIndex = computed(() => navigationItems.value.findIndex(isActiveItem))
+const currentItem = computed(() => navigationItems.value[currentIndex.value])
+
+function itemLabel(navItem) {
+  if (navItem.type === 'dropdown' || isComposeDropdownPage(navItem))
+    return displayDropdownText(navItem)
+  return navItem.options?.item?.label || ''
+}
+
+const overflowModel = computed(() =>
+  navigationItems.value
+    .filter((_, index) => collapsed.value || hiddenItems.value.includes(index))
+    .map(overflowEntry),
+)
+
+// One item as the overflow menu shows it. A dropdown becomes a titled group,
+// and a text section a title with nothing under it.
+function overflowEntry(navItem) {
+  const item = navItem.options?.item || {}
+  const disabled = navItem.options?.enabled === false
+
+  if (navItem.type === 'dropdown' || isComposeDropdownPage(navItem)) {
+    return { label: displayDropdownText(navItem), items: getDropdownItems(navItem) }
+  }
+
+  if (navItem.type === 'text-section') return { label: item.label || '', items: [] }
+
+  const entry = {
+    label: item.label || '',
+    disabled,
+    class: isActiveItem(navItem) ? 'font-semibold text-primary' : undefined,
+  }
+
+  if (navItem.type === 'compose') {
+    return { ...entry, command: () => goToPage(item.pageID, item.pageLayoutID) }
+  }
+
+  return { ...entry, url: getHrefLink(navItem), target: selectTargetOption(item.target) }
+}
+
+function toggleOverflowMenu(event) {
+  overflowMenu.value?.toggle(event)
+}
+
+let moreWidth = 0
+let fitting = false
+let refit = false
+
+async function fitRow() {
+  if (fitting) {
+    refit = true
+    return
+  }
+
+  fitting = true
+  try {
+    await layoutRow()
+  } finally {
+    fitting = false
+  }
+
+  if (refit) {
+    refit = false
+    fitRow()
+  }
+}
+
+// Keeps the items that fit on one line, the current page among them. The
+// widths are summed rather than read off scrollWidth: a centred row overflows
+// on both sides, and scrollWidth does not count the left one.
+async function layoutRow() {
+  const el = row.value
+  if (!el || !isSmallScreen.value) {
+    collapsed.value = false
+    hiddenItems.value = []
+    return
+  }
+
+  if (hiddenItems.value.length) {
+    hiddenItems.value = []
+    await nextTick()
+  }
+
+  const gap = parseFloat(getComputedStyle(el).columnGap) || 0
+  const room = el.clientWidth
+  const shownWidth = () => {
+    const widths = [...el.children].map(child => child.offsetWidth).filter(Boolean)
+    return widths.reduce((sum, width) => sum + width, 0) + gap * Math.max(widths.length - 1, 0)
+  }
+
+  if (shownWidth() <= room) {
+    collapsed.value = false
+    return
+  }
+
+  const widths = navigationItems.value.map(() => 0)
+  el.querySelectorAll('[data-nav-index]').forEach(item => {
+    widths[Number(item.dataset.navIndex)] = item.offsetWidth
+  })
+
+  const current = currentIndex.value
+  const shown = itemsThatFit(widths, room - (moreWidth ? moreWidth + gap : 0), current, gap)
+  if (!shown) {
+    collapsed.value = true
+    return
+  }
+
+  collapsed.value = false
+  hiddenItems.value = widths.map((_, index) => index).filter(index => !shown.includes(index))
+  await nextTick()
+
+  // More can be wider than the room kept for it
+  while (shownWidth() > room && shown.length > 1) {
+    const last = Math.max(...shown.filter(index => index !== current))
+    shown.splice(shown.indexOf(last), 1)
+    hiddenItems.value = [...hiddenItems.value, last].sort((a, b) => a - b)
+    await nextTick()
+  }
+
+  moreWidth =
+    el.querySelector('[data-test-id="button-navigation-more"]')?.parentElement.offsetWidth || 0
+
+  if (shownWidth() > room) {
+    hiddenItems.value = []
+    collapsed.value = true
+  }
+}
+
+let screenQuery = null
+let rowObserver = null
+
+function onScreenChange({ matches }) {
+  isSmallScreen.value = matches
+}
+
+onMounted(() => {
+  screenQuery = window.matchMedia?.(SMALL_SCREEN_QUERY) || null
+  isSmallScreen.value = !!screenQuery?.matches
+  screenQuery?.addEventListener('change', onScreenChange)
+
+  if (typeof ResizeObserver !== 'undefined') rowObserver = new ResizeObserver(() => fitRow())
+  if (container.value) rowObserver?.observe(container.value)
+  nextTick(fitRow)
+})
+
+onBeforeUnmount(() => {
+  screenQuery?.removeEventListener('change', onScreenChange)
+  rowObserver?.disconnect()
+})
+
+watch(container, (el, old) => {
+  if (old) rowObserver?.unobserve(old)
+  if (el) rowObserver?.observe(el)
+})
+
+watch([isSmallScreen, currentIndex, navigationItems], () => nextTick(fitRow), { deep: true })
 
 function setMenuRef(index, el) {
   menuRefs.value[index] = el

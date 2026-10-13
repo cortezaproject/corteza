@@ -661,6 +661,7 @@ navigation:
   justify: Justify
   label: Navigation
   left: Left
+  more: More ({count})
   multi: Multiline
   navigationItems: Navigation items
   newItem: New item
@@ -668,6 +669,7 @@ navigation:
   noNavigationItems: No navigation item configured
   none: None
   openIn: Open in
+  openMenu: Open the navigation menu
   pageLayout: Page Layout
   pills: Pills
   preview:
