@@ -537,13 +537,23 @@
       "t": "2026-10-01"
     },
     "client/web/unify/src/sections/admin/views/system/Email/Index.mentions.test.js": {
-      "h": "4062c72387f0",
+      "h": "cd7d05e28919",
       "doc": "client/web/unify/src/sections/admin/views/system/Email/Email.intent.md",
       "t": "2026-10-13"
     },
     "client/web/unify/src/sections/admin/views/system/Email/Index.vue": {
-      "h": "7ef3973760dc",
+      "h": "80f5489f519e",
       "doc": "client/web/unify/src/sections/admin/views/system/Email/Index.intent.md",
+      "t": "2026-10-13"
+    },
+    "client/web/unify/src/sections/admin/views/system/Email/trimServer.js": {
+      "h": "ede245b6da21",
+      "doc": "client/web/unify/src/sections/admin/views/system/Email/Email.intent.md",
+      "t": "2026-10-13"
+    },
+    "client/web/unify/src/sections/admin/views/system/Email/trimServer.test.js": {
+      "h": "ad190a1fe571",
+      "doc": "client/web/unify/src/sections/admin/views/system/Email/Email.intent.md",
       "t": "2026-10-13"
     },
     "client/web/unify/src/sections/admin/views/system/Label/Editor.vue": {

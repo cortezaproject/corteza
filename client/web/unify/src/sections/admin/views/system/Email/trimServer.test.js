@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { trimServer } from './trimServer'
+import { serverFromSetting, serverToSetting, trimServer } from './trimServer'
 
 describe('trimServer', () => {
   const padded = {
@@ -30,5 +30,17 @@ describe('trimServer', () => {
   it('does not mutate the input', () => {
     trimServer(padded)
     expect(padded.host).toBe('  smtp.example.com ')
+  })
+})
+
+describe('serverToSetting / serverFromSetting', () => {
+  it('stores the port as the string the server reads', () => {
+    expect(serverToSetting({ host: 'h', port: 1025 }).port).toBe('1025')
+  })
+
+  it('reads a stored port back as a number, 25 when missing', () => {
+    expect(serverFromSetting({ host: 'h', port: '1025' }).port).toBe(1025)
+    expect(serverFromSetting({ host: 'h', port: 587 }).port).toBe(587)
+    expect(serverFromSetting({ host: 'h' }).port).toBe(25)
   })
 })

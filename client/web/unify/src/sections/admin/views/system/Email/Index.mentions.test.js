@@ -74,5 +74,6 @@ describe('Email settings › mention emails', () => {
     const { values } = api.settingsUpdate.mock.calls[0][0]
     expect(values.map(v => v.name)).toEqual(['smtp.servers', 'notification.mention-email-delay'])
     expect(values[1].value).toBe(25)
+    expect(values[0].value[0].port).toBe('25')
   })
 })

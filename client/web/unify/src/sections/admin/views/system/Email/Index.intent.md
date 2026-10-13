@@ -38,6 +38,9 @@ notifications.
 
 - Settings contract is the `smtp.servers` key holding an array of server
   objects; only the first entry is read and written — keep that shape.
+- The server reads `port` as a string and ignores a number (SMTP then has no
+  port): `serverToSetting` writes it as one, `serverFromSetting` reads it back
+  for the number input.
 - The checker must keep testing live form values, and the `from` address
   doubles as the test recipient.
 - Save writes `smtp.servers` and `notification.mention-email-delay` in one

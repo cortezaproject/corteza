@@ -134,7 +134,7 @@
 import { inject, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { components } from '@planetcrust/human-vue'
-import { trimServer } from './trimServer'
+import { serverFromSetting, serverToSetting, trimServer } from './trimServer'
 
 const { CEditorSection, CEditorSections, CEditorToolbar, CViewContainer } = components
 const { t } = useI18n()
@@ -172,7 +172,7 @@ async function loadSettings() {
       smtpSetting.value.length > 0 &&
       typeof smtpSetting.value[0] === 'object'
     ) {
-      Object.assign(server, smtpSetting.value[0])
+      Object.assign(server, serverFromSetting(smtpSetting.value[0]))
     }
 
     const delay = Number((result || []).find(s => s.name === MENTION_EMAIL_DELAY)?.value)
@@ -192,7 +192,7 @@ async function handleSave() {
 
     await $SystemAPI.settingsUpdate({
       values: [
-        { name: 'smtp.servers', value: [trimmed] },
+        { name: 'smtp.servers', value: [serverToSetting(trimmed)] },
         {
           name: MENTION_EMAIL_DELAY,
           value: mentionEmailDelay.value || DEFAULT_MENTION_EMAIL_DELAY,

@@ -12,3 +12,15 @@ export function trimServer(server) {
     tlsServerName: trim(server.tlsServerName),
   }
 }
+
+// The server reads `smtp.servers[].port` as a JSON string and ignores a
+// number, which leaves SMTP with no port; the form edits it as a number.
+export function serverToSetting(server) {
+  const port = server.port === null || server.port === undefined ? '' : String(server.port)
+  return { ...server, port }
+}
+
+export function serverFromSetting(value) {
+  const port = Number(value?.port)
+  return { ...value, port: port > 0 ? port : 25 }
+}
