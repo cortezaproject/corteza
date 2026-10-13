@@ -4,8 +4,70 @@
   </Teleport>
 
   <CViewContainer>
-    <div class="h-full w-full flex flex-col min-w-0 overflow-hidden gap-4">
-      <Card v-if="viewMode === 'cards'" :pt="{ body: { class: 'p-3' } }" class="shrink-0">
+    <CResourceList
+      v-if="viewMode === 'list'"
+      primary-key="connectionID"
+      :fields="listFields"
+      :items="listItems"
+      :loading="loading"
+      :action-items="rowActions"
+      :translations="{ noItems: $t('system.connections.list.noConnectors') }"
+      hide-search
+      hide-pagination
+      clickable
+      class="h-full w-full"
+      data-test-id="connection-table"
+      @row-click="handleRowClick"
+    >
+      <template #header>
+        <ConnectorListToolbar
+          v-model:view-mode="viewMode"
+          v-model:search="search"
+          :active-filters="activeFilters"
+          :can-create="canCreate"
+          :can-grant="canGrant"
+          @filter="filterMenu.toggle($event)"
+        />
+      </template>
+      <template #body-name="{ data }">
+        <div class="flex items-center gap-3">
+          <ConnectorLogo v-if="isCatalog(data)" :icon="data.meta?.icon" :name="nameOf(data)" />
+          <Avatar v-else icon="pi pi-link" class="!w-10 !h-10 shrink-0 text-muted-color" />
+          <div class="flex flex-col min-w-0">
+            <span class="text-sm whitespace-normal break-words">{{ nameOf(data) }}</span>
+            <span
+              v-if="isCatalog(data)"
+              class="text-xs text-muted-color whitespace-normal break-words"
+            >
+              {{ providerOf(data) }}
+            </span>
+          </div>
+        </div>
+      </template>
+      <template #body-description="{ data }">
+        <div class="flex flex-col gap-2">
+          <span class="text-sm text-muted-color whitespace-normal break-words">
+            {{ data.meta?.description }}
+          </span>
+          <span
+            v-if="isCatalog(data) && tagsOf(data).length"
+            class="flex items-center gap-2 flex-wrap"
+          >
+            <CTypeChip v-for="tag in tagsOf(data)" :key="tag" :label="tagLabel(tag)" />
+          </span>
+        </div>
+      </template>
+      <template #body-state="{ data }">
+        <CPill :tone="stateOf(data).tone" data-test-id="connection-row-state">
+          {{ stateOf(data).label }}
+        </CPill>
+      </template>
+      <template #body-changedAt="{ data }">
+        {{ changedAtText(data) }}
+      </template>
+    </CResourceList>
+    <div v-else class="h-full w-full flex flex-col min-w-0 overflow-hidden gap-4">
+      <Card :pt="{ body: { class: 'p-3' } }" class="shrink-0">
         <template #content>
           <ConnectorListToolbar
             v-model:view-mode="viewMode"
@@ -18,70 +80,7 @@
         </template>
       </Card>
 
-      <CResourceList
-        v-if="viewMode === 'list'"
-        primary-key="connectionID"
-        :fields="listFields"
-        :items="listItems"
-        :loading="loading"
-        :action-items="rowActions"
-        :translations="{ noItems: $t('system.connections.list.noConnectors') }"
-        hide-search
-        hide-pagination
-        clickable
-        class="flex-1 min-h-0"
-        data-test-id="connection-table"
-        @row-click="handleRowClick"
-      >
-        <template #header>
-          <ConnectorListToolbar
-            v-model:view-mode="viewMode"
-            v-model:search="search"
-            :active-filters="activeFilters"
-            :can-create="canCreate"
-            :can-grant="canGrant"
-            @filter="filterMenu.toggle($event)"
-          />
-        </template>
-        <template #body-name="{ data }">
-          <div class="flex items-center gap-3">
-            <ConnectorLogo v-if="isCatalog(data)" :icon="data.meta?.icon" :name="nameOf(data)" />
-            <Avatar v-else icon="pi pi-link" class="!w-10 !h-10 shrink-0 text-muted-color" />
-            <div class="flex flex-col min-w-0">
-              <span class="text-sm whitespace-normal break-words">{{ nameOf(data) }}</span>
-              <span
-                v-if="isCatalog(data)"
-                class="text-xs text-muted-color whitespace-normal break-words"
-              >
-                {{ providerOf(data) }}
-              </span>
-            </div>
-          </div>
-        </template>
-        <template #body-description="{ data }">
-          <div class="flex flex-col gap-2">
-            <span class="text-sm text-muted-color whitespace-normal break-words">
-              {{ data.meta?.description }}
-            </span>
-            <span
-              v-if="isCatalog(data) && tagsOf(data).length"
-              class="flex items-center gap-2 flex-wrap"
-            >
-              <CTypeChip v-for="tag in tagsOf(data)" :key="tag" :label="tagLabel(tag)" />
-            </span>
-          </div>
-        </template>
-        <template #body-state="{ data }">
-          <CPill :tone="stateOf(data).tone" data-test-id="connection-row-state">
-            {{ stateOf(data).label }}
-          </CPill>
-        </template>
-        <template #body-changedAt="{ data }">
-          {{ changedAtText(data) }}
-        </template>
-      </CResourceList>
-
-      <div v-else class="flex-1 overflow-auto min-h-0 min-w-0">
+      <div class="flex-1 overflow-auto min-h-0 min-w-0">
         <div v-if="loading" class="flex justify-center p-10">
           <ProgressSpinner style="width: 2rem; height: 2rem" />
         </div>
