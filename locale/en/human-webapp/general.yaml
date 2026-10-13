@@ -140,8 +140,8 @@ label:
   clone: Clone
   close: Close
   configured-connection:
-    plural: Configured Connections
-    single: Configured Connection
+    plural: Connections
+    single: Connection
   connection:
     plural: Connections
     single: Connection

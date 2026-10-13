@@ -1,5 +1,25 @@
 <template>
+  <CEmptyState v-if="showEmpty" data-test-id="cc-empty">
+    <div class="flex flex-col items-center gap-3 max-w-xl mx-auto">
+      <span class="font-semibold text-color whitespace-normal break-words">
+        {{ $t('system.configuredConnections.empty.title', { name: connectorName }) }}
+      </span>
+      <span class="whitespace-normal break-words">
+        {{ $t('system.configuredConnections.empty.body', { name: connectorName }) }}
+      </span>
+      <Button
+        v-if="!readOnly && canCreate"
+        :label="$t('system.configuredConnections.empty.action', { name: connectorName })"
+        icon="pi pi-plus"
+        size="small"
+        data-test-id="cc-empty-create"
+        @click="createConfiguredConnection"
+      />
+    </div>
+  </CEmptyState>
+
   <CResourceList
+    v-else
     ref="resourceListRef"
     primary-key="configurationID"
     :fields="configuredConnectionFields"
@@ -328,7 +348,7 @@ import {
   useRBACStore,
 } from '@planetcrust/human-vue'
 
-const { CInputDelete, CResourceList } = components
+const { CEmptyState, CInputDelete, CResourceList } = components
 
 // The configured connections of one connector. With a `projectID` they are
 // that project's: listed and saved with it, no permissions button, and a
@@ -543,6 +563,21 @@ const {
     syncRoute: !inProject.value,
   },
 )
+
+// With no connection yet and nothing searched for, the list gives way to an
+// explanation and the button that adds the first one.
+const listLoaded = ref(false)
+watch(configuredConnectionsLoading, (now, was) => {
+  if (was && !now) listLoaded.value = true
+})
+const showEmpty = computed(
+  () =>
+    listLoaded.value &&
+    !configuredConnectionsLoading.value &&
+    !configuredConnectionList.value?.length &&
+    !configuredConnectionsFilter.query,
+)
+const connectorName = computed(() => props.connection?.meta?.short || props.connection?.handle)
 
 // Reads the list again; in a project the host hears of the change.
 function refreshList() {

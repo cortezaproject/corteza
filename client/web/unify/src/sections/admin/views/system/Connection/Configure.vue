@@ -53,7 +53,7 @@
                 @click="connection.updateAvailable ? confirmUpdate(connection) : handleResync()"
               />
               <Button
-                v-if="oauthAppHandle"
+                v-if="oauthAppHandle && providerConfigured"
                 :label="
                   $t('system.connections.authSetup.credentialsButton', { provider: providerName })
                 "
@@ -85,6 +85,32 @@
           </div>
         </template>
       </Card>
+
+      <div
+        v-if="signInMissing"
+        class="flex flex-wrap items-start gap-3 rounded-xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 p-4 shrink-0"
+        data-test-id="configure-sign-in-missing"
+      >
+        <i class="pi pi-info-circle text-amber-700 dark:text-amber-400 mt-0.5" />
+        <div class="flex-1 min-w-60 flex flex-col gap-1">
+          <span class="text-sm font-semibold text-color">
+            {{ $t('system.connections.signIn.title', { provider: providerName }) }}
+          </span>
+          <span class="text-sm text-muted-color whitespace-normal break-words">
+            {{ $t('system.connections.signIn.body', { provider: providerName }) }}
+            <template v-if="hasServiceAccount">
+              {{ $t('system.connections.signIn.serviceAccount') }}
+            </template>
+          </span>
+        </div>
+        <Button
+          :label="$t('system.connections.authSetup.title', { provider: providerName })"
+          icon="pi pi-key"
+          size="small"
+          data-test-id="configure-register-sign-in"
+          @click="authModal = true"
+        />
+      </div>
 
       <ConfiguredConnectionsPanel
         v-if="connection"
@@ -130,8 +156,8 @@ const canGrant = computed(() => rbac.can('system/', 'grant'))
 
 const connection = ref(null)
 
-// OAuth connectors register their client id/secret in a setup dialog. It opens
-// on its own when the provider has no credentials yet, or via the header button.
+// OAuth connectors register their client id/secret in a setup dialog, opened
+// from the sign-in banner while the provider has none, else the header button.
 const OAUTH_METHOD = 'oauth2_authorization_code'
 const authModal = ref(false)
 const oauthAppHandle = ref('')
@@ -158,6 +184,13 @@ async function isProviderConfigured(handle) {
     return false
   }
 }
+
+// The connector signs in with a provider this instance is not registered
+// with yet; a connector offering another method can still be used meanwhile.
+const signInMissing = computed(() => !!oauthAppHandle.value && !providerConfigured.value)
+const hasServiceAccount = computed(() =>
+  (connection.value?.service?.authOptions || []).some(o => o.method !== OAUTH_METHOD),
+)
 
 const providerName = computed(() => connectorTagLabel(t, te, oauthAppHandle.value))
 
@@ -226,8 +259,6 @@ async function loadConnection() {
     const handle = oauthHandleOf(loaded)
     oauthAppHandle.value = handle
     providerConfigured.value = await isProviderConfigured(handle)
-    // Pop the setup dialog first when the provider still needs credentials.
-    authModal.value = !!handle && !providerConfigured.value
   } catch (e) {
     $toast.toastErrorHandler(t('notification.connection.fetch.error'))(e)
     router.push({ name: 'system.connections' })

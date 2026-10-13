@@ -17,11 +17,11 @@ export function useConnectorUpdate(done = () => {}) {
     updating.value = c.connectionID
     try {
       await $SystemAPI.api().post(`/connections/${c.connectionID}/resync`)
-      $toast.toastSuccess(t('notification.connection.update.success'))
+      $toast.toastSuccess(t('system.connections.update.success'))
       await done(c)
     } catch (e) {
       const detail = e?.response?.data?.error?.message || e?.message
-      const prefix = t('notification.connection.update.error')
+      const prefix = t('system.connections.update.error')
       $toast.toastDanger(detail ? `${prefix}: ${detail}` : prefix)
     } finally {
       updating.value = null

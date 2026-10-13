@@ -504,11 +504,15 @@ configuredConnections:
       name: Name
       status: Status
       updatedAt: Changed at
-    createLabel: New Configured Connection
-    deleteConfirm: Are you sure you want to delete this configured connection?
-    resourceSingle: configured connection
-    searchPlaceholder: Search for configured connections
-    title: Configured Connections
+    createLabel: New connection
+    deleteConfirm: Delete this connection?
+    resourceSingle: connection
+    searchPlaceholder: Search connections
+    title: Connections
+  empty:
+    title: 'No {name} connection yet'
+    body: 'A connection is one way into {name}: an account signed in, or a service account key. Automations use a connection to call {name}, so add one before you build with it.'
+    action: 'Add the first {name} connection'
 connections:
   # Readable names of the catalogue tags a connector carries.
   tags:
@@ -549,7 +553,13 @@ connections:
   configurePage:
     noConfigured: No configured connections yet.
     title: Configure connection
+  signIn:
+    title: '{provider} sign-in is not set up yet'
+    body: 'Register this instance with {provider} once, and every connector that signs in with {provider} can then connect an account.'
+    serviceAccount: Until then, a connection can use a service account key instead.
   update:
+    success: Connector updated
+    error: The connector could not be updated
     confirmTitle: 'Update {name}?'
     confirm: '{name} is replaced with its latest version from the connector library. Its configured connections stay, and automations that use them switch to the new version straight away.'
   resync:
@@ -606,10 +616,10 @@ connections:
       name: Name
       source: Source
       status: Status
-    createCustom: Create custom connection
+    createCustom: Create custom connector
     createLabel: New Connection
-    customTitle: Custom connections
-    deleteConfirm: Are you sure you want to delete this connection?
+    customTitle: Custom connectors
+    deleteConfirm: Delete this custom connector?
     filterForm:
       deleted:
         label: Deleted connections
@@ -625,7 +635,7 @@ connections:
     update: Update
     updateAvailable: Update available
     uninstall: Uninstall
-    uninstallConfirm: Remove this connection? Delete its configured connections first if any remain.
+    uninstallConfirm: Uninstall this connector? Delete its connections first if any remain.
     noConnectors: No connectors match your search or filter.
     filter:
       labelCount: 'Filter ({count})'
@@ -638,7 +648,7 @@ connections:
         installed: Installed
         updateAvailable: Update available
         notInstalled: Not installed
-        custom: Custom connections
+        custom: Custom connectors
     noDescription: No description given for this connector.
     resourcePlural: connections
     resourceSingle: connection
