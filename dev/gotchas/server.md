@@ -138,6 +138,7 @@ Writes (`PATCH /settings/`) use the kebab `kv:` name (`ui.main-logo`), reads (`/
 - Never `cue fmt` `server/app/options/*.cue`; `defaultGoExpr: ""` is a no-op.
 - `resource_schema.gen.json` comes out reordered each run and holds duplicate `"-"` keys: add the new line by text and compare with `jq -S`, never a JSON load and dump.
 - A `required` flag in `rest.yaml` is enforced only by the generated JS client; the Go parser accepts the absence.
+- `id.ID.Value()` and `id.StringifySlice` return JSON-quoted strings (`"\"123\""`), fit for logs and JSON only; a filter built from them matches nothing on SQLite and fails the query on PostgreSQL. Use `id.String(i.Num())`.
 
 ## Tests
 
