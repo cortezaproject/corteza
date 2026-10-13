@@ -146,7 +146,9 @@
               v-for="c in filteredCatalog"
               :key="c.connectionID"
               hue="teal"
+              :clickable="isInstalled(c)"
               :data-test-id="`connection-card-${c.connectionID}`"
+              @click="goConfigure(c.connectionID)"
             >
               <template #icon>
                 <ConnectorLogo :icon="c.meta?.icon" :name="nameOf(c)" />
@@ -165,48 +167,30 @@
                   }}
                 </CPill>
               </template>
-              <span class="flex flex-col gap-1">
-                <span>
-                  {{ c.meta?.description || $t('system.connections.list.noDescription') }}
-                </span>
-                <span
-                  v-if="isInstalled(c) && installedFor(c)"
-                  data-test-id="connection-installed-for"
-                >
-                  {{ $t('system.connections.list.installedForProject') }}
-                  <router-link
-                    :to="{ name: 'project.open', params: { projectId: installedFor(c) } }"
-                    class="text-primary hover:underline"
-                  >
-                    {{ projectNames[installedFor(c)] || installedFor(c) }}
-                  </router-link>
-                </span>
-              </span>
+              {{ c.meta?.description || $t('system.connections.list.noDescription') }}
               <template v-if="tagsOf(c).length" #chips>
                 <CTypeChip v-for="tag in tagsOf(c)" :key="tag" :label="tagLabel(tag)" />
               </template>
-              <template #buttons>
+              <template v-if="!isInstalled(c) || c.updateAvailable" #actions>
                 <Button
-                  v-if="isInstalled(c) && c.updateAvailable"
+                  v-if="c.updateAvailable"
                   :label="$t('system.connections.list.update')"
                   icon="pi pi-refresh"
                   severity="warn"
+                  text
                   size="small"
                   :loading="updating === c.connectionID"
                   data-test-id="connection-update"
                   @click="confirmUpdate(c)"
                 />
                 <Button
-                  :label="
-                    isInstalled(c)
-                      ? $t('system.connections.list.setUp')
-                      : $t('system.connections.list.install')
-                  "
-                  :icon="isInstalled(c) ? 'pi pi-cog' : 'pi pi-download'"
-                  :outlined="isInstalled(c)"
+                  v-else
+                  :label="$t('system.connections.list.install')"
+                  icon="pi pi-download"
+                  text
                   size="small"
                   :loading="installing === c.catalogID"
-                  data-test-id="connection-open"
+                  data-test-id="connection-install"
                   @click="handleInstall(c)"
                 />
               </template>
@@ -234,7 +218,7 @@
                   </CPill>
                 </template>
                 <template v-if="c.meta?.description">{{ c.meta.description }}</template>
-                <template v-if="c.canDeleteConnection" #buttons>
+                <template v-if="c.canDeleteConnection" #actions>
                   <CInputDelete
                     :message="$t('system.connections.list.deleteConfirm')"
                     :header="nameOf(c)"
@@ -253,7 +237,7 @@
 
 <script setup>
 import { components, useResourceList, useRBACStore } from '@planetcrust/human-vue'
-import { computed, inject, ref, watch } from 'vue'
+import { computed, inject, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import ConnectorLogo from './ConnectorLogo.vue'
@@ -370,26 +354,6 @@ const nameOf = c => c.meta?.short || c.handle
 const tagLabel = tag => connectorTagLabel(t, te, tag)
 const providerOf = c => connectorProvider({ connection: c }, tagLabel)
 const tagsOf = c => connectorTags({ connection: c })
-
-// The project an app-store connector was installed for, when a project
-// installed it, and that project's name once loaded.
-const installedFor = c => c.labels?.installedByProject || ''
-const projectNames = ref({})
-
-watch(catalogConnectors, async list => {
-  const ids = [...new Set(list.map(installedFor).filter(Boolean))].filter(
-    id => !(id in projectNames.value),
-  )
-  for (const projectID of ids) {
-    projectNames.value = { ...projectNames.value, [projectID]: '' }
-    try {
-      const p = await $SystemAPI.projectRead({ projectID })
-      projectNames.value = { ...projectNames.value, [projectID]: p?.meta?.short || p?.handle || '' }
-    } catch {
-      // Unreadable projects are shown by ID.
-    }
-  }
-})
 
 // A catalog connector is installed once it is imported and active in the store.
 function isInstalled(c) {

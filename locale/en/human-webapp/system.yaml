@@ -654,7 +654,6 @@ connections:
     resourceSingle: connection
     searchConnectors: Search for connectors
     searchPlaceholder: Search for connections
-    setUp: Set up
     sourceValues:
       catalog: Library
       local: Custom

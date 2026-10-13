@@ -78,26 +78,22 @@ describe('Connection List', () => {
     })
   })
 
-  it('gives each catalogue card one action and its install state as a pill', async () => {
+  it('opens an installed card by clicking it and keeps install and update in its footer', async () => {
     const w = mountList(api)
     await flushPromises()
 
     const card = id => w.find(`[data-test-id="connection-card-${id}"]`)
-    expect(
-      card('1')
-        .findAll('button')
-        .map(b => b.text()),
-    ).toEqual(['system.connections.list.update', 'system.connections.list.setUp'])
-    expect(
-      card('2')
-        .findAll('button')
-        .map(b => b.text()),
-    ).toEqual(['system.connections.list.setUp'])
-    expect(
-      card('3')
-        .findAll('button')
-        .map(b => b.text()),
-    ).toEqual(['system.connections.list.install'])
+    const actions = id =>
+      card(id)
+        .findAll('[data-card-part="actions"] button')
+        .map(b => b.text())
+    const chevron = id => card(id).find('[data-card-part="chevron"]').exists()
+
+    expect(actions('1')).toEqual(['system.connections.list.update'])
+    expect(actions('2')).toEqual([])
+    expect(actions('3')).toEqual(['system.connections.list.install'])
+    expect([chevron('1'), chevron('2'), chevron('3')]).toEqual([true, true, false])
+    expect(card('1').find('[data-card-part="buttons"]').exists()).toBe(false)
     expect(card('1').find('[data-test-id="connection-state"]').text()).toBe(
       'system.connections.list.updateAvailable',
     )
