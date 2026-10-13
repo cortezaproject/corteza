@@ -6,8 +6,8 @@ manageNamespaces: Manage namespaces
 module: Modules
 modules: Modules
 namespaceSelector:
+  allNamespaces: All namespaces
   label: Namespace
-  manage: Manage
   placeholder: Select a namespace
   viewAll: View all
 noResults: No results
