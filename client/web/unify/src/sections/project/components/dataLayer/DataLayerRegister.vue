@@ -404,6 +404,7 @@ const createModule = async () => {
     })
     const made = new compose.Module(await $ComposeAPI.moduleCreate(payload))
     replaceModule(made)
+    recordCounts.value = { ...recordCounts.value, [made.moduleID]: 0 }
     open(made.moduleID)
   } catch (err) {
     $toast?.toastErrorHandler(t('project.console.dataLayer.createFailed'))(err)
