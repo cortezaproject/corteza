@@ -119,7 +119,7 @@
 
         <CFormGroup :label="$t('system.roles.list.columns.kind')" input-id="role-kind-filter">
           <Select
-            v-model="filter.kind"
+            v-model="kindFilter"
             input-id="role-kind-filter"
             :options="kindOptions"
             option-label="label"
@@ -227,7 +227,7 @@ function kindsOf(role) {
 
 // Kinds the list can be filtered by; the value is the API's.
 const kindOptions = [
-  { value: '', label: t('system.roles.list.kindFilter.any') },
+  { value: 'any', label: t('system.roles.list.kindFilter.any') },
   { value: 'system', label: t('system.roles.list.kind.system'), icon: KIND_ICONS.system },
   { value: 'bypass', label: t('system.roles.list.kind.bypass'), icon: KIND_ICONS.bypass },
   {
@@ -242,6 +242,13 @@ const kindOptions = [
   },
   { value: 'plain', label: t('system.roles.list.kindFilter.plain') },
 ]
+
+// The kind filter as the select shows it: 'any' while none is set, since
+// the select reads an empty value as nothing selected.
+const kindFilter = computed({
+  get: () => filter.kind || 'any',
+  set: value => (filter.kind = value === 'any' ? '' : value),
+})
 
 function kindOption(value) {
   return kindOptions.find(o => o.value === value)
