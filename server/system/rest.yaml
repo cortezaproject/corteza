@@ -2680,6 +2680,10 @@ endpoints:
               type: json.RawMessage
               required: false
               title: Rendering options
+            - name: draft
+              type: json.RawMessage
+              required: false
+              title: Unsaved template content (template, type, meta) rendered in place of the stored one
 
   - title: Reports
     path: '/reports'

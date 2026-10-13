@@ -123,9 +123,17 @@ func (ctrl *Template) Render(ctx context.Context, r *request.TemplateRender) (in
 		}
 	}
 
+	aux := types.TemplateRenderAux{}
+	if len(r.Draft) > 0 {
+		aux.Draft = &types.Template{}
+		if err = json.Unmarshal(r.Draft, aux.Draft); err != nil {
+			return nil, err
+		}
+	}
+
 	ct := ctrl.getDestinationType(r.Ext)
 
-	doc, err := ctrl.renderer.Render(ctx, r.TemplateID, ct, vars, opts, types.TemplateRenderAux{})
+	doc, err := ctrl.renderer.Render(ctx, r.TemplateID, ct, vars, opts, aux)
 	return ctrl.serve(doc, ct, r, err)
 }
 

@@ -355,3 +355,49 @@ func TestTemplateRenderAuxTemplates(t *testing.T) {
 	h.a.Contains(out, "bye")
 	h.a.Contains(out, "<h1>Hello</h1>")
 }
+
+func TestTemplateRenderDraft(t *testing.T) {
+	h := newHelper(t)
+	h.clearTemplates()
+	helpers.AllowMe(h, types.ComponentRbacResource(), "templates.search")
+	helpers.AllowMe(h, types.TemplateRbacResource(0), "read")
+	helpers.AllowMe(h, types.TemplateRbacResource(0), "render")
+	helpers.AllowMe(h, types.TemplateRbacResource(0), "update")
+
+	header := h.repoMakeTemplate("header-tpl", "<header>stored header</header>", "text/html")
+	res := h.repoMakeTemplate("rendering", "<h1>Stored, {{.interpolate}}</h1>", "text/html")
+	res.Meta.HeaderTemplateID = header.ID
+	h.a.NoError(store.UpdateTemplate(context.Background(), service.DefaultStore, res))
+
+	h.apiInit().
+		Post(fmt.Sprintf("/template/%d/render/testing.html", res.ID)).
+		Header("Accept", "application/json").
+		JSON(`{"variables": {"interpolate": "world!"}, "draft": {"template": "<h1>Draft, {{.interpolate}}</h1>", "type": "text/html", "meta": {}}}`).
+		Expect(t).
+		Status(http.StatusOK).
+		Assert(helpers.AssertBody("<h1>Draft, world!</h1>")).
+		End()
+
+	// the stored template is untouched
+	h.a.Equal("<h1>Stored, {{.interpolate}}</h1>", h.lookupTemplateByID(res.ID).Template)
+}
+
+func TestTemplateRenderDraftForbidden(t *testing.T) {
+	h := newHelper(t)
+	h.clearTemplates()
+	helpers.AllowMe(h, types.ComponentRbacResource(), "templates.search")
+	helpers.AllowMe(h, types.TemplateRbacResource(0), "read")
+	helpers.AllowMe(h, types.TemplateRbacResource(0), "render")
+	helpers.DenyMe(h, types.TemplateRbacResource(0), "update")
+
+	res := h.repoMakeTemplate("rendering", "Hello, {{.interpolate}}", "text/plain")
+
+	h.apiInit().
+		Post(fmt.Sprintf("/template/%d/render/testing.txt", res.ID)).
+		Header("Accept", "application/json").
+		JSON(`{"variables": {"interpolate": "world!"}, "draft": {"template": "Draft", "type": "text/plain"}}`).
+		Expect(t).
+		Status(http.StatusOK).
+		Assert(helpers.AssertError("template.errors.notAllowedToUpdate")).
+		End()
+}

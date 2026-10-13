@@ -237,6 +237,11 @@ type (
 		//
 		// Rendering options
 		Options json.RawMessage
+
+		// Draft POST parameter
+		//
+		// Unsaved template content (template, type, meta) rendered in place of the stored one
+		Draft json.RawMessage
 	}
 )
 
@@ -1022,6 +1027,7 @@ func (r TemplateRender) Auditable() map[string]interface{} {
 		"ext":        r.Ext,
 		"variables":  r.Variables,
 		"options":    r.Options,
+		"draft":      r.Draft,
 	}
 }
 
@@ -1048,6 +1054,11 @@ func (r TemplateRender) GetVariables() json.RawMessage {
 // Auditable returns all auditable/loggable parameters
 func (r TemplateRender) GetOptions() json.RawMessage {
 	return r.Options
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r TemplateRender) GetDraft() json.RawMessage {
+	return r.Draft
 }
 
 // Fill processes request and fills internal variables
@@ -1084,6 +1095,13 @@ func (r *TemplateRender) Fill(req *http.Request) (err error) {
 					return err
 				}
 			}
+
+			if val, ok := req.MultipartForm.Value["draft"]; ok && len(val) > 0 {
+				r.Draft, err = json.RawMessage(val[0]), nil
+				if err != nil {
+					return err
+				}
+			}
 		}
 	}
 
@@ -1103,6 +1121,13 @@ func (r *TemplateRender) Fill(req *http.Request) (err error) {
 
 		if val, ok := req.Form["options"]; ok && len(val) > 0 {
 			r.Options, err = json.RawMessage(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["draft"]; ok && len(val) > 0 {
+			r.Draft, err = json.RawMessage(val[0]), nil
 			if err != nil {
 				return err
 			}

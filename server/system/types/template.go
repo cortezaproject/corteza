@@ -30,5 +30,9 @@ type (
 	TemplateRenderAux struct {
 		HeaderTemplateID uint64
 		FooterTemplateID uint64
+
+		// Draft is unsaved content (template, type, header/footer meta)
+		// rendered in place of the stored template's
+		Draft *Template
 	}
 )

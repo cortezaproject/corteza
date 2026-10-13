@@ -6056,7 +6056,7 @@ export default class System {
 
   // Render template
   async templateRender(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
-    const { templateID, filename, ext, variables, options } = (a as KV) || {}
+    const { templateID, filename, ext, variables, options, draft } = (a as KV) || {}
     if (!templateID) {
       throw Error('field templateID is empty')
     }
@@ -6081,6 +6081,7 @@ export default class System {
     cfg.data = {
       variables,
       options,
+      draft,
     }
     return this.api()
       .request(cfg)

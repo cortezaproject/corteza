@@ -88,6 +88,18 @@ func (svc *template) onRender(ctx context.Context, aProps *templateActionProps, 
 		return nil, TemplateErrNotAllowedToRender()
 	}
 
+	if aux.Draft != nil {
+		if !svc.ac.CanUpdateTemplate(ctx, tpl) {
+			return nil, TemplateErrNotAllowedToUpdate()
+		}
+
+		tpl = tpl.Clone()
+		tpl.Template = aux.Draft.Template
+		tpl.Type = aux.Draft.Type
+		tpl.Meta.HeaderTemplateID = aux.Draft.Meta.HeaderTemplateID
+		tpl.Meta.FooterTemplateID = aux.Draft.Meta.FooterTemplateID
+	}
+
 	pp, err := svc.getPartials(ctx, tpl)
 	if err != nil {
 		return nil, err
@@ -229,4 +241,3 @@ func (svc *template) getPartials(ctx context.Context, tpl *types.Template) ([]*r
 func (svc *template) getAttachments(_ context.Context, _ *types.Template) (renderer.AttachmentIndex, error) {
 	return make(renderer.AttachmentIndex), nil
 }
-
