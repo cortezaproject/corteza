@@ -1,14 +1,14 @@
 <template>
   <div
     ref="root"
-    class="flex gap-6 min-w-0"
-    :class="{ 'h-full min-h-0': $slots.toolbar }"
+    class="c-editor-sections flex min-w-0"
+    :class="{ 'h-full min-h-0': filled }"
     data-editor-sections
   >
     <nav
       v-if="showRail"
-      class="hidden md:flex flex-col gap-1.5 w-64 shrink-0 self-start max-h-full overflow-y-auto bg-surface border border-surface rounded-xl p-2"
-      :class="{ 'sticky top-4 md:top-6': !$slots.toolbar }"
+      class="c-editor-sections__rail flex-col gap-1.5 w-64 shrink-0 mr-6 self-start max-h-full overflow-y-auto bg-surface border border-surface rounded-xl p-2"
+      :class="{ 'sticky top-4 md:top-6': !filled }"
       :aria-label="$t('general.editor.sections')"
       data-editor-sections-rail
     >
@@ -38,12 +38,12 @@
     </nav>
 
     <div
-      class="flex-1 min-w-0 flex flex-col gap-4"
-      :class="{ 'max-w-[1024px] mx-auto': !showRail, 'min-h-0': $slots.toolbar }"
+      class="c-editor-sections__cards min-w-0 flex flex-col gap-4"
+      :class="{ 'c-editor-sections__cards--railed': showRail, 'min-h-0': filled }"
       data-editor-sections-content
     >
-      <template v-if="$slots.toolbar">
-        <div class="shrink-0" data-editor-sections-toolbar>
+      <template v-if="filled">
+        <div v-if="$slots.toolbar" class="shrink-0" data-editor-sections-toolbar>
           <slot name="toolbar" />
         </div>
         <div
@@ -55,24 +55,49 @@
       </template>
       <slot v-else />
     </div>
+
+    <div
+      v-if="showRail"
+      class="c-editor-sections__balance"
+      aria-hidden="true"
+      data-editor-sections-balance
+    />
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, shallowRef } from 'vue'
+import {
+  computed,
+  nextTick,
+  onBeforeUnmount,
+  onMounted,
+  provide,
+  ref,
+  shallowRef,
+  useSlots,
+} from 'vue'
 import { editorSectionsKey, type EditorSectionEntry } from './context'
 
-// An editor's stack of CEditorSection cards with a sticky rail beside it
-// (md and up) that names each section, jumps to it and marks the one in view.
-// The rail shows from `minSections` sections; without it the stack keeps the
-// 1024px form width CViewContainer uses. With a `toolbar` slot the stack
-// fills its parent's height: the toolbar (a CEditorToolbar) stays put above
-// the sections, which scroll on their own. "In view" is measured against the
-// nearest scrolling ancestor of the sections, so the stack works in a page, in
-// a scrolling tab panel and under a toolbar alike.
+// An editor's stack of CEditorSection cards with a rail that names each
+// section, jumps to it and marks the one in view. The rail shows from
+// `minSections` sections. The cards take the list column of CViewContainer,
+// so an editor lines up with its list: up to 1392px with no rail, or, once
+// the stack is 1549px wide, up to 1296px centred, between the rail (240px
+// plus its 22.5px gap) and an empty column as wide when there is one. With `fill` or a `toolbar`
+// slot the stack fills its parent's height and the sections scroll on their
+// own, under the toolbar (a CEditorToolbar) when there is one; otherwise the
+// rail is sticky. "In view" is measured against the nearest scrolling
+// ancestor of the sections, so the stack works in a page, in a scrolling tab
+// panel and under a toolbar alike.
 const props = defineProps({
   minSections: { type: Number, default: 2 },
+  // Fill a fixed-height parent and scroll the sections on their own, with or
+  // without a toolbar; a toolbar slot implies it
+  fill: { type: Boolean, default: false },
 })
+
+const slots = useSlots()
+const filled = computed(() => props.fill || !!slots.toolbar)
 
 // How far a section's top may scroll above the scroller's top edge, or sit
 // above its bottom edge, and still count as a header in view.
@@ -188,3 +213,36 @@ onBeforeUnmount(unbind)
 
 defineExpose({ activeID, jump })
 </script>
+
+<style>
+.c-editor-sections {
+  container-type: inline-size;
+}
+.c-editor-sections__rail,
+.c-editor-sections__balance {
+  display: none;
+}
+.c-editor-sections__cards {
+  flex: none;
+  width: min(1392px, 100%);
+  margin-inline: auto;
+}
+@container (min-width: 1549px) {
+  .c-editor-sections__rail {
+    display: flex;
+    margin-left: auto;
+  }
+  .c-editor-sections__balance {
+    display: block;
+    flex: none;
+    width: 262.5px;
+    margin-right: auto;
+  }
+  .c-editor-sections__cards {
+    width: min(1296px, 100% - 525px);
+  }
+  .c-editor-sections__cards--railed {
+    margin-inline: 0;
+  }
+}
+</style>

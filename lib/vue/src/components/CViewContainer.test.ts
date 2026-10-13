@@ -8,7 +8,7 @@ describe('CViewContainer', () => {
   it('fixed shape: one element, list cap, page padding, own overflow', () => {
     const w = mount(CViewContainer, { slots: { default: '<p data-col>x</p>' } })
     const root = w.element as HTMLElement
-    expect(root.className).toContain('max-w-[1440px]')
+    expect(root.className).toContain('c-view c-view--list')
     expect(root.className).toContain('p-4 md:p-6')
     expect(root.className).toContain('h-full overflow-hidden')
     expect(column(w).element.parentElement).toBe(root)
@@ -24,7 +24,7 @@ describe('CViewContainer', () => {
     expect(scroller.className).toContain('overflow-y-auto')
     expect(scroller.className).not.toContain('max-w-')
     expect(col.parentElement).toBe(scroller)
-    expect(col.className).toContain('max-w-[1024px]')
+    expect(col.className).toContain('c-view c-view--form')
     expect(col.className).toContain('flex flex-col gap-4')
   })
 
@@ -33,18 +33,14 @@ describe('CViewContainer', () => {
       props: { scroll: true, width: 'list' },
       slots: { default: '<p data-col>x</p>' },
     })
-    expect((column(list).element.parentElement as HTMLElement).className).toContain(
-      'max-w-[1440px]',
-    )
+    expect((column(list).element.parentElement as HTMLElement).className).toContain('c-view--list')
     const form = mount(CViewContainer, { props: { width: 'form' } })
-    expect((form.element as HTMLElement).className).toContain('max-w-[1024px]')
+    expect((form.element as HTMLElement).className).toContain('c-view--form')
   })
 
-  it('sections cap holds the 240px rail and its gap beside a 1296px card column', () => {
+  it('sections leaves the width to the editor inside', () => {
     const w = mount(CViewContainer, { props: { width: 'sections' } })
-    expect((w.element as HTMLElement).className).toContain(
-      `max-w-[${Math.ceil(48 + 240 + 22.5 + 1296)}px]`,
-    )
+    expect((w.element as HTMLElement).className).toContain('c-view--sections')
   })
 
   it('gap="5" widens the scroll column gap', () => {

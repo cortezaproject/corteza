@@ -12,19 +12,18 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 
-// Top-level page wrapper shared by section views: a centred column with the
-// page padding and a width cap. Two shapes: the default is fixed-height and
-// its content scrolls internally (a CResourceList that scrolls itself); the
-// `scroll` shape grows to fill the page and scrolls as a whole (edit forms
-// stacked in a column). The scroller is the full-width element and the cap
-// applies to the column inside it, so a wheel over the gutters still scrolls.
-// `width` picks the cap: `list` for tables and grids, `form` for editors,
-// `sections` for an editor with a CEditorSections rail beside the form (the
-// rail, w-64 = 240px at the 15px root, and its 22.5px gap sit beside a
-// 1296px card column; the cap includes the 48px md:p-6 padding); it
-// defaults by shape. `gap` only applies to the
-// `scroll` shape. The caps are px because the root font-size is 15px, which
-// shrinks rem scales.
+// Top-level page wrapper shared by section views: a full-width column with
+// the page padding that centres its children at a capped width. Two shapes:
+// the default is fixed-height and its content scrolls internally (a
+// CResourceList that scrolls itself); the `scroll` shape grows to fill the
+// page and scrolls as a whole (edit forms stacked in a column), so a wheel
+// over the gutters still scrolls. `width` picks the cap: `form` 976px for a
+// single form; `list` for tables and grids, sharing the card column of a
+// CEditorSections editor so a list and its editor line up (1392px, or up to
+// 1296px centred with room for the rail once the column is 1549px wide);
+// `sections` leaves the width to the CEditorSections inside. It defaults by
+// shape. `gap` only applies to the `scroll` shape. The caps are px because
+// the root font-size is 15px, which shrinks rem scales.
 defineOptions({ inheritAttrs: false })
 
 const props = defineProps({
@@ -36,12 +35,33 @@ const props = defineProps({
   },
 })
 
-const CAP = { list: 'max-w-[1440px]', form: 'max-w-[1024px]', sections: 'max-w-[1607px]' }
-
 const column = computed(() => {
   const width = props.width ?? (props.scroll ? 'form' : 'list')
-  return `w-full ${CAP[width]} mx-auto p-4 md:p-6 min-w-0`
+  return `c-view c-view--${width} w-full p-4 md:p-6 min-w-0`
 })
 
 const gapClass = computed(() => (String(props.gap) === '5' ? 'gap-5' : 'gap-4'))
 </script>
+
+<style>
+/* Children take the cap through :where(), so a child's own width utility
+   still wins. The list rule is the card column rule in CEditorSections. */
+.c-view {
+  container-type: inline-size;
+}
+:where(.c-view--list, .c-view--form) > * {
+  width: 100%;
+  margin-inline: auto;
+}
+:where(.c-view--form) > * {
+  max-width: 976px;
+}
+:where(.c-view--list) > * {
+  max-width: 1392px;
+}
+@container (min-width: 1549px) {
+  :where(.c-view--list) > * {
+    max-width: min(1296px, 100% - 525px);
+  }
+}
+</style>

@@ -89,10 +89,20 @@ describe('CEditorSections', () => {
     expect(items(w)).toEqual(['info', 'security'])
   })
 
-  it('shows no rail for a single section and keeps the form width', async () => {
+  it('shows no rail for a single section and keeps the list column', async () => {
     const w = await mountStack(['info'])
     expect(rail(w).exists()).toBe(false)
-    expect(w.find('[data-editor-sections-content]').classes()).toContain('max-w-[1024px]')
+    expect(w.find('[data-editor-sections-content]').classes()).toContain('c-editor-sections__cards')
+    expect(w.find('[data-editor-sections-balance]').exists()).toBe(false)
+  })
+
+  it('puts the cards between the rail and a balancing column', async () => {
+    const w = await mountStack(['info', 'security'])
+    expect(rail(w).classes()).toContain('c-editor-sections__rail')
+    expect(w.find('[data-editor-sections-balance]').classes()).toContain(
+      'c-editor-sections__balance',
+    )
+    expect(w.find('[data-editor-sections-content]').classes()).toContain('c-editor-sections__cards')
   })
 
   it('drops a section from the rail when it unmounts', async () => {
@@ -245,5 +255,26 @@ describe('CEditorSections', () => {
     const w = await mountStack(['info', 'roles', 'avatar'])
     expect(w.find('[data-editor-sections-toolbar]').exists()).toBe(false)
     expect(w.find('[data-editor-sections-scroller]').exists()).toBe(false)
+  })
+
+  it('fills its parent and scrolls on its own with fill and no toolbar', async () => {
+    const Filled = defineComponent({
+      setup() {
+        return () =>
+          h(CEditorSections, { fill: true }, () =>
+            ['info', 'roles'].map(t => h(CEditorSection, { key: t, id: t, title: t }, () => t)),
+          )
+      },
+    })
+    const w = mount(Filled, { attachTo: document.body })
+    await nextTick()
+    await nextTick()
+
+    expect(w.find('[data-editor-sections]').classes()).toContain('h-full')
+    expect(w.find('[data-editor-sections-toolbar]').exists()).toBe(false)
+    expect(w.find('[data-editor-sections-scroller]').findAll('[data-editor-section]')).toHaveLength(
+      2,
+    )
+    expect(rail(w).classes()).not.toContain('sticky')
   })
 })
