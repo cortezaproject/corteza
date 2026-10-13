@@ -93,6 +93,9 @@ describe('Connection List', () => {
     expect(actions('2')).toEqual([])
     expect(actions('3')).toEqual(['system.connections.list.install'])
     expect([chevron('1'), chevron('2'), chevron('3')]).toEqual([true, true, true])
+    const meta = id => card(id).find('[data-test-id="connection-meta"]').text()
+    expect(meta('2')).toContain('system.connections.list.meta.operations')
+    expect(meta('3')).toBe('system.connections.list.meta.available')
     expect(card('1').find('[data-card-part="actions"]').exists()).toBe(false)
     expect(card('1').find('[data-test-id="connection-state"]').text()).toBe(
       'system.connections.list.updateAvailable',

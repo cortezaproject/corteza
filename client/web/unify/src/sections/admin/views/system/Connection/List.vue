@@ -167,9 +167,16 @@
                   }}
                 </CPill>
               </template>
-              {{ c.meta?.description || $t('system.connections.list.noDescription') }}
-              <template v-if="tagsOf(c).length" #chips>
-                <CTypeChip v-for="tag in tagsOf(c)" :key="tag" :label="tagLabel(tag)" />
+              <span class="flex flex-col gap-3">
+                <span>
+                  {{ c.meta?.description || $t('system.connections.list.noDescription') }}
+                </span>
+                <span v-if="tagsOf(c).length" class="flex items-center gap-2 flex-wrap">
+                  <CTypeChip v-for="tag in tagsOf(c)" :key="tag" :label="tagLabel(tag)" />
+                </span>
+              </span>
+              <template #meta>
+                <span data-test-id="connection-meta">{{ metaOf(c) }}</span>
               </template>
               <template v-if="!isInstalled(c) || c.updateAvailable" #buttons>
                 <Button
@@ -234,7 +241,7 @@
 </template>
 
 <script setup>
-import { components, useResourceList, useRBACStore } from '@planetcrust/human-vue'
+import { changedAt, components, useResourceList, useRBACStore } from '@planetcrust/human-vue'
 import { computed, inject, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
@@ -243,13 +250,14 @@ import { connectorTagLabel } from './tags'
 import { useConnectorUpdate } from './useConnectorUpdate'
 import { connectorProvider, connectorTags } from '../../../../project/config/connections'
 import { CARD_COLUMNS, CARD_MIN_WIDTH } from '../../../../project/config/projects'
+import { relativeTime } from '../../../../project/utils/time'
 import CInputSearch from '@planetcrust/human-vue/src/components/input/CInputSearch.vue'
 
 const { CCard, CCardGrid, CInputDelete, CPill, CRouterLinkButton, CTypeChip, CViewContainer } =
   components
 
 const router = useRouter()
-const { t, te } = useI18n()
+const { t, te, locale } = useI18n()
 const $toast = inject('$toast')
 const $SystemAPI = inject('$SystemAPI')
 
@@ -352,6 +360,20 @@ const nameOf = c => c.meta?.short || c.handle
 const tagLabel = tag => connectorTagLabel(t, te, tag)
 const providerOf = c => connectorProvider({ connection: c }, tagLabel)
 const tagsOf = c => connectorTags({ connection: c })
+
+// The card's footer line: what an installed connector can do and when it last
+// changed, else where it comes from.
+const metaOf = c => {
+  if (!isInstalled(c)) return t('system.connections.list.meta.available')
+  const n = (c.operations || []).length
+  const at = relativeTime(changedAt(c), locale.value)
+  return [
+    t('system.connections.list.meta.operations', { count: n }, n),
+    at && t('system.connections.list.meta.changed', { at }),
+  ]
+    .filter(Boolean)
+    .join(' · ')
+}
 
 // A catalog connector is installed once it is imported and active in the store.
 function isInstalled(c) {

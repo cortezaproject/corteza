@@ -86,27 +86,29 @@
             {{ $t(`${BASE}.missingTag`) }}
           </CPill>
         </template>
-        <span data-test-id="cc-card-description">
-          {{
-            e.missing
-              ? $t(`${BASE}.missing`)
-              : e.connection?.meta?.description || $t(`${BASE}.noDescription`)
-          }}
+        <span class="flex flex-col gap-3">
+          <span data-test-id="cc-card-description">
+            {{
+              e.missing
+                ? $t(`${BASE}.missing`)
+                : e.connection?.meta?.description || $t(`${BASE}.noDescription`)
+            }}
+          </span>
+          <span class="flex items-center gap-2 flex-wrap">
+            <CPill
+              variant="outline"
+              :tone="e.configured ? 'teal' : 'plain'"
+              :data-test-id="`cc-card-configured-${connectorID(e)}`"
+            >
+              {{ $t(`${BASE}.configured`, { count: e.configured }, e.configured) }}
+            </CPill>
+            <CTypeChip
+              v-for="tag in e.missing ? [] : connectorTags(e)"
+              :key="tag"
+              :label="connectorTagLabel(t, te, tag)"
+            />
+          </span>
         </span>
-        <template #chips>
-          <CPill
-            variant="outline"
-            :tone="e.configured ? 'teal' : 'plain'"
-            :data-test-id="`cc-card-configured-${connectorID(e)}`"
-          >
-            {{ $t(`${BASE}.configured`, { count: e.configured }, e.configured) }}
-          </CPill>
-          <CTypeChip
-            v-for="tag in e.missing ? [] : connectorTags(e)"
-            :key="tag"
-            :label="connectorTagLabel(t, te, tag)"
-          />
-        </template>
         <template v-if="e.configured || (!e.missing && canEdit)" #buttons>
           <Button
             :label="actionLabel(e)"

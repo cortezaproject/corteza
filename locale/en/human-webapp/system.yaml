@@ -644,6 +644,10 @@ connections:
     uninstall: Uninstall
     uninstallConfirm: Uninstall this connector? Delete its connections first if any remain.
     noConnectors: No connectors match your search or filter.
+    meta:
+      available: Available in the connector library
+      operations: 'No operations | 1 operation | {count} operations'
+      changed: 'Changed {at}'
     filter:
       labelCount: 'Filter ({count})'
       state: Show

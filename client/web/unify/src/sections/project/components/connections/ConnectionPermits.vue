@@ -55,7 +55,7 @@
         <template #subtitle>
           <span :data-test-id="`cp-provider-${connectorID(e)}`">{{ providerOf(e) }}</span>
         </template>
-        <span class="flex flex-col gap-1">
+        <span class="flex flex-col gap-3">
           <span>{{ e.connection?.meta?.description || $t(`${BASE}.noDescription`) }}</span>
           <span
             v-if="noteOf(e)"
@@ -64,23 +64,26 @@
           >
             {{ noteOf(e).text }}
           </span>
-        </span>
-        <template #chips>
-          <CPill
-            v-if="isDraft(e)"
-            tone="neutral"
-            variant="outline"
-            class="uppercase"
-            :data-test-id="`cp-draft-tag-${connectorID(e)}`"
+          <span
+            v-if="isDraft(e) || (!e.missing && connectorTags(e).length)"
+            class="flex items-center gap-2 flex-wrap"
           >
-            {{ $t(`${BASE}.draftTag`) }}
-          </CPill>
-          <CTypeChip
-            v-for="tag in e.missing ? [] : connectorTags(e)"
-            :key="tag"
-            :label="tagLabel(tag)"
-          />
-        </template>
+            <CPill
+              v-if="isDraft(e)"
+              tone="neutral"
+              variant="outline"
+              class="uppercase"
+              :data-test-id="`cp-draft-tag-${connectorID(e)}`"
+            >
+              {{ $t(`${BASE}.draftTag`) }}
+            </CPill>
+            <CTypeChip
+              v-for="tag in e.missing ? [] : connectorTags(e)"
+              :key="tag"
+              :label="tagLabel(tag)"
+            />
+          </span>
+        </span>
         <template v-if="canEdit" #buttons>
           <Button
             v-if="showRestore(e)"
