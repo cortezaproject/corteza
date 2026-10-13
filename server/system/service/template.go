@@ -60,6 +60,10 @@ func Renderer(cfg options.TemplateOpt) *template {
 	}
 }
 
+// documentTypePDFTemplate is the type the template editor stores for a PDF
+// template
+const documentTypePDFTemplate types.DocumentType = "text/pdf"
+
 func (svc *template) validate(ctx context.Context, t *types.Template) error {
 	if !handle.IsValid(t.Handle) {
 		return TemplateErrInvalidHandle()
@@ -123,7 +127,7 @@ func (svc *template) onRender(ctx context.Context, aProps *templateActionProps, 
 
 	p := &renderer.RendererPayload{
 		Template:     svc.getSource(tpl),
-		TemplateType: tpl.Type,
+		TemplateType: sourceType(tpl.Type),
 		TargetType:   types.DocumentType(dstType),
 		Variables:    variables,
 		Options:      options,
@@ -180,6 +184,16 @@ func (svc *template) FindByAny(ctx context.Context, identifier interface{}) (tpl
 
 func (svc *template) Drivers() []renderer.DriverDefinition {
 	return svc.services.renderer.Drivers()
+}
+
+// sourceType is the document type a template's source is written in; a PDF
+// template is HTML rendered to PDF
+func sourceType(t types.DocumentType) types.DocumentType {
+	if t == documentTypePDFTemplate {
+		return types.DocumentTypeHTML
+	}
+
+	return t
 }
 
 func (svc *template) getSource(tpl *types.Template) io.Reader {

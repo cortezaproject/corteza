@@ -401,3 +401,22 @@ func TestTemplateRenderDraftForbidden(t *testing.T) {
 		Assert(helpers.AssertError("template.errors.notAllowedToUpdate")).
 		End()
 }
+
+func TestTemplateRenderPDFTemplateAsHTML(t *testing.T) {
+	h := newHelper(t)
+	h.clearTemplates()
+	helpers.AllowMe(h, types.ComponentRbacResource(), "templates.search")
+	helpers.AllowMe(h, types.TemplateRbacResource(0), "read")
+	helpers.AllowMe(h, types.TemplateRbacResource(0), "render")
+
+	res := h.repoMakeTemplate("rendering", "<h1>Hello, {{.interpolate}}</h1>", "text/pdf")
+
+	h.apiInit().
+		Post(fmt.Sprintf("/template/%d/render/testing.html", res.ID)).
+		Header("Accept", "application/json").
+		JSON(`{"variables": {"interpolate": "world!"}}`).
+		Expect(t).
+		Status(http.StatusOK).
+		Assert(helpers.AssertBody("<h1>Hello, world!</h1>")).
+		End()
+}
