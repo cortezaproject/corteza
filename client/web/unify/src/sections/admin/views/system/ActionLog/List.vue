@@ -126,12 +126,11 @@
       </template>
 
       <template #body-severity="{ data }">
-        <Tag
-          :value="
+        <CPill :tone="pillTone(severityMap[data.severity]?.severity ?? 'info')" variant="outline">
+          {{
             $t('system.actionlog.list.severity.' + (severityMap[data.severity]?.label ?? 'info'))
-          "
-          :severity="severityMap[data.severity]?.severity ?? 'info'"
-        />
+          }}
+        </CPill>
       </template>
 
       <template v-if="items.length" #footer>
@@ -270,6 +269,7 @@
 </template>
 
 <script setup>
+import { pillTone } from '@/sections/admin/components/pillTone'
 import { inject, reactive, ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { components, filters } from '@planetcrust/human-vue'
@@ -283,7 +283,7 @@ import {
   originLabel,
 } from './vocab'
 
-const { CResourceList, CInputUser, CInputDateTime, CViewContainer } = components
+const { CInputDateTime, CInputUser, CPill, CResourceList, CViewContainer } = components
 const { locFullDateTime } = filters
 
 const { t } = useI18n()

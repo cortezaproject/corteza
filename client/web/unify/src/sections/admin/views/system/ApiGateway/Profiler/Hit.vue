@@ -34,10 +34,12 @@
               <span class="font-mono text-sm">{{ hit.hitID }}</span>
             </CFormGroup>
             <CFormGroup :label="$t('system.apigw.profiler.hit.columns.status')">
-              <Tag
-                :value="String(hit.status || '')"
-                :severity="hit.status >= 200 && hit.status < 300 ? 'success' : 'warn'"
-              />
+              <CPill
+                :tone="hit.status >= 200 && hit.status < 300 ? 'green' : 'amber'"
+                variant="outline"
+              >
+                {{ hit.status || '' }}
+              </CPill>
             </CFormGroup>
             <CFormGroup :label="$t('system.apigw.profiler.hit.columns.time')">
               <span>{{ hit.ts ? new Date(hit.ts).toLocaleString() : '' }}</span>
@@ -69,7 +71,7 @@ import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { components } from '@planetcrust/human-vue'
 
-const { CEditorSection, CEditorSections, CEditorToolbar, CViewContainer } = components
+const { CEditorSection, CEditorSections, CEditorToolbar, CPill, CViewContainer } = components
 const route = useRoute()
 const $SystemAPI = inject('$SystemAPI')
 const $toast = inject('$toast')

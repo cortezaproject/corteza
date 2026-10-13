@@ -42,7 +42,9 @@
                 @update:filter="Object.assign(taqFilter, $event)"
               >
                 <template #body-status="{ data }">
-                  <Tag :value="data.status" :severity="taqStatusSeverity(data.status)" />
+                  <CPill :tone="pillTone(taqStatusSeverity(data.status))" variant="outline">
+                    {{ taqStatusOptions.find(o => o.value === data.status)?.label || data.status }}
+                  </CPill>
                 </template>
 
                 <template #body-startedAt="{ data }">
@@ -133,7 +135,9 @@
                 @page-change="handleWorkflowPageChange"
               >
                 <template #body-status="{ data }">
-                  <Tag :value="data.status" :severity="workflowStatusSeverity(data.status)" />
+                  <CPill :tone="pillTone(workflowStatusSeverity(data.status))" variant="outline">
+                    {{ data.status }}
+                  </CPill>
                 </template>
 
                 <template #body-changedAt="{ data }">
@@ -236,6 +240,7 @@
 </template>
 
 <script setup>
+import { pillTone } from '@/sections/admin/components/pillTone'
 import { computed, inject, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
@@ -247,7 +252,7 @@ import {
   useResourceList,
 } from '@planetcrust/human-vue'
 
-const { CResourceList, CViewContainer } = components
+const { CPill, CResourceList, CViewContainer } = components
 const { locFullDateTime } = filters
 
 const { t } = useI18n()

@@ -60,16 +60,21 @@
 
         <template #body-name="{ data }">
           <div class="flex flex-col gap-1 max-w-sm">
-            <span v-if="data.label" class="font-medium truncate">{{ data.label }}</span>
+            <span v-if="data.label" class="font-medium whitespace-normal break-words">
+              {{ data.label }}
+            </span>
             <span v-else class="text-muted-color italic">
               {{ $t('automation.scripts.list.labelMissing') }}
             </span>
 
-            <span v-if="data.description" class="text-xs text-muted-color truncate max-w-md">
+            <span
+              v-if="data.description"
+              class="text-xs text-muted-color whitespace-normal break-words max-w-md"
+            >
               {{ data.description }}
             </span>
 
-            <code class="text-xs text-muted-color truncate max-w-md">{{ data.name }}</code>
+            <code class="text-xs text-muted-color break-all max-w-md">{{ data.name }}</code>
 
             <div v-if="data.errors && data.errors.length" class="flex flex-col gap-1 mt-1">
               <Message
@@ -96,7 +101,7 @@
         </template>
 
         <template #body-kind="{ data }">
-          <Tag :value="kindLabel(data)" severity="contrast" class="text-xs" />
+          <CTypeChip :label="kindLabel(data)" />
         </template>
 
         <template #body-triggers="{ data }">
@@ -106,35 +111,39 @@
               :key="`trigger-${i}`"
               class="flex items-center gap-1 flex-wrap"
             >
-              <Tag :value="trigger.label" severity="info" class="text-xs" />
-              <Tag
+              <CTypeChip icon="pi pi-bolt" :label="trigger.label" />
+              <CPill
                 v-for="(constraint, j) in trigger.constraints"
                 :key="`constraint-${j}`"
-                :value="constraint"
-                severity="secondary"
-                class="text-xs"
-              />
+                variant="outline"
+                tone="plain"
+              >
+                {{ constraint }}
+              </CPill>
             </div>
 
             <div v-if="data.iterator" class="flex items-center gap-1 flex-wrap">
-              <Tag :value="iteratorChip(data.iterator)" severity="warn" class="text-xs" />
-              <Tag
+              <CTypeChip icon="pi pi-replay" :label="iteratorChip(data.iterator)" />
+              <CPill
                 v-for="(constraint, j) in iteratorFilterChips(data.iterator)"
                 :key="`iterator-filter-${j}`"
-                :value="constraint"
-                severity="secondary"
-                class="text-xs"
-              />
+                variant="outline"
+                tone="plain"
+              >
+                {{ constraint }}
+              </CPill>
             </div>
 
             <div v-if="data.security" class="flex items-center gap-1 flex-wrap">
-              <Tag
+              <CPill
                 v-for="(chip, i) in securityChips(data.security)"
                 :key="`security-${i}`"
-                :value="chip"
-                severity="contrast"
-                class="text-xs"
-              />
+                variant="outline"
+                tone="indigo"
+                icon="pi pi-shield"
+              >
+                {{ chip }}
+              </CPill>
             </div>
           </div>
         </template>
@@ -217,7 +226,7 @@ import {
   triggerRows,
 } from './script-inventory'
 
-const { CResourceList, CViewContainer } = components
+const { CPill, CResourceList, CTypeChip, CViewContainer } = components
 const { t, locale } = useI18n()
 
 const $toast = inject('$toast')
