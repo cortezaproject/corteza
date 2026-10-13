@@ -53,6 +53,15 @@
         </div>
       </template>
 
+      <template #body-consumer="{ data }">
+        <CTypeChip
+          v-if="data.consumer"
+          icon="pi pi-inbox"
+          :label="consumerLabels[data.consumer] || data.consumer"
+        />
+        <span v-else class="text-muted-color">-</span>
+      </template>
+
       <template #body-changedAt="{ data }">
         {{ changedAtText(data) }}
       </template>
@@ -93,9 +102,17 @@ import {
   useRBACStore,
   useResourceList,
 } from '@planetcrust/human-vue'
-const { CResourceList, CResourceStatusFilter, CViewContainer } = components
+const { CResourceList, CResourceStatusFilter, CTypeChip, CViewContainer } = components
 
 const { t } = useI18n()
+
+// The consumers a queue can have, named as the editor names them.
+const consumerLabels = {
+  store: t('system.queues.editor.info.consumerOptions.store'),
+  eventbus: t('system.queues.editor.info.consumerOptions.eventbus'),
+  corteza: t('system.queues.editor.info.consumerOptions.human'),
+  redis: t('system.queues.editor.info.consumerOptions.redis'),
+}
 const { confirmDelete } = useConfirmDelete()
 
 const $toast = inject('$toast')
