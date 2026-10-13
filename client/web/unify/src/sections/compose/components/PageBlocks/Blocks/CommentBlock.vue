@@ -137,9 +137,9 @@
             :key="mentionSource ? 'mentions' : 'plain'"
             v-model="newComment.content"
             :placeholder="$t('block.comment.content.placeholder')"
-            min-body-height="7rem"
+            min-body-height="5.5rem"
             max-body-height="16rem"
-            body-class="overflow-auto px-2 py-1"
+            body-class="overflow-auto"
             borderless
             submit-on-enter
             :mention-source="mentionSource"
