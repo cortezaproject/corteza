@@ -537,12 +537,12 @@
       "t": "2026-10-01"
     },
     "client/web/unify/src/sections/admin/views/system/Email/Index.mentions.test.js": {
-      "h": "2ffc9cf9dcb5",
+      "h": "65bf950b9c8a",
       "doc": "client/web/unify/src/sections/admin/views/system/Email/Email.intent.md",
       "t": "2026-10-13"
     },
     "client/web/unify/src/sections/admin/views/system/Email/Index.vue": {
-      "h": "08a6fa9c19e3",
+      "h": "340e7d4634a6",
       "doc": "client/web/unify/src/sections/admin/views/system/Email/Index.intent.md",
       "t": "2026-10-13"
     },

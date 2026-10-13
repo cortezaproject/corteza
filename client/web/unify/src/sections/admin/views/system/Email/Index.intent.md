@@ -27,8 +27,10 @@ notifications.
   whole instance (the bell is unaffected), and while it is on the minutes a
   mention stays unread before it is emailed (an unset value shows the server
   default of 10, written only by Save) and the template the email body is
-  rendered with — any non-partial HTML template, empty for the built-in
-  `notification_mention_content`, which is not offered twice.
+  rendered with — any non-partial HTML template. An empty pick means the
+  provisioned `notification_mention_content`, which the picker shows as chosen
+  without writing it, and picking it again saves an empty value. A link beside
+  the picker opens the template shown in the template editor.
 - Test button runs the SMTP configuration checker against the values
   currently in the form (not the saved ones) and reports success or
   per-field warnings.

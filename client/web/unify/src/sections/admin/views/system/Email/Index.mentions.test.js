@@ -37,9 +37,10 @@ const Select = {
     '<select :id="inputId" :value="modelValue" @change="$emit(\'update:modelValue\', $event.target.value)"><option v-for="o in options" :key="o.value" :value="o.value">{{ o.label }}</option></select>',
 }
 const Button = {
-  props: { label: String },
+  props: { label: String, to: Object },
   emits: ['click'],
-  template: '<button :data-label="label" @click="$emit(\'click\')" />',
+  template:
+    '<button :data-label="label" :data-to="to && JSON.stringify(to)" v-bind="$attrs" @click="$emit(\'click\')" />',
 }
 
 function setup(settings) {
@@ -62,6 +63,7 @@ function setup(settings) {
       stubs: { Teleport: true },
       components: { InputNumber, Button, CInputToggleCard, Select, Divider: true },
       mocks: { $t: k => k },
+      directives: { tooltip: {} },
     },
   })
   return { wrapper, api }
@@ -112,7 +114,7 @@ describe('Email settings › mention emails switch and template', () => {
     return api.settingsUpdate.mock.calls[0][0].values.find(v => v.name === name).value
   }
 
-  it('offers the other HTML templates, not the built-in one twice', async () => {
+  it('offers every HTML template and shows the built-in one when none is picked', async () => {
     const { wrapper, api } = setup([])
     await flushPromises()
     expect(api.templateList).toHaveBeenCalledWith(
@@ -121,7 +123,27 @@ describe('Email settings › mention emails switch and template', () => {
     const labels = templateSelect(wrapper)
       .findAll('option')
       .map(o => o.text())
-    expect(labels).toEqual(['Our mention'])
+    expect(labels).toEqual(['system.email.editor.mentions.template.builtIn', 'Our mention'])
+    expect(templateSelect(wrapper).element.value).toBe('7')
+  })
+
+  it('opens the template shown, built-in or picked', async () => {
+    const { wrapper } = setup([])
+    await flushPromises()
+    const open = () =>
+      JSON.parse(wrapper.find('[data-testid="open-mention-template"]').attributes('data-to'))
+    expect(open()).toEqual({ name: 'system.templates.edit', params: { templateID: '7' } })
+
+    await templateSelect(wrapper).setValue('8')
+    expect(open().params.templateID).toBe('8')
+  })
+
+  it('saves picking the built-in template as no pick', async () => {
+    const { wrapper, api } = setup([{ name: 'notification.mention-email-template-id', value: '8' }])
+    await flushPromises()
+    await templateSelect(wrapper).setValue('7')
+    await save(wrapper).trigger('click')
+    expect(await saved(api, 'notification.mention-email-template-id')).toBe('')
   })
 
   it('saves the picked template', async () => {

@@ -131,17 +131,32 @@
                   :label="$t('system.email.editor.mentions.template.label')"
                   :description="$t('system.email.editor.mentions.template.description')"
                 >
-                  <Select
-                    v-model="mentionEmailTemplateID"
-                    :options="templateOptions"
-                    option-label="label"
-                    option-value="value"
-                    :placeholder="$t('system.email.editor.mentions.template.builtIn')"
-                    show-clear
-                    filter
-                    input-id="mention-email-template"
-                    class="w-full"
-                  />
+                  <div class="flex items-center gap-2">
+                    <Select
+                      v-model="shownTemplateID"
+                      :options="templateOptions"
+                      option-label="label"
+                      option-value="value"
+                      :placeholder="$t('system.email.editor.mentions.template.builtIn')"
+                      filter
+                      input-id="mention-email-template"
+                      class="flex-1 min-w-0"
+                    />
+                    <Button
+                      v-if="shownTemplateID"
+                      v-tooltip.top="$t('system.email.editor.mentions.template.open')"
+                      as="router-link"
+                      :to="{
+                        name: 'system.templates.edit',
+                        params: { templateID: shownTemplateID },
+                      }"
+                      :aria-label="$t('system.email.editor.mentions.template.open')"
+                      icon="pi pi-external-link"
+                      severity="secondary"
+                      outlined
+                      data-testid="open-mention-template"
+                    />
+                  </div>
                 </CFormGroup>
               </div>
             </template>
@@ -162,7 +177,7 @@
 </template>
 
 <script setup>
-import { inject, onMounted, reactive, ref } from 'vue'
+import { computed, inject, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { components } from '@planetcrust/human-vue'
 import { serverFromSetting, serverToSetting, trimServer } from './trimServer'
@@ -189,17 +204,30 @@ const BUILT_IN_TEMPLATE = 'notification_mention_content'
 const mentionEmailTemplateID = ref(null)
 const templateOptions = ref([])
 
-// HTML templates a mention email can be rendered with; the built-in one is
-// what an empty pick means, so it is not offered twice.
+// HTML templates a mention email can be rendered with. An empty pick means the
+// provisioned built-in one, which the picker shows as chosen without writing it.
+const builtInTemplateID = ref(null)
+const shownTemplateID = computed({
+  get: () => mentionEmailTemplateID.value || builtInTemplateID.value,
+  set: v => {
+    mentionEmailTemplateID.value = v && v !== builtInTemplateID.value ? v : null
+  },
+})
+
 async function loadTemplates() {
   const { set = [] } = await $SystemAPI.templateList({
     type: 'text/html',
     partial: false,
     limit: 500,
   })
-  templateOptions.value = set
-    .filter(t => t.handle !== BUILT_IN_TEMPLATE)
-    .map(t => ({ value: t.templateID, label: t.meta?.short || t.handle }))
+  builtInTemplateID.value = set.find(tpl => tpl.handle === BUILT_IN_TEMPLATE)?.templateID || null
+  templateOptions.value = set.map(tpl => ({
+    value: tpl.templateID,
+    label:
+      tpl.handle === BUILT_IN_TEMPLATE
+        ? t('system.email.editor.mentions.template.builtIn')
+        : tpl.meta?.short || tpl.handle,
+  }))
 }
 
 const server = reactive({

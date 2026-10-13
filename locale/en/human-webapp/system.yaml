@@ -761,7 +761,8 @@ email:
         label: Send mention emails
       template:
         builtIn: Built-in mention template
-        description: The template a mention email's body is rendered with. It receives Headline, MentionedBy, Excerpt and URL. Leave empty for the built-in one, which is editable under Templates.
+        description: The template a mention email's body is rendered with. It receives Headline, MentionedBy, Excerpt and URL. The built-in one is a system template you can edit like any other.
+        open: Open the template
         label: Email template
       delay:
         description: How long a comment mention may stay unread before the mentioned person is also emailed. Reading the notification first cancels the email.
