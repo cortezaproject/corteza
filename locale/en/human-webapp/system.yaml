@@ -1337,15 +1337,19 @@ templates:
         unsupported: Unsupported editor
       partial: Partial template
       preview:
-        description: Configure preview variables and options (JSON). Variables are passed to the template, options control render settings.
-        error: Failed to render preview.
-        html: Preview HTML
-        invalidJSON: Preview data contains invalid JSON.
-        noDrivers: No render drivers available on the server.
+        data:
+          description: The variables are passed to the template; the options control how the document is rendered (page size, scale, orientation and margin for PDF).
+          title: Sample data for the preview (JSON)
+        error: The preview could not be rendered.
+        invalidJSON: The sample data for the preview is not valid JSON.
+        modes:
+          html: HTML
+          pdf: PDF
+          text: Plain text
+        noDrivers: No render driver on the server can produce output from this content type.
         partialNotice: Partial templates cannot be previewed directly. They must be included in another template.
-        pdf: Preview PDF
-        saveFirst: Please save the template before previewing.
-        title: Preview output
+        rendering: Rendering the preview…
+        title: Live preview of the template
       title: Template content
       toolbox:
         copied: Copied to clipboard
@@ -1391,9 +1395,7 @@ templates:
       basic: Basic Information
       basicDescription: "The template's name, handle, type, language and description, and whether it is a partial used inside other templates."
       content: Content
-      contentDescription: The header and footer templates wrapped around this template and the template source itself.
-      preview: Preview
-      previewDescription: A rendered preview of this template with sample values filled in.
+      contentDescription: The header and footer templates wrapped around this template, the template source itself, and a live preview that re-renders as you edit.
     title:
       create: Create template
       edit: Edit template

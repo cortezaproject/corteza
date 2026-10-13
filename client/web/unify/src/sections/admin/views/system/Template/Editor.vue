@@ -128,12 +128,7 @@
             </CFormGroup>
           </div>
 
-          <div class="flex gap-3">
-            <!-- Toolbox sidebar -->
-            <div class="w-64 shrink-0">
-              <CTemplateToolbox :partials="partials" />
-            </div>
-
+          <div class="flex flex-col xl:flex-row gap-3 mb-4">
             <!-- Code editor -->
             <div class="flex-1 min-w-0 flex flex-col">
               <CCodeEditor
@@ -142,17 +137,14 @@
                 min-height="500px"
               />
             </div>
-          </div>
-        </CEditorSection>
 
-        <CEditorSection
-          v-if="isEdit && !template.partial"
-          id="preview"
-          icon="pi pi-eye"
-          :title="$t('system.templates.editor.tabs.preview')"
-          :description="$t('system.templates.editor.tabs.previewDescription')"
-        >
-          <CTemplatePreview :template="template" />
+            <!-- Live preview -->
+            <div v-if="isEdit && !template.partial" class="flex-1 min-w-0">
+              <CTemplatePreview :template="template" />
+            </div>
+          </div>
+
+          <CTemplateToolbox :partials="partials" />
         </CEditorSection>
         <Message v-if="!canEdit" severity="warn" :closable="false">
           {{ $t('general.editor.readOnly') }}

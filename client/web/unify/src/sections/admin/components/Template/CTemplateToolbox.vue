@@ -1,5 +1,5 @@
 <template>
-  <div class="flex flex-col gap-2">
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-3 items-start">
     <Fieldset
       v-for="section in sections"
       v-show="section.items.length"
@@ -13,7 +13,7 @@
           class="flex items-center justify-between p-2 rounded-lg hover:bg-emphasis transition-colors cursor-pointer group"
           @click="copyToClipboard(item.value)"
         >
-          <span class="text-sm truncate">{{ item.label }}</span>
+          <span class="text-sm whitespace-normal break-words min-w-0">{{ item.label }}</span>
           <i
             class="pi pi-copy text-xs text-muted-color opacity-0 group-hover:opacity-100 transition-opacity"
           />
