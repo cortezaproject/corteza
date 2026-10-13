@@ -171,13 +171,12 @@
               <template v-if="tagsOf(c).length" #chips>
                 <CTypeChip v-for="tag in tagsOf(c)" :key="tag" :label="tagLabel(tag)" />
               </template>
-              <template v-if="!isInstalled(c) || c.updateAvailable" #actions>
+              <template v-if="!isInstalled(c) || c.updateAvailable" #buttons>
                 <Button
                   v-if="c.updateAvailable"
                   :label="$t('system.connections.list.update')"
                   icon="pi pi-refresh"
                   severity="warn"
-                  text
                   size="small"
                   :loading="updating === c.connectionID"
                   data-test-id="connection-update"
@@ -187,7 +186,6 @@
                   v-else
                   :label="$t('system.connections.list.install')"
                   icon="pi pi-download"
-                  text
                   size="small"
                   :loading="installing === c.catalogID"
                   data-test-id="connection-install"
@@ -218,7 +216,7 @@
                   </CPill>
                 </template>
                 <template v-if="c.meta?.description">{{ c.meta.description }}</template>
-                <template v-if="c.canDeleteConnection" #actions>
+                <template v-if="c.canDeleteConnection" #buttons>
                   <CInputDelete
                     :message="$t('system.connections.list.deleteConfirm')"
                     :header="nameOf(c)"
