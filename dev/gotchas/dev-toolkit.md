@@ -159,3 +159,5 @@ A loop exercising one control against one resource hits domain rules after the f
 **How to apply:** set meta through the page builder (a `drive.mjs` check ticking the General tab works), or `api.sh` the page after building it.
 
 A rebase rewrites `vite.config.js` once per replayed commit, and vite restarts on the first write: it can come back with an intermediate version and not restart again for the final one. A plugin added on the branch (a dev rewrite, a middleware) is then silently missing — `/p/<key>` answered with the SPA's `index.html` after a rebase. After any rebase or checkout that touched `vite.config.js`, `touch` it once and re-check before believing an e2e result.
+
+Headless Chromium (`drive.mjs`, `verify-ui.mjs`) has no PDF viewer: an `<iframe>` pointed at a PDF blob screenshots as an empty white box even when the PDF is fine. Assert the bytes instead — `fetch(iframe.src)` in `page.evaluate` and check the text starts with `%PDF-`.
