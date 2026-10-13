@@ -106,6 +106,10 @@ Playwright runs against the live stack and needs `client/web/unify/.env.e2e` (`m
 
 `getByRole('textbox').first()` is the sidebar search, not the form. `locator.count()` does not auto-wait and `page.goto()` resolves while the SPA boots, so a `test.skip` on a count of 0 skips green. `getByRole(…, { name })` is a case-insensitive substring, so it matches a raw i18n key. `aria-disabled="true"` makes `click()` wait out its timeout. Wait on `getByTestId('app-topbar')`, address controls by id, assert labels exactly, and mutate what a new spec catches to see it fail.
 
+### A second user in an e2e spec
+
+`browser.newContext({ baseURL })` comes back signed in as the e2e user, so `waitForURL(/\/auth\//)` matches the webapp's own `/auth/callback` and the login form never appears. Pass `storageState: { cookies: [], origins: [] }` and wait for `input[name="email"]`. A user created moments earlier lands on `/` behind the splash screen; `goto` a section URL before looking for the topbar. `comment-mentions.spec.ts` does both.
+
 ## Browser checks
 
 ### `drive.mjs` checks

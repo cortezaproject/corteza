@@ -16,6 +16,10 @@ The generated `Record` model (`compose/model/models.gen.go`, from `record.cue`) 
 
 `createTablesFromModels` (`store/adapters/rdbms/upgrade.go`) creates absent tables and never diffs existing ones, so a new attribute fails boot on an existing database with `pq: column "<x>" does not exist`. Add an `addColumn` entry to `fixesPre`/`fixesPost` in `upgrade_fixes.go` and prove it on a cloned worktree DB. Indexes are only ever added: a renamed or dropped index needs a hand-written fix too. `TableLookup(...).Indexes` is always empty; Postgres `IndexLookup` works.
 
+### A new `byNilState` filter hides rows from every search
+
+A cue `filter.byNilState` field is a `filter.State`, whose zero value is `StateExcluded`: rows where the column is set drop out of every search that does not name it, the user's own list included. For a nullable column only one caller filters on, add a hand-written field to the type's filter struct and an extension in `store/adapters/rdbms/filter.go` (`NotificationFilter.EmailDueBy`) instead.
+
 ### Paging cursors
 
 `store/adapters/rdbms/cursor.go` has two builders, `CursorCondition` (raw SQL) and `CursorExpression` (`json:` sortables and the compose DAL); a new sort modifier touches `filter.SortExpr.SetModifier`, `generateSorting`, both builders and the collect switch in `rdbms.go.tpl`. Timestamps in cursors must be UTC (`filter.PagingCursor.SetModifier`): a zone with an LMT offset round-trips seconds off through RFC3339, and lists come back short or loop. Test paging by comparing a cursor walk with one big page. The DAL sorts `NULLS FIRST`, which a default btree cannot serve.
