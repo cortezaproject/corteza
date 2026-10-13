@@ -38,7 +38,7 @@
               "
               :icon="connection.updateAvailable ? 'pi pi-refresh' : 'pi pi-sync'"
               :severity="connection.updateAvailable ? 'warn' : 'secondary'"
-              :outlined="!connection.updateAvailable"
+              :text="!connection.updateAvailable"
               data-test-id="configure-resync"
               size="small"
               :loading="resyncing || updating === connection.connectionID"
@@ -51,10 +51,16 @@
                 $t('system.connections.authSetup.credentialsButton', { provider: providerName })
               "
               icon="pi pi-key"
-              severity="secondary"
+              severity="info"
               outlined
               size="small"
+              data-test-id="configure-sign-in"
               @click="authModal = true"
+            />
+            <span
+              v-if="installed && connection.canDeleteConnection"
+              class="w-px h-6 bg-[var(--p-content-border-color)] mx-1"
+              aria-hidden="true"
             />
             <CInputDelete
               v-if="installed && connection.canDeleteConnection"
@@ -62,9 +68,10 @@
               :message="$t('system.connections.list.uninstallConfirm')"
               :header="connection.meta?.short || connection.handle"
               icon="pi pi-trash"
-              severity="secondary"
+              severity="danger"
               outlined
               size="small"
+              data-test-id="configure-uninstall"
               @confirm="handleUninstall"
             />
             <CPermissionsButton
@@ -143,7 +150,7 @@
         <CEditorSection
           v-if="connection && hasCapabilities"
           id="capabilities"
-          icon="pi pi-th-large"
+          icon="pi pi-gift"
           :title="$t('system.connections.sections.capabilities.title')"
           :description="
             $t('system.connections.sections.capabilities.description', { name: connectorName })
