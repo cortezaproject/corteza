@@ -40,7 +40,9 @@
       </template>
 
       <template #body-resourceCount="{ data }">
-        <Tag :value="String(data.resourceCount || 0)" severity="secondary" rounded />
+        <span class="tabular-nums" :class="{ 'text-muted-color': !data.resourceCount }">
+          {{ data.resourceCount || 0 }}
+        </span>
       </template>
     </CResourceList>
   </CViewContainer>
@@ -118,6 +120,8 @@ const fields = [
     key: 'resourceCount',
     sortable: false,
     header: t('system.labels.list.columns.resources'),
+    class: 'text-right',
+    pt: { columnHeaderContent: 'justify-end' },
   },
 ]
 
