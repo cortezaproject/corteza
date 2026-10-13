@@ -1,38 +1,32 @@
 <template>
-  <div
-    v-if="groups.length"
-    class="flex flex-col divide-y divide-surface border-t border-surface"
-    data-test-id="connector-capabilities"
-  >
+  <div v-if="groups.length" class="flex flex-col gap-5" data-test-id="connector-capabilities">
     <section
       v-for="group in groups"
       :key="group.key"
-      class="flex flex-col lg:flex-row gap-3 lg:gap-6 py-5 last:pb-1"
+      class="flex flex-col gap-2"
       :data-test-id="`connector-capabilities-${group.key}`"
     >
-      <div class="flex items-start gap-3 lg:w-64 shrink-0">
+      <h3 class="flex items-center gap-2 flex-wrap">
         <span
-          class="w-9 h-9 rounded-lg grid place-items-center shrink-0"
+          class="w-6 h-6 rounded-md grid place-items-center shrink-0 text-xs"
           :class="[hue(group.hue).bg, hue(group.hue).text]"
         >
           <i :class="group.icon" />
         </span>
-        <div class="flex flex-col gap-1 min-w-0">
-          <h4 class="flex items-baseline gap-2 text-sm font-semibold text-color">
-            {{ $t(`system.connections.capabilities.${group.key}`) }}
-            <span class="text-xs font-medium text-muted-color">{{ group.items.length }}</span>
-          </h4>
-          <p class="text-xs text-muted-color whitespace-normal break-words">
-            {{ $t(`system.connections.capabilities.hints.${group.key}`) }}
-          </p>
-        </div>
-      </div>
+        <span class="text-sm font-semibold text-color">
+          {{ $t(`system.connections.capabilities.${group.key}`) }}
+        </span>
+        <span class="text-xs font-medium text-muted-color">{{ group.items.length }}</span>
+        <span class="text-xs text-muted-color whitespace-normal break-words">
+          · {{ $t(`system.connections.capabilities.hints.${group.key}`) }}
+        </span>
+      </h3>
 
-      <ul class="flex-1 min-w-0 grid gap-2 grid-cols-1 md:grid-cols-2 2xl:grid-cols-3">
+      <ul class="grid gap-x-4 gap-y-1 grid-cols-1 md:grid-cols-2 xl:grid-cols-3">
         <li
           v-for="item in group.items"
           :key="item.key"
-          class="flex flex-col gap-1.5 rounded-lg border border-surface px-3 py-2.5 min-w-0"
+          class="flex flex-col gap-0.5 rounded-md px-2 py-1.5 -mx-2 hover:bg-emphasis min-w-0"
           data-test-id="connector-capability"
         >
           <span class="text-sm font-medium text-color whitespace-normal break-words">
@@ -40,11 +34,11 @@
           </span>
           <span
             v-if="item.description"
-            class="text-xs text-muted-color leading-relaxed whitespace-normal break-words"
+            class="text-xs text-muted-color whitespace-normal break-words"
           >
             {{ item.description }}
           </span>
-          <span v-if="item.calls?.length" class="flex items-center gap-1.5 flex-wrap">
+          <span v-if="item.calls?.length" class="flex items-center gap-1 flex-wrap mt-0.5">
             <CTypeChip v-for="call in item.calls" :key="call" :label="callLabel(call)" />
           </span>
         </li>

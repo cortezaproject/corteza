@@ -1,5 +1,9 @@
 <template>
-  <CEmptyState v-if="showEmpty" data-test-id="cc-empty">
+  <CEmptyState
+    v-if="showEmpty"
+    :class="embedded ? '!border-0 !rounded-none !bg-transparent py-8' : ''"
+    data-test-id="cc-empty"
+  >
     <div class="flex flex-col items-center gap-3 max-w-xl mx-auto">
       <span class="font-semibold text-color whitespace-normal break-words">
         {{ $t('system.configuredConnections.empty.title', { name: connectorName }) }}
@@ -40,7 +44,7 @@
       resourcePlural: $t('general.label.configured-connection.plural'),
     }"
     clickable
-    class="h-full"
+    :class="embedded ? '!border-0 !shadow-none !rounded-none' : 'h-full'"
     @sort="handleConfiguredConnectionsSort"
     @row-click="handleConfiguredConnectionClick"
     @page-change="handleConfiguredConnectionsPageChange"
@@ -360,6 +364,8 @@ const props = defineProps({
   readOnly: { type: Boolean, default: false },
   // `canCreate` false keeps the existing connections editable and offers no new one.
   canCreate: { type: Boolean, default: true },
+  // Inside a host's card: no card of its own, and as tall as its rows.
+  embedded: { type: Boolean, default: false },
 })
 
 // `count` tells the host how many connections the list holds once read.

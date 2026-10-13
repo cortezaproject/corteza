@@ -4,17 +4,11 @@
   </Teleport>
 
   <div class="flex flex-col h-full">
-    <CViewContainer scroll>
-      <Card
-        :pt="{
-          body: { class: 'p-4 flex flex-col gap-2' },
-          content: { class: 'p-0' },
-        }"
-        class="shrink-0"
-      >
-        <template #content>
-          <div class="flex items-center justify-between gap-3 flex-wrap">
-            <div class="flex items-center gap-3 min-w-0 flex-1">
+    <CViewContainer class="flex-1 min-h-0" width="sections">
+      <CEditorSections>
+        <template #toolbar>
+          <CEditorToolbar>
+            <div class="flex items-center gap-3 min-w-0 flex-1 mr-auto">
               <ConnectorLogo
                 v-if="connection"
                 :icon="connection.meta?.icon"
@@ -35,68 +29,90 @@
                 {{ $t('system.connections.list.updateAvailable') }}
               </CPill>
             </div>
-            <div class="flex items-center gap-2 shrink-0">
-              <Button
-                v-if="installed && connection.source === 'catalog'"
-                :label="
-                  connection.updateAvailable
-                    ? $t('system.connections.list.update')
-                    : $t('system.connections.resync.button')
-                "
-                :icon="connection.updateAvailable ? 'pi pi-refresh' : 'pi pi-sync'"
-                :severity="connection.updateAvailable ? 'warn' : 'secondary'"
-                :outlined="!connection.updateAvailable"
-                data-test-id="configure-resync"
-                size="small"
-                :loading="resyncing || updating === connection.connectionID"
-                v-tooltip.bottom="$t('system.connections.resync.hint')"
-                @click="connection.updateAvailable ? confirmUpdate(connection) : handleResync()"
-              />
-              <Button
-                v-if="installed && oauthAppHandle && providerConfigured"
-                :label="
-                  $t('system.connections.authSetup.credentialsButton', { provider: providerName })
-                "
-                icon="pi pi-key"
-                severity="secondary"
-                outlined
-                size="small"
-                @click="authModal = true"
-              />
-              <CInputDelete
-                v-if="installed && connection.canDeleteConnection"
-                :label="$t('system.connections.list.uninstall')"
-                :message="$t('system.connections.list.uninstallConfirm')"
-                :header="connection.meta?.short || connection.handle"
-                icon="pi pi-trash"
-                severity="secondary"
-                outlined
-                size="small"
-                @confirm="handleUninstall"
-              />
-              <CPermissionsButton
-                v-if="canGrant && connection?.connectionID && connection?.status === 'active'"
-                v-tooltip.bottom="$t('general.label.permissions')"
-                :resource="`corteza::system:connection/${connection.connectionID}`"
-                :title="connection.meta?.short || connection.handle || connection.connectionID"
-                :target="connection.meta?.short || connection.handle || connection.connectionID"
-              />
-            </div>
-          </div>
-          <ConnectorCapabilities v-if="connection" :connection="connection" class="mt-3" />
+            <Button
+              v-if="installed && connection.source === 'catalog'"
+              :label="
+                connection.updateAvailable
+                  ? $t('system.connections.list.update')
+                  : $t('system.connections.resync.button')
+              "
+              :icon="connection.updateAvailable ? 'pi pi-refresh' : 'pi pi-sync'"
+              :severity="connection.updateAvailable ? 'warn' : 'secondary'"
+              :outlined="!connection.updateAvailable"
+              data-test-id="configure-resync"
+              size="small"
+              :loading="resyncing || updating === connection.connectionID"
+              v-tooltip.bottom="$t('system.connections.resync.hint')"
+              @click="connection.updateAvailable ? confirmUpdate(connection) : handleResync()"
+            />
+            <Button
+              v-if="installed && oauthAppHandle && providerConfigured"
+              :label="
+                $t('system.connections.authSetup.credentialsButton', { provider: providerName })
+              "
+              icon="pi pi-key"
+              severity="secondary"
+              outlined
+              size="small"
+              @click="authModal = true"
+            />
+            <CInputDelete
+              v-if="installed && connection.canDeleteConnection"
+              :label="$t('system.connections.list.uninstall')"
+              :message="$t('system.connections.list.uninstallConfirm')"
+              :header="connection.meta?.short || connection.handle"
+              icon="pi pi-trash"
+              severity="secondary"
+              outlined
+              size="small"
+              @confirm="handleUninstall"
+            />
+            <CPermissionsButton
+              v-if="canGrant && connection?.connectionID && connection?.status === 'active'"
+              v-tooltip.bottom="$t('general.label.permissions')"
+              :resource="`corteza::system:connection/${connection.connectionID}`"
+              :title="connection.meta?.short || connection.handle || connection.connectionID"
+              :target="connection.meta?.short || connection.handle || connection.connectionID"
+            />
+          </CEditorToolbar>
         </template>
-      </Card>
 
-      <ConnectorSetupSteps v-if="setupSteps" :steps="setupSteps" class="shrink-0" />
+        <ConnectorSetupSteps v-if="setupSteps" :steps="setupSteps" />
 
-      <CEmptyState v-if="connection && !installed" data-test-id="configure-install">
-        <div class="flex flex-col items-center gap-3 max-w-xl mx-auto">
-          <span class="font-semibold text-color whitespace-normal break-words">
-            {{ $t('system.connections.install.title', { name: connectorName }) }}
-          </span>
-          <span class="whitespace-normal break-words">
-            {{ $t('system.connections.install.body', { name: connectorName }) }}
-          </span>
+        <div
+          v-if="installed && signInMissing"
+          class="flex flex-wrap items-start gap-3 rounded-xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 p-4 shrink-0"
+          data-test-id="configure-sign-in-missing"
+        >
+          <i class="pi pi-info-circle text-amber-700 dark:text-amber-400 mt-0.5" />
+          <div class="flex-1 min-w-60 flex flex-col gap-1">
+            <span class="text-sm font-semibold text-color">
+              {{ $t('system.connections.signIn.title', { provider: providerName }) }}
+            </span>
+            <span class="text-sm text-muted-color whitespace-normal break-words">
+              {{ $t('system.connections.signIn.body', { provider: providerName }) }}
+              <template v-if="hasServiceAccount">
+                {{ $t('system.connections.signIn.serviceAccount') }}
+              </template>
+            </span>
+          </div>
+          <Button
+            :label="$t('system.connections.authSetup.title', { provider: providerName })"
+            icon="pi pi-key"
+            size="small"
+            data-test-id="configure-register-sign-in"
+            @click="authModal = true"
+          />
+        </div>
+
+        <CEditorSection
+          v-if="connection && !installed"
+          id="install"
+          icon="pi pi-download"
+          :title="$t('system.connections.list.install')"
+          :description="$t('system.connections.install.body', { name: connectorName })"
+          data-test-id="configure-install"
+        >
           <Button
             :label="$t('system.connections.list.install')"
             icon="pi pi-download"
@@ -105,41 +121,37 @@
             data-test-id="configure-install-button"
             @click="handleInstall"
           />
-        </div>
-      </CEmptyState>
+        </CEditorSection>
 
-      <div
-        v-if="installed && signInMissing"
-        class="flex flex-wrap items-start gap-3 rounded-xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 p-4 shrink-0"
-        data-test-id="configure-sign-in-missing"
-      >
-        <i class="pi pi-info-circle text-amber-700 dark:text-amber-400 mt-0.5" />
-        <div class="flex-1 min-w-60 flex flex-col gap-1">
-          <span class="text-sm font-semibold text-color">
-            {{ $t('system.connections.signIn.title', { provider: providerName }) }}
-          </span>
-          <span class="text-sm text-muted-color whitespace-normal break-words">
-            {{ $t('system.connections.signIn.body', { provider: providerName }) }}
-            <template v-if="hasServiceAccount">
-              {{ $t('system.connections.signIn.serviceAccount') }}
-            </template>
-          </span>
-        </div>
-        <Button
-          :label="$t('system.connections.authSetup.title', { provider: providerName })"
-          icon="pi pi-key"
-          size="small"
-          data-test-id="configure-register-sign-in"
-          @click="authModal = true"
-        />
-      </div>
+        <CEditorSection
+          v-if="connection && installed"
+          id="connections"
+          icon="pi pi-link"
+          :title="$t('system.connections.sections.connections.title')"
+          :description="
+            $t('system.connections.sections.connections.description', { name: connectorName })
+          "
+          flush
+        >
+          <ConfiguredConnectionsPanel
+            :connection="connection"
+            embedded
+            @count="connectionCount = $event"
+          />
+        </CEditorSection>
 
-      <ConfiguredConnectionsPanel
-        v-if="connection && installed"
-        :connection="connection"
-        class="flex-1 min-h-0"
-        @count="connectionCount = $event"
-      />
+        <CEditorSection
+          v-if="connection && hasCapabilities"
+          id="capabilities"
+          icon="pi pi-th-large"
+          :title="$t('system.connections.sections.capabilities.title')"
+          :description="
+            $t('system.connections.sections.capabilities.description', { name: connectorName })
+          "
+        >
+          <ConnectorCapabilities :connection="connection" />
+        </CEditorSection>
+      </CEditorSections>
     </CViewContainer>
 
     <ConnectionAuthSetup
@@ -168,7 +180,8 @@ import ConnectorSetupSteps from './ConnectorSetupSteps.vue'
 import { connectorTagLabel } from './tags'
 import { useConnectorUpdate } from './useConnectorUpdate'
 
-const { CEmptyState, CInputDelete, CPill, CViewContainer } = components
+const { CEditorSection, CEditorSections, CEditorToolbar, CInputDelete, CPill, CViewContainer } =
+  components
 
 const route = useRoute()
 const router = useRouter()
@@ -223,6 +236,13 @@ const installed = computed(
   () =>
     !!connection.value &&
     (connection.value.source !== 'catalog' || connection.value.status === 'active'),
+)
+const hasCapabilities = computed(
+  () =>
+    !!connection.value?.operations?.length ||
+    (connection.value?.resources || []).some(
+      r => r.webhooks?.length || Object.keys(r.operations || {}).length,
+    ),
 )
 const connectorName = computed(() => connection.value?.meta?.short || connection.value?.handle)
 const installing = ref(false)

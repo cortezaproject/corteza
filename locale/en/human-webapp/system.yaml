@@ -553,6 +553,13 @@ connections:
   configurePage:
     noConfigured: No configured connections yet.
     title: Configure connection
+  sections:
+    connections:
+      title: Connections
+      description: 'The accounts and keys automations use to reach {name}.'
+    capabilities:
+      title: What it brings
+      description: 'What automations can do with {name} once a connection exists.'
   capabilities:
     functions: Functions
     triggers: Triggers
@@ -568,7 +575,6 @@ connections:
       update: Update
       delete: Delete
   install:
-    title: '{name} is not installed yet'
     body: 'Installing adds {name} to this instance from the connector library. Nothing connects until you add a connection, and you can uninstall it again while it has none.'
   steps:
     step: 'STEP {n}'
