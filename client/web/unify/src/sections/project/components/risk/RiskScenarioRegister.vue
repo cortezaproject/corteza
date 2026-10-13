@@ -134,7 +134,9 @@
 
     <CEmptyState v-else-if="!shown.length" data-test-id="risk-empty">
       {{
-        inFramework.length ? $t('project.console.register.none') : $t('project.console.risk.empty')
+        inFramework.length
+          ? $t('project.console.register.none')
+          : $t(`project.console.risk.${editable ? 'empty' : 'emptyReadOnly'}`)
       }}
     </CEmptyState>
 
@@ -460,6 +462,7 @@ import { computed, inject, onMounted, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { relativeTime } from '../../utils/time'
 import { useRoute, useRouter } from 'vue-router'
+import { useAreaCapability } from '../../composables/useAreaCapability'
 import { useOpenRecord } from '../../composables/useOpenRecord'
 import { useRecordSave } from '../../composables/useRecordSave'
 import { useRecords } from '../../composables/useRecords'
@@ -507,6 +510,10 @@ const props = defineProps({
   lead: { type: String, default: '' },
   view: { type: String, default: 'cards' },
 })
+
+// Writable on a draft by a role whose matrix allows edit here.
+const mayEdit = useAreaCapability(() => props.project, 'context.riskScenarios', 'edit')
+const editable = computed(() => props.editable && mayEdit.value)
 
 const { CCard, CCardGrid, CEmptyState } = components
 const { t, locale } = useI18n()
@@ -762,7 +769,7 @@ const snapshot = s => {
 
 const saving = useRecordSave({
   draft,
-  editable: toRef(props, 'editable'),
+  editable: editable,
   snapshot,
   write: scenarios.save,
   meta: ['id', 'updatedAt'],

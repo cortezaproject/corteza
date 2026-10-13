@@ -1,16 +1,14 @@
 <template>
   <div class="p-5 flex flex-col gap-4" data-test-id="cp-register">
-    <div class="flex items-start gap-4 flex-wrap">
-      <div class="flex-1 min-w-64 flex flex-col gap-1">
-        <h3 class="text-base font-semibold text-color">{{ $t(`${BASE}.title`) }}</h3>
-        <p class="text-sm text-muted-color whitespace-normal break-words">
-          {{ $t(`${BASE}.blurb`) }}
-        </p>
-      </div>
-      <CPill v-if="!loading && !failed" tone="plain" variant="outline" data-test-id="cp-count">
+    <SectionLead :text="$t(`${BASE}.blurb`)">
+      <span
+        v-if="!loading && !failed"
+        class="text-xs text-muted-color whitespace-nowrap"
+        data-test-id="cp-count"
+      >
         {{ $t(`${BASE}.count`, counts) }}
-      </CPill>
-    </div>
+      </span>
+    </SectionLead>
 
     <p
       v-if="!loading && !failed && entries.length && !canEdit"
@@ -18,7 +16,9 @@
       data-test-id="cp-read-only"
     >
       <i class="pi pi-lock mt-0.5" />
-      <span>{{ $t(`${BASE}.readOnly`) }}</span>
+      <span>
+        {{ $t(`${BASE}.${project.status === 'draft' ? 'readOnly' : 'readOnlyPublished'}`) }}
+      </span>
     </p>
 
     <div v-if="loading" class="flex justify-center py-10" data-test-id="cp-loading">
@@ -72,7 +72,6 @@
               v-if="isDraft(e)"
               tone="neutral"
               variant="outline"
-              class="uppercase"
               :data-test-id="`cp-draft-tag-${connectorID(e)}`"
             >
               {{ $t(`${BASE}.draftTag`) }}
@@ -175,7 +174,6 @@
             v-if="isDraft(e)"
             tone="neutral"
             variant="outline"
-            class="uppercase"
             :data-test-id="`cp-draft-tag-${connectorID(e)}`"
           >
             {{ $t(`${BASE}.draftTag`) }}
@@ -216,6 +214,7 @@ import {
   sortConnectors,
   togglePermit,
 } from '../../config/connections'
+import SectionLead from '../shared/SectionLead.vue'
 
 // Setup › Connections: every connector this project could use, by name, as
 // cards or a list, with whether it may. Adding or removing one saves the whole

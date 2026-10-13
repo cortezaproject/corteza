@@ -69,8 +69,10 @@ const VIEWS = {
 
 export const sectionHasViews = (stage, section) => !!VIEWS[stage]?.includes(section)
 
-// Sections whose content every version shares, editable on any version.
+// Sections whose content every version shares, editable on any version. Who
+// holds a project role is chain-wide; what a role may do stays draft-only.
 const CHAIN_WIDE = {
+  setup: ['members'],
   build: ['users'],
 }
 

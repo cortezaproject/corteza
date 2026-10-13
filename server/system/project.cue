@@ -298,6 +298,9 @@ project: {
 			// bases, automations, custom apps, end-user roles — in that
 			// project, in place of the component-wide create.
 			build: description: "Build in a project draft"
+			// Writing a draft's policies, sensitive data and risk scenarios and
+			// frameworks in that project, in place of the component-wide create.
+			context: description: "Edit a project draft's policies and risk"
 		}
 	}
 

@@ -117,6 +117,30 @@ allow:
       - delete
       - source.manage
 
+  # Policies and Risk: writing a draft's policies, sensitive data and risk
+  # scenarios and frameworks; creating them takes context on the project.
+  project-context-editor:
+    corteza::system:project/*:
+      - context
+    corteza::system:project-policy/*:
+      - update
+      - delete
+    corteza::system:project-sensitive-data/*:
+      - update
+      - delete
+    corteza::system:project-fria-scenario/*:
+      - update
+      - delete
+    corteza::system:project-risk-framework/*:
+      - update
+      - delete
+
+  # Setup › Project roles and members: who holds a project role, and what
+  # each role may do.
+  project-setup-editor:
+    corteza::system:project/*:
+      - members.manage
+
   admin:
     corteza::system/:
       - grant

@@ -133,6 +133,13 @@ project_policy: {
 		extraServices:       false
 		genAccessController: true
 
+		// Context editors of a project write it in their draft (context on
+		// the project).
+		projectContext: true
+
+		// project-state lock: block writes unless the owning project is a draft
+		guard: true
+
 		filterProp: "search"
 
 		undelete: false

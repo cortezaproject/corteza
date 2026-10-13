@@ -36,7 +36,9 @@
       data-test-id="cc-read-only"
     >
       <i class="pi pi-lock mt-0.5" />
-      <span>{{ $t(`${BASE}.readOnly`) }}</span>
+      <span>
+        {{ $t(`${BASE}.${project.status === 'draft' ? 'readOnly' : 'readOnlyPublished'}`) }}
+      </span>
     </p>
 
     <CCardGrid :min-width="CARD_MIN_WIDTH" :max-columns="CARD_COLUMNS" v-if="loading" loading />

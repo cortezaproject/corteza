@@ -35,12 +35,20 @@ func ProjectPolicy() *projectPolicy {
 	}
 }
 
+// guard keeps a published version's policy as it was published.
+func (svc *projectPolicy) guard(ctx context.Context, res *types.ProjectPolicy) error {
+	return guardProjectWritable(ctx, svc.store, res.ProjectID)
+}
+
 // beforeCreate resolves the owning tenant from the project and fills the
 // status and kind defaults; a policy is drafted over several sittings, so
 // nothing else is required.
 func (svc *projectPolicy) beforeCreate(ctx context.Context, new *types.ProjectPolicy) error {
 	if new.ProjectID == 0 {
 		return ProjectPolicyErrMissingProject()
+	}
+	if err := guardProjectWritable(ctx, svc.store, new.ProjectID); err != nil {
+		return err
 	}
 
 	p, err := loadProject(ctx, svc.store, new.ProjectID)

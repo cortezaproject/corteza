@@ -18,6 +18,7 @@ import (
 
 type projectFriaScenarioAccessController interface {
 	CanCreateProjectFriaScenario(context.Context) bool
+	CanEditContextInProject(context.Context, uint64) bool
 	CanSearchProjectFriaScenarios(context.Context) bool
 	CanReadProjectFriaScenario(context.Context, *types.ProjectFriaScenario) bool
 	CanUpdateProjectFriaScenario(context.Context, *types.ProjectFriaScenario) bool
@@ -107,7 +108,7 @@ func (svc *projectFriaScenario) Create(ctx context.Context, new *types.ProjectFr
 		if err = svc.checkScope(ctx, scope.CapWrite); err != nil {
 			return err
 		}
-		if !svc.ac.CanCreateProjectFriaScenario(ctx) {
+		if !svc.ac.CanCreateProjectFriaScenario(ctx) && !svc.ac.CanEditContextInProject(ctx, new.ProjectID) {
 			return ProjectFriaScenarioErrNotAllowedToCreate()
 		}
 
@@ -224,9 +225,6 @@ func loadProjectFriaScenario(ctx context.Context, s store.ProjectFriaScenarios, 
 	}
 
 	return
-}
-func (svc *projectFriaScenario) guard(_ context.Context, _ *types.ProjectFriaScenario) error {
-	return nil
 }
 
 func (svc *projectFriaScenario) checkScope(ctx context.Context, cap scope.Capability) error {

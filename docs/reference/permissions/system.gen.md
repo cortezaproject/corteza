@@ -304,6 +304,7 @@ Every operation is denied unless a role is granted it.
 | `revise` | Create a revision of a project |
 | `publish` | Publish a project revision |
 | `build` | Build in a project draft |
+| `context` | Edit a project draft's policies and risk |
 
 ## Project Ai System
 

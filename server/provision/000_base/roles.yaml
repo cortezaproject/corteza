@@ -152,6 +152,34 @@ roles:
           - corteza::compose:module-field
           - corteza::compose:record
 
+  project-context-editor:
+    name: Project context editor
+    meta:
+      description: |-
+        Automatically assigned to the members of a project whose project role
+        may edit its Policies and Risk stage: they write a draft's policies,
+        sensitive data register and risk scenarios and frameworks.
+      context:
+        expr: has(resource.projectContextEditors, userID)
+        resourceType:
+          - corteza::system:project
+          - corteza::system:project-policy
+          - corteza::system:project-sensitive-data
+          - corteza::system:project-fria-scenario
+          - corteza::system:project-risk-framework
+
+  project-setup-editor:
+    name: Project setup editor
+    meta:
+      description: |-
+        Automatically assigned to the members of a project whose project role
+        may edit Setup › Project roles and members: they add and remove the
+        project's members and set what each project role may do.
+      context:
+        expr: has(resource.projectSetupEditors, userID)
+        resourceType:
+          - corteza::system:project
+
   data-privacy-officer:
     name: Data Privacy Officer
     meta:

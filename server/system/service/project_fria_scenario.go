@@ -33,6 +33,11 @@ func ProjectFriaScenario() *projectFriaScenario {
 	}
 }
 
+// guard keeps a published version's fria scenario as it was published.
+func (svc *projectFriaScenario) guard(ctx context.Context, res *types.ProjectFriaScenario) error {
+	return guardProjectWritable(ctx, svc.store, res.ProjectID)
+}
+
 // beforeCreate resolves the owning tenant from the project before the generated
 // Create assigns the ID / timestamps and persists.
 //
@@ -42,6 +47,9 @@ func ProjectFriaScenario() *projectFriaScenario {
 func (svc *projectFriaScenario) beforeCreate(ctx context.Context, new *types.ProjectFriaScenario) error {
 	if new.ProjectID == 0 {
 		return ProjectFriaScenarioErrMissingProject()
+	}
+	if err := guardProjectWritable(ctx, svc.store, new.ProjectID); err != nil {
+		return err
 	}
 
 	p, err := loadProject(ctx, svc.store, new.ProjectID)

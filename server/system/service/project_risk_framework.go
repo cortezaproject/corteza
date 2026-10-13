@@ -35,12 +35,20 @@ func ProjectRiskFramework() *projectRiskFramework {
 	}
 }
 
+// guard keeps a published version's risk framework as it was published.
+func (svc *projectRiskFramework) guard(ctx context.Context, res *types.ProjectRiskFramework) error {
+	return guardProjectWritable(ctx, svc.store, res.ProjectID)
+}
+
 // beforeCreate validates the handle and resolves the owning tenant from the
 // project. An empty handle is a legal draft state; the framework cannot be
 // named by a scenario until it has one.
 func (svc *projectRiskFramework) beforeCreate(ctx context.Context, new *types.ProjectRiskFramework) error {
 	if new.ProjectID == 0 {
 		return ProjectRiskFrameworkErrMissingProject()
+	}
+	if err := guardProjectWritable(ctx, svc.store, new.ProjectID); err != nil {
+		return err
 	}
 
 	if err := svc.checkHandle(ctx, new.ID, new.ProjectID, new.Handle); err != nil {

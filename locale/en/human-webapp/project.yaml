@@ -614,6 +614,7 @@ console:
       draft: Draft
       archive: Archived
     empty: No policies yet. Write the first one to govern this project.
+    emptyReadOnly: No policies on this version.
     back: All policies
     untitled: Untitled policy
     delete: Delete policy
@@ -663,6 +664,7 @@ console:
       locations: Where it appears
     noSubject: No data subject
     empty: The register is empty. Add one entry per kind of sensitive data this project touches.
+    emptyReadOnly: No sensitive data is registered on this version.
     back: All entries
     count: No entries | 1 entry | {count} entries
     untitled: Unnamed data
@@ -787,6 +789,7 @@ console:
     addHarm: Harm scenario
     addBenefit: Benefit scenario
     empty: No scenarios under this framework yet. Add a harm or a benefit scenario.
+    emptyReadOnly: No scenarios under this framework on this version.
     back: All scenarios
     count: No scenarios | 1 scenario | {count} scenarios
     untitled: Untitled scenario
@@ -801,7 +804,7 @@ console:
     parts:
       drafted:
         title: Drafted here, first
-        text: Scenarios start from the policies in this stage and from the project's purpose as set out in Setup.
+        text: Scenarios start from the policies in this stage and from what the project is for.
       reevaluated:
         title: Re-evaluated in Govern
         text: Once the application is built and its AI systems are defined, each scenario is re-assessed and attributed to the systems it concerns.
@@ -3774,7 +3777,6 @@ console:
   # (the project's own configured connections of them).
   connections:
     permits:
-      title: Permitted TAQ connections
       blurb: Add the pre-built systems this project may connect to from a TAQ automation. The Connections step in Build can only choose from what is added here, so leave out anything nobody has agreed to yet.
       count: '{permitted} of {total} added'
       noDescription: No description given for this connector.
@@ -3787,6 +3789,7 @@ console:
       draftTag: Draft
       inUse: 'This project has {count} configured connection of it. Remove it in Build › Connections before removing this connector from the project. | This project has {count} configured connections of it. Remove them in Build › Connections before removing this connector from the project.'
       readOnly: Only a project role allowed to edit Setup › Connections can change which connectors this project may use.
+      readOnlyPublished: This version is published, so the connectors it may use cannot change here. Open the draft to change them.
       none: There are no connectors to choose from yet. An administrator can add or build connectors in Admin › Connections.
       loadFailed: The connectors this project may use could not be loaded
       saveFailed: The list of connectors this project may use could not be saved
@@ -3847,6 +3850,7 @@ console:
       missingTag: Removed
       missing: An administrator has removed this connector from the instance. No new connection can be set up and the existing ones cannot be used until it is back; ask an administrator, or delete its connections here and remove it from the project in Setup › Connections.
       readOnly: Only a project role allowed to edit Build › Connections can set up, change or delete this project's connections.
+      readOnlyPublished: This version is published, so its connections cannot change here. Open the draft to change them.
       loadFailed: The connectors this project may use could not be loaded
       empty:
         title: This project may not connect to any external system yet.
@@ -3862,7 +3866,7 @@ console:
     clients: Clients
     cdn: Content Delivery Networks
     connections: Connections
-    history: History
+    history: MCP sessions
     policies: Policies
     sensitiveData: Sensitive Data Register
     riskScenarios: Risk Scenarios

@@ -32,6 +32,8 @@ type projectAccessSnapshot struct {
 	at       time.Time
 	members  map[uint64][]uint64            // root → members
 	builders map[uint64][]uint64            // root → members allowed to edit the build stage
+	context  map[uint64][]uint64            // root → members allowed to edit Policies and Risk
+	setup    map[uint64][]uint64            // root → members allowed to manage roles and members
 	workOn   map[uint64]map[uint64]bool     // user → roots they are a member or an end-user of
 	all      []uint64                       // everybody who is a member of some project
 	building map[uint64]bool                // everybody who builds in some project
@@ -60,9 +62,11 @@ func (x *projectAccessIndex) lookup(projectID uint64) projectaccess.Access {
 		return projectaccess.Access{}
 	}
 	return projectaccess.Access{
-		Members:  snap.members[root],
-		Builders: snap.builders[root],
-		Draft:    x.status(snap, projectID) == types.ProjectStatusDraft,
+		Members:        snap.members[root],
+		Builders:       snap.builders[root],
+		ContextEditors: snap.context[root],
+		SetupEditors:   snap.setup[root],
+		Draft:          x.status(snap, projectID) == types.ProjectStatusDraft,
 	}
 }
 
@@ -196,6 +200,8 @@ func (x *projectAccessIndex) load(ctx context.Context) (*projectAccessSnapshot, 
 		at:       time.Now(),
 		members:  map[uint64][]uint64{},
 		builders: map[uint64][]uint64{},
+		context:  map[uint64][]uint64{},
+		setup:    map[uint64][]uint64{},
 		workOn:   map[uint64]map[uint64]bool{},
 		all:      []uint64{},
 		building: map[uint64]bool{},
@@ -218,10 +224,12 @@ func (x *projectAccessIndex) load(ctx context.Context) (*projectAccessSnapshot, 
 	}
 
 	var (
-		roots   = map[uint64]*types.Project{} // nil: deleted or unreadable
-		member  = map[[2]uint64]bool{}
-		builder = map[[2]uint64]bool{}
-		anyone  = map[uint64]bool{}
+		roots         = map[uint64]*types.Project{} // nil: deleted or unreadable
+		member        = map[[2]uint64]bool{}
+		builder       = map[[2]uint64]bool{}
+		contextEditor = map[[2]uint64]bool{}
+		setupEditor   = map[[2]uint64]bool{}
+		anyone        = map[uint64]bool{}
 	)
 
 	for _, m := range rows {
@@ -248,6 +256,14 @@ func (x *projectAccessIndex) load(ctx context.Context) (*projectAccessSnapshot, 
 			builder[k] = true
 			snap.builders[root.ID] = append(snap.builders[root.ID], m.UserID)
 			snap.building[m.UserID] = true
+		}
+		if !contextEditor[k] && matrix.Allows(types.ProjectStageContext, types.ProjectCapabilityEdit) {
+			contextEditor[k] = true
+			snap.context[root.ID] = append(snap.context[root.ID], m.UserID)
+		}
+		if !setupEditor[k] && matrix.Allows(types.ProjectStageSetup+".members", types.ProjectCapabilityEdit) {
+			setupEditor[k] = true
+			snap.setup[root.ID] = append(snap.setup[root.ID], m.UserID)
 		}
 
 		if !anyone[m.UserID] {

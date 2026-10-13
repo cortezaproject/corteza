@@ -20,9 +20,10 @@ func TestProjectAccessIndex(t *testing.T) {
 	rev := &types.Project{ID: nextID(), ProjectID: root.ID, Handle: "acc_root-rev1", Status: types.ProjectStatusDraft, CreatedAt: *now()}
 	require.NoError(t, store.CreateProject(ctx, s, root, rev))
 
-	const builder, approver, gone = 11, 12, 13
+	const builder, approver, gone, owner = 11, 12, 13, 14
 	for _, m := range []*types.ProjectMember{
 		{ID: nextID(), ProjectID: root.ID, UserID: builder, Role: types.ProjectMemberRoleBuilder, CreatedAt: *now()},
+		{ID: nextID(), ProjectID: root.ID, UserID: owner, Role: types.ProjectMemberRoleProjectOwner, CreatedAt: *now()},
 		{ID: nextID(), ProjectID: root.ID, UserID: approver, Role: types.ProjectMemberRoleExecutiveAuthority, CreatedAt: *now()},
 		{ID: nextID(), ProjectID: root.ID, UserID: gone, Role: types.ProjectMemberRoleBuilder, CreatedAt: *now(), DeletedAt: now()},
 	} {
@@ -32,8 +33,10 @@ func TestProjectAccessIndex(t *testing.T) {
 	x := newProjectAccessIndex(s)
 	for _, id := range []uint64{root.ID, rev.ID} {
 		a := x.lookup(id)
-		require.ElementsMatch(t, []uint64{builder, approver}, a.Members, "every live member, on every version")
-		require.Equal(t, []uint64{builder}, a.Builders, "executive-authority reads and grants; it does not build")
+		require.ElementsMatch(t, []uint64{builder, approver, owner}, a.Members, "every live member, on every version")
+		require.ElementsMatch(t, []uint64{builder, owner}, a.Builders, "executive-authority reads and grants; it does not build")
+		require.ElementsMatch(t, []uint64{builder, owner}, a.ContextEditors, "Policies and Risk follows the matrix too")
+		require.Equal(t, []uint64{owner}, a.SetupEditors, "and so does who manages the members")
 	}
 
 	require.Empty(t, x.lookup(nextID()).Members, "a project that does not exist has nobody")
@@ -64,7 +67,7 @@ func TestProjectAccessIndex(t *testing.T) {
 	require.NoError(t, store.CreateRoleMember(ctx, s, &types.RoleMember{RoleID: role.ID, Resource: "corteza::system:user/21"}))
 	x.forget()
 
-	require.ElementsMatch(t, []uint64{builder, approver}, x.coWorkers(endUser), "an end-user's co-workers are the project's members")
+	require.ElementsMatch(t, []uint64{builder, approver, owner}, x.coWorkers(endUser), "an end-user's co-workers are the project's members")
 	require.Contains(t, x.coWorkers(builder), uint64(builder), "a member works with the members")
 	require.Empty(t, x.coWorkers(999), "somebody in no project works with nobody")
 	require.Subset(t, x.anyMembers(), []uint64{builder, approver}, "members of some project")

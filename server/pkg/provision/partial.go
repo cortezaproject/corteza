@@ -101,6 +101,10 @@ var baseMarkers = []baseMarker{
 	{"project builder workflow runs", "project-builder", "corteza::automation:workflow/*", "sessions.manage"},
 	// Builders could not make the configured connections of their draft.
 	{"project builder connections", "project-builder", "corteza::system:configured-connection/*", "update"},
+	// Policies and Risk and Setup › members were editable in a role's matrix
+	// but by nobody below an organisation admin.
+	{"project context editor", "project-context-editor", "corteza::system:project/*", "context"},
+	{"project setup editor", "project-setup-editor", "corteza::system:project/*", "members.manage"},
 }
 
 // baseMarkerMissing reports whether the base config should be re-imported,

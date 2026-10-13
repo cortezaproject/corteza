@@ -13,7 +13,7 @@ import (
 	"github.com/crusttech/human/server/system/types"
 )
 
-// seedGovernanceRevision creates a root project, a revision of it, and one
+// seedGovernanceRevision creates a root project, a draft revision of it, and one
 // member of the chain (held on the root) with two roles.
 func seedGovernanceRevision(t *testing.T, s store.Storer) (rev *types.Project, memberID uint64) {
 	t.Helper()
@@ -23,7 +23,7 @@ func seedGovernanceRevision(t *testing.T, s store.Storer) (rev *types.Project, m
 	root.Handle = "gov-root-" + strconv.FormatUint(root.ID, 10)
 	require.NoError(t, store.CreateProject(ctx, s, root))
 
-	rev = &types.Project{ID: nextID(), ProjectID: root.ID, Status: types.ProjectStatusActive}
+	rev = &types.Project{ID: nextID(), ProjectID: root.ID, Status: types.ProjectStatusDraft}
 	rev.Handle = "gov-rev-" + strconv.FormatUint(rev.ID, 10)
 	require.NoError(t, store.CreateProject(ctx, s, rev))
 
@@ -151,4 +151,21 @@ func TestProjectRiskFramework_ScenarioReferences(t *testing.T) {
 	sc.DeletedAt = &now
 	require.NoError(t, store.UpdateProjectFriaScenario(ctx, s, sc))
 	require.NoError(t, fwSvc.beforeDelete(ctx, fw), "a deleted scenario does not hold the framework")
+}
+
+// A published version's policies and risk stay as they were published: none
+// of them is created, changed or deleted there.
+func TestProjectContextIsWrittenOnlyOnADraft(t *testing.T) {
+	_, s := newTestProjectRevisionService(t)
+	ctx := context.Background()
+	rev, _ := seedGovernanceRevision(t, s)
+	rev.Status = types.ProjectStatusActive
+	require.NoError(t, store.UpdateProject(ctx, s, rev))
+
+	const locked = "the project is read-only — only draft projects can be modified"
+	requireErrMessage(t, (&projectPolicy{store: s}).beforeCreate(ctx, &types.ProjectPolicy{ProjectID: rev.ID}), locked)
+	requireErrMessage(t, (&projectPolicy{store: s}).guard(ctx, &types.ProjectPolicy{ProjectID: rev.ID}), locked)
+	requireErrMessage(t, (&projectSensitiveData{store: s}).guard(ctx, &types.ProjectSensitiveData{ProjectID: rev.ID}), locked)
+	requireErrMessage(t, (&projectFriaScenario{store: s}).guard(ctx, &types.ProjectFriaScenario{ProjectID: rev.ID}), locked)
+	requireErrMessage(t, (&projectRiskFramework{store: s}).guard(ctx, &types.ProjectRiskFramework{ProjectID: rev.ID}), locked)
 }

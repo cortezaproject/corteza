@@ -19,6 +19,7 @@ import (
 
 type projectRiskFrameworkAccessController interface {
 	CanCreateProjectRiskFramework(context.Context) bool
+	CanEditContextInProject(context.Context, uint64) bool
 	CanSearchProjectRiskFrameworks(context.Context) bool
 	CanReadProjectRiskFramework(context.Context, *types.ProjectRiskFramework) bool
 	CanUpdateProjectRiskFramework(context.Context, *types.ProjectRiskFramework) bool
@@ -108,7 +109,7 @@ func (svc *projectRiskFramework) Create(ctx context.Context, new *types.ProjectR
 		if err = svc.checkScope(ctx, scope.CapWrite); err != nil {
 			return err
 		}
-		if !svc.ac.CanCreateProjectRiskFramework(ctx) {
+		if !svc.ac.CanCreateProjectRiskFramework(ctx) && !svc.ac.CanEditContextInProject(ctx, new.ProjectID) {
 			return ProjectRiskFrameworkErrNotAllowedToCreate()
 		}
 
@@ -228,9 +229,6 @@ func loadProjectRiskFramework(ctx context.Context, s store.ProjectRiskFrameworks
 	}
 
 	return
-}
-func (svc *projectRiskFramework) guard(_ context.Context, _ *types.ProjectRiskFramework) error {
-	return nil
 }
 
 func (svc *projectRiskFramework) checkScope(ctx context.Context, cap scope.Capability) error {

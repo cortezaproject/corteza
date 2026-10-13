@@ -30,11 +30,19 @@ func ProjectSensitiveData() *projectSensitiveData {
 	}
 }
 
+// guard keeps a published version's sensitive data as it was published.
+func (svc *projectSensitiveData) guard(ctx context.Context, res *types.ProjectSensitiveData) error {
+	return guardProjectWritable(ctx, svc.store, res.ProjectID)
+}
+
 // beforeCreate resolves the owning tenant from the project; an entry is filled
 // in over several sittings, so nothing else is required.
 func (svc *projectSensitiveData) beforeCreate(ctx context.Context, new *types.ProjectSensitiveData) error {
 	if new.ProjectID == 0 {
 		return ProjectSensitiveDataErrMissingProject()
+	}
+	if err := guardProjectWritable(ctx, svc.store, new.ProjectID); err != nil {
+		return err
 	}
 
 	p, err := loadProject(ctx, svc.store, new.ProjectID)

@@ -40,6 +40,8 @@ func TestProjectMemberRolesAsProvisioned(t *testing.T) {
 	const (
 		memberRoleID  = 101
 		builderRoleID = 102
+		contextRoleID = 103
+		setupRoleID   = 104
 		projectID     = 500
 		builder       = 7
 		approver      = 8
@@ -66,13 +68,24 @@ func TestProjectMemberRolesAsProvisioned(t *testing.T) {
 		if id != projectID && id != liveID {
 			return projectaccess.Access{}
 		}
-		return projectaccess.Access{Members: []uint64{builder, approver}, Builders: []uint64{builder}, Draft: id == projectID}
+		return projectaccess.Access{
+			Members:        []uint64{builder, approver},
+			Builders:       []uint64{builder},
+			ContextEditors: []uint64{approver},
+			SetupEditors:   []uint64{approver},
+			Draft:          id == projectID,
+		}
 	})
 	projectaccess.SetAnyMembers(func() []uint64 { return []uint64{builder, approver} })
 	t.Cleanup(func() { projectaccess.SetLookup(nil); projectaccess.SetAnyMembers(nil) })
 
 	svc := rbac.NewService(zap.NewNop(), nil)
-	svc.UpdateRoles(contextRole(memberRoleID, "project-member"), contextRole(builderRoleID, "project-builder"))
+	svc.UpdateRoles(
+		contextRole(memberRoleID, "project-member"),
+		contextRole(builderRoleID, "project-builder"),
+		contextRole(contextRoleID, "project-context-editor"),
+		contextRole(setupRoleID, "project-setup-editor"),
+	)
 	require.NoError(t, svc.Grant(ctx,
 		rbac.AllowRule(memberRoleID, types.ProjectRbacResource(0), "read"),
 		rbac.AllowRule(memberRoleID, types.ProjectPolicyRbacResource(0), "read"),
@@ -84,6 +97,9 @@ func TestProjectMemberRolesAsProvisioned(t *testing.T) {
 		rbac.AllowRule(memberRoleID, composeTypes.RecordRbacResource(0, 0, 0), "read"),
 		rbac.AllowRule(builderRoleID, composeTypes.ModuleRbacResource(0, 0), "record.create"),
 		rbac.AllowRule(builderRoleID, composeTypes.RecordRbacResource(0, 0, 0), "update"),
+		rbac.AllowRule(contextRoleID, types.ProjectRbacResource(0), "context"),
+		rbac.AllowRule(contextRoleID, types.ProjectPolicyRbacResource(0), "update"),
+		rbac.AllowRule(setupRoleID, types.ProjectRbacResource(0), "members.manage"),
 	))
 
 	can := func(user uint64, op string, res rbac.Resource) bool {
@@ -141,6 +157,16 @@ func TestProjectMemberRolesAsProvisioned(t *testing.T) {
 	require.False(t, can(builder, "update", liveRec))
 	require.True(t, can(builder, "read", liveRec), "which every member still reads")
 	require.False(t, can(approver, "update", draftRec), "an approver writes no records")
+
+	// Policies and Risk, and who holds a project role, follow the matrix the
+	// same way Build does.
+	require.True(t, can(approver, "context", ours), "a context editor writes the draft's policies")
+	require.True(t, can(approver, "update", policy), "and edits them")
+	require.False(t, can(builder, "context", ours), "a builder without that edit does not")
+	require.False(t, can(builder, "update", policy))
+	require.False(t, can(approver, "context", theirs), "nor in somebody else's project")
+	require.True(t, can(approver, "members.manage", ours), "a setup editor manages the members")
+	require.False(t, can(builder, "members.manage", ours), "a builder does not")
 }
 
 // Every resource type the provisioned roles name exposes the member lists; one
@@ -173,7 +199,7 @@ func TestProjectMemberRoleTypesExposeMembers(t *testing.T) {
 		kinds[rbac.ResourceType(r.RbacResource())] = r
 	}
 
-	for _, handle := range []string{"project-member", "project-builder"} {
+	for _, handle := range []string{"project-member", "project-builder", "project-context-editor", "project-setup-editor"} {
 		listed := doc.Roles[handle].Meta.Context.ResourceType
 		require.NotEmpty(t, listed, handle)
 		for _, rt := range listed {
@@ -183,6 +209,8 @@ func TestProjectMemberRoleTypesExposeMembers(t *testing.T) {
 			require.True(t, ok, "%s has no Dict(), so %s never applies to it", rt, handle)
 			require.Contains(t, d.Dict(), "projectMembers", rt)
 			require.Contains(t, d.Dict(), "projectBuilders", rt)
+			require.Contains(t, d.Dict(), "projectContextEditors", rt)
+			require.Contains(t, d.Dict(), "projectSetupEditors", rt)
 		}
 	}
 }

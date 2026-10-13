@@ -28,7 +28,9 @@
 
     <CEmptyState v-else-if="!shown.length" data-test-id="policy-empty">
       {{
-        items.length ? $t('project.console.register.none') : $t('project.console.policies.empty')
+        items.length
+          ? $t('project.console.register.none')
+          : $t(`project.console.policies.${editable ? 'empty' : 'emptyReadOnly'}`)
       }}
     </CEmptyState>
 
@@ -291,6 +293,7 @@ import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 import { components, hue, useConfirmDelete } from '@planetcrust/human-vue'
 import { computed, inject, nextTick, onMounted, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useAreaCapability } from '../../composables/useAreaCapability'
 import { useOpenRecord } from '../../composables/useOpenRecord'
 import { useRecordSave } from '../../composables/useRecordSave'
 import { useRecords } from '../../composables/useRecords'
@@ -327,6 +330,10 @@ const props = defineProps({
   lead: { type: String, default: '' },
   view: { type: String, default: 'cards' },
 })
+
+// Writable on a draft by a role whose matrix allows edit here.
+const mayEdit = useAreaCapability(() => props.project, 'context.policies', 'edit')
+const editable = computed(() => props.editable && mayEdit.value)
 
 const { CCard, CCardGrid, CEmptyState } = components
 const { t, locale } = useI18n()
@@ -425,7 +432,7 @@ const entry = note => ({ by: store.currentUserID, at: new Date().toISOString(), 
 // Save writes the content only.
 const saving = useRecordSave({
   draft,
-  editable: toRef(props, 'editable'),
+  editable: editable,
   snapshot: policySnapshot,
   write: p =>
     records.save(

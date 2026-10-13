@@ -37,7 +37,7 @@
       {{
         items.length
           ? $t('project.console.register.none')
-          : $t('project.console.sensitiveData.empty')
+          : $t(`project.console.sensitiveData.${editable ? 'empty' : 'emptyReadOnly'}`)
       }}
     </CEmptyState>
 
@@ -502,6 +502,7 @@ import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 import { components, hue, useConfirmDelete } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useAreaCapability } from '../../composables/useAreaCapability'
 import { useOpenRecord } from '../../composables/useOpenRecord'
 import { useRecordSave } from '../../composables/useRecordSave'
 import { useRecords } from '../../composables/useRecords'
@@ -549,6 +550,10 @@ const props = defineProps({
   lead: { type: String, default: '' },
   view: { type: String, default: 'cards' },
 })
+
+// Writable on a draft by a role whose matrix allows edit here.
+const mayEdit = useAreaCapability(() => props.project, 'context.sensitiveData', 'edit')
+const editable = computed(() => props.editable && mayEdit.value)
 
 const { CCard, CCardGrid, CEmptyState, CPill } = components
 const { t, te, locale } = useI18n()
@@ -672,7 +677,7 @@ const snapshot = e => {
 
 const saving = useRecordSave({
   draft,
-  editable: toRef(props, 'editable'),
+  editable: editable,
   snapshot,
   write: records.save,
   meta: ['id', 'createdAt', 'updatedAt', 'updatedBy'],

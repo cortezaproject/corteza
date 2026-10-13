@@ -212,11 +212,12 @@ watch(
   { immediate: true },
 )
 
-// The gate line sits on every stage's sections but Approval Gates, which
-// lists them all.
+// The gate line sits on every built section of a stage but Approval Gates,
+// which lists them all; a section not built yet has nothing to sign.
 const showGateLine = computed(
   () =>
     STAGES.some(s => s.key === stageKey.value) &&
+    !!body.value &&
     !(stageKey.value === 'setup' && sectionKey.value === 'gates'),
 )
 const isOperations = computed(() => stageKey.value === 'operations')

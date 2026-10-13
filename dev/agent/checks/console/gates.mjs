@@ -273,31 +273,36 @@ drive('a request is sent back with what has to change', async page => {
   check('Comply reads sent back', (await stateOf(page, 'comply')) === 'sent-back')
 })
 
-drive('a section raises its gate from the gate line', async page => {
-  await page.open(`/projects/${S.projectID}/comply/euAiAct`, { until: tid('gate-line-comply') })
+drive('a built section raises its gate from the gate line', async page => {
+  await page.open(`/projects/${S.projectID}/comply/euAiAct`, { until: tid('section-pane') })
   check(
-    'the Comply line reads sent back',
-    (await page.raw.locator(tid('gate-line-comply')).getAttribute('data-state')) === 'sent-back',
+    'a section not built yet carries no gate line',
+    (await page.raw.locator(tid('gate-line-comply')).count()) === 0,
   )
-  await page.click(tid('gate-line-raise-comply'), { until: tid('gate-note-dialog') })
-  await page.raw.locator(tid('gate-note-input')).fill('Policy owner set')
+  await page.open(`/projects/${S.projectID}/build/dataLayer`, { until: tid('gate-line-build') })
+  check(
+    'the Build line reads changed since requested',
+    (await page.raw.locator(tid('gate-line-build')).getAttribute('data-state')) === 'lapsed',
+  )
+  await page.click(tid('gate-line-raise-build'), { until: tid('gate-note-dialog') })
+  await page.raw.locator(tid('gate-note-input')).fill('Modules settled')
   await page.click(tid('gate-note-confirm'), {
-    until: `${tid('gate-line-comply')}[data-state="awaiting"]`,
+    until: `${tid('gate-line-build')}[data-state="awaiting"]`,
   })
   check(
     'the line now awaits sign-off',
-    (await page.raw.locator(tid('gate-line-comply')).getAttribute('data-state')) === 'awaiting',
+    (await page.raw.locator(tid('gate-line-build')).getAttribute('data-state')) === 'awaiting',
   )
   check(
-    'the header marks Comply waiting',
-    (await page.raw.locator(`${tid('stage-comply')} .pi-clock`).count()) === 1,
+    'the header marks Build waiting',
+    (await page.raw.locator(`${tid('stage-build')} .pi-clock`).count()) === 1,
   )
 })
 
 drive('Manage › Approvals lists what waits on you and signs it', async page => {
   asUser(S.email, 'POST', `/system/projects/${S.projectID}/gates/requests`, {
-    gate: 'build',
-    note: 'Build changed again',
+    gate: 'comply',
+    note: 'Conformity record updated',
   })
   await page.open(`/projects/${S.projectID}/manage/approvals`, {
     until: '[data-test-id^="approval-card-"]',
@@ -316,7 +321,7 @@ drive('Manage › Approvals lists what waits on you and signs it', async page =>
   await cards.first().click()
   await page.raw.locator(tid('approval-panel-back')).waitFor()
   await page.click(tid('approval-sign'), { until: tid('gate-note-dialog') })
-  await page.raw.locator(tid('gate-note-input')).fill('Checked the build')
+  await page.raw.locator(tid('gate-note-input')).fill('Checked the record')
   await page.click(tid('gate-note-confirm'), { settle: 0 })
   await page.raw
     .locator('[data-test-id^="gate-request-"][data-status="signed"]')

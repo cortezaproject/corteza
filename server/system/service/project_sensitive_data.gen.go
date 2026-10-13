@@ -18,6 +18,7 @@ import (
 
 type projectSensitiveDataAccessController interface {
 	CanCreateProjectSensitiveData(context.Context) bool
+	CanEditContextInProject(context.Context, uint64) bool
 	CanSearchProjectSensitiveDatas(context.Context) bool
 	CanReadProjectSensitiveData(context.Context, *types.ProjectSensitiveData) bool
 	CanUpdateProjectSensitiveData(context.Context, *types.ProjectSensitiveData) bool
@@ -107,7 +108,7 @@ func (svc *projectSensitiveData) Create(ctx context.Context, new *types.ProjectS
 		if err = svc.checkScope(ctx, scope.CapWrite); err != nil {
 			return err
 		}
-		if !svc.ac.CanCreateProjectSensitiveData(ctx) {
+		if !svc.ac.CanCreateProjectSensitiveData(ctx) && !svc.ac.CanEditContextInProject(ctx, new.ProjectID) {
 			return ProjectSensitiveDataErrNotAllowedToCreate()
 		}
 
@@ -226,9 +227,6 @@ func loadProjectSensitiveData(ctx context.Context, s store.ProjectSensitiveDatas
 	}
 
 	return
-}
-func (svc *projectSensitiveData) guard(_ context.Context, _ *types.ProjectSensitiveData) error {
-	return nil
 }
 
 func (svc *projectSensitiveData) checkScope(ctx context.Context, cap scope.Capability) error {

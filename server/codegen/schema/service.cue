@@ -49,6 +49,11 @@ package schema
 	// component-wide create. For kinds a project draft is built of.
 	projectBuild: bool | *false
 
+	// projectContext: Create also admits whoever holds context on the new
+	// resource's project, in place of the component-wide create. For the
+	// policies and risk a project draft is governed by.
+	projectContext: bool | *false
+
 	// projectMember: Create also admits whoever reads the new resource's
 	// project (corteza::system:project/<ProjectID>), which its members do.
 	projectMember: bool | *false

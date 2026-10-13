@@ -655,6 +655,11 @@ func (svc accessControl) List() (out []map[string]string) {
 			"op":   "build",
 		},
 		{
+			"type": types.ProjectResourceType,
+			"any":  types.ProjectRbacResource(0),
+			"op":   "context",
+		},
+		{
 			"type": types.ProjectAiSystemResourceType,
 			"any":  types.ProjectAiSystemRbacResource(0),
 			"op":   "read",
@@ -1997,6 +2002,13 @@ func (svc accessControl) CanPublishProject(ctx context.Context, r *types.Project
 // This function is auto-generated
 func (svc accessControl) CanBuildProject(ctx context.Context, r *types.Project) bool {
 	return svc.can(ctx, "build", r)
+}
+
+// CanContextProject checks if current user can edit a project draft's policies and risk
+//
+// This function is auto-generated
+func (svc accessControl) CanContextProject(ctx context.Context, r *types.Project) bool {
+	return svc.can(ctx, "context", r)
 }
 
 // CanReadProjectAiSystem checks if current user can read ai system
@@ -3365,6 +3377,7 @@ func rbacResourceOperations(r string) map[string]bool {
 			"revise":         true,
 			"publish":        true,
 			"build":          true,
+			"context":        true,
 		}
 	case types.ProjectAiSystemResourceType:
 		return map[string]bool{

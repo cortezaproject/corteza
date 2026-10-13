@@ -1,11 +1,13 @@
 // Package projectaccess tells RBAC who works on a project.
 //
 // A project's members (system_project_member_*) reach its resources through
-// two provisioned contextual roles: project-member, whose expression is
-// has(resource.projectMembers, userID), and project-builder, with
-// has(resource.projectBuilders, userID). A resource that belongs to a project
-// exposes both lists in its Dict() through Dict here; the lists come from the
-// lookup the system service registers at boot.
+// provisioned contextual roles: project-member, whose expression is
+// has(resource.projectMembers, userID), project-builder, with
+// has(resource.projectBuilders, userID), project-context-editor, with
+// has(resource.projectContextEditors, userID), and project-setup-editor, with
+// has(resource.projectSetupEditors, userID). A resource that belongs to a
+// project exposes every list in its Dict() through Dict here; the lists come
+// from the lookup the system service registers at boot.
 //
 // It lives apart from every component because system, compose and automation
 // resources all need it, and none of them may import another.
@@ -20,6 +22,12 @@ type (
 		Members []uint64
 		// Builders hold a role whose matrix allows edit on the build stage.
 		Builders []uint64
+		// ContextEditors hold a role whose matrix allows edit on Policies and
+		// Risk (the context stage).
+		ContextEditors []uint64
+		// SetupEditors hold a role whose matrix allows edit on Setup › Project
+		// roles and members.
+		SetupEditors []uint64
 		// Draft is whether this version is a draft.
 		Draft bool
 	}
@@ -58,6 +66,8 @@ func DictOfUser(userID uint64, d map[string]interface{}) map[string]interface{} 
 	}
 	d["projectMembers"] = members
 	d["projectBuilders"] = []uint64{}
+	d["projectContextEditors"] = []uint64{}
+	d["projectSetupEditors"] = []uint64{}
 	return d
 }
 
@@ -83,6 +93,8 @@ func DictOfAll(d map[string]interface{}) map[string]interface{} {
 	}
 	d["projectMembers"] = members
 	d["projectBuilders"] = []uint64{}
+	d["projectContextEditors"] = []uint64{}
+	d["projectSetupEditors"] = []uint64{}
 	return d
 }
 
@@ -121,7 +133,12 @@ func SetLookup(fn Lookup) {
 // registered or the resource belongs to no project. The contextual roles'
 // expressions fail on a nil list, and a failed expression denies.
 func Of(projectID uint64) Access {
-	out := Access{Members: []uint64{}, Builders: []uint64{}}
+	out := Access{
+		Members:        []uint64{},
+		Builders:       []uint64{},
+		ContextEditors: []uint64{},
+		SetupEditors:   []uint64{},
+	}
 	if projectID == 0 {
 		return out
 	}
@@ -138,6 +155,12 @@ func Of(projectID uint64) Access {
 	if a.Builders != nil {
 		out.Builders = a.Builders
 	}
+	if a.ContextEditors != nil {
+		out.ContextEditors = a.ContextEditors
+	}
+	if a.SetupEditors != nil {
+		out.SetupEditors = a.SetupEditors
+	}
 	out.Draft = a.Draft
 	return out
 }
@@ -148,6 +171,8 @@ func Dict(projectID uint64, d map[string]interface{}) map[string]interface{} {
 	d["projectID"] = projectID
 	d["projectMembers"] = a.Members
 	d["projectBuilders"] = a.Builders
+	d["projectContextEditors"] = a.ContextEditors
+	d["projectSetupEditors"] = a.SetupEditors
 	return d
 }
 
@@ -164,5 +189,7 @@ func DictOfData(projectID uint64, d map[string]interface{}) map[string]interface
 	} else {
 		d["projectBuilders"] = []uint64{}
 	}
+	d["projectContextEditors"] = []uint64{}
+	d["projectSetupEditors"] = []uint64{}
 	return d
 }

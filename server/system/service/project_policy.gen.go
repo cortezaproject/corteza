@@ -18,6 +18,7 @@ import (
 
 type projectPolicyAccessController interface {
 	CanCreateProjectPolicy(context.Context) bool
+	CanEditContextInProject(context.Context, uint64) bool
 	CanSearchProjectPolicys(context.Context) bool
 	CanReadProjectPolicy(context.Context, *types.ProjectPolicy) bool
 	CanUpdateProjectPolicy(context.Context, *types.ProjectPolicy) bool
@@ -107,7 +108,7 @@ func (svc *projectPolicy) Create(ctx context.Context, new *types.ProjectPolicy) 
 		if err = svc.checkScope(ctx, scope.CapWrite); err != nil {
 			return err
 		}
-		if !svc.ac.CanCreateProjectPolicy(ctx) {
+		if !svc.ac.CanCreateProjectPolicy(ctx) && !svc.ac.CanEditContextInProject(ctx, new.ProjectID) {
 			return ProjectPolicyErrNotAllowedToCreate()
 		}
 
@@ -229,7 +230,6 @@ func loadProjectPolicy(ctx context.Context, s store.ProjectPolicys, ID uint64) (
 
 	return
 }
-func (svc *projectPolicy) guard(_ context.Context, _ *types.ProjectPolicy) error { return nil }
 
 func (svc *projectPolicy) checkScope(ctx context.Context, cap scope.Capability) error {
 	if err := scope.RequireTenantMembership(ctx); err != nil {

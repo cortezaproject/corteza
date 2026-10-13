@@ -155,7 +155,10 @@ drive('v4 nav: Setup lists ten sections in order with no Repository', async page
     (await page.text('[data-test-id="section-pane"]')).includes('content security policy'),
   )
   await page.click('[data-test-id="section-history"]')
-  check('History pane titled', (await page.text('[data-test-id="section-pane"] h2')) === 'History')
+  check(
+    'MCP sessions pane titled',
+    (await page.text('[data-test-id="section-pane"] h2')) === 'MCP sessions',
+  )
   check(
     'History lead names the MCP server',
     (await page.text('[data-test-id="section-pane"]')).includes('@Human MCP server'),
@@ -377,11 +380,24 @@ drive('the topbar names the open version, and Operations opens the live one', as
   await page.click('[data-test-id="version-picker"]', { until: '[data-test-id="stage-bar"]' })
   expectPath(page, `${P}/${CHAIN_DRAFT}/setup/members`)
   await page.click('[data-test-id="version-picker"]', { until: '[data-test-id="version-v1"]' })
-  await page.click('[data-test-id="version-v1"]', { until: '[data-test-id="read-only-note"]' })
+  await page.click('[data-test-id="version-v1"]', {
+    until: `[data-test-id="topbar-version"]:has-text("v1 · Live")`,
+  })
   expectPath(page, `${P}/${CHAIN_LIVE}/setup/members`)
   check(
     'picking v1 renames the button',
     (await page.text('[data-test-id="topbar-version"]')).trim() === 'v1 · Live',
+  )
+  check(
+    'members stay editable on the live version',
+    (await page.raw.locator('[data-test-id="read-only-note"]').count()) === 0,
+  )
+  await page.open(`${P}/${CHAIN_LIVE}/context/policies`, {
+    until: '[data-test-id="read-only-note"]',
+  })
+  check(
+    'a section a draft defines is read-only there',
+    (await page.raw.locator('[data-test-id="read-only-note"]').count()) === 1,
   )
 })
 
