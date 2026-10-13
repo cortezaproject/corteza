@@ -165,3 +165,13 @@ Headless Chromium (`drive.mjs`, `verify-ui.mjs`) has no PDF viewer: an `<iframe>
 Every `drive.mjs` check runs in its own browser context, so `localStorage` written in one check is gone in the next. Test anything remembered in the browser (a per-template setting, a dismissed hint) by reloading inside one check: `page.open()` another route, then back.
 
 `api.sh` shortens long arrays in its output to 20 items and a `"… N more (--all)"` string; a script iterating `set` then meets a string. Pass `--all` when the whole list matters.
+
+### human-dev tools take a list as one string, not a JSON array
+
+A JSON array passed to a list parameter arrives as its own text. `dev_intent_governing` then looks up one path named `["a.vue"]` and answers "no intent doc governs this path" for a file a doc does govern; `dev_e2e_run` fails with an invalid regular expression.
+
+**How to apply:** pass a single path as a plain string and several as one space-separated string (`specs: "e2e/a.spec.ts e2e/b.spec.ts"`). An answer that echoes the brackets back means it read nothing.
+
+### `drive.mjs` hands a check a wrapper, not the Playwright page
+
+The `page` a check gets has `open`, `click`, `fill`, `back`, `text` and the like, but no `locator`, `keyboard`, `waitForTimeout` or `screenshot`; calling one throws `is not a function` and fails the check. `page.raw` is the Playwright page.
