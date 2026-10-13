@@ -1,17 +1,28 @@
 import { check, drive } from '../../drive.mjs'
 import { checkDir } from './_state.mjs'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { api, holds, liveProject, saved, throwawayProject, valueIs } from './_shared.mjs'
+import {
+  api,
+  gone,
+  holds,
+  liveProject,
+  pick,
+  saved,
+  still,
+  throwawayProject,
+  tid,
+} from './_shared.mjs'
 
 // Build › Data Layer, end to end on a throwaway draft project made through the
-// API; read-only checks on the active CRM project (never written).
+// API; read-only checks on a throwaway live project (never written). A field
+// edits in its dialog, Apply hands it back to the module, and the header's
+// Save writes the module.
 const SP = checkDir()
 mkdirSync(SP, { recursive: true })
 const STATE = `${SP}/datalayer.state.json`
 const ACTIVE = liveProject(`Live ${Date.now().toString(36)}`).projectID
 const NAME = `Data layer drive ${Date.now().toString(36)}`
 
-const tid = id => `[data-test-id="${id}"]`
 const count = (page, sel) => page.raw.locator(sel).count()
 const state = () => JSON.parse(readFileSync(STATE, 'utf8'))
 const save = patch => writeFileSync(STATE, JSON.stringify({ ...safeState(), ...patch }))
@@ -22,7 +33,9 @@ const safeState = () => {
     return {}
   }
 }
-const text = async (page, sel) => (await page.text(sel)).replace(/\s+/g, ' ').trim()
+const squash = s => s.replace(/\s+/g, ' ').trim()
+const text = async (page, sel) => squash(await page.text(sel))
+const texts = async (page, sel) => (await page.raw.locator(sel).allInnerTexts()).map(squash)
 const url = (projectID, record) =>
   `/projects/${projectID}/build/dataLayer${record ? `?record=${record}` : ''}`
 
@@ -34,32 +47,66 @@ const cardIds = page =>
       .map(id => id.replace('dl-card-', '')),
   )
 
-// Runs `act` and waits for the module write it sets off.
-const writes = async (page, act, what) => {
-  await act()
-  let seen = true
+const saveOn = page => page.raw.locator(`${tid('record-header')} ${tid('record-save')}`).isEnabled()
+
+// Presses the header's Save and waits for the module write it sets off.
+const saves = async (page, what) => {
   const resp = page.raw
     .waitForResponse(
       r => r.request().method() === 'POST' && /\/namespace\/\d+\/module\//.test(r.url()),
       { timeout: 10000 },
     )
-    .catch(() => (seen = false))
+    .catch(() => null)
   await page.click(`${tid('record-header')} ${tid('record-save')}`)
   const r = await resp
-  check(
-    `${what} reached the server`,
-    seen && r && r.ok(),
-    seen && r ? `HTTP ${r.status()}` : 'no request',
-  )
+  check(`${what} reached the server`, !!r && r.ok(), r ? `HTTP ${r.status()}` : 'no request')
   await saved(page)
 }
 
-const pickOption = async (page, select, label) => {
-  await page.click(tid(select), { until: '.p-select-option' })
-  await page.raw.locator('.p-select-option', { hasText: label }).first().click()
-}
+// --- the field dialog ----------------------------------------------------------
 
 const fieldRow = name => tid(`dl-field-${name}`)
+const dialog = tid('dl-field-dialog')
+const inDialog = id => `${dialog} ${tid(id)}`
+
+// Clicks a row by its label column, clear of anything else in it.
+const clickRow = async (page, sel, until) => {
+  await page.raw.locator(sel).click({ position: { x: 24, y: 20 } })
+  if (until) await page.raw.locator(until).first().waitFor({ timeout: 10000 })
+  await still(page)
+}
+
+const openField = (page, name) => clickRow(page, fieldRow(name), dialog)
+
+const applyField = async page => {
+  await page.click(inDialog('dl-field-apply'), { settle: 0 })
+  await gone(page, dialog)
+}
+
+const cancelField = async page => {
+  await page.click(inDialog('dl-field-cancel'), { settle: 0 })
+  await gone(page, dialog)
+}
+
+// Add field, then the label and type the dialog asks for.
+const addField = async (page, label, kind) => {
+  await page.click(tid('dl-add-field'), { until: dialog })
+  await still(page)
+  await page.fill(inDialog('dl-field-label-input'), label)
+  if (kind) await pick(page, inDialog('dl-field-kind'), kind)
+}
+
+const isOn = (page, id) => page.raw.locator(`${inDialog(id)} input`).isChecked()
+const rowLabel = (page, name) => text(page, `${fieldRow(name)} ${tid('dl-field-label')}`)
+
+// The fields of the open module, as their rows list them.
+const rowNames = page =>
+  page.raw.evaluate(() =>
+    [...document.querySelectorAll('[data-test-id^="dl-field-"]')]
+      .map(e => e.getAttribute('data-test-id'))
+      .filter(id => /^dl-field-[A-Z]/.test(id))
+      .map(id => id.replace('dl-field-', '')),
+  )
 
 drive('a new draft project is made through the API', async () => {
   const { projectID } = throwawayProject(NAME)
@@ -95,20 +142,21 @@ drive('New module makes "Module 1" with a Name field and opens it in the pane', 
     'its name is ready to change',
     (await page.raw.locator(tid('dl-module-name')).inputValue()) === 'Module 1',
   )
-  check('nothing to save yet', await page.raw.locator(tid('record-save')).isDisabled())
+  check('nothing to save yet', !(await saveOn(page)))
   await page.click(tid('dl-back'), { until: tid('dl-grid') })
   let ids = await cardIds(page)
   check('one card', ids.length === 1, ids.join())
   const card = tid(`dl-card-${first}`)
   check('card name Module 1', (await text(page, `${card} ${tid('dl-card-name')}`)) === 'Module 1')
   check('card count 1 field', (await text(page, `${card} ${tid('dl-card-count')}`)) === '1 field')
-  check('excerpt Name', (await text(page, `${card} ${tid('dl-card-excerpt')}`)) === 'Name')
-  check('1 field type', (await text(page, `${card} ${tid('dl-card-kinds')}`)) === '1 field type')
-  check(
-    'No relations',
-    (await text(page, `${card} ${tid('dl-card-relations')}`)) === 'No relations',
-  )
-  check('no relations footer', (await count(page, `${card} ${tid('dl-card-footer')}`)) === 0)
+  const chips = await texts(page, `${card} ${tid('dl-card-field')}`)
+  check('card names its one field, Name', JSON.stringify(chips) === '["Name"]', chips.join())
+  check('no relations', (await count(page, `${card} ${tid('dl-relation-target')}`)) === 0)
+  check('no description', (await count(page, `${card} ${tid('dl-card-description')}`)) === 0)
+  const records = `${card} [data-card-part="subtitle"]`
+  await holds(page, s => document.querySelector(s)?.textContent.trim(), records)
+  check('no records yet', (await text(page, records)) === 'No records')
+  check('last change', (await text(page, `${card} ${tid('dl-card-updated')}`)).length > 0)
   check(
     'New module sits in the toolbar now',
     (await count(page, `${tid('dl-toolbar')} ${tid('dl-new')}`)) === 1,
@@ -142,23 +190,28 @@ drive('a module opens in the pane; name and description save on Save', async pag
   )
   check('one header band', (await count(page, tid('pane-header'))) === 0)
   check('Name row shows Text', (await text(page, fieldRow('Name'))).includes('Text'))
-  check('Save waits for a change', await page.raw.locator(tid('record-save')).isDisabled())
+  check('Save waits for a change', !(await saveOn(page)))
 
   await page.fill(tid('dl-module-name'), '   ')
-  check('an empty name cannot be saved', await page.raw.locator(tid('record-save')).isDisabled())
+  check('an empty name cannot be saved', !(await saveOn(page)))
   await page.fill(tid('dl-module-name'), 'Students')
   await page.fill(tid('dl-module-description'), 'One row per enrolled student')
   check('the header follows the edit', (await text(page, tid('record-title'))) === 'Students')
-  await writes(page, async () => {}, 'name and description')
+  await saves(page, 'name and description')
   check(
     'the description under the name',
     (await text(page, tid('record-subtitle'))) === 'One row per enrolled student',
   )
-  check('Save off again', await page.raw.locator(tid('record-save')).isDisabled())
+  check('Save off again', !(await saveOn(page)))
   await page.click(tid('dl-back'), { until: tid('dl-grid') })
+  const card = tid(`dl-card-${first}`)
   check(
     'card carries the new name',
-    (await text(page, `${tid(`dl-card-${first}`)} ${tid('dl-card-name')}`)) === 'Students',
+    (await text(page, `${card} ${tid('dl-card-name')}`)) === 'Students',
+  )
+  check(
+    'and the description',
+    (await text(page, `${card} ${tid('dl-card-description')}`)) === 'One row per enrolled student',
   )
 })
 
@@ -167,7 +220,7 @@ drive('an unsaved change asks before it is dropped', async page => {
   await page.open(`${url(projectID)}?record=${first}`, { until: tid('dl-record') })
   await page.fill(tid('dl-module-description'), 'Not kept')
   await page.click(tid('dl-back'), { until: tid('record-discard-confirm') })
-  await page.raw.locator('.p-confirmdialog-reject-button').click()
+  await page.raw.locator(tid('record-keep-editing')).click()
   check('kept editing', (await count(page, tid('dl-record'))) === 1)
   await page.click(tid('dl-back'), { until: tid('record-discard-confirm') })
   await page.click(tid('record-discard-confirm'), { until: tid('dl-grid') })
@@ -177,152 +230,6 @@ drive('an unsaved change asks before it is dropped', async page => {
     (await page.raw.locator(tid('dl-module-description')).inputValue()) ===
       'One row per enrolled student',
   )
-})
-
-drive('fields are added, relabelled, retyped and made Multiple', async page => {
-  const { projectID, first } = state()
-  await page.open(url(projectID, first), { until: tid('dl-add-field') })
-  await page.click(tid('dl-add-field'), { until: `${fieldRow('NewField')}[data-editing]` })
-  check('new row is open', (await count(page, `${fieldRow('NewField')}[data-editing]`)) === 1)
-  const focused = await page.raw.evaluate(() =>
-    document.activeElement?.getAttribute('data-test-id'),
-  )
-  check('its label has the focus', focused === 'dl-field-label-input', focused)
-  await writes(page, async () => {}, 'add field')
-  check(
-    'label reads New field',
-    (await page.raw.locator(tid('dl-field-label-input')).inputValue()) === 'New field',
-  )
-
-  await page.fill(tid('dl-field-label-input'), 'Score')
-  await writes(page, () => page.raw.press(tid('dl-field-label-input'), 'Enter'), 'relabel')
-  await writes(page, () => pickOption(page, 'dl-field-kind', 'Number'), 'retype to Number')
-  check('Multiple offered for Number', (await count(page, tid('dl-field-multi'))) === 1)
-  await writes(page, () => page.click(tid('dl-field-multi')), 'Multiple on')
-  await page.raw.screenshot({ path: `${SP}/dl-record-editing.png` })
-  await page.click(tid('dl-field-done'))
-  const row = await text(page, fieldRow('Score'))
-  check(
-    'row is keyed from its first label and shows Score · Number · Multiple',
-    row.includes('Score') && row.includes('Number') && row.includes('Multiple'),
-    row,
-  )
-
-  await writes(page, () => page.click(tid('dl-add-field')), 'add second field')
-  await page.fill(tid('dl-field-label-input'), 'Active')
-  await writes(page, () => page.raw.press(tid('dl-field-label-input'), 'Enter'), 'label Active')
-  await writes(
-    page,
-    () => pickOption(page, 'dl-field-kind', 'Checkbox (Y/N)'),
-    'retype to Checkbox',
-  )
-  check('no Multiple for a checkbox', (await count(page, tid('dl-field-multi'))) === 0)
-  check(
-    'second field keyed from its label',
-    (await count(page, `${fieldRow('Active')}[data-editing]`)) === 1,
-  )
-  await page.raw.press(tid('dl-field-label-input'), 'Escape')
-  check('Escape closes the row', (await count(page, '[data-editing]')) === 0)
-  check('header counts 3 fields', (await text(page, tid('dl-record-count'))) === '3 fields')
-})
-
-drive('a Relation field points at another module and counts as a relation', async page => {
-  const { projectID, first, second } = state()
-  await page.open(url(projectID, first), { until: tid('dl-add-field') })
-  await writes(page, () => page.click(tid('dl-add-field')), 'add field')
-  await page.fill(tid('dl-field-label-input'), 'Counsellor')
-  await writes(page, () => page.raw.press(tid('dl-field-label-input'), 'Enter'), 'label Counsellor')
-  await writes(page, () => pickOption(page, 'dl-field-kind', 'Relation'), 'retype to Relation')
-  check(
-    'relation without target is not counted',
-    (await text(page, tid('dl-record-relations'))) === 'No relations',
-  )
-  await writes(page, () => pickOption(page, 'dl-field-module', 'Module 2'), 'target Module 2')
-  check(
-    'relations pill reads 1 relation',
-    (await text(page, tid('dl-record-relations'))) === '1 relation',
-  )
-  await page.click(tid('dl-field-done'))
-  check('row names the target', (await text(page, fieldRow('Counsellor'))).includes('Module 2'))
-  await page.click(tid('dl-back'), { until: tid('dl-grid') })
-  const card = tid(`dl-card-${first}`)
-  check(
-    'card relations pill',
-    (await text(page, `${card} ${tid('dl-card-relations')}`)) === '1 relation',
-  )
-  check(
-    'card field types',
-    (await text(page, `${card} ${tid('dl-card-kinds')}`)) === '4 field types',
-  )
-  check(
-    'Module 2 has none',
-    (await text(page, `${tid(`dl-card-${second}`)} ${tid('dl-card-relations')}`)) ===
-      'No relations',
-  )
-})
-
-drive('a Select field takes options, and a field is deleted after confirmation', async page => {
-  const { projectID, first } = state()
-  await page.open(url(projectID, first), { until: tid('dl-add-field') })
-  await writes(page, () => page.click(tid('dl-add-field')), 'add field')
-  await page.fill(tid('dl-field-label-input'), 'Level')
-  await writes(page, () => page.raw.press(tid('dl-field-label-input'), 'Enter'), 'label Level')
-  await writes(page, () => pickOption(page, 'dl-field-kind', 'Select'), 'retype to Select')
-  await page.fill(tid('dl-field-options-input'), 'Low')
-  await writes(page, () => page.raw.press(tid('dl-field-options-input'), 'Enter'), 'option Low')
-  await page.fill(tid('dl-field-options-input'), 'High')
-  await writes(page, () => page.raw.press(tid('dl-field-options-input'), 'Enter'), 'option High')
-  await page.click(tid('dl-field-done'))
-  check('row lists the options', (await text(page, fieldRow('Level'))).includes('Low, High'))
-
-  await page.click(`${fieldRow('Active')} ${tid('dl-field-edit')}`, {
-    until: tid('dl-field-delete'),
-  })
-  await page.click(tid('dl-field-delete'), { until: tid('dl-field-delete-confirm') })
-  check(
-    'confirmation names the field',
-    (await page.raw.locator('.p-confirmdialog').innerText()).includes('“Active”'),
-  )
-  await writes(page, () => page.click(tid('dl-field-delete-confirm')), 'delete field')
-  check('Active row gone', (await count(page, fieldRow('Active'))) === 0)
-})
-
-drive('everything survives a reload', async page => {
-  const { projectID, first } = state()
-  await page.open(url(projectID, first), { until: tid('dl-record') })
-  check('name', (await page.raw.locator(tid('dl-module-name')).inputValue()) === 'Students')
-  check('4 fields', (await text(page, tid('dl-record-count'))) === '4 fields')
-  check('1 relation', (await text(page, tid('dl-record-relations'))) === '1 relation')
-  const rows = await page.raw.evaluate(() =>
-    [...document.querySelectorAll('[data-test-id^="dl-field-"]')]
-      .map(e => e.getAttribute('data-test-id'))
-      .filter(id => /^dl-field-[A-Z]/.test(id)),
-  )
-  check(
-    'rows in order',
-    JSON.stringify(rows) ===
-      JSON.stringify(['dl-field-Name', 'dl-field-Score', 'dl-field-Counsellor', 'dl-field-Level']),
-    rows.join(),
-  )
-  const score = await text(page, fieldRow('Score'))
-  check(
-    'Score · Number · Multiple',
-    score.includes('Score') && score.includes('Number') && score.includes('Multiple'),
-    score,
-  )
-  const rel = await text(page, fieldRow('Counsellor'))
-  check(
-    'Counsellor · Relation → Module 2',
-    rel.includes('Counsellor') && rel.includes('Relation') && rel.includes('Module 2'),
-    rel,
-  )
-  const sel = await text(page, fieldRow('Level'))
-  check(
-    'Level · Select · Low, High',
-    sel.includes('Level') && sel.includes('Select') && sel.includes('Low, High'),
-    sel,
-  )
-  await page.raw.screenshot({ path: `${SP}/dl-record.png` })
 })
 
 // The stored module, read straight from the API.
@@ -337,13 +244,244 @@ const writeStored = edit => {
   edit(module)
   api('POST', `/compose/namespace/${ns}/module/${module.moduleID}`, module)
 }
+
+drive('fields are added in their dialog, labelled, typed and made Multiple', async page => {
+  const { projectID, first } = state()
+  await page.open(url(projectID, first), { until: tid('dl-add-field') })
+  await page.click(tid('dl-add-field'), { until: dialog })
+  await still(page)
+  const focused = await page.raw.evaluate(() =>
+    document.activeElement?.getAttribute('data-test-id'),
+  )
+  check('its label has the focus', focused === 'dl-field-label-input', focused)
+  check(
+    'label reads New field',
+    (await page.raw.locator(inDialog('dl-field-label-input')).inputValue()) === 'New field',
+  )
+  check('a new field offers no Delete', (await count(page, inDialog('dl-field-delete'))) === 0)
+  await cancelField(page)
+  check('Cancel drops the new field', JSON.stringify(await rowNames(page)) === '["Name"]')
+  check('and leaves nothing to save', !(await saveOn(page)))
+
+  await addField(page, 'Score', 'Number')
+  check('Multiple offered for Number', (await count(page, inDialog('dl-field-multi'))) === 1)
+  await page.click(inDialog('dl-field-multi'))
+  check('Multiple on', await isOn(page, 'dl-field-multi'))
+  await page.raw.screenshot({ path: `${SP}/dl-field-dialog.png` })
+  await applyField(page)
+  const row = await text(page, fieldRow('Score'))
+  check(
+    'row is keyed from its first label and shows Score · Number · Multiple',
+    row.includes('Score') &&
+      row.includes('Number') &&
+      (await count(page, `${fieldRow('Score')} ${tid('dl-field-multiple')}`)) === 1,
+    row,
+  )
+  check('Apply leaves the write to Save', await saveOn(page))
+  await saves(page, 'Score')
+  const score = storedField('Score')
+  check(
+    'stored as a Multiple Number labelled Score',
+    score?.kind === 'Number' && score.isMulti === true && score.label === 'Score',
+    JSON.stringify(score && { kind: score.kind, isMulti: score.isMulti, label: score.label }),
+  )
+
+  await addField(page, 'Active', 'Checkbox (Y/N)')
+  check('no Multiple for a checkbox', (await count(page, inDialog('dl-field-multi'))) === 0)
+  await applyField(page)
+  check('second field keyed from its label', (await count(page, fieldRow('Active'))) === 1)
+  check('header counts 3 fields', (await text(page, tid('dl-record-count'))) === '3 fields')
+  await saves(page, 'Active')
+  check('stored as a checkbox', storedField('Active')?.kind === 'Bool')
+
+  await openField(page, 'Active')
+  await page.fill(inDialog('dl-field-label-input'), 'Not applied')
+  await page.raw.press(inDialog('dl-field-label-input'), 'Escape')
+  await gone(page, dialog)
+  check('Escape closes the dialog', (await count(page, dialog)) === 0)
+  check('and drops its edit', (await rowLabel(page, 'Active')) === 'Active')
+  check('so nothing is left to save', !(await saveOn(page)))
+})
+
+drive('a Relation field points at another module and counts as a relation', async page => {
+  const { projectID, first, second } = state()
+  await page.open(url(projectID, first), { until: tid('dl-add-field') })
+  await addField(page, 'Counsellor', 'Relation')
+  check('a relation asks for its module', (await count(page, inDialog('dl-field-module'))) === 1)
+  await applyField(page)
+  check(
+    'relation without target is not counted',
+    (await text(page, tid('dl-record-relations'))) === 'No relations',
+  )
+  check(
+    'its row says no module is chosen',
+    (await text(page, `${fieldRow('Counsellor')} ${tid('dl-field-target')}`)) ===
+      'No module chosen',
+  )
+  await openField(page, 'Counsellor')
+  await pick(page, inDialog('dl-field-module'), 'Module 2')
+  await applyField(page)
+  check(
+    'relations pill reads 1 relation',
+    (await text(page, tid('dl-record-relations'))) === '1 relation',
+  )
+  check(
+    'row names the target',
+    (await text(page, `${fieldRow('Counsellor')} ${tid('dl-relation-target')}`)) === 'Module 2',
+  )
+  await saves(page, 'Counsellor')
+  const f = storedField('Counsellor')
+  check(
+    'stored as a Record field on Module 2',
+    f?.kind === 'Record' && String(f.options?.moduleID) === second,
+    JSON.stringify(f?.options),
+  )
+  await page.click(tid('dl-back'), { until: tid('dl-grid') })
+  const card = tid(`dl-card-${first}`)
+  const targets = await texts(page, `${card} ${tid('dl-relation-target')}`)
+  check('card names the related module', JSON.stringify(targets) === '["Module 2"]', targets.join())
+  const chips = await texts(page, `${card} ${tid('dl-card-field')}`)
+  check(
+    'card names the four fields',
+    JSON.stringify(chips) === '["Name","Score","Active","Counsellor"]',
+    chips.join(),
+  )
+  check(
+    'card counts 4 fields',
+    (await text(page, `${card} ${tid('dl-card-count')}`)) === '4 fields',
+  )
+  check(
+    'Module 2 has none',
+    (await count(page, `${tid(`dl-card-${second}`)} ${tid('dl-relation-target')}`)) === 0,
+  )
+})
+
+drive('a Select field takes options, and a field is deleted after confirmation', async page => {
+  const { projectID, first } = state()
+  await page.open(url(projectID, first), { until: tid('dl-add-field') })
+  await addField(page, 'Level', 'Select')
+  await page.fill(inDialog('dl-field-option-new'), 'Low')
+  await page.raw.press(inDialog('dl-field-option-new'), 'Enter')
+  await page.fill(inDialog('dl-field-option-new'), 'High')
+  await page.click(inDialog('dl-field-option-add'))
+  const values = await texts(page, `${dialog} ${tid('dl-field-option-value')}`)
+  check(
+    'each option stored as a value made from its label',
+    JSON.stringify(values) ===
+      '["Stored as low — click to change","Stored as high — click to change"]',
+    values.join(' | '),
+  )
+  await applyField(page)
+  const options = await texts(page, `${fieldRow('Level')} ${tid('dl-field-option-item')}`)
+  check('row lists the options', JSON.stringify(options) === '["Low","High"]', options.join())
+
+  await openField(page, 'Active')
+  await page.click(inDialog('dl-field-delete'), { until: tid('dl-field-delete-confirm') })
+  check(
+    'confirmation names the field',
+    (await page.raw.locator('.p-confirmdialog').innerText()).includes('“Active”'),
+  )
+  await page.click(tid('dl-field-delete-confirm'), { settle: 0 })
+  await gone(page, dialog)
+  check('Active row gone', (await count(page, fieldRow('Active'))) === 0)
+  check('header counts 4 fields', (await text(page, tid('dl-record-count'))) === '4 fields')
+  await saves(page, 'Level and the deletion')
+  const { module } = stored()
+  check('Active gone from the module', !module.fields.some(f => f.name === 'Active'))
+  const level = module.fields.find(f => f.name === 'Level')
+  const kept = (level?.options?.options || []).map(o => `${o.value}:${o.text}`)
+  check('options stored', JSON.stringify(kept) === '["low:Low","high:High"]', kept.join())
+})
+
+drive('everything survives a reload', async page => {
+  const { projectID, first } = state()
+  await page.open(url(projectID, first), { until: fieldRow('Name') })
+  check('name', (await page.raw.locator(tid('dl-module-name')).inputValue()) === 'Students')
+  check('4 fields', (await text(page, tid('dl-record-count'))) === '4 fields')
+  check('1 relation', (await text(page, tid('dl-record-relations'))) === '1 relation')
+  const rows = await rowNames(page)
+  check(
+    'rows in order',
+    JSON.stringify(rows) === '["Name","Score","Counsellor","Level"]',
+    rows.join(),
+  )
+  const score = await text(page, fieldRow('Score'))
+  check(
+    'Score · Number · Multiple',
+    score.includes('Score') &&
+      score.includes('Number') &&
+      (await count(page, `${fieldRow('Score')} ${tid('dl-field-multiple')}`)) === 1,
+    score,
+  )
+  const rel = await text(page, fieldRow('Counsellor'))
+  check(
+    'Counsellor · Relation → Module 2',
+    rel.includes('Counsellor') &&
+      rel.includes('Relation') &&
+      (await text(page, `${fieldRow('Counsellor')} ${tid('dl-relation-target')}`)) === 'Module 2',
+    rel,
+  )
+  const sel = await text(page, fieldRow('Level'))
+  const options = await texts(page, `${fieldRow('Level')} ${tid('dl-field-option-item')}`)
+  check(
+    'Level · Select · Low, High',
+    sel.includes('Level') && sel.includes('Select') && options.join() === 'Low,High',
+    sel,
+  )
+  await openField(page, 'Score')
+  check(
+    'the dialog opens on the stored field',
+    (await page.raw.locator(inDialog('dl-field-label-input')).inputValue()) === 'Score' &&
+      (await isOn(page, 'dl-field-multi')),
+  )
+  await cancelField(page)
+  await page.raw.screenshot({ path: `${SP}/dl-record.png` })
+})
+
+// --- rule tabs -------------------------------------------------------------------
+
 const tabCount = (page, key) => text(page, tid(`dl-tab-${key}-count`))
 const openTab = (page, key) => page.click(tid(`dl-tab-${key}`), { until: tid(`dl-rules-${key}`) })
-const ruleCard = (name, i) => tid(`dl-rule-${name}-${i}`)
-const typeExpr = async (page, expr) => {
-  await page.raw.locator(`${tid('dl-rule-editor')} .cm-content`).click()
+const ruleRow = name => tid(`dl-rules-row-${name}`)
+const chipsOf = (page, name) => texts(page, `${ruleRow(name)} ${tid('dl-rules-chip')}`)
+const lit = page => texts(page, `${tid('dl-rules-flow')} .bg-primary`)
+const ruleRows = page =>
+  page.raw.evaluate(() =>
+    [...document.querySelectorAll('[data-test-id^="dl-rules-row-"]')]
+      .map(e => e.getAttribute('data-test-id'))
+      .filter(id => /^dl-rules-row-[A-Z]/.test(id)),
+  )
+
+const menu = '.p-menu-overlay'
+
+// Opens a rule row's Add menu and reads its items.
+const openMenu = async (page, name) => {
+  await page.click(`${ruleRow(name)} ${tid('dl-rules-row-add')}`, {
+    until: `${menu} .p-menu-item`,
+  })
+  return texts(page, `${menu} .p-menu-item-label`)
+}
+const closeMenu = async page => {
+  await page.raw.keyboard.press('Escape')
+  await gone(page, menu)
+}
+
+// Picks `label` from a rule row's Add menu.
+const addRule = async (page, name, label) => {
+  await openMenu(page, name)
+  await page.raw.locator(`${menu} .p-menu-item`, { hasText: label }).first().click()
+  await gone(page, menu)
+}
+
+const ruleDialog = tid('dl-rule-dialog')
+const typeExpr = async (page, scope, expr) => {
+  await page.raw.locator(`${scope} ${tid('dl-rule-editor')} .cm-content`).click()
   await page.raw.keyboard.type(expr)
 }
+
+// A rule as the field's dialog lists it under its step.
+const dialogRule = (tab, name, i) =>
+  `${inDialog(`dl-field-rules-${tab}`)} ${tid(`dl-rule-${name}-${i}`)}`
 
 drive('the record opens on Fields, with a count on every tab', async page => {
   const { projectID, first } = state()
@@ -358,8 +496,12 @@ drive('the record opens on Fields, with a count on every tab', async page => {
   }
   await openTab(page, 'sanitization')
   const flow = await text(page, tid('dl-rules-flow'))
-  check('flow strip', flow === 'Value entered Sanitize Validate Stored', flow)
-  check('empty state', (await count(page, tid('dl-rules-empty'))) === 1)
+  check('flow strip', flow === 'Value entered Sanitize Validate Stored Format Shown', flow)
+  check('its own step lit', JSON.stringify(await lit(page)) === '["Sanitize"]')
+  const rows = await ruleRows(page)
+  check('a row per field', rows.length === 4, rows.join())
+  check('no rules yet', (await count(page, tid('dl-rules-chip'))) === 0)
+  check('every row can add one', (await count(page, tid('dl-rules-row-add'))) === 4)
   check('fields list hidden', (await count(page, tid('dl-fields'))) === 0)
 })
 
@@ -367,29 +509,42 @@ drive('a sanitizer preset is one click and stores its expression', async page =>
   const { projectID, first } = state()
   await page.open(url(projectID, first), { until: tid('dl-tab-sanitization') })
   await openTab(page, 'sanitization')
-  check('Text field offers its presets', (await count(page, tid('dl-rules-add-trim'))) === 1)
-  await writes(page, () => page.click(tid('dl-rules-add-trim')), 'add Trim spaces')
-  const card = ruleCard('Name', 0)
-  check('card is the Trim preset', (await page.raw.getAttribute(card, 'data-preset')) === 'trim')
+  const items = await openMenu(page, 'Name')
   check(
-    'card says it',
-    (await text(page, `${card} ${tid('dl-rule-says')}`)) ===
-      'Remove spaces before and after the value',
+    'a Text field offers its presets',
+    JSON.stringify(items) === '["Trim spaces","Uppercase","Lowercase","Custom expression…"]',
+    items.join(' | '),
   )
-  check(
-    'card shows the expression',
-    (await text(page, `${card} ${tid('dl-rule-expr')}`)) === 'trim(value)',
-  )
+  await closeMenu(page)
+  await addRule(page, 'Name', 'Trim spaces')
+  check('the row shows it', JSON.stringify(await chipsOf(page, 'Name')) === '["Trim spaces"]')
   check('tab counts 1', (await tabCount(page, 'sanitization')) === '1')
+  await saves(page, 'Trim spaces')
   const f = storedField('Name')
   check(
     'stored',
     JSON.stringify(f.expressions.sanitizers) === '["trim(value)"]',
     JSON.stringify(f.expressions),
   )
-  await pickOption(page, 'dl-rules-field', 'Score')
-  check('a Number field has no text presets', (await count(page, tid('dl-rules-add-trim'))) === 0)
-  check('but can take a custom one', (await count(page, tid('dl-rules-add-custom'))) === 1)
+  await clickRow(page, ruleRow('Name'), dialog)
+  const card = dialogRule('sanitization', 'Name', 0)
+  check(
+    'the field dialog lists the Trim preset',
+    (await page.raw.getAttribute(card, 'data-preset')) === 'trim',
+  )
+  check(
+    'and says what it does',
+    (await text(page, `${card} ${tid('dl-rule-says')}`)) ===
+      'Remove spaces before and after the value',
+  )
+  await cancelField(page)
+  const number = await openMenu(page, 'Score')
+  check(
+    'a Number field has no text presets, only a custom one',
+    JSON.stringify(number) === '["Custom expression…"]',
+    number.join(' | '),
+  )
+  await closeMenu(page)
 })
 
 drive('validation takes Required, a parameter preset and a custom rule', async page => {
@@ -397,53 +552,65 @@ drive('validation takes Required, a parameter preset and a custom rule', async p
   await page.open(url(projectID, first), { until: tid('dl-tab-validation') })
   await openTab(page, 'validation')
   check('intro', (await text(page, tid('dl-rules-validation'))).includes('Checked on every save'))
+  check('its own step lit', JSON.stringify(await lit(page)) === '["Validate"]')
 
-  await writes(page, () => page.click(tid('dl-rules-add-required')), 'Required on Name')
+  await addRule(page, 'Name', 'Required')
+  check('Required chip', JSON.stringify(await chipsOf(page, 'Name')) === '["Required"]')
   check(
-    'Required card',
-    (await page.raw.getAttribute(ruleCard('Name', 'required'), 'data-preset')) === 'required',
+    'the row marks it required',
+    (await count(page, `${ruleRow('Name')} ${tid('dl-rules-required')}`)) === 1,
   )
-  check('Required offered no more', (await count(page, tid('dl-rules-add-required'))) === 0)
+  const again = await openMenu(page, 'Name')
+  check('Required offered no more', !again.includes('Required'), again.join(' | '))
+  await closeMenu(page)
+  await saves(page, 'Required on Name')
   check('Required is the field flag', storedField('Name').isRequired === true)
 
-  await pickOption(page, 'dl-rules-field', 'Score')
-  await page.click(tid('dl-rules-add-range'), { until: tid('dl-rules-params') })
+  await addRule(page, 'Score', 'Between')
+  await page.raw.locator(`${ruleDialog} ${tid('dl-rules-params')}`).waitFor({ timeout: 10000 })
+  await still(page)
   check('Add waits for both bounds', await page.raw.isDisabled(tid('dl-rules-param-add')))
   await page.fill(`${tid('dl-rules-param-min')} input`, '1')
   await page.fill(`${tid('dl-rules-param-max')} input`, '5')
   await page.raw.keyboard.press('Tab')
-  await writes(page, () => page.click(tid('dl-rules-param-add')), 'add Between 1 and 5')
+  await page.click(tid('dl-rules-param-add'), { settle: 0 })
+  await gone(page, ruleDialog)
+  check('Between chip', JSON.stringify(await chipsOf(page, 'Score')) === '["Between"]')
+  await saves(page, 'Between 1 and 5')
   const range = storedField('Score').expressions.validators[0]
   check(
     'range stored as its rejection',
-    range.test === 'values.Score < 1 || values.Score > 5',
-    range.test,
+    range?.test === 'values.Score < 1 || values.Score > 5',
+    range?.test,
   )
-  check('range message', range.error === 'Score must be between 1 and 5', range.error)
+  check('range message', range?.error === 'Score must be between 1 and 5', range?.error)
+  await clickRow(page, ruleRow('Score'), dialog)
   check(
-    'card reads it back',
-    (await text(page, `${ruleCard('Score', 0)} ${tid('dl-rule-says')}`)) ===
+    'the field dialog reads it back',
+    (await text(page, `${dialogRule('validation', 'Score', 0)} ${tid('dl-rule-says')}`)) ===
       'it is below 1 or above 5',
   )
+  await cancelField(page)
 
-  await pickOption(page, 'dl-rules-field', 'Level')
-  await page.click(tid('dl-rules-add-custom'), { until: tid('dl-rule-editor') })
-  check('a blank custom rule cannot be saved', await page.raw.isDisabled(tid('dl-rule-save')))
-  await typeExpr(page, 'value == "Mid"')
-  check('nor one without a message', await page.raw.isDisabled(tid('dl-rule-save')))
-  await page.fill(tid('dl-rule-error-input'), 'Mid is retired')
-  await writes(page, () => page.click(tid('dl-rule-save')), 'save custom validator')
+  await addRule(page, 'Level', 'Custom expression')
+  await page.raw.locator(`${ruleDialog} ${tid('dl-rule-editor')}`).waitFor({ timeout: 10000 })
+  await still(page)
+  const ruleSave = `${ruleDialog} ${tid('dl-rule-save')}`
+  check('a blank custom rule cannot be saved', await page.raw.isDisabled(ruleSave))
+  await typeExpr(page, ruleDialog, 'value == "Mid"')
+  check('nor one without a message', await page.raw.isDisabled(ruleSave))
+  await page.fill(`${ruleDialog} ${tid('dl-rule-error-input')}`, 'Mid is retired')
+  await page.click(ruleSave, { settle: 0 })
+  await gone(page, ruleDialog)
+  check('Custom chip', JSON.stringify(await chipsOf(page, 'Level')) === '["Custom"]')
+  check('tab counts 3', (await tabCount(page, 'validation')) === '3')
+  await saves(page, 'custom validator')
   const custom = storedField('Level').expressions.validators[0]
   check(
     'custom stored',
-    custom.test === 'value == "Mid"' && custom.error === 'Mid is retired',
+    custom?.test === 'value == "Mid"' && custom?.error === 'Mid is retired',
     JSON.stringify(custom),
   )
-  check(
-    'custom card',
-    (await page.raw.getAttribute(ruleCard('Level', 0), 'data-preset')) === 'custom',
-  )
-  check('tab counts 3', (await tabCount(page, 'validation')) === '3')
   await page.raw.screenshot({ path: `${SP}/dl-validation.png` })
 })
 
@@ -455,18 +622,32 @@ drive('a rule written through the API shows as Custom and edits into a preset', 
   await page.open(url(projectID, first), { until: tid('dl-tab-sanitization') })
   check('counted', (await tabCount(page, 'sanitization')) === '2')
   await openTab(page, 'sanitization')
-  const card = ruleCard('Name', 1)
-  check('shown as Custom', (await page.raw.getAttribute(card, 'data-preset')) === 'custom')
+  check(
+    'shown as Custom beside the preset',
+    JSON.stringify(await chipsOf(page, 'Name')) === '["Trim spaces","Custom"]',
+  )
+  await clickRow(page, ruleRow('Name'), dialog)
+  const card = dialogRule('sanitization', 'Name', 1)
+  check(
+    'the dialog shows it as Custom',
+    (await page.raw.getAttribute(card, 'data-preset')) === 'custom',
+  )
   check(
     'with its expression',
     (await text(page, `${card} ${tid('dl-rule-expr')}`)) === 'toUpper(trim(value))',
   )
-  await page.click(`${card} ${tid('dl-rule-edit')}`, { until: tid('dl-rule-editor') })
-  await page.raw.locator(`${tid('dl-rule-editor')} .cm-content`).click()
+  await page.click(`${card} ${tid('dl-rule-edit')}`, { until: `${card} ${tid('dl-rule-editor')}` })
+  await page.raw.locator(`${card} ${tid('dl-rule-editor')} .cm-content`).click()
   await page.raw.keyboard.press('ControlOrMeta+a')
   await page.raw.keyboard.type('toLower(value)')
-  await writes(page, () => page.click(tid('dl-rule-save')), 'save edited sanitizer')
+  await page.click(`${card} ${tid('dl-rule-save')}`)
   check('now the Lowercase preset', (await page.raw.getAttribute(card, 'data-preset')) === 'lower')
+  await applyField(page)
+  check(
+    'the row follows',
+    JSON.stringify(await chipsOf(page, 'Name')) === '["Trim spaces","Lowercase"]',
+  )
+  await saves(page, 'edited sanitizer')
   check(
     'stored in place',
     JSON.stringify(storedField('Name').expressions.sanitizers) ===
@@ -478,8 +659,10 @@ drive('a formatter is added and deleted', async page => {
   const { projectID, first } = state()
   await page.open(url(projectID, first), { until: tid('dl-tab-formatting') })
   await openTab(page, 'formatting')
-  check('formatting flow', (await text(page, tid('dl-rules-flow'))) === 'Stored Format Shown')
-  await writes(page, () => page.click(tid('dl-rules-add-upper')), 'add Uppercase')
+  check('its own step lit', JSON.stringify(await lit(page)) === '["Format"]')
+  await addRule(page, 'Name', 'Uppercase')
+  check('Uppercase chip', JSON.stringify(await chipsOf(page, 'Name')) === '["Uppercase"]')
+  await saves(page, 'Uppercase')
   check(
     'stored',
     JSON.stringify(storedField('Name').expressions.formatters) === '["toUpper(value)"]',
@@ -499,22 +682,35 @@ drive('a formatter is added and deleted', async page => {
     JSON.stringify(rec.formatted),
   )
   api('DELETE', `/compose/namespace/${ns}/module/${module.moduleID}/record/${rec.recordID}`)
-  await writes(
-    page,
-    () => page.click(`${ruleCard('Name', 0)} ${tid('dl-rule-delete')}`),
-    'delete formatter',
-  )
-  check('gone from the tab', (await count(page, ruleCard('Name', 0))) === 0)
+  await clickRow(page, ruleRow('Name'), dialog)
+  await page.click(`${dialogRule('formatting', 'Name', 0)} ${tid('dl-rule-delete')}`)
+  check('gone from the dialog', (await count(page, dialogRule('formatting', 'Name', 0))) === 0)
+  await applyField(page)
+  check('gone from the tab', (await chipsOf(page, 'Name')).length === 0)
+  await saves(page, 'deleted formatter')
   check('gone from the module', !(storedField('Name').expressions.formatters || []).length)
 })
 
 drive('Must be unique: Exact is the field flag, the other modes a strict rule', async page => {
   const { projectID, first } = state()
+  const mode = `${fieldRow('Name')} ${tid('dl-field-unique-mode')}`
   await page.open(url(projectID, first), { until: fieldRow('Name') })
-  const row = fieldRow('Name')
-  await writes(page, () => page.click(`${row} ${tid('dl-field-unique-toggle')}`), 'unique on')
+  await openField(page, 'Name')
+  check('off: no mode to pick', (await count(page, inDialog('dl-field-unique-mode'))) === 0)
+  await page.click(inDialog('dl-field-unique'), { until: inDialog('dl-field-unique-mode') })
+  check(
+    'on: Exact match first',
+    (await text(page, inDialog('dl-field-unique-mode'))) === 'Exact match',
+  )
+  await applyField(page)
+  check('the row says Exact match', (await text(page, mode)) === 'Exact match')
+  await saves(page, 'unique on')
   check('Exact stored as isUnique', storedField('Name').options.isUnique === true)
-  await writes(page, () => pickOption(page, 'dl-field-unique-mode', 'Ignore case'), 'Ignore case')
+
+  await openField(page, 'Name')
+  await pick(page, inDialog('dl-field-unique-mode'), 'Ignore case')
+  await applyField(page)
+  await saves(page, 'Ignore case')
   let { module } = stored()
   const rules = module.config.recordDeDup?.rules || []
   check('isUnique cleared', !module.fields.find(f => f.name === 'Name').options.isUnique)
@@ -527,42 +723,69 @@ drive('Must be unique: Exact is the field flag, the other modes a strict rule', 
     JSON.stringify(rules),
   )
   await page.open(url(projectID, first), { until: fieldRow('Name') })
+  check('mode survives a reload', (await text(page, mode)) === 'Ignore case')
+  await openField(page, 'Name')
   check(
-    'mode survives a reload',
-    (await text(page, `${row} ${tid('dl-field-unique-mode')}`)).includes('Ignore case'),
+    'and opens in the dialog',
+    (await isOn(page, 'dl-field-unique')) &&
+      (await text(page, inDialog('dl-field-unique-mode'))) === 'Ignore case',
   )
-  await writes(page, () => page.click(`${row} ${tid('dl-field-unique-toggle')}`), 'unique off')
+  await page.click(inDialog('dl-field-unique'))
+  check('off hides the mode', (await count(page, inDialog('dl-field-unique-mode'))) === 0)
+  await applyField(page)
+  await saves(page, 'unique off')
   ;({ module } = stored())
   check('rule removed', !(module.config.recordDeDup?.rules || []).length)
   check('flag still off', !module.fields.find(f => f.name === 'Name').options.isUnique)
+  check('the row says nothing', (await count(page, mode)) === 0)
 })
 
-drive('a field shows its default value and whether it is calculated', async page => {
+drive('a field takes a default value and a calculated one', async page => {
   const { projectID, first } = state()
-  writeStored(m => {
-    m.fields.find(f => f.name === 'Level').defaultValue = [{ name: 'Level', value: 'Low' }]
-    ;(m.fields.find(f => f.name === 'Counsellor').expressions ||= {}).value = 'null'
-  })
   await page.open(url(projectID, first), { until: fieldRow('Level') })
+  await openField(page, 'Level')
+  await pick(page, inDialog('dl-field-default-input'), 'Low')
+  await applyField(page)
+  await openField(page, 'Counsellor')
   check(
-    'Default chip',
-    (await text(page, `${fieldRow('Level')} ${tid('dl-field-default')}`)) === 'Default: Low',
+    'a relation takes no default',
+    (await count(page, inDialog('dl-field-default-input'))) === 0,
+  )
+  await page.fill(inDialog('dl-field-calculated-input'), 'null')
+  await applyField(page)
+  check(
+    'Default column',
+    (await text(page, `${fieldRow('Level')} ${tid('dl-field-default')}`)) === 'Low',
   )
   check(
-    'Calculated chip',
-    (await count(page, `${fieldRow('Counsellor')} ${tid('dl-field-calculated')}`)) === 1,
+    'Calculated column',
+    (await text(page, `${fieldRow('Counsellor')} ${tid('dl-field-calculated')}`)) === 'null',
   )
   check(
-    'no chips where there is nothing to say',
-    (await count(
-      page,
-      `${fieldRow('Score')} ${tid('dl-field-default')}, ${fieldRow('Score')} ${tid('dl-field-calculated')}`,
-    )) === 0,
+    'a dash where there is nothing to say',
+    (await text(page, `${fieldRow('Score')} ${tid('dl-field-default')}`)) === '—' &&
+      (await text(page, `${fieldRow('Score')} ${tid('dl-field-calculated')}`)) === '—',
+  )
+  await saves(page, 'default and calculated')
+  const { module } = stored()
+  const level = module.fields.find(f => f.name === 'Level')
+  const counsellor = module.fields.find(f => f.name === 'Counsellor')
+  check(
+    'default stored as the option value',
+    level.defaultValue?.[0]?.value === 'low',
+    JSON.stringify(level.defaultValue),
+  )
+  check(
+    'calculation stored',
+    counsellor.expressions?.value === 'null',
+    JSON.stringify(counsellor.expressions),
   )
   await page.raw.screenshot({ path: `${SP}/dl-fields-tab.png` })
-  writeStored(m => {
-    ;(m.fields.find(f => f.name === 'Counsellor').expressions ||= {}).value = ''
-  })
+  await openField(page, 'Counsellor')
+  await page.fill(inDialog('dl-field-calculated-input'), '')
+  await applyField(page)
+  await saves(page, 'calculation cleared')
+  check('calculation cleared', !storedField('Counsellor').expressions?.value)
 })
 
 drive(
@@ -579,11 +802,9 @@ drive(
           })
         : route.continue(),
     )
-    await page.click(`${fieldRow('Level')} ${tid('dl-field-edit')}`, {
-      until: tid('dl-field-label-input'),
-    })
-    await page.fill(tid('dl-field-label-input'), 'Refused label')
-    await page.raw.press(tid('dl-field-label-input'), 'Enter')
+    await openField(page, 'Level')
+    await page.fill(inDialog('dl-field-label-input'), 'Refused label')
+    await applyField(page)
     await page.click(`${tid('record-header')} ${tid('record-save')}`)
     await page.raw
       .locator('.p-toast-message')
@@ -595,15 +816,13 @@ drive(
       'the header says it failed',
       (await count(page, `${tid('record-status')}[data-status="error"]`)) === 1,
     )
-    check(
-      'the edit is kept',
-      (await page.raw.locator(tid('dl-field-label-input')).inputValue()) === 'Refused label',
-    )
+    check('the edit is kept', (await rowLabel(page, 'Level')) === 'Refused label')
+    check('and can be saved again', await saveOn(page))
     await page.raw.unroute(/\/namespace\/\d+\/module\/\d+$/)
     await page.click(tid('dl-back'), { until: tid('record-discard-confirm') })
     await page.click(tid('record-discard-confirm'), { until: tid('dl-grid') })
     await page.open(url(projectID, first), { until: fieldRow('Level') })
-    check('server kept Level', (await text(page, fieldRow('Level'))).startsWith('Level'))
+    check('server kept Level', (await rowLabel(page, 'Level')) === 'Level')
   },
   { allowProblems: true },
 )
@@ -611,19 +830,45 @@ drive(
 drive('Cards/List toggles to a table with the same facts', async page => {
   const { projectID, first } = state()
   await page.open(url(projectID), { until: tid('dl-grid') })
-  await page.click(tid('view-list'), { until: tid('dl-table') })
-  const row = await text(page, tid(`dl-row-${first}`))
-  check('row names the module', row.includes('Students'), row)
-  const tr = await text(page, `${tid('dl-table')} tr:has(${tid(`dl-row-${first}`)})`)
+  const card = tid(`dl-card-${first}`)
+  const records = `${card} [data-card-part="subtitle"]`
+  await holds(page, s => document.querySelector(s)?.textContent.trim(), records)
+  const onCard = {
+    name: await text(page, `${card} ${tid('dl-card-name')}`),
+    description: await text(page, `${card} ${tid('dl-card-description')}`),
+    records: await text(page, records),
+    fields: await texts(page, `${card} ${tid('dl-card-field')}`),
+    relations: await texts(page, `${card} ${tid('dl-relation-target')}`),
+    updated: await text(page, `${card} ${tid('dl-card-updated')}`),
+  }
   check(
-    'row facts',
-    tr.includes('4 fields') && tr.includes('4 field types') && tr.includes('1 relation'),
-    tr,
+    'the card',
+    onCard.name === 'Students' &&
+      onCard.description === 'One row per enrolled student' &&
+      onCard.records === 'No records' &&
+      onCard.fields.length === 4 &&
+      JSON.stringify(onCard.relations) === '["Module 2"]',
+    JSON.stringify(onCard),
   )
+  await page.click(tid('view-list'), { until: tid('dl-table') })
+  const row = `${tid('dl-table')} tr:has(${tid(`dl-row-${first}`)})`
+  await holds(
+    page,
+    s => document.querySelector(s)?.textContent.trim(),
+    `${row} ${tid('dl-row-records')}`,
+  )
+  const cell = await text(page, tid(`dl-row-${first}`))
+  const onRow = {
+    name: cell.startsWith(`${onCard.name} `) ? onCard.name : cell,
+    description: await text(page, `${row} ${tid('dl-row-description')}`),
+    records: await text(page, `${row} ${tid('dl-row-records')}`),
+    fields: await texts(page, `${row} ${tid('dl-row-field')}`),
+    relations: await texts(page, `${row} ${tid('dl-relation-target')}`),
+    updated: await text(page, `${row} ${tid('dl-row-updated')}`),
+  }
+  check('the row', JSON.stringify(onRow) === JSON.stringify(onCard), JSON.stringify(onRow))
   await page.raw.screenshot({ path: `${SP}/dl-list.png` })
-  await page.click(`${tid('dl-table')} tr:has(${tid(`dl-row-${first}`)})`, {
-    until: tid('dl-record'),
-  })
+  await page.click(row, { until: tid('dl-record') })
   check('row opens the record', new URL(page.raw.url()).searchParams.get('record') === first)
   await page.click(tid('dl-back'), { until: tid('dl-table') })
   await page.click(tid('view-cards'), { until: tid('dl-grid') })
@@ -664,24 +909,23 @@ drive('a published version shows its modules with no write controls', async page
   await page.click(tid(`dl-card-${first}`), { until: tid('dl-record') })
   check('name cannot be changed', await page.raw.locator(tid('dl-module-name')).isDisabled())
   check('no Add field', (await count(page, tid('dl-add-field'))) === 0)
-  check('no field edit buttons', (await count(page, tid('dl-field-edit'))) === 0)
-  check(
-    'labels are not buttons',
-    (await page.raw.locator(`button${tid('dl-field-label')}`).count()) === 0,
-  )
+  check('no Save', (await count(page, tid('record-save'))) === 0)
   check('no save status', (await count(page, tid('record-status'))) === 0)
   check('version chip reads Live', (await text(page, tid('dl-record-version'))) === 'v1 · Live')
-  check('fields still listed', (await text(page, fieldRow('Score'))).includes('Score'))
+  check('fields still listed', (await rowLabel(page, 'Score')) === 'Score')
   check(
-    'unique toggles are disabled',
-    await page.raw.isDisabled(`${fieldRow('Name')} ${tid('dl-field-unique-toggle')} input`),
+    'field rows are not buttons',
+    (await count(page, '[data-test-id^="dl-field-"][role="button"]')) === 0,
   )
+  await page.raw.locator(fieldRow('Score')).click({ position: { x: 24, y: 20 } })
+  await page.raw.waitForTimeout(500)
+  check('a row opens no dialog', (await count(page, dialog)) === 0)
   await page.click(tid('dl-tab-validation'), { until: tid('dl-rules-validation') })
-  check('rules are listed', (await count(page, ruleCard('Level', 0))) === 1)
-  check('no add bar', (await count(page, tid('dl-rules-add'))) === 0)
+  check('rules are listed', JSON.stringify(await chipsOf(page, 'Level')) === '["Custom"]')
+  check('no Add on any row', (await count(page, tid('dl-rules-row-add'))) === 0)
   check(
-    'no rule delete or edit',
-    (await count(page, `${tid('dl-rule-delete')}, ${tid('dl-rule-edit')}`)) === 0,
+    'rule rows are not buttons',
+    (await count(page, '[data-test-id^="dl-rules-row-"][role="button"]')) === 0,
   )
   await page.raw.screenshot({ path: `${SP}/dl-record-readonly.png` })
 })
