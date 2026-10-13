@@ -48,6 +48,8 @@ Traps in the unify webapp, lib/vue, Vue 3, PrimeVue, Tailwind, CodeMirror and i1
 - **Theme tokens are not Tailwind's palette** (`--p-green-500` is `rgb(67, 170, 139)`), and the root font is 15 px. Read the computed value once and paste it.
 - **Theme defaults in code do not reach an existing instance**: provisioning writes a full palette into `ui.studio.themes` once, and `useTheme.ts` merges it over the code defaults. Change the stored value too (`system_theme_update`).
 - **A table in a flex column stretches** to the container; add `self-start`.
+- **`sticky` measures from inside the scroller's padding**: a `top-6` element in a padded `overflow-hidden` column sits the padding plus 24px below where it would rest, and that column never scrolls with the wheel either. A fixed-height editor page needs `CEditorSections fill` (or a toolbar slot) so the sections get a scroller of their own.
+- **Page widths are one container-query rule**: `CViewContainer` (`list`) and `CEditorSections` size their column from the same numbers (1392px, or up to 1296px with the rail once 1549px wide). Change both together; jsdom does not run container queries, so check widths in the browser.
 
 ## i18n
 
