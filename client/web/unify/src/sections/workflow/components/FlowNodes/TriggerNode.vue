@@ -140,8 +140,8 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { STEP_NODE, getStyleFromKind } from '../../lib/style'
 import { getConstraintNameLabel } from '../../lib/constraint'
-import { camelToTitle } from '../../lib/string'
 import { getIcon as resolveIcon } from '../../lib/icon'
+import { triggerEventLabel, triggerLabel, triggerResourceLabel } from '@planetcrust/human-vue'
 import { useNodePreview } from '../../composables/useNodePreview'
 import NodePreview from './NodePreview.vue'
 
@@ -184,21 +184,7 @@ const iconSrc = computed(() => {
 const stepTypeLabel = computed(() => t('steps.trigger.short'))
 const stepDescription = computed(() => t('steps.trigger.description'))
 
-const configLabel = computed(() => {
-  const trg = props.data?.triggers || {}
-  if (!trg.resourceType) return ''
-  const resourceLabel = trg.resourceType
-    .split(':')
-    .map(part =>
-      part
-        .split('-')
-        .map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
-        .join(' '),
-    )
-    .join(' - ')
-  const eventLabel = trg.eventType ? camelToTitle(trg.eventType.replace('on', '')) : ''
-  return eventLabel ? `${resourceLabel} · ${eventLabel}` : resourceLabel
-})
+const configLabel = computed(() => triggerLabel(props.data?.triggers || {}))
 
 const displayDescription = computed(
   () => props.data?.description || configLabel.value || stepDescription.value,
@@ -228,17 +214,8 @@ const valueRows = computed(() => {
 
   if (!trg.resourceType) return rows
 
-  let resourceLabel = trg.resourceType
-    .split(':')
-    .map(part =>
-      part
-        .split('-')
-        .map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
-        .join(' '),
-    )
-    .join(' - ')
-
-  let eventLabel = trg.eventType ? camelToTitle(trg.eventType.replace('on', '')) : ''
+  const resourceLabel = triggerResourceLabel(trg.resourceType)
+  const eventLabel = triggerEventLabel(trg.eventType)
 
   const labelCell = label => `<span class="font-medium">${label}</span>`
   const nameCell = name => `<span class="text-primary">${encodeHTML(name)}</span>`

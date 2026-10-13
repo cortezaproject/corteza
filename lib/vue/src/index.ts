@@ -97,6 +97,12 @@ export { isAppUrlLocal, resolveAppUrl } from './utils/appUrl'
 export { HUES, HUE_NAMES, hue, isHue } from './utils/hues'
 export { avatarStack, initialsOf, userAvatarSrc } from './utils/avatars'
 export type { AvatarPerson, AvatarStack } from './utils/avatars'
+export {
+  triggerEventLabel,
+  triggerLabel,
+  triggerResourceLabel,
+  triggerShortLabel,
+} from './utils/triggers'
 export type { Hue, HueName } from './utils/hues'
 export * as websocket from './libs/websocket'
 
