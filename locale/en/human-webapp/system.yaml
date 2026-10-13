@@ -1403,7 +1403,6 @@ templates:
       headerTemplateDescription: Partial template rendered above the main content when this template is rendered.
       headerTemplatePlaceholder: No header template
       invalid-handle-characters: Should be at least 2 characters long. Can contain only letters, numbers, underscores and dots. Must end with letter or number
-      language: Language
       meta:
         description: Description
         short: Short name
@@ -1428,10 +1427,9 @@ templates:
   list:
     columns:
       actions: ''
-      handle: Handle
-      language: Language
       meta:
         short: Short name
+      partial: Partial
       state: State
       type: Template type
     delete: Delete
@@ -1442,6 +1440,7 @@ templates:
         placeholder: Search for templates
     loading: Loading templates
     new: New Template
+    partial: Partial
     permissions: Permissions
     rows:
       filters:

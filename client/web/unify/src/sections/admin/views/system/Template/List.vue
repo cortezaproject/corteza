@@ -57,10 +57,31 @@
       <template #body-name="{ data }">
         <div class="flex flex-col">
           <span>{{ data.meta?.short || '—' }}</span>
-          <span v-if="data.meta?.description" class="text-xs text-muted-color truncate max-w-md">
+          <span
+            v-if="data.meta?.description"
+            class="text-xs text-muted-color whitespace-normal break-words max-w-md"
+          >
             {{ data.meta.description }}
           </span>
         </div>
+      </template>
+
+      <template #body-type="{ data }">
+        <CTypeChip
+          v-if="templateType(data.type)"
+          :icon="templateType(data.type).icon"
+          :label="$t(templateType(data.type).labelKey)"
+        />
+        <CTypeChip v-else :label="data.type || '—'" />
+      </template>
+
+      <template #body-partial="{ data }">
+        <CTypeChip
+          v-if="data.partial"
+          icon="pi pi-clone"
+          :label="$t('system.templates.list.partial')"
+        />
+        <span v-else class="text-muted-color">—</span>
       </template>
 
       <template #body-changedAt="{ data }">
@@ -103,8 +124,9 @@ import {
   useRBACStore,
   useResourceList,
 } from '@planetcrust/human-vue'
+import { templateType } from '@/sections/admin/components/Template/templateTypes'
 
-const { CResourceList, CResourceStatusFilter, CViewContainer } = components
+const { CResourceList, CResourceStatusFilter, CTypeChip, CViewContainer } = components
 
 const { t } = useI18n()
 const { confirmDelete } = useConfirmDelete()
@@ -130,19 +152,14 @@ const fields = [
     header: t('system.templates.list.columns.meta.short'),
   },
   {
-    key: 'handle',
-    sortable: true,
-    header: t('system.templates.list.columns.handle'),
-  },
-  {
     key: 'type',
     sortable: false,
     header: t('system.templates.list.columns.type'),
   },
   {
-    key: 'language',
+    key: 'partial',
     sortable: false,
-    header: t('system.templates.list.columns.language'),
+    header: t('system.templates.list.columns.partial'),
   },
   changedAtField(t('general.columns.changedAt')),
 ]

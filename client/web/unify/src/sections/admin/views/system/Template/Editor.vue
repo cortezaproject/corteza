@@ -54,15 +54,6 @@
               />
             </CFormGroup>
 
-            <CFormGroup :label="$t('system.templates.editor.info.language')" input-id="language">
-              <InputText
-                id="language"
-                v-model="template.language"
-                placeholder="en"
-                :disabled="!canEdit"
-              />
-            </CFormGroup>
-
             <CFormGroup
               :label="$t('system.templates.editor.info.meta.description')"
               input-id="description"
@@ -201,6 +192,7 @@ import { NoID, system } from '@planetcrust/human-js'
 import { components, useDraftGuard } from '@planetcrust/human-vue'
 import CTemplateToolbox from '@/sections/admin/components/Template/CTemplateToolbox.vue'
 import CTemplatePreview from '@/sections/admin/components/Template/CTemplatePreview.vue'
+import { TEMPLATE_TYPES } from '@/sections/admin/components/Template/templateTypes'
 
 const {
   CCodeEditor,
@@ -230,11 +222,9 @@ const { capture, markSaved } = useDraftGuard({
 })
 const partials = ref([])
 
-const typeOptions = computed(() => [
-  { label: t('system.templates.editor.info.contentType.text_html'), value: 'text/html' },
-  { label: t('system.templates.editor.info.contentType.text_plain'), value: 'text/plain' },
-  { label: t('system.templates.editor.info.contentType.text_pdf'), value: 'text/pdf' },
-])
+const typeOptions = computed(() =>
+  TEMPLATE_TYPES.map(({ value, labelKey }) => ({ value, label: t(labelKey) })),
+)
 
 const isEdit = computed(() => !!route.params.templateID)
 
