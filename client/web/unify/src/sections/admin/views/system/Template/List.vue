@@ -151,7 +151,7 @@ const fields = [
   },
   {
     key: 'type',
-    sortable: false,
+    sortable: true,
     header: t('system.templates.list.columns.type'),
   },
   changedAtField(t('general.columns.changedAt')),

@@ -1430,7 +1430,7 @@ templates:
       meta:
         short: Name
       state: State
-      type: Template type
+      type: Type
     delete: Delete
     export: Export
     filterForm:
