@@ -310,7 +310,7 @@ drive(
     await page.fill(tid('ca-description'), 'Tickets for the front desk')
     check('Save is on', !(await page.raw.locator(tid('ca-save')).isDisabled()))
     await page.click(tid('record-back'), { until: tid('record-discard-confirm') })
-    await page.raw.locator('.p-confirmdialog-reject-button').click()
+    await page.raw.locator(tid('record-keep-editing')).click()
     check('kept editing', new URL(page.raw.url()).searchParams.get('record') === S.appID)
 
     await page.click(tid('ca-save'))

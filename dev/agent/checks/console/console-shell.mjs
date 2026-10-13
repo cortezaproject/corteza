@@ -932,7 +932,8 @@ for (const [section, prefix, create, [first, second]] of REGISTERS) {
       )
       const box = sel => page.raw.locator(sel).first().boundingBox()
       const [bar, add, search] = [
-        await box(`[data-test-id="${prefix}-toolbar"]`),
+        // The row inside the toolbar: in the pane the toolbar carries padding.
+        await box(`[data-test-id="${prefix}-toolbar"] > div`),
         await box(`[data-test-id="${create[0]}"]`),
         await box(`[data-test-id="${prefix}-search"]`),
       ]
@@ -1128,10 +1129,15 @@ drive(
     const before = page.raw.url()
     await page.raw.goBack()
     await page.raw.locator('[data-test-id="record-discard-confirm"]').waitFor({ timeout: 10000 })
-    await page.raw.locator('.p-confirmdialog-reject-button').click()
+    await page.raw.locator('[data-test-id="record-keep-editing"]').click()
     check('keep editing stays on the scenario', recordId(page) === benefit, page.raw.url())
     check('the URL did not move', page.raw.url() === before, page.raw.url())
-    await writes(page, async () => {}, `/fria-scenarios/${benefit}`, 'the description save')
+    await writes(
+      page,
+      () => page.raw.locator('[data-test-id="record-save"]').click(),
+      `/fria-scenarios/${benefit}`,
+      'the description save',
+    )
     await page.raw.goBack()
     writeFileSync(STATE, JSON.stringify({ ...state(), harmID: harm, benefitID: benefit }))
 
@@ -1222,7 +1228,7 @@ drive(
       until: '[data-test-id="risk-description"]',
     })
     check(
-      'an edit pending when the record was left was written',
+      'the description kept on Keep editing and saved on Save was written',
       (await page.raw.locator('[data-test-id="risk-description"]').innerText()).trim() ===
         'Weekly imagery catches clearance early.',
     )
