@@ -119,6 +119,11 @@ The listener is up while a first boot on an old database is still migrating, so 
 
 Writes (`PATCH /settings/`) use the kebab `kv:` name (`ui.main-logo`), reads (`/settings/current`, `$Settings.get`) the camel `json:` name (`ui.mainLogo`); a write under the read name stores a row nothing decodes and reports success.
 
+## Connector library
+
+- A library connector's text (names, descriptions, operations, triggers) is not in this repo: `APPSTORE_URL` serves it from `human-appstore-api`, which parses `README.md` and `action-*.md` / `query-*.md` JSON blocks from `crusttech/human-docs` (e.g. `google/gmail/query-find-email.md`). A push there refreshes the cache after `WEBHOOK_DEBOUNCE` (5 m); an installed connector then shows Update available and takes the new text only on Update (resync).
+- `GET /system/configured-connections/?incTotal=true` returns no `filter.total`, so a configured-connections pager reads "No connections" beside its rows.
+
 ## Codegen
 
 `make codegen` runs `cue eval` over `codegen/assets/templates/` and regenerates the whole tree (`system/*.cue` feeds it); `make codegen-legacy` builds REST handlers, actions, expression types and events from `rest.yaml`/`*_actions.yaml`; `lib/js` codegen produces the API clients. Keep an unrelated change codegen produces rather than reverting it by hand.
