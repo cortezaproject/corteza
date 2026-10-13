@@ -1104,6 +1104,9 @@ roles:
       bypass: Bypass
       contextual: Contextual
       system: System
+    kindFilter:
+      any: Any kind
+      plain: Regular role
     kindHint:
       autoAssigned: Every session gets this role automatically; it cannot have members.
       bypass: Members of this role are allowed every operation, whatever the permissions say.

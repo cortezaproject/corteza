@@ -68,6 +68,7 @@ func (ctrl Role) makeFilter(ctx context.Context, r *request.RoleList) (types.Rol
 			Query:  r.Query,
 			Handle: r.Handle,
 			Name:   r.Name,
+			Kind:   r.Kind,
 			Labels: r.Labels,
 			RoleID: r.RoleID,
 

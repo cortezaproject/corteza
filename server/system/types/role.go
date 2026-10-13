@@ -22,6 +22,10 @@ type (
 		Handle string `json:"handle"`
 		Name   string `json:"name"`
 
+		// Kind keeps the roles of any of these kinds: system, bypass,
+		// closed, contextual, or plain for a role of none of them.
+		Kind []string `json:"kind,omitempty"`
+
 		Deleted  filter.State `json:"deleted"`
 		Archived filter.State `json:"archived"`
 

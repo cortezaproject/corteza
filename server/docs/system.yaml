@@ -11439,6 +11439,14 @@ paths:
                   description: Search roles by name
                   schema:
                     type: string
+                - name: kind
+                  in: query
+                  required: false
+                  description: 'Keep roles of any of these kinds: system, bypass, closed, contextual, plain'
+                  schema:
+                    type: array
+                    items:
+                        type: string
                 - name: memberID
                   in: query
                   required: false

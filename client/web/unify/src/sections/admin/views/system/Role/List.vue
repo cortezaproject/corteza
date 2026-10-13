@@ -11,6 +11,7 @@
       :items="roleList"
       :filter="filter"
       :filter-defaults="filterDefaults"
+      :filter-labels="filterLabels"
       :states="['archived', 'deleted']"
       @update:filter="Object.assign(filter, $event)"
       :sorting="sorting"
@@ -115,6 +116,18 @@
           :states="['archived', 'deleted']"
           @update:filter="Object.assign(filter, $event)"
         />
+
+        <CFormGroup :label="$t('system.roles.list.columns.kind')" input-id="role-kind-filter">
+          <Select
+            v-model="filter.kind"
+            input-id="role-kind-filter"
+            :options="kindOptions"
+            option-label="label"
+            option-value="value"
+            size="small"
+            class="w-full"
+          />
+        </CFormGroup>
       </div>
     </Popover>
   </CViewContainer>
@@ -190,6 +203,23 @@ function kindsOf(role) {
   }))
 }
 
+// Kinds the list can be filtered by; the value is the API's.
+const kindOptions = [
+  { value: '', label: t('system.roles.list.kindFilter.any') },
+  { value: 'system', label: t('system.roles.list.kind.system') },
+  { value: 'bypass', label: t('system.roles.list.kind.bypass') },
+  { value: 'closed', label: t('system.roles.list.kind.autoAssigned') },
+  { value: 'contextual', label: t('system.roles.list.kind.contextual') },
+  { value: 'plain', label: t('system.roles.list.kindFilter.plain') },
+]
+
+const filterLabels = {
+  kind: {
+    label: t('system.roles.list.columns.kind'),
+    value: v => kindOptions.find(o => o.value === v)?.label ?? v,
+  },
+}
+
 // Resource list composable
 const {
   items: roleList,
@@ -202,7 +232,7 @@ const {
   handlePageChange,
   filterList,
 } = useResourceList(params => $SystemAPI.roleListCancellable(params), {
-  filter: { query: '', deleted: '0', archived: '0' },
+  filter: { query: '', deleted: '0', archived: '0', kind: '' },
   pagination: { limit: 50 },
 })
 

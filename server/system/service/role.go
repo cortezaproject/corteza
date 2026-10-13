@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -478,6 +479,26 @@ func (svc *role) beforeSearch(ctx context.Context, filter *types.RoleFilter) err
 		return RoleErrSearchByMemberUserGroup()
 	}
 
+	filter.Kind = slices.DeleteFunc(filter.Kind, func(k string) bool { return k == "" })
+	if len(filter.Kind) > 0 {
+		for _, k := range filter.Kind {
+			if !slices.Contains(roleKinds, k) {
+				return errors.InvalidData("invalid role kind %q", k)
+			}
+		}
+
+		check := filter.Check
+		filter.Check = func(r *types.Role) (bool, error) {
+			if check != nil {
+				if ok, err := check(r); !ok || err != nil {
+					return ok, err
+				}
+			}
+
+			return svc.hasKind(r, filter.Kind), nil
+		}
+	}
+
 	if filter.Resource == "" {
 		if filter.MemberID > 0 {
 			// listing the roles of a user tells as much as reading the user
@@ -493,6 +514,29 @@ func (svc *role) beforeSearch(ctx context.Context, filter *types.RoleFilter) err
 	}
 
 	return nil
+}
+
+// roleKinds are the kinds a role list can be filtered by; plain is a role of
+// none of the others.
+var roleKinds = []string{"system", "bypass", "closed", "contextual", "plain"}
+
+// hasKind tells whether the role is of any of the given kinds.
+func (svc *role) hasKind(r *types.Role, kinds []string) bool {
+	is := map[string]bool{
+		"system":     svc.IsSystem(r),
+		"bypass":     intAuth.BypassRoles().FindByID(r.ID) != nil,
+		"closed":     svc.IsClosed(r),
+		"contextual": svc.IsContextual(r),
+	}
+	is["plain"] = !is["system"] && !is["bypass"] && !is["closed"] && !is["contextual"]
+
+	for _, k := range kinds {
+		if is[k] {
+			return true
+		}
+	}
+
+	return false
 }
 
 func (svc *role) beforeCreate(ctx context.Context, new *types.Role) error {

@@ -178,6 +178,48 @@ func TestRoleList_memberCount(t *testing.T) {
 		End()
 }
 
+// TL;DR: a role list filtered by kind keeps only the roles of those kinds.
+// Example: kind=contextual lists a role with a context expression and leaves
+// out a plain one; kind=plain does the reverse; an unknown kind is refused.
+func TestRoleList_byKind(t *testing.T) {
+	h := newHelper(t)
+	h.clearRoles()
+	helpers.AllowMe(h, types.ComponentRbacResource(), "roles.search")
+	helpers.AllowMe(h, types.RoleRbacResource(0), "read")
+
+	plain := h.repoMakeRole("plain")
+	ctxRole := h.createRole(&types.Role{
+		Name:   "contextual",
+		Handle: "ctx_" + rs(),
+		Meta:   &types.RoleMeta{Context: &types.RoleContext{Expr: "resource.ownedBy == userID"}},
+	})
+
+	list := func(kind string, want *types.Role) {
+		h.apiInit().
+			Get("/roles/").
+			Query("kind", kind).
+			Header("Accept", "application/json").
+			Expect(t).
+			Status(http.StatusOK).
+			Assert(helpers.AssertNoErrors).
+			Assert(jsonpath.Len(`$.response.set`, 1)).
+			Assert(jsonpath.Equal(`$.response.set[0].roleID`, fmt.Sprintf("%d", want.ID))).
+			End()
+	}
+
+	list("contextual", ctxRole)
+	list("plain", plain)
+
+	h.apiInit().
+		Get("/roles/").
+		Query("kind", "nonsense").
+		Header("Accept", "application/json").
+		Expect(t).
+		Status(http.StatusOK).
+		Assert(helpers.AssertError("invalid role kind \"nonsense\"")).
+		End()
+}
+
 func TestRoleList_filterForbidden(t *testing.T) {
 	h := newHelper(t)
 

@@ -53,6 +53,11 @@ type (
 		// Search roles by name
 		Name string
 
+		// Kind GET parameter
+		//
+		// Keep roles of any of these kinds: system, bypass, closed, contextual, plain
+		Kind []string
+
 		// MemberID GET parameter
 		//
 		// Search roles for member
@@ -333,6 +338,7 @@ func (r RoleList) Auditable() map[string]interface{} {
 		"query":       r.Query,
 		"handle":      r.Handle,
 		"name":        r.Name,
+		"kind":        r.Kind,
 		"memberID":    r.MemberID,
 		"userGroupID": r.UserGroupID,
 		"projectID":   r.ProjectID,
@@ -360,6 +366,11 @@ func (r RoleList) GetHandle() string {
 // Auditable returns all auditable/loggable parameters
 func (r RoleList) GetName() string {
 	return r.Name
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r RoleList) GetKind() []string {
+	return r.Kind
 }
 
 // Auditable returns all auditable/loggable parameters
@@ -438,6 +449,17 @@ func (r *RoleList) Fill(req *http.Request) (err error) {
 		}
 		if val, ok := tmp["name"]; ok && len(val) > 0 {
 			r.Name, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+		if val, ok := tmp["kind[]"]; ok {
+			r.Kind, err = val, nil
+			if err != nil {
+				return err
+			}
+		} else if val, ok := tmp["kind"]; ok {
+			r.Kind, err = val, nil
 			if err != nil {
 				return err
 			}
