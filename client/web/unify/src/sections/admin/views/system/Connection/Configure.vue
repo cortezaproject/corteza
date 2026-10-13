@@ -13,23 +13,27 @@
         class="shrink-0"
       >
         <template #content>
-          <div class="flex items-start justify-between gap-2">
-            <div class="flex flex-col gap-2 min-w-0">
-              <div class="flex items-center gap-2 flex-wrap">
-                <span class="text-lg font-medium whitespace-normal break-words">
-                  {{ connection?.meta?.short || '-' }}
-                </span>
-                <CPill
-                  v-if="connection?.updateAvailable"
-                  tone="amber"
-                  data-test-id="configure-update-available"
-                >
-                  {{ $t('system.connections.list.updateAvailable') }}
-                </CPill>
-              </div>
-              <span v-if="connection?.meta?.description" class="text-sm text-muted-color">
+          <div class="flex items-center justify-between gap-3 flex-wrap">
+            <div class="flex items-center gap-3 min-w-0 flex-1">
+              <ConnectorLogo
+                v-if="connection"
+                :icon="connection.meta?.icon"
+                :name="connection.meta?.short || connection.handle"
+              />
+              <span
+                v-if="connection?.meta?.description"
+                class="text-sm text-muted-color whitespace-normal break-words"
+              >
                 {{ connection.meta.description }}
               </span>
+              <CPill
+                v-if="connection?.updateAvailable"
+                tone="amber"
+                class="shrink-0"
+                data-test-id="configure-update-available"
+              >
+                {{ $t('system.connections.list.updateAvailable') }}
+              </CPill>
             </div>
             <div class="flex items-center gap-2 shrink-0">
               <Button
@@ -109,6 +113,7 @@ import { useI18n } from 'vue-i18n'
 import { components, useRBACStore } from '@planetcrust/human-vue'
 import ConfiguredConnectionsPanel from './ConfiguredConnectionsPanel.vue'
 import ConnectionAuthSetup from './ConnectionAuthSetup.vue'
+import ConnectorLogo from './ConnectorLogo.vue'
 import { connectorTagLabel } from './tags'
 import { useConnectorUpdate } from './useConnectorUpdate'
 
