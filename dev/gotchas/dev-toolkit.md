@@ -163,3 +163,5 @@ A rebase rewrites `vite.config.js` once per replayed commit, and vite restarts o
 Headless Chromium (`drive.mjs`, `verify-ui.mjs`) has no PDF viewer: an `<iframe>` pointed at a PDF blob screenshots as an empty white box even when the PDF is fine. Assert the bytes instead — `fetch(iframe.src)` in `page.evaluate` and check the text starts with `%PDF-`.
 
 Every `drive.mjs` check runs in its own browser context, so `localStorage` written in one check is gone in the next. Test anything remembered in the browser (a per-template setting, a dismissed hint) by reloading inside one check: `page.open()` another route, then back.
+
+`api.sh` shortens long arrays in its output to 20 items and a `"… N more (--all)"` string; a script iterating `set` then meets a string. Pass `--all` when the whole list matters.
