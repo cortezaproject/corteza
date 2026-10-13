@@ -23,16 +23,18 @@ import (
 const (
 	defaultMentionEmailDelay = 10 * time.Minute
 	mentionEmailTemplate     = "notification_mention"
+
+	// How long a mention email that failed to send is retried after it fell due
+	mentionEmailRetryFor = time.Hour
 )
 
 var (
 	// mentionMailSend sends a mention email
 	mentionMailSend = func(m *gomail.Message) error { return mail.Send(m) }
 
-	mentionEmailSubjectFallback = htpl.Must(htpl.New("subject").Parse(
-		`{{ .MentionedBy }} mentioned you{{ if .Title }} on {{ .Title }}{{ end }}`))
+	mentionEmailSubjectFallback = htpl.Must(htpl.New("subject").Parse(`{{ .Headline }}`))
 	mentionEmailContentFallback = htpl.Must(htpl.New("content").Parse(
-		`<p>{{ .MentionedBy }} mentioned you in a comment{{ if .Title }} on <strong>{{ .Title }}</strong>{{ end }}:</p>` +
+		`<p><strong>{{ .Headline }}</strong></p>` +
 			`{{ if .Excerpt }}<blockquote>{{ .Excerpt }}</blockquote>{{ end }}` +
 			`{{ if .URL }}<p><a href="{{ .URL }}">Open the comment</a></p>{{ end }}` +
 			`<p><small>You can turn these emails off in your profile.</small></p>`))
@@ -122,6 +124,9 @@ func (svc *notification) sendDueMentionEmails(ctx context.Context, at time.Time)
 		if n.ReadAt == nil {
 			if err = svc.sendMentionEmail(ctx, n); err != nil {
 				svc.services.log.Error("could not email mention", zap.Uint64("notificationID", n.ID), zap.Error(err))
+				if at.Sub(*n.EmailDueAt) < mentionEmailRetryFor {
+					continue
+				}
 			}
 		}
 
@@ -145,8 +150,8 @@ func (svc *notification) sendMentionEmail(ctx context.Context, n *types.Notifica
 	}
 
 	payload := map[string]interface{}{
+		"Headline":    n.Config.Record.Title,
 		"MentionedBy": "Someone",
-		"Title":       n.Config.Record.Title,
 		"Excerpt":     n.Config.Record.Description,
 		"URL":         svc.mentionURL(ctx, n),
 		"BaseURL":     weburl.Base(),

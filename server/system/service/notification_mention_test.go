@@ -1,6 +1,7 @@
 package service
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -104,13 +105,47 @@ func TestNotification_MentionEmailContent(t *testing.T) {
 	svc := &notification{store: s, services: &notificationServices{log: zap.NewNop()}}
 
 	subject, content, err := svc.renderMentionEmail(ctx, map[string]interface{}{
+		"Headline":    "Ana mentioned you on Account",
 		"MentionedBy": "Ana",
-		"Title":       "Account",
 		"Excerpt":     "<b>see</b> this",
 		"URL":         "http://h/compose/namespace/crm/pages/1/records/2?comment=3",
 	})
 	require.NoError(t, err)
 	require.Equal(t, "Ana mentioned you on Account", subject)
+	require.Contains(t, content, "<strong>Ana mentioned you on Account</strong>")
+	require.Equal(t, 1, strings.Count(content, "mentioned you"), "the headline appears once")
 	require.Contains(t, content, `href="http://h/compose/namespace/crm/pages/1/records/2?comment=3"`)
 	require.Contains(t, content, "&lt;b&gt;see&lt;/b&gt;", "the excerpt is escaped")
+}
+
+// TL;DR: a mention email that fails to send stays pending and is retried,
+// until an hour after it fell due.
+func TestNotification_RetryFailedMentionEmails(t *testing.T) {
+	ctx, s := newScenarioTestStore(t)
+	svc := &notification{store: s, services: &notificationServices{log: zap.NewNop()}}
+
+	defer func(orig func(*gomail.Message) error) { mentionMailSend = orig }(mentionMailSend)
+	mentionMailSend = func(*gomail.Message) error { return fmt.Errorf("smtp down") }
+
+	at := time.Now().UTC().Truncate(time.Second)
+	pending := func(due time.Time) *types.Notification {
+		u := &types.User{ID: nextID(), Email: fmt.Sprintf("u%d@example.test", nextID()), CreatedAt: at}
+		require.NoError(t, store.CreateUser(ctx, s, u))
+		n := &types.Notification{ID: nextID(), Kind: types.NotificationKindRecord, Recipient: u.ID, CreatedAt: at, EmailDueAt: &due}
+		require.NoError(t, store.CreateNotification(ctx, s, n))
+		return n
+	}
+
+	recent := pending(at.Add(-time.Minute))
+	stale := pending(at.Add(-2 * time.Hour))
+
+	svc.sendDueMentionEmails(ctx, at)
+
+	reload := func(n *types.Notification) *types.Notification {
+		r, err := store.LookupNotificationByID(ctx, s, n.ID)
+		require.NoError(t, err)
+		return r
+	}
+	require.NotNil(t, reload(recent).EmailDueAt, "retried on the next pass")
+	require.Nil(t, reload(stale).EmailDueAt, "given up on")
 }
