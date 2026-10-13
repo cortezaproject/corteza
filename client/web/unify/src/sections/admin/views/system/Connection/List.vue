@@ -5,65 +5,16 @@
 
   <CViewContainer>
     <div class="h-full w-full flex flex-col min-w-0 overflow-hidden gap-4">
-      <Card
-        :pt="{
-          body: { class: 'p-3' },
-          content: { class: 'flex flex-wrap items-center justify-between gap-3' },
-        }"
-        class="shrink-0"
-      >
+      <Card v-if="viewMode === 'cards'" :pt="{ body: { class: 'p-3' } }" class="shrink-0">
         <template #content>
-          <div class="flex-1 min-w-0 flex items-center gap-2">
-            <CRouterLinkButton
-              :to="{ name: 'system.connections.oauthApps' }"
-              :label="$t('system.oauthApps.title')"
-              severity="secondary"
-              icon="pi pi-key"
-              size="small"
-            />
-            <CRouterLinkButton
-              v-if="canCreate"
-              :to="{ name: 'system.connections.create' }"
-              :label="$t('system.connections.list.createCustom')"
-              severity="secondary"
-              icon="pi pi-plus"
-              size="small"
-            />
-            <CPermissionsButton
-              v-if="canGrant"
-              resource="corteza::system:connection/*"
-              v-tooltip.bottom="$t('general.label.permissions')"
-            />
-          </div>
-          <div class="flex-1 flex items-center justify-end gap-2">
-            <ScopeSegment
-              :model-value="viewMode"
-              :options="viewModeOptions"
-              test-id="connection-view"
-              @update:model-value="viewMode = $event"
-            />
-            <Divider layout="vertical" class="!mx-1 !my-0 h-6" />
-            <Button
-              :label="
-                activeFilters
-                  ? $t('system.connections.list.filter.labelCount', { count: activeFilters })
-                  : $t('general.filter.label')
-              "
-              icon="pi pi-filter"
-              :severity="activeFilters ? 'primary' : 'secondary'"
-              size="small"
-              outlined
-              class="shrink-0"
-              data-test-id="connection-filter"
-              @click="filterMenu.toggle($event)"
-            />
-            <CInputSearch
-              v-model="search"
-              :placeholder="$t('system.connections.list.searchConnectors')"
-              size="small"
-              class="flex-1 min-w-0 max-w-xl"
-            ></CInputSearch>
-          </div>
+          <ConnectorListToolbar
+            v-model:view-mode="viewMode"
+            v-model:search="search"
+            :active-filters="activeFilters"
+            :can-create="canCreate"
+            :can-grant="canGrant"
+            @filter="filterMenu.toggle($event)"
+          />
         </template>
       </Card>
 
@@ -82,6 +33,16 @@
         data-test-id="connection-table"
         @row-click="handleRowClick"
       >
+        <template #header>
+          <ConnectorListToolbar
+            v-model:view-mode="viewMode"
+            v-model:search="search"
+            :active-filters="activeFilters"
+            :can-create="canCreate"
+            :can-grant="canGrant"
+            @filter="filterMenu.toggle($event)"
+          />
+        </template>
         <template #body-name="{ data }">
           <div class="flex items-center gap-3">
             <ConnectorLogo v-if="isCatalog(data)" :icon="data.meta?.icon" :name="nameOf(data)" />
@@ -305,28 +266,19 @@ import {
   useResourceList,
   useRBACStore,
 } from '@planetcrust/human-vue'
-import { computed, inject, ref } from 'vue'
+import { computed, inject, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
+import ConnectorListToolbar from './ConnectorListToolbar.vue'
 import ConnectorLogo from './ConnectorLogo.vue'
 import { connectorTagLabel } from './tags'
 import { useConnectorUpdate } from './useConnectorUpdate'
 import { connectorProvider, connectorTags } from '../../../../project/config/connections'
 import { CARD_COLUMNS, CARD_MIN_WIDTH } from '../../../../project/config/projects'
 import { relativeTime } from '../../../../project/utils/time'
-import ScopeSegment from '../../../../project/components/ScopeSegment.vue'
-import CInputSearch from '@planetcrust/human-vue/src/components/input/CInputSearch.vue'
 
-const {
-  CCard,
-  CCardGrid,
-  CInputDelete,
-  CPill,
-  CResourceList,
-  CRouterLinkButton,
-  CTypeChip,
-  CViewContainer,
-} = components
+const { CCard, CCardGrid, CInputDelete, CPill, CResourceList, CTypeChip, CViewContainer } =
+  components
 
 const router = useRouter()
 const { t, te, locale } = useI18n()
@@ -343,10 +295,6 @@ const search = ref('')
 const installing = ref(null)
 
 const viewMode = ref('cards')
-const viewModeOptions = computed(() => [
-  { key: 'cards', icon: 'pi pi-th-large', label: t('system.connections.list.viewMode.cards') },
-  { key: 'list', icon: 'pi pi-list', label: t('system.connections.list.viewMode.list') },
-])
 
 const {
   items: connectionList,
@@ -371,6 +319,9 @@ const customConnections = computed(() =>
 // their own), by provider and by category. Custom connections carry neither,
 // so a provider or category filter leaves them out.
 const filterMenu = ref(null)
+
+// Each view has its own toolbar; an open popover would lose its anchor.
+watch(viewMode, () => filterMenu.value?.hide())
 const stateFilter = ref('all')
 const providerFilter = ref([])
 const categoryFilter = ref([])

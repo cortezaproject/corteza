@@ -29,7 +29,7 @@ const ResourceListStub = {
   name: 'CResourceList',
   props: ['items', 'actionItems'],
   template:
-    '<div><div v-for="item in items" :key="item.connectionID"><slot name="body-state" :data="item" /></div></div>',
+    '<div><slot name="header" /><div v-for="item in items" :key="item.connectionID"><slot name="body-state" :data="item" /></div></div>',
 }
 
 const catalogue = (id, short, extra = {}) => ({
@@ -51,7 +51,7 @@ const mountList = api =>
         stubs: {
           Button: ButtonStub,
           Card: CardStub,
-          Popover: { template: '<div><slot /></div>', methods: { toggle() {} } },
+          Popover: { template: '<div><slot /></div>', methods: { toggle() {}, hide() {} } },
           Select: { ...SelectStub, name: 'Select' },
           MultiSelect: { ...SelectStub, name: 'MultiSelect' },
           ProgressSpinner: true,
@@ -204,6 +204,7 @@ describe('Connection List', () => {
     const list = w.findComponent({ name: 'CResourceList' })
     expect(w.find('[data-test-id="connection-catalogue"]').exists()).toBe(false)
     expect(list.props('items').map(c => c.connectionID)).toEqual(['1', '2', '3', '9'])
+    expect(list.findComponent({ name: 'ConnectorListToolbar' }).exists()).toBe(true)
 
     const states = w.findAll('[data-test-id="connection-row-state"]').map(n => n.text())
     expect(states).toEqual([
