@@ -130,22 +130,16 @@
             </CFormGroup>
           </div>
 
-          <div class="flex flex-col xl:flex-row gap-3 mb-4">
-            <CFormGroup
-              :label="$t('system.templates.editor.content.source')"
-              class="flex-1 min-w-0"
-            >
+          <div class="flex flex-col gap-4 mb-4">
+            <CFormGroup :label="$t('system.templates.editor.content.source')" class="min-w-0">
               <CCodeEditor
                 v-model="template.template"
                 :language="editorLanguage"
-                min-height="500px"
+                min-height="400px"
               />
             </CFormGroup>
 
-            <!-- Live preview -->
-            <div v-if="isEdit && !template.partial" class="flex-1 min-w-0">
-              <CTemplatePreview :template="template" />
-            </div>
+            <CTemplatePreview v-if="isEdit && !template.partial" :template="template" />
           </div>
 
           <CTemplateToolbox :partials="partials" />

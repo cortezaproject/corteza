@@ -1338,13 +1338,36 @@ templates:
       partial: Partial template
       preview:
         data:
-          description: The variables are passed to the template; the options control how the document is rendered (page size, scale, orientation and margin for PDF).
-          title: Sample data for the preview (JSON)
+          description: Values filled into the variables this template uses, only for the preview. A variable left empty shows its own name. They are remembered for this template in this browser.
+          editInJSON: Edit in JSON
+          listNote: 'A list; each item has: {fields}.'
+          modes:
+            fields: Fields
+            json: JSON
+          noVariables: This template does not use any variables yet. A variable is written like {example}.
+          title: Sample data for the preview
         error: The preview could not be rendered.
-        invalidJSON: The sample data for the preview is not valid JSON.
+        invalidJSON: The sample data is not valid JSON. It must be an object, for example a name followed by its value in curly braces.
         noDrivers: No render driver on the server can produce this template type, so it cannot be previewed here. PDF templates need the PDF renderer (Gotenberg) to be enabled.
+        pdf:
+          contentScale: Content scale
+          documentSize: Page size
+          landscape: Landscape
+          margin: Margin (inches)
+          orientation: Orientation
+          portrait: Portrait
+          title: PDF page settings for the preview
         rendering: Rendering the preview…
         title: Live preview
+        toolbar:
+          failed: The last render failed
+          openInNewTab: Open the preview in a new tab
+          refresh: Render the preview again
+          renderedIn: Rendered in {seconds} s
+        types:
+          html: HTML
+          pdf: PDF
+          text: Plain text
       source: Template source
       title: Template content
       toolbox:

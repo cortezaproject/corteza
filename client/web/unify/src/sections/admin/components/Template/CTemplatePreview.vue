@@ -1,82 +1,253 @@
 <template>
-  <div class="flex flex-col gap-3 h-full">
+  <div class="flex flex-col gap-4">
     <CFormGroup :label="$t('system.templates.editor.content.preview.title')">
-      <template #actions>
-        <span
-          v-if="rendering"
-          class="text-muted-color text-sm flex items-center gap-2"
-          data-test-id="template-preview-rendering"
-        >
-          <i class="pi pi-spin pi-spinner" />
-          {{ $t('system.templates.editor.content.preview.rendering') }}
-        </span>
-      </template>
-
       <Message v-if="!canPreview" severity="info" :closable="false">
         {{ $t('system.templates.editor.content.preview.noDrivers') }}
       </Message>
 
-      <template v-else>
+      <div
+        v-else
+        class="rounded-lg border border-surface overflow-hidden"
+        data-test-id="template-preview-frame"
+      >
+        <div
+          class="flex items-center gap-3 flex-wrap px-3 py-2 border-b border-surface bg-emphasis"
+          data-test-id="template-preview-toolbar"
+        >
+          <CTypeChip :icon="TYPE_ICON[target]" :label="typeLabel" />
+
+          <span
+            class="text-sm flex items-center gap-2 min-w-0 whitespace-normal break-words"
+            :class="error ? 'text-red-500' : 'text-muted-color'"
+            data-test-id="template-preview-status"
+          >
+            <i v-if="rendering" class="pi pi-spin pi-spinner" />
+            <i v-else-if="error" class="pi pi-exclamation-circle" />
+            {{ status }}
+          </span>
+
+          <div class="flex items-center gap-1 ml-auto">
+            <Button
+              v-tooltip.bottom="$t('system.templates.editor.content.preview.toolbar.refresh')"
+              :aria-label="$t('system.templates.editor.content.preview.toolbar.refresh')"
+              icon="pi pi-refresh"
+              severity="secondary"
+              text
+              size="small"
+              :disabled="rendering"
+              data-test-id="template-preview-refresh"
+              @click="schedule(0)"
+            />
+            <Button
+              v-tooltip.bottom="$t('system.templates.editor.content.preview.toolbar.openInNewTab')"
+              :aria-label="$t('system.templates.editor.content.preview.toolbar.openInNewTab')"
+              icon="pi pi-external-link"
+              severity="secondary"
+              text
+              size="small"
+              :disabled="!output"
+              data-test-id="template-preview-open"
+              @click="openInNewTab"
+            />
+          </div>
+        </div>
+
         <Message
           v-if="error"
           severity="error"
           :closable="false"
-          class="whitespace-normal break-words"
+          class="m-3 whitespace-normal break-words"
           data-test-id="template-preview-error"
         >
           {{ error }}
         </Message>
 
-        <div
-          class="rounded-lg border border-surface overflow-hidden bg-white"
-          :class="{ 'opacity-60': rendering || error }"
-        >
+        <div class="bg-white" :class="{ 'opacity-60': rendering || error }">
           <iframe
             v-if="target === 'text/html'"
             :srcdoc="output"
             sandbox=""
-            class="w-full h-[500px] block"
+            class="w-full h-[600px] block"
             :title="$t('system.templates.editor.content.preview.title')"
             data-test-id="template-preview-html"
           />
           <iframe
             v-else-if="target === 'application/pdf' && output"
             :src="output"
-            class="w-full h-[500px] block"
+            class="w-full h-[600px] block"
             :title="$t('system.templates.editor.content.preview.title')"
             data-test-id="template-preview-pdf"
           />
           <pre
             v-else-if="target === 'text/plain'"
-            class="h-[500px] overflow-auto p-3 m-0 text-sm text-black whitespace-pre-wrap break-words"
+            class="h-[600px] overflow-auto p-3 m-0 text-sm text-black whitespace-pre-wrap break-words"
             data-test-id="template-preview-text"
             >{{ output }}</pre
           >
-          <div v-else class="h-[500px]" />
+          <div v-else class="h-[600px]" />
         </div>
-      </template>
+      </div>
     </CFormGroup>
 
-    <Panel
+    <CFormGroup
       v-if="canPreview"
-      :header="$t('system.templates.editor.content.preview.data.title')"
-      toggleable
-      collapsed
+      :label="$t('system.templates.editor.content.preview.data.title')"
+      :description="$t('system.templates.editor.content.preview.data.description')"
     >
-      <p class="text-muted-color text-sm mt-0 mb-2">
-        {{ $t('system.templates.editor.content.preview.data.description') }}
-      </p>
-      <CCodeEditor v-model="previewData" language="json" min-height="200px" />
-    </Panel>
+      <template #actions>
+        <SelectButton
+          v-model="dataMode"
+          :options="dataModes"
+          option-label="label"
+          option-value="value"
+          :allow-empty="false"
+          size="small"
+          class="ml-auto"
+          data-test-id="template-preview-data-mode"
+        />
+      </template>
+
+      <div v-if="dataMode === 'fields'" class="flex flex-col gap-3">
+        <p
+          v-if="!detected.fields.length && !listNames.length"
+          class="text-muted-color text-sm m-0"
+          data-test-id="template-preview-no-variables"
+        >
+          {{
+            $t('system.templates.editor.content.preview.data.noVariables', {
+              example: VARIABLE_EXAMPLE,
+            })
+          }}
+        </p>
+
+        <div
+          v-if="detected.fields.length"
+          class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3"
+        >
+          <div v-for="path in detected.fields" :key="path" class="flex flex-col gap-1 min-w-0">
+            <label
+              :for="`preview-var-${path}`"
+              class="font-mono text-sm text-muted-color whitespace-normal break-words"
+            >
+              {{ path }}
+            </label>
+            <InputText
+              :id="`preview-var-${path}`"
+              :model-value="valueOf(path)"
+              :placeholder="path.split('.').pop()"
+              :data-test-id="`template-preview-var-${path}`"
+              @update:model-value="setValue(path, $event)"
+            />
+          </div>
+        </div>
+
+        <div
+          v-for="name in listNames"
+          :key="name"
+          class="flex items-center gap-3 flex-wrap text-sm"
+          data-test-id="template-preview-list"
+        >
+          <span class="font-mono text-muted-color">{{ name }}</span>
+          <span class="text-muted-color whitespace-normal break-words">
+            {{
+              $t('system.templates.editor.content.preview.data.listNote', {
+                fields: detected.lists[name].join(', ') || '—',
+              })
+            }}
+          </span>
+          <Button
+            :label="$t('system.templates.editor.content.preview.data.editInJSON')"
+            severity="secondary"
+            text
+            size="small"
+            @click="dataMode = 'json'"
+          />
+        </div>
+      </div>
+
+      <div v-else class="flex flex-col gap-2">
+        <CCodeEditor v-model="jsonText" language="json" min-height="200px" />
+        <Message
+          v-if="jsonError"
+          severity="error"
+          size="small"
+          variant="simple"
+          data-test-id="template-preview-json-error"
+        >
+          {{ $t('system.templates.editor.content.preview.invalidJSON') }}
+        </Message>
+      </div>
+    </CFormGroup>
+
+    <CFormGroup
+      v-if="canPreview && target === 'application/pdf'"
+      :label="$t('system.templates.editor.content.preview.pdf.title')"
+    >
+      <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
+        <div class="flex flex-col gap-1">
+          <label for="preview-pdf-size" class="text-sm text-muted-color">
+            {{ $t('system.templates.editor.content.preview.pdf.documentSize') }}
+          </label>
+          <Select
+            v-model="options.documentSize"
+            input-id="preview-pdf-size"
+            :options="PAGE_SIZES"
+          />
+        </div>
+        <div class="flex flex-col gap-1">
+          <span class="text-sm text-muted-color">
+            {{ $t('system.templates.editor.content.preview.pdf.orientation') }}
+          </span>
+          <SelectButton
+            v-model="options.orientation"
+            :options="orientations"
+            option-label="label"
+            option-value="value"
+            :allow-empty="false"
+          />
+        </div>
+        <div class="flex flex-col gap-1">
+          <label for="preview-pdf-margin" class="text-sm text-muted-color">
+            {{ $t('system.templates.editor.content.preview.pdf.margin') }}
+          </label>
+          <InputNumber
+            v-model="options.margin"
+            input-id="preview-pdf-margin"
+            :min="0"
+            :max="3"
+            :step="0.1"
+            :min-fraction-digits="1"
+            :max-fraction-digits="2"
+            show-buttons
+          />
+        </div>
+        <div class="flex flex-col gap-1">
+          <label for="preview-pdf-scale" class="text-sm text-muted-color">
+            {{ $t('system.templates.editor.content.preview.pdf.contentScale') }}
+          </label>
+          <InputNumber
+            v-model="options.contentScale"
+            input-id="preview-pdf-scale"
+            :min="0.1"
+            :max="2"
+            :step="0.1"
+            :min-fraction-digits="1"
+            :max-fraction-digits="2"
+            show-buttons
+          />
+        </div>
+      </div>
+    </CFormGroup>
   </div>
 </template>
 
 <script setup>
-import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, inject, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { components } from '@planetcrust/human-vue'
+import { fillMissing, getPath, setPath, templateVariables } from './previewVariables'
 
-const { CCodeEditor } = components
+const { CCodeEditor, CTypeChip } = components
 
 const { t } = useI18n()
 const $SystemAPI = inject('$SystemAPI')
@@ -93,35 +264,13 @@ const DELAY = { 'application/pdf': 1500 }
 const DEFAULT_DELAY = 500
 
 const EXT = { 'text/html': 'html', 'application/pdf': 'pdf', 'text/plain': 'txt' }
-
-const drivers = ref([])
-const output = ref('')
-const error = ref('')
-const rendering = ref(false)
-
-let timer = null
-let inflight = null
-
-const previewData = ref(
-  JSON.stringify(
-    {
-      variables: {
-        param1: 'value1',
-        param2: {
-          nestedParam1: 'value2',
-        },
-      },
-      options: {
-        documentSize: 'A4',
-        contentScale: '1',
-        orientation: 'portrait',
-        margin: '0.3',
-      },
-    },
-    null,
-    2,
-  ),
-)
+const TYPE_ICON = {
+  'text/html': 'pi pi-code',
+  'application/pdf': 'pi pi-file-pdf',
+  'text/plain': 'pi pi-align-left',
+}
+const PAGE_SIZES = ['A3', 'A4', 'A5', 'B5', 'Letter', 'Legal']
+const VARIABLE_EXAMPLE = '{{.name}}'
 
 // What a template of each type is written in and what it renders to
 const RENDERS = {
@@ -129,6 +278,28 @@ const RENDERS = {
   'text/plain': { source: 'text/plain', target: 'text/plain' },
   'text/pdf': { source: 'text/html', target: 'application/pdf' },
 }
+
+const drivers = ref([])
+const output = ref('')
+const error = ref('')
+const rendering = ref(false)
+const lastDuration = ref(null)
+
+// Sample data: what the viewer typed; a detected variable without a value
+// renders as its own name
+const variables = ref({})
+const options = reactive({
+  documentSize: 'A4',
+  orientation: 'portrait',
+  margin: 0.3,
+  contentScale: 1,
+})
+const dataMode = ref('fields')
+const jsonText = ref('')
+const jsonError = ref(false)
+
+let timer = null
+let inflight = null
 
 const target = computed(() => RENDERS[props.template.type]?.target || null)
 
@@ -139,8 +310,101 @@ const canPreview = computed(() => {
   )
 })
 
+const typeLabel = computed(
+  () =>
+    ({
+      'text/html': t('system.templates.editor.content.preview.types.html'),
+      'application/pdf': t('system.templates.editor.content.preview.types.pdf'),
+      'text/plain': t('system.templates.editor.content.preview.types.text'),
+    })[target.value] || '',
+)
+
+const status = computed(() => {
+  if (rendering.value) return t('system.templates.editor.content.preview.rendering')
+  if (error.value) return t('system.templates.editor.content.preview.toolbar.failed')
+  if (lastDuration.value === null) return ''
+  return t('system.templates.editor.content.preview.toolbar.renderedIn', {
+    seconds: (lastDuration.value / 1000).toFixed(1),
+  })
+})
+
+const dataModes = computed(() => [
+  { value: 'fields', label: t('system.templates.editor.content.preview.data.modes.fields') },
+  { value: 'json', label: t('system.templates.editor.content.preview.data.modes.json') },
+])
+
+const orientations = computed(() => [
+  { value: 'portrait', label: t('system.templates.editor.content.preview.pdf.portrait') },
+  { value: 'landscape', label: t('system.templates.editor.content.preview.pdf.landscape') },
+])
+
+const detected = computed(() => templateVariables(props.template.template || ''))
+const listNames = computed(() => Object.keys(detected.value.lists))
+
+const effectiveVariables = computed(() => {
+  const vars = JSON.parse(JSON.stringify(variables.value))
+  fillMissing(vars, detected.value)
+  return vars
+})
+
+function valueOf(path) {
+  const v = getPath(variables.value, path)
+  return v === undefined || typeof v === 'object' ? '' : String(v)
+}
+
+function setValue(path, value) {
+  const next = JSON.parse(JSON.stringify(variables.value))
+  setPath(next, path, value ?? '')
+  variables.value = next
+}
+
+watch(dataMode, mode => {
+  if (mode === 'json') {
+    jsonText.value = JSON.stringify(effectiveVariables.value, null, 2)
+    jsonError.value = false
+  }
+})
+
+watch(jsonText, text => {
+  if (dataMode.value !== 'json') return
+  try {
+    const parsed = JSON.parse(text)
+    jsonError.value = !parsed || typeof parsed !== 'object' || Array.isArray(parsed)
+    if (!jsonError.value) variables.value = parsed
+  } catch {
+    jsonError.value = true
+  }
+})
+
+// Sample data is remembered per template in this browser
+const storageKey = computed(() => `human.templatePreview.${props.template.templateID}`)
+
+function loadSample() {
+  try {
+    const saved = JSON.parse(window.localStorage.getItem(storageKey.value) || 'null')
+    if (saved?.variables && typeof saved.variables === 'object') variables.value = saved.variables
+    if (saved?.options) Object.assign(options, saved.options)
+  } catch {
+    // Storage unavailable or unreadable: start from the defaults
+  }
+}
+
+function saveSample() {
+  try {
+    window.localStorage.setItem(
+      storageKey.value,
+      JSON.stringify({ variables: variables.value, options }),
+    )
+  } catch {
+    // Storage unavailable: the sample data lasts for this page only
+  }
+}
+
+watch([variables, () => ({ ...options })], saveSample, { deep: true })
+
 watch(target, () => {
   error.value = ''
+  lastDuration.value = null
   setOutput('')
 })
 
@@ -152,7 +416,8 @@ const renderInput = computed(() => ({
   headerTemplateID: props.template.meta?.headerTemplateID,
   footerTemplateID: props.template.meta?.footerTemplateID,
   canUpdate: !!props.template.canUpdateTemplate,
-  data: previewData.value,
+  variables: JSON.stringify(effectiveVariables.value),
+  options: JSON.stringify(options),
   target: target.value,
   canPreview: canPreview.value,
 }))
@@ -184,21 +449,20 @@ async function errorFrom(blob) {
   }
 }
 
+// The server reads options as strings
+function optionsPayload() {
+  return Object.fromEntries(Object.entries(options).map(([k, v]) => [k, String(v ?? '')]))
+}
+
 async function render() {
   const { templateID, partial, canUpdate, canPreview, target } = renderInput.value
   if (!templateID || partial || !canPreview) return
 
-  let data
-  try {
-    data = JSON.parse(previewData.value)
-  } catch {
-    error.value = t('system.templates.editor.content.preview.invalidJSON')
-    return
-  }
-
   inflight?.abort()
   const controller = new AbortController()
   inflight = controller
+
+  const data = { variables: effectiveVariables.value, options: optionsPayload() }
 
   // Only an editor may render content that is not saved
   if (canUpdate) {
@@ -212,6 +476,7 @@ async function render() {
     }
   }
 
+  const started = performance.now()
   rendering.value = true
   try {
     const response = await $SystemAPI.api().request({
@@ -238,6 +503,7 @@ async function render() {
       setOutput(await blob.text())
     }
     error.value = ''
+    lastDuration.value = performance.now() - started
   } catch (e) {
     if (controller.signal.aborted) return
     const blob = e?.response?.data
@@ -253,6 +519,22 @@ async function render() {
   }
 }
 
+// A rendered HTML document opens with scripts blocked, as it is in the frame
+function openInNewTab() {
+  let url = output.value
+  if (target.value !== 'application/pdf') {
+    const html = target.value === 'text/html'
+    const body = html
+      ? `<meta http-equiv="Content-Security-Policy" content="script-src 'none'">${output.value}`
+      : output.value
+    url = window.URL.createObjectURL(
+      new Blob([body], { type: html ? 'text/html' : 'text/plain;charset=utf-8' }),
+    )
+    setTimeout(() => window.URL.revokeObjectURL(url), 60_000)
+  }
+  window.open(url, '_blank', 'noopener')
+}
+
 async function loadDrivers() {
   try {
     const result = await $SystemAPI.templateRenderDrivers()
@@ -263,6 +545,7 @@ async function loadDrivers() {
 }
 
 onMounted(async () => {
+  loadSample()
   await loadDrivers()
   schedule(0)
 })
