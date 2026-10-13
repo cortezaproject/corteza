@@ -31,7 +31,7 @@ all record loading.
 
 The contract is URL-driven: the modal opens iff both `recordID` and
 `recordPageID` query params are present, and closing strips them (plus `edit`,
-`cloneFromID`) from the query. Anything in compose can open a record modal by
+`cloneFromID`, `comment`) from the query. Anything in compose can open a record modal by
 pushing those query params — never add a prop-driven open path that bypasses the
 URL, or deep links and back-button behavior break. The escape hatch button
 navigates to the real `page.record` route.

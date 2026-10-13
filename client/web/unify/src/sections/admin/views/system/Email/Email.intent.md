@@ -19,7 +19,8 @@ relying on it for invites, resets, and notifications.
 ## Data touched
 
 - `$SystemAPI.settingsList` / `settingsUpdate` — the `smtp.servers` setting
-  (array of server objects, no resource class);
+  (array of server objects, no resource class) and
+  `notification.mention-email-delay` (minutes, server default 10);
   `smtpConfigurationCheckerCheck` for validation.
 
 ## Map

@@ -96,6 +96,11 @@
       "doc": "client/web/unify/e2e/e2e.intent.md",
       "t": "2026-10-08"
     },
+    "client/web/unify/e2e/sections/compose/comment-mentions.spec.ts": {
+      "h": "a9b054e32d2d",
+      "doc": "client/web/unify/e2e/e2e.intent.md",
+      "t": "2026-10-13"
+    },
     "client/web/unify/e2e/sections/compose/corredor-record-scripts.spec.ts": {
       "h": "07cb11bcb7f6",
       "doc": "client/web/unify/e2e/e2e.intent.md",
@@ -531,10 +536,15 @@
       "doc": "client/web/unify/src/sections/admin/views/system/DataSource/List.intent.md",
       "t": "2026-10-01"
     },
+    "client/web/unify/src/sections/admin/views/system/Email/Index.mentions.test.js": {
+      "h": "4062c72387f0",
+      "doc": "client/web/unify/src/sections/admin/views/system/Email/Email.intent.md",
+      "t": "2026-10-13"
+    },
     "client/web/unify/src/sections/admin/views/system/Email/Index.vue": {
-      "h": "be2fe6660449",
+      "h": "7ef3973760dc",
       "doc": "client/web/unify/src/sections/admin/views/system/Email/Index.intent.md",
-      "t": "2026-07-23"
+      "t": "2026-10-13"
     },
     "client/web/unify/src/sections/admin/views/system/Label/Editor.vue": {
       "h": "e713bf6f0051",
@@ -1147,19 +1157,24 @@
       "t": "2026-08-18"
     },
     "client/web/unify/src/sections/compose/components/PageBlocks/Blocks/Comment/CommentItem.vue": {
-      "h": "60ff192d06ec",
+      "h": "4da061a922ea",
       "doc": "client/web/unify/src/sections/compose/components/PageBlocks/PageBlocks.intent.md",
-      "t": "2026-07-23"
+      "t": "2026-10-13"
     },
     "client/web/unify/src/sections/compose/components/PageBlocks/Blocks/Comment/CommentReply.vue": {
       "h": "e728cb094f89",
       "doc": "client/web/unify/src/sections/compose/components/PageBlocks/PageBlocks.intent.md",
       "t": "2026-08-13"
     },
-    "client/web/unify/src/sections/compose/components/PageBlocks/Blocks/CommentBlock.vue": {
-      "h": "12cd811f93e2",
+    "client/web/unify/src/sections/compose/components/PageBlocks/Blocks/CommentBlock.mentions.test.js": {
+      "h": "786fa88771ba",
       "doc": "client/web/unify/src/sections/compose/components/PageBlocks/PageBlocks.intent.md",
-      "t": "2026-08-18"
+      "t": "2026-10-13"
+    },
+    "client/web/unify/src/sections/compose/components/PageBlocks/Blocks/CommentBlock.vue": {
+      "h": "0a3d6f79ccb8",
+      "doc": "client/web/unify/src/sections/compose/components/PageBlocks/PageBlocks.intent.md",
+      "t": "2026-10-13"
     },
     "client/web/unify/src/sections/compose/components/PageBlocks/Blocks/ContentBlock.vue": {
       "h": "90015ae5bace",
@@ -1277,9 +1292,9 @@
       "t": "2026-08-13"
     },
     "client/web/unify/src/sections/compose/components/PageBlocks/Configurators/CommentConfigurator.vue": {
-      "h": "e0fd096b5595",
+      "h": "8f0ceda5c659",
       "doc": "client/web/unify/src/sections/compose/components/PageBlocks/PageBlocks.intent.md",
-      "t": "2026-07-27"
+      "t": "2026-10-13"
     },
     "client/web/unify/src/sections/compose/components/PageBlocks/Configurators/ContentConfigurator.vue": {
       "h": "5a420c4c114d",
@@ -1392,9 +1407,9 @@
       "t": "2026-08-13"
     },
     "client/web/unify/src/sections/compose/components/Record/RecordModal.vue": {
-      "h": "3c9ea331af8a",
+      "h": "52ccf6d4333b",
       "doc": "client/web/unify/src/sections/compose/components/Record/Record.intent.md",
-      "t": "2026-08-13"
+      "t": "2026-10-13"
     },
     "client/web/unify/src/sections/compose/components/Reminders/ReminderEdit.vue": {
       "h": "0b4873977b84",
@@ -2746,10 +2761,15 @@
       "doc": "lib/js/src/compose/compose.intent.md",
       "t": "2026-07-23"
     },
-    "lib/js/src/compose/types/page-block/comment.ts": {
-      "h": "c4db3920d8e3",
+    "lib/js/src/compose/types/page-block/comment.test.ts": {
+      "h": "329366ab1b59",
       "doc": "lib/js/src/compose/compose.intent.md",
-      "t": "2026-07-23"
+      "t": "2026-10-13"
+    },
+    "lib/js/src/compose/types/page-block/comment.ts": {
+      "h": "42dbc0853afb",
+      "doc": "lib/js/src/compose/compose.intent.md",
+      "t": "2026-10-13"
     },
     "lib/js/src/compose/types/page-block/content.ts": {
       "h": "b218b78154a1",
@@ -3167,9 +3187,9 @@
       "t": "2026-07-23"
     },
     "lib/js/src/system/types/notification.ts": {
-      "h": "81b6f0bcc3bd",
+      "h": "ea66d8092cb8",
       "doc": "lib/js/src/system/system.intent.md",
-      "t": "2026-07-23"
+      "t": "2026-10-13"
     },
     "lib/js/src/system/types/project.ts": {
       "h": "caa407bb7bf4",
@@ -3906,10 +3926,15 @@
       "doc": "lib/vue/src/components/input/input.intent.md",
       "t": "2026-08-24"
     },
-    "lib/vue/src/components/input/CRichTextInput.vue": {
-      "h": "274a3742204e",
+    "lib/vue/src/components/input/CRichTextInput.extensions.test.ts": {
+      "h": "513e5f47249f",
       "doc": "lib/vue/src/components/input/input.intent.md",
-      "t": "2026-07-23"
+      "t": "2026-10-13"
+    },
+    "lib/vue/src/components/input/CRichTextInput.vue": {
+      "h": "0b77cccaa187",
+      "doc": "lib/vue/src/components/input/input.intent.md",
+      "t": "2026-10-13"
     },
     "lib/vue/src/components/input/CRichTextInput/emoji/EmojiList.vue": {
       "h": "dd7ed7547637",
@@ -3920,6 +3945,16 @@
       "h": "78762cc13c02",
       "doc": "lib/vue/src/components/input/input.intent.md",
       "t": "2026-08-13"
+    },
+    "lib/vue/src/components/input/CRichTextInput/mention/MentionList.vue": {
+      "h": "6ce7580583d6",
+      "doc": "lib/vue/src/components/input/input.intent.md",
+      "t": "2026-10-13"
+    },
+    "lib/vue/src/components/input/CRichTextInput/mention/suggestion.js": {
+      "h": "639c3ef02f91",
+      "doc": "lib/vue/src/components/input/input.intent.md",
+      "t": "2026-10-13"
     },
     "lib/vue/src/components/input/index.ts": {
       "h": "bfc996be6ef5",
@@ -4310,6 +4345,16 @@
       "h": "00c1fba5f3cd",
       "doc": "lib/vue/src/composables/composables.intent.md",
       "t": "2026-07-23"
+    },
+    "lib/vue/src/composables/useOpenNotification.test.ts": {
+      "h": "0193f6f5e272",
+      "doc": "lib/vue/src/composables/composables.intent.md",
+      "t": "2026-10-13"
+    },
+    "lib/vue/src/composables/useOpenNotification.ts": {
+      "h": "f4388561311f",
+      "doc": "lib/vue/src/composables/composables.intent.md",
+      "t": "2026-10-13"
     },
     "lib/vue/src/composables/usePermissions.ts": {
       "h": "cd1f17fc661e",

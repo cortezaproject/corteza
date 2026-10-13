@@ -94,6 +94,28 @@
             </div>
           </div>
         </CEditorSection>
+
+        <CEditorSection
+          id="mentions"
+          icon="pi pi-at"
+          :title="$t('system.email.editor.mentions.title')"
+          :description="$t('system.email.editor.mentions.description')"
+        >
+          <CFormGroup
+            :label="$t('system.email.editor.mentions.delay.label')"
+            :description="$t('system.email.editor.mentions.delay.description')"
+          >
+            <InputNumber
+              v-model="mentionEmailDelay"
+              :min="1"
+              :max="1440"
+              :use-grouping="false"
+              suffix=" min"
+              input-id="mention-email-delay"
+              class="w-40"
+            />
+          </CFormGroup>
+        </CEditorSection>
       </CEditorSections>
     </CViewContainer>
 
@@ -124,6 +146,10 @@ const loading = ref(false)
 const saving = ref(false)
 const testing = ref(false)
 
+const MENTION_EMAIL_DELAY = 'notification.mention-email-delay'
+const DEFAULT_MENTION_EMAIL_DELAY = 10
+const mentionEmailDelay = ref(DEFAULT_MENTION_EMAIL_DELAY)
+
 const server = reactive({
   host: '',
   port: 25,
@@ -148,6 +174,9 @@ async function loadSettings() {
     ) {
       Object.assign(server, smtpSetting.value[0])
     }
+
+    const delay = Number((result || []).find(s => s.name === MENTION_EMAIL_DELAY)?.value)
+    mentionEmailDelay.value = delay > 0 ? delay : DEFAULT_MENTION_EMAIL_DELAY
   } catch (e) {
     $toast.toastErrorHandler(t('notification.settings.fetch.error'))(e)
   } finally {
@@ -162,7 +191,13 @@ async function handleSave() {
     Object.assign(server, trimmed)
 
     await $SystemAPI.settingsUpdate({
-      values: [{ name: 'smtp.servers', value: [trimmed] }],
+      values: [
+        { name: 'smtp.servers', value: [trimmed] },
+        {
+          name: MENTION_EMAIL_DELAY,
+          value: mentionEmailDelay.value || DEFAULT_MENTION_EMAIL_DELAY,
+        },
+      ],
     })
     $toast.toastSuccess(t('notification.settings.update.success'))
   } catch (e) {

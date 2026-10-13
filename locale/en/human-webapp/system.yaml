@@ -755,6 +755,12 @@ data-sources:
     title: Primary data source
 email:
   editor:
+    mentions:
+      delay:
+        description: How long a comment mention may stay unread before the mentioned person is also emailed. Reading the notification first cancels the email.
+        label: Minutes before emailing an unread mention
+      description: Emails about comment mentions, sent only from comment blocks set up to email and only to people who have not turned them off in their profile.
+      title: Mention emails
     server:
       description: "The SMTP server Human sends email through: host, port, credentials, sender address and TLS options."
       from:

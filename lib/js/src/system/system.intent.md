@@ -27,7 +27,8 @@ eventbus.
 ## Contract (what apps may rely on)
 
 - Every class constructs from a partial/raw API payload via `Apply`: IDs cast to strings (`NoID = '0'`), timestamps to `Date`, and unknown keys ignored — apps can pass API responses straight to constructors.
-- `User.meta` carries UI-relevant preferences (preferredLanguage, avatar fields, theme, security policy) — the shape is shared with the auth/profile screens.
+- `User.meta` carries UI-relevant preferences (preferredLanguage, avatar fields, theme, security policy, `mentionEmailsOff`) — the shape is shared with the auth/profile screens.
+- A `record` `Notification`'s config may carry `pageID` (the page to open) and `commentID` (the comment to show there); a mention notification on a page that is not a record page has `pageID` and no record.
 - `User.kind` is the server's user kind, `'sys'` for the platform's own service accounts; the user editor reads it to withhold Set password.
 - `Application.meta.description` is the app's own blurb, the same `meta.description` every other described system resource carries. `unify` stays what it always was: how the app presents in the shell (display name, URL, listed flag, logo) — plus `unify.kind`, `'custom'` for an application that is its own HTML page. `unify.sourceMaxSize` is that page's size limit in KB, absent for the server default. `sourceMeta` describes that page without carrying it, and `ownerID` is an ID string like every other ID.
 - Classes are plain data holders + `toJSON`; no API calls happen in here.

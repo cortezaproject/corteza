@@ -35,6 +35,7 @@ Sections use these instead of re-implementing per-app variants.
 - useFileUpload.ts — drag-and-drop + FormData upload, either through an API client's axios instance (auth + base URL) or by raw fetch against an endpoint URL + token. Both treat an `error` payload as a failure whatever the HTTP status, because the API reports one under 200; the raw path asks for JSON and falls back to reading a plain-text error's first line.
 - useHistoryBack.ts — a Back that always lands somewhere: the previous screen when the history holds one, otherwise a fallback route the caller names.
 - useInternalLink.ts — router-aware links: client-side nav for internal shell routes, native nav otherwise.
+- useOpenNotification.ts — opens what a `record` notification points at: the record on the page it names (`pageID`) or on the module's first record page, or, with only `pageID`, that plain page; in a modal, a new tab or in place per `openMode`. A `commentID` rides along as the `comment` query param in every branch, which the Comments block reads to show that comment. Any other kind has nothing to open.
 - useMinDuration.ts — minimum-duration wrapper for async work so spinners don't flash.
 - usePermissions.ts — provide/inject context for the app-level permission dialog (`providePermissions` once in App).
 - useRBAC.ts — `useRBACStore`: effective permission rules from all APIs; `can(resource, op)` defaults to deny.
