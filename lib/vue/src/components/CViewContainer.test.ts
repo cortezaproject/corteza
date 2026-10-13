@@ -40,6 +40,13 @@ describe('CViewContainer', () => {
     expect((form.element as HTMLElement).className).toContain('max-w-[1024px]')
   })
 
+  it('sections cap holds the 240px rail and its gap beside a 1296px card column', () => {
+    const w = mount(CViewContainer, { props: { width: 'sections' } })
+    expect((w.element as HTMLElement).className).toContain(
+      `max-w-[${Math.ceil(48 + 240 + 22.5 + 1296)}px]`,
+    )
+  })
+
   it('gap="5" widens the scroll column gap', () => {
     const w = mount(CViewContainer, {
       props: { scroll: true, gap: '5' },

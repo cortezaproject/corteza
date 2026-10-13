@@ -19,9 +19,12 @@ import { computed } from 'vue'
 // stacked in a column). The scroller is the full-width element and the cap
 // applies to the column inside it, so a wheel over the gutters still scrolls.
 // `width` picks the cap: `list` for tables and grids, `form` for editors,
-// `sections` for an editor with a CEditorSections rail beside the form; it
-// defaults by shape. `gap` only applies to the `scroll` shape. The caps
-// are px because the root font-size is 15px, which shrinks rem scales.
+// `sections` for an editor with a CEditorSections rail beside the form (the
+// rail, w-64 = 240px at the 15px root, and its 22.5px gap sit beside a
+// 1296px card column; the cap includes the 48px md:p-6 padding); it
+// defaults by shape. `gap` only applies to the
+// `scroll` shape. The caps are px because the root font-size is 15px, which
+// shrinks rem scales.
 defineOptions({ inheritAttrs: false })
 
 const props = defineProps({
@@ -33,7 +36,7 @@ const props = defineProps({
   },
 })
 
-const CAP = { list: 'max-w-[1440px]', form: 'max-w-[1024px]', sections: 'max-w-[1296px]' }
+const CAP = { list: 'max-w-[1440px]', form: 'max-w-[1024px]', sections: 'max-w-[1607px]' }
 
 const column = computed(() => {
   const width = props.width ?? (props.scroll ? 'form' : 'list')
