@@ -1,67 +1,83 @@
 <template>
   <div
     ref="root"
-    class="c-editor-sections flex min-w-0"
+    class="c-editor-sections flex flex-col min-w-0"
     :class="{ 'h-full min-h-0': filled }"
     data-editor-sections
+    @wheel.passive="forwardWheel"
   >
-    <nav
-      v-if="showRail"
-      class="c-editor-sections__rail flex-col gap-1.5 w-64 shrink-0 mr-6 self-start max-h-full overflow-y-auto bg-surface border border-surface rounded-xl p-2"
-      :class="{ 'sticky top-4 md:top-6': !filled }"
-      :aria-label="$t('general.editor.sections')"
-      data-editor-sections-rail
-    >
-      <button
-        v-for="section in sections"
-        :key="section.id"
-        type="button"
-        class="w-full flex items-center gap-3 min-h-10 py-1.5 px-2 rounded-lg border text-left text-sm transition-colors"
-        :class="
-          section.id === activeID
-            ? 'bg-emphasis border-surface font-semibold text-color'
-            : 'border-transparent text-muted-color hover:bg-emphasis'
-        "
-        :aria-current="section.id === activeID ? 'true' : undefined"
-        :data-editor-sections-item="section.id"
-        @click="jump(section.id)"
+    <div v-if="filled && $slots.toolbar" class="c-editor-sections__row shrink-0 pb-4">
+      <div v-if="showRail" class="c-editor-sections__rail-space" aria-hidden="true" />
+      <div
+        class="c-editor-sections__cards min-w-0"
+        :class="{ 'c-editor-sections__cards--railed': showRail }"
+        data-editor-sections-toolbar
       >
-        <span
-          v-if="section.icon"
-          class="w-7 h-7 rounded-md grid place-items-center shrink-0 text-xs"
-          :class="section.id === activeID ? 'bg-primary text-primary-contrast' : 'bg-emphasis'"
-        >
-          <i :class="section.icon" />
-        </span>
-        <span class="min-w-0 whitespace-normal break-words leading-tight">{{ section.title }}</span>
-      </button>
-    </nav>
-
-    <div
-      class="c-editor-sections__cards min-w-0 flex flex-col gap-4"
-      :class="{ 'c-editor-sections__cards--railed': showRail, 'min-h-0': filled }"
-      data-editor-sections-content
-    >
-      <template v-if="filled">
-        <div v-if="$slots.toolbar" class="shrink-0" data-editor-sections-toolbar>
-          <slot name="toolbar" />
-        </div>
-        <div
-          class="flex-1 min-h-0 overflow-y-auto flex flex-col gap-4"
-          data-editor-sections-scroller
-        >
-          <slot />
-        </div>
-      </template>
-      <slot v-else />
+        <slot name="toolbar" />
+      </div>
+      <div v-if="showRail" class="c-editor-sections__balance" aria-hidden="true" />
     </div>
 
     <div
-      v-if="showRail"
-      class="c-editor-sections__balance"
-      aria-hidden="true"
-      data-editor-sections-balance
-    />
+      ref="scrollArea"
+      :class="
+        filled
+          ? 'flex-1 min-h-0 overflow-y-auto -mx-4 px-4 md:-mx-6 md:px-6 -mb-4 pb-4 md:-mb-6 md:pb-6'
+          : undefined
+      "
+      :data-editor-sections-scroller="filled ? '' : undefined"
+    >
+      <div class="c-editor-sections__row">
+        <nav
+          v-if="showRail"
+          class="c-editor-sections__rail flex-col gap-1.5 w-64 shrink-0 mr-6 self-start max-h-full overflow-y-auto bg-surface border border-surface rounded-xl p-2"
+          :class="filled ? 'sticky top-0' : 'sticky top-4 md:top-6'"
+          :aria-label="$t('general.editor.sections')"
+          data-editor-sections-rail
+        >
+          <button
+            v-for="section in sections"
+            :key="section.id"
+            type="button"
+            class="w-full flex items-center gap-3 min-h-10 py-1.5 px-2 rounded-lg border text-left text-sm transition-colors"
+            :class="
+              section.id === activeID
+                ? 'bg-emphasis border-surface font-semibold text-color'
+                : 'border-transparent text-muted-color hover:bg-emphasis'
+            "
+            :aria-current="section.id === activeID ? 'true' : undefined"
+            :data-editor-sections-item="section.id"
+            @click="jump(section.id)"
+          >
+            <span
+              v-if="section.icon"
+              class="w-7 h-7 rounded-md grid place-items-center shrink-0 text-xs"
+              :class="section.id === activeID ? 'bg-primary text-primary-contrast' : 'bg-emphasis'"
+            >
+              <i :class="section.icon" />
+            </span>
+            <span class="min-w-0 whitespace-normal break-words leading-tight">
+              {{ section.title }}
+            </span>
+          </button>
+        </nav>
+
+        <div
+          class="c-editor-sections__cards min-w-0 flex flex-col gap-4"
+          :class="{ 'c-editor-sections__cards--railed': showRail }"
+          data-editor-sections-content
+        >
+          <slot />
+        </div>
+
+        <div
+          v-if="showRail"
+          class="c-editor-sections__balance"
+          aria-hidden="true"
+          data-editor-sections-balance
+        />
+      </div>
+    </div>
   </div>
 </template>
 
@@ -83,12 +99,13 @@ import { editorSectionsKey, type EditorSectionEntry } from './context'
 // `minSections` sections. The cards take the list column of CViewContainer,
 // so an editor lines up with its list: up to 1392px with no rail, or, once
 // the stack is 1549px wide, up to 1296px centred, between the rail (240px
-// plus its 22.5px gap) and an empty column as wide when there is one. With `fill` or a `toolbar`
-// slot the stack fills its parent's height and the sections scroll on their
-// own, under the toolbar (a CEditorToolbar) when there is one; otherwise the
-// rail is sticky. "In view" is measured against the nearest scrolling
-// ancestor of the sections, so the stack works in a page, in a scrolling tab
-// panel and under a toolbar alike.
+// plus its 22.5px gap) and an empty column as wide when there is one. With
+// `fill` or a `toolbar` slot the stack fills its parent's height and scrolls
+// on its own: the scroller spans the rail and the page padding, so the wheel
+// works anywhere on the page, and the toolbar (a CEditorToolbar) sits above
+// it, lined up with the cards. The rail is sticky either way. "In view" is
+// measured against the nearest scrolling ancestor of the sections, so the
+// stack works in a page, in a scrolling tab panel and under a toolbar alike.
 const props = defineProps({
   minSections: { type: Number, default: 2 },
   // Fill a fixed-height parent and scroll the sections on their own, with or
@@ -104,6 +121,15 @@ const filled = computed(() => props.fill || !!slots.toolbar)
 const HEADER = 32
 
 const root = ref<HTMLElement | null>(null)
+const scrollArea = ref<HTMLElement | null>(null)
+
+// A wheel over the toolbar row, which sits above the scroller, still scrolls
+// the sections
+function forwardWheel(e: WheelEvent) {
+  const el = scrollArea.value
+  if (!filled.value || !el || el.contains(e.target as Node)) return
+  el.scrollBy({ top: e.deltaY, left: 0 })
+}
 const sections = shallowRef<EditorSectionEntry[]>([])
 const activeID = ref<string | null>(null)
 
@@ -218,7 +244,12 @@ defineExpose({ activeID, jump })
 .c-editor-sections {
   container-type: inline-size;
 }
+.c-editor-sections__row {
+  display: flex;
+  min-width: 0;
+}
 .c-editor-sections__rail,
+.c-editor-sections__rail-space,
 .c-editor-sections__balance {
   display: none;
 }
@@ -230,6 +261,12 @@ defineExpose({ activeID, jump })
 @container (min-width: 1549px) {
   .c-editor-sections__rail {
     display: flex;
+    margin-left: auto;
+  }
+  .c-editor-sections__rail-space {
+    display: block;
+    flex: none;
+    width: 262.5px;
     margin-left: auto;
   }
   .c-editor-sections__balance {

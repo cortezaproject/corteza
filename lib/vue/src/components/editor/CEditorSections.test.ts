@@ -251,13 +251,32 @@ describe('CEditorSections', () => {
     expect(items(w)).toEqual(['info', 'roles', 'avatar'])
   })
 
+  it('scrolls the sections for a wheel over the toolbar', async () => {
+    const WithToolbar = defineComponent({
+      setup() {
+        return () =>
+          h(CEditorSections, null, {
+            toolbar: () => h('button', { 'data-test-id': 'save' }, 'Save'),
+            default: () =>
+              ['info', 'roles'].map(t => h(CEditorSection, { key: t, id: t, title: t }, () => t)),
+          })
+      },
+    })
+    const w = mount(WithToolbar, { attachTo: document.body })
+    await nextTick()
+    const scroller = w.find('[data-editor-sections-scroller]').element as HTMLElement
+    scroller.scrollBy = vi.fn()
+    await w.find('[data-test-id="save"]').trigger('wheel', { deltaY: 120 })
+    expect(scroller.scrollBy).toHaveBeenCalledWith({ top: 120, left: 0 })
+  })
+
   it('renders no toolbar or scroller of its own without a toolbar', async () => {
     const w = await mountStack(['info', 'roles', 'avatar'])
     expect(w.find('[data-editor-sections-toolbar]').exists()).toBe(false)
     expect(w.find('[data-editor-sections-scroller]').exists()).toBe(false)
   })
 
-  it('fills its parent and scrolls on its own with fill and no toolbar', async () => {
+  it('fills its parent and scrolls rail and cards together with fill and no toolbar', async () => {
     const Filled = defineComponent({
       setup() {
         return () =>
@@ -275,6 +294,8 @@ describe('CEditorSections', () => {
     expect(w.find('[data-editor-sections-scroller]').findAll('[data-editor-section]')).toHaveLength(
       2,
     )
-    expect(rail(w).classes()).not.toContain('sticky')
+    const scroller = w.find('[data-editor-sections-scroller]')
+    expect(scroller.find('[data-editor-sections-rail]').exists()).toBe(true)
+    expect(rail(w).classes()).toEqual(expect.arrayContaining(['sticky', 'top-0']))
   })
 })
