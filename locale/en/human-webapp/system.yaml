@@ -1338,14 +1338,14 @@ templates:
       partial: Partial template
       preview:
         data:
-          description: Values filled into the variables this template uses, only for the preview. A variable left empty shows its own name. They are remembered for this template in this browser.
           editInJSON: Edit in JSON
+          hint: Only used for the preview and remembered in this browser. An empty field shows the variable's name.
           listNote: 'A list; each item has: {fields}.'
           modes:
             fields: Fields
             json: JSON
-          noVariables: This template does not use any variables yet. A variable is written like {example}.
-          title: Sample data for the preview
+          noVariables: 'This template has no variables yet. Write one like this:'
+          title: Sample data
         error: The preview could not be rendered.
         invalidJSON: The sample data is not valid JSON. It must be an object, for example a name followed by its value in curly braces.
         noDrivers: No render driver on the server can produce this template type, so it cannot be previewed here. PDF templates need the PDF renderer (Gotenberg) to be enabled.
@@ -1353,10 +1353,12 @@ templates:
           contentScale: Content scale
           documentSize: Page size
           landscape: Landscape
-          margin: Margin (inches)
+          margin: Page margin, in inches
+          marginPrefix: 'Margin '
+          marginSuffix: ' in'
           orientation: Orientation
           portrait: Portrait
-          title: PDF page settings for the preview
+          scalePrefix: 'Scale '
         rendering: Rendering the preview…
         title: Live preview
         toolbar:
@@ -1364,6 +1366,7 @@ templates:
           openInNewTab: Open the preview in a new tab
           refresh: Render the preview again
           renderedIn: Rendered in {seconds} s
+          upToDate: Up to date
         types:
           html: HTML
           pdf: PDF
@@ -1418,7 +1421,7 @@ templates:
       content: Content
       contentDescription: The header and footer templates wrapped around this template and the template source itself.
       preview: Preview
-      previewDescription: A live preview of this template as you edit it, rendered with the sample data next to it.
+      previewDescription: Renders as you type, with the sample data on the left.
     title:
       create: Create template
       edit: Edit template
