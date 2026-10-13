@@ -226,7 +226,7 @@ describe('CEditorSections', () => {
     expect(current(w)).toBe('user')
   })
 
-  it('keeps a toolbar outside the scroller the sections scroll in', async () => {
+  it('heads the cards with a sticky toolbar, level with the rail', async () => {
     const WithToolbar = defineComponent({
       setup() {
         return () =>
@@ -245,29 +245,13 @@ describe('CEditorSections', () => {
 
     const toolbar = w.find('[data-editor-sections-toolbar]')
     const scroller = w.find('[data-editor-sections-scroller]')
+    const content = w.find('[data-editor-sections-content]')
     expect(toolbar.find('[data-test-id="save"]').exists()).toBe(true)
-    expect(scroller.find('[data-test-id="save"]').exists()).toBe(false)
+    expect(content.element.firstElementChild).toBe(toolbar.element)
+    expect(toolbar.classes()).toEqual(expect.arrayContaining(['sticky', 'top-0', 'body-bg']))
+    expect(rail(w).classes()).toEqual(expect.arrayContaining(['sticky', 'top-0']))
     expect(scroller.findAll('[data-editor-section]')).toHaveLength(3)
     expect(items(w)).toEqual(['info', 'roles', 'avatar'])
-  })
-
-  it('scrolls the sections for a wheel over the toolbar', async () => {
-    const WithToolbar = defineComponent({
-      setup() {
-        return () =>
-          h(CEditorSections, null, {
-            toolbar: () => h('button', { 'data-test-id': 'save' }, 'Save'),
-            default: () =>
-              ['info', 'roles'].map(t => h(CEditorSection, { key: t, id: t, title: t }, () => t)),
-          })
-      },
-    })
-    const w = mount(WithToolbar, { attachTo: document.body })
-    await nextTick()
-    const scroller = w.find('[data-editor-sections-scroller]').element as HTMLElement
-    scroller.scrollBy = vi.fn()
-    await w.find('[data-test-id="save"]').trigger('wheel', { deltaY: 120 })
-    expect(scroller.scrollBy).toHaveBeenCalledWith({ top: 120, left: 0 })
   })
 
   it('renders no toolbar or scroller of its own without a toolbar', async () => {

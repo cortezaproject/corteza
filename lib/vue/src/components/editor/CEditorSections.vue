@@ -4,22 +4,8 @@
     class="c-editor-sections flex flex-col min-w-0"
     :class="{ 'h-full min-h-0': filled }"
     data-editor-sections
-    @wheel.passive="forwardWheel"
   >
-    <div v-if="filled && $slots.toolbar" class="c-editor-sections__row shrink-0 pb-4">
-      <div v-if="showRail" class="c-editor-sections__rail-space" aria-hidden="true" />
-      <div
-        class="c-editor-sections__cards min-w-0"
-        :class="{ 'c-editor-sections__cards--railed': showRail }"
-        data-editor-sections-toolbar
-      >
-        <slot name="toolbar" />
-      </div>
-      <div v-if="showRail" class="c-editor-sections__balance" aria-hidden="true" />
-    </div>
-
     <div
-      ref="scrollArea"
       :class="
         filled
           ? 'flex-1 min-h-0 overflow-y-auto -mx-4 px-4 md:-mx-6 md:px-6 -mb-4 pb-4 md:-mb-6 md:pb-6'
@@ -67,6 +53,13 @@
           :class="{ 'c-editor-sections__cards--railed': showRail }"
           data-editor-sections-content
         >
+          <div
+            v-if="$slots.toolbar"
+            class="body-bg sticky top-0 z-10 shrink-0 pb-4 -mb-4"
+            data-editor-sections-toolbar
+          >
+            <slot name="toolbar" />
+          </div>
           <slot />
         </div>
 
@@ -102,8 +95,8 @@ import { editorSectionsKey, type EditorSectionEntry } from './context'
 // plus its 22.5px gap) and an empty column as wide when there is one. With
 // `fill` or a `toolbar` slot the stack fills its parent's height and scrolls
 // on its own: the scroller spans the rail and the page padding, so the wheel
-// works anywhere on the page, and the toolbar (a CEditorToolbar) sits above
-// it, lined up with the cards. The rail is sticky either way. "In view" is
+// works anywhere on the page. The toolbar (a CEditorToolbar) heads the cards
+// and the rail starts level with it; both stay put while the cards scroll. "In view" is
 // measured against the nearest scrolling ancestor of the sections, so the
 // stack works in a page, in a scrolling tab panel and under a toolbar alike.
 const props = defineProps({
@@ -121,15 +114,6 @@ const filled = computed(() => props.fill || !!slots.toolbar)
 const HEADER = 32
 
 const root = ref<HTMLElement | null>(null)
-const scrollArea = ref<HTMLElement | null>(null)
-
-// A wheel over the toolbar row, which sits above the scroller, still scrolls
-// the sections
-function forwardWheel(e: WheelEvent) {
-  const el = scrollArea.value
-  if (!filled.value || !el || el.contains(e.target as Node)) return
-  el.scrollBy({ top: e.deltaY, left: 0 })
-}
 const sections = shallowRef<EditorSectionEntry[]>([])
 const activeID = ref<string | null>(null)
 
@@ -244,12 +228,15 @@ defineExpose({ activeID, jump })
 .c-editor-sections {
   container-type: inline-size;
 }
+/* A card jumped to from the rail lands below the sticky toolbar */
+.c-editor-sections__cards:has(> [data-editor-sections-toolbar]) [data-editor-section] {
+  scroll-margin-top: 5rem;
+}
 .c-editor-sections__row {
   display: flex;
   min-width: 0;
 }
 .c-editor-sections__rail,
-.c-editor-sections__rail-space,
 .c-editor-sections__balance {
   display: none;
 }
@@ -261,12 +248,6 @@ defineExpose({ activeID, jump })
 @container (min-width: 1549px) {
   .c-editor-sections__rail {
     display: flex;
-    margin-left: auto;
-  }
-  .c-editor-sections__rail-space {
-    display: block;
-    flex: none;
-    width: 262.5px;
     margin-left: auto;
   }
   .c-editor-sections__balance {
