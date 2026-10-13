@@ -7,6 +7,7 @@ import CViewAgent from './CViewAgent.vue'
 import CViewSelect from './CViewSelect.vue'
 import CViewFieldValueMap from './CViewFieldValueMap.vue'
 import CViewCorredorScript from './CViewCorredorScript.vue'
+import CViewTemplate from './CViewTemplate.vue'
 
 /**
  * Maps input.type (from API function definition segments) to a read-only viewer component.
@@ -28,6 +29,10 @@ export const VIEWER_REGISTRY: Record<string, Component> = {
   // Module viewers
   ModuleSelector: CViewModule,
   Module: CViewModule,
+
+  // Template viewers
+  TemplateSelector: CViewTemplate,
+  Template: CViewTemplate,
 
   // Corredor script viewers — the script's own label over the stored name
   CorredorScriptSelector: CViewCorredorScript,

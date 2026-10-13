@@ -8,6 +8,7 @@ import (
 	atypes "github.com/crusttech/human/server/automation/types"
 	"github.com/crusttech/human/server/pkg/expr"
 	"github.com/crusttech/human/server/pkg/mail"
+	"github.com/microcosm-cc/bluemonday"
 	gomail "gopkg.in/mail.v2"
 )
 
@@ -27,7 +28,11 @@ func NgEmailHandler(reg ngEmailConstructSvc) *ngEmailHandler {
 	return h
 }
 
-func (h ngEmailHandler) register() {}
+func (h ngEmailHandler) register() {
+	h.reg.AddFunctions(
+		h.SendEmail(),
+	)
+}
 
 func (h ngEmailHandler) SendEmail() atypes.ConstructFunction {
 	return atypes.ConstructFunction{
@@ -41,26 +46,25 @@ func (h ngEmailHandler) SendEmail() atypes.ConstructFunction {
 		},
 
 		Parameters: []*atypes.Param{
-			{ArgumentName: "message", Types: []string{"EmailMessage"}, Meta: &atypes.ParamMeta{Label: "Base Email Message (Optional)"}},
 			{ArgumentName: "to", Types: []string{"String"}, Meta: &atypes.ParamMeta{Label: "To Address"}},
 			{ArgumentName: "cc", Types: []string{"String"}, Meta: &atypes.ParamMeta{Label: "CC Address"}},
 			{ArgumentName: "bcc", Types: []string{"String"}, Meta: &atypes.ParamMeta{Label: "BCC Address"}},
 			{ArgumentName: "replyTo", Types: []string{"String"}, Meta: &atypes.ParamMeta{Label: "Reply-To Address"}},
 			{ArgumentName: "from", Types: []string{"String"}, Meta: &atypes.ParamMeta{Label: "From Address"}},
 			{ArgumentName: "subject", Types: []string{"String"}, Meta: &atypes.ParamMeta{Label: "Subject"}},
-			{ArgumentName: "html", Types: []string{"String"}, Meta: &atypes.ParamMeta{Label: "HTML Body"}},
+			{ArgumentName: "html", Types: []string{"String"}, Meta: &atypes.ParamMeta{Label: "Body"}},
 			{ArgumentName: "plain", Types: []string{"String"}, Meta: &atypes.ParamMeta{Label: "Plain Body"}},
 			{ArgumentName: "headers", Types: []string{"KVV"}, Meta: &atypes.ParamMeta{Label: "Custom Headers (KVV)"}},
 			{ArgumentName: "attach", Types: []string{"Reader", "String"}, Meta: &atypes.ParamMeta{Label: "Attachment Content"}},
 			{ArgumentName: "attachName", Types: []string{"String"}, Meta: &atypes.ParamMeta{Label: "Attachment Name"}},
 			{ArgumentName: "embed", Types: []string{"Reader"}, Meta: &atypes.ParamMeta{Label: "Embed Content"}},
 			{ArgumentName: "embedName", Types: []string{"String"}, Meta: &atypes.ParamMeta{Label: "Embed Name"}},
+			{ArgumentName: "message", Types: []string{"EmailMessage"}, Meta: &atypes.ParamMeta{Label: "Base Email Message (Optional)"}},
 		},
 
 		Segments: []atypes.ConstructSegment{{
 			Sections: []atypes.ConstructSection{{
 				Elements: []atypes.SectionElement{
-					{Input: atypes.SectionElementInput{Type: "Expression", Label: "Base Message", Argument: "message"}},
 					{Input: atypes.SectionElementInput{Type: "Expression", Label: "To", Argument: "to"}},
 					{Input: atypes.SectionElementInput{Type: "Expression", Label: "CC", Argument: "cc"}},
 					{Input: atypes.SectionElementInput{Type: "Expression", Label: "BCC", Argument: "bcc"}},
@@ -68,12 +72,12 @@ func (h ngEmailHandler) SendEmail() atypes.ConstructFunction {
 					{Input: atypes.SectionElementInput{Type: "Expression", Label: "From", Argument: "from"}},
 					{Input: atypes.SectionElementInput{Type: "Expression", Label: "Subject", Argument: "subject"}},
 					{Input: atypes.SectionElementInput{Type: "Expression", Label: "Custom Headers (KVV)", Argument: "headers"}},
-					{Input: atypes.SectionElementInput{Type: "Expression", Label: "HTML Body", Argument: "html"}},
-					{Input: atypes.SectionElementInput{Type: "Expression", Label: "Plain Body", Argument: "plain"}},
+					{Input: atypes.SectionElementInput{Type: "RichText", Label: "Body", Argument: "html"}},
 					{Input: atypes.SectionElementInput{Type: "Expression", Label: "Attachment Content", Argument: "attach"}},
 					{Input: atypes.SectionElementInput{Type: "Expression", Label: "Attachment Name", Argument: "attachName"}},
 					{Input: atypes.SectionElementInput{Type: "Expression", Label: "Embed Content", Argument: "embed"}},
 					{Input: atypes.SectionElementInput{Type: "Expression", Label: "Embed Name", Argument: "embedName"}},
+					{Input: atypes.SectionElementInput{Type: "Expression", Label: "Base Message", Argument: "message"}},
 				},
 			}},
 		}},
@@ -152,6 +156,12 @@ func (h ngEmailHandler) SendEmail() atypes.ConstructFunction {
 				if in.Has("plain") {
 					v := expr.Must(expr.Select(in, "plain"))
 					plainStr, _ = expr.CastToString(v.Get())
+				}
+
+				// The body is authored as rich text; a plain alternative is
+				// derived from it for clients that do not render HTML.
+				if plainStr == "" && htmlStr != "" {
+					plainStr = bluemonday.StrictPolicy().Sanitize(htmlStr)
 				}
 
 				if plainStr != "" {

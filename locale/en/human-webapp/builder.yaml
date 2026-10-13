@@ -68,6 +68,10 @@ confirmDelete:
   confirm: Delete
   header: Delete Node
   message: Are you sure you want to delete this node?
+documentType:
+  html: HTML
+  pdf: PDF
+  plain: Plain text
 emptyState: Start by adding a trigger
 enabled: Enabled
 fieldValueMap:
@@ -110,6 +114,11 @@ inputSchema:
 iterator:
   body: Body
   done: Done
+keyValueMap:
+  add: Add
+  name: Name
+  remove: Remove
+  value: Value
 newTaq: New TAQ
 nodePicker:
   categories:
@@ -183,6 +192,24 @@ referencePanel:
     userID: User ID
     username: Username
   title: Step Results
+renderOptions:
+  add: Add option
+  contentScale: Content scale (e.g. 1.0)
+  documentHeight: Height (e.g. 11in)
+  documentSize: Document size (a4, a3, b5, …)
+  documentWidth: Width (e.g. 8.5in)
+  margin: Margin — all sides
+  marginBottom: Margin — bottom
+  marginLeft: Margin — left
+  marginRight: Margin — right
+  marginTop: Margin — top
+  marginX: Margin — left + right
+  marginY: Margin — top + bottom
+  option: Option
+  orientation: Orientation (portrait / landscape)
+  pdfOnly: Applies to PDF output only.
+  remove: Remove
+  value: Value
 replaceStep: Replace Step
 replaceTrigger: Replace Trigger
 run: Run
@@ -193,6 +220,11 @@ runModal:
 save: Save
 saveAndRun: Save & Run
 selectTrigger: Select Trigger
+templateVariables:
+  add: Add variable
+  name: Variable name
+  remove: Remove
+  value: Value
 timezone:
   pick: Select a time zone
 title: TAQ Builder

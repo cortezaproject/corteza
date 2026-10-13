@@ -1,7 +1,9 @@
 package automation
 
 import (
+	"bytes"
 	"context"
+	"io"
 
 	atypes "github.com/crusttech/human/server/automation/types"
 	"github.com/crusttech/human/server/pkg/expr"
@@ -29,7 +31,12 @@ func NgTemplatesHandler(reg constructSvc, tReg typeRegistry, tSvc templateServic
 	return ngh
 }
 
-func (h ngTemplatesHandler) register() {}
+func (h ngTemplatesHandler) register() {
+	h.reg.AddFunctions(
+		h.Render(),
+		h.SendFromTemplate(),
+	)
+}
 
 func (h ngTemplatesHandler) Lookup() atypes.ConstructFunction {
 	return atypes.ConstructFunction{
@@ -395,7 +402,10 @@ func (h ngTemplatesHandler) Render() atypes.ConstructFunction {
 		},
 
 		Results: []*atypes.Param{
+			{ArgumentName: "content", Types: []string{"String"}},
 			{ArgumentName: "document", Types: []string{"RenderedDocument"}},
+			{ArgumentName: "variables", Types: []string{"Vars"}},
+			{ArgumentName: "template", Types: []string{"Template"}},
 		},
 
 		Segments: []atypes.ConstructSegment{{
@@ -403,11 +413,11 @@ func (h ngTemplatesHandler) Render() atypes.ConstructFunction {
 			Sections: []atypes.ConstructSection{{
 				Meta: atypes.ConstructSectionMeta{},
 				Elements: []atypes.SectionElement{
-					{Input: atypes.SectionElementInput{Type: "Expression", Label: "Lookup (ID/Handle/Template)", Argument: "lookup"}},
+					{Input: atypes.SectionElementInput{Type: "TemplateSelector", Label: "Template", Argument: "lookup"}},
 					{Input: atypes.SectionElementInput{Type: "Expression", Label: "Document Name", Argument: "documentName"}},
-					{Input: atypes.SectionElementInput{Type: "Expression", Label: "Document Type", Argument: "documentType"}},
-					{Input: atypes.SectionElementInput{Type: "Expression", Label: "Variables", Argument: "variables"}},
-					{Input: atypes.SectionElementInput{Type: "Expression", Label: "Options", Argument: "options"}},
+					{Input: atypes.SectionElementInput{Type: "DocumentType", Label: "Document Type", Argument: "documentType"}},
+					{Input: atypes.SectionElementInput{Type: "TemplateVariables", Label: "Variables", Argument: "variables", Context: atypes.SectionElementInputContext{DependsOn: map[string]string{"templateId": "lookup"}}}},
+					{Input: atypes.SectionElementInput{Type: "RenderOptions", Label: "Options", Argument: "options", Context: atypes.SectionElementInputContext{DependsOn: map[string]string{"documentType": "documentType"}}}},
 				},
 			}},
 		}},
@@ -443,8 +453,34 @@ func (h ngTemplatesHandler) Render() atypes.ConstructFunction {
 			}
 
 			out = &expr.Vars{}
-			if tval, err := h.tReg.Type("RenderedDocument").Cast(results.Document); err == nil {
-				_ = expr.Assign(out, "document", tval)
+			if results.Document != nil {
+				// Read the rendered bytes once so they can be exposed as readable
+				// text, then re-wrap the document with a fresh reader so a later
+				// step can still attach or stream it.
+				raw, rerr := io.ReadAll(results.Document.Document)
+				if rerr != nil {
+					return nil, rerr
+				}
+				results.Document.Document = bytes.NewReader(raw)
+
+				if tval, cerr := h.tReg.Type("String").Cast(string(raw)); cerr == nil {
+					_ = expr.Assign(out, "content", tval)
+				}
+				if tval, cerr := h.tReg.Type("RenderedDocument").Cast(results.Document); cerr == nil {
+					_ = expr.Assign(out, "document", tval)
+				}
+			}
+			// Echo the variables so a following step (Send Email from Template)
+			// can reference the same set.
+			if in.Has("variables") {
+				_ = expr.Assign(out, "variables", expr.Must(expr.Select(in, "variables")))
+			}
+			// Output the resolved template so a following step can reference it
+			// instead of looking it up again.
+			if tpl, lerr := lookupTemplate(ctx, h.h.tSvc, args); lerr == nil && tpl != nil {
+				if tval, cerr := h.tReg.Type("Template").Cast(tpl); cerr == nil {
+					_ = expr.Assign(out, "template", tval)
+				}
 			}
 			return
 		},

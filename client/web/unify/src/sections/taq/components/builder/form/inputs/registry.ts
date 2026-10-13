@@ -11,6 +11,12 @@ import {
   CInputSwitch,
   CInputCron,
   CInputWorkflow,
+  CInputTemplate,
+  CInputDocumentType,
+  CInputRenderOptions,
+  CInputKeyValueMap,
+  CInputTemplateVariables,
+  CRichTextInput,
   CInputCorredorScript,
 } from '@planetcrust/human-vue/src/components/input'
 import CInputFieldValueMap from './CInputFieldValueMap.vue'
@@ -53,6 +59,23 @@ export const INPUT_REGISTRY: Record<string, Component> = {
   // Workflow selectors
   WorkflowSelector: CInputWorkflow,
   Workflow: CInputWorkflow,
+
+  // Template selectors
+  TemplateSelector: CInputTemplate,
+  Template: CInputTemplate,
+
+  // Template render: output-format dropdown (driver-aware) + PDF options editor
+  DocumentType: CInputDocumentType,
+  RenderOptions: CInputRenderOptions,
+
+  // Generic key→value map
+  KeyValueMap: CInputKeyValueMap,
+
+  // Template variables — key→value with names suggested from the chosen template
+  TemplateVariables: CInputTemplateVariables,
+
+  // Rich-text (WYSIWYG) editor — e.g. the Send Email body
+  RichText: CRichTextInput,
 
   // Corredor script selectors (value is the script name)
   CorredorScriptSelector: CInputCorredorScript,

@@ -168,6 +168,7 @@ func Initialize(ctx context.Context, log *zap.Logger, s store.Storer, ws websock
 	automation.NgCorredorHandler(ConstructLibrary(), corredor.Service(), c.Corredor.Enabled)
 	automation.CorredorHandler(Registry(), corredor.Service())
 	automation.EmailHandler(Registry())
+	automation.NgEmailHandler(ConstructLibrary())
 	automation.JwtHandler(Registry())
 	automation.ApigwBodyHandler(Registry())
 	return

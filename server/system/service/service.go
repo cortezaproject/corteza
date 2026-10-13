@@ -459,6 +459,12 @@ func Initialize(ctx context.Context, log *zap.Logger, s store.Storer, ws websock
 		DefaultRenderer,
 	)
 
+	automation.NgTemplatesHandler(
+		automationService.ConstructLibrary(),
+		automationService.Registry(),
+		DefaultRenderer,
+	)
+
 	automation.RolesHandler(
 		automationService.Registry(),
 		DefaultRole,
