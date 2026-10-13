@@ -96,19 +96,23 @@
 
 		<div class="mb-3">
 			<input type="hidden" name="mentionEmailsShown" value="1">
-			<div class="form-check">
+			<label class="toggle-card" for="profileFormMentionEmails">
+				<span class="toggle-card-text">
+					<span class="toggle-card-label">{{ tr "profile.template.form.mention-emails.label" }}</span>
+					<span class="toggle-card-description">{{ tr "profile.template.form.mention-emails.description" }}</span>
+				</span>
 				<input
 					data-test-id="checkbox-mention-emails"
-					class="form-check-input"
+					class="toggle-card-input"
 					type="checkbox"
+					role="switch"
 					name="mentionEmails"
 					value="1"
 					id="profileFormMentionEmails"
 					{{ if eq .form.mentionEmails "1" }}checked{{ end }}
 				>
-				<label class="form-check-label" for="profileFormMentionEmails">{{ tr "profile.template.form.mention-emails.label" }}</label>
-			</div>
-			<small class="form-text text-muted">{{ tr "profile.template.form.mention-emails.description" }}</small>
+				<span class="toggle-card-switch" aria-hidden="true"></span>
+			</label>
 		</div>
 
         {{ if .avatarEnabled }}
