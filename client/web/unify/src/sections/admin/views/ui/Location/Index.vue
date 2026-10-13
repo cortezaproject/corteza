@@ -8,7 +8,7 @@
   </div>
 
   <div v-else class="flex flex-col h-full">
-    <CViewContainer scroll gap="5">
+    <CViewContainer scroll width="sections" gap="5">
       <CEditorSections>
         <CEditorSection
           id="geosearch"

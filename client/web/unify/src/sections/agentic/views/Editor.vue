@@ -19,7 +19,7 @@
     class="flex flex-col h-full overflow-hidden"
   >
     <div class="flex-1 flex flex-row min-h-0 overflow-hidden">
-      <CViewContainer width="list" class="flex-1 flex flex-col gap-4">
+      <CViewContainer width="sections" class="flex-1 flex flex-col gap-4">
         <Card
           :pt="{
             body: { class: 'p-0 h-full flex flex-col' },

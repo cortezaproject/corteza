@@ -20,8 +20,8 @@
     class="flex flex-col h-full"
     @submit="handleSubmit"
   >
-    <CViewContainer class="flex-1 min-h-0" width="list">
-      <CEditorSections>
+    <CViewContainer class="flex-1 min-h-0" width="sections">
+      <CEditorSections fill>
         <template v-if="isEdit" #toolbar>
           <CEditorToolbar>
             <Button
