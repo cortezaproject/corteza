@@ -41,6 +41,13 @@ type (
 		Notification struct {
 			// Minutes a mention notification stays unread before it is emailed
 			MentionEmailDelay int `kv:"mention-email-delay" json:"mentionEmailDelay"`
+
+			// Turns comment mention emails off for the whole instance
+			MentionEmailsDisabled bool `kv:"mention-emails-disabled" json:"mentionEmailsDisabled"`
+
+			// Template a mention email's body is rendered with; the built-in
+			// notification_mention_content when unset
+			MentionEmailTemplateID string `kv:"mention-email-template-id" json:"mentionEmailTemplateID"`
 		} `json:"notification"`
 
 		SMTP struct {

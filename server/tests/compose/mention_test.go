@@ -14,6 +14,7 @@ import (
 	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/crusttech/human/server/pkg/id"
 	"github.com/crusttech/human/server/store"
+	sysService "github.com/crusttech/human/server/system/service"
 	sysTypes "github.com/crusttech/human/server/system/types"
 	"github.com/crusttech/human/server/tests/helpers"
 	"github.com/steinfletcher/apitest"
@@ -189,4 +190,24 @@ func TestMentionUsersAreReaders(t *testing.T) {
 		Assert(jsonpath.Equal(`$.response.set[0].userID`, fmt.Sprint(f.reader.ID))).
 		End()
 	find(f.stranger).Assert(jsonpath.Len(`$.response.set`, 0)).End()
+}
+
+// TL;DR: with mention emails off for the whole instance, a block that emails
+// still notifies but queues no email.
+func TestMentionEmailsOffForInstance(t *testing.T) {
+	h := newHelper(t)
+	f := h.mentionFixture(true, true)
+
+	prev := sysService.CurrentSettings
+	t.Cleanup(func() { sysService.CurrentSettings = prev })
+	off := sysTypes.AppSettings{}
+	if prev != nil {
+		off = *prev
+	}
+	off.Notification.MentionEmailsDisabled = true
+	sysService.CurrentSettings = &off
+
+	c := h.mentionComment(f, h.cUser.ID, f.reader)
+	h.apiMentionNotify(f, c.ID).Assert(jsonpath.Len(`$.response.notified`, 1)).End()
+	h.a.Nil(h.mentionsOf(f.reader.ID)[0].EmailDueAt)
 }

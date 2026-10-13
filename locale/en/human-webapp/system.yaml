@@ -756,6 +756,13 @@ data-sources:
 email:
   editor:
     mentions:
+      enabled:
+        description: When off, nobody gets an email about a comment mention, whatever a comment block or a profile says. Mentions still show up in the notification bell.
+        label: Send mention emails
+      template:
+        builtIn: Built-in mention template
+        description: The template a mention email's body is rendered with. It receives Headline, MentionedBy, Excerpt and URL. Leave empty for the built-in one, which is editable under Templates.
+        label: Email template
       delay:
         description: How long a comment mention may stay unread before the mentioned person is also emailed. Reading the notification first cancels the email.
         label: Minutes before emailing an unread mention

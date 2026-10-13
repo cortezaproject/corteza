@@ -20,7 +20,9 @@ relying on it for invites, resets, and notifications.
 
 - `$SystemAPI.settingsList` / `settingsUpdate` — the `smtp.servers` setting
   (array of server objects, no resource class) and
-  `notification.mention-email-delay` (minutes, server default 10);
+  the `notification.mention-*` settings (emails on or off, delay in minutes
+  with a server default of 10, the body template's ID);
+  `templateList` for that template's options;
   `smtpConfigurationCheckerCheck` for validation.
 
 ## Map

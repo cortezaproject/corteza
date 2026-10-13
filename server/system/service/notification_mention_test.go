@@ -1,7 +1,10 @@
 package service
 
 import (
+	"context"
 	"fmt"
+	"github.com/crusttech/human/server/pkg/options"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -112,7 +115,7 @@ func TestNotification_MentionEmailContent(t *testing.T) {
 	})
 	require.NoError(t, err)
 	require.Equal(t, "Ana mentioned you on Account", subject)
-	require.Contains(t, content, "<strong>Ana mentioned you on Account</strong>")
+	require.Contains(t, content, "<p>Ana mentioned you on Account:</p>")
 	require.Equal(t, 1, strings.Count(content, "mentioned you"), "the headline appears once")
 	require.Contains(t, content, `href="http://h/compose/namespace/crm/pages/1/records/2?comment=3"`)
 	require.Contains(t, content, "&lt;b&gt;see&lt;/b&gt;", "the excerpt is escaped")
@@ -148,4 +151,112 @@ func TestNotification_RetryFailedMentionEmails(t *testing.T) {
 	}
 	require.NotNil(t, reload(recent).EmailDueAt, "retried on the next pass")
 	require.Nil(t, reload(stale).EmailDueAt, "given up on")
+}
+
+type allowTemplates struct{}
+
+func (allowTemplates) CanCreateTemplate(context.Context) bool                  { return true }
+func (allowTemplates) CanSearchTemplates(context.Context) bool                 { return true }
+func (allowTemplates) CanReadTemplate(context.Context, *types.Template) bool   { return true }
+func (allowTemplates) CanUpdateTemplate(context.Context, *types.Template) bool { return true }
+func (allowTemplates) CanDeleteTemplate(context.Context, *types.Template) bool { return true }
+func (allowTemplates) CanRenderTemplate(context.Context, *types.Template) bool { return true }
+
+// mentionRenderTest gives a test the stored templates the mention email is
+// rendered from, with the shared header and footer.
+func mentionRenderTest(t *testing.T) (context.Context, store.Storer, *notification) {
+	ctx, s := newScenarioTestStore(t)
+
+	prevStore, prevRenderer, prevSettings := DefaultStore, DefaultRenderer, CurrentSettings
+	t.Cleanup(func() { DefaultStore, DefaultRenderer, CurrentSettings = prevStore, prevRenderer, prevSettings })
+	DefaultStore = s
+	r := Renderer(options.TemplateOpt{})
+	r.store, r.ac = s, allowTemplates{}
+	DefaultRenderer = r
+	CurrentSettings = &types.AppSettings{}
+
+	for _, p := range []*types.Template{
+		{Handle: "email_general_header", Type: "text/html", Partial: true, Template: `<header>HEAD</header>`},
+		{Handle: "email_general_footer", Type: "text/html", Partial: true, Template: `<footer>FOOT {{ .SignatureName }}</footer>`},
+	} {
+		if _, err := store.LookupTemplateByHandle(ctx, s, p.Handle); err == nil {
+			continue
+		}
+		p.ID, p.CreatedAt = nextID(), *now()
+		require.NoError(t, store.CreateTemplate(ctx, s, p))
+	}
+
+	return ctx, s, &notification{store: s, services: &notificationServices{log: zap.NewNop()}}
+}
+
+// TL;DR: an instance without the mention templates gets them on first use,
+// inside the general header and footer; one an admin edited stays as edited.
+func TestNotification_MentionTemplatesCreatedOnce(t *testing.T) {
+	ctx, s, svc := mentionRenderTest(t)
+	payload := map[string]interface{}{"Headline": "Ana mentioned you on Account", "Excerpt": "look", "URL": "http://h/x"}
+
+	subject, content, err := svc.renderMentionEmail(ctx, payload)
+	require.NoError(t, err)
+	require.Equal(t, "Ana mentioned you on Account", subject)
+	require.Contains(t, content, "<header>HEAD</header>")
+	require.Contains(t, content, "FOOT Human</footer>")
+	require.Contains(t, content, `href="http://h/x"`)
+
+	edited, err := store.LookupTemplateByHandle(ctx, s, "notification_mention_content")
+	require.NoError(t, err)
+	edited.Template = `edited {{ .Headline }}`
+	require.NoError(t, store.UpdateTemplate(ctx, s, edited))
+
+	_, content, err = svc.renderMentionEmail(ctx, payload)
+	require.NoError(t, err)
+	require.Equal(t, "edited Ana mentioned you on Account", content)
+
+	all, _, err := store.SearchTemplates(ctx, s, types.TemplateFilter{Handle: "notification_mention_content"})
+	require.NoError(t, err)
+	require.Len(t, all, 1)
+}
+
+// TL;DR: a template picked in the settings renders the mention email body.
+func TestNotification_MentionPickedTemplate(t *testing.T) {
+	ctx, s, svc := mentionRenderTest(t)
+
+	picked := &types.Template{ID: nextID(), Handle: "our_mention", Type: "text/html", Template: `ours: {{ .Headline }}`, CreatedAt: *now()}
+	require.NoError(t, store.CreateTemplate(ctx, s, picked))
+	CurrentSettings.Notification.MentionEmailTemplateID = strconv.FormatUint(picked.ID, 10)
+
+	subject, content, err := svc.renderMentionEmail(ctx, map[string]interface{}{"Headline": "Bo mentioned you on Account"})
+	require.NoError(t, err)
+	require.Equal(t, "Bo mentioned you on Account", subject)
+	require.Equal(t, "ours: Bo mentioned you on Account", content)
+}
+
+// TL;DR: with mention emails off for the instance, pending ones are dropped
+// unsent.
+func TestNotification_MentionEmailsDisabled(t *testing.T) {
+	ctx, s := newScenarioTestStore(t)
+	svc := &notification{store: s, services: &notificationServices{log: zap.NewNop()}}
+
+	prev := CurrentSettings
+	t.Cleanup(func() { CurrentSettings = prev })
+	CurrentSettings = &types.AppSettings{}
+	CurrentSettings.Notification.MentionEmailsDisabled = true
+
+	sent := 0
+	defer func(orig func(*gomail.Message) error) { mentionMailSend = orig }(mentionMailSend)
+	mentionMailSend = func(*gomail.Message) error { sent++; return nil }
+
+	at := time.Now().UTC().Truncate(time.Second)
+	due := at.Add(-time.Minute)
+	u := &types.User{ID: nextID(), Email: "x@example.test", CreatedAt: at}
+	require.NoError(t, store.CreateUser(ctx, s, u))
+	n := &types.Notification{ID: nextID(), Kind: types.NotificationKindRecord, Recipient: u.ID, CreatedAt: at, EmailDueAt: &due}
+	require.NoError(t, store.CreateNotification(ctx, s, n))
+
+	svc.sendDueMentionEmails(ctx, at)
+
+	require.Zero(t, sent)
+	r, err := store.LookupNotificationByID(ctx, s, n.ID)
+	require.NoError(t, err)
+	require.Nil(t, r.EmailDueAt)
+	require.False(t, MentionEmailsEnabled())
 }

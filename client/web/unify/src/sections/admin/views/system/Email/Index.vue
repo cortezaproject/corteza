@@ -101,20 +101,51 @@
           :title="$t('system.email.editor.mentions.title')"
           :description="$t('system.email.editor.mentions.description')"
         >
-          <CFormGroup
-            :label="$t('system.email.editor.mentions.delay.label')"
-            :description="$t('system.email.editor.mentions.delay.description')"
-          >
-            <InputNumber
-              v-model="mentionEmailDelay"
-              :min="1"
-              :max="1440"
-              :use-grouping="false"
-              suffix=" min"
-              input-id="mention-email-delay"
-              class="w-40"
+          <div class="flex flex-col gap-4">
+            <CInputToggleCard
+              v-model="mentionEmailsEnabled"
+              :label="$t('system.email.editor.mentions.enabled.label')"
+              :description="$t('system.email.editor.mentions.enabled.description')"
             />
-          </CFormGroup>
+
+            <template v-if="mentionEmailsEnabled">
+              <Divider />
+
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <CFormGroup
+                  :label="$t('system.email.editor.mentions.delay.label')"
+                  :description="$t('system.email.editor.mentions.delay.description')"
+                >
+                  <InputNumber
+                    v-model="mentionEmailDelay"
+                    :min="1"
+                    :max="1440"
+                    :use-grouping="false"
+                    suffix=" min"
+                    input-id="mention-email-delay"
+                    class="w-40"
+                  />
+                </CFormGroup>
+
+                <CFormGroup
+                  :label="$t('system.email.editor.mentions.template.label')"
+                  :description="$t('system.email.editor.mentions.template.description')"
+                >
+                  <Select
+                    v-model="mentionEmailTemplateID"
+                    :options="templateOptions"
+                    option-label="label"
+                    option-value="value"
+                    :placeholder="$t('system.email.editor.mentions.template.builtIn')"
+                    show-clear
+                    filter
+                    input-id="mention-email-template"
+                    class="w-full"
+                  />
+                </CFormGroup>
+              </div>
+            </template>
+          </div>
         </CEditorSection>
       </CEditorSections>
     </CViewContainer>
@@ -150,6 +181,27 @@ const MENTION_EMAIL_DELAY = 'notification.mention-email-delay'
 const DEFAULT_MENTION_EMAIL_DELAY = 10
 const mentionEmailDelay = ref(DEFAULT_MENTION_EMAIL_DELAY)
 
+const MENTION_EMAILS_DISABLED = 'notification.mention-emails-disabled'
+const mentionEmailsEnabled = ref(true)
+
+const MENTION_EMAIL_TEMPLATE = 'notification.mention-email-template-id'
+const BUILT_IN_TEMPLATE = 'notification_mention_content'
+const mentionEmailTemplateID = ref(null)
+const templateOptions = ref([])
+
+// HTML templates a mention email can be rendered with; the built-in one is
+// what an empty pick means, so it is not offered twice.
+async function loadTemplates() {
+  const { set = [] } = await $SystemAPI.templateList({
+    type: 'text/html',
+    partial: false,
+    limit: 500,
+  })
+  templateOptions.value = set
+    .filter(t => t.handle !== BUILT_IN_TEMPLATE)
+    .map(t => ({ value: t.templateID, label: t.meta?.short || t.handle }))
+}
+
 const server = reactive({
   host: '',
   port: 25,
@@ -175,8 +227,14 @@ async function loadSettings() {
       Object.assign(server, serverFromSetting(smtpSetting.value[0]))
     }
 
-    const delay = Number((result || []).find(s => s.name === MENTION_EMAIL_DELAY)?.value)
+    const setting = name => (result || []).find(s => s.name === name)?.value
+
+    const delay = Number(setting(MENTION_EMAIL_DELAY))
     mentionEmailDelay.value = delay > 0 ? delay : DEFAULT_MENTION_EMAIL_DELAY
+    mentionEmailsEnabled.value = setting(MENTION_EMAILS_DISABLED) !== true
+    mentionEmailTemplateID.value = setting(MENTION_EMAIL_TEMPLATE) || null
+
+    await loadTemplates()
   } catch (e) {
     $toast.toastErrorHandler(t('notification.settings.fetch.error'))(e)
   } finally {
@@ -197,6 +255,8 @@ async function handleSave() {
           name: MENTION_EMAIL_DELAY,
           value: mentionEmailDelay.value || DEFAULT_MENTION_EMAIL_DELAY,
         },
+        { name: MENTION_EMAILS_DISABLED, value: !mentionEmailsEnabled.value },
+        { name: MENTION_EMAIL_TEMPLATE, value: mentionEmailTemplateID.value || '' },
       ],
     })
     $toast.toastSuccess(t('notification.settings.update.success'))

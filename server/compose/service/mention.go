@@ -194,7 +194,7 @@ func (svc mention) Notify(ctx context.Context, namespaceID, pageID, blockID, rec
 		}
 
 		n.CreatedAt = *now()
-		if sc.emails && svc.emailDue != nil {
+		if sc.emails && svc.emailDue != nil && systemService.MentionEmailsEnabled() {
 			svc.emailDue(n)
 		}
 

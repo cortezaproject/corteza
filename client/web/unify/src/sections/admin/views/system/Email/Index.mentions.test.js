@@ -24,6 +24,18 @@ const InputNumber = {
   template:
     '<input :id="inputId" :value="modelValue" @input="$emit(\'update:modelValue\', Number($event.target.value))" />',
 }
+const CInputToggleCard = {
+  props: { modelValue: Boolean, label: String },
+  emits: ['update:modelValue'],
+  template:
+    '<input type="checkbox" :data-label="label" :checked="modelValue" @change="$emit(\'update:modelValue\', $event.target.checked)" />',
+}
+const Select = {
+  props: { modelValue: [String, null], options: Array, inputId: String },
+  emits: ['update:modelValue'],
+  template:
+    '<select :id="inputId" :value="modelValue" @change="$emit(\'update:modelValue\', $event.target.value)"><option v-for="o in options" :key="o.value" :value="o.value">{{ o.label }}</option></select>',
+}
 const Button = {
   props: { label: String },
   emits: ['click'],
@@ -34,13 +46,21 @@ function setup(settings) {
   const api = {
     settingsList: vi.fn(() => Promise.resolve(settings)),
     settingsUpdate: vi.fn(() => Promise.resolve(true)),
+    templateList: vi.fn(() =>
+      Promise.resolve({
+        set: [
+          { templateID: '7', handle: 'notification_mention_content', meta: { short: 'Built in' } },
+          { templateID: '8', handle: 'our_mention', meta: { short: 'Our mention' } },
+        ],
+      }),
+    ),
   }
   const toast = { toastSuccess: vi.fn(), toastErrorHandler: () => vi.fn(), toastWarning: vi.fn() }
   const wrapper = mount(Index, {
     global: {
       provide: { $SystemAPI: api, $toast: toast },
       stubs: { Teleport: true },
-      components: { InputNumber, Button },
+      components: { InputNumber, Button, CInputToggleCard, Select, Divider: true },
       mocks: { $t: k => k },
     },
   })
@@ -72,8 +92,65 @@ describe('Email settings › mention emails', () => {
     await flushPromises()
 
     const { values } = api.settingsUpdate.mock.calls[0][0]
-    expect(values.map(v => v.name)).toEqual(['smtp.servers', 'notification.mention-email-delay'])
+    expect(values.map(v => v.name)).toEqual([
+      'smtp.servers',
+      'notification.mention-email-delay',
+      'notification.mention-emails-disabled',
+      'notification.mention-email-template-id',
+    ])
     expect(values[1].value).toBe(25)
     expect(values[0].value[0].port).toBe('25')
+  })
+})
+
+describe('Email settings › mention emails switch and template', () => {
+  const enabledSwitch = wrapper =>
+    wrapper.find('[data-label="system.email.editor.mentions.enabled.label"]')
+  const templateSelect = wrapper => wrapper.find('#mention-email-template')
+  const saved = async (api, name) => {
+    await vi.waitFor(() => expect(api.settingsUpdate).toHaveBeenCalled())
+    return api.settingsUpdate.mock.calls[0][0].values.find(v => v.name === name).value
+  }
+
+  it('offers the other HTML templates, not the built-in one twice', async () => {
+    const { wrapper, api } = setup([])
+    await flushPromises()
+    expect(api.templateList).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'text/html', partial: false }),
+    )
+    const labels = templateSelect(wrapper)
+      .findAll('option')
+      .map(o => o.text())
+    expect(labels).toEqual(['Our mention'])
+  })
+
+  it('saves the picked template', async () => {
+    const { wrapper, api } = setup([])
+    await flushPromises()
+    await templateSelect(wrapper).setValue('8')
+    await save(wrapper).trigger('click')
+    await flushPromises()
+    expect(await saved(api, 'notification.mention-email-template-id')).toBe('8')
+    expect(await saved(api, 'notification.mention-emails-disabled')).toBe(false)
+  })
+
+  it('turns mention emails off and hides their options', async () => {
+    const { wrapper, api } = setup([{ name: 'notification.mention-email-template-id', value: '8' }])
+    await flushPromises()
+    expect(enabledSwitch(wrapper).element.checked).toBe(true)
+
+    await enabledSwitch(wrapper).setValue(false)
+    expect(delayInput(wrapper).exists()).toBe(false)
+    expect(templateSelect(wrapper).exists()).toBe(false)
+
+    await save(wrapper).trigger('click')
+    await flushPromises()
+    expect(await saved(api, 'notification.mention-emails-disabled')).toBe(true)
+  })
+
+  it('shows emails as off when the instance has them off', async () => {
+    const { wrapper } = setup([{ name: 'notification.mention-emails-disabled', value: true }])
+    await flushPromises()
+    expect(enabledSwitch(wrapper).element.checked).toBe(false)
   })
 })

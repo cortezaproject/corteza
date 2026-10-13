@@ -23,9 +23,12 @@ notifications.
 
 - Edit host:port, username/password, from address, TLS server name, and
   TLS-insecure toggle on a single panel; explicit Save persists.
-- A Mention emails section sets the minutes a comment mention stays unread
-  before it is emailed; an unset value shows the server default of 10 and is
-  only written by Save.
+- A Mention emails section: a switch that turns mention emails off for the
+  whole instance (the bell is unaffected), and while it is on the minutes a
+  mention stays unread before it is emailed (an unset value shows the server
+  default of 10, written only by Save) and the template the email body is
+  rendered with — any non-partial HTML template, empty for the built-in
+  `notification_mention_content`, which is not offered twice.
 - Test button runs the SMTP configuration checker against the values
   currently in the form (not the saved ones) and reports success or
   per-field warnings.
@@ -43,7 +46,8 @@ notifications.
   for the number input.
 - The checker must keep testing live form values, and the `from` address
   doubles as the test recipient.
-- Save writes `smtp.servers` and `notification.mention-email-delay` in one
-  `settingsUpdate`.
+- Save writes `smtp.servers` and the `notification.mention-email-delay`,
+  `notification.mention-emails-disabled` and
+  `notification.mention-email-template-id` settings in one `settingsUpdate`.
 - The password field is plain settings-backed (round-trips on load); avoid
   logging or echoing it anywhere new.
