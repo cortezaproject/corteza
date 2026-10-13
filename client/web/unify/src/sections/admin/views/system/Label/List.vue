@@ -141,8 +141,14 @@ function labelListCancellable(params) {
         return enriched
       }
 
+      // The endpoint counts nothing itself; the rows it returns are the total.
       return {
         ...result,
+        filter: {
+          ...result.filter,
+          incTotal: true,
+          total: result.filter?.total ?? enriched.length,
+        },
         set: enriched,
       }
     },
