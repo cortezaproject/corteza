@@ -17,16 +17,16 @@
           {{ $t(`system.connections.capabilities.${group.key}`) }}
         </span>
         <span class="text-xs font-medium text-muted-color">{{ group.items.length }}</span>
-        <span class="text-xs text-muted-color whitespace-normal break-words">
-          · {{ $t(`system.connections.capabilities.hints.${group.key}`) }}
-        </span>
       </h3>
+      <p class="text-xs text-muted-color whitespace-normal break-words -mt-1">
+        {{ $t(`system.connections.capabilities.hints.${group.key}`) }}
+      </p>
 
       <ul class="grid gap-2 items-start grid-cols-1 md:grid-cols-2 xl:grid-cols-3">
         <li
           v-for="item in group.items"
           :key="item.key"
-          class="flex flex-col gap-0.5 rounded-lg border border-surface px-3 py-2 min-w-0"
+          class="flex flex-col gap-0.5 rounded-lg border border-surface px-3 py-2 min-w-0 transition-colors hover:bg-emphasis hover:border-primary"
           data-test-id="connector-capability"
         >
           <span class="text-sm font-medium text-color whitespace-normal break-words">

@@ -511,7 +511,7 @@ configuredConnections:
     title: Connections
   empty:
     title: 'No {name} connection yet'
-    body: 'A connection is one way into {name}: an account signed in, or a service account key. Automations use a connection to call {name}, so add one before you build with it.'
+    body: 'A connection is a signed-in account or a service account key. Automations use it to call {name}.'
     action: 'Add the first {name} connection'
 connections:
   # Readable names of the catalogue tags a connector carries.

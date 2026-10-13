@@ -4,11 +4,11 @@
     :class="embedded ? '!border-0 !rounded-none !bg-transparent py-8' : ''"
     data-test-id="cc-empty"
   >
-    <div class="flex flex-col items-center gap-3 max-w-xl mx-auto">
+    <div class="flex flex-col items-center gap-3 max-w-2xl mx-auto">
       <span class="font-semibold text-color whitespace-normal break-words">
         {{ $t('system.configuredConnections.empty.title', { name: connectorName }) }}
       </span>
-      <span class="whitespace-normal break-words">
+      <span class="whitespace-normal break-words text-balance">
         {{ $t('system.configuredConnections.empty.body', { name: connectorName }) }}
       </span>
       <Button

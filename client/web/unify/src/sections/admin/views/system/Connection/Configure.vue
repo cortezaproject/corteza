@@ -8,7 +8,7 @@
       <CEditorSections>
         <template #toolbar>
           <CEditorToolbar>
-            <div class="flex items-center gap-3 min-w-0 flex-1 mr-auto">
+            <div class="flex items-center gap-3 min-w-72 flex-1 mr-auto">
               <ConnectorLogo
                 v-if="connection"
                 :icon="connection.meta?.icon"
