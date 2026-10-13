@@ -126,7 +126,22 @@
             option-value="value"
             size="small"
             class="w-full"
-          />
+          >
+            <template #value="{ value, placeholder }">
+              <span class="flex items-center gap-2">
+                <i v-if="kindOption(value)?.icon" :class="kindOption(value).icon" class="text-xs" />
+                {{ kindOption(value)?.label ?? placeholder }}
+              </span>
+            </template>
+            <template #option="{ option }">
+              <span class="flex items-center gap-2">
+                <span class="w-3 shrink-0 inline-flex justify-center">
+                  <i v-if="option.icon" :class="option.icon" class="text-xs text-muted-color" />
+                </span>
+                {{ option.label }}
+              </span>
+            </template>
+          </Select>
         </CFormGroup>
       </div>
     </Popover>
@@ -189,13 +204,20 @@ const roleListFields = [
   changedAtField(t('general.columns.changedAt')),
 ]
 
+const KIND_ICONS = {
+  system: 'pi pi-cog',
+  bypass: 'pi pi-shield',
+  autoAssigned: 'pi pi-users',
+  contextual: 'pi pi-code',
+}
+
 // What kind of role a row is; a plain role has none.
 function kindsOf(role) {
   const kinds = []
-  if (role.isSystem) kinds.push({ key: 'system', icon: 'pi pi-cog' })
-  if (role.isBypass) kinds.push({ key: 'bypass', icon: 'pi pi-shield' })
-  if (role.isClosed) kinds.push({ key: 'autoAssigned', icon: 'pi pi-users' })
-  if (role.meta?.context?.expr) kinds.push({ key: 'contextual', icon: 'pi pi-code' })
+  if (role.isSystem) kinds.push({ key: 'system', icon: KIND_ICONS.system })
+  if (role.isBypass) kinds.push({ key: 'bypass', icon: KIND_ICONS.bypass })
+  if (role.isClosed) kinds.push({ key: 'autoAssigned', icon: KIND_ICONS.autoAssigned })
+  if (role.meta?.context?.expr) kinds.push({ key: 'contextual', icon: KIND_ICONS.contextual })
   return kinds.map(k => ({
     ...k,
     label: t(`system.roles.list.kind.${k.key}`),
@@ -206,12 +228,24 @@ function kindsOf(role) {
 // Kinds the list can be filtered by; the value is the API's.
 const kindOptions = [
   { value: '', label: t('system.roles.list.kindFilter.any') },
-  { value: 'system', label: t('system.roles.list.kind.system') },
-  { value: 'bypass', label: t('system.roles.list.kind.bypass') },
-  { value: 'closed', label: t('system.roles.list.kind.autoAssigned') },
-  { value: 'contextual', label: t('system.roles.list.kind.contextual') },
+  { value: 'system', label: t('system.roles.list.kind.system'), icon: KIND_ICONS.system },
+  { value: 'bypass', label: t('system.roles.list.kind.bypass'), icon: KIND_ICONS.bypass },
+  {
+    value: 'closed',
+    label: t('system.roles.list.kind.autoAssigned'),
+    icon: KIND_ICONS.autoAssigned,
+  },
+  {
+    value: 'contextual',
+    label: t('system.roles.list.kind.contextual'),
+    icon: KIND_ICONS.contextual,
+  },
   { value: 'plain', label: t('system.roles.list.kindFilter.plain') },
 ]
+
+function kindOption(value) {
+  return kindOptions.find(o => o.value === value)
+}
 
 const filterLabels = {
   kind: {
