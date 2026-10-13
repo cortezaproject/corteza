@@ -76,10 +76,20 @@
       </template>
 
       <template #body-members="{ data }">
-        <span v-if="!data.memberCount" class="text-muted-color">-</span>
-        <span v-else :class="{ 'text-muted-color': !hasMembers(data) }">
-          {{ membersText(data.memberCount) }}
+        <span v-if="!data.memberCount" class="text-sm text-muted-color">
+          {{ $t(`system.roles.list.members.${data.isClosed ? 'automatic' : 'byRule'}`) }}
         </span>
+        <div v-else class="flex flex-col items-end tabular-nums">
+          <span
+            :class="{ 'text-muted-color': !data.memberCount.users }"
+            :title="$t('system.roles.list.members.users', data.memberCount.users)"
+          >
+            {{ data.memberCount.users }}
+          </span>
+          <span v-if="data.memberCount.groups" class="text-xs text-muted-color">
+            {{ $t('system.roles.list.members.groups', data.memberCount.groups) }}
+          </span>
+        </div>
       </template>
 
       <template #body-changedAt="{ data }">
@@ -160,6 +170,8 @@ const roleListFields = [
   {
     key: 'members',
     header: t('system.roles.list.columns.members'),
+    class: 'text-right',
+    pt: { columnHeaderContent: 'justify-end' },
   },
   changedAtField(t('general.columns.changedAt')),
 ]
@@ -176,19 +188,6 @@ function kindsOf(role) {
     label: t(`system.roles.list.kind.${k.key}`),
     hint: t(`system.roles.list.kindHint.${k.key}`),
   }))
-}
-
-function hasMembers({ memberCount: c }) {
-  return c.users > 0 || c.groups > 0
-}
-
-// Direct members as "3 users · 1 group"; closed and contextual roles carry
-// no count.
-function membersText(c) {
-  const parts = []
-  if (c.users) parts.push(t('system.roles.list.members.users', { count: c.users }, c.users))
-  if (c.groups) parts.push(t('system.roles.list.members.groups', { count: c.groups }, c.groups))
-  return parts.join(' · ') || t('system.roles.list.members.none')
 }
 
 // Resource list composable

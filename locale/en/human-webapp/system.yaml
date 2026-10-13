@@ -1111,9 +1111,10 @@ roles:
       system: Built into Human; it cannot be edited or deleted.
     loading: Loading roles
     members:
-      groups: '{count} group | {count} groups'
-      none: No members
-      users: '{count} member | {count} members'
+      automatic: automatic
+      byRule: by rule
+      groups: '+ {count} group | + {count} groups'
+      users: 'no members | {count} member | {count} members'
     new: New Role
     permissions: Permissions
     rows:
