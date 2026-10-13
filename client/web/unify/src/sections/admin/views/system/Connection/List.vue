@@ -4,23 +4,16 @@
   </Teleport>
 
   <CViewContainer>
-    <Card
-      :pt="{
-        root: { class: 'overflow-hidden h-full flex flex-col min-w-0' },
-        header: {
-          class: 'p-3 w-full border-b shrink-0',
-        },
-        body: {
-          class: 'p-0 flex flex-col flex-1 min-h-0 min-w-0',
-        },
-        content: {
-          class: 'flex-1 overflow-auto min-h-0 min-w-0 p-3',
-        },
-      }"
-    >
-      <template #header>
-        <div class="flex items-center justify-between">
-          <div class="flex gap-2">
+    <div class="h-full w-full flex flex-col min-w-0 overflow-hidden gap-4">
+      <Card
+        :pt="{
+          body: { class: 'p-3' },
+          content: { class: 'flex flex-wrap items-center justify-between gap-3' },
+        }"
+        class="shrink-0"
+      >
+        <template #content>
+          <div class="flex-1 min-w-0 flex items-center gap-2">
             <CRouterLinkButton
               :to="{ name: 'system.connections.oauthApps' }"
               :label="$t('system.oauthApps.title')"
@@ -42,7 +35,14 @@
               v-tooltip.bottom="$t('general.label.permissions')"
             />
           </div>
-          <div class="flex flex-1 min-w-0 max-w-xl items-center gap-2">
+          <div class="flex-1 flex items-center justify-end gap-2">
+            <ScopeSegment
+              :model-value="viewMode"
+              :options="viewModeOptions"
+              test-id="connection-view"
+              @update:model-value="viewMode = $event"
+            />
+            <Divider layout="vertical" class="!mx-1 !my-0 h-6" />
             <Button
               :label="
                 activeFilters
@@ -61,69 +61,66 @@
               v-model="search"
               :placeholder="$t('system.connections.list.searchConnectors')"
               size="small"
-              class="flex-1 min-w-0"
+              class="flex-1 min-w-0 max-w-xl"
             ></CInputSearch>
           </div>
-        </div>
-        <Popover ref="filterMenu">
-          <div class="flex flex-col gap-4 p-2 w-72" data-test-id="connection-filter-menu">
-            <div class="flex flex-col gap-1.5">
-              <label class="text-sm font-medium" for="cf-state">
-                {{ $t('system.connections.list.filter.state') }}
-              </label>
-              <Select
-                v-model="stateFilter"
-                input-id="cf-state"
-                :options="stateOptions"
-                option-label="label"
-                option-value="value"
-                size="small"
-                class="w-full"
-              />
+        </template>
+      </Card>
+
+      <CResourceList
+        v-if="viewMode === 'list'"
+        primary-key="connectionID"
+        :fields="listFields"
+        :items="listItems"
+        :loading="loading"
+        :action-items="rowActions"
+        :translations="{ noItems: $t('system.connections.list.noConnectors') }"
+        hide-search
+        hide-pagination
+        clickable
+        class="flex-1 min-h-0"
+        data-test-id="connection-table"
+        @row-click="handleRowClick"
+      >
+        <template #body-name="{ data }">
+          <div class="flex items-center gap-3">
+            <ConnectorLogo v-if="isCatalog(data)" :icon="data.meta?.icon" :name="nameOf(data)" />
+            <Avatar v-else icon="pi pi-link" class="!w-10 !h-10 shrink-0 text-muted-color" />
+            <div class="flex flex-col min-w-0">
+              <span class="text-sm whitespace-normal break-words">{{ nameOf(data) }}</span>
+              <span
+                v-if="isCatalog(data)"
+                class="text-xs text-muted-color whitespace-normal break-words"
+              >
+                {{ providerOf(data) }}
+              </span>
             </div>
-            <div class="flex flex-col gap-1.5">
-              <label class="text-sm font-medium" for="cf-provider">
-                {{ $t('system.connections.list.filter.provider') }}
-              </label>
-              <MultiSelect
-                v-model="providerFilter"
-                input-id="cf-provider"
-                :options="providerOptions"
-                :placeholder="$t('system.connections.list.filter.any')"
-                display="chip"
-                size="small"
-                class="w-full"
-              />
-            </div>
-            <div class="flex flex-col gap-1.5">
-              <label class="text-sm font-medium" for="cf-category">
-                {{ $t('system.connections.list.filter.category') }}
-              </label>
-              <MultiSelect
-                v-model="categoryFilter"
-                input-id="cf-category"
-                :options="categoryOptions"
-                option-label="label"
-                option-value="value"
-                :placeholder="$t('system.connections.list.filter.any')"
-                display="chip"
-                size="small"
-                class="w-full"
-              />
-            </div>
-            <Button
-              v-if="activeFilters"
-              :label="$t('general.resourceList.filter.reset')"
-              severity="secondary"
-              text
-              size="small"
-              class="self-end"
-              @click="resetFilters"
-            />
           </div>
-        </Popover>
-      </template>
-      <template #content>
+        </template>
+        <template #body-description="{ data }">
+          <div class="flex flex-col gap-2">
+            <span class="text-sm text-muted-color whitespace-normal break-words">
+              {{ data.meta?.description }}
+            </span>
+            <span
+              v-if="isCatalog(data) && tagsOf(data).length"
+              class="flex items-center gap-2 flex-wrap"
+            >
+              <CTypeChip v-for="tag in tagsOf(data)" :key="tag" :label="tagLabel(tag)" />
+            </span>
+          </div>
+        </template>
+        <template #body-state="{ data }">
+          <CPill :tone="stateOf(data).tone" data-test-id="connection-row-state">
+            {{ stateOf(data).label }}
+          </CPill>
+        </template>
+        <template #body-changedAt="{ data }">
+          {{ changedAtText(data) }}
+        </template>
+      </CResourceList>
+
+      <div v-else class="flex-1 overflow-auto min-h-0 min-w-0">
         <div v-if="loading" class="flex justify-center p-10">
           <ProgressSpinner style="width: 2rem; height: 2rem" />
         </div>
@@ -235,13 +232,79 @@
             </CCardGrid>
           </section>
         </template>
-      </template>
-    </Card>
+      </div>
+    </div>
   </CViewContainer>
+
+  <Popover ref="filterMenu">
+    <div class="flex flex-col gap-4 p-2 w-72" data-test-id="connection-filter-menu">
+      <div class="flex flex-col gap-1.5">
+        <label class="text-sm font-medium" for="cf-state">
+          {{ $t('system.connections.list.filter.state') }}
+        </label>
+        <Select
+          v-model="stateFilter"
+          input-id="cf-state"
+          :options="stateOptions"
+          option-label="label"
+          option-value="value"
+          size="small"
+          class="w-full"
+        />
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <label class="text-sm font-medium" for="cf-provider">
+          {{ $t('system.connections.list.filter.provider') }}
+        </label>
+        <MultiSelect
+          v-model="providerFilter"
+          input-id="cf-provider"
+          :options="providerOptions"
+          :placeholder="$t('system.connections.list.filter.any')"
+          display="chip"
+          size="small"
+          class="w-full"
+        />
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <label class="text-sm font-medium" for="cf-category">
+          {{ $t('system.connections.list.filter.category') }}
+        </label>
+        <MultiSelect
+          v-model="categoryFilter"
+          input-id="cf-category"
+          :options="categoryOptions"
+          option-label="label"
+          option-value="value"
+          :placeholder="$t('system.connections.list.filter.any')"
+          display="chip"
+          size="small"
+          class="w-full"
+        />
+      </div>
+      <Button
+        v-if="activeFilters"
+        :label="$t('general.resourceList.filter.reset')"
+        severity="secondary"
+        text
+        size="small"
+        class="self-end"
+        @click="resetFilters"
+      />
+    </div>
+  </Popover>
 </template>
 
 <script setup>
-import { changedAt, components, useResourceList, useRBACStore } from '@planetcrust/human-vue'
+import {
+  changedAt,
+  changedAtField,
+  changedAtText,
+  components,
+  useConfirmDelete,
+  useResourceList,
+  useRBACStore,
+} from '@planetcrust/human-vue'
 import { computed, inject, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
@@ -251,10 +314,19 @@ import { useConnectorUpdate } from './useConnectorUpdate'
 import { connectorProvider, connectorTags } from '../../../../project/config/connections'
 import { CARD_COLUMNS, CARD_MIN_WIDTH } from '../../../../project/config/projects'
 import { relativeTime } from '../../../../project/utils/time'
+import ScopeSegment from '../../../../project/components/ScopeSegment.vue'
 import CInputSearch from '@planetcrust/human-vue/src/components/input/CInputSearch.vue'
 
-const { CCard, CCardGrid, CInputDelete, CPill, CRouterLinkButton, CTypeChip, CViewContainer } =
-  components
+const {
+  CCard,
+  CCardGrid,
+  CInputDelete,
+  CPill,
+  CResourceList,
+  CRouterLinkButton,
+  CTypeChip,
+  CViewContainer,
+} = components
 
 const router = useRouter()
 const { t, te, locale } = useI18n()
@@ -265,8 +337,16 @@ const rbac = useRBACStore()
 const canGrant = computed(() => rbac.can('system/', 'grant'))
 const canCreate = computed(() => rbac.can('system/', 'connection.create'))
 
+const { confirmDelete } = useConfirmDelete()
+
 const search = ref('')
 const installing = ref(null)
+
+const viewMode = ref('cards')
+const viewModeOptions = computed(() => [
+  { key: 'cards', icon: 'pi pi-th-large', label: t('system.connections.list.viewMode.cards') },
+  { key: 'list', icon: 'pi pi-list', label: t('system.connections.list.viewMode.list') },
+])
 
 const {
   items: connectionList,
@@ -373,6 +453,92 @@ const metaOf = c => {
   ]
     .filter(Boolean)
     .join(' · ')
+}
+
+// List mode: the same connectors the cards show, catalogue first, as rows.
+const listFields = [
+  { key: 'name', header: t('system.connections.list.columns.name'), style: 'max-width: 24rem;' },
+  {
+    key: 'description',
+    header: t('system.connections.list.columns.description'),
+    style: 'max-width: 32rem;',
+  },
+  { key: 'state', header: t('system.connections.list.columns.status') },
+  changedAtField(t('general.columns.changedAt'), { sortable: false }),
+]
+
+const listItems = computed(() => [...filteredCatalog.value, ...visibleCustom.value])
+
+const isCatalog = c => c.source === 'catalog'
+
+// The row's pill: install state for a catalogue connector, status for a custom one.
+const stateOf = c => {
+  if (!isCatalog(c)) {
+    return {
+      tone: c.status === 'active' ? 'green' : 'neutral',
+      label: t(`system.connections.editor.statusValues.${c.status || 'draft'}`),
+    }
+  }
+  if (!isInstalled(c)) {
+    return { tone: 'neutral', label: t('system.connections.list.filter.states.notInstalled') }
+  }
+  return c.updateAvailable
+    ? { tone: 'amber', label: t('system.connections.list.updateAvailable') }
+    : { tone: 'green', label: t('system.connections.list.installed') }
+}
+
+// The row's menu carries what a card shows as buttons, plus where its click leads.
+const rowActions = c => {
+  if (isCatalog(c)) {
+    const items = []
+    if (!isInstalled(c)) {
+      items.push({
+        label: t('system.connections.list.install'),
+        icon: 'pi pi-download',
+        command: () => handleInstall(c),
+      })
+    } else if (c.updateAvailable) {
+      items.push({
+        label: t('system.connections.list.update'),
+        icon: 'pi pi-refresh',
+        command: () => confirmUpdate(c),
+      })
+    }
+    items.push({
+      label: t('system.connections.list.configure'),
+      icon: 'pi pi-cog',
+      command: () => goConfigure(c.connectionID),
+    })
+    return items
+  }
+
+  const items = []
+  if (c.canUpdateConnection) {
+    items.push({
+      label: t('general.label.edit'),
+      icon: 'pi pi-pencil',
+      command: () => handleCustomClick(c),
+    })
+  }
+  if (c.canDeleteConnection) {
+    items.push({
+      label: t('general.label.delete'),
+      icon: 'pi pi-trash',
+      class: 'text-red-500',
+      command: () =>
+        confirmDelete({
+          message: t('system.connections.list.deleteConfirm'),
+          header: nameOf(c),
+          onConfirm: () => handleDelete(c),
+        }),
+    })
+  }
+  return items
+}
+
+function handleRowClick({ data }) {
+  if (isCatalog(data)) goConfigure(data.connectionID)
+  else handleCustomClick(data)
 }
 
 // A catalog connector is installed once it is imported and active in the store.

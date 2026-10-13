@@ -650,9 +650,11 @@ connections:
     updatedAt: Updated at
   list:
     columns:
+      description: Description
       name: Name
       source: Source
       status: Status
+    configure: Configure
     createCustom: Create custom connector
     createLabel: New Connection
     customTitle: Custom connectors
@@ -698,6 +700,9 @@ connections:
       catalog: Library
       local: Custom
     title: Connections
+    viewMode:
+      cards: Cards
+      list: List
 data-sources:
   editor:
     basic:

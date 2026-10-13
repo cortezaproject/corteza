@@ -25,6 +25,13 @@ const SelectStub = {
   template: '<div />',
 }
 
+const ResourceListStub = {
+  name: 'CResourceList',
+  props: ['items', 'actionItems'],
+  template:
+    '<div><div v-for="item in items" :key="item.connectionID"><slot name="body-state" :data="item" /></div></div>',
+}
+
 const catalogue = (id, short, extra = {}) => ({
   connectionID: id,
   catalogID: `cat-${id}`,
@@ -48,6 +55,7 @@ const mountList = api =>
           Select: { ...SelectStub, name: 'Select' },
           MultiSelect: { ...SelectStub, name: 'MultiSelect' },
           ProgressSpinner: true,
+          CResourceList: ResourceListStub,
           Teleport: true,
           CPermissionsButton: true,
           CRouterLinkButton: true,
@@ -70,7 +78,15 @@ describe('Connection List', () => {
             catalogue('1', 'Gmail', { status: 'active', updateAvailable: true }),
             catalogue('2', 'Drive', { status: 'active' }),
             catalogue('3', 'Tasks', { meta: { short: 'Tasks', tags: ['tasks', 'microsoft'] } }),
-            { connectionID: '9', handle: 'mine', source: 'local', status: 'active', meta: {} },
+            {
+              connectionID: '9',
+              handle: 'mine',
+              source: 'local',
+              status: 'active',
+              meta: {},
+              canUpdateConnection: true,
+              canDeleteConnection: true,
+            },
           ],
           filter: {},
         }),
@@ -174,5 +190,48 @@ describe('Connection List', () => {
     multi(0).vm.$emit('update:modelValue', [multi(0).props('options')[0]])
     await flushPromises()
     expect(shown()).toEqual(['1', '2'])
+  })
+
+  it('lists the same connectors as rows, with their state and card actions in the menu', async () => {
+    api.connectionDelete = vi.fn().mockResolvedValue({})
+    const w = mountList(api)
+    await flushPromises()
+
+    expect(w.findComponent({ name: 'CResourceList' }).exists()).toBe(false)
+    await w.find('[data-test-id="connection-view-list"]').trigger('click')
+    await flushPromises()
+
+    const list = w.findComponent({ name: 'CResourceList' })
+    expect(w.find('[data-test-id="connection-catalogue"]').exists()).toBe(false)
+    expect(list.props('items').map(c => c.connectionID)).toEqual(['1', '2', '3', '9'])
+
+    const states = w.findAll('[data-test-id="connection-row-state"]').map(n => n.text())
+    expect(states).toEqual([
+      'system.connections.list.updateAvailable',
+      'system.connections.list.installed',
+      'system.connections.list.filter.states.notInstalled',
+      'system.connections.editor.statusValues.active',
+    ])
+
+    const actions = i => list.props('actionItems')(list.props('items')[i])
+    const labels = i => actions(i).map(a => a.label)
+    expect(labels(0)).toEqual([
+      'system.connections.list.update',
+      'system.connections.list.configure',
+    ])
+    expect(labels(1)).toEqual(['system.connections.list.configure'])
+    expect(labels(2)).toEqual([
+      'system.connections.list.install',
+      'system.connections.list.configure',
+    ])
+    expect(labels(3)).toEqual(['general.label.edit', 'general.label.delete'])
+
+    confirmRequire.mockClear()
+    actions(3)[1].command()
+    expect(confirmRequire).toHaveBeenCalledTimes(1)
+    expect(api.connectionDelete).not.toHaveBeenCalled()
+    confirmRequire.mock.calls[0][0].accept()
+    await flushPromises()
+    expect(api.connectionDelete).toHaveBeenCalledWith({ connectionID: '9' })
   })
 })
