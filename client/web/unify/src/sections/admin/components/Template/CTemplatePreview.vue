@@ -137,13 +137,17 @@
           v-if="detected.fields.length"
           class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3"
         >
-          <div v-for="path in detected.fields" :key="path" class="flex flex-col gap-1 min-w-0">
-            <label
-              :for="`preview-var-${path}`"
-              class="font-mono text-sm text-muted-color whitespace-normal break-words"
-            >
-              {{ path }}
-            </label>
+          <CFormGroup
+            v-for="path in detected.fields"
+            :key="path"
+            :input-id="`preview-var-${path}`"
+            class="min-w-0"
+          >
+            <template #label>
+              <span class="font-mono normal-case tracking-normal whitespace-normal break-words">
+                {{ path }}
+              </span>
+            </template>
             <InputText
               :id="`preview-var-${path}`"
               :model-value="valueOf(path)"
@@ -151,7 +155,7 @@
               :data-test-id="`template-preview-var-${path}`"
               @update:model-value="setValue(path, $event)"
             />
-          </div>
+          </CFormGroup>
         </div>
 
         <div
@@ -203,20 +207,17 @@
         </h3>
       </header>
       <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3 p-3">
-        <div class="flex flex-col gap-1">
-          <label for="preview-pdf-size" class="text-sm text-muted-color">
-            {{ $t('system.templates.editor.content.preview.pdf.documentSize') }}
-          </label>
+        <CFormGroup
+          :label="$t('system.templates.editor.content.preview.pdf.documentSize')"
+          input-id="preview-pdf-size"
+        >
           <Select
             v-model="options.documentSize"
             input-id="preview-pdf-size"
             :options="PAGE_SIZES"
           />
-        </div>
-        <div class="flex flex-col gap-1">
-          <span class="text-sm text-muted-color">
-            {{ $t('system.templates.editor.content.preview.pdf.orientation') }}
-          </span>
+        </CFormGroup>
+        <CFormGroup :label="$t('system.templates.editor.content.preview.pdf.orientation')">
           <SelectButton
             v-model="options.orientation"
             :options="orientations"
@@ -224,11 +225,11 @@
             option-value="value"
             :allow-empty="false"
           />
-        </div>
-        <div class="flex flex-col gap-1">
-          <label for="preview-pdf-margin" class="text-sm text-muted-color">
-            {{ $t('system.templates.editor.content.preview.pdf.margin') }}
-          </label>
+        </CFormGroup>
+        <CFormGroup
+          :label="$t('system.templates.editor.content.preview.pdf.margin')"
+          input-id="preview-pdf-margin"
+        >
           <InputNumber
             v-model="options.margin"
             input-id="preview-pdf-margin"
@@ -239,11 +240,11 @@
             :max-fraction-digits="2"
             show-buttons
           />
-        </div>
-        <div class="flex flex-col gap-1">
-          <label for="preview-pdf-scale" class="text-sm text-muted-color">
-            {{ $t('system.templates.editor.content.preview.pdf.contentScale') }}
-          </label>
+        </CFormGroup>
+        <CFormGroup
+          :label="$t('system.templates.editor.content.preview.pdf.contentScale')"
+          input-id="preview-pdf-scale"
+        >
           <InputNumber
             v-model="options.contentScale"
             input-id="preview-pdf-scale"
@@ -254,7 +255,7 @@
             :max-fraction-digits="2"
             show-buttons
           />
-        </div>
+        </CFormGroup>
       </div>
     </section>
   </div>
