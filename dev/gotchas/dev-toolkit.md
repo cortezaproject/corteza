@@ -161,3 +161,5 @@ A loop exercising one control against one resource hits domain rules after the f
 A rebase rewrites `vite.config.js` once per replayed commit, and vite restarts on the first write: it can come back with an intermediate version and not restart again for the final one. A plugin added on the branch (a dev rewrite, a middleware) is then silently missing — `/p/<key>` answered with the SPA's `index.html` after a rebase. After any rebase or checkout that touched `vite.config.js`, `touch` it once and re-check before believing an e2e result.
 
 Headless Chromium (`drive.mjs`, `verify-ui.mjs`) has no PDF viewer: an `<iframe>` pointed at a PDF blob screenshots as an empty white box even when the PDF is fine. Assert the bytes instead — `fetch(iframe.src)` in `page.evaluate` and check the text starts with `%PDF-`.
+
+Every `drive.mjs` check runs in its own browser context, so `localStorage` written in one check is gone in the next. Test anything remembered in the browser (a per-template setting, a dismissed hint) by reloading inside one check: `page.open()` another route, then back.
