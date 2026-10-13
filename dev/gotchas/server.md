@@ -121,7 +121,7 @@ Writes (`PATCH /settings/`) use the kebab `kv:` name (`ui.main-logo`), reads (`/
 
 ## Connector library
 
-- A library connector's text (names, descriptions, operations, triggers) is not in this repo: `APPSTORE_URL` serves it from `human-appstore-api`, an in-memory catalogue cache (`GET /health` gives its `cachedAt`) refreshed from its source repo by a push webhook. An installed connector then shows Update available and takes the new text only on Update (resync).
+- A library connector's text (names, descriptions, operations, triggers) is not in this repo: `APPSTORE_URL` serves it from `human-appstore-api`, whose `catalog/` (e.g. `catalog/google/gmail/query-find-email.md`, the JSON block's `meta.description`) is embedded in the binary. A change goes live only by redeploying that service (its `DEPLOY.md`); there is no fetch or webhook. An installed connector then shows Update available and takes the new text only on Update (resync).
 - `GET /system/configured-connections/?incTotal=true` returns no `filter.total`, so a configured-connections pager reads "No connections" beside its rows.
 
 ## Codegen
