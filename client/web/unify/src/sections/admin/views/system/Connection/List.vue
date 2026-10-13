@@ -64,133 +64,105 @@
         </div>
 
         <template v-else>
-          <div
+          <CCardGrid
             v-if="filteredCatalog.length"
-            class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"
+            :min-width="CARD_MIN_WIDTH"
+            :max-columns="CARD_COLUMNS"
+            data-test-id="connection-catalogue"
           >
-            <div
+            <CCard
               v-for="c in filteredCatalog"
               :key="c.connectionID"
-              class="flex flex-col gap-3 rounded-lg border border-surface-200 dark:border-surface-700 p-4 hover:border-primary transition-colors"
+              hue="teal"
+              :data-test-id="`connection-card-${c.connectionID}`"
             >
-              <div class="flex items-center gap-3">
-                <ConnectorLogo :icon="c.meta?.icon" :name="c.meta?.short || c.handle" size="lg" />
-                <div class="min-w-0 flex-1">
-                  <div class="font-medium truncate">{{ c.meta?.short || c.handle }}</div>
-                  <div v-if="c.meta?.tags?.length" class="flex gap-1 flex-wrap mt-1">
-                    <span
-                      v-for="tag in c.meta.tags.slice(0, 3)"
-                      :key="tag"
-                      class="text-[10px] uppercase tracking-wide text-muted-color bg-surface-100 dark:bg-surface-800 rounded px-1.5 py-0.5"
-                    >
-                      {{ connectorTagLabel(t, te, tag) }}
-                    </span>
-                  </div>
-                </div>
-              </div>
+              <template #icon>
+                <ConnectorLogo :icon="c.meta?.icon" :name="nameOf(c)" />
+              </template>
+              <template #title>{{ nameOf(c) }}</template>
+              <template #subtitle>{{ providerOf(c) }}</template>
+              <template v-if="isInstalled(c)" #aside>
+                <CPill
+                  :tone="c.updateAvailable ? 'amber' : 'green'"
+                  data-test-id="connection-state"
+                >
+                  {{
+                    c.updateAvailable
+                      ? $t('system.connections.list.updateAvailable')
+                      : $t('system.connections.list.installed')
+                  }}
+                </CPill>
+              </template>
+              <span class="flex flex-col gap-1">
+                <span>
+                  {{ c.meta?.description || $t('system.connections.list.noDescription') }}
+                </span>
+                <span
+                  v-if="isInstalled(c) && installedFor(c)"
+                  data-test-id="connection-installed-for"
+                >
+                  {{ $t('system.connections.list.installedForProject') }}
+                  <router-link
+                    :to="{ name: 'project.open', params: { projectId: installedFor(c) } }"
+                    class="text-primary hover:underline"
+                  >
+                    {{ projectNames[installedFor(c)] || installedFor(c) }}
+                  </router-link>
+                </span>
+              </span>
+              <template v-if="tagsOf(c).length" #chips>
+                <CTypeChip v-for="tag in tagsOf(c)" :key="tag" :label="tagLabel(tag)" />
+              </template>
+              <template #buttons>
+                <Button
+                  :label="
+                    isInstalled(c)
+                      ? $t('system.connections.list.setUp')
+                      : $t('system.connections.list.install')
+                  "
+                  :icon="isInstalled(c) ? 'pi pi-cog' : 'pi pi-download'"
+                  :outlined="isInstalled(c)"
+                  size="small"
+                  :loading="installing === c.catalogID"
+                  data-test-id="connection-open"
+                  @click="handleInstall(c)"
+                />
+              </template>
+            </CCard>
+          </CCardGrid>
 
-              <p class="text-sm text-muted-color line-clamp-2 flex-1 min-h-[2.5rem]">
-                {{ c.meta?.description || '' }}
-              </p>
-
-              <p
-                v-if="isInstalled(c) && installedFor(c)"
-                class="text-xs text-muted-color whitespace-normal break-words"
-                data-test-id="connection-installed-for"
+          <section v-if="customConnections.length" class="flex flex-col gap-3 mt-5">
+            <h3 class="text-sm font-semibold text-color">
+              {{ $t('system.connections.list.customTitle') }}
+            </h3>
+            <CCardGrid :min-width="CARD_MIN_WIDTH" :max-columns="CARD_COLUMNS">
+              <CCard
+                v-for="c in customConnections"
+                :key="c.connectionID"
+                hue="gray"
+                icon="pi pi-link"
+                :clickable="!!(c.canUpdateConnection || c.canDeleteConnection)"
+                :data-test-id="`connection-custom-${c.connectionID}`"
+                @click="handleCustomClick(c)"
               >
-                {{ $t('system.connections.list.installedForProject') }}
-                <router-link
-                  :to="{ name: 'project.open', params: { projectId: installedFor(c) } }"
-                  class="text-primary hover:underline"
-                >
-                  {{ projectNames[installedFor(c)] || installedFor(c) }}
-                </router-link>
-              </p>
-
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <span
-                  v-if="isInstalled(c) && c.updateAvailable"
-                  class="inline-flex items-center gap-1 text-xs text-amber-600"
-                >
-                  <i class="pi pi-exclamation-circle" />
-                  {{ $t('system.connections.list.updateAvailable') }}
-                </span>
-                <span
-                  v-else-if="isInstalled(c)"
-                  class="inline-flex items-center gap-1 text-xs text-green-600"
-                >
-                  <i class="pi pi-check-circle" />
-                  {{ $t('system.connections.list.installed') }}
-                </span>
-                <span v-else />
-                <div class="flex flex-wrap items-center justify-end gap-1">
-                  <Button
-                    v-if="isInstalled(c) && c.updateAvailable"
-                    :label="$t('system.connections.list.update')"
-                    icon="pi pi-refresh"
-                    severity="warn"
-                    size="small"
-                    :loading="updating === c.connectionID"
-                    @click="handleUpdate(c)"
-                  />
+                <template #title>{{ nameOf(c) }}</template>
+                <template #aside>
+                  <CPill :tone="c.status === 'active' ? 'green' : 'neutral'">
+                    {{ $t(`system.connections.editor.statusValues.${c.status || 'draft'}`) }}
+                  </CPill>
+                </template>
+                <template v-if="c.meta?.description">{{ c.meta.description }}</template>
+                <template v-if="c.canDeleteConnection" #buttons>
                   <CInputDelete
-                    v-if="isInstalled(c) && c.canDeleteConnection"
-                    :label="$t('system.connections.list.uninstall')"
-                    :message="$t('system.connections.list.uninstallConfirm')"
-                    :header="c.meta?.short || c.handle"
-                    icon="pi pi-trash"
-                    severity="secondary"
-                    outlined
+                    :message="$t('system.connections.list.deleteConfirm')"
+                    :header="nameOf(c)"
                     size="small"
                     @confirm="handleDelete(c)"
                   />
-                  <Button
-                    :label="
-                      isInstalled(c)
-                        ? $t('system.connections.list.setUp')
-                        : $t('system.connections.list.install')
-                    "
-                    :icon="isInstalled(c) ? 'pi pi-cog' : 'pi pi-download'"
-                    :outlined="isInstalled(c)"
-                    size="small"
-                    :loading="installing === c.catalogID"
-                    @click="handleInstall(c)"
-                  />
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div v-if="customConnections.length" class="flex flex-col gap-2">
-            <span class="font-medium">{{ $t('system.connections.list.customTitle') }}</span>
-            <div class="flex flex-col gap-2">
-              <div
-                v-for="c in customConnections"
-                :key="c.connectionID"
-                class="flex items-center gap-3 rounded-md border border-surface-200 dark:border-surface-700 p-3 cursor-pointer hover:border-primary transition-colors"
-                @click="handleCustomClick(c)"
-              >
-                <div class="flex flex-col min-w-0 flex-1">
-                  <span class="font-medium truncate">{{ c.meta?.short || c.handle }}</span>
-                  <span v-if="c.meta?.description" class="text-xs text-muted-color truncate">
-                    {{ c.meta.description }}
-                  </span>
-                </div>
-                <Tag
-                  :value="$t(`system.connections.editor.statusValues.${c.status || 'draft'}`)"
-                  :severity="c.status === 'active' ? 'success' : 'secondary'"
-                />
-                <CInputDelete
-                  v-if="c.canDeleteConnection"
-                  :message="$t('system.connections.list.deleteConfirm')"
-                  :header="c.meta?.short || c.handle"
-                  size="small"
-                  @click.stop
-                  @confirm="handleDelete(c)"
-                />
-              </div>
-            </div>
-          </div>
+                </template>
+              </CCard>
+            </CCardGrid>
+          </section>
         </template>
       </template>
     </Card>
@@ -204,9 +176,12 @@ import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import ConnectorLogo from './ConnectorLogo.vue'
 import { connectorTagLabel } from './tags'
+import { connectorProvider, connectorTags } from '../../../../project/config/connections'
+import { CARD_COLUMNS, CARD_MIN_WIDTH } from '../../../../project/config/projects'
 import CInputSearch from '@planetcrust/human-vue/src/components/input/CInputSearch.vue'
 
-const { CInputDelete, CRouterLinkButton, CViewContainer } = components
+const { CCard, CCardGrid, CInputDelete, CPill, CRouterLinkButton, CTypeChip, CViewContainer } =
+  components
 
 const router = useRouter()
 const { t, te } = useI18n()
@@ -219,7 +194,6 @@ const canCreate = computed(() => rbac.can('system/', 'connection.create'))
 
 const search = ref('')
 const installing = ref(null)
-const updating = ref(null)
 
 const {
   items: connectionList,
@@ -251,6 +225,13 @@ const filteredCatalog = computed(() => {
     )
   })
 })
+
+// A connector as the project helpers read it: who provides it, and its other
+// tags as type chips.
+const nameOf = c => c.meta?.short || c.handle
+const tagLabel = tag => connectorTagLabel(t, te, tag)
+const providerOf = c => connectorProvider({ connection: c }, tagLabel)
+const tagsOf = c => connectorTags({ connection: c })
 
 // The project an app-store connector was installed for, when a project
 // installed it, and that project's name once loaded.
@@ -294,23 +275,6 @@ async function handleInstall(c) {
     $toast.toastErrorHandler(t('notification.connection.fetch.error'))(e)
   } finally {
     installing.value = null
-  }
-}
-
-// Apply a catalog update the user was notified about (server flags it via
-// updateAvailable; nothing is applied until this runs).
-async function handleUpdate(c) {
-  updating.value = c.connectionID
-  try {
-    await $SystemAPI.api().post(`/connections/${c.connectionID}/resync`)
-    $toast.toastSuccess(t('notification.connection.update.success'))
-    filterList()
-  } catch (e) {
-    const detail = e?.response?.data?.error?.message || e?.message
-    const prefix = t('notification.connection.update.error')
-    $toast.toastDanger(detail ? `${prefix}: ${detail}` : prefix)
-  } finally {
-    updating.value = null
   }
 }
 

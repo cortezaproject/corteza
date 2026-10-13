@@ -2,14 +2,14 @@
   <Dialog
     :visible="visible"
     modal
-    :header="$t('system.connections.authSetup.title', { provider })"
+    :header="$t('system.connections.authSetup.title', { provider: providerName })"
     :style="{ width: '42rem' }"
     :breakpoints="{ '575px': '90vw' }"
     @update:visible="emit('update:visible', $event)"
   >
     <div class="flex flex-col gap-4">
       <p class="text-sm text-muted-color">
-        {{ $t('system.connections.authSetup.intro', { provider }) }}
+        {{ $t('system.connections.authSetup.intro', { provider: providerName }) }}
       </p>
 
       <div
@@ -39,12 +39,12 @@
 
         <Button
           v-if="blueprint?.consoleURL"
-          :label="$t('system.oauthApps.editor.openConsole', { provider })"
+          :label="$t('system.oauthApps.editor.openConsole', { provider: providerName })"
           icon="pi pi-external-link"
           severity="secondary"
           outlined
           size="small"
-          class="self-start capitalize"
+          class="self-start"
           @click="openURL(blueprint.consoleURL)"
         />
 
@@ -121,8 +121,9 @@
 </template>
 
 <script setup>
-import { inject, onMounted, ref, watch } from 'vue'
+import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { connectorTagLabel } from './tags'
 
 const props = defineProps({
   provider: { type: String, required: true },
@@ -132,7 +133,10 @@ const props = defineProps({
 
 const emit = defineEmits(['update:visible', 'saved', 'skip'])
 
-const { t } = useI18n()
+const { t, te } = useI18n()
+
+// The provider by its readable name ("Google"), not its handle.
+const providerName = computed(() => connectorTagLabel(t, te, props.provider))
 const $toast = inject('$toast')
 const $SystemAPI = inject('$SystemAPI')
 const $Auth = inject('$Auth')

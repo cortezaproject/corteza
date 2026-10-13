@@ -101,14 +101,11 @@
           >
             {{ $t(`${BASE}.configured`, { count: e.configured }, e.configured) }}
           </CPill>
-          <CPill
+          <CTypeChip
             v-for="tag in e.missing ? [] : connectorTags(e)"
             :key="tag"
-            variant="outline"
-            tone="plain"
-          >
-            {{ connectorTagLabel(t, te, tag) }}
-          </CPill>
+            :label="connectorTagLabel(t, te, tag)"
+          />
         </template>
         <template v-if="e.configured || (!e.missing && canEdit)" #buttons>
           <Button
@@ -162,7 +159,7 @@ defineOptions({ inheritAttrs: false })
 
 const BASE = 'project.console.connections.catalogue'
 
-const { CCard, CCardGrid, CEmptyState, CPill } = components
+const { CCard, CCardGrid, CEmptyState, CPill, CTypeChip } = components
 const { t, te } = useI18n()
 const $SystemAPI = inject('$SystemAPI')
 const $toast = inject('$toast', null)

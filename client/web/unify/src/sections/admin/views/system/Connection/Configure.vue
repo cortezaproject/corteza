@@ -15,9 +15,18 @@
         <template #content>
           <div class="flex items-start justify-between gap-2">
             <div class="flex flex-col gap-2 min-w-0">
-              <span class="text-lg font-medium truncate">
-                {{ connection?.meta?.short || '-' }}
-              </span>
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-lg font-medium whitespace-normal break-words">
+                  {{ connection?.meta?.short || '-' }}
+                </span>
+                <CPill
+                  v-if="connection?.updateAvailable"
+                  tone="amber"
+                  data-test-id="configure-update-available"
+                >
+                  {{ $t('system.connections.list.updateAvailable') }}
+                </CPill>
+              </div>
               <span v-if="connection?.meta?.description" class="text-sm text-muted-color">
                 {{ connection.meta.description }}
               </span>
@@ -25,10 +34,15 @@
             <div class="flex items-center gap-2 shrink-0">
               <Button
                 v-if="connection?.source === 'catalog'"
-                :label="$t('system.connections.resync.button')"
-                icon="pi pi-sync"
-                severity="secondary"
-                outlined
+                :label="
+                  connection.updateAvailable
+                    ? $t('system.connections.list.update')
+                    : $t('system.connections.resync.button')
+                "
+                :icon="connection.updateAvailable ? 'pi pi-refresh' : 'pi pi-sync'"
+                :severity="connection.updateAvailable ? 'warn' : 'secondary'"
+                :outlined="!connection.updateAvailable"
+                data-test-id="configure-resync"
                 size="small"
                 :loading="resyncing"
                 v-tooltip.bottom="$t('system.connections.resync.hint')"
@@ -36,7 +50,9 @@
               />
               <Button
                 v-if="oauthAppHandle"
-                :label="$t('system.connections.authSetup.credentialsButton')"
+                :label="
+                  $t('system.connections.authSetup.credentialsButton', { provider: providerName })
+                "
                 icon="pi pi-key"
                 severity="secondary"
                 outlined
@@ -93,12 +109,13 @@ import { useI18n } from 'vue-i18n'
 import { components, useRBACStore } from '@planetcrust/human-vue'
 import ConfiguredConnectionsPanel from './ConfiguredConnectionsPanel.vue'
 import ConnectionAuthSetup from './ConnectionAuthSetup.vue'
+import { connectorTagLabel } from './tags'
 
-const { CViewContainer, CInputDelete } = components
+const { CInputDelete, CPill, CViewContainer } = components
 
 const route = useRoute()
 const router = useRouter()
-const { t } = useI18n()
+const { t, te } = useI18n()
 const $toast = inject('$toast')
 const $SystemAPI = inject('$SystemAPI')
 
@@ -135,6 +152,8 @@ async function isProviderConfigured(handle) {
     return false
   }
 }
+
+const providerName = computed(() => connectorTagLabel(t, te, oauthAppHandle.value))
 
 function handleAuthSaved() {
   providerConfigured.value = true

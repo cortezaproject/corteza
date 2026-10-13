@@ -540,9 +540,9 @@ connections:
     tasks: Tasks
     version-control: Version control
   authSetup:
-    title: 'Connect {provider}'
-    credentialsButton: Provider credentials
-    intro: Register your {provider} OAuth credentials once. Every configured connection for this provider then reuses them.
+    title: 'Set up {provider} sign-in'
+    credentialsButton: '{provider} sign-in'
+    intro: Register this instance with {provider} once. Every connection that signs in with {provider} then reuses it.
     alreadySet: Credentials for this provider are already set. Continue, or enter new ones to replace them.
     continue: Continue
     save: Save and continue
@@ -624,6 +624,7 @@ connections:
     uninstall: Uninstall
     uninstallConfirm: Remove this connection? Delete its configured connections first if any remain.
     noConnectors: No connectors match your search.
+    noDescription: No description given for this connector.
     resourcePlural: connections
     resourceSingle: connection
     searchConnectors: Search for connectors
@@ -908,23 +909,23 @@ llmProviders:
     new: New LLM Provider
     title: LLM Providers
 oauthApps:
-  title: OAuth Providers
-  intro: Add the client ID and secret for a provider so users can connect catalog connections with their own account. The endpoints come from the provider catalog.
+  title: Sign-in providers
+  intro: Register this instance with a provider once, with the client ID and secret from its developer console, and connections can then sign in with an account there. The endpoints come from the connector library.
   redirectUrl: Redirect URL
   redirectUrlHint: Register this URL in the provider console as the authorized redirect URI.
   providers: Providers
-  add: Add Provider
-  empty: No OAuth providers yet.
+  add: Add sign-in provider
+  empty: No sign-in providers yet.
   credentialsSet: Credentials configured
-  deleteConfirm: Are you sure you want to remove this OAuth provider?
-  loadError: Failed to load OAuth providers
-  saveSuccess: OAuth provider saved
-  saveError: Failed to save OAuth provider
-  deleteSuccess: OAuth provider removed
-  deleteError: Failed to remove OAuth provider
+  deleteConfirm: Remove this sign-in provider?
+  loadError: The sign-in providers could not be loaded
+  saveSuccess: Sign-in provider saved
+  saveError: The sign-in provider could not be saved
+  deleteSuccess: Sign-in provider removed
+  deleteError: The sign-in provider could not be removed
   editor:
-    createTitle: Add OAuth Provider
-    editTitle: Edit OAuth Provider
+    createTitle: Add sign-in provider
+    editTitle: Edit sign-in provider
     handle: Provider name
     selectProvider: Select a provider
     clientId: Client ID

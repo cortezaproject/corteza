@@ -75,14 +75,11 @@
           >
             {{ $t(`${BASE}.draftTag`) }}
           </CPill>
-          <CPill
+          <CTypeChip
             v-for="tag in e.missing ? [] : connectorTags(e)"
             :key="tag"
-            variant="outline"
-            tone="plain"
-          >
-            {{ tagLabel(tag) }}
-          </CPill>
+            :label="tagLabel(tag)"
+          />
         </template>
         <template v-if="canEdit" #buttons>
           <Button
@@ -231,7 +228,7 @@ defineOptions({ inheritAttrs: false })
 
 const BASE = 'project.console.connections.permits'
 
-const { CCard, CCardGrid, CEmptyState, CPill } = components
+const { CCard, CCardGrid, CEmptyState, CPill, CTypeChip } = components
 
 // Puts the list's checkbox level with the middle of the 40px connector logo,
 // and keeps it there, at the top, when the text beside it runs longer.
