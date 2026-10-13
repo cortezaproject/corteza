@@ -1,0 +1,48 @@
+import { mountWithContext } from '@planetcrust/human-test-utils'
+import { describe, expect, it } from 'vitest'
+import ConnectorCapabilities from './ConnectorCapabilities.vue'
+
+const mountCaps = connection =>
+  mountWithContext(
+    ConnectorCapabilities,
+    {},
+    { props: { connection }, global: { directives: { tooltip: {} } } },
+  )
+
+const chips = (w, key) =>
+  w
+    .find(`[data-test-id="connector-capabilities-${key}"]`)
+    .findAllComponents({ name: 'CTypeChip' })
+    .map(c => c.text())
+
+describe('ConnectorCapabilities', () => {
+  it('lists functions, triggers and the resources that allow calls', () => {
+    const w = mountCaps({
+      operations: [
+        { handle: 'send-email', meta: { short: 'Send Email' } },
+        { handle: 'find-email' },
+      ],
+      resources: [
+        {
+          handle: 'emails',
+          meta: { short: 'Emails' },
+          operations: { list: {}, read: {} },
+          webhooks: [{ event: 'emailReceived', meta: { short: 'Email Received' } }],
+        },
+        { handle: 'channels', operations: {}, webhooks: [{ event: 'fileCreated' }] },
+      ],
+    })
+
+    expect(chips(w, 'functions')).toEqual(['Send Email', 'Find email'])
+    expect(chips(w, 'triggers')).toEqual(['Email Received', 'File Created'])
+    expect(chips(w, 'resources')).toEqual(['Emails'])
+  })
+
+  it('leaves out empty groups and renders nothing for a bare connector', () => {
+    const w = mountCaps({ operations: [{ handle: 'ping' }], resources: [] })
+    expect(w.find('[data-test-id="connector-capabilities-triggers"]').exists()).toBe(false)
+    expect(chips(w, 'functions')).toEqual(['Ping'])
+
+    expect(mountCaps({}).find('[data-test-id="connector-capabilities"]').exists()).toBe(false)
+  })
+})

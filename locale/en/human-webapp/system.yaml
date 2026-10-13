@@ -553,6 +553,20 @@ connections:
   configurePage:
     noConfigured: No configured connections yet.
     title: Configure connection
+  capabilities:
+    functions: Functions
+    triggers: Triggers
+    resources: Resources
+    hints:
+      functions: Steps an automation can call, such as sending or finding something.
+      triggers: Events that can start an automation when they happen there.
+      resources: The data it reads and writes; hover one for the calls it allows.
+    calls:
+      list: List
+      read: Read
+      create: Create
+      update: Update
+      delete: Delete
   install:
     title: '{name} is not installed yet'
     body: 'Installing adds {name} to this instance from the connector library. Nothing connects until you add a connection, and you can uninstall it again while it has none.'

@@ -83,6 +83,7 @@
               />
             </div>
           </div>
+          <ConnectorCapabilities v-if="connection" :connection="connection" class="mt-3" />
         </template>
       </Card>
 
@@ -161,6 +162,7 @@ import { useI18n } from 'vue-i18n'
 import { components, useRBACStore } from '@planetcrust/human-vue'
 import ConfiguredConnectionsPanel from './ConfiguredConnectionsPanel.vue'
 import ConnectionAuthSetup from './ConnectionAuthSetup.vue'
+import ConnectorCapabilities from './ConnectorCapabilities.vue'
 import ConnectorLogo from './ConnectorLogo.vue'
 import ConnectorSetupSteps from './ConnectorSetupSteps.vue'
 import { connectorTagLabel } from './tags'
