@@ -12,7 +12,7 @@ const mountCaps = connection =>
 const chips = (w, key) =>
   w
     .find(`[data-test-id="connector-capabilities-${key}"]`)
-    .findAllComponents({ name: 'CTypeChip' })
+    .findAll('[data-test-id="connector-capability"] > span:first-child')
     .map(c => c.text())
 
 describe('ConnectorCapabilities', () => {
@@ -36,6 +36,11 @@ describe('ConnectorCapabilities', () => {
     expect(chips(w, 'functions')).toEqual(['Send Email', 'Find email'])
     expect(chips(w, 'triggers')).toEqual(['Email Received', 'File Created'])
     expect(chips(w, 'resources')).toEqual(['Emails'])
+    const calls = w
+      .find('[data-test-id="connector-capabilities-resources"]')
+      .findAllComponents({ name: 'CTypeChip' })
+      .map(c => c.text())
+    expect(calls).toHaveLength(2)
   })
 
   it('leaves out empty groups and renders nothing for a bare connector', () => {

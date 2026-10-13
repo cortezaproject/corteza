@@ -560,7 +560,7 @@ connections:
     hints:
       functions: Steps an automation can call, such as sending or finding something.
       triggers: Events that can start an automation when they happen there.
-      resources: The data it reads and writes; hover one for the calls it allows.
+      resources: The data it reads and writes, with the calls each one allows.
     calls:
       list: List
       read: Read
