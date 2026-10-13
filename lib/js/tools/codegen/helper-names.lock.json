@@ -480,7 +480,9 @@
       "permissions update": "permissionsUpdate",
       "automation list": "automationList",
       "automation bundle": "automationBundle",
-      "automation triggerScript": "automationTriggerScript"
+      "automation triggerScript": "automationTriggerScript",
+      "notification mention/notify": "notificationMentionNotify",
+      "notification mention/users": "notificationMentionUsers"
     },
     "automation": {
       "workflow list": "findWorkflows",

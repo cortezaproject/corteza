@@ -580,6 +580,18 @@ export default class GeneratedComposeHelper {
     return this.ComposeAPI.notificationEmailSend(args, extra)
   }
 
+  // Notify the people a comment mentions
+  notificationMentionNotify(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    return this.ComposeAPI.notificationMentionNotify(args, extra)
+  }
+
+  // People who may be mentioned in a Comments block
+  notificationMentionUsers(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    return this.ComposeAPI.notificationMentionUsers(args, extra)
+  }
+
   // List, filter all page attachments
   // Mirrors ComposeAPI.attachmentList.
   async findAttachments(

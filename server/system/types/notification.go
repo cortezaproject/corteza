@@ -1,6 +1,8 @@
 package types
 
 import (
+	"time"
+
 	"database/sql/driver"
 	"encoding/json"
 	"github.com/crusttech/human/server/pkg/id"
@@ -15,6 +17,9 @@ type (
 		Recipient      uint64             `json:"recipient,string"`
 		Read           filter.State       `json:"read"`
 		Deleted        filter.State       `json:"deleted"`
+
+		// Only notifications with an email due at or before this time
+		EmailDueBy *time.Time `json:"-"`
 
 		Check func(*Notification) (bool, error) `json:"-"`
 

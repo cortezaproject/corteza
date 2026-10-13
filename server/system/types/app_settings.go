@@ -38,6 +38,11 @@ type (
 			}
 		} `json:"-"`
 
+		Notification struct {
+			// Minutes a mention notification stays unread before it is emailed
+			MentionEmailDelay int `kv:"mention-email-delay" json:"mentionEmailDelay"`
+		} `json:"notification"`
+
 		SMTP struct {
 			Servers []SmtpServers `json:"-" kv:"servers,final"`
 		} `json:"-" kv:"smtp"`

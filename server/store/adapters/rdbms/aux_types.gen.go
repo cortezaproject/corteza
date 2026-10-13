@@ -809,17 +809,18 @@ type (
 
 	// auxNotification is an auxiliary structure used for transporting to/from RDBMS store
 	auxNotification struct {
-		ID        uint64                        `db:"id"`
-		TenantID  uint64                        `db:"tenant_id"`
-		ProjectID uint64                        `db:"project_id"`
-		Kind      systemType.NotificationKind   `db:"kind"`
-		Config    systemType.NotificationConfig `db:"config"`
-		Recipient uint64                        `db:"recipient"`
-		CreatedBy uint64                        `db:"created_by"`
-		ReadAt    *time.Time                    `db:"read_at"`
-		CreatedAt time.Time                     `db:"created_at"`
-		UpdatedAt *time.Time                    `db:"updated_at"`
-		DeletedAt *time.Time                    `db:"deleted_at"`
+		ID         uint64                        `db:"id"`
+		TenantID   uint64                        `db:"tenant_id"`
+		ProjectID  uint64                        `db:"project_id"`
+		Kind       systemType.NotificationKind   `db:"kind"`
+		Config     systemType.NotificationConfig `db:"config"`
+		Recipient  uint64                        `db:"recipient"`
+		CreatedBy  uint64                        `db:"created_by"`
+		ReadAt     *time.Time                    `db:"read_at"`
+		EmailDueAt *time.Time                    `db:"email_due_at"`
+		CreatedAt  time.Time                     `db:"created_at"`
+		UpdatedAt  *time.Time                    `db:"updated_at"`
+		DeletedAt  *time.Time                    `db:"deleted_at"`
 	}
 
 	// auxProject is an auxiliary structure used for transporting to/from RDBMS store
@@ -4215,6 +4216,7 @@ func (aux *auxNotification) encode(res *systemType.Notification) (_ error) {
 	aux.Recipient = res.Recipient
 	aux.CreatedBy = res.CreatedBy
 	aux.ReadAt = res.ReadAt
+	aux.EmailDueAt = res.EmailDueAt
 	aux.CreatedAt = res.CreatedAt
 	aux.UpdatedAt = res.UpdatedAt
 	aux.DeletedAt = res.DeletedAt
@@ -4234,6 +4236,7 @@ func (aux auxNotification) decode() (res *systemType.Notification, _ error) {
 	res.Recipient = aux.Recipient
 	res.CreatedBy = aux.CreatedBy
 	res.ReadAt = aux.ReadAt
+	res.EmailDueAt = aux.EmailDueAt
 	res.CreatedAt = aux.CreatedAt
 	res.UpdatedAt = aux.UpdatedAt
 	res.DeletedAt = aux.DeletedAt
@@ -4253,6 +4256,7 @@ func (aux *auxNotification) scan(row scanner) error {
 		&aux.Recipient,
 		&aux.CreatedBy,
 		&aux.ReadAt,
+		&aux.EmailDueAt,
 		&aux.CreatedAt,
 		&aux.UpdatedAt,
 		&aux.DeletedAt,

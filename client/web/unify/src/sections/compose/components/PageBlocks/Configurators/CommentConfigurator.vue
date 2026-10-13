@@ -119,6 +119,24 @@
           </CFormGroup>
         </div>
       </Fieldset>
+
+      <Divider />
+
+      <Fieldset :legend="$t('block.comment.mentions.legend')">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 items-start">
+          <CInputToggleCard
+            v-model="options.mentions"
+            :label="$t('block.comment.mentions.label')"
+            :description="$t('block.comment.mentions.description')"
+          />
+          <CInputToggleCard
+            v-model="options.mentionEmails"
+            :disabled="!options.mentions"
+            :label="$t('block.comment.mentions.emails.label')"
+            :description="mentionEmailsDescription"
+          />
+        </div>
+      </Fieldset>
     </template>
   </div>
 </template>
@@ -161,6 +179,19 @@ const sortDirections = computed(() => [
   { label: t('block.comment.sortDirection.asc'), value: 'asc' },
   { label: t('block.comment.sortDirection.desc'), value: 'desc' },
 ])
+
+const mentionEmailsDescription = computed(() =>
+  options.value.mentions
+    ? t('block.comment.mentions.emails.description')
+    : `${t('block.comment.mentions.emails.description')} ${t('block.comment.mentions.emails.disabled')}`,
+)
+
+watch(
+  () => options.value.mentions,
+  on => {
+    if (!on) options.value.mentionEmails = false
+  },
+)
 
 // Auto-detect common field names when module changes
 watch(

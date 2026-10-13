@@ -48,6 +48,7 @@ func (h *AuthHandlers) profileForm(req *request.AuthReq) (err error) {
 			"avatarUrl":         avatarUrl,
 			"initialTextColor":  u.Meta.AvatarColor,
 			"initialBgColor":    u.Meta.AvatarBgColor,
+			"mentionEmails":     mentionEmailsFormValue(u.Meta),
 		}
 	}
 
@@ -85,6 +86,14 @@ func (h *AuthHandlers) profileProc(req *request.AuthReq) error {
 		}
 
 		u.Meta.PreferredLanguage = pl
+	}
+
+	if req.Request.PostFormValue("mentionEmailsShown") != "" {
+		if u.Meta == nil {
+			u.Meta = &types.UserMeta{}
+		}
+
+		u.Meta.MentionEmailsOff = req.Request.PostFormValue("mentionEmails") == ""
 	}
 
 	// a little workaround to inject current user as authenticated identity into context
@@ -156,6 +165,7 @@ func (h *AuthHandlers) profileProc(req *request.AuthReq) error {
 			"avatarUrl":        avatarUrl,
 			"initialTextColor": u.Meta.AvatarColor,
 			"initialBgColor":   u.Meta.AvatarBgColor,
+			"mentionEmails":    mentionEmailsFormValue(u.Meta),
 		})
 
 		t := translator(req, "auth")
@@ -175,4 +185,12 @@ func (h *AuthHandlers) profileProc(req *request.AuthReq) error {
 
 func getApiFullPath() (path string) {
 	return fmt.Sprintf("/%s", strings.TrimPrefix(options.CleanBase(options.HttpServer().BaseUrl, options.HttpServer().ApiBaseUrl), "/"))
+}
+
+// mentionEmailsFormValue is the profile form's value of the mention emails checkbox
+func mentionEmailsFormValue(m *types.UserMeta) string {
+	if m != nil && m.MentionEmailsOff {
+		return ""
+	}
+	return "1"
 }

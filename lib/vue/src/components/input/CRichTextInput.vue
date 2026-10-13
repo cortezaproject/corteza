@@ -358,6 +358,8 @@ import { Table, TableRow, TableHeader, TableCell } from '@tiptap/extension-table
 import { TaskList, TaskItem } from '@tiptap/extension-list'
 import Emoji, { emojis as emojiData } from '@tiptap/extension-emoji'
 import emojiSuggestion from './CRichTextInput/emoji/suggestion.js'
+import Mention from '@tiptap/extension-mention'
+import mentionSuggestion from './CRichTextInput/mention/suggestion.js'
 import CEmojiPicker from '../CEmojiPicker.vue'
 import CInputColorPicker from './CInputColorPicker.vue'
 
@@ -415,6 +417,11 @@ const props = defineProps({
   submitOnEnter: {
     type: Boolean,
     default: false,
+  },
+  // (query) => Promise<[{ id, label, hint? }]>; registers `@` mentions when set.
+  mentionSource: {
+    type: Function,
+    default: undefined,
   },
 })
 
@@ -480,6 +487,25 @@ const tableOps = [
   { label: 'Delete Table', type: 'deleteTable' },
 ]
 
+// Mentions
+let mentionListOpen = false
+
+function mentionExtensions() {
+  if (!props.mentionSource) return []
+
+  return [
+    Mention.configure({
+      HTMLAttributes: { class: 'mention' },
+      suggestion: mentionSuggestion({
+        source: query => props.mentionSource(query),
+        onActive: open => {
+          mentionListOpen = open
+        },
+      }),
+    }),
+  ]
+}
+
 // Editor
 const editor = useEditor({
   extensions: [
@@ -500,6 +526,7 @@ const editor = useEditor({
       enableEmoticons: true,
       suggestion: emojiSuggestion,
     }),
+    ...mentionExtensions(),
   ],
   content: props.modelValue || '',
   parseOptions: {
@@ -507,7 +534,13 @@ const editor = useEditor({
   },
   editorProps: {
     handleKeyDown(_view, event) {
-      if (props.submitOnEnter && event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
+      if (
+        props.submitOnEnter &&
+        !mentionListOpen &&
+        event.key === 'Enter' &&
+        !event.shiftKey &&
+        !event.isComposing
+      ) {
         event.preventDefault()
         emit('submit')
         return true

@@ -5564,6 +5564,7 @@ var (
 			"recipient",
 			"created_by",
 			"read_at",
+			"email_due_at",
 			"created_at",
 			"updated_at",
 			"deleted_at",
@@ -5576,17 +5577,18 @@ var (
 	notificationInsertQuery = func(d goqu.DialectWrapper, res *systemType.Notification) *goqu.InsertDataset {
 		return d.Insert(notificationTable).
 			Rows(goqu.Record{
-				"id":          res.ID,
-				"rel_tenant":  res.TenantID,
-				"rel_project": res.ProjectID,
-				"kind":        res.Kind,
-				"config":      res.Config,
-				"recipient":   res.Recipient,
-				"created_by":  res.CreatedBy,
-				"read_at":     res.ReadAt,
-				"created_at":  res.CreatedAt,
-				"updated_at":  res.UpdatedAt,
-				"deleted_at":  res.DeletedAt,
+				"id":           res.ID,
+				"rel_tenant":   res.TenantID,
+				"rel_project":  res.ProjectID,
+				"kind":         res.Kind,
+				"config":       res.Config,
+				"recipient":    res.Recipient,
+				"created_by":   res.CreatedBy,
+				"read_at":      res.ReadAt,
+				"email_due_at": res.EmailDueAt,
+				"created_at":   res.CreatedAt,
+				"updated_at":   res.UpdatedAt,
+				"deleted_at":   res.DeletedAt,
 			})
 	}
 
@@ -5600,16 +5602,17 @@ var (
 			OnConflict(
 				goqu.DoUpdate(target[1:],
 					goqu.Record{
-						"rel_tenant":  res.TenantID,
-						"rel_project": res.ProjectID,
-						"kind":        res.Kind,
-						"config":      res.Config,
-						"recipient":   res.Recipient,
-						"created_by":  res.CreatedBy,
-						"read_at":     res.ReadAt,
-						"created_at":  res.CreatedAt,
-						"updated_at":  res.UpdatedAt,
-						"deleted_at":  res.DeletedAt,
+						"rel_tenant":   res.TenantID,
+						"rel_project":  res.ProjectID,
+						"kind":         res.Kind,
+						"config":       res.Config,
+						"recipient":    res.Recipient,
+						"created_by":   res.CreatedBy,
+						"read_at":      res.ReadAt,
+						"email_due_at": res.EmailDueAt,
+						"created_at":   res.CreatedAt,
+						"updated_at":   res.UpdatedAt,
+						"deleted_at":   res.DeletedAt,
 					},
 				),
 			)
@@ -5621,16 +5624,17 @@ var (
 	notificationUpdateQuery = func(d goqu.DialectWrapper, res *systemType.Notification) *goqu.UpdateDataset {
 		return d.Update(notificationTable).
 			Set(goqu.Record{
-				"rel_tenant":  res.TenantID,
-				"rel_project": res.ProjectID,
-				"kind":        res.Kind,
-				"config":      res.Config,
-				"recipient":   res.Recipient,
-				"created_by":  res.CreatedBy,
-				"read_at":     res.ReadAt,
-				"created_at":  res.CreatedAt,
-				"updated_at":  res.UpdatedAt,
-				"deleted_at":  res.DeletedAt,
+				"rel_tenant":   res.TenantID,
+				"rel_project":  res.ProjectID,
+				"kind":         res.Kind,
+				"config":       res.Config,
+				"recipient":    res.Recipient,
+				"created_by":   res.CreatedBy,
+				"read_at":      res.ReadAt,
+				"email_due_at": res.EmailDueAt,
+				"created_at":   res.CreatedAt,
+				"updated_at":   res.UpdatedAt,
+				"deleted_at":   res.DeletedAt,
 			}).
 			Where(notificationPrimaryKeys(res))
 	}

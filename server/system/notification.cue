@@ -21,6 +21,8 @@ _notificationDefs: {
 				{ name: "RecordID", type: "uint64", json: "recordID,string" },
 				{ name: "OpenMode", type: _notificationDefs.OpenModeType, json: "openMode,omitempty" },
 				{ name: "Edit", type: "bool", json: "edit,omitempty" },
+				{ name: "PageID", type: "uint64", json: "pageID,string,omitempty" },
+				{ name: "CommentID", type: "uint64", json: "commentID,string,omitempty" },
 			]}
 			OpenModeType: { name: "OpenModeType", values: [
 				{ ident: "OpenModeModal", value: "modal" },
@@ -76,6 +78,10 @@ notification: {
 				// hand-written tag is `readAt` (no omitempty);
 				// the time convention would add omitempty.
 				json: {field: "readAt"}
+			}
+			// When an unread notification is emailed; nil when no email is pending
+			email_due_at: schema.SortableTimestampNilField & {
+				json: {field: "emailDueAt"}
 			}
 			created_at: schema.SortableTimestampNowField
 			updated_at: schema.SortableTimestampNilField

@@ -3854,6 +3854,99 @@ paths:
                         application/json:
                             schema:
                                 type: object
+    /compose/notification/mention:
+        post:
+            operationId: notification.mention/notify
+            summary: Notify the people a comment mentions
+            tags:
+                - Notifications
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                blockID:
+                                    type: string
+                                    format: uint64
+                                    description: Comments block ID
+                                namespaceID:
+                                    type: string
+                                    format: uint64
+                                    description: Namespace ID
+                                pageID:
+                                    type: string
+                                    format: uint64
+                                    description: Page holding the Comments block
+                                recordID:
+                                    type: string
+                                    format: uint64
+                                    description: Comment record ID
+                            required:
+                                - blockID
+                                - namespaceID
+                                - pageID
+                                - recordID
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /compose/notification/mention/users:
+        get:
+            operationId: notification.mention/users
+            summary: People who may be mentioned in a Comments block
+            tags:
+                - Notifications
+            parameters:
+                - name: namespaceID
+                  in: query
+                  required: true
+                  description: Namespace ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: pageID
+                  in: query
+                  required: true
+                  description: Page holding the Comments block
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: blockID
+                  in: query
+                  required: true
+                  description: Comments block ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: referenceID
+                  in: query
+                  required: false
+                  description: Record the comments belong to
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: query
+                  in: query
+                  required: false
+                  description: Search by name, handle or email
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
     /compose/permissions/:
         get:
             operationId: permissions.list

@@ -61,8 +61,10 @@
                 :show-title="showTitle(comment)"
                 :show-content="showContent(comment)"
                 :highlighted="highlightedCommentId === comment.recordID"
+                :flash="flashedCommentId === comment.recordID"
                 :current-user-i-d="currentUserID"
                 :find-user-by-i-d="findUserByID"
+                :mention-source="mentionSource"
                 class="mb-1"
                 @reply="replyToComment(comment)"
                 @edit="onEditComment(comment, $event)"
@@ -132,12 +134,14 @@
           <!-- Content input -->
           <CRichTextInput
             ref="contentInput"
+            :key="mentionSource ? 'mentions' : 'plain'"
             v-model="newComment.content"
             :placeholder="$t('block.comment.content.placeholder')"
             min-body-height="4rem"
             max-body-height="10rem"
             body-class="overflow-auto"
             submit-on-enter
+            :mention-source="mentionSource"
             @upload="handleFileUpload"
             @submit="onComposerSubmit"
           />
@@ -220,6 +224,7 @@
               :show-title="showTitle(replyModal.comment)"
               :show-content="showContent(replyModal.comment)"
               :highlighted="false"
+              :flash="flashedCommentId === replyModal.comment.recordID"
               :disable-hover="true"
               @reply="replyToComment(replyModal.comment)"
               @reply-click="openReplyInModal"
@@ -233,6 +238,7 @@
 
 <script setup>
 import { ref, computed, watch, inject, onMounted, onBeforeUnmount, nextTick } from 'vue'
+import { useRoute } from 'vue-router'
 import { compose } from '@planetcrust/human-js'
 import { useModuleStore } from '@planetcrust/human-vue'
 import { useUserStore } from '@planetcrust/human-vue'
@@ -259,6 +265,7 @@ const $Auth = inject('$Auth')
 const $eventBus = inject('$eventBus', null)
 const $toast = inject('$toast', null)
 const { t } = useI18n()
+const route = useRoute()
 const moduleStore = useModuleStore()
 const userStore = useUserStore()
 const recordStore = useRecordStore()
@@ -271,6 +278,7 @@ const submitting = ref(false)
 const loadingMore = ref(false)
 const comments = ref([])
 const highlightedCommentId = ref(null)
+const flashedCommentId = ref(null)
 const abortableRequests = ref([])
 
 const filter = ref({
@@ -351,6 +359,57 @@ const reference = computed(() => {
   }
   return '0'
 })
+
+// ---- Mentions ----
+
+const mentionTarget = computed(() => {
+  const pageID = props.page?.pageID
+  const blockID = props.block?.blockID
+  if (!options.value.mentions || !isSet(pageID) || !isSet(blockID)) return null
+
+  return { namespaceID: props.namespace?.namespaceID, pageID, blockID }
+})
+
+function isSet(id) {
+  return !!id && id !== '0'
+}
+
+// People who can read these comments, for the composer's `@` list.
+const mentionSource = computed(() => {
+  const target = mentionTarget.value
+  if (!target || !$ComposeAPI) return undefined
+
+  return async query => {
+    const { set = [] } = await $ComposeAPI.notificationMentionUsers({
+      ...target,
+      referenceID: reference.value !== '0' ? reference.value : undefined,
+      query,
+    })
+
+    return set.map(({ userID, name, handle }) => ({
+      id: userID,
+      label: name || handle || userID,
+      hint: name && handle ? handle : '',
+    }))
+  }
+})
+
+function hasMention(html) {
+  return typeof html === 'string' && html.includes('data-type="mention"')
+}
+
+// Notifies the people a saved comment mentions; the comment stands either way.
+async function notifyMentions(recordID, content) {
+  const target = mentionTarget.value
+  if (!target || !isSet(recordID) || !hasMention(content)) return
+
+  try {
+    await $ComposeAPI.notificationMentionNotify({ ...target, recordID })
+  } catch (e) {
+    console.warn('Mentioned people not notified:', e)
+    $toast?.toastWarning?.(t('block.comment.error.mentionNotifyFailed'))
+  }
+}
 
 // ---- Date formatting ----
 
@@ -693,7 +752,8 @@ async function submitComment() {
         : newComment.value.attachmentIDs[0]
     }
 
-    await $ComposeAPI.recordCreate(record)
+    const created = await $ComposeAPI.recordCreate(record)
+    notifyMentions(created?.recordID, record.values[contentField.value?.name])
 
     newComment.value.title = ''
     newComment.value.content = ''
@@ -749,6 +809,7 @@ async function onEditComment(comment, { title, content }) {
     }
 
     const updatedRaw = await $ComposeAPI.recordUpdate(record)
+    notifyMentions(updatedRaw?.recordID, content)
     const updatedRecord = new compose.Record(mod, updatedRaw)
     updatedRecord.author = comment.author
     updatedRecord.reply = comment.reply
@@ -959,6 +1020,67 @@ async function openReplyInModal(recordID) {
   }
 }
 
+// ---- Linked comment (?comment=<recordID>) ----
+
+let shownLinkedComment = null
+let flashTimer = null
+
+function flashComment(recordID) {
+  flashedCommentId.value = recordID
+  clearTimeout(flashTimer)
+  flashTimer = setTimeout(() => {
+    flashedCommentId.value = null
+  }, 2500)
+}
+
+function isLoaded(recordID) {
+  return comments.value.some(dg =>
+    dg.messages.some(mg => mg.comments.some(c => c.recordID === recordID)),
+  )
+}
+
+// Whether a comment of this block's module belongs to the record it is shown for.
+function belongsHere(record) {
+  if (!referenceField.value || reference.value === '0') return true
+  return record.values?.[referenceField.value.name] === reference.value
+}
+
+async function showLinkedComment(recordID) {
+  if (isLoaded(recordID)) {
+    await nextTick()
+    const el = chatContainer.value?.querySelector(`[data-comment-id="${recordID}"]`)
+    el?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    flashComment(recordID)
+    return
+  }
+
+  const record = await recordStore
+    .findByID({
+      namespaceID: props.namespace.namespaceID,
+      moduleID: roModule.value.moduleID,
+      recordID,
+    })
+    .catch(() => null)
+  if (!record || !belongsHere(new compose.Record(roModule.value, record))) return
+
+  await openReplyInModal(recordID)
+  flashComment(recordID)
+}
+
+watch(
+  () => [route?.query?.comment, processing.value, comments.value.length],
+  ([recordID, busy]) => {
+    if (!isSet(recordID)) {
+      shownLinkedComment = null
+      return
+    }
+    if (busy || !roModule.value) return
+    if (shownLinkedComment === recordID) return
+    shownLinkedComment = recordID
+    showLinkedComment(recordID)
+  },
+)
+
 function resetHighlightedComment(recordID) {
   if (highlightedCommentId.value === recordID) {
     highlightedCommentId.value = null
@@ -1063,6 +1185,8 @@ onBeforeUnmount(() => {
     clearInterval(refreshInterval)
     refreshInterval = null
   }
+
+  clearTimeout(flashTimer)
 
   offRefetch?.()
 })

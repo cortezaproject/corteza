@@ -294,12 +294,15 @@
   "namespaceID": "uint64",
   "recordID": "uint64",
   "openMode": "OpenModeType",
-  "edit": "bool"
+  "edit": "bool",
+  "pageID": "uint64",
+  "commentID": "uint64"
 }
 },
   "recipient": "uint64",
   "createdBy": "uint64",
   "readAt": "time.Time",
+  "emailDueAt": "time.Time",
   "createdAt": "time.Time",
   "updatedAt": "time.Time",
   "deletedAt": "time.Time"

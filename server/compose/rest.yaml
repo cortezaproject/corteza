@@ -1685,6 +1685,54 @@ endpoints:
               type: '[]string'
               required: false
               title: Remote files to attach to the email
+      - name: mention/notify
+        method: POST
+        title: Notify the people a comment mentions
+        path: '/mention'
+        parameters:
+          post:
+            - name: namespaceID
+              type: uint64
+              required: true
+              title: Namespace ID
+            - name: pageID
+              type: uint64
+              required: true
+              title: Page holding the Comments block
+            - name: blockID
+              type: uint64
+              required: true
+              title: Comments block ID
+            - name: recordID
+              type: uint64
+              required: true
+              title: Comment record ID
+      - name: mention/users
+        method: GET
+        title: People who may be mentioned in a Comments block
+        path: '/mention/users'
+        parameters:
+          get:
+            - name: namespaceID
+              type: uint64
+              required: true
+              title: Namespace ID
+            - name: pageID
+              type: uint64
+              required: true
+              title: Page holding the Comments block
+            - name: blockID
+              type: uint64
+              required: true
+              title: Comments block ID
+            - name: referenceID
+              type: uint64
+              required: false
+              title: Record the comments belong to
+            - name: query
+              type: string
+              required: false
+              title: Search by name, handle or email
   - title: Attachments
     path: '/namespace/{namespaceID}/attachment/{kind}'
     entrypoint: attachment

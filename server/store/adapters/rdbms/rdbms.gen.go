@@ -31155,16 +31155,18 @@ func (s *Store) LookupNotificationByID(ctx context.Context, id uint64) (_ *syste
 // This function is auto-generated
 func (Store) sortableNotificationFields() map[string]string {
 	return map[string]string{
-		"created_at": "created_at",
-		"createdat":  "created_at",
-		"deleted_at": "deleted_at",
-		"deletedat":  "deleted_at",
-		"id":         "id",
-		"kind":       "kind",
-		"read_at":    "read_at",
-		"readat":     "read_at",
-		"updated_at": "updated_at",
-		"updatedat":  "updated_at",
+		"created_at":   "created_at",
+		"createdat":    "created_at",
+		"deleted_at":   "deleted_at",
+		"deletedat":    "deleted_at",
+		"email_due_at": "email_due_at",
+		"emaildueat":   "email_due_at",
+		"id":           "id",
+		"kind":         "kind",
+		"read_at":      "read_at",
+		"readat":       "read_at",
+		"updated_at":   "updated_at",
+		"updatedat":    "updated_at",
 	}
 }
 
@@ -31198,6 +31200,8 @@ func (s *Store) collectNotificationCursorValues(res *systemType.Notification, cc
 					return res.Kind
 				case "readAt":
 					return res.ReadAt
+				case "emailDueAt":
+					return res.EmailDueAt
 				case "createdAt":
 					return res.CreatedAt
 				case "updatedAt":

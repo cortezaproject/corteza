@@ -56,6 +56,7 @@ func Test_profileForm(t *testing.T) {
 		"preferredLanguage": user.Meta.PreferredLanguage,
 		"initialTextColor":  user.Meta.AvatarColor,
 		"initialBgColor":    user.Meta.AvatarBgColor,
+		"mentionEmails":     "1",
 	}
 
 	authReq.SetKV(map[string]string{})
@@ -124,6 +125,7 @@ func Test_profileFormProc(t *testing.T) {
 				"initialBgColor":   "",
 				"initialTextColor": "",
 				"avatarUrl":        "//system/attachment/avatar/0/original/avatar",
+				"mentionEmails":    "1",
 			},
 			fn: func(_ *settings.Settings) {
 				req.PostForm.Add("handle", "handle")
@@ -155,6 +157,7 @@ func Test_profileFormProc(t *testing.T) {
 				"initialBgColor":   "",
 				"initialTextColor": "",
 				"avatarUrl":        "//system/attachment/avatar/0/original/avatar",
+				"mentionEmails":    "1",
 			},
 			fn: func(_ *settings.Settings) {
 				req.PostForm.Add("handle", "handle")
@@ -186,6 +189,7 @@ func Test_profileFormProc(t *testing.T) {
 				"initialBgColor":   "",
 				"initialTextColor": "",
 				"avatarUrl":        "//system/attachment/avatar/0/original/avatar",
+				"mentionEmails":    "1",
 			},
 			fn: func(_ *settings.Settings) {
 				req.PostForm.Add("handle", "handle")
@@ -217,6 +221,7 @@ func Test_profileFormProc(t *testing.T) {
 				"initialBgColor":   "",
 				"initialTextColor": "",
 				"avatarUrl":        "//system/attachment/avatar/0/original/avatar",
+				"mentionEmails":    "1",
 			},
 			fn: func(_ *settings.Settings) {
 				req.PostForm.Add("handle", "handle")
@@ -248,6 +253,7 @@ func Test_profileFormProc(t *testing.T) {
 				"initialBgColor":   "",
 				"initialTextColor": "",
 				"avatarUrl":        "//system/attachment/avatar/0/original/avatar",
+				"mentionEmails":    "1",
 			},
 			fn: func(_ *settings.Settings) {
 				req.PostForm.Add("handle", "handle")
@@ -291,6 +297,51 @@ func Test_profileFormProc(t *testing.T) {
 			rq.Equal(tc.payload, authReq.GetKV())
 			rq.Equal(tc.alerts, authReq.NewAlerts)
 			rq.Equal(tc.link, authReq.RedirectTo)
+		})
+	}
+}
+
+// TL;DR: the profile form turns mention emails off and on, and leaves them
+// alone when the form did not show the checkbox.
+func Test_profileFormProcMentionEmails(t *testing.T) {
+	cases := []struct {
+		name     string
+		form     url.Values
+		startOff bool
+		wantOff  bool
+	}{
+		{"unchecked", url.Values{"mentionEmailsShown": {"1"}}, false, true},
+		{"checked", url.Values{"mentionEmailsShown": {"1"}, "mentionEmails": {"1"}}, true, false},
+		{"not on the form", url.Values{}, true, true},
+	}
+
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			var saved *types.User
+			userSvc := &userServiceMocked{
+				update: func(_ context.Context, u *types.User) (*types.User, error) {
+					saved = u
+					return u, nil
+				},
+				findByAny: func(_ context.Context, i interface{}) (*types.User, error) {
+					u := makeMockUser()
+					u.ID = i.(uint64)
+					u.Meta.MentionEmailsOff = c.startOff
+					return u, nil
+				},
+			}
+
+			form := url.Values{"handle": {"handle"}, "name": {"name"}}
+			for k, v := range c.form {
+				form[k] = v
+			}
+
+			h := prepareClientAuthHandlers(&authServiceMocked{}, &settings.Settings{})
+			h.UserService = userSvc
+			_ = h.profileProc(prepareClientAuthReq(h, &http.Request{PostForm: form}, makeMockUser()))
+
+			require.NotNil(t, saved)
+			require.Equal(t, c.wantOff, saved.Meta.MentionEmailsOff)
 		})
 	}
 }

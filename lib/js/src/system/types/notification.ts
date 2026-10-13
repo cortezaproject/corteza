@@ -19,6 +19,8 @@ export interface RecordNotificationConfig {
   recordID: string
   openMode: string // "modal", "newTab", or "sameTab" (default)
   edit: boolean // Whether to open the record in edit mode
+  pageID?: string // The page to open; without a recordID, a plain page
+  commentID?: string // The comment record to scroll to on that page
 }
 
 export interface NotificationConfig {

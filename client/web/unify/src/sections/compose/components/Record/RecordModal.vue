@@ -88,6 +88,7 @@ function closeModal() {
   delete q.recordPageID
   delete q.edit
   delete q.cloneFromID
+  delete q.comment
   router.push({ query: q })
 }
 

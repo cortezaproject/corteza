@@ -549,6 +549,7 @@ func Initialize(ctx context.Context, log *zap.Logger, s store.Storer, ws websock
 
 func Watchers(ctx context.Context) {
 	DefaultReminder.Watch(ctx)
+	DefaultNotification.WatchMentionEmails(ctx)
 }
 
 func Activate(ctx context.Context) (err error) {

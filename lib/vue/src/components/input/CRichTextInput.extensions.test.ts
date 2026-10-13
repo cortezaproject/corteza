@@ -31,7 +31,22 @@ describe('CRichTextInput extensions', () => {
     const { editor } = await mountEditor(content)
     const html = editor.getHTML()
 
-    for (const needle of ['<h2>', '<strong>', '<em>', '<u>', '<s>', 'href="https://example.tld"', '<mark', 'color: rgb(255, 0, 0)', 'data-type="taskList"', 'data-checked="true"', '<table', '<th', '<td', 'text-align: center']) {
+    for (const needle of [
+      '<h2>',
+      '<strong>',
+      '<em>',
+      '<u>',
+      '<s>',
+      'href="https://example.tld"',
+      '<mark',
+      'color: rgb(255, 0, 0)',
+      'data-type="taskList"',
+      'data-checked="true"',
+      '<table',
+      '<th',
+      '<td',
+      'text-align: center',
+    ]) {
       expect(html, needle).toContain(needle)
     }
   })
@@ -40,10 +55,31 @@ describe('CRichTextInput extensions', () => {
     const { editor } = await mountEditor('<p>text</p>')
     const c = editor.commands
 
-    for (const cmd of ['toggleBold', 'toggleItalic', 'toggleUnderline', 'toggleStrike', 'toggleHeading', 'setParagraph',
-      'toggleBulletList', 'toggleOrderedList', 'toggleTaskList', 'toggleBlockquote', 'toggleCodeBlock', 'setHorizontalRule',
-      'setLink', 'unsetLink', 'setColor', 'toggleHighlight', 'unsetHighlight', 'setTextAlign', 'unsetAllMarks',
-      'insertTable', 'deleteTable', 'addRowAfter', 'addColumnAfter']) {
+    for (const cmd of [
+      'toggleBold',
+      'toggleItalic',
+      'toggleUnderline',
+      'toggleStrike',
+      'toggleHeading',
+      'setParagraph',
+      'toggleBulletList',
+      'toggleOrderedList',
+      'toggleTaskList',
+      'toggleBlockquote',
+      'toggleCodeBlock',
+      'setHorizontalRule',
+      'setLink',
+      'unsetLink',
+      'setColor',
+      'toggleHighlight',
+      'unsetHighlight',
+      'setTextAlign',
+      'unsetAllMarks',
+      'insertTable',
+      'deleteTable',
+      'addRowAfter',
+      'addColumnAfter',
+    ]) {
       expect(typeof c[cmd], cmd).toBe('function')
     }
 
@@ -67,5 +103,107 @@ describe('CRichTextInput extensions', () => {
     expect(editor.commands.setEmoji('smile')).toBe(true)
     expect(editor.getHTML()).toContain('data-type="emoji"')
     expect(editor.getHTML()).toContain('data-name="smile"')
+  })
+})
+
+describe('CRichTextInput mentions', () => {
+  // The shape server/pkg/xss/rich_text.go lets through and the mention
+  // notifier reads back.
+  const mentionHTML =
+    '<span data-type="mention" class="mention" data-id="123" data-label="Ann Lee" data-mention-suggestion-char="@">@Ann Lee</span>'
+
+  const mountWith = async (props: Record<string, unknown>) => {
+    const w = mount(CRichTextInput, { props, attachTo: document.body })
+    await flushPromises()
+    const editor = (w.vm as any).editor
+    return { w, editor }
+  }
+
+  // Every attribute of every mention span, in a stable order.
+  const mentionsIn = (html: string) =>
+    [...new DOMParser().parseFromString(html, 'text/html').querySelectorAll('span')].map(el => ({
+      attrs: Object.fromEntries([...el.attributes].map(a => [a.name, a.value]).sort()),
+      text: el.textContent,
+    }))
+
+  const expected = {
+    attrs: {
+      class: 'mention',
+      'data-id': '123',
+      'data-label': 'Ann Lee',
+      'data-mention-suggestion-char': '@',
+      'data-type': 'mention',
+    },
+    text: '@Ann Lee',
+  }
+
+  const hasMention = (editor: any) =>
+    editor.extensionManager.extensions.some((e: any) => e.name === 'mention')
+
+  it('registers no mention extension without a source', async () => {
+    const { editor } = await mountWith({ modelValue: `<p>${mentionHTML}</p>` })
+
+    expect(hasMention(editor)).toBe(false)
+    expect(editor.getHTML()).not.toContain('data-type="mention"')
+  })
+
+  it('serialises a mention in the shape the sanitiser allows', async () => {
+    const { editor } = await mountWith({ modelValue: '', mentionSource: async () => [] })
+
+    expect(hasMention(editor)).toBe(true)
+    editor.commands.insertContent({
+      type: 'mention',
+      attrs: { id: '123', label: 'Ann Lee', mentionSuggestionChar: '@' },
+    })
+    expect(mentionsIn(editor.getHTML())).toEqual([expected])
+  })
+
+  it('keeps a stored mention when loading content', async () => {
+    const { editor } = await mountWith({
+      modelValue: `<p>hi ${mentionHTML}</p>`,
+      mentionSource: async () => [],
+    })
+
+    expect(mentionsIn(editor.getHTML())).toEqual([expected])
+    expect(editor.getText()).toBe('hi @Ann Lee')
+  })
+
+  it('suggests people for `@` and inserts the one picked with Enter, without submitting', async () => {
+    const queries: string[] = []
+    const source = async (q: string) => {
+      queries.push(q)
+      return [
+        { id: '123', label: 'Ann Lee', hint: 'ann' },
+        { id: '456', label: 'Bo Kim' },
+      ]
+    }
+    const { w, editor } = await mountWith({
+      modelValue: '',
+      mentionSource: source,
+      submitOnEnter: true,
+    })
+
+    editor.commands.focus()
+    editor.commands.insertContent('@an')
+    await new Promise(r => setTimeout(r, 350))
+    await flushPromises()
+
+    expect(queries).toContain('an')
+    const options = document.body.querySelectorAll('.mention-option')
+    expect(options.length).toBe(2)
+
+    const press = (key: string) =>
+      editor.view.someProp('handleKeyDown', (f: any) =>
+        f(editor.view, new KeyboardEvent('keydown', { key })),
+      )
+
+    press('ArrowDown')
+    press('ArrowUp')
+    press('Enter')
+    await flushPromises()
+
+    expect(mentionsIn(editor.getHTML())).toEqual([expected])
+    expect(w.emitted('submit')).toBeUndefined()
+    expect(document.body.querySelector('.mention-dropdown')).toBeNull()
   })
 })

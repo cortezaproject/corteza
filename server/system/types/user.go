@@ -54,6 +54,9 @@ type (
 		PreferredLanguage string `json:"preferredLanguage"`
 		Theme             string `json:"theme"`
 
+		// Opts the user out of emails about comments that mention them
+		MentionEmailsOff bool `json:"mentionEmailsOff,omitempty"`
+
 		// The application `/` opens on entry for this user, over the
 		// instance-wide home application
 		HomeApplicationID uint64 `json:"homeApplicationID,string,omitempty"`

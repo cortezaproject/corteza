@@ -431,6 +431,8 @@ type (
 		AttachmentField string `json:"attachmentField"`
 		ReactionsField  string `json:"reactionsField"`
 		SortDirection   string `json:"sortDirection"`
+		Mentions        bool   `json:"mentions"`
+		MentionEmails   bool   `json:"mentionEmails"`
 	}
 
 	CalendarBlockOptions struct {

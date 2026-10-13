@@ -17,17 +17,18 @@ import (
 
 type (
 	Notification struct {
-		ID        uint64             `json:"notificationID,string"`
-		TenantID  uint64             `json:"tenantID,string,omitempty"`
-		ProjectID uint64             `json:"projectID,string,omitempty"`
-		Kind      NotificationKind   `json:"kind"`
-		Config    NotificationConfig `json:"config"`
-		Recipient uint64             `json:"recipient,string"`
-		CreatedBy uint64             `json:"createdBy,string"`
-		ReadAt    *time.Time         `json:"readAt"`
-		CreatedAt time.Time          `json:"createdAt,omitempty"`
-		UpdatedAt *time.Time         `json:"updatedAt,omitempty"`
-		DeletedAt *time.Time         `json:"deletedAt,omitempty"`
+		ID         uint64             `json:"notificationID,string"`
+		TenantID   uint64             `json:"tenantID,string,omitempty"`
+		ProjectID  uint64             `json:"projectID,string,omitempty"`
+		Kind       NotificationKind   `json:"kind"`
+		Config     NotificationConfig `json:"config"`
+		Recipient  uint64             `json:"recipient,string"`
+		CreatedBy  uint64             `json:"createdBy,string"`
+		ReadAt     *time.Time         `json:"readAt"`
+		EmailDueAt *time.Time         `json:"emailDueAt"`
+		CreatedAt  time.Time          `json:"createdAt,omitempty"`
+		UpdatedAt  *time.Time         `json:"updatedAt,omitempty"`
+		DeletedAt  *time.Time         `json:"deletedAt,omitempty"`
 	}
 
 	NotificationConfig struct {
@@ -48,6 +49,8 @@ type (
 		RecordID    uint64       `json:"recordID,string"`
 		OpenMode    OpenModeType `json:"openMode,omitempty"`
 		Edit        bool         `json:"edit,omitempty"`
+		PageID      uint64       `json:"pageID,string,omitempty"`
+		CommentID   uint64       `json:"commentID,string,omitempty"`
 	}
 
 	OpenModeType string
@@ -62,6 +65,11 @@ func (r Notification) Clone() *Notification {
 	if r.ReadAt != nil {
 		v := *r.ReadAt
 		dup.ReadAt = &v
+	}
+
+	if r.EmailDueAt != nil {
+		v := *r.EmailDueAt
+		dup.EmailDueAt = &v
 	}
 
 	if r.UpdatedAt != nil {
@@ -113,6 +121,10 @@ func (r Notification) Diff(cmp *Notification) []*revisions.Change {
 
 	if !reflect.DeepEqual(r.ReadAt, cmp.ReadAt) {
 		out = append(out, &revisions.Change{Key: "readAt", Old: []any{cmp.ReadAt}, New: []any{r.ReadAt}})
+	}
+
+	if !reflect.DeepEqual(r.EmailDueAt, cmp.EmailDueAt) {
+		out = append(out, &revisions.Change{Key: "emailDueAt", Old: []any{cmp.EmailDueAt}, New: []any{r.EmailDueAt}})
 	}
 
 	if !reflect.DeepEqual(r.CreatedAt, cmp.CreatedAt) {
@@ -217,6 +229,14 @@ func (r RecordNotificationConfig) Diff(cmp *RecordNotificationConfig) []*revisio
 
 	if r.Edit != cmp.Edit {
 		out = append(out, &revisions.Change{Key: "edit", Old: []any{cmp.Edit}, New: []any{r.Edit}})
+	}
+
+	if r.PageID != cmp.PageID {
+		out = append(out, &revisions.Change{Key: "pageID", Old: []any{cmp.PageID}, New: []any{r.PageID}})
+	}
+
+	if r.CommentID != cmp.CommentID {
+		out = append(out, &revisions.Change{Key: "commentID", Old: []any{cmp.CommentID}, New: []any{r.CommentID}})
 	}
 
 	return out

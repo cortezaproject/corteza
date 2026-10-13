@@ -2,8 +2,12 @@ import { inject } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 
-// Opens the record a `record` notification points at, in the notification's
-// openMode; any other kind has nothing to open.
+const isSet = (id?: string) => !!id && id !== '0'
+
+// Opens what a `record` notification points at, in the notification's
+// openMode: the record on its record page (`pageID` names the page, else the
+// module's first record page), or, with only `pageID`, that page. `commentID`
+// rides along as the `comment` query param; any other kind has nothing to open.
 export function useOpenNotification() {
   const route = useRoute()
   const router = useRouter()
@@ -17,7 +21,10 @@ export function useOpenNotification() {
       return
     }
 
-    const { namespaceID, moduleID, recordID, openMode, edit } = config
+    const { namespaceID, moduleID, recordID, openMode, edit, commentID } = config
+    const hasRecord = isSet(recordID)
+    // A page named without a record is a plain page, not a record page.
+    const plainPage = !hasRecord && isSet(config.pageID)
 
     try {
       const namespace = await $ComposeAPI.namespaceRead({ namespaceID })
@@ -26,13 +33,17 @@ export function useOpenNotification() {
         return
       }
 
-      const { set: recordPages = [] } = await $ComposeAPI.pageList({ namespaceID, moduleID })
-      if (!recordPages.length) {
-        $toast?.toastDanger?.(t('notifications.pageNotFound'))
-        return
+      let pageID = isSet(config.pageID) ? config.pageID : ''
+      if (!pageID) {
+        const { set: recordPages = [] } = await $ComposeAPI.pageList({ namespaceID, moduleID })
+        if (!recordPages.length) {
+          $toast?.toastDanger?.(t('notifications.pageNotFound'))
+          return
+        }
+        pageID = recordPages[0].pageID
       }
 
-      if (recordID && recordID !== '0') {
+      if (hasRecord && moduleID) {
         try {
           const record = await $ComposeAPI.recordRead({ namespaceID, moduleID, recordID })
           if (!record) {
@@ -46,29 +57,33 @@ export function useOpenNotification() {
       }
 
       const slug = namespace.slug || namespace.namespaceID
-      const pageID = recordPages[0].pageID
-      const recID = !recordID || recordID === '0' ? '0' : recordID
+      const recID = hasRecord ? recordID : '0'
+      const query: Record<string, string> = {
+        ...(edit && !plainPage ? { edit: '1' } : {}),
+        ...(isSet(commentID) ? { comment: commentID } : {}),
+      }
 
-      const hasComposeRoute = router.hasRoute('page.record')
+      const hasComposeRoute = router.hasRoute(plainPage ? 'page' : 'page.record')
       const u = new URL(window.location.href)
-      let externalUrl = `${u.origin}/compose/namespace/${slug}/pages/${pageID}/records/${recID}`
-      if (edit) {
-        externalUrl += '?edit=1'
-      }
+      const external = new URL(
+        plainPage
+          ? `${u.origin}/compose/namespace/${slug}/pages/${pageID}`
+          : `${u.origin}/compose/namespace/${slug}/pages/${pageID}/records/${recID}`,
+      )
+      Object.entries(query).forEach(([k, v]) => external.searchParams.set(k, v))
+      const externalUrl = external.toString()
 
-      const routeLocation = {
-        name: 'page.record',
-        params: { slug, pageID, recordID: recID },
-        query: edit ? { edit: '1' } : {},
-      }
+      const routeLocation = plainPage
+        ? { name: 'page', params: { slug, pageID }, query }
+        : { name: 'page.record', params: { slug, pageID, recordID: recID }, query }
 
-      // Modal
-      if (openMode === 'modal') {
+      // Modal (a plain page has no modal and opens in place)
+      if (openMode === 'modal' && !plainPage) {
         if (hasComposeRoute) {
           const modalQuery = {
             recordPageID: pageID,
             recordID: recID,
-            ...(edit ? { edit: '1' } : {}),
+            ...query,
           }
           // If targeting a different namespace, navigate there first so RecordModal
           // opens in the correct namespace context with its page store populated.
@@ -84,7 +99,7 @@ export function useOpenNotification() {
         const modalUrl = new URL(`${u.origin}/compose/namespace/${slug}`)
         modalUrl.searchParams.set('recordPageID', pageID)
         modalUrl.searchParams.set('recordID', recID)
-        if (edit) modalUrl.searchParams.set('edit', '1')
+        Object.entries(query).forEach(([k, v]) => modalUrl.searchParams.set(k, v))
         window.location.href = modalUrl.toString()
         return
       }

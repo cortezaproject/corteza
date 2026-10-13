@@ -77,6 +77,7 @@ var (
 		// is created then, and needs its column.
 		fix_2026_10_12_addPublicOnApplications,
 		fix_2026_10_12_addPublicKeyOnApplications,
+		fix_2026_10_13_addEmailDueAtOnNotifications,
 	}
 
 	fixesPost = append([]func(context.Context, *Store) error{
@@ -478,6 +479,10 @@ func fix_2026_10_12_addPublicKeyOnApplications(ctx context.Context, s *Store) er
 	return addColumn(ctx, s, systemModel.Application.Ident,
 		&dal.Attribute{Ident: "public_key", Type: &dal.TypeText{Length: 128, HasDefault: true, DefaultValue: ""}},
 	)
+}
+
+func fix_2026_10_13_addEmailDueAtOnNotifications(ctx context.Context, s *Store) error {
+	return addColumn(ctx, s, systemModel.Notification.Ident, systemModel.Notification.Attributes.FindByIdent("EmailDueAt"))
 }
 
 func fix_2026_08_24_addMetaOnComposeCharts(ctx context.Context, s *Store) error {

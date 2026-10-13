@@ -67,6 +67,18 @@ func DefaultFilters() (f *extendedFilters) {
 		return ee, f, err
 	}
 
+	f.Notification = func(s *Store, f systemType.NotificationFilter) (ee []goqu.Expression, _ systemType.NotificationFilter, err error) {
+		if ee, f, err = NotificationFilter(s.Dialect, f); err != nil {
+			return
+		}
+
+		if f.EmailDueBy != nil {
+			ee = append(ee, goqu.C("email_due_at").IsNotNull(), goqu.C("email_due_at").Lte(*f.EmailDueBy))
+		}
+
+		return ee, f, err
+	}
+
 	f.AutomationSession = func(s *Store, f automationType.SessionFilter) (ee []goqu.Expression, _ automationType.SessionFilter, err error) {
 		if ee, f, err = AutomationSessionFilter(s.Dialect, f); err != nil {
 			return

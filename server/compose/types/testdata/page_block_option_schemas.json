@@ -89,7 +89,9 @@
     "referenceField": "",
     "attachmentField": "",
     "reactionsField": "",
-    "sortDirection": ""
+    "sortDirection": "",
+    "mentions": false,
+    "mentionEmails": false
   },
   "Content": {
     "body": "",

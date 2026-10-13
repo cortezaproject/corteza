@@ -263,6 +263,7 @@ comment:
     label: Content field
   error:
     editFailed: Could not save the change to this comment
+    mentionNotifyFailed: The comment was saved, but the people mentioned in it could not be notified
     postFailed: Could not post the comment
     reactionFailed: Could not save the reaction
     uploadFailed: Could not attach the file
@@ -273,6 +274,14 @@ comment:
   load:
     newer: Load newer comments
     older: Load older comments
+  mentions:
+    description: Let people type @ in a comment to mention someone who can read these comments. Everyone mentioned gets a notification that opens this comment.
+    emails:
+      description: Also email each mentioned person. The email is sent only if they have not read the notification within a few minutes, and everyone can turn these emails off in their profile.
+      disabled: Turn on mentions first; only mentioned people can be emailed.
+      label: Email mentioned people
+    label: Mentions
+    legend: Mentions
   module:
     placeholder: Select a module
   noComments: No comments yet

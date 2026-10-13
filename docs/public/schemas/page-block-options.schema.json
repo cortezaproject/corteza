@@ -376,6 +376,12 @@
         },
         "sortDirection": {
           "type": "string"
+        },
+        "mentions": {
+          "type": "boolean"
+        },
+        "mentionEmails": {
+          "type": "boolean"
         }
       },
       "additionalProperties": false,

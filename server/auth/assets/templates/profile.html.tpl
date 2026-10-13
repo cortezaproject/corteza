@@ -94,6 +94,23 @@
 			</select>
 		</div>
 
+		<div class="mb-3">
+			<input type="hidden" name="mentionEmailsShown" value="1">
+			<div class="form-check">
+				<input
+					data-test-id="checkbox-mention-emails"
+					class="form-check-input"
+					type="checkbox"
+					name="mentionEmails"
+					value="1"
+					id="profileFormMentionEmails"
+					{{ if eq .form.mentionEmails "1" }}checked{{ end }}
+				>
+				<label class="form-check-label" for="profileFormMentionEmails">{{ tr "profile.template.form.mention-emails.label" }}</label>
+			</div>
+			<small class="form-text text-muted">{{ tr "profile.template.form.mention-emails.description" }}</small>
+		</div>
+
         {{ if .avatarEnabled }}
         <hr/>
         <div class="mb-3">

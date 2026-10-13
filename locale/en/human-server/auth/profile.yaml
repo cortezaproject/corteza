@@ -21,6 +21,9 @@ template:
       background-color: Avatar background color
     preferred-language:
       label: Preferred language
+    mention-emails:
+      label: Email me when someone mentions me in a comment
+      description: The email is sent only when the notification is still unread a few minutes after the mention, and only for comment blocks set up to send emails.
     buttons:
       submit: Update profile
 alerts:

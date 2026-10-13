@@ -3788,6 +3788,105 @@ export default class Compose {
     return '/notification/email'
   }
 
+  // Notify the people a comment mentions
+  async notificationMentionNotify(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { namespaceID, pageID, blockID, recordID } = (a as KV) || {}
+    if (!namespaceID) {
+      throw Error('field namespaceID is empty')
+    }
+    if (!pageID) {
+      throw Error('field pageID is empty')
+    }
+    if (!blockID) {
+      throw Error('field blockID is empty')
+    }
+    if (!recordID) {
+      throw Error('field recordID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: this.notificationMentionNotifyEndpoint(),
+    }
+    cfg.data = {
+      namespaceID,
+      pageID,
+      blockID,
+      recordID,
+    }
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  notificationMentionNotifyCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.notificationMentionNotify(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  notificationMentionNotifyEndpoint(): string {
+    return '/notification/mention'
+  }
+
+  // People who may be mentioned in a Comments block
+  async notificationMentionUsers(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { namespaceID, pageID, blockID, referenceID, query } = (a as KV) || {}
+    if (!namespaceID) {
+      throw Error('field namespaceID is empty')
+    }
+    if (!pageID) {
+      throw Error('field pageID is empty')
+    }
+    if (!blockID) {
+      throw Error('field blockID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.notificationMentionUsersEndpoint(),
+    }
+    cfg.params = {
+      namespaceID,
+      pageID,
+      blockID,
+      referenceID,
+      query,
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  notificationMentionUsersCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.notificationMentionUsers(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  notificationMentionUsersEndpoint(): string {
+    return '/notification/mention/users'
+  }
+
   // List, filter all page attachments
   async attachmentList(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
     const {

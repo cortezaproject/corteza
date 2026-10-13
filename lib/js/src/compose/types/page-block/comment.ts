@@ -15,6 +15,8 @@ interface Options {
   magnifyOption: string
   attachmentField: string
   reactionsField: string
+  mentions: boolean
+  mentionEmails: boolean
 }
 
 const defaults: Readonly<Options> = Object.freeze({
@@ -30,6 +32,8 @@ const defaults: Readonly<Options> = Object.freeze({
   magnifyOption: '',
   attachmentField: '',
   reactionsField: '',
+  mentions: false,
+  mentionEmails: false,
 })
 
 export class PageBlockComment extends PageBlock {
@@ -60,7 +64,7 @@ export class PageBlockComment extends PageBlock {
       'magnifyOption',
     )
     Apply(this.options, o, Number, 'refreshRate')
-    Apply(this.options, o, Boolean, 'showRefresh')
+    Apply(this.options, o, Boolean, 'showRefresh', 'mentions', 'mentionEmails')
   }
 
   validate(): Array<BlockIssue> {

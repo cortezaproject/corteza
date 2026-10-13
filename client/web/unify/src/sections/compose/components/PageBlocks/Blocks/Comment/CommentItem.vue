@@ -1,7 +1,12 @@
 <template>
   <div
     class="comment-item"
-    :class="{ 'comment-highlighted': highlighted, 'no-hover': disableHover }"
+    :class="{
+      'comment-highlighted': highlighted,
+      'comment-flash': flash,
+      'no-hover': disableHover,
+    }"
+    :data-comment-id="comment.recordID"
     @mouseleave="$emit('mouseleave')"
   >
     <!-- Author header (shown only for first message in a group) -->
@@ -55,6 +60,7 @@
               max-body-height="10rem"
               body-class="overflow-auto"
               submit-on-enter
+              :mention-source="mentionSource"
               @submit="onEditSubmit"
             />
 
@@ -189,6 +195,9 @@ const props = defineProps({
   showTitle: { type: Boolean, default: true },
   showContent: { type: Boolean, default: true },
   highlighted: { type: Boolean, default: false },
+  // A short-lived highlight for the comment a link pointed at.
+  flash: { type: Boolean, default: false },
+  mentionSource: { type: Function, default: undefined },
   disableHover: { type: Boolean, default: false },
   currentUserID: { type: String, default: '' },
   findUserByID: { type: Function, default: () => () => undefined },
@@ -366,6 +375,20 @@ function onEditSubmit() {
 
 .comment-item.comment-highlighted .comment-card {
   background: var(--p-content-hover-background);
+}
+
+.comment-item.comment-flash .comment-card {
+  animation: comment-flash 2.5s ease-out;
+}
+
+@keyframes comment-flash {
+  0%,
+  40% {
+    background: var(--p-highlight-background);
+  }
+  100% {
+    background: transparent;
+  }
 }
 
 .comment-item:hover .comment-toolbox {

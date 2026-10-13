@@ -35,6 +35,9 @@ type (
 		MarkAsUnread(context.Context, uint64) error
 		MarkAllAsRead(context.Context) error
 		MarkAllAsUnread(context.Context) error
+
+		DeliverMention(context.Context, *types.Notification) (bool, error)
+		WatchMentionEmails(context.Context)
 	}
 
 	notificationServices struct {
