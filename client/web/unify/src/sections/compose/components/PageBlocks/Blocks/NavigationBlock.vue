@@ -10,7 +10,7 @@
     <div
       v-else
       ref="container"
-      class="h-full w-full"
+      class="h-full w-full py-2"
       :class="collapsed ? 'overflow-hidden' : 'overflow-auto'"
     >
       <div v-if="collapsed" class="flex h-full items-center px-2">
