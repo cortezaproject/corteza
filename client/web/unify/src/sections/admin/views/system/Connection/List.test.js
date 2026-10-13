@@ -78,7 +78,7 @@ describe('Connection List', () => {
     })
   })
 
-  it('opens an installed card by clicking it and keeps install and update in its footer', async () => {
+  it('opens every card by clicking it and keeps install and update in its footer', async () => {
     const w = mountList(api)
     await flushPromises()
 
@@ -92,7 +92,7 @@ describe('Connection List', () => {
     expect(actions('1')).toEqual(['system.connections.list.update'])
     expect(actions('2')).toEqual([])
     expect(actions('3')).toEqual(['system.connections.list.install'])
-    expect([chevron('1'), chevron('2'), chevron('3')]).toEqual([true, true, false])
+    expect([chevron('1'), chevron('2'), chevron('3')]).toEqual([true, true, true])
     expect(card('1').find('[data-card-part="buttons"]').exists()).toBe(false)
     expect(card('1').find('[data-test-id="connection-state"]').text()).toBe(
       'system.connections.list.updateAvailable',

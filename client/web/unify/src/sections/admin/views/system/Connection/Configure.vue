@@ -52,7 +52,7 @@
             </div>
             <div class="flex items-center gap-2 shrink-0">
               <Button
-                v-if="connection?.source === 'catalog'"
+                v-if="installed && connection.source === 'catalog'"
                 :label="
                   connection.updateAvailable
                     ? $t('system.connections.list.update')
@@ -68,7 +68,7 @@
                 @click="connection.updateAvailable ? confirmUpdate(connection) : handleResync()"
               />
               <Button
-                v-if="oauthAppHandle && providerConfigured"
+                v-if="installed && oauthAppHandle && providerConfigured"
                 :label="
                   $t('system.connections.authSetup.credentialsButton', { provider: providerName })
                 "
@@ -79,7 +79,7 @@
                 @click="authModal = true"
               />
               <CInputDelete
-                v-if="connection?.canDeleteConnection"
+                v-if="installed && connection.canDeleteConnection"
                 :label="$t('system.connections.list.uninstall')"
                 :message="$t('system.connections.list.uninstallConfirm')"
                 :header="connection.meta?.short || connection.handle"
@@ -101,8 +101,29 @@
         </template>
       </Card>
 
+      <ConnectorSetupSteps v-if="setupSteps" :steps="setupSteps" class="shrink-0" />
+
+      <CEmptyState v-if="connection && !installed" data-test-id="configure-install">
+        <div class="flex flex-col items-center gap-3 max-w-xl mx-auto">
+          <span class="font-semibold text-color whitespace-normal break-words">
+            {{ $t('system.connections.install.title', { name: connectorName }) }}
+          </span>
+          <span class="whitespace-normal break-words">
+            {{ $t('system.connections.install.body', { name: connectorName }) }}
+          </span>
+          <Button
+            :label="$t('system.connections.list.install')"
+            icon="pi pi-download"
+            size="small"
+            :loading="installing"
+            data-test-id="configure-install-button"
+            @click="handleInstall"
+          />
+        </div>
+      </CEmptyState>
+
       <div
-        v-if="signInMissing"
+        v-if="installed && signInMissing"
         class="flex flex-wrap items-start gap-3 rounded-xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 p-4 shrink-0"
         data-test-id="configure-sign-in-missing"
       >
@@ -128,9 +149,10 @@
       </div>
 
       <ConfiguredConnectionsPanel
-        v-if="connection"
+        v-if="connection && installed"
         :connection="connection"
         class="flex-1 min-h-0"
+        @count="connectionCount = $event"
       />
     </CViewContainer>
 
@@ -155,10 +177,11 @@ import { components, useRBACStore } from '@planetcrust/human-vue'
 import ConfiguredConnectionsPanel from './ConfiguredConnectionsPanel.vue'
 import ConnectionAuthSetup from './ConnectionAuthSetup.vue'
 import ConnectorLogo from './ConnectorLogo.vue'
+import ConnectorSetupSteps from './ConnectorSetupSteps.vue'
 import { connectorTagLabel } from './tags'
 import { useConnectorUpdate } from './useConnectorUpdate'
 
-const { CInputDelete, CPill, CViewContainer } = components
+const { CEmptyState, CInputDelete, CPill, CViewContainer } = components
 
 const route = useRoute()
 const router = useRouter()
@@ -206,6 +229,48 @@ const signInMissing = computed(() => !!oauthAppHandle.value && !providerConfigur
 const hasServiceAccount = computed(() =>
   (connection.value?.service?.authOptions || []).some(o => o.method !== OAUTH_METHOD),
 )
+
+// A library connector is installed once it is imported and active; until
+// then its page offers the install and nothing else.
+const installed = computed(
+  () =>
+    !!connection.value &&
+    (connection.value.source !== 'catalog' || connection.value.status === 'active'),
+)
+const connectorName = computed(() => connection.value?.meta?.short || connection.value?.handle)
+const installing = ref(false)
+
+async function handleInstall() {
+  installing.value = true
+  try {
+    const imported = await $SystemAPI.connectionImport({ catalogID: connection.value.catalogID })
+    const id = imported?.connectionID || connection.value.connectionID
+    if (String(id) === String(connection.value.connectionID)) await loadConnection()
+    else router.replace({ name: 'system.connections.configure', params: { connectionID: id } })
+  } catch (e) {
+    $toast.toastErrorHandler(t('notification.connection.fetch.error'))(e)
+  } finally {
+    installing.value = false
+  }
+}
+
+// The way from the library to a working connection: install, register the
+// provider sign-in when the connector offers one, add a connection. Shown
+// until the first connection exists.
+const connectionCount = ref(null)
+const setupSteps = computed(() => {
+  if (!connection.value || connection.value.source !== 'catalog') return null
+  if (installed.value && connectionCount.value !== 0) return null
+  const steps = [{ key: 'install', done: installed.value }]
+  if (oauthAppHandle.value) steps.push({ key: 'signIn', done: providerConfigured.value })
+  steps.push({ key: 'connection', done: false })
+  const current = steps.findIndex(s => !s.done)
+  return steps.map((s, i) => ({
+    key: s.key,
+    label: t(`system.connections.steps.${s.key}`, { provider: providerName.value }),
+    state: s.done ? 'done' : i === current ? 'current' : 'todo',
+  }))
+})
 
 // The project that installed this connector from its Setup › Connections,
 // named once read; an unreadable project shows by its ID.

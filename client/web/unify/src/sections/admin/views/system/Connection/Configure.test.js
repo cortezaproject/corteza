@@ -21,14 +21,22 @@ const AuthSetupStub = {
   template: '<div />',
 }
 
-const gmail = authOptions => ({
+const gmail = (authOptions, extra = {}) => ({
   connectionID: '1',
+  catalogID: 'planetcrust:gmail',
   handle: 'gmail',
   source: 'catalog',
   status: 'active',
+  ...extra,
   meta: { short: 'Gmail' },
   service: { authOptions },
 })
+
+const PanelStub = {
+  name: 'ConfiguredConnectionsPanel',
+  emits: ['count'],
+  template: '<div data-test-id="panel-stub" />',
+}
 
 const OAUTH = { method: 'oauth2_authorization_code', oauthApp: 'google' }
 const KEY = { method: 'service_account' }
@@ -36,14 +44,19 @@ const KEY = { method: 'service_account' }
 const mountConfigure = api =>
   mountWithContext(
     Configure,
-    { systemAPI: api },
+    {
+      systemAPI: api,
+      additionalProvides: {
+        $toast: { toastSuccess: vi.fn(), toastDanger: vi.fn(), toastErrorHandler: () => () => {} },
+      },
+    },
     {
       global: {
         stubs: {
           Button: ButtonStub,
           Card: { template: '<div><slot name="content" /></div>' },
           ConnectionAuthSetup: AuthSetupStub,
-          ConfiguredConnectionsPanel: true,
+          ConfiguredConnectionsPanel: PanelStub,
           CPermissionsButton: true,
           CEditorActions: true,
         },
@@ -94,5 +107,44 @@ describe('Connection Configure', () => {
     await flushPromises()
 
     expect(w.find('[data-test-id="configure-sign-in-missing"]').exists()).toBe(false)
+  })
+
+  it('offers only the install, with its steps, while the connector is not installed', async () => {
+    api.connectionRead = vi.fn().mockResolvedValue(gmail([OAUTH], { status: 'draft' }))
+    api.connectionImport = vi.fn().mockResolvedValue({ connectionID: '1' })
+    const w = mountConfigure(api)
+    await flushPromises()
+
+    expect(w.find('[data-test-id="configure-install"]').exists()).toBe(true)
+    expect(w.find('[data-test-id="panel-stub"]').exists()).toBe(false)
+    expect(w.find('[data-test-id="configure-sign-in-missing"]').exists()).toBe(false)
+    expect(w.find('[data-test-id="configure-resync"]').exists()).toBe(false)
+    const states = () =>
+      w.findAll('[data-test-id^="connector-step-"]').map(n => n.attributes('data-state'))
+    expect(states()).toEqual(['current', 'todo', 'todo'])
+
+    api.connectionRead = vi.fn().mockResolvedValue(gmail([OAUTH]))
+    await w.find('[data-test-id="configure-install-button"]').trigger('click')
+    await flushPromises()
+
+    expect(api.connectionImport).toHaveBeenCalledWith({ catalogID: 'planetcrust:gmail' })
+    expect(w.find('[data-test-id="configure-install"]').exists()).toBe(false)
+    w.findComponent(PanelStub).vm.$emit('count', 0)
+    await flushPromises()
+    expect(states()).toEqual(['done', 'current', 'todo'])
+  })
+
+  it('drops the steps once the first connection exists', async () => {
+    api.connectionRead = vi.fn().mockResolvedValue(gmail([OAUTH]))
+    const w = mountConfigure(api)
+    await flushPromises()
+
+    w.findComponent(PanelStub).vm.$emit('count', 0)
+    await flushPromises()
+    expect(w.find('[data-test-id="connector-steps"]').exists()).toBe(true)
+
+    w.findComponent(PanelStub).vm.$emit('count', 1)
+    await flushPromises()
+    expect(w.find('[data-test-id="connector-steps"]').exists()).toBe(false)
   })
 })

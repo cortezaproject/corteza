@@ -362,7 +362,8 @@ const props = defineProps({
   canCreate: { type: Boolean, default: true },
 })
 
-const emit = defineEmits(['changed'])
+// `count` tells the host how many connections the list holds once read.
+const emit = defineEmits(['changed', 'count'])
 
 const inProject = computed(() => !!props.projectID && String(props.projectID) !== '0')
 const projectScope = () => (inProject.value ? { projectID: String(props.projectID) } : {})
@@ -568,7 +569,9 @@ const {
 // explanation and the button that adds the first one.
 const listLoaded = ref(false)
 watch(configuredConnectionsLoading, (now, was) => {
-  if (was && !now) listLoaded.value = true
+  if (!was || now) return
+  listLoaded.value = true
+  if (!configuredConnectionsFilter.query) emit('count', configuredConnectionList.value?.length || 0)
 })
 const showEmpty = computed(
   () =>

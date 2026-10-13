@@ -553,6 +553,14 @@ connections:
   configurePage:
     noConfigured: No configured connections yet.
     title: Configure connection
+  install:
+    title: '{name} is not installed yet'
+    body: 'Installing adds {name} to this instance from the connector library. Nothing connects until you add a connection, and you can uninstall it again while it has none.'
+  steps:
+    step: 'STEP {n}'
+    install: Install the connector
+    signIn: 'Set up {provider} sign-in'
+    connection: Add a connection
   signIn:
     title: '{provider} sign-in is not set up yet'
     body: 'Register this instance with {provider} once, and every connector that signs in with {provider} can then connect an account.'

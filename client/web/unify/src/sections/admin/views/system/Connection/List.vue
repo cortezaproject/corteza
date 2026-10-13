@@ -146,7 +146,7 @@
               v-for="c in filteredCatalog"
               :key="c.connectionID"
               hue="teal"
-              :clickable="isInstalled(c)"
+              clickable
               :data-test-id="`connection-card-${c.connectionID}`"
               @click="goConfigure(c.connectionID)"
             >
