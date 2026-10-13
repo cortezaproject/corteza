@@ -120,6 +120,19 @@ describe('CEditorSections', () => {
     expect(current(w)).toBe('roles')
   })
 
+  it('keeps the first card still showing marked at the scroll end', async () => {
+    const w = await mountStack(['info', 'security', 'roles'])
+    const scroller = w.find('[data-test-id="scroller"]').element
+    Object.defineProperties(scroller, {
+      scrollHeight: { value: 1500, configurable: true },
+      clientHeight: { value: 500, configurable: true },
+      scrollTop: { value: 1000, configurable: true },
+    })
+    layout(w, { info: -900, security: 20, roles: 200 })
+    await scroll(w)
+    expect(current(w)).toBe('security')
+  })
+
   it('marks the icon of the card the rail marks current', async () => {
     const w = await mountStack(['info', 'security', 'roles'])
     const marked = () =>
@@ -148,7 +161,7 @@ describe('CEditorSections', () => {
     await w.find('[data-editor-sections-item="security"]').trigger('click')
 
     // Mid smooth-scroll the first section is still at the top.
-    layout(w, { info: -100, security: 300, roles: 800 })
+    layout(w, { info: 0, security: 300, roles: 800 })
     await scroll(w)
     expect(current(w)).toBe('security')
 

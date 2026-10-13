@@ -74,7 +74,9 @@ const props = defineProps({
   minSections: { type: Number, default: 2 },
 })
 
-// Distance below the scroller's top edge at which a section counts as current.
+// Depth of the band under the scroller's top edge: the current section is the
+// first one still showing below it, so a card scrolled up into the band hands
+// over to the next.
 const OFFSET = 96
 
 const root = ref<HTMLElement | null>(null)
@@ -85,7 +87,7 @@ const showRail = computed(() => sections.value.length >= props.minSections)
 
 let scroller: HTMLElement | null = null
 // A section picked in the rail stays current until the reader scrolls by hand,
-// so a short last section reached at the scroll end is still the one marked.
+// so a short last section that never reaches the top band can still be marked.
 let pickedID: string | null = null
 
 const domOrder = (a: EditorSectionEntry, b: EditorSectionEntry) => {
@@ -118,12 +120,6 @@ const findScroller = (el: HTMLElement | null): HTMLElement | null => {
   return null
 }
 
-const atEnd = () => {
-  const s = scroller ?? document.scrollingElement
-  if (!s) return false
-  return s.scrollHeight > s.clientHeight && s.scrollTop + s.clientHeight >= s.scrollHeight - 2
-}
-
 function update() {
   const list = sections.value
   if (!list.length) {
@@ -132,11 +128,10 @@ function update() {
   }
 
   const top = (scroller ? scroller.getBoundingClientRect().top : 0) + OFFSET
-  let current = list[0].id
-  for (const s of list) {
-    if (s.el.value && s.el.value.getBoundingClientRect().top <= top) current = s.id
-  }
-  if (atEnd()) current = list[list.length - 1].id
+  const current = (
+    list.find(s => s.el.value && s.el.value.getBoundingClientRect().bottom > top) ??
+    list[list.length - 1]
+  ).id
 
   if (pickedID) {
     if (current === pickedID || !list.some(s => s.id === pickedID)) pickedID = null
