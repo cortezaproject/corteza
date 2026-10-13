@@ -52,15 +52,36 @@
       </template>
 
       <template #body-name="{ data }">
-        {{ data.name || '-' }}
+        <div class="flex items-center gap-3">
+          <CAvatar
+            :name="data.name || data.email"
+            :src="userAvatarSrc($SystemAPI.baseURL, data)"
+            tooltip=""
+            size="lg"
+            :lift="false"
+          />
+          <div class="flex flex-col min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="whitespace-normal break-words">{{ data.name || data.email }}</span>
+              <CTypeChip
+                v-if="data.kind === 'sys'"
+                icon="pi pi-cog"
+                :label="$t('system.users.list.kind.sys')"
+              />
+              <CPill v-if="!data.emailConfirmed" tone="amber">
+                {{ $t('system.users.list.unconfirmed') }}
+              </CPill>
+            </div>
+            <span v-if="data.name" class="text-xs text-muted-color whitespace-normal break-all">
+              {{ data.email }}
+            </span>
+          </div>
+        </div>
       </template>
 
-      <template #body-email="{ data }">
-        {{ data.email }}
-      </template>
-
-      <template #body-handle="{ data }">
-        {{ data.handle || '-' }}
+      <template #body-userGroup="{ data }">
+        <span v-if="groupName(data.userGroupID)">{{ groupName(data.userGroupID) }}</span>
+        <span v-else class="text-muted-color">-</span>
       </template>
 
       <template #body-changedAt="{ data }">
@@ -102,12 +123,21 @@ import {
   useRBACStore,
   useResourceList,
   useUserStore,
+  userAvatarSrc,
 } from '@planetcrust/human-vue'
-import { computed, inject, ref } from 'vue'
+import { computed, inject, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 
-const { CResourceList, CResourceStatusFilter, CRouterLinkButton, CViewContainer } = components
+const {
+  CAvatar,
+  CPill,
+  CResourceList,
+  CResourceStatusFilter,
+  CRouterLinkButton,
+  CTypeChip,
+  CViewContainer,
+} = components
 
 const router = useRouter()
 const { t } = useI18n()
@@ -136,14 +166,8 @@ const userListFields = [
     header: t('system.users.list.columns.name'),
   },
   {
-    key: 'email',
-    sortable: true,
-    header: t('system.users.list.columns.email'),
-  },
-  {
-    key: 'handle',
-    sortable: true,
-    header: t('system.users.list.columns.handle'),
+    key: 'userGroup',
+    header: t('system.users.list.columns.userGroup'),
   },
   changedAtField(t('general.columns.changedAt')),
 ]
@@ -162,6 +186,32 @@ const {
 } = useResourceList(params => $SystemAPI.userListCancellable(params), {
   filter: { query: '', suspended: '0', deleted: '0' },
   pagination: { limit: 50 },
+})
+
+// Group names by userGroupID, fetched once per page for the groups not yet
+// known.
+const groupNames = reactive({})
+
+function groupName(userGroupID) {
+  return groupNames[userGroupID] || ''
+}
+
+watch(userList, async users => {
+  const missing = [
+    ...new Set((users || []).map(u => u.userGroupID).filter(id => id && id !== '0')),
+  ].filter(id => !(id in groupNames))
+  if (!missing.length) return
+
+  try {
+    const { set = [] } = await $SystemAPI.userGroupList({
+      userGroupID: missing,
+      deleted: '1',
+      limit: missing.length,
+    })
+    for (const g of set) groupNames[g.userGroupID] = g.meta?.short || g.handle || g.userGroupID
+  } catch (e) {
+    console.error('Failed to load user groups:', e)
+  }
 })
 
 // Methods

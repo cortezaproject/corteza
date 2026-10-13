@@ -77,6 +77,7 @@ type (
 
 		Membership(ctx context.Context, userID uint64) (types.RoleMemberSet, error)
 		MemberList(ctx context.Context, roleID uint64) (types.RoleMemberSet, error)
+		MemberCounts(ctx context.Context, rr types.RoleSet) (map[uint64]types.RoleMemberCount, error)
 		MemberAdd(ctx context.Context, roleID, userID uint64) error
 		MemberAddGroup(ctx context.Context, roleID, userGroupID uint64) error
 		MemberRemove(ctx context.Context, roleID, userID uint64) error
@@ -824,6 +825,19 @@ func (svc *role) onMemberList(ctx context.Context, _ *roleActionProps, roleID ui
 
 	mm, _, err = store.SearchRoleMembers(ctx, svc.store, types.RoleMemberFilter{RoleID: roleID})
 	return mm, err
+}
+
+// MemberCounts counts the direct members of each listed role that can hold
+// members; closed and contextual roles are left out.
+func (svc *role) MemberCounts(ctx context.Context, rr types.RoleSet) (map[uint64]types.RoleMemberCount, error) {
+	ids := make([]uint64, 0, len(rr))
+	for _, r := range rr {
+		if !svc.IsClosed(r) && !svc.IsContextual(r) {
+			ids = append(ids, r.ID)
+		}
+	}
+
+	return store.CountRoleMembers(ctx, svc.store, ids)
 }
 
 func (svc *role) onMemberAdd(ctx context.Context, _ *roleActionProps, roleID, memberID uint64) error {

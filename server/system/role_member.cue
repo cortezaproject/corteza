@@ -55,6 +55,14 @@ role_member: {
 					]
 					return: []
 				},
+				{
+					// direct members of each role, deleted users and groups left out
+					expIdent: "CountRoleMembers"
+					args: [
+						{ident: "roleIDs", goType: "[]uint64"},
+					]
+					return: [ "map[uint64]types.RoleMemberCount"]
+				},
 			]
 		}
 	}

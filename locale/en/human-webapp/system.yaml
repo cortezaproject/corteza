@@ -1090,7 +1090,8 @@ roles:
       actions: ''
       createdAt: Created
       enabled: Enabled
-      handle: Handle
+      kind: Kind
+      members: Members
       name: Name
       state: State
     delete: Delete
@@ -1098,7 +1099,21 @@ roles:
       query:
         label: Filter roles list
         placeholder: Search for roles
+    kind:
+      autoAssigned: Auto-assigned
+      bypass: Bypass
+      contextual: Contextual
+      system: System
+    kindHint:
+      autoAssigned: Every session gets this role automatically; it cannot have members.
+      bypass: Members of this role are allowed every operation, whatever the permissions say.
+      contextual: Applies only when its expression matches the resource being accessed, instead of to fixed members.
+      system: Built into Human; it cannot be edited or deleted.
     loading: Loading roles
+    members:
+      groups: '{count} group | {count} groups'
+      none: No members
+      users: '{count} member | {count} members'
     new: New Role
     permissions: Permissions
     rows:
@@ -1666,20 +1681,22 @@ users:
   list:
     columns:
       actions: ''
-      email: Email
-      handle: Handle
       name: Name
+      userGroup: User group
     delete: Delete
     export: Export
     filterForm:
       query:
         label: Filter users list
         placeholder: Search for users
+    kind:
+      sys: System user
     loading: Loading users
     new: New User
     permissions: Permissions
     revokeActiveSession: Revoke Session
     suspend: Suspend
     title: Users
+    unconfirmed: Email not confirmed
     unsuspend: Unsuspend
     yaml: YAML

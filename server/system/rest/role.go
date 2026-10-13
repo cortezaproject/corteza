@@ -37,6 +37,10 @@ type (
 		IsBypass bool `json:"isBypass"`
 		IsClosed bool `json:"isClosed"`
 
+		// MemberCount is set on list rows only, and only for roles that can
+		// hold members.
+		MemberCount *types.RoleMemberCount `json:"memberCount,omitempty"`
+
 		CanGrant               bool `json:"canGrant"`
 		CanUpdateRole          bool `json:"canUpdateRole"`
 		CanDeleteRole          bool `json:"canDeleteRole"`
@@ -247,8 +251,16 @@ func (ctrl Role) makeFilterPayload(ctx context.Context, nn types.RoleSet, f type
 
 	msp := &roleSetPayload{Filter: f, Set: make([]*rolePayload, len(nn))}
 
+	counts, err := ctrl.role.MemberCounts(ctx, nn)
+	if err != nil {
+		return nil, err
+	}
+
 	for i := range nn {
 		msp.Set[i], _ = ctrl.makePayload(ctx, nn[i], nil)
+		if c, ok := counts[nn[i].ID]; ok {
+			msp.Set[i].MemberCount = &c
+		}
 	}
 
 	return msp, nil

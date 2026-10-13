@@ -138,6 +138,46 @@ func TestRoleListByMember(t *testing.T) {
 		End()
 }
 
+// TL;DR: a role list row carries how many live users and groups hold the
+// role directly.
+// Example: a role held by two users, one of them deleted, and one group lists
+// as 1 user and 1 group.
+func TestRoleList_memberCount(t *testing.T) {
+	h := newHelper(t)
+	helpers.AllowMe(h, types.ComponentRbacResource(), "roles.search")
+	helpers.AllowMe(h, types.RoleRbacResource(0), "read")
+
+	r := h.repoMakeRole(h.randEmail())
+	empty := h.repoMakeRole(h.randEmail())
+
+	live := h.createUserWithEmail(h.randEmail())
+	gone := h.createUser(&types.User{Email: h.randEmail(), DeletedAt: &[]time.Time{time.Now()}[0]})
+	h.createRoleMember(live.ID, r.ID)
+	h.createRoleMember(gone.ID, r.ID)
+
+	g := &types.UserGroup{ID: id.Next(), Handle: "g_" + rs(), CreatedAt: time.Now(), Config: &types.UserGroupConfig{}}
+	h.noError(store.CreateUserGroup(context.Background(), service.DefaultStore, g))
+	h.noError(store.CreateRoleMember(context.Background(), service.DefaultStore, &types.RoleMember{
+		RoleID:   r.ID,
+		Resource: fmt.Sprintf("corteza::system:user-group/%d", g.ID),
+	}))
+
+	row := func(roleID uint64) string {
+		return fmt.Sprintf(`$.response.set[?(@.roleID=="%d")].memberCount`, roleID)
+	}
+
+	h.apiInit().
+		Get("/roles/").
+		Query("limit", "1000").
+		Header("Accept", "application/json").
+		Expect(t).
+		Status(http.StatusOK).
+		Assert(helpers.AssertNoErrors).
+		Assert(jsonpath.Contains(row(r.ID), map[string]interface{}{"users": float64(1), "groups": float64(1)})).
+		Assert(jsonpath.Contains(row(empty.ID), map[string]interface{}{"users": float64(0), "groups": float64(0)})).
+		End()
+}
+
 func TestRoleList_filterForbidden(t *testing.T) {
 	h := newHelper(t)
 

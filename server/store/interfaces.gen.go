@@ -1044,6 +1044,7 @@ type (
 		DeleteRoleMemberByResourceRoleID(ctx context.Context, resource string, roleID uint64) error
 		TruncateRoleMembers(ctx context.Context) error
 		TransferRoleMembers(ctx context.Context, src uint64, dst uint64) error
+		CountRoleMembers(ctx context.Context, roleIDs []uint64) (map[uint64]systemType.RoleMemberCount, error)
 	}
 
 	SettingValues interface {
@@ -5701,6 +5702,13 @@ func TruncateRoleMembers(ctx context.Context, s RoleMembers) error {
 // This function is auto-generated
 func TransferRoleMembers(ctx context.Context, s RoleMembers, src uint64, dst uint64) error {
 	return s.TransferRoleMembers(ctx, src, dst)
+}
+
+// CountRoleMembers
+//
+// This function is auto-generated
+func CountRoleMembers(ctx context.Context, s RoleMembers, roleIDs []uint64) (map[uint64]systemType.RoleMemberCount, error) {
+	return s.CountRoleMembers(ctx, roleIDs)
 }
 
 // SearchSettingValues returns all matching SettingValues from store

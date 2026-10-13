@@ -51,4 +51,38 @@ describe('CAvatar', () => {
       }).text(),
     ).toBe('KA')
   })
+
+  it('shows the picture when given one, and initials once it fails to load', async () => {
+    const { default: CAvatar } = await import('./CAvatar.vue')
+    const w = mount(CAvatar, {
+      props: { name: 'Kai Tan', src: '/avatar/1' },
+      global: { directives: { tooltip: {} } },
+    })
+    expect(w.find('[data-avatar-part="photo"]').attributes('src')).toBe('/avatar/1')
+    expect(w.text()).toBe('')
+
+    await w.find('img').trigger('error')
+    expect(w.find('[data-avatar-part="photo"]').exists()).toBe(false)
+    expect(w.text()).toBe('KT')
+
+    await w.setProps({ src: '/avatar/2' })
+    expect(w.find('[data-avatar-part="photo"]').attributes('src')).toBe('/avatar/2')
+  })
+
+  it('is small and rises on hover by default; large and still when asked', async () => {
+    const { default: CAvatar } = await import('./CAvatar.vue')
+    const mountAvatar = (props: Record<string, unknown>) =>
+      mount(CAvatar, {
+        props: { name: 'Kai Tan', ...props },
+        global: { directives: { tooltip: {} } },
+      })
+
+    const small = mountAvatar({}).classes()
+    expect(small).toContain('w-7')
+    expect(small).toContain('hover:-translate-y-0.5')
+
+    const still = mountAvatar({ size: 'lg', lift: false }).classes()
+    expect(still).toContain('w-10')
+    expect(still.some(c => c.startsWith('hover:'))).toBe(false)
+  })
 })

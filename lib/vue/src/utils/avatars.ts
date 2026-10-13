@@ -46,3 +46,11 @@ export function avatarStack<P extends AvatarPerson>(people: P[], max = 3): Avata
   })
   return { shown, more: Math.max((people || []).length - max, 0) }
 }
+
+// Where a user's avatar picture is served from, or '' when they have none;
+// `baseURL` is the system API's.
+export function userAvatarSrc(baseURL: string, user?: { meta?: { avatarID?: string } }): string {
+  const avatarID = user?.meta?.avatarID
+  if (!avatarID || avatarID === '0') return ''
+  return `${baseURL}/attachment/avatar/${avatarID}/original/profile-photo-avatar`
+}

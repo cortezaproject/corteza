@@ -53,14 +53,33 @@
       <template #body-name="{ data }">
         <div class="flex flex-col">
           <span>{{ data.name || '-' }}</span>
-          <span v-if="data.meta?.description" class="text-xs text-muted-color truncate max-w-md">
+          <span
+            v-if="data.meta?.description"
+            class="text-xs text-muted-color whitespace-normal break-words max-w-md"
+          >
             {{ data.meta.description }}
           </span>
         </div>
       </template>
 
-      <template #body-handle="{ data }">
-        {{ data.handle || '-' }}
+      <template #body-kind="{ data }">
+        <div class="flex gap-1 whitespace-nowrap">
+          <CTypeChip
+            v-for="k in kindsOf(data)"
+            :key="k.key"
+            v-tooltip.bottom="k.hint"
+            class="shrink-0"
+            :icon="k.icon"
+            :label="k.label"
+          />
+        </div>
+      </template>
+
+      <template #body-members="{ data }">
+        <span v-if="!data.memberCount" class="text-muted-color">-</span>
+        <span v-else :class="{ 'text-muted-color': !hasMembers(data) }">
+          {{ membersText(data.memberCount) }}
+        </span>
       </template>
 
       <template #body-changedAt="{ data }">
@@ -105,7 +124,8 @@ import { computed, inject, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 
-const { CResourceList, CResourceStatusFilter, CRouterLinkButton, CViewContainer } = components
+const { CResourceList, CResourceStatusFilter, CRouterLinkButton, CTypeChip, CViewContainer } =
+  components
 
 const router = useRouter()
 const { t } = useI18n()
@@ -134,12 +154,42 @@ const roleListFields = [
     header: t('system.roles.list.columns.name'),
   },
   {
-    key: 'handle',
-    sortable: true,
-    header: t('system.roles.list.columns.handle'),
+    key: 'kind',
+    header: t('system.roles.list.columns.kind'),
+  },
+  {
+    key: 'members',
+    header: t('system.roles.list.columns.members'),
   },
   changedAtField(t('general.columns.changedAt')),
 ]
+
+// What kind of role a row is; a plain role has none.
+function kindsOf(role) {
+  const kinds = []
+  if (role.isSystem) kinds.push({ key: 'system', icon: 'pi pi-cog' })
+  if (role.isBypass) kinds.push({ key: 'bypass', icon: 'pi pi-shield' })
+  if (role.isClosed) kinds.push({ key: 'autoAssigned', icon: 'pi pi-users' })
+  if (role.meta?.context?.expr) kinds.push({ key: 'contextual', icon: 'pi pi-code' })
+  return kinds.map(k => ({
+    ...k,
+    label: t(`system.roles.list.kind.${k.key}`),
+    hint: t(`system.roles.list.kindHint.${k.key}`),
+  }))
+}
+
+function hasMembers({ memberCount: c }) {
+  return c.users > 0 || c.groups > 0
+}
+
+// Direct members as "3 users · 1 group"; closed and contextual roles carry
+// no count.
+function membersText(c) {
+  const parts = []
+  if (c.users) parts.push(t('system.roles.list.members.users', { count: c.users }, c.users))
+  if (c.groups) parts.push(t('system.roles.list.members.groups', { count: c.groups }, c.groups))
+  return parts.join(' · ') || t('system.roles.list.members.none')
+}
 
 // Resource list composable
 const {

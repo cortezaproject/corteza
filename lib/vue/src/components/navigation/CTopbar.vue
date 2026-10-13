@@ -120,6 +120,7 @@
 import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useInternalLink } from '../../composables/useInternalLink'
 import { useBrandLogo } from '../../composables/useBrandLogo'
+import { userAvatarSrc } from '../../utils/avatars'
 import CNotificationButton from '../notifications/CNotificationButton.vue'
 import CAgentSidebarButton from '../agent/CAgentSidebarButton.vue'
 
@@ -365,11 +366,7 @@ const profileMenuItems = computed(() => {
   return items
 })
 
-const avatar = computed(() => {
-  const avatarID = $Auth.user?.meta?.avatarID
-  if (!avatarID || avatarID === '0') return ''
-  return `${$SystemAPI.baseURL}/attachment/avatar/${avatarID}/original/profile-photo-avatar`
-})
+const avatar = computed(() => userAvatarSrc($SystemAPI.baseURL, $Auth.user))
 
 const userInitials = computed(() => {
   const name = $Auth.user?.name
