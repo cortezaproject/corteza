@@ -120,15 +120,39 @@
 
         <template #body-name="{ data }">
           <div class="flex flex-col">
-            <span>{{ data.meta?.name || '—' }}</span>
-            <span v-if="data.meta?.description" class="text-xs text-muted-color truncate max-w-md">
+            <div class="flex flex-wrap items-center gap-2">
+              <span>{{ data.meta?.name || data.handle || '-' }}</span>
+              <CPill
+                v-if="connectionIssues(data).length"
+                v-tooltip.bottom="connectionIssues(data).join('\n')"
+                tone="red"
+                variant="outline"
+                icon="pi pi-exclamation-triangle"
+              >
+                {{ $t('system.data-sources.list.unreachable') }}
+              </CPill>
+            </div>
+            <span
+              v-if="data.meta?.description"
+              class="text-xs text-muted-color whitespace-normal break-words max-w-md"
+            >
               {{ data.meta.description }}
             </span>
           </div>
         </template>
 
-        <template #body-type="{ data }">
-          <Tag :value="data.type || 'corteza::system:dal-connection'" severity="info" />
+        <template #body-database="{ data }">
+          <CTypeChip v-if="databaseOf(data)" icon="pi pi-database" :label="databaseOf(data)" />
+          <span v-else class="text-muted-color">
+            {{ $t('system.data-sources.list.notConfigured') }}
+          </span>
+        </template>
+
+        <template #body-location="{ data }">
+          <span v-if="locationLabel(data)" class="whitespace-normal break-words">
+            {{ locationLabel(data) }}
+          </span>
+          <span v-else class="text-muted-color">-</span>
         </template>
 
         <template #body-changedAt="{ data }">
@@ -173,7 +197,8 @@ import {
   useResourceList,
 } from '@planetcrust/human-vue'
 
-const { CEditorSection, CResourceList, CResourceStatusFilter, CViewContainer } = components
+const { CEditorSection, CPill, CResourceList, CResourceStatusFilter, CTypeChip, CViewContainer } =
+  components
 
 const { t } = useI18n()
 const { confirmDelete } = useConfirmDelete()
@@ -205,17 +230,40 @@ const fields = [
     header: t('system.data-sources.list.columns.name'),
   },
   {
-    key: 'handle',
-    sortable: true,
-    header: t('system.data-sources.list.columns.handle'),
+    key: 'database',
+    sortable: false,
+    header: t('system.data-sources.list.columns.database'),
   },
   {
-    key: 'type',
+    key: 'location',
     sortable: false,
-    header: t('system.data-sources.list.columns.type'),
+    header: t('system.data-sources.list.columns.location'),
   },
   changedAtField(t('general.columns.changedAt')),
 ]
+
+// Database products by the scheme a connection string starts with.
+const DATABASES = {
+  postgres: 'PostgreSQL',
+  postgresql: 'PostgreSQL',
+  mysql: 'MySQL',
+  sqlite3: 'SQLite',
+  sqlite: 'SQLite',
+  sqlserver: 'SQL Server',
+}
+
+// The database a connection reaches, read off its connection string's
+// scheme; the string itself, which may hold a password, is never shown.
+function databaseOf(connection) {
+  const dsn = connection.config?.dal?.params?.dsn || ''
+  const scheme = (dsn.match(/^([a-z0-9]+)/i)?.[1] || '').toLowerCase()
+  return DATABASES[scheme] || (scheme ? scheme : '')
+}
+
+// Problems the server met reaching the connection.
+function connectionIssues(connection) {
+  return (connection.issues || []).filter(i => i.kind === 'connection' && i.issue).map(i => i.issue)
+}
 
 const {
   items,
@@ -235,9 +283,9 @@ const {
   },
 )
 
-const primaryLocationLabel = computed(() => {
-  if (!primaryConnection.value) return ''
-  const loc = primaryConnection.value.meta?.location || {}
+// Where a connection's data lives: its named place, else its coordinates.
+function locationLabel(connection) {
+  const loc = connection?.meta?.location || {}
   const name = loc.properties?.name
   const coords = loc.geometry?.coordinates || []
   if (name) return name
@@ -245,7 +293,9 @@ const primaryLocationLabel = computed(() => {
     return coords.map(c => c?.toFixed?.(7) || c).join(', ')
   }
   return ''
-})
+}
+
+const primaryLocationLabel = computed(() => locationLabel(primaryConnection.value))
 
 async function loadPrimary() {
   loadingPrimary.value = true

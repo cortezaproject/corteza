@@ -804,17 +804,18 @@ data-sources:
     columns:
       actions: ''
       createdAt: Created
-      handle: Handle
+      database: Database
       location: Location
       name: Name
       ownership: Ownership
-      type: Type
     delete: Delete
     filterForm:
       query:
         placeholder: Search for data sources
     loading: Loading Data Sources
+    notConfigured: Not configured
     title: Data Sources
+    unreachable: Can't connect
   primary:
     description: The data source Human stores its own data in by default, with its name, handle, location and ownership.
     handle: Handle
