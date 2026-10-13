@@ -1342,14 +1342,10 @@ templates:
           title: Sample data for the preview (JSON)
         error: The preview could not be rendered.
         invalidJSON: The sample data for the preview is not valid JSON.
-        modes:
-          html: HTML
-          pdf: PDF
-          text: Plain text
-        noDrivers: No render driver on the server can produce output from this content type.
-        partialNotice: Partial templates cannot be previewed directly. They must be included in another template.
+        noDrivers: No render driver on the server can produce this template type, so it cannot be previewed here. PDF templates need the PDF renderer (Gotenberg) to be enabled.
         rendering: Rendering the preview…
-        title: Live preview of the template
+        title: Live preview
+      source: Template source
       title: Template content
       toolbox:
         copied: Copied to clipboard
@@ -1375,9 +1371,11 @@ templates:
       deletedAt: Deleted at
       footerTemplate: Footer template
       footerTemplateDescription: Partial template rendered below the main content when this template is rendered.
+      footerTemplatePlaceholder: No footer template
       handle: Handle
       headerTemplate: Header template
       headerTemplateDescription: Partial template rendered above the main content when this template is rendered.
+      headerTemplatePlaceholder: No header template
       invalid-handle-characters: Should be at least 2 characters long. Can contain only letters, numbers, underscores and dots. Must end with letter or number
       language: Language
       meta:

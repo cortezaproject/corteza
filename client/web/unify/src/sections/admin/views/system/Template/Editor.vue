@@ -106,6 +106,7 @@
                 option-value="value"
                 filter
                 show-clear
+                :placeholder="$t('system.templates.editor.info.headerTemplatePlaceholder')"
                 :disabled="!canEdit"
               />
             </CFormGroup>
@@ -123,20 +124,23 @@
                 option-value="value"
                 filter
                 show-clear
+                :placeholder="$t('system.templates.editor.info.footerTemplatePlaceholder')"
                 :disabled="!canEdit"
               />
             </CFormGroup>
           </div>
 
           <div class="flex flex-col xl:flex-row gap-3 mb-4">
-            <!-- Code editor -->
-            <div class="flex-1 min-w-0 flex flex-col">
+            <CFormGroup
+              :label="$t('system.templates.editor.content.source')"
+              class="flex-1 min-w-0"
+            >
               <CCodeEditor
                 v-model="template.template"
                 :language="editorLanguage"
                 min-height="500px"
               />
-            </div>
+            </CFormGroup>
 
             <!-- Live preview -->
             <div v-if="isEdit && !template.partial" class="flex-1 min-w-0">
@@ -237,24 +241,25 @@ const pageTitle = computed(() =>
 )
 
 const editorLanguage = computed(() => {
-  if (template.value?.type === 'text/html') return 'html'
+  if (['text/html', 'text/pdf'].includes(template.value?.type)) return 'html'
   return 'text'
 })
 
-const partialOptions = computed(() => {
-  const options = partials.value
+const partialOptions = computed(() =>
+  partials.value
     .filter(({ templateID }) => templateID !== template.value?.templateID)
     .map(({ templateID, meta = {}, handle: h }) => ({
       value: templateID,
       label: meta.short || h || templateID,
-    }))
-
-  return [{ value: NoID, label: t('general.label.none') }, ...options]
-})
+    })),
+)
 
 function useTemplateMetaRef(key) {
   return computed({
-    get: () => template.value?.meta?.[key] || NoID,
+    get: () => {
+      const value = template.value?.meta?.[key]
+      return value && value !== NoID ? value : null
+    },
     set: value => {
       if (!template.value.meta) template.value.meta = {}
 

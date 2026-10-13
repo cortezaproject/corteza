@@ -1,81 +1,73 @@
 <template>
   <div class="flex flex-col gap-3 h-full">
-    <Message v-if="template.partial" severity="info" :closable="false">
-      {{ $t('system.templates.editor.content.preview.partialNotice') }}
-    </Message>
-
-    <template v-else>
-      <div class="flex items-center justify-between gap-2 flex-wrap">
-        <SelectButton
-          v-if="modeOptions.length"
-          v-model="mode"
-          :options="modeOptions"
-          option-label="label"
-          option-value="value"
-          :allow-empty="false"
-          size="small"
-          data-test-id="template-preview-mode"
-        />
-        <span v-else class="text-muted-color text-sm">
-          {{ $t('system.templates.editor.content.preview.noDrivers') }}
-        </span>
-
-        <span v-if="rendering" class="text-muted-color text-sm flex items-center gap-2">
+    <CFormGroup :label="$t('system.templates.editor.content.preview.title')">
+      <template #actions>
+        <span
+          v-if="rendering"
+          class="text-muted-color text-sm flex items-center gap-2"
+          data-test-id="template-preview-rendering"
+        >
           <i class="pi pi-spin pi-spinner" />
           {{ $t('system.templates.editor.content.preview.rendering') }}
         </span>
-      </div>
+      </template>
 
-      <Message
-        v-if="error"
-        severity="error"
-        :closable="false"
-        class="whitespace-normal break-words"
-        data-test-id="template-preview-error"
-      >
-        {{ error }}
+      <Message v-if="!canPreview" severity="info" :closable="false">
+        {{ $t('system.templates.editor.content.preview.noDrivers') }}
       </Message>
 
-      <div
-        v-if="mode"
-        class="rounded-lg border border-surface overflow-hidden bg-white"
-        :class="{ 'opacity-60': rendering || error }"
-      >
-        <iframe
-          v-if="mode === 'text/html'"
-          :srcdoc="output"
-          sandbox=""
-          class="w-full h-[452px] block"
-          :title="$t('system.templates.editor.content.preview.title')"
-          data-test-id="template-preview-html"
-        />
-        <iframe
-          v-else-if="mode === 'application/pdf' && output"
-          :src="output"
-          class="w-full h-[452px] block"
-          :title="$t('system.templates.editor.content.preview.title')"
-          data-test-id="template-preview-pdf"
-        />
-        <pre
-          v-else-if="mode === 'text/plain'"
-          class="h-[452px] overflow-auto p-3 m-0 text-sm text-black whitespace-pre-wrap break-words"
-          data-test-id="template-preview-text"
-          >{{ output }}</pre
+      <template v-else>
+        <Message
+          v-if="error"
+          severity="error"
+          :closable="false"
+          class="whitespace-normal break-words"
+          data-test-id="template-preview-error"
         >
-        <div v-else class="h-[452px]" />
-      </div>
+          {{ error }}
+        </Message>
 
-      <Panel
-        :header="$t('system.templates.editor.content.preview.data.title')"
-        toggleable
-        collapsed
-      >
-        <p class="text-muted-color text-sm mt-0 mb-2">
-          {{ $t('system.templates.editor.content.preview.data.description') }}
-        </p>
-        <CCodeEditor v-model="previewData" language="json" min-height="200px" />
-      </Panel>
-    </template>
+        <div
+          class="rounded-lg border border-surface overflow-hidden bg-white"
+          :class="{ 'opacity-60': rendering || error }"
+        >
+          <iframe
+            v-if="target === 'text/html'"
+            :srcdoc="output"
+            sandbox=""
+            class="w-full h-[500px] block"
+            :title="$t('system.templates.editor.content.preview.title')"
+            data-test-id="template-preview-html"
+          />
+          <iframe
+            v-else-if="target === 'application/pdf' && output"
+            :src="output"
+            class="w-full h-[500px] block"
+            :title="$t('system.templates.editor.content.preview.title')"
+            data-test-id="template-preview-pdf"
+          />
+          <pre
+            v-else-if="target === 'text/plain'"
+            class="h-[500px] overflow-auto p-3 m-0 text-sm text-black whitespace-pre-wrap break-words"
+            data-test-id="template-preview-text"
+            >{{ output }}</pre
+          >
+          <div v-else class="h-[500px]" />
+        </div>
+      </template>
+    </CFormGroup>
+
+    <Panel
+      v-if="canPreview"
+      :header="$t('system.templates.editor.content.preview.data.title')"
+      toggleable
+      collapsed
+    >
+      <p class="text-muted-color text-sm mt-0 mb-2">
+        {{ $t('system.templates.editor.content.preview.data.description') }}
+      </p>
+      <CCodeEditor v-model="previewData" language="json" min-height="200px" />
+    </Panel>
   </div>
 </template>
 
@@ -103,7 +95,6 @@ const DEFAULT_DELAY = 500
 const EXT = { 'text/html': 'html', 'application/pdf': 'pdf', 'text/plain': 'txt' }
 
 const drivers = ref([])
-const mode = ref(null)
 const output = ref('')
 const error = ref('')
 const rendering = ref(false)
@@ -132,30 +123,26 @@ const previewData = ref(
   ),
 )
 
-// Output types some driver can produce from the template's content type
-const modeOptions = computed(() => {
-  const outputs = new Set(
-    drivers.value
-      .filter(d => (d.inputTypes || []).includes(props.template.type))
-      .flatMap(d => d.outputTypes || []),
-  )
+// What a template of each type is written in and what it renders to
+const RENDERS = {
+  'text/html': { source: 'text/html', target: 'text/html' },
+  'text/plain': { source: 'text/plain', target: 'text/plain' },
+  'text/pdf': { source: 'text/html', target: 'application/pdf' },
+}
 
-  return [
-    { value: 'text/html', label: t('system.templates.editor.content.preview.modes.html') },
-    { value: 'application/pdf', label: t('system.templates.editor.content.preview.modes.pdf') },
-    { value: 'text/plain', label: t('system.templates.editor.content.preview.modes.text') },
-  ].filter(({ value }) => outputs.has(value))
+const target = computed(() => RENDERS[props.template.type]?.target || null)
+
+const canPreview = computed(() => {
+  const { source, target: out } = RENDERS[props.template.type] || {}
+  return drivers.value.some(
+    d => (d.inputTypes || []).includes(source) && (d.outputTypes || []).includes(out),
+  )
 })
 
-watch(
-  modeOptions,
-  options => {
-    if (!options.some(({ value }) => value === mode.value)) {
-      mode.value = options[0]?.value || null
-    }
-  },
-  { immediate: true },
-)
+watch(target, () => {
+  error.value = ''
+  setOutput('')
+})
 
 const renderInput = computed(() => ({
   templateID: props.template.templateID,
@@ -166,11 +153,12 @@ const renderInput = computed(() => ({
   footerTemplateID: props.template.meta?.footerTemplateID,
   canUpdate: !!props.template.canUpdateTemplate,
   data: previewData.value,
-  mode: mode.value,
+  target: target.value,
+  canPreview: canPreview.value,
 }))
 
 watch(renderInput, (next, prev) => {
-  const delay = next.mode !== prev?.mode ? 0 : DELAY[next.mode] || DEFAULT_DELAY
+  const delay = next.target !== prev?.target ? 0 : DELAY[next.target] || DEFAULT_DELAY
   schedule(delay)
 })
 
@@ -197,8 +185,8 @@ async function errorFrom(blob) {
 }
 
 async function render() {
-  const { templateID, partial, canUpdate, mode: target } = renderInput.value
-  if (!templateID || partial || !target) return
+  const { templateID, partial, canUpdate, canPreview, target } = renderInput.value
+  if (!templateID || partial || !canPreview) return
 
   let data
   try {
