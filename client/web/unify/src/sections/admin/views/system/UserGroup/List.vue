@@ -50,17 +50,41 @@
         </div>
       </template>
 
-      <template #body-handle="{ data }">
-        {{ data.handle || '-' }}
-      </template>
-
       <template #body-name="{ data }">
         <div class="flex flex-col">
-          <span>{{ data.meta?.short || '-' }}</span>
-          <span v-if="data.meta?.description" class="text-xs text-muted-color truncate max-w-md">
+          <div class="flex flex-wrap items-center gap-2">
+            <span>{{ data.meta?.short || data.handle || '-' }}</span>
+            <CTypeChip
+              v-if="data.isRoot"
+              v-tooltip.bottom="$t('system.user-groups.list.rootHint')"
+              icon="pi pi-sitemap"
+              :label="$t('system.user-groups.list.root')"
+            />
+          </div>
+          <span
+            v-if="data.meta?.description"
+            class="text-xs text-muted-color whitespace-normal break-words max-w-md"
+          >
             {{ data.meta.description }}
           </span>
         </div>
+      </template>
+
+      <template #body-reportsTo="{ data }">
+        <span v-if="parentNames(data).length" class="whitespace-normal break-words">
+          {{ parentNames(data).join(', ') }}
+        </span>
+        <span v-else class="text-muted-color">-</span>
+      </template>
+
+      <template #body-memberCount="{ data }">
+        <span
+          class="tabular-nums"
+          :class="{ 'text-muted-color': !data.memberCount }"
+          :title="$t('system.user-groups.list.members', data.memberCount || 0)"
+        >
+          {{ data.memberCount || 0 }}
+        </span>
       </template>
 
       <template #body-changedAt="{ data }">
@@ -108,13 +132,15 @@ import {
   useRBACStore,
   useResourceList,
 } from '@planetcrust/human-vue'
-import { computed, inject, reactive, ref } from 'vue'
+import { computed, inject, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import UserGroupDeleteBlocked from '@/sections/admin/components/UserGroup/UserGroupDeleteBlocked.vue'
 import { userGroupDeleteBlockers } from '@/sections/admin/components/UserGroup/deleteBlockers'
+import { useGroupNames } from '@/sections/admin/components/UserGroup/groupNames'
 
-const { CResourceList, CResourceStatusFilter, CRouterLinkButton, CViewContainer } = components
+const { CResourceList, CResourceStatusFilter, CRouterLinkButton, CTypeChip, CViewContainer } =
+  components
 
 const router = useRouter()
 const { t } = useI18n()
@@ -143,9 +169,15 @@ const userGroupListFields = [
     header: t('system.user-groups.list.columns.meta.short'),
   },
   {
-    key: 'handle',
+    key: 'reportsTo',
+    header: t('system.user-groups.list.columns.reportsTo'),
+  },
+  {
+    key: 'memberCount',
     sortable: true,
-    header: t('system.user-groups.list.columns.handle'),
+    header: t('system.user-groups.list.columns.memberCount'),
+    class: 'text-right',
+    pt: { columnHeaderContent: 'justify-end' },
   },
   changedAtField(t('general.columns.changedAt')),
 ]
@@ -164,6 +196,24 @@ const {
 } = useResourceList(params => $SystemAPI.userGroupListCancellable(params), {
   filter: { query: '', deleted: '0', archived: '0' },
   pagination: { limit: 50 },
+})
+
+// Group names by userGroupID: the listed groups, plus parents off the page
+// fetched once per page.
+const {
+  names: groupNames,
+  remember: rememberGroups,
+  resolve: resolveGroups,
+} = useGroupNames($SystemAPI)
+
+// The names of the groups this one reports to.
+function parentNames(group) {
+  return (group.config?.path || []).map(p => groupNames[p.selfID]).filter(Boolean)
+}
+
+watch(userGroupList, groups => {
+  rememberGroups(groups)
+  resolveGroups((groups || []).flatMap(g => (g.config?.path || []).map(p => p.selfID)))
 })
 
 // Methods

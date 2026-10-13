@@ -1129,6 +1129,7 @@ type (
 		TruncateUserGroups(ctx context.Context) error
 		LookupUserGroupByID(ctx context.Context, id uint64) (*systemType.UserGroup, error)
 		LookupUserGroupByHandle(ctx context.Context, handle string) (*systemType.UserGroup, error)
+		CountUserGroupMembers(ctx context.Context, userGroupIDs []uint64) (map[uint64]uint, error)
 	}
 )
 
@@ -6151,4 +6152,11 @@ func LookupUserGroupByID(ctx context.Context, s UserGroups, id uint64) (*systemT
 // This function is auto-generated
 func LookupUserGroupByHandle(ctx context.Context, s UserGroups, handle string) (*systemType.UserGroup, error) {
 	return s.LookupUserGroupByHandle(ctx, handle)
+}
+
+// CountUserGroupMembers
+//
+// This function is auto-generated
+func CountUserGroupMembers(ctx context.Context, s UserGroups, userGroupIDs []uint64) (map[uint64]uint, error) {
+	return s.CountUserGroupMembers(ctx, userGroupIDs)
 }

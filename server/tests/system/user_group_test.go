@@ -201,3 +201,66 @@ func TestUserGroupList_byID(t *testing.T) {
 		Assert(jsonpath.Len(`$.response.set`, 2)).
 		End()
 }
+
+// TL;DR: a user group list carries each group's live users and sorts by them.
+// Example: groups of 2, 1 and 0 live users, one more user deleted in the
+// smallest, sort by memberCount descending as 2, 1, 0 across two pages.
+func TestUserGroupList_memberCount(t *testing.T) {
+	h := newHelper(t)
+	root, child, grandchild := h.userGroupTree()
+	defer func() { _ = rbac.Global().UpdateUserGroups() }()
+
+	h.clearUsers()
+	helpers.AllowMe(h, types.ComponentRbacResource(), "user-groups.search")
+	helpers.AllowMe(h, types.UserGroupRbacResource(0), "read")
+
+	for range 2 {
+		h.createUser(&types.User{Email: h.randEmail(), UserGroupID: child.ID})
+	}
+	h.createUser(&types.User{Email: h.randEmail(), UserGroupID: root.ID})
+	h.createUser(&types.User{Email: h.randEmail(), UserGroupID: grandchild.ID, DeletedAt: &[]time.Time{time.Now()}[0]})
+
+	var aux struct {
+		Response struct {
+			Filter struct{ NextPage *string }
+			Set    []struct {
+				UserGroupID string
+				MemberCount int
+			}
+		}
+	}
+
+	ids := func() (out []string) {
+		for _, g := range aux.Response.Set {
+			out = append(out, fmt.Sprintf("%s:%d", g.UserGroupID, g.MemberCount))
+		}
+		return
+	}
+
+	h.apiInit().
+		Get("/user-groups/").
+		Query("sort", "memberCount DESC").
+		Query("limit", "2").
+		Header("Accept", "application/json").
+		Expect(t).
+		Status(http.StatusOK).
+		Assert(helpers.AssertNoErrors).
+		End().
+		JSON(&aux)
+
+	h.a.Equal([]string{fmt.Sprintf("%d:2", child.ID), fmt.Sprintf("%d:1", root.ID)}, ids())
+	h.a.NotNil(aux.Response.Filter.NextPage)
+
+	h.apiInit().
+		Get("/user-groups/").
+		Query("limit", "2").
+		Query("pageCursor", *aux.Response.Filter.NextPage).
+		Header("Accept", "application/json").
+		Expect(t).
+		Status(http.StatusOK).
+		Assert(helpers.AssertNoErrors).
+		End().
+		JSON(&aux)
+
+	h.a.Equal([]string{fmt.Sprintf("%d:0", grandchild.ID)}, ids())
+}

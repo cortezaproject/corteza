@@ -18,18 +18,19 @@ import (
 
 type (
 	UserGroup struct {
-		ID         uint64                           `json:"userGroupID,string"`
-		TenantID   uint64                           `json:"tenantID,string,omitempty"`
-		ProjectID  uint64                           `json:"projectID,string,omitempty"`
-		Handle     string                           `json:"handle"`
-		Meta       *UserGroupMeta                   `json:"meta"`
-		Config     *UserGroupConfig                 `json:"config"`
-		IsRoot     bool                             `json:"isRoot"`
-		ArchivedAt *time.Time                       `json:"archivedAt,omitempty"`
-		CreatedAt  time.Time                        `json:"createdAt,omitempty"`
-		UpdatedAt  *time.Time                       `json:"updatedAt,omitempty"`
-		DeletedAt  *time.Time                       `json:"deletedAt,omitempty"`
-		Labels     map[string]labelTypes.LabelValue `json:"labels,omitempty"`
+		ID          uint64                           `json:"userGroupID,string"`
+		TenantID    uint64                           `json:"tenantID,string,omitempty"`
+		ProjectID   uint64                           `json:"projectID,string,omitempty"`
+		Handle      string                           `json:"handle"`
+		Meta        *UserGroupMeta                   `json:"meta"`
+		Config      *UserGroupConfig                 `json:"config"`
+		MemberCount int                              `json:"-"`
+		IsRoot      bool                             `json:"isRoot"`
+		ArchivedAt  *time.Time                       `json:"archivedAt,omitempty"`
+		CreatedAt   time.Time                        `json:"createdAt,omitempty"`
+		UpdatedAt   *time.Time                       `json:"updatedAt,omitempty"`
+		DeletedAt   *time.Time                       `json:"deletedAt,omitempty"`
+		Labels      map[string]labelTypes.LabelValue `json:"labels,omitempty"`
 	}
 
 	UserGroupConfig struct {

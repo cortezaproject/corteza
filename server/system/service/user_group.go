@@ -34,6 +34,7 @@ type (
 		FindByID(ctx context.Context, userGroupID uint64) (*types.UserGroup, error)
 		FindByHandle(ctx context.Context, handle string) (*types.UserGroup, error)
 		Search(context.Context, types.UserGroupFilter) (types.UserGroupSet, types.UserGroupFilter, error)
+		MemberCounts(ctx context.Context, gg types.UserGroupSet) (map[uint64]uint, error)
 
 		Create(ctx context.Context, userGroup *types.UserGroup) (*types.UserGroup, error)
 		Update(ctx context.Context, userGroup *types.UserGroup) (*types.UserGroup, error)
@@ -904,4 +905,14 @@ func (svc *userGroup) checkPaths(g *types.UserGroup) error {
 	}
 
 	return nil
+}
+
+// MemberCounts counts the live users of each listed group.
+func (svc *userGroup) MemberCounts(ctx context.Context, gg types.UserGroupSet) (map[uint64]uint, error) {
+	ids := make([]uint64, len(gg))
+	for i, g := range gg {
+		ids[i] = g.ID
+	}
+
+	return store.CountUserGroupMembers(ctx, svc.store, ids)
 }

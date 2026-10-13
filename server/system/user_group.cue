@@ -65,6 +65,18 @@ user_group: {
 				omitGetter: true
 			}
 
+			// Live users of the group; a sort key computed in SQL, filled on
+			// the struct only while a list sorts by it.
+			member_count: {
+				sortableExpr: {expr: "userGroupMemberCount"}
+				goType:       "int"
+				store:        false
+				omitGetter:   true
+				omitSetter:   true
+				json:         "-"
+				envoy: {yaml: {omitEncoder: true}}
+			}
+
 			// Struct-only computed flag; not persisted, not a getter/setter target.
 			is_root: {
 				goType:     "bool"
@@ -174,6 +186,17 @@ user_group: {
 
 						It returns only valid user group (not deleted, not suspended)
 						"""
+				},
+			]
+
+			functions: [
+				{
+					// live users of each group, deleted users left out
+					expIdent: "CountUserGroupMembers"
+					args: [
+						{ident: "userGroupIDs", goType: "[]uint64"},
+					]
+					return: [ "map[uint64]uint"]
 				},
 			]
 		}

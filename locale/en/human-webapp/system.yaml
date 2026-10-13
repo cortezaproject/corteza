@@ -1547,9 +1547,10 @@ user-groups:
     columns:
       actions: ''
       createdAt: Created
-      handle: Handle
+      memberCount: Members
       meta:
         short: Name
+      reportsTo: Reports to
     delete: Delete
     export: Export
     filterForm:
@@ -1557,6 +1558,9 @@ user-groups:
         label: Filter user groups list
         placeholder: Search for user groups
     loading: Loading user groups
+    members: 'no members | {count} member | {count} members'
+    root: Root
+    rootHint: The top of the group hierarchy; every other group reports to it, directly or through others.
     new: New User Group
     permissions: Permissions
     rows:

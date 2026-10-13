@@ -30,6 +30,9 @@ type (
 	userGroupPayload struct {
 		*types.UserGroup
 
+		// MemberCount is set on list rows only.
+		MemberCount *uint `json:"memberCount,omitempty"`
+
 		CanGrant                    bool `json:"canGrant"`
 		CanUpdateUserGroup          bool `json:"canUpdateUserGroup"`
 		CanDeleteUserGroup          bool `json:"canDeleteUserGroup"`
@@ -182,8 +185,15 @@ func (ctrl UserGroup) makeFilterPayload(ctx context.Context, nn types.UserGroupS
 
 	msp := &userGroupSetPayload{Filter: f, Set: make([]*userGroupPayload, len(nn))}
 
+	counts, err := ctrl.userGroup.MemberCounts(ctx, nn)
+	if err != nil {
+		return nil, err
+	}
+
 	for i := range nn {
 		msp.Set[i], _ = ctrl.makePayload(ctx, nn[i], nil)
+		c := counts[nn[i].ID]
+		msp.Set[i].MemberCount = &c
 	}
 
 	return msp, nil

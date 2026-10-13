@@ -18,7 +18,20 @@ const exprSortPrefix = "expr:"
 // Each gets the filter of the query it sorts, for parameters the database
 // does not hold.
 var sortableExprs = map[string]func(d drivers.Dialect, filter any) (goqu.Expression, error){
-	"roleMemberCount": roleMemberCountExpr,
+	"roleMemberCount":      roleMemberCountExpr,
+	"userGroupMemberCount": userGroupMemberCountExpr,
+}
+
+// userGroupMemberCountExpr is the live users of the outer query's group, as
+// a correlated subquery to sort groups by.
+func userGroupMemberCountExpr(d drivers.Dialect, _ any) (goqu.Expression, error) {
+	return d.GOQU().
+		From(userTable.As("u")).
+		Select(goqu.COUNT(goqu.Star())).
+		Where(
+			goqu.I("u.rel_user_group").Eq(goqu.I("user_groups.id")),
+			goqu.I("u.deleted_at").IsNull(),
+		), nil
 }
 
 // sortParamsDialect is a dialect carrying the filter of the query being

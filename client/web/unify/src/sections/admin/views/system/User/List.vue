@@ -125,9 +125,10 @@ import {
   useUserStore,
   userAvatarSrc,
 } from '@planetcrust/human-vue'
-import { computed, inject, reactive, ref, watch } from 'vue'
+import { computed, inject, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
+import { useGroupNames } from '@/sections/admin/components/UserGroup/groupNames'
 
 const {
   CAvatar,
@@ -190,29 +191,13 @@ const {
 
 // Group names by userGroupID, fetched once per page for the groups not yet
 // known.
-const groupNames = reactive({})
+const { names: groupNames, resolve: resolveGroups } = useGroupNames($SystemAPI)
 
 function groupName(userGroupID) {
   return groupNames[userGroupID] || ''
 }
 
-watch(userList, async users => {
-  const missing = [
-    ...new Set((users || []).map(u => u.userGroupID).filter(id => id && id !== '0')),
-  ].filter(id => !(id in groupNames))
-  if (!missing.length) return
-
-  try {
-    const { set = [] } = await $SystemAPI.userGroupList({
-      userGroupID: missing,
-      deleted: '1',
-      limit: missing.length,
-    })
-    for (const g of set) groupNames[g.userGroupID] = g.meta?.short || g.handle || g.userGroupID
-  } catch (e) {
-    console.error('Failed to load user groups:', e)
-  }
-})
+watch(userList, users => resolveGroups((users || []).map(u => u.userGroupID)))
 
 // Methods
 function handleRowClick({ data }) {

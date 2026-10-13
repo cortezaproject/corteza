@@ -51187,6 +51187,13 @@ func (s *Store) fetchFullPageOfUserGroups(
 			break
 		}
 
+		// values sorted by a SQL expression are not stored on the row
+		if usesSortableExpr(sort, s.sortableUserGroupFields()) {
+			if err = s.fillUserGroupSortValues(ctx, tryFilter, append(aux, lastScanned)...); err != nil {
+				return nil, nil, nil, err
+			}
+		}
+
 		// advance past everything this try reached, kept or not;
 		// built from the effective sort, which is flipped when paging backwards
 		cursor = s.collectUserGroupCursorValues(lastScanned, sort...)
@@ -51396,7 +51403,7 @@ func (s *Store) QueryUserGroups(
 
 	// paging feature is enabled
 	if f.PageCursor != nil {
-		if tExpr, err = cursorWithSorting(s.Dialect, f.PageCursor, s.sortableUserGroupFields()); err != nil {
+		if tExpr, err = cursorWithSorting(withSortParams(s.Dialect, f), f.PageCursor, s.sortableUserGroupFields()); err != nil {
 			return
 		} else {
 			expr = append(expr, tExpr...)
@@ -51406,7 +51413,7 @@ func (s *Store) QueryUserGroups(
 	query := userGroupSelectQuery(s.Dialect.GOQU()).Where(expr...)
 
 	// sorting feature is enabled
-	if sortExpr, err = order(s.Dialect, f.Sort, s.sortableUserGroupFields()); err != nil {
+	if sortExpr, err = order(withSortParams(s.Dialect, f), f.Sort, s.sortableUserGroupFields()); err != nil {
 		err = fmt.Errorf("could not generate order expression for UserGroup: %w", err)
 		return
 	}
@@ -51574,17 +51581,19 @@ func (s *Store) LookupUserGroupByHandle(ctx context.Context, handle string) (_ *
 // This function is auto-generated
 func (Store) sortableUserGroupFields() map[string]string {
 	return map[string]string{
-		"archived_at": "archived_at",
-		"archivedat":  "archived_at",
-		"created_at":  "created_at",
-		"createdat":   "created_at",
-		"deleted_at":  "deleted_at",
-		"deletedat":   "deleted_at",
-		"handle":      "handle",
-		"id":          "id",
-		"name":        "json:meta.short",
-		"updated_at":  "updated_at",
-		"updatedat":   "updated_at",
+		"archived_at":  "archived_at",
+		"archivedat":   "archived_at",
+		"created_at":   "created_at",
+		"createdat":    "created_at",
+		"deleted_at":   "deleted_at",
+		"deletedat":    "deleted_at",
+		"handle":       "handle",
+		"id":           "id",
+		"member_count": "expr:userGroupMemberCount",
+		"membercount":  "expr:userGroupMemberCount",
+		"name":         "json:meta.short",
+		"updated_at":   "updated_at",
+		"updatedat":    "updated_at",
 	}
 }
 
@@ -51622,6 +51631,8 @@ func (s *Store) collectUserGroupCursorValues(res *systemType.UserGroup, cc ...*f
 						return ""
 					}
 					return res.Meta.Short
+				case "memberCount":
+					return res.MemberCount
 				case "archivedAt":
 					return res.ArchivedAt
 				case "createdAt":

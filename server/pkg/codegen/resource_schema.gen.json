@@ -383,6 +383,7 @@
   "name": "string"
 }
 },
+  "-": "int",
   "isRoot": "bool",
   "archivedAt": "time.Time",
   "createdAt": "time.Time",
