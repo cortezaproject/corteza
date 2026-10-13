@@ -50,6 +50,19 @@ role: {
 				omitGetter: true
 			}
 
+			// Live users holding the role directly, -1 for a role that cannot
+			// hold members; a sort key computed in SQL, filled on the struct
+			// only while a list sorts by it.
+			member_count: {
+				sortableExpr: {expr: "roleMemberCount"}
+				goType:       "int"
+				store:        false
+				omitGetter:   true
+				omitSetter:   true
+				json:         "-"
+				envoy: {yaml: {omitEncoder: true}}
+			}
+
 			archived_at: schema.SortableTimestampNilField
 			created_at:  schema.SortableTimestampNowField
 			updated_at:  schema.SortableTimestampNilField

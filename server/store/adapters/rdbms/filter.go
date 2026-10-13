@@ -645,6 +645,10 @@ func generateSorting(dialect drivers.Dialect, sortables map[string]string, s *fi
 // that decode to a dialect-aware JSON path expression.
 func sortColumnExpr(dialect drivers.Dialect, val string) (goqu.Expression, error) {
 	const jsonPrefix = "json:"
+	if strings.HasPrefix(val, exprSortPrefix) {
+		return sortableExpr(dialect, strings.TrimPrefix(val, exprSortPrefix))
+	}
+
 	if !strings.HasPrefix(val, jsonPrefix) {
 		return goqu.I(val), nil
 	}

@@ -88,7 +88,7 @@ func cursorWithSorting(dialect drivers.Dialect, cursor *filter.PagingCursor, sor
 
 func hasJSONSortable(sortableCols map[string]string) bool {
 	for _, v := range sortableCols {
-		if strings.HasPrefix(v, "json:") {
+		if strings.HasPrefix(v, "json:") || strings.HasPrefix(v, exprSortPrefix) {
 			return true
 		}
 	}

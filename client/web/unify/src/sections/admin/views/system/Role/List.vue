@@ -76,7 +76,7 @@
         </div>
       </template>
 
-      <template #body-members="{ data }">
+      <template #body-memberCount="{ data }">
         <span v-if="!data.memberCount" class="text-sm text-muted-color">
           {{ $t(`system.roles.list.members.${data.isClosed ? 'automatic' : 'byRule'}`) }}
         </span>
@@ -196,7 +196,8 @@ const roleListFields = [
     header: t('system.roles.list.columns.kind'),
   },
   {
-    key: 'members',
+    key: 'memberCount',
+    sortable: true,
     header: t('system.roles.list.columns.members'),
     class: 'text-right',
     pt: { columnHeaderContent: 'justify-end' },

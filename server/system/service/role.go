@@ -480,6 +480,11 @@ func (svc *role) beforeSearch(ctx context.Context, filter *types.RoleFilter) err
 		return RoleErrSearchByMemberUserGroup()
 	}
 
+	filter.ClosedHandles = filter.ClosedHandles[:0]
+	for h := range svc.services.closed {
+		filter.ClosedHandles = append(filter.ClosedHandles, h)
+	}
+
 	filter.Kind = slices.DeleteFunc(filter.Kind, func(k string) bool { return k == "" })
 	if len(filter.Kind) > 0 {
 		for _, k := range filter.Kind {

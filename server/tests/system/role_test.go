@@ -220,6 +220,96 @@ func TestRoleList_byKind(t *testing.T) {
 		End()
 }
 
+// TL;DR: a role list sorts by member count and pages on through it, the
+// roles that cannot hold members below the ones with none.
+// Example: roles held by 3, 2, 1 and 0 live users plus a closed and a
+// contextual role, sorted by memberCount descending two at a time, come back
+// as 3, 2, then 1, 0, then the closed and contextual ones — a deleted member
+// not counted.
+func TestRoleList_sortByMemberCount(t *testing.T) {
+	h := newHelper(t)
+	h.clearRoles()
+	h.clearRoleMembers()
+	helpers.AllowMe(h, types.ComponentRbacResource(), "roles.search")
+	helpers.AllowMe(h, types.RoleRbacResource(0), "read")
+
+	rr := make([]*types.Role, 4)
+	for i := range rr {
+		rr[i] = h.repoMakeRole(fmt.Sprintf("held by %d", i))
+		for m := 0; m < i; m++ {
+			h.createRoleMember(h.createUserWithEmail(h.randEmail()).ID, rr[i].ID)
+		}
+	}
+
+	// counted, they would lift "held by 0" above "held by 1"
+	for range 2 {
+		gone := h.createUser(&types.User{Email: h.randEmail(), DeletedAt: &[]time.Time{time.Now()}[0]})
+		h.createRoleMember(gone.ID, rr[0].ID)
+	}
+
+	// roles that cannot hold members rank below the ones with none
+	h.repoMakeRole("closed", "authenticated")
+	h.createRole(&types.Role{
+		Name:   "contextual",
+		Handle: "ctx_" + rs(),
+		Meta:   &types.RoleMeta{Context: &types.RoleContext{Expr: "resource.ownedBy == userID"}},
+	})
+
+	var aux struct {
+		Response struct {
+			Filter struct{ NextPage *string }
+			Set    []struct{ Name string }
+		}
+	}
+
+	names := func() (out []string) {
+		for _, r := range aux.Response.Set {
+			out = append(out, r.Name)
+		}
+		return
+	}
+
+	h.apiInit().
+		Get("/roles/").
+		Query("sort", "memberCount DESC").
+		Query("limit", "2").
+		Header("Accept", "application/json").
+		Expect(t).
+		Status(http.StatusOK).
+		Assert(helpers.AssertNoErrors).
+		End().
+		JSON(&aux)
+
+	h.a.Equal([]string{"held by 3", "held by 2"}, names())
+	h.a.NotNil(aux.Response.Filter.NextPage)
+
+	h.apiInit().
+		Get("/roles/").
+		Query("limit", "2").
+		Query("pageCursor", *aux.Response.Filter.NextPage).
+		Header("Accept", "application/json").
+		Expect(t).
+		Status(http.StatusOK).
+		Assert(helpers.AssertNoErrors).
+		End().
+		JSON(&aux)
+
+	h.a.Equal([]string{"held by 1", "held by 0"}, names())
+
+	h.apiInit().
+		Get("/roles/").
+		Query("limit", "2").
+		Query("pageCursor", *aux.Response.Filter.NextPage).
+		Header("Accept", "application/json").
+		Expect(t).
+		Status(http.StatusOK).
+		Assert(helpers.AssertNoErrors).
+		End().
+		JSON(&aux)
+
+	h.a.ElementsMatch([]string{"closed", "contextual"}, names())
+}
+
 func TestRoleList_filterForbidden(t *testing.T) {
 	h := newHelper(t)
 

@@ -175,6 +175,14 @@ _StoreResource: {
 								"\(strings.ToLower(attr.ident))": "json:\(attr.sortableJSON.json)"
 							}
 						}
+						// SQL-computed sortables — an "expr:<key>" sentinel
+						// filter.go resolves through the sortableExprs registry.
+						for attr in res.model.attributes if attr.sortableExpr != _|_ {
+							{
+								"\(strings.ToLower(attr.name))":  "expr:\(attr.sortableExpr.expr)"
+								"\(strings.ToLower(attr.ident))": "expr:\(attr.sortableExpr.expr)"
+							}
+						}
 					}
 				}
 
@@ -183,7 +191,14 @@ _StoreResource: {
 
 					"fnIdent": "collect\(expIdent)CursorValues"
 
-					fields: [ for attr in res.model.attributes if attr.sortable || attr.unique || list.Contains(pkAttrNames, attr.name) || attr.sortableJSON != _|_ {
+					// set when an attribute sorts by a SQL expression; paging
+					// then fills those fields through this hand-written method
+					_exprAttrs: [ for attr in res.model.attributes if attr.sortableExpr != _|_ {attr} ]
+					if len(_exprAttrs) > 0 {
+						"fillFnIdent": "fill\(expIdent)SortValues"
+					}
+
+					fields: [ for attr in res.model.attributes if attr.sortable || attr.unique || list.Contains(pkAttrNames, attr.name) || attr.sortableJSON != _|_ || attr.sortableExpr != _|_ {
 						attr
 						"primaryKey": list.Contains(pkAttrNames, attr.name)
 						if attr.sortableJSON != _|_ {

@@ -358,6 +358,7 @@
   "expr": "string"
 }
 },
+  "-": "int",
   "archivedAt": "time.Time",
   "createdAt": "time.Time",
   "updatedAt": "time.Time",

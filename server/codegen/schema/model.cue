@@ -85,6 +85,11 @@ import (
 	// a "json:<path>" sentinel value that filter.go decodes at runtime via
 	// the dialect's JSON path helper.
 	sortableJSON?: #JSONSortable
+	// sortableExpr declares a sortable computed in SQL instead of stored. The
+	// codegen emits an "expr:<key>" sentinel that filter.go resolves through
+	// the rdbms sortableExprs registry; paging fills the struct field with the
+	// hand-written fill<Resource>SortValues before it collects cursor values.
+	sortableExpr?: #ExprSortable
 	descending: bool | *false
 	ignoreCase: bool | *false
 
@@ -159,6 +164,11 @@ import (
 	// a nil-check before dereferencing. Set to false for value types where
 	// `if x == nil` would be a Go compile error. Defaults to true.
 	nullable: bool | *true
+}
+
+#ExprSortable: {
+	// key of the SQL expression in the rdbms sortableExprs registry
+	expr: string
 }
 
 #ModelAttributeDal: {

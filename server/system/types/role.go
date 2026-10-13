@@ -17,6 +17,10 @@ type (
 		// For internal use only
 		Resource string `json:"-"`
 
+		// ClosedHandles are the configured closed roles, which sorting by
+		// member count places below the roles with none.
+		ClosedHandles []string `json:"-"`
+
 		Query string `json:"query"`
 
 		Handle string `json:"handle"`

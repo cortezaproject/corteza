@@ -317,6 +317,16 @@ func (s *Store) fetchFullPageOf{{ .expIdentPlural }}(
 			// source exhausted
 			break
 		}
+		{{- $sortableFieldsFn := .api.sortableFields.fnIdent }}
+		{{- with .api.collectCursorValues.fillFnIdent }}
+
+		// values sorted by a SQL expression are not stored on the row
+		if usesSortableExpr(sort, s.{{ $sortableFieldsFn }}()) {
+			if err = s.{{ . }}(ctx, tryFilter, append(aux, lastScanned)...); err != nil {
+				return nil, nil, nil, err
+			}
+		}
+		{{- end }}
 
 		// advance past everything this try reached, kept or not;
 		// built from the effective sort, which is flipped when paging backwards
@@ -558,7 +568,7 @@ func (s *Store) Query{{ .expIdentPlural }}(
 	// paging feature is enabled
 	if f.PageCursor != nil {
         {{- if .features.sorting }}
-        if tExpr, err = cursorWithSorting(s.Dialect, f.PageCursor, s.{{ .api.sortableFields.fnIdent }}()); err != nil {
+        if tExpr, err = cursorWithSorting({{ if .api.collectCursorValues.fillFnIdent }}withSortParams(s.Dialect, f){{ else }}s.Dialect{{ end }}, f.PageCursor, s.{{ .api.sortableFields.fnIdent }}()); err != nil {
         {{- else }}
         if tExpr, err = cursor(f.PageCursor); err != nil {
         {{- end }}
@@ -574,7 +584,7 @@ func (s *Store) Query{{ .expIdentPlural }}(
 
 	{{ if .features.sorting }}
 	// sorting feature is enabled
-	if sortExpr, err = order(s.Dialect, f.Sort, s.{{ .api.sortableFields.fnIdent }}()); err != nil {
+	if sortExpr, err = order({{ if .api.collectCursorValues.fillFnIdent }}withSortParams(s.Dialect, f){{ else }}s.Dialect{{ end }}, f.Sort, s.{{ .api.sortableFields.fnIdent }}()); err != nil {
 		err = fmt.Errorf("could not generate order expression for {{ .expIdent }}: %w", err)
 		return
 	}

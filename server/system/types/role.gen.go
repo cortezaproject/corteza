@@ -18,17 +18,18 @@ import (
 
 type (
 	Role struct {
-		ID         uint64                           `json:"roleID,string"`
-		TenantID   uint64                           `json:"tenantID,string,omitempty"`
-		ProjectID  uint64                           `json:"projectID,string,omitempty"`
-		Name       string                           `json:"name"`
-		Handle     string                           `json:"handle"`
-		Meta       *RoleMeta                        `json:"meta"`
-		ArchivedAt *time.Time                       `json:"archivedAt,omitempty"`
-		CreatedAt  time.Time                        `json:"createdAt,omitempty"`
-		UpdatedAt  *time.Time                       `json:"updatedAt,omitempty"`
-		DeletedAt  *time.Time                       `json:"deletedAt,omitempty"`
-		Labels     map[string]labelTypes.LabelValue `json:"labels,omitempty"`
+		ID          uint64                           `json:"roleID,string"`
+		TenantID    uint64                           `json:"tenantID,string,omitempty"`
+		ProjectID   uint64                           `json:"projectID,string,omitempty"`
+		Name        string                           `json:"name"`
+		Handle      string                           `json:"handle"`
+		Meta        *RoleMeta                        `json:"meta"`
+		MemberCount int                              `json:"-"`
+		ArchivedAt  *time.Time                       `json:"archivedAt,omitempty"`
+		CreatedAt   time.Time                        `json:"createdAt,omitempty"`
+		UpdatedAt   *time.Time                       `json:"updatedAt,omitempty"`
+		DeletedAt   *time.Time                       `json:"deletedAt,omitempty"`
+		Labels      map[string]labelTypes.LabelValue `json:"labels,omitempty"`
 	}
 
 	RoleMeta struct {
