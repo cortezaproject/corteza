@@ -4,14 +4,13 @@
 
 The shared rules above apply in full. What follows is only what Claude Code adds.
 
-- **Skills** carry the procedures: `/dev-task` (any piece of work that is not a
-  one-liner), `/dev-change` (one change), `/intent-task` and `/intent-audit`
-  (the intent system's opt-in), `/dev-api`, `/dev-seed`, `/sys-design`
-  (building whole systems in Human), `/corredor-script`. Each skill says when
-  it may hand work to subagents.
-- **Reporting**: `/dev-task` and `/dev-change` reply in the standard block —
-  sections, confidence grade, open things asked as an interview. The format is
-  `.claude/reporting.md`. Questions go through `AskUserQuestion`, priced.
+- **Skills** carry the procedures: `/dev-task` (any piece of work, one-liners
+  included), `/intent-task` and `/intent-audit` (the intent system's opt-in),
+  `/dev-api`, `/dev-seed`, `/sys-design` (building whole systems in Human),
+  `/corredor-script`. Each skill says when it may hand work to subagents.
+- **Reporting**: `/dev-task` replies in the standard block — sections,
+  confidence grade, demo, summary, open things asked as an interview. The
+  format is `.claude/reporting.md`. Questions go through `AskUserQuestion`, priced.
 - **MCP servers**: `human-dev` (`.mcp.json`) is the repo toolkit —
   `dev_test_run`, `dev_format_run`, `dev_commit_create` (enforces the commit
   convention), `dev_intent_*`, `dev_server_status`, `dev_ui_verify`, `dev_e2e_run`.

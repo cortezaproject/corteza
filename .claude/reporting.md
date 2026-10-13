@@ -1,16 +1,16 @@
 # How a turn reports
 
-The one statement of the reply format for `/dev-task` and `/dev-change`. Both
-skills point here; neither restates it.
+The one statement of the reply format for `/dev-task`, which points here and
+does not restate it.
 
 Every turn ends in this block — mid-task turns as well as the final one. The
 block is the reply; it does not get wrapped in prose above or below.
 
 ## The block
 
-A status line, nine sections in this order, the footer, and the summary —
-**every one of them, every time**. A section with nothing in it gets a single
-`—`. Predictable position is the point: an empty `⚠️ NOT DONE` is information,
+A status line, eight sections in this order, the footer, the demo and the
+summary — **every one of them, every time**. A section with nothing in it gets
+a single `—`. Predictable position is the point: an empty `⚠️ NOT DONE` is information,
 a missing one is a question.
 
 ```
@@ -30,11 +30,6 @@ Restore control for deleted resources
 - repro re-run in browser: deleted row returns to the list
 - vitest unify — 214 passed; teeth proven (reverted the guard → 3 fail)
 
-🎬 DEMO
-- open http://localhost:5176/compose/namespace/crm/admin/modules — Lead module
-- delete a lead, then click Restore in its row → it is back in the list
-- screenshot: dev/mcp/.state/shots/<name>.png
-
 ⚠️ NOT DONE
 - archived roles — non-goal
 
@@ -49,20 +44,23 @@ commit the three files — asked below
 
 🔗 wt-alpha · http://localhost:5176 · ~/Human/human-worktrees/wt-alpha · not merged (branch wt-alpha)
 
+🎬 DEMO
+- open http://localhost:5176/compose/namespace/crm/admin/modules — Lead module
+- delete a lead, then click Restore in its row → it is back in the list
+- screenshot: dev/mcp/.state/shots/<name>.png
+
 📝 SUMMARY
 Added Restore to every resource list's deleted rows; verified in the browser, uncommitted.
 ```
 
 ### Status line
 
-`lane · step N/total · what is running right now`. `/dev-task` counts steps out
-of 9, `/dev-change` out of 7. It is one line and it is never omitted: a
-mid-task turn has to say where in the flow it is without being read.
+`lane · step N/9 · what is running right now`. It is one line and it is never
+omitted: a mid-task turn has to say where in the flow it is without being read.
 
 ### The footer
 
-**One line, every time, just above the summary: where the human can go and
-look.** They should never have to ask which port this work is on, or
+**One line, every time, after ➡️ NEXT: where the human can go and look.** They should never have to ask which port this work is on, or
 reconstruct it from a slot number.
 
 ```
@@ -85,8 +83,8 @@ reconstruct it from a slot number.
 
 ### The demo
 
-**Once the work is ready, the human gets something to try, not just a claim.**
-Ready means ✅ VERIFIED holds the step that proves it — a demo of unverified
+**Right above the summary, once the work is ready: something to try, not just
+a claim.** Ready means ✅ VERIFIED holds the step that proves it — a demo of unverified
 work is a guess with a link.
 
 - **A deep link to the exact screen**, on this checkout's webapp — not the home
@@ -117,7 +115,6 @@ says what it established, not the whole task.
 | 🔍 FOUND      | What the investigation **established**. Not what was searched.             |
 | 🔧 CHANGED    | Files touched, with `+n −n` on the heading. Nothing else.                  |
 | ✅ VERIFIED   | What was **run** and what it said. Never "should work".                    |
-| 🎬 DEMO       | Link, data, steps and screenshot for the human to try it. See above.       |
 | ⚠️ NOT DONE   | Skipped, deferred, failed, non-goals. Deferred work is queued (AGENTS.md). |
 | 📊 CONFIDENCE | The grade and the rubric line that produced it. See below.                 |
 | ❓ OPEN       | Anything unresolved. Every entry becomes an interview question.            |

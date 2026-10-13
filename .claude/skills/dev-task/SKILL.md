@@ -1,6 +1,6 @@
 ---
 name: dev-task
-description: The task-level workflow — triage, write the task, scout, clarify, investigate, clarify again, implement, verify independently, present. Use when starting any piece of work that is not a one-liner. Calls /dev-change for the per-change mechanics and /intent-task when locked or WIP ground is involved.
+description: The workflow for any piece of work, one-liners included — triage, write the task, scout, clarify, investigate, clarify again, implement, verify independently, present, commit — driven by the human-dev MCP tools. Hands over to /intent-task when locked or WIP ground is involved.
 ---
 
 # /dev-task
@@ -21,6 +21,16 @@ Four rules govern everything below:
 - **Every turn reports in the standard block, and every open thing is asked** —
   scouting and verification turns included.
 
+**In a worktree, pass `worktree: <name>` to every repo-acting tool** —
+`dev_branch_status`, `dev_test_run`, `dev_format_run`, `dev_intent_check`,
+`dev_intent_governing`, `dev_intent_affected`, `dev_commit_create`. The server
+is one process per session rooted at the checkout it was launched from, so
+without the argument a tool reports on the primary while you are editing a
+worktree: green tests for a tree you did not change, and a commit on the wrong
+branch, both reporting success. If a tool is not available, the server is not
+connected — tell the human to restart their MCP client, and fall back to the
+shell equivalents (`git status`, `go test`, `gofmt`).
+
 ## How to report
 
 **The format is `.claude/reporting.md`**: read it before your first report and
@@ -32,8 +42,13 @@ follow it verbatim. Count steps out of 9 and name what is running:
   the round silently.
 - **`🔍 FOUND` carries step 5's three checks** — contracts, baseline, prior art
   — including the ones that came back empty.
+- **`🔍 FOUND` carries the contract verbatim** when a locked contract or WIP
+  marker is in scope. A contract restated in your own words has stopped being
+  the contract.
 - **`📊 CONFIDENCE` is graded against the step-6 criteria.** Criteria unchecked
-  means Medium at best.
+  means Medium at best, and so does a test never broken to prove it asserts.
+- **`⚠️ NOT DONE` holds the second problem** you found and did not fold in,
+  queued per AGENTS.md § Deferred work.
 
 ## 0. Triage — pick a lane, say which
 
@@ -41,7 +56,7 @@ State the lane in one line and proceed; the human can override in one word.
 
 | Lane            | When                                                                                      | Flow                                                                      |
 | --------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| **trivial**     | Typo, rename, a one-liner whose cause is already known and whose blast radius is one file | → `/dev-change`, no questions                                             |
+| **trivial**     | Typo, rename, a one-liner whose cause is already known and whose blast radius is one file | Contracts + baseline → implement → verify → commit, no questions          |
 | **ordinary**    | A bug with a clear cause, or a small addition to an existing pattern                      | Scout → reproduce → **one** question round → implement → verify → present |
 | **substantial** | New surface, unclear cause, several files, or anything touching a contract                | The full flow below                                                       |
 
@@ -59,6 +74,10 @@ changed them. A peer's edit hook warns on those from now on, and the board
 shows the task next to your session. Read what the start hook printed: a peer
 already in your files, or an issue somebody raised, changes the plan before it
 is made. A bug from the pool gets `backlog.sh claim <id>`.
+
+**Orient**: `dev_branch_status` — branch, base, how far ahead, what is already
+dirty. A tree holding unrelated changes decides whether you can commit staged
+files or must name paths explicitly to keep the commit atomic.
 
 **Read the todo**: `dev/agent/backlog.sh list` — this checkout's own items. An
 item there is the task or a piece of it; say which in `🔍 FOUND`. The global
@@ -96,10 +115,15 @@ meant, what done looks like. Not implementation.
 
 Go deep on the clarified task. Three checks are mandatory:
 
-1. **Contracts** — `dev_intent_governing` on the files you expect to touch. A
-   locked contract in scope means stop: it is an intent change, it moves to
-   `/intent-task`. A WIP marker means ask before building on it.
-2. **Baseline** — every suite step 8 will run, e2e included, before editing.
+1. **Contracts** — `dev_intent_governing` on the files you expect to touch.
+   Read what it returns verbatim; do not skim it. A locked contract in scope
+   means stop: it is an intent change, it moves to `/intent-task`. A WIP marker
+   means ask before building on it. `covers: governs` binds the file directly;
+   `covers: area-context` is the area's constitution and its contracts still
+   hold. "No intent doc governs this path" is a real answer, not a failure.
+2. **Baseline** — `dev_test_run` on every suite step 8 will run, e2e included,
+   before editing. Breakage already there is not yours to debug, and you cannot
+   tell it from your own once you have edited.
 3. **Prior art** — solved, half-solved or deliberately not solved nearby: a
    `@todo`, a brief, a comment explaining why not, the git history.
 
@@ -114,20 +138,38 @@ they are step 8's contract.
 
 ## 7. Implement
 
-Main context by default, through `/dev-change`. Fan out to subagents only when
-the work splits into slices on disjoint files, each describable in a precise
-brief that says what is already known to be wrong; anything needing judgement,
-or on locked/WIP ground, stays in the main context. Require the standard block
-back from each, and take their grade one step down until you re-run their
-claims. After a fan-out, read the diffs together and factor what duplicated.
+Ordinary Read/Edit, in the main context by default. Edit at the layer that
+owns the concept: `server/` and `lib/` are the source of truth and the app
+imports them one-way, so check upstream for an existing rule before writing one
+in `client/web/unify`. Do what was asked: a second, real problem is finished
+after the first, or queued and named in `⚠️ NOT DONE` — never folded in
+silently.
+
+Fan out to subagents only when the work splits into slices on disjoint files,
+each describable in a precise brief that says what is already known to be
+wrong; anything needing judgement, or on locked/WIP ground, stays in the main
+context. Require the standard block back from each, and take their grade one
+step down until you re-run their claims. After a fan-out, read the diffs together and factor what duplicated.
 
 ## 8. Verify — re-run the claims
 
 - **Re-run the step-3 reproduction against the fix**, in the same environment,
   after proving that environment runs the fix (`dev_server_status` `wait`; in a
   worktree, the server's start time against your edit).
-- **Run `/dev-change` steps 5–6**: tests, format, intent drift, affected specs,
-  teeth.
+- **Run the checks in this order**, since each can invalidate the next:
+  1. `dev_test_run` on the touched package — failures only; green is one line.
+  2. `dev_format_run` with no arguments formats what you changed. **Never
+     format a directory**: it sweeps up files already unformatted.
+  3. `dev_intent_check` — reconcile the docs under `yours`; leave the
+     repo's baseline alone.
+  4. `dev_intent_affected` — run its `unitTests` and its e2e specs; naming them
+     and stopping is not verification. The list comes off the dependency graph:
+     it names specs that only import something nearby and can miss the one
+     that drives the changed screen. In the primary a peer's rebuild fails a
+     spec exactly like a regression; re-run against a settled server first.
+- **Prove the test has teeth.** Break what it covers — revert the fix, flip a
+  condition — watch the suite fail, put it back. A test that logs instead of
+  asserting reports `passed: true`; "it passed first time" is a question.
 - **Check the step-6 criteria one at a time, out loud.**
 - **Verify at the layer the bug lives in**, e2e included; handing a list of
   specs to the human is not verification.
@@ -169,6 +211,10 @@ moving, the task is changing — go back to step 1 openly.
 
 ## Committing
 
-AGENTS.md § Commit convention, through `dev_commit_create`. **Verified** means
-step 8 happened; **nothing open** means the report raises nothing you then act
-on. Work the human is still reshaping is not done however green it is.
+AGENTS.md § Commit convention, through `dev_commit_create` — it enforces the
+mechanical half (message shape, no AI attribution, formatting before staging)
+and warns on the rest. **Verified** means step 8 happened, teeth included;
+**nothing open** means the report raises nothing you then act on. Work the
+human is still reshaping is not done however green it is. If the human asks
+for a commit anyway, say plainly what is still open in `⚠️ NOT DONE`, then do
+as they asked.

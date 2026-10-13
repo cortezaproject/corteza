@@ -244,8 +244,7 @@ tool, `human_tool_load` fetches its schema.
 
 | situation                                    | skill           |
 | -------------------------------------------- | --------------- |
-| any piece of work bigger than a one-liner    | `/dev-task`     |
-| one change, plan already agreed              | `/dev-change`   |
+| any piece of work, one-liners included       | `/dev-task`     |
 | read/write real server data                  | `/dev-api`      |
 | need known test data, or a clean slate       | `/dev-seed`     |
 | build a system _inside_ Human (not its code) | `/sys-design`   |
@@ -256,8 +255,8 @@ Two rules about this list: the **intent system is opt-in** — never touch a
 `*.intent.md` or run intent tooling unless `/intent-task` or `/intent-audit` was
 invoked; and each skill says when it may hand work to subagents.
 
-`/dev-task` and `/dev-change` reply in the standard block — sections, confidence
-grade, open questions asked as an interview. The format is
+`/dev-task` replies in the standard block — sections, confidence grade, demo,
+summary, open questions asked as an interview. The format is
 `.claude/reporting.md`.
 
 ## Testing
