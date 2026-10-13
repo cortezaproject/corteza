@@ -134,7 +134,7 @@ describe('CompanionModal — flow 1.1', () => {
 
     expect(api.projectUpdateRole).toHaveBeenCalledTimes(1)
     expect(api.projectUpdateRole).toHaveBeenCalledWith({
-      projectID: '10',
+      projectID: '11',
       role: 'builder',
       capabilities: {
         ...BUILDER,

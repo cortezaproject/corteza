@@ -972,6 +972,7 @@
   "restoreNamespaceOnUnarchive": "bool",
   "roles": "map[ProjectMemberRole]ProjectRoleMatrix",
   "rolesChangedAt": "map[ProjectMemberRole]time.Time",
+  "rolesPerVersion": "bool",
   "gates": {
   "keys": "string",
   "signatory": "ProjectMemberRole",

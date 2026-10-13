@@ -270,7 +270,7 @@ _ServiceResource: {
 
 		projectBuild:  res.service.projectBuild
 		projectMember: res.service.projectMember
-		projectContext: res.service.projectContext
+		projectSections: res.service.projectSections
 		projectSearch: res.service.projectSearch
 
 		// per-op custom handler overrides

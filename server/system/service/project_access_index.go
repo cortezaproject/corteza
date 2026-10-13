@@ -27,17 +27,25 @@ type projectAccessIndex struct {
 	snap  *projectAccessSnapshot
 }
 
-// projectAccessSnapshot is every live chain's people, by chain root.
+// projectAccessSnapshot is every live chain's people, by chain root, and every
+// version, whose role matrices decide what those people may do on it.
 type projectAccessSnapshot struct {
 	at       time.Time
-	members  map[uint64][]uint64            // root → members
-	builders map[uint64][]uint64            // root → members allowed to edit the build stage
-	context  map[uint64][]uint64            // root → members allowed to edit Policies and Risk
-	setup    map[uint64][]uint64            // root → members allowed to manage roles and members
-	workOn   map[uint64]map[uint64]bool     // user → roots they are a member or an end-user of
-	all      []uint64                       // everybody who is a member of some project
-	building map[uint64]bool                // everybody who builds in some project
-	status   map[uint64]types.ProjectStatus // version → its status
+	members  map[uint64][]uint64                             // root → members
+	roles    map[uint64]map[uint64][]types.ProjectMemberRole // root → member → the roles they hold
+	versions map[uint64]*types.Project                       // version → itself
+	workOn   map[uint64]map[uint64]bool                      // user → roots they are a member or an end-user of
+	all      []uint64                                        // everybody who is a member of some project
+	building map[uint64]bool                                 // everybody who builds in some live or draft version
+}
+
+// projectSectionAreas are the sections whose editors a resource's Dict names,
+// for the contextual project-context-editor role.
+var projectSectionAreas = []string{
+	"context.policies",
+	"context.sensitiveData",
+	"context.riskScenarios",
+	"govern.riskScenarios",
 }
 
 func newProjectAccessIndex(s store.Storer) *projectAccessIndex {
@@ -61,26 +69,48 @@ func (x *projectAccessIndex) lookup(projectID uint64) projectaccess.Access {
 	if snap == nil {
 		return projectaccess.Access{}
 	}
-	return projectaccess.Access{
-		Members:        snap.members[root],
-		Builders:       snap.builders[root],
-		ContextEditors: snap.context[root],
-		SetupEditors:   snap.setup[root],
-		Draft:          x.status(snap, projectID) == types.ProjectStatusDraft,
+
+	a := projectaccess.Access{Members: snap.members[root]}
+	v := x.version(snap, projectID)
+	if v == nil {
+		return a
 	}
+	a.Draft = v.Status == types.ProjectStatusDraft
+	a.Builders = snap.editors(root, v, types.ProjectStageBuild)
+	a.SetupEditors = snap.editors(root, v, types.ProjectStageSetup+".members")
+	a.SectionEditors = make(map[string][]uint64, len(projectSectionAreas))
+	for _, area := range projectSectionAreas {
+		a.SectionEditors[area] = snap.editors(root, v, area)
+	}
+	return a
 }
 
-// status is the version's status: from the snapshot, or read when the version
-// is newer than it.
-func (x *projectAccessIndex) status(snap *projectAccessSnapshot, projectID uint64) types.ProjectStatus {
-	if st, ok := snap.status[projectID]; ok {
-		return st
+// version is the version: from the snapshot, or read when it is newer than
+// it; nil when it is gone.
+func (x *projectAccessIndex) version(snap *projectAccessSnapshot, projectID uint64) *types.Project {
+	if v, ok := snap.versions[projectID]; ok {
+		return v
 	}
 	p, err := store.LookupProjectByID(context.Background(), x.s, projectID)
 	if err != nil || p.DeletedAt != nil {
-		return ""
+		return nil
 	}
-	return p.Status
+	return p
+}
+
+// editors are root's members whose roles, by version v's matrices, allow edit
+// on area.
+func (snap *projectAccessSnapshot) editors(root uint64, v *types.Project, area string) []uint64 {
+	out := []uint64{}
+	for _, userID := range snap.members[root] {
+		for _, r := range snap.roles[root][userID] {
+			if m, _ := v.Config.RoleMatrix(r); m.Allows(area, types.ProjectCapabilityEdit) {
+				out = append(out, userID)
+				break
+			}
+		}
+	}
+	return out
 }
 
 // anyMembers is the projectaccess any-members lookup.
@@ -192,20 +222,17 @@ func (x *projectAccessIndex) snapshot() *projectAccessSnapshot {
 	return snap
 }
 
-// load reads every live chain's members — a builder being one whose role's
-// matrix (the root's customised one when it has one) allows edit on the build
-// stage — and who holds each project's end-user roles.
+// load reads every live chain's members and the roles they hold, every
+// version, and who holds each project's end-user roles.
 func (x *projectAccessIndex) load(ctx context.Context) (*projectAccessSnapshot, error) {
 	snap := &projectAccessSnapshot{
 		at:       time.Now(),
 		members:  map[uint64][]uint64{},
-		builders: map[uint64][]uint64{},
-		context:  map[uint64][]uint64{},
-		setup:    map[uint64][]uint64{},
+		roles:    map[uint64]map[uint64][]types.ProjectMemberRole{},
+		versions: map[uint64]*types.Project{},
 		workOn:   map[uint64]map[uint64]bool{},
 		all:      []uint64{},
 		building: map[uint64]bool{},
-		status:   map[uint64]types.ProjectStatus{},
 	}
 
 	rows, _, err := store.SearchProjectMembers(ctx, x.s, types.ProjectMemberFilter{})
@@ -219,17 +246,14 @@ func (x *projectAccessIndex) load(ctx context.Context) (*projectAccessSnapshot, 
 	}
 	for _, p := range pp {
 		if p.DeletedAt == nil {
-			snap.status[p.ID] = p.Status
+			snap.versions[p.ID] = p
 		}
 	}
 
 	var (
-		roots         = map[uint64]*types.Project{} // nil: deleted or unreadable
-		member        = map[[2]uint64]bool{}
-		builder       = map[[2]uint64]bool{}
-		contextEditor = map[[2]uint64]bool{}
-		setupEditor   = map[[2]uint64]bool{}
-		anyone        = map[uint64]bool{}
+		roots  = map[uint64]*types.Project{} // nil: deleted or unreadable
+		member = map[[2]uint64]bool{}
+		anyone = map[uint64]bool{}
 	)
 
 	for _, m := range rows {
@@ -251,24 +275,24 @@ func (x *projectAccessIndex) load(ctx context.Context) (*projectAccessSnapshot, 
 			snap.work(m.UserID, root.ID)
 		}
 
-		matrix, _ := root.Config.RoleMatrix(m.Role)
-		if !builder[k] && matrix.Allows(types.ProjectStageBuild, types.ProjectCapabilityEdit) {
-			builder[k] = true
-			snap.builders[root.ID] = append(snap.builders[root.ID], m.UserID)
-			snap.building[m.UserID] = true
+		if snap.roles[root.ID] == nil {
+			snap.roles[root.ID] = map[uint64][]types.ProjectMemberRole{}
 		}
-		if !contextEditor[k] && matrix.Allows(types.ProjectStageContext, types.ProjectCapabilityEdit) {
-			contextEditor[k] = true
-			snap.context[root.ID] = append(snap.context[root.ID], m.UserID)
-		}
-		if !setupEditor[k] && matrix.Allows(types.ProjectStageSetup+".members", types.ProjectCapabilityEdit) {
-			setupEditor[k] = true
-			snap.setup[root.ID] = append(snap.setup[root.ID], m.UserID)
-		}
+		snap.roles[root.ID][m.UserID] = append(snap.roles[root.ID][m.UserID], m.Role)
 
 		if !anyone[m.UserID] {
 			anyone[m.UserID] = true
 			snap.all = append(snap.all, m.UserID)
+		}
+	}
+
+	// Who builds somewhere: in a live or draft version of a chain they work on.
+	for _, v := range snap.versions {
+		if v.Status != types.ProjectStatusDraft && v.Status != types.ProjectStatusActive {
+			continue
+		}
+		for _, userID := range snap.editors(v.RootProjectID(), v, types.ProjectStageBuild) {
+			snap.building[userID] = true
 		}
 	}
 

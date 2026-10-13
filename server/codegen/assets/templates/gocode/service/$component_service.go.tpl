@@ -46,8 +46,8 @@ type {{ .ident }}AccessController interface {
 {{- if .projectMember }}
 	CanReadInProject(context.Context, uint64) bool
 {{- end }}
-{{- if .projectContext }}
-	CanEditContextInProject(context.Context, uint64) bool
+{{- if .projectSections }}
+	CanEditSectionInProject(context.Context, uint64, ...string) bool
 {{- end }}
 {{- end }}
 {{- if .search }}
@@ -240,7 +240,7 @@ func (svc *{{ .ident }}) Create(ctx context.Context, new *{{ .goType }}) (res *{
 
 {{- if has "create" .customBodyOps }}
 {{- if not (has "create" .customAccessOps) }}
-		if !svc.ac.{{ .ac.create }}(ctx){{ if .projectBuild }} && !svc.ac.CanBuildInProject(ctx, new.ProjectID){{ end }}{{ if .projectMember }} && !svc.ac.CanReadInProject(ctx, new.ProjectID){{ end }}{{ if .projectContext }} && !svc.ac.CanEditContextInProject(ctx, new.ProjectID){{ end }} {
+		if !svc.ac.{{ .ac.create }}(ctx){{ if .projectBuild }} && !svc.ac.CanBuildInProject(ctx, new.ProjectID){{ end }}{{ if .projectMember }} && !svc.ac.CanReadInProject(ctx, new.ProjectID){{ end }}{{ if .projectSections }} && !svc.ac.CanEditSectionInProject(ctx, new.ProjectID{{ range .projectSections }}, "{{ . }}"{{ end }}){{ end }} {
 			return {{ .expIdent }}ErrNotAllowedToCreate()
 		}
 {{- end }}
@@ -253,7 +253,7 @@ func (svc *{{ .ident }}) Create(ctx context.Context, new *{{ .goType }}) (res *{
 		}
 
 {{- end }}
-		if !svc.ac.{{ .ac.create }}(ctx){{ if .projectBuild }} && !svc.ac.CanBuildInProject(ctx, new.ProjectID){{ end }}{{ if .projectMember }} && !svc.ac.CanReadInProject(ctx, new.ProjectID){{ end }}{{ if .projectContext }} && !svc.ac.CanEditContextInProject(ctx, new.ProjectID){{ end }} {
+		if !svc.ac.{{ .ac.create }}(ctx){{ if .projectBuild }} && !svc.ac.CanBuildInProject(ctx, new.ProjectID){{ end }}{{ if .projectMember }} && !svc.ac.CanReadInProject(ctx, new.ProjectID){{ end }}{{ if .projectSections }} && !svc.ac.CanEditSectionInProject(ctx, new.ProjectID{{ range .projectSections }}, "{{ . }}"{{ end }}){{ end }} {
 			return {{ .expIdent }}ErrNotAllowedToCreate()
 		}
 {{- if .hooks.beforeCreate }}

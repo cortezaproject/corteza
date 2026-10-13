@@ -28,6 +28,8 @@ type gateCaller struct {
 	full  bool
 	roles []types.ProjectMemberRole
 	root  *types.Project
+	// version is the one asked about; its config holds the role matrices.
+	version *types.Project
 }
 
 func (c gateCaller) holds(r types.ProjectMemberRole) bool {
@@ -37,6 +39,7 @@ func (c gateCaller) holds(r types.ProjectMemberRole) bool {
 func (svc *project) gateCallerOn(ctx context.Context, p *types.Project) (c gateCaller, err error) {
 	ident := a.GetIdentityFromContext(ctx)
 	c.id = ident.Identity()
+	c.version = p
 
 	if c.root, err = chainRoot(ctx, svc.store, p); err != nil {
 		return
@@ -63,7 +66,7 @@ func (svc *project) gateCallerOn(ctx context.Context, p *types.Project) (c gateC
 func (c gateCaller) access() types.ProjectAccess {
 	acc := types.ProjectAccess{Full: c.full}
 	for _, r := range c.roles {
-		m, _ := c.root.Config.RoleMatrix(r)
+		m, _ := c.version.Config.RoleMatrix(r)
 		acc.Matrices = append(acc.Matrices, m)
 	}
 	return acc
@@ -80,7 +83,7 @@ func (c gateCaller) signsAs(g types.ProjectGates, key string, r *types.ProjectAp
 		if !c.holds(role) {
 			continue
 		}
-		m, _ := c.root.Config.RoleMatrix(role)
+		m, _ := c.version.Config.RoleMatrix(role)
 		if !c.full && !m.Allows(key, types.ProjectCapabilityGrant) {
 			continue
 		}

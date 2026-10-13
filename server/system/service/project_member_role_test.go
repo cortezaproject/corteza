@@ -125,22 +125,28 @@ func TestProjectRoleOverrideAndReset(t *testing.T) {
 	}, item.Capabilities, "deduplicated and in canonical order")
 	require.Equal(t, types.ProjectMemberRoleBuilder.DefaultMatrix(), item.Defaults)
 
-	stored, err := loadProject(ctx, s, root.ID)
+	stored, err := loadProject(ctx, s, rev.ID)
 	require.NoError(t, err)
-	require.Contains(t, stored.Config.Roles, types.ProjectMemberRoleBuilder, "the override lives on the chain root")
+	require.Contains(t, stored.Config.Roles, types.ProjectMemberRoleBuilder, "the override lives on the draft")
 
-	// Every revision of the chain sees it.
+	// The live version keeps its own until the draft is published.
 	set, err := svc.ListRoles(ctx, root.ID)
+	require.NoError(t, err)
+	require.False(t, roleByName(t, set, types.ProjectMemberRoleBuilder).Customised)
+	set, err = svc.ListRoles(ctx, rev.ID)
 	require.NoError(t, err)
 	require.True(t, roleByName(t, set, types.ProjectMemberRoleBuilder).Customised)
 	require.False(t, roleByName(t, set, types.ProjectMemberRoleGovernanceOwner).Customised)
+
+	_, err = svc.UpdateRole(ctx, root.ID, types.ProjectMemberRoleBuilder, types.ProjectRoleMatrix{})
+	require.ErrorContains(t, err, "only draft projects can be modified", "a published version's roles are as published")
 
 	item, err = svc.ResetRole(ctx, rev.ID, types.ProjectMemberRoleBuilder)
 	require.NoError(t, err)
 	require.False(t, item.Customised)
 	require.Equal(t, item.Defaults, item.Capabilities)
 
-	stored, err = loadProject(ctx, s, root.ID)
+	stored, err = loadProject(ctx, s, rev.ID)
 	require.NoError(t, err)
 	require.Nil(t, stored.Config.Roles)
 
@@ -266,13 +272,13 @@ func TestProjectOrganisationOwnersAreBypassMembers(t *testing.T) {
 func TestProjectUpdateKeepsRoleMatrices(t *testing.T) {
 	svc, s := newTestProjectRevisionService(t)
 	ctx := context.Background()
-	root, _ := seedRoleChain(t, svc, s, "project-roles-update")
+	_, rev := seedRoleChain(t, svc, s, "project-roles-update")
 
 	custom := types.ProjectRoleMatrix{"build": {types.ProjectCapabilityRead}}
-	_, err := svc.UpdateRole(ctx, root.ID, types.ProjectMemberRoleBuilder, custom)
+	_, err := svc.UpdateRole(ctx, rev.ID, types.ProjectMemberRoleBuilder, custom)
 	require.NoError(t, err)
 
-	current, err := loadProject(ctx, s, root.ID)
+	current, err := loadProject(ctx, s, rev.ID)
 	require.NoError(t, err)
 
 	upd := current.Clone()
@@ -284,7 +290,7 @@ func TestProjectUpdateKeepsRoleMatrices(t *testing.T) {
 	_, err = svc.Update(ctx, upd)
 	require.NoError(t, err)
 
-	stored, err := loadProject(ctx, s, root.ID)
+	stored, err := loadProject(ctx, s, rev.ID)
 	require.NoError(t, err)
 	require.Equal(t, "renamed", stored.Meta.Short)
 	require.Equal(t, map[types.ProjectMemberRole]types.ProjectRoleMatrix{types.ProjectMemberRoleBuilder: custom}, stored.Config.Roles)
@@ -296,7 +302,7 @@ func TestProjectUpdateKeepsRoleMatrices(t *testing.T) {
 func TestProjectRoleUpdatedAt(t *testing.T) {
 	svc, s := newTestProjectRevisionService(t)
 	ctx := context.Background()
-	root, rev := seedRoleChain(t, svc, s, "project-roles-updated")
+	_, rev := seedRoleChain(t, svc, s, "project-roles-updated")
 
 	updatedAt := func(r types.ProjectMemberRole) *time.Time {
 		set, err := svc.ListRoles(ctx, rev.ID)
@@ -319,7 +325,7 @@ func TestProjectRoleUpdatedAt(t *testing.T) {
 	require.False(t, removed.Before(*added))
 
 	require.Nil(t, updatedAt(types.ProjectMemberRoleExecutiveAuthority))
-	_, err = svc.UpdateRole(ctx, root.ID, types.ProjectMemberRoleExecutiveAuthority, types.ProjectRoleMatrix{"build": {types.ProjectCapabilityRead}})
+	_, err = svc.UpdateRole(ctx, rev.ID, types.ProjectMemberRoleExecutiveAuthority, types.ProjectRoleMatrix{"build": {types.ProjectCapabilityRead}})
 	require.NoError(t, err)
 	changed := updatedAt(types.ProjectMemberRoleExecutiveAuthority)
 	require.NotNil(t, changed, "changing the matrix")
@@ -329,4 +335,36 @@ func TestProjectRoleUpdatedAt(t *testing.T) {
 	require.False(t, updatedAt(types.ProjectMemberRoleExecutiveAuthority).Before(*changed), "resetting it")
 
 	require.Nil(t, updatedAt(types.ProjectMemberRoleOrganisationOwner), "the implicit role")
+}
+
+// A draft's role matrices go live when it is published, and the next draft
+// starts from them.
+func TestProjectRoleMatricesTravelWithTheVersion(t *testing.T) {
+	svc, s := newTestProjectRevisionService(t)
+	svc.services.dalSvc = fakeProjectPublishDeps{}
+	svc.services.dalConns = fakeProjectPublishDeps{}
+	svc.services.recordSvc = &countingRecordSvc{}
+	ctx := context.Background()
+	root, rev := seedRoleChain(t, svc, s, "project-roles-travel")
+
+	// The builder may also grant approval on Build; everything else as default.
+	more := types.ProjectMemberRoleBuilder.DefaultMatrix().Clone()
+	more["build"] = append(more["build"], types.ProjectCapabilityGrant)
+	_, err := svc.UpdateRole(ctx, rev.ID, types.ProjectMemberRoleBuilder, more)
+	require.NoError(t, err)
+	customised := func(id uint64) bool {
+		set, err := svc.ListRoles(ctx, id)
+		require.NoError(t, err)
+		return roleByName(t, set, types.ProjectMemberRoleBuilder).Customised
+	}
+	require.False(t, customised(root.ID), "the live version is unchanged while the draft is")
+
+	approveDraft(t, svc, s, rev)
+	_, err = svc.Publish(ctx, rev.ID, types.PublishRequest{Confirm: true, DiscardRecords: true})
+	require.NoError(t, err)
+	require.True(t, customised(rev.ID), "published, the draft's matrices are live")
+
+	next, err := svc.CreateRevision(ctx, rev.ID)
+	require.NoError(t, err)
+	require.True(t, customised(next.ID), "and the next draft starts from them")
 }

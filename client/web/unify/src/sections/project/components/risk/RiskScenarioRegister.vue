@@ -511,9 +511,11 @@ const props = defineProps({
   view: { type: String, default: 'cards' },
 })
 
-// Writable on a draft by a role whose matrix allows edit here.
-const mayEdit = useAreaCapability(() => props.project, 'context.riskScenarios', 'edit')
-const editable = computed(() => props.editable && mayEdit.value)
+// Writable on a draft by a role whose matrix allows edit on either section the
+// register is shown in.
+const mayEditContext = useAreaCapability(() => props.project, 'context.riskScenarios', 'edit')
+const mayEditGovern = useAreaCapability(() => props.project, 'govern.riskScenarios', 'edit')
+const editable = computed(() => props.editable && (mayEditContext.value || mayEditGovern.value))
 
 const { CCard, CCardGrid, CEmptyState } = components
 const { t, locale } = useI18n()

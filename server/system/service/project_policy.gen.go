@@ -18,7 +18,7 @@ import (
 
 type projectPolicyAccessController interface {
 	CanCreateProjectPolicy(context.Context) bool
-	CanEditContextInProject(context.Context, uint64) bool
+	CanEditSectionInProject(context.Context, uint64, ...string) bool
 	CanSearchProjectPolicys(context.Context) bool
 	CanReadProjectPolicy(context.Context, *types.ProjectPolicy) bool
 	CanUpdateProjectPolicy(context.Context, *types.ProjectPolicy) bool
@@ -108,7 +108,7 @@ func (svc *projectPolicy) Create(ctx context.Context, new *types.ProjectPolicy) 
 		if err = svc.checkScope(ctx, scope.CapWrite); err != nil {
 			return err
 		}
-		if !svc.ac.CanCreateProjectPolicy(ctx) && !svc.ac.CanEditContextInProject(ctx, new.ProjectID) {
+		if !svc.ac.CanCreateProjectPolicy(ctx) && !svc.ac.CanEditSectionInProject(ctx, new.ProjectID, "context.policies") {
 			return ProjectPolicyErrNotAllowedToCreate()
 		}
 

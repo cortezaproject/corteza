@@ -185,6 +185,7 @@ func (svc *project) onCreate(ctx context.Context, new *types.Project) error {
 	// Role matrices are written by the role endpoints alone.
 	new.Config.Roles = nil
 	new.Config.RolesChangedAt = nil
+	new.Config.RolesPerVersion = true
 
 	if new.Handle == "" {
 		h, err := mintProjectHandle(ctx, svc.store, new.Meta.Short)
@@ -364,6 +365,7 @@ func (svc *project) beforeUpdate(ctx context.Context, upd, res *types.Project) e
 	// Role matrices are written by the role endpoints alone.
 	upd.Config.Roles = res.Config.Roles
 	upd.Config.RolesChangedAt = res.Config.RolesChangedAt
+	upd.Config.RolesPerVersion = res.Config.RolesPerVersion
 
 	// The gate set is written by the gates endpoint alone.
 	upd.Config.Gates = res.Config.Gates

@@ -46,13 +46,16 @@ _projectDefs: {
 				// Written by the service only; beforeUpdate keeps a client from
 				// sending one.
 				{name: "RestoreNamespaceOnUnarchive", type: "bool", json: "restoreNamespaceOnUnarchive,omitempty"},
-				// Per-project capability matrices, keyed by role; a role with no
-				// entry uses its default. Held on the chain root and written only
-				// by the role endpoints.
+				// The version's capability matrices, keyed by role; a role with no
+				// entry uses its default. Copied when a draft is branched and
+				// written only by the role endpoints, on a draft.
 				{name: "Roles", goType: "map[ProjectMemberRole]ProjectRoleMatrix", json: "roles,omitempty"},
-				// When each role's matrix was last changed or reset. Held on the
-				// chain root and written only by the role endpoints.
+				// When each role's matrix was last changed or reset on this
+				// version. Written only by the role endpoints.
 				{name: "RolesChangedAt", goType: "map[ProjectMemberRole]time.Time", json: "rolesChangedAt,omitempty"},
+				// Whether Roles holds this version's own matrices; where it is
+				// unset, an upgrade copies the chain root's onto the version.
+				{name: "RolesPerVersion", goType: "bool", json: "rolesPerVersion,omitempty"},
 				// The version's approval gates; nil carries the default set.
 				// Written only by the gates endpoint.
 				{name: "Gates", goType: "*ProjectGates", json: "gates,omitempty"},
@@ -298,9 +301,6 @@ project: {
 			// bases, automations, custom apps, end-user roles — in that
 			// project, in place of the component-wide create.
 			build: description: "Build in a project draft"
-			// Writing a draft's policies, sensitive data and risk scenarios and
-			// frameworks in that project, in place of the component-wide create.
-			context: description: "Edit a project draft's policies and risk"
 		}
 	}
 

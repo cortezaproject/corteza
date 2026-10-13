@@ -138,10 +138,10 @@ func (svc *project) versionFingerprint(ctx context.Context, draft *types.Project
 }
 
 // governanceLines are the parts of a revision the project graph does not
-// enumerate: its Context registers, its Setup config and gate set, and the
-// role matrices on the chain root that decide who may sign it. Each row is
-// hashed by content; timestamps and authorship are left out so saving an
-// unchanged record does not move the fingerprint.
+// enumerate: its Context registers, its Setup config and gate set, and its
+// role matrices, which decide who may sign it. Each row is hashed by content;
+// timestamps and authorship are left out so saving an unchanged record does
+// not move the fingerprint.
 func (svc *project) governanceLines(ctx context.Context, draft *types.Project) ([]string, error) {
 	var lines []string
 
@@ -212,12 +212,8 @@ func (svc *project) governanceLines(ctx context.Context, draft *types.Project) (
 		return nil, err
 	}
 
-	root, err := chainRoot(ctx, svc.store, draft)
-	if err != nil {
-		return nil, err
-	}
 	for _, r := range types.ProjectMemberRoles {
-		m, _ := root.Config.RoleMatrix(r)
+		m, _ := draft.Config.RoleMatrix(r)
 		if err = add("role\x1f"+string(r), m); err != nil {
 			return nil, err
 		}

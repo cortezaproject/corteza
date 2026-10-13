@@ -106,6 +106,7 @@ var (
 		fix_2026_10_03_dropUniqueProjectUserOnProjectMembers,
 		fix_2026_10_08_addDescriptionOnChatbots,
 		fix_2026_10_12_replaceApprovalWithGatesOnProjects,
+		fix_2026_10_13_copyRoleMatricesOntoEveryVersion,
 	}, actionlogFixes...)
 
 	// actionlog-only additive column fixes. Shared here so both the main Upgrade
@@ -2390,4 +2391,94 @@ func fix_2026_10_12_replaceApprovalWithGatesOnProjects(ctx context.Context, s *S
 		Type:  &dal.TypeJSON{DefaultValue: "{}"},
 		Store: &dal.CodecAlias{Ident: "approvals"},
 	})
+}
+
+// fix_2026_10_13_copyRoleMatricesOntoEveryVersion gives every project version
+// its own role matrices: those its chain root held for the whole chain, onto
+// each version not yet marked as holding its own. Marking them keeps the copy
+// from running again over matrices changed since.
+func fix_2026_10_13_copyRoleMatricesOntoEveryVersion(ctx context.Context, s *Store) error {
+	if _, err := s.DataDefiner.TableLookup(ctx, "projects"); err != nil {
+		if errors.IsNotFound(err) {
+			return nil
+		}
+		return err
+	}
+
+	rows, err := s.DB.QueryContext(ctx, "SELECT id, root_project_id, config FROM projects")
+	if err != nil {
+		return err
+	}
+
+	var vv []*roleVersion
+	for rows.Next() {
+		var (
+			v    = &roleVersion{config: map[string]any{}}
+			root sql.NullInt64
+			raw  sql.NullString
+		)
+		if err = rows.Scan(&v.id, &root, &raw); err != nil {
+			rows.Close()
+			return err
+		}
+		v.root = uint64(root.Int64)
+		if raw.Valid && raw.String != "" {
+			_ = json.Unmarshal([]byte(raw.String), &v.config)
+		}
+		vv = append(vv, v)
+	}
+	rows.Close()
+	if err = rows.Err(); err != nil {
+		return err
+	}
+
+	query := s.DB.Rebind("UPDATE projects SET config = ? WHERE id = ?")
+	if strings.HasPrefix(s.DB.DriverName(), "postgres") {
+		query = "UPDATE projects SET config = $1::jsonb WHERE id = $2"
+	}
+
+	for _, v := range rolesOnEveryVersion(vv) {
+		packed, err := json.Marshal(v.config)
+		if err != nil {
+			return err
+		}
+		if _, err = s.DB.ExecContext(ctx, query, string(packed), v.id); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+// roleVersion is a project version as the role-matrix fix reads it: its ID,
+// its chain root (0 on the root itself) and its config, decoded.
+type roleVersion struct {
+	id, root uint64
+	config   map[string]any
+}
+
+// rolesOnEveryVersion copies each chain root's roles and rolesChangedAt onto
+// every version of its chain not marked rolesPerVersion, marks them, and
+// answers those it changed.
+func rolesOnEveryVersion(vv []*roleVersion) []*roleVersion {
+	byID := make(map[uint64]*roleVersion, len(vv))
+	for _, v := range vv {
+		byID[v.id] = v
+	}
+
+	var changed []*roleVersion
+	for _, v := range vv {
+		if own, _ := v.config["rolesPerVersion"].(bool); own {
+			continue
+		}
+		root := v
+		if r := byID[v.root]; v.root != 0 && r != nil {
+			root = r
+		}
+		v.config["roles"] = root.config["roles"]
+		v.config["rolesChangedAt"] = root.config["rolesChangedAt"]
+		v.config["rolesPerVersion"] = true
+		changed = append(changed, v)
+	}
+	return changed
 }

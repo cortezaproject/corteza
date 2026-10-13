@@ -18,7 +18,7 @@ import (
 
 type projectSensitiveDataAccessController interface {
 	CanCreateProjectSensitiveData(context.Context) bool
-	CanEditContextInProject(context.Context, uint64) bool
+	CanEditSectionInProject(context.Context, uint64, ...string) bool
 	CanSearchProjectSensitiveDatas(context.Context) bool
 	CanReadProjectSensitiveData(context.Context, *types.ProjectSensitiveData) bool
 	CanUpdateProjectSensitiveData(context.Context, *types.ProjectSensitiveData) bool
@@ -108,7 +108,7 @@ func (svc *projectSensitiveData) Create(ctx context.Context, new *types.ProjectS
 		if err = svc.checkScope(ctx, scope.CapWrite); err != nil {
 			return err
 		}
-		if !svc.ac.CanCreateProjectSensitiveData(ctx) && !svc.ac.CanEditContextInProject(ctx, new.ProjectID) {
+		if !svc.ac.CanCreateProjectSensitiveData(ctx) && !svc.ac.CanEditSectionInProject(ctx, new.ProjectID, "context.sensitiveData") {
 			return ProjectSensitiveDataErrNotAllowedToCreate()
 		}
 

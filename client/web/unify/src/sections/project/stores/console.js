@@ -92,7 +92,7 @@ export const useConsoleStore = defineStore('project-console', () => {
   const byId = ref({})
   const revisionsByRoot = ref({})
   const membersByRoot = ref({})
-  const rolesByRoot = ref({})
+  const rolesByVersion = ref({})
   const endUserRolesByVersion = ref({})
   const gatesByVersion = ref({})
   const approvalsByKey = ref({})
@@ -134,7 +134,11 @@ export const useConsoleStore = defineStore('project-console', () => {
   )
 
   // The chain's roles in the fixed order, each with its holders.
-  const rolesFor = computed(() => project => rolesByRoot.value[rootOf(project)] || [])
+  // A version's project roles: who holds each (shared by the chain) and what
+  // each may do on that version.
+  const rolesFor = computed(
+    () => project => rolesByVersion.value[String(project?.projectID || '')] || [],
+  )
 
   const isMine = project => membersOf.value(project).some(m => m.userID === currentUserID.value)
 
@@ -222,8 +226,8 @@ export const useConsoleStore = defineStore('project-console', () => {
   }
 
   async function loadRoles(project) {
-    const root = rootOf(project)
-    const { set = [] } = await $SystemAPI.projectListRoles({ projectID: root })
+    const id = String(project.projectID)
+    const { set = [] } = await $SystemAPI.projectListRoles({ projectID: id })
     const roles = orderRoles(set).map(r => ({
       ...r,
       capabilities: r.capabilities || {},
@@ -231,7 +235,7 @@ export const useConsoleStore = defineStore('project-console', () => {
       userIDs: (r.userIDs || []).map(String),
     }))
     await ensureUsers(roles.flatMap(r => r.userIDs))
-    rolesByRoot.value[root] = roles
+    rolesByVersion.value[id] = roles
     return roles
   }
 
@@ -248,12 +252,12 @@ export const useConsoleStore = defineStore('project-console', () => {
   }
 
   async function updateRole(project, role, capabilities) {
-    await $SystemAPI.projectUpdateRole({ projectID: rootOf(project), role, capabilities })
+    await $SystemAPI.projectUpdateRole({ projectID: project.projectID, role, capabilities })
     await loadRoles(project)
   }
 
   async function resetRole(project, role) {
-    await $SystemAPI.projectResetRole({ projectID: rootOf(project), role })
+    await $SystemAPI.projectResetRole({ projectID: project.projectID, role })
     await loadRoles(project)
   }
 

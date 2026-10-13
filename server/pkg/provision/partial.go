@@ -103,7 +103,7 @@ var baseMarkers = []baseMarker{
 	{"project builder connections", "project-builder", "corteza::system:configured-connection/*", "update"},
 	// Policies and Risk and Setup › members were editable in a role's matrix
 	// but by nobody below an organisation admin.
-	{"project context editor", "project-context-editor", "corteza::system:project/*", "context"},
+	{"project context editor", "project-context-editor", "corteza::system:project-policy/*", "update"},
 	{"project setup editor", "project-setup-editor", "corteza::system:project/*", "members.manage"},
 }
 

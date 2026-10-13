@@ -133,9 +133,8 @@ project_policy: {
 		extraServices:       false
 		genAccessController: true
 
-		// Context editors of a project write it in their draft (context on
-		// the project).
-		projectContext: true
+		// Editors of its section write it in a project draft.
+		projectSections: ["context.policies"]
 
 		// project-state lock: block writes unless the owning project is a draft
 		guard: true

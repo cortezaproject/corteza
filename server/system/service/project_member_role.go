@@ -16,10 +16,12 @@ import (
 // --- roles ---
 //
 // A project has six fixed roles, each with a capability matrix per area. The
-// matrices of the assignable roles can be customised per project; the override
-// lives on the chain root's config, so every revision shares it the way it
-// shares members. organisation-owner is implicit: its holders are the members
-// of the bypass roles and it has every capability everywhere.
+// matrices of the assignable roles can be customised per version: the override
+// lives on the version's own config, is copied when a draft is branched, goes
+// live when that draft is published, and changes only on a draft. Who holds a
+// role lives on the chain root and is shared by every version.
+// organisation-owner is implicit: its holders are the members of the bypass
+// roles and it has every capability everywhere.
 
 func (svc *project) onListRoles(ctx context.Context, aProps *projectActionProps, projectID uint64) (types.ProjectRoleSet, error) {
 	p, root, err := svc.loadRoleProject(ctx, aProps, projectID)
@@ -31,7 +33,7 @@ func (svc *project) onListRoles(ctx context.Context, aProps *projectActionProps,
 		return nil, ProjectErrNotAllowedToRead()
 	}
 
-	return svc.projectRoles(ctx, root, types.ProjectMemberRoles...)
+	return svc.projectRoles(ctx, root, p, types.ProjectMemberRoles...)
 }
 
 func (svc *project) onUpdateRole(ctx context.Context, aProps *projectActionProps, projectID uint64, role types.ProjectMemberRole, matrix types.ProjectRoleMatrix) (*types.ProjectRole, error) {
@@ -44,6 +46,10 @@ func (svc *project) onUpdateRole(ctx context.Context, aProps *projectActionProps
 		return nil, ProjectErrNotAllowedToManageMembers()
 	}
 
+	if err = guardProjectWritable(ctx, svc.store, p.ID); err != nil {
+		return nil, err
+	}
+
 	if err = assignableRole(role); err != nil {
 		return nil, err
 	}
@@ -53,8 +59,8 @@ func (svc *project) onUpdateRole(ctx context.Context, aProps *projectActionProps
 		return nil, ProjectErrInvalidRoleCapabilities().Apply(errors.Meta("detail", err.Error()))
 	}
 
-	roles := make(map[types.ProjectMemberRole]types.ProjectRoleMatrix, len(root.Config.Roles)+1)
-	for r, m := range root.Config.Roles {
+	roles := make(map[types.ProjectMemberRole]types.ProjectRoleMatrix, len(p.Config.Roles)+1)
+	for r, m := range p.Config.Roles {
 		roles[r] = m
 	}
 
@@ -65,11 +71,11 @@ func (svc *project) onUpdateRole(ctx context.Context, aProps *projectActionProps
 		roles[role] = norm
 	}
 
-	if err = svc.storeRoleMatrices(ctx, root, role, roles); err != nil {
+	if err = svc.storeRoleMatrices(ctx, p, role, roles); err != nil {
 		return nil, err
 	}
 
-	return svc.projectRole(ctx, root, role)
+	return svc.projectRole(ctx, root, p, role)
 }
 
 func (svc *project) onResetRole(ctx context.Context, aProps *projectActionProps, projectID uint64, role types.ProjectMemberRole) (*types.ProjectRole, error) {
@@ -82,28 +88,32 @@ func (svc *project) onResetRole(ctx context.Context, aProps *projectActionProps,
 		return nil, ProjectErrNotAllowedToManageMembers()
 	}
 
+	if err = guardProjectWritable(ctx, svc.store, p.ID); err != nil {
+		return nil, err
+	}
+
 	if err = assignableRole(role); err != nil {
 		return nil, err
 	}
 
-	if _, ok := root.Config.Roles[role]; ok {
-		roles := make(map[types.ProjectMemberRole]types.ProjectRoleMatrix, len(root.Config.Roles))
-		for r, m := range root.Config.Roles {
+	if _, ok := p.Config.Roles[role]; ok {
+		roles := make(map[types.ProjectMemberRole]types.ProjectRoleMatrix, len(p.Config.Roles))
+		for r, m := range p.Config.Roles {
 			if r != role {
 				roles[r] = m
 			}
 		}
 
-		if err = svc.storeRoleMatrices(ctx, root, role, roles); err != nil {
+		if err = svc.storeRoleMatrices(ctx, p, role, roles); err != nil {
 			return nil, err
 		}
 	}
 
-	return svc.projectRole(ctx, root, role)
+	return svc.projectRole(ctx, root, p, role)
 }
 
-// loadRoleProject loads the project as asked for and its chain root, which
-// holds the members and the role matrices.
+// loadRoleProject loads the version as asked for, which holds the role
+// matrices, and its chain root, which holds the members.
 func (svc *project) loadRoleProject(ctx context.Context, aProps *projectActionProps, projectID uint64) (p, root *types.Project, err error) {
 	if p, err = loadProject(ctx, svc.store, projectID); err != nil {
 		return
@@ -122,40 +132,41 @@ func (svc *project) loadRoleProject(ctx context.Context, aProps *projectActionPr
 	return p, root, nil
 }
 
-// storeRoleMatrices saves root's matrices after changed's was changed or
-// reset, and when that happened.
-func (svc *project) storeRoleMatrices(ctx context.Context, root *types.Project, changed types.ProjectMemberRole, roles map[types.ProjectMemberRole]types.ProjectRoleMatrix) error {
+// storeRoleMatrices saves the version's matrices after changed's was changed
+// or reset, and when that happened.
+func (svc *project) storeRoleMatrices(ctx context.Context, v *types.Project, changed types.ProjectMemberRole, roles map[types.ProjectMemberRole]types.ProjectRoleMatrix) error {
 	if len(roles) == 0 {
 		roles = nil
 	}
 
 	at := *now()
-	stamps := make(map[types.ProjectMemberRole]time.Time, len(root.Config.RolesChangedAt)+1)
-	for r, t := range root.Config.RolesChangedAt {
+	stamps := make(map[types.ProjectMemberRole]time.Time, len(v.Config.RolesChangedAt)+1)
+	for r, t := range v.Config.RolesChangedAt {
 		stamps[r] = t
 	}
 	stamps[changed] = at
 
-	root.Config.Roles = roles
-	root.Config.RolesChangedAt = stamps
-	forgetProjectAccess(root.ID)
-	root.UpdatedAt = &at
-	root.UpdatedBy = a.GetIdentityFromContext(ctx).Identity()
+	v.Config.Roles = roles
+	v.Config.RolesChangedAt = stamps
+	forgetProjectAccess(v.ID)
+	v.UpdatedAt = &at
+	v.UpdatedBy = a.GetIdentityFromContext(ctx).Identity()
 
-	return store.UpdateProject(ctx, svc.store, root)
+	return store.UpdateProject(ctx, svc.store, v)
 }
 
-func (svc *project) projectRole(ctx context.Context, root *types.Project, role types.ProjectMemberRole) (*types.ProjectRole, error) {
-	set, err := svc.projectRoles(ctx, root, role)
+func (svc *project) projectRole(ctx context.Context, root, v *types.Project, role types.ProjectMemberRole) (*types.ProjectRole, error) {
+	set, err := svc.projectRoles(ctx, root, v, role)
 	if err != nil {
 		return nil, err
 	}
 	return set[0], nil
 }
 
-// projectRoles describes the given roles on root, holders included, with when
-// each last changed: someone given or taken the role, or its matrix changed.
-func (svc *project) projectRoles(ctx context.Context, root *types.Project, roles ...types.ProjectMemberRole) (types.ProjectRoleSet, error) {
+// projectRoles describes the given roles on version v of root's chain, holders
+// included, with when each last changed: someone given or taken the role, or
+// its matrix changed.
+func (svc *project) projectRoles(ctx context.Context, root, v *types.Project, roles ...types.ProjectMemberRole) (types.ProjectRoleSet, error) {
 	rows, _, err := store.SearchProjectMembers(ctx, svc.store, types.ProjectMemberFilter{ProjectID: root.ID, Deleted: filter.StateInclusive})
 	if err != nil {
 		return nil, err
@@ -175,7 +186,7 @@ func (svc *project) projectRoles(ctx context.Context, root *types.Project, roles
 			holders[m.Role] = append(holders[m.Role], strconv.FormatUint(m.UserID, 10))
 		}
 	}
-	for r, t := range root.Config.RolesChangedAt {
+	for r, t := range v.Config.RolesChangedAt {
 		later(r, &t)
 	}
 
@@ -187,7 +198,7 @@ func (svc *project) projectRoles(ctx context.Context, root *types.Project, roles
 			Implicit: r.Implicit(),
 			UserIDs:  holders[r],
 		}
-		item.Capabilities, item.Customised = root.Config.RoleMatrix(r)
+		item.Capabilities, item.Customised = v.Config.RoleMatrix(r)
 
 		if r.Implicit() {
 			if item.UserIDs, err = organisationOwnerIDs(ctx, svc.store); err != nil {
@@ -209,8 +220,8 @@ func (svc *project) projectRoles(ctx context.Context, root *types.Project, roles
 	return out, nil
 }
 
-// callerAccess is what the caller holds on p's chain: every role they have
-// there, or everything when they hold a bypass role.
+// callerAccess is what the caller holds on version p: every role they have on
+// its chain, by p's matrices, or everything when they hold a bypass role.
 //
 // A non-member gets nothing. That is not the same question as RBAC --
 // project.publish says you may ship a revision, a role says you are one of the
@@ -236,7 +247,7 @@ func (svc *project) callerAccess(ctx context.Context, p *types.Project) (acc typ
 	}
 
 	for _, m := range rows {
-		matrix, _ := root.Config.RoleMatrix(m.Role)
+		matrix, _ := p.Config.RoleMatrix(m.Role)
 		acc.Matrices = append(acc.Matrices, matrix)
 	}
 

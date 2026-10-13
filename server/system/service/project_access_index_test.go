@@ -35,7 +35,7 @@ func TestProjectAccessIndex(t *testing.T) {
 		a := x.lookup(id)
 		require.ElementsMatch(t, []uint64{builder, approver, owner}, a.Members, "every live member, on every version")
 		require.ElementsMatch(t, []uint64{builder, owner}, a.Builders, "executive-authority reads and grants; it does not build")
-		require.ElementsMatch(t, []uint64{builder, owner}, a.ContextEditors, "Policies and Risk follows the matrix too")
+		require.ElementsMatch(t, []uint64{builder, owner}, a.SectionEditors["context.policies"], "a section's editors follow the matrix too")
 		require.Equal(t, []uint64{owner}, a.SetupEditors, "and so does who manages the members")
 	}
 

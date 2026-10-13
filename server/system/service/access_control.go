@@ -4,8 +4,10 @@ package service
 import (
 	"context"
 	"fmt"
+	"slices"
 
 	a "github.com/crusttech/human/server/pkg/auth"
+	"github.com/crusttech/human/server/pkg/projectaccess"
 	"github.com/crusttech/human/server/pkg/rbac"
 	"github.com/crusttech/human/server/system/types"
 )
@@ -40,15 +42,25 @@ func (svc accessControl) CanBuildInProject(ctx context.Context, projectID uint64
 	return svc.can(ctx, "build", &types.Project{ID: projectID})
 }
 
-// CanEditContextInProject checks whether the current user may write the
-// project's policies and risk: context on it, which the contextual
-// project-context-editor role holds for its context editors. A resource in no
-// project (0) is never written this way.
-func (svc accessControl) CanEditContextInProject(ctx context.Context, projectID uint64) bool {
+// CanEditSectionInProject checks whether the current user may edit one of
+// areas ("context.policies") of the project, a draft, by the matrices of the
+// project roles they hold on it. A resource in no project (0) is never
+// written this way.
+func (svc accessControl) CanEditSectionInProject(ctx context.Context, projectID uint64, areas ...string) bool {
 	if projectID == 0 {
 		return false
 	}
-	return svc.can(ctx, "context", &types.Project{ID: projectID})
+	acc := projectaccess.Of(projectID)
+	if !acc.Draft {
+		return false
+	}
+	userID := a.GetIdentityFromContext(ctx).Identity()
+	for _, area := range areas {
+		if slices.Contains(acc.SectionEditors[area], userID) {
+			return true
+		}
+	}
+	return false
 }
 
 // CanReadInProject checks whether the current user reads the project, which

@@ -6,8 +6,9 @@
 // has(resource.projectBuilders, userID), project-context-editor, with
 // has(resource.projectContextEditors, userID), and project-setup-editor, with
 // has(resource.projectSetupEditors, userID). A resource that belongs to a
-// project exposes every list in its Dict() through Dict here; the lists come
-// from the lookup the system service registers at boot.
+// project exposes every list in its Dict() through Dict here (DictOfSections
+// for a kind edited in a section of its own); the lists come from the lookup
+// the system service registers at boot.
 //
 // It lives apart from every component because system, compose and automation
 // resources all need it, and none of them may import another.
@@ -22,9 +23,9 @@ type (
 		Members []uint64
 		// Builders hold a role whose matrix allows edit on the build stage.
 		Builders []uint64
-		// ContextEditors hold a role whose matrix allows edit on Policies and
-		// Risk (the context stage).
-		ContextEditors []uint64
+		// SectionEditors are, by area ("context.policies"), those holding a
+		// role whose matrix allows edit on that section.
+		SectionEditors map[string][]uint64
 		// SetupEditors hold a role whose matrix allows edit on Setup › Project
 		// roles and members.
 		SetupEditors []uint64
@@ -136,7 +137,7 @@ func Of(projectID uint64) Access {
 	out := Access{
 		Members:        []uint64{},
 		Builders:       []uint64{},
-		ContextEditors: []uint64{},
+		SectionEditors: map[string][]uint64{},
 		SetupEditors:   []uint64{},
 	}
 	if projectID == 0 {
@@ -155,8 +156,8 @@ func Of(projectID uint64) Access {
 	if a.Builders != nil {
 		out.Builders = a.Builders
 	}
-	if a.ContextEditors != nil {
-		out.ContextEditors = a.ContextEditors
+	if a.SectionEditors != nil {
+		out.SectionEditors = a.SectionEditors
 	}
 	if a.SetupEditors != nil {
 		out.SetupEditors = a.SetupEditors
@@ -171,8 +172,30 @@ func Dict(projectID uint64, d map[string]interface{}) map[string]interface{} {
 	d["projectID"] = projectID
 	d["projectMembers"] = a.Members
 	d["projectBuilders"] = a.Builders
-	d["projectContextEditors"] = a.ContextEditors
+	d["projectContextEditors"] = []uint64{}
 	d["projectSetupEditors"] = a.SetupEditors
+	return d
+}
+
+// DictOfSections is Dict for a kind edited in a section of its own: its
+// section editors are those of any of areas ("context.policies"), and only on
+// a draft.
+func DictOfSections(projectID uint64, d map[string]interface{}, areas ...string) map[string]interface{} {
+	d = Dict(projectID, d)
+	a := Of(projectID)
+	editors := []uint64{}
+	if a.Draft {
+		seen := map[uint64]bool{}
+		for _, area := range areas {
+			for _, id := range a.SectionEditors[area] {
+				if !seen[id] {
+					seen[id] = true
+					editors = append(editors, id)
+				}
+			}
+		}
+	}
+	d["projectContextEditors"] = editors
 	return d
 }
 

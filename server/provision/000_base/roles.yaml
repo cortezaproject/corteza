@@ -157,12 +157,11 @@ roles:
     meta:
       description: |-
         Automatically assigned to the members of a project whose project role
-        may edit its Policies and Risk stage: they write a draft's policies,
-        sensitive data register and risk scenarios and frameworks.
+        may edit the section a policy, a sensitive data entry or a risk
+        scenario is written in: they write those of a draft.
       context:
         expr: has(resource.projectContextEditors, userID)
         resourceType:
-          - corteza::system:project
           - corteza::system:project-policy
           - corteza::system:project-sensitive-data
           - corteza::system:project-fria-scenario

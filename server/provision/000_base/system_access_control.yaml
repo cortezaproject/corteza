@@ -117,11 +117,9 @@ allow:
       - delete
       - source.manage
 
-  # Policies and Risk: writing a draft's policies, sensitive data and risk
-  # scenarios and frameworks; creating them takes context on the project.
+  # Policies, sensitive data and risk scenarios and frameworks of a draft, by
+  # the section each is edited in.
   project-context-editor:
-    corteza::system:project/*:
-      - context
     corteza::system:project-policy/*:
       - update
       - delete

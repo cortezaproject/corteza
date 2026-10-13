@@ -45,6 +45,7 @@ type (
 		RestoreNamespaceOnUnarchive bool                                    `json:"restoreNamespaceOnUnarchive,omitempty"`
 		Roles                       map[ProjectMemberRole]ProjectRoleMatrix `json:"roles,omitempty"`
 		RolesChangedAt              map[ProjectMemberRole]time.Time         `json:"rolesChangedAt,omitempty"`
+		RolesPerVersion             bool                                    `json:"rolesPerVersion,omitempty"`
 		Gates                       *ProjectGates                           `json:"gates,omitempty"`
 	}
 
@@ -289,6 +290,10 @@ func (r ProjectConfig) Diff(cmp *ProjectConfig) []*revisions.Change {
 
 	if !reflect.DeepEqual(r.RolesChangedAt, cmp.RolesChangedAt) {
 		out = append(out, &revisions.Change{Key: "rolesChangedAt", Old: []any{cmp.RolesChangedAt}, New: []any{r.RolesChangedAt}})
+	}
+
+	if r.RolesPerVersion != cmp.RolesPerVersion {
+		out = append(out, &revisions.Change{Key: "rolesPerVersion", Old: []any{cmp.RolesPerVersion}, New: []any{r.RolesPerVersion}})
 	}
 
 	if (r.Gates == nil) != (cmp.Gates == nil) {

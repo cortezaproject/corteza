@@ -206,7 +206,7 @@ describe('useConsoleStore', () => {
     expect(ana.projects).toBe(2)
   })
 
-  it('loads roles in the fixed order on the chain root and names their holders', async () => {
+  it("loads a version's roles in the fixed order and names their holders", async () => {
     api.projectListRoles = vi.fn().mockResolvedValue({
       set: [
         { role: 'builder', capabilities: { setup: ['read'] }, userIDs: [7] },
@@ -218,7 +218,7 @@ describe('useConsoleStore', () => {
     const project = { projectID: '11', rootProjectID: '10' }
     const roles = await store.loadRoles(project)
 
-    expect(api.projectListRoles).toHaveBeenCalledWith({ projectID: '10' })
+    expect(api.projectListRoles).toHaveBeenCalledWith({ projectID: '11' })
     expect(roles.map(r => r.role)).toEqual(['organisation-owner', 'builder'])
     expect(roles[1].userIDs).toEqual(['7'])
     expect(api.userList).toHaveBeenCalledWith(
@@ -228,7 +228,7 @@ describe('useConsoleStore', () => {
     expect(store.rolesFor(project)).toEqual(roles)
   })
 
-  it('adds and removes a holder on the root, then reloads roles and members', async () => {
+  it('adds and removes a holder on the root, changes a role on the version', async () => {
     api.projectListRoles = vi.fn().mockResolvedValue({ set: [] })
     api.projectListMembers = vi.fn().mockResolvedValue({ set: [] })
     for (const m of [
@@ -258,12 +258,12 @@ describe('useConsoleStore', () => {
 
     await store.updateRole(project, 'builder', { setup: ['read'] })
     expect(api.projectUpdateRole).toHaveBeenCalledWith({
-      projectID: '10',
+      projectID: '11',
       role: 'builder',
       capabilities: { setup: ['read'] },
     })
     await store.resetRole(project, 'builder')
-    expect(api.projectResetRole).toHaveBeenCalledWith({ projectID: '10', role: 'builder' })
+    expect(api.projectResetRole).toHaveBeenCalledWith({ projectID: '11', role: 'builder' })
   })
 
   it('counts each Manage category across the chain', async () => {

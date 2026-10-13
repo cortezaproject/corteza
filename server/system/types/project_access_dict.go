@@ -6,20 +6,29 @@ import "github.com/crusttech/human/server/pkg/projectaccess"
 // contextual project-member and project-builder roles (pkg/projectaccess).
 
 func (r ProjectPolicy) Dict() map[string]interface{} {
-	return projectaccess.Dict(r.ProjectID, map[string]interface{}{"ID": r.ID})
+	return projectaccess.DictOfSections(r.ProjectID, map[string]interface{}{"ID": r.ID}, ProjectPolicySections...)
 }
 
 func (r ProjectSensitiveData) Dict() map[string]interface{} {
-	return projectaccess.Dict(r.ProjectID, map[string]interface{}{"ID": r.ID})
+	return projectaccess.DictOfSections(r.ProjectID, map[string]interface{}{"ID": r.ID}, ProjectSensitiveDataSections...)
 }
 
 func (r ProjectRiskFramework) Dict() map[string]interface{} {
-	return projectaccess.Dict(r.ProjectID, map[string]interface{}{"ID": r.ID})
+	return projectaccess.DictOfSections(r.ProjectID, map[string]interface{}{"ID": r.ID}, ProjectRiskSections...)
 }
 
 func (r ProjectFriaScenario) Dict() map[string]interface{} {
-	return projectaccess.Dict(r.ProjectID, map[string]interface{}{"ID": r.ID})
+	return projectaccess.DictOfSections(r.ProjectID, map[string]interface{}{"ID": r.ID}, ProjectRiskSections...)
 }
+
+// The console sections each governance kind is edited in; edit on any of
+// them lets a project role write it. Risk scenarios are one register, shown
+// under Policies and Risk and under Govern.
+var (
+	ProjectPolicySections        = []string{"context.policies"}
+	ProjectSensitiveDataSections = []string{"context.sensitiveData"}
+	ProjectRiskSections          = []string{"context.riskScenarios", "govern.riskScenarios"}
+)
 
 func (r ProjectAiSystem) Dict() map[string]interface{} {
 	return projectaccess.Dict(r.ProjectID, map[string]interface{}{"ID": r.ID})

@@ -71,7 +71,7 @@ func TestProjectMemberRolesAsProvisioned(t *testing.T) {
 		return projectaccess.Access{
 			Members:        []uint64{builder, approver},
 			Builders:       []uint64{builder},
-			ContextEditors: []uint64{approver},
+			SectionEditors: map[string][]uint64{"context.policies": {approver}},
 			SetupEditors:   []uint64{approver},
 			Draft:          id == projectID,
 		}
@@ -97,7 +97,6 @@ func TestProjectMemberRolesAsProvisioned(t *testing.T) {
 		rbac.AllowRule(memberRoleID, composeTypes.RecordRbacResource(0, 0, 0), "read"),
 		rbac.AllowRule(builderRoleID, composeTypes.ModuleRbacResource(0, 0), "record.create"),
 		rbac.AllowRule(builderRoleID, composeTypes.RecordRbacResource(0, 0, 0), "update"),
-		rbac.AllowRule(contextRoleID, types.ProjectRbacResource(0), "context"),
 		rbac.AllowRule(contextRoleID, types.ProjectPolicyRbacResource(0), "update"),
 		rbac.AllowRule(setupRoleID, types.ProjectRbacResource(0), "members.manage"),
 	))
@@ -158,13 +157,14 @@ func TestProjectMemberRolesAsProvisioned(t *testing.T) {
 	require.True(t, can(builder, "read", liveRec), "which every member still reads")
 	require.False(t, can(approver, "update", draftRec), "an approver writes no records")
 
-	// Policies and Risk, and who holds a project role, follow the matrix the
-	// same way Build does.
-	require.True(t, can(approver, "context", ours), "a context editor writes the draft's policies")
-	require.True(t, can(approver, "update", policy), "and edits them")
-	require.False(t, can(builder, "context", ours), "a builder without that edit does not")
-	require.False(t, can(builder, "update", policy))
-	require.False(t, can(approver, "context", theirs), "nor in somebody else's project")
+	// A section's editors, and who manages a project's roles, follow the
+	// matrix the same way Build does.
+	require.True(t, can(approver, "update", policy), "an editor of Policies edits the draft's policies")
+	require.False(t, can(builder, "update", policy), "a builder without that edit does not")
+	livePolicy := &types.ProjectPolicy{ID: 14, ProjectID: liveID}
+	require.False(t, can(approver, "update", livePolicy), "nor a live version's")
+	sdr := &types.ProjectSensitiveData{ID: 15, ProjectID: projectID}
+	require.False(t, can(approver, "update", sdr), "nor another section's register")
 	require.True(t, can(approver, "members.manage", ours), "a setup editor manages the members")
 	require.False(t, can(builder, "members.manage", ours), "a builder does not")
 }
