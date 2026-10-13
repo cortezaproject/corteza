@@ -139,9 +139,10 @@ apigw:
       create: New Route
       edit: Edit route
   list:
+    async: Async
+    asyncHint: Answers the caller straight away and goes on processing the request in the background.
     columns:
       actions: ''
-      enabled: Enabled
       endpoint: Endpoint
       group: Group
       method: Method

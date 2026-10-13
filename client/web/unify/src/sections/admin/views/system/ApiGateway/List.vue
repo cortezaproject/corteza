@@ -100,22 +100,33 @@
 
       <template #body-endpoint="{ data }">
         <div class="flex flex-col">
-          <span>{{ data.endpoint || '—' }}</span>
-          <span v-if="data.meta?.description" class="text-xs text-muted-color truncate max-w-md">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="break-all">{{ data.endpoint || '-' }}</span>
+            <CPill v-if="!data.enabled" tone="amber" variant="outline" icon="pi pi-ban">
+              {{ $t('general.label.disabled') }}
+            </CPill>
+            <CPill
+              v-if="data.meta?.async"
+              v-tooltip.bottom="$t('system.apigw.list.asyncHint')"
+              tone="indigo"
+              variant="outline"
+              icon="pi pi-forward"
+            >
+              {{ $t('system.apigw.list.async') }}
+            </CPill>
+          </div>
+          <span
+            v-if="data.meta?.description"
+            class="text-xs text-muted-color whitespace-normal break-words max-w-md"
+          >
             {{ data.meta.description }}
           </span>
         </div>
       </template>
 
       <template #body-method="{ data }">
-        <Tag :value="data.method" severity="info" />
-      </template>
-
-      <template #body-enabled="{ data }">
-        <Tag
-          :value="data.enabled ? $t('general.label.enabled') : $t('general.label.disabled')"
-          :severity="data.enabled ? 'success' : 'secondary'"
-        />
+        <CTypeChip v-if="data.method" :label="data.method" />
+        <span v-else class="text-muted-color">-</span>
       </template>
 
       <template #body-changedAt="{ data }">
@@ -159,7 +170,8 @@ import {
   useResourceList,
 } from '@planetcrust/human-vue'
 
-const { CEditorSection, CResourceList, CResourceStatusFilter, CViewContainer } = components
+const { CEditorSection, CPill, CResourceList, CResourceStatusFilter, CTypeChip, CViewContainer } =
+  components
 
 const { t } = useI18n()
 const { confirmDelete } = useConfirmDelete()
@@ -189,11 +201,6 @@ const fields = [
     key: 'method',
     sortable: true,
     header: t('system.apigw.list.columns.method'),
-  },
-  {
-    key: 'enabled',
-    sortable: false,
-    header: t('system.apigw.list.columns.enabled'),
   },
   changedAtField(t('general.columns.changedAt')),
 ]
