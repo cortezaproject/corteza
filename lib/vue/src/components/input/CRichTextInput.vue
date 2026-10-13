@@ -1,5 +1,10 @@
 <template>
-  <div class="c-rich-text-input border border-surface rounded-border">
+  <div
+    :class="[
+      'c-rich-text-input',
+      borderless ? 'c-rich-text-input--borderless' : 'border border-surface rounded-border',
+    ]"
+  >
     <!-- Toolbar -->
     <div v-if="editor && !hideToolbar" class="rt-toolbar flex flex-wrap items-center p-1 gap-0.5">
       <!-- Bold -->
@@ -414,6 +419,12 @@ const props = defineProps({
     type: Object,
     default: () => ({}),
   },
+  // Drops the outer border and the toolbar's divider, for an editor sitting
+  // flush inside a card of its own.
+  borderless: {
+    type: Boolean,
+    default: false,
+  },
   submitOnEnter: {
     type: Boolean,
     default: false,
@@ -746,6 +757,10 @@ defineExpose({ focus, clear, editor, allEmojis })
 
 .c-rich-text-input .rt-toolbar {
   border-bottom: 1px solid var(--p-content-border-color);
+}
+
+.c-rich-text-input--borderless .rt-toolbar {
+  border-bottom: none;
 }
 
 .c-rich-text-input .rt-editor-content {

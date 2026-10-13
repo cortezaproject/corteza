@@ -12,7 +12,6 @@
       @mouseenter="selectedIndex = index"
     >
       <span class="mention-option-label">{{ item.label }}</span>
-      <span v-if="item.hint" class="mention-option-hint">{{ item.hint }}</span>
     </button>
   </div>
 </template>
@@ -103,10 +102,5 @@ defineExpose({ onKeyDown })
 .mention-option.mention-option--highlighted {
   background: var(--p-content-hover-background);
   color: var(--p-text-color);
-}
-
-.mention-option-hint {
-  color: var(--p-text-muted-color);
-  font-size: 0.85em;
 }
 </style>

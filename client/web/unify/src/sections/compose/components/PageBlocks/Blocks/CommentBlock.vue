@@ -137,9 +137,10 @@
             :key="mentionSource ? 'mentions' : 'plain'"
             v-model="newComment.content"
             :placeholder="$t('block.comment.content.placeholder')"
-            min-body-height="4rem"
-            max-body-height="10rem"
-            body-class="overflow-auto"
+            min-body-height="7rem"
+            max-body-height="16rem"
+            body-class="overflow-auto px-2 py-1"
+            borderless
             submit-on-enter
             :mention-source="mentionSource"
             @upload="handleFileUpload"
@@ -193,6 +194,8 @@
 
             <Button
               :label="$t('block.comment.submit')"
+              icon="pi pi-send"
+              icon-pos="right"
               :disabled="!isValid || submitting"
               :loading="submitting"
               size="small"
@@ -389,7 +392,6 @@ const mentionSource = computed(() => {
     return set.map(({ userID, name, handle }) => ({
       id: userID,
       label: name || handle || userID,
-      hint: name && handle ? handle : '',
     }))
   }
 })

@@ -1177,12 +1177,12 @@
       "t": "2026-08-13"
     },
     "client/web/unify/src/sections/compose/components/PageBlocks/Blocks/CommentBlock.mentions.test.js": {
-      "h": "786fa88771ba",
+      "h": "3a4af00ed165",
       "doc": "client/web/unify/src/sections/compose/components/PageBlocks/PageBlocks.intent.md",
       "t": "2026-10-13"
     },
     "client/web/unify/src/sections/compose/components/PageBlocks/Blocks/CommentBlock.vue": {
-      "h": "0a3d6f79ccb8",
+      "h": "81dd6cd5fa22",
       "doc": "client/web/unify/src/sections/compose/components/PageBlocks/PageBlocks.intent.md",
       "t": "2026-10-13"
     },
@@ -3937,12 +3937,12 @@
       "t": "2026-08-24"
     },
     "lib/vue/src/components/input/CRichTextInput.extensions.test.ts": {
-      "h": "513e5f47249f",
+      "h": "4a6ae1e46c47",
       "doc": "lib/vue/src/components/input/input.intent.md",
       "t": "2026-10-13"
     },
     "lib/vue/src/components/input/CRichTextInput.vue": {
-      "h": "0b77cccaa187",
+      "h": "bc86cbe7f83f",
       "doc": "lib/vue/src/components/input/input.intent.md",
       "t": "2026-10-13"
     },
@@ -3957,12 +3957,12 @@
       "t": "2026-08-13"
     },
     "lib/vue/src/components/input/CRichTextInput/mention/MentionList.vue": {
-      "h": "6ce7580583d6",
+      "h": "4f2ea964a4cd",
       "doc": "lib/vue/src/components/input/input.intent.md",
       "t": "2026-10-13"
     },
     "lib/vue/src/components/input/CRichTextInput/mention/suggestion.js": {
-      "h": "639c3ef02f91",
+      "h": "ac57336f7648",
       "doc": "lib/vue/src/components/input/input.intent.md",
       "t": "2026-10-13"
     },

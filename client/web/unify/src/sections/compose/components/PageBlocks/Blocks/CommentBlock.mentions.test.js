@@ -136,8 +136,8 @@ describe('CommentBlock mentions', () => {
     expect(typeof source).toBe('function')
 
     expect(await source('an')).toEqual([
-      { id: '42', label: 'Ann', hint: 'ann' },
-      { id: '43', label: 'bo', hint: '' },
+      { id: '42', label: 'Ann' },
+      { id: '43', label: 'bo' },
     ])
     expect(api.notificationMentionUsers).toHaveBeenCalledWith({
       namespaceID: '1',

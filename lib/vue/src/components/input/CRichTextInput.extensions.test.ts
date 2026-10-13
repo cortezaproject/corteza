@@ -173,7 +173,7 @@ describe('CRichTextInput mentions', () => {
     const source = async (q: string) => {
       queries.push(q)
       return [
-        { id: '123', label: 'Ann Lee', hint: 'ann' },
+        { id: '123', label: 'Ann Lee' },
         { id: '456', label: 'Bo Kim' },
       ]
     }
