@@ -33,6 +33,12 @@ describe('CResourceList row state', () => {
     expect(mountList().findAll('tbody [data-pc-name="tag"]')).toHaveLength(0)
   })
 
+  it('names the full last-change date on hover', () => {
+    const cells = mountList().findAll('tbody [data-changed-at]')
+    expect(cells).toHaveLength(items.length)
+    expect(cells[0].attributes('title')).toMatch(/Tuesday, March 3, 2026/)
+  })
+
   it('dims only the deleted row', () => {
     const rows = mountList().findAll('tbody tr')
     expect(rows.map(r => r.classes('[&>td]:text-muted-color'))).toEqual([false, true, false, false])

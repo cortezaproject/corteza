@@ -131,7 +131,16 @@
               <i :class="[iconClass, 'pi pi-spin pi-spinner']" />
             </template>
             <template #body="slotProps">
-              <slot :name="`body-${field.key}`" :data="slotProps.data" :field="field">
+              <span
+                v-if="field.key === CHANGED_AT_KEY"
+                :title="changedAtTitle(slotProps.data) || undefined"
+                data-changed-at
+              >
+                <slot :name="`body-${field.key}`" :data="slotProps.data" :field="field">
+                  {{ slotProps.data[field.key] }}
+                </slot>
+              </span>
+              <slot v-else :name="`body-${field.key}`" :data="slotProps.data" :field="field">
                 {{ slotProps.data[field.key] }}
               </slot>
             </template>
@@ -230,7 +239,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CInputSearch from '../input/CInputSearch.vue'
 import CPager from './CPager.vue'
-import { resourceState } from '../../composables/useChangedAt'
+import { CHANGED_AT_KEY, changedAtTitle, resourceState } from '../../composables/useChangedAt'
 import { statusFilter, statusOf } from '../../composables/useResourceStatus'
 import { useTableBusy } from '../../composables/useTableBusy'
 import { useGrowOnlyColumns } from '../../composables/useGrowOnlyColumns'

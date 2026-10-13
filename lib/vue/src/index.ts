@@ -62,6 +62,7 @@ export {
   changedAt,
   changedAtField,
   changedAtText,
+  changedAtTitle,
   resourceState,
 } from './composables/useChangedAt'
 export { statusFilter, statusOf } from './composables/useResourceStatus'

@@ -4,7 +4,7 @@
 // deletedAt/updatedAt/createdAt and `useResourceList` turns the key into the
 // matching COALESCE sort, so the column orders by what it displays.
 
-import { locFullDateTime } from '../filters/date'
+import { locDateTime, locFullDateTime } from '../filters/date'
 
 /** Column key; `useResourceList` maps it to the COALESCE sort expression. */
 export const CHANGED_AT_KEY = 'changedAt'
@@ -47,6 +47,12 @@ export function changedAt(resource: any): string | Date | undefined {
  * today's date for a resource that was never written.
  */
 export function changedAtText(resource: any): string {
+  const value = changedAt(resource)
+  return value ? locDateTime(value) : ''
+}
+
+/** The same moment in full, with the weekday; the cell's hover text. */
+export function changedAtTitle(resource: any): string {
   const value = changedAt(resource)
   return value ? locFullDateTime(value) : ''
 }

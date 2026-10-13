@@ -5,6 +5,7 @@ import {
   changedAt,
   changedAtField,
   changedAtText,
+  changedAtTitle,
   resourceState,
 } from './useChangedAt'
 
@@ -47,8 +48,16 @@ describe('changedAt', () => {
 })
 
 describe('changedAtText', () => {
-  it('renders the resolved timestamp', () => {
-    expect(changedAtText({ createdAt: '2026-01-01T10:00:00Z' })).not.toBe('')
+  it('renders the resolved timestamp as a short date with its time', () => {
+    const text = changedAtText({ createdAt: '2026-01-01T12:00:00Z' })
+    expect(text).toMatch(/^Jan 1, 2026, \d{1,2}:\d{2}\s?[AP]M$/)
+  })
+
+  it('has the full date, weekday included, as its title', () => {
+    expect(changedAtTitle({ createdAt: '2026-01-01T12:00:00Z' })).toMatch(
+      /^Thursday, January 1, 2026/,
+    )
+    expect(changedAtTitle({})).toBe('')
   })
 
   // A missing date reaches moment as undefined, which it reads as *now* — an
