@@ -1428,8 +1428,7 @@ templates:
     columns:
       actions: ''
       meta:
-        short: Short name
-      partial: Partial
+        short: Name
       state: State
       type: Template type
     delete: Delete

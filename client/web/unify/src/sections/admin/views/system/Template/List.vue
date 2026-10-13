@@ -56,7 +56,14 @@
 
       <template #body-name="{ data }">
         <div class="flex flex-col">
-          <span>{{ data.meta?.short || '—' }}</span>
+          <span class="flex items-center gap-2 flex-wrap">
+            <span>{{ data.meta?.short || '—' }}</span>
+            <CTypeChip
+              v-if="data.partial"
+              icon="pi pi-clone"
+              :label="$t('system.templates.list.partial')"
+            />
+          </span>
           <span
             v-if="data.meta?.description"
             class="text-xs text-muted-color whitespace-normal break-words max-w-md"
@@ -73,15 +80,6 @@
           :label="$t(templateType(data.type).labelKey)"
         />
         <CTypeChip v-else :label="data.type || '—'" />
-      </template>
-
-      <template #body-partial="{ data }">
-        <CTypeChip
-          v-if="data.partial"
-          icon="pi pi-clone"
-          :label="$t('system.templates.list.partial')"
-        />
-        <span v-else class="text-muted-color">—</span>
       </template>
 
       <template #body-changedAt="{ data }">
@@ -155,11 +153,6 @@ const fields = [
     key: 'type',
     sortable: false,
     header: t('system.templates.list.columns.type'),
-  },
-  {
-    key: 'partial',
-    sortable: false,
-    header: t('system.templates.list.columns.partial'),
   },
   changedAtField(t('general.columns.changedAt')),
 ]
