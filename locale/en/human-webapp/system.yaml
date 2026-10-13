@@ -959,9 +959,9 @@ llmProviders:
   list:
     columns:
       actions: ''
-      handle: Handle
       meta:
         short: Name
+      model: Default model
       provider: Provider
       status: Status
     filterForm:
@@ -975,6 +975,7 @@ llmProviders:
         label: Including
       query:
         placeholder: Filter LLM providers
+    modelDefault: Set per agent
     new: New LLM Provider
     title: LLM Providers
 oauthApps:

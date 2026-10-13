@@ -48,48 +48,46 @@
 
       <template #body-short="{ data }">
         <div class="flex flex-col">
-          <span>{{ data.meta?.short || '—' }}</span>
-          <span v-if="data.meta?.description" class="text-xs text-muted-color truncate max-w-md">
+          <span>{{ data.meta?.short || data.handle || '-' }}</span>
+          <span
+            v-if="data.meta?.description"
+            class="text-xs text-muted-color whitespace-normal break-words max-w-md"
+          >
             {{ data.meta.description }}
           </span>
         </div>
       </template>
 
       <template #body-provider="{ data }">
-        <span v-if="data.provider">
-          {{
-            data.provider === 'openai'
-              ? 'OpenAI'
-              : data.provider === 'anthropic'
-                ? 'Anthropic'
-                : data.provider === 'mistral'
-                  ? 'Mistral'
-                  : 'Other'
-          }}
+        <CTypeChip
+          v-if="data.provider"
+          icon="pi pi-sparkles"
+          :label="
+            providerLabels[data.provider] || $t('system.llmProviders.editor.info.providerOther')
+          "
+        />
+        <span v-else class="text-muted-color">-</span>
+      </template>
+
+      <template #body-model="{ data }">
+        <span v-if="data.config?.model" class="whitespace-normal break-all">
+          {{ data.config.model }}
         </span>
-        <span v-else>—</span>
+        <span v-else class="text-muted-color">
+          {{ $t('system.llmProviders.list.modelDefault') }}
+        </span>
       </template>
 
       <template #body-status="{ data }">
-        <Tag
-          v-if="data.status"
-          :value="$t(`system.llmProviders.editor.info.statusOptions.${data.status}`)"
-          :severity="
-            data.status === 'active'
-              ? 'success'
-              : data.status === 'unauthorized'
-                ? 'danger'
-                : 'warn'
-          "
-          :icon="
-            data.status === 'active'
-              ? 'pi pi-check-circle'
-              : data.status === 'unauthorized'
-                ? 'pi pi-times-circle'
-                : 'pi pi-pause-circle'
-          "
-        />
-        <span v-else>—</span>
+        <CPill
+          v-if="statusLook[data.status]"
+          :tone="statusLook[data.status].tone"
+          variant="outline"
+          :icon="statusLook[data.status].icon"
+        >
+          {{ $t(`system.llmProviders.editor.info.statusOptions.${data.status}`) }}
+        </CPill>
+        <span v-else class="text-muted-color">-</span>
       </template>
 
       <template #body-changedAt="{ data }">
@@ -111,7 +109,7 @@ import {
   useRBACStore,
 } from '@planetcrust/human-vue'
 
-const { CResourceList, CViewContainer } = components
+const { CPill, CResourceList, CTypeChip, CViewContainer } = components
 
 const { t } = useI18n()
 const { confirmDelete } = useConfirmDelete()
@@ -134,14 +132,14 @@ const fields = [
     header: t('system.llmProviders.list.columns.meta.short'),
   },
   {
-    key: 'handle',
-    sortable: false,
-    header: t('system.llmProviders.list.columns.handle'),
-  },
-  {
     key: 'provider',
     sortable: false,
     header: t('system.llmProviders.list.columns.provider'),
+  },
+  {
+    key: 'model',
+    sortable: false,
+    header: t('system.llmProviders.list.columns.model'),
   },
   {
     key: 'status',
@@ -153,6 +151,14 @@ const fields = [
   // the view does not send one.
   changedAtField(t('general.columns.changedAt'), { sortable: false }),
 ]
+
+const providerLabels = { mistral: 'Mistral', anthropic: 'Anthropic', openai: 'OpenAI' }
+
+const statusLook = {
+  active: { tone: 'green', icon: 'pi pi-check-circle' },
+  inactive: { tone: 'amber', icon: 'pi pi-pause-circle' },
+  unauthorized: { tone: 'red', icon: 'pi pi-times-circle' },
+}
 
 async function fetchList() {
   loading.value = true
