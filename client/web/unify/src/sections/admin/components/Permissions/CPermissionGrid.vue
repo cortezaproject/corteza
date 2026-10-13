@@ -73,11 +73,18 @@
         :id="type"
         :key="type"
         :title="getTranslation(type)"
+        v-slot="{ current }"
         class="shrink-0 bg-surface border border-surface rounded-xl overflow-hidden"
       >
         <!-- Resource type -->
         <div class="flex items-center gap-2 px-4 py-3 border-b border-surface">
-          <span class="text-base font-semibold text-color">{{ getTranslation(type) }}</span>
+          <span
+            class="text-base font-semibold transition-colors"
+            :class="current ? 'text-primary' : 'text-color'"
+            :data-current="current || undefined"
+          >
+            {{ getTranslation(type) }}
+          </span>
           <span class="text-xs text-muted-color tabular-nums">
             {{ permissions[type].ops.length }}
           </span>

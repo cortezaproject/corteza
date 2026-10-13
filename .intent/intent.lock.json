@@ -257,7 +257,7 @@
       "t": "2026-08-24"
     },
     "client/web/unify/src/sections/admin/components/Permissions/CPermissionGrid.vue": {
-      "h": "37512ba7055c",
+      "h": "4a719481f614",
       "doc": "client/web/unify/src/sections/admin/components/components.intent.md",
       "t": "2026-10-13"
     },
@@ -3511,13 +3511,23 @@
       "doc": "lib/vue/src/components/components.intent.md",
       "t": "2026-10-13"
     },
+    "lib/vue/src/components/editor/CEditorSection.vue": {
+      "h": "dbed4d7f46f0",
+      "doc": "lib/vue/vue.intent.md",
+      "t": "2026-10-13"
+    },
+    "lib/vue/src/components/editor/CEditorSectionAnchor.vue": {
+      "h": "c42d25ec7848",
+      "doc": "lib/vue/vue.intent.md",
+      "t": "2026-10-13"
+    },
     "lib/vue/src/components/editor/CEditorSections.test.ts": {
-      "h": "f595332236fe",
+      "h": "ab71c56318c7",
       "doc": "lib/vue/vue.intent.md",
       "t": "2026-10-13"
     },
     "lib/vue/src/components/editor/CEditorSections.vue": {
-      "h": "33c46808a5b7",
+      "h": "ba08937dabf8",
       "doc": "lib/vue/vue.intent.md",
       "t": "2026-10-13"
     },

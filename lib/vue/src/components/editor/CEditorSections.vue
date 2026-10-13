@@ -28,7 +28,7 @@
             class="w-full flex items-center gap-3 min-h-10 py-1.5 px-2 rounded-lg border text-left text-sm transition-colors"
             :class="
               section.id === activeID
-                ? 'bg-emphasis border-surface font-semibold text-color'
+                ? 'bg-emphasis border-surface font-semibold'
                 : 'border-transparent text-muted-color hover:bg-emphasis'
             "
             :aria-current="section.id === activeID ? 'true' : undefined"
@@ -42,7 +42,10 @@
             >
               <i :class="section.icon" />
             </span>
-            <span class="min-w-0 whitespace-normal break-words leading-tight">
+            <span
+              class="min-w-0 whitespace-normal break-words leading-tight"
+              :class="section.id === activeID ? 'text-primary' : undefined"
+            >
               {{ section.title }}
             </span>
           </button>
@@ -55,6 +58,7 @@
         >
           <div
             v-if="$slots.toolbar"
+            ref="toolbar"
             class="body-bg sticky top-0 z-10 shrink-0 pb-4 -mb-4"
             data-editor-sections-toolbar
           >
@@ -114,6 +118,7 @@ const filled = computed(() => props.fill || !!slots.toolbar)
 const HEADER = 32
 
 const root = ref<HTMLElement | null>(null)
+const toolbar = ref<HTMLElement | null>(null)
 const sections = shallowRef<EditorSectionEntry[]>([])
 const activeID = ref<string | null>(null)
 
@@ -164,7 +169,7 @@ function update() {
   // The first section whose header is in view; while a long section fills the
   // view with no header showing, that section.
   const box = scroller?.getBoundingClientRect()
-  const top = (box ? box.top : 0) - HEADER
+  const top = (box ? box.top : 0) + (toolbar.value?.offsetHeight ?? 0) - HEADER
   const bottom = (box ? box.bottom : window.innerHeight) - HEADER
   const tops = list.map(s => s.el.value?.getBoundingClientRect().top ?? -Infinity)
   const next = tops.findIndex(t => t >= top)
@@ -214,12 +219,33 @@ function unbind() {
   bound = null
 }
 
+// The toolbar's height, gap included, is how far below the scroller's top a
+// card jumped to from the rail lands.
+let toolbarObserver: ResizeObserver | null = null
+
+function measureToolbar() {
+  root.value?.style.setProperty(
+    '--editor-sections-toolbar',
+    `${toolbar.value?.offsetHeight ?? 0}px`,
+  )
+}
+
 onMounted(() => {
   bind()
   update()
+  if (toolbar.value) {
+    measureToolbar()
+    if (typeof ResizeObserver !== 'undefined') {
+      toolbarObserver = new ResizeObserver(measureToolbar)
+      toolbarObserver.observe(toolbar.value)
+    }
+  }
 })
 
-onBeforeUnmount(unbind)
+onBeforeUnmount(() => {
+  unbind()
+  toolbarObserver?.disconnect()
+})
 
 defineExpose({ activeID, jump })
 </script>
@@ -230,7 +256,7 @@ defineExpose({ activeID, jump })
 }
 /* A card jumped to from the rail lands below the sticky toolbar */
 .c-editor-sections__cards:has(> [data-editor-sections-toolbar]) [data-editor-section] {
-  scroll-margin-top: 5rem;
+  scroll-margin-top: var(--editor-sections-toolbar, 5rem);
 }
 .c-editor-sections__row {
   display: flex;

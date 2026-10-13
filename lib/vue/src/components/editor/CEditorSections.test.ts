@@ -169,6 +169,16 @@ describe('CEditorSections', () => {
     await scroll(w)
     expect(marked()).toEqual(['security'])
     expect(w.find('#section-security [data-section-part="icon"]').classes()).toContain('bg-primary')
+    expect(w.find('#section-security [data-section-part="title"]').classes()).toContain(
+      'text-primary',
+    )
+    expect(w.find('#section-info [data-section-part="title"]').classes()).toContain('text-color')
+    expect(w.find('[data-editor-sections-item="security"] span:last-child').classes()).toContain(
+      'text-primary',
+    )
+    expect(w.find('[data-editor-sections-item="info"] span:last-child').classes()).not.toContain(
+      'text-primary',
+    )
 
     layout(w, { info: -900, security: -500, roles: 20 })
     await scroll(w)
@@ -226,6 +236,34 @@ describe('CEditorSections', () => {
     expect(current(w)).toBe('user')
   })
 
+  it('tells an anchor block whether it is current', async () => {
+    const Anchors = defineComponent({
+      setup() {
+        return () =>
+          h('div', { style: 'overflow-y: auto', 'data-test-id': 'scroller' }, [
+            h(CEditorSections, null, () =>
+              ['system', 'user'].map(t =>
+                h(
+                  CEditorSectionAnchor,
+                  { key: t, id: t, title: t },
+                  {
+                    default: ({ current }: { current: boolean }) =>
+                      h('span', { 'data-on': current || undefined }, t),
+                  },
+                ),
+              ),
+            ),
+          ])
+      },
+    })
+    const w = mount(Anchors, { attachTo: document.body })
+    await nextTick()
+    await nextTick()
+    layout(w, { system: -400, user: 40 })
+    await scroll(w)
+    expect(w.findAll('[data-on]').map(s => s.text())).toEqual(['user'])
+  })
+
   it('heads the cards with a sticky toolbar, level with the rail', async () => {
     const WithToolbar = defineComponent({
       setup() {
@@ -252,6 +290,49 @@ describe('CEditorSections', () => {
     expect(rail(w).classes()).toEqual(expect.arrayContaining(['sticky', 'top-0']))
     expect(scroller.findAll('[data-editor-section]')).toHaveLength(3)
     expect(items(w)).toEqual(['info', 'roles', 'avatar'])
+  })
+
+  it('lands and marks cards below the toolbar, however tall it grows', async () => {
+    const observed: ResizeObserverCallback[] = []
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(cb: ResizeObserverCallback) {
+          observed.push(cb)
+        }
+        observe() {}
+        disconnect() {}
+      },
+    )
+    const WithToolbar = defineComponent({
+      setup() {
+        return () =>
+          h('div', { style: 'overflow-y: auto', 'data-test-id': 'scroller' }, [
+            h(CEditorSections, null, {
+              toolbar: () => h('button', 'Save'),
+              default: () =>
+                ['info', 'roles', 'avatar'].map(t =>
+                  h(CEditorSection, { key: t, id: t, title: t }, () => t),
+                ),
+            }),
+          ])
+      },
+    })
+    const w = mount(WithToolbar, { attachTo: document.body })
+    await nextTick()
+    await nextTick()
+
+    const toolbar = w.find('[data-editor-sections-toolbar]').element as HTMLElement
+    Object.defineProperty(toolbar, 'offsetHeight', { configurable: true, value: 108 })
+    observed.forEach(cb => cb([], {} as ResizeObserver))
+    const root = w.find('[data-editor-sections]').element as HTMLElement
+    expect(root.style.getPropertyValue('--editor-sections-toolbar')).toBe('108px')
+
+    // roles' header sits under the 108px toolbar: avatar, below it, is current.
+    layout(w, { info: -400, roles: 40, avatar: 300 })
+    await scroll(w)
+    expect(current(w)).toBe('avatar')
+    vi.unstubAllGlobals()
   })
 
   it('renders no toolbar or scroller of its own without a toolbar', async () => {

@@ -19,7 +19,9 @@
       <div class="flex-1 min-w-0 self-center">
         <h2
           :id="`${domId}-title`"
-          class="text-base font-semibold leading-tight text-color whitespace-normal break-words"
+          class="text-base font-semibold leading-tight whitespace-normal break-words transition-colors"
+          :class="current ? 'text-primary' : 'text-color'"
+          :data-current="current || undefined"
           data-section-part="title"
         >
           <slot name="title">{{ title }}</slot>
@@ -53,7 +55,8 @@ import { useEditorSection } from './context'
 
 // One titled card of an editor: icon, title, one-line description, then the
 // body. Inside a CEditorSections it also lists itself in the section rail,
-// and its icon takes the rail's current colours while it is the section in view.
+// and its icon and title take the rail's current colours while it is the
+// section in view.
 // `flush` drops the body padding, for a body that opens with tabs or a table
 // running edge to edge.
 const props = defineProps({
