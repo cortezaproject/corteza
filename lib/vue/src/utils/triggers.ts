@@ -28,11 +28,15 @@ export function triggerEventLabel(eventType = ''): string {
   return eventType ? titleWords(eventType.replace('on', '')) : ''
 }
 
+// The resource and the event joined; an event that only repeats the
+// resource's name ("Agentic · Agentic") is said once.
+const joinLabel = (resource: string, event: string, last: string) =>
+  event && event !== last ? `${resource} · ${event}` : resource
+
 export function triggerLabel(trg: TriggerLike = {}): string {
   if (!trg.resourceType) return ''
-  const resource = triggerResourceLabel(trg.resourceType)
-  const event = triggerEventLabel(trg.eventType)
-  return event ? `${resource} · ${event}` : resource
+  const last = triggerResourceLabel(trg.resourceType.split(':').pop())
+  return joinLabel(triggerResourceLabel(trg.resourceType), triggerEventLabel(trg.eventType), last)
 }
 
 // The same, shortened for a list: the resource's last part only ("Record ·
@@ -40,6 +44,5 @@ export function triggerLabel(trg: TriggerLike = {}): string {
 export function triggerShortLabel(trg: TriggerLike = {}): string {
   if (!trg.resourceType) return ''
   const resource = triggerResourceLabel(trg.resourceType.split(':').pop())
-  const event = triggerEventLabel(trg.eventType)
-  return event ? `${resource} · ${event}` : resource
+  return joinLabel(resource, triggerEventLabel(trg.eventType), resource)
 }

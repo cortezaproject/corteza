@@ -27,3 +27,11 @@ describe('triggerShortLabel', () => {
     expect(triggerShortLabel({})).toBe('')
   })
 })
+
+describe('a repeated event', () => {
+  it('is said once', () => {
+    const agentic = { resourceType: 'automation:trigger:agentic', eventType: 'onAgentic' }
+    expect(triggerShortLabel(agentic)).toBe('Agentic')
+    expect(triggerLabel(agentic)).toBe('Automation - Trigger - Agentic')
+  })
+})
