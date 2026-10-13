@@ -313,8 +313,8 @@ applications:
     columns:
       actions: ''
       appListName: App selector name
-      enabled: Enabled
       name: Name
+      opensAt: Path
       state: State
     delete: Delete
     export: Export
@@ -322,6 +322,8 @@ applications:
       query:
         label: Filter applications list
         placeholder: Search for applications
+    kind:
+      custom: Custom app
     loading: Loading applications
     new: New Application
     permissions: Permissions
@@ -329,6 +331,8 @@ applications:
       filters:
         deleted: Deleted
     title: Applications
+    unlisted: Not in app selector
+    unlistedHint: Users reach this application only by its link; it is left out of the app selector.
     yaml: YAML
 authclients:
   editor:

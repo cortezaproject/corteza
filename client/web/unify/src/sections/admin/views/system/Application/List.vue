@@ -58,19 +58,51 @@
       </template>
 
       <template #body-name="{ data }">
-        <div class="flex flex-col">
-          <span>{{ data.name || '—' }}</span>
-          <span v-if="data.meta?.description" class="text-xs text-muted-color truncate max-w-md">
-            {{ data.meta.description }}
-          </span>
+        <div class="flex items-center gap-3">
+          <img
+            :src="resolveAppLogoUrl(data, $SystemAPI.baseURL, appIconMap)"
+            alt=""
+            class="w-7 h-7 rounded-md object-contain shrink-0"
+          />
+          <div class="flex flex-col min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <span>{{ data.name || '-' }}</span>
+              <CTypeChip
+                v-if="data.unify?.kind === 'custom'"
+                icon="pi pi-code"
+                :label="$t('system.applications.list.kind.custom')"
+              />
+              <CPill v-if="!data.enabled" tone="amber" variant="outline" icon="pi pi-ban">
+                {{ $t('general.label.disabled') }}
+              </CPill>
+              <CPill
+                v-if="!data.unify?.listed"
+                v-tooltip.bottom="$t('system.applications.list.unlistedHint')"
+                tone="slate"
+                variant="outline"
+                icon="pi pi-eye-slash"
+              >
+                {{ $t('system.applications.list.unlisted') }}
+              </CPill>
+            </div>
+            <span
+              v-if="data.meta?.description"
+              class="text-xs text-muted-color whitespace-normal break-words max-w-md"
+            >
+              {{ data.meta.description }}
+            </span>
+          </div>
         </div>
       </template>
 
-      <template #body-enabled="{ data }">
-        <Tag
-          :value="data.enabled ? $t('general.label.enabled') : $t('general.label.disabled')"
-          :severity="data.enabled ? 'success' : 'secondary'"
-        />
+      <template #body-opensAt="{ data }">
+        <span
+          v-if="data.unify?.url"
+          class="text-sm whitespace-normal break-all max-w-xs inline-block"
+        >
+          {{ data.unify.url }}
+        </span>
+        <span v-else class="text-muted-color">-</span>
       </template>
 
       <template #body-changedAt="{ data }">
@@ -108,14 +140,16 @@ import {
   changedAtText,
   changedAtField,
   components,
+  resolveAppLogoUrl,
   useApplicationsStore,
   useConfirmDelete,
   usePermissions,
   useRBACStore,
   useResourceList,
 } from '@planetcrust/human-vue'
+import { appIconMap } from '@/utils/appIcons'
 
-const { CResourceList, CResourceStatusFilter, CViewContainer } = components
+const { CPill, CResourceList, CResourceStatusFilter, CTypeChip, CViewContainer } = components
 
 const { t } = useI18n()
 const { confirmDelete } = useConfirmDelete()
@@ -142,9 +176,9 @@ const fields = [
     header: t('system.applications.list.columns.name'),
   },
   {
-    key: 'enabled',
+    key: 'opensAt',
     sortable: false,
-    header: t('system.applications.list.columns.enabled'),
+    header: t('system.applications.list.columns.opensAt'),
   },
   changedAtField(t('general.columns.changedAt')),
 ]
