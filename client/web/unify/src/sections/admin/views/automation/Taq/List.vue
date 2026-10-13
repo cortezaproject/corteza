@@ -59,18 +59,40 @@
 
       <template #body-name="{ data }">
         <div class="flex flex-col">
-          <span>{{ data.meta?.short || '—' }}</span>
-          <span v-if="data.meta?.description" class="text-xs text-muted-color truncate max-w-md">
+          <div class="flex flex-wrap items-center gap-2">
+            <span>{{ data.meta?.short || data.handle || '-' }}</span>
+            <CPill v-if="!data.enabled" tone="amber" variant="outline" icon="pi pi-ban">
+              {{ $t('general.label.disabled') }}
+            </CPill>
+            <CPill
+              v-if="issuesOf(data).length"
+              v-tooltip.bottom="
+                issuesOf(data)
+                  .map(i => i.message)
+                  .join('\n')
+              "
+              tone="red"
+              variant="outline"
+              icon="pi pi-exclamation-triangle"
+            >
+              {{ $t('automation.taq.list.issues', issuesOf(data).length) }}
+            </CPill>
+          </div>
+          <span
+            v-if="data.meta?.description"
+            class="text-xs text-muted-color whitespace-normal break-words max-w-md"
+          >
             {{ data.meta.description }}
           </span>
         </div>
       </template>
 
-      <template #body-enabled="{ data }">
-        <Tag
-          :value="data.enabled ? $t('general.label.enabled') : $t('general.label.disabled')"
-          :severity="data.enabled ? 'success' : 'secondary'"
-        />
+      <template #body-startsOn="{ data }">
+        <TriggerChips :triggers="(data.triggers || []).filter(t => t.enabled)" />
+      </template>
+
+      <template #body-runsAs="{ data }">
+        <UserBadge :user-i-d="data.runAs" :fallback="$t('automation.taq.list.runsAsInvoker')" />
       </template>
 
       <template #body-changedAt="{ data }">
@@ -114,8 +136,10 @@ import {
   useResourceList,
 } from '@planetcrust/human-vue'
 import { useAutomationStore } from '@planetcrust/human-vue'
+import TriggerChips from '@/sections/admin/components/Automation/TriggerChips.vue'
+import UserBadge from '@/sections/admin/components/User/UserBadge.vue'
 
-const { CResourceList, CResourceStatusFilter, CViewContainer } = components
+const { CPill, CResourceList, CResourceStatusFilter, CViewContainer } = components
 
 const { t } = useI18n()
 const { confirmDelete } = useConfirmDelete()
@@ -135,6 +159,12 @@ function toggleFilterMenu(event) {
   filterMenu.value.toggle(event)
 }
 
+// The problems that keep a TAQ from running as built; an entry without a
+// message says nothing and is left out.
+function issuesOf(taq) {
+  return (taq.issues || []).filter(i => i.message)
+}
+
 const fields = [
   {
     key: 'name',
@@ -142,14 +172,12 @@ const fields = [
     header: t('automation.taq.list.columns.name'),
   },
   {
-    key: 'handle',
-    sortable: true,
-    header: t('automation.taq.list.columns.handle'),
+    key: 'startsOn',
+    header: t('automation.taq.list.columns.startsOn'),
   },
   {
-    key: 'enabled',
-    sortable: false,
-    header: t('automation.taq.list.columns.enabled'),
+    key: 'runsAs',
+    header: t('automation.taq.list.columns.runsAs'),
   },
   changedAtField(t('general.columns.changedAt')),
 ]

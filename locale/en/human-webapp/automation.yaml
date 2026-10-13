@@ -143,13 +143,15 @@ taq:
       edit: Edit TAQ
   list:
     columns:
-      enabled: Enabled
-      handle: Handle
       name: Name
+      runsAs: Runs as
+      startsOn: Starts on
     filterForm:
       query:
         placeholder: Search for TAQs
+    issues: '{count} issue | {count} issues'
     new: New TAQ
+    runsAsInvoker: Whoever triggers it
     title: TAQ
 workflows:
   editor:
