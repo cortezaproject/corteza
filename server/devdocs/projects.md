@@ -73,16 +73,15 @@ change here runs into are in `dev/gotchas/project.md`.
 4. A FRIA scenario has exactly one AI system (`aiSystemID`, required).
 5. The three deployer questions sit at revision level. Intended purpose and risk class are per AI system.
 6. `risk_class` uses the Art. 6 tiers (prohibited, high, limited, minimal) and is a filterable column. Intended purpose lives in `ProjectAiSystemMeta`.
-7. `resource_ref` uses the RBAC ref format (`corteza::compose:module/<id>`).
+7. `resource_ref` is `<kind>/<id>` (`corteza::compose:module/<id>`), and adding one requires a module, page, chart, TAQ, workflow, agent, chatbot, configured connection or knowledge base of the system's own project (`checkEntryRef`). A revision copy also reads the older `<kind>/<namespaceID>/<id>` spelling.
 8. When a member resource is deleted, its entry stays, renders as a tombstone and triggers reassessment.
 9. Oversight roles (Art. 14) are entries in the same table, told apart by ref kind.
+10. An AI system and its entries are written only on a draft (`guardProjectWritable`), by whoever may edit Govern › AI Systems (`govern.aiSystems`, `DictOfSections`). An update takes the meta as sent, so an emptied field is cleared.
 
 Not enforced yet:
 
-- `risk_class` is not validated.
 - The server does not require `aiSystemID` on a FRIA scenario.
 - `prohibited` does not block publish.
-- The service merges only non-empty fields, so `riskClass` cannot be cleared.
 
 ## Connections
 
