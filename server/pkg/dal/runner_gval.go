@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"reflect"
+	"strconv"
 	"strings"
 
 	"github.com/PaesslerAG/gval"
@@ -425,7 +426,7 @@ func (c converterGval) convert(n *ast.ASTNode) (_ string, err error) {
 	case n.Value != nil:
 		// @todo I don't think this is quite ok, but it works for now so it'll do for now
 		if n.Value.V.Type() == "String" {
-			return fmt.Sprintf("\"%v\"", n.Value.V.Get()), nil
+			return strconv.Quote(fmt.Sprintf("%v", n.Value.V.Get())), nil
 		}
 		return fmt.Sprintf("%v", n.Value.V.Get()), nil
 	}
