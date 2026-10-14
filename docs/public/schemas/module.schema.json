@@ -229,10 +229,6 @@
     },
     "ModuleConfigDataPrivacy": {
       "properties": {
-        "sensitivityLevelID": {
-          "type": "string",
-          "pattern": "^[0-9]+$"
-        },
         "usageDisclosure": {
           "type": "string"
         }
@@ -424,10 +420,6 @@
     },
     "ModuleFieldConfigDataPrivacy": {
       "properties": {
-        "sensitivityLevelID": {
-          "type": "string",
-          "pattern": "^[0-9]+$"
-        },
         "usageDisclosure": {
           "type": "string"
         }

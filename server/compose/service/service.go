@@ -83,7 +83,6 @@ var (
 	DefaultAttachment          AttachmentService
 	DefaultNotification        *notification
 	DefaultResourceTranslation ResourceTranslationsManagerService
-	DefaultDataPrivacy         DataPrivacyService
 
 	// DefaultScriptTester test-runs a Script step's source as a dry run
 	DefaultScriptTester automation.ScriptTester
@@ -204,7 +203,6 @@ func Initialize(ctx context.Context, log *zap.Logger, s store.Storer, c Config) 
 	DefaultChart = Chart()
 	DefaultNotification = Notification(c.UserFinder)
 	DefaultAttachment = Attachment(DefaultObjectStore, dal.Service())
-	DefaultDataPrivacy = DataPrivacy()
 
 	RegisterIteratorProviders()
 

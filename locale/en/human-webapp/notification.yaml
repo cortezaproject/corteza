@@ -472,24 +472,6 @@ role:
     error: Role update failed
     success: Role updated
 save-workflow: Save workflow first to test it
-sensitivity-level:
-  fetch-failed: Failed to fetch sensitivity levels
-sensitivityLevel:
-  create:
-    error: Sensitivity level create failed
-    success: Sensitivity level created
-  delete:
-    error: Sensitivity level delete failed
-    success: Sensitivity level deleted
-  fetch:
-    error: Sensitivity level fetch failed
-    success: Sensitivity level fetched
-  restore:
-    error: Sensitivity level restore failed
-    success: Sensitivity level restored
-  update:
-    error: Sensitivity level update failed
-    success: Sensitivity level updated
 session:
   cancel:
     error: Session cancel failed

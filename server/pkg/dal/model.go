@@ -36,8 +36,6 @@ type (
 		// @todo consider reworking this; I'm not the biggest fan
 		Refs map[string]any `json:"refs"`
 
-		SensitivityLevelID uint64 `json:"sensitivityLevelID"`
-
 		Attributes AttributeSet `json:"attributes"`
 
 		Constraints map[string][]any `json:"constraints"`
@@ -50,8 +48,6 @@ type (
 	Attribute struct {
 		Ident string `json:"ident"`
 		Label string `json:"label"`
-
-		SensitivityLevelID uint64 `json:"sensitivityLevelID"`
 
 		MultiValue bool `json:"multiValue"`
 
@@ -84,15 +80,14 @@ type (
 	//
 	// This is required since some fields are interfaces
 	auxAttribute struct {
-		Ident              string `json:"ident"`
-		Label              string `json:"label"`
-		SensitivityLevelID uint64 `json:"sensitivityLevelID"`
-		MultiValue         bool   `json:"multiValue"`
-		PrimaryKey         bool   `json:"primaryKey"`
-		SoftDeleteFlag     bool   `json:"softDeleteFlag"`
-		System             bool   `json:"system"`
-		Sortable           bool   `json:"sortable"`
-		Filterable         bool   `json:"filterable"`
+		Ident          string `json:"ident"`
+		Label          string `json:"label"`
+		MultiValue     bool   `json:"multiValue"`
+		PrimaryKey     bool   `json:"primaryKey"`
+		SoftDeleteFlag bool   `json:"softDeleteFlag"`
+		System         bool   `json:"system"`
+		Sortable       bool   `json:"sortable"`
+		Filterable     bool   `json:"filterable"`
 
 		Store *auxAttributeStore `json:"store"`
 		Type  *auxAttributeType  `json:"type"`
@@ -228,7 +223,6 @@ func (a *Attribute) Compare(b *Attribute) bool {
 	out := true
 	out = out && a.Ident == b.Ident
 	out = out && a.Label == b.Label
-	out = out && a.SensitivityLevelID == b.SensitivityLevelID
 	out = out && a.MultiValue == b.MultiValue
 	out = out && a.PrimaryKey == b.PrimaryKey
 	out = out && a.SoftDeleteFlag == b.SoftDeleteFlag
@@ -400,22 +394,20 @@ func (a Model) Compare(b Model) bool {
 	out = out && a.Resource == b.Resource
 	out = out && a.ResourceID == b.ResourceID
 	out = out && a.ResourceType == b.ResourceType
-	out = out && a.SensitivityLevelID == b.SensitivityLevelID
 
 	return out
 }
 
 func (a *Attribute) MarshalJSON() ([]byte, error) {
 	aux := &auxAttribute{
-		Ident:              a.Ident,
-		Label:              a.Label,
-		SensitivityLevelID: a.SensitivityLevelID,
-		MultiValue:         a.MultiValue,
-		PrimaryKey:         a.PrimaryKey,
-		SoftDeleteFlag:     a.SoftDeleteFlag,
-		System:             a.System,
-		Sortable:           a.Sortable,
-		Filterable:         a.Filterable,
+		Ident:          a.Ident,
+		Label:          a.Label,
+		MultiValue:     a.MultiValue,
+		PrimaryKey:     a.PrimaryKey,
+		SoftDeleteFlag: a.SoftDeleteFlag,
+		System:         a.System,
+		Sortable:       a.Sortable,
+		Filterable:     a.Filterable,
 
 		Store: &auxAttributeStore{},
 		Type:  &auxAttributeType{},
@@ -511,7 +503,6 @@ func (a *Attribute) UnmarshalJSON(data []byte) (err error) {
 
 	a.Ident = aux.Ident
 	a.Label = aux.Label
-	a.SensitivityLevelID = aux.SensitivityLevelID
 	a.MultiValue = aux.MultiValue
 	a.PrimaryKey = aux.PrimaryKey
 	a.SoftDeleteFlag = aux.SoftDeleteFlag

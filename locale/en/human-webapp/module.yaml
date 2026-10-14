@@ -77,12 +77,6 @@ edit:
         label: System field mapping and encoding
       title: Data store
     privacy:
-      sensitivity-level:
-        description: Highest allowed level of sensitivity for fields on this module, changing this value will reset the sensitivity level of fields if they are incompatible.
-        label: Highest allowed sensitivity level
-        placeholder: Select a sensitivity level
-      sensitivity-levels:
-        fetch-failed: Could not fetch sensitivity levels
       title: Privacy
       usage-disclosure:
         label: Sensitive data usage disclosure (visible on data-privacy console)

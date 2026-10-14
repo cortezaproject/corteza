@@ -124,7 +124,6 @@ type (
 		FindN(ctx context.Context, filter types.RecordFilter) (set types.RecordSet, stats map[string]types.RecordSummary, f types.RecordFilter, err error)
 		Expand(ctx context.Context, namespaceID, moduleID uint64, rr types.RecordSet, paths []string) (RecordExpansion, error)
 		PrepareQuery(ctx context.Context, namespaceID, moduleID uint64, query string) (string, error)
-		SearchSensitive(ctx context.Context) (set []types.SensitiveRecordSet, err error)
 		SearchRevisions(ctx context.Context, namespaceID, moduleID, recordID uint64, sorting filter.Sorting) (dal.Iterator, error)
 		RecordExport(context.Context, *types.Module, types.RecordFilter) error
 		RecordImport(context.Context, *types.Module, error) error
@@ -523,106 +522,6 @@ func (svc record) FindN(ctx context.Context, filter types.RecordFilter) (set typ
 	}()
 
 	return set, stats, f, svc.recordAction(ctx, aProps, RecordActionSearch, err)
-}
-
-// SearchSensitive returns stripped down records for all namespaces/modules where fields define a sensitivity level
-func (svc record) SearchSensitive(ctx context.Context) (set []types.SensitiveRecordSet, err error) {
-	var (
-		namespaces types.NamespaceSet
-		modules    types.ModuleSet
-
-		aProps = &recordActionProps{}
-
-		userID = auth.GetIdentityFromContext(ctx).Identity()
-	)
-
-	err = func() error {
-		// Get namespaces
-		namespaces, _, err = svc.namespace.Search(ctx, types.NamespaceFilter{})
-		if err != nil {
-			return err
-		}
-
-		for _, namespace := range namespaces {
-			// Get corresponding modules
-			modules, _, err = svc.module.Search(ctx, types.ModuleFilter{NamespaceID: namespace.ID})
-			if err != nil {
-				return err
-			}
-
-			for _, module := range modules {
-				// Get sensitive record data
-				aux, err := svc.searchSensitive(ctx, userID, namespace, module, types.RecordFilter{
-					ModuleID:    module.ID,
-					NamespaceID: namespace.ID,
-				})
-				if err != nil {
-					return err
-				}
-				if len(aux.Records) == 0 {
-					continue
-				}
-
-				set = append(set, aux)
-			}
-		}
-
-		return nil
-	}()
-
-	return set, svc.recordAction(ctx, aProps, RecordActionSearchSensitive, err)
-}
-
-func (svc record) searchSensitive(ctx context.Context, userID uint64, namespace *types.Namespace, module *types.Module, filter types.RecordFilter) (out types.SensitiveRecordSet, err error) {
-	out = types.SensitiveRecordSet{
-		Namespace: namespace,
-		Module:    module,
-	}
-
-	// Force the query to only show owned records
-	// @todo allow additional querying
-	filter.Query = fmt.Sprintf("ownedBy='%d'", userID)
-
-	rr, _, err := svc.Search(ctx, filter)
-	if err != nil {
-		return
-	}
-
-	for _, r := range rr {
-		vv := make([]map[string]any, 0, len(r.Values))
-
-		for _, f := range module.Fields {
-			// Skip the ones with no privacy
-			// @todo allow the request to specify what level we wish to see
-			if !f.IsSensitive() {
-				continue
-			}
-
-			values := make([]any, 0, 2)
-			for _, v := range r.Values.FilterByName(f.Name) {
-				values = append(values, v.Value)
-			}
-
-			// Make value
-			vv = append(vv, map[string]any{
-				"name":    f.Name,
-				"kind":    f.Kind,
-				"isMulti": f.Multi,
-				"value":   values,
-			})
-		}
-
-		if len(vv) == 0 {
-			continue
-		}
-
-		out.Records = append(out.Records, types.SensitiveRecord{
-			RecordID: r.ID,
-			Values:   vv,
-		})
-	}
-
-	return
 }
 
 // SearchRevisions returns iterator for revisions of a record

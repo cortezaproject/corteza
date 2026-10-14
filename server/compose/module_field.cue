@@ -14,7 +14,6 @@ _moduleFieldDefs: {
 					{name: "EncodingStrategy", goType: "*EncodingStrategy", json: "encodingStrategy"},
 	]}
 	ModuleFieldConfigDataPrivacy: {name: "ModuleFieldConfigDataPrivacy", fields: [
-						{name: "SensitivityLevelID", type: "uint64", json: "sensitivityLevelID,string,omitempty"},
 						{name: "UsageDisclosure", type:    "string", json: "usageDisclosure"},
 	]}
 	ModuleFieldConfigRecordRevisions: {name: "ModuleFieldConfigRecordRevisions", fields: [

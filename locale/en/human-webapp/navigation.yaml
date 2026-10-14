@@ -85,7 +85,6 @@ system:
     permissions: Permissions
     queues: Messaging Queues
     roles: Roles
-    sensitivityLevel: Sensitivity Levels
     settings: Auth Settings
     stats: Stats
     templates: Templates

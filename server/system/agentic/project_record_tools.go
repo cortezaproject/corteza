@@ -160,7 +160,7 @@ func (h *projectHandler) registerSensitiveDataTools() {
 				"Look up a project's sensitive data register — one entry per kind of data the application "+
 					"touches, where it lands and how it is protected. Provide 'sensitiveDataID' to fetch one entry "+
 					"in full (locations, retention, controls); omit it to list the project's entries in a compact "+
-					"form. This is the project's own register, not the instance's DAL sensitivity levels.",
+					"form.",
 			),
 			mcp.WithString("projectID", mcp.Required(), mcp.Description(projectIDArgDoc)),
 			mcp.WithString("sensitiveDataID", mcp.Description("Register entry ID as a string. Omit to list instead.")),

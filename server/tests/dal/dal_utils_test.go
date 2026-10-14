@@ -89,7 +89,6 @@ func (h helper) cleanupDal() {
 	h.a.NoError(store.TruncateComposeModuleFields(ctx, ds))
 	h.a.NoError(store.TruncateComposeModules(ctx, ds))
 	h.a.NoError(store.TruncateComposeNamespaces(ctx, ds))
-	h.a.NoError(store.TruncateDalSensitivityLevels(ctx, ds))
 
 	cc, _, err := store.SearchDalConnections(ctx, ds, types.DalConnectionFilter{})
 	h.a.NoError(err)
@@ -109,9 +108,8 @@ func initSvc(ctx context.Context, d driver) (dal.FullService, error) {
 	c := makeConnectionDefinition(d.dsn)
 
 	cm := dal.ConnectionConfig{
-		ModelIdent:         c.Config.DAL.ModelIdent,
-		SensitivityLevelID: c.Config.Privacy.SensitivityLevelID,
-		Label:              c.Handle,
+		ModelIdent: c.Config.DAL.ModelIdent,
+		Label:      c.Handle,
 	}
 
 	svc, err := dal.New(zap.NewNop(), false)

@@ -44,7 +44,6 @@ interface Config {
   }
 
   privacy: {
-    sensitivityLevelID: string
     usageDisclosure: string
   }
 
@@ -143,7 +142,6 @@ export class Module {
     },
 
     privacy: {
-      sensitivityLevelID: NoID,
       usageDisclosure: '',
     },
 

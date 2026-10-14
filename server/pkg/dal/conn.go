@@ -16,8 +16,7 @@ type (
 	}
 
 	ConnectionConfig struct {
-		SensitivityLevelID uint64
-		Label              string
+		Label string
 
 		// When model does not specify the ident (table name for example), fallback to this
 		ModelIdent string

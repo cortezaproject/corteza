@@ -520,18 +520,6 @@ export default class GeneratedComposeHelper {
     return this.ComposeAPI.recordRevisions(args, extra)
   }
 
-  // List records for data privacy
-  dataPrivacyRecordList(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
-    const args = argsOf(a)
-    return this.ComposeAPI.dataPrivacyRecordList(args, extra)
-  }
-
-  // List modules
-  dataPrivacyModuleList(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
-    const args = argsOf(a)
-    return this.ComposeAPI.dataPrivacyModuleList(args, extra)
-  }
-
   // List/read charts
   // Mirrors ComposeAPI.chartList.
   async findCharts(

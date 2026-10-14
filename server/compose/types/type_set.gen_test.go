@@ -714,53 +714,6 @@ func TestRecordValueSetFilter(t *testing.T) {
 	}
 }
 
-func TestPrivacyModuleSetWalk(t *testing.T) {
-	var (
-		value = make(PrivacyModuleSet, 3)
-		req   = require.New(t)
-	)
-
-	{
-		err := value.Walk(func(*PrivacyModule) error { return nil })
-		req.NoError(err)
-	}
-
-	req.Error(value.Walk(func(*PrivacyModule) error { return fmt.Errorf("walk error") }))
-}
-
-func TestPrivacyModuleSetFilter(t *testing.T) {
-	var (
-		value = make(PrivacyModuleSet, 3)
-		req   = require.New(t)
-	)
-
-	{
-		set, err := value.Filter(func(*PrivacyModule) (bool, error) { return true, nil })
-		req.NoError(err)
-		req.Equal(len(set), len(value))
-	}
-
-	{
-		found := false
-		set, err := value.Filter(func(*PrivacyModule) (bool, error) {
-			if !found {
-				found = true
-				return found, nil
-			}
-			return false, nil
-		})
-		req.NoError(err)
-		req.Len(set, 1)
-	}
-
-	{
-		_, err := value.Filter(func(*PrivacyModule) (bool, error) {
-			return false, fmt.Errorf("filter error")
-		})
-		req.Error(err)
-	}
-}
-
 func TestDeDupRuleSetWalk(t *testing.T) {
 	var (
 		value = make(DeDupRuleSet, 3)

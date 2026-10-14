@@ -264,7 +264,6 @@ allow:
       - configured-connections.search
       - dal-connection.create
       - dal-connections.search
-      - dal-sensitivity-level.manage
       - dal-schema-alterations.manage
       - labels.search
       - corredor-scripts.search
@@ -568,14 +567,6 @@ allow:
     corteza::system:application/*:
       - read
       - access
-
-  data-privacy-officer:
-    corteza::system:data-privacy-request/*:
-      - read
-      - approve
-
-    corteza::system/:
-      - data-privacy-requests.search
 
 deny:
   # Grants an earlier baseline gave every logged-in user. Provisioning only ever

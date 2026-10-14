@@ -282,45 +282,6 @@ func SplitResourceIdentifier(ref string) (out map[string]Ref) {
 			Scope:        scope,
 		}
 
-	case "corteza::system:dal-sensitivity-level":
-		scope := Scope{}
-
-		if gRef(pp, 0) == "" {
-			return
-		}
-
-		out["Path.0"] = Ref{
-			ResourceType: "corteza::system:dal-sensitivity-level",
-			Identifiers:  MakeIdentifiers(gRef(pp, 0)),
-			Scope:        scope,
-		}
-
-	case "corteza::system:data-privacy-request":
-		scope := Scope{}
-
-		if gRef(pp, 0) == "" {
-			return
-		}
-
-		out["Path.0"] = Ref{
-			ResourceType: "corteza::system:data-privacy-request",
-			Identifiers:  MakeIdentifiers(gRef(pp, 0)),
-			Scope:        scope,
-		}
-
-	case "corteza::system:data-privacy-request-comment":
-		scope := Scope{}
-
-		if gRef(pp, 0) == "" {
-			return
-		}
-
-		out["Path.0"] = Ref{
-			ResourceType: "corteza::system:data-privacy-request-comment",
-			Identifiers:  MakeIdentifiers(gRef(pp, 0)),
-			Scope:        scope,
-		}
-
 	case "corteza::system:dml-connection":
 		scope := Scope{}
 

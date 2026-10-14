@@ -37,12 +37,7 @@ interface ConnectionConfigDAL {
   modelIdentCheck?: Array<string>
 }
 
-interface ConnectionConfigPrivacy {
-  sensitivityLevelID: string
-}
-
 interface ConnectionConfig {
-  privacy: ConnectionConfigPrivacy
   dal?: ConnectionConfigDAL
 }
 
@@ -81,7 +76,6 @@ export class DalConnection {
   }
 
   public config: ConnectionConfig = {
-    privacy: { sensitivityLevelID: NoID },
     dal: {},
   }
 
@@ -140,12 +134,6 @@ export class DalConnection {
             type: dal.type || 'corteza::dal:connection:dsn',
             params: dal.params || { dsn: '' },
           },
-        }
-
-        if (!this.config.privacy.sensitivityLevelID) {
-          this.config.privacy = {
-            sensitivityLevelID: NoID,
-          }
         }
       }
     }

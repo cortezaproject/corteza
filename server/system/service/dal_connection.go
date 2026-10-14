@@ -278,8 +278,7 @@ func dalConnectionReplace(ctx context.Context, primary dal.Connection, dcm dalCo
 func MakeDalConnection(c *types.DalConnection, existing dal.Connection) (cw *dal.ConnectionWrap, err error) {
 	var (
 		connConfig = dal.ConnectionConfig{
-			SensitivityLevelID: c.Config.Privacy.SensitivityLevelID,
-			Label:              c.Handle,
+			Label: c.Handle,
 		}
 		connParams dal.ConnectionParams
 	)

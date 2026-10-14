@@ -22,7 +22,6 @@ component: schema.#component & {
 	types: {
 		"icon":           { noIdField: true }
 		"record-value":   { noIdField: true }
-		"privacy-module": { noIdField: true }
 		"de-dup-rule":    { noIdField: true }
 	}
 

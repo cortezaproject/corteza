@@ -7,10 +7,6 @@ import (
 _dal_connectionDefs: {
 			DalConnectionConfig: { name: "DalConnectionConfig", fields: [
 				{ name: "DAL", ptr: true, type: _dal_connectionDefs.DalConnectionConfigDAL, json: "dal,omitempty" },
-				{ name: "Privacy", type: _dal_connectionDefs.DalConnectionConfigPrivacy, json: "privacy" },
-			]}
-			DalConnectionConfigPrivacy: { name: "DalConnectionConfigPrivacy", fields: [
-				{ name: "SensitivityLevelID", type: "uint64", json: "sensitivityLevelID,string,omitempty" },
 			]}
 			DalConnectionConfigDAL: { name: "DalConnectionConfigDAL", fields: [
 				{ name: "Type", type: "string", json: "type" },
@@ -135,9 +131,6 @@ dal_connection: {
 			supportMappedInput: true
 			mappedField: "Handle"
 			identKeyAlias: ["connection", "connections"]
-		}
-		store: {
-			extendedRefDecoder: true
 		}
 	}
 

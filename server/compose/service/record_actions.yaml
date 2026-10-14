@@ -49,11 +49,6 @@ actions:
     log: 'searched for records'
     severity: info
 
-  - action: searchSensitive
-    title: "Search Records Containing Sensitive Data"
-    log: 'searched for records with sensitive data'
-    severity: info
-
   - action: lookup
     title: "View Record"
     log: 'looked-up for a {{record}}'

@@ -7,18 +7,17 @@ package types
 //
 
 type (
-	AttachmentSet    []*Attachment
-	ChartSet         []*Chart
-	ModuleSet        []*Module
-	ModuleFieldSet   []*ModuleField
-	NamespaceSet     []*Namespace
-	PageSet          []*Page
-	PageLayoutSet    []*PageLayout
-	RecordSet        []*Record
-	IconSet          []*Icon
-	RecordValueSet   []*RecordValue
-	PrivacyModuleSet []*PrivacyModule
-	DeDupRuleSet     []*DeDupRule
+	AttachmentSet  []*Attachment
+	ChartSet       []*Chart
+	ModuleSet      []*Module
+	ModuleFieldSet []*ModuleField
+	NamespaceSet   []*Namespace
+	PageSet        []*Page
+	PageLayoutSet  []*PageLayout
+	RecordSet      []*Record
+	IconSet        []*Icon
+	RecordValueSet []*RecordValue
+	DeDupRuleSet   []*DeDupRule
 )
 
 func (set AttachmentSet) Walk(w func(*Attachment) error) (err error) {
@@ -410,30 +409,6 @@ func (set RecordValueSet) Walk(w func(*RecordValue) error) (err error) {
 func (set RecordValueSet) Filter(f func(*RecordValue) (bool, error)) (out RecordValueSet, err error) {
 	var ok bool
 	out = RecordValueSet{}
-	for i := range set {
-		if ok, err = f(set[i]); err != nil {
-			return
-		} else if ok {
-			out = append(out, set[i])
-		}
-	}
-
-	return
-}
-
-func (set PrivacyModuleSet) Walk(w func(*PrivacyModule) error) (err error) {
-	for i := range set {
-		if err = w(set[i]); err != nil {
-			return
-		}
-	}
-
-	return
-}
-
-func (set PrivacyModuleSet) Filter(f func(*PrivacyModule) (bool, error)) (out PrivacyModuleSet, err error) {
-	var ok bool
-	out = PrivacyModuleSet{}
 	for i := range set {
 		if ok, err = f(set[i]); err != nil {
 			return

@@ -50,7 +50,6 @@ func scopedTables() []scopedTable {
 		{systemModel.Application, true},
 		{systemModel.AuthClient, true},
 		{systemModel.LlmProvider, true},
-		{systemModel.DalSensitivityLevel, true},
 		{systemModel.Queue, true},
 		{systemModel.ConfiguredConnection, true},
 		{systemModel.UserGroup, true},
@@ -69,7 +68,6 @@ func scopedTables() []scopedTable {
 		{systemModel.Reminder, true},
 		{systemModel.Attachment, true},
 		{systemModel.Notification, true},
-		{systemModel.DataPrivacyRequest, true},
 
 		// automation — project-scoped
 		{automationModel.Workflow, true},

@@ -48,7 +48,7 @@ func TestMergeModuleFieldsChangesOnlyTheKeysSent(t *testing.T) {
 	stored := cmpTypes.ModuleFieldSet{{
 		ID: 7, Name: "body", Kind: "String", Label: "Body", Multi: true,
 		Options: cmpTypes.ModuleFieldOptions{"multiLine": true},
-		Config:  cmpTypes.ModuleFieldConfig{Privacy: cmpTypes.ModuleFieldConfigDataPrivacy{SensitivityLevelID: 42}},
+		Config:  cmpTypes.ModuleFieldConfig{Privacy: cmpTypes.ModuleFieldConfigDataPrivacy{UsageDisclosure: "Shown to support staff"}},
 		Labels:  map[string]labelTypes.LabelValue{"pii": {Val: "yes"}},
 	}}
 
@@ -58,7 +58,7 @@ func TestMergeModuleFieldsChangesOnlyTheKeysSent(t *testing.T) {
 	require.Equal(t, "String", out[0].Kind)
 	require.Equal(t, "Body", out[0].Label)
 	require.Equal(t, cmpTypes.ModuleFieldOptions{"multiLine": true}, out[0].Options)
-	require.Equal(t, uint64(42), out[0].Config.Privacy.SensitivityLevelID)
+	require.Equal(t, "Shown to support staff", out[0].Config.Privacy.UsageDisclosure)
 	require.Equal(t, map[string]labelTypes.LabelValue{"pii": {Val: "yes"}}, out[0].Labels)
 
 	out = mergeRaw(t, out, `[{"name":"body","isRequired":false,"isMulti":false}]`)
@@ -73,7 +73,7 @@ func TestMergeModuleFieldsChangesOnlyTheKeysSent(t *testing.T) {
 func TestMergeModuleFieldsTakesTheLookupShape(t *testing.T) {
 	stored := cmpTypes.ModuleFieldSet{
 		{ID: 1, Name: "subject", Kind: "String", Required: true,
-			Config: cmpTypes.ModuleFieldConfig{Privacy: cmpTypes.ModuleFieldConfigDataPrivacy{SensitivityLevelID: 42}}},
+			Config: cmpTypes.ModuleFieldConfig{Privacy: cmpTypes.ModuleFieldConfigDataPrivacy{UsageDisclosure: "Shown to support staff"}}},
 		{ID: 2, Name: "tags", Kind: "String", Multi: true,
 			Expressions: cmpTypes.ModuleFieldExpr{Sanitizers: []string{"trim(value)"}}},
 	}
@@ -84,7 +84,7 @@ func TestMergeModuleFieldsTakesTheLookupShape(t *testing.T) {
 
 	out := mergeRaw(t, stored.Clone(), string(sent))
 	require.True(t, out[0].Required)
-	require.Equal(t, uint64(42), out[0].Config.Privacy.SensitivityLevelID)
+	require.Equal(t, "Shown to support staff", out[0].Config.Privacy.UsageDisclosure)
 	require.True(t, out[1].Multi)
 	require.Equal(t, []string{"trim(value)"}, out[1].Expressions.Sanitizers)
 

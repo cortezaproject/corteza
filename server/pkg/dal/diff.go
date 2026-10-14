@@ -15,10 +15,9 @@ type (
 )
 
 const (
-	AttributeMissing             modelDiffType = "attributeMissing"
-	AttributeTypeMissmatch       modelDiffType = "typeMissmatch"
-	AttributeSensitivityMismatch modelDiffType = "sensitivityMismatch"
-	AttributeCodecMismatch       modelDiffType = "codecMismatch"
+	AttributeMissing       modelDiffType = "attributeMissing"
+	AttributeTypeMissmatch modelDiffType = "typeMissmatch"
+	AttributeCodecMismatch modelDiffType = "codecMismatch"
 )
 
 // Diff calculates the diff between models a and b where a is used as base
@@ -84,13 +83,6 @@ func (a *Model) Diff(b *Model) (out ModelDiffSet) {
 
 		// Other stuff
 		// @todo improve; for now it'll do
-		if attrA.SensitivityLevelID != attrBAux.attr.SensitivityLevelID {
-			out = append(out, &ModelDiff{
-				Type:     AttributeSensitivityMismatch,
-				Original: attrA,
-				Asserted: attrBAux.attr,
-			})
-		}
 		if attrA.Store.Type() != attrBAux.attr.Store.Type() {
 			out = append(out, &ModelDiff{
 				Type:     AttributeCodecMismatch,

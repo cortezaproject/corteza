@@ -159,15 +159,3 @@ func (e StoreEncoder) setDalConnectionDefaults(res *types.DalConnection) (err er
 func (e StoreEncoder) validateDalConnection(res *types.DalConnection) (err error) {
 	return
 }
-
-func (e StoreEncoder) setDalSensitivityLevelDefaults(res *types.DalSensitivityLevel) (err error) {
-	if res.CreatedAt.IsZero() {
-		res.CreatedAt = time.Now()
-	}
-
-	return
-}
-
-func (e StoreEncoder) validateDalSensitivityLevel(res *types.DalSensitivityLevel) (err error) {
-	return
-}

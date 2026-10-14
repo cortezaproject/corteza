@@ -93,10 +93,6 @@ type (
 	}
 
 	ModuleConfigDataPrivacy struct {
-		// Define the highest sensitivity level which
-		// can be configured on the module fields
-		SensitivityLevelID uint64 `json:"sensitivityLevelID,string,omitempty"`
-
 		UsageDisclosure string `json:"usageDisclosure"`
 	}
 

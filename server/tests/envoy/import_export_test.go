@@ -100,16 +100,15 @@ func TestImportExport(t *testing.T) {
 					types.PageResourceType:       {},
 					types.PageLayoutResourceType: {},
 
-					systemTypes.ApplicationResourceType:         {},
-					systemTypes.ApigwRouteResourceType:          {},
-					systemTypes.AuthClientResourceType:          {},
-					systemTypes.QueueResourceType:               {},
-					systemTypes.ReportResourceType:              {},
-					systemTypes.RoleResourceType:                {},
-					systemTypes.TemplateResourceType:            {},
-					systemTypes.UserResourceType:                {},
-					systemTypes.DalConnectionResourceType:       {},
-					systemTypes.DalSensitivityLevelResourceType: {},
+					systemTypes.ApplicationResourceType:   {},
+					systemTypes.ApigwRouteResourceType:    {},
+					systemTypes.AuthClientResourceType:    {},
+					systemTypes.QueueResourceType:         {},
+					systemTypes.ReportResourceType:        {},
+					systemTypes.RoleResourceType:          {},
+					systemTypes.TemplateResourceType:      {},
+					systemTypes.UserResourceType:          {},
+					systemTypes.DalConnectionResourceType: {},
 
 					automationTypes.WorkflowResourceType: {},
 				},
@@ -371,16 +370,6 @@ func assertFullState(ctx context.Context, t *testing.T, s store.Storer, req *req
 
 			req.Equal(u1.ID, conn1.CreatedBy)
 			req.Equal(u1.ID, conn1.UpdatedBy)
-
-			// DalSensitivityLevels
-			dalsensitivitylevels, _, err := store.SearchDalSensitivityLevels(ctx, s, systemTypes.DalSensitivityLevelFilter{})
-			req.NoError(err)
-			req.Len(dalsensitivitylevels, 1)
-			sens1 := dalsensitivitylevels[0]
-
-			req.Equal("test_sensitivity_level_1", sens1.Handle)
-			req.Equal(u1.ID, sens1.CreatedBy)
-			req.Equal(u1.ID, sens1.UpdatedBy)
 		})
 		t.Run("corteza::automation", func(t *testing.T) {
 			// Workflows

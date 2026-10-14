@@ -150,16 +150,6 @@ func (e YamlEncoder) Encode(ctx context.Context, p envoyx.EncodeParams, rt strin
 		if err != nil {
 			return
 		}
-	case types.DalSensitivityLevelResourceType:
-		aux, err = e.encodeDalSensitivityLevels(ctx, p, nodes, tt)
-		if err != nil {
-			return
-		}
-		// Root level resources are always encoded as a map
-		out, err = y7s.AddMap(out, "dalSensitivityLevel", aux)
-		if err != nil {
-			return
-		}
 
 	default:
 		out, err = e.encode(ctx, out, p, rt, nodes, tt)
@@ -983,84 +973,6 @@ func (e YamlEncoder) encodeDalConnection(ctx context.Context, p envoyx.EncodePar
 		"labels", res.Labels,
 		"meta", res.Meta,
 		"type", res.Type,
-		"updatedAt", auxUpdatedAt,
-		"updatedBy", auxUpdatedBy,
-	)
-	if err != nil {
-		return
-	}
-
-	// Handle nested resources
-	var aux *yaml.Node
-	_ = aux
-
-	return
-}
-
-// // // // // // // // // // // // // // // // // // // // // // // // //
-// Functions for resource dalSensitivityLevel
-// // // // // // // // // // // // // // // // // // // // // // // // //
-
-func (e YamlEncoder) encodeDalSensitivityLevels(ctx context.Context, p envoyx.EncodeParams, nodes envoyx.NodeSet, tt envoyx.Traverser) (out *yaml.Node, err error) {
-	var aux *yaml.Node
-	for _, n := range nodes {
-		aux, err = e.encodeDalSensitivityLevel(ctx, p, n, tt)
-		if err != nil {
-			return
-		}
-
-		out, err = y7s.AddSeq(out, aux)
-		if err != nil {
-			return
-		}
-	}
-
-	return
-}
-
-// encodeDalSensitivityLevel focuses on the specific resource invoked by the Encode method
-func (e YamlEncoder) encodeDalSensitivityLevel(ctx context.Context, p envoyx.EncodeParams, node *envoyx.Node, tt envoyx.Traverser) (out *yaml.Node, err error) {
-	res := node.Resource.(*types.DalSensitivityLevel)
-
-	// Pre-compute some map values so we can omit error checking when encoding yaml nodes
-	auxCreatedAt, err := e.encodeTimestamp(p, res.CreatedAt)
-	if err != nil {
-		return
-	}
-	auxCreatedBy, err := e.encodeRef(p, res.CreatedBy, "CreatedBy", node, tt)
-	if err != nil {
-		return
-	}
-	auxDeletedAt, err := e.encodeTimestampNil(p, res.DeletedAt)
-	if err != nil {
-		return
-	}
-	auxDeletedBy, err := e.encodeRef(p, res.DeletedBy, "DeletedBy", node, tt)
-	if err != nil {
-		return
-	}
-
-	auxUpdatedAt, err := e.encodeTimestampNil(p, res.UpdatedAt)
-	if err != nil {
-		return
-	}
-	auxUpdatedBy, err := e.encodeRef(p, res.UpdatedBy, "UpdatedBy", node, tt)
-	if err != nil {
-		return
-	}
-
-	out, err = y7s.AddMap(out,
-		"createdAt", auxCreatedAt,
-		"createdBy", auxCreatedBy,
-		"deletedAt", auxDeletedAt,
-		"deletedBy", auxDeletedBy,
-		"handle", res.Handle,
-		"id", res.ID,
-		"labels", res.Labels,
-		"level", res.Level,
-		"meta", res.Meta,
-		"projectID", res.ProjectID,
-		"tenantID", res.TenantID,
 		"updatedAt", auxUpdatedAt,
 		"updatedBy", auxUpdatedBy,
 	)

@@ -47,16 +47,6 @@ _recordDefs: {
 					{name: "Name", type:  "string", json: "name"},
 					{name: "Field", type: "string", json: "field"},
 	]}
-	SensitiveRecord: {name: "SensitiveRecord", fields: [
-				{name: "RecordID", type: "uint64"},
-				{name: "Values", goType: "[]map[string]any"},
-	]}
-	SensitiveRecordSet: {name: "SensitiveRecordSet", fields: [
-					{name: "ConnectionID", type: "uint64"},
-					{name: "Module", goType:     "*Module"},
-					{name: "Namespace", goType:  "*Namespace"},
-					{name: "Records", goType:    "[]SensitiveRecord"},
-	]}
 	RecordBulkOperationResult: {name: "RecordBulkOperationResult", fields: [
 						{name: "Record", goType:           "*Record"},
 						{name: "Error", goType:            "error"},

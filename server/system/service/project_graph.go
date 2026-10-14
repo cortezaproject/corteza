@@ -22,10 +22,9 @@ type (
 		ResourceType string
 		Kind         string
 
-		ID          uint64
-		Name        string
-		Handle      string
-		Sensitivity string
+		ID     uint64
+		Name   string
+		Handle string
 
 		Refs []resourceref.Ref
 	}
@@ -127,12 +126,7 @@ func (s *projectGraphService) fetch(ctx context.Context, projectID uint64) (cont
 
 	ctx = scope.SetScopeToContext(ctx, scope.Scope{TenantID: proj.TenantID, ProjectID: projectID})
 
-	sens, err := s.loadSensitivityLevels(ctx)
-	if err != nil {
-		return ctx, nil, err
-	}
-
-	sources, err := s.loadSources(ctx, projectID, sens)
+	sources, err := s.loadSources(ctx, projectID)
 	if err != nil {
 		return ctx, nil, err
 	}
@@ -243,7 +237,7 @@ func (s *projectGraphService) transform(ctx context.Context, sources []*GraphSou
 	return assembleProjectGraph(ctx, sources, s.loadExternal)
 }
 
-func (s *projectGraphService) loadSources(ctx context.Context, projectID uint64, sens map[uint64]string) ([]*GraphSource, error) {
+func (s *projectGraphService) loadSources(ctx context.Context, projectID uint64) ([]*GraphSource, error) {
 	var out []*GraphSource
 
 	// Configured connections are loaded as first-class nodes so a project's
@@ -285,7 +279,6 @@ func (s *projectGraphService) loadSources(ctx context.Context, projectID uint64,
 			ID:           m.ID,
 			Name:         m.Name,
 			Handle:       m.Handle,
-			Sensitivity:  sens[m.Config.Privacy.SensitivityLevelID],
 			Refs:         m.ResourceRefs(),
 		})
 	}
@@ -611,11 +604,10 @@ func assembleProjectGraph(ctx context.Context, sources []*GraphSource, loadExter
 		nodesByKind[src.ResourceType] = append(nodesByKind[src.ResourceType], src.ID)
 
 		g.Nodes = append(g.Nodes, &types.ProjectGraphNode{
-			ID:          src.ID,
-			Kind:        src.Kind,
-			Name:        src.Name,
-			Sensitivity: src.Sensitivity,
-			External:    external,
+			ID:       src.ID,
+			Kind:     src.Kind,
+			Name:     src.Name,
+			External: external,
 		})
 
 		if src.Handle != "" {
@@ -772,19 +764,6 @@ func roleRuleRefs(rules rbac.RuleSet) []resourceref.Ref {
 	}
 
 	return out
-}
-
-func (s *projectGraphService) loadSensitivityLevels(ctx context.Context) (map[uint64]string, error) {
-	ll, _, err := store.SearchDalSensitivityLevels(ctx, s.store, types.DalSensitivityLevelFilter{})
-	if err != nil {
-		return nil, err
-	}
-
-	out := make(map[uint64]string, len(ll))
-	for _, l := range ll {
-		out[l.ID] = l.Handle
-	}
-	return out, nil
 }
 
 func ignoreNotFound(err error) error {

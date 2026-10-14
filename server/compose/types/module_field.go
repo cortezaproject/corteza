@@ -75,10 +75,6 @@ type (
 	}
 
 	ModuleFieldConfigDataPrivacy struct {
-		// Define the highest sensitivity level which
-		// can be configured on the module fields
-		SensitivityLevelID uint64 `json:"sensitivityLevelID,string,omitempty"`
-
 		UsageDisclosure string `json:"usageDisclosure"`
 	}
 
@@ -689,10 +685,6 @@ func (f ModuleField) IsTimeOnly() bool {
 // (another record, file , user)?
 func (f ModuleField) IsRef() bool {
 	return f.Kind == "Record" || f.Kind == "User" || f.Kind == "File"
-}
-
-func (f ModuleField) IsSensitive() bool {
-	return f.Config.Privacy.SensitivityLevelID > 0
 }
 
 func (f *ModuleField) setValue(name string, pos uint, value any) (err error) {

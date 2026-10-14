@@ -125,7 +125,6 @@ func cleanup(t *testing.T) {
 		store.TruncateTemplates(ctx, defaultStore),
 		store.TruncateUsers(ctx, defaultStore),
 		store.TruncateDalConnections(ctx, defaultStore),
-		store.TruncateDalSensitivityLevels(ctx, defaultStore),
 		store.TruncateRbacRules(ctx, defaultStore),
 		store.TruncateResourceTranslations(ctx, defaultStore),
 

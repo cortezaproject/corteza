@@ -16,8 +16,6 @@ type (
 	AuthSessionSet                 []*AuthSession
 	AuthOa2tokenSet                []*AuthOa2token
 	CredentialSet                  []*Credential
-	DataPrivacyRequestSet          []*DataPrivacyRequest
-	DataPrivacyRequestCommentSet   []*DataPrivacyRequestComment
 	QueueSet                       []*Queue
 	QueueMessageSet                []*QueueMessage
 	ReminderSet                    []*Reminder
@@ -31,7 +29,6 @@ type (
 	TemplateSet                    []*Template
 	UserSet                        []*User
 	DalConnectionSet               []*DalConnection
-	DalSensitivityLevelSet         []*DalSensitivityLevel
 	DalSchemaAlterationSet         []*DalSchemaAlteration
 	ConnectionSet                  []*Connection
 	ConfiguredConnectionSet        []*ConfiguredConnection
@@ -71,7 +68,6 @@ type (
 	DmlImportRunSet                []*DmlImportRun
 	ApigwProfilerHitSet            []*ApigwProfilerHit
 	ApigwProfilerAggregationSet    []*ApigwProfilerAggregation
-	PrivacyDalConnectionSet        []*PrivacyDalConnection
 	DmlColumnMapSet                []*DmlColumnMap
 )
 
@@ -422,94 +418,6 @@ func (set CredentialSet) FindByID(ID uint64) *Credential {
 }
 
 func (set CredentialSet) IDs() (IDs []uint64) {
-	IDs = make([]uint64, len(set))
-
-	for i := range set {
-		IDs[i] = set[i].ID
-	}
-
-	return
-}
-
-func (set DataPrivacyRequestSet) Walk(w func(*DataPrivacyRequest) error) (err error) {
-	for i := range set {
-		if err = w(set[i]); err != nil {
-			return
-		}
-	}
-
-	return
-}
-
-func (set DataPrivacyRequestSet) Filter(f func(*DataPrivacyRequest) (bool, error)) (out DataPrivacyRequestSet, err error) {
-	var ok bool
-	out = DataPrivacyRequestSet{}
-	for i := range set {
-		if ok, err = f(set[i]); err != nil {
-			return
-		} else if ok {
-			out = append(out, set[i])
-		}
-	}
-
-	return
-}
-
-func (set DataPrivacyRequestSet) FindByID(ID uint64) *DataPrivacyRequest {
-	for i := range set {
-		if set[i].ID == ID {
-			return set[i]
-		}
-	}
-
-	return nil
-}
-
-func (set DataPrivacyRequestSet) IDs() (IDs []uint64) {
-	IDs = make([]uint64, len(set))
-
-	for i := range set {
-		IDs[i] = set[i].ID
-	}
-
-	return
-}
-
-func (set DataPrivacyRequestCommentSet) Walk(w func(*DataPrivacyRequestComment) error) (err error) {
-	for i := range set {
-		if err = w(set[i]); err != nil {
-			return
-		}
-	}
-
-	return
-}
-
-func (set DataPrivacyRequestCommentSet) Filter(f func(*DataPrivacyRequestComment) (bool, error)) (out DataPrivacyRequestCommentSet, err error) {
-	var ok bool
-	out = DataPrivacyRequestCommentSet{}
-	for i := range set {
-		if ok, err = f(set[i]); err != nil {
-			return
-		} else if ok {
-			out = append(out, set[i])
-		}
-	}
-
-	return
-}
-
-func (set DataPrivacyRequestCommentSet) FindByID(ID uint64) *DataPrivacyRequestComment {
-	for i := range set {
-		if set[i].ID == ID {
-			return set[i]
-		}
-	}
-
-	return nil
-}
-
-func (set DataPrivacyRequestCommentSet) IDs() (IDs []uint64) {
 	IDs = make([]uint64, len(set))
 
 	for i := range set {
@@ -1022,50 +930,6 @@ func (set DalConnectionSet) FindByID(ID uint64) *DalConnection {
 }
 
 func (set DalConnectionSet) IDs() (IDs []uint64) {
-	IDs = make([]uint64, len(set))
-
-	for i := range set {
-		IDs[i] = set[i].ID
-	}
-
-	return
-}
-
-func (set DalSensitivityLevelSet) Walk(w func(*DalSensitivityLevel) error) (err error) {
-	for i := range set {
-		if err = w(set[i]); err != nil {
-			return
-		}
-	}
-
-	return
-}
-
-func (set DalSensitivityLevelSet) Filter(f func(*DalSensitivityLevel) (bool, error)) (out DalSensitivityLevelSet, err error) {
-	var ok bool
-	out = DalSensitivityLevelSet{}
-	for i := range set {
-		if ok, err = f(set[i]); err != nil {
-			return
-		} else if ok {
-			out = append(out, set[i])
-		}
-	}
-
-	return
-}
-
-func (set DalSensitivityLevelSet) FindByID(ID uint64) *DalSensitivityLevel {
-	for i := range set {
-		if set[i].ID == ID {
-			return set[i]
-		}
-	}
-
-	return nil
-}
-
-func (set DalSensitivityLevelSet) IDs() (IDs []uint64) {
 	IDs = make([]uint64, len(set))
 
 	for i := range set {
@@ -2726,50 +2590,6 @@ func (set ApigwProfilerAggregationSet) Filter(f func(*ApigwProfilerAggregation) 
 		} else if ok {
 			out = append(out, set[i])
 		}
-	}
-
-	return
-}
-
-func (set PrivacyDalConnectionSet) Walk(w func(*PrivacyDalConnection) error) (err error) {
-	for i := range set {
-		if err = w(set[i]); err != nil {
-			return
-		}
-	}
-
-	return
-}
-
-func (set PrivacyDalConnectionSet) Filter(f func(*PrivacyDalConnection) (bool, error)) (out PrivacyDalConnectionSet, err error) {
-	var ok bool
-	out = PrivacyDalConnectionSet{}
-	for i := range set {
-		if ok, err = f(set[i]); err != nil {
-			return
-		} else if ok {
-			out = append(out, set[i])
-		}
-	}
-
-	return
-}
-
-func (set PrivacyDalConnectionSet) FindByID(ID uint64) *PrivacyDalConnection {
-	for i := range set {
-		if set[i].ID == ID {
-			return set[i]
-		}
-	}
-
-	return nil
-}
-
-func (set PrivacyDalConnectionSet) IDs() (IDs []uint64) {
-	IDs = make([]uint64, len(set))
-
-	for i := range set {
-		IDs[i] = set[i].ID
 	}
 
 	return

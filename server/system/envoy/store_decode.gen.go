@@ -189,17 +189,6 @@ func (d StoreDecoder) decode(ctx context.Context, s store.Storer, dl dal.FullSer
 				}
 				out = append(out, aux...)
 
-			case types.DalSensitivityLevelResourceType:
-				aux, err = d.decodeDalSensitivityLevel(ctx, s, dl, d.makeDalSensitivityLevelFilter(scopedNodes[i], refNodes[i], wf.f))
-				if err != nil {
-					return
-				}
-				for _, a := range aux {
-					a.Identifiers = a.Identifiers.Merge(wf.f.Identifiers)
-					a.References = envoyx.MergeRefs(a.References, refRefs[i])
-				}
-				out = append(out, aux...)
-
 			default:
 				aux, err = d.extendDecoder(ctx, s, dl, p, wf.rt, refNodes[i], wf.f)
 				if err != nil {
@@ -1058,8 +1047,6 @@ func DalConnectionToEnvoyNode(r *types.DalConnection) (node *envoyx.Node, err er
 		}
 	}
 
-	refs = envoyx.MergeRefs(refs, decodeDalConnectionRefs(r))
-
 	var scope envoyx.Scope
 
 	node = &envoyx.Node{
@@ -1081,96 +1068,6 @@ func (d StoreDecoder) makeDalConnectionFilter(scope *envoyx.Node, refs map[strin
 	_ = hh
 
 	out.DalConnectionID = id.Strings(ids...)
-
-	if len(hh) > 0 {
-		out.Handle = hh[0]
-	}
-
-	// Refs
-	var (
-		ar *envoyx.Node
-		ok bool
-	)
-	_ = ar
-	_ = ok
-
-	return
-}
-
-// // // // // // // // // // // // // // // // // // // // // // // // //
-// Functions for resource dalSensitivityLevel
-// // // // // // // // // // // // // // // // // // // // // // // // //
-
-func (d StoreDecoder) decodeDalSensitivityLevel(ctx context.Context, s store.Storer, dl dal.FullService, f types.DalSensitivityLevelFilter) (out envoyx.NodeSet, err error) {
-	// @todo this might need to be improved.
-	//       Currently, no resource is vast enough to pose a problem.
-	rr, _, err := store.SearchDalSensitivityLevels(ctx, s, f)
-	if err != nil {
-		return
-	}
-
-	for _, r := range rr {
-		var n *envoyx.Node
-		n, err = DalSensitivityLevelToEnvoyNode(r)
-		if err != nil {
-			return
-		}
-		out = append(out, n)
-	}
-
-	return
-}
-
-func DalSensitivityLevelToEnvoyNode(r *types.DalSensitivityLevel) (node *envoyx.Node, err error) {
-	// Identifiers
-	ii := envoyx.MakeIdentifiers(
-		r.Handle,
-		r.ID,
-	)
-
-	// Handle references
-	// Omit any non-defined values
-	refs := map[string]envoyx.Ref{}
-	if r.CreatedBy > 0 {
-		refs["CreatedBy"] = envoyx.Ref{
-			ResourceType: "corteza::system:user",
-			Identifiers:  envoyx.MakeIdentifiers(r.CreatedBy),
-		}
-	}
-	if r.DeletedBy > 0 {
-		refs["DeletedBy"] = envoyx.Ref{
-			ResourceType: "corteza::system:user",
-			Identifiers:  envoyx.MakeIdentifiers(r.DeletedBy),
-		}
-	}
-	if r.UpdatedBy > 0 {
-		refs["UpdatedBy"] = envoyx.Ref{
-			ResourceType: "corteza::system:user",
-			Identifiers:  envoyx.MakeIdentifiers(r.UpdatedBy),
-		}
-	}
-
-	var scope envoyx.Scope
-
-	node = &envoyx.Node{
-		Resource: r,
-
-		ResourceType: types.DalSensitivityLevelResourceType,
-		Identifiers:  ii,
-		References:   refs,
-		Scope:        scope,
-	}
-	return
-}
-
-func (d StoreDecoder) makeDalSensitivityLevelFilter(scope *envoyx.Node, refs map[string]*envoyx.Node, auxf envoyx.ResourceFilter) (out types.DalSensitivityLevelFilter) {
-	out.Limit = auxf.Limit
-
-	ids, hh := auxf.Identifiers.Idents()
-	_ = ids
-	_ = hh
-
-	out.DalSensitivityLevelID = id.Strings(ids...)
 
 	if len(hh) > 0 {
 		out.Handle = hh[0]

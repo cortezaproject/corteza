@@ -369,9 +369,6 @@ label:
   seconds: seconds
   selectOption: Select an option
   sensitive: Sensitive
-  sensitivity-level:
-    plural: Sensitivity Levels
-    single: Sensitivity Level
   session:
     plural: Sessions
     single: Session

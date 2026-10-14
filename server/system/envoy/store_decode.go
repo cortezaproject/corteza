@@ -85,21 +85,6 @@ func decodeAuthClientRefs(c *types.AuthClient) (refs map[string]envoyx.Ref) {
 	return
 }
 
-func decodeDalConnectionRefs(c *types.DalConnection) (refs map[string]envoyx.Ref) {
-	if c.Config.Privacy.SensitivityLevelID == 0 {
-		return
-	}
-
-	refs = map[string]envoyx.Ref{
-		"Config.Privacy.SensitivityLevelID": {
-			ResourceType: types.DalSensitivityLevelResourceType,
-			Identifiers:  envoyx.MakeIdentifiers(c.Config.Privacy.SensitivityLevelID),
-		},
-	}
-
-	return
-}
-
 func roleSliceToRefs(refs map[string]envoyx.Ref, k string, rr []string) {
 	for i, r := range rr {
 		refs[fmt.Sprintf("%s.%d.RoleID", k, i)] = envoyx.Ref{

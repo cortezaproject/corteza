@@ -133,7 +133,6 @@ var (
 	DefaultUser                      *user
 	DefaultCredentials               *credentials
 	DefaultDalConnection             *dalConnection
-	DefaultDalSensitivityLevel       *dalSensitivityLevel
 	DefaultDalSchemaAlteration       *dalSchemaAlteration
 	DefaultRole                      *role
 	DefaultUserGroup                 *userGroup
@@ -172,7 +171,6 @@ var (
 	DefaultApigwFilter               *apigwFilter
 	DefaultApigwProfiler             *apigwProfiler
 	DefaultReport                    *report
-	DefaultDataPrivacy               *dataPrivacy
 	DefaultSMTPChecker               *smtpConfigurationChecker
 	DefaultExpression                *expression
 	DefaultConnection                *connection
@@ -268,8 +266,6 @@ func Initialize(ctx context.Context, log *zap.Logger, s store.Storer, ws websock
 	}
 
 	DefaultDalConnection = DalConnection(ctx, dal.Service(), c.DB)
-
-	DefaultDalSensitivityLevel = SensitivityLevel(ctx, dal.Service())
 
 	InitDmlServices(s, dal.Service())
 
@@ -423,7 +419,6 @@ func Initialize(ctx context.Context, log *zap.Logger, s store.Storer, ws websock
 	DefaultApigwRoute = Route()
 	DefaultApigwProfiler = Profiler()
 	DefaultApigwFilter = Filter()
-	DefaultDataPrivacy = DataPrivacy(DefaultStore, DefaultAccessControl, DefaultActionlog, eventbus.Service())
 	DefaultSMTPChecker = SmtpConfigurationChecker(CurrentSettings, DefaultRenderer, DefaultAccessControl, c.Auth)
 	DefaultExpression = Expression()
 	catalogClient := appstore.New(c.Appstore.URL, c.Appstore.APIKey)
@@ -577,12 +572,6 @@ func Initialize(ctx context.Context, log *zap.Logger, s store.Storer, ws websock
 		automationService.Registry().AddTypes(
 			automation.Action{},
 		)
-	}
-
-	// Reload DAL sensitivity levels
-	err = DefaultDalSensitivityLevel.ReloadSensitivityLevels(ctx, DefaultStore)
-	if err != nil {
-		return
 	}
 
 	// Reload DAL connections

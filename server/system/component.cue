@@ -17,8 +17,6 @@ component: schema.#component & {
 		"auth-session":                 auth_session
 		"auth-oa2token":                auth_oa2token
 		"credential":                   credential
-		"data-privacy-request":         data_privacy_request
-		"data-privacy-request-comment": data_privacy_request_comment
 		"queue":                        queue
 		"queue-message":                queue_message
 		"reminder":                     reminder
@@ -32,7 +30,6 @@ component: schema.#component & {
 		"template":                     template
 		"user":                         user
 		"dal-connection":               dal_connection
-		"dal-sensitivity-level":        dal_sensitivity_level
 		"dal-schema-alteration":        dal_schema_alteration
 		"connection":                   connection
 		"configured-connection":        configured_connection
@@ -75,7 +72,6 @@ component: schema.#component & {
 	types: {
 		"apigw-profiler-hit": {noIdField: true}
 		"apigw-profiler-aggregation": {noIdField: true}
-		"privacy-dal-connection": {}
 		"dml-column-map": {noIdField: true}
 	}
 
@@ -98,8 +94,6 @@ component: schema.#component & {
 
 		"dal-connection.create": description:  "Create DAL connections"
 		"dal-connections.search": description: "List, search or filter DAL connections"
-
-		"dal-sensitivity-level.manage": description: "Can manage DAL sensitivity levels"
 
 		"labels.search": description:           "List, search or filter labels"
 		"corredor-scripts.search": description: "List, search or filter Corredor scripts"
@@ -132,9 +126,6 @@ component: schema.#component & {
 		"connections.search": description:            "List, search or filter connections"
 		"configured-connection.create": description:  "Install connection connections"
 		"configured-connections.search": description: "List, search or filter connection connections"
-
-		"data-privacy-request.create": description:  "Create data privacy requests"
-		"data-privacy-requests.search": description: "List, search or filter data privacy requests"
 
 		"notification.assign": description: "Assign notifications to other users"
 

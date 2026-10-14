@@ -603,7 +603,7 @@ func (svc *projectMonitoringRule) checkTarget(ctx context.Context, p *types.Proj
 	}
 
 	ctx = scope.SetScopeToContext(ctx, scope.Scope{TenantID: p.TenantID, ProjectID: p.ID})
-	sources, err := ProjectGraph(svc.store).loadSources(ctx, p.ID, nil)
+	sources, err := ProjectGraph(svc.store).loadSources(ctx, p.ID)
 	if err != nil {
 		return err
 	}
@@ -661,7 +661,7 @@ func (svc *projectMonitoringRule) heldTargets(ctx context.Context, projectID uin
 		return nil, err
 	}
 	ctx = scope.SetScopeToContext(ctx, scope.Scope{TenantID: p.TenantID, ProjectID: p.ID})
-	sources, err := ProjectGraph(svc.store).loadSources(ctx, p.ID, nil)
+	sources, err := ProjectGraph(svc.store).loadSources(ctx, p.ID)
 	if err != nil {
 		return nil, err
 	}

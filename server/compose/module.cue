@@ -19,7 +19,6 @@ _moduleDefs: {
 				{ name: "SystemFieldEncoding", type: _moduleDefs.SystemFieldEncoding, json: "systemFieldEncoding" },
 			]}
 			ModuleConfigDataPrivacy: { name: "ModuleConfigDataPrivacy", fields: [
-				{ name: "SensitivityLevelID", type: "uint64", json: "sensitivityLevelID,string,omitempty" },
 				{ name: "UsageDisclosure", type: "string", json: "usageDisclosure" },
 			]}
 			ModuleConfigDiscovery: { name: "ModuleConfigDiscovery", fields: [

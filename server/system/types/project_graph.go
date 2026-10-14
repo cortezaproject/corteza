@@ -1,10 +1,9 @@
 package types
 
 type ProjectGraphNode struct {
-	ID          uint64 `json:"id,string"`
-	Kind        string `json:"kind"`
-	Name        string `json:"name"`
-	Sensitivity string `json:"sensitivity,omitempty"`
+	ID   uint64 `json:"id,string"`
+	Kind string `json:"kind"`
+	Name string `json:"name"`
 
 	// External marks nodes referenced from the project but living outside
 	// its scope (tenant-level connections, LLM providers, ...)

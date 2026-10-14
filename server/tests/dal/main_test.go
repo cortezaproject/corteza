@@ -226,20 +226,6 @@ func (h helper) createNamespace(name string) *composeTypes.Namespace {
 	return ns
 }
 
-func (h helper) createSensitivityLevel(res *types.DalSensitivityLevel) *types.DalSensitivityLevel {
-	if res.ID == 0 {
-		res.ID = id.Next()
-	}
-
-	if res.CreatedAt.IsZero() {
-		res.CreatedAt = time.Now()
-	}
-
-	h.a.NoError(service.DefaultStore.CreateDalSensitivityLevel(context.Background(), res))
-	h.a.NoError(service.DefaultDalSensitivityLevel.ReloadSensitivityLevels(context.Background(), service.DefaultStore))
-	return res
-}
-
 func (h helper) createDalConnection(res *types.DalConnection) *types.DalConnection {
 	if res.ID == 0 {
 		res.ID = id.Next()

@@ -246,7 +246,7 @@ func (svc *projectAiSystem) checkEntryRef(ctx context.Context, g *types.ProjectA
 	}
 
 	ctx = scope.SetScopeToContext(ctx, scope.Scope{TenantID: p.TenantID, ProjectID: g.ProjectID})
-	sources, err := ProjectGraph(svc.store).loadSources(ctx, g.ProjectID, nil)
+	sources, err := ProjectGraph(svc.store).loadSources(ctx, g.ProjectID)
 	if err != nil {
 		return err
 	}

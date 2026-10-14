@@ -597,42 +597,6 @@ export default class GeneratedSystemHelper {
     return this.SystemAPI.dalDriverList(extra)
   }
 
-  // Search sensitivity levels
-  dalSensitivityLevelList(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
-    const args = argsOf(a)
-    return this.SystemAPI.dalSensitivityLevelList(args, extra)
-  }
-
-  // Create sensitivity level
-  dalSensitivityLevelCreate(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
-    const args = argsOf(a)
-    return this.SystemAPI.dalSensitivityLevelCreate(args, extra)
-  }
-
-  // Update sensitivity details
-  dalSensitivityLevelUpdate(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
-    const args = argsOf(a, 'sensitivityLevelID')
-    return this.SystemAPI.dalSensitivityLevelUpdate(args, extra)
-  }
-
-  // Read connection details
-  dalSensitivityLevelRead(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
-    const args = argsOf(a, 'sensitivityLevelID')
-    return this.SystemAPI.dalSensitivityLevelRead(args, extra)
-  }
-
-  // Remove sensitivity level
-  dalSensitivityLevelDelete(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
-    const args = argsOf(a, 'sensitivityLevelID')
-    return this.SystemAPI.dalSensitivityLevelDelete(args, extra)
-  }
-
-  // Undelete sensitivity level
-  dalSensitivityLevelUndelete(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
-    const args = argsOf(a, 'sensitivityLevelID')
-    return this.SystemAPI.dalSensitivityLevelUndelete(args, extra)
-  }
-
   // Search schema alterations
   dalSchemaAlterationList(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
     const args = argsOf(a)
@@ -1429,55 +1393,6 @@ export default class GeneratedSystemHelper {
   localeGet(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
     const args = argsOf(a)
     return this.SystemAPI.localeGet(args, extra)
-  }
-
-  // List connections for data privacy
-  dataPrivacyConnectionList(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
-    const args = argsOf(a)
-    return this.SystemAPI.dataPrivacyConnectionList(args, extra)
-  }
-
-  // List data privacy requests
-  dataPrivacyRequestList(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
-    const args = argsOf(a)
-    return this.SystemAPI.dataPrivacyRequestList(args, extra)
-  }
-
-  // Create data privacy request
-  dataPrivacyRequestCreate(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
-    const args = argsOf(a)
-    return this.SystemAPI.dataPrivacyRequestCreate(args, extra)
-  }
-
-  // Get details about specific request
-  async dataPrivacyRequestRead(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
-    const args = argsOf(a, 'requestID')
-    args.requestID = await this.resolveRef('projectRequest', args.requestID, args)
-    return this.SystemAPI.dataPrivacyRequestRead(args, extra)
-  }
-
-  // Update data privacy request status
-  async dataPrivacyRequestUpdateStatus(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
-    const args = argsOf(a)
-    args.requestID = await this.resolveRef('projectRequest', args.requestID, args)
-    return this.SystemAPI.dataPrivacyRequestUpdateStatus(args, extra)
-  }
-
-  // List data privacy request comments
-  async dataPrivacyRequestCommentList(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
-    const args = argsOf(a, 'requestID')
-    args.requestID = await this.resolveRef('projectRequest', args.requestID, args)
-    return this.SystemAPI.dataPrivacyRequestCommentList(args, extra)
-  }
-
-  // Create data privacy request comment
-  async dataPrivacyRequestCommentCreate(
-    a: IdArgs = {},
-    extra: AxiosRequestConfig = {},
-  ): Promise<KV> {
-    const args = argsOf(a, 'requestID')
-    args.requestID = await this.resolveRef('projectRequest', args.requestID, args)
-    return this.SystemAPI.dataPrivacyRequestCommentCreate(args, extra)
   }
 
   // List connections

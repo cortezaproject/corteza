@@ -56,16 +56,6 @@ func (r AuthClient) ProjectRef() uint64 {
 	return r.ProjectID
 }
 
-// ProjectRef returns the ID of the project DataPrivacyRequest belongs to.
-//
-// It implements actionlog.ProjectResourcer, letting the action log attribute an
-// event to the project owning the affected resource.
-//
-// This function is auto-generated
-func (r DataPrivacyRequest) ProjectRef() uint64 {
-	return r.ProjectID
-}
-
 // ProjectRef returns the ID of the project Queue belongs to.
 //
 // It implements actionlog.ProjectResourcer, letting the action log attribute an
@@ -153,16 +143,6 @@ func (r Template) ProjectRef() uint64 {
 //
 // This function is auto-generated
 func (r User) ProjectRef() uint64 {
-	return r.ProjectID
-}
-
-// ProjectRef returns the ID of the project DalSensitivityLevel belongs to.
-//
-// It implements actionlog.ProjectResourcer, letting the action log attribute an
-// event to the project owning the affected resource.
-//
-// This function is auto-generated
-func (r DalSensitivityLevel) ProjectRef() uint64 {
 	return r.ProjectID
 }
 

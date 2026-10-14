@@ -17,7 +17,7 @@ func noExternal(context.Context, string, uint64) (*GraphSource, error) { return 
 
 func TestAssembleProjectGraphIDRefs(t *testing.T) {
 	sources := []*GraphSource{
-		{ResourceType: resourceref.KindComposeModule, Kind: "module", ID: 1, Name: "Lead", Sensitivity: "internal"},
+		{ResourceType: resourceref.KindComposeModule, Kind: "module", ID: 1, Name: "Lead"},
 		{ResourceType: resourceref.KindComposeModule, Kind: "module", ID: 2, Name: "Opportunity", Refs: []resourceref.Ref{
 			resourceref.Make(resourceref.KindComposeModule, 1, resourceref.ReasonModuleFieldRef),
 		}},
@@ -27,7 +27,7 @@ func TestAssembleProjectGraphIDRefs(t *testing.T) {
 	require.NoError(t, err)
 
 	require.Equal(t, []*types.ProjectGraphNode{
-		{ID: 1, Kind: "module", Name: "Lead", Sensitivity: "internal"},
+		{ID: 1, Kind: "module", Name: "Lead"},
 		{ID: 2, Kind: "module", Name: "Opportunity"},
 	}, g.Nodes)
 
@@ -71,7 +71,7 @@ func TestAssembleProjectGraphExternalTarget(t *testing.T) {
 		if rt != resourceref.KindDalConnection || id != 40 {
 			return nil, nil
 		}
-		return &GraphSource{ResourceType: rt, Kind: "connection", ID: 40, Name: "Google Sheets", Sensitivity: "confidential"}, nil
+		return &GraphSource{ResourceType: rt, Kind: "connection", ID: 40, Name: "Google Sheets"}, nil
 	}
 
 	g, err := assembleProjectGraph(context.Background(), sources, loadExternal)
@@ -80,7 +80,7 @@ func TestAssembleProjectGraphExternalTarget(t *testing.T) {
 	require.Equal(t, []*types.ProjectGraphNode{
 		{ID: 1, Kind: "module", Name: "Lead"},
 		{ID: 2, Kind: "module", Name: "Quote"},
-		{ID: 40, Kind: "connection", Name: "Google Sheets", Sensitivity: "confidential", External: true},
+		{ID: 40, Kind: "connection", Name: "Google Sheets", External: true},
 	}, g.Nodes)
 
 	require.Equal(t, []*types.ProjectGraphEdge{
@@ -193,7 +193,7 @@ func TestProjectGraphNgAutomationResolution(t *testing.T) {
 		if rt != resourceref.KindConfiguredConnection || id != 40 {
 			return nil, nil
 		}
-		return &GraphSource{ResourceType: rt, Kind: "connection", ID: 40, Name: "Google Sheets", Sensitivity: "confidential"}, nil
+		return &GraphSource{ResourceType: rt, Kind: "connection", ID: 40, Name: "Google Sheets"}, nil
 	}
 
 	g, err := assembleProjectGraph(context.Background(), sources, loadExternal)
@@ -222,7 +222,6 @@ func TestProjectGraphNgAutomationResolution(t *testing.T) {
 	}
 	require.Len(t, g.Nodes, 4)
 	require.True(t, byID[40].External)
-	require.Equal(t, "confidential", byID[40].Sensitivity)
 }
 
 // TestRoleRuleRefs drives RBAC rules through the role->resource extractor:

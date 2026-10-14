@@ -615,15 +615,6 @@ resources:
         dal-schema-alterations:
           manage:
             title: Manage schema alterations
-        dal-sensitivity-level:
-          manage:
-            title: Manage data source sensitivity level
-        data-privacy-request:
-          create:
-            title: Create data privacy requests
-        data-privacy-requests:
-          search:
-            title: Search data privacy requests
         grant:
           title: Grant permission on system component
         knowledge-base:
@@ -785,19 +776,6 @@ resources:
           specific: Update connection "{target}"
           title: Update any connection
       specific: connection "{target}"
-    data-privacy-request:
-      all: all requests
-      label: Privacy Requests
-      operations:
-        approve:
-          description: 'Default: deny'
-          specific: Approve {target}
-          title: Approve any request
-        read:
-          description: 'Default: deny'
-          specific: Read {target}
-          title: Read any request
-      specific: request "{target}"
     knowledge-base:
       all: all knowledge bases
       label: Knowledge bases

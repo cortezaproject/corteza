@@ -139,7 +139,6 @@ func (svc accessControl) Resources() []rbac.Resource {
 		rbac.NewResource(types.ApplicationRbacResource(0)),
 		rbac.NewResource(types.ApigwRouteRbacResource(0)),
 		rbac.NewResource(types.AuthClientRbacResource(0)),
-		rbac.NewResource(types.DataPrivacyRequestRbacResource(0)),
 		rbac.NewResource(types.QueueRbacResource(0)),
 		rbac.NewResource(types.ReportRbacResource(0)),
 		rbac.NewResource(types.RoleRbacResource(0)),
@@ -245,16 +244,6 @@ func (svc accessControl) List() (out []map[string]string) {
 			"type": types.AuthClientResourceType,
 			"any":  types.AuthClientRbacResource(0),
 			"op":   "authorize",
-		},
-		{
-			"type": types.DataPrivacyRequestResourceType,
-			"any":  types.DataPrivacyRequestRbacResource(0),
-			"op":   "read",
-		},
-		{
-			"type": types.DataPrivacyRequestResourceType,
-			"any":  types.DataPrivacyRequestRbacResource(0),
-			"op":   "approve",
 		},
 		{
 			"type": types.QueueResourceType,
@@ -929,11 +918,6 @@ func (svc accessControl) List() (out []map[string]string) {
 		{
 			"type": types.ComponentResourceType,
 			"any":  types.ComponentRbacResource(),
-			"op":   "dal-sensitivity-level.manage",
-		},
-		{
-			"type": types.ComponentResourceType,
-			"any":  types.ComponentRbacResource(),
 			"op":   "labels.search",
 		},
 		{
@@ -1040,16 +1024,6 @@ func (svc accessControl) List() (out []map[string]string) {
 			"type": types.ComponentResourceType,
 			"any":  types.ComponentRbacResource(),
 			"op":   "configured-connections.search",
-		},
-		{
-			"type": types.ComponentResourceType,
-			"any":  types.ComponentRbacResource(),
-			"op":   "data-privacy-request.create",
-		},
-		{
-			"type": types.ComponentResourceType,
-			"any":  types.ComponentRbacResource(),
-			"op":   "data-privacy-requests.search",
 		},
 		{
 			"type": types.ComponentResourceType,
@@ -1480,20 +1454,6 @@ func (svc accessControl) CanDeleteAuthClient(ctx context.Context, r *types.AuthC
 // This function is auto-generated
 func (svc accessControl) CanAuthorizeAuthClient(ctx context.Context, r *types.AuthClient) bool {
 	return svc.can(ctx, "authorize", r)
-}
-
-// CanReadDataPrivacyRequest checks if current user can read data privacy request
-//
-// This function is auto-generated
-func (svc accessControl) CanReadDataPrivacyRequest(ctx context.Context, r *types.DataPrivacyRequest) bool {
-	return svc.can(ctx, "read", r)
-}
-
-// CanApproveDataPrivacyRequest checks if current user can approve/reject data privacy request
-//
-// This function is auto-generated
-func (svc accessControl) CanApproveDataPrivacyRequest(ctx context.Context, r *types.DataPrivacyRequest) bool {
-	return svc.can(ctx, "approve", r)
 }
 
 // CanReadQueue checks if current user can read queue
@@ -2448,14 +2408,6 @@ func (svc accessControl) CanSearchDalConnections(ctx context.Context) bool {
 	return svc.can(ctx, "dal-connections.search", r)
 }
 
-// CanManageDalSensitivityLevel checks if current user can can manage dal sensitivity levels
-//
-// This function is auto-generated
-func (svc accessControl) CanManageDalSensitivityLevel(ctx context.Context) bool {
-	r := &types.Component{}
-	return svc.can(ctx, "dal-sensitivity-level.manage", r)
-}
-
 // CanSearchLabels checks if current user can list, search or filter labels
 //
 // This function is auto-generated
@@ -2630,22 +2582,6 @@ func (svc accessControl) CanCreateConfiguredConnection(ctx context.Context) bool
 func (svc accessControl) CanSearchConfiguredConnections(ctx context.Context) bool {
 	r := &types.Component{}
 	return svc.can(ctx, "configured-connections.search", r)
-}
-
-// CanCreateDataPrivacyRequest checks if current user can create data privacy requests
-//
-// This function is auto-generated
-func (svc accessControl) CanCreateDataPrivacyRequest(ctx context.Context) bool {
-	r := &types.Component{}
-	return svc.can(ctx, "data-privacy-request.create", r)
-}
-
-// CanSearchDataPrivacyRequests checks if current user can list, search or filter data privacy requests
-//
-// This function is auto-generated
-func (svc accessControl) CanSearchDataPrivacyRequests(ctx context.Context) bool {
-	r := &types.Component{}
-	return svc.can(ctx, "data-privacy-requests.search", r)
 }
 
 // CanAssignNotification checks if current user can assign notifications to other users
@@ -3035,8 +2971,6 @@ func rbacResourceValidator(r string, oo ...string) error {
 		return rbacApigwRouteResourceValidator(r, oo...)
 	case types.AuthClientResourceType:
 		return rbacAuthClientResourceValidator(r, oo...)
-	case types.DataPrivacyRequestResourceType:
-		return rbacDataPrivacyRequestResourceValidator(r, oo...)
 	case types.QueueResourceType:
 		return rbacQueueResourceValidator(r, oo...)
 	case types.ReportResourceType:
@@ -3146,12 +3080,6 @@ func (svc accessControl) resourceLoader(ctx context.Context, resource string) (r
 		}
 
 		return loadAuthClient(ctx, svc.store, ids[0])
-	case types.DataPrivacyRequestResourceType:
-		if hasWildcard {
-			return rbac.NewResource(types.DataPrivacyRequestRbacResource(ids[0])), nil
-		}
-
-		return loadDataPrivacyRequest(ctx, svc.store, ids[0])
 	case types.QueueResourceType:
 		if hasWildcard {
 			return rbac.NewResource(types.QueueRbacResource(ids[0])), nil
@@ -3378,11 +3306,6 @@ func rbacResourceOperations(r string) map[string]bool {
 			"update":    true,
 			"delete":    true,
 			"authorize": true,
-		}
-	case types.DataPrivacyRequestResourceType:
-		return map[string]bool{
-			"read":    true,
-			"approve": true,
 		}
 	case types.QueueResourceType:
 		return map[string]bool{
@@ -3616,7 +3539,6 @@ func rbacResourceOperations(r string) map[string]bool {
 			"users.search":                        true,
 			"dal-connection.create":               true,
 			"dal-connections.search":              true,
-			"dal-sensitivity-level.manage":        true,
 			"labels.search":                       true,
 			"corredor-scripts.search":             true,
 			"corredor-scripts.test":               true,
@@ -3639,8 +3561,6 @@ func rbacResourceOperations(r string) map[string]bool {
 			"connections.search":                  true,
 			"configured-connection.create":        true,
 			"configured-connections.search":       true,
-			"data-privacy-request.create":         true,
-			"data-privacy-requests.search":        true,
 			"notification.assign":                 true,
 			"llm-provider.create":                 true,
 			"llm-providers.search":                true,
@@ -3819,51 +3739,6 @@ func rbacAuthClientResourceValidator(r string, oo ...string) error {
 		if pp[i] != "*" {
 			if i > 0 && pp[i-1] == "*" {
 				return fmt.Errorf("invalid path wildcard level (%d) for authClient resource", i)
-			}
-
-			if _, err := cast.ToUint64E(pp[i]); err != nil {
-				return fmt.Errorf("invalid reference for %s: '%s'", prc[i], pp[i])
-			}
-		}
-	}
-	return nil
-}
-
-// rbacDataPrivacyRequestResourceValidator checks validity of RBAC resource and operations
-//
-// # Notes
-// Can be called without operations to check for validity of resource string only
-//
-// This function is auto-generated
-func rbacDataPrivacyRequestResourceValidator(r string, oo ...string) error {
-	if !strings.HasPrefix(r, types.DataPrivacyRequestResourceType) {
-		// expecting resource to always include path
-		return fmt.Errorf("invalid resource type")
-	}
-
-	defOps := rbacResourceOperations(r)
-	for _, o := range oo {
-		if !defOps[o] {
-			return fmt.Errorf("invalid operation '%s' for dataPrivacyRequest resource", o)
-		}
-	}
-
-	const sep = "/"
-	var (
-		pp  = strings.Split(strings.Trim(r[len(types.DataPrivacyRequestResourceType):], sep), sep)
-		prc = []string{
-			"ID",
-		}
-	)
-
-	if len(pp) != len(prc) {
-		return fmt.Errorf("invalid resource path structure")
-	}
-
-	for i := 0; i < len(pp); i++ {
-		if pp[i] != "*" {
-			if i > 0 && pp[i-1] == "*" {
-				return fmt.Errorf("invalid path wildcard level (%d) for dataPrivacyRequest resource", i)
 			}
 
 			if _, err := cast.ToUint64E(pp[i]); err != nil {

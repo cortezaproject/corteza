@@ -57,7 +57,6 @@ type (
 		FindByAny(ctx context.Context, namespaceID uint64, identifier interface{}) (*types.Module, error)
 		Find(ctx context.Context, filter types.ModuleFilter) (set types.ModuleSet, f types.ModuleFilter, err error)
 		Search(ctx context.Context, filter types.ModuleFilter) (set types.ModuleSet, f types.ModuleFilter, err error)
-		SearchSensitive(ctx context.Context, filter types.PrivacyModuleFilter) (set []types.PrivacyModule, f types.PrivacyModuleFilter, err error)
 
 		Create(ctx context.Context, module *types.Module) (*types.Module, error)
 		Update(ctx context.Context, module *types.Module) (*types.Module, error)
@@ -812,65 +811,6 @@ func (svc *module) createModule(ctx context.Context, new *types.Module) (*types.
 	return new, err
 }
 
-// SearchSensitive will list all module with at least one private module field
-func (svc module) SearchSensitive(ctx context.Context, filter types.PrivacyModuleFilter) (set []types.PrivacyModule, f types.PrivacyModuleFilter, err error) {
-	var (
-		mm types.ModuleSet
-
-		reqConnes    = make(map[uint64]bool)
-		hasReqConnes = len(filter.ConnectionID) > 0
-	)
-
-	for _, connectionID := range filter.ConnectionID {
-		reqConnes[id.Uint(connectionID)] = true
-	}
-
-	err = func() error {
-		mm, _, err = svc.Find(ctx, types.ModuleFilter{NamespaceID: filter.NamespaceID})
-		if err != nil {
-			return err
-		}
-
-		for _, m := range mm {
-			conn := svc.services.dal.GetConnectionByID(m.Config.DAL.ConnectionID)
-			if err != nil {
-				return err
-			}
-
-			connID := conn.ID
-			if hasReqConnes && !reqConnes[connID] {
-				continue
-			}
-
-			isSensitive := false
-			for _, f := range m.Fields {
-				isSensitive = isSensitive || f.IsSensitive()
-			}
-
-			tag := locale.GetAcceptLanguageFromContext(ctx)
-			m.DecodeTranslations(svc.services.locale.Locale().ResourceTranslations(tag, m.ResourceTranslation()))
-
-			if isSensitive && m != nil {
-				pm := types.PrivacyModule{
-					Module: types.PrivacyModuleMeta{
-						ID:     m.ID,
-						Name:   m.Name,
-						Handle: m.Handle,
-						Fields: m.Fields,
-					},
-					ConnectionID: connID,
-				}
-
-				set = append(set, pm)
-			}
-		}
-
-		return nil
-	}()
-
-	return set, filter, err
-}
-
 // lookup fn() orchestrates module lookup, namespace preload and check, module reading...
 func (svc module) lookup(ctx context.Context, namespaceID uint64, lookup func(*moduleActionProps) (*types.Module, error)) (m *types.Module, err error) {
 	var aProps = &moduleActionProps{module: &types.Module{NamespaceID: namespaceID}}
@@ -1445,11 +1385,10 @@ func ModuleToModel(ns *types.Namespace, mod *types.Module, inhIdent string) (mod
 	)
 
 	model = &dal.Model{
-		Label:              mod.Handle,
-		Resource:           mod.RbacResource(),
-		ResourceID:         mod.ID,
-		ResourceType:       types.ModuleResourceType,
-		SensitivityLevelID: mod.Config.Privacy.SensitivityLevelID,
+		Label:        mod.Handle,
+		Resource:     mod.RbacResource(),
+		ResourceID:   mod.ID,
+		ResourceType: types.ModuleResourceType,
 	}
 
 	userDefinedFieldIdents := make(map[string]bool)
@@ -1735,7 +1674,6 @@ func moduleFieldToAttribute(f *types.ModuleField) (out *dal.Attribute, err error
 
 	}
 
-	out.SensitivityLevelID = f.Config.Privacy.SensitivityLevelID
 	out.Label = f.Label
 	out.MultiValue = f.Multi
 	return

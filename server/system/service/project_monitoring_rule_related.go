@@ -330,7 +330,7 @@ func (svc *projectMonitoringRule) aiSystemComponents(ctx context.Context, p *typ
 	}
 
 	ctx = scope.SetScopeToContext(ctx, scope.Scope{TenantID: p.TenantID, ProjectID: p.ID})
-	sources, err := ProjectGraph(svc.store).loadSources(ctx, p.ID, nil)
+	sources, err := ProjectGraph(svc.store).loadSources(ctx, p.ID)
 	if err != nil {
 		return nil, err
 	}

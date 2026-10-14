@@ -14,7 +14,7 @@ import (
 
 type (
 	service struct {
-		// Guards connections, models, defConnID, sensitivityLevels and the
+		// Guards connections, models, defConnID and the
 		// issue indexes; model and connection changes race record operations
 		mux sync.RWMutex
 
@@ -30,17 +30,12 @@ type (
 		logger *zap.Logger
 		inDev  bool
 
-		sensitivityLevels *sensitivityLevelIndex
-
 		connectionIssues dalIssueIndex
 		modelIssues      dalIssueIndex
 	}
 
 	FullService interface {
 		Drivers() (drivers []Driver)
-
-		ReplaceSensitivityLevel(levels ...SensitivityLevel) (err error)
-		RemoveSensitivityLevel(levelIDs ...uint64) (err error)
 
 		GetConnectionByID(connectionID uint64) *ConnectionWrap
 
@@ -91,9 +86,8 @@ var (
 // It needs an established and working connection to the primary store
 func New(log *zap.Logger, inDev bool) (*service, error) {
 	svc := &service{
-		connections:       make(map[uint64]*ConnectionWrap),
-		models:            make(map[uint64]ModelSet),
-		sensitivityLevels: SensitivityLevelIndex(),
+		connections: make(map[uint64]*ConnectionWrap),
+		models:      make(map[uint64]ModelSet),
 
 		logger: log,
 		inDev:  inDev,
@@ -141,7 +135,6 @@ func (svc *service) Purge(ctx context.Context) {
 
 	svc.connections = nc
 	svc.models = make(map[uint64]ModelSet)
-	svc.sensitivityLevels = SensitivityLevelIndex()
 	svc.connectionIssues = make(dalIssueIndex)
 	svc.modelIssues = make(dalIssueIndex)
 }
@@ -156,128 +149,6 @@ func (svc *service) Purge(ctx context.Context) {
 func (svc *service) Drivers() (drivers []Driver) {
 	for _, d := range registeredDrivers {
 		drivers = append(drivers, d)
-	}
-
-	return
-}
-
-// MakeSensitivityLevel prepares a new sensitivity level
-func MakeSensitivityLevel(ID uint64, level int, handle string) SensitivityLevel {
-	return SensitivityLevel{
-		ID:     ID,
-		Level:  level,
-		Handle: handle,
-	}
-}
-
-// ReplaceSensitivityLevel creates or updates the provided sensitivity levels
-func (svc *service) ReplaceSensitivityLevel(levels ...SensitivityLevel) (err error) {
-	var (
-		log = svc.logger.Named("sensitivity level")
-	)
-
-	log.Debug("replacing levels", zap.Any("levels", levels))
-
-	nx := svc.levels()
-
-	for _, l := range levels {
-		log := log.With(logger.Uint64("ID", l.ID), zap.Int("level", l.Level), zap.String("handle", l.Handle))
-		if nx.includes(l.ID) {
-			log.Debug("found existing")
-		} else {
-			log.Debug("adding new")
-		}
-	}
-
-	nx = nx.with(levels...)
-
-	// Validate state after sensitivity level change
-	log.Debug("validating new levels")
-	if err = svc.validateNewSensitivityLevels(nx); err != nil {
-		return
-	}
-
-	// Replace the old one
-	svc.setLevels(nx)
-
-	svc.logger.Debug("reloaded sensitivity levels")
-	return
-}
-
-// RemoveSensitivityLevel removes the provided sensitivity levels
-func (svc *service) RemoveSensitivityLevel(levelIDs ...uint64) (err error) {
-	var (
-		log = svc.logger.Named("sensitivity level")
-	)
-
-	log.Debug("removing levels", zap.Any("levels", levelIDs))
-
-	levels := make(SensitivityLevelSet, len(levelIDs))
-	for i, lID := range levelIDs {
-		levels[i] = MakeSensitivityLevel(lID, i, strconv.FormatUint(lID, 10))
-	}
-
-	nx := svc.levels()
-
-	for _, l := range levels {
-		log := log.With(logger.Uint64("ID", l.ID))
-		if !nx.includes(l.ID) {
-			log.Debug("sensitivity level not found")
-			continue
-		}
-	}
-
-	nx = nx.without(levels...)
-
-	// Validate state after sensitivity level change
-	log.Debug("validating new levels")
-	if err = svc.validateNewSensitivityLevels(nx); err != nil {
-		return
-	}
-
-	// Replace the old one
-	svc.setLevels(nx)
-
-	svc.logger.Debug("removed sensitivity levels")
-	return
-}
-
-// InUseSensitivityLevel checks if and where the sensitivity level is being used
-func (svc *service) InUseSensitivityLevel(levelID uint64) (usage SensitivityLevelUsage) {
-	usage = SensitivityLevelUsage{}
-
-	svc.mux.RLock()
-	defer svc.mux.RUnlock()
-
-	// - connections
-	for _, c := range svc.connections {
-		if levelID == c.Config.SensitivityLevelID {
-			usage.connections = append(usage.connections, map[string]any{
-				// @todo add when needed
-				"ident": c.Config.Label,
-			})
-		}
-	}
-
-	// - models
-	for _, mm := range svc.models {
-		for _, m := range mm {
-			if levelID == m.SensitivityLevelID {
-				usage.modules = append(usage.modules, map[string]any{
-					// @todo add when needed
-					"ident": m.Ident,
-				})
-			}
-
-			for _, attr := range m.Attributes {
-				if levelID == attr.SensitivityLevelID {
-					usage.fields = append(usage.fields, map[string]any{
-						// @todo add when needed
-						"ident": attr.Ident,
-					})
-				}
-			}
-		}
 	}
 
 	return
@@ -339,38 +210,9 @@ func (svc *service) ReplaceConnection(ctx context.Context, conn *ConnectionWrap,
 
 	defer svc.updateIssues(issues)
 
-	// Sensitivity level validations
-	if !svc.levels().includes(conn.Config.SensitivityLevelID) {
-		issues.addConnectionIssue(ID, Issue{
-			err: errConnectionCreateMissingSensitivityLevel(ID, conn.Config.SensitivityLevelID),
-		})
-	}
-
 	if oldConn = svc.GetConnectionByID(ID); oldConn != nil {
-		// Connection exists, validate models and sensitivity levels and close and remove connection at the end
+		// Connection exists, close and remove it at the end
 		log.Debug("found existing")
-
-		// Check already registered models and their operations
-		//
-		// Defer the return till the end so we can get a nicer report of what all is wrong
-		errored := false
-		for _, model := range svc.connectionModels(ID) {
-			log.Debug("validating model before connection is updated", zap.String("ident", model.Ident))
-
-			// - sensitivity levels
-			if !svc.sensitivityLevels.isSubset(model.SensitivityLevelID, conn.Config.SensitivityLevelID) {
-				issues.addConnectionIssue(ID, Issue{
-					err: fmt.Errorf("cannot update connection %d: new connection sensitivity level does not support model %d", ID, model.ResourceID),
-				})
-				errored = true
-			}
-		}
-
-		// Don't update if meta bits are not ok
-		if errored {
-			log.Warn("update failed")
-			return
-		}
 
 		// close old connection
 		if cc, ok := oldConn.connection.(ConnectionCloser); ok {
@@ -805,7 +647,6 @@ func (svc *service) ReplaceModel(ctx context.Context, currentAlts []*Alteration,
 
 	// @todo consider adding some logging to validators
 	svc.validateModel(issues, connection, model, oldModel)
-	svc.validateAttributes(issues, model, model.Attributes...)
 
 	connectionIssues = issues.hasConnectionIssues()
 	if connectionIssues {
@@ -975,7 +816,6 @@ func (svc *service) applyAlteration(ctx context.Context, alts ...*Alteration) (e
 
 	// @todo consider adding some logging to validators
 	svc.validateModel(issues, connection, model, model)
-	svc.validateAttributes(issues, model, model.Attributes...)
 
 	return connection.connection.ApplyAlteration(ctx, model, alts...), nil
 }
@@ -1002,7 +842,6 @@ func (svc *service) ReloadModel(ctx context.Context, currentAlts []*Alteration, 
 
 	// @todo consider adding some logging to validators
 	svc.validateModel(issues, connection, model, model)
-	svc.validateAttributes(issues, model, model.Attributes...)
 
 	// If there are any issues at this stage, there is nothing for us to do
 	if issues.hasConnectionIssues() || issues.hasModelIssues() {
@@ -1104,42 +943,10 @@ func (svc *service) validateModel(issues *issueHelper, c *ConnectionWrap, model,
 		}
 	}
 
-	// Sensitivity level ok and valid?
-	levels := svc.levels()
-	if !levels.includes(model.SensitivityLevelID) {
-		issues.addModelIssue(model.ResourceID, Issue{
-			err: errModelCreateMissingSensitivityLevel(model.ConnectionID, model.ResourceID, model.SensitivityLevelID),
-		})
-	} else {
-		// Only check if it is present
-		if !levels.isSubset(model.SensitivityLevelID, c.Config.SensitivityLevelID) {
-			issues.addModelIssue(model.ResourceID, Issue{
-				err: errModelCreateGreaterSensitivityLevel(model.ConnectionID, model.ResourceID, model.SensitivityLevelID, c.Config.SensitivityLevelID),
-			})
-		}
-	}
-
 	if c != nil && !checkIdent(model.Ident, c.Config.ModelIdentCheck...) {
 		issues.addModelIssue(model.ResourceID, Issue{
 			err: errModelCreateInvalidIdent(model.ConnectionID, model.ResourceID, model.Ident),
 		})
-	}
-}
-
-func (svc *service) validateAttributes(issues *issueHelper, model *Model, attr ...*Attribute) {
-	levels := svc.levels()
-	for _, a := range attr {
-		if !levels.includes(a.SensitivityLevelID) {
-			issues.addModelIssue(model.ResourceID, Issue{
-				err: errModelCreateMissingAttributeSensitivityLevel(model.ConnectionID, model.ResourceID, a.SensitivityLevelID),
-			})
-		} else {
-			if !levels.isSubset(a.SensitivityLevelID, model.SensitivityLevelID) {
-				issues.addModelIssue(model.ResourceID, Issue{
-					err: errModelCreateGreaterAttributeSensitivityLevel(model.ConnectionID, model.ResourceID, a.SensitivityLevelID, model.SensitivityLevelID),
-				})
-			}
-		}
 	}
 }
 
@@ -1294,24 +1101,6 @@ func (svc *service) defaultConnectionID() uint64 {
 	return svc.defConnID
 }
 
-func (svc *service) levels() *sensitivityLevelIndex {
-	svc.mux.RLock()
-	defer svc.mux.RUnlock()
-
-	if svc.sensitivityLevels == nil {
-		return SensitivityLevelIndex()
-	}
-
-	return svc.sensitivityLevels
-}
-
-func (svc *service) setLevels(levels *sensitivityLevelIndex) {
-	svc.mux.Lock()
-	defer svc.mux.Unlock()
-
-	svc.sensitivityLevels = levels
-}
-
 func (svc *service) getConnection(connectionID uint64, oo ...Operation) (cw *ConnectionWrap, can OperationSet, err error) {
 	err = func() error {
 		// get the requested connection
@@ -1348,52 +1137,6 @@ func (svc *service) getModelByRef(mr ModelRef) *Model {
 		return svc.FindModelByResourceID(mr.ConnectionID, mr.ResourceID)
 	}
 	return svc.FindModelByResourceIdent(mr.ConnectionID, mr.ResourceType, mr.Resource)
-}
-
-func (svc *service) validateNewSensitivityLevels(levels *sensitivityLevelIndex) (err error) {
-	err = func() (err error) {
-		svc.mux.RLock()
-		defer svc.mux.RUnlock()
-
-		cIndex := make(map[uint64]*ConnectionWrap)
-
-		// - connections
-		for _, _c := range svc.connections {
-			c := _c
-			cIndex[c.ID] = c
-
-			if !levels.includes(c.Config.SensitivityLevelID) {
-				return fmt.Errorf("connection sensitivity level missing %d", c.Config.SensitivityLevelID)
-			}
-		}
-
-		// - models
-		for _, mm := range svc.models {
-			for _, m := range mm {
-				if !levels.includes(m.SensitivityLevelID) {
-					return fmt.Errorf("model sensitivity level missing %d", m.SensitivityLevelID)
-				}
-				if !levels.isSubset(m.SensitivityLevelID, cIndex[m.ConnectionID].Config.SensitivityLevelID) {
-					return fmt.Errorf("model sensitivity level missing %d", m.SensitivityLevelID)
-				}
-
-				for _, attr := range m.Attributes {
-					if !levels.includes(attr.SensitivityLevelID) {
-						return fmt.Errorf("attribute sensitivity level missing %d", attr.SensitivityLevelID)
-					}
-					if !levels.isSubset(attr.SensitivityLevelID, m.SensitivityLevelID) {
-						return fmt.Errorf("attribute sensitivity level %d greater then model sensitivity level %d", attr.SensitivityLevelID, m.SensitivityLevelID)
-					}
-				}
-			}
-		}
-		return
-	}()
-
-	if err != nil {
-		return fmt.Errorf("cannot reload sensitivity levels: %v", err)
-	}
-	return
 }
 
 // pipelinePrerun performs the common operations for both the Run and Dryrun

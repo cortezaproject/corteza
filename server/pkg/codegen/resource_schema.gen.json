@@ -209,35 +209,6 @@
   "lastUsedAt": "time.Time",
   "expiresAt": "time.Time"
 } },
-  { "data-privacy-request": {
-  "requestID": "uint64",
-  "tenantID": "uint64",
-  "projectID": "uint64",
-  "kind": "RequestKind",
-  "status": "RequestStatus",
-  "payload": "DataPrivacyRequestPayloadSet",
-  "requestedAt": "time.Time",
-  "requestedBy": "uint64",
-  "completedAt": "time.Time",
-  "completedBy": "uint64",
-  "createdAt": "time.Time",
-  "updatedAt": "time.Time",
-  "deletedAt": "time.Time",
-  "createdBy": "uint64",
-  "updatedBy": "uint64",
-  "deletedBy": "uint64"
-} },
-  { "data-privacy-request-comment": {
-  "commentID": "uint64",
-  "requestID": "uint64",
-  "comment": "string",
-  "createdAt": "time.Time",
-  "updatedAt": "time.Time",
-  "deletedAt": "time.Time",
-  "createdBy": "uint64",
-  "updatedBy": "uint64",
-  "deletedBy": "uint64"
-} },
   { "queue": {
   "queueID": "uint64",
   "tenantID": "uint64",
@@ -462,9 +433,6 @@
   "params": "map[string]any",
   "modelIdent": "string",
   "modelIdentCheck": "string"
-},
-  "privacy": {
-  "sensitivityLevelID": "uint64"
 }
 },
   "meta": {
@@ -491,24 +459,6 @@
 }
 },
   "issues": "dal.Issue",
-  "labels": "map[string]string",
-  "createdAt": "time.Time",
-  "updatedAt": "time.Time",
-  "deletedAt": "time.Time",
-  "createdBy": "uint64",
-  "updatedBy": "uint64",
-  "deletedBy": "uint64"
-} },
-  { "dal-sensitivity-level": {
-  "sensitivityLevelID": "uint64",
-  "tenantID": "uint64",
-  "projectID": "uint64",
-  "handle": "string",
-  "level": "int",
-  "meta": {
-  "name": "string",
-  "description": "string"
-},
   "labels": "map[string]string",
   "createdAt": "time.Time",
   "updatedAt": "time.Time",
@@ -1706,7 +1656,6 @@
 }
 },
   "privacy": {
-  "sensitivityLevelID": "uint64",
   "usageDisclosure": "string"
 },
   "discovery": {
@@ -1769,7 +1718,6 @@
 }
 },
   "privacy": {
-  "sensitivityLevelID": "uint64",
   "usageDisclosure": "string"
 },
   "recordRevisions": {

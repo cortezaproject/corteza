@@ -27,7 +27,6 @@ Every operation is denied unless a role is granted it.
 | `users.search` | List, search or filter users |
 | `dal-connection.create` | Create DAL connections |
 | `dal-connections.search` | List, search or filter DAL connections |
-| `dal-sensitivity-level.manage` | Can manage DAL sensitivity levels |
 | `labels.search` | List, search or filter labels |
 | `corredor-scripts.search` | List, search or filter Corredor scripts |
 | `corredor-scripts.test` | Run any Corredor server script once outside its trigger, without applying its result |
@@ -50,8 +49,6 @@ Every operation is denied unless a role is granted it.
 | `connections.search` | List, search or filter connections |
 | `configured-connection.create` | Install connection connections |
 | `configured-connections.search` | List, search or filter connection connections |
-| `data-privacy-request.create` | Create data privacy requests |
-| `data-privacy-requests.search` | List, search or filter data privacy requests |
 | `notification.assign` | Assign notifications to other users |
 | `llm-provider.create` | Create LLM providers |
 | `llm-providers.search` | List, search or filter LLM providers |
@@ -127,13 +124,6 @@ Every operation is denied unless a role is granted it.
 | `update` | Update authorization client |
 | `delete` | Delete authorization client |
 | `authorize` | Authorize authorization client |
-
-## Data Privacy Request
-
-| Operation | Description |
-| --- | --- |
-| `read` | Read data privacy request |
-| `approve` | Approve/Reject data privacy request |
 
 ## Queue
 

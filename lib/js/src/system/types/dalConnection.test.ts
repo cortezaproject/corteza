@@ -12,7 +12,6 @@ describe('system DalConnection', () => {
     const c = new DalConnection({
       ...base,
       config: {
-        privacy: { sensitivityLevelID: '0' },
         dal: { type: '', params: undefined, modelIdent: '', modelIdentCheck: undefined },
       },
     })
@@ -25,7 +24,6 @@ describe('system DalConnection', () => {
     const c = new DalConnection({
       ...base,
       config: {
-        privacy: { sensitivityLevelID: '0' },
         dal: {
           type: 'corteza::dal:connection:rest',
           params: { dsn: 'postgres://h/db' },

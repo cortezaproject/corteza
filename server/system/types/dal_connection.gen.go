@@ -35,12 +35,7 @@ type (
 	}
 
 	DalConnectionConfig struct {
-		DAL     *DalConnectionConfigDAL    `json:"dal,omitempty"`
-		Privacy DalConnectionConfigPrivacy `json:"privacy"`
-	}
-
-	DalConnectionConfigPrivacy struct {
-		SensitivityLevelID uint64 `json:"sensitivityLevelID,string,omitempty"`
+		DAL *DalConnectionConfigDAL `json:"dal,omitempty"`
 	}
 
 	DalConnectionConfigDAL struct {
@@ -169,8 +164,6 @@ func (r DalConnectionConfig) Clone() *DalConnectionConfig {
 		dup.DAL = r.DAL.Clone()
 	}
 
-	dup.Privacy = *r.Privacy.Clone()
-
 	return &dup
 }
 
@@ -188,36 +181,11 @@ func (r DalConnectionConfig) Diff(cmp *DalConnectionConfig) []*revisions.Change 
 		}
 	}
 
-	for _, c := range r.Privacy.Diff(&cmp.Privacy) {
-		c.Key = "privacy." + c.Key
-		out = append(out, c)
-	}
-
 	return out
 }
 
 func (r *DalConnectionConfig) Scan(src any) error          { return sql.ParseJSON(src, r) }
 func (r DalConnectionConfig) Value() (driver.Value, error) { return json.Marshal(r) }
-
-func (r DalConnectionConfigPrivacy) Clone() *DalConnectionConfigPrivacy {
-	dup := r
-	return &dup
-}
-
-func (r DalConnectionConfigPrivacy) Diff(cmp *DalConnectionConfigPrivacy) []*revisions.Change {
-	out := make([]*revisions.Change, 0)
-	if cmp == nil {
-		cmp = &DalConnectionConfigPrivacy{}
-	}
-	if r.SensitivityLevelID != cmp.SensitivityLevelID {
-		out = append(out, &revisions.Change{Key: "sensitivityLevelID", Old: []any{cmp.SensitivityLevelID}, New: []any{r.SensitivityLevelID}})
-	}
-
-	return out
-}
-
-func (r *DalConnectionConfigPrivacy) Scan(src any) error          { return sql.ParseJSON(src, r) }
-func (r DalConnectionConfigPrivacy) Value() (driver.Value, error) { return json.Marshal(r) }
 
 func (r DalConnectionConfigDAL) Clone() *DalConnectionConfigDAL {
 	dup := r

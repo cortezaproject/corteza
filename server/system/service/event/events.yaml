@@ -57,7 +57,6 @@ system:auth-client:
   constraints:
     - name: auth-client.handle
 
-
 system:user:
   on: ['manual']
   ba: ['create', 'update', 'delete', 'suspend']
@@ -97,7 +96,6 @@ system:role:member:
     - name: user.handle
     - name: user.email
 
-
 system:user-group:
   on: ['manual']
   ba: ['create', 'update', 'delete', 'memberAdd', 'memberRemove']
@@ -123,7 +121,6 @@ system:application:
   constraints:
     - name: application.name
 
-
 system:queue:
   on: ['message']
   props:
@@ -132,21 +129,9 @@ system:queue:
   constraints:
     - name: payload.queue
 
-system:data-privacy-request:
-  on: ['manual']
-  ba: ['create', 'update', 'delete']
-  props:
-    - name: 'dataPrivacyRequest'
-      type: '*types.DataPrivacyRequest'
-    - name: 'oldDataPrivacyRequest'
-      type: '*types.DataPrivacyRequest'
-      immutable: true
-  constraints:
-    - name: role.name
-
 system:reminder:
   on: ['manual']
-  ba: ['create','update','delete','dismiss','snooze']
+  ba: ['create', 'update', 'delete', 'dismiss', 'snooze']
   props:
     - name: 'reminder'
       type: '*types.Reminder'

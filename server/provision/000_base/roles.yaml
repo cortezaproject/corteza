@@ -195,9 +195,3 @@ roles:
         expr: has(resource.projectSetupEditors, userID)
         resourceType:
           - corteza::system:project
-
-  data-privacy-officer:
-    name: Data Privacy Officer
-    meta:
-      description: |-
-        Users that are allowed to view and manage privacy requests.

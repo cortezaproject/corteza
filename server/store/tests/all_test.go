@@ -113,15 +113,6 @@ func testAllGenerated(t *testing.T, s store.Storer) {
 	t.Run("dalSchemaAlteration", func(t *testing.T) {
 		testDalSchemaAlterations(t, s)
 	})
-	t.Run("dalSensitivityLevel", func(t *testing.T) {
-		testDalSensitivityLevels(t, s)
-	})
-	t.Run("dataPrivacyRequest", func(t *testing.T) {
-		testDataPrivacyRequests(t, s)
-	})
-	t.Run("dataPrivacyRequestComment", func(t *testing.T) {
-		testDataPrivacyRequestComments(t, s)
-	})
 	t.Run("dmlConnection", func(t *testing.T) {
 		testDmlConnections(t, s)
 	})

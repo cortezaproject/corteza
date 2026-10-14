@@ -129,15 +129,6 @@ type (
 		// optional dalSchemaAlteration filter function called after the generated function
 		DalSchemaAlteration func(*Store, systemType.DalSchemaAlterationFilter) ([]goqu.Expression, systemType.DalSchemaAlterationFilter, error)
 
-		// optional dalSensitivityLevel filter function called after the generated function
-		DalSensitivityLevel func(*Store, systemType.DalSensitivityLevelFilter) ([]goqu.Expression, systemType.DalSensitivityLevelFilter, error)
-
-		// optional dataPrivacyRequest filter function called after the generated function
-		DataPrivacyRequest func(*Store, systemType.DataPrivacyRequestFilter) ([]goqu.Expression, systemType.DataPrivacyRequestFilter, error)
-
-		// optional dataPrivacyRequestComment filter function called after the generated function
-		DataPrivacyRequestComment func(*Store, systemType.DataPrivacyRequestCommentFilter) ([]goqu.Expression, systemType.DataPrivacyRequestCommentFilter, error)
-
 		// optional dmlConnection filter function called after the generated function
 		DmlConnection func(*Store, systemType.DmlConnectionFilter) ([]goqu.Expression, systemType.DmlConnectionFilter, error)
 
@@ -1465,75 +1456,6 @@ func DalSchemaAlterationFilter(d drivers.Dialect, f systemType.DalSchemaAlterati
 
 	if len(f.BatchID) > 0 {
 		ee = append(ee, goqu.C("batch_id").In(f.BatchID))
-	}
-
-	return ee, f, err
-}
-
-// DalSensitivityLevelFilter returns logical expressions
-//
-// This function is called from Store.QueryDalSensitivityLevels() and can be extended
-// by setting Store.Filters.DalSensitivityLevel. Extension is called after all expressions
-// are generated and can choose to ignore or alter them.
-//
-// This function is auto-generated
-func DalSensitivityLevelFilter(d drivers.Dialect, f systemType.DalSensitivityLevelFilter) (ee []goqu.Expression, _ systemType.DalSensitivityLevelFilter, err error) {
-
-	if expr := stateNilComparison(d, "deleted_at", f.Deleted); expr != nil {
-		ee = append(ee, expr)
-	}
-
-	if len(f.DalSensitivityLevelID) > 0 {
-		ee = append(ee, goqu.C("id").In(f.DalSensitivityLevelID))
-	}
-
-	if val := strings.TrimSpace(f.Handle); len(val) > 0 {
-		ee = append(ee, goqu.C("handle").Eq(f.Handle))
-	}
-
-	return ee, f, err
-}
-
-// DataPrivacyRequestFilter returns logical expressions
-//
-// This function is called from Store.QueryDataPrivacyRequests() and can be extended
-// by setting Store.Filters.DataPrivacyRequest. Extension is called after all expressions
-// are generated and can choose to ignore or alter them.
-//
-// This function is auto-generated
-func DataPrivacyRequestFilter(d drivers.Dialect, f systemType.DataPrivacyRequestFilter) (ee []goqu.Expression, _ systemType.DataPrivacyRequestFilter, err error) {
-
-	// @todo codegen warning: filtering by Kind ([]types.RequestKind) not supported,
-	//       see rdbms.go.tpl and add an exception
-
-	// @todo codegen warning: filtering by Status ([]types.RequestStatus) not supported,
-	//       see rdbms.go.tpl and add an exception
-
-	if len(f.RequestedBy) > 0 {
-		ee = append(ee, goqu.C("requested_by").In(f.RequestedBy))
-	}
-
-	if f.Query != "" {
-		qq := make([]goqu.Expression, 0, 2)
-		qq = append(qq, goqu.C("kind").ILike("%"+f.Query+"%"))
-		qq = append(qq, goqu.C("status").ILike("%"+f.Query+"%"))
-		ee = append(ee, goqu.Or(qq...))
-	}
-
-	return ee, f, err
-}
-
-// DataPrivacyRequestCommentFilter returns logical expressions
-//
-// This function is called from Store.QueryDataPrivacyRequestComments() and can be extended
-// by setting Store.Filters.DataPrivacyRequestComment. Extension is called after all expressions
-// are generated and can choose to ignore or alter them.
-//
-// This function is auto-generated
-func DataPrivacyRequestCommentFilter(d drivers.Dialect, f systemType.DataPrivacyRequestCommentFilter) (ee []goqu.Expression, _ systemType.DataPrivacyRequestCommentFilter, err error) {
-
-	if len(f.RequestID) > 0 {
-		ee = append(ee, goqu.C("rel_request").In(f.RequestID))
 	}
 
 	return ee, f, err

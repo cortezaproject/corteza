@@ -72,7 +72,6 @@ func TestProvisionBaseAccessControl(t *testing.T) {
 		{"admin", "corteza::system:chatbot/*", "sessions.handoff.manage"},
 		{"admin", "corteza::system:chatbot-session/*", "read"},
 		{"admin", "corteza::system:configured-connection/*", "read"},
-		{"admin", "corteza::system/", "dal-sensitivity-level.manage"},
 		{"admin", "corteza::system/", "resource-translations.manage"},
 		{"admin", "corteza::system:project-ai-system/*", "resources.manage"},
 		{"low-code-admin", "corteza::system:application/*", "access"},

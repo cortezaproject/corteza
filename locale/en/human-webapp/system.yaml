@@ -775,10 +775,6 @@ data-sources:
           description: Name of the company or person who owns the data
           label: Ownership
           placeholder: ACME ltd.
-        sensitivity-level:
-          description: Highest allowed level of sensitivity for the data stored (as set on fields of the module that uses this connection)
-          label: Highest allowed sensitivity level
-          placeholder: Select a sensitivity level
       title: Basic settings
     dal:
       connectivity-issues: Data source issues
@@ -804,9 +800,6 @@ data-sources:
       no-access-warning: No permissions to manage data access layer configuration and data source parameters for this data source
       title: Data access layer configuration and data source parameters
     delete: Delete
-    privacy:
-      sensitivityLevelID:
-        hint: Select the highest allowed sensitivity level for this data source
     properties:
       description: Notes on the data protection controls set up on the underlying data source, recorded for documentation and audit.
       form:
@@ -871,7 +864,6 @@ data-sources:
     location: Location
     name: Name
     ownership: Ownership
-    sensitivity-level: Sensitivity level
     title: Primary data source
 email:
   editor:
@@ -1206,56 +1198,6 @@ roles:
     title: Roles
     unarchive: Unarchive
     yaml: YAML
-sensitivityLevel:
-  editor:
-    info:
-      createdAt: Created at
-      createdBy: Created by
-      delete: Delete
-      deletedAt: Deleted at
-      description: Description
-      handle:
-        invalid-characters: Should be at least 2 characters long. Can contain only letters, numbers, underscores and dots. Must end with letter or number
-        label: Handle
-        placeholder: handle (a - z, 0 - 9, underscore, dash)
-      level:
-        hint: Higher values indicate more sensitive data
-        label: Level {level}
-      name: Name
-      title: Basic Information
-      updatedAt: Updated at
-    new: New Sensitivity Level
-    title:
-      create: Create sensitivity level
-      edit: Edit sensitivity level
-  list:
-    columns:
-      actions: ''
-      createdAt: Created
-      handle: Handle
-      level: Level
-      meta:
-        name: Name
-      name: Name
-      state: State
-    delete: Delete
-    filterForm:
-      deleted:
-        label: Deleted sensitivity levels
-      excluded:
-        label: Without
-      exclusive:
-        label: Only
-      inclusive:
-        label: Including
-      query:
-        placeholder: Filter sensitivity levels by name
-    loading: Loading sensitivity levels
-    new: New Sensitivity Level
-    rows:
-      filters:
-        deleted: Deleted
-    title: Sensitivity Levels
 settings:
   editor:
     auth:
