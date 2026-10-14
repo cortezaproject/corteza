@@ -62,7 +62,7 @@ function mountConfigurator(tabs = [{ title: '', blockID: 'B2', lazy: true }]) {
       directives: { tooltip: {} },
       stubs: {
         Select: stub('Select', ['modelValue', 'options', 'placeholder', 'disabled']),
-        Fieldset: stub('Fieldset', ['legend']),
+        CFormSection: stub('CFormSection', ['title']),
         Divider: stub('Divider'),
         Column: stub('Column', ['field']),
         Button: stub('Button', ['label', 'icon', 'disabled']),

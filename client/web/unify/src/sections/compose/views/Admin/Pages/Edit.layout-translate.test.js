@@ -154,7 +154,7 @@ const GLOBAL_COMPONENTS = Object.fromEntries(
     'Checkbox',
     'Dialog',
     'Divider',
-    'Fieldset',
+    'CFormSection',
     'InputNumber',
     'Message',
     'ProgressSpinner',

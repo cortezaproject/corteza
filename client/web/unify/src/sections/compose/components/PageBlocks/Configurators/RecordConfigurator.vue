@@ -1,6 +1,6 @@
 <template>
   <div class="flex flex-col gap-3">
-    <Fieldset :legend="$t('block.recordList.record.generalLabel')">
+    <CFormSection :title="$t('block.recordList.record.generalLabel')">
       <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
         <CFormGroup :label="$t('block.general.module')">
           <InputText :model-value="moduleName" disabled class="w-full" />
@@ -38,12 +38,10 @@
           :description="$t('block.record.horizontalFormLayoutDescription')"
         />
       </div>
-    </Fieldset>
+    </CFormSection>
 
     <template v-if="fieldPickerModule">
-      <Divider />
-
-      <Fieldset :legend="$t('block.general.fields')">
+      <CFormSection :title="$t('block.general.fields')">
         <CFieldPicker
           :all-fields="allModuleFields"
           :model-value="selectedFieldNames"
@@ -55,25 +53,23 @@
           :no-items-label="$t('field.no-items-found')"
           @update:model-value="onFieldPickerUpdate"
         />
-      </Fieldset>
+      </CFormSection>
 
-      <Divider />
+      <CFormSection>
+        <CInputToggleCard
+          v-model="inlineEditEnabled"
+          :label="$t('block.record.inlineEdit.enabled')"
+          :description="$t('block.record.inlineEdit.description')"
+        />
 
-      <CInputToggleCard
-        v-model="inlineEditEnabled"
-        :label="$t('block.record.inlineEdit.enabled')"
-        :description="$t('block.record.inlineEdit.description')"
-      />
+        <CInputToggleCard
+          v-model="inlineCopyEnabled"
+          :label="$t('block.record.inlineCopy.enabled')"
+          :description="$t('block.record.inlineCopy.description')"
+        />
+      </CFormSection>
 
-      <CInputToggleCard
-        v-model="inlineCopyEnabled"
-        :label="$t('block.record.inlineCopy.enabled')"
-        :description="$t('block.record.inlineCopy.description')"
-      />
-
-      <Divider />
-
-      <Fieldset :legend="$t('block.record.recordDisplay.label')">
+      <CFormSection :title="$t('block.record.recordDisplay.label')">
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
           <CFormGroup :label="$t('block.record.recordSelectorDisplayOptions')">
             <Select
@@ -102,12 +98,10 @@
             />
           </CFormGroup>
         </div>
-      </Fieldset>
+      </CFormSection>
 
-      <Divider />
-
-      <Fieldset>
-        <template #legend>
+      <CFormSection>
+        <template #title>
           <div class="flex items-center gap-2">
             <span>{{ $t('block.record.fieldConditions.label') }}</span>
             <i
@@ -177,7 +171,7 @@
             {{ $t('block.record.fieldConditions.description') }}
           </small>
         </div>
-      </Fieldset>
+      </CFormSection>
     </template>
   </div>
 </template>

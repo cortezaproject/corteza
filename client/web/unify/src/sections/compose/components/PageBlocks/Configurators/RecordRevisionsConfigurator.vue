@@ -1,29 +1,29 @@
 <template>
   <div class="flex flex-col gap-4">
-    <div class="flex items-center gap-2">
-      <Checkbox v-model="preload" binary input-id="preload" />
-      <label for="preload" class="text-sm">
-        {{ $t('block.recordRevisions.configurator.preload') }}
-      </label>
-    </div>
+    <CFormSection>
+      <div class="flex items-center gap-2">
+        <Checkbox v-model="preload" binary input-id="preload" />
+        <label for="preload" class="text-sm">
+          {{ $t('block.recordRevisions.configurator.preload') }}
+        </label>
+      </div>
 
-    <CFormGroup
-      :label="$t('block.recordRevisions.configurator.sortDirection.label')"
-      :description="$t('block.recordRevisions.configurator.sortDirection.footnote')"
-    >
-      <Select
-        v-model="sortDirection"
-        :options="sortOptions"
-        option-label="label"
-        option-value="value"
-        class="w-full"
-      />
-    </CFormGroup>
+      <CFormGroup
+        :label="$t('block.recordRevisions.configurator.sortDirection.label')"
+        :description="$t('block.recordRevisions.configurator.sortDirection.footnote')"
+      >
+        <Select
+          v-model="sortDirection"
+          :options="sortOptions"
+          option-label="label"
+          option-value="value"
+          class="w-full"
+        />
+      </CFormGroup>
+    </CFormSection>
 
     <template v-if="selectedModule">
-      <Divider />
-
-      <Fieldset :legend="$t('block.recordRevisions.configurator.displayedFields')">
+      <CFormSection :title="$t('block.recordRevisions.configurator.displayedFields')">
         <CFieldPicker
           :all-fields="allModuleFields"
           :model-value="selectedFieldNames"
@@ -35,7 +35,7 @@
           :no-items-label="$t('field.no-items-found')"
           @update:model-value="onFieldPickerUpdate"
         />
-      </Fieldset>
+      </CFormSection>
     </template>
   </div>
 </template>

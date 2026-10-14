@@ -1,6 +1,6 @@
 <template>
   <div class="flex flex-col gap-3">
-    <Fieldset :legend="$t('block.recordList.record.generalLabel')">
+    <CFormSection :title="$t('block.recordList.record.generalLabel')">
       <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
         <CFormGroup :label="$t('block.general.module')" required>
           <CInputModule
@@ -32,12 +32,10 @@
           />
         </CFormGroup>
       </div>
-    </Fieldset>
+    </CFormSection>
 
     <template v-if="recordListModule">
-      <Divider />
-
-      <Fieldset :legend="$t('block.general.fields')">
+      <CFormSection :title="$t('block.general.fields')">
         <div class="flex flex-col gap-3">
           <small class="text-muted-color">
             {{ $t('block.recordList.moduleFieldsFootnote') }}
@@ -57,12 +55,10 @@
             @update:model-value="onFieldPickerUpdate"
           />
         </div>
-      </Fieldset>
+      </CFormSection>
 
       <template v-if="editable">
-        <Divider />
-
-        <Fieldset :legend="$t('block.recordList.record.inlineEditor')">
+        <CFormSection :title="$t('block.recordList.record.inlineEditor')">
           <CFormGroup :label="$t('block.recordList.editFields')">
             <CFieldPicker
               :all-fields="editableFieldSubset"
@@ -76,12 +72,10 @@
               @update:model-value="onEditFieldPickerUpdate"
             />
           </CFormGroup>
-        </Fieldset>
+        </CFormSection>
       </template>
 
-      <Divider />
-
-      <Fieldset :legend="$t('block.recordList.record.prefilterLabel')">
+      <CFormSection :title="$t('block.recordList.record.prefilterLabel')" collapsible collapsed>
         <div class="flex flex-col gap-3">
           <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
             <CInputToggleCard
@@ -192,11 +186,9 @@
             </template>
           </div>
         </div>
-      </Fieldset>
+      </CFormSection>
 
-      <Divider />
-
-      <Fieldset :legend="$t('block.recordList.record.presortLabel')">
+      <CFormSection :title="$t('block.recordList.record.presortLabel')" collapsible collapsed>
         <div class="flex flex-col gap-3">
           <CInputToggleCard
             v-model="showSorting"
@@ -248,11 +240,9 @@
             />
           </CFormGroup>
         </div>
-      </Fieldset>
+      </CFormSection>
 
-      <Divider />
-
-      <Fieldset :legend="$t('block.recordList.record.pagingLabel')">
+      <CFormSection :title="$t('block.recordList.record.pagingLabel')" collapsible collapsed>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
           <CInputToggleCard
             v-model="showPaging"
@@ -285,11 +275,9 @@
             :description="$t('block.recordList.record.showTotalCountDescription')"
           />
         </div>
-      </Fieldset>
+      </CFormSection>
 
-      <Divider />
-
-      <Fieldset :legend="$t('block.recordList.record.summaries')">
+      <CFormSection :title="$t('block.recordList.record.summaries')" collapsible collapsed>
         <div class="flex flex-col gap-3">
           <CInputToggleCard
             v-model="customSummaries"
@@ -359,11 +347,9 @@
             />
           </template>
         </div>
-      </Fieldset>
+      </CFormSection>
 
-      <Divider />
-
-      <Fieldset :legend="$t('block.recordList.record.recordsLabel')">
+      <CFormSection :title="$t('block.recordList.record.recordsLabel')" collapsible collapsed>
         <div class="flex flex-col gap-3">
           <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
             <CFormGroup :label="$t('block.recordList.record.recordDisplayOptions')">
@@ -533,7 +519,7 @@
             </div>
           </CFormGroup>
         </div>
-      </Fieldset>
+      </CFormSection>
     </template>
   </div>
 </template>

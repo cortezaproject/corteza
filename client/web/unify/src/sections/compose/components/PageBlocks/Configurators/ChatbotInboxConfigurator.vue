@@ -1,26 +1,26 @@
 <template>
   <div class="flex flex-col gap-3">
-    <CFormGroup
-      :label="$t('block.chatbotInbox.config.chatbots')"
-      :description="$t('block.chatbotInbox.config.chatbotsHint')"
-      required
-    >
-      <MultiSelect
-        v-model="chatbotIDs"
-        :options="chatbots"
-        option-label="name"
-        option-value="chatbotID"
-        :placeholder="$t('block.chatbotInbox.config.chatbotsPlaceholder')"
-        :loading="loading"
-        filter
-        display="chip"
-        class="w-full"
-      />
-    </CFormGroup>
+    <CFormSection>
+      <CFormGroup
+        :label="$t('block.chatbotInbox.config.chatbots')"
+        :description="$t('block.chatbotInbox.config.chatbotsHint')"
+        required
+      >
+        <MultiSelect
+          v-model="chatbotIDs"
+          :options="chatbots"
+          option-label="name"
+          option-value="chatbotID"
+          :placeholder="$t('block.chatbotInbox.config.chatbotsPlaceholder')"
+          :loading="loading"
+          filter
+          display="chip"
+          class="w-full"
+        />
+      </CFormGroup>
+    </CFormSection>
 
-    <Divider />
-
-    <Fieldset :legend="$t('block.chatbotInbox.config.display')">
+    <CFormSection :title="$t('block.chatbotInbox.config.display')">
       <div class="flex flex-col gap-3">
         <CFormGroup :label="$t('block.chatbotInbox.config.status')">
           <div class="flex flex-wrap gap-3">
@@ -51,7 +51,7 @@
           </label>
         </div>
       </div>
-    </Fieldset>
+    </CFormSection>
   </div>
 </template>
 

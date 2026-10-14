@@ -1,6 +1,6 @@
 <template>
   <div class="flex flex-col gap-5">
-    <Fieldset :legend="$t('block.geometry.viewLabel')">
+    <CFormSection :title="$t('block.geometry.viewLabel')">
       <div class="flex flex-col gap-3">
         <CFormGroup
           :label="$t('block.geometry.startingView')"
@@ -72,11 +72,9 @@
           </CInputToggleCard>
         </div>
       </div>
-    </Fieldset>
+    </CFormSection>
 
-    <Divider />
-
-    <Fieldset :legend="$t('block.geometry.feeds')">
+    <CFormSection :title="$t('block.geometry.feeds')">
       <div class="flex flex-col gap-3">
         <div class="grid grid-cols-12 gap-3">
           <CFormGroup :label="$t('block.geometry.displayOption.label')" class="col-span-6">
@@ -189,7 +187,7 @@
           </div>
         </div>
       </div>
-    </Fieldset>
+    </CFormSection>
   </div>
 </template>
 

@@ -73,12 +73,12 @@ const FieldPicker = {
   template: '<div />',
 }
 
-// Renders the legend as an attribute so a test can say which section a control
+// Renders the title as an attribute so a test can say which section a control
 // sits in — the point of the key field/key value pairing.
-const FieldsetStub = {
-  name: 'Fieldset',
-  props: ['legend'],
-  template: '<section :data-legend="legend"><slot /></section>',
+const FormSectionStub = {
+  name: 'CFormSection',
+  props: ['title'],
+  template: '<section :data-title="title"><slot /></section>',
 }
 
 function mountConfigurator(options) {
@@ -94,7 +94,7 @@ function mountConfigurator(options) {
         CInputModuleField: FieldPicker,
         CInputModule: passthrough('CInputModule', ['modelValue', 'namespaceID', 'placeholder']),
         CFormGroup: passthrough('CFormGroup', ['label', 'description']),
-        Fieldset: FieldsetStub,
+        CFormSection: FormSectionStub,
         Divider: passthrough('Divider'),
         InputText: {
           name: 'InputText',
@@ -111,7 +111,7 @@ function mountConfigurator(options) {
   return { w, blockDraft }
 }
 
-const section = (w, legend) => w.find(`[data-legend="${legend}"]`)
+const section = (w, title) => w.find(`[data-title="${title}"]`)
 
 // The picker bound to a given option value, so a test names it the way the
 // configurator does rather than by position.
@@ -134,8 +134,8 @@ describe('record organizer configurator', () => {
   it('separates the controls in every section', () => {
     const { w } = mountConfigurator({ moduleID: MODULE_ID })
 
-    for (const legend of ['block.recordOrganizer.cardFields', 'block.recordOrganizer.behaviour']) {
-      const wrapper = section(w, legend).find('div')
+    for (const title of ['block.recordOrganizer.cardFields', 'block.recordOrganizer.behaviour']) {
+      const wrapper = section(w, title).find('div')
       expect(wrapper.classes()).toContain('gap-3')
     }
   })

@@ -1,6 +1,6 @@
 <template>
   <div class="flex flex-col gap-3">
-    <Fieldset :legend="$t('block.navigation.appearance')">
+    <CFormSection :title="$t('block.navigation.appearance')">
       <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
         <CFormGroup :label="$t('block.navigation.appearance')">
           <Select
@@ -32,11 +32,9 @@
           />
         </CFormGroup>
       </div>
-    </Fieldset>
+    </CFormSection>
 
-    <Divider />
-
-    <Fieldset :legend="$t('block.navigation.navigationItems')">
+    <CFormSection :title="$t('block.navigation.navigationItems')">
       <div class="flex flex-col gap-3">
         <div class="flex justify-end">
           <Button
@@ -256,7 +254,7 @@
           </div>
         </Panel>
       </div>
-    </Fieldset>
+    </CFormSection>
   </div>
 </template>
 

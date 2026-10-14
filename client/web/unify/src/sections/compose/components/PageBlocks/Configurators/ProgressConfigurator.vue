@@ -2,7 +2,7 @@
   <div>
     <div class="flex flex-col gap-5 pb-16">
       <!-- Value Section -->
-      <Fieldset :legend="$t('block.progress.value.label')" toggleable>
+      <CFormSection :title="$t('block.progress.value.label')" collapsible>
         <div class="flex flex-col gap-3">
           <CFormGroup
             :label="$t('block.progress.source.static.label')"
@@ -67,12 +67,10 @@
             <CExpressionHint :scope="scope" @insert="valueFilterInput?.insert($event)" />
           </template>
         </div>
-      </Fieldset>
-
-      <Divider />
+      </CFormSection>
 
       <!-- Min Value Section -->
-      <Fieldset :legend="$t('block.progress.minValue.label')" toggleable>
+      <CFormSection :title="$t('block.progress.minValue.label')" collapsible>
         <div class="flex flex-col gap-3">
           <CFormGroup
             :label="$t('block.progress.source.static.label')"
@@ -137,12 +135,10 @@
             <CExpressionHint :scope="scope" @insert="minValueFilterInput?.insert($event)" />
           </template>
         </div>
-      </Fieldset>
-
-      <Divider />
+      </CFormSection>
 
       <!-- Max Value Section -->
-      <Fieldset :legend="$t('block.progress.maxValue.label')" toggleable>
+      <CFormSection :title="$t('block.progress.maxValue.label')" collapsible>
         <div class="flex flex-col gap-3">
           <CFormGroup
             :label="$t('block.progress.source.static.label')"
@@ -207,154 +203,154 @@
             <CExpressionHint :scope="scope" @insert="maxValueFilterInput?.insert($event)" />
           </template>
         </div>
-      </Fieldset>
-
-      <Divider />
+      </CFormSection>
 
       <!-- Display Options -->
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <CFormGroup :label="$t('block.progress.variant.label')">
-          <Select
-            v-model="variant"
-            :options="variantOptions"
-            option-label="label"
-            option-value="value"
-            class="w-full"
-          >
-            <template #value="{ value, placeholder }">
-              <Button
-                v-if="value"
-                :label="variantLabel(value)"
-                :severity="mapVariantSeverity(value)"
-                size="small"
-                class="pointer-events-none !py-0.5 !px-2 !text-sm"
-              />
-              <span v-else>{{ placeholder }}</span>
-            </template>
-            <template #option="{ option }">
-              <Button
-                :label="option.label"
-                :severity="mapVariantSeverity(option.value)"
-                size="small"
-                class="pointer-events-none !py-0.5 !px-2 !text-sm"
-              />
-            </template>
-          </Select>
-        </CFormGroup>
+      <CFormSection>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <CFormGroup :label="$t('block.progress.variant.label')">
+            <Select
+              v-model="variant"
+              :options="variantOptions"
+              option-label="label"
+              option-value="value"
+              class="w-full"
+            >
+              <template #value="{ value, placeholder }">
+                <Button
+                  v-if="value"
+                  :label="variantLabel(value)"
+                  :severity="mapVariantSeverity(value)"
+                  size="small"
+                  class="pointer-events-none !py-0.5 !px-2 !text-sm"
+                />
+                <span v-else>{{ placeholder }}</span>
+              </template>
+              <template #option="{ option }">
+                <Button
+                  :label="option.label"
+                  :severity="mapVariantSeverity(option.value)"
+                  size="small"
+                  class="pointer-events-none !py-0.5 !px-2 !text-sm"
+                />
+              </template>
+            </Select>
+          </CFormGroup>
 
-        <CFormGroup :label="$t('block.progress.display-options')">
-          <div class="flex items-center gap-2">
-            <Checkbox v-model="showValue" binary input-id="showValue" />
-            <label for="showValue" class="text-sm">{{ $t('block.progress.show.value') }}</label>
-          </div>
-
-          <template v-if="showValue">
+          <CFormGroup :label="$t('block.progress.display-options')">
             <div class="flex items-center gap-2">
-              <Checkbox v-model="showRelative" binary input-id="showRelative" />
-              <label for="showRelative" class="text-sm">
-                {{ $t('block.progress.show.relative') }}
-              </label>
+              <Checkbox v-model="showValue" binary input-id="showValue" />
+              <label for="showValue" class="text-sm">{{ $t('block.progress.show.value') }}</label>
             </div>
 
-            <div class="flex items-center gap-2">
-              <Checkbox v-model="showProgress" binary input-id="showProgress" />
-              <label for="showProgress" class="text-sm">
-                {{ $t('block.progress.show.progress') }}
-              </label>
-            </div>
-          </template>
-        </CFormGroup>
-      </div>
+            <template v-if="showValue">
+              <div class="flex items-center gap-2">
+                <Checkbox v-model="showRelative" binary input-id="showRelative" />
+                <label for="showRelative" class="text-sm">
+                  {{ $t('block.progress.show.relative') }}
+                </label>
+              </div>
 
-      <Divider />
+              <div class="flex items-center gap-2">
+                <Checkbox v-model="showProgress" binary input-id="showProgress" />
+                <label for="showProgress" class="text-sm">
+                  {{ $t('block.progress.show.progress') }}
+                </label>
+              </div>
+            </template>
+          </CFormGroup>
+        </div>
+      </CFormSection>
 
       <!-- Thresholds -->
-      <CFormGroup :label="$t('block.progress.thresholds.label')">
-        <template #actions>
-          <Button
-            :label="$t('general.label.add')"
-            icon="pi pi-plus"
-            size="small"
-            severity="secondary"
-            @click="addThreshold"
-          />
-        </template>
-
-        <!-- Column headers (shown once above the first card) -->
-        <div v-if="thresholds.length" class="flex items-end gap-3 px-2">
-          <label class="flex-1 text-muted-color text-xs font-semibold uppercase tracking-wide">
-            {{ $t('block.progress.thresholds.column.value') }}
-          </label>
-          <label class="flex-1 text-muted-color text-xs font-semibold uppercase tracking-wide">
-            {{ $t('block.progress.thresholds.column.variant') }}
-          </label>
-          <!-- Spacer matching the delete button column width -->
-          <div class="w-8 shrink-0" />
-        </div>
-
-        <Card
-          v-for="(threshold, i) in thresholds"
-          :key="i"
-          :pt="{ body: { class: 'p-3' }, content: { class: 'p-0' } }"
-          class="border border-surface"
-        >
-          <template #content>
-            <div class="flex items-center gap-3">
-              <InputNumber
-                :model-value="threshold.value"
-                :min="0"
-                :max="100"
-                suffix="%"
-                fluid
-                size="small"
-                class="flex-1"
-                @update:model-value="updateThreshold(i, 'value', $event)"
-              />
-              <Select
-                :model-value="threshold.variant"
-                :options="variantOptions"
-                option-label="label"
-                option-value="value"
-                size="small"
-                class="flex-1"
-                @update:model-value="updateThreshold(i, 'variant', $event)"
-              >
-                <template #value="{ value, placeholder }">
-                  <Button
-                    v-if="value"
-                    :label="variantLabel(value)"
-                    :severity="mapVariantSeverity(value)"
-                    size="small"
-                    class="pointer-events-none !py-0.5 !px-2 !text-xs"
-                  />
-                  <span v-else>{{ placeholder }}</span>
-                </template>
-                <template #option="{ option }">
-                  <Button
-                    :label="option.label"
-                    :severity="mapVariantSeverity(option.value)"
-                    size="small"
-                    class="pointer-events-none !py-0.5 !px-2 !text-xs"
-                  />
-                </template>
-              </Select>
-              <Button
-                v-tooltip.top="$t('general.label.delete')"
-                icon="pi pi-trash"
-                severity="danger"
-                text
-                size="small"
-                class="shrink-0"
-                @click="removeThreshold(i)"
-              />
-            </div>
+      <CFormSection>
+        <CFormGroup :label="$t('block.progress.thresholds.label')">
+          <template #actions>
+            <Button
+              :label="$t('general.label.add')"
+              icon="pi pi-plus"
+              size="small"
+              severity="secondary"
+              @click="addThreshold"
+            />
           </template>
-        </Card>
 
-        <small v-if="!thresholds.length" class="text-muted-color">
-          {{ $t('block.progress.thresholds.empty') }}
-        </small>
-      </CFormGroup>
+          <!-- Column headers (shown once above the first card) -->
+          <div v-if="thresholds.length" class="flex items-end gap-3 px-2">
+            <label class="flex-1 text-muted-color text-xs font-semibold uppercase tracking-wide">
+              {{ $t('block.progress.thresholds.column.value') }}
+            </label>
+            <label class="flex-1 text-muted-color text-xs font-semibold uppercase tracking-wide">
+              {{ $t('block.progress.thresholds.column.variant') }}
+            </label>
+            <!-- Spacer matching the delete button column width -->
+            <div class="w-8 shrink-0" />
+          </div>
+
+          <Card
+            v-for="(threshold, i) in thresholds"
+            :key="i"
+            :pt="{ body: { class: 'p-3' }, content: { class: 'p-0' } }"
+            class="border border-surface"
+          >
+            <template #content>
+              <div class="flex items-center gap-3">
+                <InputNumber
+                  :model-value="threshold.value"
+                  :min="0"
+                  :max="100"
+                  suffix="%"
+                  fluid
+                  size="small"
+                  class="flex-1"
+                  @update:model-value="updateThreshold(i, 'value', $event)"
+                />
+                <Select
+                  :model-value="threshold.variant"
+                  :options="variantOptions"
+                  option-label="label"
+                  option-value="value"
+                  size="small"
+                  class="flex-1"
+                  @update:model-value="updateThreshold(i, 'variant', $event)"
+                >
+                  <template #value="{ value, placeholder }">
+                    <Button
+                      v-if="value"
+                      :label="variantLabel(value)"
+                      :severity="mapVariantSeverity(value)"
+                      size="small"
+                      class="pointer-events-none !py-0.5 !px-2 !text-xs"
+                    />
+                    <span v-else>{{ placeholder }}</span>
+                  </template>
+                  <template #option="{ option }">
+                    <Button
+                      :label="option.label"
+                      :severity="mapVariantSeverity(option.value)"
+                      size="small"
+                      class="pointer-events-none !py-0.5 !px-2 !text-xs"
+                    />
+                  </template>
+                </Select>
+                <Button
+                  v-tooltip.top="$t('general.label.delete')"
+                  icon="pi pi-trash"
+                  severity="danger"
+                  text
+                  size="small"
+                  class="shrink-0"
+                  @click="removeThreshold(i)"
+                />
+              </div>
+            </template>
+          </Card>
+
+          <small v-if="!thresholds.length" class="text-muted-color">
+            {{ $t('block.progress.thresholds.empty') }}
+          </small>
+        </CFormGroup>
+      </CFormSection>
     </div>
 
     <!-- Sticky live preview -->

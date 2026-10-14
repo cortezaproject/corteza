@@ -1,17 +1,17 @@
 <template>
   <div class="flex flex-col gap-4">
-    <CFormGroup :label="$t('block.general.module')" required>
-      <CInputModule
-        v-model="options.moduleID"
-        :namespaceID="namespace?.namespaceID"
-        :placeholder="$t('block.comment.module.placeholder')"
-      />
-    </CFormGroup>
+    <CFormSection>
+      <CFormGroup :label="$t('block.general.module')" required>
+        <CInputModule
+          v-model="options.moduleID"
+          :namespaceID="namespace?.namespaceID"
+          :placeholder="$t('block.comment.module.placeholder')"
+        />
+      </CFormGroup>
+    </CFormSection>
 
     <template v-if="selectedModule">
-      <Divider />
-
-      <Fieldset :legend="$t('block.recordList.record.prefilterLabel')">
+      <CFormSection :title="$t('block.recordList.record.prefilterLabel')">
         <CFormGroup :label="$t('block.recordList.record.prefilterLabel')">
           <CInputExpression
             ref="filterInput"
@@ -23,11 +23,9 @@
           />
           <CExpressionHint :scope="scope" @insert="filterInput?.insert($event)" />
         </CFormGroup>
-      </Fieldset>
+      </CFormSection>
 
-      <Divider />
-
-      <Fieldset :legend="$t('block.comment.fieldMapping')">
+      <CFormSection :title="$t('block.comment.fieldMapping')">
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <CFormGroup
             :label="$t('block.comment.titleField.label')"
@@ -118,11 +116,9 @@
             />
           </CFormGroup>
         </div>
-      </Fieldset>
+      </CFormSection>
 
-      <Divider />
-
-      <Fieldset :legend="$t('block.comment.mentions.legend')">
+      <CFormSection :title="$t('block.comment.mentions.legend')">
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3 items-start">
           <CInputToggleCard
             v-model="options.mentions"
@@ -136,7 +132,7 @@
             :description="mentionEmailsDescription"
           />
         </div>
-      </Fieldset>
+      </CFormSection>
     </template>
   </div>
 </template>

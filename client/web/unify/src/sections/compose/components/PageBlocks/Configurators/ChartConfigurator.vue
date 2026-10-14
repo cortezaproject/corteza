@@ -1,27 +1,27 @@
 <template>
   <div class="flex flex-col gap-3">
-    <CFormGroup :label="$t('block.chart.display')" required>
-      <div class="flex gap-2">
-        <CInputChart
-          v-model="chartID"
-          :namespaceID="namespace?.namespaceID"
-          :placeholder="$t('block.chart.pick')"
-          class="flex-1"
-        />
-        <Button
-          v-if="chartID"
-          icon="pi pi-external-link"
-          severity="secondary"
-          :title="$t('block.chart.openInBuilder')"
-          @click="goToChart"
-        />
-      </div>
-    </CFormGroup>
+    <CFormSection>
+      <CFormGroup :label="$t('block.chart.display')" required>
+        <div class="flex gap-2">
+          <CInputChart
+            v-model="chartID"
+            :namespaceID="namespace?.namespaceID"
+            :placeholder="$t('block.chart.pick')"
+            class="flex-1"
+          />
+          <Button
+            v-if="chartID"
+            icon="pi pi-external-link"
+            severity="secondary"
+            :title="$t('block.chart.openInBuilder')"
+            @click="goToChart"
+          />
+        </div>
+      </CFormGroup>
+    </CFormSection>
 
     <template v-if="chartID && isDrillDownAvailable">
-      <Divider />
-
-      <Fieldset :legend="$t('block.chart.drillDown.label')">
+      <CFormSection :title="$t('block.chart.drillDown.label')">
         <div class="flex flex-col gap-3">
           <CInputToggleCard
             v-model="drillDownEnabled"
@@ -60,7 +60,7 @@
             </CFormGroup>
           </template>
         </div>
-      </Fieldset>
+      </CFormSection>
     </template>
   </div>
 </template>

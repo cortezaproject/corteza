@@ -1,6 +1,6 @@
 <template>
   <div class="flex flex-col gap-4">
-    <Fieldset :legend="$t('block.calendar.viewLabel')">
+    <CFormSection :title="$t('block.calendar.viewLabel')">
       <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
         <CFormGroup :label="$t('block.calendar.view.enabled')">
           <div class="flex flex-wrap gap-2">
@@ -82,11 +82,9 @@
           </div>
         </CFormGroup>
       </div>
-    </Fieldset>
+    </CFormSection>
 
-    <Divider />
-
-    <Fieldset :legend="$t('block.calendar.feedLabel')">
+    <CFormSection :title="$t('block.calendar.feedLabel')">
       <div class="flex flex-col gap-3">
         <div
           v-for="(feed, i) in feeds"
@@ -201,7 +199,7 @@
           @click="addFeed"
         />
       </div>
-    </Fieldset>
+    </CFormSection>
   </div>
 </template>
 

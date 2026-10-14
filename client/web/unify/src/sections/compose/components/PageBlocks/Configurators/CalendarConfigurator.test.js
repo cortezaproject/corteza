@@ -59,7 +59,7 @@ function mountConfigurator(feed = {}) {
       mocks: { $t: k => k },
       stubs: {
         Select: SelectStub,
-        Fieldset: stub('Fieldset', ['legend']),
+        CFormSection: stub('CFormSection', ['title']),
         Divider: stub('Divider'),
         Button: stub('Button', ['label', 'icon']),
         Checkbox: { name: 'Checkbox', props: ['modelValue'], template: '<input />' },

@@ -47,7 +47,7 @@ function mountConfigurator(navItem) {
       mocks: { $t: k => k },
       stubs: {
         Select: SelectStub,
-        Fieldset: stub('Fieldset', ['legend']),
+        CFormSection: stub('CFormSection', ['title']),
         Divider: stub('Divider'),
         Panel: stub('Panel', ['header', 'toggleable']),
         Button: stub('Button', ['label', 'icon']),

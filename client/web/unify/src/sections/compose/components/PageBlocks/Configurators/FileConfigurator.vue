@@ -1,39 +1,41 @@
 <template>
   <div class="flex flex-col gap-3">
-    <CFileDropZone
-      accept="*"
-      :multiple="true"
-      :uploading="uploading"
-      :error="uploadError"
-      @select="onFilesSelected"
-    />
+    <CFormSection>
+      <CFileDropZone
+        accept="*"
+        :multiple="true"
+        :uploading="uploading"
+        :error="uploadError"
+        @select="onFilesSelected"
+      />
 
-    <div v-if="attachmentIDs.length" class="flex flex-col gap-1">
-      <div
-        v-for="(attID, index) in attachmentIDs"
-        :key="attID"
-        class="flex items-center gap-2 px-3 py-2 border border-surface rounded"
-      >
-        <i class="pi pi-file text-primary" />
-        <div class="flex-1 min-w-0">
-          <div class="text-sm font-medium truncate">{{ attachmentMeta[attID]?.name || attID }}</div>
-          <div v-if="attachmentMeta[attID]?.size" class="text-xs text-muted-color">
-            {{ formatSize(attachmentMeta[attID].size) }}
+      <div v-if="attachmentIDs.length" class="flex flex-col gap-1">
+        <div
+          v-for="(attID, index) in attachmentIDs"
+          :key="attID"
+          class="flex items-center gap-2 px-3 py-2 border border-surface rounded"
+        >
+          <i class="pi pi-file text-primary" />
+          <div class="flex-1 min-w-0">
+            <div class="text-sm font-medium truncate">
+              {{ attachmentMeta[attID]?.name || attID }}
+            </div>
+            <div v-if="attachmentMeta[attID]?.size" class="text-xs text-muted-color">
+              {{ formatSize(attachmentMeta[attID].size) }}
+            </div>
           </div>
+          <Button
+            icon="pi pi-times"
+            text
+            severity="danger"
+            size="small"
+            @click="removeAttachment(index)"
+          />
         </div>
-        <Button
-          icon="pi pi-times"
-          text
-          severity="danger"
-          size="small"
-          @click="removeAttachment(index)"
-        />
       </div>
-    </div>
+    </CFormSection>
 
-    <Divider />
-
-    <Fieldset :legend="$t('block.file.view.modeLabel')">
+    <CFormSection :title="$t('block.file.view.modeLabel')">
       <div class="flex flex-col gap-3">
         <CFormGroup
           :label="$t('block.file.view.modeLabel')"
@@ -61,12 +63,10 @@
           </div>
         </div>
       </div>
-    </Fieldset>
+    </CFormSection>
 
     <template v-if="mode === 'gallery'">
-      <Divider />
-
-      <Fieldset :legend="$t('block.file.view.previewStyle')">
+      <CFormSection :title="$t('block.file.view.previewStyle')">
         <div class="flex flex-col gap-3">
           <small class="text-muted-color">{{ $t('block.file.view.description') }}</small>
 
@@ -104,7 +104,7 @@
             </CFormGroup>
           </div>
         </div>
-      </Fieldset>
+      </CFormSection>
     </template>
   </div>
 </template>

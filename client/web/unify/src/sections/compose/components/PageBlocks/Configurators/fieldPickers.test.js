@@ -84,7 +84,7 @@ function mountConfigurator(Component, kind, options, page = { pageID: 'P0' }) {
         CInputModuleField: FieldPicker,
         CInputModule: ModulePicker,
         CFormGroup: passthrough('CFormGroup', ['label', 'description']),
-        Fieldset: passthrough('Fieldset', ['legend']),
+        CFormSection: passthrough('CFormSection', ['title']),
         Divider: passthrough('Divider'),
         Button: passthrough('Button', ['label', 'icon']),
         InputText: { name: 'InputText', props: ['modelValue'], template: '<input />' },

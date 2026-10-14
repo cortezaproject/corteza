@@ -1,6 +1,6 @@
 <template>
   <div class="flex flex-col gap-4">
-    <Fieldset :legend="$t('block.tabs.style.label')">
+    <CFormSection :title="$t('block.tabs.style.label')">
       <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
         <CFormGroup :label="$t('block.tabs.style.appearance')">
           <Select
@@ -53,161 +53,161 @@
           />
         </CFormGroup>
       </div>
-    </Fieldset>
-
-    <Divider />
+    </CFormSection>
 
     <!-- Tab list -->
-    <CResourceTable
-      :items="tabsTableRows"
-      :fields="tableFields"
-      primary-key="_rowKey"
-      empty-message="—"
-    >
-      <template #header>
-        <CFormGroup :label="$t('block.tabs.title')" class="w-full">
-          <template #actions>
-            <Button
-              :label="$t('general.label.add')"
-              icon="pi pi-plus"
-              size="small"
-              severity="secondary"
-              @click="addTab"
-            />
-          </template>
-        </CFormGroup>
-      </template>
-
-      <template #empty>
-        {{ $t('block.tabs.noTabs') }}
-      </template>
-
-      <template #body-_order="{ data }">
-        <div class="flex gap-1">
-          <Button
-            icon="pi pi-chevron-up"
-            text
-            severity="secondary"
-            size="small"
-            :disabled="data._index === 0"
-            @click="moveTab(data._index, -1)"
-          />
-          <Button
-            icon="pi pi-chevron-down"
-            text
-            severity="secondary"
-            size="small"
-            :disabled="data._index === tabs.length - 1"
-            @click="moveTab(data._index, 1)"
-          />
-        </div>
-      </template>
-
-      <template #body-title="{ data }">
-        <!-- focusin, not a component event: the hint under the table inserts
-             into whichever row was last edited, and CodeMirror has no focus
-             event of its own. -->
-        <div @focusin="activeTitleRow = data._index">
-          <CInputExpression
-            :ref="el => (titleInputs[data._index] = el)"
-            :model-value="data.title || ''"
-            dialect="interpolation"
-            :scope="scope"
-            :min-lines="1"
-            :placeholder="`${$t('block.tabs.tab')} ${data._index + 1}`"
-            @update:model-value="updateTab(data._index, 'title', $event)"
-          />
-        </div>
-      </template>
-
-      <template #body-blockID="{ data }">
-        <div class="flex items-center gap-1 min-w-0">
-          <Select
-            :model-value="data.blockID || ''"
-            :options="getBlockOptions(data.blockID)"
-            option-label="label"
-            option-value="value"
-            :placeholder="$t('block.tabs.selectBlock')"
-            class="w-full min-w-0"
-            size="small"
-            show-clear
-            @update:model-value="updateTab(data._index, 'blockID', $event)"
-          />
-
-          <Button
-            v-if="data.blockID"
-            v-tooltip.top="$t('block.tabs.tooltip.edit')"
-            icon="pi pi-pencil"
-            text
-            severity="secondary"
-            size="small"
-            class="shrink-0"
-            @click="editTabBlock(data._index)"
-          />
-
-          <Button
-            v-else
-            v-tooltip.top="$t('block.tabs.tooltip.addBlock')"
-            icon="pi pi-plus"
-            text
-            severity="secondary"
-            size="small"
-            class="shrink-0"
-            @click="createTabBlock(data._index)"
-          />
-        </div>
-      </template>
-
-      <Column
-        field="lazy"
-        :header-style="'width: 8rem'"
-        header-class="text-center whitespace-nowrap"
-        body-class="text-center whitespace-nowrap"
+    <CFormSection>
+      <CResourceTable
+        :items="tabsTableRows"
+        :fields="tableFields"
+        primary-key="_rowKey"
+        empty-message="—"
       >
         <template #header>
-          <div class="flex items-center justify-center gap-1 whitespace-nowrap">
-            <span>
-              {{ $t('block.tabs.table.columns.lazy.label') }}
-            </span>
-            <i
-              class="pi pi-info-circle text-muted-color text-sm"
-              v-tooltip.top="$t('block.tabs.table.columns.lazy.tooltip')"
-            />
-          </div>
+          <CFormGroup :label="$t('block.tabs.title')" class="w-full">
+            <template #actions>
+              <Button
+                :label="$t('general.label.add')"
+                icon="pi pi-plus"
+                size="small"
+                severity="secondary"
+                @click="addTab"
+              />
+            </template>
+          </CFormGroup>
         </template>
 
-        <template #body="{ data }">
-          <div class="flex justify-center">
-            <Checkbox
-              :model-value="data.lazy !== false"
-              binary
-              :input-id="`tabs-lazy-${data._index}`"
-              @update:model-value="updateTab(data._index, 'lazy', $event)"
-            />
-          </div>
+        <template #empty>
+          {{ $t('block.tabs.noTabs') }}
         </template>
-      </Column>
 
-      <Column
-        field="_delete"
-        :header-style="'width: 4rem'"
-        header-class="whitespace-nowrap"
-        body-class="whitespace-nowrap"
-      >
-        <template #body="{ data }">
-          <div class="flex justify-center">
+        <template #body-_order="{ data }">
+          <div class="flex gap-1">
             <Button
-              icon="pi pi-trash"
+              icon="pi pi-chevron-up"
               text
-              rounded
+              severity="secondary"
               size="small"
-              severity="danger"
-              @click="removeTab(data._index)"
+              :disabled="data._index === 0"
+              @click="moveTab(data._index, -1)"
+            />
+            <Button
+              icon="pi pi-chevron-down"
+              text
+              severity="secondary"
+              size="small"
+              :disabled="data._index === tabs.length - 1"
+              @click="moveTab(data._index, 1)"
             />
           </div>
         </template>
-      </Column>
-    </CResourceTable>
+
+        <template #body-title="{ data }">
+          <!-- focusin, not a component event: the hint under the table inserts
+             into whichever row was last edited, and CodeMirror has no focus
+             event of its own. -->
+          <div @focusin="activeTitleRow = data._index">
+            <CInputExpression
+              :ref="el => (titleInputs[data._index] = el)"
+              :model-value="data.title || ''"
+              dialect="interpolation"
+              :scope="scope"
+              :min-lines="1"
+              :placeholder="`${$t('block.tabs.tab')} ${data._index + 1}`"
+              @update:model-value="updateTab(data._index, 'title', $event)"
+            />
+          </div>
+        </template>
+
+        <template #body-blockID="{ data }">
+          <div class="flex items-center gap-1 min-w-0">
+            <Select
+              :model-value="data.blockID || ''"
+              :options="getBlockOptions(data.blockID)"
+              option-label="label"
+              option-value="value"
+              :placeholder="$t('block.tabs.selectBlock')"
+              class="w-full min-w-0"
+              size="small"
+              show-clear
+              @update:model-value="updateTab(data._index, 'blockID', $event)"
+            />
+
+            <Button
+              v-if="data.blockID"
+              v-tooltip.top="$t('block.tabs.tooltip.edit')"
+              icon="pi pi-pencil"
+              text
+              severity="secondary"
+              size="small"
+              class="shrink-0"
+              @click="editTabBlock(data._index)"
+            />
+
+            <Button
+              v-else
+              v-tooltip.top="$t('block.tabs.tooltip.addBlock')"
+              icon="pi pi-plus"
+              text
+              severity="secondary"
+              size="small"
+              class="shrink-0"
+              @click="createTabBlock(data._index)"
+            />
+          </div>
+        </template>
+
+        <Column
+          field="lazy"
+          :header-style="'width: 8rem'"
+          header-class="text-center whitespace-nowrap"
+          body-class="text-center whitespace-nowrap"
+        >
+          <template #header>
+            <div class="flex items-center justify-center gap-1 whitespace-nowrap">
+              <span>
+                {{ $t('block.tabs.table.columns.lazy.label') }}
+              </span>
+              <i
+                class="pi pi-info-circle text-muted-color text-sm"
+                v-tooltip.top="$t('block.tabs.table.columns.lazy.tooltip')"
+              />
+            </div>
+          </template>
+
+          <template #body="{ data }">
+            <div class="flex justify-center">
+              <Checkbox
+                :model-value="data.lazy !== false"
+                binary
+                :input-id="`tabs-lazy-${data._index}`"
+                @update:model-value="updateTab(data._index, 'lazy', $event)"
+              />
+            </div>
+          </template>
+        </Column>
+
+        <Column
+          field="_delete"
+          :header-style="'width: 4rem'"
+          header-class="whitespace-nowrap"
+          body-class="whitespace-nowrap"
+        >
+          <template #body="{ data }">
+            <div class="flex justify-center">
+              <Button
+                icon="pi pi-trash"
+                text
+                rounded
+                size="small"
+                severity="danger"
+                @click="removeTab(data._index)"
+              />
+            </div>
+          </template>
+        </Column>
+      </CResourceTable>
+    </CFormSection>
 
     <CExpressionHint :scope="scope" @insert="titleInputs[activeTitleRow]?.insert($event)" />
   </div>

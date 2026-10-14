@@ -284,121 +284,122 @@
         <!-- General Tab -->
         <TabPanel value="general">
           <div class="flex flex-col gap-3">
-            <!-- Title -->
-            <CFormGroup :label="$t('block.general.titleLabel')">
-              <CInputExpression
-                ref="titleInput"
-                v-model="editingBlock.title"
-                dialect="interpolation"
-                :scope="scope"
-                :min-lines="1"
-                :placeholder="$t('block.general.titlePlaceholder')"
-              />
-              <CExpressionHint :scope="scope" @insert="titleInput?.insert($event)" />
-            </CFormGroup>
-
-            <!-- Description -->
-            <CFormGroup :label="$t('block.general.descriptionLabel')">
-              <CInputExpression
-                ref="descriptionInput"
-                v-model="editingBlock.description"
-                dialect="interpolation"
-                :scope="scope"
-                :placeholder="$t('block.general.descriptionPlaceholder')"
-              />
-              <CExpressionHint :scope="scope" @insert="descriptionInput?.insert($event)" />
-            </CFormGroup>
-
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <!-- Custom ID -->
-              <CFormGroup :label="$t('block.general.customID.label')">
-                <InputText
-                  v-model="editingBlock.meta.customID"
-                  :placeholder="$t('block.general.customID.placeholder')"
-                  :invalid="customIDInvalid"
-                  class="w-full"
+            <CFormSection>
+              <!-- Title -->
+              <CFormGroup :label="$t('block.general.titleLabel')">
+                <CInputExpression
+                  ref="titleInput"
+                  v-model="editingBlock.title"
+                  dialect="interpolation"
+                  :scope="scope"
+                  :min-lines="1"
+                  :placeholder="$t('block.general.titlePlaceholder')"
                 />
-                <small v-if="customIDInvalid" class="text-red-500">
-                  {{ $t('block.general.customID.invalid-state') }}
-                </small>
-                <small v-else class="text-muted-color">
-                  {{ $t('block.general.customID.description') }}
-                </small>
+                <CExpressionHint :scope="scope" @insert="titleInput?.insert($event)" />
               </CFormGroup>
 
-              <!-- Custom CSS Class -->
-              <CFormGroup :label="$t('block.general.customCSSClass.label')">
-                <InputText
-                  v-model="editingBlock.meta.customCSSClass"
-                  :placeholder="$t('block.general.customCSSClass.placeholder')"
-                  :invalid="customCSSClassInvalid"
-                  class="w-full"
+              <!-- Description -->
+              <CFormGroup :label="$t('block.general.descriptionLabel')">
+                <CInputExpression
+                  ref="descriptionInput"
+                  v-model="editingBlock.description"
+                  dialect="interpolation"
+                  :scope="scope"
+                  :placeholder="$t('block.general.descriptionPlaceholder')"
                 />
-                <small v-if="customCSSClassInvalid" class="text-red-500">
-                  {{ $t('block.general.customCSSClass.invalid-state') }}
-                </small>
-                <small v-else class="text-muted-color">
-                  {{ $t('block.general.customCSSClass.description') }}
-                </small>
-              </CFormGroup>
-            </div>
-
-            <Divider />
-
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <!-- Header style -->
-              <CFormGroup :label="$t('block.general.headerStyle')">
-                <Select
-                  v-model="editingBlock.style.variants.headerText"
-                  :options="headerTextVariantOptions"
-                  option-label="label"
-                  option-value="value"
-                  class="w-full"
-                />
+                <CExpressionHint :scope="scope" @insert="descriptionInput?.insert($event)" />
               </CFormGroup>
 
-              <!-- Magnify option -->
-              <CFormGroup :label="$t('block.general.magnifyLabel')">
-                <Select
-                  v-model="editingBlock.options.magnifyOption"
-                  :options="magnifyOptions"
-                  option-label="label"
-                  option-value="value"
-                  class="w-full"
-                />
-              </CFormGroup>
-            </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <!-- Custom ID -->
+                <CFormGroup :label="$t('block.general.customID.label')">
+                  <InputText
+                    v-model="editingBlock.meta.customID"
+                    :placeholder="$t('block.general.customID.placeholder')"
+                    :invalid="customIDInvalid"
+                    class="w-full"
+                  />
+                  <small v-if="customIDInvalid" class="text-red-500">
+                    {{ $t('block.general.customID.invalid-state') }}
+                  </small>
+                  <small v-else class="text-muted-color">
+                    {{ $t('block.general.customID.description') }}
+                  </small>
+                </CFormGroup>
 
-            <!-- Wrap, border and collapsing -->
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <CInputToggleCard
-                :model-value="editingBlock.style.wrap.kind === 'card'"
-                :label="$t('block.general.wrap')"
-                :description="$t('block.general.wrapDescription')"
-                @update:model-value="editingBlock.style.wrap.kind = $event ? 'card' : 'plain'"
-              />
-              <CInputToggleCard
-                v-model="editingBlock.style.border.enabled"
-                :label="$t('block.general.border.show')"
-                :description="$t('block.general.border.description')"
-              />
-              <CInputToggleCard
-                v-model="editingBlock.meta.collapsible"
-                :label="$t('block.general.collapsible.label')"
-                :description="$t('block.general.collapsible.description')"
-              />
-              <CInputToggleCard
-                v-model="editingBlock.meta.startCollapsed"
-                :label="$t('block.general.collapsible.startCollapsed')"
-                :description="$t('block.general.collapsible.startCollapsedDescription')"
-                :disabled="!editingBlock.meta.collapsible"
-                :dim="!editingBlock.meta.collapsible"
-              />
-            </div>
+                <!-- Custom CSS Class -->
+                <CFormGroup :label="$t('block.general.customCSSClass.label')">
+                  <InputText
+                    v-model="editingBlock.meta.customCSSClass"
+                    :placeholder="$t('block.general.customCSSClass.placeholder')"
+                    :invalid="customCSSClassInvalid"
+                    class="w-full"
+                  />
+                  <small v-if="customCSSClassInvalid" class="text-red-500">
+                    {{ $t('block.general.customCSSClass.invalid-state') }}
+                  </small>
+                  <small v-else class="text-muted-color">
+                    {{ $t('block.general.customCSSClass.description') }}
+                  </small>
+                </CFormGroup>
+              </div>
+            </CFormSection>
+
+            <CFormSection>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <!-- Header style -->
+                <CFormGroup :label="$t('block.general.headerStyle')">
+                  <Select
+                    v-model="editingBlock.style.variants.headerText"
+                    :options="headerTextVariantOptions"
+                    option-label="label"
+                    option-value="value"
+                    class="w-full"
+                  />
+                </CFormGroup>
+
+                <!-- Magnify option -->
+                <CFormGroup :label="$t('block.general.magnifyLabel')">
+                  <Select
+                    v-model="editingBlock.options.magnifyOption"
+                    :options="magnifyOptions"
+                    option-label="label"
+                    option-value="value"
+                    class="w-full"
+                  />
+                </CFormGroup>
+              </div>
+
+              <!-- Wrap, border and collapsing -->
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <CInputToggleCard
+                  :model-value="editingBlock.style.wrap.kind === 'card'"
+                  :label="$t('block.general.wrap')"
+                  :description="$t('block.general.wrapDescription')"
+                  @update:model-value="editingBlock.style.wrap.kind = $event ? 'card' : 'plain'"
+                />
+                <CInputToggleCard
+                  v-model="editingBlock.style.border.enabled"
+                  :label="$t('block.general.border.show')"
+                  :description="$t('block.general.border.description')"
+                />
+                <CInputToggleCard
+                  v-model="editingBlock.meta.collapsible"
+                  :label="$t('block.general.collapsible.label')"
+                  :description="$t('block.general.collapsible.description')"
+                />
+                <CInputToggleCard
+                  v-model="editingBlock.meta.startCollapsed"
+                  :label="$t('block.general.collapsible.startCollapsed')"
+                  :description="$t('block.general.collapsible.startCollapsedDescription')"
+                  :disabled="!editingBlock.meta.collapsible"
+                  :dim="!editingBlock.meta.collapsible"
+                />
+              </div>
+            </CFormSection>
 
             <!-- Refresh rate -->
-            <template v-if="editingBlock.options?.showRefresh !== undefined">
-              <Divider />
+            <CFormSection v-if="editingBlock.options?.showRefresh !== undefined">
               <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <CFormGroup
                   :label="$t('block.general.refresh.auto')"
@@ -418,12 +419,10 @@
                   :description="$t('block.general.refresh.showDescription')"
                 />
               </div>
-            </template>
+            </CFormSection>
 
-            <Divider />
-
-            <Fieldset>
-              <template #legend>
+            <CFormSection>
+              <template #title>
                 <span class="flex items-center gap-1">
                   {{ $t('block.general.visibility.label') }}
                   <i
@@ -455,7 +454,7 @@
                   />
                 </CFormGroup>
               </div>
-            </Fieldset>
+            </CFormSection>
           </div>
         </TabPanel>
 

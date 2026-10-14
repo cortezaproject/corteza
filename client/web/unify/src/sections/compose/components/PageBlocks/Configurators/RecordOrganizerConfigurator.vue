@@ -1,17 +1,17 @@
 <template>
   <div class="flex flex-col gap-3">
-    <CFormGroup :label="$t('block.general.module')" required>
-      <CInputModule
-        v-model="moduleID"
-        :namespaceID="namespace?.namespaceID"
-        :placeholder="$t('block.recordOrganizer.module.placeholder')"
-      />
-    </CFormGroup>
+    <CFormSection>
+      <CFormGroup :label="$t('block.general.module')" required>
+        <CInputModule
+          v-model="moduleID"
+          :namespaceID="namespace?.namespaceID"
+          :placeholder="$t('block.recordOrganizer.module.placeholder')"
+        />
+      </CFormGroup>
+    </CFormSection>
 
     <template v-if="moduleID">
-      <Divider />
-
-      <Fieldset :legend="$t('block.recordOrganizer.cardFields')">
+      <CFormSection :title="$t('block.recordOrganizer.cardFields')">
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
           <CFormGroup
             :label="$t('block.recordOrganizer.labelField.label')"
@@ -40,11 +40,9 @@
             />
           </CFormGroup>
         </div>
-      </Fieldset>
+      </CFormSection>
 
-      <Divider />
-
-      <Fieldset :legend="$t('block.recordOrganizer.behaviour')">
+      <CFormSection :title="$t('block.recordOrganizer.behaviour')">
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
           <CFormGroup
             :label="$t('block.recordOrganizer.groupField.label')"
@@ -99,7 +97,7 @@
             <CExpressionHint :scope="scope" @insert="prefilterInput?.insert($event)" />
           </CFormGroup>
         </div>
-      </Fieldset>
+      </CFormSection>
     </template>
   </div>
 </template>
