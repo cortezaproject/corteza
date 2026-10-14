@@ -68,19 +68,11 @@
           :label="$t('chart.edit.metric.angle.start')"
           :input-id="`gaugeStartAngle${index}`"
         >
-          <InputNumber
-            :input-id="`gaugeStartAngle${index}`"
-            v-model="metric.startAngle"
-            class="w-full"
-          />
+          <InputNumber :input-id="`gaugeStartAngle${index}`" v-model="metric.startAngle" fluid />
         </CFormGroup>
 
         <CFormGroup :label="$t('chart.edit.metric.angle.end')" :input-id="`gaugeEndAngle${index}`">
-          <InputNumber
-            :input-id="`gaugeEndAngle${index}`"
-            v-model="metric.endAngle"
-            class="w-full"
-          />
+          <InputNumber :input-id="`gaugeEndAngle${index}`" v-model="metric.endAngle" fluid />
         </CFormGroup>
       </div>
 
