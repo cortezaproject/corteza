@@ -21,12 +21,12 @@ io:
     type: Type
   inputs:
     description: Named values this workflow expects. Each becomes a referenceable field on the Run Workflow step.
-    empty: No inputs defined yet.
+    empty: No inputs yet. Add one to get started.
     label: Inputs
     removeConfirm: Are you sure you want to remove this input?
   outputs:
     description: Named values this workflow returns, exposed downstream as results.
-    empty: No outputs defined yet.
+    empty: No outputs yet. Add one to get started.
     label: Outputs
     removeConfirm: Are you sure you want to remove this output?
   types:
