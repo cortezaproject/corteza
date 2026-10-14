@@ -499,6 +499,10 @@ func (svc record) FindN(ctx context.Context, filter types.RecordFilter) (set typ
 			return err
 		}
 
+		if err = svc.checkSummaryFieldAccess(ctx, m, filter.Summaries); err != nil {
+			return err
+		}
+
 		filter.Check = ComposeRecordFilterChecker(ctx, svc.ac, m)
 
 		if set, stats, f, err = dalutils.ComposeRecordsListN(ctx, svc.dal, m, filter); err != nil {

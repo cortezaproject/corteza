@@ -62,6 +62,18 @@ func (svc record) checkSortFieldAccess(ctx context.Context, m *types.Module, sor
 	return nil
 }
 
+// checkSummaryFieldAccess refuses summaries over a field the caller can not
+// read; a sum or an extreme of its values would reveal them.
+func (svc record) checkSummaryFieldAccess(ctx context.Context, m *types.Module, ss []types.RecordSummaryReq) error {
+	for _, s := range ss {
+		if f := queryField(m, s.Field); f != nil && !svc.ac.CanReadRecordValueOnModuleField(ctx, f) {
+			return RecordErrNotAllowedToSummarizeField(&recordActionProps{field: f.Name}).Apply(errors.Meta("field", f.Name))
+		}
+	}
+
+	return nil
+}
+
 // prepareQuery checks a caller's filter and sort against field read access and
 // resolves the reference paths in the filter
 func (svc record) prepareQuery(ctx context.Context, m *types.Module, query string, sort filter.SortExprSet) (string, error) {
