@@ -142,9 +142,10 @@ test.describe.serial('an AI system defined in a project', () => {
     await expect(byTestId(page, 'ais-purpose')).toHaveValue(PURPOSE)
     await expect(byTestId(page, 'ais-end-users')).toHaveValue('Support agents')
     await expect(byTestId(page, 'ais-record-stage')).toHaveText('Defined')
-    await expect(
-      byTestId(page, `ais-picker-item-agent-${agentID}`).locator('input[type="checkbox"]'),
-    ).toBeChecked()
+    await expect(byTestId(page, `ais-picker-item-agent-${agentID}`)).toHaveAttribute(
+      'aria-checked',
+      'true',
+    )
 
     await byTestId(page, 'ais-picker-mode').getByText('Diagram').click()
     await expect(byTestId(page, 'ais-picker-graph-canvas')).toBeVisible()
@@ -153,7 +154,9 @@ test.describe.serial('an AI system defined in a project', () => {
     await byTestId(page, 'record-back').click()
     const card = page.locator('[data-test-id^="ais-card-"]').first()
     await expect(card).toContainText(NAME)
-    await expect(card).toContainText('2 resources')
+    await expect(card).toContainText('2 components included')
+    await expect(card).toContainText('No knowledge bases')
+    await expect(byTestId(page, 'ais-define')).toBeVisible()
     await shot(page, 'ais-list')
   })
 
@@ -163,10 +166,12 @@ test.describe.serial('an AI system defined in a project', () => {
     const card = page.locator('[data-test-id^="ais-card-"]').first()
     await expect(card).toContainText(NAME)
     await expect(byTestId(page, 'ais-new')).toHaveCount(0)
+    await expect(byTestId(page, 'ais-define')).toHaveCount(0)
 
     await card.click()
     await expect(byTestId(page, 'ais-record')).toBeVisible()
     await expect(byTestId(page, 'ais-name')).toBeDisabled()
     await expect(byTestId(page, 'record-save')).toHaveCount(0)
+    await expect(page.locator('[data-test-id^="ais-picker-item-"]').first()).toBeDisabled()
   })
 })

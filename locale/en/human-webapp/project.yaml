@@ -656,16 +656,23 @@ console:
     emptyReadOnly: No AI systems on this version.
     back: All AI systems
     untitled: Untitled system
-    subtitle: What this system does, who it serves, and which of this project's resources it is built from.
+    subtitle: Describe what this system does and record which of this project's resources it is built from.
+    identity: Identity and intended purpose of this AI system
+    componentsIncluded: 'No components included | 1 component included | {count} components included'
+    tags:
+      knowledgeBases: 'No knowledge bases | 1 knowledge base | {count} knowledge bases'
+      personalData: Personal data not recorded
+    define:
+      title: Define an AI system
+      text: One intended purpose per system. Split anything that serves two.
     delete: Delete AI system
-    deleteConfirm: Delete “{name}”? Its list of resources is deleted with it. Risk scenarios attributed to it stay.
+    deleteConfirm: Delete “{name}”? Its list of components is deleted with it. Risk scenarios attributed to it stay.
     noPurpose: No intended purpose recorded yet.
     noAgent: No agent included yet
-    resources: 'No resources | 1 resource | {count} resources'
     updated: Updated {when}
     columns:
       system: AI system
-      resources: Resources
+      resources: Components
       updated: Last change
     stages:
       defined: Defined
@@ -686,21 +693,23 @@ console:
       personalData: Personal data used in this system
       notRecorded: Recorded in Govern › Data Governance, which is not available yet.
     picker:
-      title: Resources in this AI system
-      selected: '{selected} of {total} selected'
+      title: Application components in this AI system
+      selected: '{selected} of {total} components selected'
       all: All
       selectedOnly: Selected only
       checklist: Checklist
       diagram: Diagram
-      noResources: This project has no resources yet. Build them first, then include them here.
-      noneSelected: No resources are included yet.
-      orphans: Included resources no longer in this version
+      noResources: This project has no components yet. Build them first, then include them here.
+      noneSelected: No components are included yet.
+      orphans: Included components no longer in this version
       orphansHint: Each was deleted, or belongs to another version of the project. Remove it from the system.
       orphan: '{kind} {id}'
       unknown: Unknown resource
       remove: Remove
     scenarios:
+      title: Risk scenarios for this AI system
       intro: Harm and benefit scenarios attributed to this system. They are assessed under Govern › Risk Registry.
+      rights: 'No rights | 1 right | {count} rights'
       empty: No scenarios attributed to this system yet.
       newHarm: Harm scenario
       newBenefit: Benefit scenario

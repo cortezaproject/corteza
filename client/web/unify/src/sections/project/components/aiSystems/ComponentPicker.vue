@@ -55,7 +55,7 @@
       <div
         v-for="g in groups"
         :key="g.kind"
-        class="border border-surface rounded-lg p-3 flex flex-col gap-1 min-w-0"
+        class="border border-surface rounded-lg p-3 flex flex-col gap-1.5 min-w-0"
         :data-test-id="`${testId}-group-${g.kind}`"
       >
         <div class="flex items-center justify-between gap-2 pb-1">
@@ -65,28 +65,40 @@
           </span>
           <span class="text-xs text-muted-color">{{ g.picked }} / {{ g.total }}</span>
         </div>
-        <label
+        <button
           v-for="n in g.items"
           :key="n.id"
-          class="flex items-start gap-2 rounded-md px-1.5 py-1 hover:bg-emphasis"
-          :class="editable ? 'cursor-pointer' : ''"
+          type="button"
+          role="checkbox"
+          :aria-checked="selected.has(nodeKey(n))"
+          :disabled="!editable"
+          class="flex items-start gap-2.5 w-full rounded-lg border px-2.5 py-2 text-left transition-colors disabled:cursor-default"
+          :class="
+            selected.has(nodeKey(n))
+              ? 'border-primary bg-emphasis'
+              : 'border-surface enabled:hover:bg-emphasis'
+          "
           :data-test-id="`${testId}-item-${n.kind}-${n.id}`"
+          @click="toggle(n)"
         >
-          <Checkbox
-            :model-value="selected.has(nodeKey(n))"
-            binary
-            :disabled="!editable"
-            :input-id="`${testId}-${n.kind}-${n.id}`"
-            class="mt-0.5"
-            @update:model-value="toggle(n)"
-          />
           <span
-            class="text-sm whitespace-normal break-words"
-            :class="selected.has(nodeKey(n)) ? 'font-semibold text-color' : 'text-color'"
+            class="mt-0.5 w-4 h-4 rounded grid place-items-center border shrink-0 transition-colors"
+            :class="
+              selected.has(nodeKey(n))
+                ? 'bg-primary border-primary text-primary-contrast'
+                : 'border-surface bg-surface'
+            "
+            aria-hidden="true"
+          >
+            <i v-if="selected.has(nodeKey(n))" class="pi pi-check text-[0.6rem] font-bold" />
+          </span>
+          <span
+            class="text-sm whitespace-normal break-words text-color"
+            :class="selected.has(nodeKey(n)) ? 'font-semibold' : ''"
           >
             {{ n.name || n.id }}
           </span>
-        </label>
+        </button>
       </div>
     </div>
 

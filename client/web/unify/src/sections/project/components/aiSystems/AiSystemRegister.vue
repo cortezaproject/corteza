@@ -64,7 +64,7 @@
         </Column>
         <Column :header="$t('project.console.aiSystems.columns.resources')">
           <template #body="{ data: s }">
-            <span class="text-xs text-muted-color">{{ resourcesLine(s) }}</span>
+            <span class="text-xs text-muted-color">{{ componentsLine(s) }}</span>
           </template>
         </Column>
         <Column :header="$t('project.console.aiSystems.columns.updated')">
@@ -85,7 +85,7 @@
         v-for="s in shown"
         :key="s.id"
         :title="s.name || $t('project.console.aiSystems.untitled')"
-        :subtitle="resourcesLine(s)"
+        :subtitle="componentsLine(s)"
         icon="pi pi-microchip"
         hue="violet"
         :meta="updatedLine(s)"
@@ -93,24 +93,34 @@
         :data-test-id="`ais-card-${s.id}`"
         @click="open(s.id)"
       >
-        <div class="flex flex-col gap-2">
-          <div class="flex flex-wrap gap-1.5">
-            <StatusPill :tone="stageTone(s)" :data-test-id="`ais-stage-${s.id}`">
-              {{ stageLabel(s) }}
-            </StatusPill>
-            <StatusPill
-              v-if="!hasAgent(s)"
-              tone="governance"
-              :data-test-id="`ais-no-agent-${s.id}`"
-            >
-              {{ $t('project.console.aiSystems.noAgent') }}
-            </StatusPill>
-          </div>
-          <span class="whitespace-normal break-words">
-            {{ s.intendedPurpose || $t('project.console.aiSystems.noPurpose') }}
-          </span>
-        </div>
+        <template #aside>
+          <StatusPill :tone="stageTone(s)" :data-test-id="`ais-stage-${s.id}`">
+            {{ stageLabel(s) }}
+          </StatusPill>
+        </template>
+        {{ s.intendedPurpose || $t('project.console.aiSystems.noPurpose') }}
+        <template #chips>
+          <StatusPill :data-test-id="`ais-kb-${s.id}`">{{ knowledgeBasesLine(s) }}</StatusPill>
+          <StatusPill>{{ $t('project.console.aiSystems.tags.personalData') }}</StatusPill>
+          <StatusPill v-if="!hasAgent(s)" tone="governance" :data-test-id="`ais-no-agent-${s.id}`">
+            {{ $t('project.console.aiSystems.noAgent') }}
+          </StatusPill>
+        </template>
       </CCard>
+      <button
+        v-if="editable"
+        type="button"
+        class="rounded-xl border-2 border-dashed border-surface p-4 flex flex-col gap-1 text-left transition-colors hover:border-primary"
+        data-test-id="ais-define"
+        @click="open('new')"
+      >
+        <span class="text-base font-semibold text-color">
+          {{ $t('project.console.aiSystems.define.title') }}
+        </span>
+        <span class="text-sm text-muted-color">
+          {{ $t('project.console.aiSystems.define.text') }}
+        </span>
+      </button>
     </CCardGrid>
   </div>
 
@@ -146,8 +156,18 @@
 
     <RecordTabs v-model="tab" :tabs="tabs" test-id="ais" />
 
-    <div v-if="tab === 'components'" role="tabpanel" class="flex flex-col gap-4 p-5 max-w-6xl">
-      <section class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-4">
+    <div
+      v-if="tab === 'components'"
+      role="tabpanel"
+      class="grid gap-4 p-5 items-start xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]"
+    >
+      <section
+        class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-4"
+        data-test-id="ais-identity"
+      >
+        <div class="text-base font-semibold text-color">
+          {{ $t('project.console.aiSystems.identity') }}
+        </div>
         <CFormGroup input-id="ais-name" :label="$t('project.console.aiSystems.fields.name')">
           <InputText
             id="ais-name"
@@ -183,10 +203,10 @@
             data-test-id="ais-end-users"
           />
         </CFormGroup>
-      </section>
-
-      <section class="bg-surface border border-surface rounded-xl p-4 grid gap-3 md:grid-cols-2">
-        <div class="flex flex-col gap-1" data-test-id="ais-governance-knowledgeBases">
+        <div
+          class="flex flex-col gap-1 border-t border-surface pt-3"
+          data-test-id="ais-governance-knowledgeBases"
+        >
           <div class="text-sm font-semibold text-color">
             {{ $t('project.console.aiSystems.governance.knowledgeBases') }}
           </div>
@@ -203,7 +223,10 @@
             {{ $t('project.console.aiSystems.governance.notRecorded') }}
           </p>
         </div>
-        <div class="flex flex-col gap-1" data-test-id="ais-governance-personalData">
+        <div
+          class="flex flex-col gap-1 border-t border-surface pt-3"
+          data-test-id="ais-governance-personalData"
+        >
           <div class="text-sm font-semibold text-color">
             {{ $t('project.console.aiSystems.governance.personalData') }}
           </div>
@@ -230,9 +253,21 @@
     >
       <section class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-3">
         <div class="flex flex-wrap items-start justify-between gap-3">
-          <p class="text-sm text-muted-color max-w-prose">
-            {{ $t('project.console.aiSystems.scenarios.intro') }}
-          </p>
+          <div class="flex flex-col gap-0.5">
+            <div class="flex items-center gap-2 text-base font-semibold text-color">
+              {{ $t('project.console.aiSystems.scenarios.title') }}
+              <span
+                v-if="draft.id"
+                class="text-xs font-bold rounded-full px-2 py-0.5 bg-emphasis text-muted-color"
+                data-test-id="ais-scenarios-count"
+              >
+                {{ related.length }}
+              </span>
+            </div>
+            <p class="text-sm text-muted-color max-w-prose">
+              {{ $t('project.console.aiSystems.scenarios.intro') }}
+            </p>
+          </div>
           <div v-if="editable && draft.id" class="flex gap-2">
             <Button
               :label="$t('project.console.aiSystems.scenarios.newHarm')"
@@ -262,21 +297,21 @@
         >
           {{ $t('project.console.aiSystems.scenarios.empty') }}
         </p>
-        <ul v-else class="flex flex-col divide-y divide-surface">
+        <ul v-else class="flex flex-col gap-2">
           <li v-for="s in related" :key="s.id">
             <RouterLink
               :to="scenarioLink(s)"
-              class="flex flex-wrap items-center gap-2 py-2.5 hover:bg-emphasis rounded-md px-2"
+              class="flex items-start justify-between gap-3 rounded-lg border border-surface px-3 py-2.5 transition-colors hover:border-primary"
               :data-test-id="`ais-scenario-${s.id}`"
             >
-              <span class="text-sm font-semibold text-color whitespace-normal break-words">
-                {{ s.title || $t('project.console.risk.untitled') }}
+              <span class="flex flex-col gap-0.5 min-w-0">
+                <span class="text-sm font-semibold text-color whitespace-normal break-words">
+                  {{ s.title || $t('project.console.risk.untitled') }}
+                </span>
+                <span class="text-xs text-muted-color">{{ scenarioLine(s) }}</span>
               </span>
               <StatusPill :tone="s.kind === 'benefit' ? 'live' : 'high'">
                 {{ $t(`project.console.risk.kinds.${s.kind}`) }}
-              </StatusPill>
-              <StatusPill v-if="s.severity" :tone="SEVERITY_TONE[s.kind][s.severity]">
-                {{ $t(`project.console.risk.severity.${s.kind}.${s.severity}.label`) }}
               </StatusPill>
             </RouterLink>
           </li>
@@ -310,7 +345,7 @@ import {
   pickableNodes,
 } from '../../config/aiSystems'
 import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
-import { scenarioFromApi, SEVERITY_TONE } from '../../config/riskFrameworks'
+import { scenarioFromApi } from '../../config/riskFrameworks'
 import { useAreaCapability } from '../../composables/useAreaCapability'
 import { useOpenRecord } from '../../composables/useOpenRecord'
 import { useRecordSave } from '../../composables/useRecordSave'
@@ -420,8 +455,25 @@ const shown = computed(() =>
 const stageTone = s => (aiSystemStage(s) === 'defined' ? 'live' : 'draft')
 const stageLabel = s => t(`project.console.aiSystems.stages.${aiSystemStage(s)}`)
 
-const resourcesLine = s =>
-  t('project.console.aiSystems.resources', { count: s.entries.length }, s.entries.length)
+const componentsLine = s => {
+  const count = s.entries.length - knowledgeBaseIDs(s.entries).length
+  return t('project.console.aiSystems.componentsIncluded', { count }, count)
+}
+
+const knowledgeBasesLine = s => {
+  const count = knowledgeBaseIDs(s.entries).length
+  return t('project.console.aiSystems.tags.knowledgeBases', { count }, count)
+}
+
+// "High · 3 rights": the scenario's severity or magnitude and how many
+// rights it engages.
+const scenarioLine = s =>
+  [
+    s.severity && t(`project.console.risk.severity.${s.kind}.${s.severity}.label`),
+    t('project.console.aiSystems.scenarios.rights', { count: s.rights.length }, s.rights.length),
+  ]
+    .filter(Boolean)
+    .join(' · ')
 
 const updatedLine = s =>
   t('project.console.aiSystems.updated', {
