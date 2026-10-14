@@ -12,73 +12,60 @@
 
   <div v-else-if="chatbot" class="flex flex-col h-full overflow-hidden">
     <div class="flex-1 flex flex-row min-h-0 overflow-hidden">
-      <CViewContainer width="sections" class="flex-1 flex flex-col gap-4">
-        <Card
-          :pt="{
-            body: { class: 'p-0 h-full flex flex-col' },
-            content: { class: 'p-0 h-full flex flex-col min-h-0' },
-          }"
-          class="flex-1 min-h-0 overflow-hidden"
-        >
-          <template #content>
-            <Tabs v-model:value="activeTab" class="flex flex-col h-full min-h-0">
-              <div class="flex items-center shrink-0 rounded-t-lg">
-                <TabList class="flex-1 min-w-0 rounded-t-lg">
-                  <Tab value="config">{{ $t('chatbot.editor.tabs.config') }}</Tab>
-                  <Tab v-if="!isCreate" value="sessions">
-                    {{ $t('chatbot.editor.tabs.sessions') }}
-                  </Tab>
-                </TabList>
-                <div
-                  v-if="!isCreate && chatbot.canGrant"
-                  class="shrink-0 px-2 border-b border-surface self-stretch flex items-center"
-                >
-                  <CPermissionsButton
-                    v-tooltip.bottom="$t('general.label.permissions')"
-                    :resource="`corteza::system:chatbot/${route.params.chatbotID}`"
-                    :title="chatbot?.name || chatbot?.handle || route.params.chatbotID"
-                    :target="chatbot?.name || chatbot?.handle || route.params.chatbotID"
-                  />
-                </div>
+      <CViewContainer width="sections" class="flex-1 flex flex-col min-h-0">
+        <CEditorSections v-model:view="activeView" fill :views="views">
+          <template v-if="!isCreate" #toolbar>
+            <CEditorToolbar>
+              <div class="mr-auto flex flex-wrap items-center gap-3 min-w-0">
+                <CPill :tone="chatbot.enabled ? 'green' : 'neutral'">
+                  {{ chatbot.enabled ? $t('general.enabled') : $t('general.disabled') }}
+                </CPill>
               </div>
-              <TabPanels class="flex-1 min-h-0 p-0">
-                <TabPanel value="config" class="h-full p-4 flex flex-col gap-4 overflow-auto">
-                  <CEditorSections>
-                    <General
-                      :chatbot="chatbot"
-                      :is-create="isCreate"
-                      :disabled="!canEdit"
-                      @regenerate-key="handleRegenerateKey"
-                    />
-                    <Scenarios
-                      :scenarios="chatbot.scenarios"
-                      :agents="agents"
-                      :handoff="chatbot.handoff"
-                      :disabled="!canEdit"
-                    />
-                    <Styling
-                      :styling="chatbot.styling"
-                      :chatbot-id="chatbot.chatbotID"
-                      :disabled="!canEdit"
-                    />
-                  </CEditorSections>
-                </TabPanel>
-                <TabPanel value="sessions" class="h-full overflow-hidden p-0 flex flex-col">
-                  <CChatbotInbox
-                    :chatbot-i-ds="[chatbot.chatbotID]"
-                    :status-filter="['handoff_requested', 'handoff_active', 'active', 'closed']"
-                    :show-filter="true"
-                    :refresh-rate="5"
-                    :translations="inboxTranslations"
-                  />
-                </TabPanel>
-              </TabPanels>
-            </Tabs>
+              <CPermissionsButton
+                v-if="chatbot.canGrant"
+                v-tooltip.bottom="$t('general.label.permissions')"
+                :resource="`corteza::system:chatbot/${route.params.chatbotID}`"
+                :title="chatbot?.name || chatbot?.handle || route.params.chatbotID"
+                :target="chatbot?.name || chatbot?.handle || route.params.chatbotID"
+              />
+            </CEditorToolbar>
           </template>
-        </Card>
+
+          <General
+            :chatbot="chatbot"
+            :is-create="isCreate"
+            :disabled="!canEdit"
+            @regenerate-key="handleRegenerateKey"
+          />
+          <Scenarios
+            :scenarios="chatbot.scenarios"
+            :agents="agents"
+            :handoff="chatbot.handoff"
+            :disabled="!canEdit"
+          />
+          <Styling
+            :styling="chatbot.styling"
+            :chatbot-id="chatbot.chatbotID"
+            :disabled="!canEdit"
+          />
+
+          <template #view-sessions>
+            <div
+              class="flex-1 min-h-0 flex flex-col bg-surface border border-surface rounded-xl overflow-hidden"
+            >
+              <CChatbotInbox
+                :chatbot-i-ds="[chatbot.chatbotID]"
+                :status-filter="['handoff_requested', 'handoff_active', 'active', 'closed']"
+                :show-filter="true"
+                :refresh-rate="5"
+                :translations="inboxTranslations"
+              />
+            </div>
+          </template>
+        </CEditorSections>
       </CViewContainer>
 
-      <div class="hidden md:flex shrink-0 flex-col w-[390px]">
+      <div v-show="!activeView" class="hidden md:flex shrink-0 flex-col w-[390px]">
         <Preview :chatbot="chatbot" />
       </div>
     </div>
@@ -127,7 +114,7 @@ import Styling from './Editor/Styling.vue'
 import Scenarios from './Editor/Scenarios.vue'
 import Preview from './Editor/Preview.vue'
 
-const { CEditorSections, CInputDelete, CViewContainer } = components
+const { CEditorSections, CEditorToolbar, CInputDelete, CPill, CViewContainer } = components
 
 const route = useRoute()
 const router = useRouter()
@@ -137,7 +124,13 @@ const $toast = inject('$toast')
 const $SystemAPI = inject('$SystemAPI')
 const chatbotStore = useChatbotStore()
 
-const activeTab = ref('config')
+// The open rail view; null shows the config sections
+const activeView = ref(null)
+const views = computed(() =>
+  isCreate.value
+    ? []
+    : [{ id: 'sessions', title: t('chatbot.editor.tabs.sessions'), icon: 'pi pi-comments' }],
+)
 
 // Inbox strings come from the chatbot admin's own locale tree; the lib
 // component itself has no opinion on i18n.

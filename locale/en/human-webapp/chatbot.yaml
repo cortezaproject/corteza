@@ -6,7 +6,7 @@ editor:
     label: Embed snippet
   enabled:
     help: Turn the embeddable widget on or off
-    label: Enable chatbot
+    label: Enabled
   description:
     help: What this chatbot is for and who it answers, in a sentence or two. Shown under its name in the project console.
     label: Description
@@ -193,7 +193,6 @@ editor:
     typography: Typography
     uploadNeedsSave: Save the chatbot first, then upload images.
   tabs:
-    config: Config
     sessions: Sessions
   titleCreate: Create chatbot
   titleEdit: Edit chatbot

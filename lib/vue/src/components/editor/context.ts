@@ -15,6 +15,13 @@ export interface EditorSectionEntry {
   el: Ref<HTMLElement | null>
 }
 
+// A rail entry that opens its own view in place of the sections.
+export interface EditorSectionsView {
+  id: string
+  title: string
+  icon?: string
+}
+
 export interface EditorSectionsContext {
   register: (entry: EditorSectionEntry) => void
   unregister: (id: string) => void

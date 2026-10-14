@@ -364,3 +364,82 @@ describe('CEditorSections', () => {
     expect(rail(w).classes()).toEqual(expect.arrayContaining(['sticky', 'top-0']))
   })
 })
+
+describe('CEditorSections views', () => {
+  // A stack with one section and a rail view, its open view kept in the harness.
+  const Viewed = defineComponent({
+    props: { titles: { type: Array as () => string[], default: () => ['info'] } },
+    setup(props) {
+      const view = ref<string | null>(null)
+      return () =>
+        h('div', { style: 'overflow-y: auto', 'data-test-id': 'scroller' }, [
+          h(
+            CEditorSections,
+            {
+              views: [{ id: 'inbox', title: 'Inbox', icon: 'pi pi-inbox' }],
+              view: view.value,
+              'onUpdate:view': (v: string | null) => (view.value = v),
+            },
+            {
+              default: () =>
+                props.titles.map(t => h(CEditorSection, { key: t, id: t, title: t }, () => t)),
+              'view-inbox': () => h('div', { 'data-test-id': 'inbox' }, 'messages'),
+              toolbar: () => h('div', 'actions'),
+            },
+          ),
+        ])
+    },
+  })
+
+  const mountViewed = async () => {
+    const w = mount(Viewed, { attachTo: document.body })
+    await nextTick()
+    await nextTick()
+    return w
+  }
+
+  const viewItem = (w: ReturnType<typeof mount>) => w.find('[data-editor-sections-view="inbox"]')
+  const cards = (w: ReturnType<typeof mount>) =>
+    w.find('[data-editor-sections-cards]').element as HTMLElement
+
+  it('shows the rail with its groups for a single section once there are views', async () => {
+    const w = await mountViewed()
+    expect(rail(w).exists()).toBe(true)
+    expect(items(w)).toEqual(['info'])
+    expect(w.findAll('[data-editor-sections-group]')).toHaveLength(2)
+    expect(w.find('[data-editor-sections-balance]').exists()).toBe(false)
+  })
+
+  it('swaps the cards for the view picked in the rail and marks it', async () => {
+    const w = await mountViewed()
+    expect(w.find('[data-test-id="inbox"]').exists()).toBe(false)
+
+    await viewItem(w).trigger('click')
+    await nextTick()
+
+    expect(w.find('[data-test-id="inbox"]').text()).toBe('messages')
+    expect(cards(w).style.display).toBe('none')
+    expect(viewItem(w).attributes('aria-current')).toBe('page')
+    const toolbar = w.find('[data-editor-sections-toolbar]').element as HTMLElement
+    expect(toolbar.style.display).toBe('none')
+    expect(w.find('[data-editor-sections-item][aria-current]').exists()).toBe(false)
+  })
+
+  it('closes the view when a section is picked in the rail', async () => {
+    const w = await mountViewed()
+    const scrollIntoView = vi.fn()
+    w.find('[data-editor-section="info"]').element.scrollIntoView = scrollIntoView
+
+    await viewItem(w).trigger('click')
+    await nextTick()
+    await w.find('[data-editor-sections-item="info"]').trigger('click')
+    await nextTick()
+    await nextTick()
+
+    expect(w.find('[data-test-id="inbox"]').exists()).toBe(false)
+    expect(cards(w).style.display).toBe('')
+    expect(viewItem(w).attributes('aria-current')).toBeUndefined()
+    expect(scrollIntoView).toHaveBeenCalled()
+    expect(current(w)).toBe('info')
+  })
+})

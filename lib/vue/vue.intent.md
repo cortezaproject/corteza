@@ -36,7 +36,12 @@ provide/inject (`$SystemAPI`, `$ComposeAPI`, `$Auth`, `$Settings`, `$toast`,
   page and scrolls rail, cards and page padding together, the toolbar sticky
   above the cards and level with the rail; a card jumped to lands below the
   toolbar whatever its height, and the section in view has its title in the
-  primary colour on both the rail and its card
+  primary colour on both the rail and its card. Given `views`, the rail adds
+  an Operate group under the sections' Configure group, each entry swapping
+  the cards and toolbar for its `view-<id>` slot (`v-model:view`, null for
+  the sections). The rail then always shows: from a 720px stack beside the
+  cards and centred with them, an open view taking the full width; below
+  that as a wrapping row above them
 - `composables/` — reusable composition fns (useResourceList, usePermissions, useTheme, ...)
 - `stores/` — shared Pinia stores (user, record, module, notifications, agent chat, ...)
 - `plugins/` — app bootstrap: auth, human-api, i18n, settings, toast, event-bus, primevue-components, primevue-locale

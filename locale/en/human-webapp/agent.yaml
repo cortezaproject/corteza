@@ -128,7 +128,6 @@ editor:
     label: System Prompt
     required: System prompt is required
   tabs:
-    config: Configuration
     exec: Inspect
     history: History
   taqs:
