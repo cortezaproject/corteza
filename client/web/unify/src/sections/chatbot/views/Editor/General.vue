@@ -101,7 +101,7 @@
       >
         <template #actions>
           <Button
-            :label="$t('chatbot.editor.origins.add')"
+            :label="$t('general.label.add')"
             icon="pi pi-plus"
             severity="secondary"
             size="small"

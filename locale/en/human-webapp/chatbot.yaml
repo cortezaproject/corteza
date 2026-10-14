@@ -30,7 +30,6 @@ editor:
     help: A short, human-readable name for this chatbot
     label: Name
   origins:
-    add: Add origin
     empty: No allowed origins set. Add one above.
     help: Only these origins can load the widget. Use * to allow all.
   panels:
@@ -50,7 +49,6 @@ editor:
     show: Show preview
     title: Live preview
   scenarios:
-    add: Add step
     agent:
       create: Create new agent
       help: The agent that answers the visitor in this step.

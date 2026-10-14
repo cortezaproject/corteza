@@ -6,309 +6,315 @@
     :description="$t('chatbot.editor.panels.scenariosDescription')"
   >
     <div class="flex flex-col gap-4">
-      <CFormSection
-        :title="$t('chatbot.editor.scenarios.list')"
-        :description="$t('chatbot.editor.scenarios.description')"
-      >
-        <template #actions>
-          <Button
-            :label="$t('chatbot.editor.scenarios.add')"
-            icon="pi pi-plus"
-            severity="secondary"
-            size="small"
-            :disabled="disabled"
-            @click="addScenario"
-          />
-        </template>
-
-        <CListDetail
-          :model-value="props.scenarios"
-          v-model:selected="selectedIdx"
-          :empty-message="$t('chatbot.editor.scenarios.empty')"
-          draggable
-          :disabled="disabled"
-          class="min-h-80"
-          data-test-id="scenario-steps"
-          @update:model-value="next => props.scenarios.splice(0, props.scenarios.length, ...next)"
+      <CFormSection>
+        <CFormGroup
+          :label="$t('chatbot.editor.scenarios.list')"
+          :description="$t('chatbot.editor.scenarios.description')"
         >
-          <template #item="{ item, selected }">
-            <span
-              class="block w-full text-sm whitespace-normal break-words"
-              :class="selected ? 'text-primary font-medium' : ''"
-            >
-              {{ item.name || item.id || $t('chatbot.editor.scenarios.unnamed') }}
-            </span>
+          <template #actions>
+            <Button
+              :label="$t('general.label.add')"
+              icon="pi pi-plus"
+              severity="secondary"
+              size="small"
+              :disabled="disabled"
+              @click="addScenario"
+            />
           </template>
 
-          <template #detail>
-            <CFormSection>
-              <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
-                <CFormGroup :label="$t('chatbot.editor.scenarios.name')">
-                  <InputText v-model="current.name" :disabled="disabled" />
-                </CFormGroup>
-                <CFormGroup :label="$t('chatbot.editor.scenarios.handle')">
-                  <InputText
-                    v-model="current.id"
-                    :invalid="handleIsDuplicate"
-                    :disabled="disabled"
-                  />
-                  <small v-if="handleIsDuplicate" class="text-red-500">
-                    {{ $t('chatbot.editor.scenarios.handleDuplicate') }}
-                  </small>
-                </CFormGroup>
-              </div>
+          <CListDetail
+            :model-value="props.scenarios"
+            v-model:selected="selectedIdx"
+            :empty-message="$t('chatbot.editor.scenarios.empty')"
+            draggable
+            :disabled="disabled"
+            class="min-h-80"
+            data-test-id="scenario-steps"
+            @update:model-value="next => props.scenarios.splice(0, props.scenarios.length, ...next)"
+          >
+            <template #item="{ item, selected }">
+              <span
+                class="block w-full text-sm whitespace-normal break-words"
+                :class="selected ? 'text-primary font-medium' : ''"
+              >
+                {{ item.name || item.id || $t('chatbot.editor.scenarios.unnamed') }}
+              </span>
+            </template>
 
-              <div class="grid grid-cols-1 xl:grid-cols-2 gap-3">
-                <CFormGroup :label="$t('chatbot.editor.scenarios.type')">
-                  <Select
-                    v-model="current.type"
-                    :options="scenarioTypes"
-                    optionLabel="label"
-                    optionValue="value"
-                    @change="ensureScenarioConfig"
-                    :disabled="disabled"
-                  />
-                </CFormGroup>
-              </div>
-            </CFormSection>
-
-            <CFormSection v-if="hasTypeSettings" inset>
-              <div class="grid grid-cols-1 xl:grid-cols-2 gap-3">
-                <template v-if="current.type === 'static_message'">
-                  <CFormGroup
-                    :label="$t('chatbot.editor.scenarios.static.message')"
-                    class="xl:col-span-2"
-                    required
-                  >
-                    <CRichTextInput
-                      v-model="current.config.message"
-                      min-body-height="6rem"
-                      max-body-height="14rem"
-                    />
+            <template #detail>
+              <CFormSection>
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+                  <CFormGroup :label="$t('chatbot.editor.scenarios.name')">
+                    <InputText v-model="current.name" :disabled="disabled" />
                   </CFormGroup>
-                  <CFormGroup :label="$t('chatbot.editor.scenarios.static.autoAdvance')">
-                    <InputNumber
-                      v-model="current.config.autoAdvanceMs"
-                      :min="0"
+                  <CFormGroup :label="$t('chatbot.editor.scenarios.handle')">
+                    <InputText
+                      v-model="current.id"
+                      :invalid="handleIsDuplicate"
+                      :disabled="disabled"
+                    />
+                    <small v-if="handleIsDuplicate" class="text-red-500">
+                      {{ $t('chatbot.editor.scenarios.handleDuplicate') }}
+                    </small>
+                  </CFormGroup>
+                </div>
+
+                <div class="grid grid-cols-1 xl:grid-cols-2 gap-3">
+                  <CFormGroup :label="$t('chatbot.editor.scenarios.type')">
+                    <Select
+                      v-model="current.type"
+                      :options="scenarioTypes"
+                      optionLabel="label"
+                      optionValue="value"
+                      @change="ensureScenarioConfig"
                       :disabled="disabled"
                     />
                   </CFormGroup>
-                </template>
+                </div>
+              </CFormSection>
 
-                <template v-else-if="current.type === 'conversation'">
-                  <CFormGroup
-                    :label="$t('chatbot.editor.scenarios.agent.label')"
-                    :description="$t('chatbot.editor.scenarios.agent.help')"
-                    required
-                  >
-                    <div class="flex gap-2 items-start">
-                      <Select
-                        v-model="current.agentID"
-                        :options="agentOptions"
-                        optionLabel="label"
-                        optionValue="value"
-                        :placeholder="$t('chatbot.editor.scenarios.agent.placeholder')"
-                        filter
-                        class="flex-1"
+              <CFormSection v-if="hasTypeSettings" inset>
+                <div class="grid grid-cols-1 xl:grid-cols-2 gap-3">
+                  <template v-if="current.type === 'static_message'">
+                    <CFormGroup
+                      :label="$t('chatbot.editor.scenarios.static.message')"
+                      class="xl:col-span-2"
+                      required
+                    >
+                      <CRichTextInput
+                        v-model="current.config.message"
+                        min-body-height="6rem"
+                        max-body-height="14rem"
+                      />
+                    </CFormGroup>
+                    <CFormGroup :label="$t('chatbot.editor.scenarios.static.autoAdvance')">
+                      <InputNumber
+                        v-model="current.config.autoAdvanceMs"
+                        :min="0"
                         :disabled="disabled"
                       />
-                      <Button
-                        v-if="current.agentID"
-                        v-tooltip.bottom="$t('chatbot.editor.scenarios.agent.open')"
-                        icon="pi pi-external-link"
-                        severity="secondary"
-                        @click="openAgent(current.agentID)"
-                      />
-                      <Button
-                        v-else
-                        v-tooltip.bottom="$t('chatbot.editor.scenarios.agent.create')"
-                        icon="pi pi-plus"
-                        severity="secondary"
-                        @click="createAgent"
-                      />
-                    </div>
-                  </CFormGroup>
-                  <CFormGroup
-                    :label="$t('chatbot.editor.scenarios.runAs.label')"
-                    :description="$t('chatbot.editor.scenarios.runAs.help')"
-                    required
-                  >
-                    <CInputUser
-                      v-model="current.runAs"
-                      :placeholder="$t('chatbot.editor.scenarios.runAs.placeholder')"
-                      :disabled="disabled"
-                    />
-                  </CFormGroup>
-                  <CFormGroup
-                    :label="$t('chatbot.editor.scenarios.conversation.placeholder')"
-                    :description="$t('chatbot.editor.scenarios.conversation.placeholderHelp')"
-                    class="xl:col-span-2"
-                  >
-                    <InputText v-model="current.config.placeholder" :disabled="disabled" />
-                  </CFormGroup>
-                  <CFormGroup
-                    :label="$t('chatbot.editor.scenarios.conversation.initialPrompt')"
-                    class="xl:col-span-2"
-                  >
-                    <Textarea
-                      v-model="current.config.initialPrompt"
-                      :rows="2"
-                      :disabled="disabled"
-                    />
-                  </CFormGroup>
-                  <CInputToggleCard
-                    v-model="current.config.typingIndicator"
-                    :label="$t('chatbot.editor.scenarios.conversation.typingIndicator')"
-                    :description="
-                      $t('chatbot.editor.scenarios.conversation.typingIndicatorDescription')
-                    "
-                    class="col-span-2"
-                    :disabled="disabled"
-                  />
-                </template>
+                    </CFormGroup>
+                  </template>
 
-                <template v-else-if="current.type === 'form'">
-                  <CFormGroup
-                    :label="$t('chatbot.editor.scenarios.form.fields')"
-                    class="xl:col-span-2"
-                  >
-                    <template #actions>
-                      <Button
-                        :label="$t('general.label.add')"
-                        icon="pi pi-plus"
-                        severity="secondary"
-                        size="small"
-                        @click="
-                          current.config.fields.push({
-                            name: '',
-                            label: '',
-                            type: 'text',
-                            required: false,
-                          })
-                        "
-                      />
-                    </template>
-                    <CFormList
-                      v-model="current.config.fields"
-                      :columns="[
-                        { label: $t('chatbot.editor.scenarios.form.fieldName'), width: '3fr' },
-                        { label: $t('chatbot.editor.scenarios.form.fieldLabel'), width: '3fr' },
-                        { label: $t('chatbot.editor.scenarios.form.fieldType'), width: '3fr' },
-                        {
-                          label: $t('chatbot.editor.scenarios.form.fieldRequired'),
-                          width: '6rem',
-                          headerClass: 'text-center',
-                        },
-                      ]"
-                      :empty-message="$t('chatbot.editor.scenarios.form.empty')"
-                      :disabled="disabled"
+                  <template v-else-if="current.type === 'conversation'">
+                    <CFormGroup
+                      :label="$t('chatbot.editor.scenarios.agent.label')"
+                      :description="$t('chatbot.editor.scenarios.agent.help')"
+                      required
                     >
-                      <template #row="{ item }">
-                        <InputText
-                          v-model="item.name"
-                          size="small"
-                          class="w-full"
-                          :disabled="disabled"
-                        />
-                        <InputText
-                          v-model="item.label"
-                          size="small"
-                          class="w-full"
-                          :disabled="disabled"
-                        />
+                      <div class="flex gap-2 items-start">
                         <Select
-                          v-model="item.type"
-                          :options="fieldTypeOptions"
+                          v-model="current.agentID"
+                          :options="agentOptions"
                           optionLabel="label"
                           optionValue="value"
-                          size="small"
-                          class="w-full"
+                          :placeholder="$t('chatbot.editor.scenarios.agent.placeholder')"
+                          filter
+                          class="flex-1"
                           :disabled="disabled"
                         />
-                        <div class="flex items-center justify-center">
-                          <ToggleSwitch v-model="item.required" :disabled="disabled" />
-                        </div>
+                        <Button
+                          v-if="current.agentID"
+                          v-tooltip.bottom="$t('chatbot.editor.scenarios.agent.open')"
+                          icon="pi pi-external-link"
+                          severity="secondary"
+                          @click="openAgent(current.agentID)"
+                        />
+                        <Button
+                          v-else
+                          v-tooltip.bottom="$t('chatbot.editor.scenarios.agent.create')"
+                          icon="pi pi-plus"
+                          severity="secondary"
+                          @click="createAgent"
+                        />
+                      </div>
+                    </CFormGroup>
+                    <CFormGroup
+                      :label="$t('chatbot.editor.scenarios.runAs.label')"
+                      :description="$t('chatbot.editor.scenarios.runAs.help')"
+                      required
+                    >
+                      <CInputUser
+                        v-model="current.runAs"
+                        :placeholder="$t('chatbot.editor.scenarios.runAs.placeholder')"
+                        :disabled="disabled"
+                      />
+                    </CFormGroup>
+                    <CFormGroup
+                      :label="$t('chatbot.editor.scenarios.conversation.placeholder')"
+                      :description="$t('chatbot.editor.scenarios.conversation.placeholderHelp')"
+                      class="xl:col-span-2"
+                    >
+                      <InputText v-model="current.config.placeholder" :disabled="disabled" />
+                    </CFormGroup>
+                    <CFormGroup
+                      :label="$t('chatbot.editor.scenarios.conversation.initialPrompt')"
+                      class="xl:col-span-2"
+                    >
+                      <Textarea
+                        v-model="current.config.initialPrompt"
+                        :rows="2"
+                        :disabled="disabled"
+                      />
+                    </CFormGroup>
+                    <CInputToggleCard
+                      v-model="current.config.typingIndicator"
+                      :label="$t('chatbot.editor.scenarios.conversation.typingIndicator')"
+                      :description="
+                        $t('chatbot.editor.scenarios.conversation.typingIndicatorDescription')
+                      "
+                      class="col-span-2"
+                      :disabled="disabled"
+                    />
+                  </template>
+
+                  <template v-else-if="current.type === 'form'">
+                    <CFormGroup
+                      :label="$t('chatbot.editor.scenarios.form.fields')"
+                      class="xl:col-span-2"
+                    >
+                      <template #actions>
+                        <Button
+                          :label="$t('general.label.add')"
+                          icon="pi pi-plus"
+                          severity="secondary"
+                          size="small"
+                          @click="
+                            current.config.fields.push({
+                              name: '',
+                              label: '',
+                              type: 'text',
+                              required: false,
+                            })
+                          "
+                        />
                       </template>
-                    </CFormList>
-                  </CFormGroup>
-                  <CFormGroup :label="$t('chatbot.editor.scenarios.form.submitLabel')">
-                    <InputText v-model="current.config.submitLabel" :disabled="disabled" />
-                  </CFormGroup>
-                </template>
+                      <CFormList
+                        v-model="current.config.fields"
+                        :columns="[
+                          { label: $t('chatbot.editor.scenarios.form.fieldName'), width: '3fr' },
+                          { label: $t('chatbot.editor.scenarios.form.fieldLabel'), width: '3fr' },
+                          { label: $t('chatbot.editor.scenarios.form.fieldType'), width: '3fr' },
+                          {
+                            label: $t('chatbot.editor.scenarios.form.fieldRequired'),
+                            width: '6rem',
+                            headerClass: 'text-center',
+                          },
+                        ]"
+                        :empty-message="$t('chatbot.editor.scenarios.form.empty')"
+                        :disabled="disabled"
+                      >
+                        <template #row="{ item }">
+                          <InputText
+                            v-model="item.name"
+                            size="small"
+                            class="w-full"
+                            :disabled="disabled"
+                          />
+                          <InputText
+                            v-model="item.label"
+                            size="small"
+                            class="w-full"
+                            :disabled="disabled"
+                          />
+                          <Select
+                            v-model="item.type"
+                            :options="fieldTypeOptions"
+                            optionLabel="label"
+                            optionValue="value"
+                            size="small"
+                            class="w-full"
+                            :disabled="disabled"
+                          />
+                          <div class="flex items-center justify-center">
+                            <ToggleSwitch v-model="item.required" :disabled="disabled" />
+                          </div>
+                        </template>
+                      </CFormList>
+                    </CFormGroup>
+                    <CFormGroup :label="$t('chatbot.editor.scenarios.form.submitLabel')">
+                      <InputText v-model="current.config.submitLabel" :disabled="disabled" />
+                    </CFormGroup>
+                  </template>
 
-                <template v-else-if="current.type === 'consent'">
+                  <template v-else-if="current.type === 'consent'">
+                    <CFormGroup
+                      :label="$t('chatbot.editor.scenarios.consent.body.label')"
+                      :description="$t('chatbot.editor.scenarios.consent.body.help')"
+                      class="xl:col-span-2"
+                      required
+                    >
+                      <CRichTextInput
+                        v-model="current.config.body"
+                        :placeholder="$t('chatbot.editor.scenarios.consent.body.placeholder')"
+                        min-body-height="6rem"
+                        max-body-height="14rem"
+                      />
+                    </CFormGroup>
+                    <CFormGroup
+                      :label="$t('chatbot.editor.scenarios.consent.acceptLabel.label')"
+                      :description="$t('chatbot.editor.scenarios.consent.acceptLabel.help')"
+                    >
+                      <InputText
+                        v-model="current.config.acceptLabel"
+                        :placeholder="
+                          $t('chatbot.editor.scenarios.consent.acceptLabel.placeholder')
+                        "
+                        :disabled="disabled"
+                      />
+                    </CFormGroup>
+                    <CFormGroup
+                      :label="$t('chatbot.editor.scenarios.consent.rejectLabel.label')"
+                      :description="$t('chatbot.editor.scenarios.consent.rejectLabel.help')"
+                    >
+                      <InputText
+                        v-model="current.config.rejectLabel"
+                        :placeholder="
+                          $t('chatbot.editor.scenarios.consent.rejectLabel.placeholder')
+                        "
+                        :disabled="disabled"
+                      />
+                    </CFormGroup>
+                  </template>
+                </div>
+              </CFormSection>
+
+              <CFormSection
+                :title="$t('chatbot.editor.scenarios.automation.title')"
+                :description="$t('chatbot.editor.scenarios.automation.description')"
+              >
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
                   <CFormGroup
-                    :label="$t('chatbot.editor.scenarios.consent.body.label')"
-                    :description="$t('chatbot.editor.scenarios.consent.body.help')"
-                    class="xl:col-span-2"
-                    required
+                    :label="$t('chatbot.editor.scenarios.automation.before')"
+                    :description="$t('chatbot.editor.scenarios.automation.beforeHelp')"
                   >
-                    <CRichTextInput
-                      v-model="current.config.body"
-                      :placeholder="$t('chatbot.editor.scenarios.consent.body.placeholder')"
-                      min-body-height="6rem"
-                      max-body-height="14rem"
-                    />
-                  </CFormGroup>
-                  <CFormGroup
-                    :label="$t('chatbot.editor.scenarios.consent.acceptLabel.label')"
-                    :description="$t('chatbot.editor.scenarios.consent.acceptLabel.help')"
-                  >
-                    <InputText
-                      v-model="current.config.acceptLabel"
-                      :placeholder="$t('chatbot.editor.scenarios.consent.acceptLabel.placeholder')"
+                    <CInputTAQ
+                      :model-value="automationID(current.automation?.before?.automation)"
+                      :placeholder="$t('chatbot.editor.scenarios.automation.placeholder')"
+                      @update:model-value="setAutomation('before', $event)"
                       :disabled="disabled"
                     />
                   </CFormGroup>
                   <CFormGroup
-                    :label="$t('chatbot.editor.scenarios.consent.rejectLabel.label')"
-                    :description="$t('chatbot.editor.scenarios.consent.rejectLabel.help')"
+                    :label="$t('chatbot.editor.scenarios.automation.after')"
+                    :description="$t('chatbot.editor.scenarios.automation.afterHelp')"
                   >
-                    <InputText
-                      v-model="current.config.rejectLabel"
-                      :placeholder="$t('chatbot.editor.scenarios.consent.rejectLabel.placeholder')"
+                    <CInputTAQ
+                      :model-value="automationID(current.automation?.after?.automation)"
+                      :placeholder="$t('chatbot.editor.scenarios.automation.placeholder')"
+                      @update:model-value="setAutomation('after', $event)"
                       :disabled="disabled"
                     />
                   </CFormGroup>
-                </template>
-              </div>
-            </CFormSection>
+                </div>
+              </CFormSection>
+            </template>
 
-            <CFormSection
-              :title="$t('chatbot.editor.scenarios.automation.title')"
-              :description="$t('chatbot.editor.scenarios.automation.description')"
-            >
-              <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
-                <CFormGroup
-                  :label="$t('chatbot.editor.scenarios.automation.before')"
-                  :description="$t('chatbot.editor.scenarios.automation.beforeHelp')"
-                >
-                  <CInputTAQ
-                    :model-value="automationID(current.automation?.before?.automation)"
-                    :placeholder="$t('chatbot.editor.scenarios.automation.placeholder')"
-                    @update:model-value="setAutomation('before', $event)"
-                    :disabled="disabled"
-                  />
-                </CFormGroup>
-                <CFormGroup
-                  :label="$t('chatbot.editor.scenarios.automation.after')"
-                  :description="$t('chatbot.editor.scenarios.automation.afterHelp')"
-                >
-                  <CInputTAQ
-                    :model-value="automationID(current.automation?.after?.automation)"
-                    :placeholder="$t('chatbot.editor.scenarios.automation.placeholder')"
-                    @update:model-value="setAutomation('after', $event)"
-                    :disabled="disabled"
-                  />
-                </CFormGroup>
-              </div>
-            </CFormSection>
-          </template>
-
-          <template #empty>
-            {{ $t('chatbot.editor.scenarios.selectHint') }}
-          </template>
-        </CListDetail>
+            <template #empty>
+              {{ $t('chatbot.editor.scenarios.selectHint') }}
+            </template>
+          </CListDetail>
+        </CFormGroup>
       </CFormSection>
 
       <CFormSection :title="$t('chatbot.editor.handoff.sectionTitle')">
