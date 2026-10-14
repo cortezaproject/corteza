@@ -700,7 +700,7 @@ console:
       unknown: Unknown resource
       remove: Remove
     scenarios:
-      intro: Harm and benefit scenarios attributed to this system. They are assessed under Govern › Risk Scenarios.
+      intro: Harm and benefit scenarios attributed to this system. They are assessed under Govern › Risk Registry.
       empty: No scenarios attributed to this system yet.
       newHarm: Harm scenario
       newBenefit: Benefit scenario
@@ -890,7 +890,7 @@ console:
         text: Once the application is built and its AI systems are defined, each scenario is re-assessed and attributed to the systems it concerns.
       shared:
         title: One shared risk register
-        text: This is the same set of scenarios as Govern › Risk Scenarios. A change made in one appears in the other.
+        text: This is the same set of scenarios as Govern › Risk Registry. A change made in one appears in the other.
     rights:
       name: EU Fundamental Rights
       short: Fundamental Rights
@@ -3951,7 +3951,7 @@ console:
     history: MCP sessions
     policies: Policies
     sensitiveData: Sensitive Data Register
-    riskScenarios: Risk Scenarios
+    riskScenarios: Risk Registry
     agents: Agents
     dataLayer: Data Layer
     automations: Automations
