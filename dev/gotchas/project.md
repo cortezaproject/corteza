@@ -42,3 +42,7 @@ A connector step's function is `conn_{connectorID}_{operation}`: the ID is the g
 ## The console's nav ids double as a section list
 
 `console-shell.mjs` reads the section order as every `[data-test-id^="section-"]` inside `section-nav`, so any new control in the nav whose id starts with `section-` shows up as a phantom section and fails the order checks. Name nav chrome outside that prefix (the fold row is `nav-fold-toggle`).
+
+## A kind edited in its own section needs three server pieces
+
+Giving a project-scoped kind to the editors of a console section (`DictOfSections`, `projectSections` in its cue) is not enough on its own. Its area must be listed in `projectSectionAreas` (`system/service/project_access_index.go`), or nobody is indexed as its editor and create is refused. Its grants in `provision/000_base` reach an existing install only through a `baseMarkers` row (`pkg/provision/partial.go`), and the `project-context-editor` role gains the new resource type on boot only because it is in `codeOwnedContextRoles` (`pkg/provision/context_roles.go`). `TestProjectSectionAreasCoverEveryGovernanceKind` holds the first.
