@@ -827,6 +827,81 @@ console:
     tabs:
       components: Components
       scenarios: Related risk scenarios
+    documentation:
+      long: Record what applies to this system
+      short: Short answer
+    oversight:
+      tab: Human oversight
+      title: Human oversight of this AI system
+      text: Article 14 requires a high-risk system to be designed so that natural persons can effectively oversee it while it is in use. Record what is in place; what you write here is carried into the technical documentation.
+      recorded: '{done}/{total} recorded'
+      points:
+        measures:
+          label: Oversight measures built into the system
+          hint: Art. 14(3)(a) — what the provider has built in before the system reaches the deployer.
+        who:
+          label: Who exercises oversight
+          hint: Role or named person accountable for the decisions this system informs.
+        competence:
+          label: Competence, training and authority of overseers
+          hint: Art. 14(4) — what they must understand, and the authority they hold to act.
+        capacity:
+          label: Capabilities and limitations made known to overseers
+          hint: Art. 14(4)(a) — so anomalies, dysfunctions and unexpected performance can be spotted.
+        interpret:
+          label: Interpretation aids for the output
+          hint: Art. 14(4)(c) — tools and methods available to correctly interpret what the system produces.
+        stop:
+          label: Stop, interrupt and safe-state mechanism
+          hint: Art. 14(4)(e) — how the system is halted, and what state it is left in.
+        override:
+          label: Right to disregard, override or reverse an output
+          hint: Art. 14(4)(d) — including who may exercise it and how it is recorded.
+        bias:
+          label: Automation-bias safeguards
+          hint: Art. 14(4)(b) — how over-reliance on the output is prevented, especially for recommendations.
+        twoperson:
+          label: Separate verification by two people
+          hint: Art. 14(5) — required for remote biometric identification; state “not applicable” if it is not.
+    transparency:
+      tab: Transparency
+      title: Transparency and information provided
+      text: Article 13 governs what deployers must be told in the instructions for use; Article 50 governs what the people interacting with the system must be told. Both are recorded here.
+      recorded: '{done}/{total} recorded'
+      points:
+        provider:
+          label: Provider identity and contact
+          hint: Art. 13(3)(a) — name, address and contact details given to deployers.
+        characteristics:
+          label: Characteristics, capabilities and limitations of performance
+          hint: Art. 13(3)(b)(ii) — intended purpose, accuracy achieved, and where performance degrades.
+        risks:
+          label: Known and foreseeable risks
+          hint: Art. 13(3)(b)(iii) — risks to health, safety and fundamental rights from use as intended and from foreseeable misuse.
+        metrics:
+          label: Accuracy, robustness and cybersecurity metrics
+          hint: Art. 13(3)(b)(ii) — the metrics used and the levels reached.
+        inputdata:
+          label: Input data specifications
+          hint: Art. 13(3)(b)(vi) — the data the system expects, and any assumptions about it.
+        oversightinfo:
+          label: Human oversight measures communicated to deployers
+          hint: Art. 13(3)(d) — including the technical measures that make interpretation possible.
+        lifetime:
+          label: Expected lifetime and maintenance measures
+          hint: Art. 13(3)(e) — expected lifetime, and the updates needed to keep it compliant.
+        logs:
+          label: Log access given to the deployer
+          hint: Art. 13(3)(f) — how the deployer collects, stores and interprets the automatic logs.
+        disclosure:
+          label: Disclosure to people interacting with the system
+          hint: Art. 50(1) — how a person is told, clearly and at first interaction, that they are dealing with an AI system.
+        marking:
+          label: Marking of synthetic content
+          hint: Art. 50(2) — machine-readable marking of generated or manipulated output, and how deepfakes are labelled.
+        emotion:
+          label: Emotion recognition or biometric categorisation notice
+          hint: Art. 50(3) — how exposed persons are informed; state “not applicable” if the system does neither.
     fields:
       name: Name
       namePlaceholder: Name this AI system

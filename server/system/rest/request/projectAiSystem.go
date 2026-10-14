@@ -123,6 +123,16 @@ type (
 		// Answers to the EU AI Act classification questions
 		Classification *types.ProjectAiSystemClassification
 
+		// Oversight POST parameter
+		//
+		// What is recorded about the system's human oversight (Art. 14)
+		Oversight *types.ProjectAiSystemOversight
+
+		// Transparency POST parameter
+		//
+		// What deployers and the people interacting with the system are told (Art. 13 and 50)
+		Transparency *types.ProjectAiSystemTransparency
+
 		// RiskClass POST parameter
 		//
 		// EU AI Act risk class (prohibited|high|limited|minimal)
@@ -181,6 +191,16 @@ type (
 		//
 		// Answers to the EU AI Act classification questions
 		Classification *types.ProjectAiSystemClassification
+
+		// Oversight POST parameter
+		//
+		// What is recorded about the system's human oversight (Art. 14)
+		Oversight *types.ProjectAiSystemOversight
+
+		// Transparency POST parameter
+		//
+		// What deployers and the people interacting with the system are told (Art. 13 and 50)
+		Transparency *types.ProjectAiSystemTransparency
 
 		// RiskClass POST parameter
 		//
@@ -409,6 +429,8 @@ func (r ProjectAiSystemCreate) Auditable() map[string]interface{} {
 		"intendedPurpose":  r.IntendedPurpose,
 		"expectedEndUsers": r.ExpectedEndUsers,
 		"classification":   r.Classification,
+		"oversight":        r.Oversight,
+		"transparency":     r.Transparency,
 		"riskClass":        r.RiskClass,
 	}
 }
@@ -446,6 +468,16 @@ func (r ProjectAiSystemCreate) GetExpectedEndUsers() string {
 // Auditable returns all auditable/loggable parameters
 func (r ProjectAiSystemCreate) GetClassification() *types.ProjectAiSystemClassification {
 	return r.Classification
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectAiSystemCreate) GetOversight() *types.ProjectAiSystemOversight {
+	return r.Oversight
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectAiSystemCreate) GetTransparency() *types.ProjectAiSystemTransparency {
+	return r.Transparency
 }
 
 // Auditable returns all auditable/loggable parameters
@@ -521,6 +553,30 @@ func (r *ProjectAiSystemCreate) Fill(req *http.Request) (err error) {
 				}
 			}
 
+			if val, ok := req.MultipartForm.Value["oversight[]"]; ok {
+				r.Oversight, err = types.ParseProjectAiSystemOversight(val)
+				if err != nil {
+					return err
+				}
+			} else if val, ok := req.MultipartForm.Value["oversight"]; ok {
+				r.Oversight, err = types.ParseProjectAiSystemOversight(val)
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["transparency[]"]; ok {
+				r.Transparency, err = types.ParseProjectAiSystemTransparency(val)
+				if err != nil {
+					return err
+				}
+			} else if val, ok := req.MultipartForm.Value["transparency"]; ok {
+				r.Transparency, err = types.ParseProjectAiSystemTransparency(val)
+				if err != nil {
+					return err
+				}
+			}
+
 			if val, ok := req.MultipartForm.Value["riskClass"]; ok && len(val) > 0 {
 				r.RiskClass, err = val[0], nil
 				if err != nil {
@@ -579,6 +635,30 @@ func (r *ProjectAiSystemCreate) Fill(req *http.Request) (err error) {
 			}
 		} else if val, ok := req.Form["classification"]; ok {
 			r.Classification, err = types.ParseProjectAiSystemClassification(val)
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["oversight[]"]; ok {
+			r.Oversight, err = types.ParseProjectAiSystemOversight(val)
+			if err != nil {
+				return err
+			}
+		} else if val, ok := req.Form["oversight"]; ok {
+			r.Oversight, err = types.ParseProjectAiSystemOversight(val)
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["transparency[]"]; ok {
+			r.Transparency, err = types.ParseProjectAiSystemTransparency(val)
+			if err != nil {
+				return err
+			}
+		} else if val, ok := req.Form["transparency"]; ok {
+			r.Transparency, err = types.ParseProjectAiSystemTransparency(val)
 			if err != nil {
 				return err
 			}
@@ -670,6 +750,8 @@ func (r ProjectAiSystemUpdate) Auditable() map[string]interface{} {
 		"intendedPurpose":   r.IntendedPurpose,
 		"expectedEndUsers":  r.ExpectedEndUsers,
 		"classification":    r.Classification,
+		"oversight":         r.Oversight,
+		"transparency":      r.Transparency,
 		"riskClass":         r.RiskClass,
 		"updatedAt":         r.UpdatedAt,
 	}
@@ -713,6 +795,16 @@ func (r ProjectAiSystemUpdate) GetExpectedEndUsers() string {
 // Auditable returns all auditable/loggable parameters
 func (r ProjectAiSystemUpdate) GetClassification() *types.ProjectAiSystemClassification {
 	return r.Classification
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectAiSystemUpdate) GetOversight() *types.ProjectAiSystemOversight {
+	return r.Oversight
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectAiSystemUpdate) GetTransparency() *types.ProjectAiSystemTransparency {
+	return r.Transparency
 }
 
 // Auditable returns all auditable/loggable parameters
@@ -793,6 +885,30 @@ func (r *ProjectAiSystemUpdate) Fill(req *http.Request) (err error) {
 				}
 			}
 
+			if val, ok := req.MultipartForm.Value["oversight[]"]; ok {
+				r.Oversight, err = types.ParseProjectAiSystemOversight(val)
+				if err != nil {
+					return err
+				}
+			} else if val, ok := req.MultipartForm.Value["oversight"]; ok {
+				r.Oversight, err = types.ParseProjectAiSystemOversight(val)
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["transparency[]"]; ok {
+				r.Transparency, err = types.ParseProjectAiSystemTransparency(val)
+				if err != nil {
+					return err
+				}
+			} else if val, ok := req.MultipartForm.Value["transparency"]; ok {
+				r.Transparency, err = types.ParseProjectAiSystemTransparency(val)
+				if err != nil {
+					return err
+				}
+			}
+
 			if val, ok := req.MultipartForm.Value["riskClass"]; ok && len(val) > 0 {
 				r.RiskClass, err = val[0], nil
 				if err != nil {
@@ -858,6 +974,30 @@ func (r *ProjectAiSystemUpdate) Fill(req *http.Request) (err error) {
 			}
 		} else if val, ok := req.Form["classification"]; ok {
 			r.Classification, err = types.ParseProjectAiSystemClassification(val)
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["oversight[]"]; ok {
+			r.Oversight, err = types.ParseProjectAiSystemOversight(val)
+			if err != nil {
+				return err
+			}
+		} else if val, ok := req.Form["oversight"]; ok {
+			r.Oversight, err = types.ParseProjectAiSystemOversight(val)
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["transparency[]"]; ok {
+			r.Transparency, err = types.ParseProjectAiSystemTransparency(val)
+			if err != nil {
+				return err
+			}
+		} else if val, ok := req.Form["transparency"]; ok {
+			r.Transparency, err = types.ParseProjectAiSystemTransparency(val)
 			if err != nil {
 				return err
 			}

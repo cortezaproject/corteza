@@ -255,6 +255,30 @@
       :editable="editable"
     />
 
+    <DocumentationTab
+      v-else-if="tab === 'oversight'"
+      v-model="draft.oversight"
+      role="tabpanel"
+      section="oversight"
+      :points="OVERSIGHT_POINTS"
+      icon="pi pi-user-edit"
+      hue="blue"
+      :editable="editable"
+      test-id="ais-oversight"
+    />
+
+    <DocumentationTab
+      v-else-if="tab === 'transparency'"
+      v-model="draft.transparency"
+      role="tabpanel"
+      section="transparency"
+      :points="TRANSPARENCY_POINTS"
+      icon="pi pi-eye"
+      hue="purple"
+      :editable="editable"
+      test-id="ais-transparency"
+    />
+
     <div
       v-else
       role="tabpanel"
@@ -385,14 +409,17 @@ import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import SectionLead from '../shared/SectionLead.vue'
 import StatusPill from '../StatusPill.vue'
 import { classify, progress } from '../../config/aiClassification'
+import { OVERSIGHT_POINTS, recordedLabel, TRANSPARENCY_POINTS } from '../../config/aiDocumentation'
 import ClassificationTab from './ClassificationTab.vue'
 import ComponentPicker from './ComponentPicker.vue'
+import DocumentationTab from './DocumentationTab.vue'
 import GovernanceCard from './GovernanceCard.vue'
 
 // Govern › AI Systems: the project's AI systems as cards or a list, each the
 // set of this project's resources that serve one intended purpose. One opens
 // as a record: its purpose and expected end users and the resources it is
-// built from, then the risk scenarios attributed to it.
+// built from, its EU AI Act classification, what is recorded about its human
+// oversight and transparency, then the risk scenarios attributed to it.
 const props = defineProps({
   project: { type: Object, required: true },
   editable: { type: Boolean, default: false },
@@ -602,6 +629,16 @@ const tabs = computed(() => [
     key: 'classification',
     label: t('project.console.aiSystems.classification.tab'),
     ...classificationBadge.value,
+  },
+  {
+    key: 'oversight',
+    label: t('project.console.aiSystems.oversight.tab'),
+    count: recordedLabel(draft.value?.oversight, OVERSIGHT_POINTS),
+  },
+  {
+    key: 'transparency',
+    label: t('project.console.aiSystems.transparency.tab'),
+    count: recordedLabel(draft.value?.transparency, TRANSPARENCY_POINTS),
   },
   {
     key: 'scenarios',

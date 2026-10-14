@@ -53,6 +53,18 @@ describe('AI system records', () => {
     })
   })
 
+  it('sends the oversight and transparency points once one is recorded', () => {
+    const s = aiSystemFromApi({ ...row, meta: { ...row.meta, oversight: { who: 'Duty officer' } } })
+    expect(s.oversight).toEqual({ who: 'Duty officer' })
+    expect(s.transparency).toEqual({})
+    expect(aiSystemPayload(s)).toMatchObject({ oversight: { who: 'Duty officer' } })
+    expect(aiSystemPayload(s)).not.toHaveProperty('transparency')
+    expect(
+      aiSystemPayload({ ...s, oversight: { who: ' ' }, transparency: { logs: 'Daily' } }),
+    ).toMatchObject({ transparency: { logs: 'Daily' } })
+    expect(aiSystemPayload({ ...s, oversight: { who: ' ' } })).not.toHaveProperty('oversight')
+  })
+
   it('is a draft until it has an intended purpose', () => {
     expect(aiSystemStage(blankAiSystem())).toBe('draft')
     expect(aiSystemStage({ ...blankAiSystem(), intendedPurpose: '  ' })).toBe('draft')

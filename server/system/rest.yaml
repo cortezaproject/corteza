@@ -5676,6 +5676,20 @@ endpoints:
                 genHook: true,
               }
             - {
+                type: '*types.ProjectAiSystemOversight',
+                name: oversight,
+                title: What is recorded about the system's human oversight (Art. 14),
+                parser: 'types.ParseProjectAiSystemOversight',
+                genHook: true,
+              }
+            - {
+                type: '*types.ProjectAiSystemTransparency',
+                name: transparency,
+                title: What deployers and the people interacting with the system are told (Art. 13 and 50),
+                parser: 'types.ParseProjectAiSystemTransparency',
+                genHook: true,
+              }
+            - {
                 type: string,
                 name: riskClass,
                 title: 'EU AI Act risk class (prohibited|high|limited|minimal)',
@@ -5723,6 +5737,20 @@ endpoints:
                 name: classification,
                 title: Answers to the EU AI Act classification questions,
                 parser: 'types.ParseProjectAiSystemClassification',
+                genHook: true,
+              }
+            - {
+                type: '*types.ProjectAiSystemOversight',
+                name: oversight,
+                title: What is recorded about the system's human oversight (Art. 14),
+                parser: 'types.ParseProjectAiSystemOversight',
+                genHook: true,
+              }
+            - {
+                type: '*types.ProjectAiSystemTransparency',
+                name: transparency,
+                title: What deployers and the people interacting with the system are told (Art. 13 and 50),
+                parser: 'types.ParseProjectAiSystemTransparency',
                 genHook: true,
               }
             - {

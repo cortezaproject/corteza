@@ -14455,6 +14455,8 @@ export default class System {
       intendedPurpose,
       expectedEndUsers,
       classification,
+      oversight,
+      transparency,
       riskClass,
     } = (a as KV) || {}
     if (!projectID) {
@@ -14474,6 +14476,8 @@ export default class System {
       intendedPurpose,
       expectedEndUsers,
       classification,
+      oversight,
+      transparency,
       riskClass,
     }
     return this.api()
@@ -14555,6 +14559,8 @@ export default class System {
       intendedPurpose,
       expectedEndUsers,
       classification,
+      oversight,
+      transparency,
       riskClass,
       updatedAt,
     } = (a as KV) || {}
@@ -14579,6 +14585,8 @@ export default class System {
       intendedPurpose,
       expectedEndUsers,
       classification,
+      oversight,
+      transparency,
       riskClass,
       updatedAt,
     }

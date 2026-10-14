@@ -8279,9 +8279,15 @@ paths:
                                 name:
                                     type: string
                                     description: Name
+                                oversight:
+                                    type: object
+                                    description: What is recorded about the system's human oversight (Art. 14)
                                 riskClass:
                                     type: string
                                     description: EU AI Act risk class (prohibited|high|limited|minimal)
+                                transparency:
+                                    type: object
+                                    description: What deployers and the people interacting with the system are told (Art. 13 and 50)
             responses:
                 "200":
                     description: The result under "response", or the failure under "error".
@@ -8395,9 +8401,15 @@ paths:
                                 name:
                                     type: string
                                     description: Name
+                                oversight:
+                                    type: object
+                                    description: What is recorded about the system's human oversight (Art. 14)
                                 riskClass:
                                     type: string
                                     description: EU AI Act risk class (prohibited|high|limited|minimal)
+                                transparency:
+                                    type: object
+                                    description: What deployers and the people interacting with the system are told (Art. 13 and 50)
                                 updatedAt:
                                     type: string
                                     format: date-time

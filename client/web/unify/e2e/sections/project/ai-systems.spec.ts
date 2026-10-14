@@ -2,9 +2,10 @@ import { expect, test, type Browser, type Page } from '@playwright/test'
 
 // Govern › AI Systems (sections/project/components/aiSystems): a governance
 // owner of a project, who is no administrator, defines an AI system in the
-// draft, picks the resources it is built from and finds it all again after a
-// reload; a builder of the same project, whose role only reads Govern, sees
-// the system and cannot change it.
+// draft, picks the resources it is built from, classifies it and records its
+// human oversight and transparency, and finds it all again after a reload; a
+// builder of the same project, whose role only reads Govern, sees the system
+// and cannot change it.
 //
 // The project, its module and agent and both members are made and removed
 // here, through the API as the e2e administrator; the members sign in through
@@ -165,6 +166,38 @@ test.describe.serial('an AI system defined in a project', () => {
       projectAiSystemID: new URL(page.url()).searchParams.get('record'),
     })
     expect(stored.riskClass).toBe('prohibited')
+
+    // What is recorded on the Human oversight and Transparency tabs comes back
+    // after a reload, and the tab badges count the points that hold text.
+    await byTestId(page, 'ais-tab-oversight').click()
+    await expect(byTestId(page, 'ais-tab-oversight-count')).toHaveText('0/9')
+    await expect(byTestId(page, 'ais-oversight-recorded')).toHaveText('0/9 recorded')
+    await byTestId(page, 'ais-oversight-who').fill('The support supervisor on duty')
+    await byTestId(page, 'ais-oversight-stop').fill('Pausing the agent stops every draft.')
+    await expect(byTestId(page, 'ais-tab-oversight-count')).toHaveText('2/9')
+    await byTestId(page, 'ais-tab-transparency').click()
+    await expect(byTestId(page, 'ais-tab-transparency-count')).toHaveText('0/11')
+    await byTestId(page, 'ais-transparency-disclosure').fill('Each draft is marked as AI-written.')
+    await expect(byTestId(page, 'ais-transparency-recorded')).toHaveText('1/11 recorded')
+    await byTestId(page, 'record-save').click()
+    await expect(byTestId(page, 'record-save')).toBeDisabled()
+    await page.reload()
+    await expect(byTestId(page, 'ais-tab-oversight-count')).toHaveText('2/9')
+    await expect(byTestId(page, 'ais-tab-transparency-count')).toHaveText('1/11')
+    await byTestId(page, 'ais-tab-oversight').click()
+    await expect(byTestId(page, 'ais-oversight-who')).toHaveValue('The support supervisor on duty')
+    await shot(page, 'ais-oversight')
+    const documented = await call(page, '$SystemAPI', 'projectAiSystemRead', {
+      projectID,
+      projectAiSystemID: new URL(page.url()).searchParams.get('record'),
+    })
+    expect(documented.meta.oversight).toEqual({
+      who: 'The support supervisor on duty',
+      stop: 'Pausing the agent stops every draft.',
+    })
+    expect(documented.meta.transparency).toEqual({
+      disclosure: 'Each draft is marked as AI-written.',
+    })
     await byTestId(page, 'ais-tab-components').click()
 
     await byTestId(page, 'ais-picker-mode').getByText('Diagram').click()
@@ -193,5 +226,8 @@ test.describe.serial('an AI system defined in a project', () => {
     await expect(byTestId(page, 'ais-name')).toBeDisabled()
     await expect(byTestId(page, 'record-save')).toHaveCount(0)
     await expect(page.locator('[data-test-id^="ais-picker-item-"]').first()).toBeDisabled()
+    await byTestId(page, 'ais-tab-oversight').click()
+    await expect(byTestId(page, 'ais-tab-oversight-count')).toHaveText('2/9')
+    await expect(byTestId(page, 'ais-oversight-who')).toBeDisabled()
   })
 })

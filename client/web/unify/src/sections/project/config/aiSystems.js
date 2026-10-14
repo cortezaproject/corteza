@@ -1,6 +1,7 @@
 // Govern › AI Systems: mapping between an API row and the record the register
 // edits, and between an AI system's entries and the project's resource graph.
 // Labels resolve under `project.console.aiSystems`.
+import { hasRecorded } from './aiDocumentation'
 
 // The resource kinds an AI system can be built from, in the order the picker
 // groups them: the graph's node kind, the resource type an entry names and
@@ -72,6 +73,8 @@ export const blankAiSystem = () => ({
   expectedEndUsers: '',
   riskClass: '',
   classification: {},
+  oversight: {},
+  transparency: {},
   entries: [],
   createdAt: '',
   updatedAt: '',
@@ -86,6 +89,8 @@ export const aiSystemFromApi = raw => ({
   expectedEndUsers: raw.meta?.expectedEndUsers || '',
   riskClass: raw.riskClass || '',
   classification: raw.meta?.classification || {},
+  oversight: raw.meta?.oversight || {},
+  transparency: raw.meta?.transparency || {},
   entries: (raw.entries || []).map(e => e.resourceRef),
   createdAt: raw.createdAt || '',
   updatedAt: raw.updatedAt || '',
@@ -93,7 +98,8 @@ export const aiSystemFromApi = raw => ({
 
 // The request body of a create or update; entries are written on their own.
 // The classification answers go only once one is given, so a risk class set
-// before the questions existed stays until they are answered.
+// before the questions existed stays until they are answered; the oversight
+// and transparency points go only once one is recorded.
 export const aiSystemPayload = s => ({
   handle: s.handle,
   name: s.name.trim(),
@@ -104,6 +110,8 @@ export const aiSystemPayload = s => ({
   ...(Object.values(s.classification || {}).some(v => (Array.isArray(v) ? v.length : v))
     ? { classification: s.classification }
     : {}),
+  ...(hasRecorded(s.oversight) ? { oversight: s.oversight } : {}),
+  ...(hasRecorded(s.transparency) ? { transparency: s.transparency } : {}),
 })
 
 // What a save compares: the fields and the entries, in a stable order.

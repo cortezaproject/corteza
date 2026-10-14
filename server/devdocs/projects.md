@@ -75,7 +75,7 @@ change here runs into are in `dev/gotchas/project.md`.
 6. `risk_class` holds the outcome of the system's EU AI Act classification: out-of-scope, prohibited, high, not-high (an Art. 6(3) derogation), limited or minimal, empty while unclassified. It is a filterable column. The answers live in `ProjectAiSystemMeta.Classification`, and once any is saved the server derives the class from them (`ProjectAiSystemClassification.RiskClass`); the webapp's copy of the rules (`config/aiClassification.js`) is held to the same cases (`system/types/testdata/ai_classification_cases.json`). Intended purpose lives in `ProjectAiSystemMeta`.
 7. `resource_ref` is `<kind>/<id>` (`corteza::compose:module/<id>`), and adding one requires a module, page, chart, TAQ, workflow, agent, chatbot, configured connection or knowledge base of the system's own project (`checkEntryRef`). A revision copy also reads the older `<kind>/<namespaceID>/<id>` spelling.
 8. When a member resource is deleted, its entry stays, renders as a tombstone and triggers reassessment.
-9. Oversight roles (Art. 14) are entries in the same table, told apart by ref kind.
+9. Human oversight (Art. 14) and transparency (Art. 13 instructions for use, Art. 50 notices) are prose in `ProjectAiSystemMeta.Oversight` and `.Transparency`, one string per point of the article, parsed from JSON request params (`ParseProjectAiSystemOversight`, `ParseProjectAiSystemTransparency`); nothing about them is derived or enforced, and an entry never stands for an overseer.
 10. An AI system and its entries are written only on a draft (`guardProjectWritable`), by whoever may edit Govern › AI Systems (`govern.aiSystems`, `DictOfSections`). An update takes the meta as sent, so an emptied field is cleared.
 
 Not enforced yet:

@@ -19,6 +19,12 @@ _project_ai_systemDefs: {
 				// The answers to the EU AI Act classification questions; the
 				// risk class is worked out from them.
 				{name: "Classification", type: _project_ai_systemDefs.ProjectAiSystemClassification, ptr: true, json: "classification,omitempty"},
+				// What the project records about the system's human oversight
+				// (Art. 14), one prose answer per point.
+				{name: "Oversight", type: _project_ai_systemDefs.ProjectAiSystemOversight, ptr: true, json: "oversight,omitempty"},
+				// What deployers (Art. 13) and the people interacting with the
+				// system (Art. 50) are told, one prose answer per point.
+				{name: "Transparency", type: _project_ai_systemDefs.ProjectAiSystemTransparency, ptr: true, json: "transparency,omitempty"},
 			]}
 			// One answer per classification step, by the step's key. A step
 			// left unanswered is empty; a multi-choice step holds every option
@@ -34,6 +40,34 @@ _project_ai_systemDefs: {
 				{name: "Transp", type: "string", slice: true, json: "transp,omitempty"},
 				{name: "Role", type: "string", json: "role,omitempty"},
 			]}
+			// The Art. 14 points, each free prose; an empty one is not yet
+			// recorded.
+			ProjectAiSystemOversight: { name: "ProjectAiSystemOversight", fields: [
+				{name: "Measures", type: "string", json: "measures,omitempty"},
+				{name: "Who", type: "string", json: "who,omitempty"},
+				{name: "Competence", type: "string", json: "competence,omitempty"},
+				{name: "Capacity", type: "string", json: "capacity,omitempty"},
+				{name: "Interpret", type: "string", json: "interpret,omitempty"},
+				{name: "Stop", type: "string", json: "stop,omitempty"},
+				{name: "Override", type: "string", json: "override,omitempty"},
+				{name: "Bias", type: "string", json: "bias,omitempty"},
+				{name: "TwoPerson", type: "string", json: "twoperson,omitempty"},
+			]}
+			// The Art. 13(3) instructions-for-use points and the Art. 50
+			// notices, each free prose; an empty one is not yet recorded.
+			ProjectAiSystemTransparency: { name: "ProjectAiSystemTransparency", fields: [
+				{name: "Provider", type: "string", json: "provider,omitempty"},
+				{name: "Characteristics", type: "string", json: "characteristics,omitempty"},
+				{name: "Risks", type: "string", json: "risks,omitempty"},
+				{name: "Metrics", type: "string", json: "metrics,omitempty"},
+				{name: "InputData", type: "string", json: "inputdata,omitempty"},
+				{name: "OversightInfo", type: "string", json: "oversightinfo,omitempty"},
+				{name: "Lifetime", type: "string", json: "lifetime,omitempty"},
+				{name: "Logs", type: "string", json: "logs,omitempty"},
+				{name: "Disclosure", type: "string", json: "disclosure,omitempty"},
+				{name: "Marking", type: "string", json: "marking,omitempty"},
+				{name: "Emotion", type: "string", json: "emotion,omitempty"},
+			]}
 		}
 
 project_ai_system: {
@@ -43,7 +77,7 @@ project_ai_system: {
 
 	types: {
 		gen: true
-		jsonTypesPtr: ["ProjectAiSystemClassification"]
+		jsonTypesPtr: ["ProjectAiSystemClassification", "ProjectAiSystemOversight", "ProjectAiSystemTransparency"]
 		defs: _project_ai_systemDefs
 	}
 

@@ -1037,6 +1037,30 @@
   "derog": "string",
   "transp": "string",
   "role": "string"
+},
+  "oversight": {
+  "measures": "string",
+  "who": "string",
+  "competence": "string",
+  "capacity": "string",
+  "interpret": "string",
+  "stop": "string",
+  "override": "string",
+  "bias": "string",
+  "twoperson": "string"
+},
+  "transparency": {
+  "provider": "string",
+  "characteristics": "string",
+  "risks": "string",
+  "metrics": "string",
+  "inputdata": "string",
+  "oversightinfo": "string",
+  "lifetime": "string",
+  "logs": "string",
+  "disclosure": "string",
+  "marking": "string",
+  "emotion": "string"
 }
 },
   "createdAt": "time.Time",
