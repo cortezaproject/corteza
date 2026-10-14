@@ -88,6 +88,17 @@ func Test_fillContextRoleTypes_codeOwned(t *testing.T) {
 
 	again := fillContextRoleTypes(map[string][]string{"project-member": {project, agent}}, map[string]*types.Role{"project-member": r})
 	require.Empty(t, again, "nothing left to add changes nothing")
+
+	// A section editor role gains a governance kind once that kind indexes
+	// its section editors.
+	const policy, aiSystem = "corteza::system:project-policy", "corteza::system:project-ai-system"
+	ce := &types.Role{
+		Handle: "project-context-editor",
+		Meta:   &types.RoleMeta{Context: &types.RoleContext{Expr: "has(resource.projectContextEditors, userID)", Resource: []string{policy}}},
+	}
+	out = fillContextRoleTypes(map[string][]string{"project-context-editor": {policy, aiSystem}}, map[string]*types.Role{"project-context-editor": ce})
+	require.Len(t, out, 1)
+	require.Equal(t, []string{policy, aiSystem}, ce.Meta.Context.Resource)
 }
 
 // The repair reads the same file provisioning imports, so a role renamed or a

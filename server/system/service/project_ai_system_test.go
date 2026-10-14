@@ -117,3 +117,18 @@ func TestProjectClone_RemapsAiSystemEntries(t *testing.T) {
 		require.Equal(t, want, got, in)
 	}
 }
+
+// Every section a governance kind is written in has its editors indexed, or
+// that kind's Dict names nobody and its section editors are refused.
+func TestProjectSectionAreasCoverEveryGovernanceKind(t *testing.T) {
+	for _, areas := range [][]string{
+		types.ProjectPolicySections,
+		types.ProjectSensitiveDataSections,
+		types.ProjectRiskSections,
+		types.ProjectAiSystemSections,
+	} {
+		for _, area := range areas {
+			require.Contains(t, projectSectionAreas, area)
+		}
+	}
+}

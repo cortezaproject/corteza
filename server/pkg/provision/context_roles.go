@@ -155,8 +155,9 @@ func fillContextRoleTypes(declared map[string][]string, stored map[string]*types
 // reads, so a stored list gains every declared type it lacks. It never loses
 // one, so a type a deployment added stays.
 var codeOwnedContextRoles = map[string]bool{
-	"project-member":  true,
-	"project-builder": true,
+	"project-member":         true,
+	"project-builder":        true,
+	"project-context-editor": true,
 }
 
 func missingTypes(have, want []string) (out []string) {

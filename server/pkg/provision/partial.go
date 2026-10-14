@@ -105,6 +105,9 @@ var baseMarkers = []baseMarker{
 	// but by nobody below an organisation admin.
 	{"project context editor", "project-context-editor", "corteza::system:project-policy/*", "update"},
 	{"project setup editor", "project-setup-editor", "corteza::system:project/*", "members.manage"},
+	// Govern › AI Systems was editable in a role's matrix but by nobody below
+	// an organisation admin.
+	{"AI system section editor", "project-context-editor", "corteza::system:project-ai-system/*", "resources.manage"},
 }
 
 // baseMarkerMissing reports whether the base config should be re-imported,
