@@ -564,6 +564,3 @@ export function encodeWorkflow(nodes, edges) {
 
   return { steps, paths, triggers }
 }
-
-/* ─── Legacy compat (for WorkflowEditor.c3.js and any other callers) ─── */
-export const encodeGraph = encodeWorkflow

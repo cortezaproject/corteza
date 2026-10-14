@@ -30,10 +30,9 @@ mxGraph editor, so workflows created in either render and save correctly in both
 - `dry-run.js` — `buildScopeFields`/`buildInputFields` build the test dialog's rows; `encodeFields` resolves handles/IDs typed there into full resources (namespace/module/page/record/user/role/application, old\* variants) to build the event-args payload; `canReadTrace` says whether the runner may read the session the run produces; `pollOutcome` says what the editor's session poll should do next — finish, stop on a suspension, give up at the caller's ceiling, or keep going.
 - `toolbar.js` — ordered drag-palette definition (kind/ref entries + separators).
 - `style.js` — kind/ref → {width, height, icon, style}; `style` is the mxGraph style name persisted server-side.
-- `editor-auto-complete.js` — expression-language completion list.
 - `eventBus.js` — mitt singleton replacing Vue 2 `$root` events.
 - `id.js` — incrementing integer node/edge IDs (mxGraph parity; 1 reserved for root).
-- `icon.js` — themed step-icon URLs (dark variants, with exceptions); `string.js`, `constraint.js`, `version.js` — label and docs-URL helpers.
+- `icon.js` — themed step-icon URLs (dark variants, with exceptions); `string.js`, `constraint.js` — label helpers.
 
 ## When changing this
 

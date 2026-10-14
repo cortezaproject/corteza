@@ -2146,11 +2146,6 @@
       "doc": "client/web/unify/src/sections/taq/views/List.intent.md",
       "t": "2026-10-01"
     },
-    "client/web/unify/src/sections/workflow/components/C3.js": {
-      "h": "fe6449cc83ee",
-      "doc": "client/web/unify/src/sections/workflow/components/components.intent.md",
-      "t": "2026-07-23"
-    },
     "client/web/unify/src/sections/workflow/components/Configurator/base.vue": {
       "h": "7295525c8309",
       "doc": "client/web/unify/src/sections/workflow/components/Configurator/Configurator.intent.md",
@@ -2301,11 +2296,6 @@
       "doc": "client/web/unify/src/sections/workflow/components/components.intent.md",
       "t": "2026-08-13"
     },
-    "client/web/unify/src/sections/workflow/components/WorkflowEditor.c3.js": {
-      "h": "db097a836ca4",
-      "doc": "client/web/unify/src/sections/workflow/components/components.intent.md",
-      "t": "2026-08-13"
-    },
     "client/web/unify/src/sections/workflow/components/WorkflowEditor.vue": {
       "h": "3d0af2696202",
       "doc": "client/web/unify/src/sections/workflow/components/components.intent.md",
@@ -2342,9 +2332,9 @@
       "t": "2026-07-23"
     },
     "client/web/unify/src/sections/workflow/lib/codec.js": {
-      "h": "5511643e4fb1",
+      "h": "bd41f744b85c",
       "doc": "client/web/unify/src/sections/workflow/lib/lib.intent.md",
-      "t": "2026-08-14"
+      "t": "2026-10-14"
     },
     "client/web/unify/src/sections/workflow/lib/codec.test.js": {
       "h": "aeb4d799eae8",
@@ -2381,11 +2371,6 @@
       "doc": "client/web/unify/src/sections/workflow/lib/lib.intent.md",
       "t": "2026-08-24"
     },
-    "client/web/unify/src/sections/workflow/lib/editor-auto-complete.js": {
-      "h": "a8a971f42c7c",
-      "doc": "client/web/unify/src/sections/workflow/lib/lib.intent.md",
-      "t": "2026-07-23"
-    },
     "client/web/unify/src/sections/workflow/lib/eventBus.js": {
       "h": "8e2f27821bc2",
       "doc": "client/web/unify/src/sections/workflow/lib/lib.intent.md",
@@ -2415,11 +2400,6 @@
       "h": "4fcfd59074a1",
       "doc": "client/web/unify/src/sections/workflow/lib/lib.intent.md",
       "t": "2026-07-23"
-    },
-    "client/web/unify/src/sections/workflow/lib/version.js": {
-      "h": "b70d455a1233",
-      "doc": "client/web/unify/src/sections/workflow/lib/lib.intent.md",
-      "t": "2026-08-13"
     },
     "client/web/unify/src/sections/workflow/sidebar/WorkflowSidebar.vue": {
       "h": "945c5046dc8f",
