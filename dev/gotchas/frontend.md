@@ -104,3 +104,7 @@ One `<Menu popup>` serving several buttons (a row's Add menu) closes itself on a
 ### `bg-emphasis` sets the text colour too
 
 The tailwindcss-primeui `bg-emphasis` (and `hover:bg-emphasis`) sets `color: var(--p-content-hover-color)` as well as the background, and it sorts after `text-primary`, `text-color` and `text-muted-color`, so a text colour on the same element loses. Put the colour on a child (the label span), or the element shows the hover colour whatever class it carries.
+
+### A unit test sees no component CSS unless vitest is told to load it
+
+Vitest gives every stylesheet, an SFC's `<style>` included, an empty body unless its id matches `test.css.include`, so `getComputedStyle` in jsdom reports none of a component's own rules. `lib/vue/vitest.config.ts` lists the components whose tests read styles back (`CFormSection`). Once loaded, jsdom matches sibling and scoped selectors but leaves a shorthand holding a `var()` unexpanded: `border-top: 1px solid var(--x)` reads back from `borderTop`, while `borderTopStyle` is `''`.
