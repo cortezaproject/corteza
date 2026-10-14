@@ -1,11 +1,14 @@
 <template>
-  <div class="flex flex-col gap-2">
-    <Fieldset
+  <div class="flex flex-col gap-4">
+    <section
       v-for="section in sections"
       v-show="section.items.length"
       :key="section.key"
-      :legend="section.legend"
+      class="flex flex-col gap-1"
     >
+      <h3 class="m-0 px-2 text-xs font-semibold uppercase tracking-wide text-muted-color">
+        {{ section.legend }}
+      </h3>
       <div class="flex flex-col gap-1">
         <div
           v-for="item in section.items"
@@ -19,7 +22,7 @@
           />
         </div>
       </div>
-    </Fieldset>
+    </section>
   </div>
 </template>
 
