@@ -13,7 +13,7 @@
         </p>
       </div>
       <div
-        class="flex gap-0.5 rounded-lg bg-emphasis p-0.5"
+        class="flex gap-0.5 rounded-lg bg-emphasis p-1"
         role="group"
         :data-test-id="`${testId}-mode`"
       >
@@ -21,7 +21,7 @@
           v-for="o in modes"
           :key="o.value"
           type="button"
-          class="inline-flex items-center gap-1.5 h-7 px-3 rounded-md text-xs font-semibold transition-colors"
+          class="inline-flex items-center gap-2 h-8 px-3.5 rounded-md text-sm font-semibold transition-colors"
           :class="
             mode === o.value
               ? 'bg-surface text-color shadow-sm'
@@ -31,7 +31,7 @@
           :data-test-id="`${testId}-mode-${o.value}`"
           @click="mode = o.value"
         >
-          <i :class="['pi', o.icon, 'text-xs']" />
+          <i :class="['pi', o.icon, 'text-sm']" />
           {{ o.label }}
         </button>
       </div>
@@ -41,7 +41,7 @@
       class="flex flex-wrap items-center gap-3 px-4 py-2.5 border-b border-surface bg-emphasis/40"
     >
       <div
-        class="flex gap-0.5 rounded-lg bg-emphasis p-0.5"
+        class="flex gap-0.5 rounded-lg bg-emphasis p-1"
         role="group"
         :data-test-id="`${testId}-show`"
       >
@@ -49,7 +49,7 @@
           v-for="o in shows"
           :key="o.value"
           type="button"
-          class="inline-flex items-center gap-1.5 h-7 px-3 rounded-md text-xs transition-colors whitespace-nowrap"
+          class="inline-flex items-center gap-2 h-8 px-3.5 rounded-md text-sm transition-colors whitespace-nowrap"
           :class="
             show === o.value
               ? 'bg-surface text-color font-semibold shadow-sm'
@@ -59,7 +59,7 @@
           :data-test-id="`${testId}-show-${o.value}`"
           @click="show = o.value"
         >
-          <i :class="['pi', o.icon, 'text-xs']" />
+          <i :class="['pi', o.icon, 'text-sm']" />
           {{ o.label }}
         </button>
       </div>
@@ -80,19 +80,25 @@
 
     <div
       v-else-if="mode === 'checklist'"
-      class="grid gap-4 p-4 grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] content-start"
+      class="grid gap-3 p-4 grid-cols-[repeat(auto-fill,minmax(20rem,1fr))] items-start"
       :data-test-id="`${testId}-checklist`"
     >
       <div
         v-for="g in groups"
         :key="g.kind"
-        class="min-w-0"
+        class="border border-surface rounded-lg p-3 flex flex-col gap-1.5 min-w-0"
         :data-test-id="`${testId}-group-${g.kind}`"
       >
-        <div class="text-xs font-bold uppercase tracking-wider text-muted-color">
-          {{ $t(`project.console.graph.kinds.${g.kind}`) }}
+        <div class="flex items-center justify-between gap-2 pb-1">
+          <span
+            class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-color"
+          >
+            <span class="w-2.5 h-2.5 rounded-sm" :class="hue(g.hue).solid" />
+            {{ $t(`project.console.graph.kinds.${g.kind}`) }}
+          </span>
+          <span class="text-xs text-muted-color">{{ g.picked }} / {{ g.total }}</span>
         </div>
-        <p v-if="!g.items.length" class="mt-2 text-xs italic text-muted-color">
+        <p v-if="!g.items.length" class="text-xs italic text-muted-color">
           {{
             $t(
               show === 'selected'
@@ -101,33 +107,40 @@
             )
           }}
         </p>
-        <div v-else class="mt-2 flex flex-wrap gap-2">
-          <button
-            v-for="n in g.items"
-            :key="n.id"
-            type="button"
-            :aria-pressed="selected.has(nodeKey(n))"
-            :disabled="!editable"
-            class="inline-flex items-center gap-1.5 min-h-[1.875rem] px-3 py-1 rounded-full border text-sm text-left transition-colors disabled:cursor-default"
+        <button
+          v-for="n in g.items"
+          :key="n.id"
+          type="button"
+          role="checkbox"
+          :aria-checked="selected.has(nodeKey(n))"
+          :disabled="!editable"
+          class="flex items-start gap-2.5 w-full rounded-lg border px-2.5 py-2 text-left transition-colors disabled:cursor-default"
+          :class="
+            selected.has(nodeKey(n))
+              ? 'border-primary bg-emphasis'
+              : 'border-surface enabled:hover:bg-emphasis'
+          "
+          :data-test-id="`${testId}-item-${n.kind}-${n.id}`"
+          @click="toggle(n)"
+        >
+          <span
+            class="mt-0.5 w-4 h-4 rounded grid place-items-center border shrink-0 transition-colors"
             :class="
               selected.has(nodeKey(n))
-                ? 'border-primary bg-emphasis text-color font-semibold'
-                : 'border-surface bg-surface text-muted-color enabled:hover:text-color'
+                ? 'bg-primary border-primary text-primary-contrast'
+                : 'border-surface bg-surface'
             "
-            :data-test-id="`${testId}-item-${n.kind}-${n.id}`"
-            @click="toggle(n)"
+            aria-hidden="true"
           >
-            <i
-              :class="[
-                'pi',
-                selected.has(nodeKey(n)) ? 'pi-check' : 'pi-plus',
-                'text-xs text-primary',
-              ]"
-              aria-hidden="true"
-            />
-            <span class="whitespace-normal break-words">{{ n.name || n.id }}</span>
-          </button>
-        </div>
+            <i v-if="selected.has(nodeKey(n))" class="pi pi-check text-[0.6rem] font-bold" />
+          </span>
+          <span
+            class="text-sm whitespace-normal break-words text-color"
+            :class="selected.has(nodeKey(n)) ? 'font-semibold' : ''"
+          >
+            {{ n.name || n.id }}
+          </span>
+        </button>
       </div>
     </div>
 
@@ -138,7 +151,6 @@
       :selectable="editable"
       :selected="selected"
       :only-selected="show === 'selected'"
-      :filters="false"
       height="32rem"
       class="p-3"
       :test-id="`${testId}-graph`"
@@ -177,6 +189,7 @@
 </template>
 
 <script setup>
+import { hue } from '@planetcrust/human-vue'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
@@ -190,7 +203,7 @@ import {
 import ResourceGraph from '../shared/ResourceGraph.vue'
 
 // The components an AI system is built from, picked from the project's own:
-// chips grouped by kind, or the project's resource diagram, over one
+// checkable rows grouped by kind, or the project's resource diagram, over one
 // selection. Entries naming a resource the version no longer holds are listed
 // apart so they can be removed.
 const props = defineProps({
@@ -229,12 +242,16 @@ const visible = n => show.value === 'all' || selected.value.has(nodeKey(n))
 // Every kind a system is picked from, empty ones included, as the design
 // lists them.
 const groups = computed(() =>
-  ENTRY_KINDS.filter(k => !k.listed).map(k => ({
-    kind: k.kind,
-    items: props.nodes
-      .filter(n => n.kind === k.kind && visible(n))
-      .sort((a, b) => a.name.localeCompare(b.name)),
-  })),
+  ENTRY_KINDS.filter(k => !k.listed).map(k => {
+    const all = props.nodes.filter(n => n.kind === k.kind)
+    return {
+      kind: k.kind,
+      hue: k.hue,
+      total: all.length,
+      picked: all.filter(n => selected.value.has(nodeKey(n))).length,
+      items: all.filter(visible).sort((a, b) => a.name.localeCompare(b.name)),
+    }
+  }),
 )
 
 const orphans = computed(() => orphanEntries(props.modelValue, props.nodes))
