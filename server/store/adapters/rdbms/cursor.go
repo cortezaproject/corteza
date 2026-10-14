@@ -16,6 +16,9 @@ type (
 		cur          pagingCursor
 		keyMapper    cursorKeyMapper
 		sortableCols map[string]string
+
+		// NULLs sort after values ascending (Postgres) instead of before them
+		nullsLast bool
 	}
 
 	pagingCursor interface {
@@ -87,7 +90,10 @@ func cursorWithSorting(dialect drivers.Dialect, cursor *filter.PagingCursor, sor
 		return []goqu.Expression{e}, nil
 	}
 
-	sql, args, err := CursorCondition(cursor, nil, sortableCols).ToSQL()
+	cc := CursorCondition(cursor, nil, sortableCols)
+	cc.nullsLast = dialect != nil && dialect.Nuances().NullsSortLast
+
+	sql, args, err := cc.ToSQL()
 	if err != nil {
 		return nil, err
 	}
@@ -253,10 +259,16 @@ func (c *cursorCondition) sql() (cnd string, err error) {
 		}
 		op := ltOp[lt]
 
+		// where NULLs sort last, a NULL field lies on the other side of every value
+		nlt := lt
+		if c.nullsLast {
+			nlt = !lt
+		}
+
 		// Typecast the value so comparasement can work properly
 		vc := fmt.Sprintf(km.TypeCastPtrn, "?")
 
-		base := fmt.Sprintf(baseTpl, km.FieldCast, notOp[!lt], isNull(i, lt), km.TypeCast, op, vc)
+		base := fmt.Sprintf(baseTpl, km.FieldCast, notOp[!nlt], isNull(i, nlt), km.TypeCast, op, vc)
 
 		if cnd == "" {
 			cnd = base

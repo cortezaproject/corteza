@@ -27,6 +27,11 @@ type (
 		// if it needs to do an insert.
 		TwoStepUpsert bool
 
+		// NullsSortLast is the database's own order for NULLs: after every
+		// value ascending and before them descending (Postgres); the others
+		// put NULLs first ascending
+		NullsSortLast bool
+
 		// TextCastType is the SQL type used when casting a value to text.
 		// MySQL rejects CAST(... AS TEXT); it needs CHAR. Postgres/SQLite use TEXT.
 		TextCastType string

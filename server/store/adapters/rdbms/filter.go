@@ -528,12 +528,10 @@ func order(dialect drivers.Dialect, sort filter.SortExprSet, sortables map[strin
 			return
 		}
 
-		// NULLs first ascending and last descending on every dialect, the
-		// order the paging cursor condition assumes
 		if s.Descending {
-			oo = append(oo, dialect.OrderedExpression(sortExpr, exp.DescSortDir, exp.NullsLastSortType))
+			oo = append(oo, exp.NewOrderedExpression(sortExpr, exp.DescSortDir, exp.NoNullsSortType))
 		} else {
-			oo = append(oo, dialect.OrderedExpression(sortExpr, exp.AscDir, exp.NullsFirstSortType))
+			oo = append(oo, exp.NewOrderedExpression(sortExpr, exp.AscDir, exp.NoNullsSortType))
 		}
 	}
 
