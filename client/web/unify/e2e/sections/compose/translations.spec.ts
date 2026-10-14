@@ -67,7 +67,7 @@ test.describe.serial('compose resource translations', () => {
 
       await page.goto(`${namespacePath}/admin/modules/create`)
       await page.locator('input#name').fill(NAME)
-      await page.getByRole('button', { name: 'Add new field' }).click()
+      await page.getByRole('button', { name: 'Add', exact: true }).click()
       // The new row's name and label inputs are the first two textboxes in it.
       const row = page.locator('[data-drag-item]').first()
       await row.getByRole('textbox').nth(0).fill('probe')

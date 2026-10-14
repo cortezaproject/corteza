@@ -1,145 +1,140 @@
 <template>
-  <div class="flex flex-col gap-6">
-    <div class="flex items-center gap-2">
-      <h3 class="text-lg font-medium text-primary m-0">
+  <CFormGroup>
+    <template #label>
+      <span class="inline-flex items-center gap-1">
         {{ $t('module.edit.config.uniqueValues.duplicationDetection') }}
-      </h3>
-      <i
-        class="pi pi-info-circle text-orange-400"
-        v-tooltip="$t('module.edit.config.uniqueValues.tooltip.performance')"
-      />
-    </div>
-
-    <!-- Rules Loop -->
-    <div
-      v-for="(rule, index) in rules"
-      :key="index"
-      class="border rounded-lg p-4 bg-surface shadow-sm"
-    >
-      <CFormGroup
-        :label="$t('module.edit.config.uniqueValues.uniqueValueConstraint', { index: index + 1 })"
-        class="mb-4 pb-3 border-b border-surface"
-      >
-        <template #actions>
-          <Button
-            icon="pi pi-trash"
-            severity="danger"
-            size="small"
-            text
-            @click="rules.splice(index, 1)"
-          />
-        </template>
-      </CFormGroup>
-
-      <div class="flex flex-wrap items-end justify-between gap-4 mb-4">
-        <CFormGroup :name="`rule_${index}_field`" class="flex-grow max-w-sm">
-          <Select
-            v-model="rule.currentField"
-            :placeholder="$t('module.edit.config.uniqueValues.searchFields')"
-            :options="filterFieldOptions(rule)"
-            optionLabel="name"
-            optionValue="name"
-            class="w-full"
-            @change="updateRuleConstraint(rule)"
-          >
-            <template #option="{ option }">
-              {{ getOptionLabel(option) }}
-            </template>
-            <template #value="{ value, placeholder }">
-              <span v-if="value">{{ getOptionLabel(getField(value)) }}</span>
-              <span v-else class="text-muted-color">{{ placeholder }}</span>
-            </template>
-          </Select>
-        </CFormGroup>
-
-        <FormField :name="`rule_${index}_strict`" class="flex items-center gap-3">
-          <label class="font-medium text-primary mb-0">
-            {{ $t('module.edit.config.uniqueValues.preventRecordsSave') }}
-          </label>
-          <ToggleSwitch v-model="rule.strict" />
-        </FormField>
-      </div>
-
-      <p
-        v-if="rule.constraints && rule.constraints.length > 1"
-        class="text-sm text-muted-color mb-3 mt-0"
-      >
-        {{ $t('module.edit.config.uniqueValues.allFieldsMustMatch') }}
-      </p>
-
-      <DataTable
-        v-if="rule.constraints && rule.constraints.length > 0"
-        :value="rule.constraints"
-        size="small"
-        responsiveLayout="scroll"
-        class="border border-surface"
-      >
-        <Column :header="$t('module.edit.config.uniqueValues.field')">
-          <template #body="{ data }">
-            {{ getOptionLabel(getField(data.attribute)) }}
-          </template>
-        </Column>
-
-        <Column :header="$t('module.edit.config.uniqueValues.type')">
-          <template #body="{ data }">
-            {{ getField(data.attribute).kind }}
-          </template>
-        </Column>
-
-        <Column :header="$t('module.edit.config.uniqueValues.valueModifiers')">
-          <template #body="{ data }">
-            <Select
-              v-model="data.modifier"
-              :options="modifierOptions"
-              optionLabel="text"
-              optionValue="value"
-              size="small"
-              class="w-full"
-            />
-          </template>
-        </Column>
-
-        <Column :header="$t('module.edit.config.uniqueValues.multiValues')">
-          <template #body="{ data }">
-            <Select
-              v-model="data.multiValue"
-              :options="multiValueOptions"
-              optionLabel="text"
-              optionValue="value"
-              :disabled="!getField(data.attribute).isMulti"
-              size="small"
-              class="w-full"
-            />
-          </template>
-        </Column>
-
-        <Column headerStyle="width: 4rem" bodyClass="text-right">
-          <template #body="{ index: cIndex }">
-            <Button
-              icon="pi pi-times"
-              severity="secondary"
-              text
-              size="small"
-              @click="rule.constraints.splice(cIndex, 1)"
-            />
-          </template>
-        </Column>
-      </DataTable>
-    </div>
-
-    <div>
+        <i
+          class="pi pi-info-circle text-orange-400 normal-case"
+          v-tooltip="$t('module.edit.config.uniqueValues.tooltip.performance')"
+        />
+      </span>
+    </template>
+    <template #actions>
       <Button
-        :label="$t('module.edit.config.uniqueValues.addNewConstraint')"
+        :label="$t('general.label.add')"
         icon="pi pi-plus"
         severity="secondary"
+        size="small"
         @click="addNewConstraint"
       />
-    </div>
-  </div>
+    </template>
+
+    <CListDetail
+      v-model="rules"
+      v-model:selected="selectedRule"
+      :empty-message="$t('module.edit.config.uniqueValues.empty')"
+    >
+      <template #item="{ item: rule, index, selected }">
+        <span
+          class="block w-full text-sm whitespace-normal break-words"
+          :class="selected ? 'text-primary font-medium' : ''"
+        >
+          {{ ruleLabel(rule, index) }}
+        </span>
+      </template>
+
+      <template #detail="{ item: rule, index }">
+        <div class="flex flex-wrap items-end justify-between gap-4 mb-4">
+          <CFormGroup :name="`rule_${index}_field`" class="flex-grow max-w-sm">
+            <Select
+              v-model="rule.currentField"
+              :placeholder="$t('module.edit.config.uniqueValues.searchFields')"
+              :options="filterFieldOptions(rule)"
+              optionLabel="name"
+              optionValue="name"
+              class="w-full"
+              @change="updateRuleConstraint(rule)"
+            >
+              <template #option="{ option }">
+                {{ getOptionLabel(option) }}
+              </template>
+              <template #value="{ value, placeholder }">
+                <span v-if="value">{{ getOptionLabel(getField(value)) }}</span>
+                <span v-else class="text-muted-color">{{ placeholder }}</span>
+              </template>
+            </Select>
+          </CFormGroup>
+
+          <FormField :name="`rule_${index}_strict`" class="flex items-center gap-3">
+            <label class="font-medium text-color mb-0">
+              {{ $t('module.edit.config.uniqueValues.preventRecordsSave') }}
+            </label>
+            <ToggleSwitch v-model="rule.strict" />
+          </FormField>
+        </div>
+
+        <p
+          v-if="rule.constraints && rule.constraints.length > 1"
+          class="text-sm text-muted-color mb-3 mt-0"
+        >
+          {{ $t('module.edit.config.uniqueValues.allFieldsMustMatch') }}
+        </p>
+
+        <DataTable
+          v-if="rule.constraints && rule.constraints.length > 0"
+          :value="rule.constraints"
+          size="small"
+          responsiveLayout="scroll"
+          class="border border-surface"
+        >
+          <Column :header="$t('module.edit.config.uniqueValues.field')">
+            <template #body="{ data }">
+              {{ getOptionLabel(getField(data.attribute)) }}
+            </template>
+          </Column>
+
+          <Column :header="$t('module.edit.config.uniqueValues.type')">
+            <template #body="{ data }">
+              {{ getField(data.attribute).kind }}
+            </template>
+          </Column>
+
+          <Column :header="$t('module.edit.config.uniqueValues.valueModifiers')">
+            <template #body="{ data }">
+              <Select
+                v-model="data.modifier"
+                :options="modifierOptions"
+                optionLabel="text"
+                optionValue="value"
+                size="small"
+                class="w-full"
+              />
+            </template>
+          </Column>
+
+          <Column :header="$t('module.edit.config.uniqueValues.multiValues')">
+            <template #body="{ data }">
+              <Select
+                v-model="data.multiValue"
+                :options="multiValueOptions"
+                optionLabel="text"
+                optionValue="value"
+                :disabled="!getField(data.attribute).isMulti"
+                size="small"
+                class="w-full"
+              />
+            </template>
+          </Column>
+
+          <Column headerStyle="width: 4rem" bodyClass="text-right">
+            <template #body="{ index: cIndex }">
+              <Button
+                icon="pi pi-times"
+                severity="secondary"
+                text
+                size="small"
+                @click="rule.constraints.splice(cIndex, 1)"
+              />
+            </template>
+          </Column>
+        </DataTable>
+      </template>
+    </CListDetail>
+  </CFormGroup>
 </template>
 
 <script setup>
-import { computed, inject } from 'vue'
+import { computed, inject, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 const module = inject('moduleDraft')
@@ -151,6 +146,8 @@ if (!module.value.config) module.value.config = {}
 if (!module.value.config.recordDeDup) {
   module.value.config.recordDeDup = { enabled: false, rules: [] }
 }
+
+const selectedRule = ref(0)
 
 const rules = computed({
   get() {
@@ -194,6 +191,15 @@ function addNewConstraint() {
     strict: true,
     constraints: [],
   })
+  selectedRule.value = module.value.config.recordDeDup.rules.length - 1
+}
+
+// A rule is named by the fields it checks, or by its position until it has any.
+function ruleLabel(rule, index) {
+  const fields = (rule.constraints || []).map(c => getOptionLabel(getField(c.attribute)))
+  return fields.length
+    ? fields.join(', ')
+    : t('module.edit.config.uniqueValues.uniqueValueConstraint', { index: index + 1 })
 }
 
 function updateRuleConstraint(rule) {

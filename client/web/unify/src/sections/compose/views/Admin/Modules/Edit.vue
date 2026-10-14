@@ -184,157 +184,160 @@
                   </div>
 
                   <Divider />
+                </div>
 
-                  <!-- Module Fields -->
-                  <div class="flex items-center mb-4">
+                <!-- The list is the only part that scrolls, so the fields a
+                     module has do not push its tabs or its Save bar away. -->
+                <CFormGroup :label="$t('module.edit.fields.label')" class="flex-1 min-h-0">
+                  <template #actions>
                     <Button
-                      :label="$t('module.edit.newField')"
+                      :label="$t('general.label.add')"
                       icon="pi pi-plus"
                       severity="secondary"
                       size="small"
                       @click="addField"
                     />
-                  </div>
-                </div>
-
-                <!-- The list is the only part that scrolls, so the fields a
-                     module has do not push its tabs or its Save bar away. -->
-                <CFormList
-                  v-model="module.fields"
-                  class="flex-1 min-h-0"
-                  sticky-header
-                  fit-width
-                  draggable
-                  :empty-message="$t('module.edit.fields.empty')"
-                  :columns="fieldFormListColumns"
-                >
-                  <template #row="{ item: field, index }">
-                    <div class="flex flex-col gap-1" v-tooltip.top="fieldLockedReason(field)">
-                      <InputText
-                        v-model="field.name"
-                        class="w-full"
-                        size="small"
-                        :disabled="!!fieldLockedReason(field)"
-                        :invalid="validationTriggered && fieldNameError(field) !== ''"
-                      />
-                      <Message
-                        v-if="validationTriggered && fieldNameError(field)"
-                        severity="error"
-                        size="small"
-                        variant="simple"
-                      >
-                        {{ fieldNameError(field) }}
-                      </Message>
-                    </div>
-
-                    <div class="flex flex-col gap-1">
-                      <InputGroup>
+                  </template>
+                  <CFormList
+                    v-model="module.fields"
+                    class="flex-1 min-h-0"
+                    sticky-header
+                    fit-width
+                    draggable
+                    :empty-message="$t('module.edit.fields.empty')"
+                    :columns="fieldFormListColumns"
+                  >
+                    <template #row="{ item: field, index }">
+                      <div class="flex flex-col gap-1" v-tooltip.top="fieldLockedReason(field)">
                         <InputText
-                          v-model="field.label"
+                          v-model="field.name"
                           class="w-full"
                           size="small"
-                          :invalid="validationTriggered && (!field.label || !field.label.trim())"
+                          :disabled="!!fieldLockedReason(field)"
+                          :invalid="validationTriggered && fieldNameError(field) !== ''"
                         />
-                        <InputGroupAddon
-                          v-if="
-                            showTranslatorButton && isEdit && field.fieldID && field.fieldID !== '0'
-                          "
+                        <Message
+                          v-if="validationTriggered && fieldNameError(field)"
+                          severity="error"
+                          size="small"
+                          variant="simple"
                         >
+                          {{ fieldNameError(field) }}
+                        </Message>
+                      </div>
+
+                      <div class="flex flex-col gap-1">
+                        <InputGroup>
+                          <InputText
+                            v-model="field.label"
+                            class="w-full"
+                            size="small"
+                            :invalid="validationTriggered && (!field.label || !field.label.trim())"
+                          />
+                          <InputGroupAddon
+                            v-if="
+                              showTranslatorButton &&
+                              isEdit &&
+                              field.fieldID &&
+                              field.fieldID !== '0'
+                            "
+                          >
+                            <Button
+                              icon="pi pi-language"
+                              severity="secondary"
+                              size="small"
+                              class="w-full border-none"
+                              v-tooltip.top="$t('field.translate.label')"
+                              @click="openFieldTranslation(field)"
+                            />
+                          </InputGroupAddon>
+                        </InputGroup>
+                        <Message
+                          v-if="validationTriggered && (!field.label || !field.label.trim())"
+                          severity="error"
+                          size="small"
+                          variant="simple"
+                        >
+                          {{ $t('general.label.required') }}
+                        </Message>
+                      </div>
+
+                      <InputGroup v-tooltip.top="fieldLockedReason(field)">
+                        <Select
+                          v-model="field.kind"
+                          :options="fieldKinds"
+                          option-label="label"
+                          option-value="value"
+                          size="small"
+                          :disabled="!!fieldLockedReason(field)"
+                        />
+                        <InputGroupAddon v-if="field.expressions?.value">
+                          <i
+                            class="pi pi-calculator text-muted-color"
+                            v-tooltip.top="$t('field.valueExpr.indicator')"
+                          />
+                        </InputGroupAddon>
+                        <InputGroupAddon>
                           <Button
-                            icon="pi pi-language"
+                            icon="pi pi-cog"
                             severity="secondary"
                             size="small"
                             class="w-full border-none"
-                            v-tooltip.top="$t('field.translate.label')"
-                            @click="openFieldTranslation(field)"
+                            @click="openFieldConfigurator(field, index)"
                           />
                         </InputGroupAddon>
                       </InputGroup>
-                      <Message
-                        v-if="validationTriggered && (!field.label || !field.label.trim())"
-                        severity="error"
-                        size="small"
-                        variant="simple"
-                      >
-                        {{ $t('general.label.required') }}
-                      </Message>
-                    </div>
 
-                    <InputGroup v-tooltip.top="fieldLockedReason(field)">
-                      <Select
-                        v-model="field.kind"
-                        :options="fieldKinds"
-                        option-label="label"
-                        option-value="value"
-                        size="small"
-                        :disabled="!!fieldLockedReason(field)"
-                      />
-                      <InputGroupAddon v-if="field.expressions?.value">
-                        <i
-                          class="pi pi-calculator text-muted-color"
-                          v-tooltip.top="$t('field.valueExpr.indicator')"
+                      <div class="flex justify-center" v-tooltip.top="requiredTooltip(field)">
+                        <Checkbox
+                          v-model="field.isRequired"
+                          :binary="true"
+                          :disabled="!!requiredDisabledReason(field)"
                         />
-                      </InputGroupAddon>
-                      <InputGroupAddon>
+                      </div>
+
+                      <div class="flex justify-center" v-tooltip.top="multiDisabledReason(field)">
+                        <Checkbox
+                          v-model="field.isMulti"
+                          :binary="true"
+                          :disabled="!!multiDisabledReason(field)"
+                        />
+                      </div>
+
+                      <div class="flex items-center justify-end gap-1">
                         <Button
-                          icon="pi pi-cog"
+                          v-if="canGrantField(field)"
+                          icon="pi pi-lock"
+                          outlined
                           severity="secondary"
                           size="small"
-                          class="w-full border-none"
-                          @click="openFieldConfigurator(field, index)"
+                          v-tooltip.top="$t('general.label.permissions')"
+                          @click="openFieldPermissions(field)"
                         />
-                      </InputGroupAddon>
-                    </InputGroup>
-
-                    <div class="flex justify-center" v-tooltip.top="requiredTooltip(field)">
-                      <Checkbox
-                        v-model="field.isRequired"
-                        :binary="true"
-                        :disabled="!!requiredDisabledReason(field)"
-                      />
-                    </div>
-
-                    <div class="flex justify-center" v-tooltip.top="multiDisabledReason(field)">
-                      <Checkbox
-                        v-model="field.isMulti"
-                        :binary="true"
-                        :disabled="!!multiDisabledReason(field)"
-                      />
-                    </div>
-
-                    <div class="flex items-center justify-end gap-1">
-                      <Button
-                        v-if="canGrantField(field)"
-                        icon="pi pi-lock"
-                        outlined
-                        severity="secondary"
-                        size="small"
-                        v-tooltip.top="$t('general.label.permissions')"
-                        @click="openFieldPermissions(field)"
-                      />
-                    </div>
-                  </template>
-
-                  <template #footer="{ gridStyle }">
-                    <div
-                      v-for="f in systemFieldsForDisplay"
-                      :key="f.name"
-                      class="system-field-row border-t border-surface p-3"
-                      v-tooltip.left="$t('module.edit.systemField')"
-                    >
-                      <div :style="gridStyle" class="grid gap-3 items-center">
-                        <i class="pi pi-lock text-muted-color text-center" />
-                        <InputText :model-value="f.name" class="w-full" size="small" disabled />
-                        <InputText :model-value="f.label" class="w-full" size="small" disabled />
-                        <InputText :model-value="f.kind" class="w-full" size="small" disabled />
-                        <span />
-                        <span />
-                        <span />
-                        <span />
                       </div>
-                    </div>
-                  </template>
-                </CFormList>
+                    </template>
+
+                    <template #footer="{ gridStyle }">
+                      <div
+                        v-for="f in systemFieldsForDisplay"
+                        :key="f.name"
+                        class="system-field-row border-t border-surface p-3"
+                        v-tooltip.left="$t('module.edit.systemField')"
+                      >
+                        <div :style="gridStyle" class="grid gap-3 items-center">
+                          <i class="pi pi-lock text-muted-color text-center" />
+                          <InputText :model-value="f.name" class="w-full" size="small" disabled />
+                          <InputText :model-value="f.label" class="w-full" size="small" disabled />
+                          <InputText :model-value="f.kind" class="w-full" size="small" disabled />
+                          <span />
+                          <span />
+                          <span />
+                          <span />
+                        </div>
+                      </div>
+                    </template>
+                  </CFormList>
+                </CFormGroup>
               </TabPanel>
 
               <TabPanel value="dal" class="h-full overflow-y-auto">
