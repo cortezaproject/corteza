@@ -1031,11 +1031,11 @@ func (svc *ngAutomation) registerTrigger(log *zap.Logger, sc projectScope, a *ty
 
 		cnstr, err := eventbus.ConstraintMaker(name, op, values...)
 		if err != nil {
-			log.Debug("failed to make constraint for automation trigger",
+			log.Error("refusing to register trigger with an unusable constraint",
 				zap.Any("constraint", c),
 				zap.Error(err),
 			)
-			continue
+			return
 		}
 		ops = append(ops, eventbus.Constraint(cnstr))
 	}

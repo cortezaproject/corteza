@@ -57,3 +57,24 @@ func TestTAQTriggerSkipsEventsWithoutAutomation(t *testing.T) {
 	require.NoError(t, h.Handle(context.Background(), quietTestEvent{}))
 	require.Equal(t, 1, ran)
 }
+
+// A constraint the eventbus cannot build stops the registration: dropping it
+// would fire the trigger on events it was written to exclude.
+func TestTAQTriggerWithUnbuildableConstraintIsNotRegistered(t *testing.T) {
+	bus := &opsCapturingBus{}
+	svc := &ngAutomation{services: &ngAutomationServices{
+		log:      zap.NewNop(),
+		mux:      &sync.RWMutex{},
+		reg:      map[uint64]map[uint64]uintptr{1: {}},
+		eventbus: bus,
+		parser:   expr.NewParser(),
+	}}
+
+	svc.registerTrigger(zap.NewNop(), projectScope{}, &types.NgAutomation{ID: 1}, &types.NgAutomationTrigger{
+		ID: 2, ResourceType: "compose:record", EventType: "afterCreate",
+		Constraints: []types.NgTriggerConstraint{{Name: "module", Op: "no such op"}},
+	})
+
+	require.Nil(t, bus.ops, "the trigger was registered without its constraint")
+	require.Zero(t, svc.services.reg[1][2])
+}
