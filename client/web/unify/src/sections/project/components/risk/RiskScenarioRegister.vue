@@ -306,6 +306,17 @@
             data-test-id="risk-description"
           />
         </CFormGroup>
+        <CFormGroup input-id="risk-ai-system" :label="$t('project.console.risk.fields.aiSystem')">
+          <Select
+            v-model="draft.aiSystemID"
+            input-id="risk-ai-system"
+            :options="aiSystemChoices"
+            option-label="label"
+            option-value="value"
+            :disabled="!editable"
+            data-test-id="risk-ai-system"
+          />
+        </CFormGroup>
         <CFormGroup :label="$t(`project.console.risk.fields.severity.${draft.kind}`)">
           <div class="grid gap-2 md:grid-cols-4" data-test-id="risk-severity-pick">
             <button
@@ -466,6 +477,7 @@ import { useAreaCapability } from '../../composables/useAreaCapability'
 import { useOpenRecord } from '../../composables/useOpenRecord'
 import { useRecordSave } from '../../composables/useRecordSave'
 import { useRecords } from '../../composables/useRecords'
+import { aiSystemFromApi } from '../../config/aiSystems'
 import {
   blankScenario,
   frameworkFromApi,
@@ -521,6 +533,7 @@ const { CCard, CCardGrid, CEmptyState } = components
 const { t, locale } = useI18n()
 const route = useRoute()
 const router = useRouter()
+const $SystemAPI = inject('$SystemAPI')
 const $toast = inject('$toast', null)
 const { confirmDelete } = useConfirmDelete()
 const { openId, open } = useOpenRecord()
@@ -560,8 +573,26 @@ const frameworks = useRecords(project, {
 
 const loading = computed(() => scenarios.loading.value || frameworks.loading.value)
 
+// The project's AI systems, one of which a scenario is attributed to.
+const aiSystems = ref([])
+const loadAiSystems = async () => {
+  const { set = [] } = await $SystemAPI.projectAiSystemList({
+    projectID: String(props.project?.projectID || ''),
+    limit: 500,
+  })
+  aiSystems.value = (set || []).map(aiSystemFromApi)
+}
+
+const aiSystemChoices = computed(() => [
+  { value: '', label: t('project.console.risk.fields.aiSystemNone') },
+  ...aiSystems.value.map(s => ({
+    value: s.id,
+    label: s.name || t('project.console.aiSystems.untitled'),
+  })),
+])
+
 onMounted(() =>
-  Promise.all([scenarios.load(), frameworks.load()]).catch(err =>
+  Promise.all([scenarios.load(), frameworks.load(), loadAiSystems()]).catch(err =>
     $toast?.toastErrorHandler(t('project.console.record.loadFailed'))(err),
   ),
 )
@@ -791,10 +822,13 @@ watch(
     if (!openId.value) return (draft.value = null)
     if (openId.value === 'new') {
       if (!draft.value || draft.value.id) {
-        draft.value = blankScenario(
-          String(route.query.framework || RIGHTS),
-          route.query.kind === 'benefit' ? 'benefit' : 'harm',
-        )
+        draft.value = {
+          ...blankScenario(
+            String(route.query.framework || RIGHTS),
+            route.query.kind === 'benefit' ? 'benefit' : 'harm',
+          ),
+          aiSystemID: String(route.query.aiSystem || ''),
+        }
         saving.reset()
       }
       return
