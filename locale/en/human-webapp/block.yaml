@@ -425,6 +425,10 @@ general:
     showDescription: Adds a button to the block's header that reloads its content.
   refreshRate: Refresh rate
   refreshRateFootnote: Set the refresh interval in seconds
+  sections:
+    appearance: Appearance
+    basics: Basics
+    refresh: Refresh
   showRefresh: Show refresh button
   style:
     danger: Danger variant

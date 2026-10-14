@@ -284,7 +284,7 @@
         <!-- General Tab -->
         <TabPanel value="general">
           <div class="flex flex-col gap-3">
-            <CFormSection>
+            <CFormSection :title="$t('block.general.sections.basics')">
               <!-- Title -->
               <CFormGroup :label="$t('block.general.titleLabel')">
                 <CInputExpression
@@ -345,7 +345,7 @@
               </div>
             </CFormSection>
 
-            <CFormSection>
+            <CFormSection :title="$t('block.general.sections.appearance')">
               <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <!-- Header style -->
                 <CFormGroup :label="$t('block.general.headerStyle')">
@@ -399,7 +399,10 @@
             </CFormSection>
 
             <!-- Refresh rate -->
-            <CFormSection v-if="editingBlock.options?.showRefresh !== undefined">
+            <CFormSection
+              v-if="editingBlock.options?.showRefresh !== undefined"
+              :title="$t('block.general.sections.refresh')"
+            >
               <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <CFormGroup
                   :label="$t('block.general.refresh.auto')"
