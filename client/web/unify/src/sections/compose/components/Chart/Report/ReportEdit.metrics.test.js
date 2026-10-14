@@ -18,17 +18,24 @@ vi.mock('@/sections/compose/composables/useExpressionScope', () => ({
 import { compose } from '@planetcrust/human-js'
 import { GenericChart, RadarChart, FunnelChart, GaugeChart } from './index.js'
 
-// A panel that collapses, and remembers it, per instance — as PrimeVue's does.
-const PanelStub = {
-  name: 'Panel',
-  data: () => ({ collapsed: false }),
+// The metric list, showing every metric's editor and whether it offers removal.
+const ListDetailStub = {
+  name: 'CListDetail',
+  props: ['modelValue', 'selected', 'hideRemove'],
   template: `
-    <div class="panel" :data-collapsed="collapsed">
-      <slot name="header" id="title" class="title" />
-      <button class="toggle" @click="collapsed = !collapsed" />
-      <slot name="icons" />
-      <slot v-if="!collapsed" />
+    <div class="list" :data-hide-remove="!!hideRemove">
+      <div v-for="(m, i) in modelValue" :key="i" class="metric">
+        <slot name="item" :item="m" :index="i" :selected="i === selected" />
+        <slot name="detail" :item="m" :index="i" />
+      </div>
     </div>`,
+}
+
+// A labelled group: its header actions, then its body.
+const FormGroupStub = {
+  name: 'CFormGroup',
+  props: ['label'],
+  template: '<div class="group"><slot name="actions" /><slot /></div>',
 }
 
 // An editor section card: its header actions, then its body.
@@ -59,7 +66,8 @@ function mountEditor(editor, chart, metricCount) {
       provide: { reportDraft: report },
       stubs: {
         CEditorSection: SectionStub,
-        Panel: PanelStub,
+        CListDetail: ListDetailStub,
+        CFormGroup: FormGroupStub,
         Button: ButtonStub,
         NumberFormatting: true,
       },
@@ -70,8 +78,13 @@ function mountEditor(editor, chart, metricCount) {
   return { wrapper, report }
 }
 
+// The Add beside the metric list's label.
 const addButton = wrapper =>
-  wrapper.findAll('button').find(b => b.text().includes('chart.edit.metric.add'))
+  wrapper
+    .findAll('.group')
+    .find(g => g.find('.list').exists())
+    .findAll(':scope > button')
+    .find(b => b.text() === 'general.label.add')
 
 describe('metrics per chart type', () => {
   it.each([
@@ -97,17 +110,17 @@ describe('metrics per chart type', () => {
   })
 })
 
-describe('metric panels', () => {
-  it('keep their own collapsed state when a metric above them is removed', async () => {
+describe('metric list', () => {
+  it('offers removal only while more than one metric is left', async () => {
     const { wrapper, report } = mountEditor(GenericChart, new compose.Chart(), 2)
-    const metricPanels = () => wrapper.findAll('.section .panel')
+    const list = () => wrapper.find('.section .list')
 
-    await metricPanels()[0].find('.toggle').trigger('click')
-    expect(metricPanels().map(p => p.attributes('data-collapsed'))).toEqual(['true', 'false'])
+    expect(list().attributes('data-hide-remove')).toBe('false')
+    expect(wrapper.findAll('.section .metric')).toHaveLength(2)
 
-    await metricPanels()[0].find('[aria-label="general.label.remove"]').trigger('click')
+    report.value.metrics.splice(0, 1)
+    await wrapper.vm.$nextTick()
 
-    expect(report.value.metrics).toHaveLength(1)
-    expect(metricPanels().map(p => p.attributes('data-collapsed'))).toEqual(['false'])
+    expect(list().attributes('data-hide-remove')).toBe('true')
   })
 })

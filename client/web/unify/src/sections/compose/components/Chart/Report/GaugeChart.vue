@@ -6,43 +6,34 @@
     :uses-dimensions-field="false"
   >
     <template #dimension-options="{ dimension }">
-      <CFormSection :title="$t('chart.edit.dimension.gaugeSteps')" class="mt-4">
-        <div
-          v-for="(step, si) in dimension.meta?.steps || []"
-          :key="si"
-          class="flex items-center gap-2 mb-2"
-        >
-          <InputText
-            v-model="step.label"
-            :placeholder="$t('chart.edit.metric.labelLabel')"
-            class="flex-1"
-          />
-          <InputNumber
-            v-model="step.value"
-            :placeholder="$t('chart.general.value')"
-            class="flex-1"
-          />
-          <InputText
-            v-model="step.color"
-            :placeholder="$t('chart.edit.metric.gaugeColor')"
-            class="w-24"
-          />
+      <CFormGroup :label="$t('chart.edit.dimension.gaugeSteps')" class="mt-4">
+        <template #actions>
           <Button
-            icon="pi pi-trash"
-            text
-            severity="danger"
+            :label="$t('general.label.add')"
+            icon="pi pi-plus"
+            severity="secondary"
             size="small"
-            @click="removeStep(dimension, si)"
+            @click="addStep(dimension)"
           />
-        </div>
+        </template>
 
-        <Button
-          :label="'+ ' + $t('chart.general.label.add')"
-          text
-          size="small"
-          @click="addStep(dimension)"
-        />
-      </CFormSection>
+        <CFormList
+          :model-value="dimension.meta?.steps || []"
+          :columns="[
+            { label: $t('chart.edit.metric.labelLabel'), width: '1fr' },
+            { label: $t('chart.general.value'), width: '1fr' },
+            { label: $t('chart.edit.metric.gaugeColor'), width: '8rem' },
+          ]"
+          :empty-message="$t('chart.edit.dimension.gaugeStepsEmpty')"
+          fit-width
+        >
+          <template #row="{ item: step }">
+            <InputText v-model="step.label" class="w-full" />
+            <InputNumber v-model="step.value" fluid />
+            <InputText v-model="step.color" class="w-full" />
+          </template>
+        </CFormList>
+      </CFormGroup>
     </template>
 
     <template #metric-options="{ metric, index }">
@@ -100,11 +91,5 @@ function addStep(dimension) {
   if (!dimension.meta) dimension.meta = {}
   if (!dimension.meta.steps) dimension.meta.steps = []
   dimension.meta.steps.push({ label: '', value: 0, color: '' })
-}
-
-function removeStep(dimension, index) {
-  if (dimension.meta?.steps) {
-    dimension.meta.steps.splice(index, 1)
-  }
 }
 </script>

@@ -123,9 +123,7 @@ test.describe.serial('custom chart', () => {
     await expect(dimensionField).not.toHaveClass(/p-invalid/)
 
     // A report takes a name of its own in place of its number.
-    await report.locator('[data-testid="custom-report-rename"]').click()
     await report.locator('[data-testid="custom-report-name"]').fill('Deals by stage')
-    await report.locator('[data-testid="custom-report-name-confirm"]').click()
     await expect(
       report.locator('[data-testid="custom-report-dimension-column-0"]'),
     ).toHaveAttribute('aria-label', /"dimension_0"/)
@@ -169,7 +167,9 @@ test.describe.serial('custom chart', () => {
     await expect(optionText(page)).toContainText('"type": "bar"', { timeout: 20000 })
     await expect(optionText(page)).toContainText('"x": "dimension_0"')
     await expect(page.locator('[data-testid="custom-chart-editor"]')).toBeVisible()
-    await expect(page.locator('[data-testid="custom-report-0"]')).toContainText('Deals by stage')
+    await expect(page.locator('[data-testid="custom-report-label-0"]')).toContainText(
+      'Deals by stage',
+    )
     await expect(page.locator('canvas').first()).toBeVisible({ timeout: 20000 })
   })
 

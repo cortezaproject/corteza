@@ -6,29 +6,39 @@
       :title="$t('chart.edit.custom.reports.title')"
       :description="$t('chart.edit.custom.reports.description')"
     >
-      <template #actions>
-        <Button
-          :label="$t('chart.edit.custom.report.add')"
-          icon="pi pi-plus"
-          severity="secondary"
-          size="small"
-          data-testid="custom-chart-add-report"
-          @click="addReport"
-        />
-      </template>
+      <CFormGroup :label="$t('chart.edit.custom.reports.title')">
+        <template #actions>
+          <Button
+            :label="$t('general.label.add')"
+            icon="pi pi-plus"
+            severity="secondary"
+            size="small"
+            data-testid="custom-chart-add-report"
+            @click="addReport"
+          />
+        </template>
 
-      <div class="flex flex-col gap-3">
-        <CustomReport
-          v-for="(r, i) in reports"
-          :key="reportKey(r)"
-          :report="r"
-          :index="i"
-          :modules="modules"
-          :removable="reports.length > 1"
-          :issues="issues"
-          @remove="reports.splice(i, 1)"
-        />
-      </div>
+        <CListDetail
+          v-model="reportsModel"
+          v-model:selected="selectedReport"
+          :hide-remove="reports.length <= 1"
+          :remove-label="$t('chart.edit.custom.report.remove')"
+        >
+          <template #item="{ item: r, index, selected }">
+            <span
+              class="block w-full text-sm whitespace-normal break-words"
+              :class="selected ? 'text-primary font-medium' : ''"
+              :data-testid="`custom-report-label-${index}`"
+            >
+              {{ r.name?.trim() || $t('chart.edit.custom.report.title', { number: index + 1 }) }}
+            </span>
+          </template>
+
+          <template #detail="{ item: r, index: i }">
+            <CustomReport :report="r" :index="i" :modules="modules" :issues="issues" />
+          </template>
+        </CListDetail>
+      </CFormGroup>
     </CEditorSection>
 
     <CEditorSection
@@ -152,7 +162,7 @@
 </template>
 
 <script setup>
-import { computed, inject, ref, toRaw, watch } from 'vue'
+import { computed, inject, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useConfirm } from 'primevue/useconfirm'
 import { compose } from '@planetcrust/human-js'
@@ -226,6 +236,15 @@ watch(
 )
 
 const reports = computed(() => props.chart.config.reports || [])
+
+const reportsModel = computed({
+  get: () => reports.value,
+  set: v => {
+    props.chart.config.reports = v
+  },
+})
+
+const selectedReport = ref(0)
 
 const reportDimensions = computed(() => (reports.value[0]?.dimensions || []).length)
 
@@ -372,15 +391,6 @@ function addStarterRows(s, report) {
 function addReport() {
   props.chart.config.reports ??= []
   props.chart.config.reports.push(newCustomReport())
-}
-
-// A key that stays with its report, so each panel keeps its own state when a
-// report above it is removed.
-const reportKeys = new WeakMap()
-let lastReportKey = 0
-function reportKey(r) {
-  const raw = toRaw(r)
-  if (!reportKeys.has(raw)) reportKeys.set(raw, ++lastReportKey)
-  return reportKeys.get(raw)
+  selectedReport.value = props.chart.config.reports.length - 1
 }
 </script>

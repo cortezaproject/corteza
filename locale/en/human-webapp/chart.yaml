@@ -77,7 +77,6 @@ edit:
       sample: The first {shown} of {total} rows, as the chart receives them.
       title: What the chart gets from this report
     dimension:
-      add: Add dimension
       column: 'The chart option reads this dimension as the "{column}" column: name it in a series'' "encode" or in a shaper.'
       none: 'No dimensions: the report adds up every matching record into a single row, whose dimension_0 column holds "*".'
       remove: Remove this dimension
@@ -135,11 +134,8 @@ edit:
       title: Chart option
       valid: The option is valid, and every column it names is one the reports return.
     report:
-      add: Add report
+      name: Name
       remove: Remove this report
-      rename: Rename this report
-      renameCancel: Keep the previous name
-      renameConfirm: Use this name
       title: Report {number}
     reports:
       description: Each report reads records from one module, groups them by its dimensions and adds them up with its metrics. The chart option draws from the rows the reports return.
@@ -292,6 +288,7 @@ edit:
       week: Week
       year: Year
     gaugeSteps: Steps
+    gaugeStepsEmpty: No steps yet. Add one to get started.
     label: Dimensions
     labelDescription: The field the records are grouped by, with how its values are bucketed and labelled.
     options:
@@ -342,7 +339,6 @@ edit:
       label: Suffix
       placeholder: $
   metric:
-    add: Add metric
     angle:
       end: End angle
       start: Start angle

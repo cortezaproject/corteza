@@ -139,27 +139,25 @@
       :title="$t('chart.edit.metric.title')"
       :description="$t('chart.edit.metric.description')"
     >
-      <template #actions>
-        <Button
-          v-if="canAddMetric"
-          :label="$t('chart.edit.metric.add')"
-          icon="pi pi-plus"
-          severity="secondary"
-          size="small"
-          @click="addMetric"
-        />
-      </template>
+      <CFormGroup :label="$t('chart.edit.metric.title')">
+        <template #actions>
+          <Button
+            v-if="canAddMetric"
+            :label="$t('general.label.add')"
+            icon="pi pi-plus"
+            severity="secondary"
+            size="small"
+            @click="addMetric"
+          />
+        </template>
 
-      <div class="flex flex-col gap-3">
-        <Panel
-          v-for="(m, i) in metrics"
-          :key="metricKey(m)"
-          :header="metricTitle(m)"
-          toggleable
-          class="bg-emphasis"
+        <CListDetail
+          v-model="metrics"
+          v-model:selected="selectedMetric"
+          :hide-remove="metrics.length <= 1"
         >
-          <template #header="{ id }">
-            <div :id="id" class="flex flex-wrap items-center gap-2 min-w-0">
+          <template #item="{ item: m }">
+            <div class="flex flex-wrap items-center gap-2 min-w-0">
               <template v-if="metricFieldLabel(m)">
                 <Tag
                   :value="metricFieldLabel(m)"
@@ -180,62 +178,51 @@
             </div>
           </template>
 
-          <template #icons>
-            <Button
-              v-if="metrics.length > 1"
-              icon="pi pi-trash"
-              text
-              rounded
-              severity="danger"
-              size="small"
-              :aria-label="$t('general.label.remove')"
-              @click="removeMetric(i)"
+          <template #detail="{ item: m, index: i }">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <CFormGroup :label="$t('chart.edit.metric.fieldLabel')" :input-id="`metricField${i}`">
+                <Select
+                  :id="`metricField${i}`"
+                  v-model="m.field"
+                  :options="metricFields"
+                  option-label="text"
+                  option-value="value"
+                  :placeholder="$t('chart.edit.metric.fieldPlaceholder')"
+                  :invalid="!!missing.metrics[i]?.field"
+                  class="w-full"
+                  filter
+                  @change="e => onMetricFieldChange(e.value, m)"
+                />
+              </CFormGroup>
+
+              <CFormGroup
+                :label="$t('chart.edit.metric.function.label')"
+                :input-id="`metricAggregate${i}`"
+              >
+                <Select
+                  :id="`metricAggregate${i}`"
+                  v-model="m.aggregate"
+                  :options="metricAggregates"
+                  option-label="text"
+                  option-value="value"
+                  :disabled="!m.field || m.field === 'count'"
+                  :placeholder="$t('chart.edit.metric.function.placeholder')"
+                  :invalid="!!missing.metrics[i]?.aggregate"
+                  class="w-full"
+                />
+              </CFormGroup>
+            </div>
+
+            <slot
+              name="metric-options"
+              :metric="m"
+              :report="report"
+              :index="i"
+              :missing="missing.metrics[i] || {}"
             />
           </template>
-
-          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <CFormGroup :label="$t('chart.edit.metric.fieldLabel')" :input-id="`metricField${i}`">
-              <Select
-                :id="`metricField${i}`"
-                v-model="m.field"
-                :options="metricFields"
-                option-label="text"
-                option-value="value"
-                :placeholder="$t('chart.edit.metric.fieldPlaceholder')"
-                :invalid="!!missing.metrics[i]?.field"
-                class="w-full"
-                filter
-                @change="e => onMetricFieldChange(e.value, m)"
-              />
-            </CFormGroup>
-
-            <CFormGroup
-              :label="$t('chart.edit.metric.function.label')"
-              :input-id="`metricAggregate${i}`"
-            >
-              <Select
-                :id="`metricAggregate${i}`"
-                v-model="m.aggregate"
-                :options="metricAggregates"
-                option-label="text"
-                option-value="value"
-                :disabled="!m.field || m.field === 'count'"
-                :placeholder="$t('chart.edit.metric.function.placeholder')"
-                :invalid="!!missing.metrics[i]?.aggregate"
-                class="w-full"
-              />
-            </CFormGroup>
-          </div>
-
-          <slot
-            name="metric-options"
-            :metric="m"
-            :report="report"
-            :index="i"
-            :missing="missing.metrics[i] || {}"
-          />
-        </Panel>
-      </div>
+        </CListDetail>
+      </CFormGroup>
     </CEditorSection>
 
     <template v-if="hasAxis">
@@ -454,6 +441,8 @@ const hasLegend = computed(() => {
   return !metrics.value.some(({ type }) => ['gauge'].includes(type))
 })
 
+const selectedMetric = ref(0)
+
 const canAddMetric = computed(() => {
   return (
     (props.supportedMetrics < 0 || metrics.value.length < props.supportedMetrics) && moduleID.value
@@ -518,23 +507,10 @@ function addMetric() {
       formatting: { presetFormat: 'custom', prefix: '', suffix: '', format: '' },
     })
   }
+  selectedMetric.value = metrics.value.length - 1
 }
 
-function removeMetric(i) {
-  metrics.value.splice(i, 1)
-}
-
-// A key that stays with its metric, so each panel keeps its own collapsed
-// state when a metric above it is removed.
-const metricKeys = new WeakMap()
-let lastMetricKey = 0
-function metricKey(m) {
-  const raw = toRaw(m)
-  if (!metricKeys.has(raw)) metricKeys.set(raw, ++lastMetricKey)
-  return metricKeys.get(raw)
-}
-
-// What a metric plots, for its panel header: its field, then its function.
+// What a metric plots, for its list entry: its field, then its function.
 function metricFieldLabel(m) {
   return metricFields.value.find(f => f.value === m.field)?.text
 }
@@ -542,12 +518,5 @@ function metricFieldLabel(m) {
 function metricAggregateLabel(m) {
   if (!m.field || m.field === 'count') return undefined
   return metricAggregates.find(a => a.value === m.aggregate)?.text
-}
-
-function metricTitle(m) {
-  return (
-    [metricFieldLabel(m), metricAggregateLabel(m)].filter(Boolean).join(' · ') ||
-    t('chart.edit.metric.fieldPlaceholder')
-  )
 }
 </script>
