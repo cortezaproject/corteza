@@ -122,7 +122,7 @@ export default {
 
     hasArguments() {
       const { config } = this.item || {}
-      return (config && (config.arguments || []).length) || []
+      return !!(config && (config.arguments || []).length)
     },
   },
 
