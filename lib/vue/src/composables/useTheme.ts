@@ -157,15 +157,6 @@ export function getTheme(theme: Theme) {
         }
       }
 
-      .p-fieldset {
-        --p-fieldset-legend-color: var(--p-primary-color);
-        --p-fieldset-legend-font-weight: 400;
-  
-        .p-fieldset-legend {
-          color: var(--p-fieldset-legend-color);
-        }
-      }
-
       .p-dialog-header {
         padding-bottom: 0.5rem !important;
       }
