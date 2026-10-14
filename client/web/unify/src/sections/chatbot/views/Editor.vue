@@ -65,7 +65,7 @@
         </CEditorSections>
       </CViewContainer>
 
-      <div v-show="!activeView" class="hidden md:flex shrink-0 flex-col w-[390px]">
+      <div class="hidden md:flex shrink-0 flex-col w-[390px]">
         <Preview :chatbot="chatbot" />
       </div>
     </div>

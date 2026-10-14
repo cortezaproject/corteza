@@ -857,7 +857,7 @@
       "t": "2026-07-23"
     },
     "client/web/unify/src/sections/chatbot/views/Editor.vue": {
-      "h": "73bf163474db",
+      "h": "d19e03de3b4e",
       "doc": "client/web/unify/src/sections/chatbot/views/Editor.intent.md",
       "t": "2026-10-14"
     },
@@ -3507,7 +3507,7 @@
       "t": "2026-10-14"
     },
     "lib/vue/src/components/editor/CEditorSections.vue": {
-      "h": "e5028d24562d",
+      "h": "e88a8645ce02",
       "doc": "lib/vue/vue.intent.md",
       "t": "2026-10-14"
     },

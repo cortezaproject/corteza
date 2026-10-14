@@ -96,10 +96,7 @@
 
         <div
           class="c-editor-sections__cards min-w-0 flex flex-col gap-4"
-          :class="{
-            'c-editor-sections__cards--railed': showRail,
-            'c-editor-sections__cards--view': !!view,
-          }"
+          :class="{ 'c-editor-sections__cards--railed': showRail }"
           data-editor-sections-content
         >
           <div
@@ -415,9 +412,6 @@ defineExpose({ activeID, jump })
     width: auto;
     max-width: 1296px;
     margin-inline: 0;
-  }
-  .c-editor-sections__row--views > .c-editor-sections__cards--view {
-    max-width: none;
   }
   .c-editor-sections__group {
     display: block;

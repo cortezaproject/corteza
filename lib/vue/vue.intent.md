@@ -40,7 +40,7 @@ provide/inject (`$SystemAPI`, `$ComposeAPI`, `$Auth`, `$Settings`, `$toast`,
   an Operate group under the sections' Configure group, each entry swapping
   the cards and toolbar for its `view-<id>` slot (`v-model:view`, null for
   the sections). The rail then always shows: from a 720px stack beside the
-  cards and centred with them, an open view taking the full width; below
+  cards and centred with them, an open view as wide as the cards; below
   that as a wrapping row above them
 - `composables/` — reusable composition fns (useResourceList, usePermissions, useTheme, ...)
 - `stores/` — shared Pinia stores (user, record, module, notifications, agent chat, ...)
