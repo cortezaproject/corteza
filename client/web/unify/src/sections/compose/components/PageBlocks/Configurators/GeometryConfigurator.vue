@@ -74,119 +74,126 @@
       </div>
     </CFormSection>
 
-    <CFormSection :title="$t('block.geometry.feeds')">
-      <div class="flex flex-col gap-3">
-        <div class="grid grid-cols-12 gap-3">
-          <CFormGroup :label="$t('block.geometry.displayOption.label')" class="col-span-6">
-            <Select
-              v-model="displayOption"
-              :options="displayOptions"
-              option-label="label"
-              option-value="value"
-              class="w-full"
-            />
-          </CFormGroup>
-        </div>
+    <CFormSection>
+      <div class="grid grid-cols-12 gap-3">
+        <CFormGroup :label="$t('block.geometry.displayOption.label')" class="col-span-6">
+          <Select
+            v-model="displayOption"
+            :options="displayOptions"
+            option-label="label"
+            option-value="value"
+            class="w-full"
+          />
+        </CFormGroup>
+      </div>
 
-        <Button
-          :label="$t('block.geometry.addFeed')"
-          icon="pi pi-plus"
-          size="small"
-          severity="secondary"
-          class="self-start"
-          @click="addFeed"
-        />
+      <CFormGroup :label="$t('block.geometry.feeds')">
+        <template #actions>
+          <Button
+            :label="$t('general.label.add')"
+            icon="pi pi-plus"
+            severity="secondary"
+            size="small"
+            @click="addFeed"
+          />
+        </template>
 
-        <div
-          v-for="(feed, i) in feeds"
-          :key="i"
-          class="flex flex-col gap-3 p-3 border border-surface rounded-border"
+        <CListDetail
+          v-model="feedsModel"
+          v-model:selected="selectedFeed"
+          :empty-message="$t('block.geometry.feedsEmpty')"
         >
-          <div class="flex items-center justify-between">
-            <span class="font-semibold text-sm">{{ $t('block.geometry.feed') }} {{ i + 1 }}</span>
-            <Button icon="pi pi-trash" severity="danger" text size="small" @click="removeFeed(i)" />
-          </div>
+          <template #item="{ item: feed, index, selected }">
+            <span
+              class="block w-full text-sm whitespace-normal break-words"
+              :class="selected ? 'text-primary font-medium' : ''"
+            >
+              {{ feedLabel(feed, index) }}
+            </span>
+          </template>
 
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <CFormGroup :label="$t('block.geometry.feedModule')" required>
-              <CInputModule
-                :model-value="feed.options?.moduleID || ''"
-                :namespaceID="namespace?.namespaceID"
-                :placeholder="$t('block.geometry.feedModulePlaceholder')"
-                @update:model-value="updateFeedOption(i, 'moduleID', $event || '')"
+          <template #detail="{ item: feed, index: i }">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <CFormGroup :label="$t('block.geometry.feedModule')" required>
+                <CInputModule
+                  :model-value="feed.options?.moduleID || ''"
+                  :namespaceID="namespace?.namespaceID"
+                  :placeholder="$t('block.geometry.feedModulePlaceholder')"
+                  @update:model-value="updateFeedOption(i, 'moduleID', $event || '')"
+                />
+              </CFormGroup>
+
+              <template v-if="feed.options?.moduleID">
+                <CFormGroup :label="$t('block.geometry.feedGeometryField')" required>
+                  <CInputModuleField
+                    :model-value="feed.geometryField || ''"
+                    :module-i-d="feed.options?.moduleID"
+                    :kinds="['Geometry']"
+                    :disabled="!feed.options?.moduleID"
+                    @update:model-value="updateFeed(i, 'geometryField', $event || '')"
+                  />
+                </CFormGroup>
+
+                <CFormGroup :label="$t('block.geometry.feedTitleField')">
+                  <CInputModuleField
+                    :model-value="feed.titleField || ''"
+                    :module-i-d="feed.options?.moduleID"
+                    :kinds="['String', 'Email', 'Url']"
+                    :disabled="!feed.options?.moduleID"
+                    @update:model-value="updateFeed(i, 'titleField', $event || '')"
+                  />
+                </CFormGroup>
+
+                <CFormGroup :label="$t('block.geometry.feedColor')">
+                  <CInputColorPicker
+                    :model-value="feed.options?.color || getPrimaryColor()"
+                    show-text
+                    @update:model-value="updateFeedOption(i, 'color', $event)"
+                  />
+                </CFormGroup>
+              </template>
+            </div>
+
+            <CFormGroup :label="$t('block.geometry.feedPrefilter')">
+              <CInputExpression
+                :ref="el => (prefilterInputs[i] = el)"
+                :model-value="feed.options?.prefilter || ''"
+                dialect="ql"
+                :scope="scope"
+                :query-fields="getFields(feed.options?.moduleID)"
+                :placeholder="$t('block.geometry.feedPrefilterPlaceholder')"
+                @update:model-value="updateFeedOption(i, 'prefilter', $event || '')"
               />
+              <CExpressionHint :scope="scope" @insert="prefilterInputs[i]?.insert($event)" />
             </CFormGroup>
 
-            <template v-if="feed.options?.moduleID">
-              <CFormGroup :label="$t('block.geometry.feedGeometryField')" required>
-                <CInputModuleField
-                  :model-value="feed.geometryField || ''"
-                  :module-i-d="feed.options?.moduleID"
-                  :kinds="['Geometry']"
-                  :disabled="!feed.options?.moduleID"
-                  @update:model-value="updateFeed(i, 'geometryField', $event || '')"
+            <div class="flex gap-4">
+              <div class="flex items-center gap-2">
+                <Checkbox
+                  :model-value="feed.displayMarker !== false"
+                  binary
+                  :input-id="`marker-${i}`"
+                  @update:model-value="updateFeed(i, 'displayMarker', $event)"
                 />
-              </CFormGroup>
-
-              <CFormGroup :label="$t('block.geometry.feedTitleField')">
-                <CInputModuleField
-                  :model-value="feed.titleField || ''"
-                  :module-i-d="feed.options?.moduleID"
-                  :kinds="['String', 'Email', 'Url']"
-                  :disabled="!feed.options?.moduleID"
-                  @update:model-value="updateFeed(i, 'titleField', $event || '')"
+                <label :for="`marker-${i}`" class="text-sm">
+                  {{ $t('block.geometry.displayMarker') }}
+                </label>
+              </div>
+              <div class="flex items-center gap-2">
+                <Checkbox
+                  :model-value="!!feed.displayPolygon"
+                  binary
+                  :input-id="`polygon-${i}`"
+                  @update:model-value="updateFeed(i, 'displayPolygon', $event)"
                 />
-              </CFormGroup>
-
-              <CFormGroup :label="$t('block.geometry.feedColor')">
-                <CInputColorPicker
-                  :model-value="feed.options?.color || getPrimaryColor()"
-                  show-text
-                  @update:model-value="updateFeedOption(i, 'color', $event)"
-                />
-              </CFormGroup>
-            </template>
-          </div>
-
-          <CFormGroup :label="$t('block.geometry.feedPrefilter')">
-            <CInputExpression
-              :ref="el => (prefilterInputs[i] = el)"
-              :model-value="feed.options?.prefilter || ''"
-              dialect="ql"
-              :scope="scope"
-              :query-fields="getFields(feed.options?.moduleID)"
-              :placeholder="$t('block.geometry.feedPrefilterPlaceholder')"
-              @update:model-value="updateFeedOption(i, 'prefilter', $event || '')"
-            />
-            <CExpressionHint :scope="scope" @insert="prefilterInputs[i]?.insert($event)" />
-          </CFormGroup>
-
-          <div class="flex gap-4">
-            <div class="flex items-center gap-2">
-              <Checkbox
-                :model-value="feed.displayMarker !== false"
-                binary
-                :input-id="`marker-${i}`"
-                @update:model-value="updateFeed(i, 'displayMarker', $event)"
-              />
-              <label :for="`marker-${i}`" class="text-sm">
-                {{ $t('block.geometry.displayMarker') }}
-              </label>
+                <label :for="`polygon-${i}`" class="text-sm">
+                  {{ $t('block.geometry.displayPolygon') }}
+                </label>
+              </div>
             </div>
-            <div class="flex items-center gap-2">
-              <Checkbox
-                :model-value="!!feed.displayPolygon"
-                binary
-                :input-id="`polygon-${i}`"
-                @update:model-value="updateFeed(i, 'displayPolygon', $event)"
-              />
-              <label :for="`polygon-${i}`" class="text-sm">
-                {{ $t('block.geometry.displayPolygon') }}
-              </label>
-            </div>
-          </div>
-        </div>
-      </div>
+          </template>
+        </CListDetail>
+      </CFormGroup>
     </CFormSection>
   </div>
 </template>
@@ -346,6 +353,19 @@ function writeFeeds(next) {
   updateOptions({ feeds: next })
 }
 
+const feedsModel = computed({
+  get: () => feeds.value,
+  set: writeFeeds,
+})
+
+const selectedFeed = ref(0)
+
+// A feed is named by its module until it has one.
+function feedLabel(feed, index) {
+  const module = feed.options?.moduleID && moduleStore.getByID(feed.options.moduleID)
+  return module?.name || `${t('block.geometry.feed')} ${index + 1}`
+}
+
 function addFeed() {
   writeFeeds([
     ...feeds.value,
@@ -362,12 +382,7 @@ function addFeed() {
       },
     },
   ])
-}
-
-function removeFeed(i) {
-  const next = [...feeds.value]
-  next.splice(i, 1)
-  writeFeeds(next)
+  selectedFeed.value = feeds.value.length - 1
 }
 
 function updateFeed(i, key, value) {

@@ -275,80 +275,56 @@
             />
           </template>
 
-          <!-- Column headers (shown once above the first card) -->
-          <div v-if="thresholds.length" class="flex items-end gap-3 px-2">
-            <label class="flex-1 text-muted-color text-xs font-semibold uppercase tracking-wide">
-              {{ $t('block.progress.thresholds.column.value') }}
-            </label>
-            <label class="flex-1 text-muted-color text-xs font-semibold uppercase tracking-wide">
-              {{ $t('block.progress.thresholds.column.variant') }}
-            </label>
-            <!-- Spacer matching the delete button column width -->
-            <div class="w-8 shrink-0" />
-          </div>
-
-          <Card
-            v-for="(threshold, i) in thresholds"
-            :key="i"
-            :pt="{ body: { class: 'p-3' }, content: { class: 'p-0' } }"
-            class="border border-surface"
+          <CFormList
+            :model-value="thresholds"
+            :columns="[
+              { label: $t('block.progress.thresholds.column.value'), width: '1fr' },
+              { label: $t('block.progress.thresholds.column.variant'), width: '1fr' },
+            ]"
+            :empty-message="$t('block.progress.thresholds.empty')"
+            fit-width
+            @change="updateDisplay('thresholds', [...thresholds])"
           >
-            <template #content>
-              <div class="flex items-center gap-3">
-                <InputNumber
-                  :model-value="threshold.value"
-                  :min="0"
-                  :max="100"
-                  suffix="%"
-                  fluid
-                  size="small"
-                  class="flex-1"
-                  @update:model-value="updateThreshold(i, 'value', $event)"
-                />
-                <Select
-                  :model-value="threshold.variant"
-                  :options="variantOptions"
-                  option-label="label"
-                  option-value="value"
-                  size="small"
-                  class="flex-1"
-                  @update:model-value="updateThreshold(i, 'variant', $event)"
-                >
-                  <template #value="{ value, placeholder }">
-                    <Button
-                      v-if="value"
-                      :label="variantLabel(value)"
-                      :severity="mapVariantSeverity(value)"
-                      size="small"
-                      class="pointer-events-none !py-0.5 !px-2 !text-xs"
-                    />
-                    <span v-else>{{ placeholder }}</span>
-                  </template>
-                  <template #option="{ option }">
-                    <Button
-                      :label="option.label"
-                      :severity="mapVariantSeverity(option.value)"
-                      size="small"
-                      class="pointer-events-none !py-0.5 !px-2 !text-xs"
-                    />
-                  </template>
-                </Select>
-                <Button
-                  v-tooltip.top="$t('general.label.delete')"
-                  icon="pi pi-trash"
-                  severity="danger"
-                  text
-                  size="small"
-                  class="shrink-0"
-                  @click="removeThreshold(i)"
-                />
-              </div>
+            <template #row="{ item: threshold, index: i }">
+              <InputNumber
+                :model-value="threshold.value"
+                :min="0"
+                :max="100"
+                suffix="%"
+                fluid
+                size="small"
+                @update:model-value="updateThreshold(i, 'value', $event)"
+              />
+              <Select
+                :model-value="threshold.variant"
+                :options="variantOptions"
+                option-label="label"
+                option-value="value"
+                size="small"
+                class="w-full"
+                @update:model-value="updateThreshold(i, 'variant', $event)"
+              >
+                <template #value="{ value, placeholder }">
+                  <Button
+                    v-if="value"
+                    :label="variantLabel(value)"
+                    :severity="mapVariantSeverity(value)"
+                    size="small"
+                    class="pointer-events-none !py-0.5 !px-2 !text-xs"
+                  />
+                  <span v-else>{{ placeholder }}</span>
+                </template>
+                <template #option="{ option }">
+                  <Button
+                    :label="option.label"
+                    :severity="mapVariantSeverity(option.value)"
+                    size="small"
+                    class="pointer-events-none !py-0.5 !px-2 !text-xs"
+                  />
+                </template>
+              </Select>
             </template>
-          </Card>
-
-          <small v-if="!thresholds.length" class="text-muted-color">
-            {{ $t('block.progress.thresholds.empty') }}
-          </small>
+          </CFormList>
         </CFormGroup>
       </CFormSection>
     </div>
@@ -599,12 +575,6 @@ const thresholds = computed(() => block.value.options?.display?.thresholds || []
 
 function addThreshold() {
   updateDisplay('thresholds', [...thresholds.value, { value: 50, variant: 'warning' }])
-}
-
-function removeThreshold(i) {
-  const updated = [...thresholds.value]
-  updated.splice(i, 1)
-  updateDisplay('thresholds', updated)
 }
 
 function updateThreshold(i, key, value) {

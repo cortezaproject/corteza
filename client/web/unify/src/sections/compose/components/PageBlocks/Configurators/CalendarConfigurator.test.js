@@ -44,6 +44,14 @@ const FieldPickerStub = {
   template: '<div />',
 }
 
+// Renders every feed's editor, as the open detail pane does for the selected one.
+const ListDetailStub = {
+  name: 'CListDetail',
+  props: ['modelValue', 'selected'],
+  template:
+    '<div><template v-for="(item, index) in modelValue" :key="index"><slot name="detail" :item="item" :index="index" /></template></div>',
+}
+
 function mountConfigurator(feed = {}) {
   const blockDraft = ref(
     new compose.PageBlockCalendar({
@@ -60,6 +68,7 @@ function mountConfigurator(feed = {}) {
       stubs: {
         Select: SelectStub,
         CFormSection: stub('CFormSection', ['title']),
+        CListDetail: ListDetailStub,
         Divider: stub('Divider'),
         Button: stub('Button', ['label', 'icon']),
         Checkbox: { name: 'Checkbox', props: ['modelValue'], template: '<input />' },

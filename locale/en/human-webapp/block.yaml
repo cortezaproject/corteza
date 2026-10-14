@@ -85,13 +85,13 @@ automation:
     success: Success
     warning: Warning
 calendar:
-  addEventsSource: Add events source
   calendarHeader: Calendar header
   colorLabel: Event color
   colorPicker: Choose a color
   eventSource: Event source
-  feedLabel: Configure events source
   feedPlaceholder: Select an event source
+  feeds: Event sources
+  feedsEmpty: No event sources yet. Add one to get started.
   hideHeader: Hide calendar header
   hideNavigation: Hide prev/next button
   hideTitle: Hide title text
@@ -460,7 +460,6 @@ general:
   wrap: Display block as a card
   wrapDescription: Shows the block on a card background.
 geometry:
-  addFeed: Add feed
   addSource: Add source
   bounds:
     boundsLabel: Bounds
@@ -493,6 +492,7 @@ geometry:
   feedPrefilterPlaceholder: field1 = 1 AND field2 = 232
   feedTitleField: Title field
   feeds: Feeds
+  feedsEmpty: No feeds yet. Add one to get started.
   hideGeoSearch: Hide location search
   hideGeoSearchDescription: Hide the address search bar shown above the map
   label: Map
@@ -637,7 +637,6 @@ metric:
   metricDrillDown: Metric drill down
 navigation:
   None: None
-  add: Add navigation item
   addDropdown: Add dropdown item
   alignment: Alignment
   appearance: Appearance
@@ -663,6 +662,7 @@ navigation:
   enabled: Enabled
   fieldLabel: Label
   info: Info
+  itemsEmpty: No navigation items yet. Add one to get started.
   justify: Justify
   label: Navigation
   left: Left
@@ -754,7 +754,7 @@ progress:
     column:
       value: At percentage
       variant: Variant
-    empty: No thresholds configured
+    empty: No thresholds yet. Add one to get started.
     label: Thresholds
   value:
     default:
@@ -786,14 +786,14 @@ record:
   deleteFailed: Could not delete record
   deleteRecord: Delete record
   fieldConditions:
-    action: + Add
     clearAllOnHide: Clear hidden conditional fields
     clearAllOnHideDescription: When enabled, all conditional fields will be cleared when they become hidden, overriding individual field settings
     clearOnHide: Clear On Hide
     clearOnHideTooltip: Automatically clear this field's value when it becomes hidden
     condition: Condition
+    conditions: Conditions
     description: Configure conditions to show or hide fields based on values. Re-evaluated as the record is edited, so fields appear and disappear as values change.
-    empty: No conditional fields have been configured for this block yet.
+    empty: No conditions yet. Add one to get started.
     field: Field
     label: Conditional fields
     placeholder: When should this field be displayed?
@@ -1192,6 +1192,9 @@ recordList:
     presetFilter: Preset filter
     presetName: Preset name
     presetRoles: Roles
+    presetsEmpty: No presets yet. Add one to get started.
+    presetsList: Configured presets
+    presortDirection: Direction
     presortFootnote: Simplified SQL condition (ORDER BY ...) syntax is supported
     presortHideSort: Sortable columns
     presortHideSortDescription: Allow users to sort the list by clicking column headers.
@@ -1216,6 +1219,8 @@ recordList:
     showTotalCount: Show total count
     showTotalCountDescription: Display the total count of matching records alongside the pagination controls.
     summaries: Summaries
+    summariesEmpty: No summaries yet. Add one to get started.
+    summariesList: Configured summaries
     summary: Summary
     summaryField: Field
     summaryLabel: Label

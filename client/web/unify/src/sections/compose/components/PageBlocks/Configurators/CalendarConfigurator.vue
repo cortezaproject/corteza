@@ -84,121 +84,129 @@
       </div>
     </CFormSection>
 
-    <CFormSection :title="$t('block.calendar.feedLabel')">
-      <div class="flex flex-col gap-3">
-        <div
-          v-for="(feed, i) in feeds"
-          :key="i"
-          class="flex flex-col gap-2 p-3 border border-surface rounded-border"
+    <CFormSection>
+      <CFormGroup :label="$t('block.calendar.feeds')">
+        <template #actions>
+          <Button
+            :label="$t('general.label.add')"
+            icon="pi pi-plus"
+            severity="secondary"
+            size="small"
+            @click="addFeed"
+          />
+        </template>
+
+        <CListDetail
+          v-model="feedsModel"
+          v-model:selected="selectedFeed"
+          :empty-message="$t('block.calendar.feedsEmpty')"
         >
-          <div class="flex items-center justify-between">
-            <span class="font-semibold text-sm">
-              {{ $t('block.calendar.source.label') }} {{ i + 1 }}
+          <template #item="{ item: feed, index, selected }">
+            <span
+              class="block w-full text-sm whitespace-normal break-words"
+              :class="selected ? 'text-primary font-medium' : ''"
+            >
+              {{ feedLabel(feed, index) }}
             </span>
-            <Button icon="pi pi-trash" severity="danger" text size="small" @click="removeFeed(i)" />
-          </div>
+          </template>
 
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <CFormGroup :label="$t('block.calendar.eventSource')" class="md:col-span-2">
-              <Select
-                :model-value="feed.resource || feedResources.record"
-                :options="feedSourceOptions"
-                option-label="label"
-                option-value="value"
-                class="w-full"
-                @update:model-value="feed.resource = $event"
-              />
-            </CFormGroup>
-
-            <!-- Module and field mapping describe a record feed; a reminder
-                 feed carries its own dates and title. -->
-            <template v-if="isRecordFeed(feed)">
-              <CFormGroup :label="$t('block.calendar.recordFeed.moduleLabel')" required>
-                <CInputModule
-                  :model-value="feed.options?.moduleID"
-                  :namespaceID="namespace?.namespaceID"
-                  :placeholder="$t('block.calendar.recordFeed.modulePlaceholder')"
-                  @update:model-value="onModuleChange(feed, $event)"
+          <template #detail="{ item: feed, index: i }">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <CFormGroup :label="$t('block.calendar.eventSource')" class="md:col-span-2">
+                <Select
+                  :model-value="feed.resource || feedResources.record"
+                  :options="feedSourceOptions"
+                  option-label="label"
+                  option-value="value"
+                  class="w-full"
+                  @update:model-value="feed.resource = $event"
                 />
               </CFormGroup>
 
-              <template v-if="feed.options?.moduleID">
-                <CFormGroup :label="$t('block.calendar.recordFeed.titleLabel')">
-                  <CInputModuleField
-                    v-model="feed.titleField"
-                    :module-i-d="feed.options?.moduleID"
-                    :kinds="['String', 'Email', 'Url']"
-                    :placeholder="$t('block.calendar.recordFeed.titlePlaceholder')"
-                    :disabled="!feed.options?.moduleID"
+              <!-- Module and field mapping describe a record feed; a reminder
+                 feed carries its own dates and title. -->
+              <template v-if="isRecordFeed(feed)">
+                <CFormGroup :label="$t('block.calendar.recordFeed.moduleLabel')" required>
+                  <CInputModule
+                    :model-value="feed.options?.moduleID"
+                    :namespaceID="namespace?.namespaceID"
+                    :placeholder="$t('block.calendar.recordFeed.modulePlaceholder')"
+                    @update:model-value="onModuleChange(feed, $event)"
                   />
                 </CFormGroup>
 
-                <CFormGroup :label="$t('block.calendar.recordFeed.eventStartFieldLabel')" required>
-                  <CInputModuleField
-                    v-model="feed.startField"
-                    :module-i-d="feed.options?.moduleID"
-                    :kinds="['DateTime']"
-                    exclude-multi
-                    include-system
-                    :placeholder="$t('block.calendar.recordFeed.eventStartFieldPlaceholder')"
-                    :disabled="!feed.options?.moduleID"
-                  />
-                </CFormGroup>
+                <template v-if="feed.options?.moduleID">
+                  <CFormGroup :label="$t('block.calendar.recordFeed.titleLabel')">
+                    <CInputModuleField
+                      v-model="feed.titleField"
+                      :module-i-d="feed.options?.moduleID"
+                      :kinds="['String', 'Email', 'Url']"
+                      :placeholder="$t('block.calendar.recordFeed.titlePlaceholder')"
+                      :disabled="!feed.options?.moduleID"
+                    />
+                  </CFormGroup>
 
-                <CFormGroup :label="$t('block.calendar.recordFeed.eventEndFieldLabel')">
-                  <CInputModuleField
-                    v-model="feed.endField"
-                    :module-i-d="feed.options?.moduleID"
-                    :kinds="['DateTime']"
-                    exclude-multi
-                    include-system
-                    :placeholder="$t('block.calendar.recordFeed.eventEndFieldPlaceholder')"
-                    :disabled="!feed.options?.moduleID || feed.allDay"
-                  />
-                  <div class="flex items-center gap-2 mt-1">
-                    <Checkbox v-model="feed.allDay" :input-id="`all-day-${i}`" binary />
-                    <label :for="`all-day-${i}`" class="text-sm">
-                      {{ $t('block.calendar.recordFeed.eventAllDay') }}
-                    </label>
-                  </div>
-                </CFormGroup>
+                  <CFormGroup
+                    :label="$t('block.calendar.recordFeed.eventStartFieldLabel')"
+                    required
+                  >
+                    <CInputModuleField
+                      v-model="feed.startField"
+                      :module-i-d="feed.options?.moduleID"
+                      :kinds="['DateTime']"
+                      exclude-multi
+                      include-system
+                      :placeholder="$t('block.calendar.recordFeed.eventStartFieldPlaceholder')"
+                      :disabled="!feed.options?.moduleID"
+                    />
+                  </CFormGroup>
 
-                <CFormGroup
-                  :label="$t('block.calendar.recordFeed.prefilterLabel')"
-                  class="md:col-span-2"
-                >
-                  <CInputExpression
-                    :ref="el => (prefilterInputs[i] = el)"
-                    v-model="feed.options.prefilter"
-                    dialect="ql"
-                    :scope="scope"
-                    :query-fields="moduleFields(feed.options?.moduleID)"
-                    :placeholder="$t('block.calendar.recordFeed.prefilterPlaceholder')"
-                  />
-                  <CExpressionHint :scope="scope" @insert="prefilterInputs[i]?.insert($event)" />
-                </CFormGroup>
+                  <CFormGroup :label="$t('block.calendar.recordFeed.eventEndFieldLabel')">
+                    <CInputModuleField
+                      v-model="feed.endField"
+                      :module-i-d="feed.options?.moduleID"
+                      :kinds="['DateTime']"
+                      exclude-multi
+                      include-system
+                      :placeholder="$t('block.calendar.recordFeed.eventEndFieldPlaceholder')"
+                      :disabled="!feed.options?.moduleID || feed.allDay"
+                    />
+                    <div class="flex items-center gap-2 mt-1">
+                      <Checkbox v-model="feed.allDay" :input-id="`all-day-${i}`" binary />
+                      <label :for="`all-day-${i}`" class="text-sm">
+                        {{ $t('block.calendar.recordFeed.eventAllDay') }}
+                      </label>
+                    </div>
+                  </CFormGroup>
+
+                  <CFormGroup
+                    :label="$t('block.calendar.recordFeed.prefilterLabel')"
+                    class="md:col-span-2"
+                  >
+                    <CInputExpression
+                      :ref="el => (prefilterInputs[i] = el)"
+                      v-model="feed.options.prefilter"
+                      dialect="ql"
+                      :scope="scope"
+                      :query-fields="moduleFields(feed.options?.moduleID)"
+                      :placeholder="$t('block.calendar.recordFeed.prefilterPlaceholder')"
+                    />
+                    <CExpressionHint :scope="scope" @insert="prefilterInputs[i]?.insert($event)" />
+                  </CFormGroup>
+                </template>
               </template>
-            </template>
 
-            <CFormGroup :label="$t('block.calendar.colorLabel')">
-              <CInputColorPicker
-                :model-value="feed.options?.color || getPrimaryColor()"
-                show-text
-                @update:model-value="feed.options.color = $event"
-              />
-            </CFormGroup>
-          </div>
-        </div>
-
-        <Button
-          :label="$t('block.calendar.addEventsSource')"
-          icon="pi pi-plus"
-          severity="secondary"
-          size="small"
-          class="self-start"
-          @click="addFeed"
-        />
-      </div>
+              <CFormGroup :label="$t('block.calendar.colorLabel')">
+                <CInputColorPicker
+                  :model-value="feed.options?.color || getPrimaryColor()"
+                  show-text
+                  @update:model-value="feed.options.color = $event"
+                />
+              </CFormGroup>
+            </div>
+          </template>
+        </CListDetail>
+      </CFormGroup>
     </CFormSection>
   </div>
 </template>
@@ -249,6 +257,22 @@ const eventDisplayOptions = computed(() => [
 ])
 
 const feeds = computed(() => localOptions.value.feeds || [])
+
+const feedsModel = computed({
+  get: () => feeds.value,
+  set: v => updateOption('feeds', v),
+})
+
+const selectedFeed = ref(0)
+
+// A record feed is named by its module, a reminder feed by its source.
+function feedLabel(feed, index) {
+  if (!isRecordFeed(feed)) {
+    return feedSourceOptions.value.find(o => o.value === feed.resource)?.label || ''
+  }
+  const module = feed.options?.moduleID && moduleStore.getByID(feed.options.moduleID)
+  return module?.name || `${t('block.calendar.source.label')} ${index + 1}`
+}
 
 // Default feed colour follows the live theme primary so it doesn't drift
 // from a customized brand colour; the brand hex is kept only as the
@@ -310,12 +334,7 @@ function addFeed() {
   const newFeed = compose.PageBlockCalendar.makeFeed()
   const currentFeeds = [...feeds.value, newFeed]
   updateOption('feeds', currentFeeds)
-}
-
-function removeFeed(index) {
-  const currentFeeds = [...feeds.value]
-  currentFeeds.splice(index, 1)
-  updateOption('feeds', currentFeeds)
+  selectedFeed.value = currentFeeds.length - 1
 }
 
 function onModuleChange(feed, moduleID) {

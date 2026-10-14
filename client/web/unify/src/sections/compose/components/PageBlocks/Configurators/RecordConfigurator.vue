@@ -118,58 +118,60 @@
             :description="$t('block.record.fieldConditions.clearAllOnHideDescription')"
           />
 
-          <Button
-            :label="$t('general.label.add')"
-            icon="pi pi-plus"
-            severity="secondary"
-            size="small"
-            class="self-start"
-            @click="addCondition"
-          />
-
-          <CFormList
-            :model-value="fieldConditions"
-            :columns="conditionColumns"
-            :empty-message="$t('block.record.fieldConditions.empty')"
-            @change="onConditionsChange"
+          <CFormGroup
+            :label="$t('block.record.fieldConditions.conditions')"
+            :description="$t('block.record.fieldConditions.description')"
           >
-            <template #row="{ item: condition, index }">
-              <CInputModuleField
-                :model-value="condition.field"
-                :module="fieldPickerModule"
-                :filter="conditionFieldFilter"
-                value-key="fieldID"
-                :placeholder="$t('block.record.fieldConditions.selectPlaceholder')"
+            <template #actions>
+              <Button
+                :label="$t('general.label.add')"
+                icon="pi pi-plus"
+                severity="secondary"
                 size="small"
-                @update:model-value="updateCondition(index, 'field', $event)"
+                @click="addCondition"
               />
-
-              <CInputExpression
-                :model-value="condition.condition"
-                dialect="expr"
-                :scope="exprScope"
-                :min-lines="1"
-                size="small"
-                :placeholder="$t('block.record.fieldConditions.placeholder')"
-                @update:model-value="updateCondition(index, 'condition', $event)"
-              />
-
-              <div
-                class="flex justify-center"
-                v-tooltip.top="$t('block.record.fieldConditions.clearOnHideTooltip')"
-              >
-                <Checkbox
-                  :model-value="condition.clearOnHide || false"
-                  binary
-                  @update:model-value="updateCondition(index, 'clearOnHide', $event)"
-                />
-              </div>
             </template>
-          </CFormList>
 
-          <small class="text-muted-color">
-            {{ $t('block.record.fieldConditions.description') }}
-          </small>
+            <CFormList
+              :model-value="fieldConditions"
+              :columns="conditionColumns"
+              :empty-message="$t('block.record.fieldConditions.empty')"
+              @change="onConditionsChange"
+            >
+              <template #row="{ item: condition, index }">
+                <CInputModuleField
+                  :model-value="condition.field"
+                  :module="fieldPickerModule"
+                  :filter="conditionFieldFilter"
+                  value-key="fieldID"
+                  :placeholder="$t('block.record.fieldConditions.selectPlaceholder')"
+                  size="small"
+                  @update:model-value="updateCondition(index, 'field', $event)"
+                />
+
+                <CInputExpression
+                  :model-value="condition.condition"
+                  dialect="expr"
+                  :scope="exprScope"
+                  :min-lines="1"
+                  size="small"
+                  :placeholder="$t('block.record.fieldConditions.placeholder')"
+                  @update:model-value="updateCondition(index, 'condition', $event)"
+                />
+
+                <div
+                  class="flex justify-center"
+                  v-tooltip.top="$t('block.record.fieldConditions.clearOnHideTooltip')"
+                >
+                  <Checkbox
+                    :model-value="condition.clearOnHide || false"
+                    binary
+                    @update:model-value="updateCondition(index, 'clearOnHide', $event)"
+                  />
+                </div>
+              </template>
+            </CFormList>
+          </CFormGroup>
         </div>
       </CFormSection>
     </template>

@@ -139,51 +139,61 @@
               :label="$t('block.recordList.record.enableFilterPresets')"
               :description="$t('block.recordList.record.enableFilterPresetsDescription')"
             />
-            <template v-if="customFilterPresets">
-              <div
-                v-for="(preset, i) in filterPresets"
-                :key="i"
-                class="flex flex-col gap-2 p-3 border border-surface rounded-border"
+            <CFormGroup
+              v-if="customFilterPresets"
+              :label="$t('block.recordList.record.presetsList')"
+            >
+              <template #actions>
+                <Button
+                  :label="$t('general.label.add')"
+                  icon="pi pi-plus"
+                  severity="secondary"
+                  size="small"
+                  @click="addFilterPreset"
+                />
+              </template>
+
+              <CListDetail
+                v-model="filterPresetsModel"
+                v-model:selected="selectedPreset"
+                :empty-message="$t('block.recordList.record.presetsEmpty')"
               >
-                <div class="flex items-center justify-between gap-2">
-                  <InputText
-                    :model-value="preset.name || ''"
-                    :placeholder="$t('block.recordList.record.presetName')"
-                    class="flex-1"
-                    @update:model-value="updateFilterPreset(i, 'name', $event)"
-                  />
-                  <RecordListFilter
-                    :model-value="normalizePresetFilter(preset.filter)"
-                    :module="recordListModule"
-                    :namespace="namespace"
-                    @update:model-value="updateFilterPreset(i, 'filter', $event)"
-                  />
-                  <Button
-                    icon="pi pi-trash"
-                    severity="danger"
-                    text
-                    size="small"
-                    @click="removeFilterPreset(i)"
-                  />
-                </div>
-                <CFormGroup :label="$t('block.recordList.record.presetRoles')">
-                  <CInputRole
-                    :model-value="preset.roles || []"
-                    multiple
-                    class="w-full"
-                    @update:model-value="updateFilterPreset(i, 'roles', $event)"
-                  />
-                </CFormGroup>
-              </div>
-              <Button
-                :label="$t('general.label.add')"
-                icon="pi pi-plus"
-                severity="secondary"
-                size="small"
-                class="self-start"
-                @click="addFilterPreset"
-              />
-            </template>
+                <template #item="{ item: preset, index, selected }">
+                  <span
+                    class="block w-full text-sm whitespace-normal break-words"
+                    :class="selected ? 'text-primary font-medium' : ''"
+                  >
+                    {{ preset.name || `${$t('block.recordList.record.preset')} ${index + 1}` }}
+                  </span>
+                </template>
+
+                <template #detail="{ item: preset, index: i }">
+                  <CFormGroup :label="$t('block.recordList.record.presetName')">
+                    <InputText
+                      :model-value="preset.name || ''"
+                      class="w-full"
+                      @update:model-value="updateFilterPreset(i, 'name', $event)"
+                    />
+                  </CFormGroup>
+                  <CFormGroup :label="$t('block.recordList.record.presetFilter')">
+                    <RecordListFilter
+                      :model-value="normalizePresetFilter(preset.filter)"
+                      :module="recordListModule"
+                      :namespace="namespace"
+                      @update:model-value="updateFilterPreset(i, 'filter', $event)"
+                    />
+                  </CFormGroup>
+                  <CFormGroup :label="$t('block.recordList.record.presetRoles')">
+                    <CInputRole
+                      :model-value="preset.roles || []"
+                      multiple
+                      class="w-full"
+                      @update:model-value="updateFilterPreset(i, 'roles', $event)"
+                    />
+                  </CFormGroup>
+                </template>
+              </CListDetail>
+            </CFormGroup>
           </div>
         </div>
       </CFormSection>
@@ -196,48 +206,46 @@
             :description="$t('block.recordList.record.presortHideSortDescription')"
           />
           <CFormGroup :label="$t('block.recordList.record.presortInputLabel')">
-            <div
-              v-for="(item, i) in presortItems"
-              :key="i"
-              class="flex items-center gap-2 flex-nowrap"
-            >
-              <CInputModuleField
-                :model-value="item.field"
-                :module="recordListModule"
-                include-system
-                show-name
-                :placeholder="$t('block.recordList.record.presortPlaceholder')"
-                class="flex-1 min-w-0"
-                @update:model-value="updatePresortItem(i, 'field', $event)"
-              />
-              <Select
-                :model-value="item.descending"
-                :options="sortDirections"
-                option-label="label"
-                option-value="value"
-                class="shrink-0 w-auto"
-                :disabled="!item.field"
-                @update:model-value="updatePresortItem(i, 'descending', $event)"
-              />
+            <template #actions>
               <Button
-                icon="pi pi-trash"
-                severity="danger"
-                text
+                :label="$t('general.label.add')"
+                icon="pi pi-plus"
+                severity="secondary"
                 size="small"
-                class="shrink-0"
-                :disabled="presortItems.length === 1"
-                @click="removePresortItem(i)"
+                @click="addPresortItem"
               />
-            </div>
+            </template>
 
-            <Button
-              :label="$t('general.label.add')"
-              icon="pi pi-plus"
-              severity="secondary"
-              size="small"
-              class="self-start"
-              @click="addPresortItem"
-            />
+            <CFormList
+              v-model="presortItems"
+              :columns="[
+                { label: $t('block.recordList.record.summaryField'), width: '1fr' },
+                { label: $t('block.recordList.record.presortDirection'), width: '10rem' },
+              ]"
+              :min-items="1"
+              fit-width
+              @change="onPresortChange"
+            >
+              <template #row="{ item, index: i }">
+                <CInputModuleField
+                  :model-value="item.field"
+                  :module="recordListModule"
+                  include-system
+                  show-name
+                  :placeholder="$t('block.recordList.record.presortPlaceholder')"
+                  @update:model-value="updatePresortItem(i, 'field', $event)"
+                />
+                <Select
+                  :model-value="item.descending"
+                  :options="sortDirections"
+                  option-label="label"
+                  option-value="value"
+                  class="w-full"
+                  :disabled="!item.field"
+                  @update:model-value="updatePresortItem(i, 'descending', $event)"
+                />
+              </template>
+            </CFormList>
           </CFormGroup>
         </div>
       </CFormSection>
@@ -284,68 +292,69 @@
             :label="$t('block.recordList.record.enableSummaries')"
             :description="$t('block.recordList.record.enableSummariesDescription')"
           />
-          <template v-if="customSummaries">
-            <div
-              v-for="(summary, i) in summaries"
-              :key="i"
-              class="flex flex-col gap-2 p-3 border border-surface rounded-border"
-            >
-              <div class="flex items-center justify-between">
-                <span class="text-sm font-medium">
-                  {{ $t('block.recordList.record.summary') }} {{ i + 1 }}
-                </span>
-                <Button
-                  icon="pi pi-trash"
-                  severity="danger"
-                  text
-                  size="small"
-                  @click="removeSummary(i)"
-                />
-              </div>
-              <InputText
-                :model-value="summary.label || ''"
-                :placeholder="$t('block.recordList.record.summaryLabel')"
-                class="w-full"
-                @update:model-value="updateSummary(i, 'label', $event)"
+          <CFormGroup v-if="customSummaries" :label="$t('block.recordList.record.summariesList')">
+            <template #actions>
+              <Button
+                :label="$t('general.label.add')"
+                icon="pi pi-plus"
+                severity="secondary"
+                size="small"
+                @click="addSummary"
               />
-              <div class="grid grid-cols-2 gap-2">
-                <Select
-                  :model-value="summary.field || ''"
-                  :options="moduleFieldOptions"
-                  option-label="text"
-                  option-value="value"
-                  :placeholder="$t('block.recordList.record.summaryField')"
+            </template>
+
+            <CListDetail
+              v-model="summariesModel"
+              v-model:selected="selectedSummary"
+              :empty-message="$t('block.recordList.record.summariesEmpty')"
+            >
+              <template #item="{ item: summary, index, selected }">
+                <span
+                  class="block w-full text-sm whitespace-normal break-words"
+                  :class="selected ? 'text-primary font-medium' : ''"
+                >
+                  {{ summary.label || `${$t('block.recordList.record.summary')} ${index + 1}` }}
+                </span>
+              </template>
+
+              <template #detail="{ item: summary, index: i }">
+                <InputText
+                  :model-value="summary.label || ''"
+                  :placeholder="$t('block.recordList.record.summaryLabel')"
                   class="w-full"
-                  @update:model-value="updateSummary(i, 'field', $event)"
+                  @update:model-value="updateSummary(i, 'label', $event)"
                 />
-                <Select
-                  :model-value="summary.metric || ''"
-                  :options="summaryMetrics"
-                  option-label="label"
-                  option-value="value"
-                  :placeholder="$t('block.recordList.record.summaryMetric')"
-                  class="w-full"
-                  @update:model-value="updateSummary(i, 'metric', $event)"
-                />
-              </div>
-              <CFormGroup :label="$t('block.recordList.record.summaryRoles')">
-                <CInputRole
-                  :model-value="summary.roles || []"
-                  multiple
-                  class="w-full"
-                  @update:model-value="updateSummary(i, 'roles', $event)"
-                />
-              </CFormGroup>
-            </div>
-            <Button
-              :label="$t('general.label.add')"
-              icon="pi pi-plus"
-              severity="secondary"
-              size="small"
-              class="self-start"
-              @click="addSummary"
-            />
-          </template>
+                <div class="grid grid-cols-2 gap-2">
+                  <Select
+                    :model-value="summary.field || ''"
+                    :options="moduleFieldOptions"
+                    option-label="text"
+                    option-value="value"
+                    :placeholder="$t('block.recordList.record.summaryField')"
+                    class="w-full"
+                    @update:model-value="updateSummary(i, 'field', $event)"
+                  />
+                  <Select
+                    :model-value="summary.metric || ''"
+                    :options="summaryMetrics"
+                    option-label="label"
+                    option-value="value"
+                    :placeholder="$t('block.recordList.record.summaryMetric')"
+                    class="w-full"
+                    @update:model-value="updateSummary(i, 'metric', $event)"
+                  />
+                </div>
+                <CFormGroup :label="$t('block.recordList.record.summaryRoles')">
+                  <CInputRole
+                    :model-value="summary.roles || []"
+                    multiple
+                    class="w-full"
+                    @update:model-value="updateSummary(i, 'roles', $event)"
+                  />
+                </CFormGroup>
+              </template>
+            </CListDetail>
+          </CFormGroup>
         </div>
       </CFormSection>
 
@@ -935,13 +944,15 @@ function normalizePresetFilter(value) {
   return []
 }
 
+const filterPresetsModel = computed({
+  get: () => filterPresets.value,
+  set: v => updateOptions('filterPresets', v),
+})
+const selectedPreset = ref(0)
+
 function addFilterPreset() {
   updateOptions('filterPresets', [...filterPresets.value, { name: '', filter: [], roles: [] }])
-}
-function removeFilterPreset(i) {
-  const updated = [...filterPresets.value]
-  updated.splice(i, 1)
-  updateOptions('filterPresets', updated)
+  selectedPreset.value = filterPresets.value.length - 1
 }
 function updateFilterPreset(i, key, value) {
   const updated = [...filterPresets.value]
@@ -956,13 +967,15 @@ const customSummaries = computed({
 })
 const summaries = computed(() => block.value.options?.summaries || [])
 
+const summariesModel = computed({
+  get: () => summaries.value,
+  set: v => updateOptions('summaries', v),
+})
+const selectedSummary = ref(0)
+
 function addSummary() {
   updateOptions('summaries', [...summaries.value, { label: '', field: '', metric: '', roles: [] }])
-}
-function removeSummary(i) {
-  const updated = [...summaries.value]
-  updated.splice(i, 1)
-  updateOptions('summaries', updated)
+  selectedSummary.value = summaries.value.length - 1
 }
 function updateSummary(i, key, value) {
   const updated = [...summaries.value]
@@ -1009,12 +1022,8 @@ function addPresortItem() {
   presortItems.value = [...presortItems.value, { field: null, descending: false }]
 }
 
-function removePresortItem(i) {
-  const updated = [...presortItems.value]
-  updated.splice(i, 1)
-  if (!updated.length) updated.push({ field: null, descending: false })
-  presortItems.value = updated
-  updateOptions('presort', serializePresort(updated))
+function onPresortChange() {
+  updateOptions('presort', serializePresort(presortItems.value))
 }
 
 const sortDirections = computed(() => [

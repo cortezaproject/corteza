@@ -34,201 +34,208 @@
       </div>
     </CFormSection>
 
-    <CFormSection :title="$t('block.navigation.navigationItems')">
-      <template #actions>
-        <Button
-          :label="$t('block.navigation.add')"
-          icon="pi pi-plus"
-          size="small"
-          severity="secondary"
-          @click="addNavItem"
-        />
-      </template>
-
-      <CListDetail v-model="navItemsModel" v-model:selected="selectedNavItem" draggable>
-        <template #item="{ item, selected }">
-          <span
-            class="block w-full text-sm whitespace-normal break-words"
-            :class="selected ? 'text-primary font-medium' : ''"
-          >
-            {{ item.options?.item?.label || $t('block.navigation.newItem') }}
-          </span>
+    <CFormSection>
+      <CFormGroup :label="$t('block.navigation.navigationItems')">
+        <template #actions>
+          <Button
+            :label="$t('general.label.add')"
+            icon="pi pi-plus"
+            severity="secondary"
+            size="small"
+            @click="addNavItem"
+          />
         </template>
 
-        <template #detail="{ item, index }">
-          <div class="flex flex-col gap-2">
-            <CFormGroup :label="$t('block.navigation.fieldLabel')">
-              <InputText
-                :model-value="item.options?.item?.label || ''"
-                class="w-full"
-                @update:model-value="updateNavItemOption(index, 'label', $event)"
-              />
-            </CFormGroup>
+        <CListDetail
+          v-model="navItemsModel"
+          v-model:selected="selectedNavItem"
+          draggable
+          :empty-message="$t('block.navigation.itemsEmpty')"
+        >
+          <template #item="{ item, selected }">
+            <span
+              class="block w-full text-sm whitespace-normal break-words"
+              :class="selected ? 'text-primary font-medium' : ''"
+            >
+              {{ item.options?.item?.label || $t('block.navigation.newItem') }}
+            </span>
+          </template>
 
-            <CFormGroup :label="$t('block.navigation.type')">
-              <Select
-                :model-value="item.type"
-                :options="typeOptions"
-                option-label="label"
-                option-value="value"
-                class="w-full"
-                @update:model-value="updateNavItem(index, 'type', $event)"
-              />
-            </CFormGroup>
-
-            <template v-if="item.type === 'url'">
-              <CFormGroup :label="$t('block.navigation.url')">
-                <CInputExpression
-                  :ref="el => (urlInputs[index] = el)"
-                  :model-value="item.options?.item?.url || ''"
-                  dialect="interpolation"
-                  :scope="scope"
-                  placeholder="https://"
-                  @update:model-value="updateNavItemOption(index, 'url', $event)"
+          <template #detail="{ item, index }">
+            <div class="flex flex-col gap-2">
+              <CFormGroup :label="$t('block.navigation.fieldLabel')">
+                <InputText
+                  :model-value="item.options?.item?.label || ''"
+                  class="w-full"
+                  @update:model-value="updateNavItemOption(index, 'label', $event)"
                 />
-                <CExpressionHint :scope="scope" @insert="urlInputs[index]?.insert($event)" />
               </CFormGroup>
-              <CFormGroup :label="$t('block.navigation.target')">
+
+              <CFormGroup :label="$t('block.navigation.type')">
                 <Select
-                  :model-value="item.options?.item?.target || 'sameTab'"
-                  :options="targetOptions"
+                  :model-value="item.type"
+                  :options="typeOptions"
                   option-label="label"
                   option-value="value"
                   class="w-full"
-                  @update:model-value="updateNavItemOption(index, 'target', $event)"
+                  @update:model-value="updateNavItem(index, 'type', $event)"
                 />
               </CFormGroup>
-            </template>
 
-            <template v-else-if="item.type === 'compose'">
-              <CFormGroup :label="$t('block.navigation.composePage')">
-                <Select
-                  :model-value="item.options?.item?.pageID || null"
-                  :options="pageOptions"
-                  option-label="label"
-                  option-value="value"
-                  :placeholder="$t('block.navigation.selectPage')"
-                  filter
-                  show-clear
-                  class="w-full"
-                  @update:model-value="selectComposePage(index, $event)"
-                />
-              </CFormGroup>
-              <CFormGroup :label="$t('block.navigation.pageLayout')">
-                <Select
-                  :model-value="item.options?.item?.pageLayoutID || null"
-                  :options="layoutOptions(item.options?.item?.pageID)"
-                  option-label="label"
-                  option-value="value"
-                  :placeholder="$t('block.navigation.defaultLayout')"
-                  show-clear
-                  :disabled="!item.options?.item?.pageID"
-                  class="w-full"
-                  @update:model-value="updateNavItemOption(index, 'pageLayoutID', $event || '')"
-                />
-              </CFormGroup>
-              <CFormGroup :label="$t('block.navigation.target')">
-                <Select
-                  :model-value="item.options?.item?.target || 'sameTab'"
-                  :options="targetOptions"
-                  option-label="label"
-                  option-value="value"
-                  class="w-full"
-                  @update:model-value="updateNavItemOption(index, 'target', $event)"
-                />
-              </CFormGroup>
-              <CInputToggleCard
-                v-if="subPages(item.options?.item?.pageID).length"
-                :model-value="!!item.options?.item?.displaySubPages"
-                :label="$t('block.navigation.displaySubPages')"
-                :description="$t('block.navigation.displaySubPagesDescription')"
-                @update:model-value="updateNavItemOption(index, 'displaySubPages', $event)"
-              />
-            </template>
-
-            <template v-else-if="item.type === 'dropdown'">
-              <CFormGroup :label="$t('block.navigation.dropdownItems')">
-                <template #actions>
-                  <Button
-                    :label="$t('general.label.add')"
-                    icon="pi pi-plus"
-                    size="small"
-                    severity="secondary"
-                    text
-                    @click="addDropdownItem(index)"
+              <template v-if="item.type === 'url'">
+                <CFormGroup :label="$t('block.navigation.url')">
+                  <CInputExpression
+                    :ref="el => (urlInputs[index] = el)"
+                    :model-value="item.options?.item?.url || ''"
+                    dialect="interpolation"
+                    :scope="scope"
+                    placeholder="https://"
+                    @update:model-value="updateNavItemOption(index, 'url', $event)"
                   />
-                </template>
+                  <CExpressionHint :scope="scope" @insert="urlInputs[index]?.insert($event)" />
+                </CFormGroup>
+                <CFormGroup :label="$t('block.navigation.target')">
+                  <Select
+                    :model-value="item.options?.item?.target || 'sameTab'"
+                    :options="targetOptions"
+                    option-label="label"
+                    option-value="value"
+                    class="w-full"
+                    @update:model-value="updateNavItemOption(index, 'target', $event)"
+                  />
+                </CFormGroup>
+              </template>
 
-                <div
-                  v-for="(dItem, dIndex) in item.options?.item?.dropdown?.items || []"
-                  :key="dIndex"
-                  class="border border-surface rounded-border p-2 flex flex-col gap-2"
-                >
-                  <div class="flex items-center justify-between">
-                    <CInputToggleCard
-                      :model-value="!!dItem.delimiter"
-                      :label="$t('block.navigation.delimiter')"
-                      :description="$t('block.navigation.delimiterDescription')"
-                      @update:model-value="updateDropdownItem(index, dIndex, 'delimiter', $event)"
-                    />
+              <template v-else-if="item.type === 'compose'">
+                <CFormGroup :label="$t('block.navigation.composePage')">
+                  <Select
+                    :model-value="item.options?.item?.pageID || null"
+                    :options="pageOptions"
+                    option-label="label"
+                    option-value="value"
+                    :placeholder="$t('block.navigation.selectPage')"
+                    filter
+                    show-clear
+                    class="w-full"
+                    @update:model-value="selectComposePage(index, $event)"
+                  />
+                </CFormGroup>
+                <CFormGroup :label="$t('block.navigation.pageLayout')">
+                  <Select
+                    :model-value="item.options?.item?.pageLayoutID || null"
+                    :options="layoutOptions(item.options?.item?.pageID)"
+                    option-label="label"
+                    option-value="value"
+                    :placeholder="$t('block.navigation.defaultLayout')"
+                    show-clear
+                    :disabled="!item.options?.item?.pageID"
+                    class="w-full"
+                    @update:model-value="updateNavItemOption(index, 'pageLayoutID', $event || '')"
+                  />
+                </CFormGroup>
+                <CFormGroup :label="$t('block.navigation.target')">
+                  <Select
+                    :model-value="item.options?.item?.target || 'sameTab'"
+                    :options="targetOptions"
+                    option-label="label"
+                    option-value="value"
+                    class="w-full"
+                    @update:model-value="updateNavItemOption(index, 'target', $event)"
+                  />
+                </CFormGroup>
+                <CInputToggleCard
+                  v-if="subPages(item.options?.item?.pageID).length"
+                  :model-value="!!item.options?.item?.displaySubPages"
+                  :label="$t('block.navigation.displaySubPages')"
+                  :description="$t('block.navigation.displaySubPagesDescription')"
+                  @update:model-value="updateNavItemOption(index, 'displaySubPages', $event)"
+                />
+              </template>
+
+              <template v-else-if="item.type === 'dropdown'">
+                <CFormGroup :label="$t('block.navigation.dropdownItems')">
+                  <template #actions>
                     <Button
-                      icon="pi pi-trash"
+                      :label="$t('general.label.add')"
+                      icon="pi pi-plus"
+                      size="small"
+                      severity="secondary"
                       text
-                      rounded
-                      size="small"
-                      severity="danger"
-                      @click="removeDropdownItem(index, dIndex)"
-                    />
-                  </div>
-
-                  <template v-if="!dItem.delimiter">
-                    <InputText
-                      :model-value="dItem.label || ''"
-                      :placeholder="$t('block.navigation.fieldLabel')"
-                      class="w-full"
-                      size="small"
-                      @update:model-value="updateDropdownItem(index, dIndex, 'label', $event)"
-                    />
-                    <InputText
-                      :model-value="dItem.url || ''"
-                      placeholder="https://"
-                      class="w-full"
-                      size="small"
-                      @update:model-value="updateDropdownItem(index, dIndex, 'url', $event)"
-                    />
-                    <Select
-                      :model-value="dItem.target || 'sameTab'"
-                      :options="targetOptions"
-                      option-label="label"
-                      option-value="value"
-                      class="w-full"
-                      size="small"
-                      @update:model-value="updateDropdownItem(index, dIndex, 'target', $event)"
+                      @click="addDropdownItem(index)"
                     />
                   </template>
-                </div>
-              </CFormGroup>
-            </template>
 
-            <div class="grid grid-cols-2 gap-2">
-              <CFormGroup :label="$t('block.navigation.textColor')">
-                <CInputColorPicker
-                  :model-value="item.options?.item?.textColor || ''"
-                  show-text
-                  @update:model-value="updateNavItemOption(index, 'textColor', $event)"
-                />
-              </CFormGroup>
-              <CFormGroup :label="$t('block.navigation.backgroundColor')">
-                <CInputColorPicker
-                  :model-value="item.options?.item?.backgroundColor || ''"
-                  show-text
-                  @update:model-value="updateNavItemOption(index, 'backgroundColor', $event)"
-                />
-              </CFormGroup>
+                  <div
+                    v-for="(dItem, dIndex) in item.options?.item?.dropdown?.items || []"
+                    :key="dIndex"
+                    class="border border-surface rounded-border p-2 flex flex-col gap-2"
+                  >
+                    <div class="flex items-center justify-between">
+                      <CInputToggleCard
+                        :model-value="!!dItem.delimiter"
+                        :label="$t('block.navigation.delimiter')"
+                        :description="$t('block.navigation.delimiterDescription')"
+                        @update:model-value="updateDropdownItem(index, dIndex, 'delimiter', $event)"
+                      />
+                      <Button
+                        icon="pi pi-trash"
+                        text
+                        rounded
+                        size="small"
+                        severity="danger"
+                        @click="removeDropdownItem(index, dIndex)"
+                      />
+                    </div>
+
+                    <template v-if="!dItem.delimiter">
+                      <InputText
+                        :model-value="dItem.label || ''"
+                        :placeholder="$t('block.navigation.fieldLabel')"
+                        class="w-full"
+                        size="small"
+                        @update:model-value="updateDropdownItem(index, dIndex, 'label', $event)"
+                      />
+                      <InputText
+                        :model-value="dItem.url || ''"
+                        placeholder="https://"
+                        class="w-full"
+                        size="small"
+                        @update:model-value="updateDropdownItem(index, dIndex, 'url', $event)"
+                      />
+                      <Select
+                        :model-value="dItem.target || 'sameTab'"
+                        :options="targetOptions"
+                        option-label="label"
+                        option-value="value"
+                        class="w-full"
+                        size="small"
+                        @update:model-value="updateDropdownItem(index, dIndex, 'target', $event)"
+                      />
+                    </template>
+                  </div>
+                </CFormGroup>
+              </template>
+
+              <div class="grid grid-cols-2 gap-2">
+                <CFormGroup :label="$t('block.navigation.textColor')">
+                  <CInputColorPicker
+                    :model-value="item.options?.item?.textColor || ''"
+                    show-text
+                    @update:model-value="updateNavItemOption(index, 'textColor', $event)"
+                  />
+                </CFormGroup>
+                <CFormGroup :label="$t('block.navigation.backgroundColor')">
+                  <CInputColorPicker
+                    :model-value="item.options?.item?.backgroundColor || ''"
+                    show-text
+                    @update:model-value="updateNavItemOption(index, 'backgroundColor', $event)"
+                  />
+                </CFormGroup>
+              </div>
             </div>
-          </div>
-        </template>
-      </CListDetail>
+          </template>
+        </CListDetail>
+      </CFormGroup>
     </CFormSection>
   </div>
 </template>
