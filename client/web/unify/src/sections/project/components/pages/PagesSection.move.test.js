@@ -33,7 +33,8 @@ const page = (pageID, title, extra = {}) => ({
   ...extra,
 })
 
-// Rows 40px tall, 10px apart, in document order (jsdom lays out nothing)
+// Rows 40px tall, 10px apart, in document order (jsdom lays out nothing);
+// the hidden section is laid out by its test id
 const layout = {}
 const rect = (top, left, height = 40, width = 200) => ({
   top,
@@ -51,13 +52,16 @@ let api, toastHandler, toastErrorHandler, w, realRect
 beforeEach(() => {
   realRect = Element.prototype.getBoundingClientRect
   Element.prototype.getBoundingClientRect = function () {
-    const at = this.dataset?.key && layout[this.dataset.key]
-    return at ? rect(at.top, at.left) : rect(0, 0, 400, 600)
+    const key = this.dataset?.key || (this.dataset?.testId === 'page-tree-hidden' && 'zone')
+    const at = key && layout[key]
+    return at ? rect(at.top, at.left, at.height) : rect(0, 0, 400, 600)
   }
+  // The hidden section 100px below the rows, once there is one
   Object.assign(layout, {
     101: { top: 0, left: 0 },
     102: { top: 50, left: 0 },
     103: { top: 100, left: 0 },
+    zone: { top: 200, left: 0, height: 100 },
   })
   api = createMockComposeAPI({
     pageList: vi
@@ -219,5 +223,82 @@ describe('Build › Pages: moving a page', () => {
     expect(api.pageList).toHaveBeenCalledTimes(1)
     expect(titles()).toEqual(['One', 'Two', 'Three'])
     expect(w.find(tid('page-carry')).exists()).toBe(false)
+  })
+
+  it('lists the pages the menu leaves out apart beneath the tree', async () => {
+    api.pageList.mockResolvedValue({
+      set: [
+        page('101', 'One'),
+        page('102', 'Two', { visible: false, selfID: '101' }),
+        page('103', 'Three'),
+      ],
+    })
+    await mountSection()
+
+    expect(titles()).toEqual(['One', 'Three', 'Two'])
+    expect(w.find('[data-key="102"]').attributes('data-parent')).toBe('hidden')
+    const section = w.find(tid('page-tree-hidden'))
+    expect(section.text()).toContain('page.list.hiddenPages')
+    expect(section.text()).toContain('project.console.pages.tree.hiddenHint')
+    expect(section.text()).toContain('project.console.pages.tree.dropToHide')
+  })
+
+  it('offers the section as a place to drop a page only once one is carried', async () => {
+    await mountSection()
+    expect(w.find(tid('page-tree-hidden')).exists()).toBe(false)
+    w.find('[data-key="103"] .page-grip').element.dispatchEvent(event('pointerdown', 10, 110))
+    document.dispatchEvent(event('pointermove', 10, 130))
+    await flushPromises()
+    expect(w.find(tid('page-tree-hidden')).exists()).toBe(true)
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    await flushPromises()
+    expect(w.find(tid('page-tree-hidden')).exists()).toBe(false)
+  })
+
+  it('hides a page dropped in the section, resending it as stored with its parent kept', async () => {
+    await mountSection()
+    w.find('[data-key="103"] .page-grip').element.dispatchEvent(event('pointerdown', 10, 110))
+    document.dispatchEvent(event('pointermove', 10, 130))
+    await flushPromises()
+    document.dispatchEvent(event('pointermove', 10, 250))
+    await flushPromises()
+    expect(w.find(tid('page-drop-line')).exists()).toBe(false)
+    document.dispatchEvent(event('pointerup', 10, 250))
+    await flushPromises()
+
+    expect(api.pageRead).toHaveBeenCalledWith({ namespaceID: NS, pageID: '103' })
+    expect(api.pageUpdate).toHaveBeenCalledTimes(1)
+    expect(api.pageUpdate.mock.calls[0][0]).toMatchObject({
+      pageID: '103',
+      selfID: '0',
+      title: 'Fresh 103',
+      visible: false,
+    })
+    expect(api.pageReorder).not.toHaveBeenCalled()
+  })
+
+  it('shows a hidden page dropped in the tree, under the page it landed on', async () => {
+    api.pageList.mockResolvedValue({
+      set: [page('101', 'One'), page('102', 'Two', { visible: false }), page('103', 'Three')],
+    })
+    api.pageRead.mockImplementation(async ({ pageID }) =>
+      page(pageID, `Fresh ${pageID}`, { visible: false }),
+    )
+    Object.assign(layout, { 103: { top: 50, left: 0 }, 102: { top: 220, left: 0 } })
+    await mountSection()
+    await dragTo('102', 10, 20)
+
+    expect(api.pageUpdate).toHaveBeenCalledTimes(1)
+    expect(api.pageUpdate.mock.calls[0][0]).toMatchObject({
+      pageID: '102',
+      selfID: '101',
+      title: 'Fresh 102',
+      visible: true,
+    })
+    expect(api.pageReorder).toHaveBeenCalledWith({
+      namespaceID: NS,
+      selfID: '101',
+      pageIDs: ['102'],
+    })
   })
 })

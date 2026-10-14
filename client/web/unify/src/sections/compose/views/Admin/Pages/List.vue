@@ -50,41 +50,15 @@
               class="page-tree"
             />
 
-            <!-- The pages the navigation leaves out, apart from the tree. While
-                 a page is carried it is the place to drop it to hide it. -->
-            <section
+            <PageTreeHidden
               v-if="shownHidden.length || drag"
-              ref="hiddenEl"
-              class="page-tree-hidden flex flex-col gap-3 transition-colors"
-              :class="{
-                'page-tree-hidden-droppable': drag,
-                'page-tree-hidden-target': hideTarget,
-              }"
-              data-test-id="page-tree-hidden"
-            >
-              <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                <h3
-                  class="m-0 text-xs font-semibold uppercase tracking-wide text-muted-color flex items-center gap-2"
-                >
-                  <span class="pi pi-eye-slash text-xs" aria-hidden="true" />
-                  {{ $t('page.list.hiddenPages') }}
-                  <span v-if="shownHidden.length" class="font-normal">
-                    {{ shownHidden.length }}
-                  </span>
-                </h3>
-                <span class="text-xs text-muted-color">
-                  {{ $t('page.list.hiddenPagesHint') }}
-                  <template v-if="canDrag">· {{ $t('page.list.dropToHide') }}</template>
-                </span>
-              </div>
-              <PageTreeBranch
-                v-if="shownHidden.length"
-                :nodes="shownHidden"
-                :parent-id="HIDDEN_PARENT"
-                :depth="0"
-                flat
-              />
-            </section>
+              :ref="setHiddenEl"
+              :nodes="shownHidden"
+              :carrying="!!drag"
+              :target="hideTarget"
+              :hint="$t('page.list.hiddenPagesHint')"
+              :drop-hint="$t('page.list.dropToHide')"
+            />
 
             <PageTreeDragLayer :drag="drag" />
           </div>
@@ -164,7 +138,8 @@ import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import PageTreeBranch from './PageTreeBranch.vue'
 import PageTreeDragLayer from './PageTreeDragLayer.vue'
-import { HIDDEN_PARENT, findNode, usePageTreeDrag } from './usePageTreeDrag'
+import PageTreeHidden from './PageTreeHidden.vue'
+import { findNode, splitHidden, usePageTreeDrag } from './usePageTreeDrag'
 
 const { CInputSearch, CPermissionsButton, CRouterLinkButton, CViewContainer } = components
 const { t } = useI18n()
@@ -205,22 +180,7 @@ function filterNodes(nodes, query) {
   })
 }
 
-// The tree ignores a hidden page: it is left out and its sub-pages take its
-// place, the same rule going on through them. The hidden pages themselves
-// list flat, in tree order, with no sub-pages of their own.
-function splitHidden(nodes, hidden) {
-  return nodes.flatMap(node => {
-    if (!node.data.visible) hidden.push({ ...node, children: [] })
-    const children = splitHidden(node.children, hidden)
-    return node.data.visible ? [{ ...node, children }] : children
-  })
-}
-
-const split = computed(() => {
-  const hidden = []
-  const visible = splitHidden(treeNodes.value, hidden)
-  return { visible, hidden }
-})
+const split = computed(() => splitHidden(treeNodes.value))
 const visibleNodes = computed(() => split.value.visible)
 const hiddenNodes = computed(() => split.value.hidden)
 
@@ -521,6 +481,8 @@ const pageTreeDrag = usePageTreeDrag({
   reload: reloadAll,
 })
 const { treeEl, hiddenEl, drag, carriedKey, targetKey, hideTarget, onGripDown } = pageTreeDrag
+// The section's element, from the component the template renders
+const setHiddenEl = c => (hiddenEl.value = c?.$el ?? c ?? null)
 
 // What every level of the tree shares; the branch component reads it
 provide('pageTree', {
@@ -534,29 +496,3 @@ provide('pageTree', {
   recordPageLabel,
 })
 </script>
-
-<style scoped>
-/* The hidden section sits under a rule below the tree. While a page is
- * carried it is boxed as a place to drop it, the box drawn out into the
- * body's padding so nothing inside moves, and it lights up like a target row
- * when the page is over it. */
-.page-tree-hidden {
-  margin-top: 1.25rem;
-  padding-top: 1rem;
-  border-top: 1px solid var(--p-content-border-color);
-}
-
-.page-tree-hidden-droppable {
-  margin: 1.25rem -0.75rem 0;
-  padding: 1rem 0.75rem 0.75rem;
-  border: 1px dashed var(--page-tree-guide);
-  border-radius: 0.375rem;
-}
-
-.page-tree-hidden-target {
-  border-style: solid;
-  border-color: var(--p-primary-color);
-  box-shadow: inset 0 0 0 1px var(--p-primary-color);
-  background: color-mix(in srgb, var(--p-primary-color) 8%, var(--p-content-background));
-}
-</style>

@@ -91,7 +91,6 @@ list:
   dropToHide: Drop a page here to take it out of the navigation; drag one into the tree above to put it back
   hiddenPages: Hidden pages
   hiddenPagesHint: Not shown in the namespace navigation
-  hiddenTooltip: This page is not shown in the namespace navigation
   layoutPermissions: Page layout permissions
   makeSubPageOf: Make sub-page of…
   makeSubPageOfTitle: Make “{page}” a sub-page of…
@@ -112,7 +111,6 @@ navigation:
 noBlock: No block added yet
 noLayouts: No layouts yet
 noPages: No pages
-notVisible: Hidden
 page-layout:
   add: Add layout
   condition:

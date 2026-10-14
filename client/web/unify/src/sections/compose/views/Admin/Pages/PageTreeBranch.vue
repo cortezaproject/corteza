@@ -43,22 +43,13 @@
           {{ node.data.description }}
         </span>
 
-        <!-- A record page wears its module as a type chip; a page left out of the menu, a Hidden status tag -->
+        <!-- A record page wears its module as a type chip -->
         <CTypeChip
           v-if="node.data.isRecordPage"
           :label="tree.recordPageLabel(node.data)"
           icon="pi pi-database"
           class="shrink-0"
           data-test-id="page-tree-record-chip"
-        />
-        <Tag
-          v-if="!node.data.visible"
-          v-tooltip.bottom="tree.hiddenTooltip ?? $t('page.list.hiddenTooltip')"
-          :value="$t('page.notVisible')"
-          icon="pi pi-eye-slash"
-          severity="secondary"
-          rounded
-          class="text-xs leading-none py-1 shrink-0"
         />
         <Button
           v-if="tree.actionItems(node.data).length"

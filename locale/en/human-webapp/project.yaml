@@ -3792,6 +3792,8 @@ console:
     tree:
       show: Show this page in the menu
       hide: Hide this page from the menu
+      hiddenHint: Not shown in the menu
+      dropToHide: Drop a page here to take it out of the menu; drag one into the tree above to put it back
       openInCompose: Open in the Compose page builder
     builder:
       allPages: All pages

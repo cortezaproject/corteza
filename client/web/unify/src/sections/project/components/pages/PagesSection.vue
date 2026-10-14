@@ -113,6 +113,7 @@ import {
   isID,
   newPagePayload,
   nextPageNumber,
+  pagePayload,
   parentPayload,
   visibilityPayload,
 } from '../../config/pages'
@@ -290,12 +291,24 @@ const reloadPages = async () => {
 }
 
 // A drop's save, as Compose saves it: the page under its new parent when
-// that changed (read fresh, sent whole), then the order of the level.
+// that changed (read fresh, sent whole), then the order of the level. A page
+// dropped in the hidden section only leaves the menu, keeping its parent; a
+// hidden page landing in the tree is back in the menu under the parent it
+// landed on.
 const persistMove = async (node, plan) => {
   const ns = namespaceID.value
-  if (String(node.data.selfID || '0') !== plan.parentKey) {
+  if (plan.hide) {
     const fresh = await $ComposeAPI.pageRead({ namespaceID: ns, pageID: node.key })
-    await $ComposeAPI.pageUpdate(parentPayload(fresh, plan.parentKey))
+    await $ComposeAPI.pageUpdate(visibilityPayload(fresh, false))
+    return
+  }
+  if (plan.show || String(node.data.selfID || '0') !== plan.parentKey) {
+    const fresh = await $ComposeAPI.pageRead({ namespaceID: ns, pageID: node.key })
+    await $ComposeAPI.pageUpdate(
+      plan.show
+        ? pagePayload(fresh, { selfID: String(plan.parentKey), visible: true })
+        : parentPayload(fresh, plan.parentKey),
+    )
   }
   await $ComposeAPI.pageReorder({ namespaceID: ns, selfID: plan.parentKey, pageIDs: plan.pageIDs })
 }

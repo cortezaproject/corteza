@@ -33,6 +33,20 @@ export function findNode(nodes, key) {
   return undefined
 }
 
+// The tree ignores a hidden page: it is left out and its sub-pages take its
+// place, the same rule going on through them. The hidden pages themselves
+// come back flat, in tree order, with no sub-pages of their own.
+export function splitHidden(nodes) {
+  const hidden = []
+  const walk = list =>
+    list.flatMap(node => {
+      if (!node.data.visible) hidden.push({ ...node, children: [] })
+      const children = walk(node.children)
+      return node.data.visible ? [{ ...node, children }] : children
+    })
+  return { visible: walk(nodes), hidden }
+}
+
 export function usePageTreeDrag({ nodes, persist, reload }) {
   const { t } = useI18n()
   const $toast = inject('$toast', null)

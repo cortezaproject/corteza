@@ -1,6 +1,22 @@
 <template>
   <div ref="treeEl" class="page-tree-host relative" data-test-id="pg-tree-nodes">
-    <PageTreeBranch :nodes="nodes" parent-id="0" :depth="0" root class="page-tree" />
+    <PageTreeBranch
+      v-if="nodes.length"
+      :nodes="nodes"
+      parent-id="0"
+      :depth="0"
+      root
+      class="page-tree"
+    />
+    <PageTreeHidden
+      v-if="hidden.length || drag"
+      :ref="setHiddenEl"
+      :nodes="hidden"
+      :carrying="!!drag"
+      :target="hideTarget"
+      :hint="$t(`${BASE}.hiddenHint`)"
+      :drop-hint="$t(`${BASE}.dropToHide`)"
+    />
     <PageTreeDragLayer :drag="drag" />
   </div>
 
@@ -31,14 +47,17 @@ import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import PageTreeBranch from '../../../compose/views/Admin/Pages/PageTreeBranch.vue'
 import PageTreeDragLayer from '../../../compose/views/Admin/Pages/PageTreeDragLayer.vue'
-import { usePageTreeDrag } from '../../../compose/views/Admin/Pages/usePageTreeDrag'
+import PageTreeHidden from '../../../compose/views/Admin/Pages/PageTreeHidden.vue'
+import { splitHidden, usePageTreeDrag } from '../../../compose/views/Admin/Pages/usePageTreeDrag'
 import { composeTreeNodes } from '../../config/pages'
 
-// The Page tree, drawn by Compose's own page tree branch: a row opens the
-// page here; its actions open it in Compose's page builder (new tab) and, on
-// the draft, show or hide it in the menu. When `draggable`, a page is carried
-// by its grip as in Compose's page tree; `persist(node, plan)` saves where it
-// lands and `reload()` reads the pages back, after a failure too.
+// The Page tree, drawn by Compose's own page tree branch, with the pages the
+// menu leaves out listed apart beneath it: a row opens the page here; its
+// actions open it in Compose's page builder (new tab) and, on the draft,
+// show or hide it in the menu. When `draggable`, a page is carried by its
+// grip as in Compose's page tree, into the hidden section to hide it or out
+// of it to show it; `persist(node, plan)` saves where it lands and
+// `reload()` reads the pages back, after a failure too.
 const props = defineProps({
   // buildTree() output
   tree: { type: Array, required: true },
@@ -61,13 +80,17 @@ const BASE = 'project.console.pages.tree'
 const { t } = useI18n()
 const router = useRouter()
 
-const nodes = computed(() => composeTreeNodes(props.tree))
+const split = computed(() => splitHidden(composeTreeNodes(props.tree)))
+const nodes = computed(() => split.value.visible)
+const hidden = computed(() => split.value.hidden)
 
-const { treeEl, drag, carriedKey, targetKey, onGripDown } = usePageTreeDrag({
+const { treeEl, hiddenEl, drag, carriedKey, targetKey, hideTarget, onGripDown } = usePageTreeDrag({
   nodes,
   persist: (node, plan) => props.persist(node, plan),
   reload: () => props.reload(),
 })
+// The section's element, from the component the template renders
+const setHiddenEl = c => (hiddenEl.value = c?.$el ?? c ?? null)
 
 const menu = ref(null)
 const items = ref([])
@@ -118,8 +141,6 @@ provide('pageTree', {
       ? t('page.list.recordPageOf', { module: moduleName(page) })
       : t('page.list.recordPage'),
   recordModuleName: moduleName,
-  // The section's description says what Hidden means, once
-  hiddenTooltip: '',
 })
 </script>
 
@@ -133,7 +154,8 @@ provide('pageTree', {
 
 /* Rows reach the same right edge, whatever their title's length */
 .page-tree-host :deep(.tree-root),
-.page-tree-host :deep(.tree-branch) {
+.page-tree-host :deep(.tree-branch),
+.page-tree-host :deep(.tree-flat) {
   align-items: stretch;
 }
 

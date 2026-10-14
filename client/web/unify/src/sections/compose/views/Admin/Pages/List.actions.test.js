@@ -206,16 +206,17 @@ describe('page tree actions', () => {
     )
   })
 
-  it('marks a page missing from navigation with an eye-slash tag', async () => {
+  it('lists a hidden page in the section, muted, with no tag of its own', async () => {
     tree = [page('101', { visible: false })]
     await mountList()
 
-    const tag = wrapper.findComponent(Tag)
-    expect(tag.text()).toContain('page.notVisible')
-    expect(tag.find('span.pi-eye-slash').exists()).toBe(true)
+    const row = wrapper.get('[data-test-id="page-tree-node"][data-key="101"]')
+    expect(row.attributes('data-parent')).toBe('hidden')
+    expect(row.get('[data-test-id="page-tree-title"]').classes()).toContain('text-muted-color')
+    expect(wrapper.findComponent(Tag).exists()).toBe(false)
   })
 
-  it('gives a record page a type chip, and a hidden one a Hidden status tag', async () => {
+  it('gives a record page a type chip, hidden or not, and nothing a status tag', async () => {
     tree = [page('201', { moduleID: '301', visible: false }), page('202', { moduleID: '301' })]
     await mountList()
 
@@ -229,7 +230,7 @@ describe('page tree actions', () => {
         .findAllComponents(Tag)
         .map(t => t.text())
     expect(chipsOf('201')).toEqual(['page.list.recordPageOf:{"module":"Leads"}'])
-    expect(tagsOf('201')).toEqual(['page.notVisible'])
+    expect(tagsOf('201')).toEqual([])
     expect(chipsOf('202')).toEqual(['page.list.recordPageOf:{"module":"Leads"}'])
     expect(tagsOf('202')).toEqual([])
   })
