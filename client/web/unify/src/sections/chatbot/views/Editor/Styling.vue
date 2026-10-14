@@ -5,218 +5,223 @@
     :title="$t('chatbot.editor.panels.styling')"
     :description="$t('chatbot.editor.panels.stylingDescription')"
   >
-    <CFormSection>
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <CFormGroup
-          :label="$t('chatbot.editor.styling.title.label')"
-          :description="$t('chatbot.editor.styling.title.help')"
-        >
-          <InputText v-model="styling.launcher.label" :disabled="disabled" />
-        </CFormGroup>
-
-        <CFormGroup
-          :label="$t('chatbot.editor.styling.logo.label')"
-          :description="$t('chatbot.editor.styling.logo.help')"
-        >
-          <CFileDropZone
-            accept="image/*"
-            :uploading="logoUploading"
-            :error="logoError || uploadDisabledLabel"
-            :preview-url="logoPreviewUrl"
-            :clearable="!!styling.logoURL"
-            :disabled="!canUpload"
-            :drop-label="
-              canUpload ? $t('chatbot.editor.styling.logo.placeholder') : uploadDisabledLabel
-            "
-            :label="$t('chatbot.editor.styling.logo.label')"
-            compact
-            preview-max-width="100%"
-            preview-max-height="140px"
-            @select="onLogoSelect"
-            @clear="onLogoClear"
-          />
-        </CFormGroup>
-      </div>
-    </CFormSection>
-
-    <CFormSection :title="$t('chatbot.editor.styling.colors')">
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <CFormGroup
-          v-for="slot in contentColorSlots"
-          :key="slot"
-          :label="$t(`chatbot.editor.styling.color.${slot}`)"
-        >
-          <CInputColorPicker v-model="styling.colors[slot]" />
-        </CFormGroup>
-      </div>
-    </CFormSection>
-
-    <CFormSection :title="$t('chatbot.editor.styling.typography')">
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <CFormGroup
-          :label="$t('chatbot.editor.styling.fontSize.heading')"
-          :description="$t('chatbot.editor.styling.fontSizeHelp.heading')"
-        >
-          <InputNumber
-            v-model="fontHeadingPx"
-            :min="8"
-            :max="48"
-            suffix=" px"
-            fluid
-            :disabled="disabled"
-          />
-        </CFormGroup>
-        <CFormGroup
-          :label="$t('chatbot.editor.styling.fontSize.base')"
-          :description="$t('chatbot.editor.styling.fontSizeHelp.base')"
-        >
-          <InputNumber
-            v-model="fontBasePx"
-            :min="8"
-            :max="48"
-            suffix=" px"
-            fluid
-            :disabled="disabled"
-          />
-        </CFormGroup>
-      </div>
-    </CFormSection>
-
-    <CFormSection :title="$t('chatbot.editor.styling.buttonTitle')">
-      <div class="flex flex-col gap-4">
+    <div class="flex flex-col gap-4">
+      <CFormSection>
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <CFormGroup
-            :label="$t('chatbot.editor.styling.button.label.label')"
-            :description="$t('chatbot.editor.styling.button.label.help')"
+            :label="$t('chatbot.editor.styling.title.label')"
+            :description="$t('chatbot.editor.styling.title.help')"
           >
-            <InputText v-model="styling.launcher.buttonLabel" :disabled="disabled" />
+            <InputText v-model="styling.launcher.label" :disabled="disabled" />
           </CFormGroup>
 
           <CFormGroup
-            :label="$t('chatbot.editor.styling.button.position.label')"
-            :description="$t('chatbot.editor.styling.button.position.help')"
+            :label="$t('chatbot.editor.styling.logo.label')"
+            :description="$t('chatbot.editor.styling.logo.help')"
           >
-            <Select
-              v-model="styling.launcher.position"
-              :options="[
-                {
-                  label: $t('chatbot.editor.styling.button.position.bottomRight'),
-                  value: 'bottom-right',
-                },
-                {
-                  label: $t('chatbot.editor.styling.button.position.bottomCenter'),
-                  value: 'bottom-center',
-                },
-                {
-                  label: $t('chatbot.editor.styling.button.position.bottomLeft'),
-                  value: 'bottom-left',
-                },
-                {
-                  label: $t('chatbot.editor.styling.button.position.leftMiddle'),
-                  value: 'left-middle',
-                },
-                {
-                  label: $t('chatbot.editor.styling.button.position.rightMiddle'),
-                  value: 'right-middle',
-                },
-                {
-                  label: $t('chatbot.editor.styling.button.position.topRight'),
-                  value: 'top-right',
-                },
-                {
-                  label: $t('chatbot.editor.styling.button.position.topCenter'),
-                  value: 'top-center',
-                },
-                { label: $t('chatbot.editor.styling.button.position.topLeft'), value: 'top-left' },
-              ]"
-              optionLabel="label"
-              optionValue="value"
-              :disabled="disabled"
+            <CFileDropZone
+              accept="image/*"
+              :uploading="logoUploading"
+              :error="logoError || uploadDisabledLabel"
+              :preview-url="logoPreviewUrl"
+              :clearable="!!styling.logoURL"
+              :disabled="!canUpload"
+              :drop-label="
+                canUpload ? $t('chatbot.editor.styling.logo.placeholder') : uploadDisabledLabel
+              "
+              :label="$t('chatbot.editor.styling.logo.label')"
+              compact
+              preview-max-width="100%"
+              preview-max-height="140px"
+              @select="onLogoSelect"
+              @clear="onLogoClear"
             />
           </CFormGroup>
         </div>
+      </CFormSection>
 
+      <CFormSection :title="$t('chatbot.editor.styling.colors')">
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <CFormGroup
-            :label="$t('chatbot.editor.styling.button.shape.label')"
-            :description="$t('chatbot.editor.styling.button.shape.help')"
+            v-for="slot in contentColorSlots"
+            :key="slot"
+            :label="$t(`chatbot.editor.styling.color.${slot}`)"
           >
-            <Select
-              v-model="styling.launcher.shape"
-              :options="[
-                { label: $t('chatbot.editor.styling.button.shape.circle'), value: 'circle' },
-                { label: $t('chatbot.editor.styling.button.shape.square'), value: 'square' },
-              ]"
-              optionLabel="label"
-              optionValue="value"
+            <CInputColorPicker v-model="styling.colors[slot]" />
+          </CFormGroup>
+        </div>
+      </CFormSection>
+
+      <CFormSection :title="$t('chatbot.editor.styling.typography')">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <CFormGroup
+            :label="$t('chatbot.editor.styling.fontSize.heading')"
+            :description="$t('chatbot.editor.styling.fontSizeHelp.heading')"
+          >
+            <InputNumber
+              v-model="fontHeadingPx"
+              :min="8"
+              :max="48"
+              suffix=" px"
+              fluid
               :disabled="disabled"
             />
           </CFormGroup>
-
           <CFormGroup
-            :label="$t('chatbot.editor.styling.button.size.label')"
-            :description="$t('chatbot.editor.styling.button.size.help')"
+            :label="$t('chatbot.editor.styling.fontSize.base')"
+            :description="$t('chatbot.editor.styling.fontSizeHelp.base')"
           >
             <InputNumber
-              v-model="launcherSizePx"
-              :min="32"
-              :max="96"
+              v-model="fontBasePx"
+              :min="8"
+              :max="48"
               suffix=" px"
               fluid
               :disabled="disabled"
             />
           </CFormGroup>
         </div>
+      </CFormSection>
 
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <CFormGroup :label="$t('chatbot.editor.styling.button.color.label')">
-            <CInputColorPicker v-model="styling.colors.primary" />
-          </CFormGroup>
+      <CFormSection :title="$t('chatbot.editor.styling.buttonTitle')">
+        <div class="flex flex-col gap-4">
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <CFormGroup
+              :label="$t('chatbot.editor.styling.button.label.label')"
+              :description="$t('chatbot.editor.styling.button.label.help')"
+            >
+              <InputText v-model="styling.launcher.buttonLabel" :disabled="disabled" />
+            </CFormGroup>
 
-          <CFormGroup :label="$t('chatbot.editor.styling.button.colorText.label')">
-            <CInputColorPicker v-model="styling.colors.primaryText" />
-          </CFormGroup>
-
-          <div class="flex flex-col gap-2">
-            <CInputToggleCard
-              v-model="styling.launcher.iconVisible"
-              :label="$t('chatbot.editor.styling.button.icon.label')"
-              :description="$t('chatbot.editor.styling.button.icon.help')"
-              :disabled="disabled"
-            />
-            <CFileDropZone
-              v-if="styling.launcher.iconVisible"
-              accept="image/*"
-              :uploading="iconUploading"
-              :error="iconError || uploadDisabledLabel"
-              :preview-url="iconPreviewUrl"
-              :clearable="!!styling.launcher.iconURL"
-              :disabled="!canUpload"
-              :drop-label="
-                canUpload
-                  ? $t('chatbot.editor.styling.button.icon.placeholder')
-                  : uploadDisabledLabel
-              "
-              :label="$t('chatbot.editor.styling.button.icon.label')"
-              compact
-              preview-max-width="100%"
-              preview-max-height="140px"
-              @select="onIconSelect"
-              @clear="onIconClear"
-            />
+            <CFormGroup
+              :label="$t('chatbot.editor.styling.button.position.label')"
+              :description="$t('chatbot.editor.styling.button.position.help')"
+            >
+              <Select
+                v-model="styling.launcher.position"
+                :options="[
+                  {
+                    label: $t('chatbot.editor.styling.button.position.bottomRight'),
+                    value: 'bottom-right',
+                  },
+                  {
+                    label: $t('chatbot.editor.styling.button.position.bottomCenter'),
+                    value: 'bottom-center',
+                  },
+                  {
+                    label: $t('chatbot.editor.styling.button.position.bottomLeft'),
+                    value: 'bottom-left',
+                  },
+                  {
+                    label: $t('chatbot.editor.styling.button.position.leftMiddle'),
+                    value: 'left-middle',
+                  },
+                  {
+                    label: $t('chatbot.editor.styling.button.position.rightMiddle'),
+                    value: 'right-middle',
+                  },
+                  {
+                    label: $t('chatbot.editor.styling.button.position.topRight'),
+                    value: 'top-right',
+                  },
+                  {
+                    label: $t('chatbot.editor.styling.button.position.topCenter'),
+                    value: 'top-center',
+                  },
+                  {
+                    label: $t('chatbot.editor.styling.button.position.topLeft'),
+                    value: 'top-left',
+                  },
+                ]"
+                optionLabel="label"
+                optionValue="value"
+                :disabled="disabled"
+              />
+            </CFormGroup>
           </div>
 
-          <div class="flex flex-col gap-2">
-            <CInputToggleCard
-              v-model="styling.launcher.startOpen"
-              :label="$t('chatbot.editor.styling.button.startOpen.label')"
-              :description="$t('chatbot.editor.styling.button.startOpen.help')"
-              :disabled="disabled"
-            />
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <CFormGroup
+              :label="$t('chatbot.editor.styling.button.shape.label')"
+              :description="$t('chatbot.editor.styling.button.shape.help')"
+            >
+              <Select
+                v-model="styling.launcher.shape"
+                :options="[
+                  { label: $t('chatbot.editor.styling.button.shape.circle'), value: 'circle' },
+                  { label: $t('chatbot.editor.styling.button.shape.square'), value: 'square' },
+                ]"
+                optionLabel="label"
+                optionValue="value"
+                :disabled="disabled"
+              />
+            </CFormGroup>
+
+            <CFormGroup
+              :label="$t('chatbot.editor.styling.button.size.label')"
+              :description="$t('chatbot.editor.styling.button.size.help')"
+            >
+              <InputNumber
+                v-model="launcherSizePx"
+                :min="32"
+                :max="96"
+                suffix=" px"
+                fluid
+                :disabled="disabled"
+              />
+            </CFormGroup>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <CFormGroup :label="$t('chatbot.editor.styling.button.color.label')">
+              <CInputColorPicker v-model="styling.colors.primary" />
+            </CFormGroup>
+
+            <CFormGroup :label="$t('chatbot.editor.styling.button.colorText.label')">
+              <CInputColorPicker v-model="styling.colors.primaryText" />
+            </CFormGroup>
+
+            <div class="flex flex-col gap-2">
+              <CInputToggleCard
+                v-model="styling.launcher.iconVisible"
+                :label="$t('chatbot.editor.styling.button.icon.label')"
+                :description="$t('chatbot.editor.styling.button.icon.help')"
+                :disabled="disabled"
+              />
+              <CFileDropZone
+                v-if="styling.launcher.iconVisible"
+                accept="image/*"
+                :uploading="iconUploading"
+                :error="iconError || uploadDisabledLabel"
+                :preview-url="iconPreviewUrl"
+                :clearable="!!styling.launcher.iconURL"
+                :disabled="!canUpload"
+                :drop-label="
+                  canUpload
+                    ? $t('chatbot.editor.styling.button.icon.placeholder')
+                    : uploadDisabledLabel
+                "
+                :label="$t('chatbot.editor.styling.button.icon.label')"
+                compact
+                preview-max-width="100%"
+                preview-max-height="140px"
+                @select="onIconSelect"
+                @clear="onIconClear"
+              />
+            </div>
+
+            <div class="flex flex-col gap-2">
+              <CInputToggleCard
+                v-model="styling.launcher.startOpen"
+                :label="$t('chatbot.editor.styling.button.startOpen.label')"
+                :description="$t('chatbot.editor.styling.button.startOpen.help')"
+                :disabled="disabled"
+              />
+            </div>
           </div>
         </div>
-      </div>
-    </CFormSection>
+      </CFormSection>
+    </div>
   </CEditorSection>
 </template>
 
