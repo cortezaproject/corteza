@@ -179,6 +179,7 @@
                           icon="pi pi-plus"
                           severity="secondary"
                           size="small"
+                          :disabled="disabled"
                           @click="
                             current.config.fields.push({
                               name: '',

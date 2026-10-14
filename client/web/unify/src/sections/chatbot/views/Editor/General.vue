@@ -105,6 +105,7 @@
             icon="pi pi-plus"
             severity="secondary"
             size="small"
+            :disabled="disabled"
             @click="addOrigin"
           />
         </template>
