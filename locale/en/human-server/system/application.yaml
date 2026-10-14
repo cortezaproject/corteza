@@ -8,15 +8,20 @@ errors:
   notAllowedToDelete: not allowed to delete this application
   notAllowedToManageFlag: not allowed to manage flags for applications
   notAllowedToManageFlagGlobal: not allowed to manage global flags for applications
+  notAllowedToManagePublic: You are not allowed to change who may open this application by its public link.
   notAllowedToManageSource: You are not allowed to change this application's page.
   invalidAsk: When the viewer is asked must be once (per open page), always (before every call) or never.
   notAllowedToRead: not allowed to read this application
   notAllowedToSearch: not allowed to search or list applications
+  notAllowedToSetPublicRunAs: A public application may only run as yourself or as a user you are allowed to impersonate.
   notAllowedToUndelete: not allowed to undelete this application
   notAllowedToUpdate: not allowed to update this application
   notCustom: This application is not a custom app, so it has no page to store. Make it a custom app and save it first.
   notFound: application not found
   notLinkable: Only a custom application can belong to a project.
+  publicLimitsInvalid: Calls per minute must be between 1 and 600, and writes per minute between 0 and the calls per minute.
+  publicRunAsInvalid: The user a public application runs as must exist and must not be suspended or deleted.
+  publicRunAsMissing: A public application needs the user every visitor runs as. Choose one in its public link settings.
   sourceTooLarge: The page is larger than the application's source size limit, set in its editor (4 MB unless changed).
   staleData: Someone else, or a workflow, changed this application after you opened it. Refresh to see the latest version.
   undeclaredWrite: A module the app may change must also be one it reads. Add it to the modules it reads.
