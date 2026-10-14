@@ -399,7 +399,8 @@ func (s *Store) collectActionlogCursorValues(res *actionlogType.Action, cc ...*f
 
 		collect = func(cc ...*filter.SortExpr) {
 			getVal := func(col string) interface{} {
-				switch col {
+				// a sort names the field or its column, in any case
+				switch strings.ToLower(col) {
 				case "id":
 					pkID = true
 					return res.ID
@@ -1110,7 +1111,8 @@ func (s *Store) collectAgentCursorValues(res *systemType.Agent, cc ...*filter.So
 
 		collect = func(cc ...*filter.SortExpr) {
 			getVal := func(col string) interface{} {
-				switch col {
+				// a sort names the field or its column, in any case
+				switch strings.ToLower(col) {
 				case "id":
 					pkID = true
 					return res.ID
@@ -1121,11 +1123,11 @@ func (s *Store) collectAgentCursorValues(res *systemType.Agent, cc ...*filter.So
 					return res.Status
 				case "name":
 					return res.Meta.Short
-				case "createdAt":
+				case "createdat", "created_at":
 					return res.CreatedAt
-				case "updatedAt":
+				case "updatedat", "updated_at":
 					return res.UpdatedAt
-				case "deletedAt":
+				case "deletedat", "deleted_at":
 					return res.DeletedAt
 				}
 				return nil
@@ -1819,17 +1821,18 @@ func (s *Store) collectAiConversationCursorValues(res *systemType.AiConversation
 
 		collect = func(cc ...*filter.SortExpr) {
 			getVal := func(col string) interface{} {
-				switch col {
+				// a sort names the field or its column, in any case
+				switch strings.ToLower(col) {
 				case "id":
 					pkID = true
 					return res.ID
-				case "agentID":
+				case "agentid":
 					return res.AgentID
-				case "createdAt":
+				case "createdat", "created_at":
 					return res.CreatedAt
-				case "updatedAt":
+				case "updatedat", "updated_at":
 					return res.UpdatedAt
-				case "deletedAt":
+				case "deletedat", "deleted_at":
 					return res.DeletedAt
 				}
 				return nil
@@ -2531,7 +2534,8 @@ func (s *Store) collectApigwFilterCursorValues(res *systemType.ApigwFilter, cc .
 
 		collect = func(cc ...*filter.SortExpr) {
 			getVal := func(col string) interface{} {
-				switch col {
+				// a sort names the field or its column, in any case
+				switch strings.ToLower(col) {
 				case "id":
 					pkID = true
 					return res.ID
@@ -2543,11 +2547,11 @@ func (s *Store) collectApigwFilterCursorValues(res *systemType.ApigwFilter, cc .
 					return res.Kind
 				case "enabled":
 					return res.Enabled
-				case "createdAt":
+				case "createdat", "created_at":
 					return res.CreatedAt
-				case "updatedAt":
+				case "updatedat", "updated_at":
 					return res.UpdatedAt
-				case "deletedAt":
+				case "deletedat", "deleted_at":
 					return res.DeletedAt
 				}
 				return nil
@@ -3253,7 +3257,8 @@ func (s *Store) collectApigwRouteCursorValues(res *systemType.ApigwRoute, cc ...
 
 		collect = func(cc ...*filter.SortExpr) {
 			getVal := func(col string) interface{} {
-				switch col {
+				// a sort names the field or its column, in any case
+				switch strings.ToLower(col) {
 				case "id":
 					pkID = true
 					return res.ID
@@ -3265,11 +3270,11 @@ func (s *Store) collectApigwRouteCursorValues(res *systemType.ApigwRoute, cc ...
 					return res.Enabled
 				case "group":
 					return res.Group
-				case "createdAt":
+				case "createdat", "created_at":
 					return res.CreatedAt
-				case "updatedAt":
+				case "updatedat", "updated_at":
 					return res.UpdatedAt
-				case "deletedAt":
+				case "deletedat", "deleted_at":
 					return res.DeletedAt
 				}
 				return nil
@@ -3975,7 +3980,8 @@ func (s *Store) collectApplicationCursorValues(res *systemType.Application, cc .
 
 		collect = func(cc ...*filter.SortExpr) {
 			getVal := func(col string) interface{} {
-				switch col {
+				// a sort names the field or its column, in any case
+				switch strings.ToLower(col) {
 				case "id":
 					pkID = true
 					return res.ID
@@ -3985,11 +3991,11 @@ func (s *Store) collectApplicationCursorValues(res *systemType.Application, cc .
 					return res.Enabled
 				case "weight":
 					return res.Weight
-				case "createdAt":
+				case "createdat", "created_at":
 					return res.CreatedAt
-				case "updatedAt":
+				case "updatedat", "updated_at":
 					return res.UpdatedAt
-				case "deletedAt":
+				case "deletedat", "deleted_at":
 					return res.DeletedAt
 				}
 				return nil
@@ -4677,7 +4683,8 @@ func (s *Store) collectAttachmentCursorValues(res *systemType.Attachment, cc ...
 
 		collect = func(cc ...*filter.SortExpr) {
 			getVal := func(col string) interface{} {
-				switch col {
+				// a sort names the field or its column, in any case
+				switch strings.ToLower(col) {
 				case "id":
 					pkID = true
 					return res.ID
@@ -4685,11 +4692,11 @@ func (s *Store) collectAttachmentCursorValues(res *systemType.Attachment, cc ...
 					return res.Kind
 				case "name":
 					return res.Name
-				case "createdAt":
+				case "createdat", "created_at":
 					return res.CreatedAt
-				case "updatedAt":
+				case "updatedat", "updated_at":
 					return res.UpdatedAt
-				case "deletedAt":
+				case "deletedat", "deleted_at":
 					return res.DeletedAt
 				}
 				return nil
@@ -5400,7 +5407,8 @@ func (s *Store) collectAuthClientCursorValues(res *systemType.AuthClient, cc ...
 
 		collect = func(cc ...*filter.SortExpr) {
 			getVal := func(col string) interface{} {
-				switch col {
+				// a sort names the field or its column, in any case
+				switch strings.ToLower(col) {
 				case "id":
 					pkID = true
 					return res.ID
@@ -5416,15 +5424,15 @@ func (s *Store) collectAuthClientCursorValues(res *systemType.AuthClient, cc ...
 					return res.Enabled
 				case "trusted":
 					return res.Trusted
-				case "validFrom":
+				case "validfrom", "valid_from":
 					return res.ValidFrom
-				case "expiresAt":
+				case "expiresat", "expires_at":
 					return res.ExpiresAt
-				case "createdAt":
+				case "createdat", "created_at":
 					return res.CreatedAt
-				case "updatedAt":
+				case "updatedat", "updated_at":
 					return res.UpdatedAt
-				case "deletedAt":
+				case "deletedat", "deleted_at":
 					return res.DeletedAt
 				}
 				return nil
@@ -5789,14 +5797,15 @@ func (s *Store) collectAuthConfirmedClientCursorValues(res *systemType.AuthConfi
 
 		collect = func(cc ...*filter.SortExpr) {
 			getVal := func(col string) interface{} {
-				switch col {
-				case "userID":
+				// a sort names the field or its column, in any case
+				switch strings.ToLower(col) {
+				case "userid", "user_id":
 					pkUserID = true
 					return res.UserID
-				case "clientID":
+				case "clientid", "client_id":
 					pkClientID = true
 					return res.ClientID
-				case "confirmedAt":
+				case "confirmedat", "confirmed_at":
 					return res.ConfirmedAt
 				}
 				return nil
@@ -6256,13 +6265,14 @@ func (s *Store) collectAuthOa2tokenCursorValues(res *systemType.AuthOa2token, cc
 
 		collect = func(cc ...*filter.SortExpr) {
 			getVal := func(col string) interface{} {
-				switch col {
+				// a sort names the field or its column, in any case
+				switch strings.ToLower(col) {
 				case "id":
 					pkID = true
 					return res.ID
-				case "createdAt":
+				case "createdat", "created_at":
 					return res.CreatedAt
-				case "expiresAt":
+				case "expiresat", "expires_at":
 					return res.ExpiresAt
 				}
 				return nil
@@ -6593,13 +6603,14 @@ func (s *Store) collectAuthSessionCursorValues(res *systemType.AuthSession, cc .
 
 		collect = func(cc ...*filter.SortExpr) {
 			getVal := func(col string) interface{} {
-				switch col {
+				// a sort names the field or its column, in any case
+				switch strings.ToLower(col) {
 				case "id":
 					pkID = true
 					return res.ID
-				case "expiresAt":
+				case "expiresat", "expires_at":
 					return res.ExpiresAt
-				case "createdAt":
+				case "createdat", "created_at":
 					return res.CreatedAt
 				}
 				return nil
@@ -7306,7 +7317,8 @@ func (s *Store) collectAutomationNgAutomationCursorValues(res *automationType.Ng
 
 		collect = func(cc ...*filter.SortExpr) {
 			getVal := func(col string) interface{} {
-				switch col {
+				// a sort names the field or its column, in any case
+				switch strings.ToLower(col) {
 				case "id":
 					pkID = true
 					return res.ID
@@ -7320,11 +7332,11 @@ func (s *Store) collectAutomationNgAutomationCursorValues(res *automationType.Ng
 					return res.Meta.Short
 				case "enabled":
 					return res.Enabled
-				case "createdAt":
+				case "createdat", "created_at":
 					return res.CreatedAt
-				case "updatedAt":
+				case "updatedat", "updated_at":
 					return res.UpdatedAt
-				case "deletedAt":
+				case "deletedat", "deleted_at":
 					return res.DeletedAt
 				}
 				return nil
@@ -8026,25 +8038,26 @@ func (s *Store) collectAutomationSessionCursorValues(res *automationType.Session
 
 		collect = func(cc ...*filter.SortExpr) {
 			getVal := func(col string) interface{} {
-				switch col {
+				// a sort names the field or its column, in any case
+				switch strings.ToLower(col) {
 				case "id":
 					pkID = true
 					return res.ID
-				case "workflowID":
+				case "workflowid", "workflow_id":
 					return res.WorkflowID
 				case "status":
 					return res.Status
-				case "eventType":
+				case "eventtype", "event_type":
 					return res.EventType
-				case "resourceType":
+				case "resourcetype", "resource_type":
 					return res.ResourceType
-				case "createdAt":
+				case "createdat", "created_at":
 					return res.CreatedAt
-				case "purgeAt":
+				case "purgeat", "purge_at":
 					return res.PurgeAt
-				case "suspendedAt":
+				case "suspendedat", "suspended_at":
 					return res.SuspendedAt
-				case "completedAt":
+				case "completedat", "completed_at":
 					return res.CompletedAt
 				}
 				return nil
@@ -8709,23 +8722,24 @@ func (s *Store) collectAutomationTriggerCursorValues(res *automationType.Trigger
 
 		collect = func(cc ...*filter.SortExpr) {
 			getVal := func(col string) interface{} {
-				switch col {
+				// a sort names the field or its column, in any case
+				switch strings.ToLower(col) {
 				case "id":
 					pkID = true
 					return res.ID
-				case "workflowID":
+				case "workflowid", "workflow_id":
 					return res.WorkflowID
 				case "enabled":
 					return res.Enabled
-				case "resourceType":
+				case "resourcetype", "resource_type":
 					return res.ResourceType
-				case "eventType":
+				case "eventtype", "event_type":
 					return res.EventType
-				case "createdAt":
+				case "createdat", "created_at":
 					return res.CreatedAt
-				case "updatedAt":
+				case "updatedat", "updated_at":
 					return res.UpdatedAt
-				case "deletedAt":
+				case "deletedat", "deleted_at":
 					return res.DeletedAt
 				}
 				return nil
@@ -9477,7 +9491,8 @@ func (s *Store) collectAutomationWorkflowCursorValues(res *automationType.Workfl
 
 		collect = func(cc ...*filter.SortExpr) {
 			getVal := func(col string) interface{} {
-				switch col {
+				// a sort names the field or its column, in any case
+				switch strings.ToLower(col) {
 				case "id":
 					pkID = true
 					return res.ID
@@ -9491,11 +9506,11 @@ func (s *Store) collectAutomationWorkflowCursorValues(res *automationType.Workfl
 					return res.Meta.Name
 				case "enabled":
 					return res.Enabled
-				case "createdAt":
+				case "createdat", "created_at":
 					return res.CreatedAt
-				case "updatedAt":
+				case "updatedat", "updated_at":
 					return res.UpdatedAt
-				case "deletedAt":
+				case "deletedat", "deleted_at":
 					return res.DeletedAt
 				}
 				return nil
@@ -10281,7 +10296,8 @@ func (s *Store) collectChatbotCursorValues(res *systemType.Chatbot, cc ...*filte
 
 		collect = func(cc ...*filter.SortExpr) {
 			getVal := func(col string) interface{} {
-				switch col {
+				// a sort names the field or its column, in any case
+				switch strings.ToLower(col) {
 				case "id":
 					pkID = true
 					return res.ID
@@ -10290,11 +10306,11 @@ func (s *Store) collectChatbotCursorValues(res *systemType.Chatbot, cc ...*filte
 					return res.Handle
 				case "name":
 					return res.Name
-				case "createdAt":
+				case "createdat", "created_at":
 					return res.CreatedAt
-				case "updatedAt":
+				case "updatedat", "updated_at":
 					return res.UpdatedAt
-				case "deletedAt":
+				case "deletedat", "deleted_at":
 					return res.DeletedAt
 				}
 				return nil
@@ -11062,19 +11078,20 @@ func (s *Store) collectChatbotSessionCursorValues(res *systemType.ChatbotSession
 
 		collect = func(cc ...*filter.SortExpr) {
 			getVal := func(col string) interface{} {
-				switch col {
+				// a sort names the field or its column, in any case
+				switch strings.ToLower(col) {
 				case "id":
 					pkID = true
 					return res.ID
-				case "chatbotID":
+				case "chatbotid", "chatbot_id":
 					return res.ChatbotID
 				case "status":
 					return res.Status
-				case "createdAt":
+				case "createdat", "created_at":
 					return res.CreatedAt
-				case "updatedAt":
+				case "updatedat", "updated_at":
 					return res.UpdatedAt
-				case "deletedAt":
+				case "deletedat", "deleted_at":
 					return res.DeletedAt
 				}
 				return nil
@@ -11825,25 +11842,26 @@ func (s *Store) collectChatbotSessionHandoffCursorValues(res *systemType.Chatbot
 
 		collect = func(cc ...*filter.SortExpr) {
 			getVal := func(col string) interface{} {
-				switch col {
+				// a sort names the field or its column, in any case
+				switch strings.ToLower(col) {
 				case "id":
 					pkID = true
 					return res.ID
-				case "sessionID":
+				case "sessionid", "session_id":
 					return res.SessionID
-				case "stepID":
+				case "stepid", "step_id":
 					return res.StepID
 				case "status":
 					return res.Status
-				case "initiatedAt":
+				case "initiatedat", "initiated_at":
 					return res.InitiatedAt
-				case "closedAt":
+				case "closedat", "closed_at":
 					return res.ClosedAt
-				case "createdAt":
+				case "createdat", "created_at":
 					return res.CreatedAt
-				case "updatedAt":
+				case "updatedat", "updated_at":
 					return res.UpdatedAt
-				case "deletedAt":
+				case "deletedat", "deleted_at":
 					return res.DeletedAt
 				}
 				return nil
@@ -12590,21 +12608,22 @@ func (s *Store) collectChatbotSessionStepCursorValues(res *systemType.ChatbotSes
 
 		collect = func(cc ...*filter.SortExpr) {
 			getVal := func(col string) interface{} {
-				switch col {
+				// a sort names the field or its column, in any case
+				switch strings.ToLower(col) {
 				case "id":
 					pkID = true
 					return res.ID
-				case "sessionID":
+				case "sessionid", "session_id":
 					return res.SessionID
-				case "conversationID":
+				case "conversationid", "conversation_id":
 					return res.ConversationID
 				case "status":
 					return res.Status
-				case "createdAt":
+				case "createdat", "created_at":
 					return res.CreatedAt
-				case "updatedAt":
+				case "updatedat", "updated_at":
 					return res.UpdatedAt
-				case "deletedAt":
+				case "deletedat", "deleted_at":
 					return res.DeletedAt
 				}
 				return nil
@@ -13264,21 +13283,22 @@ func (s *Store) collectComposeAttachmentCursorValues(res *composeType.Attachment
 
 		collect = func(cc ...*filter.SortExpr) {
 			getVal := func(col string) interface{} {
-				switch col {
+				// a sort names the field or its column, in any case
+				switch strings.ToLower(col) {
 				case "id":
 					pkID = true
 					return res.ID
-				case "ownerID":
+				case "ownerid", "owner_id":
 					return res.OwnerID
 				case "kind":
 					return res.Kind
 				case "name":
 					return res.Name
-				case "createdAt":
+				case "createdat", "created_at":
 					return res.CreatedAt
-				case "updatedAt":
+				case "updatedat", "updated_at":
 					return res.UpdatedAt
-				case "deletedAt":
+				case "deletedat", "deleted_at":
 					return res.DeletedAt
 				}
 				return nil
@@ -13982,7 +14002,8 @@ func (s *Store) collectComposeChartCursorValues(res *composeType.Chart, cc ...*f
 
 		collect = func(cc ...*filter.SortExpr) {
 			getVal := func(col string) interface{} {
-				switch col {
+				// a sort names the field or its column, in any case
+				switch strings.ToLower(col) {
 				case "id":
 					pkID = true
 					return res.ID
@@ -13991,11 +14012,11 @@ func (s *Store) collectComposeChartCursorValues(res *composeType.Chart, cc ...*f
 					return res.Handle
 				case "name":
 					return res.Name
-				case "createdAt":
+				case "createdat", "created_at":
 					return res.CreatedAt
-				case "updatedAt":
+				case "updatedat", "updated_at":
 					return res.UpdatedAt
-				case "deletedAt":
+				case "deletedat", "deleted_at":
 					return res.DeletedAt
 				}
 				return nil
@@ -14743,7 +14764,8 @@ func (s *Store) collectComposeModuleCursorValues(res *composeType.Module, cc ...
 
 		collect = func(cc ...*filter.SortExpr) {
 			getVal := func(col string) interface{} {
-				switch col {
+				// a sort names the field or its column, in any case
+				switch strings.ToLower(col) {
 				case "id":
 					pkID = true
 					return res.ID
@@ -14752,11 +14774,11 @@ func (s *Store) collectComposeModuleCursorValues(res *composeType.Module, cc ...
 					return res.Handle
 				case "name":
 					return res.Name
-				case "createdAt":
+				case "createdat", "created_at":
 					return res.CreatedAt
-				case "updatedAt":
+				case "updatedat", "updated_at":
 					return res.UpdatedAt
-				case "deletedAt":
+				case "deletedat", "deleted_at":
 					return res.DeletedAt
 				}
 				return nil
@@ -15172,7 +15194,8 @@ func (s *Store) collectComposeModuleFieldCursorValues(res *composeType.ModuleFie
 
 		collect = func(cc ...*filter.SortExpr) {
 			getVal := func(col string) interface{} {
-				switch col {
+				// a sort names the field or its column, in any case
+				switch strings.ToLower(col) {
 				case "id":
 					pkID = true
 					return res.ID
@@ -15184,11 +15207,11 @@ func (s *Store) collectComposeModuleFieldCursorValues(res *composeType.ModuleFie
 					return res.Name
 				case "label":
 					return res.Label
-				case "createdAt":
+				case "createdat", "created_at":
 					return res.CreatedAt
-				case "updatedAt":
+				case "updatedat", "updated_at":
 					return res.UpdatedAt
-				case "deletedAt":
+				case "deletedat", "deleted_at":
 					return res.DeletedAt
 				}
 				return nil
@@ -15926,7 +15949,8 @@ func (s *Store) collectComposeNamespaceCursorValues(res *composeType.Namespace, 
 
 		collect = func(cc ...*filter.SortExpr) {
 			getVal := func(col string) interface{} {
-				switch col {
+				// a sort names the field or its column, in any case
+				switch strings.ToLower(col) {
 				case "id":
 					pkID = true
 					return res.ID
@@ -15934,11 +15958,11 @@ func (s *Store) collectComposeNamespaceCursorValues(res *composeType.Namespace, 
 					return res.Slug
 				case "name":
 					return res.Name
-				case "createdAt":
+				case "createdat", "created_at":
 					return res.CreatedAt
-				case "updatedAt":
+				case "updatedat", "updated_at":
 					return res.UpdatedAt
-				case "deletedAt":
+				case "deletedat", "deleted_at":
 					return res.DeletedAt
 				}
 				return nil
@@ -16719,7 +16743,8 @@ func (s *Store) collectComposePageCursorValues(res *composeType.Page, cc ...*fil
 
 		collect = func(cc ...*filter.SortExpr) {
 			getVal := func(col string) interface{} {
-				switch col {
+				// a sort names the field or its column, in any case
+				switch strings.ToLower(col) {
 				case "id":
 					pkID = true
 					return res.ID
@@ -16728,15 +16753,15 @@ func (s *Store) collectComposePageCursorValues(res *composeType.Page, cc ...*fil
 				case "handle":
 					hasUnique = true
 					return res.Handle
-				case "selfID":
+				case "selfid", "self_id":
 					return res.SelfID
 				case "weight":
 					return res.Weight
-				case "createdAt":
+				case "createdat", "created_at":
 					return res.CreatedAt
-				case "updatedAt":
+				case "updatedat", "updated_at":
 					return res.UpdatedAt
-				case "deletedAt":
+				case "deletedat", "deleted_at":
 					return res.DeletedAt
 				}
 				return nil
@@ -17489,24 +17514,25 @@ func (s *Store) collectComposePageLayoutCursorValues(res *composeType.PageLayout
 
 		collect = func(cc ...*filter.SortExpr) {
 			getVal := func(col string) interface{} {
-				switch col {
+				// a sort names the field or its column, in any case
+				switch strings.ToLower(col) {
 				case "id":
 					pkID = true
 					return res.ID
 				case "handle":
 					hasUnique = true
 					return res.Handle
-				case "pageID":
+				case "pageid", "page_id":
 					return res.PageID
-				case "parentID":
+				case "parentid", "parent_id":
 					return res.ParentID
 				case "weight":
 					return res.Weight
-				case "createdAt":
+				case "createdat", "created_at":
 					return res.CreatedAt
-				case "updatedAt":
+				case "updatedat", "updated_at":
 					return res.UpdatedAt
-				case "deletedAt":
+				case "deletedat", "deleted_at":
 					return res.DeletedAt
 				}
 				return nil
@@ -18168,21 +18194,22 @@ func (s *Store) collectConfiguredConnectionCursorValues(res *systemType.Configur
 
 		collect = func(cc ...*filter.SortExpr) {
 			getVal := func(col string) interface{} {
-				switch col {
+				// a sort names the field or its column, in any case
+				switch strings.ToLower(col) {
 				case "id":
 					pkID = true
 					return res.ID
-				case "connectionID":
+				case "connectionid", "connection_id":
 					return res.ConnectionID
 				case "name":
 					return res.Name
 				case "status":
 					return res.Status
-				case "createdAt":
+				case "createdat", "created_at":
 					return res.CreatedAt
-				case "updatedAt":
+				case "updatedat", "updated_at":
 					return res.UpdatedAt
-				case "deletedAt":
+				case "deletedat", "deleted_at":
 					return res.DeletedAt
 				}
 				return nil
@@ -18890,7 +18917,8 @@ func (s *Store) collectConnectionCursorValues(res *systemType.Connection, cc ...
 
 		collect = func(cc ...*filter.SortExpr) {
 			getVal := func(col string) interface{} {
-				switch col {
+				// a sort names the field or its column, in any case
+				switch strings.ToLower(col) {
 				case "id":
 					pkID = true
 					return res.ID
@@ -18905,11 +18933,11 @@ func (s *Store) collectConnectionCursorValues(res *systemType.Connection, cc ...
 					return res.Source
 				case "name":
 					return res.Meta.Short
-				case "createdAt":
+				case "createdat", "created_at":
 					return res.CreatedAt
-				case "updatedAt":
+				case "updatedat", "updated_at":
 					return res.UpdatedAt
-				case "deletedAt":
+				case "deletedat", "deleted_at":
 					return res.DeletedAt
 				}
 				return nil
@@ -19278,19 +19306,20 @@ func (s *Store) collectCredentialCursorValues(res *systemType.Credential, cc ...
 
 		collect = func(cc ...*filter.SortExpr) {
 			getVal := func(col string) interface{} {
-				switch col {
+				// a sort names the field or its column, in any case
+				switch strings.ToLower(col) {
 				case "id":
 					pkID = true
 					return res.ID
-				case "createdAt":
+				case "createdat", "created_at":
 					return res.CreatedAt
-				case "updatedAt":
+				case "updatedat", "updated_at":
 					return res.UpdatedAt
-				case "deletedAt":
+				case "deletedat", "deleted_at":
 					return res.DeletedAt
-				case "lastUsedAt":
+				case "lastusedat", "last_used_at":
 					return res.LastUsedAt
-				case "expiresAt":
+				case "expiresat", "expires_at":
 					return res.ExpiresAt
 				}
 				return nil
@@ -19996,7 +20025,8 @@ func (s *Store) collectDalConnectionCursorValues(res *systemType.DalConnection, 
 
 		collect = func(cc ...*filter.SortExpr) {
 			getVal := func(col string) interface{} {
-				switch col {
+				// a sort names the field or its column, in any case
+				switch strings.ToLower(col) {
 				case "id":
 					pkID = true
 					return res.ID
@@ -20007,11 +20037,11 @@ func (s *Store) collectDalConnectionCursorValues(res *systemType.DalConnection, 
 					return res.Type
 				case "name":
 					return res.Meta.Name
-				case "createdAt":
+				case "createdat", "created_at":
 					return res.CreatedAt
-				case "updatedAt":
+				case "updatedat", "updated_at":
 					return res.UpdatedAt
-				case "deletedAt":
+				case "deletedat", "deleted_at":
 					return res.DeletedAt
 				}
 				return nil
@@ -20646,19 +20676,20 @@ func (s *Store) collectDalSchemaAlterationCursorValues(res *systemType.DalSchema
 
 		collect = func(cc ...*filter.SortExpr) {
 			getVal := func(col string) interface{} {
-				switch col {
+				// a sort names the field or its column, in any case
+				switch strings.ToLower(col) {
 				case "id":
 					pkID = true
 					return res.ID
-				case "createdAt":
+				case "createdat", "created_at":
 					return res.CreatedAt
-				case "updatedAt":
+				case "updatedat", "updated_at":
 					return res.UpdatedAt
-				case "deletedAt":
+				case "deletedat", "deleted_at":
 					return res.DeletedAt
-				case "completedAt":
+				case "completedat", "completed_at":
 					return res.CompletedAt
-				case "dismissedAt":
+				case "dismissedat", "dismissed_at":
 					return res.DismissedAt
 				}
 				return nil
@@ -21318,7 +21349,8 @@ func (s *Store) collectDalSensitivityLevelCursorValues(res *systemType.DalSensit
 
 		collect = func(cc ...*filter.SortExpr) {
 			getVal := func(col string) interface{} {
-				switch col {
+				// a sort names the field or its column, in any case
+				switch strings.ToLower(col) {
 				case "id":
 					pkID = true
 					return res.ID
@@ -21327,11 +21359,11 @@ func (s *Store) collectDalSensitivityLevelCursorValues(res *systemType.DalSensit
 					return res.Handle
 				case "level":
 					return res.Level
-				case "createdAt":
+				case "createdat", "created_at":
 					return res.CreatedAt
-				case "updatedAt":
+				case "updatedat", "updated_at":
 					return res.UpdatedAt
-				case "deletedAt":
+				case "deletedat", "deleted_at":
 					return res.DeletedAt
 				}
 				return nil
@@ -21995,7 +22027,8 @@ func (s *Store) collectDataPrivacyRequestCursorValues(res *systemType.DataPrivac
 
 		collect = func(cc ...*filter.SortExpr) {
 			getVal := func(col string) interface{} {
-				switch col {
+				// a sort names the field or its column, in any case
+				switch strings.ToLower(col) {
 				case "id":
 					pkID = true
 					return res.ID
@@ -22003,15 +22036,15 @@ func (s *Store) collectDataPrivacyRequestCursorValues(res *systemType.DataPrivac
 					return res.Kind
 				case "status":
 					return res.Status
-				case "requestedAt":
+				case "requestedat", "requested_at":
 					return res.RequestedAt
-				case "completedAt":
+				case "completedat", "completed_at":
 					return res.CompletedAt
-				case "createdAt":
+				case "createdat", "created_at":
 					return res.CreatedAt
-				case "updatedAt":
+				case "updatedat", "updated_at":
 					return res.UpdatedAt
-				case "deletedAt":
+				case "deletedat", "deleted_at":
 					return res.DeletedAt
 				}
 				return nil
@@ -22625,15 +22658,16 @@ func (s *Store) collectDataPrivacyRequestCommentCursorValues(res *systemType.Dat
 
 		collect = func(cc ...*filter.SortExpr) {
 			getVal := func(col string) interface{} {
-				switch col {
+				// a sort names the field or its column, in any case
+				switch strings.ToLower(col) {
 				case "id":
 					pkID = true
 					return res.ID
-				case "createdAt":
+				case "createdat", "created_at":
 					return res.CreatedAt
-				case "updatedAt":
+				case "updatedat", "updated_at":
 					return res.UpdatedAt
-				case "deletedAt":
+				case "deletedat", "deleted_at":
 					return res.DeletedAt
 				}
 				return nil
@@ -23333,18 +23367,19 @@ func (s *Store) collectDmlConnectionCursorValues(res *systemType.DmlConnection, 
 
 		collect = func(cc ...*filter.SortExpr) {
 			getVal := func(col string) interface{} {
-				switch col {
+				// a sort names the field or its column, in any case
+				switch strings.ToLower(col) {
 				case "id":
 					pkID = true
 					return res.ID
 				case "handle":
 					hasUnique = true
 					return res.Handle
-				case "createdAt":
+				case "createdat", "created_at":
 					return res.CreatedAt
-				case "updatedAt":
+				case "updatedat", "updated_at":
 					return res.UpdatedAt
-				case "deletedAt":
+				case "deletedat", "deleted_at":
 					return res.DeletedAt
 				}
 				return nil
@@ -24067,7 +24102,8 @@ func (s *Store) collectDmlImportRunCursorValues(res *systemType.DmlImportRun, cc
 
 		collect = func(cc ...*filter.SortExpr) {
 			getVal := func(col string) interface{} {
-				switch col {
+				// a sort names the field or its column, in any case
+				switch strings.ToLower(col) {
 				case "id":
 					pkID = true
 					return res.ID
@@ -24775,19 +24811,20 @@ func (s *Store) collectDmlMappingCursorValues(res *systemType.DmlMapping, cc ...
 
 		collect = func(cc ...*filter.SortExpr) {
 			getVal := func(col string) interface{} {
-				switch col {
+				// a sort names the field or its column, in any case
+				switch strings.ToLower(col) {
 				case "id":
 					pkID = true
 					return res.ID
-				case "sourceIdent":
+				case "sourceident", "source_ident":
 					return res.SourceIdent
-				case "moduleHandle":
+				case "modulehandle", "module_handle":
 					return res.ModuleHandle
-				case "createdAt":
+				case "createdat", "created_at":
 					return res.CreatedAt
-				case "updatedAt":
+				case "updatedat", "updated_at":
 					return res.UpdatedAt
-				case "deletedAt":
+				case "deletedat", "deleted_at":
 					return res.DeletedAt
 				}
 				return nil
@@ -25449,7 +25486,8 @@ func (s *Store) collectFederationExposedModuleCursorValues(res *federationType.E
 
 		collect = func(cc ...*filter.SortExpr) {
 			getVal := func(col string) interface{} {
-				switch col {
+				// a sort names the field or its column, in any case
+				switch strings.ToLower(col) {
 				case "id":
 					pkID = true
 					return res.ID
@@ -25458,13 +25496,13 @@ func (s *Store) collectFederationExposedModuleCursorValues(res *federationType.E
 					return res.Handle
 				case "name":
 					return res.Name
-				case "nodeID":
+				case "nodeid", "node_id":
 					return res.NodeID
-				case "createdAt":
+				case "createdat", "created_at":
 					return res.CreatedAt
-				case "updatedAt":
+				case "updatedat", "updated_at":
 					return res.UpdatedAt
-				case "deletedAt":
+				case "deletedat", "deleted_at":
 					return res.DeletedAt
 				}
 				return nil
@@ -26158,15 +26196,16 @@ func (s *Store) collectFederationModuleMappingCursorValues(res *federationType.M
 
 		collect = func(cc ...*filter.SortExpr) {
 			getVal := func(col string) interface{} {
-				switch col {
-				case "nodeID":
+				// a sort names the field or its column, in any case
+				switch strings.ToLower(col) {
+				case "nodeid", "node_id":
 					hasUnique = true
 					return res.NodeID
-				case "federationModuleID":
+				case "federationmoduleid", "federation_module_id":
 					return res.FederationModuleID
-				case "composeModuleID":
+				case "composemoduleid", "compose_module_id":
 					return res.ComposeModuleID
-				case "composeNamespaceID":
+				case "composenamespaceid", "compose_namespace_id":
 					return res.ComposeNamespaceID
 				}
 				return nil
@@ -26913,25 +26952,26 @@ func (s *Store) collectFederationNodeCursorValues(res *federationType.Node, cc .
 
 		collect = func(cc ...*filter.SortExpr) {
 			getVal := func(col string) interface{} {
-				switch col {
+				// a sort names the field or its column, in any case
+				switch strings.ToLower(col) {
 				case "id":
 					pkID = true
 					return res.ID
-				case "sharedNodeID":
+				case "sharednodeid", "shared_node_id":
 					return res.SharedNodeID
 				case "name":
 					return res.Name
-				case "baseURL":
+				case "baseurl", "base_url":
 					return res.BaseURL
 				case "status":
 					return res.Status
 				case "contact":
 					return res.Contact
-				case "createdAt":
+				case "createdat", "created_at":
 					return res.CreatedAt
-				case "updatedAt":
+				case "updatedat", "updated_at":
 					return res.UpdatedAt
-				case "deletedAt":
+				case "deletedat", "deleted_at":
 					return res.DeletedAt
 				}
 				return nil
@@ -27628,16 +27668,17 @@ func (s *Store) collectFederationNodeSyncCursorValues(res *federationType.NodeSy
 
 		collect = func(cc ...*filter.SortExpr) {
 			getVal := func(col string) interface{} {
-				switch col {
-				case "nodeID":
+				// a sort names the field or its column, in any case
+				switch strings.ToLower(col) {
+				case "nodeid", "rel_node":
 					return res.NodeID
-				case "moduleID":
+				case "moduleid", "rel_module":
 					return res.ModuleID
-				case "syncType":
+				case "synctype", "sync_type":
 					return res.SyncType
-				case "syncStatus":
+				case "syncstatus", "sync_status":
 					return res.SyncStatus
-				case "timeOfAction":
+				case "timeofaction", "time_of_action":
 					return res.TimeOfAction
 				}
 				return nil
@@ -28298,24 +28339,25 @@ func (s *Store) collectFederationSharedModuleCursorValues(res *federationType.Sh
 
 		collect = func(cc ...*filter.SortExpr) {
 			getVal := func(col string) interface{} {
-				switch col {
+				// a sort names the field or its column, in any case
+				switch strings.ToLower(col) {
 				case "id":
 					pkID = true
 					return res.ID
 				case "handle":
 					hasUnique = true
 					return res.Handle
-				case "nodeID":
+				case "nodeid", "node_id":
 					return res.NodeID
 				case "name":
 					return res.Name
-				case "externalFederationModuleID":
+				case "externalfederationmoduleid", "external_federation_module_id":
 					return res.ExternalFederationModuleID
-				case "createdAt":
+				case "createdat", "created_at":
 					return res.CreatedAt
-				case "updatedAt":
+				case "updatedat", "updated_at":
 					return res.UpdatedAt
-				case "deletedAt":
+				case "deletedat", "deleted_at":
 					return res.DeletedAt
 				}
 				return nil
@@ -28656,14 +28698,15 @@ func (s *Store) collectFlagCursorValues(res *flagType.Flag, cc ...*filter.SortEx
 
 		collect = func(cc ...*filter.SortExpr) {
 			getVal := func(col string) interface{} {
-				switch col {
+				// a sort names the field or its column, in any case
+				switch strings.ToLower(col) {
 				case "kind":
 					pkKind = true
 					return res.Kind
-				case "resourceID":
+				case "resourceid", "resource_id":
 					pkResourceID = true
 					return res.ResourceID
-				case "ownedBy":
+				case "ownedby", "owned_by":
 					pkOwnedBy = true
 					return res.OwnedBy
 				case "name":
@@ -29381,18 +29424,19 @@ func (s *Store) collectKnowledgeBaseCursorValues(res *systemType.KnowledgeBase, 
 
 		collect = func(cc ...*filter.SortExpr) {
 			getVal := func(col string) interface{} {
-				switch col {
+				// a sort names the field or its column, in any case
+				switch strings.ToLower(col) {
 				case "id":
 					pkID = true
 					return res.ID
 				case "handle":
 					hasUnique = true
 					return res.Handle
-				case "createdAt":
+				case "createdat", "created_at":
 					return res.CreatedAt
-				case "updatedAt":
+				case "updatedat", "updated_at":
 					return res.UpdatedAt
-				case "deletedAt":
+				case "deletedat", "deleted_at":
 					return res.DeletedAt
 				}
 				return nil
@@ -29763,11 +29807,12 @@ func (s *Store) collectLabelCursorValues(res *labelsType.Label, cc ...*filter.So
 
 		collect = func(cc ...*filter.SortExpr) {
 			getVal := func(col string) interface{} {
-				switch col {
+				// a sort names the field or its column, in any case
+				switch strings.ToLower(col) {
 				case "kind":
 					pkKind = true
 					return res.Kind
-				case "resourceID":
+				case "resourceid", "resource_id":
 					pkResourceID = true
 					return res.ResourceID
 				case "name":
@@ -30484,7 +30529,8 @@ func (s *Store) collectLlmProviderCursorValues(res *systemType.LlmProvider, cc .
 
 		collect = func(cc ...*filter.SortExpr) {
 			getVal := func(col string) interface{} {
-				switch col {
+				// a sort names the field or its column, in any case
+				switch strings.ToLower(col) {
 				case "id":
 					pkID = true
 					return res.ID
@@ -30497,11 +30543,11 @@ func (s *Store) collectLlmProviderCursorValues(res *systemType.LlmProvider, cc .
 					return res.Provider
 				case "name":
 					return res.Meta.Short
-				case "createdAt":
+				case "createdat", "created_at":
 					return res.CreatedAt
-				case "updatedAt":
+				case "updatedat", "updated_at":
 					return res.UpdatedAt
-				case "deletedAt":
+				case "deletedat", "deleted_at":
 					return res.DeletedAt
 				}
 				return nil
@@ -31192,21 +31238,22 @@ func (s *Store) collectNotificationCursorValues(res *systemType.Notification, cc
 
 		collect = func(cc ...*filter.SortExpr) {
 			getVal := func(col string) interface{} {
-				switch col {
+				// a sort names the field or its column, in any case
+				switch strings.ToLower(col) {
 				case "id":
 					pkID = true
 					return res.ID
 				case "kind":
 					return res.Kind
-				case "readAt":
+				case "readat", "read_at":
 					return res.ReadAt
-				case "emailDueAt":
+				case "emaildueat", "email_due_at":
 					return res.EmailDueAt
-				case "createdAt":
+				case "createdat", "created_at":
 					return res.CreatedAt
-				case "updatedAt":
+				case "updatedat", "updated_at":
 					return res.UpdatedAt
-				case "deletedAt":
+				case "deletedat", "deleted_at":
 					return res.DeletedAt
 				}
 				return nil
@@ -31914,7 +31961,8 @@ func (s *Store) collectProjectCursorValues(res *systemType.Project, cc ...*filte
 
 		collect = func(cc ...*filter.SortExpr) {
 			getVal := func(col string) interface{} {
-				switch col {
+				// a sort names the field or its column, in any case
+				switch strings.ToLower(col) {
 				case "id":
 					pkID = true
 					return res.ID
@@ -31925,13 +31973,13 @@ func (s *Store) collectProjectCursorValues(res *systemType.Project, cc ...*filte
 					return res.Status
 				case "name":
 					return res.Meta.Short
-				case "archivedAt":
+				case "archivedat", "archived_at":
 					return res.ArchivedAt
-				case "createdAt":
+				case "createdat", "created_at":
 					return res.CreatedAt
-				case "updatedAt":
+				case "updatedat", "updated_at":
 					return res.UpdatedAt
-				case "deletedAt":
+				case "deletedat", "deleted_at":
 					return res.DeletedAt
 				}
 				return nil
@@ -32662,18 +32710,19 @@ func (s *Store) collectProjectAiSystemCursorValues(res *systemType.ProjectAiSyst
 
 		collect = func(cc ...*filter.SortExpr) {
 			getVal := func(col string) interface{} {
-				switch col {
+				// a sort names the field or its column, in any case
+				switch strings.ToLower(col) {
 				case "id":
 					pkID = true
 					return res.ID
 				case "handle":
 					hasUnique = true
 					return res.Handle
-				case "createdAt":
+				case "createdat", "created_at":
 					return res.CreatedAt
-				case "updatedAt":
+				case "updatedat", "updated_at":
 					return res.UpdatedAt
-				case "deletedAt":
+				case "deletedat", "deleted_at":
 					return res.DeletedAt
 				}
 				return nil
@@ -33043,14 +33092,15 @@ func (s *Store) collectProjectAiSystemEntryCursorValues(res *systemType.ProjectA
 
 		collect = func(cc ...*filter.SortExpr) {
 			getVal := func(col string) interface{} {
-				switch col {
-				case "projectAiSystemID":
+				// a sort names the field or its column, in any case
+				switch strings.ToLower(col) {
+				case "projectaisystemid", "project_ai_system_id":
 					pkProjectAiSystemID = true
 					return res.ProjectAiSystemID
-				case "resourceRef":
+				case "resourceref", "resource_ref":
 					pkResourceRef = true
 					return res.ResourceRef
-				case "createdAt":
+				case "createdat", "created_at":
 					return res.CreatedAt
 				}
 				return nil
@@ -33720,11 +33770,12 @@ func (s *Store) collectProjectBacklogItemCursorValues(res *systemType.ProjectBac
 
 		collect = func(cc ...*filter.SortExpr) {
 			getVal := func(col string) interface{} {
-				switch col {
+				// a sort names the field or its column, in any case
+				switch strings.ToLower(col) {
 				case "id":
 					pkID = true
 					return res.ID
-				case "revisionID":
+				case "revisionid", "revision_id":
 					return res.RevisionID
 				case "title":
 					return res.Title
@@ -33736,13 +33787,13 @@ func (s *Store) collectProjectBacklogItemCursorValues(res *systemType.ProjectBac
 					return res.Priority
 				case "status":
 					return res.Status
-				case "dateDue":
+				case "datedue", "date_due":
 					return res.DateDue
-				case "createdAt":
+				case "createdat", "created_at":
 					return res.CreatedAt
-				case "updatedAt":
+				case "updatedat", "updated_at":
 					return res.UpdatedAt
-				case "deletedAt":
+				case "deletedat", "deleted_at":
 					return res.DeletedAt
 				}
 				return nil
@@ -34416,15 +34467,16 @@ func (s *Store) collectProjectFeatureCursorValues(res *systemType.ProjectFeature
 
 		collect = func(cc ...*filter.SortExpr) {
 			getVal := func(col string) interface{} {
-				switch col {
+				// a sort names the field or its column, in any case
+				switch strings.ToLower(col) {
 				case "id":
 					pkID = true
 					return res.ID
-				case "revisionID":
+				case "revisionid", "revision_id":
 					return res.RevisionID
 				case "title":
 					return res.Title
-				case "featureType":
+				case "featuretype", "feature_type":
 					return res.FeatureType
 				case "status":
 					return res.Status
@@ -34432,19 +34484,19 @@ func (s *Store) collectProjectFeatureCursorValues(res *systemType.ProjectFeature
 					return res.Severity
 				case "risk":
 					return res.Risk
-				case "featureOwner":
+				case "featureowner", "feature_owner":
 					return res.FeatureOwner
-				case "changeOwner":
+				case "changeowner", "change_owner":
 					return res.ChangeOwner
-				case "changeApprovedBy":
+				case "changeapprovedby", "change_approved_by":
 					return res.ChangeApprovedBy
-				case "dateDue":
+				case "datedue", "date_due":
 					return res.DateDue
-				case "createdAt":
+				case "createdat", "created_at":
 					return res.CreatedAt
-				case "updatedAt":
+				case "updatedat", "updated_at":
 					return res.UpdatedAt
-				case "deletedAt":
+				case "deletedat", "deleted_at":
 					return res.DeletedAt
 				}
 				return nil
@@ -35106,21 +35158,22 @@ func (s *Store) collectProjectFriaScenarioCursorValues(res *systemType.ProjectFr
 
 		collect = func(cc ...*filter.SortExpr) {
 			getVal := func(col string) interface{} {
-				switch col {
+				// a sort names the field or its column, in any case
+				switch strings.ToLower(col) {
 				case "id":
 					pkID = true
 					return res.ID
-				case "aiSystemID":
+				case "aisystemid", "ai_system_id":
 					return res.AiSystemID
 				case "title":
 					return res.Title
 				case "severity":
 					return res.Severity
-				case "createdAt":
+				case "createdat", "created_at":
 					return res.CreatedAt
-				case "updatedAt":
+				case "updatedat", "updated_at":
 					return res.UpdatedAt
-				case "deletedAt":
+				case "deletedat", "deleted_at":
 					return res.DeletedAt
 				}
 				return nil
@@ -35794,15 +35847,16 @@ func (s *Store) collectProjectIncidentCursorValues(res *systemType.ProjectIncide
 
 		collect = func(cc ...*filter.SortExpr) {
 			getVal := func(col string) interface{} {
-				switch col {
+				// a sort names the field or its column, in any case
+				switch strings.ToLower(col) {
 				case "id":
 					pkID = true
 					return res.ID
-				case "revisionID":
+				case "revisionid", "revision_id":
 					return res.RevisionID
 				case "title":
 					return res.Title
-				case "incidentType":
+				case "incidenttype", "incident_type":
 					return res.IncidentType
 				case "status":
 					return res.Status
@@ -35810,19 +35864,19 @@ func (s *Store) collectProjectIncidentCursorValues(res *systemType.ProjectIncide
 					return res.Severity
 				case "risk":
 					return res.Risk
-				case "issueOwner":
+				case "issueowner", "issue_owner":
 					return res.IssueOwner
-				case "changeOwner":
+				case "changeowner", "change_owner":
 					return res.ChangeOwner
-				case "changeApprovedBy":
+				case "changeapprovedby", "change_approved_by":
 					return res.ChangeApprovedBy
-				case "dateDue":
+				case "datedue", "date_due":
 					return res.DateDue
-				case "createdAt":
+				case "createdat", "created_at":
 					return res.CreatedAt
-				case "updatedAt":
+				case "updatedat", "updated_at":
 					return res.UpdatedAt
-				case "deletedAt":
+				case "deletedat", "deleted_at":
 					return res.DeletedAt
 				}
 				return nil
@@ -36525,15 +36579,16 @@ func (s *Store) collectProjectMemberCursorValues(res *systemType.ProjectMember, 
 
 		collect = func(cc ...*filter.SortExpr) {
 			getVal := func(col string) interface{} {
-				switch col {
+				// a sort names the field or its column, in any case
+				switch strings.ToLower(col) {
 				case "id":
 					pkID = true
 					return res.ID
-				case "createdAt":
+				case "createdat", "created_at":
 					return res.CreatedAt
-				case "updatedAt":
+				case "updatedat", "updated_at":
 					return res.UpdatedAt
-				case "deletedAt":
+				case "deletedat", "deleted_at":
 					return res.DeletedAt
 				}
 				return nil
@@ -37236,7 +37291,8 @@ func (s *Store) collectProjectPolicyCursorValues(res *systemType.ProjectPolicy, 
 
 		collect = func(cc ...*filter.SortExpr) {
 			getVal := func(col string) interface{} {
-				switch col {
+				// a sort names the field or its column, in any case
+				switch strings.ToLower(col) {
 				case "id":
 					pkID = true
 					return res.ID
@@ -37246,13 +37302,13 @@ func (s *Store) collectProjectPolicyCursorValues(res *systemType.ProjectPolicy, 
 					return res.Category
 				case "status":
 					return res.Status
-				case "ownerID":
+				case "ownerid", "owner_id":
 					return res.OwnerID
-				case "createdAt":
+				case "createdat", "created_at":
 					return res.CreatedAt
-				case "updatedAt":
+				case "updatedat", "updated_at":
 					return res.UpdatedAt
-				case "deletedAt":
+				case "deletedat", "deleted_at":
 					return res.DeletedAt
 				}
 				return nil
@@ -37926,15 +37982,16 @@ func (s *Store) collectProjectPrivacyCursorValues(res *systemType.ProjectPrivacy
 
 		collect = func(cc ...*filter.SortExpr) {
 			getVal := func(col string) interface{} {
-				switch col {
+				// a sort names the field or its column, in any case
+				switch strings.ToLower(col) {
 				case "id":
 					pkID = true
 					return res.ID
-				case "revisionID":
+				case "revisionid", "revision_id":
 					return res.RevisionID
 				case "title":
 					return res.Title
-				case "requestType":
+				case "requesttype", "request_type":
 					return res.RequestType
 				case "status":
 					return res.Status
@@ -37942,19 +37999,19 @@ func (s *Store) collectProjectPrivacyCursorValues(res *systemType.ProjectPrivacy
 					return res.Severity
 				case "risk":
 					return res.Risk
-				case "requestOwner":
+				case "requestowner", "request_owner":
 					return res.RequestOwner
-				case "changeOwner":
+				case "changeowner", "change_owner":
 					return res.ChangeOwner
-				case "changeApprovedBy":
+				case "changeapprovedby", "change_approved_by":
 					return res.ChangeApprovedBy
-				case "dateDue":
+				case "datedue", "date_due":
 					return res.DateDue
-				case "createdAt":
+				case "createdat", "created_at":
 					return res.CreatedAt
-				case "updatedAt":
+				case "updatedat", "updated_at":
 					return res.UpdatedAt
-				case "deletedAt":
+				case "deletedat", "deleted_at":
 					return res.DeletedAt
 				}
 				return nil
@@ -38654,15 +38711,16 @@ func (s *Store) collectProjectPrivacyNoticeCursorValues(res *systemType.ProjectP
 
 		collect = func(cc ...*filter.SortExpr) {
 			getVal := func(col string) interface{} {
-				switch col {
+				// a sort names the field or its column, in any case
+				switch strings.ToLower(col) {
 				case "id":
 					pkID = true
 					return res.ID
-				case "acceptedAt":
+				case "acceptedat", "accepted_at":
 					return res.AcceptedAt
-				case "createdAt":
+				case "createdat", "created_at":
 					return res.CreatedAt
-				case "updatedAt":
+				case "updatedat", "updated_at":
 					return res.UpdatedAt
 				}
 				return nil
@@ -39396,17 +39454,18 @@ func (s *Store) collectProjectPrivacyNoticeVersionCursorValues(res *systemType.P
 
 		collect = func(cc ...*filter.SortExpr) {
 			getVal := func(col string) interface{} {
-				switch col {
+				// a sort names the field or its column, in any case
+				switch strings.ToLower(col) {
 				case "id":
 					pkID = true
 					return res.ID
 				case "number":
 					return res.Number
-				case "publishedAt":
+				case "publishedat", "published_at":
 					return res.PublishedAt
-				case "createdAt":
+				case "createdat", "created_at":
 					return res.CreatedAt
-				case "updatedAt":
+				case "updatedat", "updated_at":
 					return res.UpdatedAt
 				}
 				return nil
@@ -40077,31 +40136,32 @@ func (s *Store) collectProjectReviewCursorValues(res *systemType.ProjectReview, 
 
 		collect = func(cc ...*filter.SortExpr) {
 			getVal := func(col string) interface{} {
-				switch col {
+				// a sort names the field or its column, in any case
+				switch strings.ToLower(col) {
 				case "id":
 					pkID = true
 					return res.ID
-				case "revisionID":
+				case "revisionid", "revision_id":
 					return res.RevisionID
 				case "title":
 					return res.Title
-				case "reviewType":
+				case "reviewtype", "review_type":
 					return res.ReviewType
-				case "reviewFrequency":
+				case "reviewfrequency", "review_frequency":
 					return res.ReviewFrequency
 				case "reviewer":
 					return res.Reviewer
-				case "approvedBy":
+				case "approvedby", "approved_by":
 					return res.ApprovedBy
 				case "status":
 					return res.Status
-				case "dateDue":
+				case "datedue", "date_due":
 					return res.DateDue
-				case "createdAt":
+				case "createdat", "created_at":
 					return res.CreatedAt
-				case "updatedAt":
+				case "updatedat", "updated_at":
 					return res.UpdatedAt
-				case "deletedAt":
+				case "deletedat", "deleted_at":
 					return res.DeletedAt
 				}
 				return nil
@@ -40805,7 +40865,8 @@ func (s *Store) collectProjectRiskFrameworkCursorValues(res *systemType.ProjectR
 
 		collect = func(cc ...*filter.SortExpr) {
 			getVal := func(col string) interface{} {
-				switch col {
+				// a sort names the field or its column, in any case
+				switch strings.ToLower(col) {
 				case "id":
 					pkID = true
 					return res.ID
@@ -40814,11 +40875,11 @@ func (s *Store) collectProjectRiskFrameworkCursorValues(res *systemType.ProjectR
 					return res.Handle
 				case "name":
 					return res.Name
-				case "createdAt":
+				case "createdat", "created_at":
 					return res.CreatedAt
-				case "updatedAt":
+				case "updatedat", "updated_at":
 					return res.UpdatedAt
-				case "deletedAt":
+				case "deletedat", "deleted_at":
 					return res.DeletedAt
 				}
 				return nil
@@ -41517,7 +41578,8 @@ func (s *Store) collectProjectSensitiveDataCursorValues(res *systemType.ProjectS
 
 		collect = func(cc ...*filter.SortExpr) {
 			getVal := func(col string) interface{} {
-				switch col {
+				// a sort names the field or its column, in any case
+				switch strings.ToLower(col) {
 				case "id":
 					pkID = true
 					return res.ID
@@ -41529,13 +41591,13 @@ func (s *Store) collectProjectSensitiveDataCursorValues(res *systemType.ProjectS
 					return res.Level
 				case "status":
 					return res.Status
-				case "ownerID":
+				case "ownerid", "owner_id":
 					return res.OwnerID
-				case "createdAt":
+				case "createdat", "created_at":
 					return res.CreatedAt
-				case "updatedAt":
+				case "updatedat", "updated_at":
 					return res.UpdatedAt
-				case "deletedAt":
+				case "deletedat", "deleted_at":
 					return res.DeletedAt
 				}
 				return nil
@@ -42208,17 +42270,18 @@ func (s *Store) collectProjectTaskCursorValues(res *systemType.ProjectTask, cc .
 
 		collect = func(cc ...*filter.SortExpr) {
 			getVal := func(col string) interface{} {
-				switch col {
+				// a sort names the field or its column, in any case
+				switch strings.ToLower(col) {
 				case "id":
 					pkID = true
 					return res.ID
-				case "revisionID":
+				case "revisionid", "revision_id":
 					return res.RevisionID
 				case "title":
 					return res.Title
-				case "taskName":
+				case "taskname", "task_name":
 					return res.TaskName
-				case "taskType":
+				case "tasktype", "task_type":
 					return res.TaskType
 				case "status":
 					return res.Status
@@ -42228,15 +42291,15 @@ func (s *Store) collectProjectTaskCursorValues(res *systemType.ProjectTask, cc .
 					return res.Risk
 				case "owner":
 					return res.Owner
-				case "changeOwner":
+				case "changeowner", "change_owner":
 					return res.ChangeOwner
-				case "dateDue":
+				case "datedue", "date_due":
 					return res.DateDue
-				case "createdAt":
+				case "createdat", "created_at":
 					return res.CreatedAt
-				case "updatedAt":
+				case "updatedat", "updated_at":
 					return res.UpdatedAt
-				case "deletedAt":
+				case "deletedat", "deleted_at":
 					return res.DeletedAt
 				}
 				return nil
@@ -42936,7 +42999,8 @@ func (s *Store) collectQueueCursorValues(res *systemType.Queue, cc ...*filter.So
 
 		collect = func(cc ...*filter.SortExpr) {
 			getVal := func(col string) interface{} {
-				switch col {
+				// a sort names the field or its column, in any case
+				switch strings.ToLower(col) {
 				case "id":
 					pkID = true
 					return res.ID
@@ -42944,11 +43008,11 @@ func (s *Store) collectQueueCursorValues(res *systemType.Queue, cc ...*filter.So
 					return res.Consumer
 				case "queue":
 					return res.Queue
-				case "createdAt":
+				case "createdat", "created_at":
 					return res.CreatedAt
-				case "updatedAt":
+				case "updatedat", "updated_at":
 					return res.UpdatedAt
-				case "deletedAt":
+				case "deletedat", "deleted_at":
 					return res.DeletedAt
 				}
 				return nil
@@ -43503,7 +43567,8 @@ func (s *Store) collectQueueMessageCursorValues(res *systemType.QueueMessage, cc
 
 		collect = func(cc ...*filter.SortExpr) {
 			getVal := func(col string) interface{} {
-				switch col {
+				// a sort names the field or its column, in any case
+				switch strings.ToLower(col) {
 				case "id":
 					pkID = true
 					return res.ID
@@ -43803,8 +43868,9 @@ func (s *Store) collectRbacRuleCursorValues(res *rbacType.Rule, cc ...*filter.So
 
 		collect = func(cc ...*filter.SortExpr) {
 			getVal := func(col string) interface{} {
-				switch col {
-				case "roleID":
+				// a sort names the field or its column, in any case
+				switch strings.ToLower(col) {
+				case "roleid", "role_id":
 					pkRoleID = true
 					return res.RoleID
 				case "resource":
@@ -44480,23 +44546,24 @@ func (s *Store) collectReminderCursorValues(res *systemType.Reminder, cc ...*fil
 
 		collect = func(cc ...*filter.SortExpr) {
 			getVal := func(col string) interface{} {
-				switch col {
+				// a sort names the field or its column, in any case
+				switch strings.ToLower(col) {
 				case "id":
 					pkID = true
 					return res.ID
 				case "resource":
 					return res.Resource
-				case "assignedAt":
+				case "assignedat", "assigned_at":
 					return res.AssignedAt
-				case "dismissedAt":
+				case "dismissedat", "dismissed_at":
 					return res.DismissedAt
-				case "remindAt":
+				case "remindat", "remind_at":
 					return res.RemindAt
-				case "createdAt":
+				case "createdat", "created_at":
 					return res.CreatedAt
-				case "updatedAt":
+				case "updatedat", "updated_at":
 					return res.UpdatedAt
-				case "deletedAt":
+				case "deletedat", "deleted_at":
 					return res.DeletedAt
 				}
 				return nil
@@ -45201,7 +45268,8 @@ func (s *Store) collectReportCursorValues(res *systemType.Report, cc ...*filter.
 
 		collect = func(cc ...*filter.SortExpr) {
 			getVal := func(col string) interface{} {
-				switch col {
+				// a sort names the field or its column, in any case
+				switch strings.ToLower(col) {
 				case "id":
 					pkID = true
 					return res.ID
@@ -45213,11 +45281,11 @@ func (s *Store) collectReportCursorValues(res *systemType.Report, cc ...*filter.
 						return ""
 					}
 					return res.Meta.Name
-				case "createdAt":
+				case "createdat", "created_at":
 					return res.CreatedAt
-				case "updatedAt":
+				case "updatedat", "updated_at":
 					return res.UpdatedAt
-				case "deletedAt":
+				case "deletedat", "deleted_at":
 					return res.DeletedAt
 				}
 				return nil
@@ -45533,7 +45601,8 @@ func (s *Store) collectResourceActivityCursorValues(res *discoveryType.ResourceA
 
 		collect = func(cc ...*filter.SortExpr) {
 			getVal := func(col string) interface{} {
-				switch col {
+				// a sort names the field or its column, in any case
+				switch strings.ToLower(col) {
 				case "id":
 					pkID = true
 					return res.ID
@@ -46138,15 +46207,16 @@ func (s *Store) collectResourceTranslationCursorValues(res *systemType.ResourceT
 
 		collect = func(cc ...*filter.SortExpr) {
 			getVal := func(col string) interface{} {
-				switch col {
+				// a sort names the field or its column, in any case
+				switch strings.ToLower(col) {
 				case "id":
 					pkID = true
 					return res.ID
-				case "createdAt":
+				case "createdat", "created_at":
 					return res.CreatedAt
-				case "updatedAt":
+				case "updatedat", "updated_at":
 					return res.UpdatedAt
-				case "deletedAt":
+				case "deletedat", "deleted_at":
 					return res.DeletedAt
 				}
 				return nil
@@ -46999,7 +47069,8 @@ func (s *Store) collectRoleCursorValues(res *systemType.Role, cc ...*filter.Sort
 
 		collect = func(cc ...*filter.SortExpr) {
 			getVal := func(col string) interface{} {
-				switch col {
+				// a sort names the field or its column, in any case
+				switch strings.ToLower(col) {
 				case "id":
 					pkID = true
 					return res.ID
@@ -47008,15 +47079,15 @@ func (s *Store) collectRoleCursorValues(res *systemType.Role, cc ...*filter.Sort
 				case "handle":
 					hasUnique = true
 					return res.Handle
-				case "memberCount":
+				case "membercount", "member_count":
 					return res.MemberCount
-				case "archivedAt":
+				case "archivedat", "archived_at":
 					return res.ArchivedAt
-				case "createdAt":
+				case "createdat", "created_at":
 					return res.CreatedAt
-				case "updatedAt":
+				case "updatedat", "updated_at":
 					return res.UpdatedAt
-				case "deletedAt":
+				case "deletedat", "deleted_at":
 					return res.DeletedAt
 				}
 				return nil
@@ -47375,11 +47446,12 @@ func (s *Store) collectRoleMemberCursorValues(res *systemType.RoleMember, cc ...
 
 		collect = func(cc ...*filter.SortExpr) {
 			getVal := func(col string) interface{} {
-				switch col {
+				// a sort names the field or its column, in any case
+				switch strings.ToLower(col) {
 				case "resource":
 					pkResource = true
 					return res.Resource
-				case "roleID":
+				case "roleid", "role_id":
 					pkRoleID = true
 					return res.RoleID
 				}
@@ -47717,14 +47789,15 @@ func (s *Store) collectSettingValueCursorValues(res *systemType.SettingValue, cc
 
 		collect = func(cc ...*filter.SortExpr) {
 			getVal := func(col string) interface{} {
-				switch col {
-				case "ownedBy":
+				// a sort names the field or its column, in any case
+				switch strings.ToLower(col) {
+				case "ownedby", "owned_by":
 					pkOwnedBy = true
 					return res.OwnedBy
 				case "name":
 					pkName = true
 					return res.Name
-				case "updatedAt":
+				case "updatedat", "updated_at":
 					return res.UpdatedAt
 				}
 				return nil
@@ -48437,7 +48510,8 @@ func (s *Store) collectTemplateCursorValues(res *systemType.Template, cc ...*fil
 
 		collect = func(cc ...*filter.SortExpr) {
 			getVal := func(col string) interface{} {
-				switch col {
+				// a sort names the field or its column, in any case
+				switch strings.ToLower(col) {
 				case "id":
 					pkID = true
 					return res.ID
@@ -48452,13 +48526,13 @@ func (s *Store) collectTemplateCursorValues(res *systemType.Template, cc ...*fil
 					return res.Meta.Short
 				case "template":
 					return res.Template
-				case "createdAt":
+				case "createdat", "created_at":
 					return res.CreatedAt
-				case "updatedAt":
+				case "updatedat", "updated_at":
 					return res.UpdatedAt
-				case "deletedAt":
+				case "deletedat", "deleted_at":
 					return res.DeletedAt
-				case "lastUsedAt":
+				case "lastusedat", "last_used_at":
 					return res.LastUsedAt
 				}
 				return nil
@@ -49195,7 +49269,8 @@ func (s *Store) collectTenantCursorValues(res *systemType.Tenant, cc ...*filter.
 
 		collect = func(cc ...*filter.SortExpr) {
 			getVal := func(col string) interface{} {
-				switch col {
+				// a sort names the field or its column, in any case
+				switch strings.ToLower(col) {
 				case "id":
 					pkID = true
 					return res.ID
@@ -49204,13 +49279,13 @@ func (s *Store) collectTenantCursorValues(res *systemType.Tenant, cc ...*filter.
 					return res.Handle
 				case "status":
 					return res.Status
-				case "createdAt":
+				case "createdat", "created_at":
 					return res.CreatedAt
-				case "updatedAt":
+				case "updatedat", "updated_at":
 					return res.UpdatedAt
-				case "suspendedAt":
+				case "suspendedat", "suspended_at":
 					return res.SuspendedAt
-				case "deletedAt":
+				case "deletedat", "deleted_at":
 					return res.DeletedAt
 				}
 				return nil
@@ -49982,15 +50057,16 @@ func (s *Store) collectTenantMembershipCursorValues(res *systemType.TenantMember
 
 		collect = func(cc ...*filter.SortExpr) {
 			getVal := func(col string) interface{} {
-				switch col {
+				// a sort names the field or its column, in any case
+				switch strings.ToLower(col) {
 				case "id":
 					pkID = true
 					return res.ID
 				case "status":
 					return res.Status
-				case "createdAt":
+				case "createdat", "created_at":
 					return res.CreatedAt
-				case "updatedAt":
+				case "updatedat", "updated_at":
 					return res.UpdatedAt
 				}
 				return nil
@@ -50790,7 +50866,8 @@ func (s *Store) collectUserCursorValues(res *systemType.User, cc ...*filter.Sort
 
 		collect = func(cc ...*filter.SortExpr) {
 			getVal := func(col string) interface{} {
-				switch col {
+				// a sort names the field or its column, in any case
+				switch strings.ToLower(col) {
 				case "id":
 					pkID = true
 					return res.ID
@@ -50807,13 +50884,13 @@ func (s *Store) collectUserCursorValues(res *systemType.User, cc ...*filter.Sort
 					return res.Handle
 				case "kind":
 					return res.Kind
-				case "suspendedAt":
+				case "suspendedat", "suspended_at":
 					return res.SuspendedAt
-				case "createdAt":
+				case "createdat", "created_at":
 					return res.CreatedAt
-				case "updatedAt":
+				case "updatedat", "updated_at":
 					return res.UpdatedAt
-				case "deletedAt":
+				case "deletedat", "deleted_at":
 					return res.DeletedAt
 				}
 				return nil
@@ -51619,7 +51696,8 @@ func (s *Store) collectUserGroupCursorValues(res *systemType.UserGroup, cc ...*f
 
 		collect = func(cc ...*filter.SortExpr) {
 			getVal := func(col string) interface{} {
-				switch col {
+				// a sort names the field or its column, in any case
+				switch strings.ToLower(col) {
 				case "id":
 					pkID = true
 					return res.ID
@@ -51631,15 +51709,15 @@ func (s *Store) collectUserGroupCursorValues(res *systemType.UserGroup, cc ...*f
 						return ""
 					}
 					return res.Meta.Short
-				case "memberCount":
+				case "membercount", "member_count":
 					return res.MemberCount
-				case "archivedAt":
+				case "archivedat", "archived_at":
 					return res.ArchivedAt
-				case "createdAt":
+				case "createdat", "created_at":
 					return res.CreatedAt
-				case "updatedAt":
+				case "updatedat", "updated_at":
 					return res.UpdatedAt
-				case "deletedAt":
+				case "deletedat", "deleted_at":
 					return res.DeletedAt
 				}
 				return nil
