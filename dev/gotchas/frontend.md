@@ -108,3 +108,7 @@ The tailwindcss-primeui `bg-emphasis` (and `hover:bg-emphasis`) sets `color: var
 ### A unit test sees no component CSS unless vitest is told to load it
 
 Vitest gives every stylesheet, an SFC's `<style>` included, an empty body unless its id matches `test.css.include`, so `getComputedStyle` in jsdom reports none of a component's own rules. `lib/vue/vitest.config.ts` lists the components whose tests read styles back (`CFormSection`). Once loaded, jsdom matches sibling and scoped selectors but leaves a shorthand holding a `var()` unexpanded: `border-top: 1px solid var(--x)` reads back from `borderTop`, while `borderTopStyle` is `''`.
+
+### An inactive PrimeVue TabPanel is not `hidden`
+
+PrimeVue keeps every `TabPanel` of a `Tabs` in the DOM and marks the shown one `data-p-active="true"`; the others carry no `hidden` attribute. A playwright or DOM query scoped to `[role=tabpanel]:not([hidden])` matches all of them. Scope to `[role=tabpanel][data-p-active=true]`, and take `.first()` when tabs nest (the block dialog's Automation tab holds its own TAQ / workflow / script tabs).
