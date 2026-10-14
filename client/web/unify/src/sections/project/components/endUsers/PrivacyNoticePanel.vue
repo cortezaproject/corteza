@@ -1,6 +1,6 @@
 <template>
   <section
-    class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-3"
+    class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-3 shadow-sm"
     data-test-id="pn-panel"
   >
     <div class="flex items-start gap-3">

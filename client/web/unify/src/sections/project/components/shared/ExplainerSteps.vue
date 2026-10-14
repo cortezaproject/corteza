@@ -1,6 +1,6 @@
 <template>
   <div
-    class="grid md:grid-cols-3 bg-surface border border-surface rounded-xl overflow-hidden divide-y md:divide-y-0 md:divide-x divide-surface"
+    class="grid md:grid-cols-3 bg-surface border border-surface rounded-xl overflow-hidden divide-y md:divide-y-0 md:divide-x divide-surface shadow-sm"
     :data-test-id="testId"
   >
     <div v-for="(part, i) in parts" :key="i" class="flex flex-col gap-1.5 p-4">

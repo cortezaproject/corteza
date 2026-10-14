@@ -36,7 +36,9 @@
 
     <div class="p-5 grid gap-5 lg:grid-cols-3">
       <div class="lg:col-span-2 flex flex-col gap-5">
-        <section class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-2">
+        <section
+          class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-2 shadow-sm"
+        >
           <PartHeading :title="$t(`${BASE}.panel.covers`)" />
           <p class="text-sm text-color">{{ $t(`${BASE}.catalogue.${gate.key}.blurb`) }}</p>
           <p class="text-xs text-muted-color">{{ $t(`${BASE}.catalogue.${gate.key}.basis`) }}</p>
@@ -63,7 +65,9 @@
       </div>
 
       <aside class="flex flex-col gap-5">
-        <section class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-3">
+        <section
+          class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-3 shadow-sm"
+        >
           <PartHeading :title="$t(`${BASE}.panel.signers`)" />
           <div
             v-for="role in gate.signatories"
@@ -97,7 +101,9 @@
           </div>
         </section>
 
-        <section class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-2">
+        <section
+          class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-2 shadow-sm"
+        >
           <PartHeading :title="$t(`${BASE}.panel.rules`)" />
           <dl class="grid grid-cols-1 gap-2 text-sm">
             <div v-for="row in rules" :key="row.key" class="flex flex-col">

@@ -31,7 +31,7 @@
 
     <ol
       v-else
-      class="bg-surface border border-surface rounded-xl divide-y divide-surface"
+      class="bg-surface border border-surface rounded-xl divide-y divide-surface shadow-sm"
       data-test-id="changelog-list"
     >
       <li

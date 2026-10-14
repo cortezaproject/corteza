@@ -1,6 +1,6 @@
 <template>
   <section
-    class="bg-surface border border-surface rounded-xl overflow-hidden flex flex-col"
+    class="bg-surface border border-surface rounded-xl overflow-hidden flex flex-col shadow-sm"
     :data-test-id="testId"
   >
     <div class="flex flex-wrap items-start gap-3 px-4 py-3.5 border-b border-surface">

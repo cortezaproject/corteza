@@ -36,7 +36,7 @@
 
     <div
       v-else-if="view === 'list'"
-      class="bg-surface border border-surface rounded-xl overflow-hidden"
+      class="bg-surface border border-surface rounded-xl overflow-hidden shadow-sm"
     >
       <DataTable
         :pt="LIST_PT"
@@ -176,7 +176,7 @@
     >
       <div class="flex flex-col gap-4 min-w-0">
         <section
-          class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-4"
+          class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-4 shadow-sm"
           data-test-id="ais-identity"
         >
           <div class="text-base font-semibold text-color">
@@ -287,7 +287,7 @@
         </Menu>
       </template>
       <section
-        class="bg-surface border border-surface rounded-xl p-4 flex flex-col w-full max-w-4xl"
+        class="bg-surface border border-surface rounded-xl p-4 flex flex-col w-full max-w-4xl shadow-sm"
       >
         <div class="flex items-center gap-2.5">
           <span

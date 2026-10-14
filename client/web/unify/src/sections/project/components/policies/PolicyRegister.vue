@@ -36,7 +36,7 @@
 
     <div
       v-else-if="view === 'list'"
-      class="bg-surface border border-surface rounded-xl overflow-hidden"
+      class="bg-surface border border-surface rounded-xl overflow-hidden shadow-sm"
     >
       <DataTable
         :pt="LIST_PT"
@@ -180,7 +180,9 @@
 
     <div class="grid gap-4 p-5 items-start xl:grid-cols-3">
       <div class="xl:col-span-2 flex flex-col gap-4">
-        <section class="bg-surface border border-surface rounded-xl p-4 grid gap-4 md:grid-cols-2">
+        <section
+          class="bg-surface border border-surface rounded-xl p-4 grid gap-4 md:grid-cols-2 shadow-sm"
+        >
           <CFormGroup input-id="policy-title" :label="$t('project.console.policies.fields.title')">
             <InputText
               id="policy-title"
@@ -215,7 +217,9 @@
           </CFormGroup>
         </section>
 
-        <section class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-3">
+        <section
+          class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-3 shadow-sm"
+        >
           <div class="text-base font-semibold text-color">
             {{ $t('project.console.policies.fields.body') }}
           </div>
@@ -249,7 +253,9 @@
       </div>
 
       <aside class="flex flex-col gap-4">
-        <section class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-3">
+        <section
+          class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-3 shadow-sm"
+        >
           <div class="text-base font-semibold text-color">
             {{ $t('project.console.policies.history') }}
           </div>

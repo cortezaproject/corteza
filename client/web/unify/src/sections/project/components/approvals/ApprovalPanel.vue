@@ -50,7 +50,9 @@
       </div>
 
       <aside class="flex flex-col gap-5">
-        <section class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-2">
+        <section
+          class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-2 shadow-sm"
+        >
           <PartHeading :title="$t(`${INBOX}.facts`)" />
           <dl class="grid grid-cols-1 gap-2 text-sm">
             <div v-for="row in facts" :key="row.key" class="flex flex-col">
@@ -60,7 +62,9 @@
           </dl>
         </section>
 
-        <section class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-3">
+        <section
+          class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-3 shadow-sm"
+        >
           <PartHeading :title="$t(`${BASE}.panel.signers`)" />
           <div
             v-for="row in roleRows"

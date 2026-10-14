@@ -142,7 +142,7 @@
 
     <div
       v-else-if="view === 'list'"
-      class="bg-surface border border-surface rounded-xl overflow-hidden"
+      class="bg-surface border border-surface rounded-xl overflow-hidden shadow-sm"
     >
       <DataTable
         :pt="LIST_PT"
@@ -272,7 +272,9 @@
     </RecordHeader>
 
     <div class="flex flex-col gap-4 p-5 max-w-6xl">
-      <section class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-4">
+      <section
+        class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-4 shadow-sm"
+      >
         <PartHeading
           :n="1"
           :title="sectionTitle('description')"
@@ -345,7 +347,9 @@
         </CFormGroup>
       </section>
 
-      <section class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-4">
+      <section
+        class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-4 shadow-sm"
+      >
         <PartHeading :n="2" :title="sectionTitle('trigger')" :text="sectionText('trigger')" />
         <OptionPicker
           v-model="draft.triggerTypes"
@@ -371,7 +375,9 @@
         </CFormGroup>
       </section>
 
-      <section class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-4">
+      <section
+        class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-4 shadow-sm"
+      >
         <PartHeading :n="3" :title="sectionTitle('parties')" :text="sectionText('parties')" />
         <CFormGroup :label="$t(`project.console.risk.fields.parties.${draft.kind}`)">
           <OptionPicker
@@ -409,7 +415,9 @@
         </CFormGroup>
       </section>
 
-      <section class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-4">
+      <section
+        class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-4 shadow-sm"
+      >
         <PartHeading
           :n="4"
           :title="sectionTitle('values')"
@@ -433,7 +441,9 @@
         />
       </section>
 
-      <section class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-4">
+      <section
+        class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-4 shadow-sm"
+      >
         <PartHeading :n="5" :title="sectionTitle('vectors')" :text="sectionText('vectors')" />
         <OptionPicker
           v-model="draft.harmVectors"

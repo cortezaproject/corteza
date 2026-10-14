@@ -1,7 +1,7 @@
 <template>
   <CardRoot
     :tag="tag"
-    class="bg-surface border rounded-xl p-4 flex flex-col gap-3 text-left"
+    class="bg-surface border rounded-xl p-4 flex flex-col gap-3 text-left shadow-sm"
     :class="[
       active ? 'border-primary ring-1 ring-primary' : 'border-surface',
       clickable

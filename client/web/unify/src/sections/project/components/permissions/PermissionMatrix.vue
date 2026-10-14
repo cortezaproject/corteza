@@ -34,7 +34,7 @@
 
     <div
       v-else
-      class="bg-surface border border-surface rounded-xl overflow-hidden"
+      class="bg-surface border border-surface rounded-xl overflow-hidden shadow-sm"
       data-test-id="perm-matrix"
     >
       <div class="flex items-center gap-4 flex-wrap px-4 py-3" data-test-id="perm-legend">

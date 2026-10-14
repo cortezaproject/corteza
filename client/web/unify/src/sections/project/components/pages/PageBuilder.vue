@@ -139,7 +139,7 @@
         </header>
 
         <div
-          class="mx-5 mb-4 bg-surface border border-surface rounded-xl p-4 grid gap-4 md:grid-cols-2"
+          class="mx-5 mb-4 bg-surface border border-surface rounded-xl p-4 grid gap-4 md:grid-cols-2 shadow-sm"
           data-test-id="pgb-details"
         >
           <CFormGroup input-id="pgb-page-title" :label="$t(`${BASE}.pageTitle`)">

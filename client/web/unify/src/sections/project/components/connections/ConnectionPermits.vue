@@ -121,7 +121,7 @@
 
     <ul
       v-else
-      class="bg-surface border border-surface rounded-xl divide-y divide-surface overflow-hidden"
+      class="bg-surface border border-surface rounded-xl divide-y divide-surface overflow-hidden shadow-sm"
       data-test-id="cp-list"
     >
       <li

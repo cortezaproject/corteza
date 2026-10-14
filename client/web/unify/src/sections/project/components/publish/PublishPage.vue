@@ -27,7 +27,7 @@
 
     <section
       v-else-if="published"
-      class="bg-surface border border-surface rounded-xl p-6 flex flex-col items-center gap-3 text-center"
+      class="bg-surface border border-surface rounded-xl p-6 flex flex-col items-center gap-3 text-center shadow-sm"
       data-test-id="publish-receipt"
     >
       <span class="w-12 h-12 rounded-full grid place-items-center text-xl" :class="LIVE">
@@ -52,7 +52,7 @@
         <div
           v-for="step in steps"
           :key="step.key"
-          class="bg-surface rounded-xl border"
+          class="bg-surface rounded-xl border shadow-sm"
           :class="openStep === step.key ? 'border-primary' : 'border-surface'"
           :data-test-id="`publish-step-${step.key}`"
           :data-state="step.done ? 'done' : step.care ? 'care' : 'open'"

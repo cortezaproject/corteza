@@ -52,7 +52,7 @@
           :text="readinessNote"
           data-test-id="gates-readiness-note"
         />
-        <div class="bg-surface border border-surface rounded-xl p-4">
+        <div class="bg-surface border border-surface rounded-xl p-4 shadow-sm">
           <div class="flex items-start w-full" role="list" data-test-id="gates-stepper">
             <template v-for="(c, n) in coverage" :key="c.stage">
               <span

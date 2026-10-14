@@ -6,7 +6,7 @@
       <section
         v-for="(step, i) in STEPS"
         :key="step.id"
-        class="bg-surface border border-surface rounded-xl px-[1.125rem] py-4 transition-opacity"
+        class="bg-surface border border-surface rounded-xl px-[1.125rem] py-4 transition-opacity shadow-sm"
         :class="skipReason(step.id, answers) ? 'opacity-[0.55]' : ''"
         :data-test-id="`ais-cls-step-${step.id}`"
       >
@@ -72,7 +72,7 @@
 
     <aside class="flex flex-col gap-3.5 flex-[0_1_22.5rem] min-w-[17.5rem] sticky top-4">
       <section
-        class="bg-surface border border-surface rounded-xl p-4"
+        class="bg-surface border border-surface rounded-xl p-4 shadow-sm"
         data-test-id="ais-cls-result"
       >
         <div class="text-xs font-bold uppercase tracking-wider text-muted-color">
@@ -106,7 +106,7 @@
 
       <section
         v-if="dutyList.length"
-        class="bg-surface border border-surface rounded-xl p-4"
+        class="bg-surface border border-surface rounded-xl p-4 shadow-sm"
         data-test-id="ais-cls-duties"
       >
         <div class="text-base font-semibold text-color">{{ $t(`${T}.follows`) }}</div>

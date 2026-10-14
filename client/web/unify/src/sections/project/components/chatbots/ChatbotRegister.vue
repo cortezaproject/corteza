@@ -55,7 +55,7 @@
 
     <div
       v-else-if="view === 'list'"
-      class="bg-surface border border-surface rounded-xl overflow-hidden"
+      class="bg-surface border border-surface rounded-xl overflow-hidden shadow-sm"
     >
       <DataTable
         :pt="LIST_PT"

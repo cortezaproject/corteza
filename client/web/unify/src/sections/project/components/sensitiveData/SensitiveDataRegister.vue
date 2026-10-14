@@ -43,7 +43,7 @@
 
     <div
       v-else-if="view === 'list'"
-      class="bg-surface border border-surface rounded-xl overflow-hidden"
+      class="bg-surface border border-surface rounded-xl overflow-hidden shadow-sm"
     >
       <DataTable
         :pt="LIST_PT"
@@ -195,7 +195,9 @@
     </RecordHeader>
 
     <div class="flex flex-col gap-4 p-5 max-w-6xl">
-      <section class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-4">
+      <section
+        class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-4 shadow-sm"
+      >
         <PartHeading
           :title="$t('project.console.sensitiveData.cards.entry.title')"
           :text="$t('project.console.sensitiveData.cards.entry.text')"
@@ -333,7 +335,9 @@
         </div>
       </section>
 
-      <section class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-4">
+      <section
+        class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-4 shadow-sm"
+      >
         <div class="flex items-start gap-3">
           <PartHeading
             class="flex-1"
@@ -438,7 +442,9 @@
         </button>
       </section>
 
-      <section class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-4">
+      <section
+        class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-4 shadow-sm"
+      >
         <PartHeading
           :title="$t('project.console.sensitiveData.cards.handling.title')"
           :text="$t('project.console.sensitiveData.cards.handling.text')"

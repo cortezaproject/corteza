@@ -41,7 +41,7 @@
     <div class="p-5 flex flex-col gap-4">
       <CompanionBanner flow="3.1" :project="project" />
       <section
-        class="bg-surface border border-surface rounded-xl p-4 grid gap-4 md:grid-cols-2 xl:w-2/3"
+        class="bg-surface border border-surface rounded-xl p-4 grid gap-4 md:grid-cols-2 xl:w-2/3 shadow-sm"
         data-test-id="dl-details"
       >
         <CFormGroup input-id="dl-module-name" :label="$t('project.console.dataLayer.moduleName')">
@@ -100,7 +100,9 @@
           </div>
         </div>
       </section>
-      <section class="bg-surface border border-surface rounded-xl overflow-hidden min-h-[28rem]">
+      <section
+        class="bg-surface border border-surface rounded-xl overflow-hidden min-h-[28rem] shadow-sm"
+      >
         <RecordTabs v-model="tab" :tabs="tabs" test-id="dl" />
         <div v-if="tab === 'fields'" role="tabpanel" data-test-id="dl-fields">
           <p v-if="!fields.length" class="px-4 py-3 text-sm text-muted-color">
