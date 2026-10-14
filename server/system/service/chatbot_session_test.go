@@ -9,7 +9,10 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/zap"
 
+	automationTypes "github.com/crusttech/human/server/automation/types"
 	"github.com/crusttech/human/server/pkg/actionlog"
+	pkgAuth "github.com/crusttech/human/server/pkg/auth"
+	execTypes "github.com/crusttech/human/server/pkg/automation_exec/types"
 	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/store/adapters/rdbms/drivers/sqlite"
 	"github.com/crusttech/human/server/system/types"
@@ -174,4 +177,37 @@ func TestHandoffBelongsToSession(t *testing.T) {
 		stored, _ := store.LookupChatbotSessionHandoffByID(ctx, s, h.ID)
 		assert.Equal(t, "closed", stored.Status)
 	})
+}
+
+type hookRunnerStub struct {
+	calls []string
+}
+
+func (h *hookRunnerStub) ExecTriggered(ctx context.Context, id uint64, _ automationTypes.NgAutomationExecParams) (*execTypes.ExecutionResult, error) {
+	h.calls = append(h.calls, fmt.Sprintf("triggered as %d", pkgAuth.GetIdentityFromContext(ctx).Identity()))
+	return nil, nil
+}
+
+func (h *hookRunnerStub) ExecAndWait(ctx context.Context, id uint64, _ automationTypes.NgAutomationExecParams) (*execTypes.ExecutionResult, error) {
+	h.calls = append(h.calls, fmt.Sprintf("checked as %d", pkgAuth.GetIdentityFromContext(ctx).Identity()))
+	return nil, nil
+}
+
+func TestStepHooksRunAsTheScenarioRunAs(t *testing.T) {
+	ctx := context.Background()
+	svc, _, sessionID := newTestChatbotSession(t)
+	pkgAuth.SetSystemUsers(types.UserSet{{ID: nextID(), Handle: pkgAuth.ServiceUserHandle}}, types.RoleSet{{ID: nextID(), Handle: pkgAuth.BypassRoleHandle}})
+	runner := &hookRunnerStub{}
+	svc.hooks = runner
+
+	hook := types.ChatbotAutomationHook{Automation: fmt.Sprintf("%s/%d", automationTypes.NgAutomationResourceType, nextID())}
+	const runAs = 4242
+
+	require.NoError(t, svc.runStepHook(ctx, hook, &types.ChatbotScenario{ID: "s", RunAs: runAs}, sessionID, nextID(), "before"))
+	require.NoError(t, svc.runStepHook(ctx, hook, &types.ChatbotScenario{ID: "s"}, sessionID, nextID(), "before"))
+
+	assert.Equal(t, []string{
+		fmt.Sprintf("checked as %d", runAs),
+		fmt.Sprintf("triggered as %d", pkgAuth.ServiceUser().Identity()),
+	}, runner.calls, "a scenario with RunAs runs its hook as that user with the execute check; one without keeps the service user")
 }
