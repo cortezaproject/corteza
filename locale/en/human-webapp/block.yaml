@@ -627,6 +627,7 @@ metric:
     fontSize: Font size in pixels
     labelLabel: Label style
     resetToDefault: Reset to default
+    title: Style
     valueLabel: Value style
   label: Metric
   metricDrillDown: Metric drill down

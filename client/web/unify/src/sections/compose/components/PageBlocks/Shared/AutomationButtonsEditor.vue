@@ -1,39 +1,33 @@
 <template>
   <div class="flex flex-col gap-3">
-    <CFormGroup :label="$t('block.automation.configuredButtons')">
-      <template #actions>
-        <Button
-          :label="$t('block.automation.addPlaceholderLabel')"
-          icon="pi pi-plus"
-          size="small"
-          severity="secondary"
-          @click="addPlaceholder"
-        />
-      </template>
-
-      <CFormList
-        v-model="buttonsModel"
-        draggable
-        :empty-message="$t('block.automation.noScripts')"
-        :columns="[{ width: '1fr' }, { width: '3rem' }]"
-        @change="selectedIndex = -1"
-        @reorder="selectedIndex = -1"
-      >
-        <template #row="{ item, index }">
+    <CFormSection>
+      <CFormGroup :label="$t('block.automation.configuredButtons')">
+        <template #actions>
           <Button
-            :label="item.label || '-'"
-            :severity="mapVariantSeverity(item.variant)"
+            :label="$t('block.automation.addPlaceholderLabel')"
+            icon="pi pi-plus"
             size="small"
-            class="pointer-events-none truncate justify-self-start"
+            severity="secondary"
+            @click="addPlaceholder"
           />
-          <Button icon="pi pi-pencil" text rounded size="small" @click="selectButton(index)" />
         </template>
 
-        <template #extra="{ item, index }">
-          <div
-            v-if="selectedIndex === index"
-            class="flex flex-col gap-2 border-t border-surface pt-3"
-          >
+        <CListDetail
+          v-model="buttonsModel"
+          v-model:selected="selectedIndex"
+          draggable
+          :empty-message="$t('block.automation.noScripts')"
+        >
+          <template #item="{ item }">
+            <Button
+              :label="item.label || '-'"
+              :severity="mapVariantSeverity(item.variant)"
+              size="small"
+              class="pointer-events-none justify-self-start"
+            />
+          </template>
+
+          <template #detail="{ item, index }">
             <div v-if="item.script" class="flex items-center gap-2 min-w-0">
               <Tag :value="$t('block.automation.badge.script')" severity="secondary" />
               <span class="text-sm text-muted-color truncate">{{ item.script }}</span>
@@ -99,110 +93,110 @@
                 @update:model-value="updateVisibility(index, $event)"
               />
             </CFormGroup>
-          </div>
-        </template>
-      </CFormList>
-    </CFormGroup>
+          </template>
+        </CListDetail>
+      </CFormGroup>
+    </CFormSection>
 
-    <Divider />
+    <CFormSection>
+      <CFormGroup
+        :label="
+          $t('block.automation.availableScriptsAndWorkflow', { count: availableTriggers.length })
+        "
+      >
+        <div v-if="loadingTriggers" class="flex justify-center p-3">
+          <ProgressSpinner style="width: 24px; height: 24px" />
+        </div>
 
-    <CFormGroup
-      :label="
-        $t('block.automation.availableScriptsAndWorkflow', { count: availableTriggers.length })
-      "
-    >
-      <div v-if="loadingTriggers" class="flex justify-center p-3">
-        <ProgressSpinner style="width: 24px; height: 24px" />
-      </div>
+        <div v-else class="flex flex-col gap-1 mt-1">
+          <InputText
+            v-model="searchQuery"
+            :placeholder="$t('block.automation.searchPlaceholder')"
+            class="w-full"
+          />
 
-      <div v-else class="flex flex-col gap-1 mt-1">
-        <InputText
-          v-model="searchQuery"
-          :placeholder="$t('block.automation.searchPlaceholder')"
-          class="w-full"
-        />
-
-        <Tabs
-          v-model:value="activeTab"
-          class="border border-surface rounded-border overflow-hidden"
-        >
-          <TabList>
-            <Tab value="taqs">{{ $t('block.automation.tabs.taqs') }}</Tab>
-            <Tab value="workflows">{{ $t('block.automation.tabs.workflows') }}</Tab>
-            <Tab value="scripts">{{ $t('block.automation.tabs.scripts') }}</Tab>
-          </TabList>
-          <TabPanels>
-            <TabPanel value="taqs">
-              <CFormItemList
-                :items="filteredTaqs"
-                :empty-message="$t('block.automation.noScripts')"
-                hide-remove
-                @select="addTriggerButton"
-              >
-                <template #default="{ item }">
-                  <span class="font-medium text-sm">{{ item.label }}</span>
-                  <p v-if="item.description" class="text-sm text-muted-color mt-1 mb-0">
-                    {{ item.description }}
-                  </p>
-                </template>
-              </CFormItemList>
-            </TabPanel>
-
-            <TabPanel value="workflows">
-              <CFormItemList
-                :items="filteredWorkflows"
-                :empty-message="$t('block.automation.noScripts')"
-                hide-remove
-                @select="addTriggerButton"
-              >
-                <template #default="{ item }">
-                  <span class="font-medium text-sm">{{ item.label }}</span>
-                  <p v-if="item.description" class="text-sm text-muted-color mt-1 mb-0">
-                    {{ item.description }}
-                  </p>
-                </template>
-              </CFormItemList>
-            </TabPanel>
-
-            <TabPanel value="scripts">
-              <CFormItemList
-                :items="filteredScripts"
-                :empty-message="$t('block.automation.noScripts')"
-                hide-remove
-                @select="addScriptButton"
-              >
-                <template #default="{ item }">
-                  <div :class="['flex flex-col', { 'opacity-50': !item.applies }]">
-                    <div class="flex items-center gap-2 flex-wrap">
-                      <span class="font-medium text-sm">{{ item.label }}</span>
-                      <Tag
-                        v-if="item.resourceType"
-                        :value="item.resourceType"
-                        severity="info"
-                        class="text-xs"
-                      />
-                      <Tag
-                        v-for="(chip, i) in item.constraintChips"
-                        :key="i"
-                        :value="chip"
-                        severity="secondary"
-                        class="text-xs"
-                      />
-                    </div>
+          <Tabs
+            v-model:value="activeTab"
+            class="border border-surface rounded-border overflow-hidden"
+          >
+            <TabList>
+              <Tab value="taqs">{{ $t('block.automation.tabs.taqs') }}</Tab>
+              <Tab value="workflows">{{ $t('block.automation.tabs.workflows') }}</Tab>
+              <Tab value="scripts">{{ $t('block.automation.tabs.scripts') }}</Tab>
+            </TabList>
+            <TabPanels>
+              <TabPanel value="taqs">
+                <CFormItemList
+                  :items="filteredTaqs"
+                  :empty-message="$t('block.automation.noScripts')"
+                  hide-remove
+                  @select="addTriggerButton"
+                >
+                  <template #default="{ item }">
+                    <span class="font-medium text-sm">{{ item.label }}</span>
                     <p v-if="item.description" class="text-sm text-muted-color mt-1 mb-0">
                       {{ item.description }}
                     </p>
-                    <p v-if="!item.applies" class="text-sm text-muted-color italic mt-1 mb-0">
-                      {{ $t('block.automation.scriptNeverAppliesHere') }}
+                  </template>
+                </CFormItemList>
+              </TabPanel>
+
+              <TabPanel value="workflows">
+                <CFormItemList
+                  :items="filteredWorkflows"
+                  :empty-message="$t('block.automation.noScripts')"
+                  hide-remove
+                  @select="addTriggerButton"
+                >
+                  <template #default="{ item }">
+                    <span class="font-medium text-sm">{{ item.label }}</span>
+                    <p v-if="item.description" class="text-sm text-muted-color mt-1 mb-0">
+                      {{ item.description }}
                     </p>
-                  </div>
-                </template>
-              </CFormItemList>
-            </TabPanel>
-          </TabPanels>
-        </Tabs>
-      </div>
-    </CFormGroup>
+                  </template>
+                </CFormItemList>
+              </TabPanel>
+
+              <TabPanel value="scripts">
+                <CFormItemList
+                  :items="filteredScripts"
+                  :empty-message="$t('block.automation.noScripts')"
+                  hide-remove
+                  @select="addScriptButton"
+                >
+                  <template #default="{ item }">
+                    <div :class="['flex flex-col', { 'opacity-50': !item.applies }]">
+                      <div class="flex items-center gap-2 flex-wrap">
+                        <span class="font-medium text-sm">{{ item.label }}</span>
+                        <Tag
+                          v-if="item.resourceType"
+                          :value="item.resourceType"
+                          severity="info"
+                          class="text-xs"
+                        />
+                        <Tag
+                          v-for="(chip, i) in item.constraintChips"
+                          :key="i"
+                          :value="chip"
+                          severity="secondary"
+                          class="text-xs"
+                        />
+                      </div>
+                      <p v-if="item.description" class="text-sm text-muted-color mt-1 mb-0">
+                        {{ item.description }}
+                      </p>
+                      <p v-if="!item.applies" class="text-sm text-muted-color italic mt-1 mb-0">
+                        {{ $t('block.automation.scriptNeverAppliesHere') }}
+                      </p>
+                    </div>
+                  </template>
+                </CFormItemList>
+              </TabPanel>
+            </TabPanels>
+          </Tabs>
+        </div>
+      </CFormGroup>
+    </CFormSection>
   </div>
 </template>
 
@@ -417,10 +411,6 @@ function addTriggerButton(trigger) {
 function addScriptButton(trigger) {
   if (trigger.applies === false) return
   addTriggerButton(trigger)
-}
-
-function selectButton(index) {
-  selectedIndex.value = selectedIndex.value === index ? -1 : index
 }
 
 // Apps whose manual Corredor scripts a compose page button can trigger. A

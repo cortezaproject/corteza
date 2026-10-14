@@ -35,52 +35,27 @@
     </CFormSection>
 
     <CFormSection :title="$t('block.navigation.navigationItems')">
-      <div class="flex flex-col gap-3">
-        <div class="flex justify-end">
-          <Button
-            :label="$t('block.navigation.add')"
-            icon="pi pi-plus"
-            size="small"
-            severity="secondary"
-            @click="addNavItem"
-          />
-        </div>
+      <template #actions>
+        <Button
+          :label="$t('block.navigation.add')"
+          icon="pi pi-plus"
+          size="small"
+          severity="secondary"
+          @click="addNavItem"
+        />
+      </template>
 
-        <Panel
-          v-for="(item, index) in navItems"
-          :key="index"
-          :header="item.options?.item?.label || $t('block.navigation.newItem')"
-          toggleable
-        >
-          <template #icons>
-            <Button
-              icon="pi pi-chevron-up"
-              text
-              rounded
-              size="small"
-              severity="secondary"
-              :disabled="index === 0"
-              @click="moveItem(index, -1)"
-            />
-            <Button
-              icon="pi pi-chevron-down"
-              text
-              rounded
-              size="small"
-              severity="secondary"
-              :disabled="index === navItems.length - 1"
-              @click="moveItem(index, 1)"
-            />
-            <Button
-              icon="pi pi-trash"
-              text
-              rounded
-              size="small"
-              severity="danger"
-              @click="removeNavItem(index)"
-            />
-          </template>
+      <CListDetail v-model="navItemsModel" v-model:selected="selectedNavItem" draggable>
+        <template #item="{ item, selected }">
+          <span
+            class="block w-full text-sm whitespace-normal break-words"
+            :class="selected ? 'text-primary font-medium' : ''"
+          >
+            {{ item.options?.item?.label || $t('block.navigation.newItem') }}
+          </span>
+        </template>
 
+        <template #detail="{ item, index }">
           <div class="flex flex-col gap-2">
             <CFormGroup :label="$t('block.navigation.fieldLabel')">
               <InputText
@@ -252,8 +227,8 @@
               </CFormGroup>
             </div>
           </div>
-        </Panel>
-      </div>
+        </template>
+      </CListDetail>
     </CFormSection>
   </div>
 </template>
@@ -338,6 +313,13 @@ function subPages(pageID) {
 
 const navItems = computed(() => block.value.options?.navigationItems || [])
 
+const navItemsModel = computed({
+  get: () => navItems.value,
+  set: items => updateOptions('navigationItems', items),
+})
+
+const selectedNavItem = ref(0)
+
 const appearance = computed({
   get: () => block.value.options?.display?.appearance || 'tabs',
   set: v => updateOptions('display', { ...block.value.options?.display, appearance: v }),
@@ -367,12 +349,7 @@ function addNavItem() {
     },
   ]
   updateOptions('navigationItems', items)
-}
-
-function removeNavItem(index) {
-  const items = [...navItems.value]
-  items.splice(index, 1)
-  updateOptions('navigationItems', items)
+  selectedNavItem.value = items.length - 1
 }
 
 function updateNavItem(index, key, value) {
@@ -466,16 +443,6 @@ function updateDropdownItem(index, dIndex, key, value) {
       },
     },
   }
-  updateOptions('navigationItems', items)
-}
-
-function moveItem(index, direction) {
-  const items = [...navItems.value]
-  const newIndex = index + direction
-  if (newIndex < 0 || newIndex >= items.length) return
-  const temp = items[index]
-  items[index] = items[newIndex]
-  items[newIndex] = temp
   updateOptions('navigationItems', items)
 }
 </script>

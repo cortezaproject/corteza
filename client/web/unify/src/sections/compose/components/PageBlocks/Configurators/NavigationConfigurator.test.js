@@ -31,6 +31,14 @@ vi.mock('@/sections/compose/composables/useExpressionScope', () => ({
 
 import NavigationConfigurator from './NavigationConfigurator.vue'
 
+// Renders every item's editor, as the open detail pane does for the selected one.
+const ListDetailStub = {
+  name: 'CListDetail',
+  props: ['modelValue', 'selected'],
+  template:
+    '<div><template v-for="(item, index) in modelValue" :key="index"><slot name="detail" :item="item" :index="index" /></template></div>',
+}
+
 const SelectStub = {
   name: 'Select',
   props: ['modelValue', 'options', 'placeholder', 'disabled'],
@@ -49,7 +57,7 @@ function mountConfigurator(navItem) {
         Select: SelectStub,
         CFormSection: stub('CFormSection', ['title']),
         Divider: stub('Divider'),
-        Panel: stub('Panel', ['header', 'toggleable']),
+        CListDetail: ListDetailStub,
         Button: stub('Button', ['label', 'icon']),
         InputText: { name: 'InputText', props: ['modelValue'], template: '<input />' },
         CFormGroup: stub('CFormGroup', ['label']),

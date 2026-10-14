@@ -11,32 +11,23 @@
         />
       </template>
 
-      <CFormList
+      <CListDetail
         v-model="metrics"
+        v-model:selected="selectedMetric"
         draggable
         :empty-message="$t('block.metric.edit.empty')"
-        :columns="[{ width: '3rem' }, { width: '1fr' }]"
-        @change="expandedMetric = -1"
-        @reorder="expandedMetric = -1"
       >
-        <template #row="{ item: metric, index: i }">
-          <Button
-            :icon="expandedMetric === i ? 'pi pi-chevron-down' : 'pi pi-chevron-right'"
-            text
-            rounded
-            size="small"
-            @click="toggleMetric(i)"
-          />
+        <template #item="{ item: metric, selected }">
           <span
-            class="text-sm font-semibold truncate cursor-pointer select-none w-full"
-            @click="toggleMetric(i)"
+            class="block w-full text-sm whitespace-normal break-words"
+            :class="selected ? 'text-primary font-medium' : ''"
           >
             {{ metric.label || $t('block.metric.defaultMetricLabel') }}
           </span>
         </template>
 
-        <template #extra="{ item: metric, index: i }">
-          <div v-if="expandedMetric === i" class="flex flex-col gap-3 border-t border-surface pt-3">
+        <template #detail="{ item: metric, index: i }">
+          <CFormSection>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
               <CFormGroup :label="$t('block.metric.edit.labelLabel')">
                 <InputText
@@ -55,8 +46,6 @@
                 />
               </CFormGroup>
             </div>
-
-            <!-- Nothing below reads without a module, so it appears with one. -->
             <template v-if="metric.moduleID">
               <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <CFormGroup :label="$t('block.metric.edit.metricFieldLabel')">
@@ -127,9 +116,12 @@
                   <CExpressionHint :scope="scope" @insert="filterInputs[i]?.insert($event)" />
                 </CFormGroup>
               </div>
+            </template>
+          </CFormSection>
 
-              <Divider />
-
+          <!-- Nothing below reads without a module, so it appears with one. -->
+          <template v-if="metric.moduleID">
+            <CFormSection :title="$t('block.metric.editStyle.title')">
               <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
                 <CFormGroup :label="$t('block.metric.editStyle.color')">
                   <div class="flex items-center gap-2">
@@ -172,9 +164,9 @@
                   </div>
                 </CFormGroup>
               </div>
+            </CFormSection>
 
-              <Divider />
-
+            <CFormSection :title="$t('block.metric.comparison.label')">
               <div class="flex flex-col gap-3">
                 <div class="flex items-center gap-2">
                   <Checkbox
@@ -219,9 +211,9 @@
                   </div>
                 </template>
               </div>
+            </CFormSection>
 
-              <Divider />
-
+            <CFormSection :title="$t('block.metric.drillDown.label')">
               <div class="flex flex-col gap-3">
                 <div class="flex items-center gap-2">
                   <Checkbox
@@ -249,10 +241,10 @@
                   </CFormGroup>
                 </template>
               </div>
-            </template>
-          </div>
+            </CFormSection>
+          </template>
         </template>
-      </CFormList>
+      </CListDetail>
     </CFormGroup>
   </div>
 </template>
@@ -286,11 +278,7 @@ function moduleFields(moduleID) {
 
 const block = inject('blockDraft')
 
-const expandedMetric = ref(0)
-
-function toggleMetric(i) {
-  expandedMetric.value = expandedMetric.value === i ? -1 : i
-}
+const selectedMetric = ref(0)
 
 // Resolve the theme's text color for the swatch preview
 const defaultTextColor = ref('')
@@ -373,7 +361,7 @@ function addMetric() {
 
   const m = [...metrics.value, newMetric]
   updateOptions('metrics', m)
-  expandedMetric.value = m.length - 1
+  selectedMetric.value = m.length - 1
 }
 
 function onModuleChange(metric, moduleID) {
