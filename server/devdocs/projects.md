@@ -72,7 +72,7 @@ change here runs into are in `dev/gotchas/project.md`.
 3. An AI system is a Govern-tab entity, not a resource kind: it has no graph node and no permission-matrix row.
 4. A FRIA scenario has exactly one AI system (`aiSystemID`, required).
 5. The three deployer questions sit at revision level. Intended purpose and risk class are per AI system.
-6. `risk_class` uses the Art. 6 tiers (prohibited, high, limited, minimal) and is a filterable column. Intended purpose lives in `ProjectAiSystemMeta`.
+6. `risk_class` holds the outcome of the system's EU AI Act classification: out-of-scope, prohibited, high, not-high (an Art. 6(3) derogation), limited or minimal, empty while unclassified. It is a filterable column. The answers live in `ProjectAiSystemMeta.Classification`, and once any is saved the server derives the class from them (`ProjectAiSystemClassification.RiskClass`); the webapp's copy of the rules (`config/aiClassification.js`) is held to the same cases (`system/types/testdata/ai_classification_cases.json`). Intended purpose lives in `ProjectAiSystemMeta`.
 7. `resource_ref` is `<kind>/<id>` (`corteza::compose:module/<id>`), and adding one requires a module, page, chart, TAQ, workflow, agent, chatbot, configured connection or knowledge base of the system's own project (`checkEntryRef`). A revision copy also reads the older `<kind>/<namespaceID>/<id>` spelling.
 8. When a member resource is deleted, its entry stays, renders as a tombstone and triggers reassessment.
 9. Oversight roles (Art. 14) are entries in the same table, told apart by ref kind.
