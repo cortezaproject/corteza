@@ -16,143 +16,146 @@
           :title="$t('ui.settings.editor.topbar.title')"
           :description="$t('ui.settings.editor.topbar.description')"
         >
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-4">
-            <CInputToggleCard
-              v-model="topbar.hideAppSelector"
-              :label="$t('ui.settings.editor.topbar.app-selector.hide')"
-            />
-            <CInputToggleCard
-              v-model="hideDrafts"
-              :label="$t('ui.settings.editor.topbar.drafts.hide')"
-            />
-            <CInputToggleCard
-              v-model="topbar.hideNotifications"
-              :label="$t('ui.settings.editor.topbar.notifications.hide')"
-            />
-
-            <CInputToggleCard
-              v-if="$Settings.get('discovery.enabled', false)"
-              v-model="hideSearch"
-              :label="$t('ui.settings.editor.topbar.search.hide')"
-            />
-
-            <CInputToggleCard
-              v-model="topbar.hideProfile"
-              :label="$t('ui.settings.editor.topbar.profile.hide')"
-            />
-          </div>
-
-          <Fieldset :legend="$t('ui.settings.editor.topbar.profile.title')" class="mb-4">
-            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              <div class="flex flex-col gap-3">
+          <div class="flex flex-col gap-4">
+            <CFormSection>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <CInputToggleCard
-                  v-model="topbar.hideProfileLink"
-                  :label="$t('ui.settings.editor.topbar.profile.hide-profile-link')"
+                  v-model="topbar.hideAppSelector"
+                  :label="$t('ui.settings.editor.topbar.app-selector.hide')"
                 />
                 <CInputToggleCard
-                  v-model="topbar.hideChangePasswordLink"
-                  :label="$t('ui.settings.editor.topbar.profile.hide-change-password-link')"
+                  v-model="hideDrafts"
+                  :label="$t('ui.settings.editor.topbar.drafts.hide')"
                 />
                 <CInputToggleCard
-                  v-model="topbar.hideThemeSelector"
-                  :label="$t('ui.settings.editor.topbar.profile.hide-theme-selector')"
+                  v-model="topbar.hideNotifications"
+                  :label="$t('ui.settings.editor.topbar.notifications.hide')"
+                />
+
+                <CInputToggleCard
+                  v-if="$Settings.get('discovery.enabled', false)"
+                  v-model="hideSearch"
+                  :label="$t('ui.settings.editor.topbar.search.hide')"
+                />
+
+                <CInputToggleCard
+                  v-model="topbar.hideProfile"
+                  :label="$t('ui.settings.editor.topbar.profile.hide')"
                 />
               </div>
+            </CFormSection>
 
-              <CFormGroup
-                :label="$t('ui.settings.editor.topbar.links.title')"
-                class="lg:col-span-2"
+            <CFormSection :title="$t('ui.settings.editor.topbar.profile.title')">
+              <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="flex flex-col gap-3">
+                  <CInputToggleCard
+                    v-model="topbar.hideProfileLink"
+                    :label="$t('ui.settings.editor.topbar.profile.hide-profile-link')"
+                  />
+                  <CInputToggleCard
+                    v-model="topbar.hideChangePasswordLink"
+                    :label="$t('ui.settings.editor.topbar.profile.hide-change-password-link')"
+                  />
+                  <CInputToggleCard
+                    v-model="topbar.hideThemeSelector"
+                    :label="$t('ui.settings.editor.topbar.profile.hide-theme-selector')"
+                  />
+                </div>
+
+                <CFormGroup
+                  :label="$t('ui.settings.editor.topbar.links.title')"
+                  class="lg:col-span-2"
+                >
+                  <template #actions>
+                    <Button
+                      :label="$t('general.label.add')"
+                      icon="pi pi-plus"
+                      severity="secondary"
+                      size="small"
+                      @click="topbar.profileLinks.push({ handle: '', url: '', newTab: true })"
+                    />
+                  </template>
+                  <CFormList
+                    v-model="topbar.profileLinks"
+                    :columns="[
+                      { label: $t('ui.settings.editor.topbar.links.handle'), width: '1fr' },
+                      { label: $t('ui.settings.editor.topbar.links.url'), width: '1.5fr' },
+                      {
+                        label: $t('ui.settings.editor.topbar.links.new-tab'),
+                        width: '5rem',
+                        headerClass: 'text-center',
+                      },
+                    ]"
+                  >
+                    <template #row="{ item }">
+                      <InputText v-model="item.handle" size="small" class="w-full" />
+                      <InputText v-model="item.url" size="small" class="w-full" />
+                      <div class="flex items-center justify-center">
+                        <Checkbox v-model="item.newTab" :binary="true" />
+                      </div>
+                    </template>
+                  </CFormList>
+                </CFormGroup>
+              </div>
+            </CFormSection>
+
+            <!-- Page buttons sub-section -->
+            <CFormSection
+              :title="$t('ui.settings.editor.topbar.page-buttons.title')"
+              :description="$t('ui.settings.editor.topbar.page-buttons.description')"
+            >
+              <template #actions>
+                <Button
+                  :label="$t('general.label.add')"
+                  icon="pi pi-plus"
+                  severity="secondary"
+                  size="small"
+                  @click="addPageButton"
+                />
+              </template>
+              <CFormList
+                v-model="topbar.pageButtons"
+                :columns="[
+                  { label: $t('ui.settings.editor.topbar.page-buttons.label'), width: '1fr' },
+                  { label: $t('ui.settings.editor.topbar.page-buttons.url'), width: '1fr' },
+                  {
+                    label: $t('ui.settings.editor.topbar.page-buttons.url-match'),
+                    tooltip: $t('ui.settings.editor.topbar.page-buttons.url-match-description'),
+                    width: '1fr',
+                  },
+                  {
+                    label: $t('ui.settings.editor.topbar.page-buttons.new-tab'),
+                    width: '5rem',
+                    headerClass: 'text-center',
+                  },
+                ]"
               >
-                <template #actions>
-                  <Button
-                    :label="$t('general.label.add')"
-                    icon="pi pi-plus"
-                    severity="secondary"
+                <template #row="{ item }">
+                  <InputText v-model="item.label" size="small" class="w-full" />
+                  <InputText v-model="item.url" size="small" class="w-full" />
+                  <InputText
+                    v-model="item.urlMatch"
                     size="small"
-                    @click="topbar.profileLinks.push({ handle: '', url: '', newTab: true })"
+                    class="w-full"
+                    placeholder="/builder"
+                  />
+                  <div class="flex items-center justify-center">
+                    <Checkbox v-model="item.newTab" :binary="true" />
+                  </div>
+                </template>
+                <template #extra="{ item }">
+                  <InputText
+                    v-model="item.description"
+                    size="small"
+                    class="w-full"
+                    :placeholder="
+                      $t('ui.settings.editor.topbar.page-buttons.button-description-placeholder')
+                    "
                   />
                 </template>
-                <CFormList
-                  v-model="topbar.profileLinks"
-                  :columns="[
-                    { label: $t('ui.settings.editor.topbar.links.handle'), width: '1fr' },
-                    { label: $t('ui.settings.editor.topbar.links.url'), width: '1.5fr' },
-                    {
-                      label: $t('ui.settings.editor.topbar.links.new-tab'),
-                      width: '5rem',
-                      headerClass: 'text-center',
-                    },
-                  ]"
-                >
-                  <template #row="{ item }">
-                    <InputText v-model="item.handle" size="small" class="w-full" />
-                    <InputText v-model="item.url" size="small" class="w-full" />
-                    <div class="flex items-center justify-center">
-                      <Checkbox v-model="item.newTab" :binary="true" />
-                    </div>
-                  </template>
-                </CFormList>
-              </CFormGroup>
-            </div>
-          </Fieldset>
-
-          <!-- Page buttons sub-section -->
-          <CFormGroup
-            :label="$t('ui.settings.editor.topbar.page-buttons.title')"
-            :description="$t('ui.settings.editor.topbar.page-buttons.description')"
-          >
-            <template #actions>
-              <Button
-                :label="$t('general.label.add')"
-                icon="pi pi-plus"
-                severity="secondary"
-                size="small"
-                @click="addPageButton"
-              />
-            </template>
-            <CFormList
-              v-model="topbar.pageButtons"
-              :columns="[
-                { label: $t('ui.settings.editor.topbar.page-buttons.label'), width: '1fr' },
-                { label: $t('ui.settings.editor.topbar.page-buttons.url'), width: '1fr' },
-                {
-                  label: $t('ui.settings.editor.topbar.page-buttons.url-match'),
-                  tooltip: $t('ui.settings.editor.topbar.page-buttons.url-match-description'),
-                  width: '1fr',
-                },
-                {
-                  label: $t('ui.settings.editor.topbar.page-buttons.new-tab'),
-                  width: '5rem',
-                  headerClass: 'text-center',
-                },
-              ]"
-              class="mt-3"
-            >
-              <template #row="{ item }">
-                <InputText v-model="item.label" size="small" class="w-full" />
-                <InputText v-model="item.url" size="small" class="w-full" />
-                <InputText
-                  v-model="item.urlMatch"
-                  size="small"
-                  class="w-full"
-                  placeholder="/builder"
-                />
-                <div class="flex items-center justify-center">
-                  <Checkbox v-model="item.newTab" :binary="true" />
-                </div>
-              </template>
-              <template #extra="{ item }">
-                <InputText
-                  v-model="item.description"
-                  size="small"
-                  class="w-full"
-                  :placeholder="
-                    $t('ui.settings.editor.topbar.page-buttons.button-description-placeholder')
-                  "
-                />
-              </template>
-            </CFormList>
-          </CFormGroup>
+              </CFormList>
+            </CFormSection>
+          </div>
         </CEditorSection>
       </CEditorSections>
     </CViewContainer>
