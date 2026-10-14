@@ -9,8 +9,7 @@ vi.mock('primevue/useconfirm', () => ({ useConfirm: () => ({ require }) }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: k => k }) }))
 
 // Answering the discard confirm by what a button means, not where it sits.
-const press = (o, testId) =>
-  o.acceptProps?.['data-test-id'] === testId ? o.accept() : o.reject()
+const press = (o, testId) => (o.acceptProps?.['data-test-id'] === testId ? o.accept() : o.reject())
 const stay = o => press(o, 'record-keep-editing')
 const discard = o => press(o, 'record-discard-confirm')
 
@@ -40,6 +39,26 @@ const setup = async (write, initial = { id: '1', title: 'A' }) => {
 
 describe('useRecordSave', () => {
   beforeEach(() => require.mockReset())
+
+  it('opens clean when the right to edit arrives after the item', async () => {
+    let api
+    const editable = ref(false)
+    const Pane = defineComponent({
+      setup() {
+        const draft = ref({ id: '1', title: 'A' })
+        api = { draft, ...useRecordSave({ draft, editable, snapshot: d => d.title || null }) }
+        api.reset()
+        return () => h('div')
+      },
+    })
+    mount(Pane)
+    editable.value = true
+    await flushPromises()
+    expect(api.dirty.value).toBe(false)
+
+    api.draft.value.title = 'B'
+    expect(api.dirty.value).toBe(true)
+  })
 
   it('writes only on Save, and only a change', async () => {
     const write = vi.fn(async d => ({ ...d }))

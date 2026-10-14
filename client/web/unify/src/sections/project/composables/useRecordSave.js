@@ -1,4 +1,4 @@
-import { computed, ref, unref } from 'vue'
+import { computed, ref, unref, watch } from 'vue'
 import { useUnsavedGuard } from './useUnsavedGuard'
 
 // Saving for one item open in a project pane, on Save only. `draft` is the
@@ -76,6 +76,15 @@ export function useRecordSave({
     savedAt.value = null
     error.value = null
   }
+
+  // An item opened before the right to edit it was known counts as saved
+  // once that right arrives: nothing could be changed in between.
+  watch(
+    () => unref(editable),
+    on => {
+      if (on && saved.value == null && status.value === 'idle') saved.value = current()
+    },
+  )
 
   useUnsavedGuard(dirty)
 
