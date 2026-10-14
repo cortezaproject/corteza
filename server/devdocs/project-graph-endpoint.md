@@ -22,11 +22,13 @@ Permission: `canRead` capability on the project.
 ```json
 {
   "nodes": [
-    { "id": "uint64", "kind": "module|page|chart|connection|automation|agent|chatbot|role", "name": "string", "sensitivity": "string|null" }
+    {
+      "id": "uint64",
+      "kind": "module|page|chart|connection|automation|agent|chatbot|role",
+      "name": "string"
+    }
   ],
-  "edges": [
-    { "sourceID": "uint64", "targetID": "uint64", "reason": "string" }
-  ]
+  "edges": [{ "sourceID": "uint64", "targetID": "uint64", "reason": "string" }]
 }
 ```
 
@@ -38,16 +40,16 @@ Permission: `canRead` capability on the project.
 
 Query each entity type scoped to `(tenantID, projectID)`. All require `project_id` column to be present (depends on resource scoping work).
 
-| Kind | Source table | Sensitivity source |
-|---|---|---|
-| `module` | `compose_modules` | `DalSensitivityLevel` ref on module |
-| `page` | `compose_pages` | — |
-| `chart` | `compose_charts` | — |
-| `connection` | `configured_connections` | sensitivity field on connection |
-| `automation` | `automation_workflows` | — |
-| `agent` | `system_agents` | — |
-| `chatbot` | `system_chatbots` | — |
-| `role` | `system_roles` | — |
+| Kind         | Source table             |
+| ------------ | ------------------------ |
+| `module`     | `compose_modules`        |
+| `page`       | `compose_pages`          |
+| `chart`      | `compose_charts`         |
+| `connection` | `configured_connections` |
+| `automation` | `automation_workflows`   |
+| `agent`      | `system_agents`          |
+| `chatbot`    | `system_chatbots`        |
+| `role`       | `system_roles`           |
 
 All queries filter: `project_id = :projectID AND tenant_id = :tenantID AND deleted_at IS NULL`.
 
@@ -57,15 +59,15 @@ All queries filter: `project_id = :projectID AND tenant_id = :tenantID AND delet
 
 Edges are derived from existing metadata relationships. No separate edge table.
 
-| Edge reason | Source | Derived from |
-|---|---|---|
-| `module-field-ref` | module → module | `compose_module_fields` where `field_type = 'Record'` and `options.moduleID` points to another module in the same project |
-| `page-module` | page → module | `compose_page_blocks` where block references a moduleID |
-| `trigger-module` | automation → module | `automation_triggers` where resource ref is a compose module |
-| `workflow-agent` | automation → agent | `automation_workflows` steps/config referencing an agent ID |
-| `chatbot-agent` | chatbot → agent | `system_chatbots.config` agent reference |
-| `chatbot-connection` | chatbot → connection | chatbot config connection ref |
-| `agent-connection` | agent → connection | agent config connection ref |
+| Edge reason          | Source               | Derived from                                                                                                              |
+| -------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `module-field-ref`   | module → module      | `compose_module_fields` where `field_type = 'Record'` and `options.moduleID` points to another module in the same project |
+| `page-module`        | page → module        | `compose_page_blocks` where block references a moduleID                                                                   |
+| `trigger-module`     | automation → module  | `automation_triggers` where resource ref is a compose module                                                              |
+| `workflow-agent`     | automation → agent   | `automation_workflows` steps/config referencing an agent ID                                                               |
+| `chatbot-agent`      | chatbot → agent      | `system_chatbots.config` agent reference                                                                                  |
+| `chatbot-connection` | chatbot → connection | chatbot config connection ref                                                                                             |
+| `agent-connection`   | agent → connection   | agent config connection ref                                                                                               |
 
 All edge queries are scoped to the same `projectID` — edges to nodes outside the project are dropped.
 
@@ -92,10 +94,9 @@ No caching at this stage. Graph is small enough to compute per-request.
 
 ```go
 type ProjectGraphNode struct {
-    ID          uint64 `json:"id,string"`
-    Kind        string `json:"kind"`
-    Name        string `json:"name"`
-    Sensitivity string `json:"sensitivity,omitempty"`
+    ID   uint64 `json:"id,string"`
+    Kind string `json:"kind"`
+    Name string `json:"name"`
 }
 
 type ProjectGraphEdge struct {
@@ -114,13 +115,13 @@ type ProjectGraph struct {
 
 ## Files to create / modify
 
-| File | Action |
-|---|---|
-| `server/system/types/project_graph.go` | New — `ProjectGraph`, `ProjectGraphNode`, `ProjectGraphEdge` |
-| `server/system/service/project_graph.go` | New — `ProjectGraphService` with `Graph(ctx, projectID)` |
-| `server/system/rest/project.go` | Modify — add `Graph` handler |
-| `server/system/rest.yaml` | Modify — add `GET /projects/{projectID}/graph` |
-| `server/system/rest/request/project.go` | Modify (auto-gen) — add `ProjectGraph` request struct |
+| File                                     | Action                                                       |
+| ---------------------------------------- | ------------------------------------------------------------ |
+| `server/system/types/project_graph.go`   | New — `ProjectGraph`, `ProjectGraphNode`, `ProjectGraphEdge` |
+| `server/system/service/project_graph.go` | New — `ProjectGraphService` with `Graph(ctx, projectID)`     |
+| `server/system/rest/project.go`          | Modify — add `Graph` handler                                 |
+| `server/system/rest.yaml`                | Modify — add `GET /projects/{projectID}/graph`               |
+| `server/system/rest/request/project.go`  | Modify (auto-gen) — add `ProjectGraph` request struct        |
 
 ---
 

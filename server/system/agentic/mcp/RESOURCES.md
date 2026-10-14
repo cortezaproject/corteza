@@ -88,7 +88,6 @@ purpose.
 | `connection`               | `system_connection`                 | L4 builds on this                                                                                                                                                        |
 | `configuredConnection`     | `system_configured_connection`      | L4 builds on this                                                                                                                                                        |
 | `dalConnection`            | `system_dal_connection`             | distinct from `connection`                                                                                                                                               |
-| `dalSensitivityLevel`      | `system_dal_sensitivity_level`      |                                                                                                                                                                          |
 | `apigwRoute`               | `system_apigw_route`                |                                                                                                                                                                          |
 | `apigwFilter`              | `system_apigw_filter`               |                                                                                                                                                                          |
 | `project`                  | `system_project`                    | ⚠ prefix-shadows the 10 below                                                                                                                                            |
@@ -173,7 +172,7 @@ a project task is not a project.
 ## Not in this table
 
 Non-resource REST surfaces with no codegen'd resource — `stats`, `dml`,
-`expression`, `locales`, `sink`, `settings`, `data_privacy` — are out of scope
+`expression`, `locales`, `sink`, `settings` — are out of scope
 for the resource grammar. Where they need tools, the shape is decided case by
 case and recorded here first.
 

@@ -73,8 +73,19 @@ Then start it with `docker compose up -d server`.
 
 - Corteza's Reporter, Privacy and Jitsi applications are disabled, because
   Human does not serve them. Reports saved in Reporter stay in the database.
-  If you serve one of these apps elsewhere, enable it again under **Admin Area
-  → System → Applications**; it stays enabled.
+  If you serve Reporter or Jitsi elsewhere, enable it again under **Admin
+  Area → System → Applications**; it stays enabled. The Privacy application
+  cannot be used with Human, which has no API for it.
+- **Data sensitivity levels and data privacy requests are no longer
+  supported.** Their tables and rows stay in the database, untouched, but
+  Human does not read them:
+  - A sensitivity level set on a connection, module or field is ignored, so
+    Human no longer stops a module from being stored on a connection with a
+    lower level. Before you upgrade, check that no sensitive module relies on
+    that check.
+  - Privacy requests and their comments, and the Data Privacy Officer role's
+    access to them, are kept for your records only. Human has no screen or
+    API for them.
 
 ## Check that it worked
 

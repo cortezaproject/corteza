@@ -212,10 +212,9 @@ api.encode ──► collector.Resolve(ctx) ──► resolver registry, keyed b
   (`server/compose/model/models.gen.go:1258`), reachable through each
   component's `model.Models()`. A walker keyed on the Go field name covers
   about 60 types with no new codegen. Not covered yet: references stored as a
-  plain `ID` type (tenant/project membership, project approval fields), IDs
-  nested in JSON config (agent, chatbot, application), and one wrong target
-  (`DataPrivacyRequestComment.RequestID` is declared a user reference). Those
-  need annotating in cue before the walker sees them.
+  plain `ID` type (tenant/project membership, project approval fields) and IDs
+  nested in JSON config (agent, chatbot, application). Those need annotating
+  in cue before the walker sees them.
 - **Emitting.** Every generated handler ends in `api.Send`, and `encode()`
   builds the envelope in one place (`server/pkg/api/response.go:87`). That is
   where `refs` is added; it already has the request.

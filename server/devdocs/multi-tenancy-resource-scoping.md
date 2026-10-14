@@ -18,12 +18,12 @@ No cross-tenant sharing under any circumstance.
 
 Every resource falls into one of four scope classes:
 
-| Class | tenantID | projectID | Pattern |
-|---|---|---|---|
-| **Global** | — | — | Single table, no scope columns. Identity shared across all tenants. |
-| **Tenant-scoped** | required | — | `tenant_id` column on table. Null `project_id`. |
-| **Project-scoped** | required (denorm.) | required | `tenant_id` + `project_id` columns on table. |
-| **Pivot-scoped** | — | — | Resource defined globally; membership/join table binds it to a scope. |
+| Class              | tenantID           | projectID | Pattern                                                               |
+| ------------------ | ------------------ | --------- | --------------------------------------------------------------------- |
+| **Global**         | —                  | —         | Single table, no scope columns. Identity shared across all tenants.   |
+| **Tenant-scoped**  | required           | —         | `tenant_id` column on table. Null `project_id`.                       |
+| **Project-scoped** | required (denorm.) | required  | `tenant_id` + `project_id` columns on table.                          |
+| **Pivot-scoped**   | —                  | —         | Resource defined globally; membership/join table binds it to a scope. |
 
 `tenant_id` is always denormalised onto project-scoped tables (do not join through project to get tenant). Denorm enables efficient tenant-wide queries without joining.
 
@@ -37,12 +37,12 @@ No query touches rows outside the caller's scope. This is enforced in the store 
 
 Pattern per class:
 
-| Class | WHERE clause appended |
-|---|---|
-| Global | _(none)_ |
-| Tenant-scoped | `tenant_id = :tenantID` |
+| Class          | WHERE clause appended                                                                    |
+| -------------- | ---------------------------------------------------------------------------------------- |
+| Global         | _(none)_                                                                                 |
+| Tenant-scoped  | `tenant_id = :tenantID`                                                                  |
 | Project-scoped | `tenant_id = :tenantID AND project_id = :projectID` — both columns mandatory, never NULL |
-| Pivot-scoped | filter via join table scoped to tenant/project |
+| Pivot-scoped   | filter via join table scoped to tenant/project                                           |
 
 System-admin requests carry `Scope{TenantID: 0}` — store skips scope guard when `TenantID == 0`.
 
@@ -54,69 +54,67 @@ System-admin requests carry `Scope{TenantID: 0}` — store skips scope guard whe
 
 Defined once, shared across all tenants. No scope columns.
 
-| Resource | Notes |
-|---|---|
-| `User` | Global identity. Scoped via `TenantMembership` and `ProjectMember` pivot tables. |
-| `DalConnection` | System-managed. Referenced by tenant config, not owned by tenant. |
-| `LlmProvider` (system-level) | System defines base providers. Tenants may override (see tenant-scoped below). |
-| `AuthClient` (system-level) | System-level OAuth clients. |
-| `UserGroup` (system-level) | System-wide groups where `IsRoot == true`. |
+| Resource                     | Notes                                                                            |
+| ---------------------------- | -------------------------------------------------------------------------------- |
+| `User`                       | Global identity. Scoped via `TenantMembership` and `ProjectMember` pivot tables. |
+| `DalConnection`              | System-managed. Referenced by tenant config, not owned by tenant.                |
+| `LlmProvider` (system-level) | System defines base providers. Tenants may override (see tenant-scoped below).   |
+| `AuthClient` (system-level)  | System-level OAuth clients.                                                      |
+| `UserGroup` (system-level)   | System-wide groups where `IsRoot == true`.                                       |
 
 ### Tenant-scoped resources
 
 Belong to a tenant. Visible across all projects within that tenant.
 
-| Resource | File | Notes |
-|---|---|---|
-| `Tenant` | `system/types/tenant.go` | The tenant itself. |
-| `TenantMembership` | `system/types/tenant_membership.go` | User ↔ tenant join. |
-| `Project` | `system/types/project.go` | Belongs to tenant. |
-| `Application` | `system/types/applications.go` | Tenant-level apps. |
-| `AuthClient` (tenant) | `system/types/auth_client.go` | Tenant-specific OAuth clients. |
-| `LlmProvider` (tenant) | `system/types/llm_provider.go` | Tenant overrides system providers. |
-| `DalSensitivityLevel` | `system/types/dal_sensitivity_level.go` | Data classification, tenant-wide. |
-| `Queue` | `system/types/queue.go` | Tenant-level event bus. Per-project lanes for intra-project async. |
-| `SmtpConfiguration` | `system/types/smtp_configuration.go` | Tenant mail config. |
-| `ConfiguredConnection` | `system/types/configured_connection.go` | Shared external connections within tenant. |
-| `UserGroup` (tenant) | `system/types/user_group.go` | Tenant-scoped groups (`IsRoot == false`). |
-| `ResourceTranslation` | `system/types/resource_translation.go` | Scoped to where the resource lives; tenant-level translations here. |
-| `AppSettings` | `system/types/app_settings.go` | Per-tenant settings overrides. |
+| Resource               | File                                    | Notes                                                               |
+| ---------------------- | --------------------------------------- | ------------------------------------------------------------------- |
+| `Tenant`               | `system/types/tenant.go`                | The tenant itself.                                                  |
+| `TenantMembership`     | `system/types/tenant_membership.go`     | User ↔ tenant join.                                                 |
+| `Project`              | `system/types/project.go`               | Belongs to tenant.                                                  |
+| `Application`          | `system/types/applications.go`          | Tenant-level apps.                                                  |
+| `AuthClient` (tenant)  | `system/types/auth_client.go`           | Tenant-specific OAuth clients.                                      |
+| `LlmProvider` (tenant) | `system/types/llm_provider.go`          | Tenant overrides system providers.                                  |
+| `Queue`                | `system/types/queue.go`                 | Tenant-level event bus. Per-project lanes for intra-project async.  |
+| `SmtpConfiguration`    | `system/types/smtp_configuration.go`    | Tenant mail config.                                                 |
+| `ConfiguredConnection` | `system/types/configured_connection.go` | Shared external connections within tenant.                          |
+| `UserGroup` (tenant)   | `system/types/user_group.go`            | Tenant-scoped groups (`IsRoot == false`).                           |
+| `ResourceTranslation`  | `system/types/resource_translation.go`  | Scoped to where the resource lives; tenant-level translations here. |
+| `AppSettings`          | `system/types/app_settings.go`          | Per-tenant settings overrides.                                      |
 
 ### Project-scoped resources
 
 Belong to a project. Isolated from other projects within the same tenant.
 
-| Resource | File | Notes |
-|---|---|---|
-| `ProjectMember` | `system/types/project_member.go` | User ↔ project join. |
-| `Agent` | `system/types/agent.go` | AI agents live in a project. |
-| `AiConversation` | `system/types/ai_conversation.go` | Per-project conversation history. |
-| `ApigwRoute` | `system/types/apigw_route.go` | API gateway routes per project. |
-| `ApigwFilter` | `system/types/apigw_filter.go` | Bound to route, inherits project scope. |
-| `Chatbot` | `system/types/chatbot.go` | Per-project chatbot definition. |
-| `ChatbotSession` | `system/types/chatbot_session.go` | Bound to chatbot, inherits project scope. |
-| `KnowledgeBase` | `system/types/knowledge_base.go` | Per-project knowledge store. |
-| `Report` | `system/types/report.go` | Per-project reports. |
-| `Template` | `system/types/template.go` | Project-level templates (tenant-level templates TBD). |
-| `Reminder` | `system/types/reminder.go` | Per-project, per-user reminders. |
-| `Attachment` | `system/types/attachment.go` | Scoped to where it was uploaded. |
-| `Notification` | `system/types/notification.go` | Per-project notification config. |
-| `DataPrivacyRequest` | `system/types/data_privacy.go` | Per-project data privacy requests. |
-| `Workflow` (automation) | `automation/types/workflow.go` | Per-project automations. |
-| `Trigger` (automation) | `automation/types/trigger.go` | Bound to workflow, inherits scope. |
-| `Session` (automation) | `automation/types/session.go` | Runtime, inherits project scope. |
+| Resource                | File                              | Notes                                                 |
+| ----------------------- | --------------------------------- | ----------------------------------------------------- |
+| `ProjectMember`         | `system/types/project_member.go`  | User ↔ project join.                                  |
+| `Agent`                 | `system/types/agent.go`           | AI agents live in a project.                          |
+| `AiConversation`        | `system/types/ai_conversation.go` | Per-project conversation history.                     |
+| `ApigwRoute`            | `system/types/apigw_route.go`     | API gateway routes per project.                       |
+| `ApigwFilter`           | `system/types/apigw_filter.go`    | Bound to route, inherits project scope.               |
+| `Chatbot`               | `system/types/chatbot.go`         | Per-project chatbot definition.                       |
+| `ChatbotSession`        | `system/types/chatbot_session.go` | Bound to chatbot, inherits project scope.             |
+| `KnowledgeBase`         | `system/types/knowledge_base.go`  | Per-project knowledge store.                          |
+| `Report`                | `system/types/report.go`          | Per-project reports.                                  |
+| `Template`              | `system/types/template.go`        | Project-level templates (tenant-level templates TBD). |
+| `Reminder`              | `system/types/reminder.go`        | Per-project, per-user reminders.                      |
+| `Attachment`            | `system/types/attachment.go`      | Scoped to where it was uploaded.                      |
+| `Notification`          | `system/types/notification.go`    | Per-project notification config.                      |
+| `Workflow` (automation) | `automation/types/workflow.go`    | Per-project automations.                              |
+| `Trigger` (automation)  | `automation/types/trigger.go`     | Bound to workflow, inherits scope.                    |
+| `Session` (automation)  | `automation/types/session.go`     | Runtime, inherits project scope.                      |
 
 ### Compose resources (all project-scoped)
 
 Compose is inherently project-scoped. The existing `Namespace` maps 1:1 to a `Project`.
 
-| Resource | Notes |
-|---|---|
-| `Namespace` | Becomes the project's compose container. `NamespaceID == ProjectID` or mapped via FK. |
-| `Module` | Scoped via namespace → project. |
-| `Record` | Scoped via module → namespace → project. |
-| `Chart` | Per-project. |
-| `Page`, `PageLayout` | Per-project. |
+| Resource             | Notes                                                                                 |
+| -------------------- | ------------------------------------------------------------------------------------- |
+| `Namespace`          | Becomes the project's compose container. `NamespaceID == ProjectID` or mapped via FK. |
+| `Module`             | Scoped via namespace → project.                                                       |
+| `Record`             | Scoped via module → namespace → project.                                              |
+| `Chart`              | Per-project.                                                                          |
+| `Page`, `PageLayout` | Per-project.                                                                          |
 
 > **Key decision:** whether `Namespace` is replaced by `Project` or remains as a sub-concept within a project is TBD. For now, treat namespace as project-scoped with `project_id` column.
 
@@ -124,11 +122,11 @@ Compose is inherently project-scoped. The existing `Namespace` maps 1:1 to a `Pr
 
 Federation nodes operate at system or tenant level. Exposed/shared modules are project-scoped.
 
-| Resource | Scope |
-|---|---|
-| `Node` | Tenant-scoped |
+| Resource                        | Scope          |
+| ------------------------------- | -------------- |
+| `Node`                          | Tenant-scoped  |
 | `ExposedModule`, `SharedModule` | Project-scoped |
-| `ModuleMapping` | Project-scoped |
+| `ModuleMapping`                 | Project-scoped |
 
 ---
 
@@ -147,6 +145,7 @@ Resource table has no scope columns. A separate join table records which tenants
 Use for: `User` (already global), potentially `Template` and `LlmProvider` when cross-tenant sharing is needed later.
 
 Current pivot tables:
+
 - `TenantMembership` — User ↔ Tenant
 - `ProjectMember` — User ↔ Project
 
@@ -206,11 +205,11 @@ Existing Corteza deployments have no `tenant_id` / `project_id` columns. Migrati
 
 ## Files to create / modify
 
-| File | Action |
-|---|---|
-| `server/store/scoped_query.go` | New — scope guard helpers used by all store implementations |
-| All affected store files under `server/store/rdbms/` | Modify — add scope conditions to every query |
-| DB migrations | New — add `tenant_id` + `project_id` columns and indexes to all scoped tables |
-| `server/system/types/` new type files | New — `tenant.go`, `tenant_membership.go` (see tenant definition spec) |
-| `server/compose/types/namespace.go` | Modify — add `project_id` FK |
-| `server/automation/types/workflow.go` | Modify — add `tenant_id` + `project_id` |
+| File                                                 | Action                                                                        |
+| ---------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `server/store/scoped_query.go`                       | New — scope guard helpers used by all store implementations                   |
+| All affected store files under `server/store/rdbms/` | Modify — add scope conditions to every query                                  |
+| DB migrations                                        | New — add `tenant_id` + `project_id` columns and indexes to all scoped tables |
+| `server/system/types/` new type files                | New — `tenant.go`, `tenant_membership.go` (see tenant definition spec)        |
+| `server/compose/types/namespace.go`                  | Modify — add `project_id` FK                                                  |
+| `server/automation/types/workflow.go`                | Modify — add `tenant_id` + `project_id`                                       |

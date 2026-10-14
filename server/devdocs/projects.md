@@ -169,7 +169,6 @@ Status: decided. Implemented: copying role members on branch (`cloneRoleMembers`
 - Creating a project also creates its compose namespace (slug = handle, `config.namespaceID`) and makes the creator a developer member (`system/service/project.go`). A project created without a handle gets one minted from its name (`mintProjectHandle`, numbered when a project or namespace slug holds it), so its namespace has a slug an agent can name.
 - A project resource may reference its own project's resources and global ones, never another project's: `pkg/projectref.Check`, called by the module service (Record field targets), the agent service (knowledge bases, TAQs, workflows, `access.allow` namespaces), the chatbot service (scenario agents) and the TAQ, workflow and trigger services (constraint and step-argument IDs).
 - Wizard modules are real compose modules in the project namespace.
-- Sensitivity levels are real global `dalSensitivityLevel` resources. Each level needs a unique `level` int. Only fields carry sensitivity. Modules do not.
 
 ## End-user runtime
 
