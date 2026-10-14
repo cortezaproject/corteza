@@ -24,14 +24,15 @@
         <div class="flex items-center gap-2 min-w-0">
           <span class="truncate">{{ drag.node.label }}</span>
           <Tag
-            v-if="drag.node.children.length"
+            v-if="drag.node.children.length && !drag.spot?.hide"
             :value="$t('page.list.subPages', drag.node.children.length)"
             severity="secondary"
             class="text-xs leading-none py-0.5 shrink-0"
           />
         </div>
-        <!-- What travels with it: the subtree, in brief -->
-        <ul v-if="carriedRows.length" class="page-carry-kids">
+        <!-- What travels with it: the subtree, in brief. Over the hidden
+             section nothing does: the sub-pages stay in the tree. -->
+        <ul v-if="carriedRows.length && !drag.spot?.hide" class="page-carry-kids">
           <li
             v-for="kid in carriedRows"
             :key="kid.key"

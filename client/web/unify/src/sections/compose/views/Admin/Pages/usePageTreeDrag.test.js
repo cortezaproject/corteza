@@ -3,7 +3,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { computed, defineComponent, provide, ref } from 'vue'
 import PageTreeBranch from './PageTreeBranch.vue'
 import PageTreeDragLayer from './PageTreeDragLayer.vue'
-import { DRAG_THRESHOLD, usePageTreeDrag } from './usePageTreeDrag'
+import { DRAG_THRESHOLD, HIDDEN_PARENT, usePageTreeDrag } from './usePageTreeDrag'
 
 // The drag both page trees share, driven through real pointer events over
 // rows laid out by hand (jsdom lays out nothing): when a press becomes a
@@ -36,7 +36,7 @@ beforeEach(() => {
   realRect = Element.prototype.getBoundingClientRect
   Element.prototype.getBoundingClientRect = function () {
     const at = this.dataset?.key && layout[this.dataset.key]
-    return at ? rect(at.top, at.left) : rect(0, 0, 400, 600)
+    return at ? rect(at.top, at.left, at.height) : rect(0, 0, 400, 600)
   }
 })
 afterEach(() => {
@@ -47,7 +47,12 @@ afterEach(() => {
 
 const Host = defineComponent({
   components: { PageTreeBranch, PageTreeDragLayer },
-  props: { nodes: Array, persist: Function, reload: Function },
+  props: {
+    nodes: Array,
+    hidden: { type: Array, default: () => [] },
+    persist: Function,
+    reload: Function,
+  },
   setup(props) {
     const nodes = computed(() => props.nodes)
     const d = usePageTreeDrag({ nodes, persist: props.persist, reload: props.reload })
@@ -61,23 +66,28 @@ const Host = defineComponent({
       showActionsMenu: () => {},
       recordPageLabel: () => '',
     })
-    return d
+    return { ...d, HIDDEN_PARENT }
   },
+  // The hidden section as the list view lays it out: below the tree, there
+  // while something is hidden or carried
   template: `<div ref="treeEl" class="relative">
     <PageTreeBranch :nodes="nodes" parent-id="0" :depth="0" root />
+    <div v-if="hidden.length || drag" ref="hiddenEl" data-key="zone">
+      <PageTreeBranch v-if="hidden.length" :nodes="hidden" :parent-id="HIDDEN_PARENT" :depth="0" flat />
+    </div>
     <PageTreeDragLayer :drag="drag" />
   </div>`,
 })
 
 let wrapper, persist, reload, toastHandler, toastErrorHandler
 
-function mountTree(nodes) {
+function mountTree(nodes, hidden = []) {
   persist = vi.fn().mockResolvedValue()
   reload = vi.fn().mockResolvedValue()
   toastHandler = vi.fn()
   toastErrorHandler = vi.fn(() => toastHandler)
   wrapper = mount(Host, {
-    props: { nodes, persist: (...a) => persist(...a), reload: () => reload() },
+    props: { nodes, hidden, persist: (...a) => persist(...a), reload: () => reload() },
     global: {
       stubs: { Teleport: true, Tag: true, Button: true },
       directives: { tooltip: {} },
@@ -108,6 +118,20 @@ function flat() {
     103: { top: 100, left: 0 },
   })
   return mountTree([node('101'), node('102'), node('103')])
+}
+
+// The same three, and 104 hidden in the section 100px below them
+function withHidden() {
+  Object.assign(layout, {
+    101: { top: 0, left: 0 },
+    102: { top: 50, left: 0 },
+    103: { top: 100, left: 0 },
+    zone: { top: 200, left: 0, height: 100 },
+    104: { top: 220, left: 0 },
+  })
+  const hidden = node('104')
+  hidden.data.visible = false
+  return mountTree([node('101'), node('102'), node('103')], [hidden])
 }
 
 describe('usePageTreeDrag', () => {
@@ -237,5 +261,54 @@ describe('usePageTreeDrag', () => {
     move(10, 70)
     await flushPromises()
     expect(wrapper.vm.$.setupState.targetKey).toBe(null)
+  })
+
+  it('hides a page let go over the hidden section, whose rows are no place to land', async () => {
+    withHidden()
+    const state = wrapper.vm.$.setupState
+    down('103', 10, 110)
+    // over 104's middle band, inside the section
+    move(10, 240)
+    await flushPromises()
+    expect(state.hideTarget).toBe(true)
+    expect(state.targetKey).toBe(null)
+    expect(wrapper.find('[data-test-id=page-drop-line]').exists()).toBe(false)
+
+    up(10, 240)
+    await flushPromises()
+    expect(persist).toHaveBeenCalledTimes(1)
+    const [moved, plan] = persist.mock.calls[0]
+    expect(moved.key).toBe('103')
+    expect(plan).toEqual({ hide: true })
+    expect(reload).toHaveBeenCalledTimes(1)
+    expect(carried()).toBe(null)
+  })
+
+  it('shows a hidden page let go in the tree, as the sub-page it landed as', async () => {
+    withHidden()
+    down('104', 10, 230)
+    move(10, 20)
+    await flushPromises()
+    expect(wrapper.vm.$.setupState.targetKey).toBe('101')
+    expect(wrapper.vm.$.setupState.hideTarget).toBe(false)
+
+    up(10, 20)
+    await flushPromises()
+    const [moved, plan] = persist.mock.calls[0]
+    expect(moved.key).toBe('104')
+    expect(plan).toEqual({ parentKey: '101', pageIDs: ['104'], index: 0, show: true })
+  })
+
+  it('saves nothing for a hidden page let go back in the hidden section', async () => {
+    withHidden()
+    down('104', 10, 230)
+    move(10, 280)
+    await flushPromises()
+    expect(wrapper.vm.$.setupState.hideTarget).toBe(true)
+    up(10, 280)
+    await flushPromises()
+    expect(persist).not.toHaveBeenCalled()
+    expect(reload).not.toHaveBeenCalled()
+    expect(carried()).toBe(null)
   })
 })

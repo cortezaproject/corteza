@@ -1,7 +1,11 @@
 <template>
   <!-- One list per level. Nothing here moves while a page is carried: the
        list view draws the line where it will land and saves on release. -->
-  <TransitionGroup tag="ul" :class="root ? 'tree-root' : 'tree-branch'" name="page-node">
+  <TransitionGroup
+    tag="ul"
+    :class="root ? 'tree-root' : flat ? 'tree-flat' : 'tree-branch'"
+    name="page-node"
+  >
     <li
       v-for="node in nodes"
       :key="node.key"
@@ -17,9 +21,8 @@
         :class="{ 'page-row-target': tree.targetKey.value === node.key }"
         @click="tree.onSelect(node)"
       >
-        <!-- The single top-level page has nowhere to go; everything else does -->
         <span
-          v-if="tree.canDrag.value && !(root && nodes.length === 1)"
+          v-if="tree.canDrag.value"
           class="page-grip shrink-0"
           :title="$t('page.list.dragToMove')"
           @pointerdown="tree.onGripDown($event, node)"
@@ -89,10 +92,13 @@ defineOptions({ name: 'PageTreeBranch' })
 
 defineProps({
   nodes: { type: Array, required: true },
-  // The page these nodes hang under; '0' at the top level
+  // The page these nodes hang under; '0' at the top level, HIDDEN_PARENT in
+  // the hidden section
   parentId: { type: String, required: true },
   depth: { type: Number, default: 0 },
   root: { type: Boolean, default: false },
+  // A list of pages that hang off nothing: no spine, no guides
+  flat: { type: Boolean, default: false },
 })
 
 // Everything a level needs that is the same at every level — the drag, the
@@ -106,7 +112,8 @@ const { CTypeChip } = components
 /* The lists are flex columns of content-width rows. A branch is indented
  * under its parent's grip, where the parent's trunk drops from. */
 .tree-root,
-.tree-branch {
+.tree-branch,
+.tree-flat {
   display: flex;
   flex-direction: column;
   align-items: flex-start;

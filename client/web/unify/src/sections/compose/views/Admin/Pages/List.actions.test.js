@@ -251,16 +251,103 @@ describe('page tree actions', () => {
     ])
   })
 
-  it('gives every page a grip except the single top-level page', async () => {
+  it('gives every page a grip, the single top-level page too: it can be hidden', async () => {
     tree = [page('101', { children: [page('102', { selfID: '101' })] })]
     await mountList()
     const gripOf = id => rowOf(id).find('.page-grip').exists()
-    expect([gripOf('101'), gripOf('102')]).toEqual([false, true])
+    expect([gripOf('101'), gripOf('102')]).toEqual([true, true])
+  })
 
-    wrapper.unmount()
-    tree = [page('101'), page('103')]
+  it('lists hidden pages apart from the tree, their sub-pages taking their place', async () => {
+    tree = [
+      page('101', {
+        children: [
+          page('102', {
+            selfID: '101',
+            visible: false,
+            children: [page('103', { selfID: '102' })],
+          }),
+        ],
+      }),
+      page('104', { visible: false }),
+    ]
     await mountList()
-    expect([gripOf('101'), gripOf('103')]).toEqual([true, true])
+
+    expect(titles()).toEqual(['101', '103', '102', '104'])
+    expect(
+      [rowOf('101'), rowOf('103'), rowOf('102'), rowOf('104')].map(r => [
+        r.attributes('data-parent'),
+        r.attributes('data-depth'),
+      ]),
+    ).toEqual([
+      ['0', '0'],
+      ['101', '1'],
+      ['hidden', '0'],
+      ['hidden', '0'],
+    ])
+    const section = wrapper.get('[data-test-id=page-tree-hidden]')
+    expect(section.findAll('[data-test-id=page-tree-title]').map(t => t.text())).toEqual([
+      '102',
+      '104',
+    ])
+    expect(section.text()).toContain('page.list.hiddenPages')
+  })
+
+  it('shows the hidden section only with hidden pages, or while a page is carried', async () => {
+    tree = [page('101'), page('102')]
+    await mountList()
+    const section = () => wrapper.find('[data-test-id=page-tree-hidden]')
+    expect(section().exists()).toBe(false)
+
+    pointer('pointerdown', 100, 100, rowOf('102').find('.page-grip').element)
+    pointer('pointermove', 100, 120)
+    await flushPromises()
+    expect(section().exists()).toBe(true)
+    expect(section().text()).toContain('page.list.dropToHide')
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    await flushPromises()
+    expect(section().exists()).toBe(false)
+  })
+
+  it('hides a page dropped in the hidden section, keeping its parent', async () => {
+    tree = [page('101', { children: [page('102', { selfID: '101' })] })]
+    await mountList()
+
+    await wrapper.vm.$.setupState.pageTreeDrag.applyDrop(nodeFor('102'), { hide: true })
+
+    expect(pageUpdate).toHaveBeenCalledTimes(1)
+    expect(pageUpdate.mock.calls[0][0]).toMatchObject({
+      pageID: '102',
+      selfID: '101',
+      visible: false,
+      namespaceID: '1',
+    })
+    expect(pageReorder).not.toHaveBeenCalled()
+  })
+
+  it('shows a hidden page dropped in the tree, under the parent it landed on', async () => {
+    tree = [page('101'), page('102', { visible: false })]
+    await mountList()
+    const { applyDrop } = wrapper.vm.$.setupState.pageTreeDrag
+
+    await applyDrop(nodeFor('102'), { parentKey: '101', afterKey: null })
+    expect(pageUpdate).toHaveBeenCalledTimes(1)
+    expect(pageUpdate.mock.calls[0][0]).toMatchObject({
+      pageID: '102',
+      selfID: '101',
+      visible: true,
+    })
+    expect(pageReorder).toHaveBeenCalledWith({
+      namespaceID: '1',
+      selfID: '101',
+      pageIDs: ['102'],
+    })
+
+    // back in the hidden section a hidden page saves nothing
+    pageUpdate.mockClear()
+    await applyDrop(nodeFor('102'), { hide: true })
+    expect(pageUpdate).not.toHaveBeenCalled()
   })
 
   it('carries a page once the pointer has travelled from its grip, and lets go on Escape', async () => {
