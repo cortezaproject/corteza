@@ -50,6 +50,8 @@ The checkout tools (`dev_format_run`, `dev_test_run`, `dev_e2e_run`, `dev_commit
 
 Its `steps` grammar is `click` and `fill` only and it returns no DOM state. For anything longer drive playwright directly, resolving `@playwright/test` through `client/web/unify/package.json` and reusing `dev/mcp/.state/ui-session-<origin>.json` as `storageState`. A page opened with that session renders, bounces through `/auth/callback` and renders again: wait for `networkidle` and await the selector again before acting.
 
+A drag driven with `page.mouse` needs both rows inside the viewport: Chromium delivers no pointer event at a coordinate past the viewport's edge, so a `boundingBox()` below the fold gives a `mouse.down` that grabs nothing and a drop that saves nothing, with no error. Open the page with a viewport tall enough for the whole tree, or scroll the row into view before reading its box.
+
 The chatbot editor never reaches `networkidle` — its live widget preview keeps the network busy — so `dev_ui_verify` and `uiverify.mjs` time out on `/chatbot/<id>/edit` after 30 s without a screenshot. Drive it with playwright directly: `waitUntil: 'load'`, then wait for `[data-editor-sections-rail]`.
 
 ## Worktrees and git
