@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 
+	automationTypes "github.com/crusttech/human/server/automation/types"
 	a "github.com/crusttech/human/server/pkg/auth"
 	"github.com/crusttech/human/server/pkg/handle"
 	"github.com/crusttech/human/server/pkg/label"
@@ -363,7 +364,51 @@ func validateChatbotScenarioProject(ctx context.Context, s store.Storer, c *type
 			return err
 		}
 	}
+
+	hooks := map[string]types.ChatbotAutomationHook{
+		"handoff.automation.onRequested": c.Handoff.Automation.OnRequested,
+		"handoff.automation.onAccepted":  c.Handoff.Automation.OnAccepted,
+	}
+	for i, sc := range c.Scenarios {
+		hooks[fmt.Sprintf("scenarios[%d] %q automation.before", i, sc.ID)] = sc.Automation.Before
+		hooks[fmt.Sprintf("scenarios[%d] %q automation.after", i, sc.ID)] = sc.Automation.After
+	}
+	for where, h := range hooks {
+		if h.Automation == "" {
+			continue
+		}
+		id, err := chatbotHookAutomationID(h.Automation)
+		if err != nil {
+			return fmt.Errorf("%s: %w", where, err)
+		}
+		if err = checkChatbotHookProject(ctx, s, c.ProjectID, where, id); err != nil {
+			return err
+		}
+	}
 	return nil
+}
+
+// chatbotHookAutomationID parses a hook's automation reference
+// (corteza::automation:ng-automation/{ID}) into the TAQ ID.
+func chatbotHookAutomationID(resource string) (uint64, error) {
+	id, err := strconv.ParseUint(strings.TrimPrefix(resource, automationTypes.NgAutomationResourceType+"/"), 10, 64)
+	if err != nil || id == 0 {
+		return 0, fmt.Errorf("invalid automation resource identifier: %s", resource)
+	}
+	return id, nil
+}
+
+// checkChatbotHookProject refuses a hook of a project chatbot that runs
+// another project's TAQ.
+func checkChatbotHookProject(ctx context.Context, s store.Storer, projectID uint64, where string, automationID uint64) error {
+	if projectID == 0 {
+		return nil
+	}
+	a, err := store.LookupAutomationNgAutomationByID(ctx, s, automationID)
+	if err != nil || a == nil {
+		return nil
+	}
+	return projectref.Check(projectID, a.ProjectID, "chatbot", where, "TAQ", a.ID)
 }
 
 func generateChatbotWidgetKey() (string, error) {

@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"strconv"
-	"strings"
 	"time"
 
 	automationService "github.com/crusttech/human/server/automation/service"
@@ -270,15 +269,15 @@ func (svc *chatbotSession) FinalizeStep(
 // runHook dispatches a single automation hook. Sync hooks block and surface
 // errors to the caller; async hooks fire-and-forget and always return nil.
 // An empty hook (no automation resource) is a no-op.
-func (svc *chatbotSession) runHook(ctx context.Context, hook types.ChatbotAutomationHook, vars *expr.Vars, phase string) error {
+func (svc *chatbotSession) runHook(ctx context.Context, projectID uint64, hook types.ChatbotAutomationHook, vars *expr.Vars, phase string) error {
 	if hook.Automation == "" {
 		return nil
 	}
 	if hook.Async {
-		svc.invokeAutomationAsync(ctx, hook.Automation, vars, phase)
+		svc.invokeAutomationAsync(ctx, projectID, hook.Automation, vars, phase)
 		return nil
 	}
-	return svc.invokeAutomation(ctx, hook.Automation, vars, "", "")
+	return svc.invokeAutomation(ctx, projectID, hook.Automation, vars, "", "")
 }
 
 // RequestHandoff request handoff from AI to human
@@ -368,7 +367,7 @@ func (svc *chatbotSession) runHandoffHook(
 		_ = vars.Set("stepID", strconv.FormatUint(h.StepID, 10))
 	}
 
-	if err := svc.runHook(ctx, hook, vars, phase); err != nil {
+	if err := svc.runHook(ctx, cb.ProjectID, hook, vars, phase); err != nil {
 		svc.actionlog.Record(ctx, &actionlog.Action{
 			Resource: "chatbot-session-handoff",
 			Action:   "automation-error",
@@ -509,11 +508,11 @@ func (svc *chatbotSession) FindPendingHandoffs(ctx context.Context) ([]*types.Ch
 // invokeAutomationAsync dispatches an automation in the background and logs
 // failures via actionlog. The caller does not wait and errors do not surface
 // to the step lifecycle.
-func (svc *chatbotSession) invokeAutomationAsync(_ context.Context, resourceID string, vars *expr.Vars, phase string) {
+func (svc *chatbotSession) invokeAutomationAsync(_ context.Context, projectID uint64, resourceID string, vars *expr.Vars, phase string) {
 	// Snapshot the identity so the goroutine doesn't outlive the request ctx.
 	svcCtx := pkgAuth.SetIdentityToContext(context.Background(), pkgAuth.ServiceUser())
 	go func() {
-		if err := svc.invokeAutomation(svcCtx, resourceID, vars, "", ""); err != nil {
+		if err := svc.invokeAutomation(svcCtx, projectID, resourceID, vars, "", ""); err != nil {
 			svc.actionlog.Record(svcCtx, &actionlog.Action{
 				Resource: "chatbot-session-step",
 				Action:   "automation-error",
@@ -523,20 +522,19 @@ func (svc *chatbotSession) invokeAutomationAsync(_ context.Context, resourceID s
 	}()
 }
 
-// invokeAutomation executes an automation by resource identifier synchronously under service identity.
+// invokeAutomation executes an automation by resource identifier synchronously under service identity,
+// refusing one that belongs to a project other than projectID.
 // Resource format: corteza::automation:ng-automation/{ID}
 // eventType and resourceType are passed to ExecTriggered for trigger InputSchema validation;
 // pass empty strings to fall back to first-trigger behaviour (used by handoff hooks).
-func (svc *chatbotSession) invokeAutomation(ctx context.Context, resourceID string, vars *expr.Vars, eventType, resourceType string) error {
+func (svc *chatbotSession) invokeAutomation(ctx context.Context, projectID uint64, resourceID string, vars *expr.Vars, eventType, resourceType string) error {
 	if automationService.DefaultNgAutomation == nil {
 		return fmt.Errorf("automation service not available")
 	}
 
-	prefix := automationTypes.NgAutomationResourceType + "/"
-	idStr := strings.TrimPrefix(resourceID, prefix)
-	automationID, err := strconv.ParseUint(idStr, 10, 64)
-	if err != nil || automationID == 0 {
-		return fmt.Errorf("invalid automation resource identifier: %s", resourceID)
+	automationID, err := chatbotHookAutomationID(resourceID)
+	if err != nil {
+		return err
 	}
 
 	if vars == nil {
@@ -544,6 +542,9 @@ func (svc *chatbotSession) invokeAutomation(ctx context.Context, resourceID stri
 	}
 
 	svcCtx := pkgAuth.SetIdentityToContext(ctx, pkgAuth.ServiceUser())
+	if err = checkChatbotHookProject(svcCtx, svc.store, projectID, "automation hook", automationID); err != nil {
+		return err
+	}
 	_, err = automationService.DefaultNgAutomation.ExecTriggered(svcCtx, automationID, automationTypes.NgAutomationExecParams{
 		EventType:    eventType,
 		ResourceType: resourceType,
@@ -560,6 +561,11 @@ func (svc *chatbotSession) runStepHook(ctx context.Context, hook types.ChatbotAu
 	session, err := svc.FindByID(ctx, sessionID)
 	if err != nil || session == nil {
 		return fmt.Errorf("load session for hook: %w", err)
+	}
+
+	var projectID uint64
+	if cb, err := store.LookupChatbotByID(ctx, svc.store, session.ChatbotID); err == nil && cb != nil {
+		projectID = cb.ProjectID
 	}
 
 	input := &expr.Vars{}
@@ -600,10 +606,10 @@ func (svc *chatbotSession) runStepHook(ctx context.Context, hook types.ChatbotAu
 	}
 
 	if hook.Async {
-		svc.invokeAutomationAsync(ctx, hook.Automation, input, phase)
+		svc.invokeAutomationAsync(ctx, projectID, hook.Automation, input, phase)
 		return nil
 	}
-	return svc.invokeAutomation(ctx, hook.Automation, input, eventType, "corteza::system:chatbot")
+	return svc.invokeAutomation(ctx, projectID, hook.Automation, input, eventType, "corteza::system:chatbot")
 }
 
 // WithDeps wires orchestration deps (bus, runtime, agent svc, conv svc).

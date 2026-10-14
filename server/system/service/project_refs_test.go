@@ -1,8 +1,10 @@
 package service
 
 import (
+	"fmt"
 	"testing"
 
+	automationTypes "github.com/crusttech/human/server/automation/types"
 	composeTypes "github.com/crusttech/human/server/compose/types"
 	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/system/types"
@@ -47,6 +49,29 @@ func TestProjectResourcesRefuseAnotherProjectsReferences(t *testing.T) {
 
 		c.ProjectID = 0
 		require.NoError(t, validateChatbotScenarioProject(ctx, s, c), "a global chatbot is not checked")
+	})
+
+	t.Run("a chatbot's hooks may not run another project's TAQ", func(t *testing.T) {
+		taqA := &automationTypes.NgAutomation{ID: nextID(), ProjectID: projectA, Handle: "taq_a", CreatedAt: *now()}
+		taqGlobal := &automationTypes.NgAutomation{ID: nextID(), Handle: "taq_global", CreatedAt: *now()}
+		require.NoError(t, store.CreateAutomationNgAutomation(ctx, s, taqA, taqGlobal))
+		ref := func(id uint64) string { return fmt.Sprintf("%s/%d", automationTypes.NgAutomationResourceType, id) }
+
+		step := &types.Chatbot{ProjectID: projectB, Scenarios: types.ChatbotScenarios{{ID: "intro", Type: "form"}}}
+		step.Scenarios[0].Automation.Before.Automation = ref(taqA.ID)
+		require.ErrorContains(t, validateChatbotScenarioProject(ctx, s, step), `scenarios[0] "intro" automation.before: TAQ`)
+
+		handoff := &types.Chatbot{ProjectID: projectB}
+		handoff.Handoff.Automation.OnAccepted.Automation = ref(taqA.ID)
+		require.ErrorContains(t, validateChatbotScenarioProject(ctx, s, handoff), "handoff.automation.onAccepted: TAQ")
+
+		handoff.Handoff.Automation.OnAccepted.Automation = ref(taqGlobal.ID)
+		require.NoError(t, validateChatbotScenarioProject(ctx, s, handoff), "a global TAQ is shared")
+
+		step.ProjectID = projectA
+		require.NoError(t, validateChatbotScenarioProject(ctx, s, step), "its own project's TAQ")
+
+		require.Error(t, checkChatbotHookProject(ctx, s, projectB, "automation hook", taqA.ID), "a stored hook is checked again when it runs")
 	})
 }
 
