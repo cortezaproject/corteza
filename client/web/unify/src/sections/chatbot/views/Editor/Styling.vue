@@ -5,41 +5,41 @@
     :title="$t('chatbot.editor.panels.styling')"
     :description="$t('chatbot.editor.panels.stylingDescription')"
   >
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-      <CFormGroup
-        :label="$t('chatbot.editor.styling.title.label')"
-        :description="$t('chatbot.editor.styling.title.help')"
-      >
-        <InputText v-model="styling.launcher.label" :disabled="disabled" />
-      </CFormGroup>
+    <CFormSection>
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <CFormGroup
+          :label="$t('chatbot.editor.styling.title.label')"
+          :description="$t('chatbot.editor.styling.title.help')"
+        >
+          <InputText v-model="styling.launcher.label" :disabled="disabled" />
+        </CFormGroup>
 
-      <CFormGroup
-        :label="$t('chatbot.editor.styling.logo.label')"
-        :description="$t('chatbot.editor.styling.logo.help')"
-      >
-        <CFileDropZone
-          accept="image/*"
-          :uploading="logoUploading"
-          :error="logoError || uploadDisabledLabel"
-          :preview-url="logoPreviewUrl"
-          :clearable="!!styling.logoURL"
-          :disabled="!canUpload"
-          :drop-label="
-            canUpload ? $t('chatbot.editor.styling.logo.placeholder') : uploadDisabledLabel
-          "
+        <CFormGroup
           :label="$t('chatbot.editor.styling.logo.label')"
-          compact
-          preview-max-width="100%"
-          preview-max-height="140px"
-          @select="onLogoSelect"
-          @clear="onLogoClear"
-        />
-      </CFormGroup>
-    </div>
+          :description="$t('chatbot.editor.styling.logo.help')"
+        >
+          <CFileDropZone
+            accept="image/*"
+            :uploading="logoUploading"
+            :error="logoError || uploadDisabledLabel"
+            :preview-url="logoPreviewUrl"
+            :clearable="!!styling.logoURL"
+            :disabled="!canUpload"
+            :drop-label="
+              canUpload ? $t('chatbot.editor.styling.logo.placeholder') : uploadDisabledLabel
+            "
+            :label="$t('chatbot.editor.styling.logo.label')"
+            compact
+            preview-max-width="100%"
+            preview-max-height="140px"
+            @select="onLogoSelect"
+            @clear="onLogoClear"
+          />
+        </CFormGroup>
+      </div>
+    </CFormSection>
 
-    <Divider />
-
-    <Fieldset :legend="$t('chatbot.editor.styling.colors')" class="mb-7">
+    <CFormSection :title="$t('chatbot.editor.styling.colors')">
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <CFormGroup
           v-for="slot in contentColorSlots"
@@ -49,11 +49,9 @@
           <CInputColorPicker v-model="styling.colors[slot]" />
         </CFormGroup>
       </div>
-    </Fieldset>
+    </CFormSection>
 
-    <Divider />
-
-    <Fieldset :legend="$t('chatbot.editor.styling.typography')" class="mb-7">
+    <CFormSection :title="$t('chatbot.editor.styling.typography')">
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <CFormGroup
           :label="$t('chatbot.editor.styling.fontSize.heading')"
@@ -82,11 +80,9 @@
           />
         </CFormGroup>
       </div>
-    </Fieldset>
+    </CFormSection>
 
-    <Divider />
-
-    <Fieldset :legend="$t('chatbot.editor.styling.buttonTitle')">
+    <CFormSection :title="$t('chatbot.editor.styling.buttonTitle')">
       <div class="flex flex-col gap-4">
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <CFormGroup
@@ -220,7 +216,7 @@
           </div>
         </div>
       </div>
-    </Fieldset>
+    </CFormSection>
   </CEditorSection>
 </template>
 

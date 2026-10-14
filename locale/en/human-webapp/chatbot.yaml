@@ -66,7 +66,9 @@ editor:
       afterHelp: Runs after the step completes. Errors are logged only.
       before: Before automation
       beforeHelp: Runs before the step executes. Blocks on failure.
+      description: Run an automation before this step starts or after it completes.
       placeholder: Select automation
+      title: Automations
     consent:
       acceptLabel:
         help: Defaults to "Accept" when left empty.
