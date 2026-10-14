@@ -6,7 +6,7 @@
     :uses-dimensions-field="false"
   >
     <template #dimension-options="{ dimension }">
-      <Fieldset :legend="$t('chart.edit.dimension.gaugeSteps')" class="mt-4">
+      <CFormSection :title="$t('chart.edit.dimension.gaugeSteps')" class="mt-4">
         <div
           v-for="(step, si) in dimension.meta?.steps || []"
           :key="si"
@@ -42,7 +42,7 @@
           size="small"
           @click="addStep(dimension)"
         />
-      </Fieldset>
+      </CFormSection>
     </template>
 
     <template #metric-options="{ metric, index }">
