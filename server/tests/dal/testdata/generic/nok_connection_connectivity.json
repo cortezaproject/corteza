@@ -24,9 +24,6 @@
       "params": {
         "dsn": "NO"
       }
-    },
-    "privacy": {
-      "sensitivityLevelID": "0"
     }
   }
 }

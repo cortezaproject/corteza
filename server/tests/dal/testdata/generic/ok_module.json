@@ -9,7 +9,6 @@
       "partitioned": false
     },
     "privacy": {
-      "sensitivityLevelID": "0",
       "usageDisclosure": "A"
     }
   },

@@ -290,9 +290,6 @@ options:
     customPlaceholder: Enter a custom delimiter
     label: Multiple value delimiter
     newline: Each value in a new line
-privacy:
-  usage-disclosure:
-    label: Sensitive field usage disclosure (visible on data-privacy console)
 required-field: This field is required
 sanitizers:
   description: Trim spaces from text or do other kinds of value manipulation before validation

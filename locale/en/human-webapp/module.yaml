@@ -76,10 +76,6 @@ edit:
           userReference: User reference
         label: System field mapping and encoding
       title: Data store
-    privacy:
-      title: Privacy
-      usage-disclosure:
-        label: Sensitive data usage disclosure (visible on data-privacy console)
     record-revisions:
       enabled: Enable record revisions
       enabledDescription: Keep a revision of every change made to this module's records.

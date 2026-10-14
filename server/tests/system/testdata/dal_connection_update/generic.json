@@ -23,9 +23,6 @@
         "dsn": "sqlite3://file::memory:?cache=shared&mode=memory"
       }
     },
-    "privacy": {
-      "sensitivityLevelID": "0"
-    },
     "dal": {
       "properties": {},
       "operations": [

@@ -10,7 +10,6 @@
     },
 
     "privacy": {
-      "sensitivityLevelID": "0",
       "usageDisclosure": "A"
     }
   },
@@ -22,7 +21,6 @@
       "kind": "String",
 
       "privacy": {
-        "sensitivityLevelID": "0",
         "usageDisclosure": "A"
       }
     },
