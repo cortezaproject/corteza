@@ -48,6 +48,10 @@ A DAL `Text` with no length is `TEXT` on MySQL — 65,535 bytes, and anything lo
 
 TAQ step refs and trigger events are registered by the automation handlers when services boot; `service.ConstructLibrary()` in a plain `go test` is empty. Generate anything that needs the catalogue from `tests/automation`, whose `TestMain` boots the app.
 
+### An open iterator locks SQLite for the writes inside it
+
+A service that writes while it walks a DAL iterator (the Corredor record iterator's update, delete and undelete) fails under the SQLite test store with `database table is locked: compose_record`, and the cursor left open then fails every later test in the package the same way. In a test, make the script abort softly (`corredor.ScriptExecAborted`) so the records are walked and nothing is written; close the iterator in the service on every path. Postgres and MySQL do not lock this way. A cancelled context surfaces through `rows.Err` midway only on SQLite; `lib/pq` has usually buffered the rows already, so an "interrupted rows" test skips the other drivers.
+
 ## RBAC and auth
 
 ### Sessions and the FE user are snapshots

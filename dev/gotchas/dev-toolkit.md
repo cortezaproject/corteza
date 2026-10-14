@@ -86,6 +86,10 @@ An interrupted `land` or `rm` can leave the database, slot file, registry JSON o
 
 macOS has bash 3.2, where `"${arr[@]}"` on an empty array is an unbound-variable error under `set -u` (write `${arr[@]+"${arr[@]}"}`), and no `setsid` or `ss`, which fail quietly behind `2>/dev/null`. Use `port_busy`, `port_holder` and `new_session` from `common.sh`; rewrite files with `sed … >f.tmp && mv f.tmp f` (BSD `sed -i -E` takes `-E` as a suffix); list processes with `ps -axo args=`. `docker run --rm -v "$PWD":/w -w /w bash:3.2 bash <script>` checks a script.
 
+### `git apply --3way` stages what it applies
+
+A patch applied with `--3way` lands in the index, so a following `git commit -m ...` without pathspecs commits every file the earlier patches staged under the one subject. Commit each concern with its paths (`git commit -m ... -- <files>`) or `dev_commit_create` with `files`, and check `git show --stat HEAD` before landing.
+
 ## Tests and e2e
 
 ### Runners per package
