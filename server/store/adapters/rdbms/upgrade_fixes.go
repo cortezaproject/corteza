@@ -107,6 +107,7 @@ var (
 		fix_2026_10_08_addDescriptionOnChatbots,
 		fix_2026_10_12_replaceApprovalWithGatesOnProjects,
 		fix_2026_10_13_copyRoleMatricesOntoEveryVersion,
+		fix_2026_10_14_makeChatbotHandoffClosedAtNullable,
 	}, actionlogFixes...)
 
 	// actionlog-only additive column fixes. Shared here so both the main Upgrade
@@ -344,6 +345,39 @@ func fix_2026_07_14_makeActionlogJsonColsNullable(ctx context.Context, s *Store)
 		}
 	}
 
+	return nil
+}
+
+// Drops NOT NULL from chatbot_session_handoffs.closed_at. Tables created before
+// the model made the column nullable keep the constraint, and every handoff
+// request then fails: an open handoff has no closed_at.
+func fix_2026_10_14_makeChatbotHandoffClosedAtNullable(ctx context.Context, s *Store) error {
+	tbl, err := s.DataDefiner.TableLookup(ctx, "chatbot_session_handoffs")
+	if err != nil {
+		if errors.IsNotFound(err) {
+			return nil
+		}
+		return err
+	}
+
+	c := tbl.ColumnByIdent("closed_at")
+	if c == nil || c.Type.Null {
+		return nil
+	}
+
+	var query string
+	switch driver := s.DB.DriverName(); {
+	case strings.HasPrefix(driver, "postgres"):
+		query = "ALTER TABLE chatbot_session_handoffs ALTER COLUMN closed_at DROP NOT NULL"
+	case strings.HasPrefix(driver, "mysql"):
+		query = "ALTER TABLE chatbot_session_handoffs MODIFY COLUMN closed_at DATETIME NULL"
+	default:
+		return nil
+	}
+
+	if _, err = s.DB.ExecContext(ctx, query); err != nil {
+		return fmt.Errorf("failed to make chatbot_session_handoffs.closed_at nullable: %w", err)
+	}
 	return nil
 }
 
