@@ -93,7 +93,6 @@ describe('CEditorSections', () => {
     const w = await mountStack(['info'])
     expect(rail(w).exists()).toBe(false)
     expect(w.find('[data-editor-sections-content]').classes()).toContain('c-editor-sections__cards')
-    expect(w.find('[data-editor-sections-balance]').exists()).toBe(false)
   })
 
   it('puts the cards between the rail and a balancing column', async () => {
@@ -407,7 +406,6 @@ describe('CEditorSections views', () => {
     expect(rail(w).exists()).toBe(true)
     expect(items(w)).toEqual(['info'])
     expect(w.findAll('[data-editor-sections-group]')).toHaveLength(2)
-    expect(w.find('[data-editor-sections-balance]').exists()).toBe(false)
   })
 
   it('swaps the cards for the view picked in the rail and marks it', async () => {

@@ -121,7 +121,7 @@
         </div>
 
         <div
-          v-if="showRail && !hasViews"
+          v-if="showRail"
           class="c-editor-sections__balance"
           aria-hidden="true"
           data-editor-sections-balance
@@ -365,34 +365,33 @@ defineExpose({ activeID, jump })
     margin-inline: 0;
   }
 }
-/* With views the rail always shows: above the cards as a wrapping row, then beside them */
-.c-editor-sections__row--views {
-  flex-direction: column;
-  gap: 1rem;
+/* With views the rail shows below 1549px too, where the rail above leaves it
+   out: a wrapping row above the cards, then from 720px a column beside them */
+@container (max-width: 1548.98px) {
+  .c-editor-sections__row--views {
+    flex-direction: column;
+    gap: 1rem;
+  }
+  .c-editor-sections__row--views > .c-editor-sections__rail {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-self: stretch;
+    width: auto;
+    margin-right: 0;
+    position: static;
+  }
+  .c-editor-sections__row--views > .c-editor-sections__rail > button {
+    width: auto;
+  }
+  .c-editor-sections__row--views > .c-editor-sections__cards {
+    flex: 1 1 auto;
+    width: 100%;
+  }
 }
-.c-editor-sections__row--views > .c-editor-sections__rail {
-  display: flex;
-  flex-direction: row;
-  flex-wrap: wrap;
-  align-self: stretch;
-  width: auto;
-  margin-right: 0;
-  position: static;
-}
-.c-editor-sections__row--views > .c-editor-sections__rail > button {
-  width: auto;
-}
-.c-editor-sections__row--views > .c-editor-sections__cards {
-  flex: 1 1 auto;
-  width: 100%;
-}
-.c-editor-sections__group {
-  display: none;
-}
-@container (min-width: 720px) {
+@container (min-width: 720px) and (max-width: 1548.98px) {
   .c-editor-sections__row--views {
     flex-direction: row;
-    justify-content: center;
     gap: 0;
   }
   .c-editor-sections__row--views > .c-editor-sections__rail {
@@ -400,7 +399,6 @@ defineExpose({ activeID, jump })
     flex-wrap: nowrap;
     width: 16rem;
     align-self: flex-start;
-    margin-left: 0;
     margin-right: 1.5rem;
     position: sticky;
   }
@@ -410,9 +408,13 @@ defineExpose({ activeID, jump })
   .c-editor-sections__row--views > .c-editor-sections__cards {
     flex: 1 1 0;
     width: auto;
-    max-width: 1296px;
     margin-inline: 0;
   }
+}
+.c-editor-sections__group {
+  display: none;
+}
+@container (min-width: 720px) {
   .c-editor-sections__group {
     display: block;
     padding: 0.25rem 0.5rem;

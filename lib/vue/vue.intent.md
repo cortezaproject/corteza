@@ -39,9 +39,9 @@ provide/inject (`$SystemAPI`, `$ComposeAPI`, `$Auth`, `$Settings`, `$toast`,
   primary colour on both the rail and its card. Given `views`, the rail adds
   an Operate group under the sections' Configure group, each entry swapping
   the cards and toolbar for its `view-<id>` slot (`v-model:view`, null for
-  the sections). The rail then always shows: from a 720px stack beside the
-  cards and centred with them, an open view as wide as the cards; below
-  that as a wrapping row above them
+  the sections). The rail then always shows: from a 1549px stack exactly as
+  without views, an open view as wide as the cards; narrower, beside the
+  cards from 720px and as a wrapping row above them below that
 - `composables/` — reusable composition fns (useResourceList, usePermissions, useTheme, ...)
 - `stores/` — shared Pinia stores (user, record, module, notifications, agent chat, ...)
 - `plugins/` — app bootstrap: auth, human-api, i18n, settings, toast, event-bus, primevue-components, primevue-locale
