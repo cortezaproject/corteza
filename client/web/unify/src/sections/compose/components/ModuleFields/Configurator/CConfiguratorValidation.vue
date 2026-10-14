@@ -8,33 +8,33 @@
       >
         <template #actions>
           <Button
-            icon="pi pi-plus"
             :label="$t('general.label.add')"
+            icon="pi pi-plus"
+            severity="secondary"
             size="small"
-            text
             @click="addSanitizer"
           />
         </template>
 
-        <div v-for="(_, index) in sanitizers" :key="'san-' + index" class="flex items-center gap-2">
-          <CInputExpression
-            v-model="sanitizers[index]"
-            dialect="expr"
-            :scope="sanitizerScope"
-            class="flex-1"
-            :min-lines="1"
-            :invalid="isBlank(sanitizers[index])"
-            :placeholder="$t('field.sanitizers.expression.placeholder')"
-            @update:model-value="syncSanitizers"
-          />
-          <Button
-            icon="pi pi-trash"
-            severity="danger"
-            text
-            size="small"
-            @click="removeSanitizer(index)"
-          />
-        </div>
+        <CFormList
+          v-model="sanitizers"
+          :columns="[{ width: '1fr' }]"
+          :empty-message="$t('field.sanitizers.empty')"
+          fit-width
+          @change="syncSanitizers"
+        >
+          <template #row="{ index }">
+            <CInputExpression
+              v-model="sanitizers[index]"
+              dialect="expr"
+              :scope="sanitizerScope"
+              :min-lines="1"
+              :invalid="isBlank(sanitizers[index])"
+              :placeholder="$t('field.sanitizers.expression.placeholder')"
+              @update:model-value="syncSanitizers"
+            />
+          </template>
+        </CFormList>
       </CFormGroup>
     </CFormSection>
 
@@ -46,40 +46,40 @@
       >
         <template #actions>
           <Button
-            icon="pi pi-plus"
             :label="$t('general.label.add')"
+            icon="pi pi-plus"
+            severity="secondary"
             size="small"
-            text
             @click="addValidator"
           />
         </template>
 
-        <div v-for="(v, index) in validators" :key="'val-' + index" class="flex items-center gap-2">
-          <CInputExpression
-            v-model="v.test"
-            dialect="expr"
-            :scope="validatorScope"
-            class="flex-1"
-            :min-lines="1"
-            :invalid="isBlank(v.test)"
-            :placeholder="$t('field.validators.expression.placeholder')"
-            @update:model-value="syncValidators"
-          />
-          <InputText
-            v-model="v.error"
-            class="flex-1"
-            :invalid="isBlank(v.error)"
-            :placeholder="$t('field.validators.error.placeholder')"
-            @update:model-value="syncValidators"
-          />
-          <Button
-            icon="pi pi-trash"
-            severity="danger"
-            text
-            size="small"
-            @click="removeValidator(index)"
-          />
-        </div>
+        <CFormList
+          v-model="validators"
+          :columns="[{ width: '1fr' }, { width: '1fr' }]"
+          :empty-message="$t('field.validators.empty')"
+          fit-width
+          @change="syncValidators"
+        >
+          <template #row="{ item: v }">
+            <CInputExpression
+              v-model="v.test"
+              dialect="expr"
+              :scope="validatorScope"
+              :min-lines="1"
+              :invalid="isBlank(v.test)"
+              :placeholder="$t('field.validators.expression.placeholder')"
+              @update:model-value="syncValidators"
+            />
+            <InputText
+              v-model="v.error"
+              class="w-full"
+              :invalid="isBlank(v.error)"
+              :placeholder="$t('field.validators.error.placeholder')"
+              @update:model-value="syncValidators"
+            />
+          </template>
+        </CFormList>
 
         <div v-if="validators.length > 0" class="flex items-center gap-2 mt-1">
           <Checkbox
@@ -118,11 +118,6 @@ function addSanitizer() {
   syncSanitizers()
 }
 
-function removeSanitizer(index) {
-  sanitizers.value.splice(index, 1)
-  syncSanitizers()
-}
-
 function syncSanitizers() {
   if (!field.value.expressions) field.value.expressions = {}
   field.value.expressions.sanitizers = [...sanitizers.value]
@@ -140,11 +135,6 @@ const disableDefaultValidators = computed({
 
 function addValidator() {
   validators.value.push({ test: '', error: '' })
-  syncValidators()
-}
-
-function removeValidator(index) {
-  validators.value.splice(index, 1)
   syncValidators()
 }
 

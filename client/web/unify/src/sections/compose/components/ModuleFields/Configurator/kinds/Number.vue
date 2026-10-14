@@ -150,93 +150,61 @@
         </div>
 
         <!-- Thresholds -->
-        <div class="flex flex-col gap-3">
-          <div class="flex flex-col gap-1">
-            <CFormGroup :label="$t('field.kind.number.progress.thresholds.label')">
-              <Button
-                :label="$t('general.label.add')"
-                icon="pi pi-plus"
+        <CFormGroup
+          :label="$t('field.kind.number.progress.thresholds.label')"
+          :description="$t('field.kind.number.progress.thresholds.description')"
+        >
+          <template #actions>
+            <Button
+              :label="$t('general.label.add')"
+              icon="pi pi-plus"
+              severity="secondary"
+              size="small"
+              @click="addThreshold"
+            />
+          </template>
+
+          <CFormList
+            v-model="field.options.thresholds"
+            :columns="[
+              { label: $t('block.progress.thresholds.column.value'), width: '1fr' },
+              { label: $t('block.progress.thresholds.column.variant'), width: '1fr' },
+            ]"
+            :empty-message="$t('field.kind.number.progress.thresholds.empty')"
+            fit-width
+          >
+            <template #row="{ item: t }">
+              <InputNumber v-model="t.value" :min="0" :max="100" suffix="%" fluid size="small" />
+              <Select
+                v-model="t.variant"
+                :options="variantOptions"
+                option-label="label"
+                option-value="value"
                 size="small"
-                severity="secondary"
-                @click="addThreshold"
-              />
-            </CFormGroup>
-            <small class="text-muted-color">
-              {{ $t('field.kind.number.progress.thresholds.description') }}
-            </small>
-          </div>
-
-          <!-- Column headers (shown once above the first card) -->
-          <div
-            v-if="(field.options.thresholds || []).length"
-            class="flex items-end gap-3 px-2 mt-2"
-          >
-            <label class="flex-1 text-muted-color text-xs font-semibold uppercase tracking-wide">
-              {{ $t('block.progress.thresholds.column.value') }}
-            </label>
-            <label class="flex-1 text-muted-color text-xs font-semibold uppercase tracking-wide">
-              {{ $t('block.progress.thresholds.column.variant') }}
-            </label>
-            <div class="w-8 shrink-0" />
-          </div>
-
-          <Card
-            v-for="(t, i) in field.options.thresholds || []"
-            :key="i"
-            :pt="{ body: { class: 'p-3' }, content: { class: 'p-0' } }"
-            class="border border-surface"
-          >
-            <template #content>
-              <div class="flex items-center gap-3">
-                <InputNumber
-                  v-model="t.value"
-                  :min="0"
-                  :max="100"
-                  suffix="%"
-                  fluid
-                  class="flex-1"
-                  size="small"
-                />
-                <Select
-                  v-model="t.variant"
-                  :options="variantOptions"
-                  option-label="label"
-                  option-value="value"
-                  size="small"
-                  class="flex-1"
-                >
-                  <template #value="{ value, placeholder }">
-                    <Button
-                      v-if="value"
-                      :label="variantLabel(value)"
-                      :severity="mapVariantSeverity(value)"
-                      size="small"
-                      class="pointer-events-none !py-0.5 !px-2 !text-xs"
-                    />
-                    <span v-else>{{ placeholder }}</span>
-                  </template>
-                  <template #option="{ option }">
-                    <Button
-                      :label="option.label"
-                      :severity="mapVariantSeverity(option.value)"
-                      size="small"
-                      class="pointer-events-none !py-0.5 !px-2 !text-xs"
-                    />
-                  </template>
-                </Select>
-                <Button
-                  v-tooltip.top="$t('general.label.delete')"
-                  icon="pi pi-trash"
-                  severity="danger"
-                  text
-                  size="small"
-                  class="shrink-0"
-                  @click="removeThreshold(i)"
-                />
-              </div>
+                class="w-full"
+              >
+                <template #value="{ value, placeholder }">
+                  <Button
+                    v-if="value"
+                    :label="variantLabel(value)"
+                    :severity="mapVariantSeverity(value)"
+                    size="small"
+                    class="pointer-events-none !py-0.5 !px-2 !text-xs"
+                  />
+                  <span v-else>{{ placeholder }}</span>
+                </template>
+                <template #option="{ option }">
+                  <Button
+                    :label="option.label"
+                    :severity="mapVariantSeverity(option.value)"
+                    size="small"
+                    class="pointer-events-none !py-0.5 !px-2 !text-xs"
+                  />
+                </template>
+              </Select>
             </template>
-          </Card>
-        </div>
+          </CFormList>
+        </CFormGroup>
       </template>
     </CFormSection>
 
@@ -396,12 +364,6 @@ function addThreshold() {
     field.value.options.thresholds = []
   }
   field.value.options.thresholds.push({ value: 0, variant: 'success' })
-}
-
-function removeThreshold(index) {
-  if (index > -1) {
-    field.value.options.thresholds.splice(index, 1)
-  }
 }
 
 onMounted(() => {

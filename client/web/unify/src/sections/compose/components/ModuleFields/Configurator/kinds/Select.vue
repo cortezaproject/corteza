@@ -49,72 +49,71 @@
 
     <!-- Options list -->
     <CFormSection>
-      <template #title>
-        {{ $t('field.kind.select.optionsLabel') }}
-        <span class="text-red-500">*</span>
-      </template>
-
-      <Message v-if="!optionsList.length" severity="warn" size="small" variant="simple">
-        {{ $t('field.kind.select.optionsRequired') }}
-      </Message>
-
-      <div
-        v-for="(opt, index) in optionsList"
-        :key="index"
-        class="flex flex-col gap-2 pb-4 border-b border-surface last:border-0 last:pb-0"
-      >
-        <div class="flex gap-2 items-center">
-          <InputText
-            v-model="opt.value"
-            :placeholder="$t('field.kind.select.options.value')"
-            class="flex-1"
+      <CFormGroup :label="$t('field.kind.select.optionsLabel')" required>
+        <template #actions>
+          <Button
+            :label="$t('general.label.add')"
+            icon="pi pi-plus"
+            severity="secondary"
             size="small"
-            @change="updateOptions"
+            @click="addOption"
           />
-          <InputText
-            v-model="opt.text"
-            :placeholder="opt.value || $t('field.kind.select.options.label')"
-            class="flex-1"
-            size="small"
-            @change="updateOptions"
-          />
-          <Button icon="pi pi-trash" severity="danger" text rounded @click="removeOption(index)" />
-        </div>
+        </template>
 
-        <!-- Badge color styling -->
-        <div v-if="field.options.displayType === 'badge'" class="flex gap-4 pl-1">
-          <div class="flex items-center gap-2">
-            <label class="text-xs text-muted-color">
-              {{ $t('field.kind.select.options.style.textColor') }}
-            </label>
-            <CInputColorPicker
-              v-model="opt.style.textColor"
-              :default-value="DEFAULT_BADGE_TEXT_COLOR"
-              @update:model-value="updateOptions"
+        <CFormList
+          v-model="optionsList"
+          :columns="[
+            { label: $t('field.kind.select.options.value'), width: '1fr' },
+            { label: $t('field.kind.select.options.label'), width: '1fr' },
+          ]"
+          :empty-message="$t('field.kind.select.optionsRequired')"
+          fit-width
+          @change="updateOptions"
+        >
+          <template #row="{ item: opt }">
+            <InputText
+              v-model="opt.value"
+              :placeholder="$t('field.kind.select.options.value')"
+              class="w-full"
+              size="small"
+              @change="updateOptions"
             />
-          </div>
-          <div class="flex items-center gap-2">
-            <label class="text-xs text-muted-color">
-              {{ $t('field.kind.select.options.style.backgroundColor') }}
-            </label>
-            <CInputColorPicker
-              v-model="opt.style.backgroundColor"
-              :default-value="DEFAULT_BADGE_BG_COLOR"
-              @update:model-value="updateOptions"
+            <InputText
+              v-model="opt.text"
+              :placeholder="opt.value || $t('field.kind.select.options.label')"
+              class="w-full"
+              size="small"
+              @change="updateOptions"
             />
-          </div>
-        </div>
-      </div>
+          </template>
 
-      <Button
-        :label="$t('general.label.add')"
-        icon="pi pi-plus"
-        severity="secondary"
-        size="small"
-        outlined
-        class="self-start mt-2"
-        @click="addOption"
-      />
+          <!-- Badge color styling -->
+          <template #extra="{ item: opt }">
+            <div v-if="field.options.displayType === 'badge'" class="flex gap-4 pl-1">
+              <div class="flex items-center gap-2">
+                <label class="text-xs text-muted-color">
+                  {{ $t('field.kind.select.options.style.textColor') }}
+                </label>
+                <CInputColorPicker
+                  v-model="opt.style.textColor"
+                  :default-value="DEFAULT_BADGE_TEXT_COLOR"
+                  @update:model-value="updateOptions"
+                />
+              </div>
+              <div class="flex items-center gap-2">
+                <label class="text-xs text-muted-color">
+                  {{ $t('field.kind.select.options.style.backgroundColor') }}
+                </label>
+                <CInputColorPicker
+                  v-model="opt.style.backgroundColor"
+                  :default-value="DEFAULT_BADGE_BG_COLOR"
+                  @update:model-value="updateOptions"
+                />
+              </div>
+            </div>
+          </template>
+        </CFormList>
+      </CFormGroup>
     </CFormSection>
   </div>
 </template>
@@ -209,11 +208,6 @@ function updateOptions() {
 
 function addOption() {
   optionsList.value.push(makeOption())
-  updateOptions()
-}
-
-function removeOption(index) {
-  optionsList.value.splice(index, 1)
   updateOptions()
 }
 </script>
