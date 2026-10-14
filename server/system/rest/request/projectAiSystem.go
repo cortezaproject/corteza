@@ -112,6 +112,11 @@ type (
 		// Intended purpose of the AI system
 		IntendedPurpose string
 
+		// ExpectedEndUsers POST parameter
+		//
+		// Who uses or is affected by the AI system
+		ExpectedEndUsers string
+
 		// RiskClass POST parameter
 		//
 		// EU AI Act risk class (prohibited|high|limited|minimal)
@@ -160,6 +165,11 @@ type (
 		//
 		// Intended purpose of the AI system
 		IntendedPurpose string
+
+		// ExpectedEndUsers POST parameter
+		//
+		// Who uses or is affected by the AI system
+		ExpectedEndUsers string
 
 		// RiskClass POST parameter
 		//
@@ -381,12 +391,13 @@ func NewProjectAiSystemCreate() *ProjectAiSystemCreate {
 // Auditable returns all auditable/loggable parameters
 func (r ProjectAiSystemCreate) Auditable() map[string]interface{} {
 	return map[string]interface{}{
-		"projectID":       r.ProjectID,
-		"handle":          r.Handle,
-		"name":            r.Name,
-		"description":     r.Description,
-		"intendedPurpose": r.IntendedPurpose,
-		"riskClass":       r.RiskClass,
+		"projectID":        r.ProjectID,
+		"handle":           r.Handle,
+		"name":             r.Name,
+		"description":      r.Description,
+		"intendedPurpose":  r.IntendedPurpose,
+		"expectedEndUsers": r.ExpectedEndUsers,
+		"riskClass":        r.RiskClass,
 	}
 }
 
@@ -413,6 +424,11 @@ func (r ProjectAiSystemCreate) GetDescription() string {
 // Auditable returns all auditable/loggable parameters
 func (r ProjectAiSystemCreate) GetIntendedPurpose() string {
 	return r.IntendedPurpose
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectAiSystemCreate) GetExpectedEndUsers() string {
+	return r.ExpectedEndUsers
 }
 
 // Auditable returns all auditable/loggable parameters
@@ -469,6 +485,13 @@ func (r *ProjectAiSystemCreate) Fill(req *http.Request) (err error) {
 				}
 			}
 
+			if val, ok := req.MultipartForm.Value["expectedEndUsers"]; ok && len(val) > 0 {
+				r.ExpectedEndUsers, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+
 			if val, ok := req.MultipartForm.Value["riskClass"]; ok && len(val) > 0 {
 				r.RiskClass, err = val[0], nil
 				if err != nil {
@@ -508,6 +531,13 @@ func (r *ProjectAiSystemCreate) Fill(req *http.Request) (err error) {
 
 		if val, ok := req.Form["intendedPurpose"]; ok && len(val) > 0 {
 			r.IntendedPurpose, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["expectedEndUsers"]; ok && len(val) > 0 {
+			r.ExpectedEndUsers, err = val[0], nil
 			if err != nil {
 				return err
 			}
@@ -597,6 +627,7 @@ func (r ProjectAiSystemUpdate) Auditable() map[string]interface{} {
 		"name":              r.Name,
 		"description":       r.Description,
 		"intendedPurpose":   r.IntendedPurpose,
+		"expectedEndUsers":  r.ExpectedEndUsers,
 		"riskClass":         r.RiskClass,
 		"updatedAt":         r.UpdatedAt,
 	}
@@ -630,6 +661,11 @@ func (r ProjectAiSystemUpdate) GetDescription() string {
 // Auditable returns all auditable/loggable parameters
 func (r ProjectAiSystemUpdate) GetIntendedPurpose() string {
 	return r.IntendedPurpose
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectAiSystemUpdate) GetExpectedEndUsers() string {
+	return r.ExpectedEndUsers
 }
 
 // Auditable returns all auditable/loggable parameters
@@ -691,6 +727,13 @@ func (r *ProjectAiSystemUpdate) Fill(req *http.Request) (err error) {
 				}
 			}
 
+			if val, ok := req.MultipartForm.Value["expectedEndUsers"]; ok && len(val) > 0 {
+				r.ExpectedEndUsers, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+
 			if val, ok := req.MultipartForm.Value["riskClass"]; ok && len(val) > 0 {
 				r.RiskClass, err = val[0], nil
 				if err != nil {
@@ -737,6 +780,13 @@ func (r *ProjectAiSystemUpdate) Fill(req *http.Request) (err error) {
 
 		if val, ok := req.Form["intendedPurpose"]; ok && len(val) > 0 {
 			r.IntendedPurpose, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["expectedEndUsers"]; ok && len(val) > 0 {
+			r.ExpectedEndUsers, err = val[0], nil
 			if err != nil {
 				return err
 			}

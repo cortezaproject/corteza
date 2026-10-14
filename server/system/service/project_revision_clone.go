@@ -1376,6 +1376,12 @@ func (c *projectClone) remapResourceRef(ref string) (string, bool) {
 		return ref, true
 	}
 
+	// An older entry spells a compose resource with its namespace
+	// ("<kind>/<namespaceID>/<id>"); the resource's own id is the last segment.
+	if i := strings.LastIndex(idStr, "/"); i >= 0 {
+		idStr = idStr[i+1:]
+	}
+
 	id, err := strconv.ParseUint(idStr, 10, 64)
 	if err != nil {
 		return ref, true

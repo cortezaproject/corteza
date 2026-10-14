@@ -28,10 +28,11 @@ var (
 	ProjectPolicySections        = []string{"context.policies"}
 	ProjectSensitiveDataSections = []string{"context.sensitiveData"}
 	ProjectRiskSections          = []string{"context.riskScenarios", "govern.riskScenarios"}
+	ProjectAiSystemSections      = []string{"govern.aiSystems"}
 )
 
 func (r ProjectAiSystem) Dict() map[string]interface{} {
-	return projectaccess.Dict(r.ProjectID, map[string]interface{}{"ID": r.ID})
+	return projectaccess.DictOfSections(r.ProjectID, map[string]interface{}{"ID": r.ID}, ProjectAiSystemSections...)
 }
 
 func (r ProjectIncident) Dict() map[string]interface{} {

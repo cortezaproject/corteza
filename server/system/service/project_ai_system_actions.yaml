@@ -69,6 +69,14 @@ errors:
     message: "handle not unique"
     severity: warning
 
+  - error: invalidRiskClass
+    message: "invalid risk class"
+    severity: warning
+
+  - error: invalidResourceRef
+    message: "resource is not part of this project"
+    severity: warning
+
   - error: staleData
     message: "AI system was modified by someone else after you've opened it. Please refresh to see the latest updated version"
     severity: warning

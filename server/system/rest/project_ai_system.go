@@ -81,7 +81,8 @@ func (ctrl *ProjectAiSystem) makeFilter(ctx context.Context, r *request.ProjectA
 }
 
 // beforeCreate fills the request params the generated Create cannot assign
-// directly onto the resource struct: name/description/intendedPurpose map onto
+// directly onto the resource struct: name/description/intendedPurpose/
+// expectedEndUsers map onto
 // res.Meta (genHook: true) rather than plain fields, and projectID is a scope
 // id the endpoint drops under compound:false, so create restores it here. The
 // generated Create has already assigned the plain Handle and RiskClass fields.
@@ -90,10 +91,12 @@ func (ctrl *ProjectAiSystem) beforeCreate(ctx context.Context, res *types.Projec
 	res.Meta.Short = r.Name
 	res.Meta.Description = r.Description
 	res.Meta.IntendedPurpose = r.IntendedPurpose
+	res.Meta.ExpectedEndUsers = r.ExpectedEndUsers
 	return nil
 }
 
-// beforeUpdate fills the name/description/intendedPurpose request params onto
+// beforeUpdate fills the name/description/intendedPurpose/expectedEndUsers
+// request params onto
 // res.Meta; they are genHook: true because they map onto res.Meta rather than
 // plain struct fields. The generated Update has already assigned ID, the plain
 // Handle and RiskClass fields and UpdatedAt.
@@ -101,6 +104,7 @@ func (ctrl *ProjectAiSystem) beforeUpdate(ctx context.Context, res *types.Projec
 	res.Meta.Short = r.Name
 	res.Meta.Description = r.Description
 	res.Meta.IntendedPurpose = r.IntendedPurpose
+	res.Meta.ExpectedEndUsers = r.ExpectedEndUsers
 	return nil
 }
 

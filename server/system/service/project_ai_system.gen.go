@@ -100,7 +100,7 @@ func (svc *projectAiSystem) Create(ctx context.Context, new *types.ProjectAiSyst
 		if err = svc.checkScope(ctx, scope.CapWrite); err != nil {
 			return err
 		}
-		if !svc.ac.CanCreateProjectAiSystem(ctx) {
+		if !svc.ac.CanCreateProjectAiSystem(ctx) && !svc.ac.CanEditSectionInProject(ctx, new.ProjectID, "govern.aiSystems") {
 			return ProjectAiSystemErrNotAllowedToCreate()
 		}
 
@@ -215,7 +215,6 @@ func loadProjectAiSystem(ctx context.Context, s store.ProjectAiSystems, ID uint6
 
 	return
 }
-func (svc *projectAiSystem) guard(_ context.Context, _ *types.ProjectAiSystem) error { return nil }
 
 func (svc *projectAiSystem) checkScope(ctx context.Context, cap scope.Capability) error {
 	if err := scope.RequireTenantMembership(ctx); err != nil {

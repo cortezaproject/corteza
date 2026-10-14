@@ -5645,6 +5645,12 @@ endpoints:
               }
             - {
                 type: string,
+                name: expectedEndUsers,
+                title: Who uses or is affected by the AI system,
+                genHook: true,
+              }
+            - {
+                type: string,
                 name: riskClass,
                 title: 'EU AI Act risk class (prohibited|high|limited|minimal)',
               }
@@ -5678,6 +5684,12 @@ endpoints:
                 type: string,
                 name: intendedPurpose,
                 title: Intended purpose of the AI system,
+                genHook: true,
+              }
+            - {
+                type: string,
+                name: expectedEndUsers,
+                title: Who uses or is affected by the AI system,
                 genHook: true,
               }
             - {

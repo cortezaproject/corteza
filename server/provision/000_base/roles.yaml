@@ -157,8 +157,8 @@ roles:
     meta:
       description: |-
         Automatically assigned to the members of a project whose project role
-        may edit the section a policy, a sensitive data entry or a risk
-        scenario is written in: they write those of a draft.
+        may edit the section a policy, a sensitive data entry, a risk
+        scenario or an AI system is written in: they write those of a draft.
       context:
         expr: has(resource.projectContextEditors, userID)
         resourceType:
@@ -166,6 +166,7 @@ roles:
           - corteza::system:project-sensitive-data
           - corteza::system:project-fria-scenario
           - corteza::system:project-risk-framework
+          - corteza::system:project-ai-system
 
   project-setup-editor:
     name: Project setup editor

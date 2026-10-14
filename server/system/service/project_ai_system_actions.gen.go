@@ -597,6 +597,70 @@ func ProjectAiSystemErrHandleNotUnique(mm ...*projectAiSystemActionProps) *error
 	return e
 }
 
+// ProjectAiSystemErrInvalidRiskClass returns "system:project-ai-system.invalidRiskClass" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectAiSystemErrInvalidRiskClass(mm ...*projectAiSystemActionProps) *errors.Error {
+	var p = &projectAiSystemActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("invalid risk class", nil),
+
+		errors.Meta("type", "invalidRiskClass"),
+		errors.Meta("resource", "system:project-ai-system"),
+
+		errors.Meta(projectAiSystemPropsMetaKey{}, p),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project-ai-system.errors.invalidRiskClass"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ProjectAiSystemErrInvalidResourceRef returns "system:project-ai-system.invalidResourceRef" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectAiSystemErrInvalidResourceRef(mm ...*projectAiSystemActionProps) *errors.Error {
+	var p = &projectAiSystemActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("resource is not part of this project", nil),
+
+		errors.Meta("type", "invalidResourceRef"),
+		errors.Meta("resource", "system:project-ai-system"),
+
+		errors.Meta(projectAiSystemPropsMetaKey{}, p),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project-ai-system.errors.invalidResourceRef"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
 // ProjectAiSystemErrStaleData returns "system:project-ai-system.staleData" as *errors.Error
 //
 // This function is auto-generated.

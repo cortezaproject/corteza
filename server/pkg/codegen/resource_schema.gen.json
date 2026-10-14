@@ -1025,7 +1025,8 @@
   "meta": {
   "short": "string",
   "description": "string",
-  "intendedPurpose": "string"
+  "intendedPurpose": "string",
+  "expectedEndUsers": "string"
 },
   "createdAt": "time.Time",
   "updatedAt": "time.Time",

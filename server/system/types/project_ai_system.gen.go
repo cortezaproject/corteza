@@ -29,9 +29,10 @@ type (
 	}
 
 	ProjectAiSystemMeta struct {
-		Short           string `json:"short"`
-		Description     string `json:"description,omitempty"`
-		IntendedPurpose string `json:"intendedPurpose,omitempty"`
+		Short            string `json:"short"`
+		Description      string `json:"description,omitempty"`
+		IntendedPurpose  string `json:"intendedPurpose,omitempty"`
+		ExpectedEndUsers string `json:"expectedEndUsers,omitempty"`
 	}
 )
 
@@ -117,6 +118,10 @@ func (r ProjectAiSystemMeta) Diff(cmp *ProjectAiSystemMeta) []*revisions.Change 
 
 	if r.IntendedPurpose != cmp.IntendedPurpose {
 		out = append(out, &revisions.Change{Key: "intendedPurpose", Old: []any{cmp.IntendedPurpose}, New: []any{r.IntendedPurpose}})
+	}
+
+	if r.ExpectedEndUsers != cmp.ExpectedEndUsers {
+		out = append(out, &revisions.Change{Key: "expectedEndUsers", Old: []any{cmp.ExpectedEndUsers}, New: []any{r.ExpectedEndUsers}})
 	}
 
 	return out

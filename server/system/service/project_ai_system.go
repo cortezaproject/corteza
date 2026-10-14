@@ -2,12 +2,40 @@ package service
 
 import (
 	"context"
+	"strconv"
+	"strings"
 
 	"github.com/crusttech/human/server/pkg/errors"
 	"github.com/crusttech/human/server/pkg/handle"
+	"github.com/crusttech/human/server/pkg/resourceref"
+	"github.com/crusttech/human/server/pkg/scope"
 	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/system/types"
 )
+
+// The EU AI Act Art. 6 tiers an AI system's risk class may hold; empty is
+// "not yet classified".
+var projectAiSystemRiskClasses = map[string]bool{
+	"":           true,
+	"prohibited": true,
+	"high":       true,
+	"limited":    true,
+	"minimal":    true,
+}
+
+// The resource kinds an AI system may be built from. An entry names one as
+// "<kind>/<id>", the form a revision copy repoints.
+var projectAiSystemEntryKinds = map[string]bool{
+	resourceref.KindComposeModule:        true,
+	resourceref.KindComposePage:          true,
+	resourceref.KindComposeChart:         true,
+	resourceref.KindNgAutomation:         true,
+	resourceref.KindAutomationWorkflow:   true,
+	resourceref.KindAgent:                true,
+	resourceref.KindChatbot:              true,
+	resourceref.KindConfiguredConnection: true,
+	resourceref.KindKnowledgeBase:        true,
+}
 
 // The CRUD method bodies (FindByID, Search, Create, Update, DeleteByID and
 // loadProjectAiSystem) are generated in project_ai_system.gen.go from
@@ -20,6 +48,7 @@ import (
 type (
 	projectAiSystemAccessController interface {
 		CanCreateProjectAiSystem(ctx context.Context) bool
+		CanEditSectionInProject(ctx context.Context, projectID uint64, areas ...string) bool
 		CanSearchProjectAiSystems(ctx context.Context) bool
 		CanReadProjectAiSystem(ctx context.Context, r *types.ProjectAiSystem) bool
 		CanUpdateProjectAiSystem(ctx context.Context, r *types.ProjectAiSystem) bool
@@ -52,8 +81,16 @@ func ProjectAiSystem() *projectAiSystem {
 // project and enforces handle uniqueness before the generated Create assigns
 // the ID / timestamps and persists.
 func (svc *projectAiSystem) beforeCreate(ctx context.Context, new *types.ProjectAiSystem) error {
+	if err := guardProjectWritable(ctx, svc.store, new.ProjectID); err != nil {
+		return err
+	}
+
 	if !handle.IsValid(new.Handle) {
 		return ProjectAiSystemErrInvalidHandle()
+	}
+
+	if !projectAiSystemRiskClasses[new.RiskClass] {
+		return ProjectAiSystemErrInvalidRiskClass()
 	}
 
 	p, err := loadProject(ctx, svc.store, new.ProjectID)
@@ -69,9 +106,15 @@ func (svc *projectAiSystem) beforeCreate(ctx context.Context, new *types.Project
 	return nil
 }
 
-// beforeUpdate merges the mutable fields (handle, risk class, meta) with
-// validation and uniqueness checks. The generated Update has already loaded
-// `existing`, run the access check and the stale-data guard.
+// guard keeps a non-draft project's AI systems read-only.
+func (svc *projectAiSystem) guard(ctx context.Context, res *types.ProjectAiSystem) error {
+	return guardProjectWritable(ctx, svc.store, res.ProjectID)
+}
+
+// beforeUpdate validates the handle and risk class and takes the meta as
+// sent, so an emptied field is cleared; an empty handle keeps the stored one.
+// The generated Update has already loaded `existing`, run the guard, the
+// access check and the stale-data guard, and assigns the risk class after.
 func (svc *projectAiSystem) beforeUpdate(ctx context.Context, upd, existing *types.ProjectAiSystem) error {
 	if upd.Handle != "" && !handle.IsValid(upd.Handle) {
 		return ProjectAiSystemErrInvalidHandle()
@@ -84,19 +127,11 @@ func (svc *projectAiSystem) beforeUpdate(ctx context.Context, upd, existing *typ
 		existing.Handle = upd.Handle
 	}
 
-	if upd.RiskClass != "" {
-		existing.RiskClass = upd.RiskClass
+	if !projectAiSystemRiskClasses[upd.RiskClass] {
+		return ProjectAiSystemErrInvalidRiskClass()
 	}
 
-	if upd.Meta.Short != "" {
-		existing.Meta.Short = upd.Meta.Short
-	}
-	if upd.Meta.Description != "" {
-		existing.Meta.Description = upd.Meta.Description
-	}
-	if upd.Meta.IntendedPurpose != "" {
-		existing.Meta.IntendedPurpose = upd.Meta.IntendedPurpose
-	}
+	existing.Meta = upd.Meta
 
 	return nil
 }
@@ -125,12 +160,16 @@ func (svc *projectAiSystem) onMemberAdd(ctx context.Context, _ *projectAiSystemA
 		return err
 	}
 
+	if err = guardProjectWritable(ctx, svc.store, g.ProjectID); err != nil {
+		return err
+	}
+
 	if !svc.ac.CanManageResourcesOnProjectAiSystem(ctx, g) {
 		return ProjectAiSystemErrNotAllowedToManageResources()
 	}
 
-	if resourceRef == "" {
-		return ProjectAiSystemErrInvalidID()
+	if err = svc.checkEntryRef(ctx, g, resourceRef); err != nil {
+		return err
 	}
 
 	if existing, e := store.LookupProjectAiSystemEntryByProjectAiSystemIDResourceRef(ctx, svc.store, projectAiSystemID, resourceRef); e == nil && existing != nil {
@@ -152,6 +191,10 @@ func (svc *projectAiSystem) onMemberRemove(ctx context.Context, _ *projectAiSyst
 		return err
 	}
 
+	if err = guardProjectWritable(ctx, svc.store, g.ProjectID); err != nil {
+		return err
+	}
+
 	if !svc.ac.CanManageResourcesOnProjectAiSystem(ctx, g) {
 		return ProjectAiSystemErrNotAllowedToManageResources()
 	}
@@ -160,6 +203,39 @@ func (svc *projectAiSystem) onMemberRemove(ctx context.Context, _ *projectAiSyst
 }
 
 // --- helpers ---
+
+// checkEntryRef accepts "<kind>/<id>" naming a resource of an allowed kind
+// that the system's own project holds.
+func (svc *projectAiSystem) checkEntryRef(ctx context.Context, g *types.ProjectAiSystem, ref string) error {
+	kind, idStr, ok := strings.Cut(ref, "/")
+	if !ok || !projectAiSystemEntryKinds[kind] {
+		return ProjectAiSystemErrInvalidResourceRef()
+	}
+
+	id, err := strconv.ParseUint(idStr, 10, 64)
+	if err != nil || id == 0 {
+		return ProjectAiSystemErrInvalidResourceRef()
+	}
+
+	p, err := loadProject(ctx, svc.store, g.ProjectID)
+	if err != nil {
+		return err
+	}
+
+	ctx = scope.SetScopeToContext(ctx, scope.Scope{TenantID: p.TenantID, ProjectID: g.ProjectID})
+	sources, err := ProjectGraph(svc.store).loadSources(ctx, g.ProjectID, nil)
+	if err != nil {
+		return err
+	}
+
+	for _, src := range sources {
+		if src.ResourceType == kind && src.ID == id {
+			return nil
+		}
+	}
+
+	return ProjectAiSystemErrInvalidResourceRef()
+}
 
 func (svc *projectAiSystem) uniqueCheck(ctx context.Context, g *types.ProjectAiSystem) error {
 	if g.Handle == "" {

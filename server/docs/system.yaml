@@ -8237,6 +8237,9 @@ paths:
                                 description:
                                     type: string
                                     description: Description
+                                expectedEndUsers:
+                                    type: string
+                                    description: Who uses or is affected by the AI system
                                 handle:
                                     type: string
                                     description: Handle
@@ -8347,6 +8350,9 @@ paths:
                                 description:
                                     type: string
                                     description: Description
+                                expectedEndUsers:
+                                    type: string
+                                    description: Who uses or is affected by the AI system
                                 handle:
                                     type: string
                                     description: Handle

@@ -12,6 +12,10 @@ _project_ai_systemDefs: {
 				// technical documentation), so it lives in the JSON meta blob
 				// rather than in a column of its own.
 				{name: "IntendedPurpose", type: "string", json: "intendedPurpose,omitempty"},
+				// Who uses or is affected by the system's output, as written by
+				// the project; vulnerable groups named here carry into its risk
+				// scenarios.
+				{name: "ExpectedEndUsers", type: "string", json: "expectedEndUsers,omitempty"},
 			]}
 		}
 
@@ -125,6 +129,12 @@ project_ai_system: {
 			},
 		]
 
+
+		// Editors of Govern › AI Systems write it in a project draft.
+		projectSections: ["govern.aiSystems"]
+
+		// project-state lock: block writes unless the owning project is a draft
+		guard: true
 
 		filterProp: "search"
 

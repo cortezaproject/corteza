@@ -132,6 +132,10 @@ allow:
     corteza::system:project-risk-framework/*:
       - update
       - delete
+    corteza::system:project-ai-system/*:
+      - update
+      - delete
+      - resources.manage
 
   # Setup › Project roles and members: who holds a project role, and what
   # each role may do.
