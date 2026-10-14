@@ -52,14 +52,13 @@ apigw:
     delete: Delete
     filters:
       add: Add
-      addFilter: Add filter
-      addHeader: Add header
       create: New Filter
       description: The prefilters, processers and postfilters this route runs on each request, in the order they run.
       disabled: Disabled
       edit: Edit Filter
       enabled: Enabled
       filterListEmpty: Filter list is empty!
+      headersEmpty: No headers yet. Add one to get started.
       help:
         expression:
           example: Example == "match string" && match(SecondParam, "^foo\\s.*$")
@@ -88,7 +87,7 @@ apigw:
         actions: Actions
         active: Active
         filters: Filters
-        noFilters: No filters
+        noFilters: No filters yet. Add one to get started.
         remove: Remove
         status: Status
       modal:
@@ -372,6 +371,7 @@ authclients:
       openid: Allow client to use OIDC and verify the user's identity
       profile: Allow client access to user's profile
       redirectURI: Redirect URI's
+      redirectURIEmpty: No redirect URIs yet. Add one to get started.
       redirectURIPlaceholder: https://...
       regenerateSecret: Regenerate secret
       remove: Remove

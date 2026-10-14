@@ -76,6 +76,7 @@ settings:
         hide: Hide drafts
       general: General
       links:
+        empty: No custom links yet. Add one to get started.
         handle: Name
         invalid-handle-characters: Should be at least 2 characters long. Can contain only letters, numbers, underscores and dots. Must end with letter or number
         new-tab: New tab
@@ -86,6 +87,7 @@ settings:
       page-buttons:
         button-description-placeholder: Optional description shown as a tooltip on the button
         description: Buttons displayed next to the page title when the current URL contains the match pattern
+        empty: No page buttons yet. Add one to get started.
         label: Label
         new-tab: New tab
         title: Page buttons

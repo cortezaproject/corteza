@@ -115,18 +115,21 @@
       <Divider class="!my-1" />
 
       <!-- Named input/output contract, read by the "Run Workflow" step -->
-      <CFormGroup v-for="section in ioSections" :key="section.key" :label="section.label">
-        <small class="text-muted-color block mb-2">{{ section.description }}</small>
-
-        <div class="flex items-center mb-2">
+      <CFormGroup
+        v-for="section in ioSections"
+        :key="section.key"
+        :label="section.label"
+        :description="section.description"
+      >
+        <template #actions>
           <Button
-            :label="section.addLabel"
+            :label="$t('general.label.add')"
             icon="pi pi-plus"
             severity="secondary"
             size="small"
             @click="addIODef(section.key)"
           />
-        </div>
+        </template>
 
         <CFormList
           v-model="localWorkflow.meta[section.key]"
@@ -318,7 +321,6 @@ export default {
           key: 'input',
           label: this.$t('configurator.io.inputs.label'),
           description: this.$t('configurator.io.inputs.description'),
-          addLabel: this.$t('configurator.io.inputs.addField'),
           emptyMessage: this.$t('configurator.io.inputs.empty'),
           removeConfirm: this.$t('configurator.io.inputs.removeConfirm'),
         },
@@ -326,7 +328,6 @@ export default {
           key: 'output',
           label: this.$t('configurator.io.outputs.label'),
           description: this.$t('configurator.io.outputs.description'),
-          addLabel: this.$t('configurator.io.outputs.addField'),
           emptyMessage: this.$t('configurator.io.outputs.empty'),
           removeConfirm: this.$t('configurator.io.outputs.removeConfirm'),
         },

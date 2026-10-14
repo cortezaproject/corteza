@@ -52,130 +52,134 @@
         <template #actions>
           <Button
             v-if="constraintNameTypes.length"
-            :label="$t('steps.trigger.configurator.add-constraints')"
+            :label="$t('general.label.add')"
+            icon="pi pi-plus"
             severity="secondary"
             size="small"
             @click="addConstraint()"
           />
         </template>
-      </CFormGroup>
 
-      <div v-if="constraintNameTypes.length">
-        <div v-if="!item.triggers.constraints.length" class="text-center text-muted-color py-4">
-          {{ $t('steps.trigger.configurator.no-constraints') }}
-        </div>
-
-        <div
-          v-for="(c, index) in item.triggers.constraints"
-          :key="index"
-          class="border border-surface rounded-border mb-3"
-        >
+        <div v-if="constraintNameTypes.length">
           <div
-            class="flex items-center justify-between px-3 py-2 cursor-pointer hover:bg-emphasis"
-            @click="c._showDetails = !c._showDetails"
+            v-if="!item.triggers.constraints.length"
+            class="text-muted-color text-sm p-3 border border-surface rounded-border bg-emphasis text-center"
           >
-            <span class="truncate">{{ getConstraintNameLabel(c.name) }}</span>
-            <span class="text-muted-color text-sm">{{ getConstraintOperatorLabel(c.op) }}</span>
-            <span class="truncate flex-1 text-right">{{ c.values.join(' or ') }}</span>
-            <CInputDelete
-              icon="pi pi-trash"
-              severity="danger"
-              text
-              size="small"
-              class="ml-2"
-              :header="getConstraintNameLabel(c.name) || $t('general.label.delete')"
-              :message="$t('notification.delete-confirmation')"
-              @click.stop
-              @confirm="removeConstraint(index)"
-            />
+            {{ $t('steps.trigger.configurator.no-constraints') }}
           </div>
 
           <div
-            v-if="c._showDetails"
-            class="px-3 py-3 border-t border-surface bg-emphasis flex flex-col gap-3"
+            v-for="(c, index) in item.triggers.constraints"
+            :key="index"
+            class="border border-surface rounded-border mb-3"
           >
-            <CFormGroup :label="$t('steps.trigger.configurator.resource')">
-              <Select
-                v-model="c.name"
-                :options="constraintNameTypes"
-                optionLabel="text"
-                optionValue="value"
-                filter
-                :placeholder="$t('steps.trigger.configurator.select-constraint-type')"
-                class="w-full"
-                @change="emitChange"
-              />
-            </CFormGroup>
-
-            <CFormGroup :label="$t('steps.trigger.configurator.operator')">
-              <Select
-                v-model="c.op"
-                :options="constraintOperatorTypes"
-                optionLabel="text"
-                optionValue="value"
-                :placeholder="$t('steps.trigger.configurator.select-operator')"
-                class="w-full"
-                @change="emitChange"
-              />
-            </CFormGroup>
-
-            <CFormGroup label="Values">
-              <div v-for="(value, vIndex) in c.values" :key="vIndex" class="mb-2">
-                <p v-if="vIndex > 0" class="text-center uppercase text-muted-color text-sm mb-2">
-                  {{ $t('general.label.or') }}
-                </p>
-
-                <div class="flex items-center gap-2">
-                  <InputText v-model="c.values[vIndex]" class="flex-1" @input="emitChange" />
-                  <CInputDelete
-                    icon="pi pi-trash"
-                    severity="danger"
-                    text
-                    size="small"
-                    :header="$t('general.label.delete')"
-                    :message="$t('notification.delete-confirmation')"
-                    @confirm="c.values.splice(vIndex, 1)"
-                  />
-                </div>
-              </div>
-
-              <Button
-                :label="$t('steps.trigger.configurator.add')"
+            <div
+              class="flex items-center justify-between px-3 py-2 cursor-pointer hover:bg-emphasis"
+              @click="c._showDetails = !c._showDetails"
+            >
+              <span class="truncate">{{ getConstraintNameLabel(c.name) }}</span>
+              <span class="text-muted-color text-sm">{{ getConstraintOperatorLabel(c.op) }}</span>
+              <span class="truncate flex-1 text-right">{{ c.values.join(' or ') }}</span>
+              <CInputDelete
+                icon="pi pi-trash"
+                severity="danger"
+                text
                 size="small"
-                @click="c.values.push('')"
+                class="ml-2"
+                :header="getConstraintNameLabel(c.name) || $t('general.label.delete')"
+                :message="$t('notification.delete-confirmation')"
+                @click.stop
+                @confirm="removeConstraint(index)"
               />
-            </CFormGroup>
+            </div>
+
+            <div
+              v-if="c._showDetails"
+              class="px-3 py-3 border-t border-surface bg-emphasis flex flex-col gap-3"
+            >
+              <CFormGroup :label="$t('steps.trigger.configurator.resource')">
+                <Select
+                  v-model="c.name"
+                  :options="constraintNameTypes"
+                  optionLabel="text"
+                  optionValue="value"
+                  filter
+                  :placeholder="$t('steps.trigger.configurator.select-constraint-type')"
+                  class="w-full"
+                  @change="emitChange"
+                />
+              </CFormGroup>
+
+              <CFormGroup :label="$t('steps.trigger.configurator.operator')">
+                <Select
+                  v-model="c.op"
+                  :options="constraintOperatorTypes"
+                  optionLabel="text"
+                  optionValue="value"
+                  :placeholder="$t('steps.trigger.configurator.select-operator')"
+                  class="w-full"
+                  @change="emitChange"
+                />
+              </CFormGroup>
+
+              <CFormGroup label="Values">
+                <div v-for="(value, vIndex) in c.values" :key="vIndex" class="mb-2">
+                  <p v-if="vIndex > 0" class="text-center uppercase text-muted-color text-sm mb-2">
+                    {{ $t('general.label.or') }}
+                  </p>
+
+                  <div class="flex items-center gap-2">
+                    <InputText v-model="c.values[vIndex]" class="flex-1" @input="emitChange" />
+                    <CInputDelete
+                      icon="pi pi-trash"
+                      severity="danger"
+                      text
+                      size="small"
+                      :header="$t('general.label.delete')"
+                      :message="$t('notification.delete-confirmation')"
+                      @confirm="c.values.splice(vIndex, 1)"
+                    />
+                  </div>
+                </div>
+
+                <Button
+                  :label="$t('steps.trigger.configurator.add')"
+                  size="small"
+                  @click="c.values.push('')"
+                />
+              </CFormGroup>
+            </div>
           </div>
         </div>
-      </div>
 
-      <CFormGroup
-        v-else-if="item.triggers.constraints[0]"
-        :label="item.triggers.eventType.replace('on', '')"
-        :description="
-          item.triggers.eventType === 'onInterval'
-            ? $t('steps.trigger.configurator.interval-description')
-            : ''
-        "
-      >
-        <CInputDateTime
-          v-if="item.triggers.eventType === 'onTimestamp'"
-          v-model="item.triggers.constraints[0].values[0]"
-          :labels="{
-            clear: $t('general.clear'),
-            none: $t('general.none'),
-            now: $t('general.now'),
-            today: $t('general.today'),
-          }"
-          @update:modelValue="emitChange"
-        />
+        <CFormGroup
+          v-else-if="item.triggers.constraints[0]"
+          :label="item.triggers.eventType.replace('on', '')"
+          :description="
+            item.triggers.eventType === 'onInterval'
+              ? $t('steps.trigger.configurator.interval-description')
+              : ''
+          "
+        >
+          <CInputDateTime
+            v-if="item.triggers.eventType === 'onTimestamp'"
+            v-model="item.triggers.constraints[0].values[0]"
+            :labels="{
+              clear: $t('general.clear'),
+              none: $t('general.none'),
+              now: $t('general.now'),
+              today: $t('general.today'),
+            }"
+            @update:modelValue="emitChange"
+          />
 
-        <InputText
-          v-else
-          v-model="item.triggers.constraints[0].values[0]"
-          placeholder="0 6 * * *"
-          @input="emitChange"
-        />
+          <InputText
+            v-else
+            v-model="item.triggers.constraints[0].values[0]"
+            placeholder="0 6 * * *"
+            @input="emitChange"
+          />
+        </CFormGroup>
       </CFormGroup>
     </div>
 

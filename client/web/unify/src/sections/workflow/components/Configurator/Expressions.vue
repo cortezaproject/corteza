@@ -3,7 +3,8 @@
     <CFormGroup :label="$t('steps.expressions.label')" class="configurator-section">
       <template #actions>
         <Button
-          :label="$t('steps.expressions.configurator.add-expression')"
+          :label="$t('general.label.add')"
+          icon="pi pi-plus"
           severity="secondary"
           size="small"
           @click="addArgument()"
@@ -20,6 +21,12 @@
           @remove="removeArgument"
           @open-editor="openInEditor"
         />
+      </div>
+      <div
+        v-else
+        class="text-muted-color text-sm p-3 border border-surface rounded-border bg-emphasis text-center"
+      >
+        {{ $t('steps.expressions.empty') }}
       </div>
     </CFormGroup>
 

@@ -171,6 +171,8 @@ async function mountEdit() {
         teleport: true,
         Teleport: true,
         ...GLOBAL_COMPONENTS,
+        // Render its slot: the layouts list sits under its labelled group.
+        CFormGroup: { template: '<div><slot /></div>' },
         // Render its slot: the layouts list lives inside the form.
         Form: {
           name: 'Form',

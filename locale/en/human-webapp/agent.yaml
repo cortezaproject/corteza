@@ -22,7 +22,7 @@ editor:
     label: Description
   edit: Edit agent
   guardrails:
-    add: Add guardrail
+    empty: No guardrails yet. Add one to get started.
     help: Rules the agent must follow (e.g. "Stay on topic").
     label: Guardrails
     placeholder: e.g. Stay on topic
@@ -60,8 +60,8 @@ editor:
     toolCall: Tool Call
     totalTokens: total tokens
   knowledgeBases:
-    addNamespace: Add namespace
     composeContext: Compose Context
+    composeContextEmpty: No namespaces yet. Add one to get started.
     createNew: Create new
     description: Description
     descriptionHelp: Free-text knowledge — policies, domain context, instructions, or any information the agent should know

@@ -138,151 +138,157 @@
           :title="$t('page.page-layout.layouts')"
           :description="$t('page.page-layout.layoutsDescription')"
         >
-          <div class="flex items-center mb-4">
-            <Button
-              :label="$t('page.page-layout.add')"
-              icon="pi pi-plus"
-              severity="secondary"
-              size="small"
-              @click="addLayout"
-            />
-          </div>
+          <CFormGroup :label="$t('page.page-layout.layouts')">
+            <template #actions>
+              <Button
+                :label="$t('general.label.add')"
+                icon="pi pi-plus"
+                severity="secondary"
+                size="small"
+                @click="addLayout"
+              />
+            </template>
 
-          <CFormList
-            v-model="layouts"
-            hide-remove
-            draggable
-            fit-width
-            :empty-message="$t('page.noLayouts')"
-            :columns="[
-              {
-                label: $t('page.page-layout.title'),
-                width: 'minmax(180px, 1fr)',
-                tooltip: $t('page.page-layout.tooltip.title'),
-              },
-              {
-                label: $t('page.page-layout.condition.label'),
-                width: 'minmax(190px, 1.1fr)',
-                tooltip: $t('page.page-layout.tooltip.condition'),
-              },
-              {
-                label: $t('page.page-layout.roles.label'),
-                width: 'minmax(170px, 1fr)',
-                tooltip: $t('page.page-layout.tooltip.roles'),
-              },
-              { width: '7rem' },
-            ]"
-          >
-            <template #row="{ item, index }">
-              <div data-layout-title class="flex flex-col gap-1 min-w-0">
-                <!-- With useTitle on this string is the page's own title, read as
+            <CFormList
+              v-model="layouts"
+              hide-remove
+              draggable
+              fit-width
+              :empty-message="$t('page.page-layout.layoutsEmpty')"
+              :columns="[
+                {
+                  label: $t('page.page-layout.title'),
+                  width: 'minmax(180px, 1fr)',
+                  tooltip: $t('page.page-layout.tooltip.title'),
+                },
+                {
+                  label: $t('page.page-layout.condition.label'),
+                  width: 'minmax(190px, 1.1fr)',
+                  tooltip: $t('page.page-layout.tooltip.condition'),
+                },
+                {
+                  label: $t('page.page-layout.roles.label'),
+                  width: 'minmax(170px, 1fr)',
+                  tooltip: $t('page.page-layout.tooltip.roles'),
+                },
+                { width: '7rem' },
+              ]"
+            >
+              <template #row="{ item, index }">
+                <div data-layout-title class="flex flex-col gap-1 min-w-0">
+                  <!-- With useTitle on this string is the page's own title, read as
                      a `${}` template — so it is authored the way the config
                      dialog authors it. focusin, not a component event: the hint
                      under the list inserts into whichever row was last edited,
                      and CodeMirror has no focus event of its own. The translator
                      addon sits here because `meta.title` is what it translates. -->
-                <InputGroup @focusin="onLayoutTitleFocus(item, index)">
-                  <CInputExpression
-                    v-if="item.config?.useTitle"
-                    :ref="el => (layoutRowInputs[index] = el)"
-                    v-model="item.meta.title"
-                    dialect="interpolation"
-                    :scope="scope"
-                    :min-lines="1"
-                    size="small"
-                    :invalid="validationTriggered && (!item.meta?.title || !item.meta.title.trim())"
-                    @update:model-value="item._updated = true"
-                  />
-                  <InputText
-                    v-else
-                    v-model="item.meta.title"
-                    class="w-full"
-                    size="small"
-                    :invalid="validationTriggered && (!item.meta?.title || !item.meta.title.trim())"
-                    @input="item._updated = true"
-                  />
-                  <InputGroupAddon
-                    v-if="showTranslatorButton && item.pageLayoutID && item.pageLayoutID !== NoID"
-                  >
-                    <Button
-                      v-tooltip.top="$t('page.page-layout.tooltip.translate')"
-                      icon="pi pi-language"
-                      severity="secondary"
+                  <InputGroup @focusin="onLayoutTitleFocus(item, index)">
+                    <CInputExpression
+                      v-if="item.config?.useTitle"
+                      :ref="el => (layoutRowInputs[index] = el)"
+                      v-model="item.meta.title"
+                      dialect="interpolation"
+                      :scope="scope"
+                      :min-lines="1"
                       size="small"
-                      class="w-full border-none"
-                      @click="openLayoutTranslation(item)"
+                      :invalid="
+                        validationTriggered && (!item.meta?.title || !item.meta.title.trim())
+                      "
+                      @update:model-value="item._updated = true"
                     />
-                  </InputGroupAddon>
-                </InputGroup>
-                <Message
-                  v-if="validationTriggered && (!item.meta?.title || !item.meta.title.trim())"
-                  severity="error"
-                  size="small"
-                  variant="simple"
-                >
-                  {{ $t('general.label.required') }}
-                </Message>
-              </div>
+                    <InputText
+                      v-else
+                      v-model="item.meta.title"
+                      class="w-full"
+                      size="small"
+                      :invalid="
+                        validationTriggered && (!item.meta?.title || !item.meta.title.trim())
+                      "
+                      @input="item._updated = true"
+                    />
+                    <InputGroupAddon
+                      v-if="showTranslatorButton && item.pageLayoutID && item.pageLayoutID !== NoID"
+                    >
+                      <Button
+                        v-tooltip.top="$t('page.page-layout.tooltip.translate')"
+                        icon="pi pi-language"
+                        severity="secondary"
+                        size="small"
+                        class="w-full border-none"
+                        @click="openLayoutTranslation(item)"
+                      />
+                    </InputGroupAddon>
+                  </InputGroup>
+                  <Message
+                    v-if="validationTriggered && (!item.meta?.title || !item.meta.title.trim())"
+                    severity="error"
+                    size="small"
+                    variant="simple"
+                  >
+                    {{ $t('general.label.required') }}
+                  </Message>
+                </div>
 
-              <!-- Layouts are matched in weight order and the first whose
+                <!-- Layouts are matched in weight order and the first whose
                    condition and roles both pass is the one shown. Both halves of
                    that rule are edited here and in the config dialog, the way the
                    title is; empty means the half imposes nothing. The handle is
                    the dialog's alone. -->
-              <InputGroup data-layout-condition class="min-w-0">
-                <!-- The addon has no small variant of its own, and at its normal
+                <InputGroup data-layout-condition class="min-w-0">
+                  <!-- The addon has no small variant of its own, and at its normal
                      size it is what sets the group's height — 40px beside a
                      33.25px field. -->
-                <InputGroupAddon class="px-2 py-0 text-sm">ƒ</InputGroupAddon>
-                <CInputExpression
-                  v-model="item.config.visibility.expression"
-                  dialect="expr"
-                  :scope="exprScope"
-                  :min-lines="1"
+                  <InputGroupAddon class="px-2 py-0 text-sm">ƒ</InputGroupAddon>
+                  <CInputExpression
+                    v-model="item.config.visibility.expression"
+                    dialect="expr"
+                    :scope="exprScope"
+                    :min-lines="1"
+                    size="small"
+                    :placeholder="$t('page.page-layout.condition.listPlaceholder')"
+                    @update:model-value="item._updated = true"
+                  />
+                </InputGroup>
+
+                <CInputRole
+                  v-model="item.config.visibility.roles"
+                  :placeholder="$t('page.page-layout.roles.listPlaceholder')"
+                  multiple
                   size="small"
-                  :placeholder="$t('page.page-layout.condition.listPlaceholder')"
+                  data-layout-roles
+                  class="min-w-0"
                   @update:model-value="item._updated = true"
                 />
-              </InputGroup>
 
-              <CInputRole
-                v-model="item.config.visibility.roles"
-                :placeholder="$t('page.page-layout.roles.listPlaceholder')"
-                multiple
-                size="small"
-                data-layout-roles
-                class="min-w-0"
-                @update:model-value="item._updated = true"
-              />
-
-              <div data-layout-actions class="flex items-center justify-end gap-1">
-                <Button
-                  v-tooltip.top="$t('page.page-layout.tooltip.configure')"
-                  icon="pi pi-cog"
-                  severity="secondary"
-                  text
-                  size="small"
-                  @click="openLayoutConfig(item)"
-                />
-                <Button
-                  v-tooltip.top="$t('page.page-layout.tooltip.builder')"
-                  icon="pi pi-wrench"
-                  severity="secondary"
-                  text
-                  size="small"
-                  :disabled="item.pageLayoutID === NoID"
-                  @click="goToLayoutBuilder(item)"
-                />
-                <Button
-                  icon="pi pi-trash"
-                  severity="danger"
-                  text
-                  size="small"
-                  @click="removeLayout(index)"
-                />
-              </div>
-            </template>
-          </CFormList>
+                <div data-layout-actions class="flex items-center justify-end gap-1">
+                  <Button
+                    v-tooltip.top="$t('page.page-layout.tooltip.configure')"
+                    icon="pi pi-cog"
+                    severity="secondary"
+                    text
+                    size="small"
+                    @click="openLayoutConfig(item)"
+                  />
+                  <Button
+                    v-tooltip.top="$t('page.page-layout.tooltip.builder')"
+                    icon="pi pi-wrench"
+                    severity="secondary"
+                    text
+                    size="small"
+                    :disabled="item.pageLayoutID === NoID"
+                    @click="goToLayoutBuilder(item)"
+                  />
+                  <Button
+                    icon="pi pi-trash"
+                    severity="danger"
+                    text
+                    size="small"
+                    @click="removeLayout(index)"
+                  />
+                </div>
+              </template>
+            </CFormList>
+          </CFormGroup>
 
           <CExpressionHint
             v-if="anyLayoutUsesTitle"
@@ -446,18 +452,20 @@
             </span>
           </template>
 
-          <Button
-            :label="$t('general.label.add')"
-            icon="pi pi-plus"
-            severity="secondary"
-            size="small"
-            class="self-start mb-2"
-            @click="addRequiredField"
-          />
+          <template #actions>
+            <Button
+              :label="$t('general.label.add')"
+              icon="pi pi-plus"
+              severity="secondary"
+              size="small"
+              @click="addRequiredField"
+            />
+          </template>
 
           <CFormList
             :model-value="configLayout.config.validation?.requiredFields || []"
             :columns="requiredFieldColumns"
+            :empty-message="$t('page.page-layout.requiredFields.empty')"
             fit-width
             @change="onRequiredFieldsChange"
           >

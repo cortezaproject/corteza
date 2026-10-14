@@ -14,7 +14,7 @@
       </template>
       <template v-if="filter.ref === 'response' && param.type === 'header'" #actions>
         <Button
-          :label="$t('system.apigw.editor.filters.addHeader')"
+          :label="$t('general.label.add')"
           icon="pi pi-plus"
           severity="secondary"
           size="small"
@@ -64,6 +64,7 @@
       <CFormList
         v-else-if="filter.ref === 'response' && param.type === 'header'"
         :model-value="getHeaderValue(param)"
+        :empty-message="$t('system.apigw.editor.filters.headersEmpty')"
         :columns="[
           { label: $t('system.apigw.editor.filters.labels.name'), width: '1fr' },
           { label: $t('system.apigw.editor.filters.labels.value'), width: '1fr' },

@@ -283,14 +283,19 @@
               >
                 <template #actions>
                   <Button
-                    :label="$t('agent.editor.guardrails.add')"
+                    :label="$t('general.label.add')"
                     icon="pi pi-plus"
                     severity="secondary"
                     size="small"
+                    :disabled="!canEdit"
                     @click="addGuardrail"
                   />
                 </template>
-                <CFormList v-model="agent.behavior.guardrails" :disabled="!canEdit">
+                <CFormList
+                  v-model="agent.behavior.guardrails"
+                  :empty-message="$t('agent.editor.guardrails.empty')"
+                  :disabled="!canEdit"
+                >
                   <template #row="{ index }">
                     <InputText
                       v-model="agent.behavior.guardrails[index]"
@@ -328,7 +333,8 @@
                   :compose-context-label="$t('agent.editor.knowledgeBases.composeContext')"
                   :namespace-placeholder="$t('agent.editor.knowledgeBases.namespacePlaceholder')"
                   :modules-placeholder="$t('agent.editor.knowledgeBases.modulesPlaceholder')"
-                  :add-namespace-label="$t('agent.editor.knowledgeBases.addNamespace')"
+                  :add-namespace-label="$t('general.label.add')"
+                  :compose-context-empty="$t('agent.editor.knowledgeBases.composeContextEmpty')"
                   :save-label="$t('general.label.save')"
                   :cancel-label="$t('general.label.cancel')"
                   :disabled="!canEdit"

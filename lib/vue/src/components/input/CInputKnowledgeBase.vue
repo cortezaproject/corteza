@@ -93,13 +93,24 @@
 
         <!-- Compose Context -->
         <CFormGroup :label="composeContextLabel">
-          <div class="flex flex-col gap-3">
-            <div
-              v-for="(nsCtx, idx) in dialogForm.context.namespaces"
-              :key="idx"
-              class="flex items-start gap-2 border border-surface rounded-lg p-3"
-            >
-              <div class="flex flex-col gap-2 flex-1">
+          <template #actions>
+            <Button
+              :label="addNamespaceLabel"
+              icon="pi pi-plus"
+              severity="secondary"
+              size="small"
+              @click="addNamespaceContext"
+            />
+          </template>
+
+          <CFormList
+            v-model="dialogForm.context.namespaces"
+            :columns="[{ width: '1fr' }]"
+            :empty-message="composeContextEmpty"
+            fit-width
+          >
+            <template #row="{ item: nsCtx }">
+              <div class="flex flex-col gap-2 min-w-0">
                 <CInputNamespace
                   :model-value="nsCtx.namespaceID"
                   @update:model-value="onNamespaceChange(nsCtx, $event)"
@@ -119,25 +130,8 @@
                   @show="fetchModulesForNamespace(nsCtx)"
                 />
               </div>
-              <Button
-                icon="pi pi-trash"
-                severity="danger"
-                text
-                rounded
-                size="small"
-                @click="removeNamespaceContext(idx)"
-              />
-            </div>
-
-            <Button
-              :label="addNamespaceLabel"
-              icon="pi pi-plus"
-              severity="secondary"
-              outlined
-              size="small"
-              @click="addNamespaceContext"
-            />
-          </div>
+            </template>
+          </CFormList>
         </CFormGroup>
       </div>
 
@@ -180,6 +174,7 @@
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import CInputNamespace from './CInputNamespace.vue'
 import CInputDelete from './CInputDelete.vue'
+import CFormList from './CFormList.vue'
 
 defineOptions({ inheritAttrs: false })
 
@@ -210,7 +205,8 @@ const props = defineProps({
   composeContextLabel: { type: String, default: 'Compose Context' },
   namespacePlaceholder: { type: String, default: 'Select namespace...' },
   modulesPlaceholder: { type: String, default: 'Select modules...' },
-  addNamespaceLabel: { type: String, default: 'Add namespace' },
+  addNamespaceLabel: { type: String, default: 'Add' },
+  composeContextEmpty: { type: String, default: 'No namespaces yet. Add one to get started.' },
   saveLabel: { type: String, default: 'Save' },
   cancelLabel: { type: String, default: 'Cancel' },
   deleteLabel: { type: String, default: 'Delete' },
@@ -481,10 +477,6 @@ function addNamespaceContext() {
     _moduleOptions: [],
     _loadingModules: false,
   })
-}
-
-function removeNamespaceContext(idx) {
-  dialogForm.value.context.namespaces.splice(idx, 1)
 }
 
 async function fetchModulesForNamespace(nsCtx) {

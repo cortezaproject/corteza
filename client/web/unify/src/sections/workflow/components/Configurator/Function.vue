@@ -182,7 +182,8 @@
       <template #actions>
         <Button
           v-if="expressionResults"
-          :label="$t('steps.function.configurator.add-result')"
+          :label="$t('general.label.add')"
+          icon="pi pi-plus"
           severity="secondary"
           size="small"
           @click="addResult()"
@@ -233,6 +234,12 @@
             </div>
           </div>
         </div>
+      </div>
+      <div
+        v-else
+        class="text-muted-color text-sm p-3 border border-surface rounded-border bg-emphasis text-center"
+      >
+        {{ $t('steps.function.configurator.resultsEmpty') }}
       </div>
     </CFormGroup>
 

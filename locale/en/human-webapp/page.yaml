@@ -129,6 +129,7 @@ page-layout:
     underscore, dot)
   layouts: Layouts
   layoutsDescription: The layouts this page can show, each with its own blocks, title and the conditions and roles that decide when it is used.
+  layoutsEmpty: No layouts yet. Add one to get started.
   recordToolbar:
     actions:
       add: Add action
@@ -169,6 +170,7 @@ page-layout:
     condition: Condition
     conditionPlaceholder: If no condition is set, the field will be required
     description: Define fields that should be required based on a condition
+    empty: No required fields yet. Add one to get started.
     field: Field
     help: You can use {0}, {1}, {2} inside the expression to define when a field should be required
     label: Required fields

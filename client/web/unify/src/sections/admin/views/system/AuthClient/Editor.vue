@@ -64,11 +64,13 @@
                   icon="pi pi-plus"
                   severity="secondary"
                   size="small"
+                  :disabled="!canEdit"
                   @click="addURI"
                 />
               </template>
               <CFormList
                 v-model="redirectURIs"
+                :empty-message="$t('system.authclients.editor.info.redirectURIEmpty')"
                 :columns="[{ label: $t('system.authclients.editor.info.uri'), width: '1fr' }]"
                 @change="syncRedirectURIs"
                 :disabled="!canEdit"

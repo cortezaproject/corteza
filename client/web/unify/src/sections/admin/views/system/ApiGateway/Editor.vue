@@ -111,51 +111,52 @@
             </Tabs>
 
             <div class="p-3">
-              <!-- Add filter dropdown for current step -->
-              <div class="mb-3">
-                <Button
-                  :label="$t('system.apigw.editor.filters.addFilter')"
-                  icon="pi pi-plus"
-                  icon-pos="right"
-                  size="small"
-                  :disabled="!addFilterMenuItems.length"
-                  @click="toggleAddFilterMenu"
-                />
-                <Menu ref="addFilterMenu" :model="addFilterMenuItems" popup />
-              </div>
-
-              <!-- Filter list for current step -->
-              <CFormItemList
-                :items="filtersForStep"
-                :loading="filtersLoading"
-                :empty-message="$t('system.apigw.editor.filters.list.noFilters')"
-                item-key="ref"
-                draggable
-                @remove="filter => onRemoveFilter(filter)"
-                @reorder="onReorderFilters"
-                :disabled="!canEdit"
-              >
-                <template #default="{ item: filter }">
-                  <button
-                    type="button"
-                    class="flex items-center gap-3 w-full text-left bg-transparent border-0 p-0 cursor-pointer"
-                    @click="openFilterModal(filter)"
-                  >
-                    <span>
-                      {{ filter.label || filter.ref || filter.kind }}
-                    </span>
-                    <Tag
-                      :value="
-                        filter.enabled
-                          ? $t('system.apigw.editor.filters.enabled')
-                          : $t('system.apigw.editor.filters.disabled')
-                      "
-                      :severity="filter.enabled ? 'success' : 'secondary'"
-                      class="text-xs"
-                    />
-                  </button>
+              <CFormGroup :label="$t('system.apigw.editor.filters.list.filters')">
+                <template #actions>
+                  <Button
+                    :label="$t('general.label.add')"
+                    icon="pi pi-plus"
+                    severity="secondary"
+                    size="small"
+                    :disabled="!canEdit || !addFilterMenuItems.length"
+                    @click="toggleAddFilterMenu"
+                  />
+                  <Menu ref="addFilterMenu" :model="addFilterMenuItems" popup />
                 </template>
-              </CFormItemList>
+
+                <!-- Filter list for current step -->
+                <CFormItemList
+                  :items="filtersForStep"
+                  :loading="filtersLoading"
+                  :empty-message="$t('system.apigw.editor.filters.list.noFilters')"
+                  item-key="ref"
+                  draggable
+                  @remove="filter => onRemoveFilter(filter)"
+                  @reorder="onReorderFilters"
+                  :disabled="!canEdit"
+                >
+                  <template #default="{ item: filter }">
+                    <button
+                      type="button"
+                      class="flex items-center gap-3 w-full text-left bg-transparent border-0 p-0 cursor-pointer"
+                      @click="openFilterModal(filter)"
+                    >
+                      <span>
+                        {{ filter.label || filter.ref || filter.kind }}
+                      </span>
+                      <Tag
+                        :value="
+                          filter.enabled
+                            ? $t('system.apigw.editor.filters.enabled')
+                            : $t('system.apigw.editor.filters.disabled')
+                        "
+                        :severity="filter.enabled ? 'success' : 'secondary'"
+                        class="text-xs"
+                      />
+                    </button>
+                  </template>
+                </CFormItemList>
+              </CFormGroup>
             </div>
           </div>
         </CEditorSection>
