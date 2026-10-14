@@ -104,24 +104,6 @@ describe('CEditorSections', () => {
     expect(w.find('[data-editor-sections-content]').classes()).toContain('c-editor-sections__cards')
   })
 
-  it('leaves the balancing column to a page column beside the stack', async () => {
-    const w = mount(CEditorSections, {
-      props: { aside: true },
-      slots: {
-        default: () =>
-          ['info', 'roles'].map(t => h(CEditorSection, { key: t, id: t, title: t }, () => t)),
-      },
-      attachTo: document.body,
-    })
-    await nextTick()
-    await nextTick()
-    expect(w.find('[data-editor-sections-rail]').exists()).toBe(true)
-    expect(w.find('[data-editor-sections-balance]').exists()).toBe(false)
-    expect(w.find('[data-editor-sections-content]').classes()).toContain(
-      'c-editor-sections__cards--aside',
-    )
-  })
-
   it('drops a section from the rail when it unmounts', async () => {
     const w = await mountStack(['info', 'security', 'roles', 'avatar'])
     await w.setProps({ titles: ['info', 'roles', 'avatar'] })
@@ -394,6 +376,7 @@ describe('CEditorSections views', () => {
             CEditorSections,
             {
               views: [{ id: 'inbox', title: 'Inbox', icon: 'pi pi-inbox' }],
+              aside: 390,
               view: view.value,
               'onUpdate:view': (v: string | null) => (view.value = v),
             },
@@ -424,6 +407,9 @@ describe('CEditorSections views', () => {
     expect(rail(w).exists()).toBe(true)
     expect(items(w)).toEqual(['info'])
     expect(w.findAll('[data-editor-sections-group]')).toHaveLength(2)
+    expect(w.find('[data-editor-sections-balance]').exists()).toBe(false)
+    const root = w.find('[data-editor-sections]').element as HTMLElement
+    expect(root.style.getPropertyValue('--editor-sections-aside')).toBe('390px')
   })
 
   it('swaps the cards for the view picked in the rail and marks it', async () => {

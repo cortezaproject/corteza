@@ -3,6 +3,7 @@
     ref="root"
     class="c-editor-sections flex flex-col min-w-0"
     :class="{ 'h-full min-h-0': filled }"
+    :style="hasViews ? { '--editor-sections-aside': `${aside}px` } : undefined"
     data-editor-sections
   >
     <div
@@ -98,7 +99,6 @@
           class="c-editor-sections__cards min-w-0 flex flex-col gap-4"
           :class="{
             'c-editor-sections__cards--railed': showRail,
-            'c-editor-sections__cards--aside': aside,
           }"
           data-editor-sections-content
         >
@@ -124,7 +124,7 @@
         </div>
 
         <div
-          v-if="showRail && !aside"
+          v-if="showRail && !hasViews"
           class="c-editor-sections__balance"
           aria-hidden="true"
           data-editor-sections-balance
@@ -169,9 +169,10 @@ const props = defineProps({
   // for the `view-<id>` slot; the rail then always shows, with Configure and Operate
   // groups, beside the cards from 720px and above them below that
   views: { type: Array as PropType<EditorSectionsView[]>, default: () => [] },
-  // The page has a column of its own right of the stack, which takes the
-  // place of the balancing column: the cards widen into it
-  aside: { type: Boolean, default: false },
+  // Width in px of the page's own column right of the stack (a preview, a
+  // chat): with views the rail and cards sit where they would on a page that
+  // wide with no such column, the cards narrowed only to clear it
+  aside: { type: Number, default: 0 },
   // The open view's id; null shows the sections
   view: { type: String as PropType<string | null>, default: null },
 })
@@ -370,16 +371,11 @@ defineExpose({ activeID, jump })
   .c-editor-sections__cards--railed {
     margin-inline: 0;
   }
-  .c-editor-sections__cards--aside {
-    width: min(1296px, 100% - 262.5px);
-  }
-  .c-editor-sections__cards--railed.c-editor-sections__cards--aside {
-    margin-right: auto;
-  }
 }
-/* With views the rail shows below 1549px too, where the rail above leaves it
-   out: a wrapping row above the cards, then from 720px a column beside them */
-@container (max-width: 1548.98px) {
+/* With views the rail always shows: a wrapping row above the cards, then from
+   720px the rail and cards placed as the rail above places them on a stack as
+   wide as this one plus the aside column, the cards narrowed to fit this one */
+@container (max-width: 719.98px) {
   .c-editor-sections__row--views {
     flex-direction: column;
     gap: 1rem;
@@ -401,25 +397,22 @@ defineExpose({ activeID, jump })
     width: 100%;
   }
 }
-@container (min-width: 720px) and (max-width: 1548.98px) {
+@container (min-width: 720px) {
   .c-editor-sections__row--views {
-    flex-direction: row;
-    gap: 0;
+    --page: calc(100cqw + var(--editor-sections-aside, 0px));
+    --lead: max(0px, (var(--page) - 1821px) / 2);
   }
   .c-editor-sections__row--views > .c-editor-sections__rail {
+    display: flex;
     flex-direction: column;
     flex-wrap: nowrap;
-    width: 16rem;
     align-self: flex-start;
-    margin-right: 1.5rem;
+    margin-left: var(--lead);
     position: sticky;
   }
-  .c-editor-sections__row--views > .c-editor-sections__rail > button {
-    width: 100%;
-  }
   .c-editor-sections__row--views > .c-editor-sections__cards {
-    flex: 1 1 0;
-    width: auto;
+    flex: none;
+    width: min(1296px, var(--page) - 525px, 100cqw - var(--lead) - 262.5px);
     margin-inline: 0;
   }
 }
