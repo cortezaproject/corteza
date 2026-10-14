@@ -19,7 +19,7 @@
       :key="getKey(item, index)"
       data-drag-item
       :class="[
-        'group flex items-center gap-2 p-3 border border-surface rounded-border shadow-sm cursor-pointer hover:bg-emphasis transition-colors',
+        'group flex items-center gap-2 p-3 border border-surface rounded-border shadow-sm cursor-pointer hover:shadow-md transition-shadow',
         isSelected(item, index) ? 'bg-highlight' : 'bg-surface',
       ]"
       @click="$emit('select', item, index)"
