@@ -1,56 +1,58 @@
 <template>
   <div class="flex flex-col gap-6">
-    <!-- Select type -->
-    <CFormGroup :label="$t('field.kind.select.optionType.label')">
-      <div class="flex flex-col gap-2">
-        <div v-for="opt in selectTypeOptions" :key="opt.value" class="flex items-center gap-2">
-          <RadioButton
-            :input-id="`selectType-${opt.value}`"
-            v-model="field.options.selectType"
-            :value="opt.value"
-          />
-          <label :for="`selectType-${opt.value}`" class="cursor-pointer">{{ opt.label }}</label>
+    <CFormSection>
+      <!-- Select type -->
+      <CFormGroup :label="$t('field.kind.select.optionType.label')">
+        <div class="flex flex-col gap-2">
+          <div v-for="opt in selectTypeOptions" :key="opt.value" class="flex items-center gap-2">
+            <RadioButton
+              :input-id="`selectType-${opt.value}`"
+              v-model="field.options.selectType"
+              :value="opt.value"
+            />
+            <label :for="`selectType-${opt.value}`" class="cursor-pointer">{{ opt.label }}</label>
+          </div>
         </div>
-      </div>
-    </CFormGroup>
+      </CFormGroup>
 
-    <!-- Allow duplicates (only for types that allow it) -->
-    <div v-if="showAllowDuplicates" class="flex items-center gap-2">
-      <Checkbox
-        :model-value="!field.options.isUniqueMultiValue"
-        inputId="allowDuplicates"
-        :binary="true"
-        @update:model-value="field.options.isUniqueMultiValue = !$event"
-      />
-      <label for="allowDuplicates" class="cursor-pointer">
-        {{ $t('field.kind.select.allow-duplicates') }}
-      </label>
-    </div>
-
-    <!-- Display type -->
-    <CFormGroup :label="$t('field.kind.select.displayType.label')">
-      <div class="flex flex-col gap-2">
-        <div class="flex items-center gap-2">
-          <RadioButton inputId="displayText" v-model="field.options.displayType" value="text" />
-          <label for="displayText" class="cursor-pointer">
-            {{ $t('field.kind.select.displayType.text') }}
-          </label>
-        </div>
-        <div class="flex items-center gap-2">
-          <RadioButton inputId="displayBadge" v-model="field.options.displayType" value="badge" />
-          <label for="displayBadge" class="cursor-pointer">
-            {{ $t('field.kind.select.displayType.badge') }}
-          </label>
-        </div>
+      <!-- Allow duplicates (only for types that allow it) -->
+      <div v-if="showAllowDuplicates" class="flex items-center gap-2">
+        <Checkbox
+          :model-value="!field.options.isUniqueMultiValue"
+          inputId="allowDuplicates"
+          :binary="true"
+          @update:model-value="field.options.isUniqueMultiValue = !$event"
+        />
+        <label for="allowDuplicates" class="cursor-pointer">
+          {{ $t('field.kind.select.allow-duplicates') }}
+        </label>
       </div>
-    </CFormGroup>
+
+      <!-- Display type -->
+      <CFormGroup :label="$t('field.kind.select.displayType.label')">
+        <div class="flex flex-col gap-2">
+          <div class="flex items-center gap-2">
+            <RadioButton inputId="displayText" v-model="field.options.displayType" value="text" />
+            <label for="displayText" class="cursor-pointer">
+              {{ $t('field.kind.select.displayType.text') }}
+            </label>
+          </div>
+          <div class="flex items-center gap-2">
+            <RadioButton inputId="displayBadge" v-model="field.options.displayType" value="badge" />
+            <label for="displayBadge" class="cursor-pointer">
+              {{ $t('field.kind.select.displayType.badge') }}
+            </label>
+          </div>
+        </div>
+      </CFormGroup>
+    </CFormSection>
 
     <!-- Options list -->
-    <div class="flex flex-col gap-4">
-      <h4 class="font-semibold text-base m-0">
+    <CFormSection>
+      <template #title>
         {{ $t('field.kind.select.optionsLabel') }}
         <span class="text-red-500">*</span>
-      </h4>
+      </template>
 
       <Message v-if="!optionsList.length" severity="warn" size="small" variant="simple">
         {{ $t('field.kind.select.optionsRequired') }}
@@ -113,7 +115,7 @@
         class="self-start mt-2"
         @click="addOption"
       />
-    </div>
+    </CFormSection>
   </div>
 </template>
 

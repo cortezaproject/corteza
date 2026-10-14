@@ -1,96 +1,98 @@
 <template>
   <div class="flex flex-col gap-3">
     <!-- Sanitizers -->
-    <CFormGroup
-      :label="$t('field.sanitizers.label')"
-      :description="$t('field.sanitizers.description')"
-    >
-      <template #actions>
-        <Button
-          icon="pi pi-plus"
-          :label="$t('general.label.add')"
-          size="small"
-          text
-          @click="addSanitizer"
-        />
-      </template>
+    <CFormSection>
+      <CFormGroup
+        :label="$t('field.sanitizers.label')"
+        :description="$t('field.sanitizers.description')"
+      >
+        <template #actions>
+          <Button
+            icon="pi pi-plus"
+            :label="$t('general.label.add')"
+            size="small"
+            text
+            @click="addSanitizer"
+          />
+        </template>
 
-      <div v-for="(_, index) in sanitizers" :key="'san-' + index" class="flex items-center gap-2">
-        <CInputExpression
-          v-model="sanitizers[index]"
-          dialect="expr"
-          :scope="sanitizerScope"
-          class="flex-1"
-          :min-lines="1"
-          :invalid="isBlank(sanitizers[index])"
-          :placeholder="$t('field.sanitizers.expression.placeholder')"
-          @update:model-value="syncSanitizers"
-        />
-        <Button
-          icon="pi pi-trash"
-          severity="danger"
-          text
-          size="small"
-          @click="removeSanitizer(index)"
-        />
-      </div>
-    </CFormGroup>
-
-    <Divider layout="horizontal" />
+        <div v-for="(_, index) in sanitizers" :key="'san-' + index" class="flex items-center gap-2">
+          <CInputExpression
+            v-model="sanitizers[index]"
+            dialect="expr"
+            :scope="sanitizerScope"
+            class="flex-1"
+            :min-lines="1"
+            :invalid="isBlank(sanitizers[index])"
+            :placeholder="$t('field.sanitizers.expression.placeholder')"
+            @update:model-value="syncSanitizers"
+          />
+          <Button
+            icon="pi pi-trash"
+            severity="danger"
+            text
+            size="small"
+            @click="removeSanitizer(index)"
+          />
+        </div>
+      </CFormGroup>
+    </CFormSection>
 
     <!-- Validators -->
-    <CFormGroup
-      :label="$t('field.validators.label')"
-      :description="$t('field.validators.description')"
-    >
-      <template #actions>
-        <Button
-          icon="pi pi-plus"
-          :label="$t('general.label.add')"
-          size="small"
-          text
-          @click="addValidator"
-        />
-      </template>
+    <CFormSection>
+      <CFormGroup
+        :label="$t('field.validators.label')"
+        :description="$t('field.validators.description')"
+      >
+        <template #actions>
+          <Button
+            icon="pi pi-plus"
+            :label="$t('general.label.add')"
+            size="small"
+            text
+            @click="addValidator"
+          />
+        </template>
 
-      <div v-for="(v, index) in validators" :key="'val-' + index" class="flex items-center gap-2">
-        <CInputExpression
-          v-model="v.test"
-          dialect="expr"
-          :scope="validatorScope"
-          class="flex-1"
-          :min-lines="1"
-          :invalid="isBlank(v.test)"
-          :placeholder="$t('field.validators.expression.placeholder')"
-          @update:model-value="syncValidators"
-        />
-        <InputText
-          v-model="v.error"
-          class="flex-1"
-          :invalid="isBlank(v.error)"
-          :placeholder="$t('field.validators.error.placeholder')"
-          @update:model-value="syncValidators"
-        />
-        <Button
-          icon="pi pi-trash"
-          severity="danger"
-          text
-          size="small"
-          @click="removeValidator(index)"
-        />
-      </div>
+        <div v-for="(v, index) in validators" :key="'val-' + index" class="flex items-center gap-2">
+          <CInputExpression
+            v-model="v.test"
+            dialect="expr"
+            :scope="validatorScope"
+            class="flex-1"
+            :min-lines="1"
+            :invalid="isBlank(v.test)"
+            :placeholder="$t('field.validators.expression.placeholder')"
+            @update:model-value="syncValidators"
+          />
+          <InputText
+            v-model="v.error"
+            class="flex-1"
+            :invalid="isBlank(v.error)"
+            :placeholder="$t('field.validators.error.placeholder')"
+            @update:model-value="syncValidators"
+          />
+          <Button
+            icon="pi pi-trash"
+            severity="danger"
+            text
+            size="small"
+            @click="removeValidator(index)"
+          />
+        </div>
 
-      <div v-if="validators.length > 0" class="flex items-center gap-2 mt-1">
-        <Checkbox
-          v-model="disableDefaultValidators"
-          inputId="disableDefaultValidators"
-          :binary="true"
-        />
-        <label for="disableDefaultValidators" class="text-sm cursor-pointer">
-          {{ $t('field.validators.disableBuiltIn') }}
-        </label>
-      </div>
-    </CFormGroup>
+        <div v-if="validators.length > 0" class="flex items-center gap-2 mt-1">
+          <Checkbox
+            v-model="disableDefaultValidators"
+            inputId="disableDefaultValidators"
+            :binary="true"
+          />
+          <label for="disableDefaultValidators" class="text-sm cursor-pointer">
+            {{ $t('field.validators.disableBuiltIn') }}
+          </label>
+        </div>
+      </CFormGroup>
+    </CFormSection>
   </div>
 </template>
 

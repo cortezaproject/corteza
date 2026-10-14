@@ -1,266 +1,271 @@
 <template>
   <div class="flex flex-col gap-6">
-    <!-- Display type -->
-    <CFormGroup :label="$t('field.kind.number.displayType.label')">
-      <SelectButton
-        :model-value="field.options.display"
-        :options="displayOptions"
-        option-label="label"
-        option-value="value"
-        @update:model-value="field.options.display = $event"
-      />
-    </CFormGroup>
-
-    <!-- Precision + Step (side by side) -->
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-      <CFormGroup>
-        <template #label>
-          {{ $t('field.kind.number.precisionLabel') }} ({{ field.options.precision ?? 0 }})
-        </template>
-        <Slider v-model="field.options.precision" :min="0" :max="6" class="w-full mt-2" />
+    <CFormSection>
+      <!-- Display type -->
+      <CFormGroup :label="$t('field.kind.number.displayType.label')">
+        <SelectButton
+          :model-value="field.options.display"
+          :options="displayOptions"
+          option-label="label"
+          option-value="value"
+          @update:model-value="field.options.display = $event"
+        />
       </CFormGroup>
-      <CFormGroup :label="$t('field.kind.number.step.label')">
-        <InputNumber v-model="field.options.step" :max-fraction-digits="6" class="w-full" />
-        <small class="text-muted-color">{{ $t('field.kind.number.step.description') }}</small>
-      </CFormGroup>
-    </div>
 
-    <Divider />
-
-    <!-- Number display options -->
-    <template v-if="!isProgress">
-      <!-- Prefix / Suffix -->
+      <!-- Precision + Step (side by side) -->
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <CFormGroup :label="$t('field.kind.number.prefixLabel')">
-          <InputText v-model="field.options.prefix" placeholder="$" class="w-full" />
-        </CFormGroup>
-        <CFormGroup :label="$t('field.kind.number.suffixLabel')">
-          <InputText v-model="field.options.suffix" placeholder="USD" class="w-full" />
-        </CFormGroup>
-      </div>
-
-      <!-- Preset format + Custom format -->
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <CFormGroup :label="$t('field.kind.number.presetFormats.label')">
-          <Select
-            v-model="field.options.presetFormat"
-            :options="formatOptions"
-            option-label="label"
-            option-value="value"
-            class="w-full"
-          />
-          <small class="text-muted-color">{{ presetDescription }}</small>
-        </CFormGroup>
-        <CFormGroup :label="$t('field.kind.number.formatLabel')">
-          <InputText
-            v-model="field.options.format"
-            :disabled="field.options.presetFormat !== 'custom'"
-            placeholder="0.00"
-            class="w-full"
-          />
-        </CFormGroup>
-      </div>
-
-      <!-- Format examples table -->
-      <CFormGroup :label="$t('field.kind.number.examplesLabel')">
-        <DataTable :value="formatExamples" size="small" class="text-sm">
-          <Column field="input" :header="$t('field.kind.number.exampleInput')" />
-          <Column field="format" :header="$t('field.kind.number.exampleFormat')" />
-          <Column field="result" :header="$t('field.kind.number.exampleResult')" />
-        </DataTable>
-      </CFormGroup>
-    </template>
-
-    <!-- Progress bar options -->
-    <template v-else>
-      <!-- Min / Max -->
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <CFormGroup :label="$t('field.kind.number.progress.minimumValue')">
-          <InputNumber v-model="field.options.min" show-buttons fluid />
-        </CFormGroup>
-        <CFormGroup :label="$t('field.kind.number.progress.maximumValue')">
-          <InputNumber v-model="field.options.max" show-buttons fluid />
-        </CFormGroup>
-      </div>
-
-      <!-- Variant + Display options (two columns) -->
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <!-- Variant (left) -->
-        <CFormGroup :label="$t('field.kind.number.progress.variants.default')">
-          <Select
-            v-model="field.options.variant"
-            :options="variantOptions"
-            option-label="label"
-            option-value="value"
-            class="w-full"
-          >
-            <template #value="{ value, placeholder }">
-              <Button
-                v-if="value"
-                :label="variantLabel(value)"
-                :severity="mapVariantSeverity(value)"
-                size="small"
-                class="pointer-events-none !py-0.5 !px-2 !text-xs"
-              />
-              <span v-else>{{ placeholder }}</span>
-            </template>
-            <template #option="{ option }">
-              <Button
-                :label="option.label"
-                :severity="mapVariantSeverity(option.value)"
-                size="small"
-                class="pointer-events-none !py-0.5 !px-2 !text-xs"
-              />
-            </template>
-          </Select>
-        </CFormGroup>
-
-        <!-- Display options (right) -->
-        <CFormGroup :label="$t('field.kind.number.progress.show.value')">
-          <div class="flex items-center gap-2">
-            <Checkbox v-model="field.options.showValue" inputId="showValue" :binary="true" />
-            <label for="showValue" class="text-sm cursor-pointer">
-              {{ $t('field.kind.number.progress.show.value') }}
-            </label>
-          </div>
-          <template v-if="field.options.showValue">
-            <div class="flex items-center gap-2">
-              <Checkbox
-                v-model="field.options.showRelative"
-                inputId="showRelative"
-                :binary="true"
-              />
-              <label for="showRelative" class="text-sm cursor-pointer">
-                {{ $t('field.kind.number.progress.show.relative') }}
-              </label>
-            </div>
-            <div class="flex items-center gap-2">
-              <Checkbox
-                v-model="field.options.showProgress"
-                inputId="showProgress"
-                :binary="true"
-              />
-              <label for="showProgress" class="text-sm cursor-pointer">
-                {{ $t('field.kind.number.progress.show.progress') }}
-              </label>
-            </div>
+        <CFormGroup>
+          <template #label>
+            {{ $t('field.kind.number.precisionLabel') }} ({{ field.options.precision ?? 0 }})
           </template>
+          <Slider v-model="field.options.precision" :min="0" :max="6" class="w-full mt-2" />
+        </CFormGroup>
+        <CFormGroup :label="$t('field.kind.number.step.label')">
+          <InputNumber v-model="field.options.step" :max-fraction-digits="6" class="w-full" />
+          <small class="text-muted-color">{{ $t('field.kind.number.step.description') }}</small>
         </CFormGroup>
       </div>
+    </CFormSection>
 
-      <!-- Thresholds -->
-      <div class="flex flex-col gap-3">
-        <div class="flex flex-col gap-1">
-          <CFormGroup :label="$t('field.kind.number.progress.thresholds.label')">
-            <Button
-              :label="$t('general.label.add')"
-              icon="pi pi-plus"
-              size="small"
-              severity="secondary"
-              @click="addThreshold"
+    <CFormSection>
+      <!-- Number display options -->
+      <template v-if="!isProgress">
+        <!-- Prefix / Suffix -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <CFormGroup :label="$t('field.kind.number.prefixLabel')">
+            <InputText v-model="field.options.prefix" placeholder="$" class="w-full" />
+          </CFormGroup>
+          <CFormGroup :label="$t('field.kind.number.suffixLabel')">
+            <InputText v-model="field.options.suffix" placeholder="USD" class="w-full" />
+          </CFormGroup>
+        </div>
+
+        <!-- Preset format + Custom format -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <CFormGroup :label="$t('field.kind.number.presetFormats.label')">
+            <Select
+              v-model="field.options.presetFormat"
+              :options="formatOptions"
+              option-label="label"
+              option-value="value"
+              class="w-full"
+            />
+            <small class="text-muted-color">{{ presetDescription }}</small>
+          </CFormGroup>
+          <CFormGroup :label="$t('field.kind.number.formatLabel')">
+            <InputText
+              v-model="field.options.format"
+              :disabled="field.options.presetFormat !== 'custom'"
+              placeholder="0.00"
+              class="w-full"
             />
           </CFormGroup>
-          <small class="text-muted-color">
-            {{ $t('field.kind.number.progress.thresholds.description') }}
-          </small>
         </div>
 
-        <!-- Column headers (shown once above the first card) -->
-        <div v-if="(field.options.thresholds || []).length" class="flex items-end gap-3 px-2 mt-2">
-          <label class="flex-1 text-muted-color text-xs font-semibold uppercase tracking-wide">
-            {{ $t('block.progress.thresholds.column.value') }}
-          </label>
-          <label class="flex-1 text-muted-color text-xs font-semibold uppercase tracking-wide">
-            {{ $t('block.progress.thresholds.column.variant') }}
-          </label>
-          <div class="w-8 shrink-0" />
+        <!-- Format examples table -->
+        <CFormGroup :label="$t('field.kind.number.examplesLabel')">
+          <DataTable :value="formatExamples" size="small" class="text-sm">
+            <Column field="input" :header="$t('field.kind.number.exampleInput')" />
+            <Column field="format" :header="$t('field.kind.number.exampleFormat')" />
+            <Column field="result" :header="$t('field.kind.number.exampleResult')" />
+          </DataTable>
+        </CFormGroup>
+      </template>
+
+      <!-- Progress bar options -->
+      <template v-else>
+        <!-- Min / Max -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <CFormGroup :label="$t('field.kind.number.progress.minimumValue')">
+            <InputNumber v-model="field.options.min" show-buttons fluid />
+          </CFormGroup>
+          <CFormGroup :label="$t('field.kind.number.progress.maximumValue')">
+            <InputNumber v-model="field.options.max" show-buttons fluid />
+          </CFormGroup>
         </div>
 
-        <Card
-          v-for="(t, i) in field.options.thresholds || []"
-          :key="i"
-          :pt="{ body: { class: 'p-3' }, content: { class: 'p-0' } }"
-          class="border border-surface"
-        >
-          <template #content>
-            <div class="flex items-center gap-3">
-              <InputNumber
-                v-model="t.value"
-                :min="0"
-                :max="100"
-                suffix="%"
-                fluid
-                class="flex-1"
-                size="small"
-              />
-              <Select
-                v-model="t.variant"
-                :options="variantOptions"
-                option-label="label"
-                option-value="value"
-                size="small"
-                class="flex-1"
-              >
-                <template #value="{ value, placeholder }">
-                  <Button
-                    v-if="value"
-                    :label="variantLabel(value)"
-                    :severity="mapVariantSeverity(value)"
-                    size="small"
-                    class="pointer-events-none !py-0.5 !px-2 !text-xs"
-                  />
-                  <span v-else>{{ placeholder }}</span>
-                </template>
-                <template #option="{ option }">
-                  <Button
-                    :label="option.label"
-                    :severity="mapVariantSeverity(option.value)"
-                    size="small"
-                    class="pointer-events-none !py-0.5 !px-2 !text-xs"
-                  />
-                </template>
-              </Select>
-              <Button
-                v-tooltip.top="$t('general.label.delete')"
-                icon="pi pi-trash"
-                severity="danger"
-                text
-                size="small"
-                class="shrink-0"
-                @click="removeThreshold(i)"
-              />
+        <!-- Variant + Display options (two columns) -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Variant (left) -->
+          <CFormGroup :label="$t('field.kind.number.progress.variants.default')">
+            <Select
+              v-model="field.options.variant"
+              :options="variantOptions"
+              option-label="label"
+              option-value="value"
+              class="w-full"
+            >
+              <template #value="{ value, placeholder }">
+                <Button
+                  v-if="value"
+                  :label="variantLabel(value)"
+                  :severity="mapVariantSeverity(value)"
+                  size="small"
+                  class="pointer-events-none !py-0.5 !px-2 !text-xs"
+                />
+                <span v-else>{{ placeholder }}</span>
+              </template>
+              <template #option="{ option }">
+                <Button
+                  :label="option.label"
+                  :severity="mapVariantSeverity(option.value)"
+                  size="small"
+                  class="pointer-events-none !py-0.5 !px-2 !text-xs"
+                />
+              </template>
+            </Select>
+          </CFormGroup>
+
+          <!-- Display options (right) -->
+          <CFormGroup :label="$t('field.kind.number.progress.show.value')">
+            <div class="flex items-center gap-2">
+              <Checkbox v-model="field.options.showValue" inputId="showValue" :binary="true" />
+              <label for="showValue" class="text-sm cursor-pointer">
+                {{ $t('field.kind.number.progress.show.value') }}
+              </label>
             </div>
-          </template>
-        </Card>
-      </div>
-    </template>
-
-    <Divider />
-
-    <!-- Live example -->
-    <CFormGroup :label="$t('field.kind.number.liveExample')">
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
-        <InputNumber
-          v-model="liveExampleInput"
-          :step="field.options.step || 1"
-          :max-fraction-digits="6"
-          fluid
-        />
-        <!-- Progress mode: render the actual viewer so styling/thresholds match exactly -->
-        <CFieldViewer
-          v-if="isProgress"
-          :key="previewKey"
-          :field="field"
-          :record="previewRecord"
-          value-only
-          disable-click
-        />
-        <!-- Number mode: show formatted output -->
-        <div v-else class="text-color font-medium text-lg">
-          {{ liveExampleOutput }}
+            <template v-if="field.options.showValue">
+              <div class="flex items-center gap-2">
+                <Checkbox
+                  v-model="field.options.showRelative"
+                  inputId="showRelative"
+                  :binary="true"
+                />
+                <label for="showRelative" class="text-sm cursor-pointer">
+                  {{ $t('field.kind.number.progress.show.relative') }}
+                </label>
+              </div>
+              <div class="flex items-center gap-2">
+                <Checkbox
+                  v-model="field.options.showProgress"
+                  inputId="showProgress"
+                  :binary="true"
+                />
+                <label for="showProgress" class="text-sm cursor-pointer">
+                  {{ $t('field.kind.number.progress.show.progress') }}
+                </label>
+              </div>
+            </template>
+          </CFormGroup>
         </div>
-      </div>
-    </CFormGroup>
+
+        <!-- Thresholds -->
+        <div class="flex flex-col gap-3">
+          <div class="flex flex-col gap-1">
+            <CFormGroup :label="$t('field.kind.number.progress.thresholds.label')">
+              <Button
+                :label="$t('general.label.add')"
+                icon="pi pi-plus"
+                size="small"
+                severity="secondary"
+                @click="addThreshold"
+              />
+            </CFormGroup>
+            <small class="text-muted-color">
+              {{ $t('field.kind.number.progress.thresholds.description') }}
+            </small>
+          </div>
+
+          <!-- Column headers (shown once above the first card) -->
+          <div
+            v-if="(field.options.thresholds || []).length"
+            class="flex items-end gap-3 px-2 mt-2"
+          >
+            <label class="flex-1 text-muted-color text-xs font-semibold uppercase tracking-wide">
+              {{ $t('block.progress.thresholds.column.value') }}
+            </label>
+            <label class="flex-1 text-muted-color text-xs font-semibold uppercase tracking-wide">
+              {{ $t('block.progress.thresholds.column.variant') }}
+            </label>
+            <div class="w-8 shrink-0" />
+          </div>
+
+          <Card
+            v-for="(t, i) in field.options.thresholds || []"
+            :key="i"
+            :pt="{ body: { class: 'p-3' }, content: { class: 'p-0' } }"
+            class="border border-surface"
+          >
+            <template #content>
+              <div class="flex items-center gap-3">
+                <InputNumber
+                  v-model="t.value"
+                  :min="0"
+                  :max="100"
+                  suffix="%"
+                  fluid
+                  class="flex-1"
+                  size="small"
+                />
+                <Select
+                  v-model="t.variant"
+                  :options="variantOptions"
+                  option-label="label"
+                  option-value="value"
+                  size="small"
+                  class="flex-1"
+                >
+                  <template #value="{ value, placeholder }">
+                    <Button
+                      v-if="value"
+                      :label="variantLabel(value)"
+                      :severity="mapVariantSeverity(value)"
+                      size="small"
+                      class="pointer-events-none !py-0.5 !px-2 !text-xs"
+                    />
+                    <span v-else>{{ placeholder }}</span>
+                  </template>
+                  <template #option="{ option }">
+                    <Button
+                      :label="option.label"
+                      :severity="mapVariantSeverity(option.value)"
+                      size="small"
+                      class="pointer-events-none !py-0.5 !px-2 !text-xs"
+                    />
+                  </template>
+                </Select>
+                <Button
+                  v-tooltip.top="$t('general.label.delete')"
+                  icon="pi pi-trash"
+                  severity="danger"
+                  text
+                  size="small"
+                  class="shrink-0"
+                  @click="removeThreshold(i)"
+                />
+              </div>
+            </template>
+          </Card>
+        </div>
+      </template>
+    </CFormSection>
+
+    <CFormSection>
+      <!-- Live example -->
+      <CFormGroup :label="$t('field.kind.number.liveExample')">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
+          <InputNumber
+            v-model="liveExampleInput"
+            :step="field.options.step || 1"
+            :max-fraction-digits="6"
+            fluid
+          />
+          <!-- Progress mode: render the actual viewer so styling/thresholds match exactly -->
+          <CFieldViewer
+            v-if="isProgress"
+            :key="previewKey"
+            :field="field"
+            :record="previewRecord"
+            value-only
+            disable-click
+          />
+          <!-- Number mode: show formatted output -->
+          <div v-else class="text-color font-medium text-lg">
+            {{ liveExampleOutput }}
+          </div>
+        </div>
+      </CFormGroup>
+    </CFormSection>
   </div>
 </template>
 

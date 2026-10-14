@@ -293,6 +293,9 @@ sanitizers:
   expression:
     placeholder: trim(value)
   label: Value sanitization
+sections:
+  behaviour: Behaviour
+  helpText: Help text
 selectAll: Select all
 selected-items: Selected fields
 selector:

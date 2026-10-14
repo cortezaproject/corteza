@@ -1,7 +1,6 @@
 <template>
   <div class="flex flex-col gap-3">
-    <!-- Basic Flags -->
-    <div class="flex flex-col gap-3">
+    <CFormSection :title="$t('field.sections.behaviour')">
       <div class="flex items-center gap-2">
         <Checkbox
           v-model="field.isRequired"
@@ -47,97 +46,88 @@
           {{ $t('field.defaultValue') }}
         </label>
       </div>
-    </div>
+    </CFormSection>
 
-    <Divider
-      layout="horizontal"
-      v-if="showValueExpr || (showDefaultValue && defaultValueEnabled)"
-    />
-
-    <!-- Value Expression / Default Value Editor -->
-    <CFormGroup
-      v-if="showValueExpr"
-      :label="$t('field.valueExpr.label')"
-      :description="$t('field.valueExpr.description')"
-    >
-      <CInputExpression
-        v-model="valueExpression"
-        dialect="expr"
-        :scope="valueExprScope"
-        class="w-full mt-1"
-        :placeholder="$t('field.valueExpr.placeholder')"
-      />
-    </CFormGroup>
-
-    <CFormGroup
-      v-else-if="defaultValueEnabled && showDefaultValue"
-      :label="$t('field.defaultFieldValue')"
-    >
-      <CFieldEditor
-        :field="mockField"
-        :namespace="namespace"
-        :model-value="mockValue"
-        @update:model-value="onMockValueChange"
-        class="mt-1"
-      />
-    </CFormGroup>
-
-    <Divider
-      layout="horizontal"
-      v-if="showValueExpr || (showDefaultValue && defaultValueEnabled)"
-    />
-
-    <!-- Description (View / Edit) -->
-    <div class="flex flex-col gap-3">
+    <CFormSection v-if="showValueExpr || (showDefaultValue && defaultValueEnabled)" inset>
       <CFormGroup
-        input-id="desc-default"
-        :label="$t(`field.options.description.label.${sameDescription ? 'default' : 'view'}`)"
+        v-if="showValueExpr"
+        :label="$t('field.valueExpr.label')"
+        :description="$t('field.valueExpr.description')"
       >
-        <InputText id="desc-default" v-model="field.options.description.view" class="w-full" />
+        <CInputExpression
+          v-model="valueExpression"
+          dialect="expr"
+          :scope="valueExprScope"
+          class="w-full mt-1"
+          :placeholder="$t('field.valueExpr.placeholder')"
+        />
       </CFormGroup>
 
       <CFormGroup
-        v-if="!sameDescription"
-        input-id="desc-edit"
-        :label="$t('field.options.description.label.edit')"
+        v-else-if="defaultValueEnabled && showDefaultValue"
+        :label="$t('field.defaultFieldValue')"
       >
-        <InputText id="desc-edit" v-model="field.options.description.edit" class="w-full" />
+        <CFieldEditor
+          :field="mockField"
+          :namespace="namespace"
+          :model-value="mockValue"
+          @update:model-value="onMockValueChange"
+          class="mt-1"
+        />
       </CFormGroup>
+    </CFormSection>
 
-      <div class="flex items-center gap-2">
-        <Checkbox v-model="sameDescription" inputId="sameDesc" :binary="true" />
-        <label for="sameDesc" class="text-sm cursor-pointer">
-          {{ $t('field.options.description.same') }}
-        </label>
+    <CFormSection :title="$t('field.sections.helpText')">
+      <!-- Description (View / Edit) -->
+      <div class="flex flex-col gap-3">
+        <CFormGroup
+          input-id="desc-default"
+          :label="$t(`field.options.description.label.${sameDescription ? 'default' : 'view'}`)"
+        >
+          <InputText id="desc-default" v-model="field.options.description.view" class="w-full" />
+        </CFormGroup>
+
+        <CFormGroup
+          v-if="!sameDescription"
+          input-id="desc-edit"
+          :label="$t('field.options.description.label.edit')"
+        >
+          <InputText id="desc-edit" v-model="field.options.description.edit" class="w-full" />
+        </CFormGroup>
+
+        <div class="flex items-center gap-2">
+          <Checkbox v-model="sameDescription" inputId="sameDesc" :binary="true" />
+          <label for="sameDesc" class="text-sm cursor-pointer">
+            {{ $t('field.options.description.same') }}
+          </label>
+        </div>
       </div>
-    </div>
 
-    <Divider layout="horizontal" />
+      <!-- Hint (View / Edit) -->
+      <div class="flex flex-col gap-3">
+        <CFormGroup
+          input-id="hint-default"
+          :label="$t(`field.options.hint.label.${sameHint ? 'default' : 'view'}`)"
+        >
+          <InputText id="hint-default" v-model="field.options.hint.view" class="w-full" />
+        </CFormGroup>
 
-    <!-- Hint (View / Edit) -->
-    <div class="flex flex-col gap-3">
-      <CFormGroup
-        input-id="hint-default"
-        :label="$t(`field.options.hint.label.${sameHint ? 'default' : 'view'}`)"
-      >
-        <InputText id="hint-default" v-model="field.options.hint.view" class="w-full" />
-      </CFormGroup>
+        <CFormGroup
+          v-if="!sameHint"
+          input-id="hint-edit"
+          :label="$t('field.options.hint.label.edit')"
+        >
+          <InputText id="hint-edit" v-model="field.options.hint.edit" class="w-full" />
+        </CFormGroup>
 
-      <CFormGroup
-        v-if="!sameHint"
-        input-id="hint-edit"
-        :label="$t('field.options.hint.label.edit')"
-      >
-        <InputText id="hint-edit" v-model="field.options.hint.edit" class="w-full" />
-      </CFormGroup>
-
-      <div class="flex items-center gap-2">
-        <Checkbox v-model="sameHint" inputId="sameHint" :binary="true" />
-        <label for="sameHint" class="text-sm cursor-pointer">
-          {{ $t('field.options.hint.same') }}
-        </label>
+        <div class="flex items-center gap-2">
+          <Checkbox v-model="sameHint" inputId="sameHint" :binary="true" />
+          <label for="sameHint" class="text-sm cursor-pointer">
+            {{ $t('field.options.hint.same') }}
+          </label>
+        </div>
       </div>
-    </div>
+    </CFormSection>
   </div>
 </template>
 
