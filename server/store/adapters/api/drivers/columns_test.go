@@ -64,3 +64,33 @@ func Test_SimpleJsonDocColumn_Decode(t *testing.T) {
 		})
 	}
 }
+
+// A REST response body is decoded before the columns see it, so the column
+// gets a map rather than raw JSON.
+func Test_SimpleJsonDocColumn_DecodedPayloadRoundTrip(t *testing.T) {
+	req := require.New(t)
+	attrs := []*dal.Attribute{
+		{Ident: "foo"},
+		{Ident: "num", MultiValue: true},
+		{Ident: "bool", Type: &dal.TypeBoolean{}},
+	}
+	col := &SimpleJsonDocColumn{attributes: attrs}
+
+	payload := map[string]any{"foo": []any{"bar"}, "num": []any{11.0, "22"}, "bool": []any{true}, "missing": nil}
+	rec := &types.Record{}
+	req.NoError(col.Decode(payload, rec))
+	req.Equal(types.RecordValueSet{
+		{Name: "foo", Value: "bar"},
+		{Name: "num", Value: "11"},
+		{Name: "num", Value: "22", Place: 1},
+		{Name: "bool", Value: "1"},
+	}.String(), rec.Values.String())
+
+	enc, err := col.Encode(rec)
+	req.NoError(err)
+	back := &types.Record{}
+	req.NoError(col.Decode(enc, back))
+	req.Equal(rec.Values.String(), back.Values.String(), "what Encode produces decodes to the same values")
+
+	req.NoError(col.Decode(nil, &types.Record{}), "an absent column is no values")
+}
