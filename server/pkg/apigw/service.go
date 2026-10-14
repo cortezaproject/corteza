@@ -91,7 +91,13 @@ func (s *apigw) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	s.mu.RLock()
 	mx := s.mx
 	empty := len(s.routes) == 0
+	enabled := s.cfg.Enabled
 	s.mu.RUnlock()
+
+	if !enabled {
+		http.NotFound(w, r)
+		return
+	}
 
 	if mx == nil {
 		http.Error(w, "Integration Gateway not initialized", http.StatusInternalServerError)
@@ -434,7 +440,9 @@ func (s *apigw) UpdateSettings(ctx context.Context, cfg types.Config) {
 	s.reloadMu.Lock()
 	defer s.reloadMu.Unlock()
 
+	s.mu.Lock()
 	s.cfg = cfg
+	s.mu.Unlock()
 
 	s.reg = registry.NewRegistry(cfg)
 	s.reg.Preload()

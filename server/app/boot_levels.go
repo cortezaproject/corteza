@@ -560,7 +560,7 @@ func (app *HumanApp) InitServices(ctx context.Context) (err error) {
 	corredor.Service().SetRoleFinder(sysService.DefaultRole)
 
 	{
-		var c = apigwTypes.Config{Enabled: true}
+		var c = apigwTypes.Config{Enabled: sysService.CurrentSettings.Apigw.Enabled}
 
 		c.Profiler.Global = sysService.CurrentSettings.Apigw.Profiler.Global
 		c.Profiler.Enabled = sysService.CurrentSettings.Apigw.Profiler.Enabled
@@ -845,7 +845,7 @@ func updatePasswdSettings(opt options.AuthOpt, current *types.AppSettings) {
 func updateApigwSettings(ctx context.Context, current *types.AppSettings) {
 
 	updateCurrentSettings := func(ctx context.Context, s *types.AppSettings) {
-		var c = apigwTypes.Config{Enabled: true}
+		var c = apigwTypes.Config{Enabled: s.Apigw.Enabled}
 
 		c.Profiler.Enabled = s.Apigw.Profiler.Enabled
 		c.Profiler.Global = s.Apigw.Profiler.Global
