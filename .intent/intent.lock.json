@@ -737,7 +737,7 @@
       "t": "2026-08-28"
     },
     "client/web/unify/src/sections/agentic/views/Editor.vue": {
-      "h": "06ec405d10d3",
+      "h": "06a85790e79b",
       "doc": "client/web/unify/src/sections/agentic/views/Editor.intent.md",
       "t": "2026-10-14"
     },
@@ -857,7 +857,7 @@
       "t": "2026-07-23"
     },
     "client/web/unify/src/sections/chatbot/views/Editor.vue": {
-      "h": "d19e03de3b4e",
+      "h": "4d4627ccd0bd",
       "doc": "client/web/unify/src/sections/chatbot/views/Editor.intent.md",
       "t": "2026-10-14"
     },
@@ -3502,12 +3502,12 @@
       "t": "2026-10-13"
     },
     "lib/vue/src/components/editor/CEditorSections.test.ts": {
-      "h": "c39ea5b68f8c",
+      "h": "a9c0f92ebe35",
       "doc": "lib/vue/vue.intent.md",
       "t": "2026-10-14"
     },
     "lib/vue/src/components/editor/CEditorSections.vue": {
-      "h": "e64d2710a763",
+      "h": "5758340018ee",
       "doc": "lib/vue/vue.intent.md",
       "t": "2026-10-14"
     },

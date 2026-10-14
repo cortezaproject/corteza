@@ -104,6 +104,24 @@ describe('CEditorSections', () => {
     expect(w.find('[data-editor-sections-content]').classes()).toContain('c-editor-sections__cards')
   })
 
+  it('leaves the balancing column to a page column beside the stack', async () => {
+    const w = mount(CEditorSections, {
+      props: { aside: true },
+      slots: {
+        default: () =>
+          ['info', 'roles'].map(t => h(CEditorSection, { key: t, id: t, title: t }, () => t)),
+      },
+      attachTo: document.body,
+    })
+    await nextTick()
+    await nextTick()
+    expect(w.find('[data-editor-sections-rail]').exists()).toBe(true)
+    expect(w.find('[data-editor-sections-balance]').exists()).toBe(false)
+    expect(w.find('[data-editor-sections-content]').classes()).toContain(
+      'c-editor-sections__cards--aside',
+    )
+  })
+
   it('drops a section from the rail when it unmounts', async () => {
     const w = await mountStack(['info', 'security', 'roles', 'avatar'])
     await w.setProps({ titles: ['info', 'roles', 'avatar'] })

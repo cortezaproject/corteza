@@ -96,7 +96,10 @@
 
         <div
           class="c-editor-sections__cards min-w-0 flex flex-col gap-4"
-          :class="{ 'c-editor-sections__cards--railed': showRail }"
+          :class="{
+            'c-editor-sections__cards--railed': showRail,
+            'c-editor-sections__cards--aside': aside,
+          }"
           data-editor-sections-content
         >
           <div
@@ -121,7 +124,7 @@
         </div>
 
         <div
-          v-if="showRail"
+          v-if="showRail && !aside"
           class="c-editor-sections__balance"
           aria-hidden="true"
           data-editor-sections-balance
@@ -166,6 +169,9 @@ const props = defineProps({
   // for the `view-<id>` slot; the rail then always shows, with Configure and Operate
   // groups, beside the cards from 720px and above them below that
   views: { type: Array as PropType<EditorSectionsView[]>, default: () => [] },
+  // The page has a column of its own right of the stack, which takes the
+  // place of the balancing column: the cards widen into it
+  aside: { type: Boolean, default: false },
   // The open view's id; null shows the sections
   view: { type: String as PropType<string | null>, default: null },
 })
@@ -363,6 +369,12 @@ defineExpose({ activeID, jump })
   }
   .c-editor-sections__cards--railed {
     margin-inline: 0;
+  }
+  .c-editor-sections__cards--aside {
+    width: min(1296px, 100% - 262.5px);
+  }
+  .c-editor-sections__cards--railed.c-editor-sections__cards--aside {
+    margin-right: auto;
   }
 }
 /* With views the rail shows below 1549px too, where the rail above leaves it
