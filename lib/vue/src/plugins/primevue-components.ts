@@ -2,6 +2,7 @@ import type { App, Plugin } from 'vue'
 import CEditorActions from '../components/input/CEditorActions.vue'
 import CFormGroup from '../components/input/CFormGroup.vue'
 import CFormSection from '../components/input/CFormSection.vue'
+import CListDetail from '../components/input/CListDetail.vue'
 import CFormList from '../components/input/CFormList.vue'
 import CFormItemList from '../components/input/CFormItemList.vue'
 import CFormItemContent from '../components/input/CFormItemContent.vue'
@@ -151,6 +152,7 @@ export const PrimeVueComponentsPlugin: Plugin = {
     app.component('CEditorActions', CEditorActions)
     app.component('CFormGroup', CFormGroup)
     app.component('CFormSection', CFormSection)
+    app.component('CListDetail', CListDetail)
     app.component('CFormList', CFormList)
     app.component('CFormItemList', CFormItemList)
     app.component('CFormItemContent', CFormItemContent)
