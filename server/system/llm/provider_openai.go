@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"time"
 
+	pkgHttp "github.com/crusttech/human/server/pkg/http"
 	sysTypes "github.com/crusttech/human/server/system/types"
 )
 
@@ -117,7 +118,7 @@ func promptOpenAI(ctx context.Context, provider *sysTypes.LlmProvider, cred *sys
 		}
 	}
 
-	httpResp, err := (&http.Client{Timeout: timeout}).Do(httpReq)
+	httpResp, err := pkgHttp.RestrictedClientWithTimeout(timeout).Do(httpReq)
 	if err != nil {
 		return nil, fmt.Errorf("HTTP request failed: %w", err)
 	}
@@ -182,7 +183,7 @@ func fetchOpenAIModels(ctx context.Context, provider *sysTypes.LlmProvider, cred
 		req.Header.Set("Authorization", "Bearer "+cred.Credentials)
 	}
 
-	resp, err := (&http.Client{Timeout: 10 * time.Second}).Do(req)
+	resp, err := pkgHttp.RestrictedClientWithTimeout(10 * time.Second).Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("models request failed: %w", err)
 	}
@@ -284,4 +285,3 @@ func fromOpenAIMessage(msg openaiMessage) Message {
 
 	return m
 }
-

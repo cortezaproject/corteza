@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	pkgHttp "github.com/crusttech/human/server/pkg/http"
 	"github.com/crusttech/human/server/system/types"
 )
 
@@ -122,7 +123,7 @@ func (lg *LlamaGuard) CheckInput(ctx context.Context, input string, history []ty
 		httpReq.Header.Set("Authorization", "Bearer "+lg.apiKey)
 	}
 
-	resp, err := http.DefaultClient.Do(httpReq)
+	resp, err := pkgHttp.RestrictedClientWithTimeout(lg.timeout).Do(httpReq)
 	if err != nil {
 		return nil, fmt.Errorf("llama guard: request failed: %w", err)
 	}

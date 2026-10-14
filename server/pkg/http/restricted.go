@@ -85,6 +85,12 @@ func RestrictedClient() *http.Client {
 	return restrictedClient
 }
 
+// RestrictedClientWithTimeout returns a client with its own timeout that dials
+// through the same restricted transport as RestrictedClient
+func RestrictedClientWithTimeout(timeout time.Duration) *http.Client {
+	return &http.Client{Transport: restrictedRoundTripper{}, Timeout: timeout}
+}
+
 // SetupRestricted reconfigures restricted HTTP client, expected to be called when booting
 func SetupRestricted(timeout time.Duration, tlsInsecure bool, restriction NetworkRestriction) {
 	restrictedTransport.Store(newRestrictedTransport(timeout, tlsInsecure, restriction))

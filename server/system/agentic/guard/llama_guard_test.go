@@ -3,10 +3,13 @@ package guard
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 
+	pkgHttp "github.com/crusttech/human/server/pkg/http"
 	"github.com/crusttech/human/server/system/types"
 )
 
@@ -127,5 +130,21 @@ func TestLlamaGuard_CheckInput(t *testing.T) {
 				t.Errorf("blocked = %v, want %v", result.Blocked, tt.blocked)
 			}
 		})
+	}
+}
+
+func TestLlamaGuard_HonoursNetworkRestriction(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Write([]byte(`{"choices":[{"message":{"content":"safe"}}]}`))
+	}))
+	defer server.Close()
+
+	pkgHttp.SetupRestricted(10*time.Second, false, pkgHttp.RestrictPrivate)
+	t.Cleanup(func() { pkgHttp.SetupRestricted(0, false, pkgHttp.RestrictLinkLocal) })
+
+	lg := NewLlamaGuard(&types.LlmProvider{Config: types.LLMProviderConfig{PromptURL: server.URL}}, "")
+	_, err := lg.CheckInput(context.Background(), "test input", nil)
+	if !errors.Is(err, pkgHttp.ErrRestrictedNetwork) {
+		t.Fatalf("expected restricted network error, got %v", err)
 	}
 }
