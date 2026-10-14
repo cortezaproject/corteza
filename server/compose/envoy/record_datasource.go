@@ -400,7 +400,7 @@ func (ip *iteratorProvider) resolveReferences(ctx context.Context, ds dal.FullSe
 		}
 
 		var labels map[string]string
-		labels, err = refLabels(ctx, ds, refWrap, refIDs(ip.rows, refField))
+		labels, err = ip.refLabels(ctx, ds, refWrap, refIDs(ip.rows, refField))
 		if err != nil {
 			return
 		}
@@ -436,9 +436,18 @@ func refIDs(rows []datasource.RawRecord, field string) (out []uint64) {
 
 // refLabels maps each referenced record ID to its label, following
 // recordLabelField one level down when the label field is itself a reference
-func refLabels(ctx context.Context, ds dal.FullService, ref refModWrap, ids []uint64) (out map[string]string, err error) {
+func (ip *iteratorProvider) refLabels(ctx context.Context, ds dal.FullService, ref refModWrap, ids []uint64) (out map[string]string, err error) {
+	if !ip.canReadValue(ctx, ref.modLvl1, ref.labelLvl1) {
+		return
+	}
+
 	lvl1, err := recordsByID(ctx, ds, ref.modLvl1, ids)
-	if err != nil || len(lvl1) == 0 {
+	if err != nil {
+		return
+	}
+
+	lvl1 = ip.readableRecords(ctx, ref.modLvl1, lvl1)
+	if len(lvl1) == 0 {
 		return
 	}
 
@@ -460,10 +469,16 @@ func refLabels(ctx context.Context, ds dal.FullService, ref refModWrap, ids []ui
 		}
 	}
 
+	if !ip.canReadValue(ctx, ref.modLvl2, ref.labelLvl2) {
+		return
+	}
+
 	lvl2, err := recordsByID(ctx, ds, ref.modLvl2, nestedIDs)
 	if err != nil {
 		return
 	}
+
+	lvl2 = ip.readableRecords(ctx, ref.modLvl2, lvl2)
 
 	nested := make(map[string]string, len(lvl2))
 	for _, rec := range lvl2 {
@@ -481,6 +496,42 @@ func refLabels(ctx context.Context, ds dal.FullService, ref refModWrap, ids []ui
 	}
 
 	return
+}
+
+// readableRecords keeps the records the user may read
+func (ip *iteratorProvider) readableRecords(ctx context.Context, mod *types.Module, rr types.RecordSet) types.RecordSet {
+	if ip.ac == nil {
+		return rr
+	}
+
+	out := make(types.RecordSet, 0, len(rr))
+	for _, r := range rr {
+		r.SetModule(mod)
+		if ip.ac.CanReadRecord(ctx, r) {
+			out = append(out, r)
+		}
+	}
+
+	return out
+}
+
+// canReadValue reports whether the user may read the module field's values
+func (ip *iteratorProvider) canReadValue(ctx context.Context, mod *types.Module, name string) bool {
+	if ip.ac == nil || mod == nil {
+		return true
+	}
+
+	f := mod.Fields.FindByName(name)
+	if f == nil {
+		return true
+	}
+
+	aux := *f
+	if aux.NamespaceID == 0 {
+		aux.NamespaceID = mod.NamespaceID
+	}
+
+	return ip.ac.CanReadRecordValueOnModuleField(ctx, &aux)
 }
 
 func recordsByID(ctx context.Context, ds dal.FullService, mod *types.Module, ids []uint64) (types.RecordSet, error) {

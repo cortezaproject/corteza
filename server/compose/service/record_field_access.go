@@ -84,5 +84,9 @@ func (svc record) PrepareQuery(ctx context.Context, namespaceID, moduleID uint64
 		return "", err
 	}
 
+	if !svc.ac.CanSearchRecordsOnModule(ctx, m) {
+		return "", RecordErrNotAllowedToSearch()
+	}
+
 	return svc.prepareQuery(ctx, m, query, nil)
 }

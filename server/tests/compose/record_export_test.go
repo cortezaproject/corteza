@@ -91,3 +91,78 @@ func TestRecordExport_resolveRefsUnresolvable(t *testing.T) {
 		})
 	}
 }
+
+// A referenced record the user may not read, or a label field they may not
+// read, exports as the raw reference ID instead of its label
+func TestRecordExport_hiddenReferenceLabel(t *testing.T) {
+	for name, deny := range map[string]func(h helper, ref *types.Module, refRec *types.Record){
+		"hidden record": func(h helper, ref *types.Module, refRec *types.Record) {
+			helpers.DenyMe(h, types.RecordRbacResource(ref.NamespaceID, ref.ID, refRec.ID), "read")
+		},
+		"hidden label field": func(h helper, ref *types.Module, _ *types.Record) {
+			helpers.DenyMe(h, types.ModuleFieldRbacResource(ref.NamespaceID, ref.ID, ref.Fields.FindByName("label").ID), "record.value.read")
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			h := newHelper(t)
+			h.clearRecords()
+
+			ref := h.repoMakeRecordModuleWithFields("record export module",
+				&types.ModuleField{Name: "label", Kind: "String"},
+			)
+			refRec := h.makeRecord(ref, &types.RecordValue{Name: "label", Value: "Visible label"})
+			refID := strconv.FormatUint(refRec.ID, 10)
+
+			module := h.makeModule(h.lookupNamespaceByID(ref.NamespaceID), "record export referencing module",
+				&types.ModuleField{Name: "name", Kind: "String"},
+				&types.ModuleField{Name: "ref", Kind: "Record", Options: types.ModuleFieldOptions{"moduleID": strconv.FormatUint(ref.ID, 10), "labelField": "label"}},
+			)
+			helpers.AllowMe(h, module.RbacResource(), "records.search")
+			h.makeRecord(module,
+				&types.RecordValue{Name: "name", Value: "a"},
+				&types.RecordValue{Name: "ref", Value: refID},
+			)
+
+			export := func() string {
+				rsp := h.apiInit().
+					Get(fmt.Sprintf("/namespace/%d/module/%d/record/export.csv", module.NamespaceID, module.ID)).
+					Query("fields", "name,ref").
+					Query("resolveRefs", "true").
+					Expect(t).
+					Status(http.StatusOK).
+					End()
+
+				raw, err := io.ReadAll(rsp.Response.Body)
+				h.noError(err)
+				return string(raw)
+			}
+
+			h.a.Contains(export(), "Visible label", "readable reference resolves to its label")
+
+			deny(h, ref, refRec)
+			out := export()
+			h.a.NotContains(out, "Visible label", "hidden reference keeps its label to itself")
+			h.a.Contains(out, refID)
+		})
+	}
+}
+
+// Export needs the same permission as searching the module's records
+func TestRecordExport_needsRecordSearch(t *testing.T) {
+	h := newHelper(t)
+	h.clearRecords()
+
+	module := h.repoMakeRecordModuleWithFields("record export module",
+		&types.ModuleField{Name: "name", Kind: "String"},
+	)
+	h.makeRecord(module, &types.RecordValue{Name: "name", Value: "a"})
+	helpers.DenyMe(h, module.RbacResource(), "records.search")
+
+	h.apiInit().
+		Get(fmt.Sprintf("/namespace/%d/module/%d/record/export.csv", module.NamespaceID, module.ID)).
+		Query("fields", "name").
+		Header("Accept", "application/json").
+		Expect(t).
+		Assert(helpers.AssertError("record.errors.notAllowedToSearch")).
+		End()
+}
