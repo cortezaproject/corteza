@@ -1,6 +1,6 @@
 <template>
   <div class="flex flex-col gap-3" :data-test-id="testId">
-    <div class="flex flex-wrap gap-2">
+    <div v-if="filters" class="flex flex-wrap gap-2">
       <button
         v-for="k in kindCounts"
         :key="k.kind"
@@ -29,27 +29,35 @@
 </template>
 
 <script setup>
-import { useIsDark } from '@planetcrust/human-vue'
+import { hue, useIsDark } from '@planetcrust/human-vue'
 import { GraphChart } from 'echarts/charts'
 import { TooltipComponent } from 'echarts/components'
 import { init, use } from 'echarts/core'
 import { CanvasRenderer } from 'echarts/renderers'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { labelWidth, spread } from '../../utils/graphSpread'
+import { kindTileUri, TILE_SIZE } from '../../utils/kindTile'
 
 use([CanvasRenderer, GraphChart, TooltipComponent])
 
 // A project's resources and the links between them, laid out by a force
 // simulation once per set of nodes and then held: ticking, filtering or a
-// theme change restyles the nodes but never moves them. Chips count each kind
-// and show or hide it. With `selectable`, a click on a node emits `toggle`
-// and the nodes in `selected` (keys "<kind>:<id>") stand out.
+// theme change restyles the nodes but never moves them. Each node is its
+// kind's tile (`icon`, `hue`) with its name beside it. Chips count each kind
+// and show or hide it, unless `filters` is off. With `selectable`, a click on a node emits `toggle`
+// and the nodes in `selected` (keys "<kind>:<id>") are ringed.
 const props = defineProps({
   nodes: { type: Array, required: true },
   edges: { type: Array, default: () => [] },
   selectable: { type: Boolean, default: false },
   selected: { type: Object, default: () => new Set() },
   height: { type: String, default: '28rem' },
+  // Shows only the nodes in `selected`, in the places the whole layout gave
+  // them.
+  onlySelected: { type: Boolean, default: false },
+  // The kind chips that count and filter the nodes.
+  filters: { type: Boolean, default: true },
   testId: { type: String, default: 'resource-graph' },
 })
 
@@ -61,22 +69,9 @@ const canvas = ref(null)
 let chart = null
 let resize = null
 
-// Kind colours for the canvas, which cannot read utility classes: the
-// 600 and 400 steps of each kind's hue.
-const KIND_COLORS = {
-  indigo: ['#4f46e5', '#818cf8'],
-  blue: ['#2563eb', '#60a5fa'],
-  teal: ['#0d9488', '#2dd4bf'],
-  orange: ['#ea580c', '#fb923c'],
-  amber: ['#d97706', '#fbbf24'],
-  violet: ['#7c3aed', '#a78bfa'],
-  red: ['#dc2626', '#f87171'],
-  emerald: ['#059669', '#34d399'],
-  slate: ['#475569', '#94a3b8'],
-}
+// A kind's colour, from its hue: canvas cannot read utility classes.
 const hueOf = kind => props.nodes.find(n => n.kind === kind)?.hue || 'slate'
-const kindColor = kind => (KIND_COLORS[hueOf(kind)] || KIND_COLORS.slate)[isDark.value ? 1 : 0]
-
+const kindColor = kind => hue(hueOf(kind)).stroke
 const cssVar = (name, fallback) =>
   getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback
 
@@ -95,49 +90,47 @@ const kindCounts = computed(() => {
   return [...counts].map(([kind, count]) => ({ kind, count }))
 })
 
-const shownNodes = computed(() => props.nodes.filter(n => !hidden.value.has(n.kind)))
-
-const degree = computed(() => {
-  const d = new Map()
-  for (const e of props.edges) {
-    d.set(e.source, (d.get(e.source) || 0) + 1)
-    d.set(e.target, (d.get(e.target) || 0) + 1)
-  }
-  return d
-})
+const shownNodes = computed(() =>
+  props.nodes.filter(
+    n => !hidden.value.has(n.kind) && (!props.onlySelected || props.selected.has(keyOf(n))),
+  ),
+)
 
 // Positions by node key, from the last force run; held until the node set
 // changes.
 let positions = null
 let laidOutFor = ''
 
+// Every node is drawn, so the drawing keeps its scale; a node filtered out is
+// invisible and inert rather than gone.
 const nodeData = (all = false) => {
   const text = cssVar('--p-text-color', isDark.value ? '#e4e4e7' : '#27272a')
+  const muted = cssVar('--p-text-muted-color', isDark.value ? '#a1a1aa' : '#52525b')
   const ring = cssVar('--p-primary-color', '#6d28d9')
-  return (all ? props.nodes : shownNodes.value).map(n => {
+  const shown = new Set(shownNodes.value.map(keyOf))
+  return props.nodes.map(n => {
     const key = keyOf(n)
-    const on = !props.selectable || props.selected.has(key)
+    const on = props.selectable && props.selected.has(key)
+    const visible = all || shown.has(key)
     const at = positions?.[key]
     return {
       id: key,
       name: n.name,
+      visible,
+      itemStyle: { opacity: visible ? 1 : 0 },
+      tooltip: { show: visible },
       kindLabel: t(`project.console.graph.kinds.${n.kind}`),
-      symbol: 'roundRect',
-      symbolSize: 20 + Math.min(16, (degree.value.get(n.id) || 0) * 3),
+      symbol: `image://${kindTileUri(n.icon, kindColor(n.kind), on ? ring : '')}`,
+      symbolSize: TILE_SIZE,
       ...(at ? { x: at[0], y: at[1], fixed: true } : {}),
-      itemStyle: {
-        color: kindColor(n.kind),
-        opacity: on ? 1 : 0.45,
-        borderColor: props.selectable && on ? ring : 'transparent',
-        borderWidth: props.selectable && on ? 3 : 0,
-      },
       label: {
-        show: true,
-        position: 'bottom',
-        color: text,
-        fontSize: 11,
-        fontWeight: props.selectable && on ? 700 : 400,
-        width: 120,
+        show: visible,
+        position: 'right',
+        distance: 4,
+        color: on || !props.selectable ? text : muted,
+        fontSize: 12.5,
+        fontWeight: on ? 600 : 400,
+        width: 150,
         overflow: 'break',
       },
     }
@@ -163,9 +156,13 @@ const edgeData = (all = false) => {
     })
 }
 
+// Room kept around the held layout: names sit right of their tiles.
+const MARGIN = { left: 32, right: 170, top: 32, bottom: 32 }
+
 const series = (layout, all = false) => ({
   type: 'graph',
   layout,
+  ...(layout === 'none' ? MARGIN : {}),
   roam: true,
   draggable: false,
   edgeSymbol: ['none', 'arrow'],
@@ -176,21 +173,35 @@ const series = (layout, all = false) => ({
 })
 
 const tooltip = {
-  formatter: p => (p.dataType === 'node' ? `${p.data.kindLabel}: ${p.data.name}` : ''),
+  formatter: p =>
+    p.dataType === 'node' && p.data.visible ? `${p.data.kindLabel}: ${p.data.name}` : '',
 }
 
-// Runs the force layout over every node, hidden kinds included, and pins the
-// result.
+// Runs the force layout over every node, hidden kinds included, spreads it so
+// no tile or name covers another, and pins the result.
 const layOut = () => {
   positions = null
   chart.setOption({ animation: false, tooltip, series: [series('force', true)] }, true)
   const data = chart.getModel().getSeriesByIndex(0)?.getData()
   if (!data) return
-  positions = {}
+  const placed = []
   props.nodes.forEach((n, i) => {
     const l = data.getItemLayout(i)
-    if (l) positions[keyOf(n)] = [l[0], l[1]]
+    if (l)
+      placed.push({
+        key: keyOf(n),
+        x: l[0],
+        y: l[1],
+        w: TILE_SIZE + 4 + labelWidth(n.name),
+        h: TILE_SIZE,
+      })
   })
+  positions = spread(
+    placed,
+    chart.getWidth() - MARGIN.left - MARGIN.right,
+    chart.getHeight() - MARGIN.top - MARGIN.bottom,
+    { tile: TILE_SIZE },
+  )
   laidOutFor = props.nodes.map(keyOf).sort().join(',')
   chart.setOption({ series: [series('none')] })
 }
@@ -205,7 +216,7 @@ const render = () => {
 onMounted(() => {
   chart = init(canvas.value)
   chart.on('click', p => {
-    if (!props.selectable || p.dataType !== 'node') return
+    if (!props.selectable || p.dataType !== 'node' || !p.data.visible) return
     const node = props.nodes.find(n => keyOf(n) === p.data.id)
     if (node) emit('toggle', node)
   })
@@ -221,5 +232,5 @@ onBeforeUnmount(() => {
 })
 
 watch(() => [props.nodes, props.edges], render)
-watch(() => [props.selected, hidden.value, isDark.value], render)
+watch(() => [props.selected, props.onlySelected, hidden.value, isDark.value], render)
 </script>

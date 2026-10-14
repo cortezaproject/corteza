@@ -684,14 +684,19 @@ console:
       name: Name
       namePlaceholder: Name this AI system
       purpose: Intended purpose
-      purposePlaceholder: What the system does, for whom and to what end. Its classification turns on this.
+      purposePlaceholder: Describe what this system is for, who uses it, and what decisions it informs or makes.
       endUsers: Expected end users
-      endUsersPlaceholder: e.g. Support agents, customers who wrote in
-      endUsersHint: Vulnerable groups named here carry through to the risk scenarios.
+      endUsersPlaceholder: e.g. Customers, social welfare recipients, school children
+      endUsersHint: The groups this system acts on or is used by. Vulnerable groups named here carry through to the risk scenarios.
     governance:
-      knowledgeBases: Knowledge bases used in this system
-      personalData: Personal data used in this system
-      notRecorded: Recorded in Govern › Data Governance, which is not available yet.
+      knowledgeBases: Knowledge bases used in this AI system
+      knowledgeBasesText: The knowledge bases included in this system, which its agents answer from.
+      knowledgeBasesEmpty: No knowledge bases are included in this system.
+      personalData: Personal data used in this AI system
+      personalDataText: Drawn from Data Governance — personal data fields declared on the modules included in this system.
+      notRecorded: Personal data is recorded in Govern › Data Governance, which is not available yet.
+      linked: Governance data linked
+      unlinked: No governance data linked yet
     picker:
       title: Application components in this AI system
       selected: '{selected} of {total} components selected'
@@ -699,6 +704,11 @@ console:
       selectedOnly: Selected only
       checklist: Checklist
       diagram: Diagram
+      hint:
+        checklist: Pick any component to include it in this AI system. Together they are what the assessment covers.
+        diagram: Click any node to include or exclude it. Switch to “All” to see the whole application.
+      groupEmpty: None of this type exist in this project yet.
+      groupNoneSelected: None selected in this group.
       noResources: This project has no components yet. Build them first, then include them here.
       noneSelected: No components are included yet.
       orphans: Included components no longer in this version

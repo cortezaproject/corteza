@@ -143,7 +143,7 @@ test.describe.serial('an AI system defined in a project', () => {
     await expect(byTestId(page, 'ais-end-users')).toHaveValue('Support agents')
     await expect(byTestId(page, 'ais-record-stage')).toHaveText('Defined')
     await expect(byTestId(page, `ais-picker-item-agent-${agentID}`)).toHaveAttribute(
-      'aria-checked',
+      'aria-pressed',
       'true',
     )
 

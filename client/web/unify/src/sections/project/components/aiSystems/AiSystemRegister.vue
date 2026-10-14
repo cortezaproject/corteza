@@ -88,7 +88,7 @@
         :subtitle="componentsLine(s)"
         icon="pi pi-microchip"
         hue="violet"
-        :meta="updatedLine(s)"
+        :meta="governanceLine(s)"
         clickable
         :data-test-id="`ais-card-${s.id}`"
         @click="open(s.id)"
@@ -100,11 +100,24 @@
         </template>
         {{ s.intendedPurpose || $t('project.console.aiSystems.noPurpose') }}
         <template #chips>
-          <StatusPill :data-test-id="`ais-kb-${s.id}`">{{ knowledgeBasesLine(s) }}</StatusPill>
-          <StatusPill>{{ $t('project.console.aiSystems.tags.personalData') }}</StatusPill>
-          <StatusPill v-if="!hasAgent(s)" tone="governance" :data-test-id="`ais-no-agent-${s.id}`">
+          <CPill
+            :tone="knowledgeBaseIDs(s.entries).length ? 'violet' : 'neutral'"
+            :icon="knowledgeBaseIDs(s.entries).length ? 'pi pi-book' : 'pi pi-minus'"
+            :data-test-id="`ais-kb-${s.id}`"
+          >
+            {{ knowledgeBasesLine(s) }}
+          </CPill>
+          <CPill tone="neutral" icon="pi pi-minus" :data-test-id="`ais-pd-${s.id}`">
+            {{ $t('project.console.aiSystems.tags.personalData') }}
+          </CPill>
+          <CPill
+            v-if="!hasAgent(s)"
+            tone="amber"
+            icon="pi pi-exclamation-triangle"
+            :data-test-id="`ais-no-agent-${s.id}`"
+          >
             {{ $t('project.console.aiSystems.noAgent') }}
-          </StatusPill>
+          </CPill>
         </template>
       </CCard>
       <button
@@ -159,82 +172,72 @@
     <div
       v-if="tab === 'components'"
       role="tabpanel"
-      class="grid gap-4 p-5 items-start xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]"
+      class="grid gap-4 p-5 items-start xl:grid-cols-[minmax(18rem,1fr)_minmax(0,2fr)]"
     >
-      <section
-        class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-4"
-        data-test-id="ais-identity"
-      >
-        <div class="text-base font-semibold text-color">
-          {{ $t('project.console.aiSystems.identity') }}
-        </div>
-        <CFormGroup input-id="ais-name" :label="$t('project.console.aiSystems.fields.name')">
-          <InputText
-            id="ais-name"
-            v-model="draft.name"
-            :placeholder="$t('project.console.aiSystems.fields.namePlaceholder')"
-            :disabled="!editable"
-            data-test-id="ais-name"
-          />
-        </CFormGroup>
-        <CFormGroup input-id="ais-purpose" :label="$t('project.console.aiSystems.fields.purpose')">
-          <Textarea
-            id="ais-purpose"
-            v-model="draft.intendedPurpose"
-            rows="3"
-            auto-resize
-            :placeholder="$t('project.console.aiSystems.fields.purposePlaceholder')"
-            :disabled="!editable"
-            data-test-id="ais-purpose"
-          />
-        </CFormGroup>
-        <CFormGroup
-          input-id="ais-end-users"
-          :label="$t('project.console.aiSystems.fields.endUsers')"
-          :description="$t('project.console.aiSystems.fields.endUsersHint')"
+      <div class="flex flex-col gap-4 min-w-0">
+        <section
+          class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-4"
+          data-test-id="ais-identity"
         >
-          <Textarea
-            id="ais-end-users"
-            v-model="draft.expectedEndUsers"
-            rows="2"
-            auto-resize
-            :placeholder="$t('project.console.aiSystems.fields.endUsersPlaceholder')"
-            :disabled="!editable"
-            data-test-id="ais-end-users"
-          />
-        </CFormGroup>
-        <div
-          class="flex flex-col gap-1 border-t border-surface pt-3"
-          data-test-id="ais-governance-knowledgeBases"
-        >
-          <div class="text-sm font-semibold text-color">
-            {{ $t('project.console.aiSystems.governance.knowledgeBases') }}
+          <div class="text-base font-semibold text-color">
+            {{ $t('project.console.aiSystems.identity') }}
           </div>
-          <ul v-if="usedKnowledgeBases.length" class="flex flex-col gap-0.5">
-            <li
-              v-for="kb in usedKnowledgeBases"
-              :key="kb.id"
-              class="text-sm text-color whitespace-normal break-words"
-            >
-              {{ kb.name }}
-            </li>
-          </ul>
-          <p v-else class="text-xs text-muted-color">
-            {{ $t('project.console.aiSystems.governance.notRecorded') }}
-          </p>
-        </div>
-        <div
-          class="flex flex-col gap-1 border-t border-surface pt-3"
-          data-test-id="ais-governance-personalData"
-        >
-          <div class="text-sm font-semibold text-color">
-            {{ $t('project.console.aiSystems.governance.personalData') }}
-          </div>
-          <p class="text-xs text-muted-color">
-            {{ $t('project.console.aiSystems.governance.notRecorded') }}
-          </p>
-        </div>
-      </section>
+          <CFormGroup input-id="ais-name" :label="$t('project.console.aiSystems.fields.name')">
+            <InputText
+              id="ais-name"
+              v-model="draft.name"
+              :placeholder="$t('project.console.aiSystems.fields.namePlaceholder')"
+              :disabled="!editable"
+              data-test-id="ais-name"
+            />
+          </CFormGroup>
+          <CFormGroup
+            input-id="ais-purpose"
+            :label="$t('project.console.aiSystems.fields.purpose')"
+          >
+            <Textarea
+              id="ais-purpose"
+              v-model="draft.intendedPurpose"
+              rows="3"
+              auto-resize
+              :placeholder="$t('project.console.aiSystems.fields.purposePlaceholder')"
+              :disabled="!editable"
+              data-test-id="ais-purpose"
+            />
+          </CFormGroup>
+          <CFormGroup
+            input-id="ais-end-users"
+            :label="$t('project.console.aiSystems.fields.endUsers')"
+            :description="$t('project.console.aiSystems.fields.endUsersHint')"
+          >
+            <InputText
+              id="ais-end-users"
+              v-model="draft.expectedEndUsers"
+              :placeholder="$t('project.console.aiSystems.fields.endUsersPlaceholder')"
+              :disabled="!editable"
+              data-test-id="ais-end-users"
+            />
+          </CFormGroup>
+        </section>
+
+        <GovernanceCard
+          :title="$t('project.console.aiSystems.governance.knowledgeBases')"
+          :text="$t('project.console.aiSystems.governance.knowledgeBasesText')"
+          :empty-text="$t('project.console.aiSystems.governance.knowledgeBasesEmpty')"
+          icon="pi pi-book"
+          hue="violet"
+          :items="usedKnowledgeBases"
+          test-id="ais-governance-knowledgeBases"
+        />
+        <GovernanceCard
+          :title="$t('project.console.aiSystems.governance.personalData')"
+          :text="$t('project.console.aiSystems.governance.personalDataText')"
+          :empty-text="$t('project.console.aiSystems.governance.notRecorded')"
+          icon="pi pi-shield"
+          hue="teal"
+          test-id="ais-governance-personalData"
+        />
+      </div>
 
       <ComponentPicker
         v-model="draft.entries"
@@ -245,77 +248,82 @@
       />
     </div>
 
-    <div
-      v-else
-      role="tabpanel"
-      class="flex flex-col gap-4 p-5 max-w-6xl"
-      data-test-id="ais-scenarios"
-    >
-      <section class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-3">
-        <div class="flex flex-wrap items-start justify-between gap-3">
-          <div class="flex flex-col gap-0.5">
-            <div class="flex items-center gap-2 text-base font-semibold text-color">
-              {{ $t('project.console.aiSystems.scenarios.title') }}
-              <span
-                v-if="draft.id"
-                class="text-xs font-bold rounded-full px-2 py-0.5 bg-emphasis text-muted-color"
-                data-test-id="ais-scenarios-count"
-              >
-                {{ related.length }}
-              </span>
-            </div>
-            <p class="text-sm text-muted-color max-w-prose">
-              {{ $t('project.console.aiSystems.scenarios.intro') }}
-            </p>
-          </div>
-          <div v-if="editable && draft.id" class="flex gap-2">
-            <Button
-              :label="$t('project.console.aiSystems.scenarios.newHarm')"
-              icon="pi pi-plus"
-              size="small"
-              severity="secondary"
-              data-test-id="ais-new-harm"
-              @click="newScenario('harm')"
-            />
-            <Button
-              :label="$t('project.console.aiSystems.scenarios.newBenefit')"
-              icon="pi pi-plus"
-              size="small"
-              severity="secondary"
-              data-test-id="ais-new-benefit"
-              @click="newScenario('benefit')"
-            />
-          </div>
+    <div v-else role="tabpanel" class="p-5" data-test-id="ais-scenarios">
+      <section class="bg-surface border border-surface rounded-xl p-4 flex flex-col max-w-4xl">
+        <div class="flex items-center gap-2.5">
+          <span
+            class="w-7 h-7 shrink-0 grid place-items-center rounded-md ring-1"
+            :class="[RED.bg, RED.text, RED.ring]"
+          >
+            <i class="pi pi-shield text-sm" />
+          </span>
+          <span class="flex-1 min-w-0 text-base font-semibold text-color">
+            {{ $t('project.console.aiSystems.scenarios.title') }}
+          </span>
+          <span
+            v-if="draft.id"
+            class="shrink-0 text-xs font-bold rounded-full px-2 py-0.5"
+            :class="related.length ? RED.pill : 'bg-emphasis text-muted-color'"
+            data-test-id="ais-scenarios-count"
+          >
+            {{ related.length }}
+          </span>
         </div>
-        <p v-if="!draft.id" class="text-sm text-muted-color">
-          {{ $t('project.console.aiSystems.scenarios.saveFirst') }}
+        <p class="mt-1 text-sm text-muted-color">
+          {{ $t('project.console.aiSystems.scenarios.intro') }}
         </p>
         <p
-          v-else-if="!related.length"
-          class="text-sm text-muted-color"
+          v-if="!draft.id || !related.length"
+          class="mt-3 rounded-lg border border-surface bg-emphasis/40 p-3.5 text-xs text-muted-color"
           data-test-id="ais-scenarios-empty"
         >
-          {{ $t('project.console.aiSystems.scenarios.empty') }}
+          {{ $t(`project.console.aiSystems.scenarios.${draft.id ? 'empty' : 'saveFirst'}`) }}
         </p>
-        <ul v-else class="flex flex-col gap-2">
+        <ul v-else class="mt-3 flex flex-col gap-2">
           <li v-for="s in related" :key="s.id">
             <RouterLink
               :to="scenarioLink(s)"
-              class="flex items-start justify-between gap-3 rounded-lg border border-surface px-3 py-2.5 transition-colors hover:border-primary"
+              class="flex flex-col gap-1 rounded-lg border border-surface px-3 py-2.5 transition-colors hover:bg-emphasis/40"
               :data-test-id="`ais-scenario-${s.id}`"
             >
-              <span class="flex flex-col gap-0.5 min-w-0">
-                <span class="text-sm font-semibold text-color whitespace-normal break-words">
+              <span class="flex items-center gap-2">
+                <span
+                  class="flex-1 min-w-0 text-sm font-semibold text-color whitespace-normal break-words"
+                >
                   {{ s.title || $t('project.console.risk.untitled') }}
                 </span>
-                <span class="text-xs text-muted-color">{{ scenarioLine(s) }}</span>
+                <CPill
+                  :tone="s.kind === 'benefit' ? 'green' : 'red'"
+                  :icon="s.kind === 'benefit' ? 'pi pi-arrow-up' : 'pi pi-arrow-down'"
+                >
+                  {{ $t(`project.console.risk.kinds.${s.kind}`) }}
+                </CPill>
+                <i class="pi pi-chevron-right text-xs text-muted-color" />
               </span>
-              <StatusPill :tone="s.kind === 'benefit' ? 'live' : 'high'">
-                {{ $t(`project.console.risk.kinds.${s.kind}`) }}
-              </StatusPill>
+              <span class="text-xs text-muted-color">{{ scenarioLine(s) }}</span>
             </RouterLink>
           </li>
         </ul>
+        <div v-if="editable && draft.id" class="mt-3 flex flex-wrap gap-2">
+          <Button
+            :label="$t('project.console.aiSystems.scenarios.newHarm')"
+            icon="pi pi-plus"
+            size="small"
+            severity="secondary"
+            variant="outlined"
+            data-test-id="ais-new-harm"
+            @click="newScenario('harm')"
+          />
+          <Button
+            :label="$t('project.console.aiSystems.scenarios.newBenefit')"
+            icon="pi pi-plus"
+            size="small"
+            severity="secondary"
+            variant="outlined"
+            data-test-id="ais-new-benefit"
+            @click="newScenario('benefit')"
+          />
+        </div>
       </section>
     </div>
   </div>
@@ -328,7 +336,7 @@
 </template>
 
 <script setup>
-import { components, useConfirmDelete } from '@planetcrust/human-vue'
+import { components, hue, useConfirmDelete } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
@@ -358,6 +366,7 @@ import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import SectionLead from '../shared/SectionLead.vue'
 import StatusPill from '../StatusPill.vue'
 import ComponentPicker from './ComponentPicker.vue'
+import GovernanceCard from './GovernanceCard.vue'
 
 // Govern › AI Systems: the project's AI systems as cards or a list, each the
 // set of this project's resources that serve one intended purpose. One opens
@@ -375,7 +384,10 @@ const props = defineProps({
 const mayEdit = useAreaCapability(() => props.project, 'govern.aiSystems', 'edit')
 const editable = computed(() => props.editable && mayEdit.value)
 
-const { CCard, CCardGrid, CEmptyState } = components
+const { CCard, CCardGrid, CEmptyState, CPill } = components
+
+// The scenario card's red, as the Risk Registry's own.
+const RED = hue('red')
 const { t, locale } = useI18n()
 const route = useRoute()
 const router = useRouter()
@@ -459,6 +471,12 @@ const componentsLine = s => {
   const count = s.entries.length - knowledgeBaseIDs(s.entries).length
   return t('project.console.aiSystems.componentsIncluded', { count }, count)
 }
+
+// The card footer: whether governed data is linked to the system.
+const governanceLine = s =>
+  t(
+    `project.console.aiSystems.governance.${knowledgeBaseIDs(s.entries).length ? 'linked' : 'unlinked'}`,
+  )
 
 const knowledgeBasesLine = s => {
   const count = knowledgeBaseIDs(s.entries).length

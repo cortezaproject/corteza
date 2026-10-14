@@ -8,15 +8,31 @@
 // project graph does not draw them, so they are listed apart rather than
 // picked.
 export const ENTRY_KINDS = [
-  { kind: 'module', type: 'corteza::compose:module', hue: 'indigo' },
-  { kind: 'page', type: 'corteza::compose:page', hue: 'blue' },
-  { kind: 'chart', type: 'corteza::compose:chart', hue: 'teal' },
-  { kind: 'automation', type: 'corteza::automation:ng-automation', hue: 'orange' },
-  { kind: 'workflow', type: 'corteza::automation:workflow', hue: 'amber' },
-  { kind: 'agent', type: 'corteza::system:agent', hue: 'violet' },
-  { kind: 'chatbot', type: 'corteza::system:chatbot', hue: 'red' },
-  { kind: 'connection', type: 'corteza::system:configured-connection', hue: 'emerald' },
-  { kind: 'knowledge-base', type: 'corteza::system:knowledge-base', hue: 'slate', listed: true },
+  { kind: 'module', type: 'corteza::compose:module', hue: 'indigo', icon: 'pi-database' },
+  { kind: 'page', type: 'corteza::compose:page', hue: 'blue', icon: 'pi-window-maximize' },
+  { kind: 'chart', type: 'corteza::compose:chart', hue: 'teal', icon: 'pi-chart-bar' },
+  {
+    kind: 'automation',
+    type: 'corteza::automation:ng-automation',
+    hue: 'orange',
+    icon: 'pi-bolt',
+  },
+  { kind: 'workflow', type: 'corteza::automation:workflow', hue: 'amber', icon: 'pi-sitemap' },
+  { kind: 'agent', type: 'corteza::system:agent', hue: 'violet', icon: 'pi-sparkles' },
+  { kind: 'chatbot', type: 'corteza::system:chatbot', hue: 'red', icon: 'pi-comments' },
+  {
+    kind: 'connection',
+    type: 'corteza::system:configured-connection',
+    hue: 'emerald',
+    icon: 'pi-link',
+  },
+  {
+    kind: 'knowledge-base',
+    type: 'corteza::system:knowledge-base',
+    hue: 'slate',
+    icon: 'pi-book',
+    listed: true,
+  },
 ]
 
 const BY_KIND = Object.fromEntries(ENTRY_KINDS.map(k => [k.kind, k]))
@@ -119,7 +135,13 @@ export const aiSystemMatches = (s, query) => {
 export const pickableNodes = graph =>
   (graph?.nodes || [])
     .filter(n => isPickedKind(n.kind) && !n.external)
-    .map(n => ({ id: String(n.id), kind: n.kind, name: n.name || '', hue: BY_KIND[n.kind].hue }))
+    .map(n => ({
+      id: String(n.id),
+      kind: n.kind,
+      name: n.name || '',
+      hue: BY_KIND[n.kind].hue,
+      icon: BY_KIND[n.kind].icon,
+    }))
 
 // Entries of a picked kind naming a resource the graph does not hold (deleted,
 // or a resource of another version), and entries of no known kind, so the
