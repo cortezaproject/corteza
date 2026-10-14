@@ -112,3 +112,7 @@ Vitest gives every stylesheet, an SFC's `<style>` included, an empty body unless
 ### An inactive PrimeVue TabPanel is not `hidden`
 
 PrimeVue keeps every `TabPanel` of a `Tabs` in the DOM and marks the shown one `data-p-active="true"`; the others carry no `hidden` attribute. A playwright or DOM query scoped to `[role=tabpanel]:not([hidden])` matches all of them. Scope to `[role=tabpanel][data-p-active=true]`, and take `.first()` when tabs nest (the block dialog's Automation tab holds its own TAQ / workflow / script tabs).
+
+### The unit suite passes over a template that does not compile
+
+Vitest compiles only the SFCs some test imports, so a template syntax error in any other file — a stray `\'` inside a binding, an unclosed tag — leaves `dev_test_run` green and shows up only as vite's error overlay in the browser. After an edit made by script, compile the touched files: `parse` and `compileTemplate` from `node_modules/.pnpm/@vue+compiler-sfc@*/node_modules/@vue/compiler-sfc` report the same error vite would.
