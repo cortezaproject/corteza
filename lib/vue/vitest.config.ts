@@ -10,6 +10,8 @@ export default defineConfig({
     setupFiles: ['./src/test/setup.ts'],
     include: ['src/**/*.test.ts'],
     exclude: ['**/node_modules/**'],
+    // Styles a test reads back through getComputedStyle; every other stylesheet stays empty.
+    css: { include: [/CFormSection\.vue/] },
   },
   resolve: {
     alias: {
