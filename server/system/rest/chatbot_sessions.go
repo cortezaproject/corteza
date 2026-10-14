@@ -105,7 +105,7 @@ type (
 		CloseSession(ctx context.Context, cb *types.Chatbot, sessionID, convID uint64) error
 		AcceptHandoffByID(ctx context.Context, cb *types.Chatbot, sessionID, convID, handoffID uint64, operatorID uint64, operatorName string) error
 		SendOperatorMessage(ctx context.Context, cb *types.Chatbot, sessionID, convID, handoffID uint64, msg, operator string) error
-		CloseHandoffPublic(ctx context.Context, convID, handoffID uint64) error
+		CloseHandoffPublic(ctx context.Context, sessionID, convID, handoffID uint64) error
 	}
 
 	previewSessionsService interface {
@@ -375,7 +375,7 @@ func (ctrl *ChatbotSession) HandoffComplete(ctx context.Context, r *request.Chat
 		if err != nil {
 			return nil, err
 		}
-		if err := ctrl.sessionSvc.CloseHandoffPublic(ctx, convID, h.ID); err != nil {
+		if err := ctrl.sessionSvc.CloseHandoffPublic(ctx, ref.widgetSession.ID, convID, h.ID); err != nil {
 			return nil, err
 		}
 		return api.OK(), nil

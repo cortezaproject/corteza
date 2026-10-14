@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/crusttech/human/server/system/types"
+	"github.com/go-chi/chi/v5"
 	"github.com/stretchr/testify/require"
 )
 
@@ -75,4 +76,20 @@ func TestFirstStepStartsWhenTheStreamListens(t *testing.T) {
 	c.startFirstStep(context.Background(), cb, claims)
 	time.Sleep(20 * time.Millisecond)
 	require.Equal(t, []int{0}, svc.started)
+}
+
+func TestVisitorRoutesCarryNoOperatorActions(t *testing.T) {
+	r := chi.NewRouter()
+	(&Controller{}).MountRoutes(r)
+
+	var routes []string
+	require.NoError(t, chi.Walk(r, func(method, route string, _ http.Handler, _ ...func(http.Handler) http.Handler) error {
+		routes = append(routes, method+" "+route)
+		return nil
+	}))
+	require.Contains(t, routes, "POST /widget/v1/session/{id}/handoff-complete")
+	for _, rt := range routes {
+		require.NotContains(t, rt, "handoff-accept", "operators accept handoffs through /system/chatbots/sessions")
+		require.NotContains(t, rt, "operator-message", "operators post messages through /system/chatbots/sessions")
+	}
 }

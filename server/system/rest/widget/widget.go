@@ -57,9 +57,7 @@ type ChatbotSessionService interface {
 	AdvanceStep(ctx context.Context, cb *types.Chatbot, sessionID, convID uint64) error
 	CloseSession(ctx context.Context, cb *types.Chatbot, sessionID, convID uint64) error
 	RequestHandoffPublic(ctx context.Context, sessionID, convID uint64, reason string) (*types.ChatbotSessionHandoff, error)
-	AcceptHandoffByID(ctx context.Context, cb *types.Chatbot, sessionID, convID, handoffID uint64, operatorID uint64, operatorName string) error
-	SendOperatorMessage(ctx context.Context, cb *types.Chatbot, sessionID, convID, handoffID uint64, msg, operator string) error
-	CloseHandoffPublic(ctx context.Context, convID, handoffID uint64) error
+	CloseHandoffPublic(ctx context.Context, sessionID, convID, handoffID uint64) error
 }
 
 func New(
@@ -121,12 +119,6 @@ func (c *Controller) MountRoutes(r chi.Router) {
 
 				r.Options("/session/{id}/handoff", okOptions)
 				r.Post("/session/{id}/handoff", c.requestHandoff)
-
-				r.Options("/session/{id}/handoff-accept", okOptions)
-				r.Post("/session/{id}/handoff-accept", c.acceptHandoff)
-
-				r.Options("/session/{id}/operator-message", okOptions)
-				r.Post("/session/{id}/operator-message", c.sendOperatorMessage)
 
 				r.Options("/session/{id}/handoff-complete", okOptions)
 				r.Post("/session/{id}/handoff-complete", c.closeHandoff)
@@ -359,59 +351,6 @@ func (c *Controller) requestHandoff(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-func (c *Controller) acceptHandoff(w http.ResponseWriter, r *http.Request) {
-	claims := claimsFromCtx(r.Context())
-	if claims == nil {
-		http.Error(w, "widget: no session", http.StatusUnauthorized)
-		return
-	}
-	var body struct {
-		HandoffID string `json:"handoffID"`
-		Operator  string `json:"operator,omitempty"`
-	}
-	if err := readJSON(r.Body, &body); err != nil {
-		http.Error(w, "widget: bad body", http.StatusBadRequest)
-		return
-	}
-	hid, err := strconv.ParseUint(body.HandoffID, 10, 64)
-	if err != nil || hid == 0 {
-		http.Error(w, "widget: bad handoff id", http.StatusBadRequest)
-		return
-	}
-	if err := c.sessionSvc.AcceptHandoffByID(r.Context(), chatbotFromCtx(r.Context()), claims.Dbsid, claims.Cid, hid, 0, body.Operator); err != nil {
-		c.writeWidgetError(w, err)
-		return
-	}
-	w.WriteHeader(http.StatusNoContent)
-}
-
-func (c *Controller) sendOperatorMessage(w http.ResponseWriter, r *http.Request) {
-	claims := claimsFromCtx(r.Context())
-	if claims == nil {
-		http.Error(w, "widget: no session", http.StatusUnauthorized)
-		return
-	}
-	var body struct {
-		Message   string `json:"message"`
-		HandoffID string `json:"handoffID"`
-		Operator  string `json:"operator,omitempty"`
-	}
-	if err := readJSON(r.Body, &body); err != nil {
-		http.Error(w, "widget: bad body", http.StatusBadRequest)
-		return
-	}
-	hid, err := strconv.ParseUint(body.HandoffID, 10, 64)
-	if err != nil || hid == 0 {
-		http.Error(w, "widget: bad handoff id", http.StatusBadRequest)
-		return
-	}
-	if err := c.sessionSvc.SendOperatorMessage(r.Context(), chatbotFromCtx(r.Context()), claims.Dbsid, claims.Cid, hid, body.Message, body.Operator); err != nil {
-		c.writeWidgetError(w, err)
-		return
-	}
-	w.WriteHeader(http.StatusNoContent)
-}
-
 func (c *Controller) closeHandoff(w http.ResponseWriter, r *http.Request) {
 	claims := claimsFromCtx(r.Context())
 	if claims == nil {
@@ -430,7 +369,7 @@ func (c *Controller) closeHandoff(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "widget: bad handoff id", http.StatusBadRequest)
 		return
 	}
-	if err := c.sessionSvc.CloseHandoffPublic(r.Context(), claims.Cid, hid); err != nil {
+	if err := c.sessionSvc.CloseHandoffPublic(r.Context(), claims.Dbsid, claims.Cid, hid); err != nil {
 		c.writeWidgetError(w, err)
 		return
 	}

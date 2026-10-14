@@ -132,3 +132,46 @@ func TestHandoffLifecycle(t *testing.T) {
 	assert.Equal(t, "closed", closed.Status)
 	assert.NotNil(t, closed.ClosedAt)
 }
+
+func TestHandoffBelongsToSession(t *testing.T) {
+	ctx := context.Background()
+	svc, s, ownerSessionID := newTestChatbotSession(t)
+
+	otherSessionID := nextID()
+	require.NoError(t, store.CreateChatbotSession(ctx, s, &types.ChatbotSession{
+		ID:        otherSessionID,
+		ChatbotID: nextID(),
+		Status:    "active",
+	}))
+
+	step, err := svc.StartStep(ctx, ownerSessionID, &types.ChatbotScenario{ID: "conv", Type: "conversation"}, nextID(), 0)
+	require.NoError(t, err)
+	h, err := svc.RequestHandoff(ctx, ownerSessionID, step.ID)
+	require.NoError(t, err)
+
+	otherConvID := nextID()
+
+	t.Run("another session cannot accept it", func(t *testing.T) {
+		assert.Error(t, svc.AcceptHandoffByID(ctx, nil, otherSessionID, otherConvID, h.ID, 0, "x"))
+		stored, _ := store.LookupChatbotSessionHandoffByID(ctx, s, h.ID)
+		assert.Equal(t, "requested", stored.Status)
+	})
+
+	require.NoError(t, svc.AcceptHandoffByID(ctx, nil, ownerSessionID, nextID(), h.ID, 0, "op"))
+
+	t.Run("another session cannot post operator messages on it", func(t *testing.T) {
+		assert.Error(t, svc.SendOperatorMessage(ctx, nil, otherSessionID, otherConvID, h.ID, "hi", "x"))
+	})
+
+	t.Run("another session cannot close it", func(t *testing.T) {
+		assert.Error(t, svc.CloseHandoffPublic(ctx, otherSessionID, otherConvID, h.ID))
+		stored, _ := store.LookupChatbotSessionHandoffByID(ctx, s, h.ID)
+		assert.Equal(t, "active", stored.Status)
+	})
+
+	t.Run("the owning session can close it", func(t *testing.T) {
+		require.NoError(t, svc.CloseHandoffPublic(ctx, ownerSessionID, nextID(), h.ID))
+		stored, _ := store.LookupChatbotSessionHandoffByID(ctx, s, h.ID)
+		assert.Equal(t, "closed", stored.Status)
+	})
+}

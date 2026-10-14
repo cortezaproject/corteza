@@ -402,6 +402,16 @@ func (svc *chatbotSession) FindHandoffByID(ctx context.Context, id uint64) (*typ
 	return store.LookupChatbotSessionHandoffByID(ctx, svc.store, id)
 }
 
+// findSessionHandoff returns the handoff only when it belongs to sessionID;
+// a handoff of another session reads as not found.
+func (svc *chatbotSession) findSessionHandoff(ctx context.Context, sessionID, handoffID uint64) (*types.ChatbotSessionHandoff, error) {
+	h, err := svc.FindHandoffByID(ctx, handoffID)
+	if err != nil || h == nil || h.SessionID != sessionID {
+		return nil, ChatbotSessionErrHandoffNotFound()
+	}
+	return h, nil
+}
+
 // FindHandoffBySession find active handoff for session
 func (svc *chatbotSession) FindHandoffBySession(ctx context.Context, sessionID uint64) (*types.ChatbotSessionHandoff, error) {
 	return store.LookupChatbotSessionHandoffBySessionID(ctx, svc.store, sessionID)
@@ -915,9 +925,9 @@ func (svc *chatbotSession) CloseSession(ctx context.Context, cb *types.Chatbot, 
 func (svc *chatbotSession) AcceptHandoffByID(ctx context.Context, cb *types.Chatbot, sessionID, convID, handoffID uint64, operatorID uint64, operatorName string) error {
 	svcCtx := pkgAuth.SetIdentityToContext(ctx, pkgAuth.ServiceUser())
 
-	h, err := svc.FindHandoffByID(svcCtx, handoffID)
-	if err != nil || h == nil {
-		return ChatbotSessionErrHandoffNotFound()
+	h, err := svc.findSessionHandoff(svcCtx, sessionID, handoffID)
+	if err != nil {
+		return err
 	}
 	if h.Status == "active" {
 		return nil
@@ -948,9 +958,9 @@ func (svc *chatbotSession) AcceptHandoffByID(ctx context.Context, cb *types.Chat
 func (svc *chatbotSession) SendOperatorMessage(ctx context.Context, cb *types.Chatbot, sessionID, convID, handoffID uint64, msg, operator string) error {
 	svcCtx := pkgAuth.SetIdentityToContext(ctx, pkgAuth.ServiceUser())
 
-	h, err := svc.FindHandoffByID(svcCtx, handoffID)
-	if err != nil || h == nil {
-		return ChatbotSessionErrHandoffNotFound()
+	h, err := svc.findSessionHandoff(svcCtx, sessionID, handoffID)
+	if err != nil {
+		return err
 	}
 	if h.Status != "active" {
 		return ChatbotSessionErrHandoffNotActive()
@@ -1001,8 +1011,11 @@ func (svc *chatbotSession) RequestHandoffPublic(ctx context.Context, sessionID, 
 }
 
 // CloseHandoffPublic wraps CloseHandoff with the operator_message-style emission.
-func (svc *chatbotSession) CloseHandoffPublic(ctx context.Context, convID, handoffID uint64) error {
+func (svc *chatbotSession) CloseHandoffPublic(ctx context.Context, sessionID, convID, handoffID uint64) error {
 	svcCtx := pkgAuth.SetIdentityToContext(ctx, pkgAuth.ServiceUser())
+	if _, err := svc.findSessionHandoff(svcCtx, sessionID, handoffID); err != nil {
+		return err
+	}
 	if err := svc.CloseHandoff(svcCtx, handoffID); err != nil {
 		return err
 	}
