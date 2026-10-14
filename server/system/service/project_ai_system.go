@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -12,16 +13,6 @@ import (
 	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/system/types"
 )
-
-// The EU AI Act Art. 6 tiers an AI system's risk class may hold; empty is
-// "not yet classified".
-var projectAiSystemRiskClasses = map[string]bool{
-	"":           true,
-	"prohibited": true,
-	"high":       true,
-	"limited":    true,
-	"minimal":    true,
-}
 
 // The resource kinds an AI system may be built from. An entry names one as
 // "<kind>/<id>", the form a revision copy repoints.
@@ -89,7 +80,10 @@ func (svc *projectAiSystem) beforeCreate(ctx context.Context, new *types.Project
 		return ProjectAiSystemErrInvalidHandle()
 	}
 
-	if !projectAiSystemRiskClasses[new.RiskClass] {
+	if new.Meta.Classification != nil {
+		new.RiskClass = new.Meta.Classification.RiskClass()
+	}
+	if !slices.Contains(types.AiSystemRiskClasses, new.RiskClass) {
 		return ProjectAiSystemErrInvalidRiskClass()
 	}
 
@@ -127,7 +121,11 @@ func (svc *projectAiSystem) beforeUpdate(ctx context.Context, upd, existing *typ
 		existing.Handle = upd.Handle
 	}
 
-	if !projectAiSystemRiskClasses[upd.RiskClass] {
+	// Answers decide the risk class; one sent alongside them is ignored.
+	if upd.Meta.Classification != nil {
+		upd.RiskClass = upd.Meta.Classification.RiskClass()
+	}
+	if !slices.Contains(types.AiSystemRiskClasses, upd.RiskClass) {
 		return ProjectAiSystemErrInvalidRiskClass()
 	}
 

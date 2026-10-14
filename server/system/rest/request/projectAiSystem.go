@@ -12,6 +12,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"github.com/crusttech/human/server/pkg/payload"
+	"github.com/crusttech/human/server/system/types"
 	"github.com/go-chi/chi/v5"
 	"io"
 	"mime/multipart"
@@ -117,6 +118,11 @@ type (
 		// Who uses or is affected by the AI system
 		ExpectedEndUsers string
 
+		// Classification POST parameter
+		//
+		// Answers to the EU AI Act classification questions
+		Classification *types.ProjectAiSystemClassification
+
 		// RiskClass POST parameter
 		//
 		// EU AI Act risk class (prohibited|high|limited|minimal)
@@ -170,6 +176,11 @@ type (
 		//
 		// Who uses or is affected by the AI system
 		ExpectedEndUsers string
+
+		// Classification POST parameter
+		//
+		// Answers to the EU AI Act classification questions
+		Classification *types.ProjectAiSystemClassification
 
 		// RiskClass POST parameter
 		//
@@ -397,6 +408,7 @@ func (r ProjectAiSystemCreate) Auditable() map[string]interface{} {
 		"description":      r.Description,
 		"intendedPurpose":  r.IntendedPurpose,
 		"expectedEndUsers": r.ExpectedEndUsers,
+		"classification":   r.Classification,
 		"riskClass":        r.RiskClass,
 	}
 }
@@ -429,6 +441,11 @@ func (r ProjectAiSystemCreate) GetIntendedPurpose() string {
 // Auditable returns all auditable/loggable parameters
 func (r ProjectAiSystemCreate) GetExpectedEndUsers() string {
 	return r.ExpectedEndUsers
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectAiSystemCreate) GetClassification() *types.ProjectAiSystemClassification {
+	return r.Classification
 }
 
 // Auditable returns all auditable/loggable parameters
@@ -492,6 +509,18 @@ func (r *ProjectAiSystemCreate) Fill(req *http.Request) (err error) {
 				}
 			}
 
+			if val, ok := req.MultipartForm.Value["classification[]"]; ok {
+				r.Classification, err = types.ParseProjectAiSystemClassification(val)
+				if err != nil {
+					return err
+				}
+			} else if val, ok := req.MultipartForm.Value["classification"]; ok {
+				r.Classification, err = types.ParseProjectAiSystemClassification(val)
+				if err != nil {
+					return err
+				}
+			}
+
 			if val, ok := req.MultipartForm.Value["riskClass"]; ok && len(val) > 0 {
 				r.RiskClass, err = val[0], nil
 				if err != nil {
@@ -538,6 +567,18 @@ func (r *ProjectAiSystemCreate) Fill(req *http.Request) (err error) {
 
 		if val, ok := req.Form["expectedEndUsers"]; ok && len(val) > 0 {
 			r.ExpectedEndUsers, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["classification[]"]; ok {
+			r.Classification, err = types.ParseProjectAiSystemClassification(val)
+			if err != nil {
+				return err
+			}
+		} else if val, ok := req.Form["classification"]; ok {
+			r.Classification, err = types.ParseProjectAiSystemClassification(val)
 			if err != nil {
 				return err
 			}
@@ -628,6 +669,7 @@ func (r ProjectAiSystemUpdate) Auditable() map[string]interface{} {
 		"description":       r.Description,
 		"intendedPurpose":   r.IntendedPurpose,
 		"expectedEndUsers":  r.ExpectedEndUsers,
+		"classification":    r.Classification,
 		"riskClass":         r.RiskClass,
 		"updatedAt":         r.UpdatedAt,
 	}
@@ -666,6 +708,11 @@ func (r ProjectAiSystemUpdate) GetIntendedPurpose() string {
 // Auditable returns all auditable/loggable parameters
 func (r ProjectAiSystemUpdate) GetExpectedEndUsers() string {
 	return r.ExpectedEndUsers
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectAiSystemUpdate) GetClassification() *types.ProjectAiSystemClassification {
+	return r.Classification
 }
 
 // Auditable returns all auditable/loggable parameters
@@ -734,6 +781,18 @@ func (r *ProjectAiSystemUpdate) Fill(req *http.Request) (err error) {
 				}
 			}
 
+			if val, ok := req.MultipartForm.Value["classification[]"]; ok {
+				r.Classification, err = types.ParseProjectAiSystemClassification(val)
+				if err != nil {
+					return err
+				}
+			} else if val, ok := req.MultipartForm.Value["classification"]; ok {
+				r.Classification, err = types.ParseProjectAiSystemClassification(val)
+				if err != nil {
+					return err
+				}
+			}
+
 			if val, ok := req.MultipartForm.Value["riskClass"]; ok && len(val) > 0 {
 				r.RiskClass, err = val[0], nil
 				if err != nil {
@@ -787,6 +846,18 @@ func (r *ProjectAiSystemUpdate) Fill(req *http.Request) (err error) {
 
 		if val, ok := req.Form["expectedEndUsers"]; ok && len(val) > 0 {
 			r.ExpectedEndUsers, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["classification[]"]; ok {
+			r.Classification, err = types.ParseProjectAiSystemClassification(val)
+			if err != nil {
+				return err
+			}
+		} else if val, ok := req.Form["classification"]; ok {
+			r.Classification, err = types.ParseProjectAiSystemClassification(val)
 			if err != nil {
 				return err
 			}

@@ -16,6 +16,23 @@ _project_ai_systemDefs: {
 				// the project; vulnerable groups named here carry into its risk
 				// scenarios.
 				{name: "ExpectedEndUsers", type: "string", json: "expectedEndUsers,omitempty"},
+				// The answers to the EU AI Act classification questions; the
+				// risk class is worked out from them.
+				{name: "Classification", type: _project_ai_systemDefs.ProjectAiSystemClassification, ptr: true, json: "classification,omitempty"},
+			]}
+			// One answer per classification step, by the step's key. A step
+			// left unanswered is empty; a multi-choice step holds every option
+			// picked, "none" alone when none applies.
+			ProjectAiSystemClassification: { name: "ProjectAiSystemClassification", fields: [
+				{name: "AI", type: "string", json: "ai,omitempty"},
+				{name: "Excl", type: "string", json: "excl,omitempty"},
+				{name: "Prohib", type: "string", slice: true, json: "prohib,omitempty"},
+				{name: "Annex1", type: "string", json: "annex1,omitempty"},
+				{name: "Annex3", type: "string", json: "annex3,omitempty"},
+				{name: "Profiling", type: "string", json: "profiling,omitempty"},
+				{name: "Derog", type: "string", json: "derog,omitempty"},
+				{name: "Transp", type: "string", slice: true, json: "transp,omitempty"},
+				{name: "Role", type: "string", json: "role,omitempty"},
 			]}
 		}
 
@@ -26,6 +43,7 @@ project_ai_system: {
 
 	types: {
 		gen: true
+		jsonTypesPtr: ["ProjectAiSystemClassification"]
 		defs: _project_ai_systemDefs
 	}
 

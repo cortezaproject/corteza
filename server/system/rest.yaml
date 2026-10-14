@@ -5585,6 +5585,7 @@ endpoints:
       - Client ID
       - Session ID
     imports:
+      - github.com/crusttech/human/server/system/types
       - time
     apis:
       - name: list
@@ -5650,6 +5651,13 @@ endpoints:
                 genHook: true,
               }
             - {
+                type: '*types.ProjectAiSystemClassification',
+                name: classification,
+                title: Answers to the EU AI Act classification questions,
+                parser: 'types.ParseProjectAiSystemClassification',
+                genHook: true,
+              }
+            - {
                 type: string,
                 name: riskClass,
                 title: 'EU AI Act risk class (prohibited|high|limited|minimal)',
@@ -5690,6 +5698,13 @@ endpoints:
                 type: string,
                 name: expectedEndUsers,
                 title: Who uses or is affected by the AI system,
+                genHook: true,
+              }
+            - {
+                type: '*types.ProjectAiSystemClassification',
+                name: classification,
+                title: Answers to the EU AI Act classification questions,
+                parser: 'types.ParseProjectAiSystemClassification',
                 genHook: true,
               }
             - {

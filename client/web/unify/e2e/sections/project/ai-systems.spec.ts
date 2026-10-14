@@ -147,6 +147,26 @@ test.describe.serial('an AI system defined in a project', () => {
       'true',
     )
 
+    // Answers saved on the Classification tab come back with the server's result.
+    await byTestId(page, 'ais-tab-classification').click()
+    await expect(byTestId(page, 'ais-tab-classification-count')).toHaveText('0/7')
+    await byTestId(page, 'ais-cls-ai-yes').click()
+    await byTestId(page, 'ais-cls-prohib-f').click()
+    await expect(byTestId(page, 'ais-cls-result-label')).toHaveText('Prohibited')
+    await expect(byTestId(page, 'ais-cls-skip-annex1')).toBeVisible()
+    await byTestId(page, 'record-save').click()
+    await expect(byTestId(page, 'record-save')).toBeDisabled()
+    await page.reload()
+    await byTestId(page, 'ais-tab-classification').click()
+    await expect(byTestId(page, 'ais-tab-classification-count')).toHaveText('Prohibited')
+    await expect(byTestId(page, 'ais-cls-duty-stopUse')).toBeVisible()
+    const stored = await call(page, '$SystemAPI', 'projectAiSystemRead', {
+      projectID,
+      projectAiSystemID: new URL(page.url()).searchParams.get('record'),
+    })
+    expect(stored.riskClass).toBe('prohibited')
+    await byTestId(page, 'ais-tab-components').click()
+
     await byTestId(page, 'ais-picker-mode').getByText('Diagram').click()
     await expect(byTestId(page, 'ais-picker-graph-canvas')).toBeVisible()
     await shot(page, 'ais-diagram')

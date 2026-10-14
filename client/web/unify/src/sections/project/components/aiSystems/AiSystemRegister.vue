@@ -248,6 +248,13 @@
       />
     </div>
 
+    <ClassificationTab
+      v-else-if="tab === 'classification'"
+      v-model="draft.classification"
+      role="tabpanel"
+      :editable="editable"
+    />
+
     <div v-else role="tabpanel" class="p-5" data-test-id="ais-scenarios">
       <section class="bg-surface border border-surface rounded-xl p-4 flex flex-col max-w-4xl">
         <div class="flex items-center gap-2.5">
@@ -365,6 +372,8 @@ import RecordTabs from '../shared/RecordTabs.vue'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import SectionLead from '../shared/SectionLead.vue'
 import StatusPill from '../StatusPill.vue'
+import { classify, progress } from '../../config/aiClassification'
+import ClassificationTab from './ClassificationTab.vue'
 import ComponentPicker from './ComponentPicker.vue'
 import GovernanceCard from './GovernanceCard.vue'
 
@@ -564,8 +573,24 @@ const related = computed(() =>
   draft.value?.id ? scenarios.value.filter(s => s.aiSystemID === draft.value.id) : [],
 )
 
+// The classification tab's badge: the result once settled, in its tone,
+// otherwise how many of the questions that apply are answered.
+const classificationBadge = computed(() => {
+  const c = draft.value?.classification || {}
+  const { riskClass, tone } = classify(c)
+  if (riskClass)
+    return { count: t(`project.console.aiSystems.classification.short.${riskClass}`), tone }
+  const { done, live } = progress(c)
+  return { count: `${done}/${live}` }
+})
+
 const tabs = computed(() => [
   { key: 'components', label: t('project.console.aiSystems.tabs.components') },
+  {
+    key: 'classification',
+    label: t('project.console.aiSystems.classification.tab'),
+    ...classificationBadge.value,
+  },
   {
     key: 'scenarios',
     label: t('project.console.aiSystems.tabs.scenarios'),

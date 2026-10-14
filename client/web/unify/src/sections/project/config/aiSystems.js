@@ -71,6 +71,7 @@ export const blankAiSystem = () => ({
   intendedPurpose: '',
   expectedEndUsers: '',
   riskClass: '',
+  classification: {},
   entries: [],
   createdAt: '',
   updatedAt: '',
@@ -84,12 +85,15 @@ export const aiSystemFromApi = raw => ({
   intendedPurpose: raw.meta?.intendedPurpose || '',
   expectedEndUsers: raw.meta?.expectedEndUsers || '',
   riskClass: raw.riskClass || '',
+  classification: raw.meta?.classification || {},
   entries: (raw.entries || []).map(e => e.resourceRef),
   createdAt: raw.createdAt || '',
   updatedAt: raw.updatedAt || '',
 })
 
 // The request body of a create or update; entries are written on their own.
+// The classification answers go only once one is given, so a risk class set
+// before the questions existed stays until they are answered.
 export const aiSystemPayload = s => ({
   handle: s.handle,
   name: s.name.trim(),
@@ -97,6 +101,9 @@ export const aiSystemPayload = s => ({
   intendedPurpose: s.intendedPurpose,
   expectedEndUsers: s.expectedEndUsers,
   riskClass: s.riskClass,
+  ...(Object.values(s.classification || {}).some(v => (Array.isArray(v) ? v.length : v))
+    ? { classification: s.classification }
+    : {}),
 })
 
 // What a save compares: the fields and the entries, in a stable order.

@@ -1026,7 +1026,18 @@
   "short": "string",
   "description": "string",
   "intendedPurpose": "string",
-  "expectedEndUsers": "string"
+  "expectedEndUsers": "string",
+  "classification": {
+  "ai": "string",
+  "excl": "string",
+  "prohib": "string",
+  "annex1": "string",
+  "annex3": "string",
+  "profiling": "string",
+  "derog": "string",
+  "transp": "string",
+  "role": "string"
+}
 },
   "createdAt": "time.Time",
   "updatedAt": "time.Time",

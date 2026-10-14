@@ -22,7 +22,8 @@
       {{ tab.label }}
       <span
         v-if="tab.count != null"
-        class="text-xs font-bold rounded-full px-2 py-0.5 bg-emphasis text-muted-color"
+        class="text-xs font-bold rounded-full px-2 py-0.5"
+        :class="tab.tone ? hue(tab.tone).pill : 'bg-emphasis text-muted-color'"
         :data-test-id="`${testId}-tab-${tab.key}-count`"
       >
         {{ tab.count }}
@@ -32,8 +33,10 @@
 </template>
 
 <script setup>
+import { hue } from '@planetcrust/human-vue'
+
 // A record's tab bar: one tab selected, the active one underlined, each with
-// an optional count.
+// an optional count, tinted by the tab's `tone` (a hue) when it has one.
 defineProps({
   tabs: { type: Array, required: true },
   modelValue: { type: String, required: true },

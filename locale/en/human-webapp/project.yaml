@@ -677,6 +677,153 @@ console:
     stages:
       defined: Defined
       draft: Draft
+    classification:
+      tab: Classification
+      intro: Answer each question for this system's intended purpose. The classification and the obligations that follow from it update as you go. Steps that no longer matter are skipped.
+      heading: EU AI Act classification
+      progress: '{done} of {live} questions answered'
+      follows: What follows from it
+      roleNote:
+        set: Shown for your role as {role}.
+        unset: Showing duties for providers and deployers. Set your role to narrow the list.
+        roles:
+          provider: provider
+          deployer: deployer
+          both: provider and deployer
+      results:
+        out-of-scope: Out of scope
+        prohibited: Prohibited
+        high: High-risk
+        not-high: Not high-risk
+        limited: Limited risk
+        minimal: Minimal risk
+        pending: Not yet classified
+      short:
+        out-of-scope: Out of scope
+        prohibited: Prohibited
+        high: High-risk
+        not-high: Not high-risk
+        limited: Limited
+        minimal: Minimal
+      summaries:
+        notAi: Not an AI system within the meaning of the Act, so none of its obligations apply.
+        excluded: A scope exclusion applies. Revisit this if the system’s use or market status changes.
+        prohibited: This practice cannot be placed on the market, put into service or used in the EU.
+        annex1: A safety component of, or itself, a product under Annex I legislation that requires third-party conformity assessment.
+        profiles: Used in an Annex III area and profiles natural persons.
+        noDerogation: Used in an Annex III area and no derogation condition applies.
+        derogation: In an Annex III area but a derogation applies. The assessment must be documented before the system is placed on the market.
+        limited: Not high-risk, but transparency duties apply to how people are informed.
+        minimal: No specific obligations beyond AI literacy. Voluntary codes of conduct may be applied.
+        pending: Work through the questions to reach a classification.
+      skip:
+        notAi: Not needed — not an AI system.
+        outOfScope: Not needed — outside the scope of the Act.
+        prohibited: Not needed — a prohibited practice applies.
+        notNeeded: Not needed.
+        annex1: Not needed — already high-risk under Art. 6(1).
+        annex3Only: Only asked for systems in an Annex III area.
+        profiles: Cannot apply — the system profiles people.
+      steps:
+        ai:
+          title: Is this an AI system?
+          hint: A machine-based system that, with some autonomy, infers from its input how to generate outputs such as predictions, content, recommendations or decisions.
+          options:
+            'yes': 'Yes'
+            'no': 'No'
+        excl:
+          title: Does a scope exclusion apply?
+          hint: Used solely for military, defence or national security; solely for scientific research and development; or not yet placed on the market or put into service.
+          options:
+            'no': No exclusion applies
+            'yes': Yes, it is excluded
+        prohib:
+          title: Does it carry out any prohibited practice?
+          hint: Select every practice that applies, or none.
+          options:
+            a: Subliminal, manipulative or deceptive techniques that distort behaviour and cause significant harm
+            b: Exploiting vulnerabilities due to age, disability or social or economic situation
+            c: Social scoring leading to detrimental or unfavourable treatment
+            d: Predicting criminal offences based solely on profiling or personality traits
+            e: Untargeted scraping of facial images to build facial recognition databases
+            f: Emotion recognition in the workplace or in education
+            g: Biometric categorisation to infer race, political opinions, religion, sex life or orientation
+            h: Real-time remote biometric identification in public spaces for law enforcement
+            none: None of these
+        annex1:
+          title: Is it a safety component of, or itself, an Annex I product?
+          hint: Products under EU harmonisation legislation, such as machinery, toys, lifts, radio equipment or medical devices, that need a third-party conformity assessment.
+          options:
+            'yes': 'Yes'
+            'no': 'No'
+        annex3:
+          title: Is it used in an Annex III area?
+          hint: Pick the area its intended purpose falls in.
+          options:
+            '1': 1 · Biometrics
+            '2': 2 · Critical infrastructure
+            '3': 3 · Education and vocational training
+            '4': 4 · Employment and workers management
+            '5': 5 · Access to essential private and public services and benefits
+            '6': 6 · Law enforcement
+            '7': 7 · Migration, asylum and border control
+            '8': 8 · Administration of justice and democratic processes
+            none: None of these areas
+        profiling:
+          title: Does it profile natural persons?
+          hint: An Annex III system that profiles people is always high-risk; the derogation below cannot apply.
+          options:
+            'yes': 'Yes'
+            'no': 'No'
+        derog:
+          title: Does a derogation condition apply?
+          hint: Where one applies and the system poses no significant risk of harm, it is not high-risk. The assessment must be documented.
+          options:
+            a: It performs a narrow procedural task
+            b: It improves the result of a previously completed human activity
+            c: It detects decision-making patterns without replacing or influencing the human assessment
+            d: It performs a preparatory task to an Annex III assessment
+            none: None of these
+        transp:
+          title: Which transparency situations apply?
+          hint: These duties apply alongside any other classification.
+          options:
+            '1': Interacts directly with people
+            '2': Generates synthetic audio, image, video or text
+            '3': Performs emotion recognition or biometric categorisation
+            '4': Produces deep fakes, or text published on matters of public interest
+            none: None of these
+        role:
+          title: What is your role for this system?
+          hint: Obligations differ for those who build the system and those who use it.
+          options:
+            provider: Provider
+            deployer: Deployer
+            both: Both
+      duties:
+        stopUse: Stop or do not begin use in the EU
+        redesign: Redesign the system so no prohibited practice remains, then reclassify
+        riskManagement: Risk management system across the lifecycle
+        dataGovernance: Data and data governance
+        technicalDocumentation: Technical documentation
+        recordKeeping: Automatic record-keeping (logs)
+        instructions: Instructions for use for deployers
+        humanOversight: Human oversight
+        accuracy: Accuracy, robustness and cybersecurity
+        qualityManagement: Quality management system
+        conformity: Conformity assessment and CE marking
+        registration: Registration in the EU database
+        useAndMonitor: Use per instructions, monitor and keep logs
+        fria: Fundamental rights impact assessment, where required
+        postMarket: Post-market monitoring and serious incident reporting
+        documentAssessment: Document the assessment before placing on the market
+        registerNotHigh: Register the system in the EU database
+        informInteraction: Inform people they are interacting with an AI system
+        markSynthetic: Mark synthetic output as machine-readable and detectable
+        informEmotion: Inform people exposed to emotion recognition or categorisation
+        discloseDeepFakes: Disclose deep fakes and AI-generated public-interest text
+        aiLiteracy: Ensure staff have sufficient AI literacy
+        codesOfConduct: Voluntary codes of conduct
     tabs:
       components: Components
       scenarios: Related risk scenarios

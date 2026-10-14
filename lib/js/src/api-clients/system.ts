@@ -14409,8 +14409,16 @@ export default class System {
 
   // Create AI system
   async projectAiSystemCreate(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
-    const { projectID, handle, name, description, intendedPurpose, expectedEndUsers, riskClass } =
-      (a as KV) || {}
+    const {
+      projectID,
+      handle,
+      name,
+      description,
+      intendedPurpose,
+      expectedEndUsers,
+      classification,
+      riskClass,
+    } = (a as KV) || {}
     if (!projectID) {
       throw Error('field projectID is empty')
     }
@@ -14427,6 +14435,7 @@ export default class System {
       description,
       intendedPurpose,
       expectedEndUsers,
+      classification,
       riskClass,
     }
     return this.api()
@@ -14507,6 +14516,7 @@ export default class System {
       description,
       intendedPurpose,
       expectedEndUsers,
+      classification,
       riskClass,
       updatedAt,
     } = (a as KV) || {}
@@ -14530,6 +14540,7 @@ export default class System {
       description,
       intendedPurpose,
       expectedEndUsers,
+      classification,
       riskClass,
       updatedAt,
     }

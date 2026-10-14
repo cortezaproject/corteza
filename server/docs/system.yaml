@@ -8234,6 +8234,9 @@ paths:
                         schema:
                             type: object
                             properties:
+                                classification:
+                                    type: object
+                                    description: Answers to the EU AI Act classification questions
                                 description:
                                     type: string
                                     description: Description
@@ -8347,6 +8350,9 @@ paths:
                         schema:
                             type: object
                             properties:
+                                classification:
+                                    type: object
+                                    description: Answers to the EU AI Act classification questions
                                 description:
                                     type: string
                                     description: Description

@@ -132,3 +132,23 @@ func TestProjectSectionAreasCoverEveryGovernanceKind(t *testing.T) {
 		}
 	}
 }
+
+// Saved answers decide the risk class, whatever class is sent with them.
+func TestProjectAiSystem_AnswersDecideTheRiskClass(t *testing.T) {
+	_, s := newTestProjectRevisionService(t)
+	ctx := context.Background()
+	rev, _ := seedGovernanceRevision(t, s)
+	svc := &projectAiSystem{store: s}
+
+	prohibited := &types.ProjectAiSystemClassification{AI: "yes", Prohib: []string{"f"}}
+	created := &types.ProjectAiSystem{ProjectID: rev.ID, RiskClass: "minimal", Meta: types.ProjectAiSystemMeta{Classification: prohibited}}
+	require.NoError(t, svc.beforeCreate(ctx, created))
+	require.Equal(t, types.AiSystemProhibited, created.RiskClass)
+
+	existing := seedAiSystem(t, s, rev.ID)
+	upd := &types.ProjectAiSystem{ID: existing.ID, RiskClass: "minimal", Meta: types.ProjectAiSystemMeta{
+		Classification: &types.ProjectAiSystemClassification{AI: "no"},
+	}}
+	require.NoError(t, svc.beforeUpdate(ctx, upd, existing))
+	require.Equal(t, types.AiSystemOutOfScope, upd.RiskClass)
+}

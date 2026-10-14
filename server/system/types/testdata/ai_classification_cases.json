@@ -1,0 +1,128 @@
+[
+  { "name": "nothing answered", "answers": {}, "riskClass": "" },
+  { "name": "not an AI system", "answers": { "ai": "no" }, "riskClass": "out-of-scope" },
+  {
+    "name": "a scope exclusion applies",
+    "answers": { "ai": "yes", "excl": "yes" },
+    "riskClass": "out-of-scope"
+  },
+  {
+    "name": "a prohibited practice",
+    "answers": { "ai": "yes", "excl": "no", "prohib": ["f"] },
+    "riskClass": "prohibited"
+  },
+  {
+    "name": "prohibited outranks Annex I",
+    "answers": { "ai": "yes", "prohib": ["a", "none"], "annex1": "yes" },
+    "riskClass": "prohibited"
+  },
+  {
+    "name": "an Annex I product",
+    "answers": { "ai": "yes", "excl": "no", "prohib": ["none"], "annex1": "yes" },
+    "riskClass": "high"
+  },
+  {
+    "name": "Annex III and profiling",
+    "answers": {
+      "ai": "yes",
+      "prohib": ["none"],
+      "annex1": "no",
+      "annex3": "4",
+      "profiling": "yes"
+    },
+    "riskClass": "high"
+  },
+  {
+    "name": "Annex III without a derogation",
+    "answers": {
+      "ai": "yes",
+      "prohib": ["none"],
+      "annex1": "no",
+      "annex3": "5",
+      "profiling": "no",
+      "derog": "none"
+    },
+    "riskClass": "high"
+  },
+  {
+    "name": "Annex III with a derogation",
+    "answers": {
+      "ai": "yes",
+      "prohib": ["none"],
+      "annex1": "no",
+      "annex3": "3",
+      "profiling": "no",
+      "derog": "a"
+    },
+    "riskClass": "not-high"
+  },
+  {
+    "name": "a derogation outranks transparency",
+    "answers": {
+      "ai": "yes",
+      "prohib": ["none"],
+      "annex1": "no",
+      "annex3": "3",
+      "profiling": "no",
+      "derog": "b",
+      "transp": ["1"]
+    },
+    "riskClass": "not-high"
+  },
+  {
+    "name": "transparency settles limited before the rest is answered",
+    "answers": { "ai": "yes", "transp": ["2"] },
+    "riskClass": "limited"
+  },
+  {
+    "name": "every step answered and nothing applies",
+    "answers": {
+      "ai": "yes",
+      "excl": "no",
+      "prohib": ["none"],
+      "annex1": "no",
+      "annex3": "none",
+      "transp": ["none"],
+      "role": "deployer"
+    },
+    "riskClass": "minimal"
+  },
+  {
+    "name": "minimal waits for the role",
+    "answers": {
+      "ai": "yes",
+      "excl": "no",
+      "prohib": ["none"],
+      "annex1": "no",
+      "annex3": "none",
+      "transp": ["none"]
+    },
+    "riskClass": ""
+  },
+  {
+    "name": "minimal waits for the exclusion question",
+    "answers": {
+      "ai": "yes",
+      "prohib": ["none"],
+      "annex1": "no",
+      "annex3": "none",
+      "transp": ["none"],
+      "role": "both"
+    },
+    "riskClass": ""
+  },
+  {
+    "name": "a derogation answer kept on a skipped step counts for nothing",
+    "answers": {
+      "ai": "yes",
+      "excl": "no",
+      "prohib": ["none"],
+      "annex1": "no",
+      "annex3": "none",
+      "derog": "a",
+      "transp": ["none"],
+      "role": "provider"
+    },
+    "riskClass": "minimal"
+  }
+]
