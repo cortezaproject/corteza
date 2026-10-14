@@ -255,8 +255,40 @@
       :editable="editable"
     />
 
-    <div v-else role="tabpanel" class="p-5" data-test-id="ais-scenarios">
-      <section class="bg-surface border border-surface rounded-xl p-4 flex flex-col max-w-4xl">
+    <div
+      v-else
+      role="tabpanel"
+      class="p-5 flex flex-col gap-4 items-start"
+      data-test-id="ais-scenarios"
+    >
+      <template v-if="editable && draft.id">
+        <Button
+          size="small"
+          aria-haspopup="true"
+          aria-controls="ais-add-scenario-menu"
+          data-test-id="ais-add-scenario"
+          @click="addMenu.toggle($event)"
+        >
+          <i class="pi pi-plus" />
+          <span>{{ $t('project.console.risk.addScenario') }}</span>
+          <i class="pi pi-chevron-down text-xs" />
+        </Button>
+        <Menu id="ais-add-scenario-menu" ref="addMenu" :model="addItems" popup>
+          <template #item="{ item, props: itemProps }">
+            <a
+              v-bind="itemProps.action"
+              class="flex items-center gap-2"
+              :data-test-id="`ais-new-${item.kind}`"
+            >
+              <i :class="item.icon" />
+              <span>{{ item.label }}</span>
+            </a>
+          </template>
+        </Menu>
+      </template>
+      <section
+        class="bg-surface border border-surface rounded-xl p-4 flex flex-col w-full max-w-4xl"
+      >
         <div class="flex items-center gap-2.5">
           <span
             class="w-7 h-7 shrink-0 grid place-items-center rounded-md ring-1"
@@ -311,26 +343,6 @@
             </RouterLink>
           </li>
         </ul>
-        <div v-if="editable && draft.id" class="mt-3 flex flex-wrap gap-2">
-          <Button
-            :label="$t('project.console.aiSystems.scenarios.newHarm')"
-            icon="pi pi-plus"
-            size="small"
-            severity="secondary"
-            variant="outlined"
-            data-test-id="ais-new-harm"
-            @click="newScenario('harm')"
-          />
-          <Button
-            :label="$t('project.console.aiSystems.scenarios.newBenefit')"
-            icon="pi pi-plus"
-            size="small"
-            severity="secondary"
-            variant="outlined"
-            data-test-id="ais-new-benefit"
-            @click="newScenario('benefit')"
-          />
-        </div>
       </section>
     </div>
   </div>
@@ -360,7 +372,7 @@ import {
   pickableNodes,
 } from '../../config/aiSystems'
 import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
-import { scenarioFromApi } from '../../config/riskFrameworks'
+import { scenarioFromApi, scenarioKindIcon } from '../../config/riskFrameworks'
 import { useAreaCapability } from '../../composables/useAreaCapability'
 import { useOpenRecord } from '../../composables/useOpenRecord'
 import { useRecordSave } from '../../composables/useRecordSave'
@@ -605,6 +617,17 @@ const scenarioRoute = query => ({
 })
 
 const scenarioLink = s => scenarioRoute({ framework: s.framework, record: s.id })
+
+// The two kinds a new scenario can be, as the Risk Registry offers them.
+const addMenu = ref(null)
+const addItems = computed(() =>
+  ['harm', 'benefit'].map(kind => ({
+    kind,
+    label: t(kind === 'harm' ? 'project.console.risk.addHarm' : 'project.console.risk.addBenefit'),
+    icon: scenarioKindIcon(kind),
+    command: () => newScenario(kind),
+  })),
+)
 
 const newScenario = kind =>
   router.push(scenarioRoute({ record: 'new', kind, aiSystem: draft.value.id }))
