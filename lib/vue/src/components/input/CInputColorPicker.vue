@@ -59,10 +59,10 @@
     </span>
 
     <!-- Popover picker -->
-    <Popover ref="popover" class="c-color-popover">
+    <Popover ref="popover" class="c-color-popover" @show="seedHue">
       <div class="flex flex-col gap-3 p-2">
         <!-- Color picker -->
-        <ColorPicker v-model="pickerHex" inline class="c-color-picker-inline" />
+        <ColorPicker ref="colorPicker" v-model="pickerHex" inline class="c-color-picker-inline" />
 
         <!-- Alpha slider -->
         <div class="flex items-center gap-2">
@@ -97,7 +97,7 @@
 </template>
 
 <script setup>
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch, nextTick } from 'vue'
 
 const props = defineProps({
   modelValue: {
@@ -138,6 +138,7 @@ const patternId = `checker-${Math.random().toString(36).slice(2, 8)}`
 
 const popover = ref(null)
 const swatchBtn = ref(null)
+const colorPicker = ref(null)
 
 // Internal state
 const pickerHex = ref('000000')
@@ -177,30 +178,49 @@ watch(
   () => props.modelValue,
   val => {
     if (!internalUpdate) {
+      // A value the parent set is not a pick: do not echo it back.
+      lastEmitted = val
       parseColor(val)
     }
     internalUpdate = false
   },
 )
 
-// Emit live on every change
+// Emit live on every change, once per distinct value: a pick that also
+// restores opacity changes both parts in one tick, and a listener toggling
+// something on each emit must see it once.
 let internalUpdate = false
+let lastEmitted = props.modelValue
 
 function emitColor() {
+  const value = alpha.value === 0 ? 'transparent' : hex8.value
+  if (value === lastEmitted) return
+  lastEmitted = value
   internalUpdate = true
-  if (alpha.value === 0) {
-    emit('update:modelValue', 'transparent')
-  } else {
-    emit('update:modelValue', hex8.value)
-  }
+  emit('update:modelValue', value)
 }
 
-watch(pickerHex, () => {
+watch([pickerHex, alpha], ([hex], [prevHex]) => {
   // If fully transparent and user picks a new color, restore full opacity
-  if (alpha.value === 0) alpha.value = 255
+  if (hex !== prevHex && alpha.value === 0) alpha.value = 255
   emitColor()
 })
-watch(alpha, () => emitColor())
+
+// PrimeVue's ColorPicker keeps the hue beside the value and only learns it
+// from the hue bar or from a chromatic value, so opened on black, white, grey
+// or transparent it has none, and a click on the colour square computes NaN
+// and writes black. Seed it so the square works from the first click.
+function seedHue() {
+  nextTick(() => {
+    const cp = colorPicker.value
+    if (!cp || cp.localHue >= 0) return
+    cp.localHue = 0
+    if (cp.hsbValue) {
+      cp.hsbValue.h = 0
+      cp.updateUI?.()
+    }
+  })
+}
 
 // Computed hex8 from pickerHex + alpha
 const hex8 = computed(() => {
