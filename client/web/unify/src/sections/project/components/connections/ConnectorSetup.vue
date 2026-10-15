@@ -49,7 +49,7 @@
       </template>
     </PanelHeader>
 
-    <div class="p-5 flex flex-col gap-5">
+    <PanelBody class="flex flex-col gap-5">
       <p
         v-if="entry.connection?.meta?.description"
         class="text-sm text-muted-color max-w-3xl whitespace-normal break-words"
@@ -68,7 +68,7 @@
 
       <div
         v-else-if="signInMissing"
-        class="flex flex-wrap items-start gap-3 rounded-xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 p-4 max-w-3xl"
+        class="flex flex-wrap items-start gap-3 rounded-xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 p-4"
         data-test-id="cs-sign-in-missing"
       >
         <i class="pi pi-info-circle text-amber-700 dark:text-amber-400 mt-0.5" />
@@ -155,7 +155,7 @@
           {{ $t(`${BASE}.none`) }}
         </CEmptyState>
       </section>
-    </div>
+    </PanelBody>
 
     <ConnectionAuthSetup
       v-if="canRegister && entry.oauthApp"
@@ -178,6 +178,7 @@ import { connectorTagLabel } from '../../../admin/views/system/Connection/tags'
 import { connectionState, newConnectionName } from '../../config/connectionSetup'
 import { connectorName, connectorProvider } from '../../config/connections'
 import { CARD_COLUMNS, CARD_MIN_WIDTH } from '../../config/projects'
+import PanelBody from '../shared/PanelBody.vue'
 import PanelHeader from '../shared/PanelHeader.vue'
 import ConnectionForm from './ConnectionForm.vue'
 

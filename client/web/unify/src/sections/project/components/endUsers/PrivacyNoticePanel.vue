@@ -30,7 +30,7 @@
       </template>
     </PanelHeader>
 
-    <div class="p-5 flex flex-col gap-4 max-w-6xl">
+    <PanelBody class="flex flex-col gap-4">
       <CFormGroup input-id="pn-title" :label="`${$t(`${BASE}.editor.noticeTitle`)} *`">
         <InputText
           id="pn-title"
@@ -55,7 +55,7 @@
           data-test-id="pn-editor-body"
         />
       </CFormGroup>
-    </div>
+    </PanelBody>
   </div>
 
   <div v-else-if="mode === 'history'" class="flex flex-col" data-test-id="pn-history-dialog">
@@ -68,36 +68,38 @@
       back-test-id="pn-back"
       @back="$emit('close')"
     />
-    <ul class="p-5 flex flex-col gap-2 max-w-6xl">
-      <li
-        v-for="v in notice.versions"
-        :key="v.id"
-        class="flex items-center gap-3 rounded-lg border border-surface px-3 py-2"
-        :data-test-id="`pn-history-v${v.number}`"
-      >
-        <CPill
-          :tone="v.publishedAt ? (v.id === notice.current?.id ? 'green' : 'gray') : 'amber'"
-          variant="outline"
+    <PanelBody>
+      <ul class="flex flex-col gap-2">
+        <li
+          v-for="v in notice.versions"
+          :key="v.id"
+          class="flex items-center gap-3 rounded-lg border border-surface px-3 py-2"
+          :data-test-id="`pn-history-v${v.number}`"
         >
-          v{{ v.number }}
-        </CPill>
-        <div class="flex-1 min-w-0">
-          <div class="text-sm font-medium text-color whitespace-normal break-words">
-            {{ v.title }}
+          <CPill
+            :tone="v.publishedAt ? (v.id === notice.current?.id ? 'green' : 'gray') : 'amber'"
+            variant="outline"
+          >
+            v{{ v.number }}
+          </CPill>
+          <div class="flex-1 min-w-0">
+            <div class="text-sm font-medium text-color whitespace-normal break-words">
+              {{ v.title }}
+            </div>
+            <div class="text-xs text-muted-color whitespace-normal break-words">
+              {{ versionMeta(v) }}
+            </div>
           </div>
-          <div class="text-xs text-muted-color whitespace-normal break-words">
-            {{ versionMeta(v) }}
-          </div>
-        </div>
-        <Button
-          :label="$t(`${BASE}.read`)"
-          severity="secondary"
-          text
-          size="small"
-          @click="$emit('open', String(v.id))"
-        />
-      </li>
-    </ul>
+          <Button
+            :label="$t(`${BASE}.read`)"
+            severity="secondary"
+            text
+            size="small"
+            @click="$emit('open', String(v.id))"
+          />
+        </li>
+      </ul>
+    </PanelBody>
   </div>
 
   <div v-else-if="version" class="flex flex-col" data-test-id="pn-read-dialog">
@@ -110,13 +112,13 @@
       back-test-id="pn-back"
       @back="$emit('close')"
     />
-    <div class="p-5 max-w-6xl">
+    <PanelBody>
       <MarkdownText
         :source="version.body"
         class="rounded-lg bg-emphasis p-4 text-sm text-color leading-relaxed"
         data-test-id="pn-read-body"
       />
-    </div>
+    </PanelBody>
   </div>
 
   <PanelMissing
@@ -137,6 +139,7 @@ import { useUnsavedGuard } from '../../composables/useUnsavedGuard'
 import { noticeChanged } from '../../config/endUsers'
 import { useConsoleStore } from '../../stores/console'
 import { formatDay } from '../../utils/time'
+import PanelBody from '../shared/PanelBody.vue'
 import PanelHeader from '../shared/PanelHeader.vue'
 import PanelMissing from '../shared/PanelMissing.vue'
 

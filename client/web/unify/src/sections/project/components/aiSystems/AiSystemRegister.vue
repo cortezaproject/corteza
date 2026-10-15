@@ -172,10 +172,10 @@
       </template>
     </PanelHeader>
 
-    <div
+    <PanelBody
       v-if="tab === 'components'"
       role="tabpanel"
-      class="grid gap-4 p-5 items-start xl:grid-cols-[minmax(18rem,1fr)_minmax(0,2fr)]"
+      class="grid gap-4 items-start xl:grid-cols-[minmax(18rem,1fr)_minmax(0,2fr)]"
     >
       <div class="flex flex-col gap-4 min-w-0">
         <section
@@ -253,7 +253,7 @@
         :editable="editable"
         test-id="ais-picker"
       />
-    </div>
+    </PanelBody>
 
     <ClassificationTab
       v-else-if="tab === 'classification'"
@@ -286,10 +286,10 @@
       test-id="ais-transparency"
     />
 
-    <div
+    <PanelBody
       v-else
       role="tabpanel"
-      class="p-5 flex flex-col gap-4 items-start"
+      class="flex flex-col gap-4 items-start"
       data-test-id="ais-scenarios"
     >
       <template v-if="editable && draft.id">
@@ -318,7 +318,7 @@
         </Menu>
       </template>
       <section
-        class="bg-surface border border-surface rounded-xl p-4 flex flex-col w-full max-w-4xl shadow-sm"
+        class="bg-surface border border-surface rounded-xl p-4 flex flex-col w-full shadow-sm"
       >
         <div class="flex items-center gap-2.5">
           <span
@@ -375,7 +375,7 @@
           </li>
         </ul>
       </section>
-    </div>
+    </PanelBody>
   </div>
 
   <PanelMissing
@@ -411,6 +411,7 @@ import { useOpenPanel } from '../../composables/useOpenPanel'
 import { usePanelSave } from '../../composables/usePanelSave'
 import { useRecords } from '../../composables/useRecords'
 import { relativeTime } from '../../utils/time'
+import PanelBody from '../shared/PanelBody.vue'
 import PanelHeader from '../shared/PanelHeader.vue'
 import PanelMissing from '../shared/PanelMissing.vue'
 import PanelTabs from '../shared/PanelTabs.vue'

@@ -40,7 +40,7 @@
       </template>
     </PanelHeader>
 
-    <div class="p-5 grid gap-5 lg:grid-cols-3">
+    <PanelBody class="grid gap-5 lg:grid-cols-3">
       <div class="lg:col-span-2 flex flex-col gap-3">
         <PartHeading :title="$t(`${INBOX}.request`)" />
         <RequestEntry :request="item" :state="item.state" :needed="item.needed" />
@@ -88,7 +88,7 @@
           </div>
         </section>
       </aside>
-    </div>
+    </PanelBody>
 
     <GateNoteDialog
       v-model:visible="dialog.open"
@@ -118,6 +118,7 @@ import { formatDate } from '../../utils/time'
 import GateNoteDialog from '../gates/GateNoteDialog.vue'
 import RequestEntry from '../gates/RequestEntry.vue'
 import PartHeading from '../shared/PartHeading.vue'
+import PanelBody from '../shared/PanelBody.vue'
 import PanelHeader from '../shared/PanelHeader.vue'
 import StatusPill from '../StatusPill.vue'
 

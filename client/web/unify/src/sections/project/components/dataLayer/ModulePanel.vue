@@ -41,12 +41,12 @@
       </template>
     </PanelHeader>
 
-    <div class="p-5 flex flex-col gap-4">
+    <PanelBody class="flex flex-col gap-4">
       <CompanionBanner flow="3.1" :project="project" />
       <section
         v-if="tab === 'details'"
         role="tabpanel"
-        class="bg-surface border border-surface rounded-xl p-4 grid gap-4 md:grid-cols-2 xl:w-2/3 shadow-sm"
+        class="bg-surface border border-surface rounded-xl p-4 grid gap-4 md:grid-cols-2 shadow-sm"
         data-test-id="dl-details"
       >
         <CFormGroup input-id="dl-module-name" :label="$t('project.console.dataLayer.moduleName')">
@@ -175,7 +175,7 @@
         @delete="removeField(editingField)"
         @close="closeField"
       />
-    </div>
+    </PanelBody>
   </div>
 </template>
 
@@ -212,6 +212,7 @@ import { toVersion, VERSION_ICON, VERSION_TONE } from '../../stores/console'
 import CompanionBanner from '../../companion/CompanionBanner.vue'
 import ColorPicker from '../shared/ColorPicker.vue'
 import IconPicker from '../shared/IconPicker.vue'
+import PanelBody from '../shared/PanelBody.vue'
 import PanelHeader from '../shared/PanelHeader.vue'
 import PanelTabs from '../shared/PanelTabs.vue'
 import StatusPill from '../StatusPill.vue'

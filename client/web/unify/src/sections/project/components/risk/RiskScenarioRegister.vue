@@ -271,7 +271,7 @@
       </template>
     </PanelHeader>
 
-    <div class="flex flex-col gap-4 p-5 max-w-6xl">
+    <PanelBody class="flex flex-col gap-4">
       <section
         class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-4 shadow-sm"
       >
@@ -468,7 +468,7 @@
           />
         </CFormGroup>
       </section>
-    </div>
+    </PanelBody>
   </div>
 
   <PanelMissing v-else-if="!loading" :back-label="$t('project.console.risk.back')" @back="close" />
@@ -510,6 +510,7 @@ import {
 import ExplainerSteps from '../shared/ExplainerSteps.vue'
 import FilterChips from '../shared/FilterChips.vue'
 import PartHeading from '../shared/PartHeading.vue'
+import PanelBody from '../shared/PanelBody.vue'
 import PanelHeader from '../shared/PanelHeader.vue'
 import PanelMissing from '../shared/PanelMissing.vue'
 import SectionLead from '../shared/SectionLead.vue'

@@ -178,7 +178,7 @@
       </template>
     </PanelHeader>
 
-    <div class="grid gap-4 p-5 items-start xl:grid-cols-3">
+    <PanelBody class="grid gap-4 items-start xl:grid-cols-3">
       <div class="xl:col-span-2 flex flex-col gap-4">
         <section
           class="bg-surface border border-surface rounded-xl p-4 grid gap-4 md:grid-cols-2 shadow-sm"
@@ -282,7 +282,7 @@
           </ol>
         </section>
       </aside>
-    </div>
+    </PanelBody>
   </div>
 
   <PanelMissing
@@ -319,6 +319,7 @@ import {
 import { toVersion, useConsoleStore } from '../../stores/console'
 import { formatDate, relativeTime } from '../../utils/time'
 import OwnerSelect from '../shared/OwnerSelect.vue'
+import PanelBody from '../shared/PanelBody.vue'
 import PanelHeader from '../shared/PanelHeader.vue'
 import PanelMissing from '../shared/PanelMissing.vue'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'

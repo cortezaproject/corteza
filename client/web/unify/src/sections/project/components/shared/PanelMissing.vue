@@ -7,14 +7,15 @@
       :back-test-id="backTestId"
       @back="$emit('back')"
     />
-    <div class="p-5">
+    <PanelBody>
       <CEmptyState>{{ $t('project.console.panel.notFound') }}</CEmptyState>
-    </div>
+    </PanelBody>
   </div>
 </template>
 
 <script setup>
 import { components } from '@planetcrust/human-vue'
+import PanelBody from './PanelBody.vue'
 import PanelHeader from './PanelHeader.vue'
 
 // What the pane shows for an item it is told to open that is not there: the

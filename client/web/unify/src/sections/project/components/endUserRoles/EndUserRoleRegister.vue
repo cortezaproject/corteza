@@ -163,7 +163,7 @@
       @delete="remove(formRole)"
     />
 
-    <div class="p-5 flex flex-col gap-4 max-w-3xl">
+    <PanelBody class="flex flex-col gap-4">
       <CFormGroup input-id="eur-name" :label="$t(`${BASE}.form.name`)">
         <InputText
           id="eur-name"
@@ -199,7 +199,7 @@
           @remove="removeHolder(formRole, $event)"
         />
       </CFormGroup>
-    </div>
+    </PanelBody>
   </div>
 
   <PanelMissing
@@ -222,6 +222,7 @@ import { textMatches } from '../../config/registerFilters'
 import { useOpenPanel } from '../../composables/useOpenPanel'
 import { useUnsavedGuard } from '../../composables/useUnsavedGuard'
 import { useConsoleStore } from '../../stores/console'
+import PanelBody from '../shared/PanelBody.vue'
 import PanelHeader from '../shared/PanelHeader.vue'
 import PanelMissing from '../shared/PanelMissing.vue'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'

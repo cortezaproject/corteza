@@ -194,7 +194,7 @@
       </template>
     </PanelHeader>
 
-    <div class="flex flex-col gap-4 p-5 max-w-6xl">
+    <PanelBody class="flex flex-col gap-4">
       <section
         class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-4 shadow-sm"
       >
@@ -491,7 +491,7 @@
           </CFormGroup>
         </div>
       </section>
-    </div>
+    </PanelBody>
   </div>
 
   <PanelMissing
@@ -537,6 +537,7 @@ import ExplainerSteps from '../shared/ExplainerSteps.vue'
 import IconSelect from '../shared/IconSelect.vue'
 import OwnerSelect from '../shared/OwnerSelect.vue'
 import PartHeading from '../shared/PartHeading.vue'
+import PanelBody from '../shared/PanelBody.vue'
 import PanelHeader from '../shared/PanelHeader.vue'
 import PanelMissing from '../shared/PanelMissing.vue'
 import SectionLead from '../shared/SectionLead.vue'

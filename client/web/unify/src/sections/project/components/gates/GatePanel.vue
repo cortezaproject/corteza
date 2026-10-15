@@ -34,7 +34,7 @@
       </template>
     </PanelHeader>
 
-    <div class="p-5 grid gap-5 lg:grid-cols-3">
+    <PanelBody class="grid gap-5 lg:grid-cols-3">
       <div class="lg:col-span-2 flex flex-col gap-5">
         <section
           class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-2 shadow-sm"
@@ -113,7 +113,7 @@
           </dl>
         </section>
       </aside>
-    </div>
+    </PanelBody>
 
     <GateNoteDialog
       v-model:visible="dialog.open"
@@ -141,6 +141,7 @@ import { GATE_STATE_ICON, GATE_STATE_TONE } from '../../config/gates'
 import { roleLook } from '../../config/projectRoles'
 import { stageByKey } from '../../config/stages'
 import PartHeading from '../shared/PartHeading.vue'
+import PanelBody from '../shared/PanelBody.vue'
 import PanelHeader from '../shared/PanelHeader.vue'
 import StatusPill from '../StatusPill.vue'
 import GateNoteDialog from './GateNoteDialog.vue'

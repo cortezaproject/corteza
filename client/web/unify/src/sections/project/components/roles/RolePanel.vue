@@ -42,7 +42,7 @@
       </template>
     </PanelHeader>
 
-    <div class="p-5 flex flex-col gap-5 max-w-5xl">
+    <PanelBody class="flex flex-col gap-5">
       <CFormGroup
         :label="$t('project.console.roles.panel.members', { count: holders.length })"
         data-test-id="role-panel-members"
@@ -107,7 +107,7 @@
           @reset="reset"
         />
       </CFormGroup>
-    </div>
+    </PanelBody>
   </div>
 </template>
 
@@ -134,6 +134,7 @@ import { isRequiredRole, permRows } from '../../companion/flows/roles'
 import PermMatrixKind from '../../companion/kinds/PermMatrixKind.vue'
 import { useConsoleStore } from '../../stores/console'
 import { relativeTime } from '../../utils/time'
+import PanelBody from '../shared/PanelBody.vue'
 import PanelHeader from '../shared/PanelHeader.vue'
 import StatusPill from '../StatusPill.vue'
 import CapCell from './CapCell.vue'

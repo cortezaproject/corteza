@@ -27,7 +27,7 @@
       @delete="remove"
     />
 
-    <div class="p-5 flex flex-col gap-5 max-w-6xl" data-test-id="ca-body">
+    <PanelBody class="flex flex-col gap-5" data-test-id="ca-body">
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <CFormGroup input-id="ca-name" :label="$t(`${BASE}.name`)">
           <InputText id="ca-name" v-model="name" :disabled="!canUpdate" data-test-id="ca-name" />
@@ -64,7 +64,7 @@
         :editable="canEditSource"
         :namespace="namespace"
       />
-    </div>
+    </PanelBody>
   </div>
 </template>
 
@@ -78,6 +78,7 @@ import CustomAppBuilder from '@/sections/app/components/CustomAppBuilder.vue'
 import { useCustomAppSource } from '@/sections/app/customAppSource'
 import { customAppUpdatePayload } from '../../config/customApps'
 import { useUnsavedGuard } from '../../composables/useUnsavedGuard'
+import PanelBody from '../shared/PanelBody.vue'
 import PanelHeader from '../shared/PanelHeader.vue'
 import PanelMissing from '../shared/PanelMissing.vue'
 

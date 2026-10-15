@@ -22,7 +22,7 @@
       @delete="$emit('remove', user)"
     />
 
-    <div class="p-5 flex flex-col gap-4 max-w-3xl">
+    <PanelBody class="flex flex-col gap-4">
       <p class="text-sm text-muted-color">
         {{ $t(`${BASE}.${editing ? 'editSubtitle' : 'addSubtitle'}`) }}
       </p>
@@ -164,7 +164,7 @@
           </CFormGroup>
         </template>
       </div>
-    </div>
+    </PanelBody>
   </div>
 </template>
 
@@ -176,6 +176,7 @@ import { addFormReady, isEmail, roleChanges } from '../../config/endUsers'
 import ScopeSegment from '../ScopeSegment.vue'
 import HolderPill from '../roles/HolderPill.vue'
 import { pickedPerson } from '../roles/people'
+import PanelBody from '../shared/PanelBody.vue'
 import PanelHeader from '../shared/PanelHeader.vue'
 import { useUnsavedGuard } from '../../composables/useUnsavedGuard'
 

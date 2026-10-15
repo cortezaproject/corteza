@@ -1,5 +1,5 @@
 <template>
-  <div class="flex flex-wrap items-start gap-4 p-5" data-test-id="ais-classification">
+  <PanelBody class="flex flex-wrap items-start gap-4" data-test-id="ais-classification">
     <div class="flex flex-col gap-3 flex-[1_1_32rem] min-w-0">
       <p class="text-sm text-muted-color">{{ $t(`${T}.intro`) }}</p>
 
@@ -129,7 +129,7 @@
         </ul>
       </section>
     </aside>
-  </div>
+  </PanelBody>
 </template>
 
 <script setup>
@@ -145,6 +145,7 @@ import {
   skipReason,
   STEPS,
 } from '../../config/aiClassification'
+import PanelBody from '../shared/PanelBody.vue'
 
 // Govern › AI Systems › Classification: the EU AI Act questions for one
 // system, each skipped once earlier answers settle it, beside the result they

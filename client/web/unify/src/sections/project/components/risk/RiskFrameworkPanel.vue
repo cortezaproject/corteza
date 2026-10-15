@@ -22,7 +22,7 @@
       @delete="$emit('delete', framework)"
     />
 
-    <div class="flex flex-col gap-5 p-5 max-w-6xl">
+    <PanelBody class="flex flex-col gap-5">
       <p class="text-sm text-muted-color">{{ $t('project.console.risk.framework.lead') }}</p>
 
       <div class="grid gap-4 md:grid-cols-2">
@@ -113,7 +113,7 @@
           </CFormGroup>
         </div>
       </div>
-    </div>
+    </PanelBody>
   </div>
 </template>
 
@@ -131,6 +131,7 @@ import {
 } from '../../config/riskFrameworks'
 import ColorPicker from '../shared/ColorPicker.vue'
 import IconPicker from '../shared/IconPicker.vue'
+import PanelBody from '../shared/PanelBody.vue'
 import PanelHeader from '../shared/PanelHeader.vue'
 import { useUnsavedGuard } from '../../composables/useUnsavedGuard'
 

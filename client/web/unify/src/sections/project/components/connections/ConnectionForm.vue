@@ -1,5 +1,5 @@
 <template>
-  <div class="flex flex-col gap-4 max-w-3xl" data-test-id="cs-form">
+  <div class="flex flex-col gap-4" data-test-id="cs-form">
     <p
       v-if="problems.length"
       class="flex items-start gap-2 text-sm text-amber-700 dark:text-amber-400 whitespace-normal break-words"

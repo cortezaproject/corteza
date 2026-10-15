@@ -1,7 +1,7 @@
 <template>
-  <div class="p-5">
+  <PanelBody>
     <section
-      class="bg-surface border border-surface rounded-xl p-4 max-w-5xl shadow-sm"
+      class="bg-surface border border-surface rounded-xl p-4 shadow-sm"
       :data-test-id="testId"
     >
       <div class="flex items-center gap-2.5">
@@ -54,13 +54,14 @@
         </CFormGroup>
       </div>
     </section>
-  </div>
+  </PanelBody>
 </template>
 
 <script setup>
 import { hue } from '@planetcrust/human-vue'
 import { computed } from 'vue'
 import { recorded } from '../../config/aiDocumentation'
+import PanelBody from '../shared/PanelBody.vue'
 
 // Govern › AI Systems › Human oversight or Transparency: one card of the
 // points an article asks for, each a prose answer on the system's meta, with
