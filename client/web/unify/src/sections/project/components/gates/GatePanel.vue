@@ -34,8 +34,8 @@
       </template>
     </PanelHeader>
 
-    <PanelBody class="grid gap-5 lg:grid-cols-3">
-      <div class="lg:col-span-2 flex flex-col gap-5">
+    <PanelBody>
+      <div class="flex flex-col gap-5">
         <section
           class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-2 shadow-sm"
         >
@@ -64,55 +64,57 @@
         </section>
       </div>
 
-      <aside class="flex flex-col gap-5">
-        <section
-          class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-3 shadow-sm"
-        >
-          <PartHeading :title="$t(`${BASE}.panel.signers`)" />
-          <div
-            v-for="role in gate.signatories"
-            :key="role"
-            v-tooltip.bottom="signatoryTip(gate, role)"
-            class="flex items-start gap-3"
-            :data-test-id="`gate-signatory-${gate.key}-${role}`"
-            :data-state="signatoryState(gate, role)"
+      <template #aside>
+        <aside class="flex flex-col gap-5">
+          <section
+            class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-3 shadow-sm"
           >
-            <span
-              class="w-8 h-8 rounded-lg grid place-items-center shrink-0"
-              :class="hue(roleLook(role).hue).solid"
+            <PartHeading :title="$t(`${BASE}.panel.signers`)" />
+            <div
+              v-for="role in gate.signatories"
+              :key="role"
+              v-tooltip.bottom="signatoryTip(gate, role)"
+              class="flex items-start gap-3"
+              :data-test-id="`gate-signatory-${gate.key}-${role}`"
+              :data-state="signatoryState(gate, role)"
             >
-              <i :class="roleLook(role).icon" />
-            </span>
-            <span class="min-w-0 flex flex-col">
-              <span class="text-sm font-semibold text-color">{{ roleName(role) }}</span>
-              <span class="text-xs text-muted-color whitespace-normal break-words">
-                {{ holderLine(role) }}
+              <span
+                class="w-8 h-8 rounded-lg grid place-items-center shrink-0"
+                :class="hue(roleLook(role).hue).solid"
+              >
+                <i :class="roleLook(role).icon" />
               </span>
-            </span>
-            <i
-              v-if="SIGNATORY_ICON[signatoryState(gate, role)]"
-              class="ml-auto mt-1 text-sm"
-              :class="[
-                SIGNATORY_ICON[signatoryState(gate, role)],
-                SIGNATORY_TONE[signatoryState(gate, role)],
-              ]"
-              aria-hidden="true"
-            />
-          </div>
-        </section>
-
-        <section
-          class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-2 shadow-sm"
-        >
-          <PartHeading :title="$t(`${BASE}.panel.rules`)" />
-          <dl class="grid grid-cols-1 gap-2 text-sm">
-            <div v-for="row in rules" :key="row.key" class="flex flex-col">
-              <dt class="text-xs text-muted-color">{{ row.label }}</dt>
-              <dd class="text-color">{{ row.value }}</dd>
+              <span class="min-w-0 flex flex-col">
+                <span class="text-sm font-semibold text-color">{{ roleName(role) }}</span>
+                <span class="text-xs text-muted-color whitespace-normal break-words">
+                  {{ holderLine(role) }}
+                </span>
+              </span>
+              <i
+                v-if="SIGNATORY_ICON[signatoryState(gate, role)]"
+                class="ml-auto mt-1 text-sm"
+                :class="[
+                  SIGNATORY_ICON[signatoryState(gate, role)],
+                  SIGNATORY_TONE[signatoryState(gate, role)],
+                ]"
+                aria-hidden="true"
+              />
             </div>
-          </dl>
-        </section>
-      </aside>
+          </section>
+
+          <section
+            class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-2 shadow-sm"
+          >
+            <PartHeading :title="$t(`${BASE}.panel.rules`)" />
+            <dl class="grid grid-cols-1 gap-2 text-sm">
+              <div v-for="row in rules" :key="row.key" class="flex flex-col">
+                <dt class="text-xs text-muted-color">{{ row.label }}</dt>
+                <dd class="text-color">{{ row.value }}</dd>
+              </div>
+            </dl>
+          </section>
+        </aside>
+      </template>
     </PanelBody>
 
     <GateNoteDialog

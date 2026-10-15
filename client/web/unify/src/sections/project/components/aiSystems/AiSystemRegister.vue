@@ -172,79 +172,77 @@
       </template>
     </PanelHeader>
 
-    <PanelBody
-      v-if="tab === 'components'"
-      role="tabpanel"
-      class="grid gap-4 items-start xl:grid-cols-[minmax(18rem,1fr)_minmax(0,2fr)]"
-    >
-      <div class="flex flex-col gap-4 min-w-0">
-        <section
-          class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-4 shadow-sm"
-          data-test-id="ais-identity"
-        >
-          <div class="text-base font-semibold text-color">
-            {{ $t('project.console.aiSystems.identity') }}
-          </div>
-          <CFormGroup input-id="ais-name" :label="$t('project.console.aiSystems.fields.name')">
-            <InputText
-              id="ais-name"
-              v-model="draft.name"
-              :placeholder="$t('project.console.aiSystems.fields.namePlaceholder')"
-              :disabled="!editable"
-              data-test-id="ais-name"
-            />
-          </CFormGroup>
-          <CFormGroup
-            input-id="ais-purpose"
-            :label="$t('project.console.aiSystems.fields.purpose')"
+    <PanelBody v-if="tab === 'components'" role="tabpanel" aside-first>
+      <template #aside>
+        <div class="flex flex-col gap-4 min-w-0">
+          <section
+            class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-4 shadow-sm"
+            data-test-id="ais-identity"
           >
-            <Textarea
-              id="ais-purpose"
-              v-model="draft.intendedPurpose"
-              rows="3"
-              auto-resize
-              :placeholder="$t('project.console.aiSystems.fields.purposePlaceholder')"
-              :disabled="!editable"
-              data-test-id="ais-purpose"
-            />
-          </CFormGroup>
-          <CFormGroup
-            input-id="ais-end-users"
-            :label="$t('project.console.aiSystems.fields.endUsers')"
-            :description="$t('project.console.aiSystems.fields.endUsersHint')"
-          >
-            <InputText
-              id="ais-end-users"
-              v-model="draft.expectedEndUsers"
-              :placeholder="$t('project.console.aiSystems.fields.endUsersPlaceholder')"
-              :disabled="!editable"
-              data-test-id="ais-end-users"
-            />
-          </CFormGroup>
-        </section>
+            <div class="text-base font-semibold text-color">
+              {{ $t('project.console.aiSystems.identity') }}
+            </div>
+            <CFormGroup input-id="ais-name" :label="$t('project.console.aiSystems.fields.name')">
+              <InputText
+                id="ais-name"
+                v-model="draft.name"
+                :placeholder="$t('project.console.aiSystems.fields.namePlaceholder')"
+                :disabled="!editable"
+                data-test-id="ais-name"
+              />
+            </CFormGroup>
+            <CFormGroup
+              input-id="ais-purpose"
+              :label="$t('project.console.aiSystems.fields.purpose')"
+            >
+              <Textarea
+                id="ais-purpose"
+                v-model="draft.intendedPurpose"
+                rows="3"
+                auto-resize
+                :placeholder="$t('project.console.aiSystems.fields.purposePlaceholder')"
+                :disabled="!editable"
+                data-test-id="ais-purpose"
+              />
+            </CFormGroup>
+            <CFormGroup
+              input-id="ais-end-users"
+              :label="$t('project.console.aiSystems.fields.endUsers')"
+              :description="$t('project.console.aiSystems.fields.endUsersHint')"
+            >
+              <InputText
+                id="ais-end-users"
+                v-model="draft.expectedEndUsers"
+                :placeholder="$t('project.console.aiSystems.fields.endUsersPlaceholder')"
+                :disabled="!editable"
+                data-test-id="ais-end-users"
+              />
+            </CFormGroup>
+          </section>
 
-        <GovernanceCard
-          :title="$t('project.console.aiSystems.governance.knowledgeBases')"
-          :text="$t('project.console.aiSystems.governance.knowledgeBasesText')"
-          :empty-text="
-            $t(
-              `project.console.aiSystems.governance.${knowledgeBases.length ? 'knowledgeBasesEmpty' : 'knowledgeBasesNone'}`,
-            )
-          "
-          icon="pi pi-book"
-          hue="violet"
-          :items="usedKnowledgeBases"
-          test-id="ais-governance-knowledgeBases"
-        />
-        <GovernanceCard
-          :title="$t('project.console.aiSystems.governance.personalData')"
-          :text="$t('project.console.aiSystems.governance.personalDataText')"
-          :empty-text="$t('project.console.aiSystems.governance.notRecorded')"
-          icon="pi pi-shield"
-          hue="teal"
-          test-id="ais-governance-personalData"
-        />
-      </div>
+          <GovernanceCard
+            :title="$t('project.console.aiSystems.governance.knowledgeBases')"
+            :text="$t('project.console.aiSystems.governance.knowledgeBasesText')"
+            :empty-text="
+              $t(
+                `project.console.aiSystems.governance.${knowledgeBases.length ? 'knowledgeBasesEmpty' : 'knowledgeBasesNone'}`,
+              )
+            "
+            icon="pi pi-book"
+            hue="violet"
+            :items="usedKnowledgeBases"
+            test-id="ais-governance-knowledgeBases"
+          />
+          <GovernanceCard
+            :title="$t('project.console.aiSystems.governance.personalData')"
+            :text="$t('project.console.aiSystems.governance.personalDataText')"
+            :empty-text="$t('project.console.aiSystems.governance.notRecorded')"
+            icon="pi pi-shield"
+            hue="teal"
+            test-id="ais-governance-personalData"
+          />
+        </div>
+      </template>
 
       <ComponentPicker
         v-model="draft.entries"

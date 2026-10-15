@@ -1,7 +1,7 @@
 <template>
   <div class="sticky top-0 z-10 bg-surface" data-test-id="panel-head">
     <div
-      class="flex items-start gap-3 px-3 py-3 sm:px-5 sm:py-4 border-b border-surface bg-emphasis flex-wrap"
+      class="flex items-start gap-3 px-3 py-3 sm:px-5 sm:py-4 border-b border-surface flex-wrap"
       data-test-id="panel-header"
     >
       <div class="h-10 flex items-center gap-3 shrink-0">

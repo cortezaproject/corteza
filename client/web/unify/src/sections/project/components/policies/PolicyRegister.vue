@@ -178,8 +178,8 @@
       </template>
     </PanelHeader>
 
-    <PanelBody class="grid gap-4 items-start xl:grid-cols-3">
-      <div class="xl:col-span-2 flex flex-col gap-4">
+    <PanelBody>
+      <div class="flex flex-col gap-4">
         <section
           class="bg-surface border border-surface rounded-xl p-4 grid gap-4 md:grid-cols-2 shadow-sm"
         >
@@ -252,36 +252,40 @@
         </section>
       </div>
 
-      <aside class="flex flex-col gap-4">
-        <section
-          class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-3 shadow-sm"
-        >
-          <div class="text-base font-semibold text-color">
-            {{ $t('project.console.policies.history') }}
-          </div>
-          <div v-if="!draft.history.length" class="text-sm text-muted-color">
-            {{ $t('project.console.policies.noHistory') }}
-          </div>
-          <ol v-else class="flex flex-col gap-3" data-test-id="policy-history">
-            <li v-for="(h, i) in draft.history" :key="i" class="flex gap-3">
-              <span
-                class="w-2 h-2 mt-1.5 rounded-full shrink-0"
-                :class="i === 0 ? 'bg-blue-600 dark:bg-blue-400' : 'bg-emphasis'"
-              />
-              <div class="min-w-0">
-                <div class="flex items-center gap-2">
-                  <span class="text-sm font-semibold text-color">
-                    {{ $t('project.console.policies.rev', { version: h.version }) }}
-                  </span>
-                  <StatusPill v-if="h.appVersion">{{ versionName(h.appVersion) }}</StatusPill>
+      <template #aside>
+        <aside class="flex flex-col gap-4">
+          <section
+            class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-3 shadow-sm"
+          >
+            <div class="text-base font-semibold text-color">
+              {{ $t('project.console.policies.history') }}
+            </div>
+            <div v-if="!draft.history.length" class="text-sm text-muted-color">
+              {{ $t('project.console.policies.noHistory') }}
+            </div>
+            <ol v-else class="flex flex-col gap-3" data-test-id="policy-history">
+              <li v-for="(h, i) in draft.history" :key="i" class="flex gap-3">
+                <span
+                  class="w-2 h-2 mt-1.5 rounded-full shrink-0"
+                  :class="i === 0 ? 'bg-blue-600 dark:bg-blue-400' : 'bg-emphasis'"
+                />
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2">
+                    <span class="text-sm font-semibold text-color">
+                      {{ $t('project.console.policies.rev', { version: h.version }) }}
+                    </span>
+                    <StatusPill v-if="h.appVersion">{{ versionName(h.appVersion) }}</StatusPill>
+                  </div>
+                  <div class="text-sm text-color">{{ h.note }}</div>
+                  <div class="text-xs text-muted-color">
+                    {{ userName(h.by) }} · {{ when(h.at) }}
+                  </div>
                 </div>
-                <div class="text-sm text-color">{{ h.note }}</div>
-                <div class="text-xs text-muted-color">{{ userName(h.by) }} · {{ when(h.at) }}</div>
-              </div>
-            </li>
-          </ol>
-        </section>
-      </aside>
+              </li>
+            </ol>
+          </section>
+        </aside>
+      </template>
     </PanelBody>
   </div>
 

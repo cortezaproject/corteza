@@ -1,5 +1,5 @@
 <template>
-  <div class="flex flex-col min-h-full" data-test-id="pgb">
+  <div class="flex flex-col min-h-full bg-surface" data-test-id="pgb">
     <PanelHeader
       :title="loading ? '' : draft.title || page.handle || $t(`${BASE}.untitled`)"
       :subtitle="loading ? '' : draft.description.trim() || note"

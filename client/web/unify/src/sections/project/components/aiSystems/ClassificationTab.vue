@@ -1,6 +1,6 @@
 <template>
-  <PanelBody class="flex flex-wrap items-start gap-4" data-test-id="ais-classification">
-    <div class="flex flex-col gap-3 flex-[1_1_32rem] min-w-0">
+  <PanelBody data-test-id="ais-classification">
+    <div class="flex flex-col gap-3">
       <p class="text-sm text-muted-color">{{ $t(`${T}.intro`) }}</p>
 
       <section
@@ -70,65 +70,67 @@
       </section>
     </div>
 
-    <aside class="flex flex-col gap-3.5 flex-[0_1_22.5rem] min-w-[17.5rem] sticky top-4">
-      <section
-        class="bg-surface border border-surface rounded-xl p-4 shadow-sm"
-        data-test-id="ais-cls-result"
-      >
-        <div class="text-xs font-bold uppercase tracking-wider text-muted-color">
-          {{ $t(`${T}.heading`) }}
-        </div>
-        <div class="mt-3 flex items-center gap-3">
-          <span
-            class="w-[2.375rem] h-[2.375rem] shrink-0 grid place-items-center rounded-lg"
-            :class="[tone.bg, tone.text]"
-          >
-            <i :class="['pi', result.icon, 'text-lg']" />
-          </span>
-          <div class="min-w-0">
-            <div class="text-lg font-semibold text-color" data-test-id="ais-cls-result-label">
-              {{ $t(`${T}.results.${result.riskClass || 'pending'}`) }}
-            </div>
-            <div class="text-xs text-muted-color">{{ basis }}</div>
+    <template #aside>
+      <aside class="flex flex-col gap-3.5 sticky top-4">
+        <section
+          class="bg-surface border border-surface rounded-xl p-4 shadow-sm"
+          data-test-id="ais-cls-result"
+        >
+          <div class="text-xs font-bold uppercase tracking-wider text-muted-color">
+            {{ $t(`${T}.heading`) }}
           </div>
-        </div>
-        <p class="mt-3 text-[0.8rem] text-color">{{ $t(`${T}.summaries.${result.reason}`) }}</p>
-        <div class="mt-3 h-1.5 rounded-full bg-emphasis overflow-hidden">
-          <div
-            class="h-full rounded-full bg-surface-900 dark:bg-surface-0 transition-[width]"
-            :style="{ width: `${Math.round((100 * steps.done) / steps.live)}%` }"
-          />
-        </div>
-        <p class="mt-1.5 text-xs text-muted-color">
-          {{ $t(`${T}.progress`, { done: steps.done, live: steps.live }) }}
-        </p>
-      </section>
+          <div class="mt-3 flex items-center gap-3">
+            <span
+              class="w-[2.375rem] h-[2.375rem] shrink-0 grid place-items-center rounded-lg"
+              :class="[tone.bg, tone.text]"
+            >
+              <i :class="['pi', result.icon, 'text-lg']" />
+            </span>
+            <div class="min-w-0">
+              <div class="text-lg font-semibold text-color" data-test-id="ais-cls-result-label">
+                {{ $t(`${T}.results.${result.riskClass || 'pending'}`) }}
+              </div>
+              <div class="text-xs text-muted-color">{{ basis }}</div>
+            </div>
+          </div>
+          <p class="mt-3 text-[0.8rem] text-color">{{ $t(`${T}.summaries.${result.reason}`) }}</p>
+          <div class="mt-3 h-1.5 rounded-full bg-emphasis overflow-hidden">
+            <div
+              class="h-full rounded-full bg-surface-900 dark:bg-surface-0 transition-[width]"
+              :style="{ width: `${Math.round((100 * steps.done) / steps.live)}%` }"
+            />
+          </div>
+          <p class="mt-1.5 text-xs text-muted-color">
+            {{ $t(`${T}.progress`, { done: steps.done, live: steps.live }) }}
+          </p>
+        </section>
 
-      <section
-        v-if="dutyList.length"
-        class="bg-surface border border-surface rounded-xl p-4 shadow-sm"
-        data-test-id="ais-cls-duties"
-      >
-        <div class="text-base font-semibold text-color">{{ $t(`${T}.follows`) }}</div>
-        <p class="mt-1 text-xs text-muted-color">{{ roleNote }}</p>
-        <ul class="mt-2.5 flex flex-col">
-          <li
-            v-for="d in dutyList"
-            :key="d.key"
-            class="flex items-start gap-2.5 py-2 border-t border-surface"
-            :data-test-id="`ais-cls-duty-${d.key}`"
-          >
-            <i :class="['pi', d.icon, 'text-sm text-muted-color mt-0.5']" />
-            <span class="flex-1 min-w-0 text-[0.8rem] text-color">
-              {{ $t(`${T}.duties.${d.key}`) }}
-            </span>
-            <span class="shrink-0 text-[0.7rem] font-bold text-muted-color whitespace-nowrap">
-              {{ d.ref }}
-            </span>
-          </li>
-        </ul>
-      </section>
-    </aside>
+        <section
+          v-if="dutyList.length"
+          class="bg-surface border border-surface rounded-xl p-4 shadow-sm"
+          data-test-id="ais-cls-duties"
+        >
+          <div class="text-base font-semibold text-color">{{ $t(`${T}.follows`) }}</div>
+          <p class="mt-1 text-xs text-muted-color">{{ roleNote }}</p>
+          <ul class="mt-2.5 flex flex-col">
+            <li
+              v-for="d in dutyList"
+              :key="d.key"
+              class="flex items-start gap-2.5 py-2 border-t border-surface"
+              :data-test-id="`ais-cls-duty-${d.key}`"
+            >
+              <i :class="['pi', d.icon, 'text-sm text-muted-color mt-0.5']" />
+              <span class="flex-1 min-w-0 text-[0.8rem] text-color">
+                {{ $t(`${T}.duties.${d.key}`) }}
+              </span>
+              <span class="shrink-0 text-[0.7rem] font-bold text-muted-color whitespace-nowrap">
+                {{ d.ref }}
+              </span>
+            </li>
+          </ul>
+        </section>
+      </aside>
+    </template>
   </PanelBody>
 </template>
 

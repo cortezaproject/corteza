@@ -81,8 +81,11 @@
         </div>
 
         <div
-          class="flex-1 min-h-0 overflow-auto bg-surface border border-surface rounded-xl"
-          :class="{ 'rounded-t-none lg:rounded-t-xl': !section || itemOpen }"
+          class="flex-1 min-h-0 overflow-auto border border-surface rounded-xl"
+          :class="[
+            itemOpen ? 'body-bg' : 'bg-surface',
+            { 'rounded-t-none lg:rounded-t-xl': !section || itemOpen },
+          ]"
           data-test-id="pane-body"
         >
           <!-- A register's toolbar, held at the top of the body while its list scrolls -->

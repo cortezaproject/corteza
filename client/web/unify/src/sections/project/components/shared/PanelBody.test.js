@@ -1,10 +1,14 @@
+import { mount } from '@vue/test-utils'
+import { h } from 'vue'
 import { describe, it, expect } from 'vitest'
 import { readdirSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join, relative } from 'node:path'
+import PanelBody from './PanelBody.vue'
 
-// A panel's cards take one column, as wide as an admin editor's cards at the
-// same width; no panel or tab caps its own.
+// A panel's main cards take one column, as wide as an admin editor's cards at
+// the same width, with its side cards in an aside beside it; no panel or tab
+// caps its own.
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const COMPONENTS = join(HERE, '..')
@@ -47,6 +51,35 @@ describe('PanelBody', () => {
         .map(c => `${s.name}: ${c}`),
     )
     expect(capped).toEqual([])
+  })
+
+  it('puts every side column of a panel in its aside slot', () => {
+    const split = sources.filter(s => s.text.includes('<PanelBody') && s.text.includes('<aside'))
+    expect(split.length).toBeGreaterThan(3)
+    expect(split.filter(s => !s.text.includes('<template #aside>')).map(s => s.name)).toEqual([])
+  })
+
+  it('places the aside after the main column, or before it with asideFirst', () => {
+    const order = props => {
+      const w = mount(PanelBody, {
+        props,
+        attrs: { class: 'flex gap-4', role: 'tabpanel' },
+        slots: { default: () => h('p', 'main'), aside: () => h('p', 'side') },
+      })
+      const row = w.find('[data-panel-body-row]')
+      expect(w.attributes('role')).toBe('tabpanel')
+      expect(w.find('[data-panel-body-main]').classes()).toContain('gap-4')
+      expect(row.classes()).toContain('panel-body__row--aside')
+      return row.findAll(':scope > div').map(d => d.text())
+    }
+    expect(order({})).toEqual(['main', 'side'])
+    expect(order({ asideFirst: true })).toEqual(['side', 'main'])
+  })
+
+  it('renders no aside column and no aside layout without the slot', () => {
+    const w = mount(PanelBody, { slots: { default: () => h('p', 'main') } })
+    expect(w.find('[data-panel-body-aside]').exists()).toBe(false)
+    expect(w.find('[data-panel-body-row]').classes()).not.toContain('panel-body__row--aside')
   })
 
   it('sizes its column with the card column rule of CEditorSections', () => {

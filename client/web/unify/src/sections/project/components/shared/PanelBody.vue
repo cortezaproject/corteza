@@ -1,28 +1,76 @@
 <template>
-  <div class="panel-body p-5">
-    <div class="panel-body__column" v-bind="$attrs">
-      <slot />
+  <div class="panel-body p-5" v-bind="rest">
+    <div
+      class="panel-body__row"
+      :class="{ 'panel-body__row--aside': !!$slots.aside }"
+      data-panel-body-row
+    >
+      <div v-if="$slots.aside && asideFirst" class="panel-body__aside" data-panel-body-aside>
+        <slot name="aside" />
+      </div>
+      <div class="panel-body__column" :class="$attrs.class" data-panel-body-main>
+        <slot />
+      </div>
+      <div v-if="$slots.aside && !asideFirst" class="panel-body__aside" data-panel-body-aside>
+        <slot name="aside" />
+      </div>
     </div>
   </div>
 </template>
 
 <script setup>
-// A panel's body under its PanelHeader: the page padding and a left-aligned
+import { computed, useAttrs } from 'vue'
+
+// A panel's body under its PanelHeader: the page padding, a left-aligned main
 // column as wide as a CEditorSections card column at the same width (1392px,
-// or up to 1296px less the rail's room once 1549px wide). Classes and
-// attributes land on the column, so it takes the body's own layout.
+// or up to 1296px less the rail's room once 1549px wide), and an optional
+// `aside` column of side cards, 320px to 480px wide, beside it; below 880px
+// the aside stacks under the main column. `asideFirst` puts the aside before
+// it. A class lands on the main column; other attributes on the body.
 defineOptions({ inheritAttrs: false })
+
+defineProps({
+  asideFirst: { type: Boolean, default: false },
+})
+
+const attrs = useAttrs()
+const rest = computed(() => {
+  const { class: _class, ...others } = attrs
+  return others
+})
 </script>
 
 <style>
 .panel-body {
   container-type: inline-size;
 }
+.panel-body__row {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
 .panel-body__column {
   width: min(1392px, 100%);
 }
+@container (min-width: 880px) {
+  .panel-body__row--aside {
+    flex-direction: row;
+    align-items: flex-start;
+  }
+  .panel-body__row--aside > .panel-body__column {
+    flex: none;
+    width: min(1392px, 100% - 1rem - 320px);
+  }
+  .panel-body__aside {
+    flex: 1 1 0;
+    min-width: 320px;
+    max-width: 480px;
+    align-self: stretch;
+  }
+}
 @container (min-width: 1549px) {
-  .panel-body__column {
+  .panel-body__column,
+  .panel-body__row--aside > .panel-body__column {
     width: min(1296px, 100% - 525px);
   }
 }

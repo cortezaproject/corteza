@@ -40,8 +40,8 @@
       </template>
     </PanelHeader>
 
-    <PanelBody class="grid gap-5 lg:grid-cols-3">
-      <div class="lg:col-span-2 flex flex-col gap-3">
+    <PanelBody>
+      <div class="flex flex-col gap-3">
         <PartHeading :title="$t(`${INBOX}.request`)" />
         <RequestEntry :request="item" :state="item.state" :needed="item.needed" />
         <p v-if="item.state === 'lapsed'" class="text-xs text-muted-color">
@@ -49,45 +49,47 @@
         </p>
       </div>
 
-      <aside class="flex flex-col gap-5">
-        <section
-          class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-2 shadow-sm"
-        >
-          <PartHeading :title="$t(`${INBOX}.facts`)" />
-          <dl class="grid grid-cols-1 gap-2 text-sm">
-            <div v-for="row in facts" :key="row.key" class="flex flex-col">
-              <dt class="text-xs text-muted-color">{{ row.label }}</dt>
-              <dd class="text-color">{{ row.value }}</dd>
-            </div>
-          </dl>
-        </section>
-
-        <section
-          class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-3 shadow-sm"
-        >
-          <PartHeading :title="$t(`${BASE}.panel.signers`)" />
-          <div
-            v-for="row in roleRows"
-            :key="row.role"
-            class="flex items-start gap-3"
-            :data-test-id="`approval-role-${row.role}`"
+      <template #aside>
+        <aside class="flex flex-col gap-5">
+          <section
+            class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-2 shadow-sm"
           >
-            <span
-              class="w-8 h-8 rounded-lg grid place-items-center shrink-0"
-              :class="hue(roleLook(row.role).hue).solid"
+            <PartHeading :title="$t(`${INBOX}.facts`)" />
+            <dl class="grid grid-cols-1 gap-2 text-sm">
+              <div v-for="row in facts" :key="row.key" class="flex flex-col">
+                <dt class="text-xs text-muted-color">{{ row.label }}</dt>
+                <dd class="text-color">{{ row.value }}</dd>
+              </div>
+            </dl>
+          </section>
+
+          <section
+            class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-3 shadow-sm"
+          >
+            <PartHeading :title="$t(`${BASE}.panel.signers`)" />
+            <div
+              v-for="row in roleRows"
+              :key="row.role"
+              class="flex items-start gap-3"
+              :data-test-id="`approval-role-${row.role}`"
             >
-              <i :class="roleLook(row.role).icon" />
-            </span>
-            <span class="min-w-0 flex flex-col gap-0.5">
-              <span class="text-sm font-semibold text-color">{{ roleName(row.role) }}</span>
-              <span class="text-xs whitespace-normal break-words" :class="row.tone">
-                {{ row.text }}
+              <span
+                class="w-8 h-8 rounded-lg grid place-items-center shrink-0"
+                :class="hue(roleLook(row.role).hue).solid"
+              >
+                <i :class="roleLook(row.role).icon" />
               </span>
-              <span v-if="row.shared" class="text-xs text-muted-color">{{ row.shared }}</span>
-            </span>
-          </div>
-        </section>
-      </aside>
+              <span class="min-w-0 flex flex-col gap-0.5">
+                <span class="text-sm font-semibold text-color">{{ roleName(row.role) }}</span>
+                <span class="text-xs whitespace-normal break-words" :class="row.tone">
+                  {{ row.text }}
+                </span>
+                <span v-if="row.shared" class="text-xs text-muted-color">{{ row.shared }}</span>
+              </span>
+            </div>
+          </section>
+        </aside>
+      </template>
     </PanelBody>
 
     <GateNoteDialog
