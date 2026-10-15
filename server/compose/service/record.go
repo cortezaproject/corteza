@@ -277,13 +277,11 @@ func defaultValidator(svc *record) recordValuesValidator {
 		return 0, nil
 	})
 
+	// Referenced records and users are not looked up: a lookup per value on
+	// every save (twice, around the before-handlers) multiplied the queries
+	// a record save costs. Only the field's own configuration is checked.
 	validator.RecordRefChecker(func(ctx context.Context, s store.Storer, v *types.RecordValue, f *types.ModuleField, m *types.Module) (bool, error) {
-		if svc == nil && v.Ref == 0 {
-			return false, nil
-		}
-
-		referencedModuleID := f.Options.Uint64("moduleID")
-		if referencedModuleID == 0 {
+		if f.Options.Uint64("moduleID") == 0 {
 			if raw := strings.TrimSpace(f.Options.String("moduleID")); raw != "" {
 				return false, fmt.Errorf(
 					"the field is misconfigured: it points at module %q, which is not a module ID — set the field's options.moduleID to the target module's ID (as a string) with a module update",
@@ -293,13 +291,7 @@ func defaultValidator(svc *record) recordValuesValidator {
 			return false, fmt.Errorf("the field is misconfigured: it names no target module — set the field's options.moduleID to the target module's ID (as a string) with a module update")
 		}
 
-		r, _, err := svc.FindByID(ctx, f.NamespaceID, referencedModuleID, v.Ref)
-		return r != nil, err
-	})
-
-	validator.UserRefChecker(func(ctx context.Context, s store.Storer, v *types.RecordValue, f *types.ModuleField, m *types.Module) (bool, error) {
-		r, err := store.LookupUserByID(ctx, s, v.Ref)
-		return r != nil, err
+		return true, nil
 	})
 
 	validator.FileRefChecker(func(ctx context.Context, s store.Storer, v *types.RecordValue, f *types.ModuleField, m *types.Module) (bool, error) {
