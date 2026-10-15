@@ -95,11 +95,16 @@ describe('PanelBody', () => {
     }
   })
 
-  it('lays every pane, list or panel, on a grey body under white header bands', () => {
+  it('lays every pane, list or panel, on a grey body under white header bands, the toolbar in the header card', () => {
     const shell = readFileSync(join(COMPONENTS, '../views/ProjectShell.vue'), 'utf8')
     const body = shell.match(/<div\s[^>]*data-test-id="pane-body"/)?.[0] || ''
     expect(body).toMatch(/class="[^"]*\bbody-bg\b/)
     expect(body).not.toContain('bg-surface')
+    const top = shell.slice(
+      shell.indexOf('data-test-id="pane-top"'),
+      shell.indexOf('data-test-id="pane-body"'),
+    )
+    expect(top).toContain('id="pane-toolbar"')
     for (const header of ['PaneHeader.vue', 'shared/PanelHeader.vue']) {
       expect(readFileSync(join(COMPONENTS, header), 'utf8'), header).not.toContain('bg-emphasis')
     }

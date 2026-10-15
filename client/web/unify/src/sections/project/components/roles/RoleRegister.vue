@@ -10,7 +10,7 @@
       </span>
     </SectionLead>
 
-    <div class="flex items-center gap-2" data-test-id="roles-toolbar">
+    <div class="flex items-center gap-2 empty:hidden" data-test-id="roles-toolbar">
       <CompanionLauncher
         :flow="FLOW"
         :project="project"
@@ -39,47 +39,53 @@
     </CEmptyState>
 
     <template v-else>
-      <div class="flex items-center gap-x-4 gap-y-2 flex-wrap" data-test-id="roles-filter">
-        <div class="flex items-center gap-2 flex-wrap text-sm text-color">
-          <span>{{ $t('project.console.roles.filter.whoCan') }}</span>
-          <IconSelect
-            v-model="capFilter"
-            :options="capOptions"
-            size="small"
-            class="min-w-44"
-            :aria-label="$t('project.console.roles.filter.capLabel')"
-            data-test-id="roles-filter-cap"
-          />
-          <span>{{ $t('project.console.roles.filter.in') }}</span>
-          <IconSelect
-            v-model="stageFilter"
-            :options="stageOptions"
-            size="small"
-            class="min-w-44"
-            :aria-label="$t('project.console.roles.filter.stageLabel')"
-            data-test-id="roles-filter-stage"
-          />
-          <Button
-            v-if="filtering"
-            :label="$t('project.console.roles.filter.clear')"
-            icon="pi pi-times"
-            size="small"
-            severity="secondary"
-            variant="text"
-            data-test-id="roles-filter-clear"
-            @click="clearFilter"
-          />
-        </div>
+      <Teleport :to="paneToolbar" :disabled="!paneToolbar" defer>
         <div
-          class="ml-auto flex items-center gap-3 flex-wrap text-xs text-muted-color"
-          data-test-id="roles-legend"
+          class="flex items-center gap-x-4 gap-y-2 flex-wrap"
+          :class="{ 'border-t border-surface px-3 py-3 lg:px-5': paneToolbar }"
+          data-test-id="roles-filter"
         >
-          <span v-for="cap in CAPS" :key="cap" class="inline-flex items-center gap-1">
-            <i :class="CAP_ICON[cap]" class="text-xs" aria-hidden="true" />
-            {{ capName(cap) }}
-          </span>
+          <div class="flex items-center gap-2 flex-wrap text-sm text-color">
+            <span>{{ $t('project.console.roles.filter.whoCan') }}</span>
+            <IconSelect
+              v-model="capFilter"
+              :options="capOptions"
+              size="small"
+              class="min-w-44"
+              :aria-label="$t('project.console.roles.filter.capLabel')"
+              data-test-id="roles-filter-cap"
+            />
+            <span>{{ $t('project.console.roles.filter.in') }}</span>
+            <IconSelect
+              v-model="stageFilter"
+              :options="stageOptions"
+              size="small"
+              class="min-w-44"
+              :aria-label="$t('project.console.roles.filter.stageLabel')"
+              data-test-id="roles-filter-stage"
+            />
+            <Button
+              v-if="filtering"
+              :label="$t('project.console.roles.filter.clear')"
+              icon="pi pi-times"
+              size="small"
+              severity="secondary"
+              variant="text"
+              data-test-id="roles-filter-clear"
+              @click="clearFilter"
+            />
+          </div>
+          <div
+            class="ml-auto flex items-center gap-3 flex-wrap text-xs text-muted-color"
+            data-test-id="roles-legend"
+          >
+            <span v-for="cap in CAPS" :key="cap" class="inline-flex items-center gap-1">
+              <i :class="CAP_ICON[cap]" class="text-xs" aria-hidden="true" />
+              {{ capName(cap) }}
+            </span>
+          </div>
         </div>
-      </div>
+      </Teleport>
 
       <div
         v-if="view === 'list'"
@@ -352,6 +358,8 @@ const FLOW = '1.1'
 const { CAvatarStack, CCard, CCardGrid, CEmptyState } = components
 const { t, locale } = useI18n()
 const $toast = inject('$toast', null)
+// The Who can … filter renders in the pane's header card, like a register toolbar.
+const paneToolbar = inject('projectPaneToolbar', null)
 const store = useConsoleStore()
 const { roleName, stageName, capName, chipFor, chipText, chipTooltip } = useRoleText()
 
