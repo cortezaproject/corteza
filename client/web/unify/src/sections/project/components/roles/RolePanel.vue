@@ -43,70 +43,80 @@
     </PanelHeader>
 
     <PanelBody class="flex flex-col gap-5">
-      <CFormGroup
-        :label="$t('project.console.roles.panel.members', { count: holders.length })"
-        data-test-id="role-panel-members"
+      <section
+        class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-4 shadow-sm"
       >
-        <div class="flex flex-wrap items-center gap-1.5">
-          <HolderPill
-            v-for="id in holders"
-            :key="id"
-            :name="userName(id)"
-            :removable="canEditMembers"
-            :remove-label="removeLabel(id)"
-            :busy="saving"
-            :test-id="`role-panel-remove-${id}`"
-            @remove="remove(id)"
-          />
-          <span v-if="!holders.length" class="text-xs text-muted-color">
-            {{ nobodyText }}
-          </span>
-        </div>
-        <div v-if="canEditMembers" data-test-id="role-panel-add">
-          <CInputUser
-            :placeholder="$t('project.console.roles.people.search', { role: roleName(role.role) })"
-            clear-on-select
-            :exclude-users="holders"
-            size="small"
-            :disabled="saving"
-            @select="add"
-          />
-        </div>
-      </CFormGroup>
-
-      <CFormGroup
-        :label="$t('project.console.roles.panel.matrix')"
-        data-test-id="role-panel-matrix"
-      >
-        <div
-          class="flex items-center gap-x-4 gap-y-1 flex-wrap text-xs text-muted-color"
-          data-test-id="role-panel-legend"
+        <CFormGroup
+          :label="$t('project.console.roles.panel.members', { count: holders.length })"
+          data-test-id="role-panel-members"
         >
-          <span class="inline-flex items-center gap-1.5">
-            <CapCell cap="read" on own disabled small aria-hidden="true" tabindex="-1" />
-            {{ $t('project.console.roles.matrix.legend.own') }}
-          </span>
-          <span class="inline-flex items-center gap-1.5">
-            <CapCell cap="read" on :own="false" disabled small aria-hidden="true" tabindex="-1" />
-            {{ $t('project.console.roles.matrix.legend.inherited') }}
-          </span>
-          <span class="inline-flex items-center gap-1.5">
-            <CapCell cap="read" disabled small aria-hidden="true" tabindex="-1" />
-            {{ $t('project.console.roles.matrix.legend.off') }}
-          </span>
-        </div>
-        <PermMatrixKind
-          :tabs="[]"
-          :caps="CAPS"
-          :rows="rows"
-          :readonly="!canEditMatrix || saving"
-          bulk
-          @bulk="bulk"
-          @expand="expand"
-          @toggle="toggle"
-          @reset="reset"
-        />
-      </CFormGroup>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <HolderPill
+              v-for="id in holders"
+              :key="id"
+              :name="userName(id)"
+              :removable="canEditMembers"
+              :remove-label="removeLabel(id)"
+              :busy="saving"
+              :test-id="`role-panel-remove-${id}`"
+              @remove="remove(id)"
+            />
+            <span v-if="!holders.length" class="text-xs text-muted-color">
+              {{ nobodyText }}
+            </span>
+          </div>
+          <div v-if="canEditMembers" data-test-id="role-panel-add">
+            <CInputUser
+              :placeholder="
+                $t('project.console.roles.people.search', { role: roleName(role.role) })
+              "
+              clear-on-select
+              :exclude-users="holders"
+              size="small"
+              :disabled="saving"
+              @select="add"
+            />
+          </div>
+        </CFormGroup>
+      </section>
+
+      <section
+        class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-4 shadow-sm"
+      >
+        <CFormGroup
+          :label="$t('project.console.roles.panel.matrix')"
+          data-test-id="role-panel-matrix"
+        >
+          <div
+            class="flex items-center gap-x-4 gap-y-1 flex-wrap text-xs text-muted-color"
+            data-test-id="role-panel-legend"
+          >
+            <span class="inline-flex items-center gap-1.5">
+              <CapCell cap="read" on own disabled small aria-hidden="true" tabindex="-1" />
+              {{ $t('project.console.roles.matrix.legend.own') }}
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+              <CapCell cap="read" on :own="false" disabled small aria-hidden="true" tabindex="-1" />
+              {{ $t('project.console.roles.matrix.legend.inherited') }}
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+              <CapCell cap="read" disabled small aria-hidden="true" tabindex="-1" />
+              {{ $t('project.console.roles.matrix.legend.off') }}
+            </span>
+          </div>
+          <PermMatrixKind
+            :tabs="[]"
+            :caps="CAPS"
+            :rows="rows"
+            :readonly="!canEditMatrix || saving"
+            bulk
+            @bulk="bulk"
+            @expand="expand"
+            @toggle="toggle"
+            @reset="reset"
+          />
+        </CFormGroup>
+      </section>
     </PanelBody>
   </div>
 </template>

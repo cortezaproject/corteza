@@ -25,71 +25,82 @@
     <PanelBody class="flex flex-col gap-5">
       <p class="text-sm text-muted-color">{{ $t('project.console.risk.framework.lead') }}</p>
 
-      <div class="grid gap-4 md:grid-cols-2">
-        <CFormGroup input-id="fw-name" :label="$t('project.console.risk.framework.fields.name')">
-          <InputText
-            id="fw-name"
-            v-model="form.name"
-            :disabled="!editable"
-            :placeholder="$t('project.console.risk.framework.placeholders.name')"
-            data-test-id="fw-name"
-          />
-        </CFormGroup>
-        <CFormGroup
-          input-id="fw-handle"
-          :label="$t('project.console.risk.framework.fields.handle')"
-          :description="$t('project.console.risk.framework.handleHint')"
-        >
-          <InputText
-            id="fw-handle"
-            v-model="form.handle"
-            :disabled="!editable || !!framework?.id"
-            :invalid="!!form.handle && !handleValid"
-            data-test-id="fw-handle"
-            @input="handleTouched = true"
-          />
-        </CFormGroup>
-        <CFormGroup input-id="fw-short" :label="$t('project.console.risk.framework.fields.short')">
-          <InputText
-            id="fw-short"
-            v-model="form.short"
-            :disabled="!editable"
-            :placeholder="$t('project.console.risk.framework.placeholders.short')"
-            data-test-id="fw-short"
-          />
-        </CFormGroup>
-        <CFormGroup
-          input-id="fw-subtitle"
-          :label="$t('project.console.risk.framework.fields.subtitle')"
-        >
-          <InputText
-            id="fw-subtitle"
-            v-model="form.subtitle"
-            :disabled="!editable"
-            data-test-id="fw-subtitle"
-          />
-        </CFormGroup>
-        <CFormGroup :label="$t('project.console.risk.framework.fields.icon')">
-          <IconPicker
-            :model-value="chosenIcon"
-            :icons="FRAMEWORK_ICONS"
-            :color="form.color"
-            :disabled="!editable"
-            test-id="fw-icon"
-            @update:model-value="form.icon = $event"
-          />
-        </CFormGroup>
-        <CFormGroup :label="$t('project.console.risk.framework.fields.color')">
-          <ColorPicker
-            v-model="form.color"
-            :none-label="$t('project.console.risk.framework.noColor')"
-            :disabled="!editable"
-            test-id="fw-color"
-          />
-        </CFormGroup>
-      </div>
+      <section
+        class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-4 shadow-sm"
+      >
+        <div class="grid gap-4 md:grid-cols-2">
+          <CFormGroup input-id="fw-name" :label="$t('project.console.risk.framework.fields.name')">
+            <InputText
+              id="fw-name"
+              v-model="form.name"
+              :disabled="!editable"
+              :placeholder="$t('project.console.risk.framework.placeholders.name')"
+              data-test-id="fw-name"
+            />
+          </CFormGroup>
+          <CFormGroup
+            input-id="fw-handle"
+            :label="$t('project.console.risk.framework.fields.handle')"
+            :description="$t('project.console.risk.framework.handleHint')"
+          >
+            <InputText
+              id="fw-handle"
+              v-model="form.handle"
+              :disabled="!editable || !!framework?.id"
+              :invalid="!!form.handle && !handleValid"
+              data-test-id="fw-handle"
+              @input="handleTouched = true"
+            />
+          </CFormGroup>
+          <CFormGroup
+            input-id="fw-short"
+            :label="$t('project.console.risk.framework.fields.short')"
+          >
+            <InputText
+              id="fw-short"
+              v-model="form.short"
+              :disabled="!editable"
+              :placeholder="$t('project.console.risk.framework.placeholders.short')"
+              data-test-id="fw-short"
+            />
+          </CFormGroup>
+          <CFormGroup
+            input-id="fw-subtitle"
+            :label="$t('project.console.risk.framework.fields.subtitle')"
+          >
+            <InputText
+              id="fw-subtitle"
+              v-model="form.subtitle"
+              :disabled="!editable"
+              data-test-id="fw-subtitle"
+            />
+          </CFormGroup>
+          <CFormGroup :label="$t('project.console.risk.framework.fields.icon')">
+            <IconPicker
+              :model-value="chosenIcon"
+              :icons="FRAMEWORK_ICONS"
+              :color="form.color"
+              :disabled="!editable"
+              test-id="fw-icon"
+              @update:model-value="form.icon = $event"
+            />
+          </CFormGroup>
+          <CFormGroup :label="$t('project.console.risk.framework.fields.color')">
+            <ColorPicker
+              v-model="form.color"
+              :none-label="$t('project.console.risk.framework.noColor')"
+              :disabled="!editable"
+              test-id="fw-color"
+            />
+          </CFormGroup>
+        </div>
+      </section>
 
-      <div v-for="group in GROUPS" :key="group.key" class="flex flex-col gap-3">
+      <div
+        v-for="group in GROUPS"
+        :key="group.key"
+        class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-3 shadow-sm"
+      >
         <div class="text-sm font-semibold text-color border-b border-surface pb-1">
           {{ $t(`project.console.risk.framework.groups.${group.key}`) }}
         </div>

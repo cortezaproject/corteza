@@ -164,41 +164,45 @@
     />
 
     <PanelBody class="flex flex-col gap-4">
-      <CFormGroup input-id="eur-name" :label="$t(`${BASE}.form.name`)">
-        <InputText
-          id="eur-name"
-          v-model="form.name"
-          :disabled="!formWritable"
-          autofocus
-          data-test-id="eur-panel-name"
-          @keydown.enter="submit"
-        />
-      </CFormGroup>
-      <CFormGroup
-        input-id="eur-description"
-        :label="$t(`${BASE}.form.description`)"
-        :description="$t(`${BASE}.form.descriptionHint`)"
+      <section
+        class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-4 shadow-sm"
       >
-        <MarkdownTextarea
-          id="eur-description"
-          v-model="form.description"
-          :disabled="!formWritable"
-          rows="3"
-          auto-resize
-          data-test-id="eur-panel-description"
-        />
-      </CFormGroup>
-      <CFormGroup v-if="formRole" input-id="eur-holders" :label="$t(`${BASE}.form.holders`)">
-        <EndUserRoleHolders
-          :role="formRole"
-          :manageable="canManage(formRole)"
-          :name-of="userName"
-          :busy="busyFor(formRole)"
-          test-id="eur-panel"
-          @add="addHolder(formRole, $event)"
-          @remove="removeHolder(formRole, $event)"
-        />
-      </CFormGroup>
+        <CFormGroup input-id="eur-name" :label="$t(`${BASE}.form.name`)">
+          <InputText
+            id="eur-name"
+            v-model="form.name"
+            :disabled="!formWritable"
+            autofocus
+            data-test-id="eur-panel-name"
+            @keydown.enter="submit"
+          />
+        </CFormGroup>
+        <CFormGroup
+          input-id="eur-description"
+          :label="$t(`${BASE}.form.description`)"
+          :description="$t(`${BASE}.form.descriptionHint`)"
+        >
+          <MarkdownTextarea
+            id="eur-description"
+            v-model="form.description"
+            :disabled="!formWritable"
+            rows="3"
+            auto-resize
+            data-test-id="eur-panel-description"
+          />
+        </CFormGroup>
+        <CFormGroup v-if="formRole" input-id="eur-holders" :label="$t(`${BASE}.form.holders`)">
+          <EndUserRoleHolders
+            :role="formRole"
+            :manageable="canManage(formRole)"
+            :name-of="userName"
+            :busy="busyFor(formRole)"
+            test-id="eur-panel"
+            @add="addHolder(formRole, $event)"
+            @remove="removeHolder(formRole, $event)"
+          />
+        </CFormGroup>
+      </section>
     </PanelBody>
   </div>
 

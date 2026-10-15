@@ -102,20 +102,24 @@
         {{ $t(`${BASE}.loadFailed`) }}
       </CEmptyState>
 
-      <ConnectionForm
+      <section
         v-else-if="form"
-        ref="formRef"
-        :connection="entry.connection"
-        :cc="form === 'new' ? null : form"
-        :project-i-d="projectID"
-        :provider="provider"
-        :oauth-ready="!signInMissing"
-        :suggested-name="newConnectionName(connectorName(entry), connections)"
-        :can-edit="canEdit"
-        @changed="onChanged"
-        @ready="form = null"
-        @deleted="onDeleted"
-      />
+        class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-4 shadow-sm"
+      >
+        <ConnectionForm
+          ref="formRef"
+          :connection="entry.connection"
+          :cc="form === 'new' ? null : form"
+          :project-i-d="projectID"
+          :provider="provider"
+          :oauth-ready="!signInMissing"
+          :suggested-name="newConnectionName(connectorName(entry), connections)"
+          :can-edit="canEdit"
+          @changed="onChanged"
+          @ready="form = null"
+          @deleted="onDeleted"
+        />
+      </section>
 
       <section v-else class="flex flex-col gap-3" data-test-id="cs-connections">
         <h3 class="text-sm font-semibold text-color">{{ $t(`${BASE}.connections`) }}</h3>

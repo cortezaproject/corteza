@@ -27,143 +27,147 @@
         {{ $t(`${BASE}.${editing ? 'editSubtitle' : 'addSubtitle'}`) }}
       </p>
 
-      <template v-if="!editing">
-        <ScopeSegment v-model="form.tab" :options="tabs" test-id="eu-panel-tab" />
+      <section
+        class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-4 shadow-sm"
+      >
+        <template v-if="!editing">
+          <ScopeSegment v-model="form.tab" :options="tabs" test-id="eu-panel-tab" />
 
-        <CFormGroup v-if="form.tab === 'existing'" :label="required($t(`${BASE}.user`))">
-          <div v-if="form.user" class="flex items-center gap-2" data-test-id="eu-panel-picked">
-            <HolderPill
-              :name="form.user.name"
-              removable
-              :remove-label="$t(`${BASE}.clearUser`, { name: form.user.name })"
-              test-id="eu-panel-picked-clear"
-              @remove="form.user = null"
-            />
-            <span class="text-xs text-muted-color whitespace-normal break-words">
-              {{ form.user.email }}
-            </span>
-          </div>
-          <div v-else data-test-id="eu-panel-search">
-            <CInputUser
-              :placeholder="$t(`${BASE}.searchUsers`)"
-              clear-on-select
-              :exclude-users="exclude"
-              size="small"
-              @select="u => (form.user = pickedPerson(u))"
-            />
-          </div>
+          <CFormGroup v-if="form.tab === 'existing'" :label="required($t(`${BASE}.user`))">
+            <div v-if="form.user" class="flex items-center gap-2" data-test-id="eu-panel-picked">
+              <HolderPill
+                :name="form.user.name"
+                removable
+                :remove-label="$t(`${BASE}.clearUser`, { name: form.user.name })"
+                test-id="eu-panel-picked-clear"
+                @remove="form.user = null"
+              />
+              <span class="text-xs text-muted-color whitespace-normal break-words">
+                {{ form.user.email }}
+              </span>
+            </div>
+            <div v-else data-test-id="eu-panel-search">
+              <CInputUser
+                :placeholder="$t(`${BASE}.searchUsers`)"
+                clear-on-select
+                :exclude-users="exclude"
+                size="small"
+                @select="u => (form.user = pickedPerson(u))"
+              />
+            </div>
+          </CFormGroup>
+
+          <template v-else>
+            <p
+              v-if="!canCreateUsers"
+              class="text-sm text-muted-color"
+              data-test-id="eu-panel-no-create"
+            >
+              {{ $t(`${BASE}.cannotCreate`) }}
+            </p>
+            <template v-else>
+              <CFormGroup input-id="eu-name" :label="required($t(`${BASE}.fullName`))">
+                <InputText
+                  id="eu-name"
+                  v-model="form.name"
+                  :placeholder="$t(`${BASE}.fullNamePlaceholder`)"
+                  data-test-id="eu-panel-name"
+                />
+              </CFormGroup>
+              <CFormGroup
+                input-id="eu-email"
+                :label="required($t(`${BASE}.email`))"
+                :description="form.email.trim() && !emailOk ? $t(`${BASE}.emailInvalid`) : ''"
+              >
+                <InputText
+                  id="eu-email"
+                  v-model="form.email"
+                  type="email"
+                  :placeholder="$t(`${BASE}.emailPlaceholder`)"
+                  :invalid="!!form.email.trim() && !emailOk"
+                  data-test-id="eu-panel-email"
+                />
+              </CFormGroup>
+            </template>
+          </template>
+        </template>
+
+        <CFormGroup input-id="eu-roles" :label="required($t(`${BASE}.roles`))">
+          <MultiSelect
+            v-model="form.roleIDs"
+            input-id="eu-roles"
+            :options="roleOptions"
+            option-label="name"
+            option-value="roleID"
+            display="chip"
+            :placeholder="$t(`${BASE}.rolesPlaceholder`)"
+            :pt="{ overlay: { class: 'max-w-lg' } }"
+            data-test-id="eu-panel-roles"
+          >
+            <template #option="{ option }">
+              <span
+                class="w-full min-w-0 whitespace-normal break-words"
+                :data-test-id="`eu-panel-role-${option.roleID}`"
+              >
+                {{ option.name }}
+              </span>
+            </template>
+          </MultiSelect>
         </CFormGroup>
 
-        <template v-else>
-          <p
-            v-if="!canCreateUsers"
-            class="text-sm text-muted-color"
-            data-test-id="eu-panel-no-create"
-          >
-            {{ $t(`${BASE}.cannotCreate`) }}
-          </p>
-          <template v-else>
-            <CFormGroup input-id="eu-name" :label="required($t(`${BASE}.fullName`))">
-              <InputText
-                id="eu-name"
-                v-model="form.name"
-                :placeholder="$t(`${BASE}.fullNamePlaceholder`)"
-                data-test-id="eu-panel-name"
-              />
-            </CFormGroup>
-            <CFormGroup
-              input-id="eu-email"
-              :label="required($t(`${BASE}.email`))"
-              :description="form.email.trim() && !emailOk ? $t(`${BASE}.emailInvalid`) : ''"
-            >
-              <InputText
-                id="eu-email"
-                v-model="form.email"
-                type="email"
-                :placeholder="$t(`${BASE}.emailPlaceholder`)"
-                :invalid="!!form.email.trim() && !emailOk"
-                data-test-id="eu-panel-email"
-              />
-            </CFormGroup>
-          </template>
-        </template>
-      </template>
-
-      <CFormGroup input-id="eu-roles" :label="required($t(`${BASE}.roles`))">
-        <MultiSelect
-          v-model="form.roleIDs"
-          input-id="eu-roles"
-          :options="roleOptions"
-          option-label="name"
-          option-value="roleID"
-          display="chip"
-          :placeholder="$t(`${BASE}.rolesPlaceholder`)"
-          :pt="{ overlay: { class: 'max-w-lg' } }"
-          data-test-id="eu-panel-roles"
+        <div
+          class="flex flex-col gap-3 rounded-lg border border-surface px-3 py-2.5"
+          data-test-id="eu-panel-privacy-box"
         >
-          <template #option="{ option }">
-            <span
-              class="w-full min-w-0 whitespace-normal break-words"
-              :data-test-id="`eu-panel-role-${option.roleID}`"
-            >
-              {{ option.name }}
-            </span>
-          </template>
-        </MultiSelect>
-      </CFormGroup>
-
-      <div
-        class="flex flex-col gap-3 rounded-lg border border-surface px-3 py-2.5"
-        data-test-id="eu-panel-privacy-box"
-      >
-        <div class="block text-xs font-bold tracking-wide uppercase text-muted-color">
-          {{ $t(`${BASE}.privacy`) }}
-        </div>
-
-        <p v-if="!notice" class="text-sm text-muted-color" data-test-id="eu-panel-privacy-none">
-          {{ $t(`${BASE}.privacyNoNotice`) }}
-        </p>
-
-        <p
-          v-else-if="acceptedCurrent"
-          class="text-sm flex items-center gap-1.5"
-          :class="GREEN"
-          data-test-id="eu-panel-privacy-accepted"
-        >
-          <i class="pi pi-check-circle text-xs" />
-          {{ describeAcceptance(user) }}
-        </p>
-
-        <template v-else>
-          <div class="flex items-center gap-3">
-            <div class="flex-1 min-w-0">
-              <label for="eu-privacy" class="block text-sm font-semibold text-color">
-                {{ $t(`${BASE}.recordOnBehalf`) }}
-              </label>
-              <div class="text-xs text-muted-color mt-0.5" data-test-id="eu-panel-privacy-hint">
-                {{ $t(`${BASE}.recordOnBehalfHint`, { number: notice.number }) }}
-              </div>
-            </div>
-            <ToggleSwitch
-              v-model="form.privacy"
-              input-id="eu-privacy"
-              data-test-id="eu-panel-privacy"
-            />
+          <div class="block text-xs font-bold tracking-wide uppercase text-muted-color">
+            {{ $t(`${BASE}.privacy`) }}
           </div>
-          <CFormGroup
-            v-if="form.privacy"
-            input-id="eu-privacy-note"
-            :label="$t(`${BASE}.recordNote`)"
+
+          <p v-if="!notice" class="text-sm text-muted-color" data-test-id="eu-panel-privacy-none">
+            {{ $t(`${BASE}.privacyNoNotice`) }}
+          </p>
+
+          <p
+            v-else-if="acceptedCurrent"
+            class="text-sm flex items-center gap-1.5"
+            :class="GREEN"
+            data-test-id="eu-panel-privacy-accepted"
           >
-            <InputText
-              id="eu-privacy-note"
-              v-model="form.note"
-              :placeholder="$t(`${BASE}.recordNotePlaceholder`)"
-              data-test-id="eu-panel-privacy-note"
-            />
-          </CFormGroup>
-        </template>
-      </div>
+            <i class="pi pi-check-circle text-xs" />
+            {{ describeAcceptance(user) }}
+          </p>
+
+          <template v-else>
+            <div class="flex items-center gap-3">
+              <div class="flex-1 min-w-0">
+                <label for="eu-privacy" class="block text-sm font-semibold text-color">
+                  {{ $t(`${BASE}.recordOnBehalf`) }}
+                </label>
+                <div class="text-xs text-muted-color mt-0.5" data-test-id="eu-panel-privacy-hint">
+                  {{ $t(`${BASE}.recordOnBehalfHint`, { number: notice.number }) }}
+                </div>
+              </div>
+              <ToggleSwitch
+                v-model="form.privacy"
+                input-id="eu-privacy"
+                data-test-id="eu-panel-privacy"
+              />
+            </div>
+            <CFormGroup
+              v-if="form.privacy"
+              input-id="eu-privacy-note"
+              :label="$t(`${BASE}.recordNote`)"
+            >
+              <InputText
+                id="eu-privacy-note"
+                v-model="form.note"
+                :placeholder="$t(`${BASE}.recordNotePlaceholder`)"
+                data-test-id="eu-panel-privacy-note"
+              />
+            </CFormGroup>
+          </template>
+        </div>
+      </section>
     </PanelBody>
   </div>
 </template>

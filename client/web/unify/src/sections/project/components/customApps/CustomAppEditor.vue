@@ -28,42 +28,50 @@
     />
 
     <PanelBody class="flex flex-col gap-5" data-test-id="ca-body">
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <CFormGroup input-id="ca-name" :label="$t(`${BASE}.name`)">
-          <InputText id="ca-name" v-model="name" :disabled="!canUpdate" data-test-id="ca-name" />
-        </CFormGroup>
-        <CInputToggleCard
-          v-model="app.enabled"
-          :label="$t(`${BASE}.enabled`)"
-          :description="$t(`${BASE}.enabledHint`)"
-          :disabled="!canUpdate"
-          data-test-id="ca-enabled"
-        />
-        <CFormGroup
-          input-id="ca-description"
-          :label="$t(`${BASE}.description`)"
-          class="md:col-span-2"
-        >
-          <Textarea
-            id="ca-description"
-            v-model="app.meta.description"
-            rows="2"
-            auto-resize
+      <section
+        class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-4 shadow-sm"
+      >
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <CFormGroup input-id="ca-name" :label="$t(`${BASE}.name`)">
+            <InputText id="ca-name" v-model="name" :disabled="!canUpdate" data-test-id="ca-name" />
+          </CFormGroup>
+          <CInputToggleCard
+            v-model="app.enabled"
+            :label="$t(`${BASE}.enabled`)"
+            :description="$t(`${BASE}.enabledHint`)"
             :disabled="!canUpdate"
-            data-test-id="ca-description"
+            data-test-id="ca-enabled"
           />
-        </CFormGroup>
-      </div>
+          <CFormGroup
+            input-id="ca-description"
+            :label="$t(`${BASE}.description`)"
+            class="md:col-span-2"
+          >
+            <Textarea
+              id="ca-description"
+              v-model="app.meta.description"
+              rows="2"
+              auto-resize
+              :disabled="!canUpdate"
+              data-test-id="ca-description"
+            />
+          </CFormGroup>
+        </div>
+      </section>
 
-      <CustomAppBuilder
-        v-model:draft="page.draft.value"
-        v-model:declaration="page.declaration.value"
-        :application="app"
-        :source="page.source.value"
-        :problem="page.problem.value"
-        :editable="canEditSource"
-        :namespace="namespace"
-      />
+      <section
+        class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-4 shadow-sm"
+      >
+        <CustomAppBuilder
+          v-model:draft="page.draft.value"
+          v-model:declaration="page.declaration.value"
+          :application="app"
+          :source="page.source.value"
+          :problem="page.problem.value"
+          :editable="canEditSource"
+          :namespace="namespace"
+        />
+      </section>
     </PanelBody>
   </div>
 </template>
