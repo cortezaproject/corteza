@@ -159,7 +159,7 @@ import {
   nextCustomAppNumber,
   sortCustomApps,
 } from '../../config/customApps'
-import { useOpenRecord } from '../../composables/useOpenRecord'
+import { useOpenPanel } from '../../composables/useOpenPanel'
 import { statusFilter, textMatches } from '../../config/registerFilters'
 import { relativeTime } from '../../utils/time'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
@@ -169,7 +169,7 @@ import CustomAppEditor from './CustomAppEditor.vue'
 // Build › Custom web app: the custom applications of the shown version as
 // cards, each with the modules its source reads (and changes), whether it is
 // enabled and when its source last changed. A card opens the app's editor in
-// place (`?record=`); its open action serves the app in a new tab. On the
+// place (`?panel=`); its open action serves the app in a new tab. On the
 // draft, New app creates one in the version and Disable / Enable takes one out
 // of its members' app menu or puts it back.
 const props = defineProps({
@@ -197,7 +197,7 @@ const failed = ref(false)
 const busy = ref('')
 const creating = ref(false)
 
-const { openId, open, close } = useOpenRecord()
+const { openId, open, close } = useOpenPanel()
 
 const projectID = computed(() => String(props.project.projectID))
 const namespaceID = computed(() => String(props.project?.config?.namespaceID || ''))

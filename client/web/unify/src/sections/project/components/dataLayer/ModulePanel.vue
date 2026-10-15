@@ -1,6 +1,6 @@
 <template>
-  <div class="flex flex-col" data-test-id="dl-record">
-    <RecordHeader
+  <div class="flex flex-col" data-test-id="dl-panel">
+    <PanelHeader
       :title="draft.module.name || $t('project.console.dataLayer.untitledModule')"
       :subtitle="subtitle"
       :icon="identity.icon"
@@ -18,28 +18,28 @@
       @save="save"
     >
       <template #tags>
-        <StatusPill data-test-id="dl-record-count">
+        <StatusPill data-test-id="dl-panel-count">
           {{ $t('project.console.dataLayer.fieldCount', { count: fields.length }, fields.length) }}
         </StatusPill>
         <CPill
           variant="outline"
           :tone="relations ? 'blue' : 'plain'"
-          data-test-id="dl-record-relations"
+          data-test-id="dl-panel-relations"
         >
           {{ $t('project.console.dataLayer.relations', { count: relations }, relations) }}
         </CPill>
         <StatusPill
           :tone="VERSION_TONE[version.state]"
           :icon="VERSION_ICON[version.state]"
-          data-test-id="dl-record-version"
+          data-test-id="dl-panel-version"
         >
           {{ version.label }} · {{ versionState }}
         </StatusPill>
       </template>
       <template #tabs>
-        <RecordTabs v-model="tab" :tabs="tabs" test-id="dl" />
+        <PanelTabs v-model="tab" :tabs="tabs" test-id="dl" />
       </template>
-    </RecordHeader>
+    </PanelHeader>
 
     <div class="p-5 flex flex-col gap-4">
       <CompanionBanner flow="3.1" :project="project" />
@@ -184,7 +184,7 @@ import { compose, NoID } from '@planetcrust/human-js'
 import { components, isHue, useConfirmDelete } from '@planetcrust/human-vue'
 import { computed, inject, ref, toRaw, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRecordSave } from '../../composables/useRecordSave'
+import { usePanelSave } from '../../composables/usePanelSave'
 import {
   addRule,
   RULE_TABS,
@@ -212,8 +212,8 @@ import { toVersion, VERSION_ICON, VERSION_TONE } from '../../stores/console'
 import CompanionBanner from '../../companion/CompanionBanner.vue'
 import ColorPicker from '../shared/ColorPicker.vue'
 import IconPicker from '../shared/IconPicker.vue'
-import RecordHeader from '../shared/RecordHeader.vue'
-import RecordTabs from '../shared/RecordTabs.vue'
+import PanelHeader from '../shared/PanelHeader.vue'
+import PanelTabs from '../shared/PanelTabs.vue'
 import StatusPill from '../StatusPill.vue'
 import FieldDialog from './FieldDialog.vue'
 import FieldRow from './FieldRow.vue'
@@ -281,7 +281,7 @@ const write = async ({ module: m }) => {
   return { id: saved.moduleID }
 }
 
-const saving = useRecordSave({
+const saving = usePanelSave({
   draft,
   editable: canEdit,
   snapshot: d => moduleSnapshot(d.module),

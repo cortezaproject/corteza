@@ -227,7 +227,7 @@ const versionState = computed(() =>
     : t(`project.console.version.${version.value?.state}`),
 )
 // An item open in the pane brings its own header band in place of the
-// section's, naming the section under the item; see RecordHeader.
+// section's, naming the section under the item; see PanelHeader.
 const itemOpen = computed(() => itemIsOpen(route.query))
 provide(
   'projectPaneSection',

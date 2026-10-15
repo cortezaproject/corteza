@@ -140,8 +140,8 @@
     </CCardGrid>
   </div>
 
-  <div v-else-if="openId === 'new' || formRole" class="flex flex-col" data-test-id="eur-record">
-    <RecordHeader
+  <div v-else-if="openId === 'new' || formRole" class="flex flex-col" data-test-id="eur-panel">
+    <PanelHeader
       :title="formRole ? formRole.name : $t(`${BASE}.form.newTitle`)"
       :subtitle="formRole ? descriptionOrCount(formRole) : ''"
       :icon="ICON"
@@ -153,7 +153,7 @@
       :deletable="!!formRole && canDelete(formRole)"
       :savable="formWritable"
       :save-label="$t(`${BASE}.form.${formRole ? 'save' : 'create'}`)"
-      save-test-id="eur-record-submit"
+      save-test-id="eur-panel-submit"
       :can-save="!!form.name.trim()"
       :status="form.saving ? 'saving' : savedAt && !formDirty ? 'saved' : 'idle'"
       :saved-at="savedAt"
@@ -170,7 +170,7 @@
           v-model="form.name"
           :disabled="!formWritable"
           autofocus
-          data-test-id="eur-record-name"
+          data-test-id="eur-panel-name"
           @keydown.enter="submit"
         />
       </CFormGroup>
@@ -185,7 +185,7 @@
           :disabled="!formWritable"
           rows="3"
           auto-resize
-          data-test-id="eur-record-description"
+          data-test-id="eur-panel-description"
         />
       </CFormGroup>
       <CFormGroup v-if="formRole" input-id="eur-holders" :label="$t(`${BASE}.form.holders`)">
@@ -194,7 +194,7 @@
           :manageable="canManage(formRole)"
           :name-of="userName"
           :busy="busyFor(formRole)"
-          test-id="eur-record"
+          test-id="eur-panel"
           @add="addHolder(formRole, $event)"
           @remove="removeHolder(formRole, $event)"
         />
@@ -202,7 +202,7 @@
     </div>
   </div>
 
-  <RecordMissing
+  <PanelMissing
     v-else-if="!loading"
     :back-label="$t(`${BASE}.back`)"
     back-test-id="eur-back"
@@ -219,11 +219,11 @@ import { computed, inject, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { heldBy, holderCount, nextEndUserRoleNumber } from '../../config/endUserRoles'
 import { textMatches } from '../../config/registerFilters'
-import { useOpenRecord } from '../../composables/useOpenRecord'
+import { useOpenPanel } from '../../composables/useOpenPanel'
 import { useUnsavedGuard } from '../../composables/useUnsavedGuard'
 import { useConsoleStore } from '../../stores/console'
-import RecordHeader from '../shared/RecordHeader.vue'
-import RecordMissing from '../shared/RecordMissing.vue'
+import PanelHeader from '../shared/PanelHeader.vue'
+import PanelMissing from '../shared/PanelMissing.vue'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import SectionLead from '../shared/SectionLead.vue'
 import EndUserRoleHolders from './EndUserRoleHolders.vue'
@@ -303,7 +303,7 @@ onMounted(load)
 
 // --- create and edit -------------------------------------------------------
 
-const { openId, open, replace, close } = useOpenRecord()
+const { openId, open, replace, close } = useOpenPanel()
 
 // The role open in the pane, as the store holds it now; none while creating.
 const formRole = computed(() =>

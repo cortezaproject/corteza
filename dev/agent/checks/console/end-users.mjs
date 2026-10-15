@@ -76,13 +76,13 @@ const textIs = (page, sel, want) =>
 
 // Until an added person's own record replaces `new` in the pane, then back.
 const addedThenBack = async page => {
-  await holds(page, () => /^\d+$/.test(new URLSearchParams(location.search).get('record') || ''))
+  await holds(page, () => /^\d+$/.test(new URLSearchParams(location.search).get('panel') || ''))
   await page.click(tid('eu-back'), { until: tid('eu-register') })
 }
 
 // Until an edit's Save has landed, then back.
 const savedThenBack = async page => {
-  await page.raw.locator(`${tid('record-status')}[data-status="saved"]`).waitFor({ timeout: 10000 })
+  await page.raw.locator(`${tid('panel-status')}[data-status="saved"]`).waitFor({ timeout: 10000 })
   await page.click(tid('eu-back'), { until: tid('eu-register') })
 }
 
@@ -91,9 +91,9 @@ const back = page => page.click(tid('eu-back'), { until: tid('eu-register') })
 
 // Picks the end-user roles in the open person's multi-select.
 async function pickRoles(page, roleIDs) {
-  await page.click(tid('eu-record-roles'), { until: tid(`eu-record-role-${roleIDs[0]}`) })
-  for (const id of roleIDs) await page.raw.locator(tid(`eu-record-role-${id}`)).click()
-  await page.raw.locator(tid('record-title')).click()
+  await page.click(tid('eu-panel-roles'), { until: tid(`eu-panel-role-${roleIDs[0]}`) })
+  for (const id of roleIDs) await page.raw.locator(tid(`eu-panel-role-${id}`)).click()
+  await page.raw.locator(tid('panel-title')).click()
   await still(page)
 }
 
@@ -133,9 +133,9 @@ drive('an empty project offers New user', async page => {
 
 drive('an existing user is added to a role', async page => {
   await page.open(url(), { until: tid('eu-new') })
-  await page.click(tid('eu-new'), { until: tid('eu-record-search') })
+  await page.click(tid('eu-new'), { until: tid('eu-panel-search') })
   await still(page)
-  const pane = await text(page, tid('eu-record'))
+  const pane = await text(page, tid('eu-panel'))
   check(
     'titled and explained',
     pane.includes('Add a user to the project') &&
@@ -146,20 +146,20 @@ drive('an existing user is added to a role', async page => {
   )
   check(
     'Add is off until someone and a role are picked',
-    await page.raw.locator(tid('eu-record-submit')).isDisabled(),
+    await page.raw.locator(tid('eu-panel-submit')).isDisabled(),
   )
   check(
     'with no notice published there is nothing to record',
-    (await text(page, tid('eu-record-privacy-none'))).startsWith(
+    (await text(page, tid('eu-panel-privacy-none'))).startsWith(
       'No privacy notice is published yet.',
     ) && !(await count(page, '#eu-privacy')),
   )
 
-  await pickUser(page, tid('eu-record-search'), KB.name)
-  await page.raw.locator(tid('eu-record-picked')).waitFor({ timeout: 10000 })
+  await pickUser(page, tid('eu-panel-search'), KB.name)
+  await page.raw.locator(tid('eu-panel-picked')).waitFor({ timeout: 10000 })
   await pickRoles(page, [S.endUser])
   await shot(page, '01-add-existing')
-  await page.click(tid('eu-record-submit'), { settle: 0 })
+  await page.click(tid('eu-panel-submit'), { settle: 0 })
   await addedThenBack(page)
 
   await page.raw.locator(tid(`eu-card-${KB.id}`)).waitFor({ timeout: 10000 })
@@ -182,29 +182,29 @@ drive('a new platform user is created with the privacy notice accepted', async p
   })
   api('POST', `/system/projects/${S.projectID}/privacy-notice/publish`)
   await page.open(url(), { until: tid('eu-new') })
-  await page.click(tid('eu-new'), { until: tid('eu-record-tab-new') })
+  await page.click(tid('eu-new'), { until: tid('eu-panel-tab-new') })
   await still(page)
-  await page.click(tid('eu-record-tab-new'), { until: tid('eu-record-name') })
-  await page.raw.locator(tid('eu-record-name')).fill(NEW.name)
-  await page.raw.locator(tid('eu-record-email')).fill('not-an-email')
+  await page.click(tid('eu-panel-tab-new'), { until: tid('eu-panel-name') })
+  await page.raw.locator(tid('eu-panel-name')).fill(NEW.name)
+  await page.raw.locator(tid('eu-panel-email')).fill('not-an-email')
   check(
     'a malformed email is named',
-    (await text(page, tid('eu-record'))).includes('Enter an email address such as'),
+    (await text(page, tid('eu-panel'))).includes('Enter an email address such as'),
   )
-  await page.raw.locator(tid('eu-record-email')).fill(NEW.email)
+  await page.raw.locator(tid('eu-panel-email')).fill(NEW.email)
   await pickRoles(page, [S.field])
   check(
     'recording on their behalf names the version',
-    (await text(page, tid('eu-record-privacy-hint'))).startsWith(
+    (await text(page, tid('eu-panel-privacy-hint'))).startsWith(
       'Only for an acceptance of version 1 given outside the application',
     ),
   )
   await page.raw.locator('#eu-privacy').click()
   check('and is on', await page.raw.locator('#eu-privacy').isChecked())
-  await page.raw.locator(tid('eu-record-privacy-note')).fill('Signed paper copy')
+  await page.raw.locator(tid('eu-panel-privacy-note')).fill('Signed paper copy')
   await still(page)
   await shot(page, '02-add-new')
-  await page.click(tid('eu-record-submit'), { settle: 0 })
+  await page.click(tid('eu-panel-submit'), { settle: 0 })
   await addedThenBack(page)
 
   const made = (api('GET', `/system/users/?email=${encodeURIComponent(NEW.email)}`).set || [])[0]
@@ -245,19 +245,19 @@ drive('a new platform user is created with the privacy notice accepted', async p
 
 drive('edit opens clean and saves roles and the privacy notice', async page => {
   await page.open(url(), { until: tid(`eu-card-${KB.id}`) })
-  await page.click(inCard(KB.id, 'name'), { until: tid('eu-record-roles') })
+  await page.click(inCard(KB.id, 'name'), { until: tid('eu-panel-roles') })
   await still(page)
-  check('titled by the user', (await text(page, tid('record-title'))) === KB.name)
-  check('their email under them', (await text(page, tid('record-subtitle'))).includes('@'))
+  check('titled by the user', (await text(page, tid('panel-title'))) === KB.name)
+  check('their email under them', (await text(page, tid('panel-subtitle'))).includes('@'))
   check('the section header steps aside', (await count(page, tid('pane-header'))) === 0)
   check(
     'Save is off until something changes',
-    await page.raw.locator(tid('eu-record-submit')).isDisabled(),
+    await page.raw.locator(tid('eu-panel-submit')).isDisabled(),
   )
-  check('the held role is picked', (await text(page, tid('eu-record-roles'))).includes('End user'))
+  check('the held role is picked', (await text(page, tid('eu-panel-roles'))).includes('End user'))
   await pickRoles(page, [S.field])
   await page.raw.locator('#eu-privacy').click()
-  await page.click(tid('eu-record-submit'), { settle: 0 })
+  await page.click(tid('eu-panel-submit'), { settle: 0 })
   await savedThenBack(page)
 
   check(
@@ -285,11 +285,11 @@ drive('edit opens clean and saves roles and the privacy notice', async page => {
     ),
   )
 
-  await page.click(inCard(KB.id, 'name'), { until: tid('eu-record-roles') })
+  await page.click(inCard(KB.id, 'name'), { until: tid('eu-panel-roles') })
   await still(page)
   check(
     'reopened, it says they accepted and nothing is left to record',
-    (await text(page, tid('eu-record-privacy-accepted'))).startsWith('Accepted v1 on') &&
+    (await text(page, tid('eu-panel-privacy-accepted'))).startsWith('Accepted v1 on') &&
       !(await count(page, '#eu-privacy')),
   )
   await back(page)
@@ -317,8 +317,8 @@ drive('the list view shows the same people', async page => {
 drive('remove, from the open user, asks first and takes every role away', async page => {
   await page.open(url(), { until: tid(`eu-card-${S.newUser}`) })
   check('no remove on the card', (await count(page, inCard(S.newUser, 'remove'))) === 0)
-  await page.click(inCard(S.newUser, 'name'), { until: tid('record-delete') })
-  await page.click(tid('record-delete'), { until: tid('eu-remove-confirm') })
+  await page.click(inCard(S.newUser, 'name'), { until: tid('panel-delete') })
+  await page.click(tid('panel-delete'), { until: tid('eu-remove-confirm') })
   const dialog = await text(page, '.p-confirmdialog')
   check(
     'names the user and what is kept',
@@ -328,7 +328,7 @@ drive('remove, from the open user, asks first and takes every role away', async 
   )
   await page.click(tid('eu-remove-confirm'), { until: tid('eu-register') })
   await gone(page, tid(`eu-card-${S.newUser}`))
-  check('back on the register', (await count(page, tid('eu-record-roles'))) === 0)
+  check('back on the register', (await count(page, tid('eu-panel-roles'))) === 0)
   check('the card left', (await count(page, tid(`eu-card-${S.newUser}`))) === 0)
   check(
     'no role holds them',
@@ -357,15 +357,15 @@ drive('on the published version a user is added and the draft has them too', asy
     (await count(page, tid('read-only-note'))) === 0,
   )
   check('New user is still offered', (await count(page, tid('eu-new'))) === 1)
-  await page.click(inCard(KB.id, 'name'), { until: tid('eu-record-roles') })
-  check('a card opens the user to edit', (await count(page, tid('eu-record-submit'))) === 1)
+  await page.click(inCard(KB.id, 'name'), { until: tid('eu-panel-roles') })
+  check('a card opens the user to edit', (await count(page, tid('eu-panel-submit'))) === 1)
   await back(page)
 
-  await page.click(tid('eu-new'), { until: tid('eu-record-search') })
+  await page.click(tid('eu-new'), { until: tid('eu-panel-search') })
   await still(page)
-  await pickUser(page, tid('eu-record-search'), TU.name)
+  await pickUser(page, tid('eu-panel-search'), TU.name)
   await pickRoles(page, [S.endUser])
-  await page.click(tid('eu-record-submit'), { settle: 0 })
+  await page.click(tid('eu-panel-submit'), { settle: 0 })
   await addedThenBack(page)
   await page.raw.locator(tid(`eu-card-${TU.id}`)).waitFor({ timeout: 10000 })
 
@@ -389,11 +389,11 @@ drive('on the published version a user is added and the draft has them too', asy
     until: tid(`eur-card-${S.endUser}`),
   })
   await page.click(`${tid(`eur-card-${S.endUser}`)} ${tid('eur-card-name')}`, {
-    until: tid('eur-record-holders'),
+    until: tid('eur-panel-holders'),
   })
   check(
     'End-user roles offers the search on the live version',
-    (await count(page, tid('eur-record-search'))) === 1,
+    (await count(page, tid('eur-panel-search'))) === 1,
   )
   check('and removing a holder', (await count(page, tid(`eur-holder-remove-${TU.id}`))) === 1)
   await page.click(tid(`eur-holder-remove-${TU.id}`), { settle: 0 })

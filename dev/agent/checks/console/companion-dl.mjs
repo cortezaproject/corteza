@@ -47,7 +47,7 @@ const safeState = () => {
   }
 }
 const url = record =>
-  `/projects/${state().projectID}/build/dataLayer${record ? `?record=${record}` : ''}`
+  `/projects/${state().projectID}/build/dataLayer${record ? `?panel=${record}` : ''}`
 const title = page => text(page, tid('companion-title'))
 const shot = (page, name) => page.raw.screenshot({ path: `${SHOTS}/${name}.png` })
 const row = i => tid(`companion-row-${i}`)
@@ -446,10 +446,10 @@ drive(
     await applyAndReload(page)
     check('two creates', creates.length === 2, String(creates.length))
     await page.raw
-      .locator(tid('dl-record'))
+      .locator(tid('dl-panel'))
       .waitFor({ timeout: 10000 })
       .catch(() => {})
-    check('lands on a module record', (await count(page, tid('dl-record'))) === 1)
+    check('lands on a module record', (await count(page, tid('dl-panel'))) === 1)
     check(
       'it is Student',
       (await page.raw.locator(tid('dl-module-name')).inputValue()) === 'Student',
@@ -460,7 +460,7 @@ drive(
       banner === '2 modules created: Student, Counselor · Module 1 updated.',
       banner,
     )
-    const studentID = new URL(page.raw.url()).searchParams.get('record')
+    const studentID = new URL(page.raw.url()).searchParams.get('panel')
     save({ student: studentID })
     await still(page)
     await shot(page, '05-applied-record')
@@ -484,7 +484,7 @@ drive(
     await still(page)
     await shot(page, '06-list-banner')
 
-    await page.open(url(studentID), { until: tid('dl-record') })
+    await page.open(url(studentID), { until: tid('dl-panel') })
     check(
       'after reload: Date of birth is a date',
       (await text(page, tid('dl-field-DateOfBirth'))).includes('Date and Time'),
@@ -525,7 +525,7 @@ drive(
       (await cardNames(page)).join() === 'Module 1,Student,Counselor',
       (await cardNames(page)).join(),
     )
-    await page.open(url(state().existing), { until: tid('dl-record') })
+    await page.open(url(state().existing), { until: tid('dl-panel') })
     check('existing Name became Email', (await text(page, tid('dl-field-Name'))).includes('Email'))
     check(
       'existing gained Score (Number)',
@@ -613,7 +613,7 @@ drive(
       .locator('[data-test-id^="dl-card-"]', { hasText: 'Session' })
       .first()
       .getAttribute('data-test-id')
-    await page.open(url(sessionCard.replace('dl-card-', '')), { until: tid('dl-record') })
+    await page.open(url(sessionCard.replace('dl-card-', '')), { until: tid('dl-panel') })
     check(
       'Session’s relation points at the Room created on the retry',
       (await text(page, `${tid('dl-field-Room')} ${tid('dl-field-target')}`)) === 'Room',

@@ -131,11 +131,11 @@ test.describe.serial('an AI system defined in a project', () => {
     await expect(byTestId(page, 'ais-empty')).toBeVisible()
 
     await byTestId(page, 'ais-new').click()
-    await expect(byTestId(page, 'ais-record')).toBeVisible()
+    await expect(byTestId(page, 'ais-panel')).toBeVisible()
     await byTestId(page, 'ais-name').fill(NAME)
     await byTestId(page, 'ais-purpose').fill(PURPOSE)
     await byTestId(page, 'ais-end-users').fill('Support agents')
-    await expect(byTestId(page, 'ais-record-no-agent')).toBeVisible()
+    await expect(byTestId(page, 'ais-panel-no-agent')).toBeVisible()
 
     // The knowledge-base card follows the modules picked: the module the
     // knowledge base indexes brings it in, with that module named.
@@ -147,18 +147,18 @@ test.describe.serial('an AI system defined in a project', () => {
     )
     await expect(byTestId(page, 'ais-governance-knowledgeBases')).toContainText('Ticket')
     await byTestId(page, `ais-picker-item-agent-${agentID}`).click()
-    await expect(byTestId(page, 'ais-record-no-agent')).toHaveCount(0)
+    await expect(byTestId(page, 'ais-panel-no-agent')).toHaveCount(0)
     await expect(byTestId(page, 'ais-picker-count')).toContainText('2 of 2')
 
-    await byTestId(page, 'record-save').click()
-    await expect(page).toHaveURL(/[?&]record=\d+/)
-    await shot(page, 'ais-record')
+    await byTestId(page, 'panel-save').click()
+    await expect(page).toHaveURL(/[?&]panel=\d+/)
+    await shot(page, 'ais-panel')
 
     await page.reload()
     await expect(byTestId(page, 'ais-name')).toHaveValue(NAME)
     await expect(byTestId(page, 'ais-purpose')).toHaveValue(PURPOSE)
     await expect(byTestId(page, 'ais-end-users')).toHaveValue('Support agents')
-    await expect(byTestId(page, 'ais-record-stage')).toHaveText('Defined')
+    await expect(byTestId(page, 'ais-panel-stage')).toHaveText('Defined')
     await expect(byTestId(page, `ais-picker-item-agent-${agentID}`)).toHaveAttribute(
       'aria-checked',
       'true',
@@ -171,15 +171,15 @@ test.describe.serial('an AI system defined in a project', () => {
     await byTestId(page, 'ais-cls-prohib-f').click()
     await expect(byTestId(page, 'ais-cls-result-label')).toHaveText('Prohibited')
     await expect(byTestId(page, 'ais-cls-skip-annex1')).toBeVisible()
-    await byTestId(page, 'record-save').click()
-    await expect(byTestId(page, 'record-save')).toBeDisabled()
+    await byTestId(page, 'panel-save').click()
+    await expect(byTestId(page, 'panel-save')).toBeDisabled()
     await page.reload()
     await byTestId(page, 'ais-tab-classification').click()
     await expect(byTestId(page, 'ais-tab-classification-count')).toHaveText('Prohibited')
     await expect(byTestId(page, 'ais-cls-duty-stopUse')).toBeVisible()
     const stored = await call(page, '$SystemAPI', 'projectAiSystemRead', {
       projectID,
-      projectAiSystemID: new URL(page.url()).searchParams.get('record'),
+      projectAiSystemID: new URL(page.url()).searchParams.get('panel'),
     })
     expect(stored.riskClass).toBe('prohibited')
 
@@ -195,8 +195,8 @@ test.describe.serial('an AI system defined in a project', () => {
     await expect(byTestId(page, 'ais-tab-transparency-count')).toHaveText('0/11')
     await byTestId(page, 'ais-transparency-disclosure').fill('Each draft is marked as AI-written.')
     await expect(byTestId(page, 'ais-transparency-recorded')).toHaveText('1/11 recorded')
-    await byTestId(page, 'record-save').click()
-    await expect(byTestId(page, 'record-save')).toBeDisabled()
+    await byTestId(page, 'panel-save').click()
+    await expect(byTestId(page, 'panel-save')).toBeDisabled()
     await page.reload()
     await expect(byTestId(page, 'ais-tab-oversight-count')).toHaveText('2/9')
     await expect(byTestId(page, 'ais-tab-transparency-count')).toHaveText('1/11')
@@ -205,7 +205,7 @@ test.describe.serial('an AI system defined in a project', () => {
     await shot(page, 'ais-oversight')
     const documented = await call(page, '$SystemAPI', 'projectAiSystemRead', {
       projectID,
-      projectAiSystemID: new URL(page.url()).searchParams.get('record'),
+      projectAiSystemID: new URL(page.url()).searchParams.get('panel'),
     })
     expect(documented.meta.oversight).toEqual({
       who: 'The support supervisor on duty',
@@ -220,7 +220,7 @@ test.describe.serial('an AI system defined in a project', () => {
     await expect(byTestId(page, 'ais-picker-graph-canvas')).toBeVisible()
     await shot(page, 'ais-diagram')
 
-    await byTestId(page, 'record-back').click()
+    await byTestId(page, 'panel-back').click()
     const card = page.locator('[data-test-id^="ais-card-"]').first()
     await expect(card).toContainText(NAME)
     await expect(card).toContainText('2 components included')
@@ -238,9 +238,9 @@ test.describe.serial('an AI system defined in a project', () => {
     await expect(byTestId(page, 'ais-define')).toHaveCount(0)
 
     await card.click()
-    await expect(byTestId(page, 'ais-record')).toBeVisible()
+    await expect(byTestId(page, 'ais-panel')).toBeVisible()
     await expect(byTestId(page, 'ais-name')).toBeDisabled()
-    await expect(byTestId(page, 'record-save')).toHaveCount(0)
+    await expect(byTestId(page, 'panel-save')).toHaveCount(0)
     await expect(page.locator('[data-test-id^="ais-picker-item-"]').first()).toBeDisabled()
     await byTestId(page, 'ais-tab-oversight').click()
     await expect(byTestId(page, 'ais-tab-oversight-count')).toHaveText('2/9')

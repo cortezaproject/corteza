@@ -444,7 +444,7 @@ drive('a never-published new project opens Operations on its draft', async page 
   )
 })
 
-const recordId = page => new URL(page.raw.url()).searchParams.get('record')
+const recordId = page => new URL(page.raw.url()).searchParams.get('panel')
 
 // Runs `act`, presses the header's Save when it is on, and waits for the
 // register write that sets off (create or update).
@@ -458,7 +458,7 @@ const writes = async (page, act, path, what = 'a write') => {
     .catch(() => (seen = false))
   await act()
   const save = page.raw.locator(
-    '[data-test-id="record-header"] [data-test-id="record-save"]:not([disabled])',
+    '[data-test-id="panel-header"] [data-test-id="panel-save"]:not([disabled])',
   )
   if (await save.count()) await save.click()
   await resp
@@ -478,11 +478,11 @@ const typeInto = async (page, sel, text) => {
 const settled = async page => {
   await saved(page)
   await page.raw
-    .locator('[data-test-id="record-status"][data-status="saved"]')
+    .locator('[data-test-id="panel-status"][data-status="saved"]')
     .waitFor({ timeout: 10000 })
 }
 const newId = async page => {
-  await page.raw.waitForFunction(() => /record=\d+/.test(location.search), null, { timeout: 10000 })
+  await page.raw.waitForFunction(() => /panel=\d+/.test(location.search), null, { timeout: 10000 })
   return recordId(page)
 }
 
@@ -533,10 +533,10 @@ drive('a policy saves on Save, and only Save version adds a revision', async pag
     (await count(page, '[data-test-id="policy-empty"], [data-test-id="policy-grid"]')) === 1,
   )
   await page.click('[data-test-id="policy-new"]', { until: '[data-test-id="policy-title"]' })
-  check('record opens as ?record=new', recordId(page) === 'new')
+  check('record opens as ?panel=new', recordId(page) === 'new')
   check(
     'Save waits for a change',
-    await page.raw.locator('[data-test-id="record-save"]').isDisabled(),
+    await page.raw.locator('[data-test-id="panel-save"]').isDisabled(),
   )
   await typeInto(
     page,
@@ -549,8 +549,8 @@ drive('a policy saves on Save, and only Save version adds a revision', async pag
   check(
     'nothing can be saved before it has a title',
     recordId(page) === 'new' &&
-      (await count(page, '[data-test-id="record-status"]')) === 0 &&
-      (await page.raw.locator('[data-test-id="record-save"]').isDisabled()),
+      (await count(page, '[data-test-id="panel-status"]')) === 0 &&
+      (await page.raw.locator('[data-test-id="panel-save"]').isDisabled()),
   )
   await page.fill('[data-test-id="policy-title"]', 'Human Oversight Policy')
   await writes(
@@ -560,13 +560,13 @@ drive('a policy saves on Save, and only Save version adds a revision', async pag
     'the create',
   )
   const id = await newId(page)
-  check('Save creates it and puts its id in the url', /^\d+$/.test(id || ''), `record=${id}`)
+  check('Save creates it and puts its id in the url', /^\d+$/.test(id || ''), `panel=${id}`)
   writeFileSync(STATE, JSON.stringify({ ...state(), policyID: id }))
   await settled(page)
   check(
     'header reads Saved with the time',
-    /^Saved \d{1,2}:\d{2}/.test((await page.text('[data-test-id="record-status"]')).trim()),
-    await page.text('[data-test-id="record-status"]'),
+    /^Saved \d{1,2}:\d{2}/.test((await page.text('[data-test-id="panel-status"]')).trim()),
+    await page.text('[data-test-id="panel-status"]'),
   )
   await page.click('[data-test-id="policy-owner"]', { until: '.p-select-option' })
   await writes(
@@ -588,7 +588,7 @@ drive('a policy saves on Save, and only Save version adds a revision', async pag
   )
   await settled(page)
 
-  await page.open(`${url}?record=${id}`, { until: '[data-test-id="policy-history"]' })
+  await page.open(`${url}?panel=${id}`, { until: '[data-test-id="policy-history"]' })
   check(
     'title persisted',
     (await page.raw.locator('[data-test-id="policy-title"]').inputValue()) ===
@@ -612,7 +612,7 @@ drive('a policy saves on Save, and only Save version adds a revision', async pag
   check(
     'the header names no format or status',
     (await count(page, '[data-test-id="policy-status"]')) === 0 &&
-      !/\b(Text|Draft)\b/.test(await page.text('[data-test-id="policy-record"] > :first-child')),
+      !/\b(Text|Draft)\b/.test(await page.text('[data-test-id="policy-panel"] > :first-child')),
   )
   await page.fill('[data-test-id="policy-title"]', 'Human Oversight Policy (EU)')
   await writes(
@@ -622,7 +622,7 @@ drive('a policy saves on Save, and only Save version adds a revision', async pag
     'the title blur',
   )
   await settled(page)
-  await page.open(`${url}?record=${id}`, { until: '[data-test-id="policy-history"]' })
+  await page.open(`${url}?panel=${id}`, { until: '[data-test-id="policy-history"]' })
   check(
     'title edit persisted',
     (await page.raw.locator('[data-test-id="policy-title"]').inputValue()) ===
@@ -652,7 +652,7 @@ drive('a policy saves on Save, and only Save version adds a revision', async pag
     'the version save',
   )
   await settled(page)
-  await page.open(`${url}?record=${id}`, { until: '[data-test-id="policy-history"]' })
+  await page.open(`${url}?panel=${id}`, { until: '[data-test-id="policy-history"]' })
   check(
     'Save version added exactly one revision',
     (await count(page, '[data-test-id="policy-history"] li')) === 2,
@@ -664,7 +664,7 @@ drive('a policy saves on Save, and only Save version adds a revision', async pag
     top,
   )
 
-  await page.click('[data-test-id="record-back"]', { until: `[data-test-id="policy-card-${id}"]` })
+  await page.click('[data-test-id="panel-back"]', { until: `[data-test-id="policy-card-${id}"]` })
   check(
     'card names no format, status or version',
     !/\b(Text|Draft)\b/.test(await page.text(`[data-test-id="policy-card-${id}"]`)),
@@ -691,12 +691,12 @@ drive('a register entry with two locations saves and survives a reload', async p
   await page.click('[data-test-id="sdr-new"]', { until: '[data-test-id="sdr-name"]' })
   check(
     'Save waits for a change',
-    await page.raw.locator('[data-test-id="record-save"]').isDisabled(),
+    await page.raw.locator('[data-test-id="panel-save"]').isDisabled(),
   )
   await page.fill('[data-test-id="sdr-name"]', 'Customer email address')
   await writes(page, () => blur(page, '[data-test-id="sdr-name"]'), path, 'the create')
   const id = await newId(page)
-  check('the name blur creates the entry', /^\d+$/.test(id || ''), `record=${id}`)
+  check('the name blur creates the entry', /^\d+$/.test(id || ''), `panel=${id}`)
   writeFileSync(STATE, JSON.stringify({ ...state(), sensitiveDataID: id }))
   await page.fill('[data-test-id="sdr-subject"]', 'Customers')
   await page.click('[data-test-id="sdr-level"]', { until: '.p-select-option' })
@@ -717,7 +717,7 @@ drive('a register entry with two locations saves and survives a reload', async p
   await page.fill('[data-test-id="sdr-retention"]', '24 months after last contact')
   await page.click('[data-test-id="sdr-mark-reviewed"]')
   await settled(page)
-  await page.open(`${url}?record=${id}`, { until: '[data-test-id="sdr-location-1"]' })
+  await page.open(`${url}?panel=${id}`, { until: '[data-test-id="sdr-location-1"]' })
   check(
     'name persisted',
     (await page.raw.locator('[data-test-id="sdr-name"]').inputValue()) === 'Customer email address',
@@ -752,7 +752,7 @@ drive('a register entry with two locations saves and survives a reload', async p
     'review date persisted',
     !(await page.text('[data-test-id="sdr-reviewed"]')).includes('Never'),
   )
-  await page.click('[data-test-id="record-back"]', { until: `[data-test-id="sdr-card-${id}"]` })
+  await page.click('[data-test-id="panel-back"]', { until: `[data-test-id="sdr-card-${id}"]` })
   check(
     'card counts two locations',
     (
@@ -788,7 +788,7 @@ drive('a register entry with two locations saves and survives a reload', async p
 drive("the category select shows each option's icon, in the record and the filter", async page => {
   const { projectID, sensitiveDataID: id } = state()
   const url = `${P}/${projectID}/context/sensitiveData`
-  await page.open(`${url}?record=${id}`, { until: '[data-test-id="sdr-category"]' })
+  await page.open(`${url}?panel=${id}`, { until: '[data-test-id="sdr-category"]' })
   check(
     'the chosen category shows its icon',
     (await count(page, '[data-test-id="sdr-category"] .pi-user')) === 1,
@@ -816,7 +816,7 @@ drive("the category select shows each option's icon, in the record and the filte
       .count()) === 1,
   )
   await page.raw.keyboard.press('Escape')
-  await page.click('[data-test-id="record-back"]', { until: `[data-test-id="sdr-card-${id}"]` })
+  await page.click('[data-test-id="panel-back"]', { until: `[data-test-id="sdr-card-${id}"]` })
   await openFilters(page, 'sdr')
   await page.click('[data-test-id="sdr-filter-category"]', { until: OPTION })
   check(
@@ -830,7 +830,7 @@ drive(
   'a refused save says so and saves on Retry',
   async page => {
     const { projectID, sensitiveDataID: id } = state()
-    await page.open(`${P}/${projectID}/context/sensitiveData?record=${id}`, {
+    await page.open(`${P}/${projectID}/context/sensitiveData?panel=${id}`, {
       until: '[data-test-id="sdr-source"]',
     })
     const refuse = r =>
@@ -843,26 +843,26 @@ drive(
         : r.continue()
     await page.raw.route(`**/projects/${projectID}/sensitive-data/${id}`, refuse)
     await page.fill('[data-test-id="sdr-source"]', 'CRM import')
-    await page.click('[data-test-id="record-save"]')
+    await page.click('[data-test-id="panel-save"]')
     await page.raw
-      .locator('[data-test-id="record-status"][data-status="error"]')
+      .locator('[data-test-id="panel-status"][data-status="error"]')
       .waitFor({ timeout: 10000 })
     check(
       "header reads Couldn't save — Retry",
       /Couldn't save\s*—\s*Retry/.test(
-        (await page.text('[data-test-id="record-status"]')).replace(/\s+/g, ' '),
+        (await page.text('[data-test-id="panel-status"]')).replace(/\s+/g, ' '),
       ),
-      await page.text('[data-test-id="record-status"]'),
+      await page.text('[data-test-id="panel-status"]'),
     )
     await page.raw.unroute(`**/projects/${projectID}/sensitive-data/${id}`)
     await writes(
       page,
-      () => page.click('[data-test-id="record-retry"]'),
+      () => page.click('[data-test-id="panel-retry"]'),
       `/sensitive-data/${id}`,
       'the retry',
     )
     await settled(page)
-    await page.open(`${P}/${projectID}/context/sensitiveData?record=${id}`, {
+    await page.open(`${P}/${projectID}/context/sensitiveData?panel=${id}`, {
       until: '[data-test-id="sdr-source"]',
     })
     check(
@@ -897,11 +897,11 @@ for (const [section, prefix] of [
           .getAttribute('data-test-id')
       ).replace(`${prefix}-row-`, '')
       await page.click(`[data-test-id="${prefix}-row-${rowId}"]`, {
-        until: '[data-test-id="record-back"]',
+        until: '[data-test-id="panel-back"]',
       })
-      check('row opens its record', new URL(page.raw.url()).searchParams.get('record') === rowId)
+      check('row opens its record', new URL(page.raw.url()).searchParams.get('panel') === rowId)
       check('toggle hidden on a record', (await count(page, '[data-test-id="view-list"]')) === 0)
-      await page.click('[data-test-id="record-back"]', {
+      await page.click('[data-test-id="panel-back"]', {
         until: `[data-test-id="${prefix}-table"]`,
       })
       await page.click('[data-test-id="view-cards"]', { until: `[data-test-id="${prefix}-grid"]` })
@@ -1032,8 +1032,8 @@ drive(
     await page.click('[data-test-id="framework-new"]', { until: '[data-test-id="fw-name"]' })
     check(
       'a new framework opens in the pane',
-      new URL(page.raw.url()).searchParams.get('frameworkRecord') === 'new' &&
-        (await page.text('[data-test-id="record-title"]')).trim() === 'New scenario framework' &&
+      new URL(page.raw.url()).searchParams.get('frameworkPanel') === 'new' &&
+        (await page.text('[data-test-id="panel-title"]')).trim() === 'New scenario framework' &&
         (await count(page, '[data-test-id="pane-header"]')) === 0,
     )
     await page.fill('[data-test-id="fw-name"]', 'Biodiversity Framework')
@@ -1071,10 +1071,10 @@ drive(
     await page.click('[data-test-id="fw-icon-sun"]')
     await page.click('[data-test-id="fw-color-emerald"]')
     await page.click('[data-test-id="fw-save"]')
-    await holds(page, fw => new URLSearchParams(location.search).get('frameworkRecord') === fw, FW)
+    await holds(page, fw => new URLSearchParams(location.search).get('frameworkPanel') === fw, FW)
     check(
       'saved, the pane moves onto it',
-      (await page.text('[data-test-id="record-title"]')).trim() === 'Biodiversity Framework',
+      (await page.text('[data-test-id="panel-title"]')).trim() === 'Biodiversity Framework',
     )
     await page.click('[data-test-id="fw-back"]', { until: `[data-test-id="framework-tab-${FW}"]` })
     check('new framework is selected', new URL(page.raw.url()).searchParams.get('framework') === FW)
@@ -1098,12 +1098,12 @@ drive(
     await page.click('[data-test-id="risk-add-harm"]', { until: '[data-test-id="risk-title"]' })
     check(
       'Save waits for a change',
-      await page.raw.locator('[data-test-id="record-save"]').isDisabled(),
+      await page.raw.locator('[data-test-id="panel-save"]').isDisabled(),
     )
     await page.fill('[data-test-id="risk-title"]', 'Under-mapped habitat scored low-risk')
     await writes(page, () => blur(page, '[data-test-id="risk-title"]'), path, 'the create')
     const harm = await newId(page)
-    check('Save creates the harm scenario', /^\d+$/.test(harm || ''), `record=${harm}`)
+    check('Save creates the harm scenario', /^\d+$/.test(harm || ''), `panel=${harm}`)
     await page.fill(
       '[data-test-id="risk-description"]',
       'Survey gaps lead the model to clear land that holds rare habitat.',
@@ -1114,7 +1114,7 @@ drive(
     await page.click('[data-test-id="risk-values-option"]', { hasText: 'Habitat integrity' })
     await settled(page)
 
-    await page.click('[data-test-id="record-back"]', {
+    await page.click('[data-test-id="panel-back"]', {
       until: `[data-test-id="risk-card-${harm}"]`,
     })
     await page.click('[data-test-id="risk-add"]', { until: '[data-test-id="risk-add-benefit"]' })
@@ -1135,7 +1135,7 @@ drive(
       'the create',
     )
     const benefit = await newId(page)
-    check('benefit scenario created', /^\d+$/.test(benefit || ''), `record=${benefit}`)
+    check('benefit scenario created', /^\d+$/.test(benefit || ''), `panel=${benefit}`)
     await page.click('[data-test-id="risk-triggers-option"]', { hasText: 'Weekly detection' })
     await settled(page)
     await page.raw
@@ -1144,13 +1144,13 @@ drive(
     // Left through browser history unsaved: the pane asks first and stays.
     const before = page.raw.url()
     await page.raw.goBack()
-    await page.raw.locator('[data-test-id="record-discard-confirm"]').waitFor({ timeout: 10000 })
-    await page.raw.locator('[data-test-id="record-keep-editing"]').click()
+    await page.raw.locator('[data-test-id="panel-discard-confirm"]').waitFor({ timeout: 10000 })
+    await page.raw.locator('[data-test-id="panel-keep-editing"]').click()
     check('keep editing stays on the scenario', recordId(page) === benefit, page.raw.url())
     check('the URL did not move', page.raw.url() === before, page.raw.url())
     await writes(
       page,
-      () => page.raw.locator('[data-test-id="record-save"]').click(),
+      () => page.raw.locator('[data-test-id="panel-save"]').click(),
       `/fria-scenarios/${benefit}`,
       'the description save',
     )
@@ -1213,7 +1213,7 @@ drive(
       'harm filter leaves one',
       (await count(page, '[data-test-id="risk-grid"] > button')) === 1,
     )
-    await page.open(`${url}?framework=${FW}&record=${harm}`, {
+    await page.open(`${url}?framework=${FW}&panel=${harm}`, {
       until: '[data-test-id="risk-triggers"]',
     })
     check(
@@ -1240,7 +1240,7 @@ drive(
         'Survey gaps',
       ),
     )
-    await page.open(`${url}?framework=${FW}&record=${benefit}`, {
+    await page.open(`${url}?framework=${FW}&panel=${benefit}`, {
       until: '[data-test-id="risk-description"]',
     })
     check(
@@ -1277,7 +1277,7 @@ drive('the framework editor explains its line formats', async page => {
   await page.click('[data-test-id="framework-new"]', { until: '[data-test-id="fw-values"]' })
   check(
     'values hint keeps its pipes',
-    (await page.text('[data-test-id="framework-record"]')).includes(
+    (await page.text('[data-test-id="framework-panel"]')).includes(
       'chapter | commitment | reference',
     ),
   )
@@ -1290,14 +1290,14 @@ drive('a non-draft version offers no writes in Policies and Risk', async page =>
   })
   check('read-only note shown', await visible(page, '[data-test-id="read-only-note"]'))
   check('no new policy', (await count(page, '[data-test-id="policy-new"]')) === 0)
-  await page.open(`${base}/policies?record=new`, { until: '[data-test-id="policy-title"]' })
+  await page.open(`${base}/policies?panel=new`, { until: '[data-test-id="policy-title"]' })
   check(
     'policy fields disabled',
     await page.raw.locator('[data-test-id="policy-title"]').isDisabled(),
   )
   check(
     'no save status on a non-draft',
-    (await count(page, '[data-test-id="record-status"]')) === 0,
+    (await count(page, '[data-test-id="panel-status"]')) === 0,
   )
   check(
     'no save version on a non-draft',
@@ -1307,7 +1307,7 @@ drive('a non-draft version offers no writes in Policies and Risk', async page =>
     until: '[data-test-id="sdr-empty"], [data-test-id="sdr-grid"]',
   })
   check('no new register entry', (await count(page, '[data-test-id="sdr-new"]')) === 0)
-  await page.open(`${base}/sensitiveData?record=new`, { until: '[data-test-id="sdr-name"]' })
+  await page.open(`${base}/sensitiveData?panel=new`, { until: '[data-test-id="sdr-name"]' })
   check('entry fields disabled', await page.raw.locator('[data-test-id="sdr-name"]').isDisabled())
   check('no add location', (await count(page, '[data-test-id="sdr-add-location"]')) === 0)
   await page.open(`${base}/riskScenarios`, { until: '[data-test-id="framework-tab-rights"]' })

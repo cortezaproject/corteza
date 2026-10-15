@@ -129,7 +129,7 @@ import { components } from '@planetcrust/human-vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
-import { useOpenRecord } from '../../composables/useOpenRecord'
+import { useOpenPanel } from '../../composables/useOpenPanel'
 import { useRoleText } from '../../composables/useRoleText'
 import {
   inScope,
@@ -186,7 +186,7 @@ const { t, locale } = useI18n()
 const route = useRoute()
 const store = useConsoleStore()
 const { roleName, stageName } = useRoleText()
-const { openId, open, close } = useOpenRecord()
+const { openId, open, close } = useOpenPanel()
 
 const allVersions = computed(() => route.params.stage === 'operations')
 

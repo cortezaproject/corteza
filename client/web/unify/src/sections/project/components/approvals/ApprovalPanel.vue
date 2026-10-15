@@ -1,6 +1,6 @@
 <template>
   <div class="flex flex-col min-h-full" :data-test-id="`approval-panel-${item.id}`">
-    <RecordHeader
+    <PanelHeader
       :title="$t(`${BASE}.line.title`, { gate: gateTitle(item.gate) })"
       :subtitle="versionLabel"
       :icon="stage?.icon"
@@ -38,7 +38,7 @@
           @click="$router.push(gateRoute)"
         />
       </template>
-    </RecordHeader>
+    </PanelHeader>
 
     <div class="p-5 grid gap-5 lg:grid-cols-3">
       <div class="lg:col-span-2 flex flex-col gap-3">
@@ -118,7 +118,7 @@ import { formatDate } from '../../utils/time'
 import GateNoteDialog from '../gates/GateNoteDialog.vue'
 import RequestEntry from '../gates/RequestEntry.vue'
 import PartHeading from '../shared/PartHeading.vue'
-import RecordHeader from '../shared/RecordHeader.vue'
+import PanelHeader from '../shared/PanelHeader.vue'
 import StatusPill from '../StatusPill.vue'
 
 // One gate request open in Manage › Approvals: the request with its
@@ -252,6 +252,6 @@ const gateRoute = computed(() => ({
     stage: 'setup',
     section: 'gates',
   },
-  query: { record: props.item.gate },
+  query: { panel: props.item.gate },
 }))
 </script>

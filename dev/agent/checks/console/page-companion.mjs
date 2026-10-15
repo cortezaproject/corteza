@@ -184,7 +184,7 @@ drive('6.1 draws the map; its banner leads to 6.2 on the landing page', async pa
   check(
     'the builder shows the Student list',
     new URL(page.raw.url()).searchParams.get('page') === state().list &&
-      (await text(page, tid('record-title'))) === 'Student',
+      (await text(page, tid('panel-title'))) === 'Student',
     page.raw.url(),
   )
   check('stage 6.2 · Page', (await stage(page)) === 'STAGE 6.2 · PAGE', await stage(page))
@@ -463,7 +463,7 @@ drive('a published version offers no Page Companion', async page => {
     publish(body, projectID)
     await route.fulfill({ response: resp, json: body })
   })
-  await page.open(url(state().list), { until: tid('record-title') })
-  check('the builder shows the page', (await text(page, tid('record-title'))) === 'Student')
+  await page.open(url(state().list), { until: tid('panel-title') })
+  check('the builder shows the page', (await text(page, tid('panel-title'))) === 'Student')
   check('no Page Companion button', (await count(page, tid('pgb-companion'))) === 0)
 })

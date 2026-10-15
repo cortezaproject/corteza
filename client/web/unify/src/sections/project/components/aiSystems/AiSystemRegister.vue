@@ -139,8 +139,8 @@
     </CCardGrid>
   </div>
 
-  <div v-else-if="draft" class="flex flex-col" data-test-id="ais-record">
-    <RecordHeader
+  <div v-else-if="draft" class="flex flex-col" data-test-id="ais-panel">
+    <PanelHeader
       :title="draft.name || $t('project.console.aiSystems.untitled')"
       :subtitle="$t('project.console.aiSystems.subtitle')"
       icon="pi pi-microchip"
@@ -150,7 +150,7 @@
       :deletable="!!draft.id"
       :editable="editable"
       savable
-      :save-label="draft.id ? '' : $t('project.console.record.create')"
+      :save-label="draft.id ? '' : $t('project.console.panel.create')"
       :dirty="dirty"
       :status="saveStatus"
       :saved-at="savedAt"
@@ -160,17 +160,17 @@
       @delete="remove"
     >
       <template #tags>
-        <StatusPill :tone="stageTone(draft)" data-test-id="ais-record-stage">
+        <StatusPill :tone="stageTone(draft)" data-test-id="ais-panel-stage">
           {{ stageLabel(draft) }}
         </StatusPill>
-        <StatusPill v-if="!hasAgent(draft)" tone="governance" data-test-id="ais-record-no-agent">
+        <StatusPill v-if="!hasAgent(draft)" tone="governance" data-test-id="ais-panel-no-agent">
           {{ $t('project.console.aiSystems.noAgent') }}
         </StatusPill>
       </template>
       <template #tabs>
-        <RecordTabs v-model="tab" :tabs="tabs" test-id="ais" />
+        <PanelTabs v-model="tab" :tabs="tabs" test-id="ais" />
       </template>
-    </RecordHeader>
+    </PanelHeader>
 
     <div
       v-if="tab === 'components'"
@@ -378,7 +378,7 @@
     </div>
   </div>
 
-  <RecordMissing
+  <PanelMissing
     v-else-if="!loading"
     :back-label="$t('project.console.aiSystems.back')"
     @back="close"
@@ -407,13 +407,13 @@ import {
 import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
 import { scenarioFromApi, scenarioKindIcon } from '../../config/riskFrameworks'
 import { useAreaCapability } from '../../composables/useAreaCapability'
-import { useOpenRecord } from '../../composables/useOpenRecord'
-import { useRecordSave } from '../../composables/useRecordSave'
+import { useOpenPanel } from '../../composables/useOpenPanel'
+import { usePanelSave } from '../../composables/usePanelSave'
 import { useRecords } from '../../composables/useRecords'
 import { relativeTime } from '../../utils/time'
-import RecordHeader from '../shared/RecordHeader.vue'
-import RecordMissing from '../shared/RecordMissing.vue'
-import RecordTabs from '../shared/RecordTabs.vue'
+import PanelHeader from '../shared/PanelHeader.vue'
+import PanelMissing from '../shared/PanelMissing.vue'
+import PanelTabs from '../shared/PanelTabs.vue'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import SectionLead from '../shared/SectionLead.vue'
 import StatusPill from '../StatusPill.vue'
@@ -426,7 +426,7 @@ import GovernanceCard from './GovernanceCard.vue'
 
 // Govern › AI Systems: the project's AI systems as cards or a list, each the
 // set of this project's resources that serve one intended purpose. One opens
-// as a record: its purpose and expected end users and the resources it is
+// in a panel: its purpose and expected end users and the resources it is
 // built from, its EU AI Act classification, what is recorded about its human
 // oversight and transparency, then the risk scenarios attributed to it.
 const props = defineProps({
@@ -451,7 +451,7 @@ const router = useRouter()
 const $SystemAPI = inject('$SystemAPI')
 const $toast = inject('$toast', null)
 const { confirmDelete } = useConfirmDelete()
-const { openId, open, replace, close } = useOpenRecord()
+const { openId, open, replace, close } = useOpenPanel()
 
 const project = toRef(props, 'project')
 const projectID = computed(() => String(props.project?.projectID || ''))
@@ -498,7 +498,7 @@ const loadKnowledgeBases = async () => {
 
 onMounted(() =>
   Promise.all([records.load(), loadGraph(), loadScenarios(), loadKnowledgeBases()]).catch(err =>
-    $toast?.toastErrorHandler(t('project.console.record.loadFailed'))(err),
+    $toast?.toastErrorHandler(t('project.console.panel.loadFailed'))(err),
   ),
 )
 
@@ -552,7 +552,7 @@ const updatedLine = s =>
     when: relativeTime(s.updatedAt || s.createdAt, locale.value),
   })
 
-// --- record -------------------------------------------------------------------
+// --- panel -------------------------------------------------------------------
 
 const draft = ref(null)
 const original = computed(() =>
@@ -572,14 +572,14 @@ const write = async s => {
   return saved
 }
 
-const saving = useRecordSave({
+const saving = usePanelSave({
   draft,
   editable,
   snapshot: aiSystemSnapshot,
   write,
   meta: ['id', 'createdAt', 'updatedAt'],
   onCreated: saved => replace(saved.id),
-  onError: err => $toast?.toastErrorHandler(t('project.console.record.saveFailed'))(err),
+  onError: err => $toast?.toastErrorHandler(t('project.console.panel.saveFailed'))(err),
 })
 const { status: saveStatus, savedAt, error: saveError, dirty } = saving
 
@@ -663,7 +663,7 @@ const scenarioRoute = query => ({
   query,
 })
 
-const scenarioLink = s => scenarioRoute({ framework: s.framework, record: s.id })
+const scenarioLink = s => scenarioRoute({ framework: s.framework, panel: s.id })
 
 // The two kinds a new scenario can be, as the Risk Registry offers them.
 const addMenu = ref(null)
@@ -677,7 +677,7 @@ const addItems = computed(() =>
 )
 
 const newScenario = kind =>
-  router.push(scenarioRoute({ record: 'new', kind, aiSystem: draft.value.id }))
+  router.push(scenarioRoute({ panel: 'new', kind, aiSystem: draft.value.id }))
 
 const remove = () =>
   confirmDelete({
@@ -690,7 +690,7 @@ const remove = () =>
         saving.reset()
         close()
       } catch (err) {
-        $toast?.toastErrorHandler(t('project.console.record.deleteFailed'))(err)
+        $toast?.toastErrorHandler(t('project.console.panel.deleteFailed'))(err)
       }
     },
   })

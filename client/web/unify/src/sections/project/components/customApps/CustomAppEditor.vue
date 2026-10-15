@@ -3,10 +3,10 @@
     <ProgressSpinner />
   </div>
 
-  <RecordMissing v-else-if="!app" :back-label="$t(`${BASE}.back`)" @back="$emit('close')" />
+  <PanelMissing v-else-if="!app" :back-label="$t(`${BASE}.back`)" @back="$emit('close')" />
 
-  <div v-else class="flex flex-col" data-test-id="ca-record">
-    <RecordHeader
+  <div v-else class="flex flex-col" data-test-id="ca-panel">
+    <PanelHeader
       :title="app.name || $t(`${BASE}.untitled`)"
       :subtitle="app.meta.description?.trim() || $t(`${BASE}.kind`)"
       :icon="ICON"
@@ -78,8 +78,8 @@ import CustomAppBuilder from '@/sections/app/components/CustomAppBuilder.vue'
 import { useCustomAppSource } from '@/sections/app/customAppSource'
 import { customAppUpdatePayload } from '../../config/customApps'
 import { useUnsavedGuard } from '../../composables/useUnsavedGuard'
-import RecordHeader from '../shared/RecordHeader.vue'
-import RecordMissing from '../shared/RecordMissing.vue'
+import PanelHeader from '../shared/PanelHeader.vue'
+import PanelMissing from '../shared/PanelMissing.vue'
 
 // One custom application of the shown version, open in Build › Custom web app:
 // its name, description and enabled state, and its page through the shared

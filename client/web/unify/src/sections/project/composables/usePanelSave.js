@@ -8,7 +8,7 @@ import { useUnsavedGuard } from './useUnsavedGuard'
 // copied onto the draft; `onCreated` runs once a new item has its id.
 // `dirty` is a change since it was opened or last saved, and leaving with one
 // asks first. `status` is idle, saving, saved or error.
-export function useRecordSave({
+export function usePanelSave({
   draft,
   editable = true,
   snapshot,
@@ -47,11 +47,11 @@ export function useRecordSave({
   // false when it failed.
   const run = async task => {
     if (status.value === 'saving') return false
-    const record = draft.value
+    const item = draft.value
     status.value = 'saving'
     try {
-      const result = await task(record)
-      if (draft.value === record) for (const key of meta) record[key] = result[key]
+      const result = await task(item)
+      if (draft.value === item) for (const key of meta) item[key] = result[key]
       succeed()
       return result
     } catch (err) {
@@ -62,10 +62,10 @@ export function useRecordSave({
   // Writes the item when it changed; resolves false when the write failed.
   const save = async () => {
     if (!dirty.value) return true
-    const record = draft.value
-    const created = !record.id
+    const item = draft.value
+    const created = !item.id
     const result = await run(write)
-    if (result && created && draft.value === record) onCreated?.(result)
+    if (result && created && draft.value === item) onCreated?.(result)
     return !!result
   }
 

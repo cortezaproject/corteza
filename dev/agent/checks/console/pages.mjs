@@ -289,13 +289,13 @@ drive('New page opens a hidden "Page 1" in the pane; Visible/Hidden flips it', a
     'its title is ready to change',
     (await page.raw.locator(tid('pgb-page-title')).inputValue()) === 'Page 1',
   )
-  check('nothing to save yet', await page.raw.locator(tid('record-save')).isDisabled())
+  check('nothing to save yet', await page.raw.locator(tid('panel-save')).isDisabled())
   await page.fill(tid('pgb-page-description'), 'Where the team starts the day')
-  await page.click(tid('record-save'))
-  await page.raw.locator(`${tid('record-status')}[data-status="saved"]`).waitFor({ timeout: 10000 })
+  await page.click(tid('panel-save'))
+  await page.raw.locator(`${tid('panel-status')}[data-status="saved"]`).waitFor({ timeout: 10000 })
   check(
     'the description under the title',
-    (await text(page, tid('record-subtitle'))) === 'Where the team starts the day',
+    (await text(page, tid('panel-subtitle'))) === 'Where the team starts the day',
   )
   check(
     'stored',
@@ -662,10 +662,10 @@ drive('a tree row opens that page in the builder; back and forward follow', asyn
   await page.raw.setViewportSize({ width: 1440, height: 900 })
   const { dashboard, list, detail, page1 } = state()
   await page.open(url(), { until: tid('pg-rows') })
-  await page.click(`${rowOf(dashboard)} ${tid('page-tree-title')}`, { until: tid('record-title') })
+  await page.click(`${rowOf(dashboard)} ${tid('page-tree-title')}`, { until: tid('panel-title') })
   check('the row click puts the page in the URL', queryPage(page) === dashboard, page.raw.url())
   check('no page list beside the builder', (await count(page, tid('pgb-pages'))) === 0)
-  check('dashboard title', (await text(page, tid('record-title'))) === 'School Dashboard')
+  check('dashboard title', (await text(page, tid('panel-title'))) === 'School Dashboard')
   check(
     'dashboard note',
     (await text(page, tid('pgb-note'))) === 'A screen of its own · 3 parts on it',
@@ -748,8 +748,8 @@ drive('a tree row opens that page in the builder; back and forward follow', asyn
   await page.click(tid('pgb-back'), { until: tid('pg-rows') })
   check('All pages: back on the tree, no page in the URL', queryPage(page) === '')
   await page.click(`${rowOf(list)} ${tid('page-tree-title')}`, { settle: 0 })
-  await textIs(page, tid('record-title'), 'Assessment')
-  check('list title', (await text(page, tid('record-title'))) === 'Assessment')
+  await textIs(page, tid('panel-title'), 'Assessment')
+  check('list title', (await text(page, tid('panel-title'))) === 'Assessment')
   check('the list in the URL', queryPage(page) === list)
   check(
     'list note',
@@ -771,19 +771,19 @@ drive('a tree row opens that page in the builder; back and forward follow', asyn
   await page.raw.locator(tid('pg-rows')).waitFor({ timeout: 10000 })
   check('Back: the tree', queryPage(page) === '' && (await count(page, tid('pgb'))) === 0)
   await page.raw.goBack()
-  await textIs(page, tid('record-title'), 'School Dashboard')
+  await textIs(page, tid('panel-title'), 'School Dashboard')
   check('Back again: the dashboard', queryPage(page) === dashboard)
   await page.raw.goForward()
   await page.raw.locator(tid('pg-rows')).waitFor({ timeout: 10000 })
   check('Forward: the tree', queryPage(page) === '')
   await page.raw.goForward()
-  await textIs(page, tid('record-title'), 'Assessment')
+  await textIs(page, tid('panel-title'), 'Assessment')
   check('Forward again: the list', queryPage(page) === list)
 
-  await page.open(url(detail), { until: tid('record-title') })
+  await page.open(url(detail), { until: tid('panel-title') })
   check(
     'a link to a page opens it',
-    (await text(page, tid('record-title'))) === 'Assessment Details',
+    (await text(page, tid('panel-title'))) === 'Assessment Details',
   )
   check(
     'record page note',
@@ -1186,7 +1186,7 @@ drive('a published version shows the tree and the builder with no write controls
   check('Hidden still shown', (await rowTag(rowByName(page, 'Page 1'))) === 'Hidden')
   await shot(page, '40-readonly-tree')
   await page.click(`${rowOf(state().dashboard)} ${tid('page-tree-title')}`, {
-    until: tid('record-title'),
+    until: tid('panel-title'),
   })
   check('builder still previews', (await count(page, '[data-test-id^="pgb-cell-"][data-kind]')) > 0)
   check(

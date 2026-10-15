@@ -201,7 +201,7 @@
     </CCardGrid>
   </div>
 
-  <ModuleRecord
+  <ModulePanel
     v-else-if="openModule"
     :key="`${openModule.moduleID}-${generation}`"
     :module="openModule"
@@ -212,7 +212,7 @@
     @back="close"
   />
 
-  <RecordMissing
+  <PanelMissing
     v-else-if="!loading"
     :back-label="$t('project.console.dataLayer.back')"
     @back="close"
@@ -220,13 +220,13 @@
 </template>
 
 <script setup>
-import RecordMissing from '../shared/RecordMissing.vue'
+import PanelMissing from '../shared/PanelMissing.vue'
 import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
 import { compose, NoID } from '@planetcrust/human-js'
 import { components, hue, isHue } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useOpenRecord } from '../../composables/useOpenRecord'
+import { useOpenPanel } from '../../composables/useOpenPanel'
 import { relativeTime } from '../../utils/time'
 import { textMatches } from '../../config/registerFilters'
 import {
@@ -243,13 +243,13 @@ import CompanionLauncher from '../../companion/CompanionLauncher.vue'
 import { useCompanionStore } from '../../stores/companion'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import SectionLead from '../shared/SectionLead.vue'
-import ModuleRecord from './ModuleRecord.vue'
+import ModulePanel from './ModulePanel.vue'
 import FieldChips from './FieldChips.vue'
 import RelationChip from './RelationChip.vue'
 
 // Build › Data Layer: the modules of the shown version's namespace as cards
 // or a list, each with its field count, field kinds and relations. One
-// opens as a record of its fields. On the draft, New module adds "Module N"
+// opens in a panel of its fields. On the draft, New module adds "Module N"
 // with a single text field and keeps the list in view, and the companion
 // (flow 3.1) builds several modules at once; the list is read again after
 // each companion apply.
@@ -268,7 +268,7 @@ const { CCard, CCardGrid, CEmptyState } = components
 const { t, locale } = useI18n()
 const $ComposeAPI = inject('$ComposeAPI')
 const $toast = inject('$toast', null)
-const { openId, open, close } = useOpenRecord()
+const { openId, open, close } = useOpenPanel()
 
 const namespaceID = computed(() => String(props.project.config?.namespaceID || ''))
 const hasNamespace = computed(() => !!namespaceID.value && namespaceID.value !== NoID)

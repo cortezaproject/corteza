@@ -2,7 +2,7 @@
   <div v-if="noticeItem && loading" class="flex justify-center py-10">
     <ProgressSpinner />
   </div>
-  <PrivacyNoticeRecord
+  <PrivacyNoticePanel
     v-else-if="noticeItem"
     :project="project"
     :item="noticeItem"
@@ -22,7 +22,7 @@
       </span>
     </SectionLead>
 
-    <PrivacyNoticePanel
+    <PrivacyNoticeCard
       v-if="!loading && !failed"
       :project="project"
       :people="people"
@@ -238,7 +238,7 @@
     </CCardGrid>
   </div>
 
-  <EndUserRecord
+  <EndUserPanel
     v-else-if="canManage && (openId === 'new' || openUser)"
     :user="openUser"
     :notice="notice.current"
@@ -254,7 +254,7 @@
     @remove="remove"
   />
 
-  <RecordMissing
+  <PanelMissing
     v-else-if="!loading"
     :back-label="$t(`${BASE}.back`)"
     back-test-id="eu-back"
@@ -270,16 +270,16 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { endUsersOf, needsToAccept } from '../../config/endUsers'
 import { statusFilter, textMatches } from '../../config/registerFilters'
-import { useOpenRecord } from '../../composables/useOpenRecord'
+import { useOpenPanel } from '../../composables/useOpenPanel'
 import { useConsoleStore } from '../../stores/console'
 import { useImpersonate } from '@/utils/impersonate'
 import { formatDay } from '../../utils/time'
-import RecordMissing from '../shared/RecordMissing.vue'
+import PanelMissing from '../shared/PanelMissing.vue'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import SectionLead from '../shared/SectionLead.vue'
-import EndUserRecord from './EndUserRecord.vue'
+import EndUserPanel from './EndUserPanel.vue'
+import PrivacyNoticeCard from './PrivacyNoticeCard.vue'
 import PrivacyNoticePanel from './PrivacyNoticePanel.vue'
-import PrivacyNoticeRecord from './PrivacyNoticeRecord.vue'
 
 // Build › End-users: the project's privacy notice, then the people who hold
 // one of the version's end-user roles, each with the roles they hold and the
@@ -444,7 +444,7 @@ onMounted(load)
 const unmanaged = u =>
   (u.roles || []).map(r => r.roleID).filter(id => !manageableRoles.value.some(r => r.roleID === id))
 
-const { openId, open, replace, close } = useOpenRecord()
+const { openId, open, replace, close } = useOpenPanel()
 
 // A view of the privacy notice open in the pane: `edit`, `history` or a
 // version's id.

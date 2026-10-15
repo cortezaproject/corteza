@@ -88,7 +88,7 @@ describe('ConnectionCatalogue', () => {
 
     await w.find('[data-test-id="cc-card-open-2"]').trigger('click')
     await flushPromises()
-    expect(w.vm.$router.currentRoute.value.query).toEqual({ record: '2' })
+    expect(w.vm.$router.currentRoute.value.query).toEqual({ panel: '2' })
     const setup = w.findComponent(SetupStub)
     expect(setup.props()).toMatchObject({ projectID: '11', canEdit: true })
     expect(setup.props('entry').connection.connectionID).toBe('2')
@@ -108,7 +108,7 @@ describe('ConnectionCatalogue', () => {
     let resolve
     api.projectListConnections = vi.fn(() => new Promise(r => (resolve = r)))
     const w = mountCatalogue(api)
-    await w.vm.$router.push({ query: { record: '2' } })
+    await w.vm.$router.push({ query: { panel: '2' } })
     await flushPromises()
 
     expect(w.find('[data-test-id="cc-register"]').exists()).toBe(false)
@@ -121,7 +121,7 @@ describe('ConnectionCatalogue', () => {
 
   it('says so when the connector named in the URL is not one this project may use', async () => {
     const w = mountCatalogue(api)
-    await w.vm.$router.push({ query: { record: '1' } })
+    await w.vm.$router.push({ query: { panel: '1' } })
     await flushPromises()
 
     expect(w.findComponent(SetupStub).exists()).toBe(false)

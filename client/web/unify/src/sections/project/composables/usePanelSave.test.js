@@ -2,7 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { defineComponent, h, ref } from 'vue'
 import { createMemoryHistory, createRouter, RouterView } from 'vue-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { useRecordSave } from './useRecordSave'
+import { usePanelSave } from './usePanelSave'
 
 const require = vi.fn()
 vi.mock('primevue/useconfirm', () => ({ useConfirm: () => ({ require }) }))
@@ -10,8 +10,8 @@ vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: k => k }) }))
 
 // Answering the discard confirm by what a button means, not where it sits.
 const press = (o, testId) => (o.acceptProps?.['data-test-id'] === testId ? o.accept() : o.reject())
-const stay = o => press(o, 'record-keep-editing')
-const discard = o => press(o, 'record-discard-confirm')
+const stay = o => press(o, 'panel-keep-editing')
+const discard = o => press(o, 'panel-discard-confirm')
 
 // A pane holding one item with a title, saved by `write`.
 const setup = async (write, initial = { id: '1', title: 'A' }) => {
@@ -19,7 +19,7 @@ const setup = async (write, initial = { id: '1', title: 'A' }) => {
   const Pane = defineComponent({
     setup() {
       const draft = ref({ ...initial })
-      api = { draft, ...useRecordSave({ draft, snapshot: d => d.title || null, write }) }
+      api = { draft, ...usePanelSave({ draft, snapshot: d => d.title || null, write }) }
       api.reset()
       return () => h('div')
     },
@@ -31,13 +31,13 @@ const setup = async (write, initial = { id: '1', title: 'A' }) => {
       { path: '/q', component: { render: () => h('div') } },
     ],
   })
-  await router.push('/p?record=1')
+  await router.push('/p?panel=1')
   const w = mount(RouterView, { global: { plugins: [router] } })
   await flushPromises()
   return { w, router, api: () => api }
 }
 
-describe('useRecordSave', () => {
+describe('usePanelSave', () => {
   beforeEach(() => require.mockReset())
 
   it('opens clean when the right to edit arrives after the item', async () => {
@@ -46,7 +46,7 @@ describe('useRecordSave', () => {
     const Pane = defineComponent({
       setup() {
         const draft = ref({ id: '1', title: 'A' })
-        api = { draft, ...useRecordSave({ draft, editable, snapshot: d => d.title || null }) }
+        api = { draft, ...usePanelSave({ draft, editable, snapshot: d => d.title || null }) }
         api.reset()
         return () => h('div')
       },
@@ -112,8 +112,8 @@ describe('useRecordSave', () => {
     const { router, api } = await setup(vi.fn())
     api().draft.value.title = 'B'
     require.mockImplementationOnce(o => {
-      expect(o.acceptProps['data-test-id']).toBe('record-keep-editing')
-      expect(o.rejectProps['data-test-id']).toBe('record-discard-confirm')
+      expect(o.acceptProps['data-test-id']).toBe('panel-keep-editing')
+      expect(o.rejectProps['data-test-id']).toBe('panel-discard-confirm')
       expect(o.defaultFocus).toBe('accept')
       o.onHide()
     })
@@ -124,11 +124,11 @@ describe('useRecordSave', () => {
   it('asks before another item takes the pane, not for the same one', async () => {
     const { router, api } = await setup(vi.fn())
     api().draft.value.title = 'B'
-    await router.push('/p?record=1&tab=x')
+    await router.push('/p?panel=1&tab=x')
     expect(require).not.toHaveBeenCalled()
     require.mockImplementationOnce(stay)
-    await router.push('/p?record=2')
+    await router.push('/p?panel=2')
     expect(require).toHaveBeenCalledTimes(1)
-    expect(router.currentRoute.value.query.record).toBe('1')
+    expect(router.currentRoute.value.query.panel).toBe('1')
   })
 })

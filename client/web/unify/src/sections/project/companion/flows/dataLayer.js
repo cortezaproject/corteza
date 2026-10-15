@@ -781,8 +781,8 @@ export default {
   applySteps,
 
   // Once applied: the first module created, else the first updated, opens.
-  afterApply(result, { openRecord }) {
+  afterApply(result, { openPanel }) {
     const id = landingOf(result)
-    if (id && openRecord) openRecord(id)
+    if (id && openPanel) openPanel(id)
   },
 }

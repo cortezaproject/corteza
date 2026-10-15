@@ -1,7 +1,7 @@
 import { mount } from '@vue/test-utils'
 import { computed } from 'vue'
 import { describe, expect, it, vi } from 'vitest'
-import RecordHeader from './RecordHeader.vue'
+import PanelHeader from './PanelHeader.vue'
 
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: k => k, locale: { value: 'en' } }) }))
 
@@ -14,7 +14,7 @@ const Button = {
 const SECTION = { label: 'Policies', icon: 'pi pi-book', hue: 'blue' }
 
 const mountHeader = (props, section = SECTION) =>
-  mount(RecordHeader, {
+  mount(PanelHeader, {
     props: { title: 'Data protection policy', backLabel: 'All policies', ...props },
     global: {
       components: { Button },
@@ -24,25 +24,25 @@ const mountHeader = (props, section = SECTION) =>
     },
   })
 
-describe('RecordHeader', () => {
+describe('PanelHeader', () => {
   it('names the item, with what it adds under it and not the section', () => {
     const w = mountHeader({ subtitle: 'How personal data is handled' })
-    expect(w.find('[data-test-id="record-title"]').text()).toBe('Data protection policy')
-    expect(w.find('[data-test-id="record-subtitle"]').text()).toBe('How personal data is handled')
+    expect(w.find('[data-test-id="panel-title"]').text()).toBe('Data protection policy')
+    expect(w.find('[data-test-id="panel-subtitle"]').text()).toBe('How personal data is handled')
   })
 
   // Below sm the pane below holds the description, and what sits on the right
   // stays right-aligned when it wraps under the title.
   it('drops the description and keeps the actions right-aligned below sm', () => {
     const w = mountHeader({ subtitle: 'How personal data is handled' })
-    expect(w.get('[data-test-id="record-subtitle"]').classes()).toContain('max-sm:hidden')
-    expect(w.get('[data-test-id="record-header"]').element.lastElementChild.className).toMatch(
+    expect(w.get('[data-test-id="panel-subtitle"]').classes()).toContain('max-sm:hidden')
+    expect(w.get('[data-test-id="panel-header"]').element.lastElementChild.className).toMatch(
       /\bml-auto\b.*\bjustify-end\b/,
     )
   })
 
   it('leaves the second line out when the item adds nothing', () => {
-    expect(mountHeader({}).find('[data-test-id="record-subtitle"]').exists()).toBe(false)
+    expect(mountHeader({}).find('[data-test-id="panel-subtitle"]').exists()).toBe(false)
   })
 
   it("takes the section's tile when the item names no icon", () => {
@@ -55,7 +55,7 @@ describe('RecordHeader', () => {
   // The band pins to the top of the scrolling pane body, and the tabs a
   // caller hands it pin under it rather than scrolling off with the item.
   it('pins the band and the tabs under it', () => {
-    const w = mount(RecordHeader, {
+    const w = mount(PanelHeader, {
       props: { title: 'Customer', backLabel: 'All modules' },
       slots: { tabs: '<div data-test-id="dl-tabs" role="tablist" />' },
       global: {
@@ -65,38 +65,36 @@ describe('RecordHeader', () => {
         mocks: { $t: k => k },
       },
     })
-    const head = w.get('[data-test-id="record-head"]')
+    const head = w.get('[data-test-id="panel-head"]')
     expect(head.classes()).toEqual(expect.arrayContaining(['sticky', 'top-0']))
     const children = Array.from(head.element.children).map(c => c.getAttribute('data-test-id'))
-    expect(children).toEqual(['record-header', 'dl-tabs'])
+    expect(children).toEqual(['panel-header', 'dl-tabs'])
   })
 
   it('goes back on the arrow', async () => {
     const w = mountHeader({})
-    await w.find('[data-test-id="record-back"]').trigger('click')
+    await w.find('[data-test-id="panel-back"]').trigger('click')
     expect(w.emitted('back')).toHaveLength(1)
   })
 
   it('offers Save while savable, on only with a change it may save', async () => {
-    expect(mountHeader({ editable: true }).find('[data-test-id="record-save"]').exists()).toBe(
-      false,
-    )
+    expect(mountHeader({ editable: true }).find('[data-test-id="panel-save"]').exists()).toBe(false)
     const clean = mountHeader({ editable: true, savable: true })
-    expect(clean.find('[data-test-id="record-save"]').attributes('disabled')).toBeDefined()
+    expect(clean.find('[data-test-id="panel-save"]').attributes('disabled')).toBeDefined()
     const blocked = mountHeader({ editable: true, savable: true, dirty: true, canSave: false })
-    expect(blocked.find('[data-test-id="record-save"]').attributes('disabled')).toBeDefined()
+    expect(blocked.find('[data-test-id="panel-save"]').attributes('disabled')).toBeDefined()
     const w = mountHeader({ editable: true, savable: true, dirty: true })
-    await w.find('[data-test-id="record-save"]').trigger('click')
+    await w.find('[data-test-id="panel-save"]').trigger('click')
     expect(w.emitted('save')).toHaveLength(1)
   })
 
   it('says saved only while nothing has changed since', () => {
     const at = new Date()
     const saved = { editable: true, savable: true, status: 'saved', savedAt: at }
-    expect(mountHeader(saved).find('[data-test-id="record-status"]').exists()).toBe(true)
+    expect(mountHeader(saved).find('[data-test-id="panel-status"]').exists()).toBe(true)
     expect(
       mountHeader({ ...saved, dirty: true })
-        .find('[data-test-id="record-status"]')
+        .find('[data-test-id="panel-status"]')
         .exists(),
     ).toBe(false)
   })
@@ -104,11 +102,11 @@ describe('RecordHeader', () => {
   it('retries through Save when it holds Save, and asks its caller otherwise', async () => {
     const failed = { editable: true, status: 'error', error: new Error('no') }
     const own = mountHeader({ ...failed, savable: true, dirty: true })
-    await own.find('[data-test-id="record-retry"]').trigger('click')
+    await own.find('[data-test-id="panel-retry"]').trigger('click')
     expect(own.emitted('save')).toHaveLength(1)
     expect(own.emitted('retry')).toBeUndefined()
     const theirs = mountHeader(failed)
-    await theirs.find('[data-test-id="record-retry"]').trigger('click')
+    await theirs.find('[data-test-id="panel-retry"]').trigger('click')
     expect(theirs.emitted('retry')).toHaveLength(1)
     expect(theirs.emitted('save')).toBeUndefined()
   })

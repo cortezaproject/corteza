@@ -93,7 +93,7 @@ describe('ConnectorSetup', () => {
       projectID: '11',
       limit: 200,
     })
-    expect(w.find('[data-test-id="record-subtitle"]').text()).toMatch(/^Gmail · google$/i)
+    expect(w.find('[data-test-id="panel-subtitle"]').text()).toMatch(/^Gmail · google$/i)
     const form = w.findComponent(FormStub)
     expect(form.exists()).toBe(true)
     expect(form.props()).toMatchObject({ cc: null, suggestedName: 'Gmail', oauthReady: true })
@@ -136,14 +136,14 @@ describe('ConnectorSetup', () => {
 
     await w.find('[data-test-id="cs-connection-7"]').trigger('click')
     await flushPromises()
-    expect(w.find('[data-test-id="record-title"]').text()).toBe('Support box')
-    expect(w.find('[data-test-id="record-subtitle"]').text()).toMatch(/^Gmail · /)
+    expect(w.find('[data-test-id="panel-title"]').text()).toBe('Support box')
+    expect(w.find('[data-test-id="panel-subtitle"]').text()).toMatch(/^Gmail · /)
 
     await w.find('[data-test-id="cs-save"]').trigger('click')
     expect(formCalls.submit).toHaveBeenCalled()
     await w.find('[data-test-id="cs-check"]').trigger('click')
     expect(formCalls.check).toHaveBeenCalled()
-    await w.find('[data-test-id="record-delete"]').trigger('click')
+    await w.find('[data-test-id="panel-delete"]').trigger('click')
     expect(formCalls.remove).toHaveBeenCalled()
 
     await w.find('[data-test-id="cs-back"]').trigger('click')
@@ -159,12 +159,12 @@ describe('ConnectorSetup', () => {
     const w = mountSetup(gmail())
     await flushPromises()
 
-    expect(w.find('[data-test-id="record-title"]').text()).toBe(
+    expect(w.find('[data-test-id="panel-title"]').text()).toBe(
       'project.console.connections.setup.newTitle',
     )
     expect(w.find('[data-test-id="cs-save"]').exists()).toBe(true)
     expect(w.find('[data-test-id="cs-check"]').exists()).toBe(false)
-    expect(w.find('[data-test-id="record-delete"]').exists()).toBe(false)
+    expect(w.find('[data-test-id="panel-delete"]').exists()).toBe(false)
   })
 
   it('opens on the cards, with nothing to add, when it may not be changed', async () => {

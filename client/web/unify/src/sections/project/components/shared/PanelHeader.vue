@@ -1,8 +1,8 @@
 <template>
-  <div class="sticky top-0 z-10 bg-surface" data-test-id="record-head">
+  <div class="sticky top-0 z-10 bg-surface" data-test-id="panel-head">
     <div
       class="flex items-start gap-3 px-3 py-3 sm:px-5 sm:py-4 border-b border-surface bg-emphasis flex-wrap"
-      data-test-id="record-header"
+      data-test-id="panel-header"
     >
       <div class="h-10 flex items-center gap-3 shrink-0">
         <Button
@@ -28,14 +28,14 @@
       <div class="flex-1 min-w-48 min-h-10 flex flex-col justify-center">
         <div
           class="text-lg font-semibold leading-tight text-color whitespace-normal break-words"
-          data-test-id="record-title"
+          data-test-id="panel-title"
         >
           <slot name="title">{{ title }}</slot>
         </div>
         <div
           v-if="subtitle"
           class="max-sm:hidden text-sm text-muted-color whitespace-normal break-words"
-          data-test-id="record-subtitle"
+          data-test-id="panel-subtitle"
         >
           {{ subtitle }}
         </div>
@@ -47,45 +47,45 @@
           <span
             v-if="status === 'saving'"
             class="flex items-center gap-2 text-sm text-muted-color"
-            data-test-id="record-status"
+            data-test-id="panel-status"
             data-status="saving"
           >
             <i class="pi pi-spin pi-spinner text-xs" />
-            {{ $t('project.console.record.saving') }}
+            {{ $t('project.console.panel.saving') }}
           </span>
           <span
             v-else-if="status === 'saved' && !dirty"
             class="flex items-center gap-2 text-sm text-muted-color"
-            data-test-id="record-status"
+            data-test-id="panel-status"
             data-status="saved"
           >
             <i class="pi pi-check text-xs" />
-            {{ $t('project.console.record.savedAt', { time: savedTime }) }}
+            {{ $t('project.console.panel.savedAt', { time: savedTime }) }}
           </span>
           <span
             v-else-if="status === 'error'"
             class="flex items-center gap-1 text-sm text-red-600 dark:text-red-400"
-            data-test-id="record-status"
+            data-test-id="panel-status"
             data-status="error"
           >
             <span v-tooltip.bottom="errorText" class="flex items-center gap-2">
               <i class="pi pi-exclamation-circle text-xs" />
-              {{ $t('project.console.record.saveError') }}
+              {{ $t('project.console.panel.saveError') }}
             </span>
             <span aria-hidden="true">—</span>
             <Button
-              :label="$t('project.console.record.retry')"
+              :label="$t('project.console.panel.retry')"
               size="small"
               variant="link"
               class="p-0"
-              data-test-id="record-retry"
+              data-test-id="panel-retry"
               @click="$emit(savable ? 'save' : 'retry')"
             />
           </span>
           <slot name="actions" />
           <Button
             v-if="savable"
-            :label="saveLabel || $t('project.console.record.save')"
+            :label="saveLabel || $t('project.console.panel.save')"
             icon="pi pi-check"
             size="small"
             :disabled="!dirty || !canSave"
@@ -101,7 +101,7 @@
             size="small"
             severity="danger"
             variant="outlined"
-            data-test-id="record-delete"
+            data-test-id="panel-delete"
             @click="$emit('delete')"
           />
         </template>
@@ -134,12 +134,12 @@ const props = defineProps({
   icon: { type: String, default: '' },
   tint: { type: String, default: 'gray' },
   backLabel: { type: String, required: true },
-  backTestId: { type: String, default: 'record-back' },
+  backTestId: { type: String, default: 'panel-back' },
   dirty: { type: Boolean, default: false },
   savable: { type: Boolean, default: false },
   canSave: { type: Boolean, default: true },
   saveLabel: { type: String, default: '' },
-  saveTestId: { type: String, default: 'record-save' },
+  saveTestId: { type: String, default: 'panel-save' },
   deleteLabel: { type: String, default: '' },
   editable: { type: Boolean, default: false },
   deletable: { type: Boolean, default: false },

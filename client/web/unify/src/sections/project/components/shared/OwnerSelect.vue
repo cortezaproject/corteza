@@ -5,7 +5,7 @@
     :options="options"
     option-label="label"
     option-value="value"
-    :placeholder="$t('project.console.record.noOwner')"
+    :placeholder="$t('project.console.panel.noOwner')"
     show-clear
     filter
     :disabled="disabled"

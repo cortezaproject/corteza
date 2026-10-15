@@ -1,6 +1,6 @@
 <template>
-  <RiskFrameworkRecord
-    v-if="frameworkRecord && (frameworkRecord === 'new' || openFramework)"
+  <RiskFrameworkPanel
+    v-if="frameworkPanel && (frameworkPanel === 'new' || openFramework)"
     :framework="openFramework"
     :editable="editable"
     :saving="frameworkSaving"
@@ -9,8 +9,8 @@
     @save="saveFramework"
     @delete="removeFramework"
   />
-  <RecordMissing
-    v-else-if="frameworkRecord"
+  <PanelMissing
+    v-else-if="frameworkPanel"
     :back-label="$t('project.console.risk.framework.back')"
     back-test-id="fw-back"
     @back="closeFramework"
@@ -244,8 +244,8 @@
     </CCardGrid>
   </div>
 
-  <div v-else-if="draft" class="flex flex-col" data-test-id="risk-record">
-    <RecordHeader
+  <div v-else-if="draft" class="flex flex-col" data-test-id="risk-panel">
+    <PanelHeader
       :title="draft.title || $t('project.console.risk.untitled')"
       :subtitle="`${$t(`project.console.risk.kinds.${draft.kind}`)} · ${framework.name}`"
       :icon="scenarioKindIcon(draft.kind)"
@@ -255,7 +255,7 @@
       :editable="editable"
       :deletable="!!draft.id"
       savable
-      :save-label="draft.id ? '' : $t('project.console.record.create')"
+      :save-label="draft.id ? '' : $t('project.console.panel.create')"
       :dirty="dirty"
       :status="saveStatus"
       :saved-at="savedAt"
@@ -269,7 +269,7 @@
           {{ severityLabel(draft.kind, draft.severity) }}
         </StatusPill>
       </template>
-    </RecordHeader>
+    </PanelHeader>
 
     <div class="flex flex-col gap-4 p-5 max-w-6xl">
       <section
@@ -471,7 +471,7 @@
     </div>
   </div>
 
-  <RecordMissing v-else-if="!loading" :back-label="$t('project.console.risk.back')" @back="close" />
+  <PanelMissing v-else-if="!loading" :back-label="$t('project.console.risk.back')" @back="close" />
 </template>
 
 <script setup>
@@ -484,8 +484,8 @@ import { useI18n } from 'vue-i18n'
 import { relativeTime } from '../../utils/time'
 import { useRoute, useRouter } from 'vue-router'
 import { useAreaCapability } from '../../composables/useAreaCapability'
-import { useOpenRecord } from '../../composables/useOpenRecord'
-import { useRecordSave } from '../../composables/useRecordSave'
+import { useOpenPanel } from '../../composables/useOpenPanel'
+import { usePanelSave } from '../../composables/usePanelSave'
 import { useRecords } from '../../composables/useRecords'
 import { aiSystemFromApi } from '../../config/aiSystems'
 import {
@@ -510,13 +510,13 @@ import {
 import ExplainerSteps from '../shared/ExplainerSteps.vue'
 import FilterChips from '../shared/FilterChips.vue'
 import PartHeading from '../shared/PartHeading.vue'
-import RecordHeader from '../shared/RecordHeader.vue'
-import RecordMissing from '../shared/RecordMissing.vue'
+import PanelHeader from '../shared/PanelHeader.vue'
+import PanelMissing from '../shared/PanelMissing.vue'
 import SectionLead from '../shared/SectionLead.vue'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import StatusPill from '../StatusPill.vue'
 import OptionPicker from './OptionPicker.vue'
-import RiskFrameworkRecord from './RiskFrameworkRecord.vue'
+import RiskFrameworkPanel from './RiskFrameworkPanel.vue'
 
 // Risk Scenarios: the project's one register of harm and benefit scenarios,
 // shown under Policies and Risk and again under Govern. Scenarios are
@@ -546,7 +546,7 @@ const router = useRouter()
 const $SystemAPI = inject('$SystemAPI')
 const $toast = inject('$toast', null)
 const { confirmDelete } = useConfirmDelete()
-const { openId, open } = useOpenRecord()
+const { openId, open } = useOpenPanel()
 
 const PARTS = ['drafted', 'reevaluated', 'shared']
 
@@ -603,7 +603,7 @@ const aiSystemChoices = computed(() => [
 
 onMounted(() =>
   Promise.all([scenarios.load(), frameworks.load(), loadAiSystems()]).catch(err =>
-    $toast?.toastErrorHandler(t('project.console.record.loadFailed'))(err),
+    $toast?.toastErrorHandler(t('project.console.panel.loadFailed'))(err),
   ),
 )
 
@@ -641,26 +641,26 @@ const frameworkTabs = computed(() =>
 )
 
 const selectFramework = handle => {
-  const { framework: _f, record: _r, kind: _k, ...rest } = route.query
+  const { framework: _f, panel: _p, kind: _k, ...rest } = route.query
   router.replace({ query: handle === RIGHTS ? rest : { ...rest, framework: handle } })
   filter.value = { kind: '', severity: [] }
   query.value = ''
 }
 
 // The custom framework open in the pane, by handle, or `new` for a blank one.
-const frameworkRecord = computed(() => String(route.query.frameworkRecord || ''))
+const frameworkPanel = computed(() => String(route.query.frameworkPanel || ''))
 const openFramework = computed(() =>
-  frameworkRecord.value && frameworkRecord.value !== 'new'
-    ? frameworks.items.value.find(f => f.handle === frameworkRecord.value) || null
+  frameworkPanel.value && frameworkPanel.value !== 'new'
+    ? frameworks.items.value.find(f => f.handle === frameworkPanel.value) || null
     : null,
 )
 const frameworkSaving = ref(false)
 const frameworkSavedAt = ref(null)
-watch(frameworkRecord, () => (frameworkSavedAt.value = null))
+watch(frameworkPanel, () => (frameworkSavedAt.value = null))
 
 const withFramework = handle => {
-  const { frameworkRecord: _fr, record: _r, kind: _k, ...rest } = route.query
-  return handle ? { ...rest, frameworkRecord: handle } : rest
+  const { frameworkPanel: _fr, panel: _p, kind: _k, ...rest } = route.query
+  return handle ? { ...rest, frameworkPanel: handle } : rest
 }
 
 const editFramework = f => router.push({ query: withFramework(f ? f.handle : 'new') })
@@ -670,14 +670,14 @@ const saveFramework = async f => {
   frameworkSaving.value = true
   try {
     const saved = await frameworks.save(f)
-    if (frameworkRecord.value === 'new') {
+    if (frameworkPanel.value === 'new') {
       const { framework: _f, ...rest } = withFramework(saved.handle)
       router.replace({ query: { ...rest, framework: saved.handle } })
     } else {
       frameworkSavedAt.value = new Date()
     }
   } catch (err) {
-    $toast?.toastErrorHandler(t('project.console.record.saveFailed'))(err)
+    $toast?.toastErrorHandler(t('project.console.panel.saveFailed'))(err)
   } finally {
     frameworkSaving.value = false
   }
@@ -692,7 +692,7 @@ const removeFramework = f =>
         const { framework: _f, ...rest } = withFramework(null)
         router.push({ query: rest })
       } catch (err) {
-        $toast?.toastErrorHandler(t('project.console.record.deleteFailed'))(err)
+        $toast?.toastErrorHandler(t('project.console.panel.deleteFailed'))(err)
       }
     },
   })
@@ -766,7 +766,7 @@ const metaLine = s =>
     .join(' · ')
 
 const close = () => {
-  const { record: _r, kind: _k, ...rest } = route.query
+  const { panel: _p, kind: _k, ...rest } = route.query
   router.push({ query: rest })
 }
 
@@ -782,10 +782,10 @@ const addItems = computed(() =>
 )
 
 const addScenario = k => {
-  router.push({ query: { ...route.query, record: 'new', kind: k } })
+  router.push({ query: { ...route.query, panel: 'new', kind: k } })
 }
 
-// --- record -------------------------------------------------------------------
+// --- panel -------------------------------------------------------------------
 
 const draft = ref(null)
 const chapter = ref('')
@@ -810,7 +810,7 @@ const snapshot = s => {
   return JSON.stringify(fields)
 }
 
-const saving = useRecordSave({
+const saving = usePanelSave({
   draft,
   editable: editable,
   snapshot,
@@ -818,9 +818,9 @@ const saving = useRecordSave({
   meta: ['id', 'updatedAt'],
   onCreated: saved => {
     const { kind: _k, ...query } = route.query
-    router.replace({ query: { ...query, record: saved.id } })
+    router.replace({ query: { ...query, panel: saved.id } })
   },
-  onError: err => $toast?.toastErrorHandler(t('project.console.record.saveFailed'))(err),
+  onError: err => $toast?.toastErrorHandler(t('project.console.panel.saveFailed'))(err),
 })
 const { status: saveStatus, savedAt, error: saveError, dirty } = saving
 
@@ -894,7 +894,7 @@ const remove = () =>
         saving.reset()
         close()
       } catch (err) {
-        $toast?.toastErrorHandler(t('project.console.record.deleteFailed'))(err)
+        $toast?.toastErrorHandler(t('project.console.panel.deleteFailed'))(err)
       }
     },
   })

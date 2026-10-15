@@ -311,7 +311,7 @@ describe('CompanionModal — flow 3.1', () => {
     expect(w.find(tid('companion')).exists()).toBe(false)
     expect(useCompanionStore().bannerFor('10', '3.1').message).toContain('result.createdOnly')
     await flushPromises()
-    expect(router.currentRoute.value.query.record).toBe('501')
+    expect(router.currentRoute.value.query.panel).toBe('501')
   })
 
   it('will not jump past a gated step on the rail, and says why', async () => {

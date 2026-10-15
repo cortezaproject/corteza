@@ -13,7 +13,7 @@
         v-if="!disabled"
         type="button"
         class="w-5 h-5 grid place-items-center rounded-full text-muted-color hover:text-color"
-        :aria-label="$t('project.console.record.removeTag', { tag })"
+        :aria-label="$t('project.console.panel.removeTag', { tag })"
         @click="remove(i)"
       >
         <i class="pi pi-times text-xs" />

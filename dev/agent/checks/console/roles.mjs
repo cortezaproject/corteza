@@ -242,12 +242,12 @@ drive('a role card opens in the pane; Save keeps changes, back asks first', asyn
   const openPanel = () => page.click(tid('role-row-builder'), { until: tid('role-panel') })
   const back = () => page.click(tid('role-panel-close'), { until: tid('role-register') })
   const saved = () =>
-    page.raw.locator(`${tid('record-status')}[data-status="saved"]`).waitFor({ timeout: 10000 })
+    page.raw.locator(`${tid('panel-status')}[data-status="saved"]`).waitFor({ timeout: 10000 })
 
   await openPanel()
-  check('the role is in the URL', new URL(page.raw.url()).searchParams.get('record') === 'builder')
+  check('the role is in the URL', new URL(page.raw.url()).searchParams.get('panel') === 'builder')
   check('the register is gone', (await count(page, tid('role-register'))) === 0)
-  check('the header names the role', (await page.text(tid('record-title'))).trim() === 'Builder')
+  check('the header names the role', (await page.text(tid('panel-title'))).trim() === 'Builder')
   check('the section header steps aside', (await count(page, tid('pane-header'))) === 0)
   check(
     'the matrix is there',
@@ -256,8 +256,8 @@ drive('a role card opens in the pane; Save keeps changes, back asks first', asyn
   check('Save waits for a change', await page.raw.locator(tid('role-panel-save')).isDisabled())
 
   await page.click(tid('companion-cell-build-grant'), { until: cellIs('build-grant', 'own') })
-  await page.click(tid('role-panel-close'), { until: tid('record-discard-confirm') })
-  await page.click(tid('record-discard-confirm'), { until: tid('role-register') })
+  await page.click(tid('role-panel-close'), { until: tid('panel-discard-confirm') })
+  await page.click(tid('panel-discard-confirm'), { until: tid('role-register') })
   check('discarding keeps the chip', (await chip(page, 'builder', 'build')) === 'Build R E RA')
 
   await openPanel()

@@ -79,9 +79,9 @@ const CHAIN_WIDE = {
 
 export const sectionIsChainWide = (stage, section) => !!CHAIN_WIDE[stage]?.includes(section)
 
-// Query keys that name an item open in the section pane: a register record,
+// Query keys that name an item open in the section pane: a register's panel,
 // a page in the builder, a risk framework, a view of the privacy notice.
-export const OPEN_ITEM_KEYS = ['record', 'page', 'frameworkRecord', 'notice']
+export const OPEN_ITEM_KEYS = ['panel', 'page', 'frameworkPanel', 'notice']
 
 export const itemIsOpen = query => OPEN_ITEM_KEYS.some(k => !!query?.[k])
 

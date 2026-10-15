@@ -1,132 +1,158 @@
 <template>
-  <section
-    class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-3 shadow-sm"
-    data-test-id="pn-panel"
-  >
-    <div class="flex items-start gap-3">
-      <i class="pi pi-shield text-lg mt-0.5" :class="GREEN" />
-      <div class="flex-1 min-w-0">
-        <div class="text-base font-semibold text-color">{{ $t(`${BASE}.heading`) }}</div>
-        <p class="text-xs text-muted-color mt-0.5">{{ $t(`${BASE}.lead`) }}</p>
-      </div>
-    </div>
-
-    <p
-      v-if="!notice.current && !notice.draft"
-      class="text-sm text-muted-color"
-      data-test-id="pn-none"
+  <div v-if="mode === 'edit'" class="flex flex-col" data-test-id="pn-editor">
+    <PanelHeader
+      :title="$t(`${BASE}.editor.title`, { number: nextNumber })"
+      :subtitle="$t(`${BASE}.editor.subtitle`, { number: nextNumber })"
+      icon="pi pi-shield"
+      tint="green"
+      :back-label="$t('project.console.endUsers.back')"
+      back-test-id="pn-back"
+      :editable="canManage"
+      savable
+      :save-label="$t(`${BASE}.editor.save`)"
+      save-test-id="pn-editor-save"
+      :can-save="!!form.title.trim()"
+      :dirty="dirty"
+      :status="status"
+      :saved-at="savedAt"
+      @back="$emit('close')"
+      @save="save"
     >
-      {{ $t(`${BASE}.none`) }}
-    </p>
+      <template v-if="notice.draft && !dirty" #actions>
+        <Button
+          :label="$t(`${BASE}.publish`)"
+          icon="pi pi-send"
+          size="small"
+          :loading="publishing"
+          data-test-id="pn-publish"
+          @click="confirmPublish"
+        />
+      </template>
+    </PanelHeader>
 
-    <div
-      v-if="notice.current"
-      class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-surface px-3 py-2"
-      data-test-id="pn-current"
-    >
-      <CPill tone="green" icon="pi pi-check-circle" data-test-id="pn-current-version">
-        {{ $t(`${BASE}.currentPill`, { number: notice.current.number }) }}
-      </CPill>
-      <span
-        class="text-sm font-semibold text-color whitespace-normal break-words"
-        data-test-id="pn-current-title"
+    <div class="p-5 flex flex-col gap-4 max-w-6xl">
+      <CFormGroup input-id="pn-title" :label="`${$t(`${BASE}.editor.noticeTitle`)} *`">
+        <InputText
+          id="pn-title"
+          v-model="form.title"
+          :disabled="!canManage"
+          data-test-id="pn-editor-title"
+        />
+      </CFormGroup>
+      <CFormGroup
+        input-id="pn-body"
+        :label="$t(`${BASE}.editor.body`)"
+        :description="$t(`${BASE}.editor.bodyHint`)"
       >
-        {{ notice.current.title }}
-      </span>
-      <span
-        class="text-xs text-muted-color whitespace-normal break-words"
-        data-test-id="pn-current-meta"
+        <Textarea
+          id="pn-body"
+          v-model="form.body"
+          rows="14"
+          auto-resize
+          class="text-sm leading-relaxed"
+          :disabled="!canManage"
+          :placeholder="$t(`${BASE}.editor.bodyPlaceholder`)"
+          data-test-id="pn-editor-body"
+        />
+      </CFormGroup>
+    </div>
+  </div>
+
+  <div v-else-if="mode === 'history'" class="flex flex-col" data-test-id="pn-history-dialog">
+    <PanelHeader
+      :title="$t(`${BASE}.historyTitle`)"
+      :subtitle="$t(`${BASE}.versionCount`, { count: notice.versions.length })"
+      icon="pi pi-history"
+      tint="green"
+      :back-label="$t('project.console.endUsers.back')"
+      back-test-id="pn-back"
+      @back="$emit('close')"
+    />
+    <ul class="p-5 flex flex-col gap-2 max-w-6xl">
+      <li
+        v-for="v in notice.versions"
+        :key="v.id"
+        class="flex items-center gap-3 rounded-lg border border-surface px-3 py-2"
+        :data-test-id="`pn-history-v${v.number}`"
       >
-        {{ publishedLabel(notice.current) }}
-      </span>
-      <span class="text-xs text-muted-color" data-test-id="pn-current-accepted">
-        {{ acceptedLabel }}
-      </span>
-      <Button
-        :label="$t(`${BASE}.read`)"
-        icon="pi pi-eye"
-        severity="secondary"
-        text
-        size="small"
-        class="ml-auto"
-        data-test-id="pn-read"
-        @click="openNotice(String(notice.current.id))"
-      />
-    </div>
+        <CPill
+          :tone="v.publishedAt ? (v.id === notice.current?.id ? 'green' : 'gray') : 'amber'"
+          variant="outline"
+        >
+          v{{ v.number }}
+        </CPill>
+        <div class="flex-1 min-w-0">
+          <div class="text-sm font-medium text-color whitespace-normal break-words">
+            {{ v.title }}
+          </div>
+          <div class="text-xs text-muted-color whitespace-normal break-words">
+            {{ versionMeta(v) }}
+          </div>
+        </div>
+        <Button
+          :label="$t(`${BASE}.read`)"
+          severity="secondary"
+          text
+          size="small"
+          @click="$emit('open', String(v.id))"
+        />
+      </li>
+    </ul>
+  </div>
 
-    <div
-      v-if="notice.draft"
-      class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-dashed border-surface px-3 py-2"
-      data-test-id="pn-draft"
-    >
-      <CPill tone="amber" icon="pi pi-pencil" data-test-id="pn-draft-version">
-        {{ $t(`${BASE}.draftPill`, { number: notice.draft.number }) }}
-      </CPill>
-      <span class="text-sm font-semibold text-color whitespace-normal break-words">
-        {{ notice.draft.title }}
-      </span>
-      <span class="text-xs text-muted-color whitespace-normal break-words">
-        {{ $t(`${BASE}.draftMeta`, { date: formatDay(notice.draft.editedAt, locale) }) }}
-      </span>
-      <Button
-        v-if="canManage"
-        :label="$t(`${BASE}.publish`)"
-        icon="pi pi-send"
-        size="small"
-        class="ml-auto"
-        :loading="publishing"
-        data-test-id="pn-publish"
-        @click="confirmPublish"
+  <div v-else-if="version" class="flex flex-col" data-test-id="pn-read-dialog">
+    <PanelHeader
+      :title="version.title"
+      :subtitle="versionMeta(version)"
+      icon="pi pi-shield"
+      tint="green"
+      :back-label="$t('project.console.endUsers.back')"
+      back-test-id="pn-back"
+      @back="$emit('close')"
+    />
+    <div class="p-5 max-w-6xl">
+      <MarkdownText
+        :source="version.body"
+        class="rounded-lg bg-emphasis p-4 text-sm text-color leading-relaxed"
+        data-test-id="pn-read-body"
       />
     </div>
+  </div>
 
-    <div class="flex flex-wrap items-center gap-2">
-      <Button
-        v-if="canManage"
-        :label="$t(`${BASE}.${editLabel}`)"
-        icon="pi pi-pencil"
-        size="small"
-        :severity="notice.current || notice.draft ? 'secondary' : undefined"
-        data-test-id="pn-edit"
-        @click="openNotice('edit')"
-      />
-      <Button
-        v-if="notice.versions.length"
-        :label="$t(`${BASE}.history`, { count: notice.versions.length })"
-        icon="pi pi-history"
-        severity="secondary"
-        text
-        size="small"
-        data-test-id="pn-history"
-        @click="openNotice('history')"
-      />
-    </div>
-  </section>
+  <PanelMissing
+    v-else
+    :back-label="$t('project.console.endUsers.back')"
+    back-test-id="pn-back"
+    @back="$emit('close')"
+  />
 </template>
 
 <script setup>
-import { components, hue } from '@planetcrust/human-vue'
+import { components } from '@planetcrust/human-vue'
 import { useConfirm } from 'primevue/useconfirm'
-import { computed, inject, ref } from 'vue'
+import { computed, inject, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRoute, useRouter } from 'vue-router'
+import MarkdownText from '@/components/MarkdownText.vue'
+import { useUnsavedGuard } from '../../composables/useUnsavedGuard'
+import { noticeChanged } from '../../config/endUsers'
 import { useConsoleStore } from '../../stores/console'
 import { formatDay } from '../../utils/time'
+import PanelHeader from '../shared/PanelHeader.vue'
+import PanelMissing from '../shared/PanelMissing.vue'
 
-// Build › End-users › Privacy notice: the notice the project's end-users
-// accept before they use its application. The current version and the draft
-// of the next one with its Publish; reading a version, editing the draft and
-// the history of versions open in the pane (`notice` in the query). Shared by
-// every version of the project.
+// The project's privacy notice open in the End-users pane, by `item`: `edit`
+// is the draft of the next version, with Save and, once saved, Publish;
+// `history` lists every version; any other value is one version to read.
+// Shared by every version of the project.
 const props = defineProps({
   project: { type: Object, required: true },
-  // The end-users, each with where they stand with the notice.
-  people: { type: Array, default: () => [] },
+  item: { type: String, required: true },
   canManage: { type: Boolean, default: false },
 })
 
+defineEmits(['close', 'open'])
+
 const BASE = 'project.console.endUsers.notice'
-const GREEN = hue('green').text
 
 const { CPill } = components
 const { t, locale } = useI18n()
@@ -136,10 +162,13 @@ const store = useConsoleStore()
 
 const notice = computed(() => store.privacyNoticeFor(props.project))
 
-const editLabel = computed(() => {
-  if (notice.value.draft) return 'editDraft'
-  return notice.value.current ? 'edit' : 'write'
-})
+const mode = computed(() => (['edit', 'history'].includes(props.item) ? props.item : 'read'))
+
+const version = computed(() => notice.value.versions.find(v => String(v.id) === props.item))
+
+const nextNumber = computed(
+  () => notice.value.draft?.number || (notice.value.versions[0]?.number || 0) + 1,
+)
 
 const nameOf = id => store.userById(id)?.name || id
 
@@ -151,17 +180,51 @@ const publishedLabel = v =>
       })
     : t(`${BASE}.published`, { date: formatDay(v.publishedAt, locale.value) })
 
-const acceptedLabel = computed(() => {
-  const n = props.people.length
-  const ok = props.people.filter(p => p.privacy?.state === 'accepted').length
-  return t(`${BASE}.acceptedOf`, { ok, n }, n)
-})
+const versionMeta = v => {
+  const label = v.publishedAt
+    ? publishedLabel(v)
+    : t(`${BASE}.draftMeta`, { date: formatDay(v.editedAt, locale.value) })
+  return `${t(`${BASE}.versionN`, { number: v.number })} · ${label}`
+}
 
-const route = useRoute()
-const router = useRouter()
+// --- the draft ------------------------------------------------------------------
 
-// Opens a notice view in the pane: `edit`, `history`, or a version's id.
-const openNotice = item => router.push({ query: { ...route.query, notice: item } })
+// What the editor opens on: the draft, else the current version, else blank.
+const from = computed(() => notice.value.draft || notice.value.current || null)
+
+const form = reactive({ title: '', body: '' })
+const status = ref('idle')
+const savedAt = ref(null)
+
+const load = () =>
+  Object.assign(form, { title: from.value?.title || '', body: from.value?.body || '' })
+
+watch(() => [props.item, from.value?.id], load, { immediate: true })
+
+// A blank notice has nothing to compare with, so it counts as changed once it
+// has a title.
+const dirty = computed(
+  () =>
+    mode.value === 'edit' &&
+    props.canManage &&
+    (from.value?.title ? noticeChanged(form, from.value) : !!form.title.trim()),
+)
+
+useUnsavedGuard(dirty)
+
+const save = async () => {
+  if (!form.title.trim() || status.value === 'saving') return
+  status.value = 'saving'
+  try {
+    await store.savePrivacyNoticeDraft(props.project, { title: form.title.trim(), body: form.body })
+    load()
+    status.value = 'saved'
+    savedAt.value = new Date()
+  } catch (err) {
+    status.value = 'error'
+    $toast?.toastErrorHandler(t(`${BASE}.saveFailed`))(err)
+  }
+}
 
 const publishing = ref(false)
 

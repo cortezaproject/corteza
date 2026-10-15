@@ -62,7 +62,7 @@ const setStatus = status =>
 
 // Until the open role's last Save has landed.
 const savedNow = page =>
-  page.raw.locator(`${tid('record-status')}[data-status="saved"]`).waitFor({ timeout: 10000 })
+  page.raw.locator(`${tid('panel-status')}[data-status="saved"]`).waitFor({ timeout: 10000 })
 
 drive('a new project starts with the End user role', async page => {
   S.projectID = throwawayProject(NAME).projectID
@@ -112,22 +112,22 @@ drive('a new project starts with the End user role', async page => {
 
 drive('New role opens in the pane, offers Role 1 and creates the role it names', async page => {
   await page.open(url(), { until: tid('eur-grid') })
-  await page.click(tid('eur-new'), { until: tid('eur-record-name') })
+  await page.click(tid('eur-new'), { until: tid('eur-panel-name') })
   await still(page)
-  check('new is in the URL', new URL(page.raw.url()).searchParams.get('record') === 'new')
+  check('new is in the URL', new URL(page.raw.url()).searchParams.get('panel') === 'new')
   check('the section header steps aside', (await count(page, tid('pane-header'))) === 0)
   check(
     'name is prefilled Role 1',
-    (await page.raw.locator(tid('eur-record-name')).inputValue()) === 'Role 1',
+    (await page.raw.locator(tid('eur-panel-name')).inputValue()) === 'Role 1',
   )
-  check('titled New end-user role', (await text(page, tid('record-title'))) === 'New end-user role')
-  await page.raw.locator(tid('eur-record-name')).fill('Field agent')
-  await page.raw.locator(tid('eur-record-description')).fill('Visits customers on site')
-  await page.click(tid('eur-record-submit'), { settle: 0 })
-  await holds(page, () => /^\d+$/.test(new URLSearchParams(location.search).get('record') || ''))
+  check('titled New end-user role', (await text(page, tid('panel-title'))) === 'New end-user role')
+  await page.raw.locator(tid('eur-panel-name')).fill('Field agent')
+  await page.raw.locator(tid('eur-panel-description')).fill('Visits customers on site')
+  await page.click(tid('eur-panel-submit'), { settle: 0 })
+  await holds(page, () => /^\d+$/.test(new URLSearchParams(location.search).get('panel') || ''))
   check(
     'the pane moves onto the new role',
-    (await text(page, tid('record-title'))) === 'Field agent',
+    (await text(page, tid('panel-title'))) === 'Field agent',
   )
   await backToRegister(page)
 
@@ -162,7 +162,7 @@ drive('New role opens in the pane, offers Role 1 and creates the role it names',
 })
 
 // Opens role `id` in the pane from its card.
-const openRole = (page, id) => page.click(inCard(id, 'name'), { until: tid('eur-record-name') })
+const openRole = (page, id) => page.click(inCard(id, 'name'), { until: tid('eur-panel-name') })
 
 // Back from the open role to the register.
 const backToRegister = page => page.click(tid('eur-back'), { until: tid('eur-register') })
@@ -173,7 +173,7 @@ drive('a card opens its role, and carries no edit, delete or expand control', as
     check(`no card ${part}`, (await count(page, `[data-test-id="eur-card-${part}"]`)) === 0)
   check('no holder list on the card', (await count(page, tid('eur-card-holders'))) === 0)
   await openRole(page, S.field)
-  check('the pane lists who holds it', (await count(page, tid('eur-record-holders'))) === 1)
+  check('the pane lists who holds it', (await count(page, tid('eur-panel-holders'))) === 1)
   await backToRegister(page)
 })
 
@@ -181,27 +181,27 @@ drive('edit opens clean and saves a new name and description', async page => {
   await page.open(url(), { until: tid(`eur-card-${S.field}`) })
   await openRole(page, S.field)
   await still(page)
-  check('titled by the role', (await text(page, tid('record-title'))) === 'Field agent')
+  check('titled by the role', (await text(page, tid('panel-title'))) === 'Field agent')
   check(
     'its description under it',
-    (await text(page, tid('record-subtitle'))) === 'Visits customers on site',
+    (await text(page, tid('panel-subtitle'))) === 'Visits customers on site',
   )
   check(
     'opens with the saved name',
-    (await page.raw.locator(tid('eur-record-name')).inputValue()) === 'Field agent',
+    (await page.raw.locator(tid('eur-panel-name')).inputValue()) === 'Field agent',
   )
   check(
     'and the saved description',
-    (await page.raw.locator(tid('eur-record-description')).innerText()).trim() ===
+    (await page.raw.locator(tid('eur-panel-description')).innerText()).trim() ===
       'Visits customers on site',
   )
-  await page.raw.locator(tid('eur-record-name')).fill('Field technician')
-  await page.raw.locator(tid('eur-record-description')).fill('Fixes equipment on site')
-  await page.click(tid('eur-record-submit'), { settle: 0 })
+  await page.raw.locator(tid('eur-panel-name')).fill('Field technician')
+  await page.raw.locator(tid('eur-panel-description')).fill('Fixes equipment on site')
+  await page.click(tid('eur-panel-submit'), { settle: 0 })
   await savedNow(page)
   check(
     'the header takes the new name',
-    (await text(page, tid('record-title'))) === 'Field technician',
+    (await text(page, tid('panel-title'))) === 'Field technician',
   )
   await backToRegister(page)
 
@@ -224,11 +224,11 @@ drive('two holders added in the pane fill the count and the footer', async page 
   await openRole(page, S.field)
   check(
     'nobody yet',
-    (await text(page, tid('eur-record-nobody'))) === 'Nobody holds this role yet.',
+    (await text(page, tid('eur-panel-nobody'))) === 'Nobody holds this role yet.',
   )
 
   for (const person of PEOPLE) {
-    await pickUser(page, tid('eur-record-search'), person.name)
+    await pickUser(page, tid('eur-panel-search'), person.name)
     await page.raw.locator(tid(`eur-holder-${person.id}`)).waitFor({ timeout: 10000 })
   }
   await backToRegister(page)
@@ -292,10 +292,10 @@ drive('the list view shows the same roles and a row opens the role', async page 
       `${tid('eur-row-edit')}, ${tid('eur-row-delete')}, ${tid('eur-row-toggle')}`,
     )) === 0,
   )
-  await page.click(`${row} ${tid('eur-row-name')}`, { until: tid('eur-record-name') })
+  await page.click(`${row} ${tid('eur-row-name')}`, { until: tid('eur-panel-name') })
   check(
     'the row opens the role with its holders',
-    (await count(page, `${tid('eur-record-holders')} ${tid(`eur-holder-${PEOPLE[1].id}`)}`)) === 1,
+    (await count(page, `${tid('eur-panel-holders')} ${tid(`eur-holder-${PEOPLE[1].id}`)}`)) === 1,
   )
   await shot(page, '03-list')
   await backToRegister(page)
@@ -305,7 +305,7 @@ drive('the list view shows the same roles and a row opens the role', async page 
 drive('delete asks first, says it can be restored, and soft-deletes', async page => {
   await page.open(url(), { until: tid(`eur-card-${S.field}`) })
   await openRole(page, S.field)
-  await page.click(tid('record-delete'), { until: tid('eur-delete-confirm') })
+  await page.click(tid('panel-delete'), { until: tid('eur-delete-confirm') })
   const dialog = await text(page, '.p-confirmdialog')
   check(
     'names the role and where it can be restored',
@@ -315,7 +315,7 @@ drive('delete asks first, says it can be restored, and soft-deletes', async page
   )
   await page.click(tid('eur-delete-confirm'), { until: tid('eur-register') })
   await gone(page, tid(`eur-card-${S.field}`))
-  check('back on the register', (await count(page, tid('eur-record-name'))) === 0)
+  check('back on the register', (await count(page, tid('eur-panel-name'))) === 0)
   check('the card left', (await count(page, tid(`eur-card-${S.field}`))) === 0)
   const role = api('GET', `/system/roles/${S.field}`)
   check('deleted, not removed: the row reads back with deletedAt', !!role.deletedAt)
@@ -344,15 +344,15 @@ drive('a published version locks its roles and keeps holders open', async page =
   check('no New role', (await count(page, tid('eur-new'))) === 0)
   check('count reads 1 member', (await text(page, inCard(S.endUser, 'count'))) === '1 member')
   await openRole(page, S.endUser)
-  check('the name is locked', await page.raw.locator(tid('eur-record-name')).isDisabled())
-  check('no Save', (await count(page, tid('eur-record-submit'))) === 0)
-  check('no Delete', (await count(page, tid('record-delete'))) === 0)
+  check('the name is locked', await page.raw.locator(tid('eur-panel-name')).isDisabled())
+  check('no Save', (await count(page, tid('eur-panel-submit'))) === 0)
+  check('no Delete', (await count(page, tid('panel-delete'))) === 0)
   check('holders listed', (await count(page, tid(`eur-holder-${PEOPLE[1].id}`))) === 1)
   check(
     'holders can be removed',
     (await count(page, tid(`eur-holder-remove-${PEOPLE[1].id}`))) === 1,
   )
-  check('and added', (await count(page, tid('eur-record-search'))) === 1)
+  check('and added', (await count(page, tid('eur-panel-search'))) === 1)
   await shot(page, '04-readonly')
   await backToRegister(page)
 })

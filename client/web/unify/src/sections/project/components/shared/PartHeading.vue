@@ -20,7 +20,7 @@
 </template>
 
 <script setup>
-// Heading of one part of a register record, numbered when `n` is given,
+// Heading of one part of an open panel, numbered when `n` is given,
 // with its lead line and an optional count.
 defineProps({
   n: { type: Number, default: null },

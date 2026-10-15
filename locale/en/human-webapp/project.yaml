@@ -576,7 +576,7 @@ console:
     cancel: Cancel
     create: Create and open
     opensEditor: Its editor opens in a new tab once it is created.
-  record:
+  panel:
     save: Save
     create: Create
     saved: Saved

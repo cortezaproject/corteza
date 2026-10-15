@@ -14,20 +14,20 @@ export function useUnsavedGuard(dirty) {
   const ask = () =>
     new Promise(resolve =>
       confirm.require({
-        header: t('project.console.record.discardHeader'),
-        message: t('project.console.record.discardMessage'),
+        header: t('project.console.panel.discardHeader'),
+        message: t('project.console.panel.discardMessage'),
         icon: 'pi pi-exclamation-triangle',
         // Staying is the safe choice, so it is the primary button on the
         // right (PrimeVue's accept); Discard is the outlined one on the left.
         rejectProps: {
-          label: t('project.console.record.discard'),
+          label: t('project.console.panel.discard'),
           severity: 'danger',
           variant: 'outlined',
-          'data-test-id': 'record-discard-confirm',
+          'data-test-id': 'panel-discard-confirm',
         },
         acceptProps: {
-          label: t('project.console.record.keepEditing'),
-          'data-test-id': 'record-keep-editing',
+          label: t('project.console.panel.keepEditing'),
+          'data-test-id': 'panel-keep-editing',
         },
         defaultFocus: 'accept',
         accept: () => resolve(false),

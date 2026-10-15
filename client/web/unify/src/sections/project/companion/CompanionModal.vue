@@ -393,8 +393,8 @@ const stageLabel = computed(() =>
 
 const neighbours = computed(() => (flow.value ? neighboursOf(flow.value.key) : null))
 
-// What a flow's seed, apply and afterApply are given. `openRecord` opens a
-// record of the section on show, `showPage` a page in the Page builder.
+// What a flow's seed, apply and afterApply are given. `openPanel` opens a
+// panel of the section on show, `showPage` a page in the Page builder.
 const applyContext = () => ({
   project: props.project,
   consoleStore,
@@ -403,7 +403,7 @@ const applyContext = () => ({
   automationAPI: $AutomationAPI,
   t,
   words,
-  openRecord: id => router.push({ query: { ...route.query, record: id } }),
+  openPanel: id => router.push({ query: { ...route.query, panel: id } }),
   showPage: id => id && router.push({ query: { ...route.query, page: String(id) } }),
 })
 

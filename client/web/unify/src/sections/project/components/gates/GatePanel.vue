@@ -1,6 +1,6 @@
 <template>
   <div class="flex flex-col min-h-full" :data-test-id="`gate-panel-${gate.key}`">
-    <RecordHeader
+    <PanelHeader
       :title="gateTitle(gate.key)"
       :subtitle="signedLine(gate)"
       :icon="stage?.icon"
@@ -32,7 +32,7 @@
           @click="startAction(a.key, gate)"
         />
       </template>
-    </RecordHeader>
+    </PanelHeader>
 
     <div class="p-5 grid gap-5 lg:grid-cols-3">
       <div class="lg:col-span-2 flex flex-col gap-5">
@@ -141,7 +141,7 @@ import { GATE_STATE_ICON, GATE_STATE_TONE } from '../../config/gates'
 import { roleLook } from '../../config/projectRoles'
 import { stageByKey } from '../../config/stages'
 import PartHeading from '../shared/PartHeading.vue'
-import RecordHeader from '../shared/RecordHeader.vue'
+import PanelHeader from '../shared/PanelHeader.vue'
 import StatusPill from '../StatusPill.vue'
 import GateNoteDialog from './GateNoteDialog.vue'
 import RequestEntry from './RequestEntry.vue'

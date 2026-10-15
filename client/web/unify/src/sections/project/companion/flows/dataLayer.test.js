@@ -477,7 +477,7 @@ describe('flow 3.1 — review, result and steps', () => {
   })
 
   it('opens the first created module, else the first updated, once applied', () => {
-    const openRecord = vi.fn()
+    const openPanel = vi.fn()
     flow.afterApply(
       {
         applied: [
@@ -485,9 +485,9 @@ describe('flow 3.1 — review, result and steps', () => {
           { type: 'create', value: { moduleID: '2' } },
         ],
       },
-      { openRecord },
+      { openPanel },
     )
-    expect(openRecord).toHaveBeenCalledWith('2')
+    expect(openPanel).toHaveBeenCalledWith('2')
     expect(landingOf({ applied: [{ type: 'update', value: { moduleID: '1' } }] })).toBe('1')
     expect(landingOf({ applied: [] })).toBe('')
   })

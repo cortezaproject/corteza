@@ -1,6 +1,6 @@
 <template>
   <div v-if="role" class="flex flex-col" data-test-id="role-panel">
-    <RecordHeader
+    <PanelHeader
       :title="roleName(role.role)"
       :subtitle="$t(roleBlurbKey(role.role))"
       :icon="look.icon"
@@ -40,7 +40,7 @@
           {{ $t('project.console.card.updated', { when: relativeTime(role.updatedAt, locale) }) }}
         </span>
       </template>
-    </RecordHeader>
+    </PanelHeader>
 
     <div class="p-5 flex flex-col gap-5 max-w-5xl">
       <CFormGroup
@@ -134,7 +134,7 @@ import { isRequiredRole, permRows } from '../../companion/flows/roles'
 import PermMatrixKind from '../../companion/kinds/PermMatrixKind.vue'
 import { useConsoleStore } from '../../stores/console'
 import { relativeTime } from '../../utils/time'
-import RecordHeader from '../shared/RecordHeader.vue'
+import PanelHeader from '../shared/PanelHeader.vue'
 import StatusPill from '../StatusPill.vue'
 import CapCell from './CapCell.vue'
 import HolderPill from './HolderPill.vue'

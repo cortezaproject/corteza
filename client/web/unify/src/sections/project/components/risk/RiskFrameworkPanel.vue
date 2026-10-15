@@ -1,6 +1,6 @@
 <template>
-  <div v-if="form" class="flex flex-col" data-test-id="framework-record">
-    <RecordHeader
+  <div v-if="form" class="flex flex-col" data-test-id="framework-panel">
+    <PanelHeader
       :title="framework?.id ? framework.name : $t('project.console.risk.framework.newTitle')"
       :subtitle="framework?.subtitle || ''"
       :icon="frameworkIcon(framework)"
@@ -11,7 +11,7 @@
       :editable="editable"
       :deletable="!!framework?.id"
       savable
-      :save-label="framework?.id ? '' : $t('project.console.record.create')"
+      :save-label="framework?.id ? '' : $t('project.console.panel.create')"
       save-test-id="fw-save"
       :can-save="valid"
       :status="saving ? 'saving' : savedAt && !dirty ? 'saved' : 'idle'"
@@ -131,7 +131,7 @@ import {
 } from '../../config/riskFrameworks'
 import ColorPicker from '../shared/ColorPicker.vue'
 import IconPicker from '../shared/IconPicker.vue'
-import RecordHeader from '../shared/RecordHeader.vue'
+import PanelHeader from '../shared/PanelHeader.vue'
 import { useUnsavedGuard } from '../../composables/useUnsavedGuard'
 
 // A custom risk framework open in the Risk Scenarios pane, or one being made:

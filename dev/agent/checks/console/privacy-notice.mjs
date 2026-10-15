@@ -182,7 +182,7 @@ async function publishInConsole(page, body, { fresh }) {
     (await page.raw.locator(tid('pn-publish')).count()) === 0,
   )
   await page.click(tid('pn-editor-save'), { settle: 0 })
-  await page.raw.locator(`${tid('record-status')}[data-status="saved"]`).waitFor({ timeout: 10000 })
+  await page.raw.locator(`${tid('panel-status')}[data-status="saved"]`).waitFor({ timeout: 10000 })
   await page.click(tid('pn-publish'), { until: tid('pn-publish-confirm') })
   await page.click(tid('pn-publish-confirm'), { settle: 0 })
   await page.raw.locator(tid('pn-publish')).waitFor({ state: 'detached', timeout: 10000 })
@@ -500,27 +500,27 @@ drive('an acceptance of v3 recorded on their behalf lets them straight in', asyn
     'the end-user has to accept v3',
     await textIs(page, inCard(S.userID, 'privacy-text'), "Hasn't accepted the current notice (v3)"),
   )
-  await page.click(inCard(S.userID, 'name'), { until: tid('eu-record-privacy-box') })
+  await page.click(inCard(S.userID, 'name'), { until: tid('eu-panel-privacy-box') })
   await still(page)
   check(
     'the end-user offers to record it on their behalf, for v3',
-    (await text(page, tid('eu-record-privacy-box'))).includes(
+    (await text(page, tid('eu-panel-privacy-box'))).includes(
       'Record acceptance on their behalf',
     ) &&
-      (await text(page, tid('eu-record-privacy-hint'))).startsWith(
+      (await text(page, tid('eu-panel-privacy-hint'))).startsWith(
         'Only for an acceptance of version 3 given outside the application',
       ),
   )
   check(
     'and opens clean',
     !(await page.raw.locator('#eu-privacy').isChecked()) &&
-      (await page.raw.locator(tid('eu-record-submit')).isDisabled()),
+      (await page.raw.locator(tid('eu-panel-submit')).isDisabled()),
   )
   await page.raw.locator('#eu-privacy').click()
-  await page.raw.locator(tid('eu-record-privacy-note')).fill('signed paper copy')
+  await page.raw.locator(tid('eu-panel-privacy-note')).fill('signed paper copy')
   await shot(page, '06-record-on-behalf')
-  await page.click(tid('eu-record-submit'), { settle: 0 })
-  await page.raw.locator(`${tid('record-status')}[data-status="saved"]`).waitFor({ timeout: 10000 })
+  await page.click(tid('eu-panel-submit'), { settle: 0 })
+  await page.raw.locator(`${tid('panel-status')}[data-status="saved"]`).waitFor({ timeout: 10000 })
   await page.click(tid('eu-back'), { until: tid('eu-register') })
 
   const v3 = notice().current.projectPrivacyNoticeVersionID
@@ -549,7 +549,7 @@ drive('an acceptance of v3 recorded on their behalf lets them straight in', asyn
     ),
     await text(page, inCard(S.userID, 'privacy-detail')),
   )
-  await page.click(inCard(S.userID, 'name'), { until: tid('eu-record-privacy-accepted') })
+  await page.click(inCard(S.userID, 'name'), { until: tid('eu-panel-privacy-accepted') })
   check(
     'reopened, the end-user states the acceptance instead of offering it',
     (await page.raw.locator('#eu-privacy').count()) === 0,
@@ -576,8 +576,8 @@ drive('an acceptance of v3 recorded on their behalf lets them straight in', asyn
   await page.click(`${tid('pn-history-v1')} button`, { until: tid('pn-read-body') })
   check(
     'a version reads in the pane under its own title',
-    (await page.text(tid('record-subtitle'))).startsWith('Version 1 · Published'),
-    await page.text(tid('record-subtitle')),
+    (await page.text(tid('panel-subtitle'))).startsWith('Version 1 · Published'),
+    await page.text(tid('panel-subtitle')),
   )
   await page.click(tid('pn-back'), { until: tid('pn-panel') })
 })

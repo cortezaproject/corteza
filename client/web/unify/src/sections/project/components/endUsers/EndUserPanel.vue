@@ -1,6 +1,6 @@
 <template>
-  <div class="flex flex-col" data-test-id="eu-record">
-    <RecordHeader
+  <div class="flex flex-col" data-test-id="eu-panel">
+    <PanelHeader
       :title="editing ? user.name : $t(`${BASE}.addTitle`)"
       :subtitle="editing ? user.email : ''"
       icon="pi pi-user"
@@ -12,7 +12,7 @@
       :deletable="editing && removable"
       savable
       :save-label="$t(`${BASE}.${editing ? 'save' : 'add'}`)"
-      save-test-id="eu-record-submit"
+      save-test-id="eu-panel-submit"
       :can-save="ready"
       :status="saving ? 'saving' : savedAt && !dirty ? 'saved' : 'idle'"
       :saved-at="savedAt"
@@ -28,22 +28,22 @@
       </p>
 
       <template v-if="!editing">
-        <ScopeSegment v-model="form.tab" :options="tabs" test-id="eu-record-tab" />
+        <ScopeSegment v-model="form.tab" :options="tabs" test-id="eu-panel-tab" />
 
         <CFormGroup v-if="form.tab === 'existing'" :label="required($t(`${BASE}.user`))">
-          <div v-if="form.user" class="flex items-center gap-2" data-test-id="eu-record-picked">
+          <div v-if="form.user" class="flex items-center gap-2" data-test-id="eu-panel-picked">
             <HolderPill
               :name="form.user.name"
               removable
               :remove-label="$t(`${BASE}.clearUser`, { name: form.user.name })"
-              test-id="eu-record-picked-clear"
+              test-id="eu-panel-picked-clear"
               @remove="form.user = null"
             />
             <span class="text-xs text-muted-color whitespace-normal break-words">
               {{ form.user.email }}
             </span>
           </div>
-          <div v-else data-test-id="eu-record-search">
+          <div v-else data-test-id="eu-panel-search">
             <CInputUser
               :placeholder="$t(`${BASE}.searchUsers`)"
               clear-on-select
@@ -58,7 +58,7 @@
           <p
             v-if="!canCreateUsers"
             class="text-sm text-muted-color"
-            data-test-id="eu-record-no-create"
+            data-test-id="eu-panel-no-create"
           >
             {{ $t(`${BASE}.cannotCreate`) }}
           </p>
@@ -68,7 +68,7 @@
                 id="eu-name"
                 v-model="form.name"
                 :placeholder="$t(`${BASE}.fullNamePlaceholder`)"
-                data-test-id="eu-record-name"
+                data-test-id="eu-panel-name"
               />
             </CFormGroup>
             <CFormGroup
@@ -82,7 +82,7 @@
                 type="email"
                 :placeholder="$t(`${BASE}.emailPlaceholder`)"
                 :invalid="!!form.email.trim() && !emailOk"
-                data-test-id="eu-record-email"
+                data-test-id="eu-panel-email"
               />
             </CFormGroup>
           </template>
@@ -99,12 +99,12 @@
           display="chip"
           :placeholder="$t(`${BASE}.rolesPlaceholder`)"
           :pt="{ overlay: { class: 'max-w-lg' } }"
-          data-test-id="eu-record-roles"
+          data-test-id="eu-panel-roles"
         >
           <template #option="{ option }">
             <span
               class="w-full min-w-0 whitespace-normal break-words"
-              :data-test-id="`eu-record-role-${option.roleID}`"
+              :data-test-id="`eu-panel-role-${option.roleID}`"
             >
               {{ option.name }}
             </span>
@@ -114,13 +114,13 @@
 
       <div
         class="flex flex-col gap-3 rounded-lg border border-surface px-3 py-2.5"
-        data-test-id="eu-record-privacy-box"
+        data-test-id="eu-panel-privacy-box"
       >
         <div class="block text-xs font-bold tracking-wide uppercase text-muted-color">
           {{ $t(`${BASE}.privacy`) }}
         </div>
 
-        <p v-if="!notice" class="text-sm text-muted-color" data-test-id="eu-record-privacy-none">
+        <p v-if="!notice" class="text-sm text-muted-color" data-test-id="eu-panel-privacy-none">
           {{ $t(`${BASE}.privacyNoNotice`) }}
         </p>
 
@@ -128,7 +128,7 @@
           v-else-if="acceptedCurrent"
           class="text-sm flex items-center gap-1.5"
           :class="GREEN"
-          data-test-id="eu-record-privacy-accepted"
+          data-test-id="eu-panel-privacy-accepted"
         >
           <i class="pi pi-check-circle text-xs" />
           {{ describeAcceptance(user) }}
@@ -140,14 +140,14 @@
               <label for="eu-privacy" class="block text-sm font-semibold text-color">
                 {{ $t(`${BASE}.recordOnBehalf`) }}
               </label>
-              <div class="text-xs text-muted-color mt-0.5" data-test-id="eu-record-privacy-hint">
+              <div class="text-xs text-muted-color mt-0.5" data-test-id="eu-panel-privacy-hint">
                 {{ $t(`${BASE}.recordOnBehalfHint`, { number: notice.number }) }}
               </div>
             </div>
             <ToggleSwitch
               v-model="form.privacy"
               input-id="eu-privacy"
-              data-test-id="eu-record-privacy"
+              data-test-id="eu-panel-privacy"
             />
           </div>
           <CFormGroup
@@ -159,7 +159,7 @@
               id="eu-privacy-note"
               v-model="form.note"
               :placeholder="$t(`${BASE}.recordNotePlaceholder`)"
-              data-test-id="eu-record-privacy-note"
+              data-test-id="eu-panel-privacy-note"
             />
           </CFormGroup>
         </template>
@@ -176,7 +176,7 @@ import { addFormReady, isEmail, roleChanges } from '../../config/endUsers'
 import ScopeSegment from '../ScopeSegment.vue'
 import HolderPill from '../roles/HolderPill.vue'
 import { pickedPerson } from '../roles/people'
-import RecordHeader from '../shared/RecordHeader.vue'
+import PanelHeader from '../shared/PanelHeader.vue'
 import { useUnsavedGuard } from '../../composables/useUnsavedGuard'
 
 // One end-user open in the End-users pane, or a person being added: an

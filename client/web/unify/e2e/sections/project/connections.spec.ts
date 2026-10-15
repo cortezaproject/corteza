@@ -196,8 +196,8 @@ test.describe.serial('a project connects to the connectors it permits', () => {
 
       // With no connection yet, the connector opens on the form for the first.
       await open.click()
-      await expect(page).toHaveURL(new RegExp(`[?&]record=${connector}`))
-      await expect(page.locator('[data-test-id="record-subtitle"]')).toContainText(CONNECTOR)
+      await expect(page).toHaveURL(new RegExp(`[?&]panel=${connector}`))
+      await expect(page.locator('[data-test-id="panel-subtitle"]')).toContainText(CONNECTOR)
       const form = page.locator('[data-test-id="cs-form"]')
       await expect(form).toBeVisible()
       await page.locator('#cs-name').fill(MINE)

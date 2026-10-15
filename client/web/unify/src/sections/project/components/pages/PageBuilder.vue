@@ -1,6 +1,6 @@
 <template>
   <div class="flex flex-col min-h-full" data-test-id="pgb">
-    <RecordHeader
+    <PanelHeader
       :title="loading ? '' : draft.title || page.handle || $t(`${BASE}.untitled`)"
       :subtitle="loading ? '' : draft.description.trim() || note"
       :back-label="$t(`${BASE}.allPages`)"
@@ -213,8 +213,8 @@ import CompanionBanner from '../../companion/CompanionBanner.vue'
 import { BLOCK_FLOWS, blockFlowFor } from '../../companion/flows/blocks'
 import { useConsoleStore } from '../../stores/console'
 import { useCompanionStore } from '../../stores/companion'
-import { useRecordSave } from '../../composables/useRecordSave'
-import RecordHeader from '../shared/RecordHeader.vue'
+import { usePanelSave } from '../../composables/usePanelSave'
+import PanelHeader from '../shared/PanelHeader.vue'
 import ScreenPreview from './ScreenPreview.vue'
 
 // Build › Pages, one page: what it is, drawn to scale from its primary
@@ -277,12 +277,12 @@ const draft = ref(detailsOf(page.value))
 
 const canEdit = computed(() => props.editable && !!page.value.canUpdatePage && !!props.saveDetails)
 
-const saving = useRecordSave({
+const saving = usePanelSave({
   draft,
   editable: canEdit,
   snapshot: d => JSON.stringify([d.title, d.description]),
   write: d => props.saveDetails(d),
-  onError: err => $toast?.toastErrorHandler(t('project.console.record.saveFailed'))(err),
+  onError: err => $toast?.toastErrorHandler(t('project.console.panel.saveFailed'))(err),
 })
 const { status: saveStatus, savedAt, error: saveError, dirty } = saving
 

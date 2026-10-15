@@ -1,17 +1,17 @@
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
-// The register record open in a section, carried in the `record` query
+// The register item open in a section's panel, carried in the `panel` query
 // param so it survives a reload and can be linked to. `new` is a blank one.
-export function useOpenRecord() {
+export function useOpenPanel() {
   const route = useRoute()
   const router = useRouter()
 
-  const openId = computed(() => (route.query.record ? String(route.query.record) : null))
+  const openId = computed(() => (route.query.panel ? String(route.query.panel) : null))
 
   const withRecord = id => {
-    const { record: _record, ...query } = route.query
-    return id ? { ...query, record: id } : query
+    const { panel: _panel, ...query } = route.query
+    return id ? { ...query, panel: id } : query
   }
 
   const open = id => router.push({ query: withRecord(id) })

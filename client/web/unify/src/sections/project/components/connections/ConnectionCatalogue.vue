@@ -12,7 +12,7 @@
     <ProgressSpinner />
   </div>
 
-  <RecordMissing
+  <PanelMissing
     v-else-if="openID"
     :back-label="$t('project.console.connections.setup.back')"
     back-test-id="cs-back"
@@ -142,13 +142,13 @@ import {
   connectorTags,
   permittedConnectors,
 } from '../../config/connections'
-import RecordMissing from '../shared/RecordMissing.vue'
+import PanelMissing from '../shared/PanelMissing.vue'
 import SectionLead from '../shared/SectionLead.vue'
 import ConnectorSetup from './ConnectorSetup.vue'
 
 // Build › Connections: the connectors Setup › Connections permits, as cards
 // with how many configured connections this version has of each. A card
-// opens its connector in the pane (`?record=<connectorID>`), where this
+// opens its connector in the pane (`?panel=<connectorID>`), where this
 // project's connections of it are set up, signed in, checked and deleted. A
 // permitted connector an administrator uninstalled shows as a warning and
 // cannot be set up. Changing anything takes a draft and Edit on Build ›
@@ -209,14 +209,14 @@ const load = async () => {
 // Reads the counts again after a change to an open connector.
 const refresh = () => fetchList().catch(() => {})
 
-const openID = computed(() => String(route.query.record || ''))
+const openID = computed(() => String(route.query.panel || ''))
 const openEntry = computed(() =>
   openID.value ? permitted.value.find(e => connectorID(e) === openID.value) || null : null,
 )
 
 const withRecord = id => {
-  const { record: _r, ...query } = route.query
-  return id ? { ...query, record: id } : query
+  const { panel: _p, ...query } = route.query
+  return id ? { ...query, panel: id } : query
 }
 
 const open = e => router.push({ query: withRecord(connectorID(e)) })

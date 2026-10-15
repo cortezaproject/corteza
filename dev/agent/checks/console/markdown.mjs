@@ -71,7 +71,7 @@ drive(
 )
 
 drive('a policy body is edited formatted and kept as Markdown', async page => {
-  await page.open(`/projects/${S.projectID}/context/policies?record=${S.policyID}`, {
+  await page.open(`/projects/${S.projectID}/context/policies?panel=${S.policyID}`, {
     until: tid('policy-body'),
   })
   const body = page.raw.locator(tid('policy-body'))

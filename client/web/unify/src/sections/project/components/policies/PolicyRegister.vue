@@ -103,8 +103,8 @@
     </CCardGrid>
   </div>
 
-  <div v-else-if="draft" class="flex flex-col" data-test-id="policy-record">
-    <RecordHeader
+  <div v-else-if="draft" class="flex flex-col" data-test-id="policy-panel">
+    <PanelHeader
       :title="draft.title || $t('project.console.policies.untitled')"
       :subtitle="categoryLine(draft)"
       :icon="policyKindIcon(draft.kind)"
@@ -114,7 +114,7 @@
       :deletable="!!draft.id"
       :editable="editable"
       savable
-      :save-label="draft.id ? '' : $t('project.console.record.create')"
+      :save-label="draft.id ? '' : $t('project.console.panel.create')"
       :dirty="dirty"
       :status="saveStatus"
       :saved-at="savedAt"
@@ -176,7 +176,7 @@
           @click="openVersion"
         />
       </template>
-    </RecordHeader>
+    </PanelHeader>
 
     <div class="grid gap-4 p-5 items-start xl:grid-cols-3">
       <div class="xl:col-span-2 flex flex-col gap-4">
@@ -285,7 +285,7 @@
     </div>
   </div>
 
-  <RecordMissing
+  <PanelMissing
     v-else-if="!loading"
     :back-label="$t('project.console.policies.back')"
     @back="close"
@@ -300,8 +300,8 @@ import { components, hue, useConfirmDelete } from '@planetcrust/human-vue'
 import { computed, inject, nextTick, onMounted, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAreaCapability } from '../../composables/useAreaCapability'
-import { useOpenRecord } from '../../composables/useOpenRecord'
-import { useRecordSave } from '../../composables/useRecordSave'
+import { useOpenPanel } from '../../composables/useOpenPanel'
+import { usePanelSave } from '../../composables/usePanelSave'
 import { useRecords } from '../../composables/useRecords'
 import {
   blankPolicy,
@@ -319,15 +319,15 @@ import {
 import { toVersion, useConsoleStore } from '../../stores/console'
 import { formatDate, relativeTime } from '../../utils/time'
 import OwnerSelect from '../shared/OwnerSelect.vue'
-import RecordHeader from '../shared/RecordHeader.vue'
-import RecordMissing from '../shared/RecordMissing.vue'
+import PanelHeader from '../shared/PanelHeader.vue'
+import PanelMissing from '../shared/PanelMissing.vue'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import SectionLead from '../shared/SectionLead.vue'
 import StatusPill from '../StatusPill.vue'
 
 // Policies and Risk › Policies: the project's written policies as cards or
 // a list, searched by title and text; one opens
-// as a record with its fields, body and revision history. Edits save as they
+// in a panel with its fields, body and revision history. Edits save as they
 // are made; a revision entry is written on creation and by Save version.
 const props = defineProps({
   project: { type: Object, required: true },
@@ -346,7 +346,7 @@ const { t, locale } = useI18n()
 const $toast = inject('$toast', null)
 const { confirmDelete } = useConfirmDelete()
 const store = useConsoleStore()
-const { openId, open, replace, close } = useOpenRecord()
+const { openId, open, replace, close } = useOpenPanel()
 
 const records = useRecords(toRef(props, 'project'), {
   list: 'projectPolicyList',
@@ -362,7 +362,7 @@ const { items, loading } = records
 onMounted(() =>
   records
     .load()
-    .catch(err => $toast?.toastErrorHandler(t('project.console.record.loadFailed'))(err)),
+    .catch(err => $toast?.toastErrorHandler(t('project.console.panel.loadFailed'))(err)),
 )
 
 // --- list ---------------------------------------------------------------------
@@ -418,7 +418,7 @@ const updatedLine = p =>
     who: userName(p.updatedBy),
   })
 
-// --- record -------------------------------------------------------------------
+// --- panel -------------------------------------------------------------------
 
 const categoryChoices = computed(() =>
   POLICY_CATEGORIES.map(value => ({
@@ -436,7 +436,7 @@ const entry = note => ({ by: store.currentUserID, at: new Date().toISOString(), 
 
 // A new policy is created at 0.1 with its first revision entry; after that
 // Save writes the content only.
-const saving = useRecordSave({
+const saving = usePanelSave({
   draft,
   editable: editable,
   snapshot: policySnapshot,
@@ -448,7 +448,7 @@ const saving = useRecordSave({
     ),
   meta: ['id', 'version', 'clauses', 'history', 'createdAt', 'updatedAt', 'createdBy', 'updatedBy'],
   onCreated: saved => replace(saved.id),
-  onError: err => $toast?.toastErrorHandler(t('project.console.record.saveFailed'))(err),
+  onError: err => $toast?.toastErrorHandler(t('project.console.panel.saveFailed'))(err),
 })
 const { status: saveStatus, savedAt, error: saveError, dirty } = saving
 
@@ -504,7 +504,7 @@ const remove = () =>
         saving.reset()
         close()
       } catch (err) {
-        $toast?.toastErrorHandler(t('project.console.record.deleteFailed'))(err)
+        $toast?.toastErrorHandler(t('project.console.panel.deleteFailed'))(err)
       }
     },
   })

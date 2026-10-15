@@ -35,7 +35,7 @@
 <script setup>
 import { hue } from '@planetcrust/human-vue'
 
-// A record's tab bar: one tab selected, the active one underlined, each with
+// A panel's tab bar: one tab selected, the active one underlined, each with
 // an optional count, tinted by the tab's `tone` (a hue) when it has one.
 defineProps({
   tabs: { type: Array, required: true },

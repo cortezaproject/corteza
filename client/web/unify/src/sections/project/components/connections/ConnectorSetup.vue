@@ -1,6 +1,6 @@
 <template>
   <div class="flex flex-col" data-test-id="cs-setup">
-    <RecordHeader
+    <PanelHeader
       :title="headerTitle"
       :subtitle="headerSubtitle"
       :back-label="toCards ? $t(`${BASE}.allConnections`) : $t(`${BASE}.back`)"
@@ -47,7 +47,7 @@
           @click="formRef?.check()"
         />
       </template>
-    </RecordHeader>
+    </PanelHeader>
 
     <div class="p-5 flex flex-col gap-5">
       <p
@@ -178,7 +178,7 @@ import { connectorTagLabel } from '../../../admin/views/system/Connection/tags'
 import { connectionState, newConnectionName } from '../../config/connectionSetup'
 import { connectorName, connectorProvider } from '../../config/connections'
 import { CARD_COLUMNS, CARD_MIN_WIDTH } from '../../config/projects'
-import RecordHeader from '../shared/RecordHeader.vue'
+import PanelHeader from '../shared/PanelHeader.vue'
 import ConnectionForm from './ConnectionForm.vue'
 
 // A connector open in Build › Connections: what it is and who provides it,

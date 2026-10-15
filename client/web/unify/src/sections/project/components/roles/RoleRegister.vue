@@ -294,7 +294,7 @@
     :editable="editable"
     @close="close"
   />
-  <RecordMissing
+  <PanelMissing
     v-else-if="!loading"
     :back-label="$t('project.console.roles.panel.back')"
     back-test-id="role-panel-close"
@@ -307,7 +307,7 @@ import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
 import { components, hue } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useOpenRecord } from '../../composables/useOpenRecord'
+import { useOpenPanel } from '../../composables/useOpenPanel'
 import { useRoleText } from '../../composables/useRoleText'
 import {
   CAP_ICON,
@@ -326,7 +326,7 @@ import SectionLead from '../shared/SectionLead.vue'
 import StatusPill from '../StatusPill.vue'
 import IconSelect from '../shared/IconSelect.vue'
 import RoleChip from './RoleChip.vue'
-import RecordMissing from '../shared/RecordMissing.vue'
+import PanelMissing from '../shared/PanelMissing.vue'
 import RolePanel from './RolePanel.vue'
 import CompanionBanner from '../../companion/CompanionBanner.vue'
 import CompanionLauncher from '../../companion/CompanionLauncher.vue'
@@ -358,7 +358,7 @@ const { roleName, stageName, capName, chipFor, chipText, chipTooltip } = useRole
 const loading = ref(true)
 
 // The role shown in the side panel, by key, so it follows a reload.
-const { openId, open, close } = useOpenRecord()
+const { openId, open, close } = useOpenPanel()
 const failed = ref(false)
 
 const WARN = hue('amber').text

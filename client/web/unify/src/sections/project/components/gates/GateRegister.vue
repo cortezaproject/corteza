@@ -163,7 +163,7 @@ import { useConsoleStore } from '../../stores/console'
 import PartHeading from '../shared/PartHeading.vue'
 import SectionLead from '../shared/SectionLead.vue'
 import StatusPill from '../StatusPill.vue'
-import { useOpenRecord } from '../../composables/useOpenRecord'
+import { useOpenPanel } from '../../composables/useOpenPanel'
 import GatePanel from './GatePanel.vue'
 
 // Setup › Approval Gates: what a version must have signed before it can be
@@ -187,7 +187,7 @@ const store = useConsoleStore()
 const companion = useCompanionStore()
 const { roleName, stageName } = useRoleText()
 
-const { openId, open, close } = useOpenRecord()
+const { openId, open, close } = useOpenPanel()
 
 const openGate = computed(() => view.value?.gates.find(g => g.key === openId.value) || null)
 

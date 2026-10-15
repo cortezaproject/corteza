@@ -15,7 +15,7 @@ const roleIn = (projectID, suffix) =>
   )
 
 // The back arrow, wherever its section names it.
-const BACK = `${tid('record-header')} > div:first-child > button`
+const BACK = `${tid('panel-header')} > div:first-child > button`
 
 drive('a project with one item for each pane', async () => {
   const { projectID, namespaceID } = throwawayProject('Pane header')
@@ -36,29 +36,29 @@ drive('a project with one item for each pane', async () => {
   )
   api('POST', `/system/roles/${endUser.roleID}/member/${person.userID}`)
   S.panes = [
-    ['data layer module', `build/dataLayer?record=${module.moduleID}`, 'Ledger', 'Data Layer'],
-    ['policy', 'context/policies?record=new', 'Untitled policy', 'Policies'],
+    ['data layer module', `build/dataLayer?panel=${module.moduleID}`, 'Ledger', 'Data Layer'],
+    ['policy', 'context/policies?panel=new', 'Untitled policy', 'Policies'],
     [
       'sensitive data',
-      'context/sensitiveData?record=new',
+      'context/sensitiveData?panel=new',
       'Unnamed data',
       'Sensitive Data Register',
     ],
     [
       'risk scenario',
-      'context/riskScenarios?record=new&kind=harm',
+      'context/riskScenarios?panel=new&kind=harm',
       'Untitled scenario',
       'Risk Registry',
     ],
     [
       'risk framework',
-      'context/riskScenarios?frameworkRecord=new',
+      'context/riskScenarios?frameworkPanel=new',
       'New scenario framework',
       'Risk Registry',
     ],
-    ['project role', 'setup/members?record=builder', 'Builder', 'Project roles and members'],
-    ['end-user role', `build/roles?record=${endUser.roleID}`, endUser.name, 'End-user roles'],
-    ['end-user', `build/users?record=${person.userID}`, person.name, 'End-users'],
+    ['project role', 'setup/members?panel=builder', 'Builder', 'Project roles and members'],
+    ['end-user role', `build/roles?panel=${endUser.roleID}`, endUser.name, 'End-user roles'],
+    ['end-user', `build/users?panel=${person.userID}`, person.name, 'End-users'],
     ['page', `build/pages?page=${page.pageID}`, 'Pane check page', 'Pages'],
   ]
   check('nine panes to visit', S.panes.length === 9 && !!module.moduleID && !!page.pageID)
@@ -78,7 +78,7 @@ const text = async (page, sel) => (await page.text(sel)).replace(/\s+/g, ' ').tr
 const titled = (page, title) =>
   holds(
     page,
-    want => document.querySelector('[data-test-id="record-title"]')?.textContent.trim() === want,
+    want => document.querySelector('[data-test-id="panel-title"]')?.textContent.trim() === want,
     title,
   )
 
@@ -88,30 +88,30 @@ drive(
     const spots = new Set()
     for (const [what, path, title, section] of S.panes) {
       const url = `${P(S.projectID)}/${path}`
-      await page.open(url, { until: tid('record-header') })
+      await page.open(url, { until: tid('panel-header') })
       check(
         `${what}: titled by the item`,
         await titled(page, title),
-        await text(page, tid('record-title')),
+        await text(page, tid('panel-title')),
       )
-      const sub = (await page.raw.locator(tid('record-subtitle')).count())
-        ? await text(page, tid('record-subtitle'))
+      const sub = (await page.raw.locator(tid('panel-subtitle')).count())
+        ? await text(page, tid('panel-subtitle'))
         : ''
       check(`${what}: the section is not repeated under it`, !sub.startsWith(section), sub)
       check(
         `${what}: one header band`,
         (await page.raw.locator(tid('pane-header')).count()) === 0 &&
-          (await page.raw.locator(tid('record-header')).count()) === 1,
+          (await page.raw.locator(tid('panel-header')).count()) === 1,
       )
       spots.add(await backAt(page))
 
-      await page.open(url, { until: tid('record-header') })
+      await page.open(url, { until: tid('panel-header') })
       check(`${what}: a reload keeps it open`, await titled(page, title))
 
       await page.click(BACK, { until: tid('pane-header') })
       check(
         `${what}: back to the overview`,
-        (await page.raw.locator(tid('record-header')).count()) === 0,
+        (await page.raw.locator(tid('panel-header')).count()) === 0,
       )
       await page.raw
         .locator(`${tid('pane-header')} ${tid('section-lead')}`)

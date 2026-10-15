@@ -37,7 +37,7 @@ const squash = s => s.replace(/\s+/g, ' ').trim()
 const text = async (page, sel) => squash(await page.text(sel))
 const texts = async (page, sel) => (await page.raw.locator(sel).allInnerTexts()).map(squash)
 const url = (projectID, record) =>
-  `/projects/${projectID}/build/dataLayer${record ? `?record=${record}` : ''}`
+  `/projects/${projectID}/build/dataLayer${record ? `?panel=${record}` : ''}`
 
 const cardIds = page =>
   page.raw.evaluate(() =>
@@ -47,7 +47,7 @@ const cardIds = page =>
       .map(id => id.replace('dl-card-', '')),
   )
 
-const saveOn = page => page.raw.locator(`${tid('record-header')} ${tid('record-save')}`).isEnabled()
+const saveOn = page => page.raw.locator(`${tid('panel-header')} ${tid('panel-save')}`).isEnabled()
 
 // Presses the header's Save and waits for the module write it sets off.
 const saves = async (page, what) => {
@@ -57,7 +57,7 @@ const saves = async (page, what) => {
       { timeout: 10000 },
     )
     .catch(() => null)
-  await page.click(`${tid('record-header')} ${tid('record-save')}`)
+  await page.click(`${tid('panel-header')} ${tid('panel-save')}`)
   const r = await resp
   check(`${what} reached the server`, !!r && r.ok(), r ? `HTTP ${r.status()}` : 'no request')
   await saved(page)
@@ -135,8 +135,8 @@ drive('an empty data layer offers the single New module action', async page => {
 drive('New module makes "Module 1" with a Name field and opens it in the pane', async page => {
   const { projectID } = state()
   await page.open(url(projectID), { until: tid('dl-new') })
-  await page.click(tid('dl-new'), { until: tid('dl-record') })
-  const first = new URL(page.raw.url()).searchParams.get('record')
+  await page.click(tid('dl-new'), { until: tid('dl-panel') })
+  const first = new URL(page.raw.url()).searchParams.get('panel')
   check('the new module is in the URL', /^\d+$/.test(first || ''), first)
   check(
     'its name is ready to change',
@@ -162,8 +162,8 @@ drive('New module makes "Module 1" with a Name field and opens it in the pane', 
     (await count(page, `${tid('dl-toolbar')} ${tid('dl-new')}`)) === 1,
   )
   check('no dashed create card', (await count(page, `${tid('dl-grid')} .border-dashed`)) === 0)
-  await page.click(tid('dl-new'), { until: tid('dl-record') })
-  const second = new URL(page.raw.url()).searchParams.get('record')
+  await page.click(tid('dl-new'), { until: tid('dl-panel') })
+  const second = new URL(page.raw.url()).searchParams.get('panel')
   check(
     'second is Module 2',
     (await page.raw.locator(tid('dl-module-name')).inputValue()) === 'Module 2',
@@ -178,15 +178,15 @@ drive('New module makes "Module 1" with a Name field and opens it in the pane', 
 drive('a module opens in the pane; name and description save on Save', async page => {
   const { projectID, first } = state()
   await page.open(url(projectID), { until: tid(`dl-card-${first}`) })
-  await page.click(tid(`dl-card-${first}`), { until: tid('dl-record') })
-  check('record in the url', new URL(page.raw.url()).searchParams.get('record') === first)
+  await page.click(tid(`dl-card-${first}`), { until: tid('dl-panel') })
+  check('record in the url', new URL(page.raw.url()).searchParams.get('panel') === first)
   check('toggle hidden on a record', (await count(page, tid('view-list'))) === 0)
-  check('count pill', (await text(page, tid('dl-record-count'))) === '1 field')
-  check('relations pill', (await text(page, tid('dl-record-relations'))) === 'No relations')
-  check('version chip', (await text(page, tid('dl-record-version'))) === 'v1 · Draft')
+  check('count pill', (await text(page, tid('dl-panel-count'))) === '1 field')
+  check('relations pill', (await text(page, tid('dl-panel-relations'))) === 'No relations')
+  check('version chip', (await text(page, tid('dl-panel-version'))) === 'v1 · Draft')
   check(
     'no description: its handle under the name, not the counts the tags show',
-    /^Handle: \S+$/.test(await text(page, tid('record-subtitle'))),
+    /^Handle: \S+$/.test(await text(page, tid('panel-subtitle'))),
   )
   check('one header band', (await count(page, tid('pane-header'))) === 0)
   check('Name row shows Text', (await text(page, fieldRow('Name'))).includes('Text'))
@@ -196,11 +196,11 @@ drive('a module opens in the pane; name and description save on Save', async pag
   check('an empty name cannot be saved', !(await saveOn(page)))
   await page.fill(tid('dl-module-name'), 'Students')
   await page.fill(tid('dl-module-description'), 'One row per enrolled student')
-  check('the header follows the edit', (await text(page, tid('record-title'))) === 'Students')
+  check('the header follows the edit', (await text(page, tid('panel-title'))) === 'Students')
   await saves(page, 'name and description')
   check(
     'the description under the name',
-    (await text(page, tid('record-subtitle'))) === 'One row per enrolled student',
+    (await text(page, tid('panel-subtitle'))) === 'One row per enrolled student',
   )
   check('Save off again', !(await saveOn(page)))
   await page.click(tid('dl-back'), { until: tid('dl-grid') })
@@ -217,14 +217,14 @@ drive('a module opens in the pane; name and description save on Save', async pag
 
 drive('an unsaved change asks before it is dropped', async page => {
   const { projectID, first } = state()
-  await page.open(`${url(projectID)}?record=${first}`, { until: tid('dl-record') })
+  await page.open(`${url(projectID)}?panel=${first}`, { until: tid('dl-panel') })
   await page.fill(tid('dl-module-description'), 'Not kept')
-  await page.click(tid('dl-back'), { until: tid('record-discard-confirm') })
-  await page.raw.locator(tid('record-keep-editing')).click()
-  check('kept editing', (await count(page, tid('dl-record'))) === 1)
-  await page.click(tid('dl-back'), { until: tid('record-discard-confirm') })
-  await page.click(tid('record-discard-confirm'), { until: tid('dl-grid') })
-  await page.click(tid(`dl-card-${first}`), { until: tid('dl-record') })
+  await page.click(tid('dl-back'), { until: tid('panel-discard-confirm') })
+  await page.raw.locator(tid('panel-keep-editing')).click()
+  check('kept editing', (await count(page, tid('dl-panel'))) === 1)
+  await page.click(tid('dl-back'), { until: tid('panel-discard-confirm') })
+  await page.click(tid('panel-discard-confirm'), { until: tid('dl-grid') })
+  await page.click(tid(`dl-card-${first}`), { until: tid('dl-panel') })
   check(
     'the old description stands',
     (await page.raw.locator(tid('dl-module-description')).inputValue()) ===
@@ -290,7 +290,7 @@ drive('fields are added in their dialog, labelled, typed and made Multiple', asy
   check('no Multiple for a checkbox', (await count(page, inDialog('dl-field-multi'))) === 0)
   await applyField(page)
   check('second field keyed from its label', (await count(page, fieldRow('Active'))) === 1)
-  check('header counts 3 fields', (await text(page, tid('dl-record-count'))) === '3 fields')
+  check('header counts 3 fields', (await text(page, tid('dl-panel-count'))) === '3 fields')
   await saves(page, 'Active')
   check('stored as a checkbox', storedField('Active')?.kind === 'Bool')
 
@@ -311,7 +311,7 @@ drive('a Relation field points at another module and counts as a relation', asyn
   await applyField(page)
   check(
     'relation without target is not counted',
-    (await text(page, tid('dl-record-relations'))) === 'No relations',
+    (await text(page, tid('dl-panel-relations'))) === 'No relations',
   )
   check(
     'its row says no module is chosen',
@@ -323,7 +323,7 @@ drive('a Relation field points at another module and counts as a relation', asyn
   await applyField(page)
   check(
     'relations pill reads 1 relation',
-    (await text(page, tid('dl-record-relations'))) === '1 relation',
+    (await text(page, tid('dl-panel-relations'))) === '1 relation',
   )
   check(
     'row names the target',
@@ -384,7 +384,7 @@ drive('a Select field takes options, and a field is deleted after confirmation',
   await page.click(tid('dl-field-delete-confirm'), { settle: 0 })
   await gone(page, dialog)
   check('Active row gone', (await count(page, fieldRow('Active'))) === 0)
-  check('header counts 4 fields', (await text(page, tid('dl-record-count'))) === '4 fields')
+  check('header counts 4 fields', (await text(page, tid('dl-panel-count'))) === '4 fields')
   await saves(page, 'Level and the deletion')
   const { module } = stored()
   check('Active gone from the module', !module.fields.some(f => f.name === 'Active'))
@@ -397,8 +397,8 @@ drive('everything survives a reload', async page => {
   const { projectID, first } = state()
   await page.open(url(projectID, first), { until: fieldRow('Name') })
   check('name', (await page.raw.locator(tid('dl-module-name')).inputValue()) === 'Students')
-  check('4 fields', (await text(page, tid('dl-record-count'))) === '4 fields')
-  check('1 relation', (await text(page, tid('dl-record-relations'))) === '1 relation')
+  check('4 fields', (await text(page, tid('dl-panel-count'))) === '4 fields')
+  check('1 relation', (await text(page, tid('dl-panel-relations'))) === '1 relation')
   const rows = await rowNames(page)
   check(
     'rows in order',
@@ -435,7 +435,7 @@ drive('everything survives a reload', async page => {
       (await isOn(page, 'dl-field-multi')),
   )
   await cancelField(page)
-  await page.raw.screenshot({ path: `${SP}/dl-record.png` })
+  await page.raw.screenshot({ path: `${SP}/dl-panel.png` })
 })
 
 // --- rule tabs -------------------------------------------------------------------
@@ -805,7 +805,7 @@ drive(
     await openField(page, 'Level')
     await page.fill(inDialog('dl-field-label-input'), 'Refused label')
     await applyField(page)
-    await page.click(`${tid('record-header')} ${tid('record-save')}`)
+    await page.click(`${tid('panel-header')} ${tid('panel-save')}`)
     await page.raw
       .locator('.p-toast-message')
       .first()
@@ -814,13 +814,13 @@ drive(
     check('error toast shown', (await page.raw.locator('.p-toast-message').count()) > 0)
     check(
       'the header says it failed',
-      (await count(page, `${tid('record-status')}[data-status="error"]`)) === 1,
+      (await count(page, `${tid('panel-status')}[data-status="error"]`)) === 1,
     )
     check('the edit is kept', (await rowLabel(page, 'Level')) === 'Refused label')
     check('and can be saved again', await saveOn(page))
     await page.raw.unroute(/\/namespace\/\d+\/module\/\d+$/)
-    await page.click(tid('dl-back'), { until: tid('record-discard-confirm') })
-    await page.click(tid('record-discard-confirm'), { until: tid('dl-grid') })
+    await page.click(tid('dl-back'), { until: tid('panel-discard-confirm') })
+    await page.click(tid('panel-discard-confirm'), { until: tid('dl-grid') })
     await page.open(url(projectID, first), { until: fieldRow('Level') })
     check('server kept Level', (await rowLabel(page, 'Level')) === 'Level')
   },
@@ -868,8 +868,8 @@ drive('Cards/List toggles to a table with the same facts', async page => {
   }
   check('the row', JSON.stringify(onRow) === JSON.stringify(onCard), JSON.stringify(onRow))
   await page.raw.screenshot({ path: `${SP}/dl-list.png` })
-  await page.click(row, { until: tid('dl-record') })
-  check('row opens the record', new URL(page.raw.url()).searchParams.get('record') === first)
+  await page.click(row, { until: tid('dl-panel') })
+  check('row opens the record', new URL(page.raw.url()).searchParams.get('panel') === first)
   await page.click(tid('dl-back'), { until: tid('dl-table') })
   await page.click(tid('view-cards'), { until: tid('dl-grid') })
 })
@@ -906,12 +906,12 @@ drive('a published version shows its modules with no write controls', async page
   await page.open(url(projectID), { until: tid('dl-grid') })
   check('read-only note', (await count(page, tid('read-only-note'))) === 1)
   check('no New module', (await count(page, tid('dl-new'))) === 0)
-  await page.click(tid(`dl-card-${first}`), { until: tid('dl-record') })
+  await page.click(tid(`dl-card-${first}`), { until: tid('dl-panel') })
   check('name cannot be changed', await page.raw.locator(tid('dl-module-name')).isDisabled())
   check('no Add field', (await count(page, tid('dl-add-field'))) === 0)
-  check('no Save', (await count(page, tid('record-save'))) === 0)
-  check('no save status', (await count(page, tid('record-status'))) === 0)
-  check('version chip reads Live', (await text(page, tid('dl-record-version'))) === 'v1 · Live')
+  check('no Save', (await count(page, tid('panel-save'))) === 0)
+  check('no save status', (await count(page, tid('panel-status'))) === 0)
+  check('version chip reads Live', (await text(page, tid('dl-panel-version'))) === 'v1 · Live')
   check('fields still listed', (await rowLabel(page, 'Score')) === 'Score')
   check(
     'field rows are not buttons',
@@ -927,5 +927,5 @@ drive('a published version shows its modules with no write controls', async page
     'rule rows are not buttons',
     (await count(page, '[data-test-id^="dl-rules-row-"][role="button"]')) === 0,
   )
-  await page.raw.screenshot({ path: `${SP}/dl-record-readonly.png` })
+  await page.raw.screenshot({ path: `${SP}/dl-panel-readonly.png` })
 })

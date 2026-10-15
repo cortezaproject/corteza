@@ -152,8 +152,8 @@
     </CCardGrid>
   </div>
 
-  <div v-else-if="draft" class="flex flex-col" data-test-id="sdr-record">
-    <RecordHeader
+  <div v-else-if="draft" class="flex flex-col" data-test-id="sdr-panel">
+    <PanelHeader
       :title="draft.name || $t('project.console.sensitiveData.untitled')"
       :subtitle="recordSubtitle"
       :icon="categoryIcon(draft.category)"
@@ -163,7 +163,7 @@
       :editable="editable"
       :deletable="!!draft.id"
       savable
-      :save-label="draft.id ? '' : $t('project.console.record.create')"
+      :save-label="draft.id ? '' : $t('project.console.panel.create')"
       :dirty="dirty"
       :status="saveStatus"
       :saved-at="savedAt"
@@ -192,7 +192,7 @@
           @click="setStatus(step.to)"
         />
       </template>
-    </RecordHeader>
+    </PanelHeader>
 
     <div class="flex flex-col gap-4 p-5 max-w-6xl">
       <section
@@ -494,7 +494,7 @@
     </div>
   </div>
 
-  <RecordMissing
+  <PanelMissing
     v-else-if="!loading"
     :back-label="$t('project.console.sensitiveData.back')"
     @back="close"
@@ -509,8 +509,8 @@ import { components, hue, useConfirmDelete } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAreaCapability } from '../../composables/useAreaCapability'
-import { useOpenRecord } from '../../composables/useOpenRecord'
-import { useRecordSave } from '../../composables/useRecordSave'
+import { useOpenPanel } from '../../composables/useOpenPanel'
+import { usePanelSave } from '../../composables/usePanelSave'
 import { useRecords } from '../../composables/useRecords'
 import {
   blankEntry,
@@ -537,8 +537,8 @@ import ExplainerSteps from '../shared/ExplainerSteps.vue'
 import IconSelect from '../shared/IconSelect.vue'
 import OwnerSelect from '../shared/OwnerSelect.vue'
 import PartHeading from '../shared/PartHeading.vue'
-import RecordHeader from '../shared/RecordHeader.vue'
-import RecordMissing from '../shared/RecordMissing.vue'
+import PanelHeader from '../shared/PanelHeader.vue'
+import PanelMissing from '../shared/PanelMissing.vue'
 import SectionLead from '../shared/SectionLead.vue'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import TagInput from '../shared/TagInput.vue'
@@ -565,7 +565,7 @@ const { CCard, CCardGrid, CEmptyState, CPill } = components
 const { t, te, locale } = useI18n()
 const $toast = inject('$toast', null)
 const { confirmDelete } = useConfirmDelete()
-const { openId, open, replace, close } = useOpenRecord()
+const { openId, open, replace, close } = useOpenPanel()
 
 const PARTS = ['entry', 'locations', 'handling']
 
@@ -595,7 +595,7 @@ const { items, loading } = records
 onMounted(() =>
   records
     .load()
-    .catch(err => $toast?.toastErrorHandler(t('project.console.record.loadFailed'))(err)),
+    .catch(err => $toast?.toastErrorHandler(t('project.console.panel.loadFailed'))(err)),
 )
 
 // A key's label, or the stored value itself when it is not one of ours.
@@ -624,7 +624,7 @@ const locationCount = e =>
 // "owner · reviewed <date>" under a card.
 const footLine = e =>
   [
-    ownerName(e.ownerID) || t('project.console.record.noOwner'),
+    ownerName(e.ownerID) || t('project.console.panel.noOwner'),
     e.reviewedAt && t('project.console.sensitiveData.reviewedOn', { when: day(e.reviewedAt) }),
   ]
     .filter(Boolean)
@@ -662,7 +662,7 @@ const filters = computed(() =>
   })),
 )
 
-// --- record -------------------------------------------------------------------
+// --- panel -------------------------------------------------------------------
 
 const draft = ref(null)
 const original = computed(() =>
@@ -681,14 +681,14 @@ const snapshot = e => {
   return JSON.stringify(fields)
 }
 
-const saving = useRecordSave({
+const saving = usePanelSave({
   draft,
   editable: editable,
   snapshot,
   write: records.save,
   meta: ['id', 'createdAt', 'updatedAt', 'updatedBy'],
   onCreated: saved => replace(saved.id),
-  onError: err => $toast?.toastErrorHandler(t('project.console.record.saveFailed'))(err),
+  onError: err => $toast?.toastErrorHandler(t('project.console.panel.saveFailed'))(err),
 })
 const { status: saveStatus, savedAt, error: saveError, dirty } = saving
 
@@ -740,7 +740,7 @@ const remove = () =>
         saving.reset()
         close()
       } catch (err) {
-        $toast?.toastErrorHandler(t('project.console.record.deleteFailed'))(err)
+        $toast?.toastErrorHandler(t('project.console.panel.deleteFailed'))(err)
       }
     },
   })

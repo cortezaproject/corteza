@@ -91,9 +91,9 @@ test.describe.serial('a custom app built in a project', () => {
     await page.goto(`/projects/${projectID}/build/customApp`)
 
     await byTestId(page, 'ca-new').first().click()
-    await expect(byTestId(page, 'ca-record')).toBeVisible()
-    await expect(page).toHaveURL(/[?&]record=\d+/)
-    applicationID = new URL(page.url()).searchParams.get('record') || ''
+    await expect(byTestId(page, 'ca-panel')).toBeVisible()
+    await expect(page).toHaveURL(/[?&]panel=\d+/)
+    applicationID = new URL(page.url()).searchParams.get('panel') || ''
 
     const editor = page.locator('#customSource .cm-content')
     await editor.waitFor({ timeout: 20000 })
@@ -106,7 +106,7 @@ test.describe.serial('a custom app built in a project', () => {
     await page.keyboard.type(`<p id="mark">${MARK}</p>`)
     await byTestId(page, 'ca-save').click()
 
-    await expect(byTestId(page, 'record-status')).toHaveAttribute('data-status', 'saved')
+    await expect(byTestId(page, 'panel-status')).toHaveAttribute('data-status', 'saved')
     const stored = await call(page, 'applicationSourceRead', { applicationID })
     expect(stored.source).toContain(MARK)
     const app = await call(page, 'applicationRead', { applicationID })
@@ -114,7 +114,7 @@ test.describe.serial('a custom app built in a project', () => {
     expect(app.unify.name).toBe(NAME)
     expect(app.unify.url).toBe(`app/${applicationID}`)
 
-    await byTestId(page, 'record-back').click()
+    await byTestId(page, 'panel-back').click()
     await expect(byTestId(page, `ca-card-${applicationID}`)).toContainText(NAME)
   })
 
@@ -165,7 +165,7 @@ test.describe.serial('a custom app built in a project', () => {
     await expect(byTestId(page, 'ca-card-toggle')).toHaveCount(0)
 
     await byTestId(page, `ca-card-${applicationID}`).click()
-    await expect(byTestId(page, 'ca-record')).toBeVisible()
+    await expect(byTestId(page, 'ca-panel')).toBeVisible()
     await expect(byTestId(page, 'ca-save')).toHaveCount(0)
     await expect(byTestId(page, 'ca-name')).toBeDisabled()
     await expect(page.locator('#customSource .cm-content')).toHaveAttribute(
