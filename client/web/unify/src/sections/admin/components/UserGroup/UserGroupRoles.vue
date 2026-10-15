@@ -21,6 +21,12 @@
     >
       <template #default="{ item }">
         <span class="font-medium">{{ item.name || item.handle || item.roleID }}</span>
+        <span
+          v-if="item.meta?.description"
+          class="text-xs text-muted-color block whitespace-normal break-words"
+        >
+          {{ item.meta.description }}
+        </span>
       </template>
     </CFormItemList>
   </div>

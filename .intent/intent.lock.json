@@ -311,10 +311,15 @@
       "doc": "client/web/unify/src/sections/admin/components/components.intent.md",
       "t": "2026-10-05"
     },
-    "client/web/unify/src/sections/admin/components/User/UserRoles.vue": {
-      "h": "16e7cda7947b",
+    "client/web/unify/src/sections/admin/components/User/UserRoles.test.js": {
+      "h": "0be59d32ab40",
       "doc": "client/web/unify/src/sections/admin/components/components.intent.md",
-      "t": "2026-08-21"
+      "t": "2026-10-15"
+    },
+    "client/web/unify/src/sections/admin/components/User/UserRoles.vue": {
+      "h": "11ef596271e6",
+      "doc": "client/web/unify/src/sections/admin/components/components.intent.md",
+      "t": "2026-10-15"
     },
     "client/web/unify/src/sections/admin/components/User/UserSecurity.vue": {
       "h": "178ed2ae6fd8",
@@ -346,10 +351,15 @@
       "doc": "client/web/unify/src/sections/admin/components/components.intent.md",
       "t": "2026-09-15"
     },
-    "client/web/unify/src/sections/admin/components/UserGroup/UserGroupRoles.vue": {
-      "h": "d8ac03837842",
+    "client/web/unify/src/sections/admin/components/UserGroup/UserGroupRoles.test.js": {
+      "h": "5cfaa3d6451b",
       "doc": "client/web/unify/src/sections/admin/components/components.intent.md",
-      "t": "2026-09-15"
+      "t": "2026-10-15"
+    },
+    "client/web/unify/src/sections/admin/components/UserGroup/UserGroupRoles.vue": {
+      "h": "4c3d99a1e6d7",
+      "doc": "client/web/unify/src/sections/admin/components/components.intent.md",
+      "t": "2026-10-15"
     },
     "client/web/unify/src/sections/admin/components/Workflow/WorkflowTriggers.vue": {
       "h": "9d2570f042cb",
