@@ -592,7 +592,7 @@ function applyBgColor(color) {
     editor.value?.chain().focus().unsetHighlight().run()
   } else {
     const hex6 = color.substring(0, 7)
-    editor.value?.chain().focus().toggleHighlight({ color: hex6 }).run()
+    editor.value?.chain().focus().setHighlight({ color: hex6 }).run()
   }
 }
 

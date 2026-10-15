@@ -71,7 +71,7 @@ describe('CRichTextInput extensions', () => {
       'setLink',
       'unsetLink',
       'setColor',
-      'toggleHighlight',
+      'setHighlight',
       'unsetHighlight',
       'setTextAlign',
       'unsetAllMarks',
@@ -96,6 +96,20 @@ describe('CRichTextInput extensions', () => {
     expect(editor.chain().focus().toggleTaskList().run()).toBe(true)
     expect(editor.isActive('taskList')).toBe(true)
     expect(editor.getHTML()).toContain('data-type="taskList"')
+  })
+
+  it('highlights what is typed after a colour is picked, however often the picker reports it', async () => {
+    const { w, editor } = await mountEditor('<p>hi </p>')
+    editor.commands.setTextSelection(4)
+    // The highlight picker is the second CInputColorPicker in the toolbar.
+    const picker = w.findAllComponents({ name: 'CInputColorPicker' })[1]
+    expect(picker, 'highlight picker').toBeTruthy()
+    picker.vm.$emit('update:modelValue', '#FFFF00FF')
+    picker.vm.$emit('update:modelValue', '#FFFF00FF')
+    await flushPromises()
+    // Typing goes through insertText, which carries the stored marks a pick leaves.
+    editor.view.dispatch(editor.state.tr.insertText('yellow'))
+    expect(editor.getHTML()).toMatch(/<mark[^>]*#ffff00[^>]*>yellow<\/mark>/i)
   })
 
   it('inserts emoji', async () => {
