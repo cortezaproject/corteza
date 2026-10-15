@@ -105,6 +105,17 @@ func (svc *template) onRender(ctx context.Context, aProps *templateActionProps, 
 		tpl.Meta.FooterTemplateID = aux.Draft.Meta.FooterTemplateID
 	}
 
+	// Default the output format to the template's own type when the caller did
+	// not choose one, so a plain HTML template renders to HTML by default. The
+	// editor stores PDF templates as text/pdf; the renderer produces
+	// application/pdf.
+	if dstType == "" {
+		dstType = string(tpl.Type)
+		if dstType == "text/pdf" {
+			dstType = "application/pdf"
+		}
+	}
+
 	pp, err := svc.getPartials(ctx, tpl)
 	if err != nil {
 		return nil, err

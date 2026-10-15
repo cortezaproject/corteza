@@ -5,6 +5,10 @@ arrayInput:
   deleteConfirm: Are you sure you want to remove this item?
   item: Item
   itemHead: Item
+attachmentUpload:
+  browse: Drop a file here or click to upload
+  failed: Upload failed
+  uploading: Uploading…
 branch:
   condition: Condition
   defaultPath: Default — no condition needed

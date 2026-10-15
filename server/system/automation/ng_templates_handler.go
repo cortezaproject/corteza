@@ -12,16 +12,24 @@ import (
 
 type (
 	ngTemplatesHandler struct {
-		reg  constructSvc
-		tReg typeRegistry
-		h    *templatesHandler
+		reg    constructSvc
+		tReg   typeRegistry
+		h      *templatesHandler
+		opener attachmentOpener
+	}
+
+	// attachmentOpener resolves an uploaded attachment to its content and
+	// filename, so a template email can attach files chosen in the builder.
+	attachmentOpener interface {
+		OpenAttachment(ctx context.Context, id uint64) (io.Reader, string, error)
 	}
 )
 
-func NgTemplatesHandler(reg constructSvc, tReg typeRegistry, tSvc templateService) *ngTemplatesHandler {
+func NgTemplatesHandler(reg constructSvc, tReg typeRegistry, tSvc templateService, opener attachmentOpener) *ngTemplatesHandler {
 	ngh := &ngTemplatesHandler{
-		reg:  reg,
-		tReg: tReg,
+		reg:    reg,
+		tReg:   tReg,
+		opener: opener,
 		h: &templatesHandler{
 			tSvc: tSvc,
 		},
@@ -415,7 +423,7 @@ func (h ngTemplatesHandler) Render() atypes.ConstructFunction {
 				Elements: []atypes.SectionElement{
 					{Input: atypes.SectionElementInput{Type: "TemplateSelector", Label: "Template", Argument: "lookup"}},
 					{Input: atypes.SectionElementInput{Type: "Expression", Label: "Document Name", Argument: "documentName"}},
-					{Input: atypes.SectionElementInput{Type: "DocumentType", Label: "Document Type", Argument: "documentType"}},
+					{Input: atypes.SectionElementInput{Type: "DocumentType", Label: "Document Type", Argument: "documentType", Context: atypes.SectionElementInputContext{DependsOn: map[string]string{"templateId": "lookup"}}}},
 					{Input: atypes.SectionElementInput{Type: "TemplateVariables", Label: "Variables", Argument: "variables", Context: atypes.SectionElementInputContext{DependsOn: map[string]string{"templateId": "lookup"}}}},
 					{Input: atypes.SectionElementInput{Type: "RenderOptions", Label: "Options", Argument: "options", Context: atypes.SectionElementInputContext{DependsOn: map[string]string{"documentType": "documentType"}}}},
 				},

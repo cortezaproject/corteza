@@ -5550,6 +5550,44 @@ export default class System {
     return '/notification/all/unread'
   }
 
+  // Upload an attachment for use in automation steps
+  async automationAttachmentUpload(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { upload } = (a as KV) || {}
+    if (!upload) {
+      throw Error('field upload is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: this.automationAttachmentUploadEndpoint(),
+    }
+    cfg.data = {
+      upload,
+    }
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  automationAttachmentUploadCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.automationAttachmentUpload(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  automationAttachmentUploadEndpoint(): string {
+    return '/automation/attachment/'
+  }
+
   // Attachment details
   async attachmentRead(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
     const { kind, attachmentID, sign, userID } = (a as KV) || {}

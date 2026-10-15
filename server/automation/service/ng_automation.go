@@ -426,6 +426,19 @@ func (svc *ngAutomation) execAndWait(ctx context.Context, automationID uint64, p
 		return nil, NgAutomationErrDisabled()
 	}
 
+	// A TAQ with unresolved issues is never registered as an executable, so the
+	// engine would answer the opaque "executable not found". Surface the actual
+	// issues instead so the cause is clear.
+	if len(atm.Issues) > 0 {
+		msg := "automation has unresolved issues and cannot run:"
+		for _, is := range atm.Issues {
+			if is != nil {
+				msg += fmt.Sprintf("\n  - %s", is.Message)
+			}
+		}
+		return nil, fmt.Errorf("%s", msg)
+	}
+
 	if entryPoint == "" {
 		// In case no entry point, use the first trigger as the parent.
 		if len(atm.Triggers) > 0 {

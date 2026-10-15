@@ -2408,6 +2408,24 @@ endpoints:
         genSkip: true
         title: Mark all notifications as unread for current user
         path: '/all/unread'
+  - title: Automation attachment
+    path: '/automation/attachment'
+    entrypoint: automationAttachment
+    authentication:
+      - Client ID
+      - Session ID
+    apis:
+      - name: upload
+        path: '/'
+        method: POST
+        title: Upload an attachment for use in automation steps
+        parameters:
+          post:
+            - name: upload
+              type: '*multipart.FileHeader'
+              required: true
+              title: File to upload
+
   - title: Attachments
     path: '/attachment/{kind}'
     entrypoint: attachment

@@ -982,6 +982,12 @@ export default class GeneratedSystemHelper {
     return this.SystemAPI.notificationMarkAllAsUnread(extra)
   }
 
+  // Upload an attachment for use in automation steps
+  automationAttachmentUpload(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    return this.SystemAPI.automationAttachmentUpload(args, extra)
+  }
+
   // Attachment details
   // Mirrors SystemAPI.attachmentRead.
   async findAttachmentByID(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<Attachment> {

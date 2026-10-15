@@ -27,6 +27,7 @@ tags:
     - name: Permissions
     - name: Reminders
     - name: Notifications
+    - name: Automation attachment
     - name: Attachments
     - name: Template
     - name: Reports
@@ -2609,6 +2610,32 @@ paths:
                   description: Bundle extension
                   schema:
                     type: string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/automation/attachment/:
+        post:
+            operationId: automationAttachment.upload
+            summary: Upload an attachment for use in automation steps
+            tags:
+                - Automation attachment
+            requestBody:
+                required: true
+                content:
+                    multipart/form-data:
+                        schema:
+                            type: object
+                            properties:
+                                upload:
+                                    type: string
+                                    format: binary
+                                    description: File to upload
+                            required:
+                                - upload
             responses:
                 "200":
                     description: The result under "response", or the failure under "error".

@@ -16,16 +16,21 @@
 </template>
 
 <script setup>
-import { inject, onMounted, ref } from 'vue'
+import { inject, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 defineOptions({ inheritAttrs: false })
 
 const { t } = useI18n()
 
-defineProps({
+const props = defineProps({
   modelValue: {
     type: String,
+    default: null,
+  },
+  // The selected template's ID, resolved from the step's template field.
+  templateId: {
+    type: [String, Number],
     default: null,
   },
   placeholder: {
@@ -44,6 +49,7 @@ const $SystemAPI = inject('$SystemAPI')
 
 const options = ref([])
 const loading = ref(false)
+const templateType = ref('')
 
 // Stable display order and label keys for the known output types.
 const ORDER = ['text/html', 'application/pdf', 'text/plain']
@@ -67,18 +73,46 @@ async function fetchDrivers() {
     const drivers = result?.set || []
     const types = new Set()
     for (const d of drivers) {
-      for (const t of d.outputTypes || []) types.add(t)
+      for (const ot of d.outputTypes || []) types.add(ot)
     }
-    // Only output types the instance can actually produce (PDF appears only
-    // when the Gotenberg driver is enabled).
     options.value = toOptions(types)
   } catch {
-    // Fall back to the full known set if the drivers endpoint is unavailable.
-    options.value = toOptions(ORDER)
+    // Only the always-available generic drivers; PDF needs Gotenberg, which we
+    // can't confirm when the drivers call fails.
+    options.value = toOptions(['text/html', 'text/plain'])
   } finally {
     loading.value = false
   }
 }
+
+async function loadTemplateType(id) {
+  templateType.value = ''
+  if (!id || id === '0' || !$SystemAPI) return
+  try {
+    const tpl = await $SystemAPI.templateRead({ templateID: String(id) })
+    templateType.value = tpl?.type || ''
+  } catch {
+    // Template not readable — leave the choice to the user.
+  }
+  applyDefault()
+}
+
+// Auto-select the template's own type once the template and driver list are
+// known and nothing has been chosen yet.
+async function applyDefault() {
+  if (props.modelValue) return
+  if (!templateType.value) return
+  if (options.value.length === 0) await fetchDrivers()
+  // The template editor stores PDF templates as text/pdf; the renderer's output
+  // type is application/pdf.
+  const target = templateType.value === 'text/pdf' ? 'application/pdf' : templateType.value
+  if (options.value.some(o => o.value === target)) {
+    emit('update:modelValue', target)
+  }
+}
+
+watch(() => props.templateId, loadTemplateType, { immediate: true })
+watch(options, applyDefault)
 
 function onShow() {
   if (options.value.length === 0) {

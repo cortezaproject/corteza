@@ -1,0 +1,148 @@
+<template>
+  <div class="flex flex-col gap-2">
+    <div
+      class="flex flex-col items-center justify-center gap-2 p-4 border-2 border-dashed rounded-border transition-colors"
+      :class="disabled
+        ? 'opacity-50 cursor-not-allowed border-surface-300'
+        : 'cursor-pointer border-surface-300 hover:border-primary'"
+      @click="!disabled && !uploading && $refs.fileInput.click()"
+      @dragover.prevent
+      @drop.prevent="onDrop"
+    >
+      <i class="pi pi-cloud-upload text-2xl text-muted-color" />
+      <span class="text-muted-color text-sm text-center">
+        {{ uploading ? t('builder.attachmentUpload.uploading') : t('builder.attachmentUpload.browse') }}
+      </span>
+    </div>
+
+    <div
+      v-for="(item, index) in items"
+      :key="item.id"
+      class="flex items-center gap-2 px-3 py-2 border border-surface rounded"
+    >
+      <i class="pi pi-file text-primary" />
+      <span class="flex-1 min-w-0 text-sm truncate">{{ item.name || item.id }}</span>
+      <Button
+        icon="pi pi-times"
+        text
+        rounded
+        size="small"
+        :disabled="disabled"
+        @click="removeItem(index)"
+      />
+    </div>
+
+    <p v-if="error" class="text-xs text-red-500 m-0">{{ error }}</p>
+
+    <input ref="fileInput" type="file" multiple class="hidden" @change="onPick" />
+  </div>
+</template>
+
+<script setup>
+import { inject, onMounted, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+
+defineOptions({ inheritAttrs: false })
+
+const props = defineProps({
+  // A comma-separated list of attachment IDs.
+  modelValue: {
+    type: [String, Number],
+    default: null,
+  },
+  disabled: {
+    type: Boolean,
+    default: false,
+  },
+})
+
+const emit = defineEmits(['update:modelValue'])
+
+const { t } = useI18n()
+const $SystemAPI = inject('$SystemAPI')
+
+const fileInput = ref(null)
+const uploading = ref(false)
+const error = ref('')
+const items = ref([])
+
+let lastEmitted = null
+
+function syncFromModel() {
+  const ids = String(props.modelValue || '')
+    .split(',')
+    .map(s => s.trim())
+    .filter(Boolean)
+  // Keep any names we already know; fall back to the bare id.
+  const known = Object.fromEntries(items.value.map(i => [i.id, i.name]))
+  items.value = ids.map(id => ({ id, name: known[id] || '' }))
+}
+
+watch(
+  () => props.modelValue,
+  m => {
+    if (String(m || '') === lastEmitted) return
+    syncFromModel()
+  },
+)
+
+onMounted(syncFromModel)
+
+async function uploadOne(file) {
+  const fd = new FormData()
+  fd.append('upload', file)
+  // The generated upload method sends JSON; a real file needs multipart, so
+  // post the FormData to the typed endpoint and clear the client's default
+  // application/json so axios sets the multipart boundary.
+  const { data } = await $SystemAPI.api().post(
+    $SystemAPI.automationAttachmentUploadEndpoint(),
+    fd,
+    { headers: { 'Content-Type': undefined } },
+  )
+  const att = data?.response || data
+  if (att && att.attachmentID) {
+    items.value.push({ id: String(att.attachmentID), name: att.name || file.name })
+  } else {
+    throw new Error('no attachment id')
+  }
+}
+
+async function upload(files) {
+  if (!files.length || !$SystemAPI) return
+  uploading.value = true
+  error.value = ''
+  try {
+    for (const f of files) {
+      await uploadOne(f)
+    }
+    emitValue()
+  } catch {
+    error.value = t('builder.attachmentUpload.failed')
+  } finally {
+    uploading.value = false
+    if (fileInput.value) fileInput.value.value = ''
+  }
+}
+
+function onPick(event) {
+  const files = Array.from(event.target?.files || [])
+  if (files.length) upload(files)
+}
+
+function onDrop(event) {
+  if (props.disabled || uploading.value) return
+  const files = Array.from(event.dataTransfer?.files || [])
+  if (files.length) upload(files)
+}
+
+function removeItem(index) {
+  items.value.splice(index, 1)
+  emitValue()
+}
+
+function emitValue() {
+  const joined = items.value.map(i => i.id).join(',')
+  lastEmitted = joined
+  emit('update:modelValue', joined || null)
+}
+</script>

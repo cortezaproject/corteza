@@ -94,29 +94,6 @@ func (d *gotenbergPDFDriver) Render(ctx context.Context, pl *driverPayload) (io.
 		return nil, err
 	}
 
-	// Optional header/footer documents rendered with the same variables/partials
-	if pl.Header != nil {
-		hPart, err := writer.CreateFormFile("files", "header.html")
-		if err != nil {
-			return nil, err
-		}
-
-		if err = d.prepareAux(hPart, pl, pl.Header); err != nil {
-			return nil, err
-		}
-	}
-
-	if pl.Footer != nil {
-		fPart, err := writer.CreateFormFile("files", "footer.html")
-		if err != nil {
-			return nil, err
-		}
-
-		if err = d.prepareAux(fPart, pl, pl.Footer); err != nil {
-			return nil, err
-		}
-	}
-
 	// Document configurations
 	err = d.applyOptions(writer, pl.Options)
 	if err != nil {
@@ -182,20 +159,55 @@ func (d *gotenbergPDFDriver) Render(ctx context.Context, pl *driverPayload) (io.
 	return bytes.NewReader(ss), nil
 }
 
+// prepareContent writes the document Gotenberg converts to PDF. Header, body and
+// footer are inline wrappers, so they are joined into one document and rendered
+// together — the same as the HTML driver. Gotenberg's own header/footer form
+// fields would instead place them in the page margins, where these full-width
+// layout templates get clipped.
 func (d *gotenbergPDFDriver) prepareContent(w io.Writer, pl *driverPayload) error {
-	t, err := preprocHTMLTemplate(pl)
-	if err != nil {
-		return err
+	if pl.Header == nil && pl.Footer == nil {
+		t, err := preprocHTMLTemplate(pl)
+		if err != nil {
+			return err
+		}
+
+		return t.Execute(w, pl.Variables)
 	}
 
-	return t.Execute(w, pl.Variables)
-}
+	// Partials are one-shot readers, so buffer them to let each of the three
+	// templates parse its own copy.
+	partials := make(map[string][]byte, len(pl.Partials))
+	for h, r := range pl.Partials {
+		bb, err := io.ReadAll(r)
+		if err != nil {
+			return err
+		}
+		partials[h] = bb
+	}
 
-// prepareAux renders an auxiliary document (header/footer) with pl's variables
-func (d *gotenbergPDFDriver) prepareAux(w io.Writer, pl *driverPayload, src io.Reader) error {
-	aux := *pl
-	aux.Template = src
-	return d.prepareContent(w, &aux)
+	for _, src := range []io.Reader{pl.Header, pl.Template, pl.Footer} {
+		if src == nil {
+			continue
+		}
+
+		aux := *pl
+		aux.Template = src
+		aux.Partials = make(map[string]io.Reader, len(partials))
+		for h, bb := range partials {
+			aux.Partials[h] = bytes.NewReader(bb)
+		}
+
+		t, err := preprocHTMLTemplate(&aux)
+		if err != nil {
+			return err
+		}
+
+		if err = t.Execute(w, aux.Variables); err != nil {
+			return err
+		}
+	}
+
+	return nil
 }
 
 func (d *gotenbergPDFDriver) applyOptions(mw *multipart.Writer, opts map[string]string) (err error) {

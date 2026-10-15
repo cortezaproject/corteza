@@ -1,8 +1,12 @@
 package automation
 
 import (
+	"bytes"
 	"context"
 	"io"
+	"mime"
+	"net/http"
+	"path/filepath"
 	"strings"
 
 	atypes "github.com/crusttech/human/server/automation/types"
@@ -10,6 +14,7 @@ import (
 	"github.com/crusttech/human/server/pkg/mail"
 	"github.com/crusttech/human/server/system/types"
 	"github.com/microcosm-cc/bluemonday"
+	"github.com/spf13/cast"
 	gomail "gopkg.in/mail.v2"
 )
 
@@ -40,6 +45,7 @@ func (h ngTemplatesHandler) SendFromTemplate() atypes.ConstructFunction {
 			{ArgumentName: "subject", Types: []string{"String"}, Meta: &atypes.ParamMeta{Label: "Subject"}},
 			{ArgumentName: "attach", Types: []string{"Reader", "String"}, Meta: &atypes.ParamMeta{Label: "Attachment Content"}},
 			{ArgumentName: "attachName", Types: []string{"String"}, Meta: &atypes.ParamMeta{Label: "Attachment Name"}},
+			{ArgumentName: "attachment", Types: []string{"String"}, Meta: &atypes.ParamMeta{Label: "Attachment Files"}},
 		},
 
 		Segments: []atypes.ConstructSegment{{
@@ -56,6 +62,7 @@ func (h ngTemplatesHandler) SendFromTemplate() atypes.ConstructFunction {
 					{Input: atypes.SectionElementInput{Type: "Expression", Label: "Subject", Argument: "subject"}},
 					{Input: atypes.SectionElementInput{Type: "Expression", Label: "Attachment Content", Argument: "attach"}},
 					{Input: atypes.SectionElementInput{Type: "Expression", Label: "Attachment Name", Argument: "attachName"}},
+					{Input: atypes.SectionElementInput{Type: "AttachmentUpload", Label: "Attach Files", Argument: "attachment"}},
 				},
 			}},
 		}},
@@ -86,14 +93,48 @@ func (h ngTemplatesHandler) SendFromTemplate() atypes.ConstructFunction {
 				}
 			}
 
-			// Option 1: a rendered result wired in from a Render Template step.
-			if in.Has("rendered") {
-				body, berr := readRendered(expr.Must(expr.Select(in, "rendered")).Get())
-				if berr != nil {
-					return nil, berr
+			// Uploaded files are referenced by a comma-separated list of
+			// attachment IDs; the opener resolves each to content and a filename.
+			var uploads []emailUpload
+			if h.opener != nil && in.Has("attachment") {
+				raw, _ := expr.CastToString(expr.Must(expr.Select(in, "attachment")).Get())
+				for _, part := range strings.Split(raw, ",") {
+					if id := cast.ToUint64(strings.TrimSpace(part)); id > 0 {
+						if r, name, oerr := h.opener.OpenAttachment(ctx, id); oerr == nil && r != nil {
+							uploads = append(uploads, emailUpload{name: name, r: r})
+						}
+					}
 				}
-				if body != "" {
-					return nil, mail.Send(buildEmail(body, headers, attachName, attach))
+			}
+
+			// send attaches the uploaded files, then sends — every exit below
+			// goes through it so uploads land whichever body path is taken.
+			send := func(msg *gomail.Message) error {
+				for _, u := range uploads {
+					attachDocument(msg, u.name, "", u.r)
+				}
+				return mail.Send(msg)
+			}
+
+			// Option 1: a rendered result wired in from a Render Template step.
+			// A text document becomes the body; a binary one (e.g. a PDF) is
+			// attached so clients never render its bytes as the message.
+			if in.Has("rendered") {
+				v := expr.Must(expr.Select(in, "rendered")).Get()
+				if rd, cerr := CastToRenderedDocument(v); cerr == nil && rd != nil && rd.Document != nil {
+					raw, rerr := io.ReadAll(rd.Document)
+					if rerr != nil {
+						return nil, rerr
+					}
+					if isInlineType(rd.Type) {
+						return nil, send(buildEmail(string(raw), headers, attachName, attach))
+					}
+					msg := buildEmail("", headers, attachName, attach)
+					attachDocument(msg, rd.Name, rd.Type, bytes.NewReader(raw))
+					return nil, send(msg)
+				}
+				if s, serr := expr.CastToString(v); serr == nil && s != "" {
+					return nil, send(buildEmail(s, headers, attachName, attach))
 				}
 			}
 
@@ -128,25 +169,63 @@ func (h ngTemplatesHandler) SendFromTemplate() atypes.ConstructFunction {
 				return nil, err
 			}
 
-			return nil, mail.Send(msg)
+			return nil, send(msg)
 		},
 	}
 }
 
-// readRendered turns a wired-in Render result — a RenderedDocument or a plain
-// string — into the email body text.
-func readRendered(val interface{}) (string, error) {
-	if rd, err := CastToRenderedDocument(val); err == nil && rd != nil && rd.Document != nil {
-		raw, rerr := io.ReadAll(rd.Document)
-		if rerr != nil {
-			return "", rerr
-		}
-		return string(raw), nil
+// emailUpload is an uploaded attachment resolved to its content and filename.
+type emailUpload struct {
+	name string
+	r    io.Reader
+}
+
+// isInlineType reports whether a rendered document's content type belongs in the
+// email body rather than as an attachment. Text renders inline; anything binary
+// (a PDF, say) is attached.
+func isInlineType(ct string) bool {
+	ct = strings.ToLower(strings.TrimSpace(ct))
+	return ct == "" || strings.HasPrefix(ct, "text/html") || strings.HasPrefix(ct, "text/plain")
+}
+
+// attachDocument attaches a reader with a real content type and a matching
+// filename extension, so clients open it as its true kind instead of a generic
+// binary blob. The content type is sniffed from the bytes when not known.
+func attachDocument(msg *gomail.Message, name, contentType string, r io.Reader) {
+	data, err := io.ReadAll(r)
+	if err != nil {
+		return
 	}
-	if s, err := expr.CastToString(val); err == nil {
-		return s, nil
+
+	if strings.TrimSpace(contentType) == "" {
+		contentType = http.DetectContentType(data)
 	}
-	return "", nil
+
+	if name == "" {
+		name = "attachment"
+	}
+	name = withExtension(name, contentType)
+
+	msg.AttachReader(name, bytes.NewReader(data))
+}
+
+// withExtension gives a filename an extension matching its content type when it
+// lacks one, so the recipient sees e.g. document.pdf rather than document.
+func withExtension(name, contentType string) string {
+	if filepath.Ext(name) != "" {
+		return name
+	}
+
+	mt := contentType
+	if i := strings.IndexByte(mt, ';'); i >= 0 {
+		mt = mt[:i]
+	}
+
+	if exts, _ := mime.ExtensionsByType(strings.TrimSpace(mt)); len(exts) > 0 {
+		return name + exts[0]
+	}
+
+	return name
 }
 
 // buildEmail assembles the message from body HTML, deriving a plain alternative
@@ -163,12 +242,12 @@ func buildEmail(htmlStr string, headers map[string]string, attachName string, at
 	if plain := bluemonday.StrictPolicy().Sanitize(htmlStr); plain != "" {
 		msg.SetBody("text/plain", plain)
 		msg.AddAlternative("text/html", htmlStr)
-	} else {
+	} else if htmlStr != "" {
 		msg.SetBody("text/html", htmlStr)
 	}
 
 	if attach != nil {
-		msg.AttachReader(attachName, attach)
+		attachDocument(msg, attachName, "", attach)
 	}
 
 	return msg

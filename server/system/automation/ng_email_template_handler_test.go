@@ -77,7 +77,7 @@ func TestNgTemplatesHandler_SendFromTemplateInEmailGroup(t *testing.T) {
 	req := require.New(t)
 
 	reg := &fakeTemplatesConstructReg{}
-	NgTemplatesHandler(reg, nil, nil)
+	NgTemplatesHandler(reg, nil, nil, nil)
 
 	var found bool
 	for _, f := range reg.funcs {

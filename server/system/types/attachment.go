@@ -24,7 +24,6 @@ type (
 		filter.Sorting
 		filter.Paging
 	}
-
 )
 
 const (
@@ -32,6 +31,7 @@ const (
 	AttachmentKindAvatar         string = "avatar"
 	AttachmentKindAvatarInitials string = "avatar-initials"
 	AttachmentKindChatbot        string = "chatbot"
+	AttachmentKindAutomation     string = "automation"
 )
 
 func (a *Attachment) SetOriginalImageMeta(width, height int, animated bool) *AttachmentFileMeta {

@@ -9,6 +9,7 @@ import (
 
 	"github.com/bep/godartsass/v2"
 
+	baseAutomation "github.com/crusttech/human/server/automation/automation"
 	automationService "github.com/crusttech/human/server/automation/service"
 	discoveryService "github.com/crusttech/human/server/discovery/service"
 	"github.com/crusttech/human/server/pkg/actionlog"
@@ -300,6 +301,9 @@ func Initialize(ctx context.Context, log *zap.Logger, s store.Storer, ws websock
 	DefaultAuth = Auth(AuthOptions{LimitUsers: c.Limit.SystemUsers})
 	DefaultAuthClient = AuthClient(DefaultStore, DefaultAccessControl, DefaultActionlog, eventbus.Service(), c.Auth)
 	DefaultAttachment = Attachment(DefaultObjectStore, c.Attachment, DefaultLogger)
+	// Let email automation steps attach uploaded files by ID without the base
+	// automation package depending on the attachment service.
+	baseAutomation.SetAttachmentOpener(emailAttachmentOpener{svc: DefaultAttachment})
 	DefaultUser = User(UserOptions{LimitUsers: c.Limit.SystemUsers})
 	DefaultCredentials = Credentials()
 	DefaultReport = Report(DefaultStore, DefaultAccessControl, DefaultActionlog, eventbus.Service())
@@ -463,6 +467,7 @@ func Initialize(ctx context.Context, log *zap.Logger, s store.Storer, ws websock
 		automationService.ConstructLibrary(),
 		automationService.Registry(),
 		DefaultRenderer,
+		emailAttachmentOpener{svc: DefaultAttachment},
 	)
 
 	automation.RolesHandler(

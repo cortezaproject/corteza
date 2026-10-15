@@ -31,7 +31,7 @@ func TestNgTemplatesHandler_RegistersFunctions(t *testing.T) {
 	req := require.New(t)
 
 	reg := &fakeTemplatesConstructReg{}
-	NgTemplatesHandler(reg, nil, nil)
+	NgTemplatesHandler(reg, nil, nil, nil)
 
 	refs := templateConstructRefs(reg.funcs)
 	req.ElementsMatch([]string{"templatesRender", "ngEmailSendFromTemplate"}, refs)

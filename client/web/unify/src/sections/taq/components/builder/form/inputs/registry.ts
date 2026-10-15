@@ -16,6 +16,7 @@ import {
   CInputRenderOptions,
   CInputKeyValueMap,
   CInputTemplateVariables,
+  CInputAttachmentUpload,
   CRichTextInput,
   CInputCorredorScript,
 } from '@planetcrust/human-vue/src/components/input'
@@ -76,6 +77,9 @@ export const INPUT_REGISTRY: Record<string, Component> = {
 
   // Rich-text (WYSIWYG) editor — e.g. the Send Email body
   RichText: CRichTextInput,
+
+  // Browse/upload a file from the device — e.g. a Send Email attachment
+  AttachmentUpload: CInputAttachmentUpload,
 
   // Corredor script selectors (value is the script name)
   CorredorScriptSelector: CInputCorredorScript,

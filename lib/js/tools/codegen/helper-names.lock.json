@@ -390,7 +390,8 @@
       "application publicSet": "applicationPublicSet",
       "application publicCheck": "applicationPublicCheck",
       "application bridge": "applicationBridge",
-      "project changelog": "projectChangelog"
+      "project changelog": "projectChangelog",
+      "automationAttachment upload": "automationAttachmentUpload"
     },
     "compose": {
       "namespace list": "findNamespaces",

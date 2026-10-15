@@ -9,6 +9,7 @@ import (
 	"github.com/crusttech/human/server/pkg/expr"
 	"github.com/crusttech/human/server/pkg/mail"
 	"github.com/microcosm-cc/bluemonday"
+	"github.com/spf13/cast"
 	gomail "gopkg.in/mail.v2"
 )
 
@@ -57,6 +58,7 @@ func (h ngEmailHandler) SendEmail() atypes.ConstructFunction {
 			{ArgumentName: "headers", Types: []string{"KVV"}, Meta: &atypes.ParamMeta{Label: "Custom Headers (KVV)"}},
 			{ArgumentName: "attach", Types: []string{"Reader", "String"}, Meta: &atypes.ParamMeta{Label: "Attachment Content"}},
 			{ArgumentName: "attachName", Types: []string{"String"}, Meta: &atypes.ParamMeta{Label: "Attachment Name"}},
+			{ArgumentName: "attachment", Types: []string{"String"}, Meta: &atypes.ParamMeta{Label: "Attachment Files"}},
 			{ArgumentName: "embed", Types: []string{"Reader"}, Meta: &atypes.ParamMeta{Label: "Embed Content"}},
 			{ArgumentName: "embedName", Types: []string{"String"}, Meta: &atypes.ParamMeta{Label: "Embed Name"}},
 			{ArgumentName: "message", Types: []string{"EmailMessage"}, Meta: &atypes.ParamMeta{Label: "Base Email Message (Optional)"}},
@@ -73,11 +75,13 @@ func (h ngEmailHandler) SendEmail() atypes.ConstructFunction {
 					{Input: atypes.SectionElementInput{Type: "Expression", Label: "Subject", Argument: "subject"}},
 					{Input: atypes.SectionElementInput{Type: "Expression", Label: "Custom Headers (KVV)", Argument: "headers"}},
 					{Input: atypes.SectionElementInput{Type: "RichText", Label: "Body", Argument: "html"}},
+					{Input: atypes.SectionElementInput{Type: "AttachmentUpload", Label: "Attach Files", Argument: "attachment"}},
 					{Input: atypes.SectionElementInput{Type: "Expression", Label: "Attachment Content", Argument: "attach"}},
 					{Input: atypes.SectionElementInput{Type: "Expression", Label: "Attachment Name", Argument: "attachName"}},
-					{Input: atypes.SectionElementInput{Type: "Expression", Label: "Embed Content", Argument: "embed"}},
-					{Input: atypes.SectionElementInput{Type: "Expression", Label: "Embed Name", Argument: "embedName"}},
-					{Input: atypes.SectionElementInput{Type: "Expression", Label: "Base Message", Argument: "message"}},
+					// Hidden to keep the step simple; uncomment to bring back.
+					// {Input: atypes.SectionElementInput{Type: "Expression", Label: "Embed Content", Argument: "embed"}},
+					// {Input: atypes.SectionElementInput{Type: "Expression", Label: "Embed Name", Argument: "embedName"}},
+					// {Input: atypes.SectionElementInput{Type: "Expression", Label: "Base Message", Argument: "message"}},
 				},
 			}},
 		}},
@@ -191,6 +195,20 @@ func (h ngEmailHandler) SendEmail() atypes.ConstructFunction {
 						msg.AttachReader(attachName, r)
 					} else if s, err := expr.CastToString(v.Get()); err == nil && s != "" {
 						msg.AttachReader(attachName, strings.NewReader(s))
+					}
+				}
+
+				// Uploaded files are referenced by a comma-separated list of
+				// attachment IDs; a higher layer injects the reader that resolves
+				// each to content.
+				if in.Has("attachment") && attachmentOpener != nil {
+					raw, _ := expr.CastToString(expr.Must(expr.Select(in, "attachment")).Get())
+					for _, part := range strings.Split(raw, ",") {
+						if id := cast.ToUint64(strings.TrimSpace(part)); id > 0 {
+							if r, name, oerr := attachmentOpener.OpenAttachment(ctx, id); oerr == nil && r != nil {
+								msg.AttachReader(name, r)
+							}
+						}
 					}
 				}
 
