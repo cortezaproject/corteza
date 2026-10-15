@@ -29,8 +29,8 @@
           :key="p.key"
           :input-id="`${testId}-${p.key}`"
           :label="$t(`${T}.points.${p.key}.label`)"
+          :description="$t(`${T}.points.${p.key}.hint`)"
         >
-          <p class="text-xs text-muted-color -mt-1">{{ $t(`${T}.points.${p.key}.hint`) }}</p>
           <Textarea
             v-if="p.long"
             :id="`${testId}-${p.key}`"

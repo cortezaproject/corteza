@@ -15,6 +15,7 @@ import {
   kindLabelKey,
   moduleHandleFor,
   moduleIdentity,
+  namedFields,
   optionLabel,
   selectOptions,
   optionValueFor,
@@ -467,5 +468,22 @@ describe('default and calculated values', () => {
     expect(edit(x => (x.expressions = { value: '1' }))).not.toBe(before)
     expect(edit(x => (x.options.options[0].text = 'B'))).not.toBe(before)
     expect(edit(x => (x.isRequired = true))).not.toBe(before)
+  })
+})
+
+describe('namedFields', () => {
+  it('gives the named fields in the order named, a missing one as itself', () => {
+    const module = {
+      fields: [
+        { name: 'email', label: 'Email', kind: 'Email', isRequired: true },
+        { name: 'name', label: 'Full name', kind: 'String' },
+      ],
+    }
+    expect(namedFields(module, ['name', 'gone', 'email'])).toEqual([
+      { name: 'name', label: 'Full name', kind: 'String' },
+      { name: 'gone', kind: '' },
+      { name: 'email', label: 'Email', kind: 'Email', isRequired: true },
+    ])
+    expect(namedFields(undefined, ['x'])).toEqual([{ name: 'x', kind: '' }])
   })
 })

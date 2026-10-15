@@ -37,14 +37,18 @@ func withStatusFakes(t *testing.T, counts map[string]uint) {
 	register := newFake[sysTypes.ProjectKnowledgeRegister, sysTypes.ProjectKnowledgeRegisterSet, sysTypes.ProjectKnowledgeRegisterFilter](
 		func(r *sysTypes.ProjectKnowledgeRegister) uint64 { return r.ID }, func(r *sysTypes.ProjectKnowledgeRegister, id uint64) { r.ID = id },
 		&sysTypes.ProjectKnowledgeRegister{ID: 1})
+	groups := newFake[sysTypes.ProjectPersonalDataGroup, sysTypes.ProjectPersonalDataGroupSet, sysTypes.ProjectPersonalDataGroupFilter](
+		func(r *sysTypes.ProjectPersonalDataGroup) uint64 { return r.ID }, func(r *sysTypes.ProjectPersonalDataGroup, id uint64) { r.ID = id },
+		&sysTypes.ProjectPersonalDataGroup{ID: 1}, &sysTypes.ProjectPersonalDataGroup{ID: 2})
 
-	origP, origD, origS, origF, origK, origC := policyService, sensitiveDataService, riskScenarioService, riskFrameworkService, knowledgeRegisterService, statusCounts
+	origP, origD, origS, origF, origK, origG, origC := policyService, sensitiveDataService, riskScenarioService, riskFrameworkService, knowledgeRegisterService, personalDataGroupService, statusCounts
 	t.Cleanup(func() {
-		policyService, sensitiveDataService, riskScenarioService, riskFrameworkService, knowledgeRegisterService, statusCounts = origP, origD, origS, origF, origK, origC
+		policyService, sensitiveDataService, riskScenarioService, riskFrameworkService, knowledgeRegisterService, personalDataGroupService, statusCounts = origP, origD, origS, origF, origK, origG, origC
 	})
 	policyService = func() sysService.ProjectPolicyService { return policies }
 	sensitiveDataService = func() sysService.ProjectSensitiveDataService { return data }
 	knowledgeRegisterService = func() sysService.ProjectKnowledgeRegisterService { return register }
+	personalDataGroupService = func() sysService.ProjectPersonalDataGroupService { return groups }
 	riskScenarioService = func() sysService.ProjectFriaScenarioService { return scenarios }
 	riskFrameworkService = func() sysService.ProjectRiskFrameworkService { return frameworks }
 
@@ -132,6 +136,7 @@ func TestProjectStatus(t *testing.T) {
 
 	assert.Equal(t, []any{"No AI system registered"}, stageByKey(t, out, "govern")["missing"])
 	assert.Equal(t, 1.0, stageByKey(t, out, "govern")["items"].(map[string]any)["knowledgeRegister"])
+	assert.Equal(t, 2.0, stageByKey(t, out, "govern")["items"].(map[string]any)["personalDataGroups"])
 
 	manage := stageByKey(t, out, "manage")
 	assert.Equal(t, 2.0, manage["items"].(map[string]any)["incidents"])

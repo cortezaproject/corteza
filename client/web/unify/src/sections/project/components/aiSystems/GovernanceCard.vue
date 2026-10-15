@@ -16,7 +16,7 @@
         :class="items.length ? tone.pill : 'bg-emphasis text-muted-color'"
         :data-test-id="`${testId}-count`"
       >
-        {{ items.length }}
+        {{ count ?? items.length }}
       </span>
     </div>
     <p class="mt-1 text-sm text-muted-color">{{ text }}</p>
@@ -33,36 +33,45 @@
         class="rounded-lg border border-surface px-3 py-2.5 transition-colors hover:bg-emphasis"
         :data-test-id="`${testId}-item-${item.id}`"
       >
-        <div class="flex items-start gap-2">
-          <div
-            class="flex-1 min-w-0 text-sm font-semibold text-color whitespace-normal break-words"
-          >
-            {{ item.name }}
+        <slot name="item" :item="item">
+          <div class="flex items-start gap-2">
+            <div
+              class="flex-1 min-w-0 text-sm font-semibold text-color whitespace-normal break-words"
+            >
+              {{ item.name }}
+            </div>
+            <StatusPill v-if="item.status" :tone="item.status.tone" class="shrink-0">
+              {{ item.status.label }}
+            </StatusPill>
           </div>
-          <StatusPill v-if="item.status" :tone="item.status.tone" class="shrink-0">
-            {{ item.status.label }}
-          </StatusPill>
-        </div>
-        <div v-if="item.meta" class="mt-0.5 text-xs text-muted-color">{{ item.meta }}</div>
-        <div v-if="item.modules?.length" class="mt-1.5 flex flex-wrap gap-1.5">
-          <CTypeChip v-for="m in item.modules" :key="m.id" icon="pi pi-database">
-            {{ m.name }}
-          </CTypeChip>
-        </div>
+          <div
+            v-if="item.meta"
+            class="mt-0.5 text-xs text-muted-color whitespace-normal break-words"
+          >
+            {{ item.meta }}
+          </div>
+          <div v-if="item.detail" class="mt-0.5 text-xs text-color whitespace-normal break-words">
+            {{ item.detail }}
+          </div>
+          <div v-if="item.modules?.length" class="mt-1.5 flex flex-wrap gap-1.5">
+            <ModuleChip v-for="m in item.modules" :key="m.id" :module="m" />
+          </div>
+        </slot>
       </li>
     </ul>
   </section>
 </template>
 
 <script setup>
-import { components, hue as hueOf } from '@planetcrust/human-vue'
+import { hue as hueOf } from '@planetcrust/human-vue'
 import { computed } from 'vue'
+import ModuleChip from '../shared/ModuleChip.vue'
 import StatusPill from '../StatusPill.vue'
 
 // One of the governance cards beside an AI system's identity: what of a kind
 // of governed data the system uses, each item with its status, a meta line
-// and the modules it is reached through, with its count, or why there is
-// none.
+// and the modules it is reached through (or as the `item` slot draws it),
+// with its count, or why there is none.
 const props = defineProps({
   title: { type: String, required: true },
   text: { type: String, required: true },
@@ -70,10 +79,10 @@ const props = defineProps({
   icon: { type: String, required: true },
   hue: { type: String, required: true },
   items: { type: Array, default: () => [] },
+  // What the badge counts, when not the items themselves.
+  count: { type: Number, default: null },
   testId: { type: String, required: true },
 })
-
-const { CTypeChip } = components
 
 const tone = computed(() => hueOf(props.hue))
 </script>

@@ -388,6 +388,10 @@ func (svc *project) cloneProjectResources(ctx context.Context, s store.Storer, p
 		return fmt.Errorf("copy knowledge register into revision: %w", err)
 	}
 
+	if err = svc.cloneProjectPersonalDataGroups(ctx, s, c); err != nil {
+		return fmt.Errorf("copy personal data field groups into revision: %w", err)
+	}
+
 	if err = svc.cloneProjectReviews(ctx, s, c); err != nil {
 		return fmt.Errorf("copy reviews into revision: %w", err)
 	}
@@ -1158,6 +1162,44 @@ func (svc *project) cloneProjectKnowledgeRegister(ctx context.Context, s store.S
 		cp.DeletedAt, cp.DeletedBy = nil, 0
 
 		if err = store.CreateProjectKnowledgeRegister(ctx, s, &cp); err != nil {
+			return err
+		}
+	}
+
+	return
+}
+
+// cloneProjectPersonalDataGroups copies the Data Governance field groups; the
+// modules their picks name follow the id map, so the copy marks the draft's
+// own fields.
+func (svc *project) cloneProjectPersonalDataGroups(ctx context.Context, s store.Storer, c *projectClone) (err error) {
+	gg, _, err := store.SearchProjectPersonalDataGroups(ctx, s, types.ProjectPersonalDataGroupFilter{
+		ProjectID: c.parent.ID,
+		Deleted:   filter.StateExcluded,
+	})
+	if err != nil {
+		return err
+	}
+
+	invoker := a.GetIdentityFromContext(ctx).Identity()
+
+	for _, src := range gg {
+		cp := *src.Clone()
+
+		cp.ID = nextID()
+		cp.ProjectID = c.draft.ID
+		for i, pick := range cp.Meta.Picks {
+			id, _ := strconv.ParseUint(pick.ModuleID, 10, 64)
+			if mapped, ok := c.ids.get(resourceref.KindComposeModule, id); ok {
+				cp.Meta.Picks[i].ModuleID = strconv.FormatUint(mapped, 10)
+			}
+		}
+		cp.CreatedAt = *now()
+		cp.CreatedBy = invoker
+		cp.UpdatedAt, cp.UpdatedBy = nil, 0
+		cp.DeletedAt, cp.DeletedBy = nil, 0
+
+		if err = store.CreateProjectPersonalDataGroup(ctx, s, &cp); err != nil {
 			return err
 		}
 	}

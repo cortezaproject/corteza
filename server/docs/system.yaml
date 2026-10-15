@@ -64,6 +64,7 @@ tags:
     - name: Project policies
     - name: Project sensitive data register
     - name: Project knowledge register
+    - name: Project personal data field groups
     - name: Project risk frameworks
     - name: Tenants
     - name: Data migration layer
@@ -8664,7 +8665,7 @@ paths:
                             properties:
                                 dataGovernance:
                                     type: object
-                                    description: 'The answers (knowledgeBases: yes|no|empty)'
+                                    description: 'The answers (knowledgeBases, personalData: yes|no|empty; controller, processor)'
             responses:
                 "200":
                     description: The result under "response", or the failure under "error".
@@ -9691,6 +9692,229 @@ paths:
                   description: Project role to remove (every role of the user when empty)
                   schema:
                     type: string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/projects/{projectID}/personal-data-groups/:
+        get:
+            operationId: projectPersonalDataGroup.list
+            summary: List personal data field groups
+            tags:
+                - Project personal data field groups
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: query
+                  in: query
+                  required: false
+                  description: Search query (matches the name)
+                  schema:
+                    type: string
+                - name: projectPersonalDataGroupID
+                  in: query
+                  required: false
+                  description: Filter by field group IDs
+                  schema:
+                    type: array
+                    items:
+                        type: string
+                - name: deleted
+                  in: query
+                  required: false
+                  description: Deleted filter (0=exclude 1=only 2=include)
+                  schema:
+                    type: integer
+                - name: limit
+                  in: query
+                  required: false
+                  description: Limit
+                  schema:
+                    type: integer
+                - name: incTotal
+                  in: query
+                  required: false
+                  description: Include total count
+                  schema:
+                    type: boolean
+                - name: pageCursor
+                  in: query
+                  required: false
+                  description: Page cursor
+                  schema:
+                    type: string
+                - name: sort
+                  in: query
+                  required: false
+                  description: Sort
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+        post:
+            operationId: projectPersonalDataGroup.create
+            summary: Create personal data field group
+            tags:
+                - Project personal data field groups
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            requestBody:
+                required: false
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                name:
+                                    type: string
+                                    description: Name of the field group
+                                picks:
+                                    type: array
+                                    items:
+                                        type: object
+                                        description: types.ProjectPersonalDataGroupPick
+                                    description: The fields of each module the group marks as personal data
+                                purposes:
+                                    type: array
+                                    items:
+                                        type: object
+                                        description: types.ProjectPersonalDataGroupPurpose
+                                    description: The purposes the fields are processed for
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/projects/{projectID}/personal-data-groups/{projectPersonalDataGroupID}:
+        delete:
+            operationId: projectPersonalDataGroup.delete
+            summary: Delete personal data field group
+            tags:
+                - Project personal data field groups
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: projectPersonalDataGroupID
+                  in: path
+                  required: true
+                  description: Field group ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+        get:
+            operationId: projectPersonalDataGroup.read
+            summary: Read personal data field group
+            tags:
+                - Project personal data field groups
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: projectPersonalDataGroupID
+                  in: path
+                  required: true
+                  description: Field group ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+        put:
+            operationId: projectPersonalDataGroup.update
+            summary: Update personal data field group
+            tags:
+                - Project personal data field groups
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: projectPersonalDataGroupID
+                  in: path
+                  required: true
+                  description: Field group ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            requestBody:
+                required: false
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                name:
+                                    type: string
+                                    description: Name of the field group
+                                picks:
+                                    type: array
+                                    items:
+                                        type: object
+                                        description: types.ProjectPersonalDataGroupPick
+                                    description: The fields of each module the group marks as personal data
+                                purposes:
+                                    type: array
+                                    items:
+                                        type: object
+                                        description: types.ProjectPersonalDataGroupPurpose
+                                    description: The purposes the fields are processed for
+                                updatedAt:
+                                    type: string
+                                    format: date-time
+                                    description: Last update timestamp
             responses:
                 "200":
                     description: The result under "response", or the failure under "error".

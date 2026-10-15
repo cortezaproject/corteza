@@ -40,6 +40,9 @@ var (
 	knowledgeRegisterService = func() sysService.ProjectKnowledgeRegisterService {
 		return sysService.DefaultProjectKnowledgeRegister
 	}
+	personalDataGroupService = func() sysService.ProjectPersonalDataGroupService {
+		return sysService.DefaultProjectPersonalDataGroup
+	}
 	riskScenarioService = func() sysService.ProjectFriaScenarioService {
 		return sysService.DefaultProjectFriaScenario
 	}
@@ -75,6 +78,7 @@ var (
 	knowledgeReviewTypes        = []string{"content-accuracy", "bias-fairness", "data-protection", "security", "regulatory-conformity", "performance"}
 	knowledgeReviewFrequencies  = []string{"monthly", "quarterly", "six-monthly", "annually", "on-change"}
 	knowledgeReviewStatuses     = []string{"open", "in-progress", "blocked", "complete"}
+	personalDataBases           = []string{"consent", "contract", "legal-obligation", "vital-interests", "public-task", "legitimate-interests"}
 	riskSeverities              = []string{"low", "medium", "high", "critical"}
 	riskScenarioKinds           = []string{"harm", "benefit"}
 )
@@ -954,6 +958,233 @@ func setKnowledgeReviews(args map[string]any, dst *[]sysTypes.ProjectKnowledgeRe
 }
 
 func knowledgeRegisterLinks(projectID uint64) map[string]string {
+	return map[string]string{"url": weburl.ProjectDataGovernance(projectID)}
+}
+
+// --- personal data field groups ---
+
+type personalDataGroupDetail struct {
+	PersonalDataGroupID string                                     `json:"personalDataGroupID"`
+	ProjectID           string                                     `json:"projectID"`
+	Name                string                                     `json:"name"`
+	Picks               []sysTypes.ProjectPersonalDataGroupPick    `json:"picks"`
+	Purposes            []sysTypes.ProjectPersonalDataGroupPurpose `json:"purposes"`
+	CreatedAt           time.Time                                  `json:"createdAt"`
+	UpdatedAt           *time.Time                                 `json:"updatedAt,omitempty"`
+}
+
+func newPersonalDataGroupDetail(g *sysTypes.ProjectPersonalDataGroup) personalDataGroupDetail {
+	return personalDataGroupDetail{
+		PersonalDataGroupID: idStr(g.ID),
+		ProjectID:           idStr(g.ProjectID),
+		Name:                g.Name,
+		Picks:               nonNil(g.Meta.Picks),
+		Purposes:            nonNil(g.Meta.Purposes),
+		CreatedAt:           g.CreatedAt,
+		UpdatedAt:           g.UpdatedAt,
+	}
+}
+
+type personalDataGroupItem struct {
+	PersonalDataGroupID string `json:"personalDataGroupID"`
+	Name                string `json:"name"`
+	Modules             int    `json:"modules"`
+	Fields              int    `json:"fields"`
+	Purposes            int    `json:"purposes"`
+}
+
+func (h *projectHandler) personalDataGroupLookup(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	args, projectID, err := recordArgs(req)
+	if err != nil {
+		return nil, err
+	}
+
+	id, err := toolkit.ID(args, "personalDataGroupID")
+	if err != nil {
+		return nil, err
+	}
+	if id > 0 {
+		g, err := personalDataGroupInProject(ctx, projectID, id)
+		if err != nil {
+			return nil, err
+		}
+		return toolkit.JSONResultWith(newPersonalDataGroupDetail(g), personalDataGroupLinks(projectID))
+	}
+
+	f := sysTypes.ProjectPersonalDataGroupFilter{
+		ProjectID: projectID,
+		Query:     toolkit.Str(args, "query"),
+	}
+	if f.Paging, err = paging(args); err != nil {
+		return nil, err
+	}
+
+	set, out, err := personalDataGroupService().Search(ctx, f)
+	if err != nil {
+		return nil, toolkit.Errf("personal data field group list", err)
+	}
+
+	items := make([]personalDataGroupItem, 0, len(set))
+	for _, g := range set {
+		fields := 0
+		for _, p := range g.Meta.Picks {
+			fields += len(p.Fields)
+		}
+		items = append(items, personalDataGroupItem{
+			PersonalDataGroupID: idStr(g.ID),
+			Name:                g.Name,
+			Modules:             len(g.Meta.Picks),
+			Fields:              fields,
+			Purposes:            len(g.Meta.Purposes),
+		})
+	}
+
+	return toolkit.JSONResultWith(map[string]any{
+		"personalDataGroups": items,
+		"nextPageCursor":     out.NextPage,
+	}, personalDataGroupLinks(projectID))
+}
+
+func (h *projectHandler) personalDataGroupCreate(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	args, projectID, err := recordArgs(req)
+	if err != nil {
+		return nil, err
+	}
+	if _, err = toolkit.ReqStr(args, "name"); err != nil {
+		return nil, err
+	}
+	if _, err = requireDraftProject(ctx, projectID); err != nil {
+		return nil, err
+	}
+
+	g := &sysTypes.ProjectPersonalDataGroup{ProjectID: projectID}
+	if err = applyPersonalDataGroupArgs(g, args); err != nil {
+		return nil, err
+	}
+
+	if g, err = personalDataGroupService().Create(ctx, g); err != nil {
+		return nil, toolkit.Errf("personal data field group creation", err)
+	}
+	return toolkit.JSONResultWith(newPersonalDataGroupDetail(g), personalDataGroupLinks(projectID))
+}
+
+func (h *projectHandler) personalDataGroupUpdate(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	args, projectID, err := recordArgs(req)
+	if err != nil {
+		return nil, err
+	}
+	id, err := toolkit.ReqID(args, "personalDataGroupID")
+	if err != nil {
+		return nil, err
+	}
+	if _, err = requireDraftProject(ctx, projectID); err != nil {
+		return nil, err
+	}
+
+	g, err := personalDataGroupInProject(ctx, projectID, id)
+	if err != nil {
+		return nil, err
+	}
+	g = g.Clone()
+	if err = applyPersonalDataGroupArgs(g, args); err != nil {
+		return nil, err
+	}
+
+	if g, err = personalDataGroupService().Update(ctx, g); err != nil {
+		return nil, toolkit.Errf("personal data field group update", err)
+	}
+	return toolkit.JSONResultWith(newPersonalDataGroupDetail(g), personalDataGroupLinks(projectID))
+}
+
+func (h *projectHandler) personalDataGroupDelete(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	args, projectID, err := recordArgs(req)
+	if err != nil {
+		return nil, err
+	}
+	id, err := toolkit.ReqID(args, "personalDataGroupID")
+	if err != nil {
+		return nil, err
+	}
+	if _, err = requireDraftProject(ctx, projectID); err != nil {
+		return nil, err
+	}
+
+	g, err := personalDataGroupInProject(ctx, projectID, id)
+	if err != nil {
+		return nil, err
+	}
+	if err = personalDataGroupService().DeleteByID(ctx, g.ID); err != nil {
+		return nil, toolkit.Errf("personal data field group delete", err)
+	}
+	return toolkit.TextResult("personal data field group %d (%q) deleted from project %d", g.ID, g.Name, projectID), nil
+}
+
+func personalDataGroupInProject(ctx context.Context, projectID, id uint64) (*sysTypes.ProjectPersonalDataGroup, error) {
+	g, err := personalDataGroupService().FindByID(ctx, id)
+	if err != nil {
+		return nil, lookupErr("personal data field group", id, projectID, "personal data field group lookup", err)
+	}
+	return g, liveInProject("personal data field group", id, g.ProjectID, projectID, g.DeletedAt)
+}
+
+func applyPersonalDataGroupArgs(g *sysTypes.ProjectPersonalDataGroup, args map[string]any) (err error) {
+	if err = setName(args, "name", &g.Name); err != nil {
+		return
+	}
+	if err = setPersonalDataPicks(args, &g.Meta.Picks); err != nil {
+		return
+	}
+	return setPersonalDataPurposes(args, &g.Meta.Purposes)
+}
+
+// setPersonalDataPicks replaces the picks list; every pick names a module by
+// ID and its fields by name.
+func setPersonalDataPicks(args map[string]any, dst *[]sysTypes.ProjectPersonalDataGroupPick) error {
+	var out []sysTypes.ProjectPersonalDataGroupPick
+	present, err := decodeJSONArg(args, "picks", "a JSON array", &out)
+	if err != nil || !present {
+		return err
+	}
+	for i := range out {
+		out[i].ModuleID = strings.TrimSpace(out[i].ModuleID)
+		if _, err := strconv.ParseUint(out[i].ModuleID, 10, 64); err != nil || out[i].ModuleID == "0" {
+			return fmt.Errorf("picks[%d].moduleID must be a module ID written as a string, got %q", i, out[i].ModuleID)
+		}
+		fields := make([]string, 0, len(out[i].Fields))
+		for _, f := range out[i].Fields {
+			if f = strings.TrimSpace(f); f != "" {
+				fields = append(fields, f)
+			}
+		}
+		out[i].Fields = fields
+	}
+	*dst = out
+	return nil
+}
+
+// setPersonalDataPurposes replaces the purposes list, reading each basis by
+// key or label and refusing a value no key names.
+func setPersonalDataPurposes(args map[string]any, dst *[]sysTypes.ProjectPersonalDataGroupPurpose) error {
+	var out []sysTypes.ProjectPersonalDataGroupPurpose
+	present, err := decodeJSONArg(args, "purposes", "a JSON array", &out)
+	if err != nil || !present {
+		return err
+	}
+	for i := range out {
+		if out[i].Basis == "" {
+			continue
+		}
+		k, ok := enumKey(out[i].Basis, personalDataBases)
+		if !ok {
+			return fmt.Errorf("purposes[%d].basis %q is not one of %s", i, out[i].Basis, strings.Join(personalDataBases, ", "))
+		}
+		out[i].Basis = k
+	}
+	*dst = out
+	return nil
+}
+
+func personalDataGroupLinks(projectID uint64) map[string]string {
 	return map[string]string{"url": weburl.ProjectDataGovernance(projectID)}
 }
 
@@ -1904,24 +2135,31 @@ func setEnum(args map[string]any, key string, allowed []string, allowEmpty bool,
 // enumLabels are the console's labels for vocabulary keys whose label does not
 // slug to the key on its own.
 var enumLabels = map[string]string{
-	"special-category-data":     "special-category",
-	"derived-and-inferred-data": "derived",
-	"derived-data":              "derived",
-	"credentials-and-secrets":   "credentials",
-	"commercially-confidential": "commercial",
-	"personal-data":             "personal",
-	"financial-data":            "financial",
-	"informational-only":        "informational",
-	"bias-and-fairness":         "bias-fairness",
-	"every-6-months":            "six-monthly",
-	"on-material-change":        "on-change",
+	"special-category-data":          "special-category",
+	"derived-and-inferred-data":      "derived",
+	"derived-data":                   "derived",
+	"credentials-and-secrets":        "credentials",
+	"commercially-confidential":      "commercial",
+	"personal-data":                  "personal",
+	"financial-data":                 "financial",
+	"informational-only":             "informational",
+	"bias-and-fairness":              "bias-fairness",
+	"every-6-months":                 "six-monthly",
+	"on-material-change":             "on-change",
+	"consent-art-6-1-a":              "consent",
+	"contract-art-6-1-b":             "contract",
+	"legal-obligation-art-6-1-c":     "legal-obligation",
+	"vital-interests-art-6-1-d":      "vital-interests",
+	"public-task-art-6-1-e":          "public-task",
+	"legitimate-interests-art-6-1-f": "legitimate-interests",
 }
 
 // enumKey reads a vocabulary value the way a person writes it: the key itself,
-// its label ("Use & conduct"), or either in another case.
+// its label ("Use & conduct", "Consent — Art. 6(1)(a)"), or either in another
+// case; the slug keeps the letters and digits.
 func enumKey(v string, allowed []string) (string, bool) {
 	slug := strings.Join(strings.FieldsFunc(strings.ToLower(v), func(r rune) bool {
-		return r == ' ' || r == '_' || r == '-' || r == '&' || r == '/'
+		return !unicode.IsLetter(r) && !unicode.IsDigit(r)
 	}), "-")
 	if k, ok := enumLabels[slug]; ok {
 		slug = k

@@ -5383,7 +5383,7 @@ endpoints:
             - {
                 type: '*types.ProjectDataGovernance',
                 name: dataGovernance,
-                title: 'The answers (knowledgeBases: yes|no|empty)',
+                title: 'The answers (knowledgeBases, personalData: yes|no|empty; controller, processor)',
                 parser: 'types.ParseProjectDataGovernance',
               }
       # End-users: the people holding the project's end-user roles. The
@@ -6523,6 +6523,125 @@ endpoints:
                 name: projectKnowledgeRegisterID,
                 required: true,
                 title: Knowledge register entry ID,
+              }
+
+  # Personal data field groups of a project (Govern › Data Governance): the
+  # module fields declared as personal data, with their purposes. Only the
+  # scope id is ever required.
+  - title: Project personal data field groups
+    path: '/projects/{projectID}/personal-data-groups'
+    entrypoint: projectPersonalDataGroup
+    genController: true
+    compound: false
+    authentication:
+      - Client ID
+      - Session ID
+    imports:
+      - github.com/crusttech/human/server/system/types
+      - time
+    apis:
+      - name: list
+        method: GET
+        title: List personal data field groups
+        path: '/'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+          get:
+            - { type: string, name: query, title: Search query (matches the name) }
+            - {
+                type: '[]string',
+                name: projectPersonalDataGroupID,
+                title: Filter by field group IDs,
+              }
+            - { type: uint, name: deleted, title: 'Deleted filter (0=exclude 1=only 2=include)' }
+            - { type: uint, name: limit, title: Limit }
+            - { type: bool, name: incTotal, title: Include total count }
+            - { type: string, name: pageCursor, title: Page cursor }
+            - { type: string, name: sort, title: Sort }
+
+      - name: create
+        method: POST
+        # Meta-backed params are genHook:true and filled by the companion
+        # beforeCreate, which also assigns projectID (dropped under
+        # compound:false).
+        title: Create personal data field group
+        path: '/'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+          post:
+            - { type: string, name: name, title: Name of the field group }
+            - {
+                type: '[]types.ProjectPersonalDataGroupPick',
+                name: picks,
+                title: The fields of each module the group marks as personal data,
+                genHook: true,
+              }
+            - {
+                type: '[]types.ProjectPersonalDataGroupPurpose',
+                name: purposes,
+                title: The purposes the fields are processed for,
+                genHook: true,
+              }
+
+      - name: read
+        method: GET
+        title: Read personal data field group
+        path: '/{projectPersonalDataGroupID}'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+            - {
+                type: uint64,
+                name: projectPersonalDataGroupID,
+                required: true,
+                title: Field group ID,
+              }
+
+      - name: update
+        method: PUT
+        # Meta-backed params are genHook:true; the companion beforeUpdate
+        # rebuilds the whole meta blob, which the service stores wholesale.
+        title: Update personal data field group
+        path: '/{projectPersonalDataGroupID}'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+            - {
+                type: uint64,
+                name: projectPersonalDataGroupID,
+                required: true,
+                title: Field group ID,
+              }
+          post:
+            - { type: string, name: name, title: Name of the field group }
+            - {
+                type: '[]types.ProjectPersonalDataGroupPick',
+                name: picks,
+                title: The fields of each module the group marks as personal data,
+                genHook: true,
+              }
+            - {
+                type: '[]types.ProjectPersonalDataGroupPurpose',
+                name: purposes,
+                title: The purposes the fields are processed for,
+                genHook: true,
+              }
+            - { type: '*time.Time', name: updatedAt, title: Last update timestamp }
+
+      - name: delete
+        method: DELETE
+        title: Delete personal data field group
+        path: '/{projectPersonalDataGroupID}'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+            - {
+                type: uint64,
+                name: projectPersonalDataGroupID,
+                required: true,
+                title: Field group ID,
               }
 
   # Custom risk frameworks of a project row. The built-in fundamental-rights

@@ -6801,6 +6801,118 @@ var (
 		}
 	}
 
+	// projectPersonalDataGroupTable represents projectPersonalDataGroups store table
+	//
+	// This value is auto-generated
+	projectPersonalDataGroupTable = goqu.T("project_personal_data_groups")
+
+	// projectPersonalDataGroupSelectQuery assembles select query for fetching projectPersonalDataGroups
+	//
+	// This function is auto-generated
+	projectPersonalDataGroupSelectQuery = func(d goqu.DialectWrapper) *goqu.SelectDataset {
+		return d.Select(
+			"id",
+			"rel_tenant",
+			"rel_project",
+			"name",
+			"meta",
+			"created_at",
+			"updated_at",
+			"deleted_at",
+			"created_by",
+			"updated_by",
+			"deleted_by",
+		).From(projectPersonalDataGroupTable)
+	}
+
+	// projectPersonalDataGroupInsertQuery assembles query inserting projectPersonalDataGroups
+	//
+	// This function is auto-generated
+	projectPersonalDataGroupInsertQuery = func(d goqu.DialectWrapper, res *systemType.ProjectPersonalDataGroup) *goqu.InsertDataset {
+		return d.Insert(projectPersonalDataGroupTable).
+			Rows(goqu.Record{
+				"id":          res.ID,
+				"rel_tenant":  res.TenantID,
+				"rel_project": res.ProjectID,
+				"name":        res.Name,
+				"meta":        res.Meta,
+				"created_at":  res.CreatedAt,
+				"updated_at":  res.UpdatedAt,
+				"deleted_at":  res.DeletedAt,
+				"created_by":  res.CreatedBy,
+				"updated_by":  res.UpdatedBy,
+				"deleted_by":  res.DeletedBy,
+			})
+	}
+
+	// projectPersonalDataGroupUpsertQuery assembles (insert+on-conflict) query for replacing projectPersonalDataGroups
+	//
+	// This function is auto-generated
+	projectPersonalDataGroupUpsertQuery = func(d goqu.DialectWrapper, res *systemType.ProjectPersonalDataGroup) *goqu.InsertDataset {
+		var target = `,id`
+
+		return projectPersonalDataGroupInsertQuery(d, res).
+			OnConflict(
+				goqu.DoUpdate(target[1:],
+					goqu.Record{
+						"rel_tenant":  res.TenantID,
+						"rel_project": res.ProjectID,
+						"name":        res.Name,
+						"meta":        res.Meta,
+						"created_at":  res.CreatedAt,
+						"updated_at":  res.UpdatedAt,
+						"deleted_at":  res.DeletedAt,
+						"created_by":  res.CreatedBy,
+						"updated_by":  res.UpdatedBy,
+						"deleted_by":  res.DeletedBy,
+					},
+				),
+			)
+	}
+
+	// projectPersonalDataGroupUpdateQuery assembles query for updating projectPersonalDataGroups
+	//
+	// This function is auto-generated
+	projectPersonalDataGroupUpdateQuery = func(d goqu.DialectWrapper, res *systemType.ProjectPersonalDataGroup) *goqu.UpdateDataset {
+		return d.Update(projectPersonalDataGroupTable).
+			Set(goqu.Record{
+				"rel_tenant":  res.TenantID,
+				"rel_project": res.ProjectID,
+				"name":        res.Name,
+				"meta":        res.Meta,
+				"created_at":  res.CreatedAt,
+				"updated_at":  res.UpdatedAt,
+				"deleted_at":  res.DeletedAt,
+				"created_by":  res.CreatedBy,
+				"updated_by":  res.UpdatedBy,
+				"deleted_by":  res.DeletedBy,
+			}).
+			Where(projectPersonalDataGroupPrimaryKeys(res))
+	}
+
+	// projectPersonalDataGroupDeleteQuery assembles delete query for removing projectPersonalDataGroups
+	//
+	// This function is auto-generated
+	projectPersonalDataGroupDeleteQuery = func(d goqu.DialectWrapper, ee ...goqu.Expression) *goqu.DeleteDataset {
+		return d.Delete(projectPersonalDataGroupTable).Where(ee...)
+	}
+
+	// projectPersonalDataGroupDeleteQuery assembles delete query for removing projectPersonalDataGroups
+	//
+	// This function is auto-generated
+	projectPersonalDataGroupTruncateQuery = func(d goqu.DialectWrapper) *goqu.TruncateDataset {
+		return d.Truncate(projectPersonalDataGroupTable)
+	}
+
+	// projectPersonalDataGroupPrimaryKeys assembles set of conditions for all primary keys
+	//
+	// This function is auto-generated
+	projectPersonalDataGroupPrimaryKeys = func(res *systemType.ProjectPersonalDataGroup) goqu.Ex {
+		return goqu.Ex{
+			"id": res.ID,
+		}
+	}
+
 	// projectPolicyTable represents projectPolicys store table
 	//
 	// This value is auto-generated

@@ -145,6 +145,7 @@ var (
 	DefaultProjectPolicy            *projectPolicy
 	DefaultProjectSensitiveData     *projectSensitiveData
 	DefaultProjectKnowledgeRegister *projectKnowledgeRegister
+	DefaultProjectPersonalDataGroup *projectPersonalDataGroup
 	DefaultProjectRiskFramework     *projectRiskFramework
 	DefaultProjectIncident          *projectIncident
 	DefaultProjectFeature           *projectFeature
@@ -335,6 +336,7 @@ func Initialize(ctx context.Context, log *zap.Logger, s store.Storer, ws websock
 	DefaultProjectPolicy = ProjectPolicy()
 	DefaultProjectSensitiveData = ProjectSensitiveData()
 	DefaultProjectKnowledgeRegister = ProjectKnowledgeRegister()
+	DefaultProjectPersonalDataGroup = ProjectPersonalDataGroup()
 	DefaultProjectRiskFramework = ProjectRiskFramework()
 	DefaultProjectIncident = ProjectIncident()
 	DefaultProjectFeature = ProjectFeature()

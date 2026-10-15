@@ -36,6 +36,7 @@ func (h *projectHandler) registerRecords() {
 	h.registerPolicyTools()
 	h.registerSensitiveDataTools()
 	h.registerKnowledgeRegisterTools()
+	h.registerPersonalDataTools()
 	h.registerRiskScenarioTools()
 	h.registerRiskFrameworkTools()
 }
@@ -366,6 +367,89 @@ func (h *projectHandler) registerKnowledgeRegisterTools() {
 		),
 		"Delete project knowledge register entry",
 		h.knowledgeRegisterDelete,
+	)
+}
+
+// --- personal data field groups ---
+
+const (
+	personalDataPicksDoc = "The fields declared as personal data, per module: [{\"moduleID\":\"<module ID as string>\",\"fields\":[\"email\",\"phone\"]}] — " +
+		"the field names of that module, as system_project_module_lookup lists them."
+	personalDataPurposesDoc = "The purposes the data is processed for, each with its Art. 6(1) basis: [{\"id\":\"p1\",\"purpose\":\"…\",\"basis\":\"consent\",\"necessity\":\"…\",\"transparency\":\"…\",\"retention\":\"…\"}]. " +
+		"Bases: consent, contract, legal-obligation, vital-interests, public-task, legitimate-interests."
+)
+
+func (h *projectHandler) registerPersonalDataTools() {
+	h.reg.RegisterTool(
+		mcp.NewTool("system_project_personal_data_lookup",
+			mcp.WithDescription(
+				"Look up a project's personal data field groups (Govern › Data Governance) — the fields of this "+
+					"project's modules declared as personal data, with the purposes they are processed for. "+
+					"Provide 'personalDataGroupID' to fetch one group in full; omit it to list the project's "+
+					"groups in a compact form. A group names fields, not records: the sensitive data register "+
+					"(system_project_sensitive_data_*) is where a kind of data is described.",
+			),
+			mcp.WithString("projectID", mcp.Required(), mcp.Description(projectIDArgDoc)),
+			mcp.WithString("personalDataGroupID", mcp.Description("Field group ID as a string. Omit to list instead.")),
+			mcp.WithString("query", mcp.Description("List filter: matches the name.")),
+			mcp.WithString("limit", mcp.Description("Maximum results, default 50, capped at 200.")),
+			mcp.WithString("pageCursor", mcp.Description("Cursor from a previous response, to fetch the next page.")),
+			hmcp.InGroup(hmcp.GroupProject),
+			hmcp.WithRisk(hmcp.RiskRead),
+		),
+		"Lookup project personal data field groups",
+		h.personalDataGroupLookup,
+	)
+
+	h.reg.RegisterTool(
+		mcp.NewTool("system_project_personal_data_create",
+			mcp.WithDescription(
+				"Add a personal data field group to a draft project (Govern › Data Governance): the fields of this "+
+					"project's modules declared as personal data, with the purposes they are processed for and the "+
+					"lawful basis of each. Ask the user which fields hold personal data and why they are processed "+
+					"rather than inventing it."+draftRuleNote,
+			),
+			mcp.WithString("projectID", mcp.Required(), mcp.Description(projectIDArgDoc)),
+			mcp.WithString("name", mcp.Required(), mcp.Description("What the group is, e.g. \"Customer contact details\".")),
+			mcp.WithString("picks", mcp.Description(personalDataPicksDoc+listArgNote)),
+			mcp.WithString("purposes", mcp.Description(personalDataPurposesDoc+listArgNote)),
+			hmcp.InGroup(hmcp.GroupProject),
+			hmcp.WithRisk(hmcp.RiskWrite),
+		),
+		"Create project personal data field group",
+		h.personalDataGroupCreate,
+	)
+
+	h.reg.RegisterTool(
+		mcp.NewTool("system_project_personal_data_update",
+			mcp.WithDescription(
+				"Change a personal data field group of a draft project."+mergeNote+" Vocabulary: basis "+
+					"consent|contract|legal-obligation|vital-interests|public-task|legitimate-interests."+draftRuleNote,
+			),
+			mcp.WithString("projectID", mcp.Required(), mcp.Description(projectIDArgDoc)),
+			mcp.WithString("personalDataGroupID", mcp.Required(), mcp.Description("Field group ID as a string.")),
+			mcp.WithString("name", mcp.Description("New name. Cannot be emptied.")),
+			mcp.WithString("picks", mcp.Description(personalDataPicksDoc+listArgNote)),
+			mcp.WithString("purposes", mcp.Description(personalDataPurposesDoc+listArgNote)),
+			hmcp.InGroup(hmcp.GroupProject),
+			hmcp.WithRisk(hmcp.RiskWrite),
+		),
+		"Update project personal data field group",
+		h.personalDataGroupUpdate,
+	)
+
+	h.reg.RegisterTool(
+		mcp.NewTool("system_project_personal_data_delete",
+			mcp.WithDescription(
+				"Remove a personal data field group from a draft project."+noUndeleteNote+draftRuleNote,
+			),
+			mcp.WithString("projectID", mcp.Required(), mcp.Description(projectIDArgDoc)),
+			mcp.WithString("personalDataGroupID", mcp.Required(), mcp.Description("Field group ID as a string.")),
+			hmcp.InGroup(hmcp.GroupProject),
+			hmcp.WithRisk(hmcp.RiskDestructive),
+		),
+		"Delete project personal data field group",
+		h.personalDataGroupDelete,
 	)
 }
 

@@ -9,11 +9,12 @@
       type="button"
       role="tab"
       :aria-selected="modelValue === option.key"
-      class="flex items-center gap-2 h-8 px-3 rounded-md text-sm font-medium whitespace-nowrap transition-colors"
+      :disabled="disabled"
+      class="flex items-center gap-2 h-8 px-3 rounded-md text-sm font-medium whitespace-nowrap transition-colors disabled:cursor-default"
       :class="
         modelValue === option.key
           ? 'bg-surface text-color shadow-sm'
-          : 'text-muted-color hover:text-color'
+          : 'text-muted-color enabled:hover:text-color'
       "
       :data-test-id="`${testId}-${option.key || 'all'}`"
       @click="$emit('update:modelValue', option.key)"
@@ -33,10 +34,12 @@
 <script setup>
 // Segmented control: one selected option out of a short list, each with an
 // optional icon and count. An option keyed '' is tested as `<testId>-all`.
+// Disabled, it shows the selection and takes no clicks.
 defineProps({
   options: { type: Array, required: true },
   modelValue: { type: String, default: '' },
   testId: { type: String, default: 'scope' },
+  disabled: { type: Boolean, default: false },
 })
 
 defineEmits(['update:modelValue'])

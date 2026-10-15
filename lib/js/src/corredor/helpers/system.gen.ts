@@ -103,6 +103,12 @@ const refs: RefSpec = {
     by: [],
     parents: ['projectID'],
   },
+  projectPersonalDataGroup: {
+    idField: 'projectPersonalDataGroupID',
+    list: 'projectPersonalDataGroupList',
+    by: [],
+    parents: ['projectID'],
+  },
   projectRiskFramework: {
     idField: 'projectRiskFrameworkID',
     list: 'projectRiskFrameworkList',
@@ -2717,6 +2723,67 @@ export default class GeneratedSystemHelper {
       args,
     )
     return this.SystemAPI.projectKnowledgeRegisterDelete(args, extra)
+  }
+
+  // List personal data field groups
+  // Mirrors SystemAPI.projectPersonalDataGroupList.
+  async findProjectPersonalDataGroups(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'projectID')
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    return this.SystemAPI.projectPersonalDataGroupList(args, extra)
+  }
+
+  // Create personal data field group
+  // Mirrors SystemAPI.projectPersonalDataGroupCreate.
+  async createProjectPersonalDataGroup(
+    a: IdArgs = {},
+    extra: AxiosRequestConfig = {},
+  ): Promise<KV> {
+    const args = argsOf(a, 'projectID')
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    return this.SystemAPI.projectPersonalDataGroupCreate(args, extra)
+  }
+
+  // Read personal data field group
+  // Mirrors SystemAPI.projectPersonalDataGroupRead.
+  async findProjectPersonalDataGroupByID(
+    a: Args = {},
+    extra: AxiosRequestConfig = {},
+  ): Promise<KV> {
+    const args = argsOf(a)
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    args.projectPersonalDataGroupID = await this.resolveRef(
+      'projectPersonalDataGroup',
+      args.projectPersonalDataGroupID,
+      args,
+    )
+    return this.SystemAPI.projectPersonalDataGroupRead(args, extra)
+  }
+
+  // Update personal data field group
+  // Mirrors SystemAPI.projectPersonalDataGroupUpdate.
+  async updateProjectPersonalDataGroup(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    args.projectPersonalDataGroupID = await this.resolveRef(
+      'projectPersonalDataGroup',
+      args.projectPersonalDataGroupID,
+      args,
+    )
+    return this.SystemAPI.projectPersonalDataGroupUpdate(args, extra)
+  }
+
+  // Delete personal data field group
+  // Mirrors SystemAPI.projectPersonalDataGroupDelete.
+  async deleteProjectPersonalDataGroup(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    args.projectPersonalDataGroupID = await this.resolveRef(
+      'projectPersonalDataGroup',
+      args.projectPersonalDataGroupID,
+      args,
+    )
+    return this.SystemAPI.projectPersonalDataGroupDelete(args, extra)
   }
 
   // List risk frameworks

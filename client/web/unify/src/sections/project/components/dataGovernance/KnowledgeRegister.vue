@@ -1,9 +1,7 @@
 <template>
-  <div v-if="!openId" class="p-5 flex flex-col gap-4" data-test-id="kr-register">
-    <SectionLead :text="lead" />
-
+  <div v-if="!openId" class="flex flex-col gap-4" data-test-id="kr-register">
     <section
-      class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-4 max-w-5xl shadow-sm"
+      class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-4 shadow-sm"
       data-test-id="kr-gate"
     >
       <div class="flex items-center gap-2.5">
@@ -22,157 +20,131 @@
         </StatusPill>
       </div>
       <CFormGroup :label="$t(`${G}.question`)">
-        <div class="flex gap-2" role="group" :aria-label="$t(`${G}.question`)">
-          <button
-            v-for="o in KR_ANSWERS"
-            :key="o"
-            type="button"
-            :disabled="!editable || answering"
-            :aria-pressed="answer === o"
-            class="inline-flex items-center min-h-9 px-4 py-1.5 rounded-lg border text-sm font-semibold transition-colors disabled:cursor-default"
-            :class="
-              answer === o
-                ? 'bg-surface-900 border-surface-900 text-surface-0 dark:bg-surface-0 dark:border-surface-0 dark:text-surface-900'
-                : 'bg-surface border-surface text-color enabled:hover:bg-emphasis'
-            "
-            :data-test-id="`kr-answer-${o}`"
-            @click="$emit('answer', o)"
-          >
-            {{ $t(`${G}.answers.${o}`) }}
-          </button>
-        </div>
+        <YesNo
+          :value="answer"
+          :disabled="!editable || answering"
+          test-id="kr-answer"
+          @pick="$emit('answer', { knowledgeBases: $event })"
+        />
       </CFormGroup>
-    </section>
 
-    <template v-if="answer === 'yes'">
-      <RegisterToolbar
-        v-model:filter="filter"
-        v-model:query="query"
-        :filters="filters"
-        :search-placeholder="$t(`${T}.search`)"
-        :shown="$t('project.console.register.shown', { shown: shown.length, total: items.length })"
-        test-id="kr"
-      >
-        <template #actions>
-          <Button
-            v-if="editable"
-            :label="$t(`${T}.new`)"
-            icon="pi pi-plus"
-            size="small"
-            data-test-id="kr-new"
-            @click="open('new')"
-          />
-        </template>
-      </RegisterToolbar>
+      <template v-if="answer === 'yes'">
+        <CCardGrid :min-width="CARD_MIN_WIDTH" :max-columns="CARD_COLUMNS" v-if="loading" loading />
 
-      <CCardGrid :min-width="CARD_MIN_WIDTH" :max-columns="CARD_COLUMNS" v-if="loading" loading />
+        <p v-else-if="!shown.length" class="text-sm text-muted-color" data-test-id="kr-empty">
+          {{ $t(`${T}.${editable ? 'empty' : 'emptyReadOnly'}`) }}
+        </p>
 
-      <CEmptyState v-else-if="!shown.length" data-test-id="kr-empty">
-        {{
-          items.length
-            ? $t('project.console.register.none')
-            : $t(`${T}.${editable ? 'empty' : 'emptyReadOnly'}`)
-        }}
-      </CEmptyState>
-
-      <div
-        v-else-if="view === 'list'"
-        class="bg-surface border border-surface rounded-xl overflow-hidden shadow-sm"
-      >
-        <DataTable
-          :pt="LIST_PT"
-          :value="shown"
-          data-key="id"
-          row-hover
-          :row-class="() => 'cursor-pointer'"
-          data-test-id="kr-table"
-          @row-click="open($event.data.id)"
+        <div
+          v-else-if="view === 'list'"
+          class="bg-surface border border-surface rounded-xl overflow-hidden shadow-sm"
         >
-          <Column :header="$t(`${T}.columns.entry`)">
-            <template #body="{ data: e }">
-              <div class="flex items-center gap-3 min-w-0" :data-test-id="`kr-row-${e.id}`">
-                <span class="w-8 h-8 rounded-lg grid place-items-center shrink-0" :class="rowTile">
-                  <i class="pi pi-book" />
-                </span>
-                <div class="min-w-0">
-                  <div class="text-sm font-semibold text-color whitespace-normal break-words">
-                    {{ e.name || $t(`${T}.untitled`) }}
+          <DataTable
+            :pt="LIST_PT"
+            :value="shown"
+            data-key="id"
+            row-hover
+            :row-class="() => 'cursor-pointer'"
+            data-test-id="kr-table"
+            @row-click="open($event.data.id)"
+          >
+            <Column :header="$t(`${T}.columns.entry`)">
+              <template #body="{ data: e }">
+                <div class="flex items-center gap-3 min-w-0" :data-test-id="`kr-row-${e.id}`">
+                  <span
+                    class="w-8 h-8 rounded-lg grid place-items-center shrink-0"
+                    :class="rowTile"
+                  >
+                    <i class="pi pi-book" />
+                  </span>
+                  <div class="min-w-0">
+                    <div class="text-sm font-semibold text-color whitespace-normal break-words">
+                      {{ e.name || $t(`${T}.untitled`) }}
+                    </div>
+                    <div class="text-xs text-muted-color">{{ label('uses', e.intendedUse) }}</div>
                   </div>
-                  <div class="text-xs text-muted-color">{{ label('uses', e.intendedUse) }}</div>
                 </div>
-              </div>
-            </template>
-          </Column>
-          <Column :header="$t(`${T}.columns.modules`)">
-            <template #body="{ data: e }">
-              <span class="text-sm text-color whitespace-normal break-words">
-                {{ moduleNames(e).join(', ') || '—' }}
-              </span>
-            </template>
-          </Column>
-          <Column :header="$t(`${T}.fields.owner`)">
-            <template #body="{ data: e }">
-              <span class="text-sm text-color">{{ ownerName(e.ownerID) || '—' }}</span>
-            </template>
-          </Column>
-          <Column :header="$t(`${T}.columns.reviews`)">
-            <template #body="{ data: e }">
-              <span class="text-sm text-color whitespace-nowrap">{{ reviewCount(e) }}</span>
-            </template>
-          </Column>
-          <Column :header="$t(`${T}.fields.status`)">
-            <template #body="{ data: e }">
-              <StatusPill :tone="STATUS_TONE[e.status]">
+              </template>
+            </Column>
+            <Column :header="$t(`${T}.columns.modules`)">
+              <template #body="{ data: e }">
+                <span v-if="e.moduleIDs.length" class="flex flex-wrap gap-1.5">
+                  <ModuleChip v-for="id in e.moduleIDs" :key="id" :module="moduleOf(id)" />
+                </span>
+                <span v-else class="text-sm text-muted-color">—</span>
+              </template>
+            </Column>
+            <Column :header="$t(`${T}.fields.owner`)">
+              <template #body="{ data: e }">
+                <span class="text-sm text-color">{{ ownerName(e.ownerID) || '—' }}</span>
+              </template>
+            </Column>
+            <Column :header="$t(`${T}.columns.reviews`)">
+              <template #body="{ data: e }">
+                <span class="text-sm text-color whitespace-nowrap">{{ reviewCount(e) }}</span>
+              </template>
+            </Column>
+            <Column :header="$t(`${T}.fields.status`)">
+              <template #body="{ data: e }">
+                <StatusPill :tone="STATUS_TONE[e.status]">
+                  {{ label('statuses', e.status) }}
+                </StatusPill>
+              </template>
+            </Column>
+          </DataTable>
+        </div>
+
+        <CCardGrid
+          :min-width="CARD_MIN_WIDTH"
+          :max-columns="CARD_COLUMNS"
+          v-else
+          data-test-id="kr-grid"
+        >
+          <CCard
+            v-for="e in shown"
+            :key="e.id"
+            :title="e.name || $t(`${T}.untitled`)"
+            :subtitle="label('uses', e.intendedUse)"
+            icon="pi pi-book"
+            hue="violet"
+            :meta="footLine(e)"
+            clickable
+            :data-test-id="`kr-card-${e.id}`"
+            @click="open(e.id)"
+          >
+            <template #aside>
+              <StatusPill :tone="STATUS_TONE[e.status]" :data-test-id="`kr-card-status-${e.id}`">
                 {{ label('statuses', e.status) }}
               </StatusPill>
             </template>
-          </Column>
-        </DataTable>
-      </div>
-
-      <CCardGrid
-        :min-width="CARD_MIN_WIDTH"
-        :max-columns="CARD_COLUMNS"
-        v-else
-        data-test-id="kr-grid"
-      >
-        <CCard
-          v-for="e in shown"
-          :key="e.id"
-          :title="e.name || $t(`${T}.untitled`)"
-          :subtitle="label('uses', e.intendedUse)"
-          icon="pi pi-book"
-          hue="violet"
-          :meta="footLine(e)"
-          clickable
-          :data-test-id="`kr-card-${e.id}`"
-          @click="open(e.id)"
-        >
-          <template #aside>
-            <StatusPill :tone="STATUS_TONE[e.status]" :data-test-id="`kr-card-status-${e.id}`">
-              {{ label('statuses', e.status) }}
-            </StatusPill>
-          </template>
-          {{ e.docTypes || $t(`${T}.noDocTypes`) }}
-          <template #chips>
-            <CPill variant="outline" tone="indigo" icon="pi pi-database">
-              {{ moduleNames(e).join(', ') || $t(`${T}.noModules`) }}
-            </CPill>
-            <CPill v-if="e.thirdParty === 'yes'" variant="outline" tone="amber" icon="pi pi-link">
-              {{ $t(`${T}.thirdPartyChip`) }}
-            </CPill>
-            <CPill variant="outline" tone="plain" icon="pi pi-calendar">{{ reviewCount(e) }}</CPill>
-          </template>
-        </CCard>
-      </CCardGrid>
-    </template>
-
-    <p v-else-if="answer === 'no'" class="text-sm text-muted-color" data-test-id="kr-none">
-      {{ $t(`${T}.answeredNo`) }}
-    </p>
-    <p v-else class="text-sm text-muted-color" data-test-id="kr-unanswered">
-      {{ $t(`${T}.answerFirst`) }}
-    </p>
+            {{ e.docTypes || $t(`${T}.noDocTypes`) }}
+            <template #chips>
+              <ModuleChip v-for="id in e.moduleIDs" :key="id" :module="moduleOf(id)" />
+              <span v-if="!e.moduleIDs.length" class="text-xs text-muted-color">
+                {{ $t(`${T}.noModules`) }}
+              </span>
+              <CPill v-if="e.thirdParty === 'yes'" variant="outline" tone="amber" icon="pi pi-link">
+                {{ $t(`${T}.thirdPartyChip`) }}
+              </CPill>
+              <CPill variant="outline" tone="plain" icon="pi pi-calendar">
+                {{ reviewCount(e) }}
+              </CPill>
+            </template>
+          </CCard>
+        </CCardGrid>
+        <Button
+          v-if="editable"
+          :label="$t(`${T}.new`)"
+          icon="pi pi-plus"
+          size="small"
+          severity="secondary"
+          variant="outlined"
+          class="self-start"
+          data-test-id="kr-new"
+          @click="open('new')"
+        />
+      </template>
+    </section>
   </div>
 
   <div v-else-if="draft" class="flex flex-col" data-test-id="kr-panel">
@@ -202,7 +174,7 @@
       </template>
     </PanelHeader>
 
-    <div class="flex flex-col gap-4 p-5 max-w-6xl">
+    <PanelBody class="flex flex-col gap-4">
       <section
         class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-4 shadow-sm"
         data-test-id="kr-source"
@@ -308,25 +280,12 @@
             />
           </CFormGroup>
           <CFormGroup :label="$t(`${T}.fields.thirdParty`)">
-            <div class="flex gap-2" role="group">
-              <button
-                v-for="o in KR_ANSWERS"
-                :key="o"
-                type="button"
-                :disabled="!editable"
-                :aria-pressed="draft.thirdParty === o"
-                class="inline-flex items-center min-h-9 px-4 py-1.5 rounded-lg border text-sm font-semibold transition-colors disabled:cursor-default"
-                :class="
-                  draft.thirdParty === o
-                    ? 'bg-surface-900 border-surface-900 text-surface-0 dark:bg-surface-0 dark:border-surface-0 dark:text-surface-900'
-                    : 'bg-surface border-surface text-color enabled:hover:bg-emphasis'
-                "
-                :data-test-id="`kr-third-party-${o}`"
-                @click="draft.thirdParty = o"
-              >
-                {{ $t(`${G}.answers.${o}`) }}
-              </button>
-            </div>
+            <YesNo
+              :value="draft.thirdParty"
+              :disabled="!editable"
+              test-id="kr-third-party"
+              @pick="draft.thirdParty = $event"
+            />
           </CFormGroup>
           <CFormGroup
             v-if="draft.thirdParty === 'yes'"
@@ -552,7 +511,7 @@
           {{ $t(`${T}.review.new`) }}
         </button>
       </section>
-    </div>
+    </PanelBody>
 
     <ReviewDialog
       :review="reviewDraft"
@@ -572,20 +531,18 @@ import { components, hue, useConfirmDelete } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAreaCapability } from '../../composables/useAreaCapability'
-import { useOpenPanel } from '../../composables/useOpenPanel'
+import { useOpenSubPanel } from '../../composables/useOpenSubPanel'
 import { usePanelSave } from '../../composables/usePanelSave'
 import { useRecords } from '../../composables/useRecords'
 import {
   blankEntry,
   blankReview,
-  KR_ANSWERS,
   KR_CATEGORIES,
   KR_COUNTRIES,
   KR_LANGUAGES,
   KR_STATUSES,
   KR_USES,
   knowledgeRegisterFromApi,
-  knowledgeRegisterMatches,
   knowledgeRegisterPayload,
   REVIEW_STATUS_TONE,
   STATUS_TONE,
@@ -597,10 +554,11 @@ import OwnerSelect from '../shared/OwnerSelect.vue'
 import PartHeading from '../shared/PartHeading.vue'
 import PanelHeader from '../shared/PanelHeader.vue'
 import PanelMissing from '../shared/PanelMissing.vue'
-import RegisterToolbar from '../shared/RegisterToolbar.vue'
-import SectionLead from '../shared/SectionLead.vue'
 import StatusPill from '../StatusPill.vue'
+import ModuleChip from '../shared/ModuleChip.vue'
+import PanelBody from '../shared/PanelBody.vue'
 import ReviewDialog from './ReviewDialog.vue'
+import YesNo from './YesNo.vue'
 
 // Govern › Data Governance › Knowledge bases: whether the version retrieves
 // from knowledge bases and, when it does, the governance record of each, as
@@ -611,7 +569,6 @@ const props = defineProps({
   project: { type: Object, required: true },
   editable: { type: Boolean, default: false },
   members: { type: Array, default: () => [] },
-  lead: { type: String, default: '' },
   view: { type: String, default: 'cards' },
   answer: { type: String, default: '' },
   answering: { type: Boolean, default: false },
@@ -623,13 +580,13 @@ defineEmits(['answer'])
 const mayEdit = useAreaCapability(() => props.project, 'govern.dataGovernance', 'edit')
 const editable = computed(() => props.editable && mayEdit.value)
 
-const { CCard, CCardGrid, CEmptyState, CInputDateTime, CPill } = components
+const { CCard, CCardGrid, CInputDateTime, CPill } = components
 const { t, te, locale } = useI18n()
 const $toast = inject('$toast', null)
 const $SystemAPI = inject('$SystemAPI')
 const $ComposeAPI = inject('$ComposeAPI')
 const { confirmDelete } = useConfirmDelete()
-const { openId, open, replace, close } = useOpenPanel()
+const { openId, open, replace, close } = useOpenSubPanel('kb-')
 
 const G = 'project.console.dataGovernance.knowledgeBases'
 const T = 'project.console.knowledgeRegister'
@@ -657,7 +614,12 @@ const loadModules = async () => {
   const namespaceID = props.project?.config?.namespaceID
   if (!namespaceID) return
   const { set = [] } = await $ComposeAPI.moduleList({ namespaceID, limit: 1000 })
-  modules.value = (set || []).map(m => ({ id: String(m.moduleID), name: m.name || m.handle }))
+  modules.value = (set || []).map(m => ({
+    id: String(m.moduleID),
+    name: m.name || m.handle,
+    handle: m.handle,
+    meta: m.meta,
+  }))
 }
 
 const loadKnowledgeBases = async () => {
@@ -696,7 +658,8 @@ const choices = (group, keys, value) =>
 const ownerName = id => props.members.find(m => m.id === id)?.name || ''
 const day = iso => formatDay(iso, locale.value)
 
-const moduleNames = e => e.moduleIDs.map(id => modules.value.find(m => m.id === id)?.name || id)
+const moduleOf = id => modules.value.find(m => m.id === id) || { id, name: id }
+const moduleNames = e => e.moduleIDs.map(id => moduleOf(id).name)
 
 const reviewCount = e => t(`${T}.reviewCount`, { count: e.reviews.length }, e.reviews.length)
 
@@ -711,30 +674,7 @@ const clone = v => JSON.parse(JSON.stringify(v))
 
 // --- list ---------------------------------------------------------------------
 
-const query = ref('')
-const filter = ref({ status: '', intendedUse: '' })
-
-const shown = computed(() =>
-  items.value
-    .filter(e => knowledgeRegisterMatches(e, filter.value, query.value))
-    .sort((a, b) => a.name.localeCompare(b.name)),
-)
-
-const filters = computed(() =>
-  [
-    ['status', 'statuses', KR_STATUSES, 'register.allStatuses'],
-    ['intendedUse', 'uses', KR_USES, 'knowledgeRegister.allUses'],
-  ].map(([key, group, keys, all]) => ({
-    key,
-    label: t(`${T}.fields.${key}`),
-    all: t(`project.console.${all}`),
-    options: keys.map(value => ({
-      value,
-      label: label(group, value),
-      count: items.value.filter(e => e[key] === value).length,
-    })),
-  })),
-)
+const shown = computed(() => [...items.value].sort((a, b) => a.name.localeCompare(b.name)))
 
 // --- panel --------------------------------------------------------------------
 

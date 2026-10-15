@@ -16008,6 +16008,241 @@ export default class System {
     return `/projects/${projectID}/knowledge-register/${projectKnowledgeRegisterID}`
   }
 
+  // List personal data field groups
+  async projectPersonalDataGroupList(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const {
+      projectID,
+      query,
+      projectPersonalDataGroupID,
+      deleted,
+      limit,
+      incTotal,
+      pageCursor,
+      sort,
+    } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.projectPersonalDataGroupListEndpoint({
+        projectID,
+      }),
+    }
+    cfg.params = {
+      query,
+      projectPersonalDataGroupID,
+      deleted,
+      limit,
+      incTotal,
+      pageCursor,
+      sort,
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectPersonalDataGroupListCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectPersonalDataGroupList(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectPersonalDataGroupListEndpoint(a: KV): string {
+    const { projectID } = a || {}
+    return `/projects/${projectID}/personal-data-groups/`
+  }
+
+  // Create personal data field group
+  async projectPersonalDataGroupCreate(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID, name, picks, purposes } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: this.projectPersonalDataGroupCreateEndpoint({
+        projectID,
+      }),
+    }
+    cfg.data = {
+      name,
+      picks,
+      purposes,
+    }
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectPersonalDataGroupCreateCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectPersonalDataGroupCreate(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectPersonalDataGroupCreateEndpoint(a: KV): string {
+    const { projectID } = a || {}
+    return `/projects/${projectID}/personal-data-groups/`
+  }
+
+  // Read personal data field group
+  async projectPersonalDataGroupRead(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID, projectPersonalDataGroupID } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    if (!projectPersonalDataGroupID) {
+      throw Error('field projectPersonalDataGroupID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.projectPersonalDataGroupReadEndpoint({
+        projectID,
+        projectPersonalDataGroupID,
+      }),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectPersonalDataGroupReadCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectPersonalDataGroupRead(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectPersonalDataGroupReadEndpoint(a: KV): string {
+    const { projectID, projectPersonalDataGroupID } = a || {}
+    return `/projects/${projectID}/personal-data-groups/${projectPersonalDataGroupID}`
+  }
+
+  // Update personal data field group
+  async projectPersonalDataGroupUpdate(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID, projectPersonalDataGroupID, name, picks, purposes, updatedAt } =
+      (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    if (!projectPersonalDataGroupID) {
+      throw Error('field projectPersonalDataGroupID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'put',
+      url: this.projectPersonalDataGroupUpdateEndpoint({
+        projectID,
+        projectPersonalDataGroupID,
+      }),
+    }
+    cfg.data = {
+      name,
+      picks,
+      purposes,
+      updatedAt,
+    }
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectPersonalDataGroupUpdateCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectPersonalDataGroupUpdate(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectPersonalDataGroupUpdateEndpoint(a: KV): string {
+    const { projectID, projectPersonalDataGroupID } = a || {}
+    return `/projects/${projectID}/personal-data-groups/${projectPersonalDataGroupID}`
+  }
+
+  // Delete personal data field group
+  async projectPersonalDataGroupDelete(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID, projectPersonalDataGroupID } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    if (!projectPersonalDataGroupID) {
+      throw Error('field projectPersonalDataGroupID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'delete',
+      url: this.projectPersonalDataGroupDeleteEndpoint({
+        projectID,
+        projectPersonalDataGroupID,
+      }),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectPersonalDataGroupDeleteCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectPersonalDataGroupDelete(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectPersonalDataGroupDeleteEndpoint(a: KV): string {
+    const { projectID, projectPersonalDataGroupID } = a || {}
+    return `/projects/${projectID}/personal-data-groups/${projectPersonalDataGroupID}`
+  }
+
   // List risk frameworks
   async projectRiskFrameworkList(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
     const {

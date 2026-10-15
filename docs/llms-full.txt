@@ -5906,6 +5906,58 @@ Revoke one capability of one end-user role on one resource of a draft project ve
 | `role` | string | Yes | End-user role of the version: ID as a string, handle or name. system\_project\_role\_lookup lists them. |
 | `verb` | string | Yes | The capability: one the kind offers (see 'resource'). |
 
+### `system_project_personal_data_create` {#system\_project\_personal\_data\_create}
+
+&#x20;Listed under `/api/mcp/project`.
+
+Add a personal data field group to a draft project (Govern › Data Governance): the fields of this project's modules declared as personal data, with the purposes they are processed for and the lawful basis of each. Ask the user which fields hold personal data and why they are processed rather than inventing it. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and Claude writes only to that draft.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `name` | string | Yes | What the group is, e.g. "Customer contact details". |
+| `projectID` | string | Yes | ID of the project the record belongs to, as a string: the draft revision's own ID, as system\_project\_lookup returns it. |
+| `picks` | string |  | The fields declared as personal data, per module: \[{"moduleID":"\<module ID as string>","fields":\["email","phone"]}] — the field names of that module, as system\_project\_module\_lookup lists them. Send a JSON array or the JSON text of one. On update, omit to keep the list, send \[] to clear it; a list is replaced whole, never merged. |
+| `purposes` | string |  | The purposes the data is processed for, each with its Art. 6(1) basis: \[{"id":"p1","purpose":"…","basis":"consent","necessity":"…","transparency":"…","retention":"…"}]. Bases: consent, contract, legal-obligation, vital-interests, public-task, legitimate-interests. Send a JSON array or the JSON text of one. On update, omit to keep the list, send \[] to clear it; a list is replaced whole, never merged. |
+
+### `system_project_personal_data_delete` {#system\_project\_personal\_data\_delete}
+
+&#x20;Listed under `/api/mcp/project`.
+
+Remove a personal data field group from a draft project. The delete is soft, but there is no undelete tool: treat it as final and confirm with the user first. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and Claude writes only to that draft.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `personalDataGroupID` | string | Yes | Field group ID as a string. |
+| `projectID` | string | Yes | ID of the project the record belongs to, as a string: the draft revision's own ID, as system\_project\_lookup returns it. |
+
+### `system_project_personal_data_lookup` {#system\_project\_personal\_data\_lookup}
+
+&#x20;Listed under `/api/mcp/project`.
+
+Look up a project's personal data field groups (Govern › Data Governance) — the fields of this project's modules declared as personal data, with the purposes they are processed for. Provide 'personalDataGroupID' to fetch one group in full; omit it to list the project's groups in a compact form. A group names fields, not records: the sensitive data register (system\_project\_sensitive\_data\_\*) is where a kind of data is described.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `projectID` | string | Yes | ID of the project the record belongs to, as a string: the draft revision's own ID, as system\_project\_lookup returns it. |
+| `limit` | string |  | Maximum results, default 50, capped at 200. |
+| `pageCursor` | string |  | Cursor from a previous response, to fetch the next page. |
+| `personalDataGroupID` | string |  | Field group ID as a string. Omit to list instead. |
+| `query` | string |  | List filter: matches the name. |
+
+### `system_project_personal_data_update` {#system\_project\_personal\_data\_update}
+
+&#x20;Listed under `/api/mcp/project`.
+
+Change a personal data field group of a draft project. Only the arguments you send change; every other field, list included, keeps its stored value. Vocabulary: basis consent|contract|legal-obligation|vital-interests|public-task|legitimate-interests. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and Claude writes only to that draft.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `personalDataGroupID` | string | Yes | Field group ID as a string. |
+| `projectID` | string | Yes | ID of the project the record belongs to, as a string: the draft revision's own ID, as system\_project\_lookup returns it. |
+| `name` | string |  | New name. Cannot be emptied. |
+| `picks` | string |  | The fields declared as personal data, per module: \[{"moduleID":"\<module ID as string>","fields":\["email","phone"]}] — the field names of that module, as system\_project\_module\_lookup lists them. Send a JSON array or the JSON text of one. On update, omit to keep the list, send \[] to clear it; a list is replaced whole, never merged. |
+| `purposes` | string |  | The purposes the data is processed for, each with its Art. 6(1) basis: \[{"id":"p1","purpose":"…","basis":"consent","necessity":"…","transparency":"…","retention":"…"}]. Bases: consent, contract, legal-obligation, vital-interests, public-task, legitimate-interests. Send a JSON array or the JSON text of one. On update, omit to keep the list, send \[] to clear it; a list is replaced whole, never merged. |
+
 ### `system_project_policy_create` {#system\_project\_policy\_create}
 
 &#x20;Listed under `/api/mcp/project`.
@@ -9061,6 +9113,8 @@ Every operation is denied unless a role is granted it.
 | `project-sensitive-datas.search` | List, search or filter sensitive data register entries |
 | `project-knowledge-register.create` | Create knowledge register entries |
 | `project-knowledge-registers.search` | List, search or filter knowledge register entries |
+| `project-personal-data-group.create` | Create personal data field groups |
+| `project-personal-data-groups.search` | List, search or filter personal data field groups |
 | `project-risk-framework.create` | Create risk frameworks |
 | `project-risk-frameworks.search` | List, search or filter risk frameworks |
 
@@ -9314,6 +9368,14 @@ Every operation is denied unless a role is granted it.
 | `read` | Read knowledge register entry |
 | `update` | Update knowledge register entry |
 | `delete` | Delete knowledge register entry |
+
+## Project Personal Data Group
+
+| Operation | Description |
+| --- | --- |
+| `read` | Read personal data field group |
+| `update` | Update personal data field group |
+| `delete` | Delete personal data field group |
 
 ## Project Risk Framework
 

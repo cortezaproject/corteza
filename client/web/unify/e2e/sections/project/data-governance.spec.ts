@@ -1,14 +1,15 @@
 import { expect, test, type Browser, type Page } from '@playwright/test'
 
 // Govern › Data Governance (sections/project/components/dataGovernance): a
-// governance owner of a project, who is no administrator, answers whether the
-// draft retrieves from knowledge bases, records one with a review, and finds
-// it again after a reload; a builder of the same project, whose role only
-// reads Govern, sees the answer and the entry and cannot change them.
+// governance owner of a project, who is no administrator, records the personal
+// data the draft collects — the answers, a field group with a purpose — and
+// the knowledge bases it retrieves from, finds both again after a reload and
+// sees them on an AI system built on the module; a builder of the same
+// project, whose role only reads Govern, sees it all and cannot change it.
 //
-// The project, its module and knowledge base and both members are made and
-// removed here, through the API as the e2e administrator; the members sign in
-// through the login form.
+// The project, its module, knowledge base and AI system and both members are
+// made and removed here, through the API as the e2e administrator; the
+// members sign in through the login form.
 
 const BASE_URL = process.env.E2E_BASE_URL || 'http://localhost:5173'
 const STORAGE_STATE = 'e2e/.auth/state.json'
@@ -59,6 +60,7 @@ test.describe.serial('a knowledge base recorded in Data Governance', () => {
 
   let projectID = ''
   let moduleID = ''
+  let aiSystemID = ''
   const userIDs: string[] = []
 
   test.beforeAll(async ({ browser }) => {
@@ -72,7 +74,10 @@ test.describe.serial('a knowledge base recorded in Data Governance', () => {
         namespaceID: project.config.namespaceID,
         name: 'Article',
         handle: 'article',
-        fields: [{ name: 'body', kind: 'String' }],
+        fields: [
+          { name: 'body', kind: 'String' },
+          { name: 'author_email', kind: 'Email' },
+        ],
         meta: {},
       })
       moduleID = module.moduleID
@@ -83,6 +88,16 @@ test.describe.serial('a knowledge base recorded in Data Governance', () => {
         context: {
           namespaces: [{ namespaceID: project.config.namespaceID, moduleIDs: [moduleID] }],
         },
+      })
+      const system = await call(page, '$SystemAPI', 'projectAiSystemCreate', {
+        projectID,
+        name: 'Help assistant',
+      })
+      aiSystemID = system.projectAiSystemID
+      await call(page, '$SystemAPI', 'projectAiSystemEntryAdd', {
+        projectID,
+        projectAiSystemID: aiSystemID,
+        resourceRef: `corteza::compose:module/${moduleID}`,
       })
       const groups = await call(page, '$SystemAPI', 'userGroupList', { limit: 1 })
       for (const [email, role] of [
@@ -116,14 +131,14 @@ test.describe.serial('a knowledge base recorded in Data Governance', () => {
   test('a governance owner answers the question and records a knowledge base', async ({ page }) => {
     await signIn(page, OWNER)
     await page.goto(`/projects/${projectID}/govern/dataGovernance`)
-    await expect(byTestId(page, 'kr-unanswered')).toBeVisible()
+    await expect(byTestId(page, 'kr-answer-yes')).toHaveAttribute('aria-selected', 'false')
     await expect(byTestId(page, 'kr-new')).toHaveCount(0)
 
     // The answer is saved as soon as it is given and survives a reload.
     await byTestId(page, 'kr-answer-yes').click()
     await expect(byTestId(page, 'kr-empty')).toBeVisible()
     await page.reload()
-    await expect(byTestId(page, 'kr-answer-yes')).toHaveAttribute('aria-pressed', 'true')
+    await expect(byTestId(page, 'kr-answer-yes')).toHaveAttribute('aria-selected', 'true')
     await expect(byTestId(page, 'kr-empty')).toBeVisible()
 
     await byTestId(page, 'kr-new').click()
@@ -144,7 +159,7 @@ test.describe.serial('a knowledge base recorded in Data Governance', () => {
     await expect(byTestId(page, 'kr-review-0')).toContainText('Content accuracy, Q4')
 
     await byTestId(page, 'panel-save').click()
-    await expect(page).toHaveURL(/[?&]panel=\d+/)
+    await expect(page).toHaveURL(/[?&]panel=kb-\d+/)
     await expect(byTestId(page, 'panel-save')).toBeDisabled()
     await shot(page, 'dg-knowledge-base')
 
@@ -155,7 +170,7 @@ test.describe.serial('a knowledge base recorded in Data Governance', () => {
     await expect(byTestId(page, 'kr-review-0')).toContainText('Content accuracy, Q4')
     const stored = await call(page, '$SystemAPI', 'projectKnowledgeRegisterRead', {
       projectID,
-      projectKnowledgeRegisterID: new URL(page.url()).searchParams.get('panel'),
+      projectKnowledgeRegisterID: new URL(page.url()).searchParams.get('panel')?.replace('kb-', ''),
     })
     expect(stored.meta.moduleIDs).toEqual([moduleID])
     expect(stored.meta.thirdPartyCategory).toBe('limited')
@@ -167,6 +182,54 @@ test.describe.serial('a knowledge base recorded in Data Governance', () => {
     await expect(card).toContainText('Article')
     await expect(card).toContainText('1 review')
     await shot(page, 'dg-list')
+  })
+
+  test('a governance owner records the personal data the draft collects', async ({ page }) => {
+    await signIn(page, OWNER)
+    await page.goto(`/projects/${projectID}/govern/dataGovernance`)
+    await byTestId(page, 'pd-answer-yes').click()
+    await byTestId(page, 'pd-controller').fill('Northwind Retail, Dublin')
+    await byTestId(page, 'pd-controller').blur()
+
+    await byTestId(page, 'pd-new').click()
+    await expect(byTestId(page, 'pd-panel')).toBeVisible()
+    await byTestId(page, `pd-field-${moduleID}-author_email`).click()
+    await expect(byTestId(page, `pd-picked-${moduleID}`)).toContainText('author_email')
+    await byTestId(page, 'pd-add-purpose').click()
+    await byTestId(page, 'pd-purpose-0-text').fill('Answering the author')
+    await expect(byTestId(page, 'pd-purpose-0-status')).toHaveText('4 to complete')
+    await byTestId(page, 'pd-purpose-0-basis').click()
+    await page.locator('.p-select-option', { hasText: 'Contract' }).click()
+    await expect(byTestId(page, 'pd-purpose-0-status')).toHaveText('3 to complete')
+    await byTestId(page, 'panel-save').click()
+    await expect(page).toHaveURL(/[?&]panel=pd-\d+/)
+    await expect(byTestId(page, 'panel-save')).toBeDisabled()
+    await shot(page, 'dg-personal-data-group')
+
+    const stored = await call(page, '$SystemAPI', 'projectPersonalDataGroupRead', {
+      projectID,
+      projectPersonalDataGroupID: new URL(page.url()).searchParams.get('panel')?.replace('pd-', ''),
+    })
+    expect(stored.meta.picks).toEqual([{ moduleID, fields: ['author_email'] }])
+    expect(stored.meta.purposes[0]).toMatchObject({
+      purpose: 'Answering the author',
+      basis: 'contract',
+    })
+
+    // The answers and the group come back after a reload.
+    await byTestId(page, 'panel-back').click()
+    await page.reload()
+    await expect(byTestId(page, 'pd-controller')).toHaveValue('Northwind Retail, Dublin')
+    await expect(byTestId(page, 'pd-selected-count')).toHaveText('1 field across 1 module')
+    await shot(page, 'dg-page')
+
+    // An AI system built on the module shows the field and its purpose.
+    await page.goto(`/projects/${projectID}/govern/aiSystems?panel=${aiSystemID}`)
+    const pd = byTestId(page, 'ais-governance-personalData')
+    await expect(byTestId(page, 'ais-governance-personalData-count')).toHaveText('1')
+    await expect(pd).toContainText('author_email')
+    await expect(pd).toContainText('Answering the author')
+    await expect(byTestId(page, 'ais-governance-knowledgeBases')).toContainText(NAME)
   })
 
   test('a builder sees the answer and the entry and cannot change them', async ({ page }) => {
@@ -182,5 +245,10 @@ test.describe.serial('a knowledge base recorded in Data Governance', () => {
     await expect(byTestId(page, 'kr-name')).toBeDisabled()
     await expect(byTestId(page, 'panel-save')).toHaveCount(0)
     await expect(byTestId(page, 'kr-new-review')).toHaveCount(0)
+
+    await page.goto(`/projects/${projectID}/govern/dataGovernance`)
+    await expect(byTestId(page, 'pd-answer')).toHaveText('Yes')
+    await expect(byTestId(page, 'pd-new')).toHaveCount(0)
+    await expect(byTestId(page, 'pd-controller')).toBeDisabled()
   })
 })

@@ -46,6 +46,11 @@ export const allowsMulti = kind =>
 // The module's own fields, system fields left out.
 export const userFields = module => (module?.fields || []).filter(f => !f.isSystem)
 
+// The fields of `module` named in `names`, in that order, as chips show them;
+// a name the module no longer holds shows as itself.
+export const namedFields = (module, names) =>
+  names.map(name => (module?.fields || []).find(f => f.name === name) || { name, kind: '' })
+
 export const targetModuleID = field => {
   const id = String(field?.options?.moduleID || '')
   return id && id !== NoID ? id : ''

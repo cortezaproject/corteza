@@ -397,7 +397,12 @@
       "projectKnowledgeRegister create": "createProjectKnowledgeRegister",
       "projectKnowledgeRegister read": "findProjectKnowledgeRegisterByID",
       "projectKnowledgeRegister update": "updateProjectKnowledgeRegister",
-      "projectKnowledgeRegister delete": "deleteProjectKnowledgeRegister"
+      "projectKnowledgeRegister delete": "deleteProjectKnowledgeRegister",
+      "projectPersonalDataGroup list": "findProjectPersonalDataGroups",
+      "projectPersonalDataGroup create": "createProjectPersonalDataGroup",
+      "projectPersonalDataGroup read": "findProjectPersonalDataGroupByID",
+      "projectPersonalDataGroup update": "updateProjectPersonalDataGroup",
+      "projectPersonalDataGroup delete": "deleteProjectPersonalDataGroup"
     },
     "compose": {
       "namespace list": "findNamespaces",

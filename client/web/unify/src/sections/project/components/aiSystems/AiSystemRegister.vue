@@ -109,8 +109,12 @@
           >
             {{ knowledgeBasesLine(s) }}
           </CPill>
-          <CPill tone="neutral" icon="pi pi-minus" :data-test-id="`ais-pd-${s.id}`">
-            {{ $t('project.console.aiSystems.tags.personalData') }}
+          <CPill
+            :tone="personalFieldCount(s) ? 'teal' : 'neutral'"
+            :icon="personalFieldCount(s) ? 'pi pi-shield' : 'pi pi-minus'"
+            :data-test-id="`ais-pd-${s.id}`"
+          >
+            {{ personalDataLine(s) }}
           </CPill>
           <CPill
             v-if="!hasAgent(s)"
@@ -236,11 +240,28 @@
           <GovernanceCard
             :title="$t('project.console.aiSystems.governance.personalData')"
             :text="$t('project.console.aiSystems.governance.personalDataText')"
-            :empty-text="$t('project.console.aiSystems.governance.notRecorded')"
+            :empty-text="
+              $t(
+                `project.console.aiSystems.governance.${personalDataCollected ? 'personalDataEmpty' : 'personalDataNone'}`,
+              )
+            "
             icon="pi pi-shield"
             hue="teal"
+            :items="usedPersonalData"
+            :count="usedPersonalData.reduce((n, m) => n + m.fields.length, 0)"
             test-id="ais-governance-personalData"
-          />
+          >
+            <template #item="{ item }">
+              <ModuleFields
+                :module="item.module"
+                :fields="item.fields"
+                :test-id="`ais-pd-${item.id}`"
+              />
+              <div class="mt-1.5 text-xs text-muted-color whitespace-normal break-words">
+                {{ item.detail }}
+              </div>
+            </template>
+          </GovernanceCard>
         </div>
       </template>
 
@@ -387,6 +408,12 @@
 import { components, hue, useConfirmDelete } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { namedFields, userFields } from '../../config/dataLayer'
+import {
+  personalDataAnswers,
+  personalDataGroupFromApi,
+  personalDataOn,
+} from '../../config/personalData'
 import {
   knowledgeBasesAnswer,
   knowledgeRegisterFromApi,
@@ -404,6 +431,7 @@ import {
   entryChanges,
   hasAgent,
   knowledgeBasesOf,
+  parseEntry,
   pickableNodes,
 } from '../../config/aiSystems'
 import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
@@ -426,6 +454,7 @@ import ClassificationTab from './ClassificationTab.vue'
 import ComponentPicker from './ComponentPicker.vue'
 import DocumentationTab from './DocumentationTab.vue'
 import GovernanceCard from './GovernanceCard.vue'
+import ModuleFields from '../shared/ModuleFields.vue'
 
 // Govern › AI Systems: the project's AI systems as cards or a list, each the
 // set of this project's resources that serve one intended purpose. One opens
@@ -453,6 +482,7 @@ const route = useRoute()
 const router = useRouter()
 const $SystemAPI = inject('$SystemAPI')
 const $toast = inject('$toast', null)
+const $ComposeAPI = inject('$ComposeAPI')
 const { confirmDelete } = useConfirmDelete()
 const { openId, open, replace, close } = useOpenPanel()
 
@@ -505,10 +535,64 @@ const loadRegister = async () => {
 // until it has, nothing is "declared" whatever the register holds.
 const knowledgeBasesDeclared = computed(() => knowledgeBasesAnswer(props.project) === 'yes')
 
+// The Data Governance field groups: the module fields declared as personal
+// data, matched to a system by the modules it includes.
+const personalGroups = ref([])
+const loadPersonalData = async () => {
+  const { set = [] } = await $SystemAPI.projectPersonalDataGroupList({
+    projectID: projectID.value,
+    limit: 500,
+  })
+  personalGroups.value = (set || []).map(personalDataGroupFromApi)
+}
+
+// The project's modules with their fields, for the module chips and field
+// chips the governance cards show.
+const modules = ref([])
+const loadModules = async () => {
+  const namespaceID = props.project?.config?.namespaceID
+  if (!namespaceID) return
+  const { set = [] } = await $ComposeAPI.moduleList({ namespaceID, limit: 1000 })
+  modules.value = (set || []).map(m => ({
+    id: String(m.moduleID),
+    name: m.name || m.handle,
+    handle: m.handle,
+    meta: m.meta,
+    fields: userFields(m).map(f => ({
+      name: f.name,
+      label: f.label || '',
+      kind: f.kind,
+      isRequired: !!f.isRequired,
+    })),
+  }))
+}
+const moduleOf = id => modules.value.find(m => m.id === id) || { id, name: id, fields: [] }
+
+// Whether the version has answered that it collects personal data.
+const personalDataCollected = computed(
+  () => personalDataAnswers(props.project).personalData === 'yes',
+)
+
+const moduleIDsOf = entries =>
+  entries
+    .map(parseEntry)
+    .filter(e => e?.kind === 'module')
+    .map(e => e.id)
+
+const personalOn = s =>
+  personalDataCollected.value ? personalDataOn(moduleIDsOf(s.entries), personalGroups.value) : []
+
+const personalFieldCount = s => personalOn(s).reduce((n, m) => n + m.fields.length, 0)
+
 onMounted(() =>
-  Promise.all([records.load(), loadGraph(), loadScenarios(), loadRegister()]).catch(err =>
-    $toast?.toastErrorHandler(t('project.console.panel.loadFailed'))(err),
-  ),
+  Promise.all([
+    records.load(),
+    loadGraph(),
+    loadScenarios(),
+    loadRegister(),
+    loadPersonalData(),
+    loadModules(),
+  ]).catch(err => $toast?.toastErrorHandler(t('project.console.panel.loadFailed'))(err)),
 )
 
 const nodes = computed(() => pickableNodes(graph.value))
@@ -538,8 +622,15 @@ const componentsLine = s => {
 // The card footer: whether governed data is linked to the system.
 const governanceLine = s =>
   t(
-    `project.console.aiSystems.governance.${knowledgeBasesOf(s.entries, registerEntries.value).length ? 'linked' : 'unlinked'}`,
+    `project.console.aiSystems.governance.${knowledgeBasesOf(s.entries, registerEntries.value).length || personalFieldCount(s) ? 'linked' : 'unlinked'}`,
   )
+
+const personalDataLine = s => {
+  if (!personalDataCollected.value)
+    return t('project.console.aiSystems.tags.personalDataNotRecorded')
+  const count = personalFieldCount(s)
+  return t('project.console.aiSystems.tags.personalData', { count }, count)
+}
 
 const knowledgeBasesLine = s => {
   if (!knowledgeBasesDeclared.value)
@@ -627,9 +718,22 @@ const usedKnowledgeBases = computed(() =>
           tone: KR_STATUS_TONE[kb.status] || 'draft',
         },
         meta: [krLabel('uses', kb.intendedUse), ...kb.languages].filter(Boolean).join(' · '),
-        modules: kb.modules.map(
-          id => nodes.value.find(n => n.kind === 'module' && n.id === id) || { id, name: id },
-        ),
+        modules: kb.modules.map(moduleOf),
+      }))
+    : [],
+)
+
+// The personal data declared on the modules the open system includes: one
+// row per module, its fields counted once and the purposes declared on them.
+const usedPersonalData = computed(() =>
+  draft.value
+    ? personalOn(draft.value).map(m => ({
+        id: m.moduleID,
+        module: moduleOf(m.moduleID),
+        fields: namedFields(moduleOf(m.moduleID), m.fields),
+        detail: m.purposes.length
+          ? t('project.console.aiSystems.governance.purposes', { list: m.purposes.join(' · ') })
+          : t('project.console.aiSystems.governance.noPurposes'),
       }))
     : [],
 )

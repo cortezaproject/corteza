@@ -87,6 +87,7 @@ console:
         project-policy: policy
         project-sensitive-data: sensitive data entry
         project-knowledge-register: knowledge register entry
+        project-personal-data-group: personal data field group
         project-fria-scenario: risk scenario
         project-risk-framework: risk framework
         agent: agent
@@ -663,7 +664,8 @@ console:
     tags:
       knowledgeBases: 'No knowledge bases | 1 knowledge base | {count} knowledge bases'
       knowledgeBasesNotRecorded: Knowledge bases not recorded yet
-      personalData: Personal data not recorded
+      personalData: 'No personal data | 1 personal data field | {count} personal data fields'
+      personalDataNotRecorded: Personal data not recorded yet
     define:
       title: Define an AI system
       text: One intended purpose per system. Split anything that serves two.
@@ -918,8 +920,12 @@ console:
       knowledgeBasesEmpty: None of the modules included in this system are registered as a knowledge base. Include that module in this system, or set its module in Govern › Data Governance › Knowledge bases.
       knowledgeBasesNone: No knowledge bases are declared for this project yet. Add them in Govern › Data Governance › Knowledge bases.
       personalData: Personal data used in this AI system
-      personalDataText: Drawn from Data Governance — personal data fields declared on the modules included in this system.
-      notRecorded: Personal data is recorded in Govern › Data Governance, which is not available yet.
+      personalDataText: 'Drawn from Data Governance: personal data fields declared on the modules included in this system.'
+      personalDataNone: This project records no personal data. Set it in Govern › Data Governance › Personal data.
+      personalDataEmpty: None of the modules included in this system carry declared personal data fields. Add them in Govern › Data Governance › Personal data fields.
+      fieldCount: 'No fields | 1 field | {count} fields'
+      purposes: 'Purposes: {list}'
+      noPurposes: No purposes declared
       linked: Governance data linked
       unlinked: No governance data linked yet
     picker:
@@ -967,6 +973,21 @@ console:
       knowledge-base: Knowledge base
   dataGovernance:
     saveFailed: The answer could not be saved.
+    answers:
+      yes: 'Yes'
+      no: 'No'
+    personalData:
+      title: Personal data
+      text: Whether this project handles personal data, and under whose responsibility.
+      question: Personal data collected?
+      controller: Data controller name and address
+      controllerPlaceholder: Who determines the purposes of processing
+      processor: Data processor name and address
+      processorPlaceholder: Who processes the data on the controller's behalf
+      answers:
+        yes: 'Yes'
+        no: 'No'
+        unanswered: Not recorded yet
     knowledgeBases:
       title: Knowledge bases
       text: The reference material this project retrieves from, and where it comes from.
@@ -975,18 +996,76 @@ console:
         yes: 'Yes'
         no: 'No'
         unanswered: Not recorded yet
+  fieldChips:
+    remove: Remove {field}
+  personalData:
+    new: Add fields
+    fieldsTitle: Personal data fields
+    fieldsHint: Pick a module, then the fields in it that carry personal data. Add more than once to group related fields.
+    empty: No personal data fields selected yet.
+    selectedTitle: Selected personal data fields
+    selectedCount: '{fields} across {modules}'
+    selectedFields: '0 fields | 1 field | {count} fields'
+    selectedModules: '0 modules | 1 module | {count} modules'
+    untitled: Field group {n}
+    fieldCount: 'No fields selected | 1 field selected | {count} fields selected'
+    purposeCount: 'No purposes | 1 purpose | {count} purposes'
+    noFieldsPicked: No fields selected
+    noModules: This project has no modules yet.
+    noFieldsMatch: No fields match that filter.
+    filterFields: Filter fields…
+    selectAll: Select all
+    clearAll: Clear all
+    back: All of Data Governance
+    delete: Remove group
+    deleteConfirm: Delete this field group? The selected fields and the purposes recorded against them will be removed.
+    addPurpose: Add purpose
+    removePurpose: Remove purpose
+    noPurposes: No purposes declared for this field group yet.
+    untitledPurpose: Untitled purpose
+    noBasis: Not chosen
+    complete: Complete
+    toComplete: '{count} to complete'
+    columns:
+      group: Field group
+      fields: Fields
+      purposes: Purposes
+    cards:
+      fields:
+        title: Personal data fields
+        text: Pick a module, then the fields in it that carry personal data.
+      purposes:
+        title: Intended purpose(s) of personal data collection
+        text: Each purpose stands on its own — specific and explicit, one Article 6(1) basis, a necessity rationale, the transparency wording, and a retention rule.
+    fields:
+      name: Group name
+    purpose:
+      purpose: Purpose
+      purposePlaceholder: Specific, explicit and legitimate — not “business improvement”
+      basis: Legal basis — Article 6(1)
+      basisHint: Exactly one basis per purpose — another purpose needs its own record.
+      basisPlaceholder: Select an Article 6(1) basis
+      necessity: Necessity rationale
+      necessityPlaceholder: Why each data category is necessary for this purpose (data minimisation)
+      transparency: Transparency wording
+      transparencyPlaceholder: How the purpose and basis are communicated at or before collection
+      retention: Retention
+      retentionPlaceholder: How long the data are needed, and the deletion or review rule
+    bases:
+      consent: Consent — Art. 6(1)(a)
+      contract: Contract — Art. 6(1)(b)
+      legal-obligation: Legal obligation — Art. 6(1)(c)
+      vital-interests: Vital interests — Art. 6(1)(d)
+      public-task: Public task — Art. 6(1)(e)
+      legitimate-interests: Legitimate interests — Art. 6(1)(f)
   knowledgeRegister:
     new: Add knowledge base
-    search: Search knowledge bases…
-    allUses: All uses
     count: 'No knowledge bases | 1 knowledge base | {count} knowledge bases'
     moduleCount: 'No modules | 1 module | {count} modules'
     reviewCount: 'No reviews | 1 review | {count} reviews'
     empty: No knowledge bases added yet. Record one for every knowledge base this project retrieves from.
     emptyReadOnly: No knowledge bases are recorded on this version.
-    answerFirst: Answer whether this project has knowledge bases to record them.
-    answeredNo: This project records no knowledge bases.
-    back: All knowledge bases
+    back: All of Data Governance
     untitled: Untitled knowledge base
     delete: Remove knowledge base
     deleteConfirm: Delete this knowledge base record? “{name}” and its reviews will be removed.

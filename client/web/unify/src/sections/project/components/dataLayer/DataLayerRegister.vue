@@ -244,7 +244,7 @@ import { useCompanionStore } from '../../stores/companion'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import SectionLead from '../shared/SectionLead.vue'
 import ModulePanel from './ModulePanel.vue'
-import FieldChips from './FieldChips.vue'
+import FieldChips from '../shared/FieldChips.vue'
 import RelationChip from './RelationChip.vue'
 
 // Build › Data Layer: the modules of the shown version's namespace as cards

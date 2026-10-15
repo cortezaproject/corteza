@@ -1,0 +1,11 @@
+errors:
+  generic: Something went wrong on the server, so the request couldn't be completed. Try again, and contact your administrator if it keeps happening.
+  invalidID: The personal data field group ID is missing or isn't valid.
+  missingProject: A personal data field group needs a project.
+  notAllowedToCreate: You don't have permission to create personal data field groups.
+  notAllowedToDelete: You don't have permission to delete this personal data field group.
+  notAllowedToRead: You don't have permission to view this personal data field group.
+  notAllowedToSearch: You don't have permission to search or list personal data field groups.
+  notAllowedToUpdate: You don't have permission to change this personal data field group.
+  notFound: This personal data field group doesn't exist or has been deleted.
+  staleData: Someone else changed this personal data field group after you opened it. Refresh to see the latest version.

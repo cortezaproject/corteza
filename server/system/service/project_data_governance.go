@@ -36,8 +36,10 @@ func (svc *project) SetDataGovernance(ctx context.Context, projectID uint64, ans
 		if answers == nil {
 			answers = &types.ProjectDataGovernance{}
 		}
-		if !slices.Contains(types.ProjectDataGovernanceAnswers, answers.KnowledgeBases) {
-			return nil, ProjectErrInvalidDataGovernanceAnswer(aProps)
+		for _, v := range []string{answers.KnowledgeBases, answers.PersonalData} {
+			if !slices.Contains(types.ProjectDataGovernanceAnswers, v) {
+				return nil, ProjectErrInvalidDataGovernanceAnswer(aProps)
+			}
 		}
 
 		p.Config.DataGovernance = answers

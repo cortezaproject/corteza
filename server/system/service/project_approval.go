@@ -195,6 +195,16 @@ func (svc *project) governanceLines(ctx context.Context, draft *types.Project) (
 		}
 	}
 
+	pdg, _, err := store.SearchProjectPersonalDataGroups(ctx, svc.store, types.ProjectPersonalDataGroupFilter{ProjectID: draft.ID})
+	if err != nil {
+		return nil, err
+	}
+	for _, r := range pdg {
+		if err = add("pdg", r); err != nil {
+			return nil, err
+		}
+	}
+
 	scenarios, _, err := store.SearchProjectFriaScenarios(ctx, svc.store, types.ProjectFriaScenarioFilter{ProjectID: draft.ID})
 	if err != nil {
 		return nil, err

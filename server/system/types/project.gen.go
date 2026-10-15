@@ -52,6 +52,9 @@ type (
 
 	ProjectDataGovernance struct {
 		KnowledgeBases string `json:"knowledgeBases,omitempty"`
+		PersonalData   string `json:"personalData,omitempty"`
+		Controller     string `json:"controller,omitempty"`
+		Processor      string `json:"processor,omitempty"`
 	}
 
 	ProjectGates struct {
@@ -341,6 +344,18 @@ func (r ProjectDataGovernance) Diff(cmp *ProjectDataGovernance) []*revisions.Cha
 	}
 	if r.KnowledgeBases != cmp.KnowledgeBases {
 		out = append(out, &revisions.Change{Key: "knowledgeBases", Old: []any{cmp.KnowledgeBases}, New: []any{r.KnowledgeBases}})
+	}
+
+	if r.PersonalData != cmp.PersonalData {
+		out = append(out, &revisions.Change{Key: "personalData", Old: []any{cmp.PersonalData}, New: []any{r.PersonalData}})
+	}
+
+	if r.Controller != cmp.Controller {
+		out = append(out, &revisions.Change{Key: "controller", Old: []any{cmp.Controller}, New: []any{r.Controller}})
+	}
+
+	if r.Processor != cmp.Processor {
+		out = append(out, &revisions.Change{Key: "processor", Old: []any{cmp.Processor}, New: []any{r.Processor}})
 	}
 
 	return out

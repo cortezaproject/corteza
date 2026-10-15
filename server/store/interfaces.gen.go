@@ -100,6 +100,7 @@ type (
 		ProjectIncidents
 		ProjectKnowledgeRegisters
 		ProjectMembers
+		ProjectPersonalDataGroups
 		ProjectPolicys
 		ProjectPrivacys
 		ProjectPrivacyNotices
@@ -845,6 +846,18 @@ type (
 		TruncateProjectMembers(ctx context.Context) error
 		LookupProjectMemberByID(ctx context.Context, id uint64) (*systemType.ProjectMember, error)
 		LookupProjectMemberByProjectIDUserIDRole(ctx context.Context, projectID uint64, userID uint64, role systemType.ProjectMemberRole) (*systemType.ProjectMember, error)
+	}
+
+	ProjectPersonalDataGroups interface {
+		SearchProjectPersonalDataGroups(ctx context.Context, f systemType.ProjectPersonalDataGroupFilter) (systemType.ProjectPersonalDataGroupSet, systemType.ProjectPersonalDataGroupFilter, error)
+		CreateProjectPersonalDataGroup(ctx context.Context, rr ...*systemType.ProjectPersonalDataGroup) error
+		UpdateProjectPersonalDataGroup(ctx context.Context, rr ...*systemType.ProjectPersonalDataGroup) error
+		UpsertProjectPersonalDataGroup(ctx context.Context, rr ...*systemType.ProjectPersonalDataGroup) error
+		DeleteProjectPersonalDataGroup(ctx context.Context, rr ...*systemType.ProjectPersonalDataGroup) error
+
+		DeleteProjectPersonalDataGroupByID(ctx context.Context, id uint64) error
+		TruncateProjectPersonalDataGroups(ctx context.Context) error
+		LookupProjectPersonalDataGroupByID(ctx context.Context, id uint64) (*systemType.ProjectPersonalDataGroup, error)
 	}
 
 	ProjectPolicys interface {
@@ -4739,6 +4752,64 @@ func LookupProjectMemberByID(ctx context.Context, s ProjectMembers, id uint64) (
 // This function is auto-generated
 func LookupProjectMemberByProjectIDUserIDRole(ctx context.Context, s ProjectMembers, projectID uint64, userID uint64, role systemType.ProjectMemberRole) (*systemType.ProjectMember, error) {
 	return s.LookupProjectMemberByProjectIDUserIDRole(ctx, projectID, userID, role)
+}
+
+// SearchProjectPersonalDataGroups returns all matching ProjectPersonalDataGroups from store
+//
+// This function is auto-generated
+func SearchProjectPersonalDataGroups(ctx context.Context, s ProjectPersonalDataGroups, f systemType.ProjectPersonalDataGroupFilter) (systemType.ProjectPersonalDataGroupSet, systemType.ProjectPersonalDataGroupFilter, error) {
+	return s.SearchProjectPersonalDataGroups(ctx, f)
+}
+
+// CreateProjectPersonalDataGroup creates one or more ProjectPersonalDataGroups in store
+//
+// This function is auto-generated
+func CreateProjectPersonalDataGroup(ctx context.Context, s ProjectPersonalDataGroups, rr ...*systemType.ProjectPersonalDataGroup) error {
+	return s.CreateProjectPersonalDataGroup(ctx, rr...)
+}
+
+// UpdateProjectPersonalDataGroup updates one or more (existing) ProjectPersonalDataGroups in store
+//
+// This function is auto-generated
+func UpdateProjectPersonalDataGroup(ctx context.Context, s ProjectPersonalDataGroups, rr ...*systemType.ProjectPersonalDataGroup) error {
+	return s.UpdateProjectPersonalDataGroup(ctx, rr...)
+}
+
+// UpsertProjectPersonalDataGroup creates new or updates existing one or more ProjectPersonalDataGroups in store
+//
+// This function is auto-generated
+func UpsertProjectPersonalDataGroup(ctx context.Context, s ProjectPersonalDataGroups, rr ...*systemType.ProjectPersonalDataGroup) error {
+	return s.UpsertProjectPersonalDataGroup(ctx, rr...)
+}
+
+// DeleteProjectPersonalDataGroup deletes one or more ProjectPersonalDataGroups from store
+//
+// This function is auto-generated
+func DeleteProjectPersonalDataGroup(ctx context.Context, s ProjectPersonalDataGroups, rr ...*systemType.ProjectPersonalDataGroup) error {
+	return s.DeleteProjectPersonalDataGroup(ctx, rr...)
+}
+
+// DeleteProjectPersonalDataGroupByID deletes one or more ProjectPersonalDataGroups from store
+//
+// This function is auto-generated
+func DeleteProjectPersonalDataGroupByID(ctx context.Context, s ProjectPersonalDataGroups, id uint64) error {
+	return s.DeleteProjectPersonalDataGroupByID(ctx, id)
+}
+
+// TruncateProjectPersonalDataGroups Deletes all ProjectPersonalDataGroups from store
+//
+// This function is auto-generated
+func TruncateProjectPersonalDataGroups(ctx context.Context, s ProjectPersonalDataGroups) error {
+	return s.TruncateProjectPersonalDataGroups(ctx)
+}
+
+// LookupProjectPersonalDataGroupByID searches for personal data field group by ID
+//
+// It also returns deleted entries.
+//
+// This function is auto-generated
+func LookupProjectPersonalDataGroupByID(ctx context.Context, s ProjectPersonalDataGroups, id uint64) (*systemType.ProjectPersonalDataGroup, error) {
+	return s.LookupProjectPersonalDataGroupByID(ctx, id)
 }
 
 // SearchProjectPolicys returns all matching ProjectPolicys from store

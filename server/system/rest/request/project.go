@@ -297,7 +297,7 @@ type (
 
 		// DataGovernance POST parameter
 		//
-		// The answers (knowledgeBases: yes|no|empty)
+		// The answers (knowledgeBases, personalData: yes|no|empty; controller, processor)
 		DataGovernance *types.ProjectDataGovernance
 	}
 

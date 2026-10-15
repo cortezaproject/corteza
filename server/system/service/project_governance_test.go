@@ -129,6 +129,29 @@ func TestProjectKnowledgeRegister_OwnerAndKnowledgeBaseAreTheProjectsOwn(t *test
 	require.Equal(t, "n", existing.Meta.Notes, "the meta is taken as sent")
 }
 
+func TestProjectPersonalDataGroup_NeedsAProjectAndTakesTheMetaAsSent(t *testing.T) {
+	_, s := newTestProjectRevisionService(t)
+	ctx := context.Background()
+	rev, _ := seedGovernanceRevision(t, s)
+	svc := &projectPersonalDataGroup{store: s}
+
+	requireErrMessage(t, svc.beforeCreate(ctx, &types.ProjectPersonalDataGroup{}), "project is required")
+	g := &types.ProjectPersonalDataGroup{ProjectID: rev.ID}
+	require.NoError(t, svc.beforeCreate(ctx, g))
+	require.Equal(t, rev.TenantID, g.TenantID, "the tenant is the project's")
+
+	existing := &types.ProjectPersonalDataGroup{ProjectID: rev.ID, Meta: types.ProjectPersonalDataGroupMeta{
+		Picks:    []types.ProjectPersonalDataGroupPick{{ModuleID: "1", Fields: []string{"email"}}},
+		Purposes: []types.ProjectPersonalDataGroupPurpose{{ID: "p1", Basis: "consent"}},
+	}}
+	upd := &types.ProjectPersonalDataGroup{Meta: types.ProjectPersonalDataGroupMeta{
+		Purposes: []types.ProjectPersonalDataGroupPurpose{{ID: "p2", Basis: "contract"}},
+	}}
+	require.NoError(t, svc.beforeUpdate(ctx, upd, existing))
+	require.Empty(t, existing.Meta.Picks, "an emptied list clears")
+	require.Equal(t, "p2", existing.Meta.Purposes[0].ID, "the meta is taken as sent")
+}
+
 // TestProjectRiskFramework_ScenarioReferences pins the handle contract between
 // scenarios and frameworks: a scenario may name "rights" or a framework of its
 // own project row, and a framework named by a scenario can be neither deleted
@@ -204,6 +227,8 @@ func TestProjectContextIsWrittenOnlyOnADraft(t *testing.T) {
 	requireErrMessage(t, (&projectSensitiveData{store: s}).guard(ctx, &types.ProjectSensitiveData{ProjectID: rev.ID}), locked)
 	requireErrMessage(t, (&projectKnowledgeRegister{store: s}).guard(ctx, &types.ProjectKnowledgeRegister{ProjectID: rev.ID}), locked)
 	requireErrMessage(t, (&projectKnowledgeRegister{store: s}).beforeCreate(ctx, &types.ProjectKnowledgeRegister{ProjectID: rev.ID}), locked)
+	requireErrMessage(t, (&projectPersonalDataGroup{store: s}).guard(ctx, &types.ProjectPersonalDataGroup{ProjectID: rev.ID}), locked)
+	requireErrMessage(t, (&projectPersonalDataGroup{store: s}).beforeCreate(ctx, &types.ProjectPersonalDataGroup{ProjectID: rev.ID}), locked)
 	requireErrMessage(t, (&projectFriaScenario{store: s}).guard(ctx, &types.ProjectFriaScenario{ProjectID: rev.ID}), locked)
 	requireErrMessage(t, (&projectRiskFramework{store: s}).guard(ctx, &types.ProjectRiskFramework{ProjectID: rev.ID}), locked)
 }
