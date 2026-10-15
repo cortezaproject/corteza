@@ -16,6 +16,11 @@ vi.mock('@planetcrust/human-vue', () => ({
     CEditorSectionAnchor: { name: 'CEditorSectionAnchor', template: '<div><slot /></div>' },
     CInputRole: { name: 'CInputRole', props: ['modelValue'], template: '<div />' },
     CInputUser: { name: 'CInputUser', props: ['modelValue'], template: '<div />' },
+    CTypeChip: {
+      name: 'CTypeChip',
+      props: ['label', 'icon'],
+      template: '<span>{{ label }}</span>',
+    },
   },
   useUnsavedGuard: options => {
     guard = options
@@ -60,6 +65,7 @@ async function mountGrid(column, role = { roleID: 'R1' }) {
         $toast: { toastSuccess() {}, toastErrorHandler: () => () => {} },
       },
       mocks: { $t: k => k },
+      directives: { tooltip: {} },
       stubs: {
         Card: { name: 'Card', template: '<div><slot name="content" /></div>' },
         Dialog: { name: 'Dialog', template: '<div />' },
@@ -225,6 +231,15 @@ describe('CPermissionGrid cell states', () => {
 
     expect(wrapper.text()).not.toContain('permissions.ui.inactive.label')
     expect(await clickThrough(cells(wrapper)[2], 1)).toEqual(['allow'])
+  })
+
+  it("shows a bypass role's column as allowed throughout, read-only, and says why", async () => {
+    const wrapper = await mountGrid(EDIT_COLUMN, { roleID: 'R1', isBypass: true })
+
+    expect(wrapper.text()).toContain('permissions.ui.bypass.label')
+    expect(cells(wrapper).map(state)).toEqual(['allow', 'allow', 'allow'])
+    expect(await clickThrough(cells(wrapper)[1], 2)).toEqual(['allow', 'allow'])
+    expect(guard.isDirty()).toBe(false)
   })
 
   it('leaves an evaluation column inert', async () => {

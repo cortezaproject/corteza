@@ -24,7 +24,9 @@ global permissions dialog for a resource. Open-state plumbing lives in
 - `CPermissionsDialog.vue` — per-role rule editor: loads effective rules,
   diffs against initial state, saves per role. A user can be added as a
   read-only _evaluation_ column (`permissionsTrace`) — rules are never
-  written for a user, only for roles.
+  written for a user, only for roles. A bypass role (`isBypass`, e.g.
+  super-admin) can be picked but not edited: RBAC allows its members every
+  operation before reading a rule, so its rows show allow, locked.
 
 ## Contracts consumers rely on
 

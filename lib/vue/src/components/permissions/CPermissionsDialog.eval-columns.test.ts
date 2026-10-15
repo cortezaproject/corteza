@@ -42,9 +42,10 @@ const Host = defineComponent({
 
 const EVAL_KEY = 'permissionsDialog.evalColumns'
 
-const ROLES: Record<string, { roleID: string; name: string }> = {
+const ROLES: Record<string, { roleID: string; name: string; isBypass?: boolean }> = {
   R1: { roleID: 'R1', name: 'Administrator' },
   R2: { roleID: 'R2', name: 'Tester' },
+  SA: { roleID: 'SA', name: 'Super administrator', isBypass: true },
 }
 
 const permissionsTrace = vi.fn(async () => [{ operation: 'read', access: 'allow' }])
@@ -62,17 +63,22 @@ const $SystemAPI = {
     { type: 'corteza::compose:module', op: 'update' },
     { type: 'corteza::system:user', op: 'read' },
   ]),
-  permissionsRead: vi.fn(async () => []),
+  permissionsRead: vi.fn(async () => [{ operation: 'update', access: 'deny' }]),
   permissionsTrace,
   permissionsUpdate: vi.fn(),
-  roleList: vi.fn(async () => ({ set: [{ roleID: 'R9', name: 'Editor' }] })),
+  roleList: vi.fn(async () => ({
+    set: [
+      { roleID: 'SA', name: 'Super administrator', isBypass: true },
+      { roleID: 'R2', name: 'Tester' },
+    ],
+  })),
   roleRead,
   userRead,
 }
 
 let wrapper: ReturnType<typeof mount> | null = null
 
-async function openDialog(resource: string) {
+async function openDialog(resource: string, roleID?: string) {
   if (!wrapper) {
     wrapper = mount(Host, {
       global: {
@@ -86,7 +92,7 @@ async function openDialog(resource: string) {
       },
     })
   }
-  ctx.open({ resource })
+  ctx.open({ resource, roleID })
   await flushPromises()
   return wrapper
 }
@@ -98,6 +104,11 @@ function vm() {
     onAddEvalColumn: () => Promise<void>
     removeEvalColumn: (_i: number) => void
     addEval: { roleIDs: unknown[]; userID: string | null }
+    currentRoleID: string | null
+    bypassRole: boolean
+    rules: Array<{ operation: string; access: string; initial: string }>
+    setAccess: (_rule: unknown, _access: string) => void
+    onSubmit: () => Promise<void>
   }
 }
 
@@ -243,5 +254,45 @@ describe('CPermissionsDialog evaluation column widths', () => {
     expect(widths[0]).not.toBe(widths[1]) // Administrator is wider than Tester
 
     for (const row of ruleRows) expect(widthsOf(row)).toEqual(widths)
+  })
+})
+
+describe('CPermissionsDialog bypass role', () => {
+  beforeEach(() => {
+    $SystemAPI.permissionsUpdate.mockClear()
+  })
+
+  it('shows every operation of a bypass role as allowed, whatever its stored rules say', async () => {
+    await openDialog('corteza::compose:module/NS1/M1', 'SA')
+
+    expect(vm().bypassRole).toBe(true)
+    expect(vm().rules.map(r => [r.operation, r.access])).toEqual([
+      ['read', 'allow'],
+      ['update', 'allow'],
+    ])
+    // The dialog teleports to the body.
+    expect(document.body.textContent).toContain('permissions.ui.bypass.description')
+  })
+
+  it('never writes rules for a bypass role', async () => {
+    await openDialog('corteza::compose:module/NS1/M1', 'SA')
+
+    vm().rules[0].access = 'deny'
+    await vm().onSubmit()
+
+    expect($SystemAPI.permissionsUpdate).not.toHaveBeenCalled()
+  })
+
+  it("edits an ordinary role's stored rules as before", async () => {
+    await openDialog('corteza::compose:module/NS1/M1', 'R2')
+
+    expect(vm().bypassRole).toBe(false)
+    expect(vm().rules.map(r => r.access)).toEqual(['inherit', 'deny'])
+  })
+
+  it('skips a bypass role when choosing the first role to show', async () => {
+    await openDialog('corteza::compose:module/NS1/M1')
+
+    expect(vm().currentRoleID).toBe('R2')
   })
 })

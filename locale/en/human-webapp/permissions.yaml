@@ -1112,6 +1112,10 @@ ui:
     user:
       label: Users
       placeholder: Search or select a user
+  bypass:
+    description: Members of this role are allowed every operation before any permission is
+      checked, so its permissions are shown as allowed and can not be changed.
+    label: Bypass role
   cancel: Cancel
   click-on-cell-to-cycle: Click a cell to cycle that operation through allow, deny and inherit.
   clone:

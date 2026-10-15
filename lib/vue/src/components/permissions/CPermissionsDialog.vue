@@ -49,7 +49,6 @@
                 v-model="currentRoleID"
                 :placeholder="$t('permissions.ui.edit.label')"
                 :show-clear="false"
-                :exclude-roles="['super-admin']"
                 @select="onRoleChange"
               />
             </CFormGroup>
@@ -91,6 +90,14 @@
           </div>
         </div>
 
+        <div
+          v-if="bypassRole && rules.length"
+          class="flex items-start gap-2 px-3 py-2 border-b text-sm text-muted-color"
+        >
+          <i class="pi pi-shield mt-0.5" />
+          <span>{{ $t('permissions.ui.bypass.description') }}</span>
+        </div>
+
         <!-- Rules rows -->
         <div
           v-for="rule in rules"
@@ -106,6 +113,7 @@
                 :outlined="rule.access !== 'allow'"
                 size="small"
                 :label="$t('permissions.ui.access.allow')"
+                :disabled="bypassRole"
                 @click="setAccess(rule, 'allow')"
               />
               <Button
@@ -115,6 +123,7 @@
                 :outlined="rule.access !== 'inherit'"
                 size="small"
                 :label="$t('permissions.ui.access.inherit')"
+                :disabled="bypassRole"
                 @click="setAccess(rule, 'inherit')"
               />
               <Button
@@ -122,6 +131,7 @@
                 :outlined="rule.access !== 'deny'"
                 size="small"
                 :label="$t('permissions.ui.access.deny')"
+                :disabled="bypassRole"
                 @click="setAccess(rule, 'deny')"
               />
             </div>
@@ -265,6 +275,9 @@ const currentRoleID = ref(null)
 const permissions = ref([])
 const rules = ref([])
 const initialRules = ref({})
+// The edited role bypasses RBAC: every operation is allowed to its members and
+// its rules are never read, so its rows show allow and take no changes.
+const bypassRole = ref(false)
 
 // Evaluation columns state
 const MAX_EVAL_COLUMNS = 4
@@ -400,6 +413,7 @@ watch(
     if (opts?.resource && api.value) {
       processing.value = true
       currentRoleID.value = null
+      bypassRole.value = false
       rules.value = []
       initialRules.value = {}
       evaluate.value = []
@@ -497,10 +511,7 @@ async function autoSelectFirstRole() {
   if (!$SystemAPI) return
   try {
     const result = await $SystemAPI.roleList({ query: '', limit: 10 })
-    const excluded = ['super-admin', 'Super administrator']
-    const firstRole = (result.set || []).find(
-      r => !excluded.includes(r.handle) && !excluded.includes(r.name),
-    )
+    const firstRole = (result.set || []).find(r => !r.isBypass)
     if (firstRole) {
       currentRoleID.value = firstRole.roleID
       await fetchRules(firstRole.roleID)
@@ -527,11 +538,15 @@ async function fetchRules(roleID) {
 
   try {
     const resource = options.value.resource
-    const rr = await api.value.permissionsRead({ roleID, resource })
+    const [rr, bypass] = await Promise.all([
+      api.value.permissionsRead({ roleID, resource }),
+      isBypassRole(roleID),
+    ])
+    bypassRole.value = bypass
 
     rules.value = permissions.value.map(({ op: operation }) => {
       const found = (rr || []).find(r => r.operation === operation)
-      const access = found?.access || 'inherit'
+      const access = bypass ? 'allow' : found?.access || 'inherit'
       const { title, description } = describePermission(operation)
 
       return {
@@ -546,7 +561,17 @@ async function fetchRules(roleID) {
 
     initialRules.value = Object.fromEntries(rules.value.map(r => [r.operation, r.access]))
   } catch {
+    bypassRole.value = false
     rules.value = []
+  }
+}
+
+async function isBypassRole(roleID) {
+  if (!$SystemAPI) return false
+  try {
+    return !!(await $SystemAPI.roleRead({ roleID }))?.isBypass
+  } catch {
+    return false
   }
 }
 
@@ -673,7 +698,7 @@ function setAccess(rule, access) {
 }
 
 async function onSubmit() {
-  if (!api.value || !currentRoleID.value) return
+  if (!api.value || !currentRoleID.value || bypassRole.value) return
 
   submitting.value = true
   try {
@@ -725,6 +750,7 @@ async function reEvaluateAll() {
 function onHide() {
   close()
   currentRoleID.value = null
+  bypassRole.value = false
   rules.value = []
   permissions.value = []
   initialRules.value = {}

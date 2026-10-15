@@ -252,14 +252,14 @@
       "t": "2026-10-07"
     },
     "client/web/unify/src/sections/admin/components/Permissions/CPermissionGrid.cells.test.js": {
-      "h": "b8d701ccd4fd",
+      "h": "2caa76ad5947",
       "doc": "client/web/unify/src/sections/admin/components/components.intent.md",
-      "t": "2026-08-24"
+      "t": "2026-10-15"
     },
     "client/web/unify/src/sections/admin/components/Permissions/CPermissionGrid.vue": {
-      "h": "4a719481f614",
+      "h": "275a79e08a49",
       "doc": "client/web/unify/src/sections/admin/components/components.intent.md",
-      "t": "2026-10-13"
+      "t": "2026-10-15"
     },
     "client/web/unify/src/sections/admin/components/Role/RoleMembers.vue": {
       "h": "303b857fe7d1",
@@ -267,9 +267,9 @@
       "t": "2026-08-21"
     },
     "client/web/unify/src/sections/admin/components/Role/RolePermissionClone.vue": {
-      "h": "80778f1b8904",
+      "h": "c0b1302abb96",
       "doc": "client/web/unify/src/sections/admin/components/components.intent.md",
-      "t": "2026-07-23"
+      "t": "2026-10-15"
     },
     "client/web/unify/src/sections/admin/components/Template/CTemplatePreview.vue": {
       "h": "5b03251557d9",
@@ -3896,15 +3896,20 @@
       "doc": "lib/vue/src/components/input/input.intent.md",
       "t": "2026-07-27"
     },
+    "lib/vue/src/components/input/CInputRole.exclude.test.ts": {
+      "h": "b1a75609f504",
+      "doc": "lib/vue/src/components/input/input.intent.md",
+      "t": "2026-10-15"
+    },
     "lib/vue/src/components/input/CInputRole.multiple.test.ts": {
       "h": "f276cf4e0c9f",
       "doc": "lib/vue/src/components/input/input.intent.md",
       "t": "2026-08-24"
     },
     "lib/vue/src/components/input/CInputRole.vue": {
-      "h": "1b4959b7c7b4",
+      "h": "6ea3db0a89ba",
       "doc": "lib/vue/src/components/input/input.intent.md",
-      "t": "2026-08-24"
+      "t": "2026-10-15"
     },
     "lib/vue/src/components/input/CInputSearch.vue": {
       "h": "d38642336143",
@@ -4142,14 +4147,14 @@
       "t": "2026-07-23"
     },
     "lib/vue/src/components/permissions/CPermissionsDialog.eval-columns.test.ts": {
-      "h": "c850facbf695",
+      "h": "c4f1cce18f69",
       "doc": "lib/vue/src/components/permissions/permissions.intent.md",
-      "t": "2026-08-24"
+      "t": "2026-10-15"
     },
     "lib/vue/src/components/permissions/CPermissionsDialog.vue": {
-      "h": "9298702828eb",
+      "h": "9930f169566b",
       "doc": "lib/vue/src/components/permissions/permissions.intent.md",
-      "t": "2026-08-24"
+      "t": "2026-10-15"
     },
     "lib/vue/src/components/permissions/index.ts": {
       "h": "694f59f55d8b",

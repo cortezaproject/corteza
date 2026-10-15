@@ -88,6 +88,11 @@ const props = defineProps({
     type: Array,
     default: () => [],
   },
+  // Leaves out the roles that bypass RBAC, for pickers whose choice writes rules.
+  excludeBypass: {
+    type: Boolean,
+    default: false,
+  },
   size: {
     type: String,
     default: '',
@@ -108,6 +113,9 @@ const options = ref([])
 
 const filteredOptions = computed(() => {
   let list = options.value
+  if (props.excludeBypass) {
+    list = list.filter(r => !r.isBypass)
+  }
   if (props.excludeRoles && props.excludeRoles.length > 0) {
     list = list.filter(
       r =>

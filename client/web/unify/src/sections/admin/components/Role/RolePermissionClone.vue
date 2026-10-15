@@ -12,6 +12,7 @@
         class="w-full"
         v-model="sourceRoleID"
         :placeholder="$t('system.roles.editor.clone.placeholder')"
+        exclude-bypass
         @select="onRoleSelect"
       />
     </div>

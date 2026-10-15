@@ -41,6 +41,14 @@
                 {{ $t(`permissions.ui.${role.mode === 'edit' ? 'edit' : 'evaluate'}.title`) }}
               </span>
 
+              <CTypeChip
+                v-if="role.bypass"
+                v-tooltip.bottom="$t('permissions.ui.bypass.description')"
+                class="mt-1"
+                icon="pi pi-shield"
+                :label="$t('permissions.ui.bypass.label')"
+              />
+
               <span
                 v-if="role.inactive"
                 class="text-xs mt-1 px-1.5 py-0.5 rounded-full border border-surface text-muted-color"
@@ -237,7 +245,7 @@ import { useI18n } from 'vue-i18n'
 import { components, useUnsavedGuard } from '@planetcrust/human-vue'
 import { kebabCase } from 'lodash-es'
 
-const { CEditorSectionAnchor, CEditorSections, CInputRole, CInputUser } = components
+const { CEditorSectionAnchor, CEditorSections, CInputRole, CInputUser, CTypeChip } = components
 
 const { t, te } = useI18n()
 
@@ -335,9 +343,13 @@ function getIncludedRoles() {
 }
 
 function setIncludedRoles(rr) {
-  const filtered = rr
-    .filter(r => !['1', '2'].includes(String(r.roleID)))
-    .map(({ mode, ID, roleID, userID, name }) => ({ mode, ID, roleID, userID, name }))
+  const filtered = rr.map(({ mode, ID, roleID, userID, name }) => ({
+    mode,
+    ID,
+    roleID,
+    userID,
+    name,
+  }))
   localStorage.setItem(LS_KEY, JSON.stringify(filtered))
 }
 
@@ -428,18 +440,32 @@ function getTranslation(resource, operation = '') {
 // A role that has been deleted or archived is no longer part of anyone's
 // security context, so its column is shown for what it holds and nothing more.
 // Its rules stay in place and apply again once the role is restored.
-async function isInactiveRole(roleID) {
+// A bypass role is allowed everything before any rule is read, so its column
+// shows allow throughout and takes no changes.
+async function readRoleState(roleID) {
   try {
     const r = await $SystemAPI.roleRead({ roleID })
-    return !!(r.deletedAt || r.archivedAt)
+    return { inactive: !!(r.deletedAt || r.archivedAt), bypass: !!r.isBypass }
   } catch {
     // unreadable role: whatever the reason, it can not be granted through here
-    return true
+    return { inactive: true, bypass: false }
   }
 }
 
+async function isInactiveRole(roleID) {
+  return (await readRoleState(roleID)).inactive
+}
+
+// Every operation of every listed type, allowed.
+function allAllowed() {
+  return Object.values(permissions.value).reduce((map, { any, ops }) => {
+    ops.forEach(op => (map[`${op}@${any}`] = 'allow'))
+    return map
+  }, {})
+}
+
 function isEditable(role) {
-  return role.mode === 'edit' && !role.inactive
+  return role.mode === 'edit' && !role.inactive && !role.bypass
 }
 
 function getRuleTooltip(isUnknown = false, isUser = false) {
@@ -451,13 +477,14 @@ function getRuleTooltip(isUnknown = false, isUser = false) {
 async function readPermissions({ name, roleID }) {
   const resource = [...resources.value]
   try {
-    const [rr, inactive] = await Promise.all([
+    const [rr, { inactive, bypass }] = await Promise.all([
       props.api.permissionsRead({ resource, roleID }),
-      isInactiveRole(roleID),
+      readRoleState(roleID),
     ])
     const ID = `edit-${roleID}`
-    rolePermissions.value.push({ resource: '', ID, rules: roleRules(rr, 'edit') })
-    roles.value.push({ mode: 'edit', ID, roleID, name, inactive })
+    const rules = bypass ? allAllowed() : roleRules(rr, 'edit')
+    rolePermissions.value.push({ resource: '', ID, rules })
+    roles.value.push({ mode: 'edit', ID, roleID, name, inactive, bypass })
   } catch (e) {
     $toast.toastErrorHandler(t('permissions.ui.notification.save.failed'))(e)
   }
