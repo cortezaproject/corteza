@@ -913,6 +913,22 @@ type (
 		DeletedBy        uint64     `db:"deleted_by"`
 	}
 
+	// auxProjectFieldClassification is an auxiliary structure used for transporting to/from RDBMS store
+	auxProjectFieldClassification struct {
+		ID        uint64     `db:"id"`
+		TenantID  uint64     `db:"tenant_id"`
+		ProjectID uint64     `db:"project_id"`
+		ModuleID  uint64     `db:"module_id"`
+		FieldName string     `db:"field_name"`
+		Level     string     `db:"level"`
+		CreatedAt time.Time  `db:"created_at"`
+		UpdatedAt *time.Time `db:"updated_at"`
+		DeletedAt *time.Time `db:"deleted_at"`
+		CreatedBy uint64     `db:"created_by"`
+		UpdatedBy uint64     `db:"updated_by"`
+		DeletedBy uint64     `db:"deleted_by"`
+	}
+
 	// auxProjectFriaScenario is an auxiliary structure used for transporting to/from RDBMS store
 	auxProjectFriaScenario struct {
 		ID         uint64                             `db:"id"`
@@ -4613,6 +4629,65 @@ func (aux *auxProjectFeature) scan(row scanner) error {
 		&aux.ChangeRequired,
 		&aux.RiskChange,
 		&aux.DateDue,
+		&aux.CreatedAt,
+		&aux.UpdatedAt,
+		&aux.DeletedAt,
+		&aux.CreatedBy,
+		&aux.UpdatedBy,
+		&aux.DeletedBy,
+	)
+}
+
+// encodes ProjectFieldClassification to auxProjectFieldClassification
+//
+// This function is auto-generated
+func (aux *auxProjectFieldClassification) encode(res *systemType.ProjectFieldClassification) (_ error) {
+	aux.ID = res.ID
+	aux.TenantID = res.TenantID
+	aux.ProjectID = res.ProjectID
+	aux.ModuleID = res.ModuleID
+	aux.FieldName = res.FieldName
+	aux.Level = res.Level
+	aux.CreatedAt = res.CreatedAt
+	aux.UpdatedAt = res.UpdatedAt
+	aux.DeletedAt = res.DeletedAt
+	aux.CreatedBy = res.CreatedBy
+	aux.UpdatedBy = res.UpdatedBy
+	aux.DeletedBy = res.DeletedBy
+	return
+}
+
+// decodes ProjectFieldClassification from auxProjectFieldClassification
+//
+// This function is auto-generated
+func (aux auxProjectFieldClassification) decode() (res *systemType.ProjectFieldClassification, _ error) {
+	res = new(systemType.ProjectFieldClassification)
+	res.ID = aux.ID
+	res.TenantID = aux.TenantID
+	res.ProjectID = aux.ProjectID
+	res.ModuleID = aux.ModuleID
+	res.FieldName = aux.FieldName
+	res.Level = aux.Level
+	res.CreatedAt = aux.CreatedAt
+	res.UpdatedAt = aux.UpdatedAt
+	res.DeletedAt = aux.DeletedAt
+	res.CreatedBy = aux.CreatedBy
+	res.UpdatedBy = aux.UpdatedBy
+	res.DeletedBy = aux.DeletedBy
+	return
+}
+
+// scans row and fills auxProjectFieldClassification fields
+//
+// This function is auto-generated
+func (aux *auxProjectFieldClassification) scan(row scanner) error {
+	return row.Scan(
+		&aux.ID,
+		&aux.TenantID,
+		&aux.ProjectID,
+		&aux.ModuleID,
+		&aux.FieldName,
+		&aux.Level,
 		&aux.CreatedAt,
 		&aux.UpdatedAt,
 		&aux.DeletedAt,

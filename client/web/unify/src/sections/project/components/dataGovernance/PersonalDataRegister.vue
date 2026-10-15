@@ -484,18 +484,16 @@
 <script setup>
 import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
 import { components, hue, useConfirmDelete } from '@planetcrust/human-vue'
-import { computed, inject, onMounted, reactive, ref, toRef, watch } from 'vue'
+import { computed, inject, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAreaCapability } from '../../composables/useAreaCapability'
 import { useOpenSubPanel } from '../../composables/useOpenSubPanel'
 import { usePanelSave } from '../../composables/usePanelSave'
-import { useRecords } from '../../composables/useRecords'
 import {
   blankGroup,
   blankPurpose,
   fieldCount,
   PD_BASES,
-  personalDataGroupFromApi,
   personalDataGroupPayload,
   personalDataGroupMatches,
   pickedFields,
@@ -504,7 +502,7 @@ import {
   togglePick,
 } from '../../config/personalData'
 import { withValue } from '../../config/knowledgeRegister'
-import { namedFields, userFields } from '../../config/dataLayer'
+import { namedFields } from '../../config/dataLayer'
 import ModuleFields from '../shared/ModuleFields.vue'
 import PanelBody from '../shared/PanelBody.vue'
 import PanelHeader from '../shared/PanelHeader.vue'
@@ -524,6 +522,10 @@ const props = defineProps({
   view: { type: String, default: 'cards' },
   answers: { type: Object, required: true },
   answering: { type: Boolean, default: false },
+  // The field groups and the project's modules, as the section holds them.
+  records: { type: Object, required: true },
+  modules: { type: Array, required: true },
+  moduleOf: { type: Function, required: true },
 })
 
 const emit = defineEmits(['answer'])
@@ -534,7 +536,6 @@ const editable = computed(() => props.editable && mayEdit.value)
 const { CCard, CCardGrid, CPill } = components
 const { t, te } = useI18n()
 const $toast = inject('$toast', null)
-const $ComposeAPI = inject('$ComposeAPI')
 const { confirmDelete } = useConfirmDelete()
 const { openId, open, replace, close } = useOpenSubPanel('pd-')
 
@@ -544,48 +545,10 @@ const T = 'project.console.personalData'
 const tile = hue('teal')
 const rowTile = tile.solid
 
-const records = useRecords(toRef(props, 'project'), {
-  list: 'projectPersonalDataGroupList',
-  create: 'projectPersonalDataGroupCreate',
-  update: 'projectPersonalDataGroupUpdate',
-  remove: 'projectPersonalDataGroupDelete',
-  idKey: 'projectPersonalDataGroupID',
-  fromApi: personalDataGroupFromApi,
-  toPayload: personalDataGroupPayload,
-})
+const records = props.records
+const modules = computed(() => props.modules)
+const moduleOf = id => props.moduleOf(id)
 const { items, loading } = records
-
-// The project's modules with their fields, for the picker and the names the
-// lists show.
-const modules = ref([])
-
-const loadModules = async () => {
-  const namespaceID = props.project?.config?.namespaceID
-  if (!namespaceID) return
-  const { set = [] } = await $ComposeAPI.moduleList({ namespaceID, limit: 1000 })
-  modules.value = (set || [])
-    .map(m => ({
-      id: String(m.moduleID),
-      name: m.name || m.handle,
-      handle: m.handle,
-      meta: m.meta,
-      fields: userFields(m).map(f => ({
-        name: f.name,
-        label: f.label || '',
-        kind: f.kind,
-        isRequired: !!f.isRequired,
-      })),
-    }))
-    .sort((a, b) => a.name.localeCompare(b.name))
-}
-
-onMounted(() =>
-  Promise.all([records.load(), loadModules()]).catch(err =>
-    $toast?.toastErrorHandler(t('project.console.panel.loadFailed'))(err),
-  ),
-)
-
-const moduleOf = id => modules.value.find(m => m.id === id) || { id, name: id, fields: [] }
 
 // How many fields a card or a row shows before "+N more".
 const CARD_FIELDS = 6

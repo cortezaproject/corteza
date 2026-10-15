@@ -383,8 +383,9 @@ func (h *projectHandler) create(ctx context.Context, req mcp.CallToolRequest) (*
 		"everything for this project takes projectID %d: members through system_project_member_*, "+
 			"Policies and Risk records through system_project_policy_*, system_project_sensitive_data_*, "+
 			"system_project_risk_framework_* and system_project_risk_scenario_*, Govern › Data Governance's "+
-			"knowledge register and personal data field groups through system_project_knowledge_register_* "+
-			"and system_project_personal_data_*, and the build through "+
+			"knowledge register, personal data field groups and field classifications through "+
+			"system_project_knowledge_register_*, system_project_personal_data_* and "+
+			"system_project_field_classification_lookup and _set, and the build through "+
 			"system_project_<kind>_* (module, page, chart, record, knowledge_base, agent, chatbot, taq, workflow, "+
 			"trigger, application, role, end_user, permission) — never the generic compose, agent, chatbot, role "+
 			"or automation tools; system_project_status says what is missing",
@@ -680,6 +681,10 @@ func (h *projectHandler) status(ctx context.Context, req mcp.CallToolRequest) (*
 			})
 			s.count("personalDataGroups", func() (uint, error) {
 				set, f, err := personalDataGroupService().Search(ctx, sysTypes.ProjectPersonalDataGroupFilter{ProjectID: p.ID, Paging: countPaging()})
+				return total(len(set), f.Total), err
+			})
+			s.count("fieldClassifications", func() (uint, error) {
+				set, f, err := fieldClassificationService().Search(ctx, sysTypes.ProjectFieldClassificationFilter{ProjectID: p.ID, Paging: countPaging()})
 				return total(len(set), f.Total), err
 			})
 		case "manage":

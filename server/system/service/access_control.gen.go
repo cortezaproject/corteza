@@ -165,6 +165,7 @@ func (svc accessControl) Resources() []rbac.Resource {
 		rbac.NewResource(types.ProjectSensitiveDataRbacResource(0)),
 		rbac.NewResource(types.ProjectKnowledgeRegisterRbacResource(0)),
 		rbac.NewResource(types.ProjectPersonalDataGroupRbacResource(0)),
+		rbac.NewResource(types.ProjectFieldClassificationRbacResource(0)),
 		rbac.NewResource(types.ProjectRiskFrameworkRbacResource(0)),
 		rbac.NewResource(types.ProjectIncidentRbacResource(0)),
 		rbac.NewResource(types.ProjectFeatureRbacResource(0)),
@@ -752,6 +753,21 @@ func (svc accessControl) List() (out []map[string]string) {
 			"op":   "delete",
 		},
 		{
+			"type": types.ProjectFieldClassificationResourceType,
+			"any":  types.ProjectFieldClassificationRbacResource(0),
+			"op":   "read",
+		},
+		{
+			"type": types.ProjectFieldClassificationResourceType,
+			"any":  types.ProjectFieldClassificationRbacResource(0),
+			"op":   "update",
+		},
+		{
+			"type": types.ProjectFieldClassificationResourceType,
+			"any":  types.ProjectFieldClassificationRbacResource(0),
+			"op":   "delete",
+		},
+		{
 			"type": types.ProjectRiskFrameworkResourceType,
 			"any":  types.ProjectRiskFrameworkRbacResource(0),
 			"op":   "read",
@@ -1270,6 +1286,16 @@ func (svc accessControl) List() (out []map[string]string) {
 			"type": types.ComponentResourceType,
 			"any":  types.ComponentRbacResource(),
 			"op":   "project-personal-data-groups.search",
+		},
+		{
+			"type": types.ComponentResourceType,
+			"any":  types.ComponentRbacResource(),
+			"op":   "project-field-classification.create",
+		},
+		{
+			"type": types.ComponentResourceType,
+			"any":  types.ComponentRbacResource(),
+			"op":   "project-field-classifications.search",
 		},
 		{
 			"type": types.ComponentResourceType,
@@ -2184,6 +2210,27 @@ func (svc accessControl) CanDeleteProjectPersonalDataGroup(ctx context.Context, 
 	return svc.can(ctx, "delete", r)
 }
 
+// CanReadProjectFieldClassification checks if current user can read field classification
+//
+// This function is auto-generated
+func (svc accessControl) CanReadProjectFieldClassification(ctx context.Context, r *types.ProjectFieldClassification) bool {
+	return svc.can(ctx, "read", r)
+}
+
+// CanUpdateProjectFieldClassification checks if current user can update field classification
+//
+// This function is auto-generated
+func (svc accessControl) CanUpdateProjectFieldClassification(ctx context.Context, r *types.ProjectFieldClassification) bool {
+	return svc.can(ctx, "update", r)
+}
+
+// CanDeleteProjectFieldClassification checks if current user can delete field classification
+//
+// This function is auto-generated
+func (svc accessControl) CanDeleteProjectFieldClassification(ctx context.Context, r *types.ProjectFieldClassification) bool {
+	return svc.can(ctx, "delete", r)
+}
+
 // CanReadProjectRiskFramework checks if current user can read risk framework
 //
 // This function is auto-generated
@@ -2995,6 +3042,22 @@ func (svc accessControl) CanSearchProjectPersonalDataGroups(ctx context.Context)
 	return svc.can(ctx, "project-personal-data-groups.search", r)
 }
 
+// CanCreateProjectFieldClassification checks if current user can classify fields
+//
+// This function is auto-generated
+func (svc accessControl) CanCreateProjectFieldClassification(ctx context.Context) bool {
+	r := &types.Component{}
+	return svc.can(ctx, "project-field-classification.create", r)
+}
+
+// CanSearchProjectFieldClassifications checks if current user can list, search or filter field classifications
+//
+// This function is auto-generated
+func (svc accessControl) CanSearchProjectFieldClassifications(ctx context.Context) bool {
+	r := &types.Component{}
+	return svc.can(ctx, "project-field-classifications.search", r)
+}
+
 // CanCreateProjectRiskFramework checks if current user can create risk frameworks
 //
 // This function is auto-generated
@@ -3074,6 +3137,8 @@ func rbacResourceValidator(r string, oo ...string) error {
 		return rbacProjectKnowledgeRegisterResourceValidator(r, oo...)
 	case types.ProjectPersonalDataGroupResourceType:
 		return rbacProjectPersonalDataGroupResourceValidator(r, oo...)
+	case types.ProjectFieldClassificationResourceType:
+		return rbacProjectFieldClassificationResourceValidator(r, oo...)
 	case types.ProjectRiskFrameworkResourceType:
 		return rbacProjectRiskFrameworkResourceValidator(r, oo...)
 	case types.ProjectIncidentResourceType:
@@ -3289,6 +3354,12 @@ func (svc accessControl) resourceLoader(ctx context.Context, resource string) (r
 		}
 
 		return loadProjectPersonalDataGroup(ctx, svc.store, ids[0])
+	case types.ProjectFieldClassificationResourceType:
+		if hasWildcard {
+			return rbac.NewResource(types.ProjectFieldClassificationRbacResource(ids[0])), nil
+		}
+
+		return loadProjectFieldClassification(ctx, svc.store, ids[0])
 	case types.ProjectRiskFrameworkResourceType:
 		if hasWildcard {
 			return rbac.NewResource(types.ProjectRiskFrameworkRbacResource(ids[0])), nil
@@ -3545,6 +3616,12 @@ func rbacResourceOperations(r string) map[string]bool {
 			"update": true,
 			"delete": true,
 		}
+	case types.ProjectFieldClassificationResourceType:
+		return map[string]bool{
+			"read":   true,
+			"update": true,
+			"delete": true,
+		}
 	case types.ProjectRiskFrameworkResourceType:
 		return map[string]bool{
 			"read":   true,
@@ -3589,91 +3666,93 @@ func rbacResourceOperations(r string) map[string]bool {
 		}
 	case types.ComponentResourceType:
 		return map[string]bool{
-			"grant":                               true,
-			"action-log.read":                     true,
-			"settings.read":                       true,
-			"settings.manage":                     true,
-			"auth-client.create":                  true,
-			"auth-clients.search":                 true,
-			"role.create":                         true,
-			"roles.search":                        true,
-			"user-group.create":                   true,
-			"user-groups.search":                  true,
-			"user.create":                         true,
-			"users.search":                        true,
-			"dal-connection.create":               true,
-			"dal-connections.search":              true,
-			"dal-sensitivity-level.manage":        true,
-			"labels.search":                       true,
-			"corredor-scripts.search":             true,
-			"application.create":                  true,
-			"applications.search":                 true,
-			"application.flag.self":               true,
-			"application.flag.global":             true,
-			"template.create":                     true,
-			"templates.search":                    true,
-			"report.create":                       true,
-			"reports.search":                      true,
-			"reminder.assign":                     true,
-			"queue.create":                        true,
-			"queues.search":                       true,
-			"apigw-route.create":                  true,
-			"apigw-routes.search":                 true,
-			"resource-translations.manage":        true,
-			"dal-schema-alterations.manage":       true,
-			"connection.create":                   true,
-			"connections.search":                  true,
-			"configured-connection.create":        true,
-			"configured-connections.search":       true,
-			"data-privacy-request.create":         true,
-			"data-privacy-requests.search":        true,
-			"notification.assign":                 true,
-			"llm-provider.create":                 true,
-			"llm-providers.search":                true,
-			"agent.create":                        true,
-			"agents.search":                       true,
-			"project-incident.create":             true,
-			"project-incidents.search":            true,
-			"project-feature.create":              true,
-			"project-features.search":             true,
-			"project-privacy.create":              true,
-			"project-privacys.search":             true,
-			"project-task.create":                 true,
-			"project-tasks.search":                true,
-			"project-review.create":               true,
-			"project-reviews.search":              true,
-			"project-backlog-item.create":         true,
-			"project-backlog-items.search":        true,
-			"ai-conversation.create":              true,
-			"ai-conversations.search":             true,
-			"knowledge-base.create":               true,
-			"knowledge-bases.search":              true,
-			"chatbot.create":                      true,
-			"chatbots.search":                     true,
-			"chatbot-session.create":              true,
-			"chatbot-sessions.search":             true,
-			"chatbot-session-step.create":         true,
-			"chatbot-session-steps.search":        true,
-			"chatbot-session-handoff.create":      true,
-			"chatbot-session-handoffs.search":     true,
-			"tenant.create":                       true,
-			"tenants.search":                      true,
-			"project.create":                      true,
-			"projects.search":                     true,
-			"project-ai-system.create":            true,
-			"project-ai-systems.search":           true,
-			"project-fria-scenario.create":        true,
-			"project-fria-scenarios.search":       true,
-			"project-policy.create":               true,
-			"project-policys.search":              true,
-			"project-sensitive-data.create":       true,
-			"project-sensitive-datas.search":      true,
-			"project-knowledge-register.create":   true,
-			"project-knowledge-registers.search":  true,
-			"project-personal-data-group.create":  true,
-			"project-personal-data-groups.search": true,
-			"project-risk-framework.create":       true,
-			"project-risk-frameworks.search":      true,
+			"grant":                                true,
+			"action-log.read":                      true,
+			"settings.read":                        true,
+			"settings.manage":                      true,
+			"auth-client.create":                   true,
+			"auth-clients.search":                  true,
+			"role.create":                          true,
+			"roles.search":                         true,
+			"user-group.create":                    true,
+			"user-groups.search":                   true,
+			"user.create":                          true,
+			"users.search":                         true,
+			"dal-connection.create":                true,
+			"dal-connections.search":               true,
+			"dal-sensitivity-level.manage":         true,
+			"labels.search":                        true,
+			"corredor-scripts.search":              true,
+			"application.create":                   true,
+			"applications.search":                  true,
+			"application.flag.self":                true,
+			"application.flag.global":              true,
+			"template.create":                      true,
+			"templates.search":                     true,
+			"report.create":                        true,
+			"reports.search":                       true,
+			"reminder.assign":                      true,
+			"queue.create":                         true,
+			"queues.search":                        true,
+			"apigw-route.create":                   true,
+			"apigw-routes.search":                  true,
+			"resource-translations.manage":         true,
+			"dal-schema-alterations.manage":        true,
+			"connection.create":                    true,
+			"connections.search":                   true,
+			"configured-connection.create":         true,
+			"configured-connections.search":        true,
+			"data-privacy-request.create":          true,
+			"data-privacy-requests.search":         true,
+			"notification.assign":                  true,
+			"llm-provider.create":                  true,
+			"llm-providers.search":                 true,
+			"agent.create":                         true,
+			"agents.search":                        true,
+			"project-incident.create":              true,
+			"project-incidents.search":             true,
+			"project-feature.create":               true,
+			"project-features.search":              true,
+			"project-privacy.create":               true,
+			"project-privacys.search":              true,
+			"project-task.create":                  true,
+			"project-tasks.search":                 true,
+			"project-review.create":                true,
+			"project-reviews.search":               true,
+			"project-backlog-item.create":          true,
+			"project-backlog-items.search":         true,
+			"ai-conversation.create":               true,
+			"ai-conversations.search":              true,
+			"knowledge-base.create":                true,
+			"knowledge-bases.search":               true,
+			"chatbot.create":                       true,
+			"chatbots.search":                      true,
+			"chatbot-session.create":               true,
+			"chatbot-sessions.search":              true,
+			"chatbot-session-step.create":          true,
+			"chatbot-session-steps.search":         true,
+			"chatbot-session-handoff.create":       true,
+			"chatbot-session-handoffs.search":      true,
+			"tenant.create":                        true,
+			"tenants.search":                       true,
+			"project.create":                       true,
+			"projects.search":                      true,
+			"project-ai-system.create":             true,
+			"project-ai-systems.search":            true,
+			"project-fria-scenario.create":         true,
+			"project-fria-scenarios.search":        true,
+			"project-policy.create":                true,
+			"project-policys.search":               true,
+			"project-sensitive-data.create":        true,
+			"project-sensitive-datas.search":       true,
+			"project-knowledge-register.create":    true,
+			"project-knowledge-registers.search":   true,
+			"project-personal-data-group.create":   true,
+			"project-personal-data-groups.search":  true,
+			"project-field-classification.create":  true,
+			"project-field-classifications.search": true,
+			"project-risk-framework.create":        true,
+			"project-risk-frameworks.search":       true,
 		}
 	}
 
@@ -4975,6 +5054,51 @@ func rbacProjectPersonalDataGroupResourceValidator(r string, oo ...string) error
 		if pp[i] != "*" {
 			if i > 0 && pp[i-1] == "*" {
 				return fmt.Errorf("invalid path wildcard level (%d) for projectPersonalDataGroup resource", i)
+			}
+
+			if _, err := cast.ToUint64E(pp[i]); err != nil {
+				return fmt.Errorf("invalid reference for %s: '%s'", prc[i], pp[i])
+			}
+		}
+	}
+	return nil
+}
+
+// rbacProjectFieldClassificationResourceValidator checks validity of RBAC resource and operations
+//
+// # Notes
+// Can be called without operations to check for validity of resource string only
+//
+// This function is auto-generated
+func rbacProjectFieldClassificationResourceValidator(r string, oo ...string) error {
+	if !strings.HasPrefix(r, types.ProjectFieldClassificationResourceType) {
+		// expecting resource to always include path
+		return fmt.Errorf("invalid resource type")
+	}
+
+	defOps := rbacResourceOperations(r)
+	for _, o := range oo {
+		if !defOps[o] {
+			return fmt.Errorf("invalid operation '%s' for projectFieldClassification resource", o)
+		}
+	}
+
+	const sep = "/"
+	var (
+		pp  = strings.Split(strings.Trim(r[len(types.ProjectFieldClassificationResourceType):], sep), sep)
+		prc = []string{
+			"ID",
+		}
+	)
+
+	if len(pp) != len(prc) {
+		return fmt.Errorf("invalid resource path structure")
+	}
+
+	for i := 0; i < len(pp); i++ {
+		if pp[i] != "*" {
+			if i > 0 && pp[i-1] == "*" {
+				return fmt.Errorf("invalid path wildcard level (%d) for projectFieldClassification resource", i)
 			}
 
 			if _, err := cast.ToUint64E(pp[i]); err != nil {

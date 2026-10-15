@@ -43,6 +43,9 @@ var (
 	personalDataGroupService = func() sysService.ProjectPersonalDataGroupService {
 		return sysService.DefaultProjectPersonalDataGroup
 	}
+	fieldClassificationService = func() sysService.ProjectFieldClassificationService {
+		return sysService.DefaultProjectFieldClassification
+	}
 	riskScenarioService = func() sysService.ProjectFriaScenarioService {
 		return sysService.DefaultProjectFriaScenario
 	}
@@ -1185,6 +1188,155 @@ func setPersonalDataPurposes(args map[string]any, dst *[]sysTypes.ProjectPersona
 }
 
 func personalDataGroupLinks(projectID uint64) map[string]string {
+	return map[string]string{"url": weburl.ProjectDataGovernance(projectID)}
+}
+
+// --- field classifications ---
+
+type fieldClassificationDetail struct {
+	FieldClassificationID string     `json:"fieldClassificationID"`
+	ProjectID             string     `json:"projectID"`
+	ModuleID              string     `json:"moduleID"`
+	FieldName             string     `json:"fieldName"`
+	Level                 string     `json:"level"`
+	CreatedAt             time.Time  `json:"createdAt"`
+	UpdatedAt             *time.Time `json:"updatedAt,omitempty"`
+}
+
+func newFieldClassificationDetail(c *sysTypes.ProjectFieldClassification) fieldClassificationDetail {
+	return fieldClassificationDetail{
+		FieldClassificationID: idStr(c.ID),
+		ProjectID:             idStr(c.ProjectID),
+		ModuleID:              idStr(c.ModuleID),
+		FieldName:             c.FieldName,
+		Level:                 c.Level,
+		CreatedAt:             c.CreatedAt,
+		UpdatedAt:             c.UpdatedAt,
+	}
+}
+
+type fieldClassificationItem struct {
+	FieldClassificationID string `json:"fieldClassificationID"`
+	ModuleID              string `json:"moduleID"`
+	FieldName             string `json:"fieldName"`
+	Level                 string `json:"level"`
+}
+
+func (h *projectHandler) fieldClassificationLookup(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	args, projectID, err := recordArgs(req)
+	if err != nil {
+		return nil, err
+	}
+
+	f := sysTypes.ProjectFieldClassificationFilter{ProjectID: projectID}
+	if f.ModuleID, err = toolkit.ID(args, "moduleID"); err != nil {
+		return nil, err
+	}
+	if err = setEnum(args, "level", sysTypes.ProjectFieldClassificationLevels, true, &f.Level); err != nil {
+		return nil, err
+	}
+	if f.Paging, err = paging(args); err != nil {
+		return nil, err
+	}
+
+	set, out, err := fieldClassificationService().Search(ctx, f)
+	if err != nil {
+		return nil, toolkit.Errf("field classification list", err)
+	}
+
+	items := make([]fieldClassificationItem, 0, len(set))
+	for _, c := range set {
+		items = append(items, fieldClassificationItem{
+			FieldClassificationID: idStr(c.ID),
+			ModuleID:              idStr(c.ModuleID),
+			FieldName:             c.FieldName,
+			Level:                 c.Level,
+		})
+	}
+
+	return toolkit.JSONResultWith(map[string]any{
+		"fieldClassifications": items,
+		"nextPageCursor":       out.NextPage,
+	}, fieldClassificationLinks(projectID))
+}
+
+// fieldClassificationSet creates, changes or removes the one live
+// classification of a field; an empty level leaves the field unclassified.
+func (h *projectHandler) fieldClassificationSet(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	args, projectID, err := recordArgs(req)
+	if err != nil {
+		return nil, err
+	}
+	moduleID, err := toolkit.ReqID(args, "moduleID")
+	if err != nil {
+		return nil, err
+	}
+	fieldName, err := toolkit.ReqStr(args, "fieldName")
+	if err != nil {
+		return nil, err
+	}
+	fieldName = strings.TrimSpace(fieldName)
+
+	var level string
+	if err = setEnum(args, "level", sysTypes.ProjectFieldClassificationLevels, true, &level); err != nil {
+		return nil, err
+	}
+	if _, err = requireDraftProject(ctx, projectID); err != nil {
+		return nil, err
+	}
+
+	existing, err := liveFieldClassification(ctx, projectID, moduleID, fieldName)
+	if err != nil {
+		return nil, err
+	}
+
+	switch {
+	case existing == nil && level == "":
+		return toolkit.TextResult("field %q of module %d is unclassified in project %d", fieldName, moduleID, projectID), nil
+
+	case existing == nil:
+		c := &sysTypes.ProjectFieldClassification{ProjectID: projectID, ModuleID: moduleID, FieldName: fieldName, Level: level}
+		if c, err = fieldClassificationService().Create(ctx, c); err != nil {
+			return nil, toolkit.Errf("field classification creation", err)
+		}
+		return toolkit.JSONResultWith(newFieldClassificationDetail(c), fieldClassificationLinks(projectID))
+
+	case level == "":
+		if err = fieldClassificationService().DeleteByID(ctx, existing.ID); err != nil {
+			return nil, toolkit.Errf("field classification delete", err)
+		}
+		return toolkit.TextResult("field %q of module %d is now unclassified in project %d", fieldName, moduleID, projectID), nil
+
+	default:
+		c := existing.Clone()
+		c.Level = level
+		if c, err = fieldClassificationService().Update(ctx, c); err != nil {
+			return nil, toolkit.Errf("field classification update", err)
+		}
+		return toolkit.JSONResultWith(newFieldClassificationDetail(c), fieldClassificationLinks(projectID))
+	}
+}
+
+// liveFieldClassification returns the field's live classification, or nil
+// when the field is unclassified.
+func liveFieldClassification(ctx context.Context, projectID, moduleID uint64, fieldName string) (*sysTypes.ProjectFieldClassification, error) {
+	set, _, err := fieldClassificationService().Search(ctx, sysTypes.ProjectFieldClassificationFilter{
+		ProjectID: projectID,
+		ModuleID:  moduleID,
+		FieldName: fieldName,
+	})
+	if err != nil {
+		return nil, toolkit.Errf("field classification lookup", err)
+	}
+	for _, c := range set {
+		if c.ProjectID == projectID && c.ModuleID == moduleID && c.FieldName == fieldName && c.DeletedAt == nil {
+			return c, nil
+		}
+	}
+	return nil, nil
+}
+
+func fieldClassificationLinks(projectID uint64) map[string]string {
 	return map[string]string{"url": weburl.ProjectDataGovernance(projectID)}
 }
 

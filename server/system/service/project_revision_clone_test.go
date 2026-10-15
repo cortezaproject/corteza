@@ -481,6 +481,14 @@ func TestCreateRevision_CopiesEveryProjectScopedKind(t *testing.T) {
 		},
 		CreatedAt: time.Now(),
 	}))
+	require.NoError(t, store.CreateProjectFieldClassification(ctx, s, &types.ProjectFieldClassification{
+		ID:        nextID(),
+		ProjectID: parent.ID,
+		ModuleID:  orders.ID,
+		FieldName: "email",
+		Level:     "confidential",
+		CreatedAt: time.Now(),
+	}))
 
 	require.NoError(t, store.CreateProjectReview(ctx, s, &types.ProjectReview{
 		ID:         nextID(),
@@ -637,6 +645,15 @@ func TestCreateRevision_CopiesEveryProjectScopedKind(t *testing.T) {
 	require.Len(t, draftGroups[0].Meta.Purposes, 1)
 	require.Equal(t, "contract", draftGroups[0].Meta.Purposes[0].Basis)
 	require.Equal(t, "Order updates", draftGroups[0].Meta.Purposes[0].Purpose)
+
+	// Field classifications: the module follows the draft's own.
+	draftLevels, _, err := store.SearchProjectFieldClassifications(ctx, s, types.ProjectFieldClassificationFilter{ProjectID: rev.ID})
+	require.NoError(t, err)
+	require.Len(t, draftLevels, 1)
+	require.Equal(t, draftOrders.ID, draftLevels[0].ModuleID)
+	require.NotEqual(t, orders.ID, draftLevels[0].ModuleID)
+	require.Equal(t, "email", draftLevels[0].FieldName)
+	require.Equal(t, "confidential", draftLevels[0].Level)
 
 	// Review: bound to the draft, still filed under the chain root.
 	draftReviews, _, err := store.SearchProjectReviews(ctx, s, types.ProjectReviewFilter{RevisionID: rev.ID})

@@ -109,6 +109,12 @@ const refs: RefSpec = {
     by: [],
     parents: ['projectID'],
   },
+  projectFieldClassification: {
+    idField: 'projectFieldClassificationID',
+    list: 'projectFieldClassificationList',
+    by: [],
+    parents: ['projectID'],
+  },
   projectRiskFramework: {
     idField: 'projectRiskFrameworkID',
     list: 'projectRiskFrameworkList',
@@ -2784,6 +2790,76 @@ export default class GeneratedSystemHelper {
       args,
     )
     return this.SystemAPI.projectPersonalDataGroupDelete(args, extra)
+  }
+
+  // List field classifications
+  // Mirrors SystemAPI.projectFieldClassificationList.
+  async findProjectFieldClassifications(
+    a: IdArgs = {},
+    extra: AxiosRequestConfig = {},
+  ): Promise<KV> {
+    const args = argsOf(a, 'projectID')
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    return this.SystemAPI.projectFieldClassificationList(args, extra)
+  }
+
+  // Classify a field
+  // Mirrors SystemAPI.projectFieldClassificationCreate.
+  async createProjectFieldClassification(
+    a: IdArgs = {},
+    extra: AxiosRequestConfig = {},
+  ): Promise<KV> {
+    const args = argsOf(a, 'projectID')
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    return this.SystemAPI.projectFieldClassificationCreate(args, extra)
+  }
+
+  // Read field classification
+  // Mirrors SystemAPI.projectFieldClassificationRead.
+  async findProjectFieldClassificationByID(
+    a: Args = {},
+    extra: AxiosRequestConfig = {},
+  ): Promise<KV> {
+    const args = argsOf(a)
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    args.projectFieldClassificationID = await this.resolveRef(
+      'projectFieldClassification',
+      args.projectFieldClassificationID,
+      args,
+    )
+    return this.SystemAPI.projectFieldClassificationRead(args, extra)
+  }
+
+  // Change a field's level
+  // Mirrors SystemAPI.projectFieldClassificationUpdate.
+  async updateProjectFieldClassification(
+    a: Args = {},
+    extra: AxiosRequestConfig = {},
+  ): Promise<KV> {
+    const args = argsOf(a)
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    args.projectFieldClassificationID = await this.resolveRef(
+      'projectFieldClassification',
+      args.projectFieldClassificationID,
+      args,
+    )
+    return this.SystemAPI.projectFieldClassificationUpdate(args, extra)
+  }
+
+  // Unclassify a field
+  // Mirrors SystemAPI.projectFieldClassificationDelete.
+  async deleteProjectFieldClassification(
+    a: Args = {},
+    extra: AxiosRequestConfig = {},
+  ): Promise<KV> {
+    const args = argsOf(a)
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    args.projectFieldClassificationID = await this.resolveRef(
+      'projectFieldClassification',
+      args.projectFieldClassificationID,
+      args,
+    )
+    return this.SystemAPI.projectFieldClassificationDelete(args, extra)
   }
 
   // List risk frameworks

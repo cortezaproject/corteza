@@ -186,6 +186,13 @@ func cascadeVersion(ctx context.Context, s store.Storer, v *types.Project, linke
 				func(x *types.ProjectKnowledgeRegister) error { return store.UpdateProjectKnowledgeRegister(ctx, s, x) }, at, was)
 		},
 		func() error {
+			set, _, err := store.SearchProjectFieldClassifications(ctx, s, types.ProjectFieldClassificationFilter{ProjectID: id, Deleted: all})
+			return stamp(set, err, func(x *types.ProjectFieldClassification) **time.Time { return &x.DeletedAt },
+				func(x *types.ProjectFieldClassification) error {
+					return store.UpdateProjectFieldClassification(ctx, s, x)
+				}, at, was)
+		},
+		func() error {
 			set, _, err := store.SearchProjectPersonalDataGroups(ctx, s, types.ProjectPersonalDataGroupFilter{ProjectID: id, Deleted: all})
 			return stamp(set, err, func(x *types.ProjectPersonalDataGroup) **time.Time { return &x.DeletedAt },
 				func(x *types.ProjectPersonalDataGroup) error { return store.UpdateProjectPersonalDataGroup(ctx, s, x) }, at, was)

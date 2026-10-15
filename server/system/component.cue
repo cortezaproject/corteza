@@ -55,6 +55,7 @@ component: schema.#component & {
 		"project-sensitive-data":       project_sensitive_data
 		"project-knowledge-register":   project_knowledge_register
 		"project-personal-data-group":  project_personal_data_group
+		"project-field-classification": project_field_classification
 		"project-risk-framework":       project_risk_framework
 		"project-incident":             project_incident
 		"project-feature":              project_feature
@@ -199,6 +200,9 @@ component: schema.#component & {
 
 		"project-personal-data-group.create": description: "Create personal data field groups"
 		"project-personal-data-groups.search": description: "List, search or filter personal data field groups"
+
+		"project-field-classification.create": description: "Classify fields"
+		"project-field-classifications.search": description: "List, search or filter field classifications"
 
 		"project-risk-framework.create": description:  "Create risk frameworks"
 		"project-risk-frameworks.search": description: "List, search or filter risk frameworks"

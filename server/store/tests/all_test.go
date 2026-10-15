@@ -170,6 +170,9 @@ func testAllGenerated(t *testing.T, s store.Storer) {
 	t.Run("projectFeature", func(t *testing.T) {
 		testProjectFeatures(t, s)
 	})
+	t.Run("projectFieldClassification", func(t *testing.T) {
+		testProjectFieldClassifications(t, s)
+	})
 	t.Run("projectFriaScenario", func(t *testing.T) {
 		testProjectFriaScenarios(t, s)
 	})

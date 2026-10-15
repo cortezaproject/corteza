@@ -37,6 +37,7 @@ func (h *projectHandler) registerRecords() {
 	h.registerSensitiveDataTools()
 	h.registerKnowledgeRegisterTools()
 	h.registerPersonalDataTools()
+	h.registerFieldClassificationTools()
 	h.registerRiskScenarioTools()
 	h.registerRiskFrameworkTools()
 }
@@ -450,6 +451,52 @@ func (h *projectHandler) registerPersonalDataTools() {
 		),
 		"Delete project personal data field group",
 		h.personalDataGroupDelete,
+	)
+}
+
+// --- field classifications ---
+
+func (h *projectHandler) registerFieldClassificationTools() {
+	h.reg.RegisterTool(
+		mcp.NewTool("system_project_field_classification_lookup",
+			mcp.WithDescription(
+				"Look up a project's field classifications (Govern › Data Governance) — the sensitivity level the "+
+					"project gives each field of its modules: public, internal, confidential or restricted, the same "+
+					"vocabulary as the sensitive data register (system_project_sensitive_data_*). A field with no "+
+					"classification is unclassified and is not listed. Fields are named by their field name within "+
+					"the module; take module IDs from system_project_module_lookup.",
+			),
+			mcp.WithString("projectID", mcp.Required(), mcp.Description(projectIDArgDoc)),
+			mcp.WithString("moduleID", mcp.Description("List filter: module ID as a string.")),
+			mcp.WithString("level", mcp.Description("List filter: public, internal, confidential or restricted.")),
+			mcp.WithString("limit", mcp.Description("Maximum results, default 50, capped at 200.")),
+			mcp.WithString("pageCursor", mcp.Description("Cursor from a previous response, to fetch the next page.")),
+			hmcp.InGroup(hmcp.GroupProject),
+			hmcp.WithRisk(hmcp.RiskRead),
+		),
+		"Lookup project field classifications",
+		h.fieldClassificationLookup,
+	)
+
+	h.reg.RegisterTool(
+		mcp.NewTool("system_project_field_classification_set",
+			mcp.WithDescription(
+				"Classify one field of a draft project's module (Govern › Data Governance): set its level to "+
+					"public, internal, confidential or restricted — the same vocabulary as the sensitive data "+
+					"register — or send an empty level to leave it unclassified. A field has at most one "+
+					"classification, so this one tool creates, changes and clears it. Name the field by its field "+
+					"name within the module, as system_project_module_lookup lists it; ask the user how sensitive "+
+					"a field is rather than guessing."+draftRuleNote,
+			),
+			mcp.WithString("projectID", mcp.Required(), mcp.Description(projectIDArgDoc)),
+			mcp.WithString("moduleID", mcp.Required(), mcp.Description("ID of one of the project's modules, as a string, from system_project_module_lookup.")),
+			mcp.WithString("fieldName", mcp.Required(), mcp.Description("The field's name within that module, e.g. \"email\".")),
+			mcp.WithString("level", mcp.Description("public, internal, confidential or restricted. Empty or omitted unclassifies the field.")),
+			hmcp.InGroup(hmcp.GroupProject),
+			hmcp.WithRisk(hmcp.RiskWrite),
+		),
+		"Set project field classification",
+		h.fieldClassificationSet,
 	)
 }
 

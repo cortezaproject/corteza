@@ -1244,6 +1244,20 @@
   "updatedBy": "uint64",
   "deletedBy": "uint64"
 } },
+  { "project-field-classification": {
+  "projectFieldClassificationID": "uint64",
+  "tenantID": "uint64",
+  "projectID": "uint64",
+  "moduleID": "uint64",
+  "fieldName": "string",
+  "level": "string",
+  "createdAt": "time.Time",
+  "updatedAt": "time.Time",
+  "deletedAt": "time.Time",
+  "createdBy": "uint64",
+  "updatedBy": "uint64",
+  "deletedBy": "uint64"
+} },
   { "project-risk-framework": {
   "projectRiskFrameworkID": "uint64",
   "tenantID": "uint64",

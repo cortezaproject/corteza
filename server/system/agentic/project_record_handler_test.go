@@ -123,16 +123,18 @@ type recordFakes struct {
 	frameworks *fakeRecords[sysTypes.ProjectRiskFramework, sysTypes.ProjectRiskFrameworkSet, sysTypes.ProjectRiskFrameworkFilter]
 	register   *fakeRecords[sysTypes.ProjectKnowledgeRegister, sysTypes.ProjectKnowledgeRegisterSet, sysTypes.ProjectKnowledgeRegisterFilter]
 	groups     *fakeRecords[sysTypes.ProjectPersonalDataGroup, sysTypes.ProjectPersonalDataGroupSet, sysTypes.ProjectPersonalDataGroupFilter]
+	levels     *fakeRecords[sysTypes.ProjectFieldClassification, sysTypes.ProjectFieldClassificationSet, sysTypes.ProjectFieldClassificationFilter]
 }
 
 func (f recordFakes) writes() int {
-	return f.policies.writes() + f.data.writes() + f.scenarios.writes() + f.frameworks.writes() + f.register.writes() + f.groups.writes()
+	return f.policies.writes() + f.data.writes() + f.scenarios.writes() + f.frameworks.writes() + f.register.writes() + f.groups.writes() + f.levels.writes()
 }
 
 // withRecordFakes swaps every record service for an in-memory fake holding one
 // fully filled record of each kind per project, with IDs 10+projectID (policy),
 // 20+ (sensitive data), 30+ (scenario), 40+ (framework), 50+ (knowledge
-// register) and 60+ (personal data field group).
+// register), 60+ (personal data field group) and 70+ (field classification,
+// of field "email" of module 7).
 func withRecordFakes(t *testing.T) recordFakes {
 	t.Helper()
 
@@ -149,6 +151,7 @@ func withRecordFakes(t *testing.T) recordFakes {
 		ff []*sysTypes.ProjectRiskFramework
 		kk []*sysTypes.ProjectKnowledgeRegister
 		gg []*sysTypes.ProjectPersonalDataGroup
+		ll []*sysTypes.ProjectFieldClassification
 	)
 	for _, pid := range []uint64{draftProjectID, activeProjectID, otherProjectID} {
 		pp = append(pp, &sysTypes.ProjectPolicy{
@@ -200,6 +203,9 @@ func withRecordFakes(t *testing.T) recordFakes {
 				Purposes: []sysTypes.ProjectPersonalDataGroupPurpose{{ID: "p1", Purpose: "Order updates", Basis: "contract", Retention: "2 years"}},
 			},
 		})
+		ll = append(ll, &sysTypes.ProjectFieldClassification{
+			ID: 70 + pid, ProjectID: pid, ModuleID: 7, FieldName: "email", Level: "confidential",
+		})
 	}
 
 	f := recordFakes{
@@ -215,16 +221,19 @@ func withRecordFakes(t *testing.T) recordFakes {
 			func(r *sysTypes.ProjectKnowledgeRegister) uint64 { return r.ID }, func(r *sysTypes.ProjectKnowledgeRegister, id uint64) { r.ID = id }, kk...),
 		groups: newFake[sysTypes.ProjectPersonalDataGroup, sysTypes.ProjectPersonalDataGroupSet, sysTypes.ProjectPersonalDataGroupFilter](
 			func(r *sysTypes.ProjectPersonalDataGroup) uint64 { return r.ID }, func(r *sysTypes.ProjectPersonalDataGroup, id uint64) { r.ID = id }, gg...),
+		levels: newFake[sysTypes.ProjectFieldClassification, sysTypes.ProjectFieldClassificationSet, sysTypes.ProjectFieldClassificationFilter](
+			func(r *sysTypes.ProjectFieldClassification) uint64 { return r.ID }, func(r *sysTypes.ProjectFieldClassification, id uint64) { r.ID = id }, ll...),
 	}
 
-	origP, origD, origS, origF, origK, origG := policyService, sensitiveDataService, riskScenarioService, riskFrameworkService, knowledgeRegisterService, personalDataGroupService
+	origP, origD, origS, origF, origK, origG, origL := policyService, sensitiveDataService, riskScenarioService, riskFrameworkService, knowledgeRegisterService, personalDataGroupService, fieldClassificationService
 	t.Cleanup(func() {
-		policyService, sensitiveDataService, riskScenarioService, riskFrameworkService, knowledgeRegisterService, personalDataGroupService = origP, origD, origS, origF, origK, origG
+		policyService, sensitiveDataService, riskScenarioService, riskFrameworkService, knowledgeRegisterService, personalDataGroupService, fieldClassificationService = origP, origD, origS, origF, origK, origG, origL
 	})
 	policyService = func() sysService.ProjectPolicyService { return f.policies }
 	sensitiveDataService = func() sysService.ProjectSensitiveDataService { return f.data }
 	knowledgeRegisterService = func() sysService.ProjectKnowledgeRegisterService { return f.register }
 	personalDataGroupService = func() sysService.ProjectPersonalDataGroupService { return f.groups }
+	fieldClassificationService = func() sysService.ProjectFieldClassificationService { return f.levels }
 	riskScenarioService = func() sysService.ProjectFriaScenarioService { return f.scenarios }
 	riskFrameworkService = func() sysService.ProjectRiskFrameworkService { return f.frameworks }
 
@@ -237,32 +246,34 @@ func TestProjectRecordToolContracts(t *testing.T) {
 	reg := projectTools(t)
 
 	required := map[string][]string{
-		"system_project_policy_lookup":             {"projectID"},
-		"system_project_policy_create":             {"projectID", "title"},
-		"system_project_policy_update":             {"projectID", "policyID"},
-		"system_project_policy_delete":             {"projectID", "policyID"},
-		"system_project_sensitive_data_lookup":     {"projectID"},
-		"system_project_sensitive_data_create":     {"projectID", "name"},
-		"system_project_sensitive_data_update":     {"projectID", "sensitiveDataID"},
-		"system_project_sensitive_data_delete":     {"projectID", "sensitiveDataID"},
-		"system_project_knowledge_register_lookup": {"projectID"},
-		"system_project_knowledge_register_create": {"projectID", "name"},
-		"system_project_knowledge_register_update": {"projectID", "knowledgeRegisterID"},
-		"system_project_knowledge_register_delete": {"projectID", "knowledgeRegisterID"},
-		"system_project_personal_data_lookup":      {"projectID"},
-		"system_project_personal_data_create":      {"projectID", "name"},
-		"system_project_personal_data_update":      {"projectID", "personalDataGroupID"},
-		"system_project_personal_data_delete":      {"projectID", "personalDataGroupID"},
-		"system_project_risk_scenario_lookup":      {"projectID"},
-		"system_project_risk_scenario_create":      {"projectID", "title"},
-		"system_project_risk_scenario_update":      {"projectID", "riskScenarioID"},
-		"system_project_risk_scenario_delete":      {"projectID", "riskScenarioID"},
-		"system_project_risk_framework_lookup":     {"projectID"},
-		"system_project_risk_framework_create":     {"projectID", "handle", "name"},
-		"system_project_risk_framework_update":     {"projectID", "riskFrameworkID"},
-		"system_project_risk_framework_delete":     {"projectID", "riskFrameworkID"},
-		"system_project_member_lookup":             {"projectID"},
-		"system_project_member_role_lookup":        {"projectID"},
+		"system_project_policy_lookup":               {"projectID"},
+		"system_project_policy_create":               {"projectID", "title"},
+		"system_project_policy_update":               {"projectID", "policyID"},
+		"system_project_policy_delete":               {"projectID", "policyID"},
+		"system_project_sensitive_data_lookup":       {"projectID"},
+		"system_project_sensitive_data_create":       {"projectID", "name"},
+		"system_project_sensitive_data_update":       {"projectID", "sensitiveDataID"},
+		"system_project_sensitive_data_delete":       {"projectID", "sensitiveDataID"},
+		"system_project_knowledge_register_lookup":   {"projectID"},
+		"system_project_knowledge_register_create":   {"projectID", "name"},
+		"system_project_knowledge_register_update":   {"projectID", "knowledgeRegisterID"},
+		"system_project_knowledge_register_delete":   {"projectID", "knowledgeRegisterID"},
+		"system_project_personal_data_lookup":        {"projectID"},
+		"system_project_personal_data_create":        {"projectID", "name"},
+		"system_project_personal_data_update":        {"projectID", "personalDataGroupID"},
+		"system_project_personal_data_delete":        {"projectID", "personalDataGroupID"},
+		"system_project_field_classification_lookup": {"projectID"},
+		"system_project_field_classification_set":    {"projectID", "moduleID", "fieldName"},
+		"system_project_risk_scenario_lookup":        {"projectID"},
+		"system_project_risk_scenario_create":        {"projectID", "title"},
+		"system_project_risk_scenario_update":        {"projectID", "riskScenarioID"},
+		"system_project_risk_scenario_delete":        {"projectID", "riskScenarioID"},
+		"system_project_risk_framework_lookup":       {"projectID"},
+		"system_project_risk_framework_create":       {"projectID", "handle", "name"},
+		"system_project_risk_framework_update":       {"projectID", "riskFrameworkID"},
+		"system_project_risk_framework_delete":       {"projectID", "riskFrameworkID"},
+		"system_project_member_lookup":               {"projectID"},
+		"system_project_member_role_lookup":          {"projectID"},
 	}
 	for name, want := range required {
 		tool, ok := reg.tools[name]
@@ -294,6 +305,7 @@ func TestProjectRecordWritesRefuseNonDrafts(t *testing.T) {
 		"system_project_personal_data_create":      {"projectID": p, "name": "X"},
 		"system_project_personal_data_update":      {"projectID": p, "personalDataGroupID": pid(60 + activeProjectID), "name": "Y"},
 		"system_project_personal_data_delete":      {"projectID": p, "personalDataGroupID": pid(60 + activeProjectID)},
+		"system_project_field_classification_set":  {"projectID": p, "moduleID": "7", "fieldName": "email", "level": "public"},
 		"system_project_risk_scenario_create":      {"projectID": p, "title": "X"},
 		"system_project_risk_scenario_update":      {"projectID": p, "riskScenarioID": pid(30 + activeProjectID), "severity": "low"},
 		"system_project_risk_scenario_delete":      {"projectID": p, "riskScenarioID": pid(30 + activeProjectID)},
@@ -431,6 +443,66 @@ func TestProjectRecordUpdateMergesOntoTheStoredRecord(t *testing.T) {
 		})
 		require.Error(t, err)
 		assert.Contains(t, err.Error(), "picks[0].moduleID")
+	})
+
+	t.Run("field classification: set creates, changes and clears the field's one classification", func(t *testing.T) {
+		fakes := withRecordFakes(t)
+		reg := projectTools(t)
+
+		out, err := reg.call(t, "system_project_field_classification_set", map[string]any{
+			"projectID": pid(draftProjectID), "moduleID": "7", "fieldName": "phone", "level": "internal",
+		})
+		require.NoError(t, err)
+		require.Len(t, fakes.levels.created, 1, "an unclassified field gets a new row")
+		got := fakes.levels.created[0]
+		assert.Equal(t, draftProjectID, got.ProjectID)
+		assert.Equal(t, uint64(7), got.ModuleID)
+		assert.Equal(t, "phone", got.FieldName)
+		assert.Equal(t, "internal", got.Level)
+		assert.Equal(t, "phone", out["fieldName"])
+		assert.Contains(t, out["url"], "/projects/1/govern/dataGovernance")
+
+		out, err = reg.call(t, "system_project_field_classification_set", map[string]any{
+			"projectID": pid(draftProjectID), "moduleID": "7", "fieldName": "email", "level": "Confidential",
+		})
+		require.NoError(t, err)
+		require.Len(t, fakes.levels.updated, 1, "a classified field's row is changed, not duplicated")
+		assert.Equal(t, uint64(71), fakes.levels.updated[0].ID)
+		assert.Equal(t, "confidential", fakes.levels.updated[0].Level, "the level is read by label")
+		assert.Equal(t, "71", out["fieldClassificationID"])
+
+		_, err = reg.call(t, "system_project_field_classification_set", map[string]any{
+			"projectID": pid(draftProjectID), "moduleID": "7", "fieldName": "email", "level": "restricted",
+		})
+		require.NoError(t, err)
+		require.Len(t, fakes.levels.updated, 2)
+		assert.Equal(t, "restricted", fakes.levels.updated[1].Level)
+		assert.Equal(t, "confidential", fakes.levels.updated[0].Level, "the stored row is not changed in place")
+
+		out, err = reg.call(t, "system_project_field_classification_set", map[string]any{
+			"projectID": pid(draftProjectID), "moduleID": "7", "fieldName": "email", "level": "",
+		})
+		require.NoError(t, err)
+		assert.Equal(t, []uint64{71}, fakes.levels.deleted, "an empty level removes the classification")
+		assert.Contains(t, out["text"], "now unclassified")
+
+		writes := fakes.writes()
+		out, err = reg.call(t, "system_project_field_classification_set", map[string]any{
+			"projectID": pid(draftProjectID), "moduleID": "8", "fieldName": "email",
+		})
+		require.NoError(t, err)
+		assert.Equal(t, writes, fakes.writes(), "unclassifying an unclassified field writes nothing")
+		assert.Contains(t, out["text"], "is unclassified")
+	})
+
+	t.Run("field classification: a level outside the vocabulary is refused", func(t *testing.T) {
+		fakes := withRecordFakes(t)
+		_, err := projectTools(t).call(t, "system_project_field_classification_set", map[string]any{
+			"projectID": pid(draftProjectID), "moduleID": "7", "fieldName": "email", "level": "secret",
+		})
+		require.Error(t, err)
+		assert.Contains(t, err.Error(), "public, internal, confidential, restricted")
+		assert.Zero(t, fakes.writes())
 	})
 
 	t.Run("risk scenario: changing only the severity keeps rights, groups and framework", func(t *testing.T) {

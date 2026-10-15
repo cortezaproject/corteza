@@ -16243,6 +16243,231 @@ export default class System {
     return `/projects/${projectID}/personal-data-groups/${projectPersonalDataGroupID}`
   }
 
+  // List field classifications
+  async projectFieldClassificationList(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID, moduleID, fieldName, level, deleted, limit, incTotal, pageCursor, sort } =
+      (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.projectFieldClassificationListEndpoint({
+        projectID,
+      }),
+    }
+    cfg.params = {
+      moduleID,
+      fieldName,
+      level,
+      deleted,
+      limit,
+      incTotal,
+      pageCursor,
+      sort,
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectFieldClassificationListCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectFieldClassificationList(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectFieldClassificationListEndpoint(a: KV): string {
+    const { projectID } = a || {}
+    return `/projects/${projectID}/field-classifications/`
+  }
+
+  // Classify a field
+  async projectFieldClassificationCreate(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID, moduleID, fieldName, level } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: this.projectFieldClassificationCreateEndpoint({
+        projectID,
+      }),
+    }
+    cfg.data = {
+      moduleID,
+      fieldName,
+      level,
+    }
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectFieldClassificationCreateCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectFieldClassificationCreate(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectFieldClassificationCreateEndpoint(a: KV): string {
+    const { projectID } = a || {}
+    return `/projects/${projectID}/field-classifications/`
+  }
+
+  // Read field classification
+  async projectFieldClassificationRead(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID, projectFieldClassificationID } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    if (!projectFieldClassificationID) {
+      throw Error('field projectFieldClassificationID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.projectFieldClassificationReadEndpoint({
+        projectID,
+        projectFieldClassificationID,
+      }),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectFieldClassificationReadCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectFieldClassificationRead(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectFieldClassificationReadEndpoint(a: KV): string {
+    const { projectID, projectFieldClassificationID } = a || {}
+    return `/projects/${projectID}/field-classifications/${projectFieldClassificationID}`
+  }
+
+  // Change a field&#x27;s level
+  async projectFieldClassificationUpdate(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID, projectFieldClassificationID, level, updatedAt } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    if (!projectFieldClassificationID) {
+      throw Error('field projectFieldClassificationID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'put',
+      url: this.projectFieldClassificationUpdateEndpoint({
+        projectID,
+        projectFieldClassificationID,
+      }),
+    }
+    cfg.data = {
+      level,
+      updatedAt,
+    }
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectFieldClassificationUpdateCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectFieldClassificationUpdate(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectFieldClassificationUpdateEndpoint(a: KV): string {
+    const { projectID, projectFieldClassificationID } = a || {}
+    return `/projects/${projectID}/field-classifications/${projectFieldClassificationID}`
+  }
+
+  // Unclassify a field
+  async projectFieldClassificationDelete(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID, projectFieldClassificationID } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    if (!projectFieldClassificationID) {
+      throw Error('field projectFieldClassificationID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'delete',
+      url: this.projectFieldClassificationDeleteEndpoint({
+        projectID,
+        projectFieldClassificationID,
+      }),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectFieldClassificationDeleteCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectFieldClassificationDelete(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectFieldClassificationDeleteEndpoint(a: KV): string {
+    const { projectID, projectFieldClassificationID } = a || {}
+    return `/projects/${projectID}/field-classifications/${projectFieldClassificationID}`
+  }
+
   // List risk frameworks
   async projectRiskFrameworkList(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
     const {

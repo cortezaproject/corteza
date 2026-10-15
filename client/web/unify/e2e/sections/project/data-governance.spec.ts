@@ -232,6 +232,53 @@ test.describe.serial('a knowledge base recorded in Data Governance', () => {
     await expect(byTestId(page, 'ais-governance-knowledgeBases')).toContainText(NAME)
   })
 
+  test('a governance owner classifies a field and marks it personal data', async ({ page }) => {
+    await signIn(page, OWNER)
+    await page.goto(`/projects/${projectID}/govern/dataGovernance`)
+    await expect(byTestId(page, `fc-row-${moduleID}-body`)).toBeVisible()
+    await expect(byTestId(page, `fc-level-${moduleID}-body`)).toContainText('Unclassified')
+
+    // A level is saved the moment it is picked and comes back after a reload.
+    await byTestId(page, `fc-level-${moduleID}-body`).click()
+    await page.locator('.p-select-option', { hasText: 'Confidential' }).click()
+    await expect(byTestId(page, 'fc-group-confidential')).toContainText('body')
+    await page.reload()
+    await expect(byTestId(page, `fc-level-${moduleID}-body`)).toContainText('Confidential')
+    const { set: stored } = await call(page, '$SystemAPI', 'projectFieldClassificationList', {
+      projectID,
+    })
+    expect(stored.map((c: any) => [c.moduleID, c.fieldName, c.level])).toEqual([
+      [moduleID, 'body', 'confidential'],
+    ])
+
+    // Personal data is the field groups': switching it on adds the field.
+    await expect(byTestId(page, `fc-personal-${moduleID}-author_email`)).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    await byTestId(page, `fc-personal-${moduleID}-body`).click()
+    await expect(byTestId(page, `fc-personal-${moduleID}-body`)).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    await expect(byTestId(page, 'pd-selected-count')).toHaveText('2 fields across 1 module')
+
+    // Grouped by module, the module is the heading and the knowledge base tag
+    // marks it.
+    await byTestId(page, 'fc-group-module').click()
+    await expect(byTestId(page, `fc-group-${moduleID}`)).toContainText('Knowledge base')
+    await shot(page, 'dg-classification')
+
+    // Unclassified again, the row is gone from the server.
+    await byTestId(page, `fc-level-${moduleID}-body`).click()
+    await page.locator('.p-select-option', { hasText: 'Unclassified' }).click()
+    await expect(byTestId(page, `fc-level-${moduleID}-body`)).toContainText('Unclassified')
+    const { set: cleared } = await call(page, '$SystemAPI', 'projectFieldClassificationList', {
+      projectID,
+    })
+    expect(cleared).toEqual([])
+  })
+
   test('a builder sees the answer and the entry and cannot change them', async ({ page }) => {
     await signIn(page, BUILDER)
     await page.goto(`/projects/${projectID}/govern/dataGovernance`)
@@ -250,5 +297,6 @@ test.describe.serial('a knowledge base recorded in Data Governance', () => {
     await expect(byTestId(page, 'pd-answer')).toHaveText('Yes')
     await expect(byTestId(page, 'pd-new')).toHaveCount(0)
     await expect(byTestId(page, 'pd-controller')).toBeDisabled()
+    await expect(byTestId(page, `fc-level-${moduleID}-body`)).toHaveClass(/p-disabled/)
   })
 })

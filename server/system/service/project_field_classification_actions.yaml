@@ -1,0 +1,92 @@
+# List of loggable service actions
+
+resource: system:project-field-classification
+service: projectFieldClassification
+
+defaultActionSeverity: notice
+
+defaultErrorSeverity: error
+
+import:
+  - github.com/crusttech/human/server/system/types
+
+props:
+  - name: projectFieldClassification
+    type: "*types.ProjectFieldClassification"
+    fields: [ fieldName, ID ]
+  - name: new
+    type: "*types.ProjectFieldClassification"
+    fields: [ fieldName, ID ]
+  - name: update
+    type: "*types.ProjectFieldClassification"
+    fields: [ fieldName, ID ]
+  - name: search
+    type: "*types.ProjectFieldClassificationFilter"
+    fields: [ ]
+
+actions:
+  - action: search
+    log: "searched for field classifications"
+    severity: info
+
+  - action: lookup
+    log: "looked-up for a {{projectFieldClassification}}"
+    severity: info
+
+  - action: create
+    log: "created {{projectFieldClassification}}"
+
+  - action: update
+    log: "updated {{projectFieldClassification}}"
+
+  - action: delete
+    log: "deleted {{projectFieldClassification}}"
+
+errors:
+  - error: notFound
+    message: "field classification not found"
+    severity: warning
+
+  - error: invalidID
+    message: "invalid ID"
+    severity: warning
+
+  - error: missingProject
+    message: "project is required"
+    severity: warning
+
+  - error: invalidLevel
+    message: "level must be public, internal, confidential or restricted"
+    severity: warning
+
+  - error: fieldNotInProject
+    message: "the field must be one of this project's own modules' fields"
+    severity: warning
+
+  - error: alreadyClassified
+    message: "this field is already classified; change its level instead"
+    severity: warning
+
+  - error: staleData
+    message: "field classification was modified by someone else after you've opened it. Please refresh to see the latest updated version"
+    severity: warning
+
+  - error: notAllowedToCreate
+    message: "not allowed to create a field classification"
+    log: "failed to create a field classification; insufficient permissions"
+
+  - error: notAllowedToRead
+    message: "not allowed to read this field classification"
+    log: "failed to read {{projectFieldClassification.fieldName}}; insufficient permissions"
+
+  - error: notAllowedToSearch
+    message: "not allowed to search or list field classifications"
+    log: "failed to search or list field classifications; insufficient permissions"
+
+  - error: notAllowedToUpdate
+    message: "not allowed to update this field classification"
+    log: "failed to update {{projectFieldClassification.fieldName}}; insufficient permissions"
+
+  - error: notAllowedToDelete
+    message: "not allowed to delete this field classification"
+    log: "failed to delete {{projectFieldClassification.fieldName}}; insufficient permissions"

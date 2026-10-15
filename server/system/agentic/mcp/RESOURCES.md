@@ -103,6 +103,7 @@ purpose.
 | `projectSensitiveData` | `system_project_sensitive_data` |                                                                                                                                                                          |
 | `projectKnowledgeRegister` | `system_project_knowledge_register` | Govern › Data Governance's knowledge register; the Build knowledge base an entry governs is `system_project_knowledge_base`                              |
 | `projectPersonalDataGroup` | `system_project_personal_data` | Govern › Data Governance's personal data field groups: module fields declared as personal data, with their purposes and Art. 6(1) bases                      |
+| `projectFieldClassification` | `system_project_field_classification` | lookup and set only: Govern › Data Governance's level per module field (public, internal, confidential, restricted); a field has at most one, so set creates, changes and clears it |
 | `projectRiskFramework` | `system_project_risk_framework` |                                                                                                                                                                          |
 | `projectMember`        | `system_project_member`         | lookup, add, remove; the six roles' capability matrices are `system_project_member_role` (lookup, update, reset). Chain-wide: any version, no draft guard                |
 

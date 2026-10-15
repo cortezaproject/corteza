@@ -1570,6 +1570,33 @@ Set which of a version's end-user roles a person holds, or record on their behal
 | `privacyNoticeNote` | string |  | With privacyNoticeAccepted true: how the acceptance was given, for example "signed paper copy". Shown beside the acceptance. |
 | `roles` | string |  | JSON array of the version's end-user roles, each an ID (as a string), a handle or a name: ["Agent","Supervisor"]. system_project_role_lookup lists them; a role of another project, or a global one, is refused. Omit to keep the roles as they are. |
 
+### `system_project_field_classification_lookup` {#system_project_field_classification_lookup}
+
+<Badge type="tip" text="Reads" /> Listed under `/api/mcp/project`.
+
+Look up a project's field classifications (Govern › Data Governance) — the sensitivity level the project gives each field of its modules: public, internal, confidential or restricted, the same vocabulary as the sensitive data register (system_project_sensitive_data_\*). A field with no classification is unclassified and is not listed. Fields are named by their field name within the module; take module IDs from system_project_module_lookup.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `projectID` | string | Yes | ID of the project the record belongs to, as a string: the draft revision's own ID, as system_project_lookup returns it. |
+| `level` | string |  | List filter: public, internal, confidential or restricted. |
+| `limit` | string |  | Maximum results, default 50, capped at 200. |
+| `moduleID` | string |  | List filter: module ID as a string. |
+| `pageCursor` | string |  | Cursor from a previous response, to fetch the next page. |
+
+### `system_project_field_classification_set` {#system_project_field_classification_set}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
+
+Classify one field of a draft project's module (Govern › Data Governance): set its level to public, internal, confidential or restricted — the same vocabulary as the sensitive data register — or send an empty level to leave it unclassified. A field has at most one classification, so this one tool creates, changes and clears it. Name the field by its field name within the module, as system_project_module_lookup lists it; ask the user how sensitive a field is rather than guessing. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and Claude writes only to that draft.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `fieldName` | string | Yes | The field's name within that module, e.g. "email". |
+| `moduleID` | string | Yes | ID of one of the project's modules, as a string, from system_project_module_lookup. |
+| `projectID` | string | Yes | ID of the project the record belongs to, as a string: the draft revision's own ID, as system_project_lookup returns it. |
+| `level` | string |  | public, internal, confidential or restricted. Empty or omitted unclassifies the field. |
+
 ### `system_project_gate_lookup` {#system_project_gate_lookup}
 
 <Badge type="tip" text="Reads" /> Listed under `/api/mcp/project`.

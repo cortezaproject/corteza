@@ -96,6 +96,7 @@ type (
 		ProjectAiSystemEntrys
 		ProjectBacklogItems
 		ProjectFeatures
+		ProjectFieldClassifications
 		ProjectFriaScenarios
 		ProjectIncidents
 		ProjectKnowledgeRegisters
@@ -797,6 +798,18 @@ type (
 		DeleteProjectFeatureByID(ctx context.Context, id uint64) error
 		TruncateProjectFeatures(ctx context.Context) error
 		LookupProjectFeatureByID(ctx context.Context, id uint64) (*systemType.ProjectFeature, error)
+	}
+
+	ProjectFieldClassifications interface {
+		SearchProjectFieldClassifications(ctx context.Context, f systemType.ProjectFieldClassificationFilter) (systemType.ProjectFieldClassificationSet, systemType.ProjectFieldClassificationFilter, error)
+		CreateProjectFieldClassification(ctx context.Context, rr ...*systemType.ProjectFieldClassification) error
+		UpdateProjectFieldClassification(ctx context.Context, rr ...*systemType.ProjectFieldClassification) error
+		UpsertProjectFieldClassification(ctx context.Context, rr ...*systemType.ProjectFieldClassification) error
+		DeleteProjectFieldClassification(ctx context.Context, rr ...*systemType.ProjectFieldClassification) error
+
+		DeleteProjectFieldClassificationByID(ctx context.Context, id uint64) error
+		TruncateProjectFieldClassifications(ctx context.Context) error
+		LookupProjectFieldClassificationByID(ctx context.Context, id uint64) (*systemType.ProjectFieldClassification, error)
 	}
 
 	ProjectFriaScenarios interface {
@@ -4513,6 +4526,64 @@ func TruncateProjectFeatures(ctx context.Context, s ProjectFeatures) error {
 // This function is auto-generated
 func LookupProjectFeatureByID(ctx context.Context, s ProjectFeatures, id uint64) (*systemType.ProjectFeature, error) {
 	return s.LookupProjectFeatureByID(ctx, id)
+}
+
+// SearchProjectFieldClassifications returns all matching ProjectFieldClassifications from store
+//
+// This function is auto-generated
+func SearchProjectFieldClassifications(ctx context.Context, s ProjectFieldClassifications, f systemType.ProjectFieldClassificationFilter) (systemType.ProjectFieldClassificationSet, systemType.ProjectFieldClassificationFilter, error) {
+	return s.SearchProjectFieldClassifications(ctx, f)
+}
+
+// CreateProjectFieldClassification creates one or more ProjectFieldClassifications in store
+//
+// This function is auto-generated
+func CreateProjectFieldClassification(ctx context.Context, s ProjectFieldClassifications, rr ...*systemType.ProjectFieldClassification) error {
+	return s.CreateProjectFieldClassification(ctx, rr...)
+}
+
+// UpdateProjectFieldClassification updates one or more (existing) ProjectFieldClassifications in store
+//
+// This function is auto-generated
+func UpdateProjectFieldClassification(ctx context.Context, s ProjectFieldClassifications, rr ...*systemType.ProjectFieldClassification) error {
+	return s.UpdateProjectFieldClassification(ctx, rr...)
+}
+
+// UpsertProjectFieldClassification creates new or updates existing one or more ProjectFieldClassifications in store
+//
+// This function is auto-generated
+func UpsertProjectFieldClassification(ctx context.Context, s ProjectFieldClassifications, rr ...*systemType.ProjectFieldClassification) error {
+	return s.UpsertProjectFieldClassification(ctx, rr...)
+}
+
+// DeleteProjectFieldClassification deletes one or more ProjectFieldClassifications from store
+//
+// This function is auto-generated
+func DeleteProjectFieldClassification(ctx context.Context, s ProjectFieldClassifications, rr ...*systemType.ProjectFieldClassification) error {
+	return s.DeleteProjectFieldClassification(ctx, rr...)
+}
+
+// DeleteProjectFieldClassificationByID deletes one or more ProjectFieldClassifications from store
+//
+// This function is auto-generated
+func DeleteProjectFieldClassificationByID(ctx context.Context, s ProjectFieldClassifications, id uint64) error {
+	return s.DeleteProjectFieldClassificationByID(ctx, id)
+}
+
+// TruncateProjectFieldClassifications Deletes all ProjectFieldClassifications from store
+//
+// This function is auto-generated
+func TruncateProjectFieldClassifications(ctx context.Context, s ProjectFieldClassifications) error {
+	return s.TruncateProjectFieldClassifications(ctx)
+}
+
+// LookupProjectFieldClassificationByID searches for field classification by ID
+//
+// It also returns deleted entries.
+//
+// This function is auto-generated
+func LookupProjectFieldClassificationByID(ctx context.Context, s ProjectFieldClassifications, id uint64) (*systemType.ProjectFieldClassification, error) {
+	return s.LookupProjectFieldClassificationByID(ctx, id)
 }
 
 // SearchProjectFriaScenarios returns all matching ProjectFriaScenarios from store

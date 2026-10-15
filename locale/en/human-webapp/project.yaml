@@ -998,6 +998,27 @@ console:
         unanswered: Not recorded yet
   fieldChips:
     remove: Remove {field}
+  fieldClassification:
+    title: Classification
+    text: The sensitivity level of every field in every module, and who may see it.
+    groupBy: Group by
+    groupOptions:
+      sensitivity: Sensitivity
+      module: Module
+    empty: This project has no module fields yet.
+    fieldCount: 'No fields | 1 field | {count} fields'
+    knowledgeBase: Knowledge base
+    levelOf: Sensitivity of {field}
+    saveFailed: The change could not be saved.
+    personal:
+      yes: 'Personal data: Yes'
+      no: 'Personal data: No'
+    levels:
+      unclassified: Unclassified
+      public: Public
+      internal: Internal
+      confidential: Confidential
+      restricted: Restricted
   personalData:
     new: Add fields
     fieldsTitle: Personal data fields

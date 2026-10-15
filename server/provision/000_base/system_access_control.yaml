@@ -28,6 +28,7 @@ allow:
       - project-sensitive-datas.search
       - project-knowledge-registers.search
       - project-personal-data-groups.search
+      - project-field-classifications.search
       - project-risk-frameworks.search
       - project-fria-scenarios.search
       - project-ai-systems.search
@@ -59,6 +60,8 @@ allow:
     corteza::system:project-knowledge-register/*:
       - read
     corteza::system:project-personal-data-group/*:
+      - read
+    corteza::system:project-field-classification/*:
       - read
     corteza::system:project-risk-framework/*:
       - read
@@ -136,6 +139,9 @@ allow:
       - update
       - delete
     corteza::system:project-personal-data-group/*:
+      - update
+      - delete
+    corteza::system:project-field-classification/*:
       - update
       - delete
     corteza::system:project-fria-scenario/*:
@@ -224,6 +230,8 @@ allow:
       - project-knowledge-registers.search
       - project-personal-data-group.create
       - project-personal-data-groups.search
+      - project-field-classification.create
+      - project-field-classifications.search
       - project-risk-framework.create
       - project-risk-frameworks.search
 
@@ -406,6 +414,11 @@ allow:
       - delete
 
     corteza::system:project-personal-data-group/*:
+      - read
+      - update
+      - delete
+
+    corteza::system:project-field-classification/*:
       - read
       - update
       - delete

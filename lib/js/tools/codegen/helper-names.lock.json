@@ -402,7 +402,12 @@
       "projectPersonalDataGroup create": "createProjectPersonalDataGroup",
       "projectPersonalDataGroup read": "findProjectPersonalDataGroupByID",
       "projectPersonalDataGroup update": "updateProjectPersonalDataGroup",
-      "projectPersonalDataGroup delete": "deleteProjectPersonalDataGroup"
+      "projectPersonalDataGroup delete": "deleteProjectPersonalDataGroup",
+      "projectFieldClassification list": "findProjectFieldClassifications",
+      "projectFieldClassification create": "createProjectFieldClassification",
+      "projectFieldClassification read": "findProjectFieldClassificationByID",
+      "projectFieldClassification update": "updateProjectFieldClassification",
+      "projectFieldClassification delete": "deleteProjectFieldClassification"
     },
     "compose": {
       "namespace list": "findNamespaces",

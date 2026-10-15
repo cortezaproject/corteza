@@ -1,0 +1,14 @@
+errors:
+  generic: Something went wrong on the server, so the request couldn't be completed. Try again, and contact your administrator if it keeps happening.
+  alreadyClassified: This field is already classified; change its level instead.
+  fieldNotInProject: The field must be one of the fields of this project's own modules.
+  invalidID: The field classification ID is missing or isn't valid.
+  invalidLevel: The level must be public, internal, confidential or restricted.
+  missingProject: A field classification needs a project.
+  notAllowedToCreate: You don't have permission to create field classifications.
+  notAllowedToDelete: You don't have permission to delete this field classification.
+  notAllowedToRead: You don't have permission to view this field classification.
+  notAllowedToSearch: You don't have permission to search or list field classifications.
+  notAllowedToUpdate: You don't have permission to change this field classification.
+  notFound: This field classification doesn't exist or has been deleted.
+  staleData: Someone else changed this field classification after you opened it. Refresh to see the latest version.

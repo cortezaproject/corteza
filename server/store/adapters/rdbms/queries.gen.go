@@ -6281,6 +6281,122 @@ var (
 		}
 	}
 
+	// projectFieldClassificationTable represents projectFieldClassifications store table
+	//
+	// This value is auto-generated
+	projectFieldClassificationTable = goqu.T("project_field_classifications")
+
+	// projectFieldClassificationSelectQuery assembles select query for fetching projectFieldClassifications
+	//
+	// This function is auto-generated
+	projectFieldClassificationSelectQuery = func(d goqu.DialectWrapper) *goqu.SelectDataset {
+		return d.Select(
+			"id",
+			"rel_tenant",
+			"rel_project",
+			"rel_module",
+			"field_name",
+			"level",
+			"created_at",
+			"updated_at",
+			"deleted_at",
+			"created_by",
+			"updated_by",
+			"deleted_by",
+		).From(projectFieldClassificationTable)
+	}
+
+	// projectFieldClassificationInsertQuery assembles query inserting projectFieldClassifications
+	//
+	// This function is auto-generated
+	projectFieldClassificationInsertQuery = func(d goqu.DialectWrapper, res *systemType.ProjectFieldClassification) *goqu.InsertDataset {
+		return d.Insert(projectFieldClassificationTable).
+			Rows(goqu.Record{
+				"id":          res.ID,
+				"rel_tenant":  res.TenantID,
+				"rel_project": res.ProjectID,
+				"rel_module":  res.ModuleID,
+				"field_name":  res.FieldName,
+				"level":       res.Level,
+				"created_at":  res.CreatedAt,
+				"updated_at":  res.UpdatedAt,
+				"deleted_at":  res.DeletedAt,
+				"created_by":  res.CreatedBy,
+				"updated_by":  res.UpdatedBy,
+				"deleted_by":  res.DeletedBy,
+			})
+	}
+
+	// projectFieldClassificationUpsertQuery assembles (insert+on-conflict) query for replacing projectFieldClassifications
+	//
+	// This function is auto-generated
+	projectFieldClassificationUpsertQuery = func(d goqu.DialectWrapper, res *systemType.ProjectFieldClassification) *goqu.InsertDataset {
+		var target = `,id`
+
+		return projectFieldClassificationInsertQuery(d, res).
+			OnConflict(
+				goqu.DoUpdate(target[1:],
+					goqu.Record{
+						"rel_tenant":  res.TenantID,
+						"rel_project": res.ProjectID,
+						"rel_module":  res.ModuleID,
+						"field_name":  res.FieldName,
+						"level":       res.Level,
+						"created_at":  res.CreatedAt,
+						"updated_at":  res.UpdatedAt,
+						"deleted_at":  res.DeletedAt,
+						"created_by":  res.CreatedBy,
+						"updated_by":  res.UpdatedBy,
+						"deleted_by":  res.DeletedBy,
+					},
+				),
+			)
+	}
+
+	// projectFieldClassificationUpdateQuery assembles query for updating projectFieldClassifications
+	//
+	// This function is auto-generated
+	projectFieldClassificationUpdateQuery = func(d goqu.DialectWrapper, res *systemType.ProjectFieldClassification) *goqu.UpdateDataset {
+		return d.Update(projectFieldClassificationTable).
+			Set(goqu.Record{
+				"rel_tenant":  res.TenantID,
+				"rel_project": res.ProjectID,
+				"rel_module":  res.ModuleID,
+				"field_name":  res.FieldName,
+				"level":       res.Level,
+				"created_at":  res.CreatedAt,
+				"updated_at":  res.UpdatedAt,
+				"deleted_at":  res.DeletedAt,
+				"created_by":  res.CreatedBy,
+				"updated_by":  res.UpdatedBy,
+				"deleted_by":  res.DeletedBy,
+			}).
+			Where(projectFieldClassificationPrimaryKeys(res))
+	}
+
+	// projectFieldClassificationDeleteQuery assembles delete query for removing projectFieldClassifications
+	//
+	// This function is auto-generated
+	projectFieldClassificationDeleteQuery = func(d goqu.DialectWrapper, ee ...goqu.Expression) *goqu.DeleteDataset {
+		return d.Delete(projectFieldClassificationTable).Where(ee...)
+	}
+
+	// projectFieldClassificationDeleteQuery assembles delete query for removing projectFieldClassifications
+	//
+	// This function is auto-generated
+	projectFieldClassificationTruncateQuery = func(d goqu.DialectWrapper) *goqu.TruncateDataset {
+		return d.Truncate(projectFieldClassificationTable)
+	}
+
+	// projectFieldClassificationPrimaryKeys assembles set of conditions for all primary keys
+	//
+	// This function is auto-generated
+	projectFieldClassificationPrimaryKeys = func(res *systemType.ProjectFieldClassification) goqu.Ex {
+		return goqu.Ex{
+			"id": res.ID,
+		}
+	}
+
 	// projectFriaScenarioTable represents projectFriaScenarios store table
 	//
 	// This value is auto-generated

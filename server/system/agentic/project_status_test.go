@@ -40,15 +40,19 @@ func withStatusFakes(t *testing.T, counts map[string]uint) {
 	groups := newFake[sysTypes.ProjectPersonalDataGroup, sysTypes.ProjectPersonalDataGroupSet, sysTypes.ProjectPersonalDataGroupFilter](
 		func(r *sysTypes.ProjectPersonalDataGroup) uint64 { return r.ID }, func(r *sysTypes.ProjectPersonalDataGroup, id uint64) { r.ID = id },
 		&sysTypes.ProjectPersonalDataGroup{ID: 1}, &sysTypes.ProjectPersonalDataGroup{ID: 2})
+	classifications := newFake[sysTypes.ProjectFieldClassification, sysTypes.ProjectFieldClassificationSet, sysTypes.ProjectFieldClassificationFilter](
+		func(r *sysTypes.ProjectFieldClassification) uint64 { return r.ID }, func(r *sysTypes.ProjectFieldClassification, id uint64) { r.ID = id },
+		&sysTypes.ProjectFieldClassification{ID: 1}, &sysTypes.ProjectFieldClassification{ID: 2}, &sysTypes.ProjectFieldClassification{ID: 3})
 
-	origP, origD, origS, origF, origK, origG, origC := policyService, sensitiveDataService, riskScenarioService, riskFrameworkService, knowledgeRegisterService, personalDataGroupService, statusCounts
+	origP, origD, origS, origF, origK, origG, origL, origC := policyService, sensitiveDataService, riskScenarioService, riskFrameworkService, knowledgeRegisterService, personalDataGroupService, fieldClassificationService, statusCounts
 	t.Cleanup(func() {
-		policyService, sensitiveDataService, riskScenarioService, riskFrameworkService, knowledgeRegisterService, personalDataGroupService, statusCounts = origP, origD, origS, origF, origK, origG, origC
+		policyService, sensitiveDataService, riskScenarioService, riskFrameworkService, knowledgeRegisterService, personalDataGroupService, fieldClassificationService, statusCounts = origP, origD, origS, origF, origK, origG, origL, origC
 	})
 	policyService = func() sysService.ProjectPolicyService { return policies }
 	sensitiveDataService = func() sysService.ProjectSensitiveDataService { return data }
 	knowledgeRegisterService = func() sysService.ProjectKnowledgeRegisterService { return register }
 	personalDataGroupService = func() sysService.ProjectPersonalDataGroupService { return groups }
+	fieldClassificationService = func() sysService.ProjectFieldClassificationService { return classifications }
 	riskScenarioService = func() sysService.ProjectFriaScenarioService { return scenarios }
 	riskFrameworkService = func() sysService.ProjectRiskFrameworkService { return frameworks }
 
@@ -137,6 +141,7 @@ func TestProjectStatus(t *testing.T) {
 	assert.Equal(t, []any{"No AI system registered"}, stageByKey(t, out, "govern")["missing"])
 	assert.Equal(t, 1.0, stageByKey(t, out, "govern")["items"].(map[string]any)["knowledgeRegister"])
 	assert.Equal(t, 2.0, stageByKey(t, out, "govern")["items"].(map[string]any)["personalDataGroups"])
+	assert.Equal(t, 3.0, stageByKey(t, out, "govern")["items"].(map[string]any)["fieldClassifications"])
 
 	manage := stageByKey(t, out, "manage")
 	assert.Equal(t, 2.0, manage["items"].(map[string]any)["incidents"])

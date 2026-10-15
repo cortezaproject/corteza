@@ -6644,6 +6644,96 @@ endpoints:
                 title: Field group ID,
               }
 
+  # Field classifications of a project (Govern › Data Governance): the
+  # sensitivity level of each classified field of the project's modules. A
+  # field with no classification is unclassified.
+  - title: Project field classifications
+    path: '/projects/{projectID}/field-classifications'
+    entrypoint: projectFieldClassification
+    genController: true
+    compound: false
+    authentication:
+      - Client ID
+      - Session ID
+    imports:
+      - time
+    apis:
+      - name: list
+        method: GET
+        title: List field classifications
+        path: '/'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+          get:
+            - { type: uint64, name: moduleID, title: Filter by module }
+            - { type: string, name: fieldName, title: Filter by field name }
+            - { type: string, name: level, title: 'Level filter (public|internal|confidential|restricted)' }
+            - { type: uint, name: deleted, title: 'Deleted filter (0=exclude 1=only 2=include)' }
+            - { type: uint, name: limit, title: Limit }
+            - { type: bool, name: incTotal, title: Include total count }
+            - { type: string, name: pageCursor, title: Page cursor }
+            - { type: string, name: sort, title: Sort }
+
+      - name: create
+        method: POST
+        # projectID is a scope id the endpoint drops under compound:false; the
+        # companion beforeCreate assigns it.
+        title: Classify a field
+        path: '/'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+          post:
+            - { type: uint64, name: moduleID, title: Module the field belongs to }
+            - { type: string, name: fieldName, title: Name of the field }
+            - { type: string, name: level, title: 'Level (public|internal|confidential|restricted)' }
+
+      - name: read
+        method: GET
+        title: Read field classification
+        path: '/{projectFieldClassificationID}'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+            - {
+                type: uint64,
+                name: projectFieldClassificationID,
+                required: true,
+                title: Field classification ID,
+              }
+
+      - name: update
+        method: PUT
+        title: Change a field's level
+        path: '/{projectFieldClassificationID}'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+            - {
+                type: uint64,
+                name: projectFieldClassificationID,
+                required: true,
+                title: Field classification ID,
+              }
+          post:
+            - { type: string, name: level, title: 'Level (public|internal|confidential|restricted)' }
+            - { type: '*time.Time', name: updatedAt, title: Last update timestamp }
+
+      - name: delete
+        method: DELETE
+        title: Unclassify a field
+        path: '/{projectFieldClassificationID}'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+            - {
+                type: uint64,
+                name: projectFieldClassificationID,
+                required: true,
+                title: Field classification ID,
+              }
+
   # Custom risk frameworks of a project row. The built-in fundamental-rights
   # framework is implicit (handle "rights") and has no row. Only the scope id
   # is ever required.

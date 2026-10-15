@@ -392,6 +392,10 @@ func (svc *project) cloneProjectResources(ctx context.Context, s store.Storer, p
 		return fmt.Errorf("copy personal data field groups into revision: %w", err)
 	}
 
+	if err = svc.cloneProjectFieldClassifications(ctx, s, c); err != nil {
+		return fmt.Errorf("copy field classifications into revision: %w", err)
+	}
+
 	if err = svc.cloneProjectReviews(ctx, s, c); err != nil {
 		return fmt.Errorf("copy reviews into revision: %w", err)
 	}
@@ -1162,6 +1166,41 @@ func (svc *project) cloneProjectKnowledgeRegister(ctx context.Context, s store.S
 		cp.DeletedAt, cp.DeletedBy = nil, 0
 
 		if err = store.CreateProjectKnowledgeRegister(ctx, s, &cp); err != nil {
+			return err
+		}
+	}
+
+	return
+}
+
+// cloneProjectFieldClassifications copies the Data Governance field levels;
+// the module each names follows the id map, so the copy classifies the
+// draft's own field.
+func (svc *project) cloneProjectFieldClassifications(ctx context.Context, s store.Storer, c *projectClone) (err error) {
+	cc, _, err := store.SearchProjectFieldClassifications(ctx, s, types.ProjectFieldClassificationFilter{
+		ProjectID: c.parent.ID,
+		Deleted:   filter.StateExcluded,
+	})
+	if err != nil {
+		return err
+	}
+
+	invoker := a.GetIdentityFromContext(ctx).Identity()
+
+	for _, src := range cc {
+		cp := *src.Clone()
+
+		cp.ID = nextID()
+		cp.ProjectID = c.draft.ID
+		if mapped, ok := c.ids.get(resourceref.KindComposeModule, cp.ModuleID); ok {
+			cp.ModuleID = mapped
+		}
+		cp.CreatedAt = *now()
+		cp.CreatedBy = invoker
+		cp.UpdatedAt, cp.UpdatedBy = nil, 0
+		cp.DeletedAt, cp.DeletedBy = nil, 0
+
+		if err = store.CreateProjectFieldClassification(ctx, s, &cp); err != nil {
 			return err
 		}
 	}

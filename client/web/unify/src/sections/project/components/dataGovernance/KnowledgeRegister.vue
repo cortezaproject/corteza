@@ -528,12 +528,11 @@
 <script setup>
 import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
 import { components, hue, useConfirmDelete } from '@planetcrust/human-vue'
-import { computed, inject, onMounted, ref, toRef, watch } from 'vue'
+import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAreaCapability } from '../../composables/useAreaCapability'
 import { useOpenSubPanel } from '../../composables/useOpenSubPanel'
 import { usePanelSave } from '../../composables/usePanelSave'
-import { useRecords } from '../../composables/useRecords'
 import {
   blankEntry,
   blankReview,
@@ -542,7 +541,6 @@ import {
   KR_LANGUAGES,
   KR_STATUSES,
   KR_USES,
-  knowledgeRegisterFromApi,
   knowledgeRegisterPayload,
   REVIEW_STATUS_TONE,
   STATUS_TONE,
@@ -572,6 +570,10 @@ const props = defineProps({
   view: { type: String, default: 'cards' },
   answer: { type: String, default: '' },
   answering: { type: Boolean, default: false },
+  // The register entries and the project's modules, as the section holds them.
+  records: { type: Object, required: true },
+  modules: { type: Array, required: true },
+  moduleOf: { type: Function, required: true },
 })
 
 defineEmits(['answer'])
@@ -584,7 +586,6 @@ const { CCard, CCardGrid, CInputDateTime, CPill } = components
 const { t, te, locale } = useI18n()
 const $toast = inject('$toast', null)
 const $SystemAPI = inject('$SystemAPI')
-const $ComposeAPI = inject('$ComposeAPI')
 const { confirmDelete } = useConfirmDelete()
 const { openId, open, replace, close } = useOpenSubPanel('kb-')
 
@@ -594,33 +595,13 @@ const T = 'project.console.knowledgeRegister'
 const tile = hue('violet')
 const rowTile = tile.solid
 
-const records = useRecords(toRef(props, 'project'), {
-  list: 'projectKnowledgeRegisterList',
-  create: 'projectKnowledgeRegisterCreate',
-  update: 'projectKnowledgeRegisterUpdate',
-  remove: 'projectKnowledgeRegisterDelete',
-  idKey: 'projectKnowledgeRegisterID',
-  fromApi: knowledgeRegisterFromApi,
-  toPayload: knowledgeRegisterPayload,
-})
+const records = props.records
+const modules = computed(() => props.modules)
+const moduleOf = id => props.moduleOf(id)
 const { items, loading } = records
 
-// The project's modules and Build knowledge bases, for the pickers and the
-// names the list shows.
-const modules = ref([])
+// The project's Build knowledge bases, for the picker.
 const knowledgeBases = ref([])
-
-const loadModules = async () => {
-  const namespaceID = props.project?.config?.namespaceID
-  if (!namespaceID) return
-  const { set = [] } = await $ComposeAPI.moduleList({ namespaceID, limit: 1000 })
-  modules.value = (set || []).map(m => ({
-    id: String(m.moduleID),
-    name: m.name || m.handle,
-    handle: m.handle,
-    meta: m.meta,
-  }))
-}
 
 const loadKnowledgeBases = async () => {
   const { set = [] } = await $SystemAPI.knowledgeBaseList({
@@ -631,7 +612,7 @@ const loadKnowledgeBases = async () => {
 }
 
 onMounted(() =>
-  Promise.all([records.load(), loadModules(), loadKnowledgeBases()]).catch(err =>
+  loadKnowledgeBases().catch(err =>
     $toast?.toastErrorHandler(t('project.console.panel.loadFailed'))(err),
   ),
 )
@@ -658,7 +639,6 @@ const choices = (group, keys, value) =>
 const ownerName = id => props.members.find(m => m.id === id)?.name || ''
 const day = iso => formatDay(iso, locale.value)
 
-const moduleOf = id => modules.value.find(m => m.id === id) || { id, name: id }
 const moduleNames = e => e.moduleIDs.map(id => moduleOf(id).name)
 
 const reviewCount = e => t(`${T}.reviewCount`, { count: e.reviews.length }, e.reviews.length)

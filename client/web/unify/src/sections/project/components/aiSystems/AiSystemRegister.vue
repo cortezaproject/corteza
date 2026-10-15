@@ -408,7 +408,7 @@
 import { components, hue, useConfirmDelete } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { namedFields, userFields } from '../../config/dataLayer'
+import { namedFields } from '../../config/dataLayer'
 import {
   personalDataAnswers,
   personalDataGroupFromApi,
@@ -438,6 +438,7 @@ import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
 import { scenarioFromApi, scenarioKindIcon } from '../../config/riskFrameworks'
 import { useAreaCapability } from '../../composables/useAreaCapability'
 import { useOpenPanel } from '../../composables/useOpenPanel'
+import { useProjectModules } from '../../composables/useProjectModules'
 import { usePanelSave } from '../../composables/usePanelSave'
 import { useRecords } from '../../composables/useRecords'
 import { relativeTime } from '../../utils/time'
@@ -482,7 +483,6 @@ const route = useRoute()
 const router = useRouter()
 const $SystemAPI = inject('$SystemAPI')
 const $toast = inject('$toast', null)
-const $ComposeAPI = inject('$ComposeAPI')
 const { confirmDelete } = useConfirmDelete()
 const { openId, open, replace, close } = useOpenPanel()
 
@@ -548,25 +548,7 @@ const loadPersonalData = async () => {
 
 // The project's modules with their fields, for the module chips and field
 // chips the governance cards show.
-const modules = ref([])
-const loadModules = async () => {
-  const namespaceID = props.project?.config?.namespaceID
-  if (!namespaceID) return
-  const { set = [] } = await $ComposeAPI.moduleList({ namespaceID, limit: 1000 })
-  modules.value = (set || []).map(m => ({
-    id: String(m.moduleID),
-    name: m.name || m.handle,
-    handle: m.handle,
-    meta: m.meta,
-    fields: userFields(m).map(f => ({
-      name: f.name,
-      label: f.label || '',
-      kind: f.kind,
-      isRequired: !!f.isRequired,
-    })),
-  }))
-}
-const moduleOf = id => modules.value.find(m => m.id === id) || { id, name: id, fields: [] }
+const { load: loadModules, moduleOf } = useProjectModules(toRef(props, 'project'))
 
 // Whether the version has answered that it collects personal data.
 const personalDataCollected = computed(
