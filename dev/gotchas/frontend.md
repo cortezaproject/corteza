@@ -26,6 +26,7 @@ Traps in the unify webapp, lib/vue, Vue 3, PrimeVue, Tailwind, CodeMirror and i1
 - **DataTable**: table-level `pt.headerCell` is a no-op — use `pt: { column: { headerCell } }`; `multiSortMeta` is mutated in place before `@sort` and carries no clicked column; the loading mask fades over ~300 ms (`useTableBusy` defers it).
 - **Record-list cells fill in after the first render**: every field viewer is `defineAsyncComponent`, so a layout measurement after the first flush sees header-only widths.
 - **Tree drop zones are the row's height bands** (top/bottom 25 %); gaps between rows are no target. Make rows taller, not gaps wider.
+- **`ColorPicker` has no hue for black, white, grey or transparent** (`localHue` is only set by the hue bar or a chromatic value, still so in 5.0), so a click on its colour square computes NaN and writes black: the picker looks dead until the hue bar is touched. `CInputColorPicker` seeds the hue on open; it reads `pageX || touches`, so a test clicks at 1, never 0, and finds the square through the instance's `colorSelector` (unstyled, no `p-*` class).
 
 ## Drag and drop
 
