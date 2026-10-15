@@ -158,3 +158,7 @@ The generated `Update` clones `old` straight after `load<X>`, before a hand-writ
 - Federation needs two processes (`make test.federation-e2e`, `HUMAN_FEDERATION_E2E=1`); the origin's `federation` role needs `records.search` and field `record.value.read` per exposed module, or records sync empty without an error.
 - `Store.Upgrade` runs `fixesPre`, then creates every table and every missing model index, then `fixesPost`. A model index on a column a fix adds to an existing table fails the whole upgrade unless that `addColumn` fix is in `fixesPre`; MySQL skips indexes with a `predicate` altogether and leaves uniqueness to the generated `constraintCheck` lookup.
 - `auth.ServiceUser()` is nil in a unit test until `auth.SetSystemUsers` registers one (`system/service/connection_install_test.go`), and `auth.GetIdentityFromContext` panics on a context carrying that nil user. A test that drives code running "as the service user" registers it first.
+
+### A new kind's service is generated only with a `store` block
+
+`make codegen` writes `<comp>/service/<kind>.gen.go` for a resource only when its cue declares both `service: {…}` and `store: {…}` (`codegen/server.service.cue`: `if res.service != _|_ if res.store != _|_`). A kind copied from a sibling without the `store.api.lookups` block compiles its types, REST and actions, then fails the build with `undefined: <kind>` in `service.go` and `access_control.gen.go`; nothing in the codegen output says why.
