@@ -51,17 +51,18 @@ const mountBar = filter =>
     },
   })
 
-// The list idiom: create actions left; Filter then search right, search last;
-// set filters as chips below with Reset and the shown count.
+// The list idiom: create actions left; the shown count, Filter then search
+// right, search last; set filters as chips below with Reset, on a row that
+// exists only while a filter is set.
 describe('RegisterToolbar', () => {
-  it('puts the actions left and the search last on the right', () => {
+  it('puts the actions left and the count, Filter and search on the right', () => {
     const wrapper = mountBar({ kind: '', severity: [] })
     expect(
       wrapper.find('[data-test-id="reg-toolbar-actions"] [data-test-id="reg-new"]').exists(),
     ).toBe(true)
     const tools = wrapper.get('[data-test-id="reg-toolbar-tools"]')
     const ids = tools.findAll('[data-test-id]').map(n => n.attributes('data-test-id'))
-    expect(ids).toEqual(['reg-filter', 'reg-search'])
+    expect(ids).toEqual(['reg-shown', 'reg-filter', 'reg-search'])
   })
 
   // Below sm the actions and the tools each take the full row, so neither
@@ -75,9 +76,9 @@ describe('RegisterToolbar', () => {
     }
   })
 
-  it('shows no chips or Reset while nothing is filtered, but still the count', () => {
+  it('shows no chips row while nothing is filtered, but still the count', () => {
     const wrapper = mountBar({ kind: '', severity: [] })
-    expect(wrapper.findAll('[data-test-id^="reg-chip-"]')).toHaveLength(0)
+    expect(wrapper.find('[data-test-id="reg-chips"]').exists()).toBe(false)
     expect(wrapper.find('[data-test-id="reg-reset"]').exists()).toBe(false)
     expect(wrapper.get('[data-test-id="reg-shown"]').text()).toBe('1 of 3 shown')
   })
