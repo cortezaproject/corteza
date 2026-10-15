@@ -6,12 +6,13 @@ import {
   aiSystemSnapshot,
   aiSystemStage,
   blankAiSystem,
+  componentCount,
   entryChanges,
   entryKeys,
   entryRef,
   hasAgent,
-  knowledgeBaseIDs,
-  orphanEntries,
+  knowledgeBaseFromApi,
+  knowledgeBasesOf,
   parseEntry,
   pickableNodes,
 } from './aiSystems'
@@ -107,35 +108,38 @@ describe('AI system entries', () => {
     expect(entryChanges(['a', 'b'], ['b', 'c'])).toEqual({ add: ['c'], remove: ['a'] })
   })
 
-  it('offers only the kinds a system can hold, and finds entries the graph lacks', () => {
+  it('offers only the kinds a system can hold, and counts only those as components', () => {
     const nodes = pickableNodes({
       nodes: [
         { id: '20', kind: 'module', name: 'Ticket' },
         { id: '30', kind: 'agent', name: 'Triage' },
         { id: '40', kind: 'role', name: 'Agent role' },
         { id: '50', kind: 'connection', name: 'Gmail', external: true },
+        { id: '70', kind: 'knowledge-base', name: 'Help' },
       ],
     })
     expect(nodes.map(n => n.kind)).toEqual(['module', 'agent'])
     expect(
-      orphanEntries(
-        [
-          'corteza::system:agent/30',
-          'corteza::system:chatbot/99',
-          'corteza::system:knowledge-base/70',
-          'x',
-        ],
-        nodes,
-      ),
-    ).toEqual(['corteza::system:chatbot/99', 'x'])
+      componentCount([
+        'corteza::system:agent/30',
+        'corteza::compose:module/9/20',
+        'corteza::system:knowledge-base/70',
+        'x',
+      ]),
+    ).toBe(2)
   })
 
-  it('lists the knowledge bases apart from the picked resources', () => {
-    expect(
-      knowledgeBaseIDs(['corteza::system:knowledge-base/70', 'corteza::system:agent/30']),
-    ).toEqual(['70'])
-    expect(pickableNodes({ nodes: [{ id: '70', kind: 'knowledge-base', name: 'Help' }] })).toEqual(
-      [],
-    )
+  it('derives the knowledge bases from the modules a system includes', () => {
+    const help = knowledgeBaseFromApi({
+      knowledgeBaseID: '70',
+      title: 'Help centre',
+      context: { namespaces: [{ namespaceID: '9', moduleIDs: ['20', '21'] }] },
+    })
+    const desk = knowledgeBaseFromApi({ knowledgeBaseID: '71', handle: 'desk', context: null })
+    expect(help).toEqual({ id: '70', name: 'Help centre', moduleIDs: ['20', '21'] })
+    expect(desk).toEqual({ id: '71', name: 'desk', moduleIDs: [] })
+    const entries = ['corteza::compose:module/9/20', 'corteza::system:knowledge-base/71']
+    expect(knowledgeBasesOf(entries, [help, desk])).toEqual([{ ...help, modules: ['20'] }])
+    expect(knowledgeBasesOf(['corteza::system:agent/30'], [help, desk])).toEqual([])
   })
 })

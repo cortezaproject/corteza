@@ -30,20 +30,29 @@
       <li
         v-for="item in items"
         :key="item.id"
-        class="rounded-lg border border-surface px-3 py-2.5 text-sm font-semibold text-color whitespace-normal break-words"
+        class="rounded-lg border border-surface px-3 py-2.5 transition-colors hover:bg-emphasis"
+        :data-test-id="`${testId}-item-${item.id}`"
       >
-        {{ item.name }}
+        <div class="text-sm font-semibold text-color whitespace-normal break-words">
+          {{ item.name }}
+        </div>
+        <div v-if="item.modules?.length" class="mt-1.5 flex flex-wrap gap-1.5">
+          <CTypeChip v-for="m in item.modules" :key="m.id" icon="pi pi-database">
+            {{ m.name }}
+          </CTypeChip>
+        </div>
       </li>
     </ul>
   </section>
 </template>
 
 <script setup>
-import { hue } from '@planetcrust/human-vue'
+import { components, hue as hueOf } from '@planetcrust/human-vue'
 import { computed } from 'vue'
 
 // One of the governance cards beside an AI system's identity: what of a kind
-// of governed data the system uses, with its count, or why there is none.
+// of governed data the system uses, each item with the modules it is reached
+// through, with its count, or why there is none.
 const props = defineProps({
   title: { type: String, required: true },
   text: { type: String, required: true },
@@ -54,5 +63,7 @@ const props = defineProps({
   testId: { type: String, required: true },
 })
 
-const tone = computed(() => hue(props.hue))
+const { CTypeChip } = components
+
+const tone = computed(() => hueOf(props.hue))
 </script>

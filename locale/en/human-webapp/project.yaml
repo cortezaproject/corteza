@@ -912,8 +912,9 @@ console:
       endUsersHint: The groups this system acts on or is used by. Vulnerable groups named here carry through to the risk scenarios.
     governance:
       knowledgeBases: Knowledge bases used in this AI system
-      knowledgeBasesText: The knowledge bases included in this system, which its agents answer from.
-      knowledgeBasesEmpty: No knowledge bases are included in this system.
+      knowledgeBasesText: 'Drawn from Data Governance: any module included in this system that is registered as a knowledge base appears here.'
+      knowledgeBasesEmpty: None of the modules included in this system are registered as a knowledge base.
+      knowledgeBasesNone: No knowledge bases are declared for this project yet.
       personalData: Personal data used in this AI system
       personalDataText: Drawn from Data Governance — personal data fields declared on the modules included in this system.
       notRecorded: Personal data is recorded in Govern › Data Governance, which is not available yet.
@@ -933,11 +934,6 @@ console:
       groupNoneSelected: None selected in this group.
       noResources: This project has no components yet. Build them first, then include them here.
       noneSelected: No components are included yet.
-      orphans: Included components no longer in this version
-      orphansHint: Each was deleted, or belongs to another version of the project. Remove it from the system.
-      orphan: '{kind} {id}'
-      unknown: Unknown resource
-      remove: Remove
     scenarios:
       title: Risk scenarios for this AI system
       intro: Harm and benefit scenarios attributed to this system. They are assessed under Govern › Risk Registry.

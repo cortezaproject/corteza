@@ -5,9 +5,9 @@ import { hasRecorded } from './aiDocumentation'
 
 // The resource kinds an AI system can be built from, in the order the picker
 // groups them: the graph's node kind, the resource type an entry names and
-// the hue its group and nodes take. Knowledge bases are entries too, but the
-// project graph does not draw them, so they are listed apart rather than
-// picked.
+// the hue its group and nodes take. A knowledge base is an entry kind the
+// server accepts, but it is never picked: the card derives the knowledge
+// bases from the modules the system includes.
 export const ENTRY_KINDS = [
   { kind: 'module', type: 'corteza::compose:module', hue: 'indigo', icon: 'pi-database' },
   { kind: 'page', type: 'corteza::compose:page', hue: 'blue', icon: 'pi-window-maximize' },
@@ -158,20 +158,32 @@ export const pickableNodes = graph =>
       icon: BY_KIND[n.kind].icon,
     }))
 
-// Entries of a picked kind naming a resource the graph does not hold (deleted,
-// or a resource of another version), and entries of no known kind, so the
-// record can list them and offer their removal.
-export const orphanEntries = (entries, nodes) => {
-  const present = new Set(nodes.map(nodeKey))
-  return entries.filter(r => {
-    const e = parseEntry(r)
-    return !e || (isPickedKind(e.kind) && !present.has(nodeKey(e)))
-  })
-}
+// How many of an AI system's entries name a component the picker offers.
+export const componentCount = entries =>
+  entries.filter(r => isPickedKind(parseEntry(r)?.kind)).length
 
-// The ids of the knowledge bases an AI system's entries name.
-export const knowledgeBaseIDs = entries =>
+// The ids of the modules an AI system's entries name.
+const moduleIDs = entries =>
   entries
     .map(parseEntry)
-    .filter(e => e?.kind === 'knowledge-base')
+    .filter(e => e?.kind === 'module')
     .map(e => e.id)
+
+// The knowledge bases built on the modules a system includes: each of the
+// project's knowledge bases that indexes one of them, with the ids of the
+// modules it indexes that the system holds. A knowledge base is never picked;
+// including the module is what brings it in.
+export const knowledgeBasesOf = (entries, knowledgeBases) => {
+  const held = new Set(moduleIDs(entries))
+  return knowledgeBases
+    .map(kb => ({ ...kb, modules: (kb.moduleIDs || []).filter(id => held.has(id)) }))
+    .filter(kb => kb.modules.length)
+}
+
+// A knowledge base row as the API returns it, with the ids of every module it
+// indexes across its namespaces.
+export const knowledgeBaseFromApi = raw => ({
+  id: String(raw.knowledgeBaseID),
+  name: raw.title || raw.handle || String(raw.knowledgeBaseID),
+  moduleIDs: (raw.context?.namespaces || []).flatMap(ns => (ns.moduleIDs || []).map(String)),
+})

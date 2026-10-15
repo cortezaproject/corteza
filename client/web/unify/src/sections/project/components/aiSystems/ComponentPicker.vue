@@ -156,35 +156,6 @@
       :test-id="`${testId}-graph`"
       @toggle="toggle"
     />
-
-    <div
-      v-if="orphans.length"
-      class="flex flex-col gap-2 border-t border-surface px-4 py-3"
-      :data-test-id="`${testId}-orphans`"
-    >
-      <div class="text-sm font-semibold text-color">
-        {{ $t('project.console.aiSystems.picker.orphans') }}
-      </div>
-      <p class="text-xs text-muted-color">
-        {{ $t('project.console.aiSystems.picker.orphansHint') }}
-      </p>
-      <ul class="flex flex-col gap-1">
-        <li v-for="ref in orphans" :key="ref" class="flex items-center justify-between gap-3">
-          <span class="text-sm text-color whitespace-normal break-words">
-            {{ orphanLabel(ref) }}
-          </span>
-          <Button
-            v-if="editable"
-            :label="$t('project.console.aiSystems.picker.remove')"
-            size="small"
-            severity="secondary"
-            variant="text"
-            :data-test-id="`${testId}-orphan-remove`"
-            @click="removeRef(ref)"
-          />
-        </li>
-      </ul>
-    </div>
   </section>
 </template>
 
@@ -192,20 +163,12 @@
 import { hue } from '@planetcrust/human-vue'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import {
-  ENTRY_KINDS,
-  entryKeys,
-  entryRef,
-  nodeKey,
-  orphanEntries,
-  parseEntry,
-} from '../../config/aiSystems'
+import { ENTRY_KINDS, entryKeys, entryRef, nodeKey, parseEntry } from '../../config/aiSystems'
 import ResourceGraph from '../shared/ResourceGraph.vue'
 
 // The components an AI system is built from, picked from the project's own:
 // checkable rows grouped by kind, or the project's resource diagram, over one
-// selection. Entries naming a resource the version no longer holds are listed
-// apart so they can be removed.
+// selection.
 const props = defineProps({
   modelValue: { type: Array, required: true },
   nodes: { type: Array, required: true },
@@ -253,24 +216,6 @@ const groups = computed(() =>
     }
   }),
 )
-
-const orphans = computed(() => orphanEntries(props.modelValue, props.nodes))
-
-const orphanLabel = ref => {
-  const e = parseEntry(ref)
-  return e
-    ? t('project.console.aiSystems.picker.orphan', {
-        kind: t(`project.console.graph.kind.${e.kind}`),
-        id: e.id,
-      })
-    : t('project.console.aiSystems.picker.unknown')
-}
-
-const removeRef = r =>
-  emit(
-    'update:modelValue',
-    props.modelValue.filter(x => x !== r),
-  )
 
 // Includes a node, or removes every entry naming it (an older spelling too).
 const toggle = n => {

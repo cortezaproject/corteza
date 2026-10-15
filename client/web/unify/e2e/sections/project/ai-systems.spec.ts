@@ -80,6 +80,14 @@ test.describe.serial('an AI system defined in a project', () => {
         meta: {},
       })
       moduleID = module.moduleID
+      await call(page, '$SystemAPI', 'knowledgeBaseCreate', {
+        projectID,
+        handle: `help_${STAMP}`,
+        title: 'Support help centre',
+        context: {
+          namespaces: [{ namespaceID: project.config.namespaceID, moduleIDs: [moduleID] }],
+        },
+      })
 
       const agent = await call(page, '$SystemAPI', 'agentCreate', {
         projectID,
@@ -129,7 +137,15 @@ test.describe.serial('an AI system defined in a project', () => {
     await byTestId(page, 'ais-end-users').fill('Support agents')
     await expect(byTestId(page, 'ais-record-no-agent')).toBeVisible()
 
+    // The knowledge-base card follows the modules picked: the module the
+    // knowledge base indexes brings it in, with that module named.
+    await expect(byTestId(page, 'ais-governance-knowledgeBases-count')).toHaveText('0')
     await byTestId(page, `ais-picker-item-module-${moduleID}`).click()
+    await expect(byTestId(page, 'ais-governance-knowledgeBases-count')).toHaveText('1')
+    await expect(byTestId(page, 'ais-governance-knowledgeBases')).toContainText(
+      'Support help centre',
+    )
+    await expect(byTestId(page, 'ais-governance-knowledgeBases')).toContainText('Ticket')
     await byTestId(page, `ais-picker-item-agent-${agentID}`).click()
     await expect(byTestId(page, 'ais-record-no-agent')).toHaveCount(0)
     await expect(byTestId(page, 'ais-picker-count')).toContainText('2 of 2')
@@ -208,7 +224,7 @@ test.describe.serial('an AI system defined in a project', () => {
     const card = page.locator('[data-test-id^="ais-card-"]').first()
     await expect(card).toContainText(NAME)
     await expect(card).toContainText('2 components included')
-    await expect(card).toContainText('No knowledge bases')
+    await expect(card).toContainText('1 knowledge base')
     await expect(byTestId(page, 'ais-define')).toBeVisible()
     await shot(page, 'ais-list')
   })

@@ -101,8 +101,10 @@
         {{ s.intendedPurpose || $t('project.console.aiSystems.noPurpose') }}
         <template #chips>
           <CPill
-            :tone="knowledgeBaseIDs(s.entries).length ? 'violet' : 'neutral'"
-            :icon="knowledgeBaseIDs(s.entries).length ? 'pi pi-book' : 'pi pi-minus'"
+            :tone="knowledgeBasesOf(s.entries, knowledgeBases).length ? 'violet' : 'neutral'"
+            :icon="
+              knowledgeBasesOf(s.entries, knowledgeBases).length ? 'pi pi-book' : 'pi pi-minus'
+            "
             :data-test-id="`ais-kb-${s.id}`"
           >
             {{ knowledgeBasesLine(s) }}
@@ -224,7 +226,11 @@
         <GovernanceCard
           :title="$t('project.console.aiSystems.governance.knowledgeBases')"
           :text="$t('project.console.aiSystems.governance.knowledgeBasesText')"
-          :empty-text="$t('project.console.aiSystems.governance.knowledgeBasesEmpty')"
+          :empty-text="
+            $t(
+              `project.console.aiSystems.governance.${knowledgeBases.length ? 'knowledgeBasesEmpty' : 'knowledgeBasesNone'}`,
+            )
+          "
           icon="pi pi-book"
           hue="violet"
           :items="usedKnowledgeBases"
@@ -347,7 +353,7 @@
           <li v-for="s in related" :key="s.id">
             <RouterLink
               :to="scenarioLink(s)"
-              class="flex flex-col gap-1 rounded-lg border border-surface px-3 py-2.5 transition-colors hover:bg-emphasis/40"
+              class="flex flex-col gap-1 rounded-lg border border-surface px-3 py-2.5 transition-colors hover:bg-emphasis"
               :data-test-id="`ais-scenario-${s.id}`"
             >
               <span class="flex items-center gap-2">
@@ -391,9 +397,11 @@ import {
   aiSystemSnapshot,
   aiSystemStage,
   blankAiSystem,
+  componentCount,
   entryChanges,
   hasAgent,
-  knowledgeBaseIDs,
+  knowledgeBaseFromApi,
+  knowledgeBasesOf,
   pickableNodes,
 } from '../../config/aiSystems'
 import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
@@ -485,10 +493,7 @@ const loadKnowledgeBases = async () => {
     projectID: projectID.value,
     limit: 500,
   })
-  knowledgeBases.value = (set || []).map(kb => ({
-    id: String(kb.knowledgeBaseID),
-    name: kb.title || kb.handle || String(kb.knowledgeBaseID),
-  }))
+  knowledgeBases.value = (set || []).map(knowledgeBaseFromApi)
 }
 
 onMounted(() =>
@@ -517,18 +522,18 @@ const stageTone = s => (aiSystemStage(s) === 'defined' ? 'live' : 'draft')
 const stageLabel = s => t(`project.console.aiSystems.stages.${aiSystemStage(s)}`)
 
 const componentsLine = s => {
-  const count = s.entries.length - knowledgeBaseIDs(s.entries).length
+  const count = componentCount(s.entries)
   return t('project.console.aiSystems.componentsIncluded', { count }, count)
 }
 
 // The card footer: whether governed data is linked to the system.
 const governanceLine = s =>
   t(
-    `project.console.aiSystems.governance.${knowledgeBaseIDs(s.entries).length ? 'linked' : 'unlinked'}`,
+    `project.console.aiSystems.governance.${knowledgeBasesOf(s.entries, knowledgeBases.value).length ? 'linked' : 'unlinked'}`,
   )
 
 const knowledgeBasesLine = s => {
-  const count = knowledgeBaseIDs(s.entries).length
+  const count = knowledgeBasesOf(s.entries, knowledgeBases.value).length
   return t('project.console.aiSystems.tags.knowledgeBases', { count }, count)
 }
 
@@ -598,12 +603,16 @@ watch(
   { immediate: true },
 )
 
-// The knowledge bases the open system's entries name, by name; one the
-// project no longer holds shows by id.
+// The knowledge bases built on the modules the open system includes, each
+// with those modules by name.
 const usedKnowledgeBases = computed(() =>
-  knowledgeBaseIDs(draft.value?.entries || []).map(
-    id => knowledgeBases.value.find(kb => kb.id === id) || { id, name: id },
-  ),
+  knowledgeBasesOf(draft.value?.entries || [], knowledgeBases.value).map(kb => ({
+    id: kb.id,
+    name: kb.name,
+    modules: kb.modules.map(
+      id => nodes.value.find(n => n.kind === 'module' && n.id === id) || { id, name: id },
+    ),
+  })),
 )
 
 const tab = ref('components')
