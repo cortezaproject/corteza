@@ -290,7 +290,6 @@ console:
       rules: How it is signed
     line:
       title: '{gate} gate'
-      all: All gates
     readiness:
       title: Publication readiness
       noGate: This stage carries no gate, so nothing in it needs a signature before publishing.

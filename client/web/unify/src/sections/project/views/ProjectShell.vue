@@ -60,7 +60,7 @@
       />
 
       <div class="flex-1 min-w-0 min-h-0 flex flex-col gap-2 lg:gap-3" data-test-id="section-pane">
-        <!-- The section's header band and its gate line stay put; the body scrolls -->
+        <!-- The section's header band stays put; the body scrolls -->
         <div
           v-if="section && !itemOpen"
           class="shrink-0 bg-surface border border-surface rounded-xl rounded-t-none lg:rounded-t-xl overflow-hidden"
@@ -76,16 +76,11 @@
               />
             </template>
           </PaneHeader>
-
-          <GateLine v-if="showGateLine" :project="project" :editable="isDraft" :stage="stageKey" />
         </div>
 
         <div
-          class="flex-1 min-h-0 overflow-auto border border-surface rounded-xl"
-          :class="[
-            itemOpen ? 'body-bg' : 'bg-surface',
-            { 'rounded-t-none lg:rounded-t-xl': !section || itemOpen },
-          ]"
+          class="flex-1 min-h-0 overflow-auto border border-surface rounded-xl body-bg"
+          :class="{ 'rounded-t-none lg:rounded-t-xl': !section || itemOpen }"
           data-test-id="pane-body"
         >
           <!-- A register's toolbar, held at the top of the body while its list scrolls -->
@@ -145,7 +140,6 @@ import StageBar from '../components/StageBar.vue'
 import TopbarActions from '../components/TopbarActions.vue'
 import ViewMenu from '../components/ViewMenu.vue'
 import CompanionModal from '../companion/CompanionModal.vue'
-import GateLine from '../components/gates/GateLine.vue'
 import { useViewMode } from '../composables/useViewMode'
 import {
   itemIsOpen,
@@ -215,14 +209,6 @@ watch(
   { immediate: true },
 )
 
-// The gate line sits on every built section of a stage but Approval Gates,
-// which lists them all; a section not built yet has nothing to sign.
-const showGateLine = computed(
-  () =>
-    STAGES.some(s => s.key === stageKey.value) &&
-    !!body.value &&
-    !(stageKey.value === 'setup' && sectionKey.value === 'gates'),
-)
 const isOperations = computed(() => stageKey.value === 'operations')
 const versionState = computed(() =>
   version.value?.state === 'active'

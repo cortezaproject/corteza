@@ -94,4 +94,14 @@ describe('PanelBody', () => {
       expect(editor).toContain(rule)
     }
   })
+
+  it('lays every pane, list or panel, on a grey body under white header bands', () => {
+    const shell = readFileSync(join(COMPONENTS, '../views/ProjectShell.vue'), 'utf8')
+    const body = shell.match(/<div\s[^>]*data-test-id="pane-body"/)?.[0] || ''
+    expect(body).toMatch(/class="[^"]*\bbody-bg\b/)
+    expect(body).not.toContain('bg-surface')
+    for (const header of ['PaneHeader.vue', 'shared/PanelHeader.vue']) {
+      expect(readFileSync(join(COMPONENTS, header), 'utf8'), header).not.toContain('bg-emphasis')
+    }
+  })
 })

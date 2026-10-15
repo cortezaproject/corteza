@@ -1,6 +1,6 @@
 <template>
   <div
-    class="flex flex-wrap items-center gap-3 px-3 py-3 lg:px-5 lg:py-4 bg-emphasis"
+    class="flex flex-wrap items-center gap-3 px-3 py-3 lg:px-5 lg:py-4"
     data-test-id="pane-header"
   >
     <span
