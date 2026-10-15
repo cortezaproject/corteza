@@ -98,6 +98,7 @@ type (
 		ProjectFeatures
 		ProjectFriaScenarios
 		ProjectIncidents
+		ProjectKnowledgeRegisters
 		ProjectMembers
 		ProjectPolicys
 		ProjectPrivacys
@@ -819,6 +820,18 @@ type (
 		DeleteProjectIncidentByID(ctx context.Context, id uint64) error
 		TruncateProjectIncidents(ctx context.Context) error
 		LookupProjectIncidentByID(ctx context.Context, id uint64) (*systemType.ProjectIncident, error)
+	}
+
+	ProjectKnowledgeRegisters interface {
+		SearchProjectKnowledgeRegisters(ctx context.Context, f systemType.ProjectKnowledgeRegisterFilter) (systemType.ProjectKnowledgeRegisterSet, systemType.ProjectKnowledgeRegisterFilter, error)
+		CreateProjectKnowledgeRegister(ctx context.Context, rr ...*systemType.ProjectKnowledgeRegister) error
+		UpdateProjectKnowledgeRegister(ctx context.Context, rr ...*systemType.ProjectKnowledgeRegister) error
+		UpsertProjectKnowledgeRegister(ctx context.Context, rr ...*systemType.ProjectKnowledgeRegister) error
+		DeleteProjectKnowledgeRegister(ctx context.Context, rr ...*systemType.ProjectKnowledgeRegister) error
+
+		DeleteProjectKnowledgeRegisterByID(ctx context.Context, id uint64) error
+		TruncateProjectKnowledgeRegisters(ctx context.Context) error
+		LookupProjectKnowledgeRegisterByID(ctx context.Context, id uint64) (*systemType.ProjectKnowledgeRegister, error)
 	}
 
 	ProjectMembers interface {
@@ -4603,6 +4616,64 @@ func TruncateProjectIncidents(ctx context.Context, s ProjectIncidents) error {
 // This function is auto-generated
 func LookupProjectIncidentByID(ctx context.Context, s ProjectIncidents, id uint64) (*systemType.ProjectIncident, error) {
 	return s.LookupProjectIncidentByID(ctx, id)
+}
+
+// SearchProjectKnowledgeRegisters returns all matching ProjectKnowledgeRegisters from store
+//
+// This function is auto-generated
+func SearchProjectKnowledgeRegisters(ctx context.Context, s ProjectKnowledgeRegisters, f systemType.ProjectKnowledgeRegisterFilter) (systemType.ProjectKnowledgeRegisterSet, systemType.ProjectKnowledgeRegisterFilter, error) {
+	return s.SearchProjectKnowledgeRegisters(ctx, f)
+}
+
+// CreateProjectKnowledgeRegister creates one or more ProjectKnowledgeRegisters in store
+//
+// This function is auto-generated
+func CreateProjectKnowledgeRegister(ctx context.Context, s ProjectKnowledgeRegisters, rr ...*systemType.ProjectKnowledgeRegister) error {
+	return s.CreateProjectKnowledgeRegister(ctx, rr...)
+}
+
+// UpdateProjectKnowledgeRegister updates one or more (existing) ProjectKnowledgeRegisters in store
+//
+// This function is auto-generated
+func UpdateProjectKnowledgeRegister(ctx context.Context, s ProjectKnowledgeRegisters, rr ...*systemType.ProjectKnowledgeRegister) error {
+	return s.UpdateProjectKnowledgeRegister(ctx, rr...)
+}
+
+// UpsertProjectKnowledgeRegister creates new or updates existing one or more ProjectKnowledgeRegisters in store
+//
+// This function is auto-generated
+func UpsertProjectKnowledgeRegister(ctx context.Context, s ProjectKnowledgeRegisters, rr ...*systemType.ProjectKnowledgeRegister) error {
+	return s.UpsertProjectKnowledgeRegister(ctx, rr...)
+}
+
+// DeleteProjectKnowledgeRegister deletes one or more ProjectKnowledgeRegisters from store
+//
+// This function is auto-generated
+func DeleteProjectKnowledgeRegister(ctx context.Context, s ProjectKnowledgeRegisters, rr ...*systemType.ProjectKnowledgeRegister) error {
+	return s.DeleteProjectKnowledgeRegister(ctx, rr...)
+}
+
+// DeleteProjectKnowledgeRegisterByID deletes one or more ProjectKnowledgeRegisters from store
+//
+// This function is auto-generated
+func DeleteProjectKnowledgeRegisterByID(ctx context.Context, s ProjectKnowledgeRegisters, id uint64) error {
+	return s.DeleteProjectKnowledgeRegisterByID(ctx, id)
+}
+
+// TruncateProjectKnowledgeRegisters Deletes all ProjectKnowledgeRegisters from store
+//
+// This function is auto-generated
+func TruncateProjectKnowledgeRegisters(ctx context.Context, s ProjectKnowledgeRegisters) error {
+	return s.TruncateProjectKnowledgeRegisters(ctx)
+}
+
+// LookupProjectKnowledgeRegisterByID searches for knowledge register entry by ID
+//
+// It also returns deleted entries.
+//
+// This function is auto-generated
+func LookupProjectKnowledgeRegisterByID(ctx context.Context, s ProjectKnowledgeRegisters, id uint64) (*systemType.ProjectKnowledgeRegister, error) {
+	return s.LookupProjectKnowledgeRegisterByID(ctx, id)
 }
 
 // SearchProjectMembers returns all matching ProjectMembers from store

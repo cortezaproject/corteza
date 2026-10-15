@@ -13,6 +13,7 @@ export const typeOf = resource =>
 const AREA = {
   'system:project-policy': ['context', 'policies'],
   'system:project-sensitive-data': ['context', 'sensitiveData'],
+  'system:project-knowledge-register': ['govern', 'dataGovernance'],
   'system:project-fria-scenario': ['context', 'riskScenarios'],
   'system:project-risk-framework': ['context', 'riskScenarios'],
   'compose:module': ['build', 'dataLayer'],

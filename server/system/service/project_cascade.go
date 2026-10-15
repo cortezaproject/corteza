@@ -181,6 +181,11 @@ func cascadeVersion(ctx context.Context, s store.Storer, v *types.Project, linke
 				func(x *types.ProjectSensitiveData) error { return store.UpdateProjectSensitiveData(ctx, s, x) }, at, was)
 		},
 		func() error {
+			set, _, err := store.SearchProjectKnowledgeRegisters(ctx, s, types.ProjectKnowledgeRegisterFilter{ProjectID: id, Deleted: all})
+			return stamp(set, err, func(x *types.ProjectKnowledgeRegister) **time.Time { return &x.DeletedAt },
+				func(x *types.ProjectKnowledgeRegister) error { return store.UpdateProjectKnowledgeRegister(ctx, s, x) }, at, was)
+		},
+		func() error {
 			set, _, err := store.SearchProjectRiskFrameworks(ctx, s, types.ProjectRiskFrameworkFilter{ProjectID: id, Deleted: all})
 			return stamp(set, err, func(x *types.ProjectRiskFramework) **time.Time { return &x.DeletedAt },
 				func(x *types.ProjectRiskFramework) error { return store.UpdateProjectRiskFramework(ctx, s, x) }, at, was)

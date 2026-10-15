@@ -37,6 +37,9 @@ var (
 	sensitiveDataService = func() sysService.ProjectSensitiveDataService {
 		return sysService.DefaultProjectSensitiveData
 	}
+	knowledgeRegisterService = func() sysService.ProjectKnowledgeRegisterService {
+		return sysService.DefaultProjectKnowledgeRegister
+	}
 	riskScenarioService = func() sysService.ProjectFriaScenarioService {
 		return sysService.DefaultProjectFriaScenario
 	}
@@ -59,14 +62,21 @@ var (
 )
 
 var (
-	policyCategories        = []string{"use-conduct", "data", "oversight", "assessments", "security", "procurement"}
-	policyStatuses          = []string{"draft", "active", "archived"}
-	policyKinds             = []string{"text", "pdf"}
-	sensitiveDataCategories = []string{"personal", "special-category", "financial", "credentials", "derived", "commercial"}
-	sensitiveDataLevels     = []string{"public", "internal", "confidential", "restricted"}
-	sensitiveDataStatuses   = []string{"draft", "under-review", "active", "retired"}
-	riskSeverities          = []string{"low", "medium", "high", "critical"}
-	riskScenarioKinds       = []string{"harm", "benefit"}
+	policyCategories            = []string{"use-conduct", "data", "oversight", "assessments", "security", "procurement"}
+	policyStatuses              = []string{"draft", "active", "archived"}
+	policyKinds                 = []string{"text", "pdf"}
+	sensitiveDataCategories     = []string{"personal", "special-category", "financial", "credentials", "derived", "commercial"}
+	sensitiveDataLevels         = []string{"public", "internal", "confidential", "restricted"}
+	sensitiveDataStatuses       = []string{"draft", "under-review", "active", "retired"}
+	knowledgeRegisterStatuses   = []string{"draft", "approved", "archived", "deprecated"}
+	knowledgeRegisterUses       = []string{"informational", "decision-support", "automated-decision"}
+	knowledgeRegisterAnswers    = []string{"yes", "no"}
+	knowledgeRegisterCategories = []string{"high", "limited", "prohibited", "minimal", "not-applicable"}
+	knowledgeReviewTypes        = []string{"content-accuracy", "bias-fairness", "data-protection", "security", "regulatory-conformity", "performance"}
+	knowledgeReviewFrequencies  = []string{"monthly", "quarterly", "six-monthly", "annually", "on-change"}
+	knowledgeReviewStatuses     = []string{"open", "in-progress", "blocked", "complete"}
+	riskSeverities              = []string{"low", "medium", "high", "critical"}
+	riskScenarioKinds           = []string{"harm", "benefit"}
 )
 
 // --- policies ---
@@ -655,6 +665,296 @@ func applySensitiveDataArgs(d *sysTypes.ProjectSensitiveData, args map[string]an
 
 func sensitiveDataLinks(projectID uint64) map[string]string {
 	return map[string]string{"url": weburl.ProjectSensitiveData(projectID)}
+}
+
+// --- knowledge register ---
+
+type knowledgeRegisterDetail struct {
+	KnowledgeRegisterID string                                    `json:"knowledgeRegisterID"`
+	ProjectID           string                                    `json:"projectID"`
+	Name                string                                    `json:"name"`
+	Status              string                                    `json:"status"`
+	IntendedUse         string                                    `json:"intendedUse,omitempty"`
+	KnowledgeBaseID     string                                    `json:"knowledgeBaseID,omitempty"`
+	OwnerID             string                                    `json:"ownerID,omitempty"`
+	ModuleIDs           []string                                  `json:"moduleIDs"`
+	DocTypes            string                                    `json:"docTypes,omitempty"`
+	ThirdParty          string                                    `json:"thirdParty,omitempty"`
+	ThirdPartyCategory  string                                    `json:"thirdPartyCategory,omitempty"`
+	Provenance          string                                    `json:"provenance,omitempty"`
+	CreatedOn           *time.Time                                `json:"createdOn,omitempty"`
+	UpdatedOn           *time.Time                                `json:"updatedOn,omitempty"`
+	ImportDates         []string                                  `json:"importDates"`
+	Country             string                                    `json:"country,omitempty"`
+	BusinessUnit        string                                    `json:"businessUnit,omitempty"`
+	LegalDomain         string                                    `json:"legalDomain,omitempty"`
+	Languages           []string                                  `json:"languages"`
+	Notes               string                                    `json:"notes,omitempty"`
+	Reviews             []sysTypes.ProjectKnowledgeRegisterReview `json:"reviews"`
+	CreatedAt           time.Time                                 `json:"createdAt"`
+	UpdatedAt           *time.Time                                `json:"updatedAt,omitempty"`
+}
+
+func newKnowledgeRegisterDetail(k *sysTypes.ProjectKnowledgeRegister) knowledgeRegisterDetail {
+	return knowledgeRegisterDetail{
+		KnowledgeRegisterID: idStr(k.ID),
+		ProjectID:           idStr(k.ProjectID),
+		Name:                k.Name,
+		Status:              k.Status,
+		IntendedUse:         k.IntendedUse,
+		KnowledgeBaseID:     optIDStr(k.KnowledgeBaseID),
+		OwnerID:             optIDStr(k.OwnerID),
+		ModuleIDs:           nonNil(k.Meta.ModuleIDs),
+		DocTypes:            k.Meta.DocTypes,
+		ThirdParty:          k.Meta.ThirdParty,
+		ThirdPartyCategory:  k.Meta.ThirdPartyCategory,
+		Provenance:          k.Meta.Provenance,
+		CreatedOn:           k.Meta.CreatedOn,
+		UpdatedOn:           k.Meta.UpdatedOn,
+		ImportDates:         nonNil(k.Meta.ImportDates),
+		Country:             k.Meta.Country,
+		BusinessUnit:        k.Meta.BusinessUnit,
+		LegalDomain:         k.Meta.LegalDomain,
+		Languages:           nonNil(k.Meta.Languages),
+		Notes:               k.Meta.Notes,
+		Reviews:             nonNil(k.Meta.Reviews),
+		CreatedAt:           k.CreatedAt,
+		UpdatedAt:           k.UpdatedAt,
+	}
+}
+
+type knowledgeRegisterItem struct {
+	KnowledgeRegisterID string `json:"knowledgeRegisterID"`
+	Name                string `json:"name"`
+	Status              string `json:"status"`
+	IntendedUse         string `json:"intendedUse,omitempty"`
+	KnowledgeBaseID     string `json:"knowledgeBaseID,omitempty"`
+	OwnerID             string `json:"ownerID,omitempty"`
+	Modules             int    `json:"modules"`
+	Reviews             int    `json:"reviews"`
+}
+
+func (h *projectHandler) knowledgeRegisterLookup(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	args, projectID, err := recordArgs(req)
+	if err != nil {
+		return nil, err
+	}
+
+	id, err := toolkit.ID(args, "knowledgeRegisterID")
+	if err != nil {
+		return nil, err
+	}
+	if id > 0 {
+		k, err := knowledgeRegisterInProject(ctx, projectID, id)
+		if err != nil {
+			return nil, err
+		}
+		return toolkit.JSONResultWith(newKnowledgeRegisterDetail(k), knowledgeRegisterLinks(projectID))
+	}
+
+	f := sysTypes.ProjectKnowledgeRegisterFilter{
+		ProjectID:   projectID,
+		Status:      strings.TrimSpace(toolkit.Str(args, "status")),
+		IntendedUse: strings.TrimSpace(toolkit.Str(args, "intendedUse")),
+		Query:       toolkit.Str(args, "query"),
+	}
+	if f.OwnerID, err = toolkit.ID(args, "ownerID"); err != nil {
+		return nil, err
+	}
+	if f.KnowledgeBaseID, err = toolkit.ID(args, "knowledgeBaseID"); err != nil {
+		return nil, err
+	}
+	if f.Paging, err = paging(args); err != nil {
+		return nil, err
+	}
+
+	set, out, err := knowledgeRegisterService().Search(ctx, f)
+	if err != nil {
+		return nil, toolkit.Errf("knowledge register list", err)
+	}
+
+	items := make([]knowledgeRegisterItem, 0, len(set))
+	for _, k := range set {
+		items = append(items, knowledgeRegisterItem{
+			KnowledgeRegisterID: idStr(k.ID),
+			Name:                k.Name,
+			Status:              k.Status,
+			IntendedUse:         k.IntendedUse,
+			KnowledgeBaseID:     optIDStr(k.KnowledgeBaseID),
+			OwnerID:             optIDStr(k.OwnerID),
+			Modules:             len(k.Meta.ModuleIDs),
+			Reviews:             len(k.Meta.Reviews),
+		})
+	}
+
+	return toolkit.JSONResultWith(map[string]any{
+		"knowledgeRegister": items,
+		"nextPageCursor":    out.NextPage,
+	}, knowledgeRegisterLinks(projectID))
+}
+
+func (h *projectHandler) knowledgeRegisterCreate(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	args, projectID, err := recordArgs(req)
+	if err != nil {
+		return nil, err
+	}
+	if _, err = toolkit.ReqStr(args, "name"); err != nil {
+		return nil, err
+	}
+	if _, err = requireDraftProject(ctx, projectID); err != nil {
+		return nil, err
+	}
+
+	k := &sysTypes.ProjectKnowledgeRegister{ProjectID: projectID, Status: "draft"}
+	if err = applyKnowledgeRegisterArgs(k, args); err != nil {
+		return nil, err
+	}
+
+	if k, err = knowledgeRegisterService().Create(ctx, k); err != nil {
+		return nil, toolkit.Errf("knowledge register creation", err)
+	}
+	return toolkit.JSONResultWith(newKnowledgeRegisterDetail(k), knowledgeRegisterLinks(projectID))
+}
+
+func (h *projectHandler) knowledgeRegisterUpdate(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	args, projectID, err := recordArgs(req)
+	if err != nil {
+		return nil, err
+	}
+	id, err := toolkit.ReqID(args, "knowledgeRegisterID")
+	if err != nil {
+		return nil, err
+	}
+	if _, err = requireDraftProject(ctx, projectID); err != nil {
+		return nil, err
+	}
+
+	k, err := knowledgeRegisterInProject(ctx, projectID, id)
+	if err != nil {
+		return nil, err
+	}
+	k = k.Clone()
+	if err = applyKnowledgeRegisterArgs(k, args); err != nil {
+		return nil, err
+	}
+
+	if k, err = knowledgeRegisterService().Update(ctx, k); err != nil {
+		return nil, toolkit.Errf("knowledge register update", err)
+	}
+	return toolkit.JSONResultWith(newKnowledgeRegisterDetail(k), knowledgeRegisterLinks(projectID))
+}
+
+func (h *projectHandler) knowledgeRegisterDelete(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	args, projectID, err := recordArgs(req)
+	if err != nil {
+		return nil, err
+	}
+	id, err := toolkit.ReqID(args, "knowledgeRegisterID")
+	if err != nil {
+		return nil, err
+	}
+	if _, err = requireDraftProject(ctx, projectID); err != nil {
+		return nil, err
+	}
+
+	k, err := knowledgeRegisterInProject(ctx, projectID, id)
+	if err != nil {
+		return nil, err
+	}
+	if err = knowledgeRegisterService().DeleteByID(ctx, k.ID); err != nil {
+		return nil, toolkit.Errf("knowledge register delete", err)
+	}
+	return toolkit.TextResult("knowledge register entry %d (%q) deleted from project %d", k.ID, k.Name, projectID), nil
+}
+
+func knowledgeRegisterInProject(ctx context.Context, projectID, id uint64) (*sysTypes.ProjectKnowledgeRegister, error) {
+	k, err := knowledgeRegisterService().FindByID(ctx, id)
+	if err != nil {
+		return nil, lookupErr("knowledge register entry", id, projectID, "knowledge register lookup", err)
+	}
+	return k, liveInProject("knowledge register entry", id, k.ProjectID, projectID, k.DeletedAt)
+}
+
+func applyKnowledgeRegisterArgs(k *sysTypes.ProjectKnowledgeRegister, args map[string]any) (err error) {
+	if err = setName(args, "name", &k.Name); err != nil {
+		return
+	}
+	if err = setEnum(args, "status", knowledgeRegisterStatuses, false, &k.Status); err != nil {
+		return
+	}
+	if err = setEnum(args, "intendedUse", knowledgeRegisterUses, true, &k.IntendedUse); err != nil {
+		return
+	}
+	if err = setID(args, "knowledgeBaseID", &k.KnowledgeBaseID); err != nil {
+		return
+	}
+	if err = setID(args, "ownerID", &k.OwnerID); err != nil {
+		return
+	}
+	if err = setList(args, "moduleIDs", &k.Meta.ModuleIDs); err != nil {
+		return
+	}
+	setText(args, "docTypes", &k.Meta.DocTypes)
+	if err = setEnum(args, "thirdParty", knowledgeRegisterAnswers, true, &k.Meta.ThirdParty); err != nil {
+		return
+	}
+	if err = setEnum(args, "thirdPartyCategory", knowledgeRegisterCategories, true, &k.Meta.ThirdPartyCategory); err != nil {
+		return
+	}
+	setText(args, "provenance", &k.Meta.Provenance)
+	if err = setTime(args, "createdOn", &k.Meta.CreatedOn); err != nil {
+		return
+	}
+	if err = setTime(args, "updatedOn", &k.Meta.UpdatedOn); err != nil {
+		return
+	}
+	if err = setList(args, "importDates", &k.Meta.ImportDates); err != nil {
+		return
+	}
+	setText(args, "country", &k.Meta.Country)
+	setText(args, "businessUnit", &k.Meta.BusinessUnit)
+	setText(args, "legalDomain", &k.Meta.LegalDomain)
+	if err = setList(args, "languages", &k.Meta.Languages); err != nil {
+		return
+	}
+	setText(args, "notes", &k.Meta.Notes)
+	return setKnowledgeReviews(args, &k.Meta.Reviews)
+}
+
+// setKnowledgeReviews replaces the reviews list, reading each review's type,
+// frequency and status by key or label and refusing a value no key names.
+func setKnowledgeReviews(args map[string]any, dst *[]sysTypes.ProjectKnowledgeRegisterReview) error {
+	var out []sysTypes.ProjectKnowledgeRegisterReview
+	present, err := decodeJSONArg(args, "reviews", "a JSON array", &out)
+	if err != nil || !present {
+		return err
+	}
+	for i := range out {
+		for _, v := range []struct {
+			field *string
+			keys  []string
+			name  string
+		}{
+			{&out[i].Type, knowledgeReviewTypes, "type"},
+			{&out[i].Frequency, knowledgeReviewFrequencies, "frequency"},
+			{&out[i].Status, knowledgeReviewStatuses, "status"},
+		} {
+			if *v.field == "" {
+				continue
+			}
+			k, ok := enumKey(*v.field, v.keys)
+			if !ok {
+				return fmt.Errorf("reviews[%d].%s %q is not one of %s", i, v.name, *v.field, strings.Join(v.keys, ", "))
+			}
+			*v.field = k
+		}
+	}
+	*dst = out
+	return nil
+}
+
+func knowledgeRegisterLinks(projectID uint64) map[string]string {
+	return map[string]string{"url": weburl.ProjectDataGovernance(projectID)}
 }
 
 // --- risk scenarios ---
@@ -1611,6 +1911,10 @@ var enumLabels = map[string]string{
 	"commercially-confidential": "commercial",
 	"personal-data":             "personal",
 	"financial-data":            "financial",
+	"informational-only":        "informational",
+	"bias-and-fairness":         "bias-fairness",
+	"every-6-months":            "six-monthly",
+	"on-material-change":        "on-change",
 }
 
 // enumKey reads a vocabulary value the way a person writes it: the key itself,

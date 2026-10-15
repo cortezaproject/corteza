@@ -982,6 +982,9 @@
   "requester": "ProjectMemberRole",
   "evidence": "string",
   "lapse": "string"
+},
+  "dataGovernance": {
+  "knowledgeBases": "string"
 }
 },
   "meta": {
@@ -1160,6 +1163,50 @@
   "controls": "string",
   "recipients": "string",
   "countries": "string"
+},
+  "createdAt": "time.Time",
+  "updatedAt": "time.Time",
+  "deletedAt": "time.Time",
+  "createdBy": "uint64",
+  "updatedBy": "uint64",
+  "deletedBy": "uint64"
+} },
+  { "project-knowledge-register": {
+  "projectKnowledgeRegisterID": "uint64",
+  "tenantID": "uint64",
+  "projectID": "uint64",
+  "name": "string",
+  "status": "string",
+  "intendedUse": "string",
+  "knowledgeBaseID": "uint64",
+  "ownerID": "uint64",
+  "meta": {
+  "moduleIDs": "string",
+  "docTypes": "string",
+  "thirdParty": "string",
+  "thirdPartyCategory": "string",
+  "provenance": "string",
+  "createdOn": "time.Time",
+  "updatedOn": "time.Time",
+  "importDates": "string",
+  "country": "string",
+  "businessUnit": "string",
+  "legalDomain": "string",
+  "languages": "string",
+  "notes": "string",
+  "reviews": {
+  "id": "string",
+  "title": "string",
+  "type": "string",
+  "frequency": "string",
+  "scope": "string",
+  "reviewerID": "string",
+  "status": "string",
+  "due": "time.Time",
+  "approverID": "string",
+  "revision": "string",
+  "backlog": "string"
+}
 },
   "createdAt": "time.Time",
   "updatedAt": "time.Time",

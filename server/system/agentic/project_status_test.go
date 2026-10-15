@@ -34,13 +34,17 @@ func withStatusFakes(t *testing.T, counts map[string]uint) {
 		&sysTypes.ProjectFriaScenario{ID: 1, Meta: sysTypes.ProjectFriaScenarioMeta{Kind: "harm"}})
 	frameworks := newFake[sysTypes.ProjectRiskFramework, sysTypes.ProjectRiskFrameworkSet, sysTypes.ProjectRiskFrameworkFilter](
 		func(r *sysTypes.ProjectRiskFramework) uint64 { return r.ID }, func(r *sysTypes.ProjectRiskFramework, id uint64) { r.ID = id })
+	register := newFake[sysTypes.ProjectKnowledgeRegister, sysTypes.ProjectKnowledgeRegisterSet, sysTypes.ProjectKnowledgeRegisterFilter](
+		func(r *sysTypes.ProjectKnowledgeRegister) uint64 { return r.ID }, func(r *sysTypes.ProjectKnowledgeRegister, id uint64) { r.ID = id },
+		&sysTypes.ProjectKnowledgeRegister{ID: 1})
 
-	origP, origD, origS, origF, origC := policyService, sensitiveDataService, riskScenarioService, riskFrameworkService, statusCounts
+	origP, origD, origS, origF, origK, origC := policyService, sensitiveDataService, riskScenarioService, riskFrameworkService, knowledgeRegisterService, statusCounts
 	t.Cleanup(func() {
-		policyService, sensitiveDataService, riskScenarioService, riskFrameworkService, statusCounts = origP, origD, origS, origF, origC
+		policyService, sensitiveDataService, riskScenarioService, riskFrameworkService, knowledgeRegisterService, statusCounts = origP, origD, origS, origF, origK, origC
 	})
 	policyService = func() sysService.ProjectPolicyService { return policies }
 	sensitiveDataService = func() sysService.ProjectSensitiveDataService { return data }
+	knowledgeRegisterService = func() sysService.ProjectKnowledgeRegisterService { return register }
 	riskScenarioService = func() sysService.ProjectFriaScenarioService { return scenarios }
 	riskFrameworkService = func() sysService.ProjectRiskFrameworkService { return frameworks }
 
@@ -127,6 +131,7 @@ func TestProjectStatus(t *testing.T) {
 	assert.Equal(t, 1.0, build["items"].(map[string]any)["agents"])
 
 	assert.Equal(t, []any{"No AI system registered"}, stageByKey(t, out, "govern")["missing"])
+	assert.Equal(t, 1.0, stageByKey(t, out, "govern")["items"].(map[string]any)["knowledgeRegister"])
 
 	manage := stageByKey(t, out, "manage")
 	assert.Equal(t, 2.0, manage["items"].(map[string]any)["incidents"])

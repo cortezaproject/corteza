@@ -101,9 +101,9 @@
         {{ s.intendedPurpose || $t('project.console.aiSystems.noPurpose') }}
         <template #chips>
           <CPill
-            :tone="knowledgeBasesOf(s.entries, knowledgeBases).length ? 'violet' : 'neutral'"
+            :tone="knowledgeBasesOf(s.entries, registerEntries).length ? 'violet' : 'neutral'"
             :icon="
-              knowledgeBasesOf(s.entries, knowledgeBases).length ? 'pi pi-book' : 'pi pi-minus'
+              knowledgeBasesOf(s.entries, registerEntries).length ? 'pi pi-book' : 'pi pi-minus'
             "
             :data-test-id="`ais-kb-${s.id}`"
           >
@@ -225,7 +225,7 @@
             :text="$t('project.console.aiSystems.governance.knowledgeBasesText')"
             :empty-text="
               $t(
-                `project.console.aiSystems.governance.${knowledgeBases.length ? 'knowledgeBasesEmpty' : 'knowledgeBasesNone'}`,
+                `project.console.aiSystems.governance.${knowledgeBasesDeclared ? 'knowledgeBasesEmpty' : 'knowledgeBasesNone'}`,
               )
             "
             icon="pi pi-book"
@@ -387,6 +387,11 @@
 import { components, hue, useConfirmDelete } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import {
+  knowledgeBasesAnswer,
+  knowledgeRegisterFromApi,
+  STATUS_TONE as KR_STATUS_TONE,
+} from '../../config/knowledgeRegister'
 import { useRoute, useRouter } from 'vue-router'
 import {
   aiSystemFromApi,
@@ -398,7 +403,6 @@ import {
   componentCount,
   entryChanges,
   hasAgent,
-  knowledgeBaseFromApi,
   knowledgeBasesOf,
   pickableNodes,
 } from '../../config/aiSystems'
@@ -444,7 +448,7 @@ const { CCard, CCardGrid, CEmptyState, CPill } = components
 
 // The scenario card's red, as the Risk Registry's own.
 const RED = hue('red')
-const { t, locale } = useI18n()
+const { t, te, locale } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const $SystemAPI = inject('$SystemAPI')
@@ -469,7 +473,7 @@ const { items, loading } = records
 // The project's resources and their links, and its risk scenarios.
 const graph = ref({ nodes: [], edges: [] })
 const scenarios = ref([])
-const knowledgeBases = ref([])
+const registerEntries = ref([])
 
 const loadGraph = async () => {
   const g = await $SystemAPI.projectGraph({ projectID: projectID.value })
@@ -487,16 +491,22 @@ const loadScenarios = async () => {
   scenarios.value = (set || []).map(scenarioFromApi)
 }
 
-const loadKnowledgeBases = async () => {
-  const { set = [] } = await $SystemAPI.knowledgeBaseList({
+// The Data Governance knowledge register: the governance record of each
+// knowledge base, matched to a system by the modules it is built on.
+const loadRegister = async () => {
+  const { set = [] } = await $SystemAPI.projectKnowledgeRegisterList({
     projectID: projectID.value,
     limit: 500,
   })
-  knowledgeBases.value = (set || []).map(knowledgeBaseFromApi)
+  registerEntries.value = (set || []).map(knowledgeRegisterFromApi)
 }
 
+// Whether the version has answered that it retrieves from knowledge bases;
+// until it has, nothing is "declared" whatever the register holds.
+const knowledgeBasesDeclared = computed(() => knowledgeBasesAnswer(props.project) === 'yes')
+
 onMounted(() =>
-  Promise.all([records.load(), loadGraph(), loadScenarios(), loadKnowledgeBases()]).catch(err =>
+  Promise.all([records.load(), loadGraph(), loadScenarios(), loadRegister()]).catch(err =>
     $toast?.toastErrorHandler(t('project.console.panel.loadFailed'))(err),
   ),
 )
@@ -528,11 +538,13 @@ const componentsLine = s => {
 // The card footer: whether governed data is linked to the system.
 const governanceLine = s =>
   t(
-    `project.console.aiSystems.governance.${knowledgeBasesOf(s.entries, knowledgeBases.value).length ? 'linked' : 'unlinked'}`,
+    `project.console.aiSystems.governance.${knowledgeBasesOf(s.entries, registerEntries.value).length ? 'linked' : 'unlinked'}`,
   )
 
 const knowledgeBasesLine = s => {
-  const count = knowledgeBasesOf(s.entries, knowledgeBases.value).length
+  if (!knowledgeBasesDeclared.value)
+    return t('project.console.aiSystems.tags.knowledgeBasesNotRecorded')
+  const count = knowledgeBasesOf(s.entries, registerEntries.value).length
   return t('project.console.aiSystems.tags.knowledgeBases', { count }, count)
 }
 
@@ -602,17 +614,30 @@ watch(
   { immediate: true },
 )
 
-// The knowledge bases built on the modules the open system includes, each
-// with those modules by name.
+// The register entries built on the modules the open system includes, each
+// with those modules by name, its lifecycle status and its use and
+// languages; none while the version has not declared knowledge bases.
 const usedKnowledgeBases = computed(() =>
-  knowledgeBasesOf(draft.value?.entries || [], knowledgeBases.value).map(kb => ({
-    id: kb.id,
-    name: kb.name,
-    modules: kb.modules.map(
-      id => nodes.value.find(n => n.kind === 'module' && n.id === id) || { id, name: id },
-    ),
-  })),
+  knowledgeBasesDeclared.value
+    ? knowledgeBasesOf(draft.value?.entries || [], registerEntries.value).map(kb => ({
+        id: kb.id,
+        name: kb.name,
+        status: {
+          label: krLabel('statuses', kb.status),
+          tone: KR_STATUS_TONE[kb.status] || 'draft',
+        },
+        meta: [krLabel('uses', kb.intendedUse), ...kb.languages].filter(Boolean).join(' · '),
+        modules: kb.modules.map(
+          id => nodes.value.find(n => n.kind === 'module' && n.id === id) || { id, name: id },
+        ),
+      }))
+    : [],
 )
+
+const krLabel = (group, key) => {
+  const path = `project.console.knowledgeRegister.${group}.${key}`
+  return key && te(path) ? t(path) : key || ''
+}
 
 const tab = ref('components')
 watch(openId, () => (tab.value = 'components'))

@@ -833,6 +833,36 @@ func ProjectSensitiveDataRbacResourceTpl() string {
 	return "%s/%s"
 }
 
+// RbacResource returns string representation of RBAC resource for ProjectKnowledgeRegister by calling ProjectKnowledgeRegisterRbacResource fn
+//
+// RBAC resource is in the corteza::system:project-knowledge-register/... format
+//
+// This function is auto-generated
+func (r ProjectKnowledgeRegister) RbacResource() string {
+	return ProjectKnowledgeRegisterRbacResource(r.ID)
+}
+
+// ProjectKnowledgeRegisterRbacResource returns string representation of RBAC resource for ProjectKnowledgeRegister
+//
+// RBAC resource is in the corteza::system:project-knowledge-register/... format
+//
+// This function is auto-generated
+func ProjectKnowledgeRegisterRbacResource(id uint64) string {
+	cpts := []interface{}{ProjectKnowledgeRegisterResourceType}
+	if id != 0 {
+		cpts = append(cpts, strconv.FormatUint(id, 10))
+	} else {
+		cpts = append(cpts, "*")
+	}
+
+	return fmt.Sprintf(ProjectKnowledgeRegisterRbacResourceTpl(), cpts...)
+
+}
+
+func ProjectKnowledgeRegisterRbacResourceTpl() string {
+	return "%s/%s"
+}
+
 // RbacResource returns string representation of RBAC resource for ProjectRiskFramework by calling ProjectRiskFrameworkRbacResource fn
 //
 // RBAC resource is in the corteza::system:project-risk-framework/... format

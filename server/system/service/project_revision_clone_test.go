@@ -460,6 +460,17 @@ func TestCreateRevision_CopiesEveryProjectScopedKind(t *testing.T) {
 		Meta:      types.ProjectSensitiveDataMeta{Countries: []string{"SI"}},
 		CreatedAt: time.Now(),
 	}))
+	require.NoError(t, store.CreateProjectKnowledgeRegister(ctx, s, &types.ProjectKnowledgeRegister{
+		ID:        nextID(),
+		ProjectID: parent.ID,
+		Name:      "Help centre",
+		Status:    "approved",
+		Meta: types.ProjectKnowledgeRegisterMeta{
+			Languages: []string{"English"},
+			Reviews:   []types.ProjectKnowledgeRegisterReview{{ID: "r1", Title: "Accuracy", Status: "open"}},
+		},
+		CreatedAt: time.Now(),
+	}))
 
 	require.NoError(t, store.CreateProjectReview(ctx, s, &types.ProjectReview{
 		ID:         nextID(),
@@ -598,6 +609,12 @@ func TestCreateRevision_CopiesEveryProjectScopedKind(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, draftData, 1)
 	require.Equal(t, []string{"SI"}, draftData[0].Meta.Countries)
+
+	draftRegister, _, err := store.SearchProjectKnowledgeRegisters(ctx, s, types.ProjectKnowledgeRegisterFilter{ProjectID: rev.ID})
+	require.NoError(t, err)
+	require.Len(t, draftRegister, 1)
+	require.Equal(t, "approved", draftRegister[0].Status)
+	require.Equal(t, "Accuracy", draftRegister[0].Meta.Reviews[0].Title)
 
 	// Review: bound to the draft, still filed under the chain root.
 	draftReviews, _, err := store.SearchProjectReviews(ctx, s, types.ProjectReviewFilter{RevisionID: rev.ID})

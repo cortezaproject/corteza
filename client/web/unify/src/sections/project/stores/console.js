@@ -288,6 +288,18 @@ export const useConsoleStore = defineStore('project-console', () => {
     return keepGates(project, view)
   }
 
+  // Writes the version's Data Governance answers and keeps them on the
+  // project held here, so every section reads the new answer at once.
+  async function setDataGovernance(project, answers) {
+    const saved = await $SystemAPI.projectSetDataGovernance({
+      projectID: project.projectID,
+      dataGovernance: { ...(project.config?.dataGovernance || {}), ...answers },
+    })
+    const held = byId.value[String(project.projectID)]
+    if (held) held.config = { ...held.config, dataGovernance: saved }
+    return saved
+  }
+
   async function raiseGate(project, gate, note) {
     await $SystemAPI.projectRaiseGateRequest({ projectID: project.projectID, gate, note })
     return loadGates(project)
@@ -678,6 +690,7 @@ export const useConsoleStore = defineStore('project-console', () => {
     updateRole,
     resetRole,
     loadGates,
+    setDataGovernance,
     loadApprovals,
     loadPlan,
     loadChangelog,

@@ -384,6 +384,10 @@ func (svc *project) cloneProjectResources(ctx context.Context, s store.Storer, p
 		return fmt.Errorf("copy sensitive data register into revision: %w", err)
 	}
 
+	if err = svc.cloneProjectKnowledgeRegister(ctx, s, c); err != nil {
+		return fmt.Errorf("copy knowledge register into revision: %w", err)
+	}
+
 	if err = svc.cloneProjectReviews(ctx, s, c); err != nil {
 		return fmt.Errorf("copy reviews into revision: %w", err)
 	}
@@ -1110,6 +1114,50 @@ func (svc *project) cloneProjectPolicies(ctx context.Context, s store.Storer, c 
 		cp.DeletedAt, cp.DeletedBy = nil, 0
 
 		if err = store.CreateProjectPolicy(ctx, s, &cp); err != nil {
+			return err
+		}
+	}
+
+	return
+}
+
+// cloneProjectKnowledgeRegister copies the Data Governance knowledge register
+// entries; they are per revision like the sensitive data register. The Build
+// knowledge base an entry is bound to follows the id map, so the copy governs
+// the draft's own copy of it.
+func (svc *project) cloneProjectKnowledgeRegister(ctx context.Context, s store.Storer, c *projectClone) (err error) {
+	kk, _, err := store.SearchProjectKnowledgeRegisters(ctx, s, types.ProjectKnowledgeRegisterFilter{
+		ProjectID: c.parent.ID,
+		Deleted:   filter.StateExcluded,
+	})
+	if err != nil {
+		return err
+	}
+
+	invoker := a.GetIdentityFromContext(ctx).Identity()
+
+	for _, src := range kk {
+		cp := *src.Clone()
+
+		cp.ID = nextID()
+		cp.ProjectID = c.draft.ID
+		if cp.KnowledgeBaseID != 0 {
+			if mapped, ok := c.ids.get(resourceref.KindKnowledgeBase, cp.KnowledgeBaseID); ok {
+				cp.KnowledgeBaseID = mapped
+			}
+		}
+		for i, raw := range cp.Meta.ModuleIDs {
+			id, _ := strconv.ParseUint(raw, 10, 64)
+			if mapped, ok := c.ids.get(resourceref.KindComposeModule, id); ok {
+				cp.Meta.ModuleIDs[i] = strconv.FormatUint(mapped, 10)
+			}
+		}
+		cp.CreatedAt = *now()
+		cp.CreatedBy = invoker
+		cp.UpdatedAt, cp.UpdatedBy = nil, 0
+		cp.DeletedAt, cp.DeletedBy = nil, 0
+
+		if err = store.CreateProjectKnowledgeRegister(ctx, s, &cp); err != nil {
 			return err
 		}
 	}

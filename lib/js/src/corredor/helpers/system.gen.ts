@@ -97,6 +97,12 @@ const refs: RefSpec = {
     by: [],
     parents: ['projectID'],
   },
+  projectKnowledgeRegister: {
+    idField: 'projectKnowledgeRegisterID',
+    list: 'projectKnowledgeRegisterList',
+    by: [],
+    parents: ['projectID'],
+  },
   projectRiskFramework: {
     idField: 'projectRiskFrameworkID',
     list: 'projectRiskFrameworkList',
@@ -2278,6 +2284,13 @@ export default class GeneratedSystemHelper {
     return this.SystemAPI.projectSetConnections(args, extra)
   }
 
+  // Set the version's Data Governance answers
+  async projectSetDataGovernance(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'projectID')
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    return this.SystemAPI.projectSetDataGovernance(args, extra)
+  }
+
   // List the privacy notice acceptances recorded on the project, every version's
   async projectListPrivacyNotices(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
     const args = argsOf(a, 'projectID')
@@ -2643,6 +2656,67 @@ export default class GeneratedSystemHelper {
       args,
     )
     return this.SystemAPI.projectSensitiveDataDelete(args, extra)
+  }
+
+  // List knowledge register entries
+  // Mirrors SystemAPI.projectKnowledgeRegisterList.
+  async findProjectKnowledgeRegisters(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'projectID')
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    return this.SystemAPI.projectKnowledgeRegisterList(args, extra)
+  }
+
+  // Create knowledge register entry
+  // Mirrors SystemAPI.projectKnowledgeRegisterCreate.
+  async createProjectKnowledgeRegister(
+    a: IdArgs = {},
+    extra: AxiosRequestConfig = {},
+  ): Promise<KV> {
+    const args = argsOf(a, 'projectID')
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    return this.SystemAPI.projectKnowledgeRegisterCreate(args, extra)
+  }
+
+  // Read knowledge register entry
+  // Mirrors SystemAPI.projectKnowledgeRegisterRead.
+  async findProjectKnowledgeRegisterByID(
+    a: Args = {},
+    extra: AxiosRequestConfig = {},
+  ): Promise<KV> {
+    const args = argsOf(a)
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    args.projectKnowledgeRegisterID = await this.resolveRef(
+      'projectKnowledgeRegister',
+      args.projectKnowledgeRegisterID,
+      args,
+    )
+    return this.SystemAPI.projectKnowledgeRegisterRead(args, extra)
+  }
+
+  // Update knowledge register entry
+  // Mirrors SystemAPI.projectKnowledgeRegisterUpdate.
+  async updateProjectKnowledgeRegister(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    args.projectKnowledgeRegisterID = await this.resolveRef(
+      'projectKnowledgeRegister',
+      args.projectKnowledgeRegisterID,
+      args,
+    )
+    return this.SystemAPI.projectKnowledgeRegisterUpdate(args, extra)
+  }
+
+  // Delete knowledge register entry
+  // Mirrors SystemAPI.projectKnowledgeRegisterDelete.
+  async deleteProjectKnowledgeRegister(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    args.projectKnowledgeRegisterID = await this.resolveRef(
+      'projectKnowledgeRegister',
+      args.projectKnowledgeRegisterID,
+      args,
+    )
+    return this.SystemAPI.projectKnowledgeRegisterDelete(args, extra)
   }
 
   // List risk frameworks

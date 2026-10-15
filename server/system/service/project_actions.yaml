@@ -277,6 +277,14 @@ errors:
     message: 'not allowed to change which connectors this project may use'
     log: 'failed to change the permitted connectors of {{project.handle}}; insufficient permissions'
 
+  - error: invalidDataGovernanceAnswer
+    message: 'a data governance answer must be yes, no or left unanswered'
+    severity: warning
+
+  - error: notAllowedToEditDataGovernance
+    message: "not allowed to change this project's data governance answers"
+    log: 'failed to change the data governance answers of {{project.handle}}; insufficient permissions'
+
   - error: connectorNotInstalled
     message: 'that connector is not installed; an administrator installs it in Admin › Connections first'
     severity: warning

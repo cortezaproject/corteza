@@ -185,6 +185,16 @@ func (svc *project) governanceLines(ctx context.Context, draft *types.Project) (
 		}
 	}
 
+	kbr, _, err := store.SearchProjectKnowledgeRegisters(ctx, svc.store, types.ProjectKnowledgeRegisterFilter{ProjectID: draft.ID})
+	if err != nil {
+		return nil, err
+	}
+	for _, r := range kbr {
+		if err = add("kbr", r); err != nil {
+			return nil, err
+		}
+	}
+
 	scenarios, _, err := store.SearchProjectFriaScenarios(ctx, svc.store, types.ProjectFriaScenarioFilter{ProjectID: draft.ID})
 	if err != nil {
 		return nil, err

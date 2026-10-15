@@ -5372,6 +5372,20 @@ endpoints:
                 name: connectionIDs,
                 title: IDs of the installed connectors the project may use,
               }
+      - name: setDataGovernance
+        method: PUT
+        title: Set the version's Data Governance answers
+        path: '/{projectID}/data-governance'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+          post:
+            - {
+                type: '*types.ProjectDataGovernance',
+                name: dataGovernance,
+                title: 'The answers (knowledgeBases: yes|no|empty)',
+                parser: 'types.ParseProjectDataGovernance',
+              }
       # End-users: the people holding the project's end-user roles. The
       # privacy notice, its versions and the acceptances of each are on the
       # chain root.
@@ -6341,6 +6355,174 @@ endpoints:
                 name: projectSensitiveDataID,
                 required: true,
                 title: Sensitive data register entry ID,
+              }
+
+  # Knowledge register of a project (Govern › Data Governance): the governance
+  # record of each knowledge base the project retrieves from. Only the scope
+  # id is ever required.
+  - title: Project knowledge register
+    path: '/projects/{projectID}/knowledge-register'
+    entrypoint: projectKnowledgeRegister
+    genController: true
+    compound: false
+    authentication:
+      - Client ID
+      - Session ID
+    imports:
+      - github.com/crusttech/human/server/system/types
+      - time
+    apis:
+      - name: list
+        method: GET
+        title: List knowledge register entries
+        path: '/'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+          get:
+            - { type: string, name: query, title: Search query (matches the name) }
+            - {
+                type: '[]string',
+                name: projectKnowledgeRegisterID,
+                title: Filter by knowledge register entry IDs,
+              }
+            - { type: string, name: status, title: 'Status filter (draft|approved|archived|deprecated)' }
+            - {
+                type: string,
+                name: intendedUse,
+                title: 'Intended use filter (informational|decision-support|automated-decision)',
+              }
+            - { type: uint64, name: knowledgeBaseID, title: Filter by the Build knowledge base governed }
+            - { type: uint64, name: ownerID, title: Filter by owner (user ID) }
+            - { type: uint, name: deleted, title: 'Deleted filter (0=exclude 1=only 2=include)' }
+            - { type: uint, name: limit, title: Limit }
+            - { type: bool, name: incTotal, title: Include total count }
+            - { type: string, name: pageCursor, title: Page cursor }
+            - { type: string, name: sort, title: Sort }
+
+      - name: create
+        method: POST
+        # Meta-backed params are genHook:true and filled by the companion
+        # beforeCreate, which also assigns projectID (dropped under
+        # compound:false). Nothing is required: `required` makes the generated
+        # client reject partial drafts before they are sent.
+        title: Create knowledge register entry
+        path: '/'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+          post:
+            - { type: string, name: name, title: Name of the knowledge base }
+            - { type: string, name: status, title: 'Status (draft|approved|archived|deprecated)' }
+            - {
+                type: string,
+                name: intendedUse,
+                title: 'Intended use (informational|decision-support|automated-decision)',
+              }
+            - { type: uint64, name: knowledgeBaseID, title: The Build knowledge base it governs (0 for none) }
+            - { type: uint64, name: ownerID, title: Business owner (user ID of a project member) }
+            - { type: '[]string', name: moduleIDs, title: Modules the knowledge base is built on, genHook: true }
+            - { type: string, name: docTypes, title: Document types stored, genHook: true }
+            - { type: string, name: thirdParty, title: 'Third-party connection (yes|no|empty)', genHook: true }
+            - {
+                type: string,
+                name: thirdPartyCategory,
+                title: 'Third-party AI system category (high|limited|prohibited|minimal|not-applicable)',
+                genHook: true,
+              }
+            - { type: string, name: provenance, title: Data provenance, genHook: true }
+            - { type: '*time.Time', name: createdOn, title: Creation date of the material, genHook: true }
+            - { type: '*time.Time', name: updatedOn, title: Last update of the material, genHook: true }
+            - { type: '[]string', name: importDates, title: 'Data import dates (RFC 3339)', genHook: true }
+            - { type: string, name: country, title: Country, genHook: true }
+            - { type: string, name: businessUnit, title: Business unit, genHook: true }
+            - { type: string, name: legalDomain, title: Legal domain, genHook: true }
+            - { type: '[]string', name: languages, title: Languages, genHook: true }
+            - { type: string, name: notes, title: Other notes, genHook: true }
+            - {
+                type: '[]types.ProjectKnowledgeRegisterReview',
+                name: reviews,
+                title: Reviews of the knowledge base,
+                genHook: true,
+              }
+
+      - name: read
+        method: GET
+        title: Read knowledge register entry
+        path: '/{projectKnowledgeRegisterID}'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+            - {
+                type: uint64,
+                name: projectKnowledgeRegisterID,
+                required: true,
+                title: Knowledge register entry ID,
+              }
+
+      - name: update
+        method: PUT
+        # Meta-backed params are genHook:true; the companion beforeUpdate
+        # rebuilds the whole meta blob, which the service stores wholesale.
+        title: Update knowledge register entry
+        path: '/{projectKnowledgeRegisterID}'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+            - {
+                type: uint64,
+                name: projectKnowledgeRegisterID,
+                required: true,
+                title: Knowledge register entry ID,
+              }
+          post:
+            - { type: string, name: name, title: Name of the knowledge base }
+            - { type: string, name: status, title: 'Status (draft|approved|archived|deprecated)' }
+            - {
+                type: string,
+                name: intendedUse,
+                title: 'Intended use (informational|decision-support|automated-decision)',
+              }
+            - { type: uint64, name: knowledgeBaseID, title: The Build knowledge base it governs (0 for none) }
+            - { type: uint64, name: ownerID, title: Business owner (user ID of a project member) }
+            - { type: '[]string', name: moduleIDs, title: Modules the knowledge base is built on, genHook: true }
+            - { type: string, name: docTypes, title: Document types stored, genHook: true }
+            - { type: string, name: thirdParty, title: 'Third-party connection (yes|no|empty)', genHook: true }
+            - {
+                type: string,
+                name: thirdPartyCategory,
+                title: 'Third-party AI system category (high|limited|prohibited|minimal|not-applicable)',
+                genHook: true,
+              }
+            - { type: string, name: provenance, title: Data provenance, genHook: true }
+            - { type: '*time.Time', name: createdOn, title: Creation date of the material, genHook: true }
+            - { type: '*time.Time', name: updatedOn, title: Last update of the material, genHook: true }
+            - { type: '[]string', name: importDates, title: 'Data import dates (RFC 3339)', genHook: true }
+            - { type: string, name: country, title: Country, genHook: true }
+            - { type: string, name: businessUnit, title: Business unit, genHook: true }
+            - { type: string, name: legalDomain, title: Legal domain, genHook: true }
+            - { type: '[]string', name: languages, title: Languages, genHook: true }
+            - { type: string, name: notes, title: Other notes, genHook: true }
+            - {
+                type: '[]types.ProjectKnowledgeRegisterReview',
+                name: reviews,
+                title: Reviews of the knowledge base,
+                genHook: true,
+              }
+            - { type: '*time.Time', name: updatedAt, title: Last update timestamp }
+
+      - name: delete
+        method: DELETE
+        title: Delete knowledge register entry
+        path: '/{projectKnowledgeRegisterID}'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+            - {
+                type: uint64,
+                name: projectKnowledgeRegisterID,
+                required: true,
+                title: Knowledge register entry ID,
               }
 
   # Custom risk frameworks of a project row. The built-in fundamental-rights

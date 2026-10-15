@@ -92,6 +92,8 @@ Every operation is denied unless a role is granted it.
 | `project-policys.search` | List, search or filter policies |
 | `project-sensitive-data.create` | Create sensitive data register entries |
 | `project-sensitive-datas.search` | List, search or filter sensitive data register entries |
+| `project-knowledge-register.create` | Create knowledge register entries |
+| `project-knowledge-registers.search` | List, search or filter knowledge register entries |
 | `project-risk-framework.create` | Create risk frameworks |
 | `project-risk-frameworks.search` | List, search or filter risk frameworks |
 
@@ -337,6 +339,14 @@ Every operation is denied unless a role is granted it.
 | `read` | Read sensitive data register entry |
 | `update` | Update sensitive data register entry |
 | `delete` | Delete sensitive data register entry |
+
+## Project Knowledge Register
+
+| Operation | Description |
+| --- | --- |
+| `read` | Read knowledge register entry |
+| `update` | Update knowledge register entry |
+| `delete` | Delete knowledge register entry |
 
 ## Project Risk Framework
 

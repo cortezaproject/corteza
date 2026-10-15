@@ -43,6 +43,9 @@ const BODIES = {
     customApp: defineAsyncComponent(() => import('../components/customApps/CustomAppRegister.vue')),
   },
   govern: {
+    dataGovernance: defineAsyncComponent(
+      () => import('../components/dataGovernance/DataGovernanceSection.vue'),
+    ),
     aiSystems: defineAsyncComponent(() => import('../components/aiSystems/AiSystemRegister.vue')),
     riskScenarios,
   },
@@ -63,7 +66,7 @@ const VIEWS = {
   setup: ['members', 'connections'],
   context: ['policies', 'sensitiveData', 'riskScenarios'],
   build: ['dataLayer', 'automations', 'agents', 'chatbots', 'roles', 'users'],
-  govern: ['aiSystems', 'riskScenarios'],
+  govern: ['dataGovernance', 'aiSystems', 'riskScenarios'],
   manage: ['approvals'],
   operations: ['approvals'],
 }

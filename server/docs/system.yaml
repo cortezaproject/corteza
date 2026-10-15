@@ -63,6 +63,7 @@ tags:
     - name: Project FRIA risk scenarios
     - name: Project policies
     - name: Project sensitive data register
+    - name: Project knowledge register
     - name: Project risk frameworks
     - name: Tenants
     - name: Data migration layer
@@ -8639,6 +8640,38 @@ paths:
                         application/json:
                             schema:
                                 type: object
+    /system/projects/{projectID}/data-governance:
+        put:
+            operationId: project.setDataGovernance
+            summary: Set the version's Data Governance answers
+            tags:
+                - Projects
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            requestBody:
+                required: false
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                dataGovernance:
+                                    type: object
+                                    description: 'The answers (knowledgeBases: yes|no|empty)'
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
     /system/projects/{projectID}/end-users:
         post:
             operationId: project.createEndUser
@@ -9201,6 +9234,367 @@ paths:
                     type: string
                     format: uint64
                     description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/projects/{projectID}/knowledge-register/:
+        get:
+            operationId: projectKnowledgeRegister.list
+            summary: List knowledge register entries
+            tags:
+                - Project knowledge register
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: query
+                  in: query
+                  required: false
+                  description: Search query (matches the name)
+                  schema:
+                    type: string
+                - name: projectKnowledgeRegisterID
+                  in: query
+                  required: false
+                  description: Filter by knowledge register entry IDs
+                  schema:
+                    type: array
+                    items:
+                        type: string
+                - name: status
+                  in: query
+                  required: false
+                  description: Status filter (draft|approved|archived|deprecated)
+                  schema:
+                    type: string
+                - name: intendedUse
+                  in: query
+                  required: false
+                  description: Intended use filter (informational|decision-support|automated-decision)
+                  schema:
+                    type: string
+                - name: knowledgeBaseID
+                  in: query
+                  required: false
+                  description: Filter by the Build knowledge base governed
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: ownerID
+                  in: query
+                  required: false
+                  description: Filter by owner (user ID)
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: deleted
+                  in: query
+                  required: false
+                  description: Deleted filter (0=exclude 1=only 2=include)
+                  schema:
+                    type: integer
+                - name: limit
+                  in: query
+                  required: false
+                  description: Limit
+                  schema:
+                    type: integer
+                - name: incTotal
+                  in: query
+                  required: false
+                  description: Include total count
+                  schema:
+                    type: boolean
+                - name: pageCursor
+                  in: query
+                  required: false
+                  description: Page cursor
+                  schema:
+                    type: string
+                - name: sort
+                  in: query
+                  required: false
+                  description: Sort
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+        post:
+            operationId: projectKnowledgeRegister.create
+            summary: Create knowledge register entry
+            tags:
+                - Project knowledge register
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            requestBody:
+                required: false
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                businessUnit:
+                                    type: string
+                                    description: Business unit
+                                country:
+                                    type: string
+                                    description: Country
+                                createdOn:
+                                    type: string
+                                    format: date-time
+                                    description: Creation date of the material
+                                docTypes:
+                                    type: string
+                                    description: Document types stored
+                                importDates:
+                                    type: array
+                                    items:
+                                        type: string
+                                    description: Data import dates (RFC 3339)
+                                intendedUse:
+                                    type: string
+                                    description: Intended use (informational|decision-support|automated-decision)
+                                knowledgeBaseID:
+                                    type: string
+                                    format: uint64
+                                    description: The Build knowledge base it governs (0 for none)
+                                languages:
+                                    type: array
+                                    items:
+                                        type: string
+                                    description: Languages
+                                legalDomain:
+                                    type: string
+                                    description: Legal domain
+                                moduleIDs:
+                                    type: array
+                                    items:
+                                        type: string
+                                    description: Modules the knowledge base is built on
+                                name:
+                                    type: string
+                                    description: Name of the knowledge base
+                                notes:
+                                    type: string
+                                    description: Other notes
+                                ownerID:
+                                    type: string
+                                    format: uint64
+                                    description: Business owner (user ID of a project member)
+                                provenance:
+                                    type: string
+                                    description: Data provenance
+                                reviews:
+                                    type: array
+                                    items:
+                                        type: object
+                                        description: types.ProjectKnowledgeRegisterReview
+                                    description: Reviews of the knowledge base
+                                status:
+                                    type: string
+                                    description: Status (draft|approved|archived|deprecated)
+                                thirdParty:
+                                    type: string
+                                    description: Third-party connection (yes|no|empty)
+                                thirdPartyCategory:
+                                    type: string
+                                    description: Third-party AI system category (high|limited|prohibited|minimal|not-applicable)
+                                updatedOn:
+                                    type: string
+                                    format: date-time
+                                    description: Last update of the material
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/projects/{projectID}/knowledge-register/{projectKnowledgeRegisterID}:
+        delete:
+            operationId: projectKnowledgeRegister.delete
+            summary: Delete knowledge register entry
+            tags:
+                - Project knowledge register
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: projectKnowledgeRegisterID
+                  in: path
+                  required: true
+                  description: Knowledge register entry ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+        get:
+            operationId: projectKnowledgeRegister.read
+            summary: Read knowledge register entry
+            tags:
+                - Project knowledge register
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: projectKnowledgeRegisterID
+                  in: path
+                  required: true
+                  description: Knowledge register entry ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+        put:
+            operationId: projectKnowledgeRegister.update
+            summary: Update knowledge register entry
+            tags:
+                - Project knowledge register
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: projectKnowledgeRegisterID
+                  in: path
+                  required: true
+                  description: Knowledge register entry ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            requestBody:
+                required: false
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                businessUnit:
+                                    type: string
+                                    description: Business unit
+                                country:
+                                    type: string
+                                    description: Country
+                                createdOn:
+                                    type: string
+                                    format: date-time
+                                    description: Creation date of the material
+                                docTypes:
+                                    type: string
+                                    description: Document types stored
+                                importDates:
+                                    type: array
+                                    items:
+                                        type: string
+                                    description: Data import dates (RFC 3339)
+                                intendedUse:
+                                    type: string
+                                    description: Intended use (informational|decision-support|automated-decision)
+                                knowledgeBaseID:
+                                    type: string
+                                    format: uint64
+                                    description: The Build knowledge base it governs (0 for none)
+                                languages:
+                                    type: array
+                                    items:
+                                        type: string
+                                    description: Languages
+                                legalDomain:
+                                    type: string
+                                    description: Legal domain
+                                moduleIDs:
+                                    type: array
+                                    items:
+                                        type: string
+                                    description: Modules the knowledge base is built on
+                                name:
+                                    type: string
+                                    description: Name of the knowledge base
+                                notes:
+                                    type: string
+                                    description: Other notes
+                                ownerID:
+                                    type: string
+                                    format: uint64
+                                    description: Business owner (user ID of a project member)
+                                provenance:
+                                    type: string
+                                    description: Data provenance
+                                reviews:
+                                    type: array
+                                    items:
+                                        type: object
+                                        description: types.ProjectKnowledgeRegisterReview
+                                    description: Reviews of the knowledge base
+                                status:
+                                    type: string
+                                    description: Status (draft|approved|archived|deprecated)
+                                thirdParty:
+                                    type: string
+                                    description: Third-party connection (yes|no|empty)
+                                thirdPartyCategory:
+                                    type: string
+                                    description: Third-party AI system category (high|limited|prohibited|minimal|not-applicable)
+                                updatedAt:
+                                    type: string
+                                    format: date-time
+                                    description: Last update timestamp
+                                updatedOn:
+                                    type: string
+                                    format: date-time
+                                    description: Last update of the material
             responses:
                 "200":
                     description: The result under "response", or the failure under "error".

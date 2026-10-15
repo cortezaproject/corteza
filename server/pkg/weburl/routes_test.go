@@ -44,6 +44,7 @@ var table = []struct {
 	{"project stage", ProjectStage(12, "build"), "/projects/:projectId/:stage/:section?"},
 	{"project policies", ProjectPolicies(12), "/projects/:projectId/:stage/:section?"},
 	{"project sensitive data", ProjectSensitiveData(12), "/projects/:projectId/:stage/:section?"},
+	{"project data governance", ProjectDataGovernance(12), "/projects/:projectId/:stage/:section?"},
 	{"project risk scenarios", ProjectRiskScenarios(12), "/projects/:projectId/:stage/:section?"},
 }
 

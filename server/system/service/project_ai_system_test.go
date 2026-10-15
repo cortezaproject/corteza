@@ -126,6 +126,7 @@ func TestProjectSectionAreasCoverEveryGovernanceKind(t *testing.T) {
 		types.ProjectSensitiveDataSections,
 		types.ProjectRiskSections,
 		types.ProjectAiSystemSections,
+		types.ProjectKnowledgeRegisterSections,
 	} {
 		for _, area := range areas {
 			require.Contains(t, projectSectionAreas, area)

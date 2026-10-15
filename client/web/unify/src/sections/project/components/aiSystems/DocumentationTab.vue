@@ -58,7 +58,7 @@
 </template>
 
 <script setup>
-import { hue } from '@planetcrust/human-vue'
+import { hue as hueOf } from '@planetcrust/human-vue'
 import { computed } from 'vue'
 import { recorded } from '../../config/aiDocumentation'
 import PanelBody from '../shared/PanelBody.vue'
@@ -82,7 +82,7 @@ const emit = defineEmits(['update:modelValue'])
 const T = computed(() => `project.console.aiSystems.${props.section}`)
 const bag = computed(() => props.modelValue || {})
 const count = computed(() => recorded(bag.value, props.points))
-const tone = computed(() => hue(props.hue))
+const tone = computed(() => hueOf(props.hue))
 
 const set = (key, value) => {
   if (!props.editable) return

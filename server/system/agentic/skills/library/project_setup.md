@@ -22,6 +22,10 @@ triggers:
   - system_project_sensitive_data_create
   - system_project_sensitive_data_update
   - system_project_sensitive_data_delete
+  - system_project_knowledge_register_lookup
+  - system_project_knowledge_register_create
+  - system_project_knowledge_register_update
+  - system_project_knowledge_register_delete
   - system_project_risk_scenario_lookup
   - system_project_risk_scenario_create
   - system_project_risk_scenario_update
@@ -119,6 +123,8 @@ Fit the set to the purpose: drop what does not apply, add an `assessments` polic
 ### 3. Sensitive data register
 
 Tools: `system_project_sensitive_data_lookup`, `system_project_sensitive_data_create`, `system_project_sensitive_data_update`, `system_project_sensitive_data_delete`.
+
+   The knowledge register (Govern › Data Governance) is the governance record of each knowledge base the application retrieves from: the modules it is built on, its provenance, business owner, lifecycle status and reviews. Write one entry per knowledge base once the Build knowledge bases exist, binding each through `knowledgeBaseID`; an AI system that includes one of the entry's modules reaches it. Tools: `system_project_knowledge_register_lookup`, `system_project_knowledge_register_create`, `system_project_knowledge_register_update`, `system_project_knowledge_register_delete`.
 
 One entry per kind of data the application touches. For each, establish:
 

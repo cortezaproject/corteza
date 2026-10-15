@@ -93,6 +93,42 @@ func TestProjectSensitiveData_OwnerMustBeChainMember(t *testing.T) {
 	require.NoError(t, svc.beforeUpdate(ctx, &types.ProjectSensitiveData{OwnerID: member}, existing))
 }
 
+func TestProjectKnowledgeRegister_OwnerAndKnowledgeBaseAreTheProjectsOwn(t *testing.T) {
+	_, s := newTestProjectRevisionService(t)
+	ctx := context.Background()
+	rev, member := seedGovernanceRevision(t, s)
+	svc := &projectKnowledgeRegister{store: s}
+
+	require.NoError(t, svc.beforeCreate(ctx, &types.ProjectKnowledgeRegister{ProjectID: rev.ID, OwnerID: member}))
+	requireErrMessage(t,
+		svc.beforeCreate(ctx, &types.ProjectKnowledgeRegister{ProjectID: rev.ID, OwnerID: nextID()}),
+		"owner must be a member of this project")
+
+	// A bound knowledge base must be the project's own.
+	ours := &types.KnowledgeBase{ID: nextID(), ProjectID: rev.ID, Handle: "help_centre", Title: "Help centre"}
+	require.NoError(t, store.CreateKnowledgeBase(ctx, s, ours))
+	theirs := &types.KnowledgeBase{ID: nextID(), ProjectID: nextID(), Handle: "elsewhere"}
+	require.NoError(t, store.CreateKnowledgeBase(ctx, s, theirs))
+	require.NoError(t, svc.beforeCreate(ctx, &types.ProjectKnowledgeRegister{ProjectID: rev.ID, KnowledgeBaseID: ours.ID}))
+	requireErrMessage(t,
+		svc.beforeCreate(ctx, &types.ProjectKnowledgeRegister{ProjectID: rev.ID, KnowledgeBaseID: theirs.ID}),
+		"the knowledge base must be one of this project's own")
+	requireErrMessage(t,
+		svc.beforeCreate(ctx, &types.ProjectKnowledgeRegister{ProjectID: rev.ID, KnowledgeBaseID: nextID()}),
+		"the knowledge base must be one of this project's own")
+
+	existing := &types.ProjectKnowledgeRegister{ProjectID: rev.ID}
+	requireErrMessage(t,
+		svc.beforeUpdate(ctx, &types.ProjectKnowledgeRegister{OwnerID: nextID()}, existing),
+		"owner must be a member of this project")
+	requireErrMessage(t,
+		svc.beforeUpdate(ctx, &types.ProjectKnowledgeRegister{KnowledgeBaseID: theirs.ID}, existing),
+		"the knowledge base must be one of this project's own")
+	upd := &types.ProjectKnowledgeRegister{OwnerID: member, KnowledgeBaseID: ours.ID, Meta: types.ProjectKnowledgeRegisterMeta{Notes: "n"}}
+	require.NoError(t, svc.beforeUpdate(ctx, upd, existing))
+	require.Equal(t, "n", existing.Meta.Notes, "the meta is taken as sent")
+}
+
 // TestProjectRiskFramework_ScenarioReferences pins the handle contract between
 // scenarios and frameworks: a scenario may name "rights" or a framework of its
 // own project row, and a framework named by a scenario can be neither deleted
@@ -166,6 +202,8 @@ func TestProjectContextIsWrittenOnlyOnADraft(t *testing.T) {
 	requireErrMessage(t, (&projectPolicy{store: s}).beforeCreate(ctx, &types.ProjectPolicy{ProjectID: rev.ID}), locked)
 	requireErrMessage(t, (&projectPolicy{store: s}).guard(ctx, &types.ProjectPolicy{ProjectID: rev.ID}), locked)
 	requireErrMessage(t, (&projectSensitiveData{store: s}).guard(ctx, &types.ProjectSensitiveData{ProjectID: rev.ID}), locked)
+	requireErrMessage(t, (&projectKnowledgeRegister{store: s}).guard(ctx, &types.ProjectKnowledgeRegister{ProjectID: rev.ID}), locked)
+	requireErrMessage(t, (&projectKnowledgeRegister{store: s}).beforeCreate(ctx, &types.ProjectKnowledgeRegister{ProjectID: rev.ID}), locked)
 	requireErrMessage(t, (&projectFriaScenario{store: s}).guard(ctx, &types.ProjectFriaScenario{ProjectID: rev.ID}), locked)
 	requireErrMessage(t, (&projectRiskFramework{store: s}).guard(ctx, &types.ProjectRiskFramework{ProjectID: rev.ID}), locked)
 }

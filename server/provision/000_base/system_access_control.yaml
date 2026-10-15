@@ -26,6 +26,7 @@ allow:
       - projects.search
       - project-policys.search
       - project-sensitive-datas.search
+      - project-knowledge-registers.search
       - project-risk-frameworks.search
       - project-fria-scenarios.search
       - project-ai-systems.search
@@ -53,6 +54,8 @@ allow:
     corteza::system:project-policy/*:
       - read
     corteza::system:project-sensitive-data/*:
+      - read
+    corteza::system:project-knowledge-register/*:
       - read
     corteza::system:project-risk-framework/*:
       - read
@@ -117,13 +120,16 @@ allow:
       - delete
       - source.manage
 
-  # Policies, sensitive data and risk scenarios and frameworks of a draft, by
-  # the section each is edited in.
+  # Policies, sensitive data, the knowledge register and risk scenarios and
+  # frameworks of a draft, by the section each is edited in.
   project-context-editor:
     corteza::system:project-policy/*:
       - update
       - delete
     corteza::system:project-sensitive-data/*:
+      - update
+      - delete
+    corteza::system:project-knowledge-register/*:
       - update
       - delete
     corteza::system:project-fria-scenario/*:
@@ -208,6 +214,8 @@ allow:
       - project-policys.search
       - project-sensitive-data.create
       - project-sensitive-datas.search
+      - project-knowledge-register.create
+      - project-knowledge-registers.search
       - project-risk-framework.create
       - project-risk-frameworks.search
 
@@ -380,6 +388,11 @@ allow:
       - delete
 
     corteza::system:project-sensitive-data/*:
+      - read
+      - update
+      - delete
+
+    corteza::system:project-knowledge-register/*:
       - read
       - update
       - delete

@@ -80,13 +80,17 @@ test.describe.serial('an AI system defined in a project', () => {
         meta: {},
       })
       moduleID = module.moduleID
-      await call(page, '$SystemAPI', 'knowledgeBaseCreate', {
+      // The knowledge register, once the draft declares knowledge bases, is
+      // what the AI system's card draws from.
+      await call(page, '$SystemAPI', 'projectSetDataGovernance', {
         projectID,
-        handle: `help_${STAMP}`,
-        title: 'Support help centre',
-        context: {
-          namespaces: [{ namespaceID: project.config.namespaceID, moduleIDs: [moduleID] }],
-        },
+        dataGovernance: { knowledgeBases: 'yes' },
+      })
+      await call(page, '$SystemAPI', 'projectKnowledgeRegisterCreate', {
+        projectID,
+        name: 'Support help centre',
+        status: 'approved',
+        moduleIDs: [moduleID],
       })
 
       const agent = await call(page, '$SystemAPI', 'agentCreate', {
@@ -138,7 +142,7 @@ test.describe.serial('an AI system defined in a project', () => {
     await expect(byTestId(page, 'ais-panel-no-agent')).toBeVisible()
 
     // The knowledge-base card follows the modules picked: the module the
-    // knowledge base indexes brings it in, with that module named.
+    // register entry is built on brings it in, with that module named.
     await expect(byTestId(page, 'ais-governance-knowledgeBases-count')).toHaveText('0')
     await byTestId(page, `ais-picker-item-module-${moduleID}`).click()
     await expect(byTestId(page, 'ais-governance-knowledgeBases-count')).toHaveText('1')

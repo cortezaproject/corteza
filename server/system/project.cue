@@ -59,6 +59,16 @@ _projectDefs: {
 				// The version's approval gates; nil carries the default set.
 				// Written only by the gates endpoint.
 				{name: "Gates", goType: "*ProjectGates", json: "gates,omitempty"},
+				// Written only by the data-governance endpoint.
+				{name: "DataGovernance", goType: "*ProjectDataGovernance", json: "dataGovernance,omitempty"},
+	]}
+
+	// The answers Govern › Data Governance records about the version as a
+	// whole, apart from its registers.
+	ProjectDataGovernance: {name: "ProjectDataGovernance", fields: [
+		// Whether the project retrieves from knowledge bases: yes | no, empty
+		// while unanswered.
+		{name: "KnowledgeBases", type: "string", json: "knowledgeBases,omitempty"},
 	]}
 
 	// Which areas a version gates, and how a gate is signed.

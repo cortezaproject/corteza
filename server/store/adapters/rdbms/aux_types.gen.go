@@ -959,6 +959,25 @@ type (
 		DeletedBy        uint64     `db:"deleted_by"`
 	}
 
+	// auxProjectKnowledgeRegister is an auxiliary structure used for transporting to/from RDBMS store
+	auxProjectKnowledgeRegister struct {
+		ID              uint64                                  `db:"id"`
+		TenantID        uint64                                  `db:"tenant_id"`
+		ProjectID       uint64                                  `db:"project_id"`
+		Name            string                                  `db:"name"`
+		Status          string                                  `db:"status"`
+		IntendedUse     string                                  `db:"intended_use"`
+		KnowledgeBaseID uint64                                  `db:"knowledge_base_id"`
+		OwnerID         uint64                                  `db:"owner_id"`
+		Meta            systemType.ProjectKnowledgeRegisterMeta `db:"meta"`
+		CreatedAt       time.Time                               `db:"created_at"`
+		UpdatedAt       *time.Time                              `db:"updated_at"`
+		DeletedAt       *time.Time                              `db:"deleted_at"`
+		CreatedBy       uint64                                  `db:"created_by"`
+		UpdatedBy       uint64                                  `db:"updated_by"`
+		DeletedBy       uint64                                  `db:"deleted_by"`
+	}
+
 	// auxProjectMember is an auxiliary structure used for transporting to/from RDBMS store
 	auxProjectMember struct {
 		ID        uint64                       `db:"id"`
@@ -4739,6 +4758,74 @@ func (aux *auxProjectIncident) scan(row scanner) error {
 		&aux.RiskChange,
 		&aux.DateDue,
 		&aux.CompletedDate,
+		&aux.CreatedAt,
+		&aux.UpdatedAt,
+		&aux.DeletedAt,
+		&aux.CreatedBy,
+		&aux.UpdatedBy,
+		&aux.DeletedBy,
+	)
+}
+
+// encodes ProjectKnowledgeRegister to auxProjectKnowledgeRegister
+//
+// This function is auto-generated
+func (aux *auxProjectKnowledgeRegister) encode(res *systemType.ProjectKnowledgeRegister) (_ error) {
+	aux.ID = res.ID
+	aux.TenantID = res.TenantID
+	aux.ProjectID = res.ProjectID
+	aux.Name = res.Name
+	aux.Status = res.Status
+	aux.IntendedUse = res.IntendedUse
+	aux.KnowledgeBaseID = res.KnowledgeBaseID
+	aux.OwnerID = res.OwnerID
+	aux.Meta = res.Meta
+	aux.CreatedAt = res.CreatedAt
+	aux.UpdatedAt = res.UpdatedAt
+	aux.DeletedAt = res.DeletedAt
+	aux.CreatedBy = res.CreatedBy
+	aux.UpdatedBy = res.UpdatedBy
+	aux.DeletedBy = res.DeletedBy
+	return
+}
+
+// decodes ProjectKnowledgeRegister from auxProjectKnowledgeRegister
+//
+// This function is auto-generated
+func (aux auxProjectKnowledgeRegister) decode() (res *systemType.ProjectKnowledgeRegister, _ error) {
+	res = new(systemType.ProjectKnowledgeRegister)
+	res.ID = aux.ID
+	res.TenantID = aux.TenantID
+	res.ProjectID = aux.ProjectID
+	res.Name = aux.Name
+	res.Status = aux.Status
+	res.IntendedUse = aux.IntendedUse
+	res.KnowledgeBaseID = aux.KnowledgeBaseID
+	res.OwnerID = aux.OwnerID
+	res.Meta = aux.Meta
+	res.CreatedAt = aux.CreatedAt
+	res.UpdatedAt = aux.UpdatedAt
+	res.DeletedAt = aux.DeletedAt
+	res.CreatedBy = aux.CreatedBy
+	res.UpdatedBy = aux.UpdatedBy
+	res.DeletedBy = aux.DeletedBy
+	return
+}
+
+// scans row and fills auxProjectKnowledgeRegister fields
+//
+// This function is auto-generated
+func (aux *auxProjectKnowledgeRegister) scan(row scanner) error {
+	return row.Scan(
+		&aux.ID,
+		&aux.TenantID,
+		&aux.ProjectID,
+		&aux.Name,
+		&aux.Status,
+		&aux.IntendedUse,
+		&aux.KnowledgeBaseID,
+		&aux.OwnerID,
+		&aux.Meta,
 		&aux.CreatedAt,
 		&aux.UpdatedAt,
 		&aux.DeletedAt,

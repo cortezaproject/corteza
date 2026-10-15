@@ -2128,6 +2128,72 @@ func ProjectErrNotAllowedToEditConnections(mm ...*projectActionProps) *errors.Er
 	return e
 }
 
+// ProjectErrInvalidDataGovernanceAnswer returns "system:project.invalidDataGovernanceAnswer" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectErrInvalidDataGovernanceAnswer(mm ...*projectActionProps) *errors.Error {
+	var p = &projectActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("a data governance answer must be yes, no or left unanswered", nil),
+
+		errors.Meta("type", "invalidDataGovernanceAnswer"),
+		errors.Meta("resource", "system:project"),
+
+		errors.Meta(projectPropsMetaKey{}, p),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project.errors.invalidDataGovernanceAnswer"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ProjectErrNotAllowedToEditDataGovernance returns "system:project.notAllowedToEditDataGovernance" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectErrNotAllowedToEditDataGovernance(mm ...*projectActionProps) *errors.Error {
+	var p = &projectActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("not allowed to change this project's data governance answers", nil),
+
+		errors.Meta("type", "notAllowedToEditDataGovernance"),
+		errors.Meta("resource", "system:project"),
+
+		// action log entry; no formatting, it will be applied inside recordAction fn.
+		errors.Meta(projectLogMetaKey{}, "failed to change the data governance answers of {{project.handle}}; insufficient permissions"),
+		errors.Meta(projectPropsMetaKey{}, p),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project.errors.notAllowedToEditDataGovernance"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
 // ProjectErrConnectorNotInstalled returns "system:project.connectorNotInstalled" as *errors.Error
 //
 // This function is auto-generated.

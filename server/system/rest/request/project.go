@@ -289,6 +289,18 @@ type (
 		ConnectionIDs []string
 	}
 
+	ProjectSetDataGovernance struct {
+		// ProjectID PATH parameter
+		//
+		// Project ID
+		ProjectID uint64 `json:",string"`
+
+		// DataGovernance POST parameter
+		//
+		// The answers (knowledgeBases: yes|no|empty)
+		DataGovernance *types.ProjectDataGovernance
+	}
+
 	ProjectListPrivacyNotices struct {
 		// ProjectID PATH parameter
 		//
@@ -1778,6 +1790,99 @@ func (r *ProjectSetConnections) Fill(req *http.Request) (err error) {
 		//        return err
 		//    }
 		//}
+	}
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "projectID")
+		r.ProjectID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewProjectSetDataGovernance request
+func NewProjectSetDataGovernance() *ProjectSetDataGovernance {
+	return &ProjectSetDataGovernance{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectSetDataGovernance) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"projectID":      r.ProjectID,
+		"dataGovernance": r.DataGovernance,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectSetDataGovernance) GetProjectID() uint64 {
+	return r.ProjectID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectSetDataGovernance) GetDataGovernance() *types.ProjectDataGovernance {
+	return r.DataGovernance
+}
+
+// Fill processes request and fills internal variables
+func (r *ProjectSetDataGovernance) Fill(req *http.Request) (err error) {
+
+	if strings.HasPrefix(strings.ToLower(req.Header.Get("content-type")), "application/json") {
+		err = json.NewDecoder(req.Body).Decode(r)
+
+		switch {
+		case err == io.EOF:
+			err = nil
+		case err != nil:
+			return fmt.Errorf("error parsing http request body: %w", err)
+		}
+	}
+
+	{
+		// Caching 32MB to memory, the rest to disk
+		if err = req.ParseMultipartForm(32 << 20); err != nil && err != http.ErrNotMultipart {
+			return err
+		} else if err == nil {
+			// Multipart params
+
+			if val, ok := req.MultipartForm.Value["dataGovernance[]"]; ok {
+				r.DataGovernance, err = types.ParseProjectDataGovernance(val)
+				if err != nil {
+					return err
+				}
+			} else if val, ok := req.MultipartForm.Value["dataGovernance"]; ok {
+				r.DataGovernance, err = types.ParseProjectDataGovernance(val)
+				if err != nil {
+					return err
+				}
+			}
+		}
+	}
+
+	{
+		if err = req.ParseForm(); err != nil {
+			return err
+		}
+
+		// POST params
+
+		if val, ok := req.Form["dataGovernance[]"]; ok {
+			r.DataGovernance, err = types.ParseProjectDataGovernance(val)
+			if err != nil {
+				return err
+			}
+		} else if val, ok := req.Form["dataGovernance"]; ok {
+			r.DataGovernance, err = types.ParseProjectDataGovernance(val)
+			if err != nil {
+				return err
+			}
+		}
 	}
 
 	{

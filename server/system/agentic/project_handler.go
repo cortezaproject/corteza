@@ -382,7 +382,8 @@ func (h *projectHandler) create(ctx context.Context, req mcp.CallToolRequest) (*
 	extra["next"] = fmt.Sprintf(
 		"everything for this project takes projectID %d: members through system_project_member_*, "+
 			"Policies and Risk records through system_project_policy_*, system_project_sensitive_data_*, "+
-			"system_project_risk_framework_* and system_project_risk_scenario_*, and the build through "+
+			"system_project_risk_framework_* and system_project_risk_scenario_*, Govern › Data Governance's "+
+			"knowledge register through system_project_knowledge_register_*, and the build through "+
 			"system_project_<kind>_* (module, page, chart, record, knowledge_base, agent, chatbot, taq, workflow, "+
 			"trigger, application, role, end_user, permission) — never the generic compose, agent, chatbot, role "+
 			"or automation tools; system_project_status says what is missing",
@@ -672,6 +673,10 @@ func (h *projectHandler) status(ctx context.Context, req mcp.CallToolRequest) (*
 			if s.count("aiSystems", func() (uint, error) { return statusCounts.aiSystems(ctx, p.ID) }) == 0 && s.readable("aiSystems") {
 				s.gap("No AI system registered", "register the project's AI systems in the console's Govern stage; there is no tool for them")
 			}
+			s.count("knowledgeRegister", func() (uint, error) {
+				set, f, err := knowledgeRegisterService().Search(ctx, sysTypes.ProjectKnowledgeRegisterFilter{ProjectID: p.ID, Paging: countPaging()})
+				return total(len(set), f.Total), err
+			})
 		case "manage":
 			var open uint
 			for _, c := range openItemCategories {

@@ -361,6 +361,19 @@ func SystemProjectSensitiveDataRbacReferences(projectSensitiveData string) (res 
 	return
 }
 
+// SystemProjectKnowledgeRegisterRbacReferences generates RBAC references
+//
+// Resources with "envoy: false" are skipped
+//
+// This function is auto-generated
+func SystemProjectKnowledgeRegisterRbacReferences(projectKnowledgeRegister string) (res *Ref, pp []*Ref, err error) {
+	if projectKnowledgeRegister != "*" {
+		res = &Ref{ResourceType: types.ProjectKnowledgeRegisterResourceType, Identifiers: MakeIdentifiers(projectKnowledgeRegister)}
+	}
+
+	return
+}
+
 // SystemProjectRiskFrameworkRbacReferences generates RBAC references
 //
 // Resources with "envoy: false" are skipped

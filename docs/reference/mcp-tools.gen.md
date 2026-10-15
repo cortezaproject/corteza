@@ -1664,6 +1664,94 @@ Change a knowledge base of a draft project. Only the arguments sent change: omit
 | `modules` | string |  | JSON array of the modules the knowledge base describes — their names and fields are what an agent using it is told. Each is a module ID (as a string) or handle in the project's namespace: ["ticket","customer"]. A module of another namespace cannot be named. On update, omit to keep the list; a list sent replaces it whole and [] clears it. |
 | `title` | string |  | New title. Cannot be emptied. |
 
+### `system_project_knowledge_register_create` {#system_project_knowledge_register_create}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
+
+Add an entry to a draft project's knowledge register: one knowledge base the application retrieves from, the modules it is built on, where its material comes from, who owns it and how it is reviewed. Status starts at 'draft'. Ask the user for provenance, ownership and review plans rather than inventing them. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and Claude writes only to that draft.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `name` | string | Yes | What the knowledge base is, e.g. "Supplier policy library". |
+| `projectID` | string | Yes | ID of the project the record belongs to, as a string: the draft revision's own ID, as system_project_lookup returns it. |
+| `businessUnit` | string |  | Business unit responsible, e.g. "Customer Operations". |
+| `country` | string |  | Country the material is held in or governed by. |
+| `createdOn` | string |  | When the material was created, RFC3339. |
+| `docTypes` | string |  | Document types stored, e.g. "contracts, policies, FAQs". |
+| `importDates` | string |  | When material was imported, as a list of RFC3339 timestamps. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
+| `intendedUse` | string |  | informational, decision-support or automated-decision. |
+| `knowledgeBaseID` | string |  | ID of the Build knowledge base this entry governs, as a string; one of this project's own. Omit for material held outside Build. |
+| `languages` | string |  | Languages of the material, as a list. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
+| `legalDomain` | string |  | Legal domain, e.g. "EU GDPR, EU AI Act". |
+| `moduleIDs` | string |  | IDs of the modules the knowledge base is built on, as a list of strings; an AI system that includes one of them reaches this entry. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
+| `notes` | string |  | Anything a reviewer should know. |
+| `ownerID` | string |  | User ID of the owner, as a string. Must be a member of the project — take it from system_project_member_lookup, never guess one; the call fails for anyone else. Empty clears the owner. |
+| `provenance` | string |  | Where the material originates. |
+| `reviews` | string |  | The reviews of the knowledge base, planned or done: [{"id":"r1","title":"Content accuracy, Q3","type":"content-accuracy","frequency":"quarterly","scope":"…","reviewerID":"&lt;user ID>","status":"open","due":"2026-12-01T00:00:00Z","approverID":"","revision":"v1.0","backlog":["…"]}]. Types: content-accuracy, bias-fairness, data-protection, security, regulatory-conformity, performance. Frequencies: monthly, quarterly, six-monthly, annually, on-change. Statuses: open, in-progress, blocked, complete. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
+| `status` | string |  | draft (default), approved, archived or deprecated. |
+| `thirdParty` | string |  | Whether a third-party connection feeds it: yes or no. |
+| `thirdPartyCategory` | string |  | The third party's AI system category: high, limited, prohibited, minimal or not-applicable. |
+| `updatedOn` | string |  | When the material was last updated, RFC3339. |
+
+### `system_project_knowledge_register_delete` {#system_project_knowledge_register_delete}
+
+<Badge type="danger" text="Deletes" /> Listed under `/api/mcp/project`.
+
+Remove an entry from a draft project's knowledge register. The delete is soft, but there is no undelete tool: treat it as final and confirm with the user first. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and Claude writes only to that draft.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `knowledgeRegisterID` | string | Yes | Register entry ID as a string. |
+| `projectID` | string | Yes | ID of the project the record belongs to, as a string: the draft revision's own ID, as system_project_lookup returns it. |
+
+### `system_project_knowledge_register_lookup` {#system_project_knowledge_register_lookup}
+
+<Badge type="tip" text="Reads" /> Listed under `/api/mcp/project`.
+
+Look up a project's knowledge register (Govern › Data Governance) — the governance record of each knowledge base the application retrieves from: the modules it is built on, its provenance, owner, lifecycle status and reviews. Provide 'knowledgeRegisterID' to fetch one entry in full; omit it to list the project's entries in a compact form. This is the governance record, not the Build knowledge base an agent answers from (system_project_knowledge_base_\*); an entry may be bound to one through 'knowledgeBaseID'.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `projectID` | string | Yes | ID of the project the record belongs to, as a string: the draft revision's own ID, as system_project_lookup returns it. |
+| `intendedUse` | string |  | List filter: informational, decision-support or automated-decision. |
+| `knowledgeBaseID` | string |  | List filter: the Build knowledge base an entry governs, as a string. |
+| `knowledgeRegisterID` | string |  | Register entry ID as a string. Omit to list instead. |
+| `limit` | string |  | Maximum results, default 50, capped at 200. |
+| `ownerID` | string |  | List filter: owner's user ID, as a string. |
+| `pageCursor` | string |  | Cursor from a previous response, to fetch the next page. |
+| `query` | string |  | List filter: matches the name. |
+| `status` | string |  | List filter: draft, approved, archived or deprecated. |
+
+### `system_project_knowledge_register_update` {#system_project_knowledge_register_update}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
+
+Change an entry of a draft project's knowledge register. Only the arguments you send change; every other field, list included, keeps its stored value. Vocabularies: status draft|approved|archived|deprecated, intendedUse informational|decision-support|automated-decision, thirdParty yes|no, thirdPartyCategory high|limited|prohibited|minimal|not-applicable. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and Claude writes only to that draft.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `knowledgeRegisterID` | string | Yes | Register entry ID as a string. |
+| `projectID` | string | Yes | ID of the project the record belongs to, as a string: the draft revision's own ID, as system_project_lookup returns it. |
+| `businessUnit` | string |  | Business unit. Empty clears it. |
+| `country` | string |  | Country. Empty clears it. |
+| `createdOn` | string |  | Creation time of the material, RFC3339. Empty clears it. |
+| `docTypes` | string |  | Document types stored. Empty clears it. |
+| `importDates` | string |  | Import timestamps, RFC3339. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
+| `intendedUse` | string |  | New intended use. Empty clears it. |
+| `knowledgeBaseID` | string |  | The Build knowledge base this entry governs, as a string. Empty unbinds it. |
+| `languages` | string |  | Languages of the material. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
+| `legalDomain` | string |  | Legal domain. Empty clears it. |
+| `moduleIDs` | string |  | IDs of the modules the knowledge base is built on. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
+| `name` | string |  | New name. Cannot be emptied. |
+| `notes` | string |  | Reviewer notes. Empty clears it. |
+| `ownerID` | string |  | User ID of the owner, as a string. Must be a member of the project — take it from system_project_member_lookup, never guess one; the call fails for anyone else. Empty clears the owner. |
+| `provenance` | string |  | Where the material originates. Empty clears it. |
+| `reviews` | string |  | The reviews of the knowledge base, planned or done: [{"id":"r1","title":"Content accuracy, Q3","type":"content-accuracy","frequency":"quarterly","scope":"…","reviewerID":"&lt;user ID>","status":"open","due":"2026-12-01T00:00:00Z","approverID":"","revision":"v1.0","backlog":["…"]}]. Types: content-accuracy, bias-fairness, data-protection, security, regulatory-conformity, performance. Frequencies: monthly, quarterly, six-monthly, annually, on-change. Statuses: open, in-progress, blocked, complete. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
+| `status` | string |  | draft, approved, archived or deprecated. |
+| `thirdParty` | string |  | yes or no. Empty clears the answer. |
+| `thirdPartyCategory` | string |  | high, limited, prohibited, minimal or not-applicable. Empty clears it. |
+| `updatedOn` | string |  | Last update of the material, RFC3339. Empty clears it. |
+
 ### `system_project_lookup` {#system_project_lookup}
 
 <Badge type="tip" text="Reads" /> Listed under `/api/mcp/project`.

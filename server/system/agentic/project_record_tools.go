@@ -35,6 +35,7 @@ const (
 func (h *projectHandler) registerRecords() {
 	h.registerPolicyTools()
 	h.registerSensitiveDataTools()
+	h.registerKnowledgeRegisterTools()
 	h.registerRiskScenarioTools()
 	h.registerRiskFrameworkTools()
 }
@@ -247,6 +248,124 @@ func (h *projectHandler) registerSensitiveDataTools() {
 		),
 		"Delete project sensitive data",
 		h.sensitiveDataDelete,
+	)
+}
+
+// --- knowledge register ---
+
+const knowledgeRegisterReviewsDoc = "The reviews of the knowledge base, planned or done: [{\"id\":\"r1\",\"title\":\"Content accuracy, Q3\",\"type\":\"content-accuracy\",\"frequency\":\"quarterly\",\"scope\":\"…\",\"reviewerID\":\"<user ID>\",\"status\":\"open\",\"due\":\"2026-12-01T00:00:00Z\",\"approverID\":\"\",\"revision\":\"v1.0\",\"backlog\":[\"…\"]}]. " +
+	"Types: content-accuracy, bias-fairness, data-protection, security, regulatory-conformity, performance. " +
+	"Frequencies: monthly, quarterly, six-monthly, annually, on-change. Statuses: open, in-progress, blocked, complete."
+
+func (h *projectHandler) registerKnowledgeRegisterTools() {
+	h.reg.RegisterTool(
+		mcp.NewTool("system_project_knowledge_register_lookup",
+			mcp.WithDescription(
+				"Look up a project's knowledge register (Govern › Data Governance) — the governance record of each "+
+					"knowledge base the application retrieves from: the modules it is built on, its provenance, "+
+					"owner, lifecycle status and reviews. Provide 'knowledgeRegisterID' to fetch one entry in full; "+
+					"omit it to list the project's entries in a compact form. This is the governance record, not "+
+					"the Build knowledge base an agent answers from (system_project_knowledge_base_*); an entry "+
+					"may be bound to one through 'knowledgeBaseID'.",
+			),
+			mcp.WithString("projectID", mcp.Required(), mcp.Description(projectIDArgDoc)),
+			mcp.WithString("knowledgeRegisterID", mcp.Description("Register entry ID as a string. Omit to list instead.")),
+			mcp.WithString("status", mcp.Description("List filter: draft, approved, archived or deprecated.")),
+			mcp.WithString("intendedUse", mcp.Description("List filter: informational, decision-support or automated-decision.")),
+			mcp.WithString("knowledgeBaseID", mcp.Description("List filter: the Build knowledge base an entry governs, as a string.")),
+			mcp.WithString("ownerID", mcp.Description("List filter: owner's user ID, as a string.")),
+			mcp.WithString("query", mcp.Description("List filter: matches the name.")),
+			mcp.WithString("limit", mcp.Description("Maximum results, default 50, capped at 200.")),
+			mcp.WithString("pageCursor", mcp.Description("Cursor from a previous response, to fetch the next page.")),
+			hmcp.InGroup(hmcp.GroupProject),
+			hmcp.WithRisk(hmcp.RiskRead),
+		),
+		"Lookup project knowledge register",
+		h.knowledgeRegisterLookup,
+	)
+
+	h.reg.RegisterTool(
+		mcp.NewTool("system_project_knowledge_register_create",
+			mcp.WithDescription(
+				"Add an entry to a draft project's knowledge register: one knowledge base the application "+
+					"retrieves from, the modules it is built on, where its material comes from, who owns it and how "+
+					"it is reviewed. Status starts at 'draft'. Ask the user for provenance, ownership and review "+
+					"plans rather than inventing them."+draftRuleNote,
+			),
+			mcp.WithString("projectID", mcp.Required(), mcp.Description(projectIDArgDoc)),
+			mcp.WithString("name", mcp.Required(), mcp.Description("What the knowledge base is, e.g. \"Supplier policy library\".")),
+			mcp.WithString("status", mcp.Description("draft (default), approved, archived or deprecated.")),
+			mcp.WithString("intendedUse", mcp.Description("informational, decision-support or automated-decision.")),
+			mcp.WithString("knowledgeBaseID", mcp.Description("ID of the Build knowledge base this entry governs, as a string; one of this project's own. Omit for material held outside Build.")),
+			mcp.WithString("ownerID", mcp.Description(ownerArgDoc)),
+			mcp.WithString("moduleIDs", mcp.Description("IDs of the modules the knowledge base is built on, as a list of strings; an AI system that includes one of them reaches this entry."+listArgNote)),
+			mcp.WithString("docTypes", mcp.Description("Document types stored, e.g. \"contracts, policies, FAQs\".")),
+			mcp.WithString("thirdParty", mcp.Description("Whether a third-party connection feeds it: yes or no.")),
+			mcp.WithString("thirdPartyCategory", mcp.Description("The third party's AI system category: high, limited, prohibited, minimal or not-applicable.")),
+			mcp.WithString("provenance", mcp.Description("Where the material originates.")),
+			mcp.WithString("createdOn", mcp.Description("When the material was created, RFC3339.")),
+			mcp.WithString("updatedOn", mcp.Description("When the material was last updated, RFC3339.")),
+			mcp.WithString("importDates", mcp.Description("When material was imported, as a list of RFC3339 timestamps."+listArgNote)),
+			mcp.WithString("country", mcp.Description("Country the material is held in or governed by.")),
+			mcp.WithString("businessUnit", mcp.Description("Business unit responsible, e.g. \"Customer Operations\".")),
+			mcp.WithString("legalDomain", mcp.Description("Legal domain, e.g. \"EU GDPR, EU AI Act\".")),
+			mcp.WithString("languages", mcp.Description("Languages of the material, as a list."+listArgNote)),
+			mcp.WithString("notes", mcp.Description("Anything a reviewer should know.")),
+			mcp.WithString("reviews", mcp.Description(knowledgeRegisterReviewsDoc+listArgNote)),
+			hmcp.InGroup(hmcp.GroupProject),
+			hmcp.WithRisk(hmcp.RiskWrite),
+		),
+		"Create project knowledge register entry",
+		h.knowledgeRegisterCreate,
+	)
+
+	h.reg.RegisterTool(
+		mcp.NewTool("system_project_knowledge_register_update",
+			mcp.WithDescription(
+				"Change an entry of a draft project's knowledge register."+mergeNote+" Vocabularies: status "+
+					"draft|approved|archived|deprecated, intendedUse informational|decision-support|automated-decision, "+
+					"thirdParty yes|no, thirdPartyCategory high|limited|prohibited|minimal|not-applicable."+draftRuleNote,
+			),
+			mcp.WithString("projectID", mcp.Required(), mcp.Description(projectIDArgDoc)),
+			mcp.WithString("knowledgeRegisterID", mcp.Required(), mcp.Description("Register entry ID as a string.")),
+			mcp.WithString("name", mcp.Description("New name. Cannot be emptied.")),
+			mcp.WithString("status", mcp.Description("draft, approved, archived or deprecated.")),
+			mcp.WithString("intendedUse", mcp.Description("New intended use. Empty clears it.")),
+			mcp.WithString("knowledgeBaseID", mcp.Description("The Build knowledge base this entry governs, as a string. Empty unbinds it.")),
+			mcp.WithString("ownerID", mcp.Description(ownerArgDoc)),
+			mcp.WithString("moduleIDs", mcp.Description("IDs of the modules the knowledge base is built on."+listArgNote)),
+			mcp.WithString("docTypes", mcp.Description("Document types stored. Empty clears it.")),
+			mcp.WithString("thirdParty", mcp.Description("yes or no. Empty clears the answer.")),
+			mcp.WithString("thirdPartyCategory", mcp.Description("high, limited, prohibited, minimal or not-applicable. Empty clears it.")),
+			mcp.WithString("provenance", mcp.Description("Where the material originates. Empty clears it.")),
+			mcp.WithString("createdOn", mcp.Description("Creation time of the material, RFC3339. Empty clears it.")),
+			mcp.WithString("updatedOn", mcp.Description("Last update of the material, RFC3339. Empty clears it.")),
+			mcp.WithString("importDates", mcp.Description("Import timestamps, RFC3339."+listArgNote)),
+			mcp.WithString("country", mcp.Description("Country. Empty clears it.")),
+			mcp.WithString("businessUnit", mcp.Description("Business unit. Empty clears it.")),
+			mcp.WithString("legalDomain", mcp.Description("Legal domain. Empty clears it.")),
+			mcp.WithString("languages", mcp.Description("Languages of the material."+listArgNote)),
+			mcp.WithString("notes", mcp.Description("Reviewer notes. Empty clears it.")),
+			mcp.WithString("reviews", mcp.Description(knowledgeRegisterReviewsDoc+listArgNote)),
+			hmcp.InGroup(hmcp.GroupProject),
+			hmcp.WithRisk(hmcp.RiskWrite),
+		),
+		"Update project knowledge register entry",
+		h.knowledgeRegisterUpdate,
+	)
+
+	h.reg.RegisterTool(
+		mcp.NewTool("system_project_knowledge_register_delete",
+			mcp.WithDescription(
+				"Remove an entry from a draft project's knowledge register."+noUndeleteNote+draftRuleNote,
+			),
+			mcp.WithString("projectID", mcp.Required(), mcp.Description(projectIDArgDoc)),
+			mcp.WithString("knowledgeRegisterID", mcp.Required(), mcp.Description("Register entry ID as a string.")),
+			hmcp.InGroup(hmcp.GroupProject),
+			hmcp.WithRisk(hmcp.RiskDestructive),
+		),
+		"Delete project knowledge register entry",
+		h.knowledgeRegisterDelete,
 	)
 }
 

@@ -39,6 +39,12 @@ export type MockSystemAPI = {
   projectSensitiveDataCreate: MockFn
   projectSensitiveDataUpdate: MockFn
   projectSensitiveDataDelete: MockFn
+  projectKnowledgeRegisterList: MockFn
+  projectKnowledgeRegisterRead: MockFn
+  projectKnowledgeRegisterCreate: MockFn
+  projectKnowledgeRegisterUpdate: MockFn
+  projectKnowledgeRegisterDelete: MockFn
+  projectSetDataGovernance: MockFn
   projectRiskFrameworkList: MockFn
   projectRiskFrameworkRead: MockFn
   projectRiskFrameworkCreate: MockFn
@@ -107,6 +113,14 @@ export function createMockSystemAPI(overrides: Partial<MockSystemAPI> = {}): Moc
     projectSensitiveDataCreate: vi.fn().mockResolvedValue({ projectSensitiveDataID: '1' }),
     projectSensitiveDataUpdate: vi.fn().mockResolvedValue({ projectSensitiveDataID: '1' }),
     projectSensitiveDataDelete: vi.fn().mockResolvedValue({}),
+
+    // Project knowledge register and the Data Governance answers.
+    projectKnowledgeRegisterList: vi.fn().mockResolvedValue(listResult()),
+    projectKnowledgeRegisterRead: vi.fn().mockResolvedValue({ projectKnowledgeRegisterID: '1' }),
+    projectKnowledgeRegisterCreate: vi.fn().mockResolvedValue({ projectKnowledgeRegisterID: '1' }),
+    projectKnowledgeRegisterUpdate: vi.fn().mockResolvedValue({ projectKnowledgeRegisterID: '1' }),
+    projectKnowledgeRegisterDelete: vi.fn().mockResolvedValue({}),
+    projectSetDataGovernance: vi.fn().mockResolvedValue({}),
 
     // Project risk frameworks.
     projectRiskFrameworkList: vi.fn().mockResolvedValue(listResult()),

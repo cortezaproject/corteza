@@ -72,6 +72,7 @@ func MountRoutes() func(r chi.Router) {
 			handlers.NewProjectFriaScenario(ProjectFriaScenario{}.New()).MountRoutes(r)
 			handlers.NewProjectPolicy(ProjectPolicy{}.New()).MountRoutes(r)
 			handlers.NewProjectSensitiveData(ProjectSensitiveData{}.New()).MountRoutes(r)
+			handlers.NewProjectKnowledgeRegister(ProjectKnowledgeRegister{}.New()).MountRoutes(r)
 			handlers.NewProjectRiskFramework(ProjectRiskFramework{}.New()).MountRoutes(r)
 			handlers.NewProjectIncident(ProjectIncident{}.New()).MountRoutes(r)
 			handlers.NewProjectFeature(ProjectFeature{}.New()).MountRoutes(r)

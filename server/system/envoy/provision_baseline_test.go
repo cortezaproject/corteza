@@ -91,7 +91,7 @@ func TestProvisionBaseAccessControl(t *testing.T) {
 		{"authenticated", "corteza::system/", "application.flag.self"},
 	}
 	for _, op := range []string{
-		"projects.search", "project-policys.search", "project-sensitive-datas.search",
+		"projects.search", "project-policys.search", "project-sensitive-datas.search", "project-knowledge-registers.search",
 		"project-risk-frameworks.search", "project-fria-scenarios.search", "project-ai-systems.search",
 		"project-incidents.search", "project-features.search", "project-privacys.search",
 		"project-tasks.search", "project-reviews.search", "project-backlog-items.search",

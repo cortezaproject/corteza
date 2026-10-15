@@ -677,6 +677,12 @@ resources:
         project-sensitive-datas:
           search:
             title: List and search sensitive data register entries
+        project-knowledge-register:
+          create:
+            title: Create new knowledge register entry
+        project-knowledge-registers:
+          search:
+            title: List and search knowledge register entries
         projects:
           search:
             title: List and search projects
@@ -912,6 +918,20 @@ resources:
           specific: Update sensitive data register entry "{target}"
           title: Update any sensitive data register entry
       specific: Sensitive data register entry "{target}"
+    project-knowledge-register:
+      all: all knowledge register entries
+      label: Knowledge register entries
+      operations:
+        delete:
+          specific: Delete knowledge register entry "{target}"
+          title: Delete any knowledge register entry
+        read:
+          specific: Read knowledge register entry "{target}"
+          title: Read any knowledge register entry
+        update:
+          specific: Update knowledge register entry "{target}"
+          title: Update any knowledge register entry
+      specific: Knowledge register entry "{target}"
     queue:
       all: all queues
       label: Queues

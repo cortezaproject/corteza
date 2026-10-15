@@ -121,15 +121,17 @@ type recordFakes struct {
 	data       *fakeRecords[sysTypes.ProjectSensitiveData, sysTypes.ProjectSensitiveDataSet, sysTypes.ProjectSensitiveDataFilter]
 	scenarios  *fakeRecords[sysTypes.ProjectFriaScenario, sysTypes.ProjectFriaScenarioSet, sysTypes.ProjectFriaScenarioFilter]
 	frameworks *fakeRecords[sysTypes.ProjectRiskFramework, sysTypes.ProjectRiskFrameworkSet, sysTypes.ProjectRiskFrameworkFilter]
+	register   *fakeRecords[sysTypes.ProjectKnowledgeRegister, sysTypes.ProjectKnowledgeRegisterSet, sysTypes.ProjectKnowledgeRegisterFilter]
 }
 
 func (f recordFakes) writes() int {
-	return f.policies.writes() + f.data.writes() + f.scenarios.writes() + f.frameworks.writes()
+	return f.policies.writes() + f.data.writes() + f.scenarios.writes() + f.frameworks.writes() + f.register.writes()
 }
 
 // withRecordFakes swaps every record service for an in-memory fake holding one
 // fully filled record of each kind per project, with IDs 10+projectID (policy),
-// 20+ (sensitive data), 30+ (scenario) and 40+ (framework).
+// 20+ (sensitive data), 30+ (scenario), 40+ (framework) and 50+ (knowledge
+// register).
 func withRecordFakes(t *testing.T) recordFakes {
 	t.Helper()
 
@@ -144,6 +146,7 @@ func withRecordFakes(t *testing.T) recordFakes {
 		dd []*sysTypes.ProjectSensitiveData
 		ss []*sysTypes.ProjectFriaScenario
 		ff []*sysTypes.ProjectRiskFramework
+		kk []*sysTypes.ProjectKnowledgeRegister
 	)
 	for _, pid := range []uint64{draftProjectID, activeProjectID, otherProjectID} {
 		pp = append(pp, &sysTypes.ProjectPolicy{
@@ -180,6 +183,14 @@ func withRecordFakes(t *testing.T) recordFakes {
 				Labels:   map[string]string{"valuesTitle": "Protected values"},
 			},
 		})
+		kk = append(kk, &sysTypes.ProjectKnowledgeRegister{
+			ID: 50 + pid, ProjectID: pid, Name: "Claims handbook", Status: "approved", IntendedUse: "decision-support",
+			Meta: sysTypes.ProjectKnowledgeRegisterMeta{
+				ModuleIDs: []string{"7"},
+				Languages: []string{"English"},
+				Reviews:   []sysTypes.ProjectKnowledgeRegisterReview{{ID: "r1", Title: "Accuracy", Type: "content-accuracy", Status: "open"}},
+			},
+		})
 	}
 
 	f := recordFakes{
@@ -191,14 +202,17 @@ func withRecordFakes(t *testing.T) recordFakes {
 			func(r *sysTypes.ProjectFriaScenario) uint64 { return r.ID }, func(r *sysTypes.ProjectFriaScenario, id uint64) { r.ID = id }, ss...),
 		frameworks: newFake[sysTypes.ProjectRiskFramework, sysTypes.ProjectRiskFrameworkSet, sysTypes.ProjectRiskFrameworkFilter](
 			func(r *sysTypes.ProjectRiskFramework) uint64 { return r.ID }, func(r *sysTypes.ProjectRiskFramework, id uint64) { r.ID = id }, ff...),
+		register: newFake[sysTypes.ProjectKnowledgeRegister, sysTypes.ProjectKnowledgeRegisterSet, sysTypes.ProjectKnowledgeRegisterFilter](
+			func(r *sysTypes.ProjectKnowledgeRegister) uint64 { return r.ID }, func(r *sysTypes.ProjectKnowledgeRegister, id uint64) { r.ID = id }, kk...),
 	}
 
-	origP, origD, origS, origF := policyService, sensitiveDataService, riskScenarioService, riskFrameworkService
+	origP, origD, origS, origF, origK := policyService, sensitiveDataService, riskScenarioService, riskFrameworkService, knowledgeRegisterService
 	t.Cleanup(func() {
-		policyService, sensitiveDataService, riskScenarioService, riskFrameworkService = origP, origD, origS, origF
+		policyService, sensitiveDataService, riskScenarioService, riskFrameworkService, knowledgeRegisterService = origP, origD, origS, origF, origK
 	})
 	policyService = func() sysService.ProjectPolicyService { return f.policies }
 	sensitiveDataService = func() sysService.ProjectSensitiveDataService { return f.data }
+	knowledgeRegisterService = func() sysService.ProjectKnowledgeRegisterService { return f.register }
 	riskScenarioService = func() sysService.ProjectFriaScenarioService { return f.scenarios }
 	riskFrameworkService = func() sysService.ProjectRiskFrameworkService { return f.frameworks }
 
@@ -211,24 +225,28 @@ func TestProjectRecordToolContracts(t *testing.T) {
 	reg := projectTools(t)
 
 	required := map[string][]string{
-		"system_project_policy_lookup":         {"projectID"},
-		"system_project_policy_create":         {"projectID", "title"},
-		"system_project_policy_update":         {"projectID", "policyID"},
-		"system_project_policy_delete":         {"projectID", "policyID"},
-		"system_project_sensitive_data_lookup": {"projectID"},
-		"system_project_sensitive_data_create": {"projectID", "name"},
-		"system_project_sensitive_data_update": {"projectID", "sensitiveDataID"},
-		"system_project_sensitive_data_delete": {"projectID", "sensitiveDataID"},
-		"system_project_risk_scenario_lookup":  {"projectID"},
-		"system_project_risk_scenario_create":  {"projectID", "title"},
-		"system_project_risk_scenario_update":  {"projectID", "riskScenarioID"},
-		"system_project_risk_scenario_delete":  {"projectID", "riskScenarioID"},
-		"system_project_risk_framework_lookup": {"projectID"},
-		"system_project_risk_framework_create": {"projectID", "handle", "name"},
-		"system_project_risk_framework_update": {"projectID", "riskFrameworkID"},
-		"system_project_risk_framework_delete": {"projectID", "riskFrameworkID"},
-		"system_project_member_lookup":         {"projectID"},
-		"system_project_member_role_lookup":    {"projectID"},
+		"system_project_policy_lookup":             {"projectID"},
+		"system_project_policy_create":             {"projectID", "title"},
+		"system_project_policy_update":             {"projectID", "policyID"},
+		"system_project_policy_delete":             {"projectID", "policyID"},
+		"system_project_sensitive_data_lookup":     {"projectID"},
+		"system_project_sensitive_data_create":     {"projectID", "name"},
+		"system_project_sensitive_data_update":     {"projectID", "sensitiveDataID"},
+		"system_project_sensitive_data_delete":     {"projectID", "sensitiveDataID"},
+		"system_project_knowledge_register_lookup": {"projectID"},
+		"system_project_knowledge_register_create": {"projectID", "name"},
+		"system_project_knowledge_register_update": {"projectID", "knowledgeRegisterID"},
+		"system_project_knowledge_register_delete": {"projectID", "knowledgeRegisterID"},
+		"system_project_risk_scenario_lookup":      {"projectID"},
+		"system_project_risk_scenario_create":      {"projectID", "title"},
+		"system_project_risk_scenario_update":      {"projectID", "riskScenarioID"},
+		"system_project_risk_scenario_delete":      {"projectID", "riskScenarioID"},
+		"system_project_risk_framework_lookup":     {"projectID"},
+		"system_project_risk_framework_create":     {"projectID", "handle", "name"},
+		"system_project_risk_framework_update":     {"projectID", "riskFrameworkID"},
+		"system_project_risk_framework_delete":     {"projectID", "riskFrameworkID"},
+		"system_project_member_lookup":             {"projectID"},
+		"system_project_member_role_lookup":        {"projectID"},
 	}
 	for name, want := range required {
 		tool, ok := reg.tools[name]
@@ -248,18 +266,21 @@ func TestProjectRecordWritesRefuseNonDrafts(t *testing.T) {
 
 	p := pid(activeProjectID)
 	calls := map[string]map[string]any{
-		"system_project_policy_create":         {"projectID": p, "title": "X"},
-		"system_project_policy_update":         {"projectID": p, "policyID": pid(10 + activeProjectID), "status": "active"},
-		"system_project_policy_delete":         {"projectID": p, "policyID": pid(10 + activeProjectID)},
-		"system_project_sensitive_data_create": {"projectID": p, "name": "X"},
-		"system_project_sensitive_data_update": {"projectID": p, "sensitiveDataID": pid(20 + activeProjectID), "status": "active"},
-		"system_project_sensitive_data_delete": {"projectID": p, "sensitiveDataID": pid(20 + activeProjectID)},
-		"system_project_risk_scenario_create":  {"projectID": p, "title": "X"},
-		"system_project_risk_scenario_update":  {"projectID": p, "riskScenarioID": pid(30 + activeProjectID), "severity": "low"},
-		"system_project_risk_scenario_delete":  {"projectID": p, "riskScenarioID": pid(30 + activeProjectID)},
-		"system_project_risk_framework_create": {"projectID": p, "handle": "x", "name": "X"},
-		"system_project_risk_framework_update": {"projectID": p, "riskFrameworkID": pid(40 + activeProjectID), "name": "Y"},
-		"system_project_risk_framework_delete": {"projectID": p, "riskFrameworkID": pid(40 + activeProjectID)},
+		"system_project_policy_create":             {"projectID": p, "title": "X"},
+		"system_project_policy_update":             {"projectID": p, "policyID": pid(10 + activeProjectID), "status": "active"},
+		"system_project_policy_delete":             {"projectID": p, "policyID": pid(10 + activeProjectID)},
+		"system_project_sensitive_data_create":     {"projectID": p, "name": "X"},
+		"system_project_sensitive_data_update":     {"projectID": p, "sensitiveDataID": pid(20 + activeProjectID), "status": "active"},
+		"system_project_sensitive_data_delete":     {"projectID": p, "sensitiveDataID": pid(20 + activeProjectID)},
+		"system_project_knowledge_register_create": {"projectID": p, "name": "X"},
+		"system_project_knowledge_register_update": {"projectID": p, "knowledgeRegisterID": pid(50 + activeProjectID), "status": "approved"},
+		"system_project_knowledge_register_delete": {"projectID": p, "knowledgeRegisterID": pid(50 + activeProjectID)},
+		"system_project_risk_scenario_create":      {"projectID": p, "title": "X"},
+		"system_project_risk_scenario_update":      {"projectID": p, "riskScenarioID": pid(30 + activeProjectID), "severity": "low"},
+		"system_project_risk_scenario_delete":      {"projectID": p, "riskScenarioID": pid(30 + activeProjectID)},
+		"system_project_risk_framework_create":     {"projectID": p, "handle": "x", "name": "X"},
+		"system_project_risk_framework_update":     {"projectID": p, "riskFrameworkID": pid(40 + activeProjectID), "name": "Y"},
+		"system_project_risk_framework_delete":     {"projectID": p, "riskFrameworkID": pid(40 + activeProjectID)},
 	}
 
 	for name, args := range calls {
@@ -306,6 +327,44 @@ func TestProjectRecordUpdateMergesOntoTheStoredRecord(t *testing.T) {
 		assert.Len(t, got.Meta.Locations, 2)
 		assert.Equal(t, []string{"Encrypted at rest"}, got.Meta.Controls)
 		assert.Equal(t, "Contacting claimants", got.Meta.Purpose)
+	})
+
+	t.Run("knowledge register: changing only the status keeps modules, languages and reviews", func(t *testing.T) {
+		fakes := withRecordFakes(t)
+		out, err := projectTools(t).call(t, "system_project_knowledge_register_update", map[string]any{
+			"projectID": pid(draftProjectID), "knowledgeRegisterID": pid(51), "status": "Deprecated",
+		})
+		require.NoError(t, err)
+
+		got := fakes.register.updated[0]
+		assert.Equal(t, "deprecated", got.Status)
+		assert.Equal(t, []string{"7"}, got.Meta.ModuleIDs)
+		assert.Equal(t, []string{"English"}, got.Meta.Languages)
+		require.Len(t, got.Meta.Reviews, 1)
+		assert.Equal(t, "Accuracy", got.Meta.Reviews[0].Title)
+		assert.Equal(t, "decision-support", got.IntendedUse)
+		assert.Contains(t, out["url"], "/projects/1/govern/dataGovernance")
+	})
+
+	t.Run("knowledge register: reviews are read by label and refused outside the vocabulary", func(t *testing.T) {
+		fakes := withRecordFakes(t)
+		reg := projectTools(t)
+		_, err := reg.call(t, "system_project_knowledge_register_update", map[string]any{
+			"projectID": pid(draftProjectID), "knowledgeRegisterID": pid(51),
+			"reviews": `[{"id":"r2","title":"Bias check","type":"Bias and fairness","frequency":"Every 6 months","status":"In progress"}]`,
+		})
+		require.NoError(t, err)
+		got := fakes.register.updated[0].Meta.Reviews
+		require.Len(t, got, 1)
+		assert.Equal(t, "bias-fairness", got[0].Type)
+		assert.Equal(t, "six-monthly", got[0].Frequency)
+		assert.Equal(t, "in-progress", got[0].Status)
+
+		_, err = reg.call(t, "system_project_knowledge_register_update", map[string]any{
+			"projectID": pid(draftProjectID), "knowledgeRegisterID": pid(51), "reviews": `[{"title":"x","type":"vibes"}]`,
+		})
+		require.Error(t, err)
+		assert.Contains(t, err.Error(), "content-accuracy")
 	})
 
 	t.Run("risk scenario: changing only the severity keeps rights, groups and framework", func(t *testing.T) {
@@ -646,11 +705,12 @@ func TestProjectRecordDeletedIsGone(t *testing.T) {
 		mark        func(recordFakes)
 		want        string
 	}{
-		"policy lookup":         {"system_project_policy_lookup", "policyID", 11, func(f recordFakes) { f.policies.rows[11].DeletedAt = &now }, "policy 11 was deleted"},
-		"policy update":         {"system_project_policy_update", "policyID", 11, func(f recordFakes) { f.policies.rows[11].DeletedAt = &now }, "policy 11 was deleted"},
-		"policy delete":         {"system_project_policy_delete", "policyID", 11, func(f recordFakes) { f.policies.rows[11].DeletedAt = &now }, "policy 11 was deleted"},
-		"sensitive data update": {"system_project_sensitive_data_update", "sensitiveDataID", 21, func(f recordFakes) { f.data.rows[21].DeletedAt = &now }, "sensitive data entry 21 was deleted"},
-		"risk framework update": {"system_project_risk_framework_update", "riskFrameworkID", 41, func(f recordFakes) { f.frameworks.rows[41].DeletedAt = &now }, "risk framework 41 was deleted"},
+		"policy lookup":             {"system_project_policy_lookup", "policyID", 11, func(f recordFakes) { f.policies.rows[11].DeletedAt = &now }, "policy 11 was deleted"},
+		"policy update":             {"system_project_policy_update", "policyID", 11, func(f recordFakes) { f.policies.rows[11].DeletedAt = &now }, "policy 11 was deleted"},
+		"policy delete":             {"system_project_policy_delete", "policyID", 11, func(f recordFakes) { f.policies.rows[11].DeletedAt = &now }, "policy 11 was deleted"},
+		"sensitive data update":     {"system_project_sensitive_data_update", "sensitiveDataID", 21, func(f recordFakes) { f.data.rows[21].DeletedAt = &now }, "sensitive data entry 21 was deleted"},
+		"knowledge register update": {"system_project_knowledge_register_update", "knowledgeRegisterID", 51, func(f recordFakes) { f.register.rows[51].DeletedAt = &now }, "knowledge register entry 51 was deleted"},
+		"risk framework update":     {"system_project_risk_framework_update", "riskFrameworkID", 41, func(f recordFakes) { f.frameworks.rows[41].DeletedAt = &now }, "risk framework 41 was deleted"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			fakes := withRecordFakes(t)

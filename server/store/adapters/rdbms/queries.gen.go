@@ -6569,6 +6569,134 @@ var (
 		}
 	}
 
+	// projectKnowledgeRegisterTable represents projectKnowledgeRegisters store table
+	//
+	// This value is auto-generated
+	projectKnowledgeRegisterTable = goqu.T("project_knowledge_registers")
+
+	// projectKnowledgeRegisterSelectQuery assembles select query for fetching projectKnowledgeRegisters
+	//
+	// This function is auto-generated
+	projectKnowledgeRegisterSelectQuery = func(d goqu.DialectWrapper) *goqu.SelectDataset {
+		return d.Select(
+			"id",
+			"rel_tenant",
+			"rel_project",
+			"name",
+			"status",
+			"intended_use",
+			"rel_knowledge_base",
+			"rel_owner",
+			"meta",
+			"created_at",
+			"updated_at",
+			"deleted_at",
+			"created_by",
+			"updated_by",
+			"deleted_by",
+		).From(projectKnowledgeRegisterTable)
+	}
+
+	// projectKnowledgeRegisterInsertQuery assembles query inserting projectKnowledgeRegisters
+	//
+	// This function is auto-generated
+	projectKnowledgeRegisterInsertQuery = func(d goqu.DialectWrapper, res *systemType.ProjectKnowledgeRegister) *goqu.InsertDataset {
+		return d.Insert(projectKnowledgeRegisterTable).
+			Rows(goqu.Record{
+				"id":                 res.ID,
+				"rel_tenant":         res.TenantID,
+				"rel_project":        res.ProjectID,
+				"name":               res.Name,
+				"status":             res.Status,
+				"intended_use":       res.IntendedUse,
+				"rel_knowledge_base": res.KnowledgeBaseID,
+				"rel_owner":          res.OwnerID,
+				"meta":               res.Meta,
+				"created_at":         res.CreatedAt,
+				"updated_at":         res.UpdatedAt,
+				"deleted_at":         res.DeletedAt,
+				"created_by":         res.CreatedBy,
+				"updated_by":         res.UpdatedBy,
+				"deleted_by":         res.DeletedBy,
+			})
+	}
+
+	// projectKnowledgeRegisterUpsertQuery assembles (insert+on-conflict) query for replacing projectKnowledgeRegisters
+	//
+	// This function is auto-generated
+	projectKnowledgeRegisterUpsertQuery = func(d goqu.DialectWrapper, res *systemType.ProjectKnowledgeRegister) *goqu.InsertDataset {
+		var target = `,id`
+
+		return projectKnowledgeRegisterInsertQuery(d, res).
+			OnConflict(
+				goqu.DoUpdate(target[1:],
+					goqu.Record{
+						"rel_tenant":         res.TenantID,
+						"rel_project":        res.ProjectID,
+						"name":               res.Name,
+						"status":             res.Status,
+						"intended_use":       res.IntendedUse,
+						"rel_knowledge_base": res.KnowledgeBaseID,
+						"rel_owner":          res.OwnerID,
+						"meta":               res.Meta,
+						"created_at":         res.CreatedAt,
+						"updated_at":         res.UpdatedAt,
+						"deleted_at":         res.DeletedAt,
+						"created_by":         res.CreatedBy,
+						"updated_by":         res.UpdatedBy,
+						"deleted_by":         res.DeletedBy,
+					},
+				),
+			)
+	}
+
+	// projectKnowledgeRegisterUpdateQuery assembles query for updating projectKnowledgeRegisters
+	//
+	// This function is auto-generated
+	projectKnowledgeRegisterUpdateQuery = func(d goqu.DialectWrapper, res *systemType.ProjectKnowledgeRegister) *goqu.UpdateDataset {
+		return d.Update(projectKnowledgeRegisterTable).
+			Set(goqu.Record{
+				"rel_tenant":         res.TenantID,
+				"rel_project":        res.ProjectID,
+				"name":               res.Name,
+				"status":             res.Status,
+				"intended_use":       res.IntendedUse,
+				"rel_knowledge_base": res.KnowledgeBaseID,
+				"rel_owner":          res.OwnerID,
+				"meta":               res.Meta,
+				"created_at":         res.CreatedAt,
+				"updated_at":         res.UpdatedAt,
+				"deleted_at":         res.DeletedAt,
+				"created_by":         res.CreatedBy,
+				"updated_by":         res.UpdatedBy,
+				"deleted_by":         res.DeletedBy,
+			}).
+			Where(projectKnowledgeRegisterPrimaryKeys(res))
+	}
+
+	// projectKnowledgeRegisterDeleteQuery assembles delete query for removing projectKnowledgeRegisters
+	//
+	// This function is auto-generated
+	projectKnowledgeRegisterDeleteQuery = func(d goqu.DialectWrapper, ee ...goqu.Expression) *goqu.DeleteDataset {
+		return d.Delete(projectKnowledgeRegisterTable).Where(ee...)
+	}
+
+	// projectKnowledgeRegisterDeleteQuery assembles delete query for removing projectKnowledgeRegisters
+	//
+	// This function is auto-generated
+	projectKnowledgeRegisterTruncateQuery = func(d goqu.DialectWrapper) *goqu.TruncateDataset {
+		return d.Truncate(projectKnowledgeRegisterTable)
+	}
+
+	// projectKnowledgeRegisterPrimaryKeys assembles set of conditions for all primary keys
+	//
+	// This function is auto-generated
+	projectKnowledgeRegisterPrimaryKeys = func(res *systemType.ProjectKnowledgeRegister) goqu.Ex {
+		return goqu.Ex{
+			"id": res.ID,
+		}
+	}
+
 	// projectMemberTable represents projectMembers store table
 	//
 	// This value is auto-generated

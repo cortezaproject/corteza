@@ -86,6 +86,7 @@ console:
       system:
         project-policy: policy
         project-sensitive-data: sensitive data entry
+        project-knowledge-register: knowledge register entry
         project-fria-scenario: risk scenario
         project-risk-framework: risk framework
         agent: agent
@@ -661,6 +662,7 @@ console:
     componentsIncluded: 'No components included | 1 component included | {count} components included'
     tags:
       knowledgeBases: 'No knowledge bases | 1 knowledge base | {count} knowledge bases'
+      knowledgeBasesNotRecorded: Knowledge bases not recorded yet
       personalData: Personal data not recorded
     define:
       title: Define an AI system
@@ -913,8 +915,8 @@ console:
     governance:
       knowledgeBases: Knowledge bases used in this AI system
       knowledgeBasesText: 'Drawn from Data Governance: any module included in this system that is registered as a knowledge base appears here.'
-      knowledgeBasesEmpty: None of the modules included in this system are registered as a knowledge base.
-      knowledgeBasesNone: No knowledge bases are declared for this project yet.
+      knowledgeBasesEmpty: None of the modules included in this system are registered as a knowledge base. Include that module in this system, or set its module in Govern › Data Governance › Knowledge bases.
+      knowledgeBasesNone: No knowledge bases are declared for this project yet. Add them in Govern › Data Governance › Knowledge bases.
       personalData: Personal data used in this AI system
       personalDataText: Drawn from Data Governance — personal data fields declared on the modules included in this system.
       notRecorded: Personal data is recorded in Govern › Data Governance, which is not available yet.
@@ -963,6 +965,150 @@ console:
       chatbot: Chatbot
       connection: Connection
       knowledge-base: Knowledge base
+  dataGovernance:
+    saveFailed: The answer could not be saved.
+    knowledgeBases:
+      title: Knowledge bases
+      text: The reference material this project retrieves from, and where it comes from.
+      question: Knowledge bases in this project?
+      answers:
+        yes: 'Yes'
+        no: 'No'
+        unanswered: Not recorded yet
+  knowledgeRegister:
+    new: Add knowledge base
+    search: Search knowledge bases…
+    allUses: All uses
+    count: 'No knowledge bases | 1 knowledge base | {count} knowledge bases'
+    moduleCount: 'No modules | 1 module | {count} modules'
+    reviewCount: 'No reviews | 1 review | {count} reviews'
+    empty: No knowledge bases added yet. Record one for every knowledge base this project retrieves from.
+    emptyReadOnly: No knowledge bases are recorded on this version.
+    answerFirst: Answer whether this project has knowledge bases to record them.
+    answeredNo: This project records no knowledge bases.
+    back: All knowledge bases
+    untitled: Untitled knowledge base
+    delete: Remove knowledge base
+    deleteConfirm: Delete this knowledge base record? “{name}” and its reviews will be removed.
+    noDocTypes: No document types recorded yet.
+    noModules: No modules
+    noReviews: No reviews recorded for this knowledge base.
+    thirdPartyChip: Third-party connection
+    addImport: Add an import date
+    removeImport: Remove this date
+    columns:
+      entry: Knowledge base
+      modules: Modules used as knowledge base
+      reviews: Reviews
+    cards:
+      source:
+        title: Source
+        text: What the knowledge base is, the modules it is built on and where its material comes from.
+      use:
+        title: Use and risk
+        text: How the application relies on it, and whether a third party feeds it.
+      dates:
+        title: Dates
+        text: When the material was created, last updated and imported.
+      ownership:
+        title: Ownership
+        text: Who is accountable for the material, and under which law and language.
+      reviews:
+        title: Next review
+        text: The reviews planned or done against this knowledge base.
+    fields:
+      name: Knowledge base name
+      status: Lifecycle status
+      intendedUse: Intended use
+      knowledgeBase: Build knowledge base
+      knowledgeBaseHint: The knowledge base of Build › Agents this record governs; its modules fill in below. Leave empty for material held outside Build.
+      modules: Modules used as knowledge base(s)?
+      docTypes: Document types stored
+      thirdParty: Third-party connection?
+      thirdPartyCategory: Third-party AI system category?
+      provenance: Data provenance
+      createdOn: Creation date
+      updatedOn: Last updated date
+      importDates: Data import date(s)
+      country: Country
+      businessUnit: Business unit
+      owner: Business owner
+      legalDomain: Legal domain
+      languages: Language(s)
+      notes: Other notes
+    placeholders:
+      name: e.g. Supplier policy library
+      knowledgeBase: None
+      modules: Pick the modules
+      docTypes: e.g. contracts, policies, FAQs
+      thirdPartyCategory: Select a category
+      provenance: Where the material originates
+      country: Select or type a country
+      businessUnit: e.g. Customer Operations
+      legalDomain: e.g. EU GDPR, EU AI Act
+      languages: Pick the languages
+      notes: Anything a reviewer should know about this knowledge base
+    statuses:
+      draft: Draft
+      approved: Approved
+      archived: Archived
+      deprecated: Deprecated
+    uses:
+      informational: Informational only
+      decision-support: Decision-support
+      automated-decision: Automated decision
+    categories:
+      high: High
+      limited: Limited
+      prohibited: Prohibited
+      minimal: Minimal
+      not-applicable: Not applicable
+    review:
+      new: New review
+      edit: Edit review
+      remove: Remove review
+      newTitle: New Review
+      editTitle: Edit Review
+      create: New Review
+      save: Save Review
+      fields:
+        title: Title
+        type: Review type
+        frequency: Review frequency
+        scope: Scope & objectives
+        reviewer: Reviewer
+        status: Status
+        due: Date due
+        approver: Approved by
+        revision: Revision
+        backlog: Backlog items
+      placeholders:
+        title: Short, descriptive title…
+        scope: What will be reviewed and what outcomes are expected…
+        backlog: Backlog item title…
+      types:
+        content-accuracy: Content accuracy
+        bias-fairness: Bias and fairness
+        data-protection: Data protection
+        security: Security
+        regulatory-conformity: Regulatory conformity
+        performance: Performance
+      frequencies:
+        monthly: Monthly
+        quarterly: Quarterly
+        six-monthly: Every 6 months
+        annually: Annually
+        on-change: On material change
+      statuses:
+        open: Open
+        in-progress: In progress
+        blocked: Blocked
+        complete: Complete
+      revisions:
+        v1.0: v1.0
+        v1.1: v1.1
+        v2.0: v2.0
+        unversioned: Unversioned
   sensitiveData:
     statusActions:
       sendForReview: Send for review

@@ -13530,6 +13530,47 @@ export default class System {
     return `/projects/${projectID}/connections`
   }
 
+  // Set the version&#x27;s Data Governance answers
+  async projectSetDataGovernance(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID, dataGovernance } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'put',
+      url: this.projectSetDataGovernanceEndpoint({
+        projectID,
+      }),
+    }
+    cfg.data = {
+      dataGovernance,
+    }
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectSetDataGovernanceCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectSetDataGovernance(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectSetDataGovernanceEndpoint(a: KV): string {
+    const { projectID } = a || {}
+    return `/projects/${projectID}/data-governance`
+  }
+
   // List the privacy notice acceptances recorded on the project, every version&#x27;s
   async projectListPrivacyNotices(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
     const { projectID } = (a as KV) || {}
@@ -15647,6 +15688,324 @@ export default class System {
   projectSensitiveDataDeleteEndpoint(a: KV): string {
     const { projectID, projectSensitiveDataID } = a || {}
     return `/projects/${projectID}/sensitive-data/${projectSensitiveDataID}`
+  }
+
+  // List knowledge register entries
+  async projectKnowledgeRegisterList(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const {
+      projectID,
+      query,
+      projectKnowledgeRegisterID,
+      status,
+      intendedUse,
+      knowledgeBaseID,
+      ownerID,
+      deleted,
+      limit,
+      incTotal,
+      pageCursor,
+      sort,
+    } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.projectKnowledgeRegisterListEndpoint({
+        projectID,
+      }),
+    }
+    cfg.params = {
+      query,
+      projectKnowledgeRegisterID,
+      status,
+      intendedUse,
+      knowledgeBaseID,
+      ownerID,
+      deleted,
+      limit,
+      incTotal,
+      pageCursor,
+      sort,
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectKnowledgeRegisterListCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectKnowledgeRegisterList(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectKnowledgeRegisterListEndpoint(a: KV): string {
+    const { projectID } = a || {}
+    return `/projects/${projectID}/knowledge-register/`
+  }
+
+  // Create knowledge register entry
+  async projectKnowledgeRegisterCreate(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const {
+      projectID,
+      name,
+      status,
+      intendedUse,
+      knowledgeBaseID,
+      ownerID,
+      moduleIDs,
+      docTypes,
+      thirdParty,
+      thirdPartyCategory,
+      provenance,
+      createdOn,
+      updatedOn,
+      importDates,
+      country,
+      businessUnit,
+      legalDomain,
+      languages,
+      notes,
+      reviews,
+    } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: this.projectKnowledgeRegisterCreateEndpoint({
+        projectID,
+      }),
+    }
+    cfg.data = {
+      name,
+      status,
+      intendedUse,
+      knowledgeBaseID,
+      ownerID,
+      moduleIDs,
+      docTypes,
+      thirdParty,
+      thirdPartyCategory,
+      provenance,
+      createdOn,
+      updatedOn,
+      importDates,
+      country,
+      businessUnit,
+      legalDomain,
+      languages,
+      notes,
+      reviews,
+    }
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectKnowledgeRegisterCreateCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectKnowledgeRegisterCreate(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectKnowledgeRegisterCreateEndpoint(a: KV): string {
+    const { projectID } = a || {}
+    return `/projects/${projectID}/knowledge-register/`
+  }
+
+  // Read knowledge register entry
+  async projectKnowledgeRegisterRead(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID, projectKnowledgeRegisterID } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    if (!projectKnowledgeRegisterID) {
+      throw Error('field projectKnowledgeRegisterID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.projectKnowledgeRegisterReadEndpoint({
+        projectID,
+        projectKnowledgeRegisterID,
+      }),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectKnowledgeRegisterReadCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectKnowledgeRegisterRead(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectKnowledgeRegisterReadEndpoint(a: KV): string {
+    const { projectID, projectKnowledgeRegisterID } = a || {}
+    return `/projects/${projectID}/knowledge-register/${projectKnowledgeRegisterID}`
+  }
+
+  // Update knowledge register entry
+  async projectKnowledgeRegisterUpdate(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const {
+      projectID,
+      projectKnowledgeRegisterID,
+      name,
+      status,
+      intendedUse,
+      knowledgeBaseID,
+      ownerID,
+      moduleIDs,
+      docTypes,
+      thirdParty,
+      thirdPartyCategory,
+      provenance,
+      createdOn,
+      updatedOn,
+      importDates,
+      country,
+      businessUnit,
+      legalDomain,
+      languages,
+      notes,
+      reviews,
+      updatedAt,
+    } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    if (!projectKnowledgeRegisterID) {
+      throw Error('field projectKnowledgeRegisterID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'put',
+      url: this.projectKnowledgeRegisterUpdateEndpoint({
+        projectID,
+        projectKnowledgeRegisterID,
+      }),
+    }
+    cfg.data = {
+      name,
+      status,
+      intendedUse,
+      knowledgeBaseID,
+      ownerID,
+      moduleIDs,
+      docTypes,
+      thirdParty,
+      thirdPartyCategory,
+      provenance,
+      createdOn,
+      updatedOn,
+      importDates,
+      country,
+      businessUnit,
+      legalDomain,
+      languages,
+      notes,
+      reviews,
+      updatedAt,
+    }
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectKnowledgeRegisterUpdateCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectKnowledgeRegisterUpdate(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectKnowledgeRegisterUpdateEndpoint(a: KV): string {
+    const { projectID, projectKnowledgeRegisterID } = a || {}
+    return `/projects/${projectID}/knowledge-register/${projectKnowledgeRegisterID}`
+  }
+
+  // Delete knowledge register entry
+  async projectKnowledgeRegisterDelete(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID, projectKnowledgeRegisterID } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    if (!projectKnowledgeRegisterID) {
+      throw Error('field projectKnowledgeRegisterID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'delete',
+      url: this.projectKnowledgeRegisterDeleteEndpoint({
+        projectID,
+        projectKnowledgeRegisterID,
+      }),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectKnowledgeRegisterDeleteCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectKnowledgeRegisterDelete(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectKnowledgeRegisterDeleteEndpoint(a: KV): string {
+    const { projectID, projectKnowledgeRegisterID } = a || {}
+    return `/projects/${projectID}/knowledge-register/${projectKnowledgeRegisterID}`
   }
 
   // List risk frameworks

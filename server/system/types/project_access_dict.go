@@ -25,11 +25,16 @@ func (r ProjectFriaScenario) Dict() map[string]interface{} {
 // them lets a project role write it. Risk scenarios are one register, shown
 // under Policies and Risk and under Govern.
 var (
-	ProjectPolicySections        = []string{"context.policies"}
-	ProjectSensitiveDataSections = []string{"context.sensitiveData"}
-	ProjectRiskSections          = []string{"context.riskScenarios", "govern.riskScenarios"}
-	ProjectAiSystemSections      = []string{"govern.aiSystems"}
+	ProjectPolicySections            = []string{"context.policies"}
+	ProjectSensitiveDataSections     = []string{"context.sensitiveData"}
+	ProjectRiskSections              = []string{"context.riskScenarios", "govern.riskScenarios"}
+	ProjectAiSystemSections          = []string{"govern.aiSystems"}
+	ProjectKnowledgeRegisterSections = []string{"govern.dataGovernance"}
 )
+
+func (r ProjectKnowledgeRegister) Dict() map[string]interface{} {
+	return projectaccess.DictOfSections(r.ProjectID, map[string]interface{}{"ID": r.ID}, ProjectKnowledgeRegisterSections...)
+}
 
 func (r ProjectAiSystem) Dict() map[string]interface{} {
 	return projectaccess.DictOfSections(r.ProjectID, map[string]interface{}{"ID": r.ID}, ProjectAiSystemSections...)

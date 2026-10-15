@@ -169,10 +169,10 @@ const moduleIDs = entries =>
     .filter(e => e?.kind === 'module')
     .map(e => e.id)
 
-// The knowledge bases built on the modules a system includes: each of the
-// project's knowledge bases that indexes one of them, with the ids of the
-// modules it indexes that the system holds. A knowledge base is never picked;
-// including the module is what brings it in.
+// The knowledge register entries built on the modules a system includes:
+// each entry whose modules the system holds one of, with the ids of those
+// modules. A knowledge base is never picked; including the module is what
+// brings it in.
 export const knowledgeBasesOf = (entries, knowledgeBases) => {
   const held = new Set(moduleIDs(entries))
   return knowledgeBases

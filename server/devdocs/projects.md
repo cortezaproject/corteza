@@ -83,6 +83,12 @@ Not enforced yet:
 - The server does not require `aiSystemID` on a FRIA scenario.
 - `prohibited` does not block publish.
 
+## Data Governance
+
+1. Govern › Data Governance records what a version declares about its data. Its answers to the section's yes/no questions live in `ProjectConfig.DataGovernance`, written only through `PUT /projects/{id}/data-governance` (`SetDataGovernance`), which takes Edit on `govern.dataGovernance` and a draft; the config is copied with the version on branch.
+2. The knowledge register (`ProjectKnowledgeRegister`, `system/project_knowledge_register.cue`) is one row per knowledge base the application retrieves from: the governance record (status, intended use, provenance, owner, reviews), not the Build knowledge base an agent answers from. A row may bind one of the project's own Build knowledge bases (`knowledge_base_id`, `checkKnowledgeBase`); its modules (`Meta.ModuleIDs`) are what an AI system is matched on. Rows are per revision, copied on branch with the knowledge base and module ids remapped, and soft-deleted with the project.
+3. The register is written only on a draft by whoever may edit Govern › Data Governance (`govern.dataGovernance`, `ProjectKnowledgeRegisterSections`); the owner, when set, must be a chain member. An update takes the meta as sent.
+
 ## Connections
 
 - A connector (`types.Connection`) is global. An app-store entry not yet installed carries a synthetic high-bit ID. A project permits connectors in Setup › Connections (`PUT /projects/{id}/connections`, Edit on `setup.connections`, drafts only): any installed one, an administrator's local drafts among them, or an app-store one, which the permit installs as the service user (`connection.installForProject`) and labels `installedByProject` with the root project. Installing a handle an administrator uninstalled revives the same record, so its configured connections work again. The permits are the version's `Config.ResourceManagement.Connections`, kept by a plain project update and copied on branch. A permit whose connector was uninstalled stays until it is withdrawn; when the app store still has it, its row carries the `installID` to install it again from.

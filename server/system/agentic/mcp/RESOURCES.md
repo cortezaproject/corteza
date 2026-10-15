@@ -101,6 +101,7 @@ purpose.
 | `projectFriaScenario`  | `system_project_risk_scenario`  | named for what the console calls it; the REST resource keeps the FRIA name                                                                                               |
 | `projectPolicy`        | `system_project_policy`         |                                                                                                                                                                          |
 | `projectSensitiveData` | `system_project_sensitive_data` |                                                                                                                                                                          |
+| `projectKnowledgeRegister` | `system_project_knowledge_register` | Govern › Data Governance's knowledge register; the Build knowledge base an entry governs is `system_project_knowledge_base`                              |
 | `projectRiskFramework` | `system_project_risk_framework` |                                                                                                                                                                          |
 | `projectMember`        | `system_project_member`         | lookup, add, remove; the six roles' capability matrices are `system_project_member_role` (lookup, update, reset). Chain-wide: any version, no draft guard                |
 

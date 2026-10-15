@@ -391,7 +391,13 @@
       "application publicCheck": "applicationPublicCheck",
       "application bridge": "applicationBridge",
       "project changelog": "projectChangelog",
-      "automationAttachment upload": "automationAttachmentUpload"
+      "automationAttachment upload": "automationAttachmentUpload",
+      "project setDataGovernance": "projectSetDataGovernance",
+      "projectKnowledgeRegister list": "findProjectKnowledgeRegisters",
+      "projectKnowledgeRegister create": "createProjectKnowledgeRegister",
+      "projectKnowledgeRegister read": "findProjectKnowledgeRegisterByID",
+      "projectKnowledgeRegister update": "updateProjectKnowledgeRegister",
+      "projectKnowledgeRegister delete": "deleteProjectKnowledgeRegister"
     },
     "compose": {
       "namespace list": "findNamespaces",

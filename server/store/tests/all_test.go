@@ -176,6 +176,9 @@ func testAllGenerated(t *testing.T, s store.Storer) {
 	t.Run("projectIncident", func(t *testing.T) {
 		testProjectIncidents(t, s)
 	})
+	t.Run("projectKnowledgeRegister", func(t *testing.T) {
+		testProjectKnowledgeRegisters(t, s)
+	})
 	t.Run("projectMember", func(t *testing.T) {
 		testProjectMembers(t, s)
 	})
@@ -199,6 +202,9 @@ func testAllGenerated(t *testing.T, s store.Storer) {
 	})
 	t.Run("projectSensitiveData", func(t *testing.T) {
 		testProjectSensitiveDatas(t, s)
+	})
+	t.Run("projectKnowledgeRegister", func(t *testing.T) {
+		testProjectKnowledgeRegisters(t, s)
 	})
 	t.Run("projectTask", func(t *testing.T) {
 		testProjectTasks(t, s)

@@ -192,6 +192,9 @@ type (
 		// optional projectIncident filter function called after the generated function
 		ProjectIncident func(*Store, systemType.ProjectIncidentFilter) ([]goqu.Expression, systemType.ProjectIncidentFilter, error)
 
+		// optional projectKnowledgeRegister filter function called after the generated function
+		ProjectKnowledgeRegister func(*Store, systemType.ProjectKnowledgeRegisterFilter) ([]goqu.Expression, systemType.ProjectKnowledgeRegisterFilter, error)
+
 		// optional projectMember filter function called after the generated function
 		ProjectMember func(*Store, systemType.ProjectMemberFilter) ([]goqu.Expression, systemType.ProjectMemberFilter, error)
 
@@ -2051,6 +2054,52 @@ func ProjectIncidentFilter(d drivers.Dialect, f systemType.ProjectIncidentFilter
 		qq := make([]goqu.Expression, 0, 2)
 		qq = append(qq, goqu.C("title").ILike("%"+f.Query+"%"))
 		qq = append(qq, goqu.C("status").ILike("%"+f.Query+"%"))
+		ee = append(ee, goqu.Or(qq...))
+	}
+
+	return ee, f, err
+}
+
+// ProjectKnowledgeRegisterFilter returns logical expressions
+//
+// This function is called from Store.QueryProjectKnowledgeRegisters() and can be extended
+// by setting Store.Filters.ProjectKnowledgeRegister. Extension is called after all expressions
+// are generated and can choose to ignore or alter them.
+//
+// This function is auto-generated
+func ProjectKnowledgeRegisterFilter(d drivers.Dialect, f systemType.ProjectKnowledgeRegisterFilter) (ee []goqu.Expression, _ systemType.ProjectKnowledgeRegisterFilter, err error) {
+
+	if expr := stateNilComparison(d, "deleted_at", f.Deleted); expr != nil {
+		ee = append(ee, expr)
+	}
+
+	if len(f.ProjectKnowledgeRegisterID) > 0 {
+		ee = append(ee, goqu.C("id").In(f.ProjectKnowledgeRegisterID))
+	}
+
+	if f.ProjectID > 0 {
+		ee = append(ee, goqu.C("rel_project").Eq(f.ProjectID))
+	}
+
+	if val := strings.TrimSpace(f.Status); len(val) > 0 {
+		ee = append(ee, goqu.C("status").Eq(f.Status))
+	}
+
+	if val := strings.TrimSpace(f.IntendedUse); len(val) > 0 {
+		ee = append(ee, goqu.C("intended_use").Eq(f.IntendedUse))
+	}
+
+	if f.KnowledgeBaseID > 0 {
+		ee = append(ee, goqu.C("rel_knowledge_base").Eq(f.KnowledgeBaseID))
+	}
+
+	if f.OwnerID > 0 {
+		ee = append(ee, goqu.C("rel_owner").Eq(f.OwnerID))
+	}
+
+	if f.Query != "" {
+		qq := make([]goqu.Expression, 0, 1)
+		qq = append(qq, goqu.C("name").ILike("%"+f.Query+"%"))
 		ee = append(ee, goqu.Or(qq...))
 	}
 
