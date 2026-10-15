@@ -52,6 +52,25 @@ describe('RecordHeader', () => {
     expect(own.find('i.pi-book').exists()).toBe(false)
   })
 
+  // The band pins to the top of the scrolling pane body, and the tabs a
+  // caller hands it pin under it rather than scrolling off with the item.
+  it('pins the band and the tabs under it', () => {
+    const w = mount(RecordHeader, {
+      props: { title: 'Customer', backLabel: 'All modules' },
+      slots: { tabs: '<div data-test-id="dl-tabs" role="tablist" />' },
+      global: {
+        components: { Button },
+        directives: { tooltip: {} },
+        provide: { projectPaneSection: computed(() => SECTION) },
+        mocks: { $t: k => k },
+      },
+    })
+    const head = w.get('[data-test-id="record-head"]')
+    expect(head.classes()).toEqual(expect.arrayContaining(['sticky', 'top-0']))
+    const children = Array.from(head.element.children).map(c => c.getAttribute('data-test-id'))
+    expect(children).toEqual(['record-header', 'dl-tabs'])
+  })
+
   it('goes back on the arrow', async () => {
     const w = mountHeader({})
     await w.find('[data-test-id="record-back"]').trigger('click')

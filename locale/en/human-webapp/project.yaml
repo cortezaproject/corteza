@@ -4005,6 +4005,7 @@ console:
       sanitization: Sanitization
       validation: Validation
       formatting: Formatting
+      details: Details
     rules:
       flow:
         entered: Value entered

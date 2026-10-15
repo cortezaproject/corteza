@@ -1,110 +1,113 @@
 <template>
-  <div
-    class="flex items-start gap-3 px-3 py-3 sm:px-5 sm:py-4 border-b border-surface bg-emphasis flex-wrap"
-    data-test-id="record-header"
-  >
-    <div class="h-10 flex items-center gap-3 shrink-0">
-      <Button
-        v-tooltip.bottom="backLabel"
-        :aria-label="backLabel"
-        icon="pi pi-arrow-left"
-        severity="secondary"
-        variant="text"
-        rounded
-        class="-ml-3"
-        :data-test-id="backTestId"
-        @click="$emit('back')"
-      />
-      <slot name="tile">
-        <span
-          class="w-10 h-10 rounded-lg grid place-items-center shrink-0 text-lg"
-          :class="hue(tileTint).solid"
-        >
-          <i :class="tileIcon" />
-        </span>
-      </slot>
-    </div>
-    <div class="flex-1 min-w-48 min-h-10 flex flex-col justify-center">
-      <div
-        class="text-lg font-semibold leading-tight text-color whitespace-normal break-words"
-        data-test-id="record-title"
-      >
-        <slot name="title">{{ title }}</slot>
-      </div>
-      <div
-        v-if="subtitle"
-        class="max-sm:hidden text-sm text-muted-color whitespace-normal break-words"
-        data-test-id="record-subtitle"
-      >
-        {{ subtitle }}
-      </div>
-    </div>
-    <div class="min-h-10 ml-auto flex items-center justify-end gap-3 flex-wrap">
-      <slot name="tags" />
-      <ReadOnlyPill />
-      <template v-if="editable">
-        <span
-          v-if="status === 'saving'"
-          class="flex items-center gap-2 text-sm text-muted-color"
-          data-test-id="record-status"
-          data-status="saving"
-        >
-          <i class="pi pi-spin pi-spinner text-xs" />
-          {{ $t('project.console.record.saving') }}
-        </span>
-        <span
-          v-else-if="status === 'saved' && !dirty"
-          class="flex items-center gap-2 text-sm text-muted-color"
-          data-test-id="record-status"
-          data-status="saved"
-        >
-          <i class="pi pi-check text-xs" />
-          {{ $t('project.console.record.savedAt', { time: savedTime }) }}
-        </span>
-        <span
-          v-else-if="status === 'error'"
-          class="flex items-center gap-1 text-sm text-red-600 dark:text-red-400"
-          data-test-id="record-status"
-          data-status="error"
-        >
-          <span v-tooltip.bottom="errorText" class="flex items-center gap-2">
-            <i class="pi pi-exclamation-circle text-xs" />
-            {{ $t('project.console.record.saveError') }}
+  <div class="sticky top-0 z-10 bg-surface" data-test-id="record-head">
+    <div
+      class="flex items-start gap-3 px-3 py-3 sm:px-5 sm:py-4 border-b border-surface bg-emphasis flex-wrap"
+      data-test-id="record-header"
+    >
+      <div class="h-10 flex items-center gap-3 shrink-0">
+        <Button
+          v-tooltip.bottom="backLabel"
+          :aria-label="backLabel"
+          icon="pi pi-arrow-left"
+          severity="secondary"
+          variant="text"
+          rounded
+          class="-ml-3"
+          :data-test-id="backTestId"
+          @click="$emit('back')"
+        />
+        <slot name="tile">
+          <span
+            class="w-10 h-10 rounded-lg grid place-items-center shrink-0 text-lg"
+            :class="hue(tileTint).solid"
+          >
+            <i :class="tileIcon" />
           </span>
-          <span aria-hidden="true">—</span>
+        </slot>
+      </div>
+      <div class="flex-1 min-w-48 min-h-10 flex flex-col justify-center">
+        <div
+          class="text-lg font-semibold leading-tight text-color whitespace-normal break-words"
+          data-test-id="record-title"
+        >
+          <slot name="title">{{ title }}</slot>
+        </div>
+        <div
+          v-if="subtitle"
+          class="max-sm:hidden text-sm text-muted-color whitespace-normal break-words"
+          data-test-id="record-subtitle"
+        >
+          {{ subtitle }}
+        </div>
+      </div>
+      <div class="min-h-10 ml-auto flex items-center justify-end gap-3 flex-wrap">
+        <slot name="tags" />
+        <ReadOnlyPill />
+        <template v-if="editable">
+          <span
+            v-if="status === 'saving'"
+            class="flex items-center gap-2 text-sm text-muted-color"
+            data-test-id="record-status"
+            data-status="saving"
+          >
+            <i class="pi pi-spin pi-spinner text-xs" />
+            {{ $t('project.console.record.saving') }}
+          </span>
+          <span
+            v-else-if="status === 'saved' && !dirty"
+            class="flex items-center gap-2 text-sm text-muted-color"
+            data-test-id="record-status"
+            data-status="saved"
+          >
+            <i class="pi pi-check text-xs" />
+            {{ $t('project.console.record.savedAt', { time: savedTime }) }}
+          </span>
+          <span
+            v-else-if="status === 'error'"
+            class="flex items-center gap-1 text-sm text-red-600 dark:text-red-400"
+            data-test-id="record-status"
+            data-status="error"
+          >
+            <span v-tooltip.bottom="errorText" class="flex items-center gap-2">
+              <i class="pi pi-exclamation-circle text-xs" />
+              {{ $t('project.console.record.saveError') }}
+            </span>
+            <span aria-hidden="true">—</span>
+            <Button
+              :label="$t('project.console.record.retry')"
+              size="small"
+              variant="link"
+              class="p-0"
+              data-test-id="record-retry"
+              @click="$emit(savable ? 'save' : 'retry')"
+            />
+          </span>
+          <slot name="actions" />
           <Button
-            :label="$t('project.console.record.retry')"
+            v-if="savable"
+            :label="saveLabel || $t('project.console.record.save')"
+            icon="pi pi-check"
             size="small"
-            variant="link"
-            class="p-0"
-            data-test-id="record-retry"
-            @click="$emit(savable ? 'save' : 'retry')"
+            :disabled="!dirty || !canSave"
+            :loading="status === 'saving'"
+            :data-test-id="saveTestId"
+            @click="$emit('save')"
           />
-        </span>
-        <slot name="actions" />
-        <Button
-          v-if="savable"
-          :label="saveLabel || $t('project.console.record.save')"
-          icon="pi pi-check"
-          size="small"
-          :disabled="!dirty || !canSave"
-          :loading="status === 'saving'"
-          :data-test-id="saveTestId"
-          @click="$emit('save')"
-        />
-        <Button
-          v-if="deletable"
-          v-tooltip.bottom="deleteLabel"
-          :aria-label="deleteLabel"
-          icon="pi pi-trash"
-          size="small"
-          severity="danger"
-          variant="outlined"
-          data-test-id="record-delete"
-          @click="$emit('delete')"
-        />
-      </template>
+          <Button
+            v-if="deletable"
+            v-tooltip.bottom="deleteLabel"
+            :aria-label="deleteLabel"
+            icon="pi pi-trash"
+            size="small"
+            severity="danger"
+            variant="outlined"
+            data-test-id="record-delete"
+            @click="$emit('delete')"
+          />
+        </template>
+      </div>
     </div>
+    <slot name="tabs" />
   </div>
 </template>
 
@@ -123,7 +126,8 @@ import { useI18n } from 'vue-i18n'
 // `save` when the header holds Save, a `retry` for a caller with its own. The
 // `title` slot stands in for the plain title and the `tile` slot for the tile.
 // Below sm the description is left to the pane below, and the tags and actions
-// stay right-aligned when they wrap.
+// stay right-aligned when they wrap. The band pins to the top of the pane body
+// while the item scrolls under it, and the `tabs` slot pins with it.
 const props = defineProps({
   title: { type: String, required: true },
   subtitle: { type: String, default: '' },

@@ -36,11 +36,16 @@
           {{ version.label }} · {{ versionState }}
         </StatusPill>
       </template>
+      <template #tabs>
+        <RecordTabs v-model="tab" :tabs="tabs" test-id="dl" />
+      </template>
     </RecordHeader>
 
     <div class="p-5 flex flex-col gap-4">
       <CompanionBanner flow="3.1" :project="project" />
       <section
+        v-if="tab === 'details'"
+        role="tabpanel"
         class="bg-surface border border-surface rounded-xl p-4 grid gap-4 md:grid-cols-2 xl:w-2/3 shadow-sm"
         data-test-id="dl-details"
       >
@@ -101,9 +106,9 @@
         </div>
       </section>
       <section
+        v-else
         class="bg-surface border border-surface rounded-xl overflow-hidden min-h-[28rem] shadow-sm"
       >
-        <RecordTabs v-model="tab" :tabs="tabs" test-id="dl" />
         <div v-if="tab === 'fields'" role="tabpanel" data-test-id="dl-fields">
           <p v-if="!fields.length" class="px-4 py-3 text-sm text-muted-color">
             {{ $t('project.console.dataLayer.noFields') }}
@@ -260,6 +265,7 @@ const tabs = computed(() => [
     label: t(`project.console.dataLayer.tabs.${key}`),
     count: ruleCount(draft.value.module, key),
   })),
+  { key: 'details', label: t('project.console.dataLayer.tabs.details') },
 ])
 
 // Saves the module, then gives fields that were new the IDs the server

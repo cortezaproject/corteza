@@ -165,9 +165,10 @@
           {{ $t('project.console.aiSystems.noAgent') }}
         </StatusPill>
       </template>
+      <template #tabs>
+        <RecordTabs v-model="tab" :tabs="tabs" test-id="ais" />
+      </template>
     </RecordHeader>
-
-    <RecordTabs v-model="tab" :tabs="tabs" test-id="ais" />
 
     <div
       v-if="tab === 'components'"
