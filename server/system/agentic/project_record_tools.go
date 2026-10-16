@@ -7,7 +7,8 @@ import (
 
 // Project record tools: the records of a project's Policies and Risk stage —
 // policies, the sensitive-data register, risk frameworks and the risk
-// scenarios written under them. Owners are picked from the member list
+// scenarios written under them — and the Govern stage's knowledge register and
+// DPIA processes. Owners are picked from the member list
 // (project_member_tools.go).
 // Every record belongs to one project row; writes go through
 // requireDraftProject, so only a draft revision's records change.
@@ -36,6 +37,7 @@ func (h *projectHandler) registerRecords() {
 	h.registerPolicyTools()
 	h.registerSensitiveDataTools()
 	h.registerKnowledgeRegisterTools()
+	h.registerDpiaTools()
 	h.registerRiskScenarioTools()
 	h.registerRiskFrameworkTools()
 }
@@ -248,6 +250,123 @@ func (h *projectHandler) registerSensitiveDataTools() {
 		),
 		"Delete project sensitive data",
 		h.sensitiveDataDelete,
+	)
+}
+
+// --- DPIA processes ---
+
+const (
+	dpiaResourcesDoc = "The project resources the processing runs on, as \"<kind>/<id>\" references, e.g. " +
+		"[\"corteza::compose:module/<id>\",\"corteza::system:agent/<id>\"]. Kinds: corteza::compose:module, " +
+		"corteza::compose:page, corteza::compose:chart, corteza::automation:ng-automation, corteza::automation:workflow, " +
+		"corteza::system:agent, corteza::system:chatbot, corteza::system:configured-connection, corteza::system:knowledge-base."
+
+	dpiaScreeningDoc = " The screening (GDPR Art. 35) is five answers, and the result is worked out from them — " +
+		"out-of-scope, exempt, required, recommended or not-required, empty while unsettled; it is never sent. " +
+		"Ask the user each answer rather than inferring it."
+
+	dpiaPdCatsDoc = "Categories of personal data processed: identity (identity and contact details), ids (online " +
+		"identifiers and device data), location, financial (financial and transaction data), employment (employment " +
+		"and education records), media (images, audio, video), behaviour (behavioural, usage and preference data), " +
+		"children (data about children), special (Art. 9 special category), criminal (Art. 10), or [\"none\"] when no " +
+		"personal data is processed, which ends the screening as out-of-scope."
+	dpiaMandDoc = "Art. 35(3) cases that always need a DPIA: a (systematic, extensive evaluation with legal or similar " +
+		"effects), b (large-scale special-category or criminal data), c (large-scale systematic monitoring of a public " +
+		"area), or [\"none\"]."
+	dpiaListDoc = "Whether the processing is on the supervisory authority's Art. 35(4) list: yes or no."
+	dpiaCritDoc = "The EDPB WP248 criteria that apply, \"1\" to \"9\" (1 evaluation or scoring, 2 automated decisions " +
+		"with legal effect, 3 systematic monitoring, 4 sensitive data, 5 large scale, 6 matched or combined datasets, " +
+		"7 vulnerable data subjects, 8 innovative technology, 9 prevents exercising a right), or [\"none\"]. Two or more " +
+		"require a DPIA; one recommends it."
+	dpiaExemptDoc = "Asked only when the criteria alone require a DPIA: list5 (on the authority's Art. 35(5) list of " +
+		"exempt processing), law (Art. 35(10) legal basis with an assessment already made), similar (a DPIA of " +
+		"similar processing covers it), or none."
+)
+
+func (h *projectHandler) registerDpiaTools() {
+	h.reg.RegisterTool(
+		mcp.NewTool("system_project_dpia_lookup",
+			mcp.WithDescription(
+				"Look up a project's DPIA processes (Govern › DPIA) — one processing operation of personal data for "+
+					"one purpose each, screened for whether it needs a GDPR data protection impact assessment. Provide "+
+					"'dpiaID' to fetch one in full (purpose, subjects, resources, screening answers); omit it to list "+
+					"the project's processes with their results.",
+			),
+			mcp.WithString("projectID", mcp.Required(), mcp.Description(projectIDArgDoc)),
+			mcp.WithString("dpiaID", mcp.Description("DPIA process ID as a string. Omit to list instead.")),
+			mcp.WithString("result", mcp.Description("List filter: out-of-scope, exempt, required, recommended or not-required.")),
+			mcp.WithString("query", mcp.Description("List filter: matches the name.")),
+			mcp.WithString("limit", mcp.Description("Maximum results, default 50, capped at 200.")),
+			mcp.WithString("pageCursor", mcp.Description("Cursor from a previous response, to fetch the next page.")),
+			hmcp.InGroup(hmcp.GroupProject),
+			hmcp.WithRisk(hmcp.RiskRead),
+		),
+		"Lookup project DPIA process",
+		h.dpiaLookup,
+	)
+
+	h.reg.RegisterTool(
+		mcp.NewTool("system_project_dpia_create",
+			mcp.WithDescription(
+				"Add a DPIA process to a draft project: one processing operation of personal data for one purpose, "+
+					"the resources it runs on, its lawful basis and its screening answers."+dpiaScreeningDoc+draftRuleNote,
+			),
+			mcp.WithString("projectID", mcp.Required(), mcp.Description(projectIDArgDoc)),
+			mcp.WithString("name", mcp.Required(), mcp.Description("What the processing is, e.g. \"Claims triage\".")),
+			mcp.WithString("purpose", mcp.Description("Why the personal data is processed.")),
+			mcp.WithString("subjects", mcp.Description("Whose personal data it is, e.g. \"Claimants\".")),
+			mcp.WithString("basis", mcp.Description("GDPR Art. 6(1) lawful basis: a (consent), b (contract), c (legal obligation), d (vital interests), e (public task) or f (legitimate interests).")),
+			mcp.WithString("resources", mcp.Description(dpiaResourcesDoc+listArgNote)),
+			mcp.WithString("pdCats", mcp.Description(dpiaPdCatsDoc+listArgNote)),
+			mcp.WithString("mand", mcp.Description(dpiaMandDoc+listArgNote)),
+			mcp.WithString("list", mcp.Description(dpiaListDoc)),
+			mcp.WithString("crit", mcp.Description(dpiaCritDoc+listArgNote)),
+			mcp.WithString("exempt", mcp.Description(dpiaExemptDoc)),
+			hmcp.InGroup(hmcp.GroupProject),
+			hmcp.WithRisk(hmcp.RiskWrite),
+		),
+		"Create project DPIA process",
+		h.dpiaCreate,
+	)
+
+	h.reg.RegisterTool(
+		mcp.NewTool("system_project_dpia_update",
+			mcp.WithDescription(
+				"Change a DPIA process of a draft project."+mergeNote+" Vocabularies as in system_project_dpia_create: "+
+					"basis a|b|c|d|e|f, pdCats identity|ids|location|financial|employment|media|behaviour|children|special|criminal|none, "+
+					"mand a|b|c|none, list yes|no, crit 1-9|none, exempt list5|law|similar|none."+dpiaScreeningDoc+draftRuleNote,
+			),
+			mcp.WithString("projectID", mcp.Required(), mcp.Description(projectIDArgDoc)),
+			mcp.WithString("dpiaID", mcp.Required(), mcp.Description("DPIA process ID as a string.")),
+			mcp.WithString("name", mcp.Description("New name. Cannot be emptied.")),
+			mcp.WithString("purpose", mcp.Description("Why the personal data is processed. Empty clears it.")),
+			mcp.WithString("subjects", mcp.Description("Whose personal data it is. Empty clears it.")),
+			mcp.WithString("basis", mcp.Description("Lawful basis a, b, c, d, e or f. Empty clears it.")),
+			mcp.WithString("resources", mcp.Description(dpiaResourcesDoc+listArgNote)),
+			mcp.WithString("pdCats", mcp.Description(dpiaPdCatsDoc+listArgNote)),
+			mcp.WithString("mand", mcp.Description(dpiaMandDoc+listArgNote)),
+			mcp.WithString("list", mcp.Description(dpiaListDoc+" Empty clears it.")),
+			mcp.WithString("crit", mcp.Description(dpiaCritDoc+listArgNote)),
+			mcp.WithString("exempt", mcp.Description(dpiaExemptDoc+" Empty clears it.")),
+			hmcp.InGroup(hmcp.GroupProject),
+			hmcp.WithRisk(hmcp.RiskWrite),
+		),
+		"Update project DPIA process",
+		h.dpiaUpdate,
+	)
+
+	h.reg.RegisterTool(
+		mcp.NewTool("system_project_dpia_delete",
+			mcp.WithDescription(
+				"Remove a DPIA process from a draft project."+noUndeleteNote+draftRuleNote,
+			),
+			mcp.WithString("projectID", mcp.Required(), mcp.Description(projectIDArgDoc)),
+			mcp.WithString("dpiaID", mcp.Required(), mcp.Description("DPIA process ID as a string.")),
+			hmcp.InGroup(hmcp.GroupProject),
+			hmcp.WithRisk(hmcp.RiskDestructive),
+		),
+		"Delete project DPIA process",
+		h.dpiaDelete,
 	)
 }
 

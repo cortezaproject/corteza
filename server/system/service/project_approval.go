@@ -185,6 +185,16 @@ func (svc *project) governanceLines(ctx context.Context, draft *types.Project) (
 		}
 	}
 
+	dpia, _, err := store.SearchProjectDpias(ctx, svc.store, types.ProjectDpiaFilter{ProjectID: draft.ID})
+	if err != nil {
+		return nil, err
+	}
+	for _, r := range dpia {
+		if err = add("dpia", r); err != nil {
+			return nil, err
+		}
+	}
+
 	kbr, _, err := store.SearchProjectKnowledgeRegisters(ctx, svc.store, types.ProjectKnowledgeRegisterFilter{ProjectID: draft.ID})
 	if err != nil {
 		return nil, err

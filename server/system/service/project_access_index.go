@@ -49,6 +49,7 @@ var projectSectionAreas = []string{
 	"govern.riskScenarios",
 	"govern.aiSystems",
 	"govern.knowledgeBases",
+	"govern.dpia",
 }
 
 func newProjectAccessIndex(s store.Storer) *projectAccessIndex {

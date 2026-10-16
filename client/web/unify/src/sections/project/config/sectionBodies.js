@@ -49,6 +49,7 @@ const BODIES = {
     knowledgeBases: defineAsyncComponent(
       () => import('../components/knowledgeBases/KnowledgeBaseRegister.vue'),
     ),
+    dpia: defineAsyncComponent(() => import('../components/dpia/DpiaRegister.vue')),
     aiSystems: defineAsyncComponent(() => import('../components/aiSystems/AiSystemRegister.vue')),
     riskScenarios,
   },
@@ -69,7 +70,7 @@ const VIEWS = {
   setup: ['members', 'connections'],
   context: ['policies', 'sensitiveData', 'riskScenarios'],
   build: ['dataLayer', 'automations', 'agents', 'chatbots', 'roles', 'users'],
-  govern: ['sensitiveData', 'knowledgeBases', 'aiSystems', 'riskScenarios'],
+  govern: ['sensitiveData', 'knowledgeBases', 'dpia', 'aiSystems', 'riskScenarios'],
   manage: ['approvals'],
   operations: ['approvals'],
 }

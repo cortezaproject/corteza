@@ -103,6 +103,7 @@ roles:
           - corteza::system:project-risk-framework
           - corteza::system:project-fria-scenario
           - corteza::system:project-ai-system
+          - corteza::system:project-dpia
           - corteza::system:project-incident
           - corteza::system:project-feature
           - corteza::system:project-privacy
@@ -159,8 +160,8 @@ roles:
       description: |-
         Automatically assigned to the members of a project whose project role
         may edit the section a policy, a sensitive data entry, a knowledge
-        register entry, a risk scenario or an AI system is written in: they
-        write those of a draft.
+        register entry, a risk scenario, an AI system or a DPIA process is
+        written in: they write those of a draft.
       context:
         expr: has(resource.projectContextEditors, userID)
         resourceType:
@@ -170,6 +171,7 @@ roles:
           - corteza::system:project-fria-scenario
           - corteza::system:project-risk-framework
           - corteza::system:project-ai-system
+          - corteza::system:project-dpia
 
   project-setup-editor:
     name: Project setup editor

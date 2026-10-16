@@ -1486,6 +1486,73 @@ Create a project: a new draft governed application, with its own compose namespa
 | `handle` | string |  | Optional unique handle, lower-case letters, digits, '-' and '_'. Also becomes the namespace slug, which a draft version carries as &lt;handle>-revN. Omitted, it is derived from the name (numbered when taken). |
 | `icon` | string |  | Icon of the project's tile. Default 'pi pi-folder'. |
 
+### `system_project_dpia_create` {#system_project_dpia_create}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
+
+Add a DPIA process to a draft project: one processing operation of personal data for one purpose, the resources it runs on, its lawful basis and its screening answers. The screening (GDPR Art. 35) is five answers, and the result is worked out from them — out-of-scope, exempt, required, recommended or not-required, empty while unsettled; it is never sent. Ask the user each answer rather than inferring it. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and Claude writes only to that draft.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `name` | string | Yes | What the processing is, e.g. "Claims triage". |
+| `projectID` | string | Yes | ID of the project the record belongs to, as a string: the draft revision's own ID, as system_project_lookup returns it. |
+| `basis` | string |  | GDPR Art. 6(1) lawful basis: a (consent), b (contract), c (legal obligation), d (vital interests), e (public task) or f (legitimate interests). |
+| `crit` | string |  | The EDPB WP248 criteria that apply, "1" to "9" (1 evaluation or scoring, 2 automated decisions with legal effect, 3 systematic monitoring, 4 sensitive data, 5 large scale, 6 matched or combined datasets, 7 vulnerable data subjects, 8 innovative technology, 9 prevents exercising a right), or ["none"]. Two or more require a DPIA; one recommends it. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
+| `exempt` | string |  | Asked only when the criteria alone require a DPIA: list5 (on the authority's Art. 35(5) list of exempt processing), law (Art. 35(10) legal basis with an assessment already made), similar (a DPIA of similar processing covers it), or none. |
+| `list` | string |  | Whether the processing is on the supervisory authority's Art. 35(4) list: yes or no. |
+| `mand` | string |  | Art. 35(3) cases that always need a DPIA: a (systematic, extensive evaluation with legal or similar effects), b (large-scale special-category or criminal data), c (large-scale systematic monitoring of a public area), or ["none"]. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
+| `pdCats` | string |  | Categories of personal data processed: identity (identity and contact details), ids (online identifiers and device data), location, financial (financial and transaction data), employment (employment and education records), media (images, audio, video), behaviour (behavioural, usage and preference data), children (data about children), special (Art. 9 special category), criminal (Art. 10), or ["none"] when no personal data is processed, which ends the screening as out-of-scope. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
+| `purpose` | string |  | Why the personal data is processed. |
+| `resources` | string |  | The project resources the processing runs on, as "&lt;kind>/&lt;id>" references, e.g. ["corteza::compose:module/&lt;id>","corteza::system:agent/&lt;id>"]. Kinds: corteza::compose:module, corteza::compose:page, corteza::compose:chart, corteza::automation:ng-automation, corteza::automation:workflow, corteza::system:agent, corteza::system:chatbot, corteza::system:configured-connection, corteza::system:knowledge-base. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
+| `subjects` | string |  | Whose personal data it is, e.g. "Claimants". |
+
+### `system_project_dpia_delete` {#system_project_dpia_delete}
+
+<Badge type="danger" text="Deletes" /> Listed under `/api/mcp/project`.
+
+Remove a DPIA process from a draft project. The delete is soft, but there is no undelete tool: treat it as final and confirm with the user first. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and Claude writes only to that draft.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `dpiaID` | string | Yes | DPIA process ID as a string. |
+| `projectID` | string | Yes | ID of the project the record belongs to, as a string: the draft revision's own ID, as system_project_lookup returns it. |
+
+### `system_project_dpia_lookup` {#system_project_dpia_lookup}
+
+<Badge type="tip" text="Reads" /> Listed under `/api/mcp/project`.
+
+Look up a project's DPIA processes (Govern › DPIA) — one processing operation of personal data for one purpose each, screened for whether it needs a GDPR data protection impact assessment. Provide 'dpiaID' to fetch one in full (purpose, subjects, resources, screening answers); omit it to list the project's processes with their results.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `projectID` | string | Yes | ID of the project the record belongs to, as a string: the draft revision's own ID, as system_project_lookup returns it. |
+| `dpiaID` | string |  | DPIA process ID as a string. Omit to list instead. |
+| `limit` | string |  | Maximum results, default 50, capped at 200. |
+| `pageCursor` | string |  | Cursor from a previous response, to fetch the next page. |
+| `query` | string |  | List filter: matches the name. |
+| `result` | string |  | List filter: out-of-scope, exempt, required, recommended or not-required. |
+
+### `system_project_dpia_update` {#system_project_dpia_update}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
+
+Change a DPIA process of a draft project. Only the arguments you send change; every other field, list included, keeps its stored value. Vocabularies as in system_project_dpia_create: basis a|b|c|d|e|f, pdCats identity|ids|location|financial|employment|media|behaviour|children|special|criminal|none, mand a|b|c|none, list yes|no, crit 1-9|none, exempt list5|law|similar|none. The screening (GDPR Art. 35) is five answers, and the result is worked out from them — out-of-scope, exempt, required, recommended or not-required, empty while unsettled; it is never sent. Ask the user each answer rather than inferring it. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and Claude writes only to that draft.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `dpiaID` | string | Yes | DPIA process ID as a string. |
+| `projectID` | string | Yes | ID of the project the record belongs to, as a string: the draft revision's own ID, as system_project_lookup returns it. |
+| `basis` | string |  | Lawful basis a, b, c, d, e or f. Empty clears it. |
+| `crit` | string |  | The EDPB WP248 criteria that apply, "1" to "9" (1 evaluation or scoring, 2 automated decisions with legal effect, 3 systematic monitoring, 4 sensitive data, 5 large scale, 6 matched or combined datasets, 7 vulnerable data subjects, 8 innovative technology, 9 prevents exercising a right), or ["none"]. Two or more require a DPIA; one recommends it. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
+| `exempt` | string |  | Asked only when the criteria alone require a DPIA: list5 (on the authority's Art. 35(5) list of exempt processing), law (Art. 35(10) legal basis with an assessment already made), similar (a DPIA of similar processing covers it), or none. Empty clears it. |
+| `list` | string |  | Whether the processing is on the supervisory authority's Art. 35(4) list: yes or no. Empty clears it. |
+| `mand` | string |  | Art. 35(3) cases that always need a DPIA: a (systematic, extensive evaluation with legal or similar effects), b (large-scale special-category or criminal data), c (large-scale systematic monitoring of a public area), or ["none"]. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
+| `name` | string |  | New name. Cannot be emptied. |
+| `pdCats` | string |  | Categories of personal data processed: identity (identity and contact details), ids (online identifiers and device data), location, financial (financial and transaction data), employment (employment and education records), media (images, audio, video), behaviour (behavioural, usage and preference data), children (data about children), special (Art. 9 special category), criminal (Art. 10), or ["none"] when no personal data is processed, which ends the screening as out-of-scope. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
+| `purpose` | string |  | Why the personal data is processed. Empty clears it. |
+| `resources` | string |  | The project resources the processing runs on, as "&lt;kind>/&lt;id>" references, e.g. ["corteza::compose:module/&lt;id>","corteza::system:agent/&lt;id>"]. Kinds: corteza::compose:module, corteza::compose:page, corteza::compose:chart, corteza::automation:ng-automation, corteza::automation:workflow, corteza::system:agent, corteza::system:chatbot, corteza::system:configured-connection, corteza::system:knowledge-base. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
+| `subjects` | string |  | Whose personal data it is. Empty clears it. |
+
 ### `system_project_end_user_create` {#system_project_end_user_create}
 
 <Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.

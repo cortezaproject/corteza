@@ -185,6 +185,11 @@ func ProjectKnowledgeBases(projectID uint64) string {
 	return idPath(projectID, "/projects/%d/govern/knowledgeBases")
 }
 
+// ProjectDpia is the project's DPIA processes, in its Govern stage.
+func ProjectDpia(projectID uint64) string {
+	return idPath(projectID, "/projects/%d/govern/dpia")
+}
+
 // ProjectRiskScenarios is the project's risk scenarios and the frameworks they
 // sit under, in its Policies and Risk stage.
 func ProjectRiskScenarios(projectID uint64) string {

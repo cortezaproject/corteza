@@ -833,6 +833,36 @@ func ProjectSensitiveDataRbacResourceTpl() string {
 	return "%s/%s"
 }
 
+// RbacResource returns string representation of RBAC resource for ProjectDpia by calling ProjectDpiaRbacResource fn
+//
+// RBAC resource is in the corteza::system:project-dpia/... format
+//
+// This function is auto-generated
+func (r ProjectDpia) RbacResource() string {
+	return ProjectDpiaRbacResource(r.ID)
+}
+
+// ProjectDpiaRbacResource returns string representation of RBAC resource for ProjectDpia
+//
+// RBAC resource is in the corteza::system:project-dpia/... format
+//
+// This function is auto-generated
+func ProjectDpiaRbacResource(id uint64) string {
+	cpts := []interface{}{ProjectDpiaResourceType}
+	if id != 0 {
+		cpts = append(cpts, strconv.FormatUint(id, 10))
+	} else {
+		cpts = append(cpts, "*")
+	}
+
+	return fmt.Sprintf(ProjectDpiaRbacResourceTpl(), cpts...)
+
+}
+
+func ProjectDpiaRbacResourceTpl() string {
+	return "%s/%s"
+}
+
 // RbacResource returns string representation of RBAC resource for ProjectKnowledgeRegister by calling ProjectKnowledgeRegisterRbacResource fn
 //
 // RBAC resource is in the corteza::system:project-knowledge-register/... format

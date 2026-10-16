@@ -26,6 +26,10 @@ triggers:
   - system_project_knowledge_register_create
   - system_project_knowledge_register_update
   - system_project_knowledge_register_delete
+  - system_project_dpia_lookup
+  - system_project_dpia_create
+  - system_project_dpia_update
+  - system_project_dpia_delete
   - system_project_risk_scenario_lookup
   - system_project_risk_scenario_create
   - system_project_risk_scenario_update
@@ -137,6 +141,8 @@ One entry per kind of data the application touches. For each, establish:
 - **controls** — what protects it. **recipients** — who it is shared with. **countries** — where it goes.
 
 Every entry starts with status `draft`.
+
+A DPIA process (Govern › DPIA) is one processing operation of personal data for one purpose: its **name**, **purpose**, **subjects**, lawful **basis** (GDPR Art. 6(1) `a`–`f`) and **resources** — the project resources it runs on, as `<kind>/<id>` references (`corteza::compose:module/<id>`, `corteza::system:agent/<id>`). Ask the user the five screening answers — `pdCats`, `mand`, `list`, `crit`, `exempt` — rather than inferring them; the result (`out-of-scope`, `exempt`, `required`, `recommended`, `not-required`) is computed from them and never sent. Tools: `system_project_dpia_lookup`, `system_project_dpia_create`, `system_project_dpia_update`, `system_project_dpia_delete`.
 
 ### 4. Risk scenarios
 

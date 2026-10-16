@@ -167,6 +167,9 @@ func testAllGenerated(t *testing.T, s store.Storer) {
 	t.Run("projectBacklogItem", func(t *testing.T) {
 		testProjectBacklogItems(t, s)
 	})
+	t.Run("projectDpia", func(t *testing.T) {
+		testProjectDpias(t, s)
+	})
 	t.Run("projectFeature", func(t *testing.T) {
 		testProjectFeatures(t, s)
 	})

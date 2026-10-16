@@ -384,6 +384,10 @@ func (svc *project) cloneProjectResources(ctx context.Context, s store.Storer, p
 		return fmt.Errorf("copy sensitive data register into revision: %w", err)
 	}
 
+	if err = svc.cloneProjectDpias(ctx, s, c); err != nil {
+		return fmt.Errorf("copy DPIA processes into revision: %w", err)
+	}
+
 	if err = svc.cloneProjectKnowledgeRegister(ctx, s, c); err != nil {
 		return fmt.Errorf("copy knowledge register into revision: %w", err)
 	}
@@ -1196,6 +1200,55 @@ func (svc *project) cloneProjectSensitiveData(ctx context.Context, s store.Store
 		cp.DeletedAt, cp.DeletedBy = nil, 0
 
 		if err = store.CreateProjectSensitiveData(ctx, s, &cp); err != nil {
+			return err
+		}
+	}
+
+	return
+}
+
+// cloneProjectDpias copies the DPIA processes; they are per revision like the
+// sensitive data register. Each resource ref follows the id map, and one naming
+// something of the parent the copy does not own is dropped, as an AI system
+// entry is.
+func (svc *project) cloneProjectDpias(ctx context.Context, s store.Storer, c *projectClone) (err error) {
+	dd, _, err := store.SearchProjectDpias(ctx, s, types.ProjectDpiaFilter{
+		ProjectID: c.parent.ID,
+		Deleted:   filter.StateExcluded,
+	})
+	if err != nil {
+		return err
+	}
+
+	invoker := a.GetIdentityFromContext(ctx).Identity()
+
+	for _, src := range dd {
+		cp := *src.Clone()
+
+		cp.ID = nextID()
+		cp.ProjectID = c.draft.ID
+		cp.Meta.Resources = make([]string, 0, len(src.Meta.Resources))
+		for _, ref := range src.Meta.Resources {
+			mapped, ok := c.remapResourceRef(ref)
+			if !ok {
+				if DefaultLogger != nil {
+					DefaultLogger.Warn(
+						"revision copy dropped a DPIA process resource that could not be repointed at the draft",
+						zap.Uint64("projectID", c.draft.ID),
+						zap.Uint64("projectDpiaID", cp.ID),
+						zap.String("resourceRef", ref),
+					)
+				}
+				continue
+			}
+			cp.Meta.Resources = append(cp.Meta.Resources, mapped)
+		}
+		cp.CreatedAt = *now()
+		cp.CreatedBy = invoker
+		cp.UpdatedAt, cp.UpdatedBy = nil, 0
+		cp.DeletedAt, cp.DeletedBy = nil, 0
+
+		if err = store.CreateProjectDpia(ctx, s, &cp); err != nil {
 			return err
 		}
 	}

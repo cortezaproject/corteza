@@ -92,7 +92,7 @@ func TestProvisionBaseAccessControl(t *testing.T) {
 	}
 	for _, op := range []string{
 		"projects.search", "project-policys.search", "project-sensitive-datas.search", "project-knowledge-registers.search",
-		"project-risk-frameworks.search", "project-fria-scenarios.search", "project-ai-systems.search",
+		"project-risk-frameworks.search", "project-fria-scenarios.search", "project-ai-systems.search", "project-dpias.search",
 		"project-incidents.search", "project-features.search", "project-privacys.search",
 		"project-tasks.search", "project-reviews.search", "project-backlog-items.search",
 		"agents.search", "chatbots.search", "knowledge-bases.search", "configured-connections.search",

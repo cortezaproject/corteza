@@ -1,0 +1,128 @@
+[
+  { "name": "nothing answered", "answers": {}, "result": "" },
+  {
+    "name": "no personal data is out of scope",
+    "answers": { "pdCats": ["none"] },
+    "result": "out-of-scope"
+  },
+  {
+    "name": "no personal data skips every later answer",
+    "answers": { "pdCats": ["none"], "mand": ["a"], "list": "yes", "crit": ["1", "2"] },
+    "result": "out-of-scope"
+  },
+  {
+    "name": "an Art. 35(3) case is required",
+    "answers": { "pdCats": ["identity"], "mand": ["b"] },
+    "result": "required"
+  },
+  {
+    "name": "on the authority's list is required",
+    "answers": { "pdCats": ["location"], "mand": ["none"], "list": "yes" },
+    "result": "required"
+  },
+  {
+    "name": "two criteria are required",
+    "answers": { "pdCats": ["behaviour"], "mand": ["none"], "list": "no", "crit": ["3", "7"] },
+    "result": "required"
+  },
+  {
+    "name": "two criteria with no exemption are required",
+    "answers": {
+      "pdCats": ["behaviour"],
+      "mand": ["none"],
+      "list": "no",
+      "crit": ["3", "7"],
+      "exempt": "none"
+    },
+    "result": "required"
+  },
+  {
+    "name": "two criteria and an exemption are exempt",
+    "answers": {
+      "pdCats": ["employment"],
+      "mand": ["none"],
+      "list": "no",
+      "crit": ["1", "4"],
+      "exempt": "law"
+    },
+    "result": "exempt"
+  },
+  {
+    "name": "an exemption is ignored when an Art. 35(3) case applies",
+    "answers": {
+      "pdCats": ["special"],
+      "mand": ["a"],
+      "list": "no",
+      "crit": ["1", "4"],
+      "exempt": "similar"
+    },
+    "result": "required"
+  },
+  {
+    "name": "an exemption is ignored when the list applies",
+    "answers": {
+      "pdCats": ["special"],
+      "mand": ["none"],
+      "list": "yes",
+      "crit": ["none"],
+      "exempt": "list5"
+    },
+    "result": "required"
+  },
+  {
+    "name": "an exemption is ignored when the criteria do not require a DPIA",
+    "answers": {
+      "pdCats": ["identity"],
+      "mand": ["none"],
+      "list": "no",
+      "crit": ["2"],
+      "exempt": "law"
+    },
+    "result": "recommended"
+  },
+  {
+    "name": "one criterion, all answered, is recommended",
+    "answers": { "pdCats": ["identity"], "mand": ["none"], "list": "no", "crit": ["5"] },
+    "result": "recommended"
+  },
+  {
+    "name": "no criterion, all answered, is not required",
+    "answers": { "pdCats": ["identity"], "mand": ["none"], "list": "no", "crit": ["none"] },
+    "result": "not-required"
+  },
+  {
+    "name": "personal data with the Art. 35(3) step unanswered is unsettled",
+    "answers": { "pdCats": ["identity", "financial"] },
+    "result": ""
+  },
+  {
+    "name": "one criterion with the list step unanswered is unsettled",
+    "answers": { "pdCats": ["identity"], "mand": ["none"], "crit": ["5"] },
+    "result": ""
+  },
+  {
+    "name": "only criteria answered as none is unsettled",
+    "answers": { "crit": ["none"] },
+    "result": ""
+  },
+  {
+    "name": "two criteria with the exemption unanswered are still required",
+    "answers": { "pdCats": ["children"], "crit": ["8", "9"] },
+    "result": "required"
+  },
+  {
+    "name": "none picked beside a category counts as personal data",
+    "answers": { "pdCats": ["none", "media"], "mand": ["none"], "list": "no", "crit": ["none"] },
+    "result": "not-required"
+  },
+  {
+    "name": "none picked beside an Art. 35(3) case still requires one",
+    "answers": { "pdCats": ["identity"], "mand": ["none", "c"] },
+    "result": "required"
+  },
+  {
+    "name": "none picked beside one criterion counts that criterion once",
+    "answers": { "pdCats": ["identity"], "mand": ["none"], "list": "no", "crit": ["none", "6"] },
+    "result": "recommended"
+  }
+]

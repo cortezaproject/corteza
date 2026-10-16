@@ -206,4 +206,6 @@ func TestProjectContextIsWrittenOnlyOnADraft(t *testing.T) {
 	requireErrMessage(t, (&projectKnowledgeRegister{store: s}).beforeCreate(ctx, &types.ProjectKnowledgeRegister{ProjectID: rev.ID}), locked)
 	requireErrMessage(t, (&projectFriaScenario{store: s}).guard(ctx, &types.ProjectFriaScenario{ProjectID: rev.ID}), locked)
 	requireErrMessage(t, (&projectRiskFramework{store: s}).guard(ctx, &types.ProjectRiskFramework{ProjectID: rev.ID}), locked)
+	requireErrMessage(t, (&projectDpia{store: s}).guard(ctx, &types.ProjectDpia{ProjectID: rev.ID}), locked)
+	requireErrMessage(t, (&projectDpia{store: s}).beforeCreate(ctx, &types.ProjectDpia{ProjectID: rev.ID, Name: "X"}), locked)
 }

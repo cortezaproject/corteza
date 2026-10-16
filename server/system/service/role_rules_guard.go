@@ -38,6 +38,7 @@ var unresolvedProjectRuleKinds = map[string]bool{
 	types.ProjectFriaScenarioResourceType:         true,
 	types.ProjectPolicyResourceType:               true,
 	types.ProjectSensitiveDataResourceType:        true,
+	types.ProjectDpiaResourceType:                 true,
 	types.ProjectRiskFrameworkResourceType:        true,
 	types.ProjectIncidentResourceType:             true,
 	types.ProjectFeatureResourceType:              true,

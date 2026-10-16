@@ -122,16 +122,17 @@ type recordFakes struct {
 	scenarios  *fakeRecords[sysTypes.ProjectFriaScenario, sysTypes.ProjectFriaScenarioSet, sysTypes.ProjectFriaScenarioFilter]
 	frameworks *fakeRecords[sysTypes.ProjectRiskFramework, sysTypes.ProjectRiskFrameworkSet, sysTypes.ProjectRiskFrameworkFilter]
 	register   *fakeRecords[sysTypes.ProjectKnowledgeRegister, sysTypes.ProjectKnowledgeRegisterSet, sysTypes.ProjectKnowledgeRegisterFilter]
+	dpias      *fakeRecords[sysTypes.ProjectDpia, sysTypes.ProjectDpiaSet, sysTypes.ProjectDpiaFilter]
 }
 
 func (f recordFakes) writes() int {
-	return f.policies.writes() + f.data.writes() + f.scenarios.writes() + f.frameworks.writes() + f.register.writes()
+	return f.policies.writes() + f.data.writes() + f.scenarios.writes() + f.frameworks.writes() + f.register.writes() + f.dpias.writes()
 }
 
 // withRecordFakes swaps every record service for an in-memory fake holding one
 // fully filled record of each kind per project, with IDs 10+projectID (policy),
-// 20+ (sensitive data), 30+ (scenario), 40+ (framework) and 50+ (knowledge
-// register).
+// 20+ (sensitive data), 30+ (scenario), 40+ (framework), 50+ (knowledge
+// register) and 60+ (DPIA process).
 func withRecordFakes(t *testing.T) recordFakes {
 	t.Helper()
 
@@ -147,6 +148,7 @@ func withRecordFakes(t *testing.T) recordFakes {
 		ss []*sysTypes.ProjectFriaScenario
 		ff []*sysTypes.ProjectRiskFramework
 		kk []*sysTypes.ProjectKnowledgeRegister
+		da []*sysTypes.ProjectDpia
 	)
 	for _, pid := range []uint64{draftProjectID, activeProjectID, otherProjectID} {
 		pp = append(pp, &sysTypes.ProjectPolicy{
@@ -191,6 +193,17 @@ func withRecordFakes(t *testing.T) recordFakes {
 				Reviews:   []sysTypes.ProjectKnowledgeRegisterReview{{ID: "r1", Title: "Accuracy", Type: "content-accuracy", Status: "open"}},
 			},
 		})
+		da = append(da, &sysTypes.ProjectDpia{
+			ID: 60 + pid, ProjectID: pid, Name: "Claims triage", Basis: "b", Result: sysTypes.DpiaRecommended,
+			Meta: sysTypes.ProjectDpiaMeta{
+				Purpose:   "Route claims to a handler",
+				Subjects:  "Claimants",
+				Resources: []string{"corteza::compose:module/7"},
+				Classification: &sysTypes.ProjectDpiaClassification{
+					PdCats: []string{"identity"}, Mand: []string{"none"}, List: "no", Crit: []string{"5"},
+				},
+			},
+		})
 	}
 
 	f := recordFakes{
@@ -204,12 +217,15 @@ func withRecordFakes(t *testing.T) recordFakes {
 			func(r *sysTypes.ProjectRiskFramework) uint64 { return r.ID }, func(r *sysTypes.ProjectRiskFramework, id uint64) { r.ID = id }, ff...),
 		register: newFake[sysTypes.ProjectKnowledgeRegister, sysTypes.ProjectKnowledgeRegisterSet, sysTypes.ProjectKnowledgeRegisterFilter](
 			func(r *sysTypes.ProjectKnowledgeRegister) uint64 { return r.ID }, func(r *sysTypes.ProjectKnowledgeRegister, id uint64) { r.ID = id }, kk...),
+		dpias: newFake[sysTypes.ProjectDpia, sysTypes.ProjectDpiaSet, sysTypes.ProjectDpiaFilter](
+			func(r *sysTypes.ProjectDpia) uint64 { return r.ID }, func(r *sysTypes.ProjectDpia, id uint64) { r.ID = id }, da...),
 	}
 
-	origP, origD, origS, origF, origK := policyService, sensitiveDataService, riskScenarioService, riskFrameworkService, knowledgeRegisterService
+	origP, origD, origS, origF, origK, origA := policyService, sensitiveDataService, riskScenarioService, riskFrameworkService, knowledgeRegisterService, dpiaService
 	t.Cleanup(func() {
-		policyService, sensitiveDataService, riskScenarioService, riskFrameworkService, knowledgeRegisterService = origP, origD, origS, origF, origK
+		policyService, sensitiveDataService, riskScenarioService, riskFrameworkService, knowledgeRegisterService, dpiaService = origP, origD, origS, origF, origK, origA
 	})
+	dpiaService = func() sysService.ProjectDpiaService { return f.dpias }
 	policyService = func() sysService.ProjectPolicyService { return f.policies }
 	sensitiveDataService = func() sysService.ProjectSensitiveDataService { return f.data }
 	knowledgeRegisterService = func() sysService.ProjectKnowledgeRegisterService { return f.register }
@@ -245,6 +261,10 @@ func TestProjectRecordToolContracts(t *testing.T) {
 		"system_project_risk_framework_create":     {"projectID", "handle", "name"},
 		"system_project_risk_framework_update":     {"projectID", "riskFrameworkID"},
 		"system_project_risk_framework_delete":     {"projectID", "riskFrameworkID"},
+		"system_project_dpia_lookup":               {"projectID"},
+		"system_project_dpia_create":               {"projectID", "name"},
+		"system_project_dpia_update":               {"projectID", "dpiaID"},
+		"system_project_dpia_delete":               {"projectID", "dpiaID"},
 		"system_project_member_lookup":             {"projectID"},
 		"system_project_member_role_lookup":        {"projectID"},
 	}
@@ -281,6 +301,9 @@ func TestProjectRecordWritesRefuseNonDrafts(t *testing.T) {
 		"system_project_risk_framework_create":     {"projectID": p, "handle": "x", "name": "X"},
 		"system_project_risk_framework_update":     {"projectID": p, "riskFrameworkID": pid(40 + activeProjectID), "name": "Y"},
 		"system_project_risk_framework_delete":     {"projectID": p, "riskFrameworkID": pid(40 + activeProjectID)},
+		"system_project_dpia_create":               {"projectID": p, "name": "X"},
+		"system_project_dpia_update":               {"projectID": p, "dpiaID": pid(60 + activeProjectID), "basis": "a"},
+		"system_project_dpia_delete":               {"projectID": p, "dpiaID": pid(60 + activeProjectID)},
 	}
 
 	for name, args := range calls {
@@ -396,6 +419,25 @@ func TestProjectRecordUpdateMergesOntoTheStoredRecord(t *testing.T) {
 		assert.Equal(t, "Protected values", got.Meta.Labels["valuesTitle"])
 	})
 
+	t.Run("DPIA process: changing only one answer keeps the others, resources and purpose", func(t *testing.T) {
+		fakes := withRecordFakes(t)
+		out, err := projectTools(t).call(t, "system_project_dpia_update", map[string]any{
+			"projectID": pid(draftProjectID), "dpiaID": pid(61), "crit": []any{"5", "7"},
+		})
+		require.NoError(t, err)
+
+		got := fakes.dpias.updated[0]
+		assert.Equal(t, []string{"5", "7"}, got.Meta.Classification.Crit)
+		assert.Equal(t, []string{"identity"}, got.Meta.Classification.PdCats)
+		assert.Equal(t, []string{"none"}, got.Meta.Classification.Mand)
+		assert.Equal(t, "no", got.Meta.Classification.List)
+		assert.Equal(t, []string{"corteza::compose:module/7"}, got.Meta.Resources)
+		assert.Equal(t, "Route claims to a handler", got.Meta.Purpose)
+		assert.Equal(t, "Claimants", got.Meta.Subjects)
+		assert.Equal(t, "b", got.Basis)
+		assert.Contains(t, out["url"], "/projects/1/govern/dpia")
+	})
+
 	t.Run("a list sent replaces, an empty one clears", func(t *testing.T) {
 		fakes := withRecordFakes(t)
 		reg := projectTools(t)
@@ -461,6 +503,34 @@ func TestProjectRecordCreate(t *testing.T) {
 		require.Error(t, err)
 		assert.Contains(t, err.Error(), "category must be one of use-conduct, data, oversight, assessments, security, procurement")
 		assert.Zero(t, fakes.writes())
+	})
+
+	t.Run("a DPIA process takes its answers and refuses one outside a step's options", func(t *testing.T) {
+		fakes := withRecordFakes(t)
+		reg := projectTools(t)
+
+		_, err := reg.call(t, "system_project_dpia_create", map[string]any{
+			"projectID": pid(draftProjectID), "name": "Fraud scoring", "basis": "F",
+			"resources": `["corteza::system:agent/9"]`,
+			"pdCats":    []any{"financial", "behaviour"}, "mand": `["a"]`, "list": "No", "crit": []any{"1", "2"}, "exempt": "none",
+		})
+		require.NoError(t, err)
+		got := fakes.dpias.created[0]
+		assert.Equal(t, draftProjectID, got.ProjectID)
+		assert.Equal(t, "f", got.Basis)
+		assert.Equal(t, []string{"corteza::system:agent/9"}, got.Meta.Resources)
+		assert.Equal(t, &sysTypes.ProjectDpiaClassification{
+			PdCats: []string{"financial", "behaviour"}, Mand: []string{"a"}, List: "no", Crit: []string{"1", "2"}, Exempt: "none",
+		}, got.Meta.Classification)
+
+		for arg, v := range map[string]any{
+			"basis": "g", "pdCats": []any{"health"}, "mand": `["d"]`, "list": "maybe", "crit": []any{"10"}, "exempt": "consent",
+		} {
+			_, err = reg.call(t, "system_project_dpia_create", map[string]any{"projectID": pid(draftProjectID), "name": "X", arg: v})
+			require.Error(t, err, arg)
+			assert.Contains(t, err.Error(), arg+" must ", arg)
+		}
+		assert.Len(t, fakes.dpias.created, 1, "a refused answer reached the service")
 	})
 
 	t.Run("a list that is not JSON is refused", func(t *testing.T) {
@@ -711,6 +781,7 @@ func TestProjectRecordDeletedIsGone(t *testing.T) {
 		"sensitive data update":     {"system_project_sensitive_data_update", "sensitiveDataID", 21, func(f recordFakes) { f.data.rows[21].DeletedAt = &now }, "sensitive data entry 21 was deleted"},
 		"knowledge register update": {"system_project_knowledge_register_update", "knowledgeRegisterID", 51, func(f recordFakes) { f.register.rows[51].DeletedAt = &now }, "knowledge register entry 51 was deleted"},
 		"risk framework update":     {"system_project_risk_framework_update", "riskFrameworkID", 41, func(f recordFakes) { f.frameworks.rows[41].DeletedAt = &now }, "risk framework 41 was deleted"},
+		"DPIA process update":       {"system_project_dpia_update", "dpiaID", 61, func(f recordFakes) { f.dpias.rows[61].DeletedAt = &now }, "DPIA process 61 was deleted"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			fakes := withRecordFakes(t)

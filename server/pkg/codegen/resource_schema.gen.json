@@ -1170,6 +1170,32 @@
   "updatedBy": "uint64",
   "deletedBy": "uint64"
 } },
+  { "project-dpia": {
+  "projectDpiaID": "uint64",
+  "tenantID": "uint64",
+  "projectID": "uint64",
+  "name": "string",
+  "basis": "string",
+  "result": "string",
+  "meta": {
+  "purpose": "string",
+  "subjects": "string",
+  "resources": "string",
+  "classification": {
+  "pdCats": "string",
+  "mand": "string",
+  "list": "string",
+  "crit": "string",
+  "exempt": "string"
+}
+},
+  "createdAt": "time.Time",
+  "updatedAt": "time.Time",
+  "deletedAt": "time.Time",
+  "createdBy": "uint64",
+  "updatedBy": "uint64",
+  "deletedBy": "uint64"
+} },
   { "project-knowledge-register": {
   "projectKnowledgeRegisterID": "uint64",
   "tenantID": "uint64",

@@ -30,6 +30,7 @@ allow:
       - project-risk-frameworks.search
       - project-fria-scenarios.search
       - project-ai-systems.search
+      - project-dpias.search
       - project-incidents.search
       - project-features.search
       - project-privacys.search
@@ -62,6 +63,8 @@ allow:
     corteza::system:project-fria-scenario/*:
       - read
     corteza::system:project-ai-system/*:
+      - read
+    corteza::system:project-dpia/*:
       - read
     corteza::system:project-incident/*:
       - read
@@ -120,8 +123,9 @@ allow:
       - delete
       - source.manage
 
-  # Policies, sensitive data, the knowledge register and risk scenarios and
-  # frameworks of a draft, by the section each is edited in.
+  # Policies, sensitive data, the knowledge register, risk scenarios and
+  # frameworks, AI systems and DPIA processes of a draft, by the section each
+  # is edited in.
   project-context-editor:
     corteza::system:project-policy/*:
       - update
@@ -142,6 +146,9 @@ allow:
       - update
       - delete
       - resources.manage
+    corteza::system:project-dpia/*:
+      - update
+      - delete
 
   # Setup › Project roles and members: who holds a project role, and what
   # each role may do.
@@ -214,6 +221,8 @@ allow:
       - project-policys.search
       - project-sensitive-data.create
       - project-sensitive-datas.search
+      - project-dpia.create
+      - project-dpias.search
       - project-knowledge-register.create
       - project-knowledge-registers.search
       - project-risk-framework.create
@@ -388,6 +397,11 @@ allow:
       - delete
 
     corteza::system:project-sensitive-data/*:
+      - read
+      - update
+      - delete
+
+    corteza::system:project-dpia/*:
       - read
       - update
       - delete

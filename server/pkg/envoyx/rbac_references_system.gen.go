@@ -361,6 +361,19 @@ func SystemProjectSensitiveDataRbacReferences(projectSensitiveData string) (res 
 	return
 }
 
+// SystemProjectDpiaRbacReferences generates RBAC references
+//
+// Resources with "envoy: false" are skipped
+//
+// This function is auto-generated
+func SystemProjectDpiaRbacReferences(projectDpia string) (res *Ref, pp []*Ref, err error) {
+	if projectDpia != "*" {
+		res = &Ref{ResourceType: types.ProjectDpiaResourceType, Identifiers: MakeIdentifiers(projectDpia)}
+	}
+
+	return
+}
+
 // SystemProjectKnowledgeRegisterRbacReferences generates RBAC references
 //
 // Resources with "envoy: false" are skipped

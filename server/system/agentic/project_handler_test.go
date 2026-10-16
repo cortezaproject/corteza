@@ -57,7 +57,7 @@ func TestProjectHandlerRegistersTools(t *testing.T) {
 		"system_project_application_link":   hmcp.RiskWrite,
 		"system_project_application_unlink": hmcp.RiskDestructive,
 	}
-	for _, rec := range []string{"policy", "sensitive_data", "knowledge_register", "risk_scenario", "risk_framework"} {
+	for _, rec := range []string{"policy", "sensitive_data", "knowledge_register", "risk_scenario", "risk_framework", "dpia"} {
 		wantRisk["system_project_"+rec+"_lookup"] = hmcp.RiskRead
 		wantRisk["system_project_"+rec+"_create"] = hmcp.RiskWrite
 		wantRisk["system_project_"+rec+"_update"] = hmcp.RiskWrite

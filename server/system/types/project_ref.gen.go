@@ -296,6 +296,16 @@ func (r ProjectSensitiveData) ProjectRef() uint64 {
 	return r.ProjectID
 }
 
+// ProjectRef returns the ID of the project ProjectDpia belongs to.
+//
+// It implements actionlog.ProjectResourcer, letting the action log attribute an
+// event to the project owning the affected resource.
+//
+// This function is auto-generated
+func (r ProjectDpia) ProjectRef() uint64 {
+	return r.ProjectID
+}
+
 // ProjectRef returns the ID of the project ProjectKnowledgeRegister belongs to.
 //
 // It implements actionlog.ProjectResourcer, letting the action log attribute an

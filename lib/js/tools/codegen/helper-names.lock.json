@@ -396,7 +396,12 @@
       "projectKnowledgeRegister create": "createProjectKnowledgeRegister",
       "projectKnowledgeRegister read": "findProjectKnowledgeRegisterByID",
       "projectKnowledgeRegister update": "updateProjectKnowledgeRegister",
-      "projectKnowledgeRegister delete": "deleteProjectKnowledgeRegister"
+      "projectKnowledgeRegister delete": "deleteProjectKnowledgeRegister",
+      "projectDpia list": "findProjectDpias",
+      "projectDpia create": "createProjectDpia",
+      "projectDpia read": "findProjectDpiaByID",
+      "projectDpia update": "updateProjectDpia",
+      "projectDpia delete": "deleteProjectDpia"
     },
     "compose": {
       "namespace list": "findNamespaces",

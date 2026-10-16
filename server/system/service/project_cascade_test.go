@@ -55,6 +55,8 @@ func projectHoldings(t *testing.T, s store.Storer, p *types.Project) map[string]
 	n("sensitiveData", len(sd), err)
 	kr, _, err := store.SearchProjectKnowledgeRegisters(ctx, s, types.ProjectKnowledgeRegisterFilter{ProjectID: id})
 	n("knowledgeRegister", len(kr), err)
+	dp, _, err := store.SearchProjectDpias(ctx, s, types.ProjectDpiaFilter{ProjectID: id})
+	n("dpia", len(dp), err)
 	me, _, err := store.SearchProjectMembers(ctx, s, types.ProjectMemberFilter{ProjectID: id})
 	n("member", len(me), err)
 
@@ -78,6 +80,7 @@ func seedProjectHoldings(t *testing.T, s store.Storer, p *types.Project, tag str
 	require.NoError(t, store.CreateProjectPolicy(ctx, s, &types.ProjectPolicy{ID: nextID(), ProjectID: p.ID, Title: "Policy " + tag}))
 	require.NoError(t, store.CreateProjectSensitiveData(ctx, s, &types.ProjectSensitiveData{ID: nextID(), ProjectID: p.ID, Name: "Data " + tag}))
 	require.NoError(t, store.CreateProjectKnowledgeRegister(ctx, s, &types.ProjectKnowledgeRegister{ID: nextID(), ProjectID: p.ID, Name: "Library " + tag}))
+	require.NoError(t, store.CreateProjectDpia(ctx, s, &types.ProjectDpia{ID: nextID(), ProjectID: p.ID, Name: "Process " + tag}))
 	require.NoError(t, store.CreateProjectMember(ctx, s, &types.ProjectMember{ID: nextID(), ProjectID: p.ID, UserID: nextID(), Role: "builder"}))
 }
 

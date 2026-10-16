@@ -95,6 +95,7 @@ type (
 		ProjectAiSystems
 		ProjectAiSystemEntrys
 		ProjectBacklogItems
+		ProjectDpias
 		ProjectFeatures
 		ProjectFriaScenarios
 		ProjectIncidents
@@ -784,6 +785,18 @@ type (
 		DeleteProjectBacklogItemByID(ctx context.Context, id uint64) error
 		TruncateProjectBacklogItems(ctx context.Context) error
 		LookupProjectBacklogItemByID(ctx context.Context, id uint64) (*systemType.ProjectBacklogItem, error)
+	}
+
+	ProjectDpias interface {
+		SearchProjectDpias(ctx context.Context, f systemType.ProjectDpiaFilter) (systemType.ProjectDpiaSet, systemType.ProjectDpiaFilter, error)
+		CreateProjectDpia(ctx context.Context, rr ...*systemType.ProjectDpia) error
+		UpdateProjectDpia(ctx context.Context, rr ...*systemType.ProjectDpia) error
+		UpsertProjectDpia(ctx context.Context, rr ...*systemType.ProjectDpia) error
+		DeleteProjectDpia(ctx context.Context, rr ...*systemType.ProjectDpia) error
+
+		DeleteProjectDpiaByID(ctx context.Context, id uint64) error
+		TruncateProjectDpias(ctx context.Context) error
+		LookupProjectDpiaByID(ctx context.Context, id uint64) (*systemType.ProjectDpia, error)
 	}
 
 	ProjectFeatures interface {
@@ -4442,6 +4455,64 @@ func TruncateProjectBacklogItems(ctx context.Context, s ProjectBacklogItems) err
 // This function is auto-generated
 func LookupProjectBacklogItemByID(ctx context.Context, s ProjectBacklogItems, id uint64) (*systemType.ProjectBacklogItem, error) {
 	return s.LookupProjectBacklogItemByID(ctx, id)
+}
+
+// SearchProjectDpias returns all matching ProjectDpias from store
+//
+// This function is auto-generated
+func SearchProjectDpias(ctx context.Context, s ProjectDpias, f systemType.ProjectDpiaFilter) (systemType.ProjectDpiaSet, systemType.ProjectDpiaFilter, error) {
+	return s.SearchProjectDpias(ctx, f)
+}
+
+// CreateProjectDpia creates one or more ProjectDpias in store
+//
+// This function is auto-generated
+func CreateProjectDpia(ctx context.Context, s ProjectDpias, rr ...*systemType.ProjectDpia) error {
+	return s.CreateProjectDpia(ctx, rr...)
+}
+
+// UpdateProjectDpia updates one or more (existing) ProjectDpias in store
+//
+// This function is auto-generated
+func UpdateProjectDpia(ctx context.Context, s ProjectDpias, rr ...*systemType.ProjectDpia) error {
+	return s.UpdateProjectDpia(ctx, rr...)
+}
+
+// UpsertProjectDpia creates new or updates existing one or more ProjectDpias in store
+//
+// This function is auto-generated
+func UpsertProjectDpia(ctx context.Context, s ProjectDpias, rr ...*systemType.ProjectDpia) error {
+	return s.UpsertProjectDpia(ctx, rr...)
+}
+
+// DeleteProjectDpia deletes one or more ProjectDpias from store
+//
+// This function is auto-generated
+func DeleteProjectDpia(ctx context.Context, s ProjectDpias, rr ...*systemType.ProjectDpia) error {
+	return s.DeleteProjectDpia(ctx, rr...)
+}
+
+// DeleteProjectDpiaByID deletes one or more ProjectDpias from store
+//
+// This function is auto-generated
+func DeleteProjectDpiaByID(ctx context.Context, s ProjectDpias, id uint64) error {
+	return s.DeleteProjectDpiaByID(ctx, id)
+}
+
+// TruncateProjectDpias Deletes all ProjectDpias from store
+//
+// This function is auto-generated
+func TruncateProjectDpias(ctx context.Context, s ProjectDpias) error {
+	return s.TruncateProjectDpias(ctx)
+}
+
+// LookupProjectDpiaByID searches for DPIA process by ID
+//
+// It also returns deleted DPIA processes.
+//
+// This function is auto-generated
+func LookupProjectDpiaByID(ctx context.Context, s ProjectDpias, id uint64) (*systemType.ProjectDpia, error) {
+	return s.LookupProjectDpiaByID(ctx, id)
 }
 
 // SearchProjectFeatures returns all matching ProjectFeatures from store

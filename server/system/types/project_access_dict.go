@@ -30,6 +30,7 @@ var (
 	ProjectSensitiveDataSections     = []string{"context.sensitiveData", "govern.sensitiveData"}
 	ProjectRiskSections              = []string{"context.riskScenarios", "govern.riskScenarios"}
 	ProjectAiSystemSections          = []string{"govern.aiSystems"}
+	ProjectDpiaSections              = []string{"govern.dpia"}
 	ProjectKnowledgeRegisterSections = []string{"govern.knowledgeBases"}
 )
 
@@ -39,6 +40,10 @@ func (r ProjectKnowledgeRegister) Dict() map[string]interface{} {
 
 func (r ProjectAiSystem) Dict() map[string]interface{} {
 	return projectaccess.DictOfSections(r.ProjectID, map[string]interface{}{"ID": r.ID}, ProjectAiSystemSections...)
+}
+
+func (r ProjectDpia) Dict() map[string]interface{} {
+	return projectaccess.DictOfSections(r.ProjectID, map[string]interface{}{"ID": r.ID}, ProjectDpiaSections...)
 }
 
 func (r ProjectIncident) Dict() map[string]interface{} {

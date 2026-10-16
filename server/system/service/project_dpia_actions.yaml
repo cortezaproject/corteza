@@ -1,0 +1,96 @@
+# List of loggable service actions
+
+resource: system:project-dpia
+service: projectDpia
+
+defaultActionSeverity: notice
+
+defaultErrorSeverity: error
+
+import:
+  - github.com/crusttech/human/server/system/types
+
+props:
+  - name: projectDpia
+    type: "*types.ProjectDpia"
+    fields: [ name, ID ]
+  - name: new
+    type: "*types.ProjectDpia"
+    fields: [ name, ID ]
+  - name: update
+    type: "*types.ProjectDpia"
+    fields: [ name, ID ]
+  - name: search
+    type: "*types.ProjectDpiaFilter"
+    fields: [ ]
+
+actions:
+  - action: search
+    log: "searched for DPIA processes"
+    severity: info
+
+  - action: lookup
+    log: "looked-up for a {{projectDpia}}"
+    severity: info
+
+  - action: create
+    log: "created {{projectDpia}}"
+
+  - action: update
+    log: "updated {{projectDpia}}"
+
+  - action: delete
+    log: "deleted {{projectDpia}}"
+
+errors:
+  - error: notFound
+    message: "DPIA process not found"
+    severity: warning
+
+  - error: invalidID
+    message: "invalid ID"
+    severity: warning
+
+  - error: missingProject
+    message: "project is required"
+    severity: warning
+
+  - error: missingName
+    message: "name is required"
+    severity: warning
+
+  - error: invalidBasis
+    message: "lawful basis must be one of a, b, c, d, e or f"
+    severity: warning
+
+  - error: invalidClassification
+    message: "screening answer is not one of the question's options"
+    severity: warning
+
+  - error: invalidResourceRef
+    message: "resource reference must be <kind>/<id>"
+    severity: warning
+
+  - error: staleData
+    message: "DPIA process was modified by someone else after you've opened it. Please refresh to see the latest updated version"
+    severity: warning
+
+  - error: notAllowedToCreate
+    message: "not allowed to create a DPIA process"
+    log: "failed to create a DPIA process; insufficient permissions"
+
+  - error: notAllowedToRead
+    message: "not allowed to read this DPIA process"
+    log: "failed to read {{projectDpia.name}}; insufficient permissions"
+
+  - error: notAllowedToSearch
+    message: "not allowed to search or list DPIA processes"
+    log: "failed to search or list DPIA processes; insufficient permissions"
+
+  - error: notAllowedToUpdate
+    message: "not allowed to update this DPIA process"
+    log: "failed to update {{projectDpia.name}}; insufficient permissions"
+
+  - error: notAllowedToDelete
+    message: "not allowed to delete this DPIA process"
+    log: "failed to delete {{projectDpia.name}}; insufficient permissions"

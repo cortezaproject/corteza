@@ -950,6 +950,174 @@ console:
       rights: 'No rights | 1 right | {count} rights'
       empty: No scenarios attributed to this system yet.
       saveFirst: Create the system first, then attribute scenarios to it.
+  dpia:
+    new: New process
+    search: Search processes…
+    count: 'No processes | 1 process | {count} processes'
+    empty: Create a process for each operation that handles personal data for one purpose. Choose its components, with or without an AI agent, then classify whether it needs a DPIA.
+    emptyReadOnly: No processes are recorded on this version.
+    back: All processes
+    untitled: Untitled process
+    subtitle: Describe the processing, record which of this project's resources carry it out, and classify whether it needs a DPIA.
+    operation: The processing operation
+    componentsIncluded: 'No components included | 1 component included | {count} components included'
+    noPurpose: No purpose recorded yet.
+    subjectsLine: 'Data subjects: {subjects}'
+    noSubjects: No data subjects recorded yet
+    noSubjectsShort: Not recorded yet
+    updated: Updated {when}
+    define:
+      title: New process
+      text: One purpose per process — an AI agent is optional.
+    delete: Delete this process
+    deleteHeader: Delete this DPIA process?
+    deleteConfirm: '“{name}” will be removed from this project, along with its component selection and classification.'
+    columns:
+      process: Process
+      classification: Classification
+      components: Components
+      subjects: Data subjects
+      updated: Last change
+    tabs:
+      components: Components
+    fields:
+      name: Name
+      namePlaceholder: Name this process
+      purpose: Purpose of the processing
+      purposePlaceholder: What the processing does with personal data, and why. This becomes the systematic description in Art. 35(7)(a).
+      subjects: Data subjects
+      subjectsPlaceholder: e.g. Students, parents, counsellors
+      basis: Lawful basis
+    bases:
+      none: Not yet recorded
+      a: Art. 6(1)(a) · Consent
+      b: Art. 6(1)(b) · Contract
+      c: Art. 6(1)(c) · Legal obligation
+      d: Art. 6(1)(d) · Vital interests
+      e: Art. 6(1)(e) · Public task
+      f: Art. 6(1)(f) · Legitimate interests
+    agent:
+      title: AI in this process
+      count: 'No AI agent | {count} AI agent included | {count} AI agents included'
+      included: Includes AI agent
+      none: No AI agent
+      noteWith: Because this process includes an AI agent, it also counts as innovative technology in the classification, and a DPIA can be reused for the AI Act fundamental rights impact assessment.
+      noteWithout: A DPIA process does not need an AI agent. Include any components that process the personal data, whether or not AI is involved.
+    picker:
+      title: Application components/resources in this process
+      hint:
+        checklist: Tick any resource to include it in this process. Together they are what the assessment covers.
+        diagram: Click any node to include or exclude it. Switch to “All” to see the whole application.
+    classification:
+      tab: Classification
+      intro: Answer each question for this processing operation. The result and what follows from it update as you go. Steps that no longer matter are skipped.
+      heading: GDPR Art. 35 classification
+      progress: '{done} of {live} questions answered'
+      follows: What follows from it
+      results:
+        out-of-scope: Out of scope
+        exempt: Exempt
+        required: DPIA required
+        recommended: DPIA recommended
+        not-required: Not required
+        pending: Not yet classified
+      short:
+        out-of-scope: Out of scope
+        exempt: Exempt
+        required: Required
+        recommended: Recommended
+        not-required: Not required
+      basis:
+        outOfScope: GDPR Art. 2(1)
+        list5: Art. 35(5)
+        law: Art. 35(10)
+        similar: Art. 35(1)
+        mandatory: 'Art. 35(3)({cases})'
+        listed: Art. 35(4) list
+        criteria: 'Art. 35(1) · {count} criteria | Art. 35(1) · {count} criterion | Art. 35(1) · {count} criteria'
+        notRequired: Art. 35(1)
+      summaries:
+        out-of-scope: No personal data is processed, so GDPR and its DPIA duty do not apply.
+        exempt: A DPIA would be required, but an exemption applies. Record why it applies.
+        required: Complete the assessment before processing starts.
+        recommended: One criterion applies. A DPIA may still be needed; if you do not carry one out, record why.
+        not-required: The processing is unlikely to result in a high risk. Review this if it changes.
+        pending: Work through the questions to see whether a DPIA is required.
+      skip:
+        noPersonalData: Not needed — no personal data.
+        mandatory: Cannot apply — a mandatory case applies.
+        notRequired: Only asked when a DPIA would be required.
+      steps:
+        pdCats:
+          title: Categories of personal data collected
+          hint: Tick every category this process collects or uses, including pseudonymised data. Special category and criminal offence data carry extra conditions; choose “No personal data” if none applies.
+          options:
+            identity: Identity and contact details
+            ids: Online identifiers and device data
+            location: Location data
+            financial: Financial and transaction data
+            employment: Employment and education records
+            media: Images, audio and video
+            behaviour: Behavioural, usage and preference data
+            children: Data about children
+            special: Special category data (health, biometric, ethnicity, beliefs…) — Art. 9
+            criminal: Criminal convictions and offences data — Art. 10
+            none: No personal data
+        mand:
+          title: Does a mandatory case apply?
+          hint: Any one of these makes a DPIA mandatory.
+          options:
+            a: Systematic and extensive evaluation of personal aspects, including profiling, that produces legal or similarly significant effects
+            b: Large-scale processing of special category data or criminal convictions and offences data
+            c: Systematic monitoring of a publicly accessible area on a large scale
+            none: None of these
+        list:
+          title: Is it on your supervisory authority’s DPIA list?
+          hint: Each authority publishes the kinds of processing that always need a DPIA in its country.
+          options:
+            'yes': 'Yes'
+            'no': 'No'
+        crit:
+          title: Which high-risk criteria apply?
+          hint: Two or more usually mean a DPIA is required.
+          hintAgent: This process includes an AI agent, which counts as innovative technology.
+          options:
+            '1': Evaluation or scoring, including profiling and prediction
+            '2': Automated decision-making with legal or similarly significant effect
+            '3': Systematic monitoring
+            '4': Sensitive data or data of a highly personal nature
+            '5': Data processed on a large scale
+            '6': Matching or combining datasets
+            '7': Data about vulnerable data subjects, such as children, employees or patients
+            '8': Innovative use or new technology, such as AI
+            '9': Processing that prevents people exercising a right or using a service
+            none: None of these
+        exempt:
+          title: Does an exemption apply?
+          hint: Exemptions only apply where no mandatory case does.
+          options:
+            list5: It is on the supervisory authority’s list of processing that needs no DPIA
+            law: Its legal basis in EU or Member State law already included an impact assessment
+            similar: An existing DPIA covers substantially similar processing
+            none: None of these
+          details:
+            list5: Art. 35(5). Some authorities publish a list of processing types that never need a DPIA. Check the list of the authority where you are established.
+            law: Art. 35(10). Only for processing under a legal obligation or a public task (Art. 6(1)(c) or (e)), where the law regulating it was itself assessed for data protection impact when it was adopted.
+            similar: Art. 35(1). One assessment may cover a set of similar operations with similar high risks — same nature, scope, context and purposes. Link the existing DPIA.
+      duties:
+        describe: Systematic description of the processing and its purposes
+        necessity: Necessity and proportionality of the processing
+        risks: Risks to the rights and freedoms of data subjects
+        measures: Measures to address the risks
+        dpoAdvice: Seek the advice of the data protection officer
+        subjectViews: Seek the views of data subjects, where appropriate
+        review: Review the assessment when the risk changes
+        friaReuse: Reuse it for the AI Act fundamental rights impact assessment
+        documentExemption: Document why the exemption applies
+        recordOfProcessing: Keep the processing in the record of processing
+        documentDecision: Document the decision and the reasons for it
+        considerDpia: Consider a DPIA as good practice
+        reassess: Reassess if the processing changes
   graph:
     title: Dependency graph
     wide: Fill this section

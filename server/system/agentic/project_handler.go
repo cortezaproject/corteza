@@ -383,7 +383,8 @@ func (h *projectHandler) create(ctx context.Context, req mcp.CallToolRequest) (*
 		"everything for this project takes projectID %d: members through system_project_member_*, "+
 			"Policies and Risk records through system_project_policy_*, system_project_sensitive_data_*, "+
 			"system_project_risk_framework_* and system_project_risk_scenario_*, Govern › Knowledge Bases' "+
-			"knowledge register through system_project_knowledge_register_*, and the build through "+
+			"knowledge register through system_project_knowledge_register_*, Govern › DPIA's processes through "+
+			"system_project_dpia_*, and the build through "+
 			"system_project_<kind>_* (module, page, chart, record, knowledge_base, agent, chatbot, taq, workflow, "+
 			"trigger, application, role, end_user, permission) — never the generic compose, agent, chatbot, role "+
 			"or automation tools; system_project_status says what is missing",

@@ -97,6 +97,12 @@ const refs: RefSpec = {
     by: [],
     parents: ['projectID'],
   },
+  projectDpia: {
+    idField: 'projectDpiaID',
+    list: 'projectDpiaList',
+    by: [],
+    parents: ['projectID'],
+  },
   projectKnowledgeRegister: {
     idField: 'projectKnowledgeRegisterID',
     list: 'projectKnowledgeRegisterList',
@@ -2649,6 +2655,49 @@ export default class GeneratedSystemHelper {
       args,
     )
     return this.SystemAPI.projectSensitiveDataDelete(args, extra)
+  }
+
+  // List DPIA processes
+  // Mirrors SystemAPI.projectDpiaList.
+  async findProjectDpias(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'projectID')
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    return this.SystemAPI.projectDpiaList(args, extra)
+  }
+
+  // Create DPIA process
+  // Mirrors SystemAPI.projectDpiaCreate.
+  async createProjectDpia(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'projectID')
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    return this.SystemAPI.projectDpiaCreate(args, extra)
+  }
+
+  // Read DPIA process
+  // Mirrors SystemAPI.projectDpiaRead.
+  async findProjectDpiaByID(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    args.projectDpiaID = await this.resolveRef('projectDpia', args.projectDpiaID, args)
+    return this.SystemAPI.projectDpiaRead(args, extra)
+  }
+
+  // Update DPIA process
+  // Mirrors SystemAPI.projectDpiaUpdate.
+  async updateProjectDpia(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    args.projectDpiaID = await this.resolveRef('projectDpia', args.projectDpiaID, args)
+    return this.SystemAPI.projectDpiaUpdate(args, extra)
+  }
+
+  // Delete DPIA process
+  // Mirrors SystemAPI.projectDpiaDelete.
+  async deleteProjectDpia(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    args.projectDpiaID = await this.resolveRef('projectDpia', args.projectDpiaID, args)
+    return this.SystemAPI.projectDpiaDelete(args, extra)
   }
 
   // List knowledge register entries

@@ -1,0 +1,15 @@
+errors:
+  generic: Something went wrong on the server, so the request couldn't be completed. Try again, and contact your administrator if it keeps happening.
+  invalidBasis: The lawful basis must be one of the GDPR Art. 6(1) points a, b, c, d, e or f.
+  invalidClassification: One of the screening answers isn't an option of its question.
+  invalidID: The DPIA process ID is missing or isn't valid.
+  invalidResourceRef: A component must name a project resource as its kind and ID, for example corteza::compose:module/123.
+  missingName: A DPIA process needs a name.
+  missingProject: A DPIA process needs a project.
+  notAllowedToCreate: You don't have permission to create DPIA processes.
+  notAllowedToDelete: You don't have permission to delete this DPIA process.
+  notAllowedToRead: You don't have permission to view this DPIA process.
+  notAllowedToSearch: You don't have permission to search or list DPIA processes.
+  notAllowedToUpdate: You don't have permission to change this DPIA process.
+  notFound: This DPIA process doesn't exist or has been deleted.
+  staleData: Someone else changed this DPIA process after you opened it. Refresh to see the latest version.

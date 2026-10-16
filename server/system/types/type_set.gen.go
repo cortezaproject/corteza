@@ -52,6 +52,7 @@ type (
 	ProjectFriaScenarioSet         []*ProjectFriaScenario
 	ProjectPolicySet               []*ProjectPolicy
 	ProjectSensitiveDataSet        []*ProjectSensitiveData
+	ProjectDpiaSet                 []*ProjectDpia
 	ProjectKnowledgeRegisterSet    []*ProjectKnowledgeRegister
 	ProjectRiskFrameworkSet        []*ProjectRiskFramework
 	ProjectIncidentSet             []*ProjectIncident
@@ -1942,6 +1943,50 @@ func (set ProjectSensitiveDataSet) FindByID(ID uint64) *ProjectSensitiveData {
 }
 
 func (set ProjectSensitiveDataSet) IDs() (IDs []uint64) {
+	IDs = make([]uint64, len(set))
+
+	for i := range set {
+		IDs[i] = set[i].ID
+	}
+
+	return
+}
+
+func (set ProjectDpiaSet) Walk(w func(*ProjectDpia) error) (err error) {
+	for i := range set {
+		if err = w(set[i]); err != nil {
+			return
+		}
+	}
+
+	return
+}
+
+func (set ProjectDpiaSet) Filter(f func(*ProjectDpia) (bool, error)) (out ProjectDpiaSet, err error) {
+	var ok bool
+	out = ProjectDpiaSet{}
+	for i := range set {
+		if ok, err = f(set[i]); err != nil {
+			return
+		} else if ok {
+			out = append(out, set[i])
+		}
+	}
+
+	return
+}
+
+func (set ProjectDpiaSet) FindByID(ID uint64) *ProjectDpia {
+	for i := range set {
+		if set[i].ID == ID {
+			return set[i]
+		}
+	}
+
+	return nil
+}
+
+func (set ProjectDpiaSet) IDs() (IDs []uint64) {
 	IDs = make([]uint64, len(set))
 
 	for i := range set {

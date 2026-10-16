@@ -63,6 +63,7 @@ tags:
     - name: Project FRIA risk scenarios
     - name: Project policies
     - name: Project sensitive data register
+    - name: Project DPIA processes
     - name: Project knowledge register
     - name: Project risk frameworks
     - name: Tenants
@@ -8633,6 +8634,245 @@ paths:
                                     items:
                                         type: string
                                     description: IDs of the installed connectors the project may use
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/projects/{projectID}/dpia/:
+        get:
+            operationId: projectDpia.list
+            summary: List DPIA processes
+            tags:
+                - Project DPIA processes
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: query
+                  in: query
+                  required: false
+                  description: Search query (matches the name)
+                  schema:
+                    type: string
+                - name: projectDpiaID
+                  in: query
+                  required: false
+                  description: Filter by DPIA process IDs
+                  schema:
+                    type: array
+                    items:
+                        type: string
+                - name: result
+                  in: query
+                  required: false
+                  description: Screening result filter (out-of-scope|exempt|required|recommended|not-required)
+                  schema:
+                    type: string
+                - name: deleted
+                  in: query
+                  required: false
+                  description: Deleted filter (0=exclude 1=only 2=include)
+                  schema:
+                    type: integer
+                - name: limit
+                  in: query
+                  required: false
+                  description: Limit
+                  schema:
+                    type: integer
+                - name: incTotal
+                  in: query
+                  required: false
+                  description: Include total count
+                  schema:
+                    type: boolean
+                - name: pageCursor
+                  in: query
+                  required: false
+                  description: Page cursor
+                  schema:
+                    type: string
+                - name: sort
+                  in: query
+                  required: false
+                  description: Sort
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+        post:
+            operationId: projectDpia.create
+            summary: Create DPIA process
+            tags:
+                - Project DPIA processes
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            requestBody:
+                required: false
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                basis:
+                                    type: string
+                                    description: GDPR Art. 6(1) lawful basis (a|b|c|d|e|f)
+                                classification:
+                                    type: object
+                                    description: Answers to the GDPR Art. 35 screening questions
+                                name:
+                                    type: string
+                                    description: Name of the processing operation
+                                purpose:
+                                    type: string
+                                    description: Purpose of the processing
+                                resources:
+                                    type: array
+                                    items:
+                                        type: string
+                                    description: Project resources the processing runs on, as <kind>/<id> references
+                                subjects:
+                                    type: string
+                                    description: Whose personal data is processed
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/projects/{projectID}/dpia/{projectDpiaID}:
+        delete:
+            operationId: projectDpia.delete
+            summary: Delete DPIA process
+            tags:
+                - Project DPIA processes
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: projectDpiaID
+                  in: path
+                  required: true
+                  description: DPIA process ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+        get:
+            operationId: projectDpia.read
+            summary: Read DPIA process
+            tags:
+                - Project DPIA processes
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: projectDpiaID
+                  in: path
+                  required: true
+                  description: DPIA process ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+        put:
+            operationId: projectDpia.update
+            summary: Update DPIA process
+            tags:
+                - Project DPIA processes
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: projectDpiaID
+                  in: path
+                  required: true
+                  description: DPIA process ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            requestBody:
+                required: false
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                basis:
+                                    type: string
+                                    description: GDPR Art. 6(1) lawful basis (a|b|c|d|e|f)
+                                classification:
+                                    type: object
+                                    description: Answers to the GDPR Art. 35 screening questions
+                                name:
+                                    type: string
+                                    description: Name of the processing operation
+                                purpose:
+                                    type: string
+                                    description: Purpose of the processing
+                                resources:
+                                    type: array
+                                    items:
+                                        type: string
+                                    description: Project resources the processing runs on, as <kind>/<id> references
+                                subjects:
+                                    type: string
+                                    description: Whose personal data is processed
+                                updatedAt:
+                                    type: string
+                                    format: date-time
+                                    description: Last update timestamp
             responses:
                 "200":
                     description: The result under "response", or the failure under "error".

@@ -15649,6 +15649,249 @@ export default class System {
     return `/projects/${projectID}/sensitive-data/${projectSensitiveDataID}`
   }
 
+  // List DPIA processes
+  async projectDpiaList(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID, query, projectDpiaID, result, deleted, limit, incTotal, pageCursor, sort } =
+      (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.projectDpiaListEndpoint({
+        projectID,
+      }),
+    }
+    cfg.params = {
+      query,
+      projectDpiaID,
+      result,
+      deleted,
+      limit,
+      incTotal,
+      pageCursor,
+      sort,
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectDpiaListCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectDpiaList(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectDpiaListEndpoint(a: KV): string {
+    const { projectID } = a || {}
+    return `/projects/${projectID}/dpia/`
+  }
+
+  // Create DPIA process
+  async projectDpiaCreate(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID, name, purpose, subjects, basis, resources, classification } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: this.projectDpiaCreateEndpoint({
+        projectID,
+      }),
+    }
+    cfg.data = {
+      name,
+      purpose,
+      subjects,
+      basis,
+      resources,
+      classification,
+    }
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectDpiaCreateCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectDpiaCreate(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectDpiaCreateEndpoint(a: KV): string {
+    const { projectID } = a || {}
+    return `/projects/${projectID}/dpia/`
+  }
+
+  // Read DPIA process
+  async projectDpiaRead(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID, projectDpiaID } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    if (!projectDpiaID) {
+      throw Error('field projectDpiaID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.projectDpiaReadEndpoint({
+        projectID,
+        projectDpiaID,
+      }),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectDpiaReadCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectDpiaRead(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectDpiaReadEndpoint(a: KV): string {
+    const { projectID, projectDpiaID } = a || {}
+    return `/projects/${projectID}/dpia/${projectDpiaID}`
+  }
+
+  // Update DPIA process
+  async projectDpiaUpdate(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const {
+      projectID,
+      projectDpiaID,
+      name,
+      purpose,
+      subjects,
+      basis,
+      resources,
+      classification,
+      updatedAt,
+    } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    if (!projectDpiaID) {
+      throw Error('field projectDpiaID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'put',
+      url: this.projectDpiaUpdateEndpoint({
+        projectID,
+        projectDpiaID,
+      }),
+    }
+    cfg.data = {
+      name,
+      purpose,
+      subjects,
+      basis,
+      resources,
+      classification,
+      updatedAt,
+    }
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectDpiaUpdateCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectDpiaUpdate(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectDpiaUpdateEndpoint(a: KV): string {
+    const { projectID, projectDpiaID } = a || {}
+    return `/projects/${projectID}/dpia/${projectDpiaID}`
+  }
+
+  // Delete DPIA process
+  async projectDpiaDelete(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID, projectDpiaID } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    if (!projectDpiaID) {
+      throw Error('field projectDpiaID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'delete',
+      url: this.projectDpiaDeleteEndpoint({
+        projectID,
+        projectDpiaID,
+      }),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectDpiaDeleteCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectDpiaDelete(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectDpiaDeleteEndpoint(a: KV): string {
+    const { projectID, projectDpiaID } = a || {}
+    return `/projects/${projectID}/dpia/${projectDpiaID}`
+  }
+
   // List knowledge register entries
   async projectKnowledgeRegisterList(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
     const {

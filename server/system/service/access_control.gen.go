@@ -163,6 +163,7 @@ func (svc accessControl) Resources() []rbac.Resource {
 		rbac.NewResource(types.ProjectFriaScenarioRbacResource(0)),
 		rbac.NewResource(types.ProjectPolicyRbacResource(0)),
 		rbac.NewResource(types.ProjectSensitiveDataRbacResource(0)),
+		rbac.NewResource(types.ProjectDpiaRbacResource(0)),
 		rbac.NewResource(types.ProjectKnowledgeRegisterRbacResource(0)),
 		rbac.NewResource(types.ProjectRiskFrameworkRbacResource(0)),
 		rbac.NewResource(types.ProjectIncidentRbacResource(0)),
@@ -721,6 +722,21 @@ func (svc accessControl) List() (out []map[string]string) {
 			"op":   "delete",
 		},
 		{
+			"type": types.ProjectDpiaResourceType,
+			"any":  types.ProjectDpiaRbacResource(0),
+			"op":   "read",
+		},
+		{
+			"type": types.ProjectDpiaResourceType,
+			"any":  types.ProjectDpiaRbacResource(0),
+			"op":   "update",
+		},
+		{
+			"type": types.ProjectDpiaResourceType,
+			"any":  types.ProjectDpiaRbacResource(0),
+			"op":   "delete",
+		},
+		{
 			"type": types.ProjectKnowledgeRegisterResourceType,
 			"any":  types.ProjectKnowledgeRegisterRbacResource(0),
 			"op":   "read",
@@ -1234,6 +1250,16 @@ func (svc accessControl) List() (out []map[string]string) {
 			"type": types.ComponentResourceType,
 			"any":  types.ComponentRbacResource(),
 			"op":   "project-sensitive-datas.search",
+		},
+		{
+			"type": types.ComponentResourceType,
+			"any":  types.ComponentRbacResource(),
+			"op":   "project-dpia.create",
+		},
+		{
+			"type": types.ComponentResourceType,
+			"any":  types.ComponentRbacResource(),
+			"op":   "project-dpias.search",
 		},
 		{
 			"type": types.ComponentResourceType,
@@ -2116,6 +2142,27 @@ func (svc accessControl) CanDeleteProjectSensitiveData(ctx context.Context, r *t
 	return svc.can(ctx, "delete", r)
 }
 
+// CanReadProjectDpia checks if current user can read dpia process
+//
+// This function is auto-generated
+func (svc accessControl) CanReadProjectDpia(ctx context.Context, r *types.ProjectDpia) bool {
+	return svc.can(ctx, "read", r)
+}
+
+// CanUpdateProjectDpia checks if current user can update dpia process
+//
+// This function is auto-generated
+func (svc accessControl) CanUpdateProjectDpia(ctx context.Context, r *types.ProjectDpia) bool {
+	return svc.can(ctx, "update", r)
+}
+
+// CanDeleteProjectDpia checks if current user can delete dpia process
+//
+// This function is auto-generated
+func (svc accessControl) CanDeleteProjectDpia(ctx context.Context, r *types.ProjectDpia) bool {
+	return svc.can(ctx, "delete", r)
+}
+
 // CanReadProjectKnowledgeRegister checks if current user can read knowledge register entry
 //
 // This function is auto-generated
@@ -2916,6 +2963,22 @@ func (svc accessControl) CanSearchProjectSensitiveDatas(ctx context.Context) boo
 	return svc.can(ctx, "project-sensitive-datas.search", r)
 }
 
+// CanCreateProjectDpia checks if current user can create dpia processes
+//
+// This function is auto-generated
+func (svc accessControl) CanCreateProjectDpia(ctx context.Context) bool {
+	r := &types.Component{}
+	return svc.can(ctx, "project-dpia.create", r)
+}
+
+// CanSearchProjectDpias checks if current user can list, search or filter dpia processes
+//
+// This function is auto-generated
+func (svc accessControl) CanSearchProjectDpias(ctx context.Context) bool {
+	r := &types.Component{}
+	return svc.can(ctx, "project-dpias.search", r)
+}
+
 // CanCreateProjectKnowledgeRegister checks if current user can create knowledge register entries
 //
 // This function is auto-generated
@@ -3007,6 +3070,8 @@ func rbacResourceValidator(r string, oo ...string) error {
 		return rbacProjectPolicyResourceValidator(r, oo...)
 	case types.ProjectSensitiveDataResourceType:
 		return rbacProjectSensitiveDataResourceValidator(r, oo...)
+	case types.ProjectDpiaResourceType:
+		return rbacProjectDpiaResourceValidator(r, oo...)
 	case types.ProjectKnowledgeRegisterResourceType:
 		return rbacProjectKnowledgeRegisterResourceValidator(r, oo...)
 	case types.ProjectRiskFrameworkResourceType:
@@ -3212,6 +3277,12 @@ func (svc accessControl) resourceLoader(ctx context.Context, resource string) (r
 		}
 
 		return loadProjectSensitiveData(ctx, svc.store, ids[0])
+	case types.ProjectDpiaResourceType:
+		if hasWildcard {
+			return rbac.NewResource(types.ProjectDpiaRbacResource(ids[0])), nil
+		}
+
+		return loadProjectDpia(ctx, svc.store, ids[0])
 	case types.ProjectKnowledgeRegisterResourceType:
 		if hasWildcard {
 			return rbac.NewResource(types.ProjectKnowledgeRegisterRbacResource(ids[0])), nil
@@ -3462,6 +3533,12 @@ func rbacResourceOperations(r string) map[string]bool {
 			"update": true,
 			"delete": true,
 		}
+	case types.ProjectDpiaResourceType:
+		return map[string]bool{
+			"read":   true,
+			"update": true,
+			"delete": true,
+		}
 	case types.ProjectKnowledgeRegisterResourceType:
 		return map[string]bool{
 			"read":   true,
@@ -3591,6 +3668,8 @@ func rbacResourceOperations(r string) map[string]bool {
 			"project-policys.search":             true,
 			"project-sensitive-data.create":      true,
 			"project-sensitive-datas.search":     true,
+			"project-dpia.create":                true,
+			"project-dpias.search":               true,
 			"project-knowledge-register.create":  true,
 			"project-knowledge-registers.search": true,
 			"project-risk-framework.create":      true,
@@ -4806,6 +4885,51 @@ func rbacProjectSensitiveDataResourceValidator(r string, oo ...string) error {
 		if pp[i] != "*" {
 			if i > 0 && pp[i-1] == "*" {
 				return fmt.Errorf("invalid path wildcard level (%d) for projectSensitiveData resource", i)
+			}
+
+			if _, err := cast.ToUint64E(pp[i]); err != nil {
+				return fmt.Errorf("invalid reference for %s: '%s'", prc[i], pp[i])
+			}
+		}
+	}
+	return nil
+}
+
+// rbacProjectDpiaResourceValidator checks validity of RBAC resource and operations
+//
+// # Notes
+// Can be called without operations to check for validity of resource string only
+//
+// This function is auto-generated
+func rbacProjectDpiaResourceValidator(r string, oo ...string) error {
+	if !strings.HasPrefix(r, types.ProjectDpiaResourceType) {
+		// expecting resource to always include path
+		return fmt.Errorf("invalid resource type")
+	}
+
+	defOps := rbacResourceOperations(r)
+	for _, o := range oo {
+		if !defOps[o] {
+			return fmt.Errorf("invalid operation '%s' for projectDpia resource", o)
+		}
+	}
+
+	const sep = "/"
+	var (
+		pp  = strings.Split(strings.Trim(r[len(types.ProjectDpiaResourceType):], sep), sep)
+		prc = []string{
+			"ID",
+		}
+	)
+
+	if len(pp) != len(prc) {
+		return fmt.Errorf("invalid resource path structure")
+	}
+
+	for i := 0; i < len(pp); i++ {
+		if pp[i] != "*" {
+			if i > 0 && pp[i-1] == "*" {
+				return fmt.Errorf("invalid path wildcard level (%d) for projectDpia resource", i)
 			}
 
 			if _, err := cast.ToUint64E(pp[i]); err != nil {

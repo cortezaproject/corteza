@@ -465,6 +465,22 @@ func TestCreateRevision_CopiesEveryProjectScopedKind(t *testing.T) {
 		},
 		CreatedAt: time.Now(),
 	}))
+	require.NoError(t, store.CreateProjectDpia(ctx, s, &types.ProjectDpia{
+		ID:        nextID(),
+		ProjectID: parent.ID,
+		Name:      "Order fulfilment",
+		Basis:     "b",
+		Result:    types.DpiaRequired,
+		Meta: types.ProjectDpiaMeta{
+			Purpose: "Ship orders",
+			Resources: []string{
+				resourceref.KindComposeModule + "/" + strconv.FormatUint(orders.ID, 10),
+				resourceref.KindAgent + "/" + strconv.FormatUint(agent.ID, 10),
+			},
+			Classification: &types.ProjectDpiaClassification{PdCats: []string{"identity"}, Mand: []string{"a"}},
+		},
+		CreatedAt: time.Now(),
+	}))
 	require.NoError(t, store.CreateProjectKnowledgeRegister(ctx, s, &types.ProjectKnowledgeRegister{
 		ID:        nextID(),
 		ProjectID: parent.ID,
@@ -616,6 +632,18 @@ func TestCreateRevision_CopiesEveryProjectScopedKind(t *testing.T) {
 	require.Equal(t, []string{"SI"}, draftData[0].Meta.Countries)
 	// A database-field location names the draft's own module.
 	require.Equal(t, strconv.FormatUint(draftOrders.ID, 10), draftData[0].Meta.Locations[0].ModuleID)
+
+	// DPIA processes: per revision, their resources repointed at the draft's
+	// own copies.
+	draftDpias, _, err := store.SearchProjectDpias(ctx, s, types.ProjectDpiaFilter{ProjectID: rev.ID})
+	require.NoError(t, err)
+	require.Len(t, draftDpias, 1)
+	require.Equal(t, types.DpiaRequired, draftDpias[0].Result)
+	require.Equal(t, "Ship orders", draftDpias[0].Meta.Purpose)
+	require.Equal(t, []string{
+		resourceref.KindComposeModule + "/" + strconv.FormatUint(draftOrders.ID, 10),
+		resourceref.KindAgent + "/" + strconv.FormatUint(draftAgent.ID, 10),
+	}, draftDpias[0].Meta.Resources)
 
 	draftRegister, _, err := store.SearchProjectKnowledgeRegisters(ctx, s, types.ProjectKnowledgeRegisterFilter{ProjectID: rev.ID})
 	require.NoError(t, err)

@@ -6,10 +6,10 @@
     <div class="flex flex-wrap items-start gap-3 px-4 py-3.5 border-b border-surface">
       <div class="flex-1 min-w-[12rem]">
         <div class="text-base font-semibold text-color">
-          {{ $t('project.console.aiSystems.picker.title') }}
+          {{ $t(`${copy}.title`) }}
         </div>
         <p class="text-sm text-muted-color mt-0.5">
-          {{ $t(`project.console.aiSystems.picker.hint.${mode}`) }}
+          {{ $t(`${copy}.hint.${mode}`) }}
         </p>
       </div>
       <div
@@ -168,13 +168,15 @@ import ResourceGraph from '../shared/ResourceGraph.vue'
 
 // The components an AI system is built from, picked from the project's own:
 // checkable rows grouped by kind, or the project's resource diagram, over one
-// selection.
+// selection. `copy` is the key prefix of its title and hints, which name what
+// the components make up.
 const props = defineProps({
   modelValue: { type: Array, required: true },
   nodes: { type: Array, required: true },
   edges: { type: Array, default: () => [] },
   editable: { type: Boolean, default: false },
   testId: { type: String, default: 'ais-picker' },
+  copy: { type: String, default: 'project.console.aiSystems.picker' },
 })
 
 const emit = defineEmits(['update:modelValue'])

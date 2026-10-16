@@ -111,6 +111,8 @@ var baseMarkers = []baseMarker{
 	// The knowledge register shipped after the grants
 	// above were marked.
 	{"knowledge register section editor", "project-context-editor", "corteza::system:project-knowledge-register/*", "update"},
+	// Govern › DPIA shipped after the grants above were marked.
+	{"DPIA section editor", "project-context-editor", "corteza::system:project-dpia/*", "update"},
 }
 
 // baseMarkerMissing reports whether the base config should be re-imported,

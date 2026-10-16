@@ -40,6 +40,9 @@ var (
 	knowledgeRegisterService = func() sysService.ProjectKnowledgeRegisterService {
 		return sysService.DefaultProjectKnowledgeRegister
 	}
+	dpiaService = func() sysService.ProjectDpiaService {
+		return sysService.DefaultProjectDpia
+	}
 	riskScenarioService = func() sysService.ProjectFriaScenarioService {
 		return sysService.DefaultProjectFriaScenario
 	}
@@ -77,6 +80,8 @@ var (
 	knowledgeReviewStatuses     = []string{"open", "in-progress", "blocked", "complete"}
 	riskSeverities              = []string{"low", "medium", "high", "critical"}
 	riskScenarioKinds           = []string{"harm", "benefit"}
+	dpiaBases                   = sysTypes.DpiaLawfulBases[1:]
+	dpiaResults                 = sysTypes.DpiaResults[1:]
 )
 
 // --- policies ---
@@ -665,6 +670,247 @@ func applySensitiveDataArgs(d *sysTypes.ProjectSensitiveData, args map[string]an
 
 func sensitiveDataLinks(projectID uint64) map[string]string {
 	return map[string]string{"url": weburl.ProjectSensitiveData(projectID)}
+}
+
+// --- DPIA processes ---
+
+type dpiaDetail struct {
+	DpiaID         string                              `json:"dpiaID"`
+	ProjectID      string                              `json:"projectID"`
+	Name           string                              `json:"name"`
+	Basis          string                              `json:"basis,omitempty"`
+	Result         string                              `json:"result"`
+	Purpose        string                              `json:"purpose,omitempty"`
+	Subjects       string                              `json:"subjects,omitempty"`
+	Resources      []string                            `json:"resources"`
+	Classification *sysTypes.ProjectDpiaClassification `json:"classification"`
+	CreatedAt      time.Time                           `json:"createdAt"`
+	UpdatedAt      *time.Time                          `json:"updatedAt,omitempty"`
+}
+
+func newDpiaDetail(d *sysTypes.ProjectDpia) dpiaDetail {
+	c := d.Meta.Classification
+	if c == nil {
+		c = &sysTypes.ProjectDpiaClassification{}
+	}
+	return dpiaDetail{
+		DpiaID:         idStr(d.ID),
+		ProjectID:      idStr(d.ProjectID),
+		Name:           d.Name,
+		Basis:          d.Basis,
+		Result:         d.Result,
+		Purpose:        d.Meta.Purpose,
+		Subjects:       d.Meta.Subjects,
+		Resources:      nonNil(d.Meta.Resources),
+		Classification: c,
+		CreatedAt:      d.CreatedAt,
+		UpdatedAt:      d.UpdatedAt,
+	}
+}
+
+type dpiaItem struct {
+	DpiaID    string `json:"dpiaID"`
+	Name      string `json:"name"`
+	Basis     string `json:"basis,omitempty"`
+	Result    string `json:"result"`
+	Resources int    `json:"resources"`
+}
+
+func (h *projectHandler) dpiaLookup(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	args, projectID, err := recordArgs(req)
+	if err != nil {
+		return nil, err
+	}
+
+	id, err := toolkit.ID(args, "dpiaID")
+	if err != nil {
+		return nil, err
+	}
+	if id > 0 {
+		d, err := dpiaInProject(ctx, projectID, id)
+		if err != nil {
+			return nil, err
+		}
+		return toolkit.JSONResultWith(newDpiaDetail(d), dpiaLinks(projectID))
+	}
+
+	f := sysTypes.ProjectDpiaFilter{
+		ProjectID: projectID,
+		Query:     toolkit.Str(args, "query"),
+	}
+	if err = setEnum(args, "result", dpiaResults, true, &f.Result); err != nil {
+		return nil, err
+	}
+	if f.Paging, err = paging(args); err != nil {
+		return nil, err
+	}
+
+	set, out, err := dpiaService().Search(ctx, f)
+	if err != nil {
+		return nil, toolkit.Errf("DPIA process list", err)
+	}
+
+	items := make([]dpiaItem, 0, len(set))
+	for _, d := range set {
+		items = append(items, dpiaItem{
+			DpiaID:    idStr(d.ID),
+			Name:      d.Name,
+			Basis:     d.Basis,
+			Result:    d.Result,
+			Resources: len(d.Meta.Resources),
+		})
+	}
+
+	return toolkit.JSONResultWith(map[string]any{
+		"dpia":           items,
+		"nextPageCursor": out.NextPage,
+	}, dpiaLinks(projectID))
+}
+
+func (h *projectHandler) dpiaCreate(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	args, projectID, err := recordArgs(req)
+	if err != nil {
+		return nil, err
+	}
+	if _, err = toolkit.ReqStr(args, "name"); err != nil {
+		return nil, err
+	}
+	if _, err = requireDraftProject(ctx, projectID); err != nil {
+		return nil, err
+	}
+
+	d := &sysTypes.ProjectDpia{ProjectID: projectID}
+	if err = applyDpiaArgs(d, args); err != nil {
+		return nil, err
+	}
+
+	if d, err = dpiaService().Create(ctx, d); err != nil {
+		return nil, toolkit.Errf("DPIA process creation", err)
+	}
+	return toolkit.JSONResultWith(newDpiaDetail(d), dpiaLinks(projectID))
+}
+
+func (h *projectHandler) dpiaUpdate(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	args, projectID, err := recordArgs(req)
+	if err != nil {
+		return nil, err
+	}
+	id, err := toolkit.ReqID(args, "dpiaID")
+	if err != nil {
+		return nil, err
+	}
+	if _, err = requireDraftProject(ctx, projectID); err != nil {
+		return nil, err
+	}
+
+	d, err := dpiaInProject(ctx, projectID, id)
+	if err != nil {
+		return nil, err
+	}
+	d = d.Clone()
+	if err = applyDpiaArgs(d, args); err != nil {
+		return nil, err
+	}
+
+	if d, err = dpiaService().Update(ctx, d); err != nil {
+		return nil, toolkit.Errf("DPIA process update", err)
+	}
+	return toolkit.JSONResultWith(newDpiaDetail(d), dpiaLinks(projectID))
+}
+
+func (h *projectHandler) dpiaDelete(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	args, projectID, err := recordArgs(req)
+	if err != nil {
+		return nil, err
+	}
+	id, err := toolkit.ReqID(args, "dpiaID")
+	if err != nil {
+		return nil, err
+	}
+	if _, err = requireDraftProject(ctx, projectID); err != nil {
+		return nil, err
+	}
+
+	d, err := dpiaInProject(ctx, projectID, id)
+	if err != nil {
+		return nil, err
+	}
+	if err = dpiaService().DeleteByID(ctx, d.ID); err != nil {
+		return nil, toolkit.Errf("DPIA process delete", err)
+	}
+	return toolkit.TextResult("DPIA process %d (%q) deleted from project %d", d.ID, d.Name, projectID), nil
+}
+
+func dpiaInProject(ctx context.Context, projectID, id uint64) (*sysTypes.ProjectDpia, error) {
+	d, err := dpiaService().FindByID(ctx, id)
+	if err != nil {
+		return nil, lookupErr("DPIA process", id, projectID, "DPIA process lookup", err)
+	}
+	return d, liveInProject("DPIA process", id, d.ProjectID, projectID, d.DeletedAt)
+}
+
+// applyDpiaArgs overlays the arguments sent; the screening answers are laid
+// over a copy of the stored ones, so an answer not sent keeps its value.
+func applyDpiaArgs(d *sysTypes.ProjectDpia, args map[string]any) (err error) {
+	if err = setName(args, "name", &d.Name); err != nil {
+		return
+	}
+	setText(args, "purpose", &d.Meta.Purpose)
+	setText(args, "subjects", &d.Meta.Subjects)
+	if err = setEnum(args, "basis", dpiaBases, true, &d.Basis); err != nil {
+		return
+	}
+	if err = setList(args, "resources", &d.Meta.Resources); err != nil {
+		return
+	}
+
+	c := sysTypes.ProjectDpiaClassification{}
+	if d.Meta.Classification != nil {
+		c = *d.Meta.Classification
+	}
+	if err = setOptionList(args, "pdCats", sysTypes.DpiaPdCatsOptions, &c.PdCats); err != nil {
+		return
+	}
+	if err = setOptionList(args, "mand", sysTypes.DpiaMandOptions, &c.Mand); err != nil {
+		return
+	}
+	if err = setEnum(args, "list", sysTypes.DpiaListOptions, true, &c.List); err != nil {
+		return
+	}
+	if err = setOptionList(args, "crit", sysTypes.DpiaCritOptions, &c.Crit); err != nil {
+		return
+	}
+	if err = setEnum(args, "exempt", sysTypes.DpiaExemptOptions, true, &c.Exempt); err != nil {
+		return
+	}
+	d.Meta.Classification = &c
+	return nil
+}
+
+// setOptionList is setList for a multi-choice answer: every value must be one
+// of the step's options.
+func setOptionList(args map[string]any, key string, allowed []string, dst *[]string) error {
+	var vv []string
+	present, err := decodeJSONArg(args, key, "a JSON array", &vv)
+	if err != nil || !present {
+		return err
+	}
+	out := make([]string, 0, len(vv))
+	for _, v := range vv {
+		k, ok := enumKey(strings.TrimSpace(v), allowed)
+		if !ok {
+			return fmt.Errorf("%s must hold only %s; got %q", key, strings.Join(allowed, ", "), v)
+		}
+		if !slices.Contains(out, k) {
+			out = append(out, k)
+		}
+	}
+	*dst = out
+	return nil
+}
+
+func dpiaLinks(projectID uint64) map[string]string {
+	return map[string]string{"url": weburl.ProjectDpia(projectID)}
 }
 
 // --- knowledge register ---

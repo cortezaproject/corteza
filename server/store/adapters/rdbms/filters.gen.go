@@ -183,6 +183,9 @@ type (
 		// optional projectBacklogItem filter function called after the generated function
 		ProjectBacklogItem func(*Store, systemType.ProjectBacklogItemFilter) ([]goqu.Expression, systemType.ProjectBacklogItemFilter, error)
 
+		// optional projectDpia filter function called after the generated function
+		ProjectDpia func(*Store, systemType.ProjectDpiaFilter) ([]goqu.Expression, systemType.ProjectDpiaFilter, error)
+
 		// optional projectFeature filter function called after the generated function
 		ProjectFeature func(*Store, systemType.ProjectFeatureFilter) ([]goqu.Expression, systemType.ProjectFeatureFilter, error)
 
@@ -1938,6 +1941,40 @@ func ProjectBacklogItemFilter(d drivers.Dialect, f systemType.ProjectBacklogItem
 	if f.Query != "" {
 		qq := make([]goqu.Expression, 0, 1)
 		qq = append(qq, goqu.C("title").ILike("%"+f.Query+"%"))
+		ee = append(ee, goqu.Or(qq...))
+	}
+
+	return ee, f, err
+}
+
+// ProjectDpiaFilter returns logical expressions
+//
+// This function is called from Store.QueryProjectDpias() and can be extended
+// by setting Store.Filters.ProjectDpia. Extension is called after all expressions
+// are generated and can choose to ignore or alter them.
+//
+// This function is auto-generated
+func ProjectDpiaFilter(d drivers.Dialect, f systemType.ProjectDpiaFilter) (ee []goqu.Expression, _ systemType.ProjectDpiaFilter, err error) {
+
+	if expr := stateNilComparison(d, "deleted_at", f.Deleted); expr != nil {
+		ee = append(ee, expr)
+	}
+
+	if len(f.ProjectDpiaID) > 0 {
+		ee = append(ee, goqu.C("id").In(f.ProjectDpiaID))
+	}
+
+	if f.ProjectID > 0 {
+		ee = append(ee, goqu.C("rel_project").Eq(f.ProjectID))
+	}
+
+	if val := strings.TrimSpace(f.Result); len(val) > 0 {
+		ee = append(ee, goqu.C("result").Eq(f.Result))
+	}
+
+	if f.Query != "" {
+		qq := make([]goqu.Expression, 0, 1)
+		qq = append(qq, goqu.C("name").ILike("%"+f.Query+"%"))
 		ee = append(ee, goqu.Or(qq...))
 	}
 

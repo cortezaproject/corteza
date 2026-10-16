@@ -144,6 +144,7 @@ var (
 	DefaultProjectFriaScenario      *projectFriaScenario
 	DefaultProjectPolicy            *projectPolicy
 	DefaultProjectSensitiveData     *projectSensitiveData
+	DefaultProjectDpia              *projectDpia
 	DefaultProjectKnowledgeRegister *projectKnowledgeRegister
 	DefaultProjectRiskFramework     *projectRiskFramework
 	DefaultProjectIncident          *projectIncident
@@ -334,6 +335,7 @@ func Initialize(ctx context.Context, log *zap.Logger, s store.Storer, ws websock
 	DefaultProjectFriaScenario = ProjectFriaScenario()
 	DefaultProjectPolicy = ProjectPolicy()
 	DefaultProjectSensitiveData = ProjectSensitiveData()
+	DefaultProjectDpia = ProjectDpia()
 	DefaultProjectKnowledgeRegister = ProjectKnowledgeRegister()
 	DefaultProjectRiskFramework = ProjectRiskFramework()
 	DefaultProjectIncident = ProjectIncident()

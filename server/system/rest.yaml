@@ -6343,6 +6343,129 @@ endpoints:
                 title: Sensitive data register entry ID,
               }
 
+  # DPIA processes of a project (Govern › DPIA): one processing operation of
+  # personal data for one purpose, screened for whether it needs a GDPR Art. 35
+  # data protection impact assessment. The result is worked out from the
+  # answers and is never a param.
+  - title: Project DPIA processes
+    path: '/projects/{projectID}/dpia'
+    entrypoint: projectDpia
+    genController: true
+    compound: false
+    authentication:
+      - Client ID
+      - Session ID
+    imports:
+      - github.com/crusttech/human/server/system/types
+      - time
+    apis:
+      - name: list
+        method: GET
+        title: List DPIA processes
+        path: '/'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+          get:
+            - { type: string, name: query, title: Search query (matches the name) }
+            - { type: '[]string', name: projectDpiaID, title: Filter by DPIA process IDs }
+            - {
+                type: string,
+                name: result,
+                title: 'Screening result filter (out-of-scope|exempt|required|recommended|not-required)',
+              }
+            - { type: uint, name: deleted, title: 'Deleted filter (0=exclude 1=only 2=include)' }
+            - { type: uint, name: limit, title: Limit }
+            - { type: bool, name: incTotal, title: Include total count }
+            - { type: string, name: pageCursor, title: Page cursor }
+            - { type: string, name: sort, title: Sort }
+
+      - name: create
+        method: POST
+        # Meta-backed params are genHook:true and filled by the companion
+        # beforeCreate, which also assigns projectID (dropped under
+        # compound:false). The service requires the name; `required` here would
+        # make the generated client reject the call before it is sent.
+        title: Create DPIA process
+        path: '/'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+          post:
+            - { type: string, name: name, title: Name of the processing operation }
+            - { type: string, name: purpose, title: Purpose of the processing, genHook: true }
+            - { type: string, name: subjects, title: Whose personal data is processed, genHook: true }
+            - {
+                type: string,
+                name: basis,
+                title: 'GDPR Art. 6(1) lawful basis (a|b|c|d|e|f)',
+              }
+            - {
+                type: '[]string',
+                name: resources,
+                title: 'Project resources the processing runs on, as <kind>/<id> references',
+                genHook: true,
+              }
+            - {
+                type: '*types.ProjectDpiaClassification',
+                name: classification,
+                title: Answers to the GDPR Art. 35 screening questions,
+                parser: 'types.ParseProjectDpiaClassification',
+                genHook: true,
+              }
+
+      - name: read
+        method: GET
+        title: Read DPIA process
+        path: '/{projectDpiaID}'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+            - { type: uint64, name: projectDpiaID, required: true, title: DPIA process ID }
+
+      - name: update
+        method: PUT
+        # Meta-backed params are genHook:true; the companion beforeUpdate
+        # rebuilds the whole meta blob, which the service stores wholesale.
+        title: Update DPIA process
+        path: '/{projectDpiaID}'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+            - { type: uint64, name: projectDpiaID, required: true, title: DPIA process ID }
+          post:
+            - { type: string, name: name, title: Name of the processing operation }
+            - { type: string, name: purpose, title: Purpose of the processing, genHook: true }
+            - { type: string, name: subjects, title: Whose personal data is processed, genHook: true }
+            - {
+                type: string,
+                name: basis,
+                title: 'GDPR Art. 6(1) lawful basis (a|b|c|d|e|f)',
+              }
+            - {
+                type: '[]string',
+                name: resources,
+                title: 'Project resources the processing runs on, as <kind>/<id> references',
+                genHook: true,
+              }
+            - {
+                type: '*types.ProjectDpiaClassification',
+                name: classification,
+                title: Answers to the GDPR Art. 35 screening questions,
+                parser: 'types.ParseProjectDpiaClassification',
+                genHook: true,
+              }
+            - { type: '*time.Time', name: updatedAt, title: Last update timestamp }
+
+      - name: delete
+        method: DELETE
+        title: Delete DPIA process
+        path: '/{projectDpiaID}'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+            - { type: uint64, name: projectDpiaID, required: true, title: DPIA process ID }
+
   # Knowledge register of a project (Govern › Data Governance): the governance
   # record of each knowledge base the project retrieves from. Only the scope
   # id is ever required.

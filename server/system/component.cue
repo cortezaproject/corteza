@@ -53,6 +53,7 @@ component: schema.#component & {
 		"project-fria-scenario":        project_fria_scenario
 		"project-policy":               project_policy
 		"project-sensitive-data":       project_sensitive_data
+		"project-dpia":                 project_dpia
 		"project-knowledge-register":   project_knowledge_register
 		"project-risk-framework":       project_risk_framework
 		"project-incident":             project_incident
@@ -192,6 +193,9 @@ component: schema.#component & {
 
 		"project-sensitive-data.create": description: "Create sensitive data register entries"
 		"project-sensitive-datas.search": description: "List, search or filter sensitive data register entries"
+
+		"project-dpia.create": description: "Create DPIA processes"
+		"project-dpias.search": description: "List, search or filter DPIA processes"
 
 		"project-knowledge-register.create": description: "Create knowledge register entries"
 		"project-knowledge-registers.search": description: "List, search or filter knowledge register entries"

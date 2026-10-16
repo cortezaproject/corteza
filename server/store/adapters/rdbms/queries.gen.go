@@ -6121,6 +6121,126 @@ var (
 		}
 	}
 
+	// projectDpiaTable represents projectDpias store table
+	//
+	// This value is auto-generated
+	projectDpiaTable = goqu.T("project_dpias")
+
+	// projectDpiaSelectQuery assembles select query for fetching projectDpias
+	//
+	// This function is auto-generated
+	projectDpiaSelectQuery = func(d goqu.DialectWrapper) *goqu.SelectDataset {
+		return d.Select(
+			"id",
+			"rel_tenant",
+			"rel_project",
+			"name",
+			"basis",
+			"result",
+			"meta",
+			"created_at",
+			"updated_at",
+			"deleted_at",
+			"created_by",
+			"updated_by",
+			"deleted_by",
+		).From(projectDpiaTable)
+	}
+
+	// projectDpiaInsertQuery assembles query inserting projectDpias
+	//
+	// This function is auto-generated
+	projectDpiaInsertQuery = func(d goqu.DialectWrapper, res *systemType.ProjectDpia) *goqu.InsertDataset {
+		return d.Insert(projectDpiaTable).
+			Rows(goqu.Record{
+				"id":          res.ID,
+				"rel_tenant":  res.TenantID,
+				"rel_project": res.ProjectID,
+				"name":        res.Name,
+				"basis":       res.Basis,
+				"result":      res.Result,
+				"meta":        res.Meta,
+				"created_at":  res.CreatedAt,
+				"updated_at":  res.UpdatedAt,
+				"deleted_at":  res.DeletedAt,
+				"created_by":  res.CreatedBy,
+				"updated_by":  res.UpdatedBy,
+				"deleted_by":  res.DeletedBy,
+			})
+	}
+
+	// projectDpiaUpsertQuery assembles (insert+on-conflict) query for replacing projectDpias
+	//
+	// This function is auto-generated
+	projectDpiaUpsertQuery = func(d goqu.DialectWrapper, res *systemType.ProjectDpia) *goqu.InsertDataset {
+		var target = `,id`
+
+		return projectDpiaInsertQuery(d, res).
+			OnConflict(
+				goqu.DoUpdate(target[1:],
+					goqu.Record{
+						"rel_tenant":  res.TenantID,
+						"rel_project": res.ProjectID,
+						"name":        res.Name,
+						"basis":       res.Basis,
+						"result":      res.Result,
+						"meta":        res.Meta,
+						"created_at":  res.CreatedAt,
+						"updated_at":  res.UpdatedAt,
+						"deleted_at":  res.DeletedAt,
+						"created_by":  res.CreatedBy,
+						"updated_by":  res.UpdatedBy,
+						"deleted_by":  res.DeletedBy,
+					},
+				),
+			)
+	}
+
+	// projectDpiaUpdateQuery assembles query for updating projectDpias
+	//
+	// This function is auto-generated
+	projectDpiaUpdateQuery = func(d goqu.DialectWrapper, res *systemType.ProjectDpia) *goqu.UpdateDataset {
+		return d.Update(projectDpiaTable).
+			Set(goqu.Record{
+				"rel_tenant":  res.TenantID,
+				"rel_project": res.ProjectID,
+				"name":        res.Name,
+				"basis":       res.Basis,
+				"result":      res.Result,
+				"meta":        res.Meta,
+				"created_at":  res.CreatedAt,
+				"updated_at":  res.UpdatedAt,
+				"deleted_at":  res.DeletedAt,
+				"created_by":  res.CreatedBy,
+				"updated_by":  res.UpdatedBy,
+				"deleted_by":  res.DeletedBy,
+			}).
+			Where(projectDpiaPrimaryKeys(res))
+	}
+
+	// projectDpiaDeleteQuery assembles delete query for removing projectDpias
+	//
+	// This function is auto-generated
+	projectDpiaDeleteQuery = func(d goqu.DialectWrapper, ee ...goqu.Expression) *goqu.DeleteDataset {
+		return d.Delete(projectDpiaTable).Where(ee...)
+	}
+
+	// projectDpiaDeleteQuery assembles delete query for removing projectDpias
+	//
+	// This function is auto-generated
+	projectDpiaTruncateQuery = func(d goqu.DialectWrapper) *goqu.TruncateDataset {
+		return d.Truncate(projectDpiaTable)
+	}
+
+	// projectDpiaPrimaryKeys assembles set of conditions for all primary keys
+	//
+	// This function is auto-generated
+	projectDpiaPrimaryKeys = func(res *systemType.ProjectDpia) goqu.Ex {
+		return goqu.Ex{
+			"id": res.ID,
+		}
+	}
+
 	// projectFeatureTable represents projectFeatures store table
 	//
 	// This value is auto-generated
