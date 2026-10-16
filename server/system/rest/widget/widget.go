@@ -10,6 +10,7 @@ import (
 	"io"
 	"net/http"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -478,8 +479,19 @@ func parseTTL(s string, def time.Duration) time.Duration {
 // publicConfigChatbot redacts operator-only fields (allowedOrigins, handoff roles).
 func publicConfigChatbot(cb *types.Chatbot) map[string]any {
 	styling := cb.Styling
-	if styling.LogoAttachmentID != 0 {
+	switch {
+	case styling.LogoHidden:
+		styling.LogoURL = ""
+	case styling.LogoAttachmentID != 0:
 		styling.LogoURL = fmt.Sprintf("/api/widget/v1/asset/%d?widgetKey=%s", styling.LogoAttachmentID, cb.WidgetKey)
+	default:
+		// No logo of its own: the theme's, absolute since the widget runs
+		// elsewhere, in the variant that reads on the header's colour
+		kind := "main"
+		if darkHeader(styling.Colors.Header) {
+			kind = "main-dark"
+		}
+		styling.LogoURL = service.BrandAssetURL(service.CurrentSettings, kind)
 	}
 	if styling.Launcher.IconAttachmentID != 0 {
 		styling.Launcher.IconURL = fmt.Sprintf("/api/widget/v1/asset/%d?widgetKey=%s", styling.Launcher.IconAttachmentID, cb.WidgetKey)
@@ -546,4 +558,23 @@ func (r *bytesReader) Read(p []byte) (int, error) {
 	n := copy(p, r.b[r.i:])
 	r.i += n
 	return n, nil
+}
+
+// widgetHeaderDefault is the widget's header colour where a chatbot sets none
+const widgetHeaderDefault = "#E56B5B"
+
+// darkHeader reports whether light text reads better than dark on a header of
+// this hex colour; one that is not a colour counts as the default.
+func darkHeader(hex string) bool {
+	h := strings.TrimPrefix(strings.TrimSpace(hex), "#")
+	if len(h) == 3 || len(h) == 4 {
+		h = string([]byte{h[0], h[0], h[1], h[1], h[2], h[2]})
+	}
+	v, err := strconv.ParseUint(h[:min(len(h), 6)], 16, 32)
+	if len(h) < 6 || err != nil {
+		return darkHeader(widgetHeaderDefault)
+	}
+
+	r, g, b := float64(v>>16&0xff), float64(v>>8&0xff), float64(v&0xff)
+	return 0.2126*r+0.7152*g+0.0722*b < 160
 }

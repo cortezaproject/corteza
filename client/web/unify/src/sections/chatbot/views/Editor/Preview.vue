@@ -7,6 +7,7 @@ import { inject, onBeforeUnmount, ref, watch } from 'vue'
 import { Engine } from 'human-webapp-chatbot-widget/engine'
 import { WidgetUI } from 'human-webapp-chatbot-widget/ui'
 import { PreviewClient } from '@/sections/chatbot/composables/usePreviewClient'
+import { useBrandLogo } from '@planetcrust/human-vue'
 
 const props = defineProps({
   chatbot: { type: Object, required: true },
@@ -29,6 +30,29 @@ function cleanNumericID(v) {
   return v === '' || v == null ? undefined : v
 }
 
+// The widget's header colour where a chatbot sets none
+const HEADER_DEFAULT = '#E56B5B'
+
+// Whether light text reads better than dark on a header of this hex colour,
+// as the server decides it for the published widget
+function darkHeader(hex) {
+  let h = String(hex || '')
+    .trim()
+    .replace(/^#/, '')
+  if (h.length === 3 || h.length === 4) h = [...h.slice(0, 3)].map(c => c + c).join('')
+  const v = parseInt(h.slice(0, 6), 16)
+  if (h.length < 6 || Number.isNaN(v))
+    return hex === HEADER_DEFAULT ? true : darkHeader(HEADER_DEFAULT)
+  const [r, g, b] = [(v >> 16) & 255, (v >> 8) & 255, v & 255]
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b < 160
+}
+
+// A chatbot without a logo of its own shows the theme's, in the variant that
+// reads on its header
+const themeLogo = useBrandLogo('main', {
+  scheme: () => (darkHeader(props.chatbot?.styling?.colors?.header) ? 'dark' : 'light'),
+})
+
 function buildConfig() {
   const cb = props.chatbot
   const scenarios = (cb.scenarios || []).map(s => ({
@@ -44,6 +68,7 @@ function buildConfig() {
   const launcherSrc = stylingSrc.launcher || {}
   const styling = {
     ...stylingSrc,
+    logoURL: stylingSrc.logoHidden ? '' : stylingSrc.logoURL || themeLogo.value || '',
     logoAttachmentID: cleanNumericID(stylingSrc.logoAttachmentID),
     launcher: {
       ...launcherSrc,

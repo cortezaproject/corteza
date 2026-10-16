@@ -48,6 +48,7 @@ _chatbotDefs: {
 			ChatbotStyling: { name: "ChatbotStyling", fields: [
 				{ name: "LogoAttachmentID", type: "uint64", json: "logoAttachmentID,string,omitempty" },
 				{ name: "LogoURL", type: "string", json: "logoURL,omitempty" },
+				{ name: "LogoHidden", type: "bool", json: "logoHidden,omitempty" },
 				{ name: "FontFamily", type: "string", json: "fontFamily,omitempty" },
 				{ name: "FontSizes", type: _chatbotDefs.ChatbotFontSizes, json: "fontSizes,omitempty" },
 				{ name: "Colors", type: _chatbotDefs.ChatbotColors, json: "colors,omitempty" },

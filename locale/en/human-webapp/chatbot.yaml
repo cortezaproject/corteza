@@ -184,7 +184,7 @@ editor:
       base: Message and body text.
       heading: Header title.
     logo:
-      help: Shown in the chat header.
+      help: Shown in the chat header. Without an upload, the theme's logo is shown.
       label: Logo
       placeholder: Drop image or click to upload
     title:

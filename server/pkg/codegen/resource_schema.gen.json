@@ -838,6 +838,7 @@
   "styling": {
   "logoAttachmentID": "uint64",
   "logoURL": "string",
+  "logoHidden": "bool",
   "fontFamily": "string",
   "fontSizes": {
   "base": "string",

@@ -15,15 +15,19 @@
             <InputText v-model="styling.launcher.label" :disabled="disabled" />
           </CFormGroup>
 
-          <CFormGroup
-            :label="$t('chatbot.editor.styling.logo.label')"
-            :description="$t('chatbot.editor.styling.logo.help')"
-          >
+          <div class="flex flex-col gap-2">
+            <CInputToggleCard
+              v-model="logoVisible"
+              :label="$t('chatbot.editor.styling.logo.label')"
+              :description="$t('chatbot.editor.styling.logo.help')"
+              :disabled="disabled"
+            />
             <CFileDropZone
+              v-if="logoVisible"
               accept="image/*"
               :uploading="logoUploading"
               :error="logoError || uploadDisabledLabel"
-              :preview-url="logoPreviewUrl"
+              :preview-url="logoPreviewUrl || themeLogo"
               :clearable="!!styling.logoURL"
               :disabled="!canUpload"
               :drop-label="
@@ -36,7 +40,7 @@
               @select="onLogoSelect"
               @clear="onLogoClear"
             />
-          </CFormGroup>
+          </div>
         </div>
       </CFormSection>
 
@@ -228,7 +232,7 @@
 <script setup>
 import { computed, inject } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { components, useFileUpload } from '@planetcrust/human-vue'
+import { components, useBrandLogo, useFileUpload } from '@planetcrust/human-vue'
 
 const { CEditorSection, CFileDropZone, CInputColorPicker, CInputToggleCard } = components
 
@@ -298,6 +302,16 @@ function absolutize(u) {
 }
 
 const logoPreviewUrl = computed(() => absolutize(props.styling.logoURL))
+
+// Without an upload of its own the chat window shows the theme's logo
+const themeLogo = useBrandLogo('main', { scheme: 'light' })
+
+const logoVisible = computed({
+  get: () => !props.styling.logoHidden,
+  set: v => {
+    props.styling.logoHidden = !v
+  },
+})
 
 let logoBlobUrl = ''
 async function onLogoSelect(files) {

@@ -86,6 +86,7 @@ type (
 	ChatbotStyling struct {
 		LogoAttachmentID uint64           `json:"logoAttachmentID,string,omitempty"`
 		LogoURL          string           `json:"logoURL,omitempty"`
+		LogoHidden       bool             `json:"logoHidden,omitempty"`
 		FontFamily       string           `json:"fontFamily,omitempty"`
 		FontSizes        ChatbotFontSizes `json:"fontSizes,omitempty"`
 		Colors           ChatbotColors    `json:"colors,omitempty"`
@@ -483,6 +484,10 @@ func (r ChatbotStyling) Diff(cmp *ChatbotStyling) []*revisions.Change {
 
 	if r.LogoURL != cmp.LogoURL {
 		out = append(out, &revisions.Change{Key: "logoURL", Old: []any{cmp.LogoURL}, New: []any{r.LogoURL}})
+	}
+
+	if r.LogoHidden != cmp.LogoHidden {
+		out = append(out, &revisions.Change{Key: "logoHidden", Old: []any{cmp.LogoHidden}, New: []any{r.LogoHidden}})
 	}
 
 	if r.FontFamily != cmp.FontFamily {

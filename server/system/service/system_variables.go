@@ -72,8 +72,8 @@ func systemVariablesOf(s *types.AppSettings) SystemVariables {
 	sv := SystemVariables{
 		Name:         systemDefaultName,
 		URL:          weburl.Base(),
-		Logo:         htpl.URL(brandAssetURL(s, "main")),
-		Icon:         htpl.URL(brandAssetURL(s, "icon")),
+		Logo:         htpl.URL(BrandAssetURL(s, "main")),
+		Icon:         htpl.URL(BrandAssetURL(s, "icon")),
 		PrimaryColor: htpl.CSS(primaryColor(s)),
 	}
 
@@ -90,39 +90,47 @@ func systemVariablesOf(s *types.AppSettings) SystemVariables {
 	return sv
 }
 
-// brandAssetURL is the absolute URL of the light theme's logo ("main") or
-// icon ("icon"). The built-in images are linked as PNG, which mail clients
-// render where they do not render SVG.
-func brandAssetURL(s *types.AppSettings, kind string) string {
-	var value string
+// BrandAssetURL is the absolute URL of the theme's logo ("main"), its logo
+// for dark backgrounds ("main-dark") or its icon ("icon"). The built-in logo
+// and icon are linked as PNG, which mail clients render where they do not
+// render SVG; the built-in dark logo is SVG, for browsers. A dark logo left
+// unset is the light one, as in the webapp.
+func BrandAssetURL(s *types.AppSettings, kind string) string {
+	var value, key string
 	if s != nil {
-		value = s.UI.MainLogo
-		if kind == "icon" {
-			value = s.UI.IconLogo
+		switch kind {
+		case "icon":
+			value, key = s.UI.IconLogo, "ui.icon-logo"
+		case "main-dark":
+			value, key = s.UI.MainLogoDark, "ui.main-logo-dark"
+			if strings.TrimSpace(value) == "" {
+				value, key = s.UI.MainLogo, "ui.main-logo"
+			}
+		default:
+			value, key = s.UI.MainLogo, "ui.main-logo"
 		}
 	}
 	value = strings.TrimSpace(value)
 
 	switch {
+	case kind == "main-dark" && (value == "" || value == "/assets/logo.svg" || value == "/assets/logo-dark.svg"):
+		return options.FullURL("assets", "logo-dark.svg")
+
 	case value == "" || value == "/assets/logo.svg" || value == "/assets/icon.svg":
-		return options.FullURL("assets", kind2file(kind)+".png")
+		if kind == "icon" {
+			return options.FullURL("assets", "icon.png")
+		}
+		return options.FullURL("assets", "logo.png")
 
 	case strings.HasPrefix(value, "attachment:"):
 		id := strings.TrimPrefix(value, "attachment:")
-		return options.FullURL(apiBaseURL(), "system/attachment/settings", id, "original", "ui."+kind+"-logo")
+		return options.FullURL(apiBaseURL(), "system/attachment/settings", id, "original", key)
 
 	case strings.HasPrefix(value, "/"):
 		return options.FullURL(value)
 	}
 
 	return value
-}
-
-func kind2file(kind string) string {
-	if kind == "icon" {
-		return "icon"
-	}
-	return "logo"
 }
 
 // primaryColor is the light theme's primary colour.

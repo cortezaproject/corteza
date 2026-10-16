@@ -26,21 +26,28 @@ func TestSystemVariables_Branding(t *testing.T) {
 	t.Setenv("DOMAIN", "h.test")
 
 	s := &types.AppSettings{}
-	require.Equal(t, "http://h.test/assets/logo.png", brandAssetURL(s, "main"))
-	require.Equal(t, "http://h.test/assets/icon.png", brandAssetURL(s, "icon"))
-	require.Equal(t, "http://h.test/assets/logo.png", brandAssetURL(nil, "main"))
+	require.Equal(t, "http://h.test/assets/logo.png", BrandAssetURL(s, "main"))
+	require.Equal(t, "http://h.test/assets/icon.png", BrandAssetURL(s, "icon"))
+	require.Equal(t, "http://h.test/assets/logo.png", BrandAssetURL(nil, "main"))
 
 	s.UI.MainLogo = "/assets/logo.svg"
-	require.Equal(t, "http://h.test/assets/logo.png", brandAssetURL(s, "main"))
+	require.Equal(t, "http://h.test/assets/logo.png", BrandAssetURL(s, "main"))
 
 	s.UI.MainLogo = "attachment:42"
-	require.Regexp(t, `^http://h\.test/(api/)?system/attachment/settings/42/original/ui\.main-logo$`, brandAssetURL(s, "main"))
+	require.Regexp(t, `^http://h\.test/(api/)?system/attachment/settings/42/original/ui\.main-logo$`, BrandAssetURL(s, "main"))
 
 	s.UI.IconLogo = "/custom/icon.png"
-	require.Equal(t, "http://h.test/custom/icon.png", brandAssetURL(s, "icon"))
+	require.Equal(t, "http://h.test/custom/icon.png", BrandAssetURL(s, "icon"))
 
 	s.UI.MainLogo = "https://cdn.example.com/logo.png"
-	require.Equal(t, "https://cdn.example.com/logo.png", brandAssetURL(s, "main"))
+	require.Equal(t, "https://cdn.example.com/logo.png", BrandAssetURL(s, "main"))
+
+	dark := &types.AppSettings{}
+	require.Equal(t, "http://h.test/assets/logo-dark.svg", BrandAssetURL(dark, "main-dark"), "the built-in dark logo")
+	dark.UI.MainLogo = "attachment:42"
+	require.Regexp(t, `/settings/42/original/ui\.main-logo$`, BrandAssetURL(dark, "main-dark"), "an uploaded logo serves dark backgrounds until a dark one exists")
+	dark.UI.MainLogoDark = "attachment:43"
+	require.Regexp(t, `/settings/43/original/ui\.main-logo-dark$`, BrandAssetURL(dark, "main-dark"))
 }
 
 // TL;DR: the primary colour is the light theme's, and anything that is not a
