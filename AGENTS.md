@@ -17,12 +17,15 @@ in CI; `check --changed` is the scoped form.
   `dev/agent/` — `smoke.sh` first, `shape.sh compose/record update` for a
   call's method, path, params and traps, then `api.sh METHOD PATH`. Setup:
   `bootstrap.sh` (idempotent). Reference: `dev/agent/README.md`.
-- **Restart only your own task's dev server.** The servers of the worktree
-  your task works in are yours: `dev/agent/worktree.sh down <name>` then
-  `up <name>` when one is stale or misbehaving. Any other server (vite,
-  `make watch`) — the primary's, another worktree's — may be another
-  session's: never start, stop or restart it; say what is wrong and let the
-  human relaunch it.
+- **Start what is down; restart only your own task's dev server.** The
+  servers of the worktree your task works in are yours:
+  `dev/agent/worktree.sh down <name>` then `up <name>` when one is stale or
+  misbehaving. A server that is not running anywhere — the primary's vite or
+  `make watch`, the `gotenberg` container — start it when the task or its demo
+  needs it, detached so it outlives the turn, and say so in the report. One
+  that is running — the primary's, another worktree's — may be another
+  session's: never stop or restart it; say what is wrong and let the human
+  relaunch it.
 - **Other sessions are on the board**: `dev/agent/board.sh` shows every
   checkout, the session driving it, its task and where its files overlap yours;
   hooks print it at session start and when it changes, and warn on an edit to

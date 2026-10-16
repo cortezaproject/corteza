@@ -320,8 +320,9 @@ dev/agent/stack.sh    # HUMAN_API · HUMAN_BASE · HUMAN_AUTH · HUMAN_WEBAPP
   about.
 - **`stale: false` can still mean a stale binary** when a rebuild started before
   your edit and finished after it. `touch` the file and re-check.
-- **Never start, stop or restart the dev servers yourself** — report the need
-  and let the human relaunch.
+- **Start a dev server that is down; never stop or restart a running one**
+  that is not your worktree's — report the need and let the human relaunch
+  (AGENTS.md § Dev server & agent toolkit).
 - **A checkout answers for its own stack.** `dev/agent/stack.sh` resolves the
   API and webapp from this checkout's `server/.env` and `.env.e2e`; exporting
   `HUMAN_API` still overrides it. Nothing needs the port typed in any more.
