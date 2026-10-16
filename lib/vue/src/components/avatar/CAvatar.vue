@@ -13,6 +13,7 @@
   >
     <img
       v-if="src && !failed"
+      ref="photo"
       :src="src"
       alt=""
       class="w-full h-full object-cover"
@@ -24,7 +25,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { onBeforeUnmount, ref, watch } from 'vue'
 import { initialsOf } from '../../utils/avatars'
 
 // One person as a round avatar: their picture from `src`, or their initials
@@ -51,4 +52,12 @@ watch(
   () => props.src,
   () => (failed.value = false),
 )
+
+// A picture still loading when the avatar goes away is cancelled; left
+// running, it holds one of the browser's few connections to the server and
+// the next view's requests wait behind it
+const photo = ref<HTMLImageElement>()
+onBeforeUnmount(() => {
+  if (photo.value && !photo.value.complete) photo.value.removeAttribute('src')
+})
 </script>

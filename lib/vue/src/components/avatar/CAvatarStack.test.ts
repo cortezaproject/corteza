@@ -85,4 +85,25 @@ describe('CAvatar', () => {
     expect(still).toContain('w-10')
     expect(still.some(c => c.startsWith('hover:'))).toBe(false)
   })
+
+  it('cancels a picture still loading when it goes away, and leaves a loaded one', async () => {
+    const { default: CAvatar } = await import('./CAvatar.vue')
+    const mountAvatar = (complete: boolean) => {
+      const w = mount(CAvatar, {
+        props: { name: 'Kai Tan', src: '/avatar/1' },
+        global: { directives: { tooltip: {} } },
+      })
+      const img = w.find('img').element as HTMLImageElement
+      Object.defineProperty(img, 'complete', { value: complete })
+      return { w, img }
+    }
+
+    const loading = mountAvatar(false)
+    loading.w.unmount()
+    expect(loading.img.hasAttribute('src')).toBe(false)
+
+    const loaded = mountAvatar(true)
+    loaded.w.unmount()
+    expect(loaded.img.getAttribute('src')).toBe('/avatar/1')
+  })
 })
