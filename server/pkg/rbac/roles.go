@@ -3,6 +3,7 @@ package rbac
 import (
 	"strconv"
 
+	"github.com/crusttech/human/server/pkg/expr"
 	"github.com/crusttech/human/server/pkg/logger"
 	"github.com/crusttech/human/server/pkg/slice"
 	"go.uber.org/zap"
@@ -168,6 +169,9 @@ func getSessionRoles(s Session, res Resource, preloadedRoles []*Role) (out partR
 	}
 	scope["memberOf"] = memberOf
 
+	// contextual roles share one conversion of the scope (see ScopeVars)
+	scope[scopeVarsKey] = &scopeVars{}
+
 	for _, r := range preloadedRoles {
 		if r.kind == ContextRole {
 			if hasWildcards(res.RbacResource()) {
@@ -208,4 +212,40 @@ func getSessionRoles(s Session, res Resource, preloadedRoles []*Role) (out partR
 	}
 
 	return
+}
+
+// scopeVarsKey holds the memo of a check scope's expression variables; not
+// a name an expression can refer to
+const scopeVarsKey = "\x00vars"
+
+type scopeVars struct {
+	vars *expr.Vars
+	err  error
+	done bool
+}
+
+// ScopeVars converts a contextual role's check scope to expression variables.
+//
+// Every contextual role of a permission check gets the same scope; the
+// conversion (which walks the whole resource, record values included) runs
+// once per check and its result is shared by all of them.
+func ScopeVars(scope map[string]any) (*expr.Vars, error) {
+	memo, _ := scope[scopeVarsKey].(*scopeVars)
+	if memo != nil && memo.done {
+		return memo.vars, memo.err
+	}
+
+	plain := make(map[string]any, len(scope))
+	for k, v := range scope {
+		if k != scopeVarsKey {
+			plain[k] = v
+		}
+	}
+
+	vars, err := expr.NewVars(plain)
+	if memo != nil {
+		memo.vars, memo.err, memo.done = vars, err, true
+	}
+
+	return vars, err
 }
