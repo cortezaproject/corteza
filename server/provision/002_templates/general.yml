@@ -4,7 +4,7 @@ templates:
     partial: true
     meta:
       short: Email body
-      description: The system email layout. An email defines its content as "email_content" and calls this.
+      description: The system email layout. An email defines "email_content", optionally "email_preheader" (the inbox preview line), and calls this.
     template: |-
       <!doctype html>
       <html lang="en">
@@ -17,6 +17,7 @@ templates:
         </style>
       </head>
       <body style="margin:0;padding:0;background:#f4f4f5;">
+        <div style="display:none;max-height:0;overflow:hidden;opacity:0;">{{block "email_preheader" .}}{{end}}&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;</div>
         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background:#f4f4f5;">
           <tr>
             <td style="padding:32px 0;">

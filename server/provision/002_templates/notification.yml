@@ -11,6 +11,7 @@ templates:
       short: Comment mention content
       description: Body of the email sent about a comment mention still unread after the configured delay
     template: |-
+      {{define "email_preheader"}}{{ .Excerpt }}{{end}}
       {{define "email_content"}}
         <h1 style="margin:0 0 12px;font-size:20px;line-height:28px;font-weight:600;color:#18181b;">You were mentioned</h1>
         <p style="margin:0 0 20px;">{{ .Headline }}</p>

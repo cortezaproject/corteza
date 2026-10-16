@@ -10,6 +10,7 @@ templates:
     meta:
       short: SMTP configuration check content
     template: |-
+      {{define "email_preheader"}}Your SMTP settings work.{{end}}
       {{define "email_content"}}
         <h1 style="margin:0 0 12px;font-size:20px;line-height:28px;font-weight:600;color:#18181b;">Email is working</h1>
         <p style="margin:0;">This test message was sent with the SMTP settings of {{ .System.Name }}. Nothing else needs doing.</p>

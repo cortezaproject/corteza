@@ -5,6 +5,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -177,4 +178,27 @@ func TestSmtpCheckFallbackBranding(t *testing.T) {
 	require.Contains(t, body, `src="http://h.test/assets/logo.png"`)
 	require.Contains(t, body, "SMTP settings of Acme")
 	require.NotContains(t, body, "ZgotmplZ")
+}
+
+// TL;DR: an email's preview line sits hidden at the top of its body, where
+// inboxes read it; the body alone leaves it empty.
+func TestSystemTemplates_Preheader(t *testing.T) {
+	t.Setenv("DOMAIN", "h.test")
+	ctx, _, r, ids := shippedTemplatesTest(t)
+	CurrentSettings = themed("#2563EB")
+
+	hidden := regexp.MustCompile(`<div style="display:none;[^"]*">([^<&]*)&`)
+
+	reset := renderShipped(ctx, t, r, ids["auth_email_password_reset_content"], map[string]interface{}{"URL": "https://h.test/r", "EmailAddress": "ana@acme.test"})
+	m := hidden.FindStringSubmatch(reset)
+	require.NotNil(t, m, "a hidden preview line opens the body")
+	require.Equal(t, "Choose a new password for ana@acme.test.", m[1])
+
+	body := renderShipped(ctx, t, r, ids["email_body"], map[string]interface{}{})
+	m = hidden.FindStringSubmatch(body)
+	require.NotNil(t, m)
+	require.Empty(t, m[1])
+
+	mfa := renderShipped(ctx, t, r, ids["auth_email_mfa_content"], map[string]interface{}{"Code": "482913"})
+	require.Regexp(t, `user-select:all;[^>]*>482913</div>`, mfa, "one click selects the whole code")
 }

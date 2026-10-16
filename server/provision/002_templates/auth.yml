@@ -10,6 +10,7 @@ templates:
     meta:
       short: Password reset content
     template: |-
+      {{define "email_preheader"}}Choose a new password for {{ .EmailAddress }}.{{end}}
       {{define "email_content"}}
         <h1 style="margin:0 0 12px;font-size:20px;line-height:28px;font-weight:600;color:#18181b;">Reset your password</h1>
         <p style="margin:0 0 28px;">Someone asked to reset the password of {{ .EmailAddress }}. Choose a new one and you are signed in straight after.</p>
@@ -29,6 +30,7 @@ templates:
     meta:
       short: Email confirmation content
     template: |-
+      {{define "email_preheader"}}Confirm {{ .EmailAddress }} to finish setting up your account.{{end}}
       {{define "email_content"}}
         <h1 style="margin:0 0 12px;font-size:20px;line-height:28px;font-weight:600;color:#18181b;">Confirm your email address</h1>
         <p style="margin:0 0 28px;">Confirm {{ .EmailAddress }} to finish setting up your account. You are signed in once it is confirmed.</p>
@@ -48,10 +50,12 @@ templates:
     meta:
       short: MFA login code content
     template: |-
+      {{define "email_preheader"}}Enter this code on the sign-in page to finish signing in.{{end}}
       {{define "email_content"}}
         <h1 style="margin:0 0 12px;font-size:20px;line-height:28px;font-weight:600;color:#18181b;">Your sign-in code</h1>
         <p style="margin:0 0 20px;">Enter this code on the sign-in page to finish signing in.</p>
-        <div style="display:inline-block;background:#f4f4f5;border-radius:8px;padding:12px 20px;font-family:SFMono-Regular,Menlo,Consolas,monospace;font-size:28px;line-height:36px;font-weight:600;letter-spacing:6px;color:#18181b;">{{ .Code }}</div>
+        <div style="display:inline-block;-webkit-user-select:all;user-select:all;cursor:text;background:#f4f4f5;border:1px dashed #d4d4d8;border-radius:8px;padding:12px 20px;font-family:SFMono-Regular,Menlo,Consolas,monospace;font-size:28px;line-height:36px;font-weight:600;letter-spacing:6px;color:#18181b;">{{ .Code }}</div>
+        <p style="margin:8px 0 0;font-size:12px;line-height:18px;color:#a1a1aa;">Click the code once to select it.</p>
         <p style="margin:28px 0 0;font-size:13px;line-height:20px;color:#71717a;">If you are not signing in right now, someone else knows your password; change it.</p>
       {{end}}{{template "email_body" .}}
 
@@ -66,6 +70,7 @@ templates:
     meta:
       short: User invite content
     template: |-
+      {{define "email_preheader"}}Accept the invitation to set your password and sign in.{{end}}
       {{define "email_content"}}
         <h1 style="margin:0 0 12px;font-size:20px;line-height:28px;font-weight:600;color:#18181b;">You are invited</h1>
         <p style="margin:0 0 28px;">An account has been made for {{ .EmailAddress }} on {{ .System.Name }}. Accept the invitation to set your password and sign in.</p>
