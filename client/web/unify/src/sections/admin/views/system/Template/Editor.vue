@@ -122,21 +122,36 @@
           </div>
 
           <div class="flex flex-col lg:flex-row gap-3">
-            <!-- Toolbox sidebar -->
-            <div class="lg:w-64 shrink-0">
-              <CTemplateToolbox :partials="partials" />
-            </div>
-
-            <CFormGroup
-              :label="$t('system.templates.editor.content.source')"
-              class="flex-1 min-w-0"
+            <section
+              class="w-full lg:w-72 shrink-0 rounded-lg border border-surface overflow-hidden"
+              data-test-id="template-toolbox"
             >
+              <header class="flex items-center gap-2 px-3 py-2 border-b border-surface bg-emphasis">
+                <h3 class="m-0 text-sm font-semibold">
+                  {{ $t('system.templates.editor.content.toolbox.title') }}
+                </h3>
+              </header>
+              <div class="p-2">
+                <CTemplateToolbox :partials="partials" />
+              </div>
+            </section>
+
+            <section
+              class="flex-1 min-w-0 rounded-lg border border-surface overflow-hidden"
+              data-test-id="template-source"
+            >
+              <header class="flex items-center gap-2 px-3 py-2 border-b border-surface bg-emphasis">
+                <h3 class="m-0 text-sm font-semibold">
+                  {{ $t('system.templates.editor.content.source') }}
+                </h3>
+              </header>
               <CCodeEditor
                 v-model="template.template"
                 :language="editorLanguage"
                 min-height="500px"
+                class="!border-0 !rounded-none"
               />
-            </CFormGroup>
+            </section>
           </div>
         </CEditorSection>
 

@@ -9,29 +9,20 @@
       <h3 class="m-0 px-2 text-xs font-semibold uppercase tracking-wide text-muted-color">
         {{ section.legend }}
       </h3>
-      <p v-if="section.description" class="m-0 px-2 text-xs text-muted-color">
-        {{ section.description }}
-      </p>
-      <div class="flex flex-col gap-1">
-        <div
+      <div class="flex flex-col gap-1.5">
+        <button
           v-for="item in section.items"
           :key="item.key"
-          class="flex items-center justify-between p-2 rounded-lg hover:bg-emphasis transition-colors cursor-pointer group"
+          type="button"
+          class="group flex items-center justify-between gap-2 w-full px-3 py-2 text-left rounded-lg border border-surface bg-transparent text-color cursor-pointer transition-colors hover:border-primary hover:bg-emphasis focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           @click="copyToClipboard(item.value)"
         >
-          <span class="flex flex-col gap-0.5 min-w-0">
-            <span class="text-sm whitespace-normal break-words">{{ item.label }}</span>
-            <code
-              v-if="item.showValue"
-              class="text-xs text-muted-color whitespace-normal break-words"
-            >
-              {{ item.value }}
-            </code>
-          </span>
+          <span class="text-sm whitespace-normal break-words min-w-0">{{ item.label }}</span>
           <i
-            class="pi pi-copy text-xs text-muted-color opacity-0 group-hover:opacity-100 transition-opacity"
+            class="pi pi-copy text-xs text-muted-color transition-colors group-hover:text-primary"
+            aria-hidden="true"
           />
-        </div>
+        </button>
       </div>
     </section>
   </div>
@@ -78,12 +69,10 @@ const sections = computed(() => [
   {
     key: 'system',
     legend: t('system.templates.editor.content.toolbox.system.label'),
-    description: t('system.templates.editor.content.toolbox.system.description'),
     items: SYSTEM_VARIABLES.map(name => ({
       key: name,
       label: t(`system.templates.editor.content.toolbox.system.variables.${name}`),
       value: `{{ .System.${name} }}`,
-      showValue: true,
     })),
   },
   {

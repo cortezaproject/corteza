@@ -1,7 +1,7 @@
 <template>
   <div class="flex flex-col lg:flex-row gap-3 items-start">
     <!-- Sample data sidebar -->
-    <div v-if="canPreview" class="w-full lg:w-64 shrink-0 flex flex-col gap-2">
+    <div v-if="canPreview" class="w-full lg:w-72 shrink-0 flex flex-col gap-2">
       <section
         class="rounded-lg border border-surface overflow-hidden"
         data-test-id="template-preview-data"
