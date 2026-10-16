@@ -164,3 +164,17 @@ func TestSystemTemplates_PartialsStandAlone(t *testing.T) {
 	require.Contains(t, reset, `Open <a href="https://h.test/r?t=1"`, "the fallback link is clickable")
 	balanced("auth_email_password_reset_content", reset)
 }
+
+// TL;DR: the SMTP test email sent where its templates are missing still shows
+// the theme's logo and the sender name.
+func TestSmtpCheckFallbackBranding(t *testing.T) {
+	t.Setenv("DOMAIN", "h.test")
+	s := themed("#2563EB")
+	s.Auth.Mail.FromName = "Acme"
+
+	body, err := smtpCheckFallbackBody(s)
+	require.NoError(t, err)
+	require.Contains(t, body, `src="http://h.test/assets/logo.png"`)
+	require.Contains(t, body, "SMTP settings of Acme")
+	require.NotContains(t, body, "ZgotmplZ")
+}

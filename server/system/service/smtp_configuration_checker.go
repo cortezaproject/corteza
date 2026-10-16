@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/tls"
 	"fmt"
+	htpl "html/template"
 	"io/ioutil"
 	"strings"
 
@@ -105,8 +106,13 @@ func (svc smtpConfigurationChecker) smtpSend(ctx context.Context, recipients []s
 	st, ct, err := svc.findEmailTemplates(suCtx)
 	// if we cannot find an email template
 	if err != nil {
-		ntf.SetHeader("Subject", "SMTP Configuration check")
-		ntf.SetBody("text/html", "<h2 style=\"color: #E56B5B;text-align: center;\">SMTP configurations check passed</h2>")
+		body, err := smtpCheckFallbackBody(svc.settings)
+		if err != nil {
+			return "", err
+		}
+
+		ntf.SetHeader("Subject", "SMTP connection check")
+		ntf.SetBody("text/html", body)
 
 		err = mail.Send(ntf)
 
@@ -206,4 +212,18 @@ func (svc smtpConfigurationChecker) findEmailTemplates(ctx context.Context) (st 
 	}
 
 	return st, ct, nil
+}
+
+// smtpCheckFallback is the test email's body where its templates are missing.
+var smtpCheckFallback = htpl.Must(htpl.New("smtp-check").Parse(
+	`<div style="max-width:560px;margin:0 auto;padding:32px 12px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:24px;color:#3f3f46;">` +
+		`<img src="{{ .System.Logo }}" alt="{{ .System.Name }}" height="32" style="display:block;height:32px;width:auto;border:0;margin:0 0 24px;">` +
+		`<h1 style="margin:0 0 12px;font-size:20px;line-height:28px;font-weight:600;color:#18181b;">Email is working</h1>` +
+		`<p style="margin:0;">This test message was sent with the SMTP settings of {{ .System.Name }}.</p>` +
+		`</div>`))
+
+func smtpCheckFallbackBody(s *types.AppSettings) (string, error) {
+	var b strings.Builder
+	err := smtpCheckFallback.Execute(&b, withSystemVariables(nil, s))
+	return b.String(), err
 }
