@@ -28,6 +28,7 @@ errors:
   reportTooManyReadable: This report covers more records than can be checked one by one for what you may read. Ask for permission to read all of this module's records to see it.
   notAllowedToSearchRevisions: You don't have permission to view this record's revisions.
   notAllowedToSortByField: Not allowed to sort by field {{field}}, because you do not have permission to read its values.
+  notAllowedToSummarizeField: Not allowed to summarize field {{field}}, because you do not have permission to read its values.
   notAllowedToUndelete: not allowed to undelete this record
   notAllowedToUpdate: not allowed to update this record
   notFound: record not found
