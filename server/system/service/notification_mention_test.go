@@ -180,6 +180,7 @@ func mentionRenderTest(t *testing.T) (context.Context, store.Storer, *notificati
 	for _, p := range []*types.Template{
 		{Handle: "email_general_header", Type: "text/html", Partial: true, Template: `<header>HEAD</header>`},
 		{Handle: "email_general_footer", Type: "text/html", Partial: true, Template: `<footer>FOOT {{ .SignatureName }}</footer>`},
+		{Handle: "email_body", Type: "text/html", Partial: true, Template: `{{template "email_general_header" .}}{{block "email_content" .}}{{end}}{{template "email_general_footer" .}}`},
 	} {
 		if _, err := store.LookupTemplateByHandle(ctx, s, p.Handle); err == nil {
 			continue

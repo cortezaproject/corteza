@@ -130,3 +130,37 @@ func TestSystemTemplates_WorkflowEmailGetsBranding(t *testing.T) {
 	require.Regexp(t, `>\s*Human\s*<`, out, "the sender name falls back to the built-in one")
 	require.Contains(t, out, "Won")
 }
+
+// TL;DR: the layout partials render on their own with every tag they open
+// closed, so each previews as itself; the body shows a placeholder where an
+// email's content goes, and an email's content lands inside its card.
+func TestSystemTemplates_PartialsStandAlone(t *testing.T) {
+	t.Setenv("DOMAIN", "h.test")
+	ctx, _, r, ids := shippedTemplatesTest(t)
+	CurrentSettings = themed("#2563EB")
+
+	balanced := func(h, out string) {
+		for _, tag := range []string{"table", "tr", "td", "a"} {
+			require.Equal(t,
+				strings.Count(out, "<"+tag+" ")+strings.Count(out, "<"+tag+">"),
+				strings.Count(out, "</"+tag+">"),
+				"%s opens and closes <%s> alike", h, tag)
+		}
+	}
+
+	for _, h := range []string{"email_general_header", "email_general_footer", "email_body"} {
+		out := renderShipped(ctx, t, r, ids[h], map[string]interface{}{})
+		require.NotContains(t, out, "<no value>", h)
+		balanced(h, out)
+	}
+
+	body := renderShipped(ctx, t, r, ids["email_body"], map[string]interface{}{})
+	require.Contains(t, body, "own content goes here.")
+	require.Contains(t, body, `src="http://h.test/assets/logo.png"`)
+
+	reset := renderShipped(ctx, t, r, ids["auth_email_password_reset_content"], map[string]interface{}{"URL": "https://h.test/r?t=1"})
+	require.NotContains(t, reset, "own content goes here", "the email's content replaces the placeholder")
+	require.Regexp(t, `class="email-card"[^>]*>\s*<h1[^>]*>Reset your password</h1>`, reset)
+	require.Contains(t, reset, `Open <a href="https://h.test/r?t=1"`, "the fallback link is clickable")
+	balanced("auth_email_password_reset_content", reset)
+}

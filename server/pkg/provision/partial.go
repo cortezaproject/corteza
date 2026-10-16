@@ -170,6 +170,7 @@ func provisionPartialTemplates(ctx context.Context, s store.Storer, log *zap.Log
 var templateMarkers = []string{
 	"notification_mention_subject",
 	"notification_mention_content",
+	"email_body",
 }
 
 // templateMarkerMissing reports whether a marker template is not in the set.

@@ -10,7 +10,7 @@ templates:
     meta:
       short: SMTP configuration check content
     template: |-
-      {{template "email_general_header" .}}
+      {{define "email_content"}}
         <h1 style="margin:0 0 12px;font-size:20px;line-height:28px;font-weight:600;color:#18181b;">Email is working</h1>
         <p style="margin:0;">This test message was sent with the SMTP settings of {{ .System.Name }}. Nothing else needs doing.</p>
-      {{template "email_general_footer" .}}
+      {{end}}{{template "email_body" .}}

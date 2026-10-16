@@ -2,6 +2,7 @@ package provision
 
 import (
 	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/crusttech/human/server/pkg/rbac"
@@ -103,9 +104,17 @@ func Test_templateMarkerMissing(t *testing.T) {
 
 // Every marker names a template the config actually provisions.
 func Test_templateMarkersAreProvisioned(t *testing.T) {
-	raw, err := os.ReadFile("../../provision/002_templates/notification.yml")
+	files, err := filepath.Glob("../../provision/002_templates/*.yml")
 	require.NoError(t, err)
+
+	var all string
+	for _, f := range files {
+		raw, err := os.ReadFile(f)
+		require.NoError(t, err)
+		all += string(raw)
+	}
+
 	for _, h := range templateMarkers {
-		require.Contains(t, string(raw), "\n  "+h+":\n")
+		require.Contains(t, all, "\n  "+h+":\n")
 	}
 }

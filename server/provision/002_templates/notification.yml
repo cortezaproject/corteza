@@ -11,10 +11,10 @@ templates:
       short: Comment mention content
       description: Body of the email sent about a comment mention still unread after the configured delay
     template: |-
-      {{template "email_general_header" .}}
+      {{define "email_content"}}
         <h1 style="margin:0 0 12px;font-size:20px;line-height:28px;font-weight:600;color:#18181b;">You were mentioned</h1>
         <p style="margin:0 0 20px;">{{ .Headline }}</p>
         {{ if .Excerpt }}<div style="margin:0 0 28px;padding:12px 16px;border-left:3px solid {{ .System.PrimaryColor }};background:#f4f4f5;border-radius:0 8px 8px 0;color:#3f3f46;">{{ .Excerpt }}</div>{{ end }}
         {{ if .URL }}<a href="{{ .URL }}" style="display:inline-block;background:{{ .System.PrimaryColor }};color:#ffffff;font-weight:600;text-decoration:none;padding:12px 24px;border-radius:8px;">Open the comment</a>{{ end }}
         <p style="margin:28px 0 0;font-size:13px;line-height:20px;color:#71717a;">You get this email because the notification was still unread. You can turn these emails off in your profile.</p>
-      {{template "email_general_footer" .}}
+      {{end}}{{template "email_body" .}}

@@ -1,10 +1,10 @@
 templates:
-  email_general_header:
+  email_body:
     type: text/html
     partial: true
     meta:
-      short: General template header
-      description: Opens the system email layout — the logo, then the white card the content sits in
+      short: Email body
+      description: The system email layout. An email defines its content as "email_content" and calls this.
     template: |-
       <!doctype html>
       <html lang="en">
@@ -19,42 +19,75 @@ templates:
       <body style="margin:0;padding:0;background:#f4f4f5;">
         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background:#f4f4f5;">
           <tr>
-            <td align="center" style="padding:32px 12px;">
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:560px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+            <td style="padding:32px 0;">
+              {{template "email_general_header" .}}
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
                 <tr>
-                  <td style="padding:0 4px 20px;">
-                    <a href="{{ .System.URL }}" target="_blank" style="text-decoration:none;"><img src="{{ .System.Logo }}" alt="{{ .System.Name }}" height="32" style="display:block;height:32px;width:auto;max-width:220px;border:0;"></a>
+                  <td align="center" style="padding:0 12px;">
+                    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:560px;">
+                      <tr>
+                        <td class="email-card" style="background:#ffffff;border:1px solid #e4e4e7;border-radius:12px;padding:40px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:24px;color:#3f3f46;">
+                          {{block "email_content" .}}<p style="margin:0;color:#a1a1aa;">The email's own content goes here.</p>{{end}}
+                        </td>
+                      </tr>
+                    </table>
                   </td>
                 </tr>
-                <tr>
-                  <td class="email-card" style="background:#ffffff;border:1px solid #e4e4e7;border-radius:12px;padding:40px;font-size:15px;line-height:24px;color:#3f3f46;">
+              </table>
+              {{template "email_general_footer" .}}
+            </td>
+          </tr>
+        </table>
+      </body>
+      </html>
+
+  email_general_header:
+    type: text/html
+    partial: true
+    meta:
+      short: Email header
+      description: The logo above a system email
+    template: |-
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+        <tr>
+          <td align="center" style="padding:0 12px 20px;">
+            <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:560px;">
+              <tr>
+                <td style="padding:0 4px;">
+                  <a href="{{ .System.URL }}" target="_blank" style="text-decoration:none;"><img src="{{ .System.Logo }}" alt="{{ .System.Name }}" height="32" style="display:block;height:32px;width:auto;max-width:220px;border:0;"></a>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+      </table>
 
   email_general_footer:
     type: text/html
     partial: true
     meta:
-      short: General template footer
-      description: Closes the system email layout and signs it with the sender name and address
+      short: Email footer
+      description: The sender name and address below a system email
     template: |-
-      </td>
-      </tr>
-      <tr>
-        <td style="padding:20px 4px 0;font-size:12px;line-height:18px;color:#71717a;">
-          {{ .System.Name }}{{ if .System.Email }} · <a href="mailto:{{ .System.Email }}" style="color:#71717a;">{{ .System.Email }}</a>{{ end }}
-        </td>
-      </tr>
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+        <tr>
+          <td align="center" style="padding:20px 12px 0;">
+            <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:560px;">
+              <tr>
+                <td style="padding:0 4px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:12px;line-height:18px;color:#71717a;">
+                  {{ .System.Name }}{{ if .System.Email }} · <a href="mailto:{{ .System.Email }}" style="color:#71717a;">{{ .System.Email }}</a>{{ end }}
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
       </table>
-      </td>
-      </tr>
-      </table>
-      </body>
-      </html>
 
   record_table:
     type: text/html
     partial: true
     meta:
-      short: Tablefy Record
+      short: Record table
       description: Displays the provided record as a table.
     template: |-
       <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="border-collapse:collapse;font-size:14px;line-height:20px;">
