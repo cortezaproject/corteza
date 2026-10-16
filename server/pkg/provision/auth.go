@@ -61,6 +61,52 @@ func emailSettings(ctx context.Context, s store.Storer) error {
 	})
 }
 
+// senderPlaceholders are the system email sender values older installs were
+// provisioned with: the product's former name, replaced, and a placeholder
+// address, removed so emails sign with the SMTP sender. Any other value is an
+// admin's and stays.
+var senderPlaceholders = []struct {
+	name, was string
+	now       *string
+}{
+	{"auth.mail.from-name", "Corteza", ptr("Human")},
+	{"auth.mail.from-address", "info@example.tld", nil},
+}
+
+func ptr[T any](v T) *T { return &v }
+
+// clearSenderPlaceholders brings the provisioned sender placeholders up to date.
+func clearSenderPlaceholders(ctx context.Context, log *zap.Logger, s store.Storer) error {
+	return s.Tx(ctx, func(ctx context.Context, s store.Storer) error {
+		for _, p := range senderPlaceholders {
+			v, err := store.LookupSettingValueByNameOwnedBy(ctx, s, p.name, 0)
+			if errors.IsNotFound(err) {
+				continue
+			}
+			if err != nil {
+				return err
+			}
+			if v.String() != p.was {
+				continue
+			}
+
+			log.Info("replacing provisioned sender placeholder", zap.String("setting", p.name))
+
+			if p.now == nil {
+				err = store.DeleteSettingValueByOwnedByName(ctx, s, 0, p.name)
+			} else if err = v.SetSetting(*p.now); err == nil {
+				v.UpdatedAt = *now()
+				err = store.UpdateSettingValue(ctx, s, v)
+			}
+			if err != nil {
+				return err
+			}
+		}
+
+		return nil
+	})
+}
+
 // addAuthSuperUsers assigns BYPASS roles to users from AUTH_PROVISION_SUPER_USER value
 // When in Production, Human should stop and report an error.
 func addAuthSuperUsers(ctx context.Context, log *zap.Logger, s store.Storer, authOpt options.AuthOpt) (err error) {

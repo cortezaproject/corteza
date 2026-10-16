@@ -1,6 +1,5 @@
 settings:
   auth.external.enabled: true
-  auth.mail.from-address: info@example.tld
   auth.mail.from-name: Human
   auth.internal.enabled: true
   auth.internal.signup.enabled: true
