@@ -272,3 +272,30 @@ func TestAttachmentOriginalUnsignedAnonymous(t *testing.T) {
 		Assert(helpers.AssertError("missing signature")).
 		End()
 }
+
+// An attachment whose file is gone answers 404; once it is older than a file
+// system needs to show a new file, it does so without waiting.
+func TestAttachmentOriginalMissingFile(t *testing.T) {
+	h := newHelper(t)
+	h.clearAttachment()
+
+	ns := h.makeNamespace("missing-file")
+	a := &types.Attachment{
+		ID:          id.Next(),
+		CreatedAt:   time.Now().Add(-2 * time.Minute),
+		Kind:        types.PageAttachment,
+		NamespaceID: ns.ID,
+		Name:        "gone.txt",
+	}
+	a.Url = service.DefaultObjectStore.Original(a.ID, "txt")
+	h.noError(store.CreateComposeAttachment(context.Background(), service.DefaultStore, a))
+
+	started := time.Now()
+	h.apiInit().
+		Get(fmt.Sprintf("/namespace/%d/attachment/%s/%d/original/gone.txt", ns.ID, a.Kind, a.ID)).
+		Expect(t).
+		Status(http.StatusNotFound).
+		End()
+
+	h.a.Less(time.Since(started), time.Second)
+}
