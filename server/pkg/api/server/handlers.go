@@ -131,9 +131,9 @@ func activeRoutes(log *zap.Logger, mountable []func(r chi.Router), opts *options
 
 	mountServiceHandlers(r, log, httpOpt, active)
 
-	r.HandleFunc(httpOpt.ApiBaseUrl, handleStaticPages(log, httpOpt, authOpt, "api-landing.html"))
-	r.HandleFunc(httpOpt.ApiBaseUrl+"/", handleStaticPages(log, httpOpt, authOpt, "api-landing.html"))
-	r.NotFound(handleStaticPages(log, httpOpt, authOpt, "api-404.html"))
+	r.HandleFunc(httpOpt.ApiBaseUrl, handleStaticPages(log, httpOpt, authOpt, "api-landing.html", http.StatusOK))
+	r.HandleFunc(httpOpt.ApiBaseUrl+"/", handleStaticPages(log, httpOpt, authOpt, "api-landing.html", http.StatusOK))
+	r.NotFound(handleStaticPages(log, httpOpt, authOpt, "api-404.html", http.StatusNotFound))
 
 	return
 }
@@ -181,7 +181,8 @@ func mountServiceHandlers(r chi.Router, log *zap.Logger, opt options.HttpServerO
 }
 
 // @todo move all these routes under /console and
-//       output JSON instead of plain raw text
+//
+//	output JSON instead of plain raw text
 func mountDebugHandler(r chi.Router, log *zap.Logger) {
 	log.Debug("route debugger enabled: /__routes")
 	r.Get("/__routes", debugRoutes(r))
@@ -268,7 +269,7 @@ func mountDebugLogViewer(r chi.Router, log *zap.Logger) {
 	})
 }
 
-func handleStaticPages(log *zap.Logger, hOpt options.HttpServerOpt, aOpt options.AuthOpt, file string) http.HandlerFunc {
+func handleStaticPages(log *zap.Logger, hOpt options.HttpServerOpt, aOpt options.AuthOpt, file string, status int) http.HandlerFunc {
 	// "good-enough" for now, plan to move to templates when
 	// merging with auth
 	const linkTpl = `<a class="btn btn-light font-weight-bold text-dark m-2" href="%s">%s</a>`
@@ -308,7 +309,8 @@ func handleStaticPages(log *zap.Logger, hOpt options.HttpServerOpt, aOpt options
 			return
 		}
 
-		w.WriteHeader(http.StatusNotFound)
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.WriteHeader(status)
 		w.Write(buf)
 	}
 }
