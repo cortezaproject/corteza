@@ -111,8 +111,6 @@ var baseMarkers = []baseMarker{
 	// The knowledge register shipped after the grants
 	// above were marked.
 	{"knowledge register section editor", "project-context-editor", "corteza::system:project-knowledge-register/*", "update"},
-	{"personal data section editor", "project-context-editor", "corteza::system:project-personal-data-group/*", "update"},
-	{"field classification section editor", "project-context-editor", "corteza::system:project-field-classification/*", "update"},
 }
 
 // baseMarkerMissing reports whether the base config should be re-imported,

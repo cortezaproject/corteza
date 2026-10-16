@@ -26,12 +26,6 @@ triggers:
   - system_project_knowledge_register_create
   - system_project_knowledge_register_update
   - system_project_knowledge_register_delete
-  - system_project_personal_data_lookup
-  - system_project_personal_data_create
-  - system_project_personal_data_update
-  - system_project_personal_data_delete
-  - system_project_field_classification_lookup
-  - system_project_field_classification_set
   - system_project_risk_scenario_lookup
   - system_project_risk_scenario_create
   - system_project_risk_scenario_update
@@ -131,10 +125,6 @@ Fit the set to the purpose: drop what does not apply, add an `assessments` polic
 Tools: `system_project_sensitive_data_lookup`, `system_project_sensitive_data_create`, `system_project_sensitive_data_update`, `system_project_sensitive_data_delete`.
 
 The knowledge register (Govern › Knowledge Bases) is the governance record of each knowledge base the application retrieves from: the modules it is built on, its provenance, business owner, lifecycle status and reviews. Write one entry per knowledge base once the Build knowledge bases exist, binding each through `knowledgeBaseID`; an AI system that includes one of the entry's modules reaches it. Tools: `system_project_knowledge_register_lookup`, `system_project_knowledge_register_create`, `system_project_knowledge_register_update`, `system_project_knowledge_register_delete`.
-
-The personal data field groups (edited with the Sensitive Data Registry) are the fields of the project's modules declared as personal data, with the purposes they are processed for: each group names its fields per module (`picks`, by module ID and field name) and each purpose carries one Art. 6(1) basis — consent, contract, legal-obligation, vital-interests, public-task or legitimate-interests — with its necessity, transparency and retention. Write them once the modules exist, from what the user says the application collects and why; a group names fields, the sensitive data register describes the kind of data. Tools: `system_project_personal_data_lookup`, `system_project_personal_data_create`, `system_project_personal_data_update`, `system_project_personal_data_delete`.
-
-The field classifications (edited with the Sensitive Data Registry) give a field of the project's modules its sensitivity level — public, internal, confidential or restricted, the sensitive data register's vocabulary — one level per field, named by module ID and field name; a field with none is unclassified, and an empty level clears it. Tools: `system_project_field_classification_lookup`, `system_project_field_classification_set`.
 
 One entry per kind of data the application touches. For each, establish:
 

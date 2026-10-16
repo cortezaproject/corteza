@@ -53,8 +53,6 @@ type (
 	ProjectPolicySet               []*ProjectPolicy
 	ProjectSensitiveDataSet        []*ProjectSensitiveData
 	ProjectKnowledgeRegisterSet    []*ProjectKnowledgeRegister
-	ProjectPersonalDataGroupSet    []*ProjectPersonalDataGroup
-	ProjectFieldClassificationSet  []*ProjectFieldClassification
 	ProjectRiskFrameworkSet        []*ProjectRiskFramework
 	ProjectIncidentSet             []*ProjectIncident
 	ProjectFeatureSet              []*ProjectFeature
@@ -1988,94 +1986,6 @@ func (set ProjectKnowledgeRegisterSet) FindByID(ID uint64) *ProjectKnowledgeRegi
 }
 
 func (set ProjectKnowledgeRegisterSet) IDs() (IDs []uint64) {
-	IDs = make([]uint64, len(set))
-
-	for i := range set {
-		IDs[i] = set[i].ID
-	}
-
-	return
-}
-
-func (set ProjectPersonalDataGroupSet) Walk(w func(*ProjectPersonalDataGroup) error) (err error) {
-	for i := range set {
-		if err = w(set[i]); err != nil {
-			return
-		}
-	}
-
-	return
-}
-
-func (set ProjectPersonalDataGroupSet) Filter(f func(*ProjectPersonalDataGroup) (bool, error)) (out ProjectPersonalDataGroupSet, err error) {
-	var ok bool
-	out = ProjectPersonalDataGroupSet{}
-	for i := range set {
-		if ok, err = f(set[i]); err != nil {
-			return
-		} else if ok {
-			out = append(out, set[i])
-		}
-	}
-
-	return
-}
-
-func (set ProjectPersonalDataGroupSet) FindByID(ID uint64) *ProjectPersonalDataGroup {
-	for i := range set {
-		if set[i].ID == ID {
-			return set[i]
-		}
-	}
-
-	return nil
-}
-
-func (set ProjectPersonalDataGroupSet) IDs() (IDs []uint64) {
-	IDs = make([]uint64, len(set))
-
-	for i := range set {
-		IDs[i] = set[i].ID
-	}
-
-	return
-}
-
-func (set ProjectFieldClassificationSet) Walk(w func(*ProjectFieldClassification) error) (err error) {
-	for i := range set {
-		if err = w(set[i]); err != nil {
-			return
-		}
-	}
-
-	return
-}
-
-func (set ProjectFieldClassificationSet) Filter(f func(*ProjectFieldClassification) (bool, error)) (out ProjectFieldClassificationSet, err error) {
-	var ok bool
-	out = ProjectFieldClassificationSet{}
-	for i := range set {
-		if ok, err = f(set[i]); err != nil {
-			return
-		} else if ok {
-			out = append(out, set[i])
-		}
-	}
-
-	return
-}
-
-func (set ProjectFieldClassificationSet) FindByID(ID uint64) *ProjectFieldClassification {
-	for i := range set {
-		if set[i].ID == ID {
-			return set[i]
-		}
-	}
-
-	return nil
-}
-
-func (set ProjectFieldClassificationSet) IDs() (IDs []uint64) {
 	IDs = make([]uint64, len(set))
 
 	for i := range set {

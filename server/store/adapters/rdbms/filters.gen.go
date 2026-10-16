@@ -186,9 +186,6 @@ type (
 		// optional projectFeature filter function called after the generated function
 		ProjectFeature func(*Store, systemType.ProjectFeatureFilter) ([]goqu.Expression, systemType.ProjectFeatureFilter, error)
 
-		// optional projectFieldClassification filter function called after the generated function
-		ProjectFieldClassification func(*Store, systemType.ProjectFieldClassificationFilter) ([]goqu.Expression, systemType.ProjectFieldClassificationFilter, error)
-
 		// optional projectFriaScenario filter function called after the generated function
 		ProjectFriaScenario func(*Store, systemType.ProjectFriaScenarioFilter) ([]goqu.Expression, systemType.ProjectFriaScenarioFilter, error)
 
@@ -200,9 +197,6 @@ type (
 
 		// optional projectMember filter function called after the generated function
 		ProjectMember func(*Store, systemType.ProjectMemberFilter) ([]goqu.Expression, systemType.ProjectMemberFilter, error)
-
-		// optional projectPersonalDataGroup filter function called after the generated function
-		ProjectPersonalDataGroup func(*Store, systemType.ProjectPersonalDataGroupFilter) ([]goqu.Expression, systemType.ProjectPersonalDataGroupFilter, error)
 
 		// optional projectPolicy filter function called after the generated function
 		ProjectPolicy func(*Store, systemType.ProjectPolicyFilter) ([]goqu.Expression, systemType.ProjectPolicyFilter, error)
@@ -1989,42 +1983,6 @@ func ProjectFeatureFilter(d drivers.Dialect, f systemType.ProjectFeatureFilter) 
 	return ee, f, err
 }
 
-// ProjectFieldClassificationFilter returns logical expressions
-//
-// This function is called from Store.QueryProjectFieldClassifications() and can be extended
-// by setting Store.Filters.ProjectFieldClassification. Extension is called after all expressions
-// are generated and can choose to ignore or alter them.
-//
-// This function is auto-generated
-func ProjectFieldClassificationFilter(d drivers.Dialect, f systemType.ProjectFieldClassificationFilter) (ee []goqu.Expression, _ systemType.ProjectFieldClassificationFilter, err error) {
-
-	if expr := stateNilComparison(d, "deleted_at", f.Deleted); expr != nil {
-		ee = append(ee, expr)
-	}
-
-	if len(f.ProjectFieldClassificationID) > 0 {
-		ee = append(ee, goqu.C("id").In(f.ProjectFieldClassificationID))
-	}
-
-	if f.ProjectID > 0 {
-		ee = append(ee, goqu.C("rel_project").Eq(f.ProjectID))
-	}
-
-	if f.ModuleID > 0 {
-		ee = append(ee, goqu.C("rel_module").Eq(f.ModuleID))
-	}
-
-	if val := strings.TrimSpace(f.FieldName); len(val) > 0 {
-		ee = append(ee, goqu.C("field_name").Eq(f.FieldName))
-	}
-
-	if val := strings.TrimSpace(f.Level); len(val) > 0 {
-		ee = append(ee, goqu.C("level").Eq(f.Level))
-	}
-
-	return ee, f, err
-}
-
 // ProjectFriaScenarioFilter returns logical expressions
 //
 // This function is called from Store.QueryProjectFriaScenarios() and can be extended
@@ -2171,36 +2129,6 @@ func ProjectMemberFilter(d drivers.Dialect, f systemType.ProjectMemberFilter) (e
 
 	if f.UserID > 0 {
 		ee = append(ee, goqu.C("rel_user").Eq(f.UserID))
-	}
-
-	return ee, f, err
-}
-
-// ProjectPersonalDataGroupFilter returns logical expressions
-//
-// This function is called from Store.QueryProjectPersonalDataGroups() and can be extended
-// by setting Store.Filters.ProjectPersonalDataGroup. Extension is called after all expressions
-// are generated and can choose to ignore or alter them.
-//
-// This function is auto-generated
-func ProjectPersonalDataGroupFilter(d drivers.Dialect, f systemType.ProjectPersonalDataGroupFilter) (ee []goqu.Expression, _ systemType.ProjectPersonalDataGroupFilter, err error) {
-
-	if expr := stateNilComparison(d, "deleted_at", f.Deleted); expr != nil {
-		ee = append(ee, expr)
-	}
-
-	if len(f.ProjectPersonalDataGroupID) > 0 {
-		ee = append(ee, goqu.C("id").In(f.ProjectPersonalDataGroupID))
-	}
-
-	if f.ProjectID > 0 {
-		ee = append(ee, goqu.C("rel_project").Eq(f.ProjectID))
-	}
-
-	if f.Query != "" {
-		qq := make([]goqu.Expression, 0, 1)
-		qq = append(qq, goqu.C("name").ILike("%"+f.Query+"%"))
-		ee = append(ee, goqu.Or(qq...))
 	}
 
 	return ee, f, err

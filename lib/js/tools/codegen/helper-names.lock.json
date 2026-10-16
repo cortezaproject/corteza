@@ -397,17 +397,7 @@
       "projectKnowledgeRegister create": "createProjectKnowledgeRegister",
       "projectKnowledgeRegister read": "findProjectKnowledgeRegisterByID",
       "projectKnowledgeRegister update": "updateProjectKnowledgeRegister",
-      "projectKnowledgeRegister delete": "deleteProjectKnowledgeRegister",
-      "projectPersonalDataGroup list": "findProjectPersonalDataGroups",
-      "projectPersonalDataGroup create": "createProjectPersonalDataGroup",
-      "projectPersonalDataGroup read": "findProjectPersonalDataGroupByID",
-      "projectPersonalDataGroup update": "updateProjectPersonalDataGroup",
-      "projectPersonalDataGroup delete": "deleteProjectPersonalDataGroup",
-      "projectFieldClassification list": "findProjectFieldClassifications",
-      "projectFieldClassification create": "createProjectFieldClassification",
-      "projectFieldClassification read": "findProjectFieldClassificationByID",
-      "projectFieldClassification update": "updateProjectFieldClassification",
-      "projectFieldClassification delete": "deleteProjectFieldClassification"
+      "projectKnowledgeRegister delete": "deleteProjectKnowledgeRegister"
     },
     "compose": {
       "namespace list": "findNamespaces",

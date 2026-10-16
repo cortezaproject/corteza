@@ -985,105 +985,11 @@ console:
       role: End-user role
       user: End-user
   dataGovernance:
-    saveFailed: The answer could not be saved.
     answers:
       yes: 'Yes'
       no: 'No'
-    personalData:
-      title: Personal data
-      text: Whether this project handles personal data, and under whose responsibility.
-      question: Personal data collected?
-      controller: Data controller name and address
-      controllerPlaceholder: Who determines the purposes of processing
-      processor: Data processor name and address
-      processorPlaceholder: Who processes the data on the controller's behalf
-      answers:
-        yes: 'Yes'
-        no: 'No'
-        unanswered: Not recorded yet
   fieldChips:
     remove: Remove {field}
-  fieldClassification:
-    title: Classification
-    text: The sensitivity level of every field in every module, and who may see it.
-    groupBy: Group by
-    groupOptions:
-      sensitivity: Sensitivity
-      module: Module
-    empty: This project has no module fields yet.
-    fieldCount: 'No fields | 1 field | {count} fields'
-    knowledgeBase: Knowledge base
-    levelOf: Sensitivity of {field}
-    saveFailed: The change could not be saved.
-    personal:
-      yes: 'Personal data: Yes'
-      no: 'Personal data: No'
-    levels:
-      unclassified: Unclassified
-      public: Public
-      internal: Internal
-      confidential: Confidential
-      restricted: Restricted
-  personalData:
-    new: Add fields
-    fieldsTitle: Personal data fields
-    fieldsHint: Pick a module, then the fields in it that carry personal data. Add more than once to group related fields.
-    empty: No personal data fields selected yet.
-    selectedTitle: Selected personal data fields
-    selectedCount: '{fields} across {modules}'
-    selectedFields: '0 fields | 1 field | {count} fields'
-    selectedModules: '0 modules | 1 module | {count} modules'
-    untitled: Field group {n}
-    fieldCount: 'No fields selected | 1 field selected | {count} fields selected'
-    purposeCount: 'No purposes | 1 purpose | {count} purposes'
-    noFieldsPicked: No fields selected
-    noModules: This project has no modules yet.
-    noFieldsMatch: No fields match that filter.
-    filterFields: Filter fields…
-    selectAll: Select all
-    clearAll: Clear all
-    back: All of Data Governance
-    delete: Remove group
-    deleteConfirm: Delete this field group? The selected fields and the purposes recorded against them will be removed.
-    addPurpose: Add purpose
-    removePurpose: Remove purpose
-    noPurposes: No purposes declared for this field group yet.
-    untitledPurpose: Untitled purpose
-    noBasis: Not chosen
-    complete: Complete
-    toComplete: '{count} to complete'
-    columns:
-      group: Field group
-      fields: Fields
-      purposes: Purposes
-    cards:
-      fields:
-        title: Personal data fields
-        text: Pick a module, then the fields in it that carry personal data.
-      purposes:
-        title: Intended purpose(s) of personal data collection
-        text: Each purpose stands on its own — specific and explicit, one Article 6(1) basis, a necessity rationale, the transparency wording, and a retention rule.
-    fields:
-      name: Group name
-    purpose:
-      purpose: Purpose
-      purposePlaceholder: Specific, explicit and legitimate — not “business improvement”
-      basis: Legal basis — Article 6(1)
-      basisHint: Exactly one basis per purpose — another purpose needs its own record.
-      basisPlaceholder: Select an Article 6(1) basis
-      necessity: Necessity rationale
-      necessityPlaceholder: Why each data category is necessary for this purpose (data minimisation)
-      transparency: Transparency wording
-      transparencyPlaceholder: How the purpose and basis are communicated at or before collection
-      retention: Retention
-      retentionPlaceholder: How long the data are needed, and the deletion or review rule
-    bases:
-      consent: Consent — Art. 6(1)(a)
-      contract: Contract — Art. 6(1)(b)
-      legal-obligation: Legal obligation — Art. 6(1)(c)
-      vital-interests: Vital interests — Art. 6(1)(d)
-      public-task: Public task — Art. 6(1)(e)
-      legitimate-interests: Legitimate interests — Art. 6(1)(f)
   knowledgeRegister:
     new: New knowledge base
     search: Search knowledge bases…

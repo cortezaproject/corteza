@@ -70,7 +70,7 @@ _projectDefs: {
 		// while unanswered.
 		{name: "KnowledgeBases", type: "string", json: "knowledgeBases,omitempty"},
 		// Whether the project collects personal data: yes | no, empty while
-		// unanswered. The field groups say which data.
+		// unanswered.
 		{name: "PersonalData", type: "string", json: "personalData,omitempty"},
 		// Name and address of who determines the purposes of processing.
 		{name: "Controller", type: "string", json: "controller,omitempty"},

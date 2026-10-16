@@ -195,26 +195,6 @@ func (svc *project) governanceLines(ctx context.Context, draft *types.Project) (
 		}
 	}
 
-	fcl, _, err := store.SearchProjectFieldClassifications(ctx, svc.store, types.ProjectFieldClassificationFilter{ProjectID: draft.ID})
-	if err != nil {
-		return nil, err
-	}
-	for _, r := range fcl {
-		if err = add("fcl", r); err != nil {
-			return nil, err
-		}
-	}
-
-	pdg, _, err := store.SearchProjectPersonalDataGroups(ctx, svc.store, types.ProjectPersonalDataGroupFilter{ProjectID: draft.ID})
-	if err != nil {
-		return nil, err
-	}
-	for _, r := range pdg {
-		if err = add("pdg", r); err != nil {
-			return nil, err
-		}
-	}
-
 	scenarios, _, err := store.SearchProjectFriaScenarios(ctx, svc.store, types.ProjectFriaScenarioFilter{ProjectID: draft.ID})
 	if err != nil {
 		return nil, err

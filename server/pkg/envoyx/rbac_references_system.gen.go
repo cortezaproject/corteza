@@ -374,32 +374,6 @@ func SystemProjectKnowledgeRegisterRbacReferences(projectKnowledgeRegister strin
 	return
 }
 
-// SystemProjectPersonalDataGroupRbacReferences generates RBAC references
-//
-// Resources with "envoy: false" are skipped
-//
-// This function is auto-generated
-func SystemProjectPersonalDataGroupRbacReferences(projectPersonalDataGroup string) (res *Ref, pp []*Ref, err error) {
-	if projectPersonalDataGroup != "*" {
-		res = &Ref{ResourceType: types.ProjectPersonalDataGroupResourceType, Identifiers: MakeIdentifiers(projectPersonalDataGroup)}
-	}
-
-	return
-}
-
-// SystemProjectFieldClassificationRbacReferences generates RBAC references
-//
-// Resources with "envoy: false" are skipped
-//
-// This function is auto-generated
-func SystemProjectFieldClassificationRbacReferences(projectFieldClassification string) (res *Ref, pp []*Ref, err error) {
-	if projectFieldClassification != "*" {
-		res = &Ref{ResourceType: types.ProjectFieldClassificationResourceType, Identifiers: MakeIdentifiers(projectFieldClassification)}
-	}
-
-	return
-}
-
 // SystemProjectRiskFrameworkRbacReferences generates RBAC references
 //
 // Resources with "envoy: false" are skipped

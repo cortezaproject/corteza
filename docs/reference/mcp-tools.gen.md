@@ -1570,33 +1570,6 @@ Set which of a version's end-user roles a person holds, or record on their behal
 | `privacyNoticeNote` | string |  | With privacyNoticeAccepted true: how the acceptance was given, for example "signed paper copy". Shown beside the acceptance. |
 | `roles` | string |  | JSON array of the version's end-user roles, each an ID (as a string), a handle or a name: ["Agent","Supervisor"]. system_project_role_lookup lists them; a role of another project, or a global one, is refused. Omit to keep the roles as they are. |
 
-### `system_project_field_classification_lookup` {#system_project_field_classification_lookup}
-
-<Badge type="tip" text="Reads" /> Listed under `/api/mcp/project`.
-
-Look up a project's field classifications (edited with the Sensitive Data Registry) — the sensitivity level the project gives each field of its modules: public, internal, confidential or restricted, the same vocabulary as the sensitive data register (system_project_sensitive_data_\*). A field with no classification is unclassified and is not listed. Fields are named by their field name within the module; take module IDs from system_project_module_lookup.
-
-| Parameter | Type | Required | Description |
-| --- | --- | --- | --- |
-| `projectID` | string | Yes | ID of the project the record belongs to, as a string: the draft revision's own ID, as system_project_lookup returns it. |
-| `level` | string |  | List filter: public, internal, confidential or restricted. |
-| `limit` | string |  | Maximum results, default 50, capped at 200. |
-| `moduleID` | string |  | List filter: module ID as a string. |
-| `pageCursor` | string |  | Cursor from a previous response, to fetch the next page. |
-
-### `system_project_field_classification_set` {#system_project_field_classification_set}
-
-<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
-
-Classify one field of a draft project's module (edited with the Sensitive Data Registry): set its level to public, internal, confidential or restricted — the same vocabulary as the sensitive data register — or send an empty level to leave it unclassified. A field has at most one classification, so this one tool creates, changes and clears it. Name the field by its field name within the module, as system_project_module_lookup lists it; ask the user how sensitive a field is rather than guessing. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and Claude writes only to that draft.
-
-| Parameter | Type | Required | Description |
-| --- | --- | --- | --- |
-| `fieldName` | string | Yes | The field's name within that module, e.g. "email". |
-| `moduleID` | string | Yes | ID of one of the project's modules, as a string, from system_project_module_lookup. |
-| `projectID` | string | Yes | ID of the project the record belongs to, as a string: the draft revision's own ID, as system_project_lookup returns it. |
-| `level` | string |  | public, internal, confidential or restricted. Empty or omitted unclassifies the field. |
-
 ### `system_project_gate_lookup` {#system_project_gate_lookup}
 
 <Badge type="tip" text="Reads" /> Listed under `/api/mcp/project`.
@@ -2148,58 +2121,6 @@ Revoke one capability of one end-user role on one resource of a draft project ve
 | `resource` | string | Yes | JSON object naming the resource: {"kind":"module","ref":"ticket"}, or for a field {"kind":"field","module":"ticket","ref":"medical_note"}. kind is one of app — signing in to the application and opening the project's namespace, its charts included (what a chart draws still follows each module's view) (verb open; every role needs it before anything else shows); module — the records of one module (view, create, edit, delete; view, edit and delete take a scope: every record, or only the records the user owns); field — one field of a module's records (view, edit), named with module too; page — one page (view); agent (use); chatbot (answer: handle its conversations); taq and workflow (run); application — a custom app of the version (open). ref is the resource's ID as a string or its handle (a field by its name, an application by its exact name), resolved inside the version; app takes no ref. An "id" as system_project_permission_lookup lists it is taken as the ref. |
 | `role` | string | Yes | End-user role of the version: ID as a string, handle or name. system_project_role_lookup lists them. |
 | `verb` | string | Yes | The capability: one the kind offers (see 'resource'). |
-
-### `system_project_personal_data_create` {#system_project_personal_data_create}
-
-<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
-
-Add a personal data field group to a draft project (edited with the Sensitive Data Registry): the fields of this project's modules declared as personal data, with the purposes they are processed for and the lawful basis of each. Ask the user which fields hold personal data and why they are processed rather than inventing it. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and Claude writes only to that draft.
-
-| Parameter | Type | Required | Description |
-| --- | --- | --- | --- |
-| `name` | string | Yes | What the group is, e.g. "Customer contact details". |
-| `projectID` | string | Yes | ID of the project the record belongs to, as a string: the draft revision's own ID, as system_project_lookup returns it. |
-| `picks` | string |  | The fields declared as personal data, per module: [{"moduleID":"&lt;module ID as string>","fields":["email","phone"]}] — the field names of that module, as system_project_module_lookup lists them. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
-| `purposes` | string |  | The purposes the data is processed for, each with its Art. 6(1) basis: [{"id":"p1","purpose":"…","basis":"consent","necessity":"…","transparency":"…","retention":"…"}]. Bases: consent, contract, legal-obligation, vital-interests, public-task, legitimate-interests. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
-
-### `system_project_personal_data_delete` {#system_project_personal_data_delete}
-
-<Badge type="danger" text="Deletes" /> Listed under `/api/mcp/project`.
-
-Remove a personal data field group from a draft project. The delete is soft, but there is no undelete tool: treat it as final and confirm with the user first. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and Claude writes only to that draft.
-
-| Parameter | Type | Required | Description |
-| --- | --- | --- | --- |
-| `personalDataGroupID` | string | Yes | Field group ID as a string. |
-| `projectID` | string | Yes | ID of the project the record belongs to, as a string: the draft revision's own ID, as system_project_lookup returns it. |
-
-### `system_project_personal_data_lookup` {#system_project_personal_data_lookup}
-
-<Badge type="tip" text="Reads" /> Listed under `/api/mcp/project`.
-
-Look up a project's personal data field groups (edited with the Sensitive Data Registry) — the fields of this project's modules declared as personal data, with the purposes they are processed for. Provide 'personalDataGroupID' to fetch one group in full; omit it to list the project's groups in a compact form. A group names fields, not records: the sensitive data register (system_project_sensitive_data_\*) is where a kind of data is described.
-
-| Parameter | Type | Required | Description |
-| --- | --- | --- | --- |
-| `projectID` | string | Yes | ID of the project the record belongs to, as a string: the draft revision's own ID, as system_project_lookup returns it. |
-| `limit` | string |  | Maximum results, default 50, capped at 200. |
-| `pageCursor` | string |  | Cursor from a previous response, to fetch the next page. |
-| `personalDataGroupID` | string |  | Field group ID as a string. Omit to list instead. |
-| `query` | string |  | List filter: matches the name. |
-
-### `system_project_personal_data_update` {#system_project_personal_data_update}
-
-<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
-
-Change a personal data field group of a draft project. Only the arguments you send change; every other field, list included, keeps its stored value. Vocabulary: basis consent|contract|legal-obligation|vital-interests|public-task|legitimate-interests. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and Claude writes only to that draft.
-
-| Parameter | Type | Required | Description |
-| --- | --- | --- | --- |
-| `personalDataGroupID` | string | Yes | Field group ID as a string. |
-| `projectID` | string | Yes | ID of the project the record belongs to, as a string: the draft revision's own ID, as system_project_lookup returns it. |
-| `name` | string |  | New name. Cannot be emptied. |
-| `picks` | string |  | The fields declared as personal data, per module: [{"moduleID":"&lt;module ID as string>","fields":["email","phone"]}] — the field names of that module, as system_project_module_lookup lists them. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
-| `purposes` | string |  | The purposes the data is processed for, each with its Art. 6(1) basis: [{"id":"p1","purpose":"…","basis":"consent","necessity":"…","transparency":"…","retention":"…"}]. Bases: consent, contract, legal-obligation, vital-interests, public-task, legitimate-interests. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
 
 ### `system_project_policy_create` {#system_project_policy_create}
 

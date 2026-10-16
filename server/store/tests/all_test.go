@@ -170,9 +170,6 @@ func testAllGenerated(t *testing.T, s store.Storer) {
 	t.Run("projectFeature", func(t *testing.T) {
 		testProjectFeatures(t, s)
 	})
-	t.Run("projectFieldClassification", func(t *testing.T) {
-		testProjectFieldClassifications(t, s)
-	})
 	t.Run("projectFriaScenario", func(t *testing.T) {
 		testProjectFriaScenarios(t, s)
 	})
@@ -184,9 +181,6 @@ func testAllGenerated(t *testing.T, s store.Storer) {
 	})
 	t.Run("projectMember", func(t *testing.T) {
 		testProjectMembers(t, s)
-	})
-	t.Run("projectPersonalDataGroup", func(t *testing.T) {
-		testProjectPersonalDataGroups(t, s)
 	})
 	t.Run("projectPolicy", func(t *testing.T) {
 		testProjectPolicys(t, s)

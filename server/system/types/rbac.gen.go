@@ -863,66 +863,6 @@ func ProjectKnowledgeRegisterRbacResourceTpl() string {
 	return "%s/%s"
 }
 
-// RbacResource returns string representation of RBAC resource for ProjectPersonalDataGroup by calling ProjectPersonalDataGroupRbacResource fn
-//
-// RBAC resource is in the corteza::system:project-personal-data-group/... format
-//
-// This function is auto-generated
-func (r ProjectPersonalDataGroup) RbacResource() string {
-	return ProjectPersonalDataGroupRbacResource(r.ID)
-}
-
-// ProjectPersonalDataGroupRbacResource returns string representation of RBAC resource for ProjectPersonalDataGroup
-//
-// RBAC resource is in the corteza::system:project-personal-data-group/... format
-//
-// This function is auto-generated
-func ProjectPersonalDataGroupRbacResource(id uint64) string {
-	cpts := []interface{}{ProjectPersonalDataGroupResourceType}
-	if id != 0 {
-		cpts = append(cpts, strconv.FormatUint(id, 10))
-	} else {
-		cpts = append(cpts, "*")
-	}
-
-	return fmt.Sprintf(ProjectPersonalDataGroupRbacResourceTpl(), cpts...)
-
-}
-
-func ProjectPersonalDataGroupRbacResourceTpl() string {
-	return "%s/%s"
-}
-
-// RbacResource returns string representation of RBAC resource for ProjectFieldClassification by calling ProjectFieldClassificationRbacResource fn
-//
-// RBAC resource is in the corteza::system:project-field-classification/... format
-//
-// This function is auto-generated
-func (r ProjectFieldClassification) RbacResource() string {
-	return ProjectFieldClassificationRbacResource(r.ID)
-}
-
-// ProjectFieldClassificationRbacResource returns string representation of RBAC resource for ProjectFieldClassification
-//
-// RBAC resource is in the corteza::system:project-field-classification/... format
-//
-// This function is auto-generated
-func ProjectFieldClassificationRbacResource(id uint64) string {
-	cpts := []interface{}{ProjectFieldClassificationResourceType}
-	if id != 0 {
-		cpts = append(cpts, strconv.FormatUint(id, 10))
-	} else {
-		cpts = append(cpts, "*")
-	}
-
-	return fmt.Sprintf(ProjectFieldClassificationRbacResourceTpl(), cpts...)
-
-}
-
-func ProjectFieldClassificationRbacResourceTpl() string {
-	return "%s/%s"
-}
-
 // RbacResource returns string representation of RBAC resource for ProjectRiskFramework by calling ProjectRiskFrameworkRbacResource fn
 //
 // RBAC resource is in the corteza::system:project-risk-framework/... format

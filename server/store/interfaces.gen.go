@@ -96,12 +96,10 @@ type (
 		ProjectAiSystemEntrys
 		ProjectBacklogItems
 		ProjectFeatures
-		ProjectFieldClassifications
 		ProjectFriaScenarios
 		ProjectIncidents
 		ProjectKnowledgeRegisters
 		ProjectMembers
-		ProjectPersonalDataGroups
 		ProjectPolicys
 		ProjectPrivacys
 		ProjectPrivacyNotices
@@ -800,18 +798,6 @@ type (
 		LookupProjectFeatureByID(ctx context.Context, id uint64) (*systemType.ProjectFeature, error)
 	}
 
-	ProjectFieldClassifications interface {
-		SearchProjectFieldClassifications(ctx context.Context, f systemType.ProjectFieldClassificationFilter) (systemType.ProjectFieldClassificationSet, systemType.ProjectFieldClassificationFilter, error)
-		CreateProjectFieldClassification(ctx context.Context, rr ...*systemType.ProjectFieldClassification) error
-		UpdateProjectFieldClassification(ctx context.Context, rr ...*systemType.ProjectFieldClassification) error
-		UpsertProjectFieldClassification(ctx context.Context, rr ...*systemType.ProjectFieldClassification) error
-		DeleteProjectFieldClassification(ctx context.Context, rr ...*systemType.ProjectFieldClassification) error
-
-		DeleteProjectFieldClassificationByID(ctx context.Context, id uint64) error
-		TruncateProjectFieldClassifications(ctx context.Context) error
-		LookupProjectFieldClassificationByID(ctx context.Context, id uint64) (*systemType.ProjectFieldClassification, error)
-	}
-
 	ProjectFriaScenarios interface {
 		SearchProjectFriaScenarios(ctx context.Context, f systemType.ProjectFriaScenarioFilter) (systemType.ProjectFriaScenarioSet, systemType.ProjectFriaScenarioFilter, error)
 		CreateProjectFriaScenario(ctx context.Context, rr ...*systemType.ProjectFriaScenario) error
@@ -859,18 +845,6 @@ type (
 		TruncateProjectMembers(ctx context.Context) error
 		LookupProjectMemberByID(ctx context.Context, id uint64) (*systemType.ProjectMember, error)
 		LookupProjectMemberByProjectIDUserIDRole(ctx context.Context, projectID uint64, userID uint64, role systemType.ProjectMemberRole) (*systemType.ProjectMember, error)
-	}
-
-	ProjectPersonalDataGroups interface {
-		SearchProjectPersonalDataGroups(ctx context.Context, f systemType.ProjectPersonalDataGroupFilter) (systemType.ProjectPersonalDataGroupSet, systemType.ProjectPersonalDataGroupFilter, error)
-		CreateProjectPersonalDataGroup(ctx context.Context, rr ...*systemType.ProjectPersonalDataGroup) error
-		UpdateProjectPersonalDataGroup(ctx context.Context, rr ...*systemType.ProjectPersonalDataGroup) error
-		UpsertProjectPersonalDataGroup(ctx context.Context, rr ...*systemType.ProjectPersonalDataGroup) error
-		DeleteProjectPersonalDataGroup(ctx context.Context, rr ...*systemType.ProjectPersonalDataGroup) error
-
-		DeleteProjectPersonalDataGroupByID(ctx context.Context, id uint64) error
-		TruncateProjectPersonalDataGroups(ctx context.Context) error
-		LookupProjectPersonalDataGroupByID(ctx context.Context, id uint64) (*systemType.ProjectPersonalDataGroup, error)
 	}
 
 	ProjectPolicys interface {
@@ -4528,64 +4502,6 @@ func LookupProjectFeatureByID(ctx context.Context, s ProjectFeatures, id uint64)
 	return s.LookupProjectFeatureByID(ctx, id)
 }
 
-// SearchProjectFieldClassifications returns all matching ProjectFieldClassifications from store
-//
-// This function is auto-generated
-func SearchProjectFieldClassifications(ctx context.Context, s ProjectFieldClassifications, f systemType.ProjectFieldClassificationFilter) (systemType.ProjectFieldClassificationSet, systemType.ProjectFieldClassificationFilter, error) {
-	return s.SearchProjectFieldClassifications(ctx, f)
-}
-
-// CreateProjectFieldClassification creates one or more ProjectFieldClassifications in store
-//
-// This function is auto-generated
-func CreateProjectFieldClassification(ctx context.Context, s ProjectFieldClassifications, rr ...*systemType.ProjectFieldClassification) error {
-	return s.CreateProjectFieldClassification(ctx, rr...)
-}
-
-// UpdateProjectFieldClassification updates one or more (existing) ProjectFieldClassifications in store
-//
-// This function is auto-generated
-func UpdateProjectFieldClassification(ctx context.Context, s ProjectFieldClassifications, rr ...*systemType.ProjectFieldClassification) error {
-	return s.UpdateProjectFieldClassification(ctx, rr...)
-}
-
-// UpsertProjectFieldClassification creates new or updates existing one or more ProjectFieldClassifications in store
-//
-// This function is auto-generated
-func UpsertProjectFieldClassification(ctx context.Context, s ProjectFieldClassifications, rr ...*systemType.ProjectFieldClassification) error {
-	return s.UpsertProjectFieldClassification(ctx, rr...)
-}
-
-// DeleteProjectFieldClassification deletes one or more ProjectFieldClassifications from store
-//
-// This function is auto-generated
-func DeleteProjectFieldClassification(ctx context.Context, s ProjectFieldClassifications, rr ...*systemType.ProjectFieldClassification) error {
-	return s.DeleteProjectFieldClassification(ctx, rr...)
-}
-
-// DeleteProjectFieldClassificationByID deletes one or more ProjectFieldClassifications from store
-//
-// This function is auto-generated
-func DeleteProjectFieldClassificationByID(ctx context.Context, s ProjectFieldClassifications, id uint64) error {
-	return s.DeleteProjectFieldClassificationByID(ctx, id)
-}
-
-// TruncateProjectFieldClassifications Deletes all ProjectFieldClassifications from store
-//
-// This function is auto-generated
-func TruncateProjectFieldClassifications(ctx context.Context, s ProjectFieldClassifications) error {
-	return s.TruncateProjectFieldClassifications(ctx)
-}
-
-// LookupProjectFieldClassificationByID searches for field classification by ID
-//
-// It also returns deleted entries.
-//
-// This function is auto-generated
-func LookupProjectFieldClassificationByID(ctx context.Context, s ProjectFieldClassifications, id uint64) (*systemType.ProjectFieldClassification, error) {
-	return s.LookupProjectFieldClassificationByID(ctx, id)
-}
-
 // SearchProjectFriaScenarios returns all matching ProjectFriaScenarios from store
 //
 // This function is auto-generated
@@ -4823,64 +4739,6 @@ func LookupProjectMemberByID(ctx context.Context, s ProjectMembers, id uint64) (
 // This function is auto-generated
 func LookupProjectMemberByProjectIDUserIDRole(ctx context.Context, s ProjectMembers, projectID uint64, userID uint64, role systemType.ProjectMemberRole) (*systemType.ProjectMember, error) {
 	return s.LookupProjectMemberByProjectIDUserIDRole(ctx, projectID, userID, role)
-}
-
-// SearchProjectPersonalDataGroups returns all matching ProjectPersonalDataGroups from store
-//
-// This function is auto-generated
-func SearchProjectPersonalDataGroups(ctx context.Context, s ProjectPersonalDataGroups, f systemType.ProjectPersonalDataGroupFilter) (systemType.ProjectPersonalDataGroupSet, systemType.ProjectPersonalDataGroupFilter, error) {
-	return s.SearchProjectPersonalDataGroups(ctx, f)
-}
-
-// CreateProjectPersonalDataGroup creates one or more ProjectPersonalDataGroups in store
-//
-// This function is auto-generated
-func CreateProjectPersonalDataGroup(ctx context.Context, s ProjectPersonalDataGroups, rr ...*systemType.ProjectPersonalDataGroup) error {
-	return s.CreateProjectPersonalDataGroup(ctx, rr...)
-}
-
-// UpdateProjectPersonalDataGroup updates one or more (existing) ProjectPersonalDataGroups in store
-//
-// This function is auto-generated
-func UpdateProjectPersonalDataGroup(ctx context.Context, s ProjectPersonalDataGroups, rr ...*systemType.ProjectPersonalDataGroup) error {
-	return s.UpdateProjectPersonalDataGroup(ctx, rr...)
-}
-
-// UpsertProjectPersonalDataGroup creates new or updates existing one or more ProjectPersonalDataGroups in store
-//
-// This function is auto-generated
-func UpsertProjectPersonalDataGroup(ctx context.Context, s ProjectPersonalDataGroups, rr ...*systemType.ProjectPersonalDataGroup) error {
-	return s.UpsertProjectPersonalDataGroup(ctx, rr...)
-}
-
-// DeleteProjectPersonalDataGroup deletes one or more ProjectPersonalDataGroups from store
-//
-// This function is auto-generated
-func DeleteProjectPersonalDataGroup(ctx context.Context, s ProjectPersonalDataGroups, rr ...*systemType.ProjectPersonalDataGroup) error {
-	return s.DeleteProjectPersonalDataGroup(ctx, rr...)
-}
-
-// DeleteProjectPersonalDataGroupByID deletes one or more ProjectPersonalDataGroups from store
-//
-// This function is auto-generated
-func DeleteProjectPersonalDataGroupByID(ctx context.Context, s ProjectPersonalDataGroups, id uint64) error {
-	return s.DeleteProjectPersonalDataGroupByID(ctx, id)
-}
-
-// TruncateProjectPersonalDataGroups Deletes all ProjectPersonalDataGroups from store
-//
-// This function is auto-generated
-func TruncateProjectPersonalDataGroups(ctx context.Context, s ProjectPersonalDataGroups) error {
-	return s.TruncateProjectPersonalDataGroups(ctx)
-}
-
-// LookupProjectPersonalDataGroupByID searches for personal data field group by ID
-//
-// It also returns deleted entries.
-//
-// This function is auto-generated
-func LookupProjectPersonalDataGroupByID(ctx context.Context, s ProjectPersonalDataGroups, id uint64) (*systemType.ProjectPersonalDataGroup, error) {
-	return s.LookupProjectPersonalDataGroupByID(ctx, id)
 }
 
 // SearchProjectPolicys returns all matching ProjectPolicys from store

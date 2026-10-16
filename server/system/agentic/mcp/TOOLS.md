@@ -15,7 +15,7 @@ rather than to Human, and are added to the MCP server directly
 (`pkg/mcpkit/server.go`, `registerMetaTools`). A `tools/list` returns them
 too, so a live listing is two longer than this table.
 
-## Registered tools (275)
+## Registered tools (269)
 
 | Tool | Group | Risk | Surface |
 |---|---|---|---|
@@ -156,8 +156,6 @@ too, so a live listing is two longer than this table.
 | `system_project_end_user_notice_update` | project | write | both |
 | `system_project_end_user_remove` | project | destructive | both |
 | `system_project_end_user_update` | project | write | both |
-| `system_project_field_classification_lookup` | project | read | both |
-| `system_project_field_classification_set` | project | write | both |
 | `system_project_gate_lookup` | project | read | both |
 | `system_project_governance_lookup` | project | read | both |
 | `system_project_governance_update` | project | write | both |
@@ -196,10 +194,6 @@ too, so a live listing is two longer than this table.
 | `system_project_permission_allow` | project | write | both |
 | `system_project_permission_lookup` | project | read | both |
 | `system_project_permission_revoke` | project | destructive | both |
-| `system_project_personal_data_create` | project | write | both |
-| `system_project_personal_data_delete` | project | destructive | both |
-| `system_project_personal_data_lookup` | project | read | both |
-| `system_project_personal_data_update` | project | write | both |
 | `system_project_policy_create` | project | write | both |
 | `system_project_policy_delete` | project | destructive | both |
 | `system_project_policy_lookup` | project | read | both |
@@ -311,8 +305,8 @@ Present in the table above, but not on every instance.
 | group | configuring, project | 6 |
 | group | configuring, project, usage | 1 |
 | group | configuring, usage | 4 |
-| group | project | 142 |
+| group | project | 136 |
 | group | usage | 22 |
-| risk | destructive | 47 |
-| risk | read | 78 |
-| risk | write | 150 |
+| risk | destructive | 46 |
+| risk | read | 76 |
+| risk | write | 147 |

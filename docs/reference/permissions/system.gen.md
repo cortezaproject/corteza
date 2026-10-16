@@ -94,10 +94,6 @@ Every operation is denied unless a role is granted it.
 | `project-sensitive-datas.search` | List, search or filter sensitive data register entries |
 | `project-knowledge-register.create` | Create knowledge register entries |
 | `project-knowledge-registers.search` | List, search or filter knowledge register entries |
-| `project-personal-data-group.create` | Create personal data field groups |
-| `project-personal-data-groups.search` | List, search or filter personal data field groups |
-| `project-field-classification.create` | Classify fields |
-| `project-field-classifications.search` | List, search or filter field classifications |
 | `project-risk-framework.create` | Create risk frameworks |
 | `project-risk-frameworks.search` | List, search or filter risk frameworks |
 
@@ -351,22 +347,6 @@ Every operation is denied unless a role is granted it.
 | `read` | Read knowledge register entry |
 | `update` | Update knowledge register entry |
 | `delete` | Delete knowledge register entry |
-
-## Project Personal Data Group
-
-| Operation | Description |
-| --- | --- |
-| `read` | Read personal data field group |
-| `update` | Update personal data field group |
-| `delete` | Delete personal data field group |
-
-## Project Field Classification
-
-| Operation | Description |
-| --- | --- |
-| `read` | Read field classification |
-| `update` | Update field classification |
-| `delete` | Delete field classification |
 
 ## Project Risk Framework
 

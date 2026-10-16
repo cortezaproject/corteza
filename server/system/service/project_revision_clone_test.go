@@ -476,24 +476,6 @@ func TestCreateRevision_CopiesEveryProjectScopedKind(t *testing.T) {
 		},
 		CreatedAt: time.Now(),
 	}))
-	require.NoError(t, store.CreateProjectPersonalDataGroup(ctx, s, &types.ProjectPersonalDataGroup{
-		ID:        nextID(),
-		ProjectID: parent.ID,
-		Name:      "Customer contact",
-		Meta: types.ProjectPersonalDataGroupMeta{
-			Picks:    []types.ProjectPersonalDataGroupPick{{ModuleID: strconv.FormatUint(orders.ID, 10), Fields: []string{"email", "phone"}}},
-			Purposes: []types.ProjectPersonalDataGroupPurpose{{ID: "p1", Purpose: "Order updates", Basis: "contract", Retention: "2 years"}},
-		},
-		CreatedAt: time.Now(),
-	}))
-	require.NoError(t, store.CreateProjectFieldClassification(ctx, s, &types.ProjectFieldClassification{
-		ID:        nextID(),
-		ProjectID: parent.ID,
-		ModuleID:  orders.ID,
-		FieldName: "email",
-		Level:     "confidential",
-		CreatedAt: time.Now(),
-	}))
 
 	require.NoError(t, store.CreateProjectReview(ctx, s, &types.ProjectReview{
 		ID:         nextID(),
@@ -640,27 +622,6 @@ func TestCreateRevision_CopiesEveryProjectScopedKind(t *testing.T) {
 	require.Len(t, draftRegister, 1)
 	require.Equal(t, "approved", draftRegister[0].Status)
 	require.Equal(t, "Accuracy", draftRegister[0].Meta.Reviews[0].Title)
-
-	// Personal data field groups: the picks follow the draft's own modules.
-	draftGroups, _, err := store.SearchProjectPersonalDataGroups(ctx, s, types.ProjectPersonalDataGroupFilter{ProjectID: rev.ID})
-	require.NoError(t, err)
-	require.Len(t, draftGroups, 1)
-	require.Equal(t, "Customer contact", draftGroups[0].Name)
-	require.Len(t, draftGroups[0].Meta.Picks, 1)
-	require.Equal(t, strconv.FormatUint(draftOrders.ID, 10), draftGroups[0].Meta.Picks[0].ModuleID)
-	require.Equal(t, []string{"email", "phone"}, draftGroups[0].Meta.Picks[0].Fields)
-	require.Len(t, draftGroups[0].Meta.Purposes, 1)
-	require.Equal(t, "contract", draftGroups[0].Meta.Purposes[0].Basis)
-	require.Equal(t, "Order updates", draftGroups[0].Meta.Purposes[0].Purpose)
-
-	// Field classifications: the module follows the draft's own.
-	draftLevels, _, err := store.SearchProjectFieldClassifications(ctx, s, types.ProjectFieldClassificationFilter{ProjectID: rev.ID})
-	require.NoError(t, err)
-	require.Len(t, draftLevels, 1)
-	require.Equal(t, draftOrders.ID, draftLevels[0].ModuleID)
-	require.NotEqual(t, orders.ID, draftLevels[0].ModuleID)
-	require.Equal(t, "email", draftLevels[0].FieldName)
-	require.Equal(t, "confidential", draftLevels[0].Level)
 
 	// Review: bound to the draft, still filed under the chain root.
 	draftReviews, _, err := store.SearchProjectReviews(ctx, s, types.ProjectReviewFilter{RevisionID: rev.ID})

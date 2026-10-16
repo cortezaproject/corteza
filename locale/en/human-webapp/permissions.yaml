@@ -683,12 +683,6 @@ resources:
         project-knowledge-registers:
           search:
             title: List and search knowledge register entries
-        project-personal-data-group:
-          create:
-            title: Create new personal data field group
-        project-personal-data-groups:
-          search:
-            title: List and search personal data field groups
         projects:
           search:
             title: List and search projects
@@ -938,20 +932,6 @@ resources:
           specific: Update knowledge register entry "{target}"
           title: Update any knowledge register entry
       specific: Knowledge register entry "{target}"
-    project-personal-data-group:
-      all: all personal data field groups
-      label: Personal data field groups
-      operations:
-        delete:
-          specific: Delete personal data field group "{target}"
-          title: Delete any personal data field group
-        read:
-          specific: Read personal data field group "{target}"
-          title: Read any personal data field group
-        update:
-          specific: Update personal data field group "{target}"
-          title: Update any personal data field group
-      specific: Personal data field group "{target}"
     queue:
       all: all queues
       label: Queues
