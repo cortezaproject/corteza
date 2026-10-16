@@ -211,9 +211,6 @@ func (r ChartConfig) Diff(cmp *ChartConfig) []*revisions.Change {
 	return out
 }
 
-func (r *ChartConfig) Scan(src any) error          { return sql.ParseJSON(src, r) }
-func (r ChartConfig) Value() (driver.Value, error) { return json.Marshal(r) }
-
 func (r ChartConfigCustom) Clone() *ChartConfigCustom {
 	dup := r
 	if r.Option != nil {

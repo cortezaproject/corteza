@@ -42,6 +42,10 @@ chart: {
 		defs: _chartDefs
 
 		structTypesSkip: ["ChartConfigReport"]
+
+		// hand-written Scan/Value: the config is written as JSON text, as the
+		// column is a text one and SQL Server (NVARCHAR) reads bytes as UTF-16
+		jsonTypesSkip: ["ChartConfig"]
 	}
 
 	parents: [

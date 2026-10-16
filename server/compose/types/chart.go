@@ -1,7 +1,11 @@
 package types
 
 import (
+	"database/sql/driver"
+	"encoding/json"
+
 	"github.com/crusttech/human/server/pkg/projectaccess"
+	"github.com/crusttech/human/server/pkg/sql"
 	"strconv"
 	"strings"
 
@@ -298,4 +302,13 @@ func (c Chart) Dict() map[string]interface{} {
 		"updatedAt":   c.UpdatedAt,
 		"deletedAt":   c.DeletedAt,
 	})
+}
+
+func (r *ChartConfig) Scan(src any) error { return sql.ParseJSON(src, r) }
+
+// Value encodes the config as JSON text: the column is a text one, and on
+// SQL Server (NVARCHAR) bytes would be read as UTF-16
+func (r ChartConfig) Value() (driver.Value, error) {
+	bb, err := json.Marshal(r)
+	return string(bb), err
 }
